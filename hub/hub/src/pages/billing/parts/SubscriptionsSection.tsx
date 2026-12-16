@@ -6,6 +6,8 @@
 import {
   Button,
   CellLines,
+  CountryFlag,
+  SR_ONLY,
   ConfirmDialog,
   DataTable,
   EmptyState,
@@ -13,7 +15,6 @@ import {
   RowNote,
   StatusPill,
   Switch,
-  Tag,
   createColumnHelper,
   textWidth,
   useDataView,
@@ -22,23 +23,35 @@ import {
   type TextMetrics,
   type Tone,
 } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Held, useAutoRenew, usePlans, useSubs } from '../data';
-import { anyBusy, subRows, type SubRow } from '../logic';
+import { anyBusy, displayHost, subRows, type SubRow } from '../logic';
 import { links } from '../links';
 import { pageFaq } from '../faq';
-import { Band, Flag, Section, type T, say } from './Bits';
+import { Band, Section, type T, say } from './Bits';
 import { HoldDismiss } from './HoldDismiss';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import { renewReasonKey } from './renewReason';
 import { moneyActionInline } from './rowMoney';
-import s from './parts.module.css';
 
 const col = createColumnHelper<SubRow>();
 
-/** How a row is named in a sentence about it: the plan and the server ("Small n12"). The plan alone names several rows
- *  of an account with two servers on one plan. */
-const rowName = (r: SubRow): string => (r.title ? `${r.title} ${r.host}` : r.host);
+/** Web rows are always list rows: line 2 is the plan, the place, the renewal sentence, the price and the auto-renew
+ *  setting, in that order (the last three wrap, so the list's field cap keeps them). The terminal keeps its own plan. */
+const webMeta = (inTerminal: boolean) => (inTerminal ? {} : { list: 'meta' as const });
+
+/** Keep state labels aligned across subscriptions and bare-metal reservations. */
+export function BillingState({ tone, busy, children, labels }: { tone: Tone; busy?: boolean; children: ReactNode; labels?: string[] }) {
+  return (
+    <StatusPill tone={tone} dot live={busy} columnLabels={labels}>
+      {children}
+    </StatusPill>
+  );
+}
+
+
+/** How a row is named in a sentence about it: the plan and the server ("Plus n12"), or the readable unnamed label. */
+const rowName = (r: SubRow, t: T, among?: readonly SubRow[]): string => (r.unnamed ? displayHost(r, t, among) : r.title ? `${r.title} ${r.host}` : r.host);
 
 /** What the turn-off dialog shows of a row (its name, the paid-through sentence, the hold after it) and whether it can
  *  be turned off: a change in any of it while the dialog is open needs a new confirmation. */
@@ -131,6 +144,8 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
     () => (subs.data ? subRows(subs.data.subs, plans.data).map((r) => (r.id in edits ? { ...r, renewOn: edits[r.id] as boolean } : r)) : undefined),
     [subs.data, plans.data, edits],
   );
+  // The rows each server is named among: two unnamed servers on one plan add their short ids (displayHost).
+  const all = rows;
 
   // A change in flight (setting up, stopping, resuming, upgrading) is read again every 15 s, about ten minutes in all.
   // The count is per change: once nothing is in flight it starts again, so a later change in the same visit is polled too.
@@ -139,14 +154,19 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
   useEffect(() => {
     if (!busy) setBeats(0);
   }, [busy]);
+  // The read's result is a new object on every render, so the timer reads the latest refetch through a ref and is set
+  // again only per beat: a section that renders more often than every 15 s still reads again on time (an async upgrade
+  // shows its new plan without a reload).
+  const refetchSubs = useRef(subs.refetch);
+  refetchSubs.current = subs.refetch;
   useEffect(() => {
     if (!busy || beats >= 40) return;
     const id = setTimeout(() => {
       setBeats((n) => n + 1);
-      void subs.refetch();
+      void refetchSubs.current();
     }, 15_000);
     return () => clearTimeout(id);
-  }, [busy, beats, subs]);
+  }, [busy, beats]);
 
   // A suspension that arrives while the turn-off dialog is open closes it (nothing was sent from it yet).
   useEffect(() => {
@@ -179,10 +199,10 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
     }
     if (r.outcome === 'pending') {
       // May have gone through: the row stays locked until a read-back settles it.
-      setUnknowns((u) => ({ ...u, [row.id]: rowName(row) }));
+      setUnknowns((u) => ({ ...u, [row.id]: rowName(row, t, all) }));
       return 'pending';
     }
-    setNote({ id: row.id, title: rowName(row), kind: 'failed' });
+    setNote({ id: row.id, title: rowName(row, t, all), kind: 'failed' });
     return 'failed';
   };
   // The lock ends only when a fresh read shows the value that was sent: a failed read, or a row still showing the old value, proves nothing.
@@ -206,96 +226,133 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
   // The Price and action floors, from the words these rows show (measured, never the DOM): numbers, so the columns are
   // built again only when a floor moves.
   const floors = useMemo(() => subsColumnFloors(rows, t), [rows, t]);
+  const inTerminal = moneyActionInline();
   const columns = useMemo(
     () => [
+      col.accessor((r) => displayHost(r, t, all), {
+        id: 'server',
+        header: t('col.server'),
+        meta: { pinned: true, width: '18%', minWidth: 140, label: t('col.server'), priority: 1, wraps: true, listWraps: true },
+        cell: (c) => {
+          const r = c.row.original;
+          const label = displayHost(r, t, all);
+          if (!inTerminal) {
+            return (
+              <CountryFlag code={r.country}>
+                {label}
+                {!r.place && r.country ? <span className={SR_ONLY}> {r.country.toUpperCase()}</span> : null}
+              </CountryFlag>
+            );
+          }
+          return (
+            <CellLines>
+              <CountryFlag code={r.country}>
+                {label}
+                {!r.place && r.country ? <span className={SR_ONLY}> {r.country.toUpperCase()}</span> : null}
+              </CountryFlag>
+              {r.place && <RowNote>{r.place}</RowNote>}
+            </CellLines>
+          );
+        },
+      }),
       col.accessor('title', {
         id: 'plan',
         header: t('col.plan'),
-        meta: { pinned: true, width: '14%', minWidth: 130, label: t('col.plan') },
-        cell: (c) => <span className={s.planNameCell}>{c.getValue() || t('buy.kicker')}</span>,
+        meta: { width: '12%', minWidth: 100, label: t('col.plan'), ...webMeta(inTerminal) },
+        cell: (c) => {
+          const r = c.row.original;
+          if (!inTerminal && r.unnamed && r.title) return null;
+          return r.title || t('buy.kicker');
+        },
       }),
-      col.accessor('host', {
-        id: 'server',
-        header: t('col.server'),
-        meta: { width: '16%', minWidth: 140, label: t('col.server'), priority: 1, listWraps: true }, // a flag and a host name whole; in a list row the place keeps its own line
-        cell: (c) => (
-          // Under the name, where the server is (the subscription's own region); nothing when it names none.
-          <CellLines>
-            <span className={s.serverCell}>
-              <Flag code={c.row.original.country} />
-              <bdi className={s.mono}>{c.getValue()}</bdi>
-            </span>
-            {c.row.original.place && <RowNote>{c.row.original.place}</RowNote>}
-          </CellLines>
-        ),
-      }),
+      ...(!inTerminal
+        ? [
+            col.accessor((r) => r.place ?? '', {
+              id: 'place',
+              header: t('col.server'),
+              meta: { table: false as const, list: 'meta' as const, priority: 2 },
+              cell: (c) => c.getValue() || null,
+            }),
+          ]
+        : []),
       col.accessor((r) => say(t, r.chip), {
         id: 'state',
         header: t('col.state'),
         meta: {
           width: '14%',
-          minWidth: 148, // the longest state pill (Resume failed) and the cell's padding
+          minWidth: 148,
           label: t('col.state'),
           priority: 1,
           list: 'status',
         },
         cell: (c) => (
-          <StatusPill tone={TONE[c.row.original.tone]} dot className={c.row.original.busy ? s.pulseDot : undefined}>
-            <span title={say(t, c.row.original.words)}>{c.getValue()}</span>
-          </StatusPill>
+          <BillingState
+            labels={
+              inTerminal
+                ? [
+                    t('subs.chipSettingUp'), t('subs.chipActive'), t('subs.chipStopping'), t('subs.chipUnpaid'),
+                    t('subs.chipResuming'), t('subs.chipResumeFailed'), t('subs.chipOnHold'), t('subs.chipDeleting'),
+                    t('subs.chipEnded'), t('subs.chipSetupFailed'), t('subs.chipFinishing'), t('subs.chipUnavailable'),
+                  ]
+                : undefined
+            }
+            tone={TONE[c.row.original.tone]}
+            busy={c.row.original.busy}
+          >
+            {c.getValue()}
+          </BillingState>
         ),
       }),
       col.accessor((r) => (r.dates ? say(t, r.dates) : ''), {
         id: 'dates',
         header: t('col.dates'),
-        // A sentence ("Runs until Nov 19, 2026, then stops"): room for it in two lines, or the column drops by priority.
-        // listWraps: in a list row (a phone) the sentence takes the lines it needs and the row grows, never over the next.
-        meta: { width: '18%', minWidth: 170, label: t('col.dates'), priority: 2, listWraps: true }, // 170: the state, server and chip action floors still fit at 1100
-        cell: (c) => <span className={s.datesCell}>{c.getValue() || '—'}</span>,
+        meta: { width: '18%', minWidth: 170, label: t('col.dates'), priority: 2, wraps: true, listWraps: true, ...webMeta(inTerminal) },
+        cell: (c) => c.getValue() || (inTerminal ? '—' : null),
       }),
       col.accessor((r) => r.priceCents ?? -1, {
         id: 'price',
         header: t('col.price'),
         meta: {
           width: '10%',
-          // The widest renewal these rows show ("$290.00/yr", "$12.00/Monat") and its tag ("Wechsel geplant"), whole: never
-          // cut with an ellipsis. In a list row the price and its tag take the lines they need.
           minWidth: floors.price,
           listWraps: true,
           align: 'end',
           label: t('col.price'),
-          // 1: kept over Dates; where both do not fit (1100), Dates drops first and the price stays (a money column).
           priority: 1,
+          ...webMeta(inTerminal),
         },
-        // What the next renewal charges, for its period (the API's renewal); a server that renews nothing shows its plan's
-        // monthly price; a live one whose renewal is not known shows a dash. A scheduled switch or a fall back to monthly
-        // adds one short tag under it, so the change still shows where Dates has dropped.
         cell: (c) => {
           const r = c.row.original;
-          if (!r.price) return '—';
-          return (
-            <CellLines>
-              <span className={s.money}>{say(t, r.price)}</span>
-              {r.priceTag && <Tag tone={r.priceTag === 'monthlyNext' ? 'warn' : 'neutral'}>{t(r.priceTag === 'monthlyNext' ? 'subs.tagMonthlyNext' : 'subs.tagSwitching')}</Tag>}
-            </CellLines>
-          );
+          if (!r.price) return inTerminal ? '—' : null;
+          const amount = say(t, r.price);
+          if (!r.priceTag) return amount;
+          const note = t(r.priceTag === 'monthlyNext' ? 'subs.tagMonthlyNext' : 'subs.tagSwitching');
+          return `${amount} · ${note}`;
         },
       }),
       col.accessor((r) => (r.renewable ? (r.renewOn ? 'on' : 'off') : ''), {
         id: 'renew',
         header: t('col.renew'),
-        meta: { width: '12%', minWidth: 104, label: t('col.renew'), priority: 1, list: false }, // the switch and its On/Off word
+        meta: {
+          width: '12%',
+          minWidth: 104,
+          headerWraps: true,
+          label: t('col.renew'),
+          priority: 1,
+          ...(inTerminal ? { list: false as const } : { list: 'meta' as const, listWraps: true }),
+        },
         cell: (c) => {
           const r = c.row.original;
-          if (!r.renewable) return <span className={s.faint}>—</span>;
+          // The web row says the setting in words; the change itself is the ⋯ menu's Turn off / Turn on auto-renew.
+          if (!inTerminal) return r.renewable ? t(r.renewOn ? 'subs.renewIsOn' : 'subs.renewIsOff') : null;
+          if (!r.renewable) return '—';
           if (handedOff) return r.renewOn ? t('on') : t('off');
           return (
             <Switch
               label={r.renewOn ? t('on') : t('off')}
-              aria-label={t('subs.autoRenewFor', { name: rowName(r) })}
+              aria-label={t('subs.autoRenewFor', { name: rowName(r, t, all) })}
               isSelected={r.renewOn}
               isDisabled={banned || pending.has(r.id) || rowHeld(r.id)}
-              // A suspension is said here; a held or unknown change is said by its own band above the table.
               {...(banned ? { disabledReason: t('mkt.suspended') } : {})}
               onChange={(on) => {
                 if (!on) {
@@ -307,62 +364,8 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
           );
         },
       }),
-      // Where the money action is the row's inline action (rowMoney), this column is not drawn: it would say it twice.
-      ...(moneyActionInline() ? [] : [col.display({
-        id: 'action',
-        header: () => <span className={s.srOnly}>{t('col.action')}</span>,
-        meta: {
-          width: '10%',
-          minWidth: floors.action, // the widest action these rows show ("Jetzt bezahlen") as a small chip button and the cell's padding
-          label: t('col.action'),
-          priority: 1,
-          list: false,
-        },
-        cell: (c) => {
-          const r = c.row.original;
-          // A held server's retry shows Try again (the words every other retry uses), its name saying the rest: Start it again does not fit the action column
-          // as a chip button, and the name starts with the visible word.
-          const label = r.pay === 'retry' ? t('subs.retry') : t('subs.payNow');
-          return (
-            <span className={s.rowActions}>
-              {r.pay && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={banned}
-                  disabledReason={t('mkt.suspended')}
-                  onPress={() => go(links.checkout('pay', { sub: r.id, view: 'wallet' }))}
-                  aria-label={
-                    r.pay === 'retry'
-                      ? t('subs.retryNamed', { title: r.title, host: r.host })
-                      : t('subs.payNamed', {
-                          action: label,
-                          title: r.title,
-                          host: r.host,
-                        })
-                  }
-                >
-                  {label}
-                </Button>
-              )}
-              {!r.pay && r.upgrade === 'ok' && (
-                <Button
-                  size="sm"
-                  isDisabled={banned}
-                  disabledReason={t('mkt.suspended')}
-                  onPress={() => go(links.checkout('upgrade', { sub: r.id, view: 'wallet' }))}
-                  aria-label={t('up.buttonNamed', { server: r.host })}
-                >
-                  {t('up.button')}
-                </Button>
-              )}
-              {r.upgrade === 'busy' && <StatusPill tone="info">{t('up.running')}</StatusPill>}
-            </span>
-          );
-        },
-      })]),
     ],
-    [t, banned, pending, go, rowHeld, handedOff, floors.price, floors.action],
+    [t, banned, pending, rowHeld, handedOff, floors.price, inTerminal, all],
   );
 
   // The standard data view: search, the state filter, sort and the URL keys come from the kit, not from this page.
@@ -379,33 +382,35 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
 
   const menu = (r: SubRow): RowActionEntry[] => {
     const items: RowActionEntry[] = [];
-    // The row's inline action, where the money action is drawn inline (rowMoney): the first of pay, upgrade and the
-    // word for a change under way, as the Actions column orders them. Elsewhere pay and upgrade are ⋯ menu items.
-    const inline = moneyActionInline();
-    if (r.pay)
+    // Pay now / Try again stays inline on held rows everywhere; on the web, Upgrade, Change billing term and Auto-renew
+    // live cleanly inside the frameless ⋯ menu. On the terminal, rowMoney keeps Upgrade and Changing… inline too.
+    const inlineAll = moneyActionInline();
+    const host = displayHost(r, t, all);
+    if (r.pay) {
+      const short = r.pay === 'retry' ? t('subs.retry') : t('subs.payNow');
       items.push({
         id: 'pay',
-        label: r.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow'),
-        // Inline, a held server's retry shows Try again (the Actions column's words); its name says the rest and holds that word.
-        ...(inline ? { inline: true, ...(r.pay === 'retry' ? { label: t('subs.retryNamed', { title: r.title, host: r.host }), short: t('subs.retry') } : {}) } : {}),
+        label: r.pay === 'retry' ? t('subs.retryNamed', { title: r.title, host }) : t('subs.payNamed', { action: short, title: r.title, host }),
+        short,
+        inline: true,
         icon: 'wallet',
         isDisabled: banned,
         disabledReason: banned ? t('mkt.suspended') : undefined,
         onAction: () => go(links.checkout('pay', { sub: r.id, view: 'wallet' })),
       });
+    }
     if (r.upgrade === 'ok')
       items.push({
         id: 'upgrade',
         label: t('up.button'),
-        ...(inline ? { inline: true } : {}),
+        ...(inlineAll ? { inline: true } : {}),
         icon: 'arrow-up',
         isDisabled: banned,
         disabledReason: banned ? t('mkt.suspended') : undefined,
         onAction: () => go(links.checkout('upgrade', { sub: r.id, view: 'wallet' })),
       });
-    // A change under way has no press: its word stands where the action would, off, with what to do as its reason.
-    if (inline && r.upgrade === 'busy')
-      items.push({ id: 'changing', label: t('up.running'), inline: true, isDisabled: true, disabledReason: t('up.finishing', { server: r.host }), onAction: () => undefined });
+    if (inlineAll && r.upgrade === 'busy')
+      items.push({ id: 'changing', label: t('up.running'), inline: true, isDisabled: true, disabledReason: t('up.finishing', { server: host }), onAction: () => undefined });
     // Change billing term: an active server whose plan sells more than one term (monthly always among them). Nothing
     // is charged by it; where this Hub sends no money route it is the web Hub's (the section's hand-off says so).
     if (r.switchable.length > 1 && !handedOff)
@@ -527,6 +532,7 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         </Band>
       )}
       <DataTable<SubRow>
+        bare={!inTerminal && subs.isError && !subs.data && !view.isFiltered}
         onRefresh={refreshAll}
         label={t('subs.heading')}
         view={view}
@@ -534,6 +540,7 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
         getRowId={(r) => r.id}
         onRetry={refreshAll}
         actions={menu}
+        presentation={inTerminal ? 'auto' : 'list'}
         noViewMenu
         fill={false}
         empty={
@@ -560,23 +567,11 @@ export function SubscriptionsSection({ t, banned }: { t: T; banned: boolean }) {
           setOffOutcome(null);
         }}
         title={t('subs.offTitle')}
-        body={
-          confirmOff && (
-            <>
-              <p>
-                {confirmOff.dates && confirmOff.dates.v?.date
-                  ? t('subs.offBody', {
-                      plan: rowName(confirmOff),
-                      date: String(confirmOff.dates.v.date),
-                    })
-                  : t('subs.offBodyNoDate', {
-                      plan: rowName(confirmOff),
-                    })}
-              </p>
-              {confirmOff.holdDays !== null && <p className={s.muted}>{t('subs.offHold', { days: confirmOff.holdDays })}</p>}
-            </>
-          )
-        }
+        body={confirmOff && (confirmOff.dates?.v?.date
+          ? t('subs.offBody', { plan: rowName(confirmOff, t, all), date: String(confirmOff.dates.v.date) })
+          : t('subs.offBodyNoDate', { plan: rowName(confirmOff, t, all) }))}
+        consequences={confirmOff && confirmOff.holdDays !== null ? [t('subs.offHold', { days: confirmOff.holdDays })] : undefined}
+        consequenceIcons={['calendar']}
         confirmLabel={renew.running ? t('subs.offWorking') : t('subs.offConfirm')}
         busy={renew.running}
         // The terms shown are only as good as the last read: after a failed refresh they are an older answer, and

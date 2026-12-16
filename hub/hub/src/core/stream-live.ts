@@ -45,6 +45,7 @@ let calls = 0;
  *  the rank it has, or after the stream ended or was closed, does nothing. */
 export interface RankedStream { close(): void; setRank(r: Rank): void }
 
+/** Runs a stream against its capacity budget. */
 export function budgetedStream(route: Route, input: StreamInput, o: LiveOptions, budget: StreamBudget = streamBudget()): RankedStream {
   const ctx = input.ctx || capture(input.target);
   const computer = streamComputer(input.target || ctx.target);

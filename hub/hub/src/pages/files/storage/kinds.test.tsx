@@ -35,27 +35,14 @@ describe('storage kinds', () => {
     expect(STORAGE_KINDS).toBeGreaterThan(BEST_KNOWN.length);
   });
 
-  it('an empty list names the six after their marks and how many more, read as one sentence; the section says elsewhere', async () => {
+  it('an empty list names the six providers in plain text and how many more; the section says elsewhere', async () => {
     bootFixtureCore({ rules: storageRules({ seed: { backends: [], mounts: [], held: [] } }) });
     render(routed(<QueryClientProvider client={queryClient}><StorageTab computer={C} canWrite /></QueryClientProvider>));
     const more = STORAGE_KINDS - 6;
     const title = await screen.findByText(strings['backends.empty']);
     const body = title.nextElementSibling as HTMLElement;
-    // Read as a person hears it: the marks are hidden.
-    const heard = body.cloneNode(true) as HTMLElement;
-    for (const m of heard.querySelectorAll('[aria-hidden="true"]')) m.remove();
-    expect(heard.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Works with ${NAMES.join(', ')} and ${more} more`);
-    // Six marks, each the first letter of the name after it, mark and name one unit (never split across lines).
-    const marks = [...body.querySelectorAll('[aria-hidden="true"]')];
-    expect(marks.map((m) => m.textContent)).toEqual(NAMES.map((n) => n[0]!.toUpperCase()));
-    marks.forEach((m, i) => expect(m.parentElement!.textContent).toBe(`${NAMES[i]![0]!.toUpperCase()}${NAMES[i]}${i < 5 ? ',' : ''}`));
-    // Three kinds to a row: written line breaks after the lead, the third kind and the sixth.
-    expect(body.textContent!.split('\n').map((l) => l.trim())).toEqual([
-      'Works with',
-      `${NAMES.slice(0, 3).map((n) => `${n[0]!.toUpperCase()}${n},`).join(' ')}`,
-      `${NAMES.slice(3).map((n, i) => `${n[0]!.toUpperCase()}${n}${i < 2 ? ',' : ''}`).join(' ')}`,
-      `and ${more} more`,
-    ]);
+    expect(body.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Works with ${NAMES.join(', ')} and ${more} more`);
+    expect(body.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
     expect(screen.getByText(strings.lede)).toBeInTheDocument();
     expect(strings.lede).toMatch(/you have elsewhere/);
   });

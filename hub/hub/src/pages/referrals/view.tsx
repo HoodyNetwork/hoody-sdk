@@ -1,17 +1,14 @@
-// The Referrals page: one program read decides the state. An enrolled account
-// sees Row A, Your links (the wallet) beside Referral credit (a 280 to 340 px column), then Levels, People you invited and
-// Monthly, in the order layout.ts gives (EnrolledLayout). Earning paused and Removed keep credit and history under their
-// band, which is a warning with a way to Support, with no invitation or earning promise anywhere on the page. The writes:
-// Join… where the account can join, Release… on an active custom code and the custom-code form while earning; what
-// they leave (core's held banners, a refusal's note) shows at the top of the page body.
+// One account read chooses the program state. Keep the write instances and
+// their outcomes above the layout so changing eligibility never hides a hold.
 import {
+  AnatomySection,
   Band,
   Button,
   DetailPage,
   ErrorState,
   LinkButton,
   NoAccessState,
-  Skeleton,
+  RowNote,
   followPageLink,
   useGo,
   useErrorInfo,
@@ -19,7 +16,7 @@ import {
   useShellData,
   useStrings,
 } from '@kit';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { links as billing } from '../billing/links';
 import { invalidateMe, useCreateCode, useJoin, useMe, useNote, useReleaseCode, type Say } from './data';
 import { pageFaq } from './faq';
@@ -37,6 +34,7 @@ import { LinkCard } from './parts/LinkCard';
 import { Monthly } from './parts/Monthly';
 import { PageStack } from './parts/PageStack';
 import { ReleaseButton } from './parts/ReleaseConfirm';
+import s from './parts/parts.module.css';
 import type { T } from './parts/types';
 import strings from './strings.en.json';
 
@@ -63,7 +61,7 @@ export default function ReferralsView() {
     <DetailPage
       header={{
         title: t('title'),
-        subtitle: t(invites(state) ? 'subtitle' : 'subtitle.plain'),
+        subtitle: t(invites(state) || state === 'loading' ? 'subtitle' : 'subtitle.plain'),
         appearance: 'display',
         actions: (
           <LinkButton href={RULES_URL} variant="ghost" iconEnd="external">
@@ -87,7 +85,7 @@ function Writing({ t, state, read }: { t: T; state: ReturnType<typeof readState>
   const [said, say] = useNote();
   const writes: Writes = { join, create, release, say };
   // The outcomes sit at the top of the page and a write is pressed far below them: a new note or a new hold scrolls
-  // them into view (Outcomes). Each note is a new object, so a repeated note with the same words is brought in again.
+  // them into view (Outcomes). Field-level create refusals (taken, invalid, reserved, issuance-closed) stay on the form.
   const holds = [...join.held, ...create.held, ...release.held].map((r) => r.hold);
   const note = said?.note && said.note.kind !== 'held' ? said : null;
   return (
@@ -114,7 +112,20 @@ function Body({ t, state, read, writes }: { t: T; state: ReturnType<typeof readS
   const go = useGo();
   const plans = usePageLink('billing');
   const { byId } = pageFaq(t);
-  if (state === 'loading') return <Skeleton variant="detail" />;
+  if (state === 'loading') {
+    return (
+      <>
+        <div className={s.pair}>
+          <div className={s.cell}><AnatomySection id="referral-loading-credit" headless title={t('title')} state={{ kind: 'loading', rows: 4 }} /></div>
+          <div className={s.cell}><AnatomySection id="referral-loading-link" headless title={t('title')} state={{ kind: 'loading', rows: 4 }} /></div>
+        </div>
+        <div className={s.pair}>
+          <div className={s.cell}><AnatomySection id="referral-loading-levels" headless title={t('title')} state={{ kind: 'loading', rows: 3 }} /></div>
+          <div className={s.cell}><AnatomySection id="referral-loading-counts" headless title={t('title')} state={{ kind: 'loading', rows: 3 }} /></div>
+        </div>
+      </>
+    );
+  }
   // A shared-access session: the way to the account is to sign out and sign in with it (as Account settings say).
   if (state === 'token') return <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction t={t} />} />;
   if (state === 'error' || !read.me) return <ErrorState title={t('error.title')} error={read.error} onRetry={read.refetch} retrying={read.isFetching} />;
@@ -132,9 +143,9 @@ function Body({ t, state, read, writes }: { t: T; state: ReturnType<typeof readS
           <RulesButton t={t} />
         )
       ) : state === 'canJoin' ? (
-        // While a join may have gone through, core's held banner stands in for Join… and the card keeps no action row.
+        // While a join may have gone through, core's held banner stands in for Join… and the card shows its calm checking note.
         writes ? (
-          writes.join.held.length > 0 ? undefined : <JoinAction t={t} rate={rate} rateAnswer={byId.rate} join={writes.join} onNote={writes.say} />
+          writes.join.held.length > 0 ? <RowNote>{t('first.checkingJoin')}</RowNote> : <JoinAction t={t} rate={rate} rateAnswer={byId.rate} join={writes.join} onNote={writes.say} />
         ) : (
           <RulesButton t={t} />
         )
@@ -178,24 +189,28 @@ function RulesButton({ t }: { t: T }) {
 function Enrolled({ t, me, state, onRefresh, writes }: { t: T; me: Me; state: ReturnType<typeof readState>; onRefresh: () => void; writes?: Writes }) {
   const area = codeArea(state, me);
   const w = writes;
-  // The sections join the page's stack (Writing): the spacing between them is the kit's, never page CSS. Row A is
-  // the wallet pair; under 1060 px of content its cards join the stack too (EnrolledLayout).
-  // While earning, the levels are cards of their own; otherwise the plain tile (no cards, no encouragement).
+  const [issuanceGone, setIssuanceGone] = useState(false);
+  useEffect(() => {
+    if (!area.form) setIssuanceGone(false);
+  }, [area.form]);
+  const noCustom = area.noCustom || issuanceGone;
+  const links = {
+    t,
+    me,
+    copy: area.copy,
+    noCustom,
+    release: w && area.release ? (code: string, onClose?: () => void) => <ReleaseButton onClose={onClose} t={t} code={code} release={w.release} onNote={w.say} /> : undefined,
+    form: w && area.form && !issuanceGone ? (
+      <CodeForm t={t} create={w.create} onNote={w.say} onGone={() => { setIssuanceGone(true); void invalidateMe(); }} />
+    ) : undefined,
+  };
   return (
     <EnrolledLayout
       t={t}
       me={me}
       earning={area.copy}
-      links={
-        <LinkCard
-          t={t}
-          me={me}
-          copy={area.copy}
-          noCustom={area.noCustom}
-          release={w && area.release ? (code) => <ReleaseButton t={t} code={code} release={w.release} onNote={w.say} /> : undefined}
-          form={w && area.form ? <CodeForm t={t} create={w.create} onNote={w.say} onGone={invalidateMe} /> : undefined}
-        />
-      }
+      links={<LinkCard {...links} part="main" />}
+      codes={area.copy ? <LinkCard {...links} part="custom" /> : undefined}
       credit={<CreditCard t={t} me={me} />}
       levels={area.copy ? <Levels t={t} me={me} /> : <LevelTile t={t} me={me} />}
       people={<Counts t={t} me={me} />}

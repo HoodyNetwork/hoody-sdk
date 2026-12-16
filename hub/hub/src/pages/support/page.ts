@@ -10,7 +10,7 @@ export default definePage({
   title: 'title',
   description: 'Support: your support tickets in the Hub. Read them, open a new ticket, reply and close one.',
   nav: { group: 'help', order: 20, icon: 'mail', label: 'nav' },
-  navCount: { load: () => import('./count'), label: 'nav.countLabel', tip: 'nav.countTip' },
+  navCount: { load: () => import('./count'), label: 'nav.countLabel', tip: 'nav.countTip', unread: true },
   layout: 'list-detail',
   // One screen: the ticket list, its selection in ?sel (ListDetailPage), New ticket in ?new=1; no sub-path.
   screens: [{ id: 'tickets', path: '' }],

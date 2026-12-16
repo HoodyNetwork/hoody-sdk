@@ -40,7 +40,7 @@ export default [
     ],
   }),
   scenarios('StatusPill', StatusPill, {
-    ignored: { className: 'no CSS classes in a terminal', icon: look, live: 'look only: the pulse of the dot; the terminal draws the dot still' },
+    ignored: { className: 'no CSS classes in a terminal', icon: look, live: 'look only: the pulse of the dot; the terminal draws the dot still', wrap: 'look only: a terminal wraps a pill\'s words to its line anyway' },
     unsupported: {},
     cases: [
       {

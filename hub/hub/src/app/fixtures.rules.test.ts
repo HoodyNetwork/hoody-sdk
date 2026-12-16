@@ -1,3 +1,4 @@
+// Checks the behavior of fixtures that exercise core rules.
 import { describe, expect, it } from 'vitest';
 import type { FixtureRule } from '@core';
 import { stateAnswer, stateRules, type FixtureState } from './fixtures';

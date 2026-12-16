@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │
  Computers             │
- Files                 │  What should we do?
- Bots                  │
+ Files                 │
+ Bots                  │  What should we do?
+ Email                 │
+ Domains               │
  Board                 │
- Demo                  │
- Vault                 │  · No computers in this realm
-                       │    Show all realms to see every computer on this account, or to get one.
-On this computer       │
- Programs              │     Show all realms
+ Demo                  │  · No computers in this realm
+ Vault                 │    Show all realms to see every computer on this account, or to get one.
+                       │
+On this computer       │     Show all realms
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

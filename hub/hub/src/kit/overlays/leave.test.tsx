@@ -23,12 +23,13 @@ beforeEach(async () => {
 
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
 
-function ClearsOnClose({ onCheck }: { onCheck: () => void }) {
+function ClearsOnClose({ onCheck, toastOnLeave = true }: { onCheck: () => void; toastOnLeave?: boolean }) {
   // The page's whole dialog state is one object; closing nulls it, outcome and onCheck with it.
   const [del, setDel] = useState<{ outcome: OutcomeLike; check: () => void } | null>({ outcome: { kind: 'pending' }, check: onCheck });
   return (
     <Dialog
       isOpen={del !== null}
+      toastOnLeave={toastOnLeave}
       onOpenChange={(o) => !o && setDel(null)}
       title="Delete atlas"
       primaryLabel="Delete"
@@ -82,6 +83,15 @@ function DeadOnClose({ onCheck }: { onCheck: () => boolean }) {
 }
 
 describe('Dialog leave toast keeps Check again', () => {
+  it('a page that keeps the recovery band can suppress the duplicate toast', async () => {
+    render(<ClearsOnClose onCheck={vi.fn()} toastOnLeave={false} />);
+    await tick();
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeDefined();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); });
+    await tick();
+    expect(toasts).toHaveLength(0);
+  });
+
   it('a page that nulls onCheck on close still gets a toast whose Check again reads back', async () => {
     const onCheck = vi.fn();
     render(<ClearsOnClose onCheck={onCheck} />);

@@ -1,24 +1,24 @@
  ‹ Back to checkout                                                   [× Close]
  Add funds
- Money you add goes to your wallet.
+ You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
- Amount                                                                       █
- │ $ 5.00                                                                  USD█
- From $5.00 to $10,000.00.                                                    █
-                                                                              █
- [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]                                 █
-                                                                              █
  Pay with                                                                     █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) Card                           │ │ ( ) Crypto                         │█
  │     Pay on the provider's page.    │ │     Choose the coin on the         │█
  │     Your wallet gets exactly what  │ │     provider's page. Credited      │█
  │     you pay once the provider      │ │     after the network confirms it; │█
- │     confirms.                      │ │     the settled amount can differ  │
- │                                    │ │     slightly after fees.           │
- └────────────────────────────────────┘ └────────────────────────────────────┘
+ │     confirms.                      │ │     the settled amount can differ  │█
+ │                                    │ │     slightly after fees.           │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              ▀
+ Amount
+ │ $ 5.00                                                                  USD
+ From $5.00 to $10,000.00.
 
- You add                                                                 $5.00
- Wallet balance now                                                      $8.80
+ [✓ Minimum · $5.00] [$10] [$20] [$50] [$100]
+
+
+   Payment method                                              Balance after
  ──────────────────────────────────────────────────────────────────────────────
-                                      [Back to checkout]   Continue to payment
+                                    [Back to checkout]   Continue to payment ⇗

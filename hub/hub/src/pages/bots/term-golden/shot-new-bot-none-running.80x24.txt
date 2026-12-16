@@ -1,24 +1,24 @@
  New Bot                                                              [× Close]
+ A Bot is an assistant on one of your computers.
  ──────────────────────────────────────────────────────────────────────────────
+ Computer                               Name                                  █
+ ┃ Choose a computer ▾                  │ plucky-ruby-… [Suggest another name]█
+ No computer is running in this realm.                                        █
+ Start one, then come back.                                                   █
  ─────────────────────────────────────────────────────────────────────────────█
- ── The Bot ──────────────────────────────────────────────────────────────────█
+ Permissions and access                                                       █
                                                                               █
- Computer                        ┃ Choose a computer ▾                        █
- The Bot runs here and starts    No computer is running in this realm. Start  █
- its tasks here.                 one, then come back.                         █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Name                            │ calm-olive-panda   [Suggest another name]  █
+ Allow everything                [■ on ]                                      █
+ Runs commands and edits files                                                █
+ without asking. Change later                                                 █
+ in Settings → Behaviour.                                                     █
                                                                               █
- Model                           Hoody Free                           [Change]█
- The model that answers you.                                                  █
- You can change it later in the                                               █
- Bot's Settings, under Model.                                                 ▀
+ Public link                     [□ off]                                      █
+ Chat in the Hub. Add a link                                                  █
+ later under Link and keys.
 
- Runs on                         (•) Hoody AI models  ( ) Claude Code
- Choose a computer first.
-
-
- ─────────────────────────────────────────────────────────────────────────────
- ── Permissions and access ───────────────────────────────────────────────────
+ Model
  ──────────────────────────────────────────────────────────────────────────────
                                                           [Cancel]  Create Bot

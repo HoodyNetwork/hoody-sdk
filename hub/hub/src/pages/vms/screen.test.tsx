@@ -81,22 +81,24 @@ describe('the Screen tab: the frame', () => {
     expect(screen.queryByRole('button', { name: strings['screen.keys.ctrlAltDel'] })).toBeNull();
   });
 
-  it('a stopped VM says its screen shows while it runs: no frame, keys off with the reason', async () => {
+  it('a stopped VM says its screen shows while it runs: no frame, keys hidden', async () => {
     await renderPage(page, { state: 'screen-keys-ok', path: '/vms/win11?tab=screen' });
     expect(await screen.findByText(strings['screen.none.notRunning'], undefined, WAIT)).toBeInTheDocument();
     expect(frame()).toBeNull();
-    const b = await keyButton('ctrlAltDel');
-    expect(soft(b)).toBe(true);
-    await userEvent.click(b);
-    await new Promise((r) => setTimeout(r, 200));
+    expect(screen.queryByRole('button', { name: strings['screen.keys.ctrlAltDel'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['screen.keys.enter'] })).toBeNull();
     expect(keysLog).toEqual([]);
   });
 
-  it('a paused VM still shows its screen; keys are not sent', async () => {
+  it('a paused VM still shows its screen; keys are off with the reason and not sent', async () => {
     await renderPage(page, { state: 'screen-paused', path: TAB });
     const b = await keyButton('enter');
     await waitFor(() => expect(frame()).not.toBeNull(), WAIT);
     expect(soft(b)).toBe(true);
+    expect(b).toHaveAccessibleDescription(expect.stringContaining(strings['screen.keys.notRunning']));
+    const cad = await keyButton('ctrlAltDel');
+    expect(soft(cad)).toBe(true);
+    expect(cad).toHaveAccessibleDescription(expect.stringContaining(strings['screen.keys.notRunning']));
     await userEvent.click(b);
     await new Promise((r) => setTimeout(r, 200));
     expect(keysLog).toEqual([]);
@@ -109,6 +111,7 @@ describe('the Screen tab: the frame', () => {
     expect(frame()).toBeNull();
     const b = await keyButton('ctrlAltDel');
     expect(soft(b)).toBe(true);
+    expect(b).toHaveAccessibleDescription(expect.stringContaining(strings['screen.keys.framed']));
     await userEvent.click(b);
     await new Promise((r) => setTimeout(r, 200));
     expect(keysLog).toEqual([]);

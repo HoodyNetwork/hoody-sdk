@@ -43,7 +43,31 @@ const storageEvent = (): void => {
 };
 const band = () => document.querySelector('[data-band="topup-unknown"]') as HTMLElement | null;
 const check = () => within(band() as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] });
-const dismiss = () => within(band() as HTMLElement).getByRole('button', { name: strings['hold.dismiss'] });
+const moreBtn = () => within(band() as HTMLElement).getByRole('button', { name: strings['col.action'] });
+const openMenu = async () => {
+  await userEvent.click(moreBtn());
+  return screen.findByRole('menu');
+};
+const menuOff = (el: Element) => el.getAttribute('aria-disabled') === 'true' || isOff(el);
+const dismissOff = async () => {
+  const menu = await openMenu();
+  const off = menuOff(within(menu).getByRole('menuitem', { name: new RegExp(strings['hold.dismiss'], 'i') }));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  return off;
+};
+const clickDismiss = async () => {
+  const menu = await openMenu();
+  await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['hold.dismiss'], 'i') }));
+};
+const bandResend = async () => {
+  const menu = await openMenu();
+  const item = within(menu).getByRole('menuitem', { name: new RegExp(strings['co.resend'], 'i') });
+  await waitFor(() => expect(menuOff(item)).toBe(false));
+  await userEvent.click(item);
+  const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
+  await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
+};
 const posts = () => calls.filter((c) => c.method === 'POST');
 const gets = () => calls.filter((c) => c.method === 'GET');
 const noteShown = () => screen.queryByText(strings['top.resolvedTitle']) !== null;
@@ -154,7 +178,7 @@ describe('the band shows core\'s record, at once', () => {
     expect(within(band() as HTMLElement).getByText('A $1,234.50 top-up may have gone through.')).toBeInTheDocument();
     expect(band()?.getAttribute('data-outcome')).toBe('pending');
     expect(isOff(check())).toBe(true);
-    expect(isOff(dismiss())).toBe(true);
+    expect(await dismissOff()).toBe(true);
     expect(stored()).toHaveLength(1);
   });
 
@@ -359,7 +383,7 @@ describe('the band shows core\'s record, at once', () => {
     });
     expect(within(band() as HTMLElement).getByText('A $1,234.50 top-up may have gone through.')).toBeInTheDocument();
     expect(isOff(check())).toBe(true);
-    expect(isOff(dismiss())).toBe(true);
+    expect(await dismissOff()).toBe(true);
     storageEvent();
     expect(within(band() as HTMLElement).getByText('A $35.00 top-up may have gone through.')).toBeInTheDocument();
     await waitFor(() => expect(isOff(check())).toBe(false), { timeout: 3000 });
@@ -394,7 +418,7 @@ describe('Check again and the confirmed resend', () => {
     const key = await lostSend();
     render(<Band />, { wrapper: wrap });
     await restored();
-    await resendFrom(within(band() as HTMLElement));
+    await bandResend();
     await waitFor(() => expect(posts()).toHaveLength(2));
     expect((posts()[1]?.body as { idempotency_key: string }).idempotency_key).toBe(key);
     await act(flush);
@@ -409,7 +433,7 @@ describe('Check again and the confirmed resend', () => {
     onFetch((c) => (c.method === 'GET' ? availability : answer.p));
     render(<Band />, { wrapper: wrap });
     await restored();
-    await resendFrom(within(band() as HTMLElement));
+    await bandResend();
     await waitFor(() => expect(posts()).toHaveLength(2));
     await act(flush);
     const out = band() as HTMLElement;
@@ -431,7 +455,7 @@ describe('Check again and the confirmed resend', () => {
     );
     render(<Band />, { wrapper: wrap });
     await restored();
-    await resendFrom(within(band() as HTMLElement));
+    await bandResend();
     await waitFor(() => expect(leave).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_band'));
     expect(posts()).toHaveLength(2);
     expect((posts()[1]?.body as { idempotency_key: string }).idempotency_key).toBe(key);
@@ -447,11 +471,11 @@ describe('Dismiss', () => {
     const sent = posts().length;
     render(<Band />, { wrapper: wrap });
     await restored();
-    await userEvent.click(dismiss());
+    await clickDismiss();
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['action.cancel'] }));
     expect(stored()).toHaveLength(1);
     expect(band()).not.toBeNull();
-    await userEvent.click(dismiss());
+    await clickDismiss();
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
     await waitFor(() => expect(band()).toBeNull());
     await act(flush);
@@ -464,7 +488,7 @@ describe('Dismiss', () => {
     await lostSend();
     render(<Band />, { wrapper: wrap });
     await restored();
-    await userEvent.click(dismiss());
+    await clickDismiss();
     const rec = stored()[0] as Record<string, unknown>;
     writeStored([{ ...rec, sending: 'othertabattempt0001', sending_at: Date.now() }]);
     storageEvent();
@@ -479,7 +503,7 @@ describe('Dismiss', () => {
     await lostSend();
     render(<Band />, { wrapper: wrap });
     await restored();
-    await userEvent.click(dismiss());
+    await clickDismiss();
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
     await waitFor(() => expect(band()).toBeNull());
     onFetch((c) => (c.method === 'GET' ? { ...availability, delayMs: 300 } : { status: 0, network: true }));
@@ -504,7 +528,7 @@ describe('Dismiss', () => {
     const held = navigator.locks;
     Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_n: string, fn: () => unknown) => open.p.then(fn) } });
     try {
-      await userEvent.click(dismiss());
+      await clickDismiss();
       await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
       await act(flush);
       expect(stored()).toHaveLength(1);
@@ -698,7 +722,7 @@ describe('a send out elsewhere, by core\'s own rule', () => {
       writeStored([{ ...rec, ...stamp(t0) }]);
       const view = render(<Band />, { wrapper: wrap });
       expect(isOff(check())).toBe(true);
-      expect(isOff(dismiss())).toBe(true);
+      expect(await dismissOff()).toBe(true);
       expect(within(band() as HTMLElement).getByText(strings['band.sendingBody'])).toBeInTheDocument();
       await act(flush);
       await act(async () => {
@@ -709,7 +733,7 @@ describe('a send out elsewhere, by core\'s own rule', () => {
         await vi.advanceTimersByTimeAsync(10_000);
       });
       expect(isOff(check())).toBe(false);
-      expect(isOff(dismiss())).toBe(false);
+      expect(await dismissOff()).toBe(false);
       expect(within(band() as HTMLElement).queryByText(strings['band.sendingBody'])).toBeNull();
       view.unmount();
       expect(vi.getTimerCount()).toBe(0);
@@ -764,7 +788,7 @@ describe('a send out elsewhere, by core\'s own rule', () => {
       });
       // 121 s since the band first saw the stamp, but the stamp was renewed 21 s ago.
       expect(isOff(check())).toBe(true);
-      expect(isOff(dismiss())).toBe(true);
+      expect(await dismissOff()).toBe(true);
       await act(async () => {
         await vi.advanceTimersByTimeAsync(100_000);
       });
@@ -805,7 +829,7 @@ describe('a send out elsewhere, by core\'s own rule', () => {
     writeStored([{ ...rec, ...stamp(Date.now() - 10 * 60_000) }]);
     render(<Band />, { wrapper: wrap });
     await restored();
-    expect(isOff(dismiss())).toBe(false);
+    expect(await dismissOff()).toBe(false);
   });
 });
 
@@ -853,8 +877,11 @@ describe('while the account is suspended', () => {
     }
     render(<Suspended />, { wrapper: wrap });
     await restored();
-    expect(dismiss()).toBeInTheDocument();
-    expect(within(band() as HTMLElement).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
+    const menu = await openMenu();
+    expect(within(menu).getByRole('menuitem', { name: new RegExp(strings['hold.dismiss'], 'i') })).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: new RegExp(strings['co.resend'], 'i') })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await userEvent.click(check());
     await act(flush);
     expect(posts()).toHaveLength(1);
@@ -911,12 +938,11 @@ describe('while the account is suspended', () => {
     expect(leave).not.toHaveBeenCalled();
   });
 
-  it('the drawer draws the resend in the "not confirmed" banner as soon as it is offered, and it is that same control once the form has loaded', async () => {
+  it('the drawer draws the resend as soon as it is offered, and it stays the same control once the form has loaded', async () => {
     await lostSend();
     render(<Funds />, { wrapper: wrap });
     // The first time the resend is on screen at all (the record is restored while the form still loads).
     const first = await inFunds().findByRole('button', { name: strings['co.resend'] });
-    expect(first.closest('[data-outcome="pending"]')).not.toBeNull();
     await waitFor(() => expect(isOff(first)).toBe(false));
     await act(flush);
     expect(first.isConnected).toBe(true);
@@ -924,10 +950,12 @@ describe('while the account is suspended', () => {
     expect(inFunds().getAllByRole('button', { name: strings['top.forget'] })).toHaveLength(1);
   });
 
-  it('the same band, not suspended, still offers the resend (the control is only hidden while banned)', async () => {
+  it('the same band, not suspended, still offers the resend in its menu (the control is only hidden while banned)', async () => {
     await lostSend();
     render(<Band />, { wrapper: wrap });
     await restored();
-    expect(await within(band() as HTMLElement).findByRole('button', { name: strings['co.resend'] })).toBeInTheDocument();
+    const menu = await openMenu();
+    expect(within(menu).getByRole('menuitem', { name: new RegExp(strings['co.resend'], 'i') })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
   });
 });

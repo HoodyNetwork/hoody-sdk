@@ -798,6 +798,11 @@ describe('error views never invent an outcome', () => {
     expect(L.errorView({ status: 403, code: 'realm_not_allowed' }).key).toBe('ask.realmNeeded');
     expect(L.errorView({ status: 404, code: 'not_found' }).key).toBe('ask.gone');
     expect(L.errorView({ status: 403, code: 'forbidden' }).key).toBe('ask.accessRefused');
+    // The start's automatic-review settings refused: nothing was created, in words that name the setting.
+    expect(plain(L.errorView({ status: 400, code: 'auto_review_invalid' }))).toEqual({ key: 'ask.reviewRefused', consumed: true });
+    expect(plain(L.errorView({ status: 422, code: 'auto_review_refused_reviewer' }))).toEqual({ key: 'ask.reviewRefused', consumed: true });
+    expect(L.errorView({ status: 409, code: 'auto_review_invalid' }).key).not.toBe('ask.reviewRefused');
+    expect(plain(L.errorView({ status: 502, code: 'auto_review_invalid' }))).toEqual({ key: 'ask.unknown', unknown: true });
     expect(L.errorView({ status: 403, code: 'other' }).key).toBe('ask.failed');
   });
   test('reads: a failed fetch is unreachable, not a permissions diagnosis', () => {

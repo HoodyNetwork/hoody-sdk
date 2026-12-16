@@ -3,38 +3,38 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │  ── Your free server is ready to claim ───────────────────────────────────────────────────────
- Board                 │  Your free server can be claimed now. Claim it to set up your first
- Demo                  │  computer.
- Vault                 │
-                       │   Claim free server   [Check again]
-On this computer       │
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Your own computers in the cloud, each with an                                        [× Hide]
- Scripts               │  AI agent. Reach them from anywhere.
+ Email               3 │  Claim it to start setting up your first computer.
+ Domains               │
+ Board                 │   Claim free server   [Check again]
+ Demo                  │
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Your own computers in the cloud, each with an                                        [× Hide]
+On this computer       │  AI agent. Reach them from anywhere.
+ Programs              │
+ Schedules             │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ Scripts               │  https://hub.example.test/auth/home?realm=all#/onboarding
  Logs                  │
- Tunnels               │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]
- Notes                 │  https://hub.example.test/auth/home?realm=all#/onboarding
- AI                    │
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  Open-source SDK and CLI
+ Notes                 │
+ AI                    │  [Star on GitHub]
+ VMs                   │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  HOW HOODY FITS TOGETHER
-Account                │
- Plans & Billing       │  1. Realms
- Referrals             │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Keys and tokens       │
- API                   │  2. Computers
- Notifications      26 │     Real Linux machines that you own, each with its own address.
+                       │
+                       │  1. Realms
+                       │     Separate spaces for work, a client or a project. The menu at the top picks one.
+                       │
+Account                │  2. Computers
+ Plans & Billing       │     Real Linux machines that you own, each with its own address.
+ Referrals             │
+ Keys and tokens       │  3. On each computer
+ API                   │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+ Notifications      26 │     there.
  Account               │
-                       │  3. On each computer
- + Rent servers        │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Guide                 │     there.
- Support               │
                        │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-                       │     API. They can ask you before risky steps.
-                       │
+ + Rent servers        │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+ Guide                 │     API. They can ask you before risky steps.
+ Support             2 │
                        │  Read the 2-minute Guide
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

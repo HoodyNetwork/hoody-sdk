@@ -1,3 +1,4 @@
+// Checks byte counts for UTF-8 text.
 import { describe, expect, it } from 'vitest';
 import { utf8Bytes } from './utf8';
 

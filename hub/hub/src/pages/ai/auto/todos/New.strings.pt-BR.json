@@ -1,4 +1,5 @@
 {
+  "new.on": "Adicione uma tarefa a uma pasta em {{computer}}.",
   "new": "Nova tarefa",
   "new.title": "Nova tarefa",
   "new.mode": "Como criar",

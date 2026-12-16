@@ -72,21 +72,26 @@ describe('Referral credit ledger', () => {
     expect(within(hold).queryByText(strings['credit.holdWhy'])).toBeNull();
   });
 
-  // Available is the balance plate: a grey ticket, its amount whole and in ink at every amount, zero
-  // included (the plate and the accent pip say it is yours; muting a zero balance is gone).
+  // Available is a prominent stat in Referral credit: its own value is the amount, whole and in ink at every amount,
+  // zero and unknown included (never muted).
   it.each([
     ['bigCredit', '$9,999,999,999,999.99'],
     ['owed', '$0.00'],
     [undefined, '$12.40'],
     ['oddMoney', '—'],
-  ])('Available (%s) sits on the balance plate and shows %s whole, never muted', async (state, text) => {
+  ])('Available (%s) shows %s whole as its own stat, never muted', async (state, text) => {
     await ledger(state);
-    const strip = document.querySelector(`dl[aria-label="${strings['credit.title']}"]`) as HTMLElement;
-    expect(strip.closest('[data-ticket="plate"]')).not.toBeNull();
-    expect(strip).not.toHaveAttribute('data-narrow');
-    const amount = within(strip).getByText(text);
-    expect(amount.className).not.toContain('muted');
-    expect(within(strip).getByText(strings['credit.available'], { selector: 'dt' })).toBeInTheDocument();
+    const credit = document.getElementById('referral-credit') as HTMLElement;
+    const caption = within(credit).getByText(strings['credit.available']);
+    // The stat: the smallest box around the caption that holds a value before it.
+    let stat: HTMLElement | null = caption.parentElement;
+    while (stat && stat !== credit && stat.firstElementChild?.contains(caption)) stat = stat.parentElement;
+    expect(stat && stat !== credit).toBe(true);
+    const value = stat!.firstElementChild as HTMLElement;
+    expect(value.textContent).toBe(text);
+    expect(stat!.textContent).toBe(`${text}${strings['credit.available']}`);
+    expect(value.className).not.toMatch(/muted/);
+    if (state === 'oddMoney') expect(within(credit).queryByText(/Next credit due/)).toBeNull();
   });
 
   it('owed above 0: an Owed row with its amount and note', async () => {
@@ -98,9 +103,9 @@ describe('Referral credit ledger', () => {
 
   it('a level the API did not name: the Withdrawal line says it is not known, never "You\'re a Referrer"', async () => {
     await ledger('unknownLevel');
-    const w = within(document.getElementById('referral-credit') as HTMLElement).getByText(strings['withdraw.label'], { selector: 'dt' }).parentElement as HTMLElement;
-    expect(within(w).getByText(strings['withdraw.lineUnknown'], { exact: false })).toBeInTheDocument();
-    expect(within(w).queryByText(strings['withdraw.line'], { exact: false })).toBeNull();
-    expect(within(w).queryByRole('button', { name: strings['withdraw.action'] })).toBeNull();
+    const credit = document.getElementById('referral-credit') as HTMLElement;
+    expect(within(credit).getByText(strings['withdraw.lineUnknown'], { exact: false })).toBeInTheDocument();
+    expect(within(credit).queryByText(strings['withdraw.line'], { exact: false })).toBeNull();
+    expect(within(credit).queryByRole('button', { name: strings['withdraw.action'] })).toBeNull();
   });
 });

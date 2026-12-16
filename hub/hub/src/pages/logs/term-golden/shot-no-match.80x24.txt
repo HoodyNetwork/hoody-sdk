@@ -4,9 +4,9 @@
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                  ×
                                                      [□ off] Live [Refresh] [⋯]
- [Clear all]
- i Changes are not shown while a filter or search is on.
- · Nothing matches in the last hour. Try a wider time range or fewer
+ Changes hidden while filtered
+ · No matches
+   Nothing matches in the last hour. Try a wider time range or fewer
    filters.
    [Clear filters]
 

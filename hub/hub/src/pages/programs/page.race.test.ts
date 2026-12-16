@@ -35,15 +35,18 @@ describe('programs: Check runs once at a time', () => {
     await waitFor(() => expect(webOp()?.status).toBe('unknown'));
     await userEvent.click((await screen.findAllByRole('button', { name: /Check again/ }))[0] as HTMLElement);
     await waitFor(() => expect(gate.calls).toBe(1));
-    // Every Check control, the row's and the inspector's, whatever it says now (Check again, or Checking… while busy).
+    // Every Check control, the inspector's and the row's (in its ⋯ menu), whatever it says now (Check again, or
+    // Checking… while busy): two at least, and pressing each sends no second read.
     const checks = screen.getAllByRole('button', { name: /Check again|Checking/ });
-    expect(checks.length).toBeGreaterThanOrEqual(2);
     for (const b of checks) await userEvent.click(b);
     const row = screen.getAllByText('web').map((el) => el.closest('tr')).find((tr): tr is HTMLTableRowElement => !!tr);
     if (!row) throw new Error('no row');
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     const menu = await screen.findByRole('menu');
-    expect(within(menu).queryByRole('menuitem', { name: /Check/ })).toBeNull();
+    const item = within(menu).getByRole('menuitem', { name: /Check again|Checking/ });
+    expect([...checks, item].length).toBeGreaterThanOrEqual(2);
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(item).catch(() => undefined);
     await userEvent.keyboard('{Escape}');
     expect(gate.calls).toBe(1);
     gate.open();

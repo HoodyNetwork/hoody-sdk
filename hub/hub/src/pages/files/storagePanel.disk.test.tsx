@@ -14,7 +14,7 @@ import { storageRules, type StorageOpts } from './storage/fixtures';
 import strings from './storage/strings.en.json';
 
 const C = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: 'p'.repeat(24), server_id: 's'.repeat(24), server_name: 'n12' };
-const GIB = 1024 ** 3;
+const GB = 1024 ** 3; // a computer's own disk is counted in 1024s, like the size its plan names
 const list = (status: string) => ({ rows: [{ ...C, status }], failed: false, error: null, complete: true, more: false, capped: false, unproven: false, loading: false, retry: () => undefined }) as unknown as FilesComputers;
 
 function mount(status: string, disk?: StorageOpts['disk']) {
@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("Files' Storage tab: the computer's own disk", () => {
   it('a running computer: used of total in bytes words, with a meter', async () => {
-    mount('running', { usage: 2 * GIB, total: 10 * GIB });
+    mount('running', { usage: 2 * GB, total: 10 * GB });
     const f = await fact();
     const words = strings['glance.disk.n'].replace('{{used}}', '2 GB').replace('{{total}}', '10 GB');
     expect(await within(f).findAllByText(words)).not.toHaveLength(0);
@@ -47,7 +47,7 @@ describe("Files' Storage tab: the computer's own disk", () => {
   });
 
   it('an answer without a size says Can\'t tell', async () => {
-    mount('running', { usage: 3 * GIB, total: 0 });
+    mount('running', { usage: 3 * GB, total: 0 });
     const f = await fact();
     expect(await within(f).findByText(strings['glance.cantTell'])).toBeInTheDocument();
   });

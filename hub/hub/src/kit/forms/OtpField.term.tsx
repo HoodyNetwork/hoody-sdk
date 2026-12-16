@@ -22,6 +22,7 @@ import { focusInk } from '../../term/prim/FocusInk';
 export type { OtpFieldProps } from './OtpField';
 export { otpDigits };
 
+/** Terminal OtpField — collect a one-time code as a single value. */
 export const OtpField: typeof Web.OtpField = ({ label, value, onChange, onComplete, description, errorMessage, isDisabled, autoFocus, length = 6, resetKey, submitOnEnter = true, inputRef }) => {
   const t = useStrings(strings);
   const tt = useStrings(ts);

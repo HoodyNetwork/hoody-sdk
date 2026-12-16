@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Addresses                                         + New mailbox  [⋯]
+ Computers             │     Mail                │
+ Files                 │  ▌@ Addresses           │ Mailboxes    Aliases    Throwaways    Storage limit
+ Bots                  │     Domains             │ 3 of 10      4          61 of 300     10 GB
+▌Email               3 │     Forwarding          │              of 100                   Total in All realms
+ Domains               │     Webhooks            │
+ Board                 │     Senders             │ ── Your subdomain ────────────────────────── [Show all realms] [⋯] ─
+ Demo                  │     Usage               │ Change your subdomain from the All realms view: its mailboxes can be
+ Vault                 │                         │ in any realm.
+                       │   Inboxes               │ Subdomain
+On atlas ▾             │   Aada@hoody.email2     │ ada.hoody.email                                               ⧉ copy
+ Programs              │   Awork@ada.hoody.ema…  │ ────────────────────────────────────────────────────────────────────
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │ Accept any name                 [□ off]
+ Logs                  │                         │ Only addresses you create on
+ Tunnels               │                         │ this subdomain receive email.
+ Notes                 │                         │ Turn this on to receive every
+ AI                    │                         │ name.
+ VMs                   │                         │
+                       │                         │ Default mailbox                 │ ada@hoody.email ▾
+                       │                         │
+                       │                         │
+                       │                         │ ── Mailboxes, aliases and throwaways ───────────────────────────────
+                       │                         │ / Search             Filters ▾
+                       │                         │ 3 addresses  [↻ Refresh]  View options ▾
+Account                │                         │
+ Plans & Billing       │                         │   Address                            Kind ↑        State
+ Referrals             │                         │ ▌ ada@hoody.email                     Mailbox      ● Active        ⋯
+ Keys and tokens       │                         │   orders@hoodymail.test               Mailbox      ● Active        ⋯
+ API                   │                         │   work@ada.hoody.email                Mailbox      ● Active        ⋯
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

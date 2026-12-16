@@ -1,14 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Advanced ─────────────────────── [Set in Helpers] ─
- │ Model                 Read-only for now. Change these with the Hoody agent.
- │ Runs on               Model routing        Off
- │ Behaviour             Replies later        Off
- │ Voice                 Waits for a reply    30 seconds
- │ The helpers it        Realtime items kept  200
- │ starts
- │ Helpers
- │ Guardrails and
- │ limits
+                                                                              █
+   Settings sections                                              Advanced ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │ Model                                                                      █
+ │ Behaviour                                                                  █
+ │ Voice                                                                      █
+ │                                                                            █
+ │                                                                            █
+ │ The helpers it starts                                                      █
+ │ Helpers                                                                    █
+ │ Guardrails and limits                                                      █
+ │                                                                            ▀
+ │
  │▌Advanced
+
+   ── Advanced ────────────────────────────────────────── [Set in Helpers] ─
+   Model routing is configured in Helpers. The other runtime limits are
+   read-only.

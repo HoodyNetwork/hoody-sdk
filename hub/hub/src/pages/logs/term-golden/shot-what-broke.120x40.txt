@@ -3,38 +3,38 @@
  Computers             │  55 events failed in the last hour.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  │ ● SG atlas · █ Personal ▾ Result: Failed only ×  When: 1 hour │ / Search
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  [Clear all]
-                       │  ! Problems jumped around Nov 11, 08:46 AM (40 in a short span).          [Around this moment]
-On atlas ▾             │  i Changes are not shown while a filter or search is on.
- Programs              │
- Schedules             │    Time     Result   From   What happened                         Visitor                Took
- Scripts               │  ▌ 08:57:06 ✗ Failed Visits PUT 500 Browser: tried to change …/1  93.184.216.203 SG    220 ms█
-▌Logs                  │    08:52:55 ✗ Failed Visits DELETE 500 …/health                   93.184.216.154 JP    329 ms█
- Tunnels               │    08:48:45 ✗ Failed Visits GET 500 …/session                     93.184.216.105 BR    438 ms░
- Notes                 │    08:46:46 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.23       1,173 ms░
- AI                    │    08:46:45 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.16       1,166 ms░
- VMs                   │    08:46:44 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.9        1,159 ms░
-                       │    08:46:43 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.2        1,152 ms░
-Account                │    08:46:42 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.245      1,145 ms░
- Plans & Billing       │    08:46:40 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.238      1,138 ms░
- Referrals             │    08:46:39 ✗ Failed Visits GET 500 …/download/report.pdf         203.0.113.231      1,131 ms░
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Email               3 │  │ ● SG atlas · █ Personal ▾ Result: Failed only ×  When: 1 hour │ / Search
+ Domains               │                                                                     [□ off] Live [Refresh] [⋯]
+ Board                 │  ! Problems jumped around Nov 11, 08:46 AM (40 in a short span).          [Around this moment]
+ Demo                  │  Changes hidden while filtered
+ Vault                 │
+                       │    Time     Result   From   What happened                           Visitor              Took
+On atlas ▾             │  ▌ 08:57:06 ✗ Failed Visits PUT 500 Browser: tried to change /tab/1 93.184.216.203 SG  220 ms█
+ Programs              │    08:52:55 ✗ Failed Visits DELETE 500 …/health                     93.184.216.154 JP  329 ms█
+ Schedules             │    08:48:45 ✗ Failed Visits GET 500 …/session                       93.184.216.105 BR  438 ms█
+ Scripts               │    08:46:46 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.23        1.2 s█
+▌Logs                  │    08:46:45 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.16        1.2 s█
+ Tunnels               │    08:46:44 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.9         1.2 s█
+ Notes                 │    08:46:43 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.2         1.2 s█
+ AI                    │    08:46:42 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.245       1.1 s█
+ VMs                   │    08:46:40 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.238       1.1 s█
+                       │    08:46:39 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.231       1.1 s█
+                       │    08:46:38 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.224       1.1 s█
+                       │    08:46:37 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.217       1.1 s█
+                       │    08:46:36 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.210       1.1 s█
+                       │    08:46:34 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.203       1.1 s█
+                       │    08:46:33 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.196       1.1 s░
+Account                │    08:46:32 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.189       1.1 s░
+ Plans & Billing       │    08:46:31 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.182       1.1 s░
+ Referrals             │    08:46:30 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.175       1.1 s░
+ Keys and tokens       │    08:46:28 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.168       1.1 s░
+ API                   │    08:46:27 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.161       1.1 s░
+ Notifications      26 │    08:46:26 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.154       1.1 s░
+ Account               │    08:46:25 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.147       1.0 s░
+                       │    08:46:24 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.140       1.0 s░
+ + Rent servers        │    08:46:22 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.133       1.0 s░
+ Guide                 │    08:46:21 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.126       1.0 s░
+ Support             2 │    08:46:20 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.119       1.0 s░
+                       │    08:46:19 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.112       1.0 s░
+hub.example.test       │    08:46:18 ✗ Failed Visits GET 500 …/download/report.pdf           203.0.113.105       1.0 s░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

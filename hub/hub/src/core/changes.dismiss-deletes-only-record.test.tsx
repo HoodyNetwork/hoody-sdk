@@ -151,7 +151,7 @@ describe('R1\'s pending answer queued, then the copy dismissed, completed or rel
     await C.guarded('s', 'c2', async () => ({ outcome: 'pending' as const, idem: 'K0' }), META);
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);
     await spins();
-    const r1 = await roundTrip(); // a replay of K0
+    const r1 = await roundTrip(); // Replay the retained key.
     const open = await storeLockHeld();
     r1.answer('pending', 'K0');
     await r1.going;

@@ -1,0 +1,24 @@
+ New email                                                            [× Close]
+ A plain text email.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Today's sending limit is used up. Daily counts start again at Oct 24,    █
+ │   2026, 12:00 AM.                                                          █
+                                                                              █
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          █
+                                                                              █
+ To                                                                           ▀
+ │ ___________________________________________________________________________
+ billing@acme.example.test x
+
+ [+ Add Cc] [+ Add Bcc]
+
+ Subject
+ ┃ Hello
+
+ Message
+ │ Write your message…
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through                                           [Cancel]  [Send]

@@ -10,6 +10,7 @@ import { useFieldLock } from './lock';
 
 export type { EnvRow, EnvRowsProps } from './EnvRows';
 
+/** Terminal EnvRows — edit environment entries as name and value pairs. */
 export const EnvRows: typeof Web.EnvRows = ({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDisabled, ...words }) => {
   const legend = words.label ?? words.legend;
   const help = words.description ?? words.help;

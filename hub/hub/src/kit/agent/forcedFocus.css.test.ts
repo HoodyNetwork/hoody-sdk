@@ -22,11 +22,11 @@ function forced(css: string, sel: string): string {
 
 describe('chat focus in forced colours', () => {
   const conv = read('Conversation.module.css');
-  it('the draft box shows the kit focus ring while anything in it has focus', () => {
-    expect(conv).toMatch(/\.composer:focus-within\s*\{[^}]*box-shadow:\s*var\(--focus-ring\)/);
+  it('the draft box shows the kit focus ring while typing in the input', () => {
+    expect(conv).toMatch(/\.composer:has\(> \.input:focus\)\s*\{[^}]*box-shadow:\s*var\(--focus-ring\)/);
   });
   it('the draft box has a Highlight outline in forced colours', () => {
-    expect(forced(conv, '.composer:focus-within')).toMatch(/outline:\s*var\(--bw-2\)\s*solid\s*Highlight/i);
+    expect(forced(conv, '.composer:has(> .input:focus)')).toMatch(/outline:\s*var\(--bw-2\)\s*solid\s*Highlight/i);
   });
   it('the "/" and "@" lists mark their active row in forced colours', () => {
     expect(forced(read('SlashMenu.module.css'), '.item[data-focused]')).toMatch(/outline:\s*var\(--bw-2\)\s*solid\s*Highlight/i);

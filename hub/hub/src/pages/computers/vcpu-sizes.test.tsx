@@ -88,19 +88,31 @@ describe('cores by hardware, as drawn', () => {
 });
 
 describe('Get a computer: the size on its plate', () => {
-  const sizeOf = (over: Partial<Server>) => {
+  const plateOf = (over: Partial<Server>) => {
     cleanup();
-    render(<Summary missing={null} server={srv({ cpu: 16, ram: 64, ...over })} software={[]} autostart={false} />);
-    const dt = screen.getByText(strings['create.sum.size'], { selector: 'dt' });
-    return dt.nextElementSibling?.textContent ?? '';
+    render(<Summary missing={null} server={srv({ cpu: 16, ram: 64, ...over })} autostart={false} />);
+    return screen.getByRole('group', { name: strings['create.sum.label'] });
   };
 
   it('a whole machine: dedicated cores, shared only by the user\'s own computers', () => {
-    expect(sizeOf({ kind: 'metal' })).toBe('16 dedicated cores, 64 GB RAM, shared by your computers');
+    const p = plateOf({ kind: 'metal' });
+    expect(p).toHaveTextContent('16');
+    expect(p).toHaveTextContent(strings['card.dedicated_other']);
+    expect(p).toHaveTextContent('64 GB');
+    expect(p).toHaveTextContent(strings['create.sum.shareOwn']);
   });
 
-  it('a slice of a shared host keeps "shared"; a kind not known keeps plain cores and "shared"', () => {
-    expect(sizeOf({ kind: 'subserver' })).toBe('16 vCPU, 64 GB RAM, shared');
-    expect(sizeOf({ kind: null })).toBe('16 cores, 64 GB RAM, shared');
+  it('a slice of a shared host keeps shared note and vCPU; a kind not known keeps plain cores and shared note', () => {
+    const slice = plateOf({ kind: 'subserver' });
+    expect(slice).toHaveTextContent('16');
+    expect(slice).toHaveTextContent(strings['card.vcpu']);
+    expect(slice).toHaveTextContent('64 GB');
+    expect(slice).toHaveTextContent(strings['create.sum.share']);
+
+    const unknown = plateOf({ kind: null });
+    expect(unknown).toHaveTextContent('16');
+    expect(unknown).toHaveTextContent(strings['card.cores_other']);
+    expect(unknown).toHaveTextContent('64 GB');
+    expect(unknown).toHaveTextContent(strings['create.sum.share']);
   });
 });

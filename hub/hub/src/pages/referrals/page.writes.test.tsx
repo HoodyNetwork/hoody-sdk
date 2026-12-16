@@ -3,13 +3,15 @@
 // on the page. The unknown-outcome rules themselves (one send, proofs, reload, realm, tabs) are writes.test.tsx, on the real core.
 import { describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import kitStrings from '@kit/strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
 const T = 8000;
 const open = (state?: string) => renderPage(page, { path: '/referrals', ...(state ? { state } : {}) });
 const user = () => userEvent.setup();
-const releaseOf = (code: string) => screen.queryByRole('button', { name: `Retire ${code}` });
+const actionsOf = (code: string) => screen.queryByRole('button', { name: strings['code.actions'].replace('{{code}}', code) });
 const field = () => screen.queryByRole('textbox', { name: strings['create.label'] });
 const pending = () => document.querySelectorAll('[data-outcome="pending"]');
 const failedNote = () => document.querySelector('[data-outcome="failed"]');
@@ -27,8 +29,12 @@ async function create(code: string) {
   await user().click(screen.getByRole('button', { name: strings['create.action'] }));
   await settle();
 }
+async function openRetire(code: string) {
+  await user().click(await screen.findByRole('button', { name: strings['code.actions'].replace('{{code}}', code) }, { timeout: T }));
+  await user().click(await screen.findByRole('menuitem', { name: new RegExp(strings['release.action']) }));
+}
 async function release(code: string) {
-  await user().click(await screen.findByRole('button', { name: `Retire ${code}` }, { timeout: T }));
+  await openRetire(code);
   const d = within(await screen.findByRole('alertdialog'));
   await user().click(d.getByRole('button', { name: strings['release.confirm'] }));
   await settle();
@@ -78,20 +84,21 @@ describe('referrals writes on the page', () => {
     expect(pending()).toHaveLength(0);
   });
 
-  it('join pending: the held banner, no Join… to press again, and nothing worded failed', async () => {
+  it('join pending: the held banner, calm checking note instead of Join…, and nothing worded failed', async () => {
     await open('joinPending');
     await join();
     expect(await screen.findByText(strings['held.join'], undefined, { timeout: T })).toBeInTheDocument();
+    expect(screen.getByText(strings['first.checkingJoin'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['join.action'] })).toBeNull();
     expect(failedNote()).toBeNull();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
   });
 
-  it('a member: Release… on the active custom code only, never on the joining code', async () => {
+  it('a member: row actions menu on the active custom code only, never on the joining code', async () => {
     await open();
     expect(await screen.findByText(strings['link.title'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(releaseOf('maya-builds')).toBeInTheDocument();
-    expect(releaseOf('k7m2q9xa')).toBeNull();
+    expect(actionsOf('maya-builds')).toBeInTheDocument();
+    expect(actionsOf('k7m2q9xa')).toBeNull();
     expect(field()).toBeInTheDocument();
     // the transport bound (1..64), not a shape rule
     expect(field()).toHaveAttribute('maxlength', '64');
@@ -99,7 +106,7 @@ describe('referrals writes on the page', () => {
 
   it('release asks first (danger, plain confirm) with what it means; Release takes it off the list', async () => {
     await open();
-    await user().click(await screen.findByRole('button', { name: 'Retire maya-builds' }, { timeout: T }));
+    await openRetire('maya-builds');
     const d = within(await screen.findByRole('alertdialog'));
     expect(d.getByText('Retire maya-builds?')).toBeInTheDocument();
     expect(d.getByText(strings['release.gone'])).toBeInTheDocument();
@@ -109,18 +116,18 @@ describe('referrals writes on the page', () => {
     expect(pending()).toHaveLength(0);
   });
 
-  it('a blocked custom code has no Release…', async () => {
+  it('a blocked custom code has no row menu or Retire…', async () => {
     await open('blocked');
     expect(await screen.findByText(strings['code.blocked'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(releaseOf('maya-builds')).toBeNull();
+    expect(actionsOf('maya-builds')).toBeNull();
   });
 
-  it('states_match_fixtures: earning paused and removed show neither Release… nor the form', async () => {
+  it('states_match_fixtures: earning paused and removed show neither row actions nor the form', async () => {
     for (const s of ['earningPaused', 'removed']) {
       cleanup();
       await open(s);
       expect(await screen.findByText(strings['credit.title'], undefined, { timeout: T })).toBeInTheDocument();
-      expect(releaseOf('maya-builds')).toBeNull();
+      expect(actionsOf('maya-builds')).toBeNull();
       expect(field()).toBeNull();
     }
   });
@@ -164,18 +171,27 @@ describe('referrals writes on the page', () => {
     }
   });
 
-  it('create taken: the words, the form stays', async () => {
+  it('create taken: the words at the field, the form stays, and the outcome line with the refusal\'s Details', async () => {
     await open('createTaken');
     await create('fresh-one');
     expect(await screen.findByText(strings['check.taken'], undefined, { timeout: T })).toBeInTheDocument();
     expect(field()).toBeInTheDocument();
+    // The field keeps the words, as its own error.
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field()).toHaveAccessibleDescription(new RegExp(strings['check.taken'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    expect(await screen.findByText(kitStrings['outcome.failed.title'], undefined, { timeout: T })).toBeInTheDocument();
+    expect(screen.getByText(strings['create.refused'])).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: stateStrings['err.details'] }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('create refused because the account can\'t make codes: the form hides with the neutral line', async () => {
+  it('create refused because the account can\'t make codes: the form hides with the neutral line, and the refusal is said with its Details', async () => {
     await open('createIssuanceBlocked');
     await create('fresh-one');
     await waitFor(() => expect(field()).toBeNull());
     expect(screen.getAllByText(strings['codes.unavailable']).length).toBeGreaterThanOrEqual(1);
+    // The outcome note outlives the form: "This didn't go through", with the refusal's Details.
+    expect(await screen.findByText(kitStrings['outcome.failed.title'], undefined, { timeout: T })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: stateStrings['err.details'] }).length).toBeGreaterThanOrEqual(1);
   });
 
   it('release not removable: the words', async () => {

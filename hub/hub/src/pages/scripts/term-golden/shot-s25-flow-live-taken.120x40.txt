@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it  ▌5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ WHAT GOES LIVE                                                                            │
-                       │  │ /notes answers on atlas once it is live.                                                  │
-On atlas ▾             │  │ It answers at once. Turn it off or delete it from Scripts.                                │
- Programs              │  │ At    /notes                                  Runs  Only when its address is called       │
- Schedules             │  │ On    atlas                                   Link  No public link                        │
-▌Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │    │ ✗ Not made: the address was just taken
- Notes                 │    │   A script was saved at /notes on atlas after you checked it, so nothing was changed.
- AI                    │    │   Pick another address.
+ Email               3 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
+ Domains               │  WHAT GOES LIVE
+ Board                 │  /notes answers on atlas once it is live.
+ Demo                  │  It answers at once. Turn it off or delete it from Scripts.
+ Vault                 │  At    /notes
+                       │  On    atlas
+On atlas ▾             │  Runs  Only when its address is called
+ Programs              │  Link  No public link
+ Schedules             │  │ ✗ Not made: the address was just taken
+▌Scripts               │  │   A script was saved at /notes on atlas after you checked it, so nothing was changed. Pick
+ Logs                  │  │   another address.
+ Tunnels               │
+ Notes                 │   Change the address
+ AI                    │
  VMs                   │
-                       │     Change the address
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │  Questions
- API                   │  ▸ What is a script?
- Notifications      26 │  ▸ Do I need to know how to code?
- Account               │  ▸ What can a script do?
+                       │  Questions
+                       │  ▸ What is a script?
+                       │  ▸ Do I need to know how to code?
+                       │  ▸ What can a script do?
                        │  ▸ How does the assistant write a script?
- + Rent servers        │  ▸ How do I make a script run on a schedule?
- Guide                 │  ▸ What is a public link, and how is its name chosen?
- Support               │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │  ▸ How do I make a script run on a schedule?
+Account                │  ▸ What is a public link, and how is its name chosen?
+ Plans & Billing       │  ▸ How does a script key work?
+ Referrals             │  ▸ Where do I keep secrets such as passwords or API keys?
+ Keys and tokens       │  ▸ What are magic comments, and what do the settings do?
+ API                   │  ▸ Can I undo a change or bring back a deleted script?
+ Notifications      26 │
+ Account               │
                        │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The check covers exactly this code. Back to change anything.
-                       │  [Back]                                                               [Cancel]  [Make it live]
+hub.example.test       │  [Back]                                                               [Cancel]  [Make it live]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

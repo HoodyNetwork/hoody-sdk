@@ -3,38 +3,38 @@
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  / Search servers           Filters ▾                   2 servers  [↻ Refresh]  More actions ▾
  Board                 │
- Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
- Vault                 │    Plan                                State           Renews                                █
-                       │    Large                               ● Active        Renews Dec 10, 2026                   █
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │  / Search servers                                      2 servers  [↻ Refresh]  More actions ▾█
- Scripts               │                                                                                              █
- Logs                  │  ▾ Free · 1                                                                                  █
- Tunnels               │  ▌   ash-3                                                                                   █
- Notes                 │      US Ashburn · i Free · Capacity —                                                        █
- AI                    │      AI USE                                                                                  █
- VMs                   │      Chat            ████░░░░░░ 40%                                                          █
-                       │      Quick decisions ░░░░░░░░░░ 0%                                                           █
-Account                │      Web search      █████████░ ! 90%                                                        █
- Plans & Billing       │      Speech          Not on this server                                                      █
- Referrals             │      Transcription   No reading                                                              █
- Keys and tokens       │      Get more room                                                                           █
- API                   │                                                                                              █
- Notifications      26 │  ▾ Bare metal · 1                                                                            █
- Account               │      n12                                                                                     █
-                       │      SG Singapore · 18 days left · Capacity —                                                █
- + Rent servers        │      AI USE                                                                                  █
- Guide                 │      AI use can't be read for this server right now.                                         █
- Support               │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  Questions                                                                                   █
-                       │  ▸ What does a new computer come with?                                                       █
-                       │  ▸ What are realms and projects?                                                             █
-                       │  ▸ Who can open my computer's programs?                                                      █
-                       │  ▸ How does the firewall work, and what does No internet block?                              █
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
+ Demo                  │  ▌ A ash-3 › · Free
+ Vault                 │    US Ashburn
+                       │    4 vCPU · 8 GB RAM · 160 GB disk
+On atlas ▾             │    3 computers ›
+ Programs              │    Get more room
+ Schedules             │    ● Active
+ Scripts               │    Nothing to renew
+ Logs                  │
+ Tunnels               │    N n12 › · Large · Bare metal
+ Notes                 │    SG Singapore
+ AI                    │    16 dedicated cores · 64 GB RAM · 1 TB disk
+ VMs                   │    3 computers ›
+                       │    ● Active
+                       │    Renews Dec 10, 2026
+                       │
+                       │
+                       │
+                       │  Questions
+Account                │  ▸ What does a new computer come with?
+ Plans & Billing       │  ▸ What are realms and projects?
+ Referrals             │  ▸ What does First project mean?
+ Keys and tokens       │  ▸ How do People and Access rules work together?
+ API                   │  ▸ What can I do in a project shared with me?
+ Notifications      26 │  ▸ Why is a project marked “Not in this realm”?
+ Account               │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+ + Rent servers        │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Guide                 │  ▸ How do I use my own domain for a web address?
+ Support             2 │  ▸ How do I get a shell on my computer?
+                       │  ▸ What is the difference between a snapshot and a zip backup?
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

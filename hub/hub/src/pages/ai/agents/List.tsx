@@ -7,7 +7,7 @@
 // The icon is the kit InfoTip's icon form, its subject "<column>: <value>" (named "About Tools: All tools"); a table
 // cell does not wrap, so the value and its icon stay on one line. The Default tag has no tip: its words open the agent
 // like the rest of the row, and the agent's Overview says what Default means.
-import { createColumnHelper, DataTable, EmptyState, Icon, InfoTip, Tag, useDataView, useStrings, type DataView } from '@kit';
+import { Button, createColumnHelper, DataTable, EmptyState, Icon, InfoTip, Tag, useDataView, useStrings, type DataView } from '@kit';
 import { useCallback, useMemo } from 'react';
 import { groupAgents, groupOf, WHERE, whereOf, type AgentRow } from './logic';
 import { groupWord, toolsCell, toolsCellTip, whereTip, whereWord } from './words';
@@ -118,10 +118,10 @@ function useColumns() {
         cell: (c) => {
           const r = c.row.original;
           const w = whereOf(r);
-          if (!w) return <Tag>{t('prov.unknown')}</Tag>;
+          if (!w) return t('prov.unknown');
           return (
             <>
-              <Tag>{whereWord(t, w)}</Tag>
+              {whereWord(t, w)}
               <InfoTip text={whereTip(t, w)} subject={t('list.cellTip', { column: t('col.where'), value: whereWord(t, w) })} />
             </>
           );
@@ -141,9 +141,10 @@ export interface AgentListProps {
   onSelect: (name: string) => void;
   onRetry: () => void;
   onRefresh: () => void;
+  onCreate?: (() => void) | undefined;
 }
 
-export function AgentList({ view, columns, rows, selected, onSelect, onRetry, onRefresh }: AgentListProps) {
+export function AgentList({ view, columns, rows, selected, onSelect, onRetry, onRefresh, onCreate }: AgentListProps) {
   const t = useStrings(strings);
   // Groups in index order; a user-owned agent is under Yours whatever its first label (groupOf).
   const groups = useMemo(() => groupAgents(rows).map((g) => ({ id: g.group, label: groupWord(t, g.group) })), [rows, t]);
@@ -163,7 +164,7 @@ export function AgentList({ view, columns, rows, selected, onSelect, onRetry, on
       noViewMenu
       countLabel={(n) => t('list.count', { count: n })}
       noMatch={t('list.noMatch')}
-      empty={<EmptyState icon="hoody-ai-agent" title={t('state.empty')} body={t('state.emptyBody')} />}
+      empty={<EmptyState icon="hoody-ai-agent" title={t('state.empty')} body={t(onCreate ? 'create.empty' : 'state.emptyBody')} action={onCreate ? <Button variant="primary" icon="plus" onPress={onCreate}>{t('create.open')}</Button> : undefined} />}
     />
   );
 }

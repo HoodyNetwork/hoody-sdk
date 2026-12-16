@@ -3,22 +3,22 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC                             █
  ━━━━━━━━─┌──────────────────────────────────────────────────────────┐────────█
- [Up one f│ ! Delete notes.txt?                                Esc × │        █
-          │ ──────────────────────────────────────────────────────── │oad] [⋯]█
-          │ It is deleted from atlas.                                │        █
- / Search │ Folder: /home/ada                                        │ptions ▾█
-   [ ] Nam│ There is no trash: this can't be undone.                 │ ↑      █
-   [ ] caf│                                                          │er     ⋯█
-   [ ] odd│                                       [Cancel]  [Delete] │er     ⋯█
-   [ ] pro└──────────────────────────────────────────────────────────┘er     ⋯█
-   [ ] bell\x07.txt                    3 B Oct 23, 2025, 4:13 AM  File       ⋯█
-   [ ] hosts-link                    220 B Oct 23, 2025, 3:13 AM  File       ⋯█
-   [ ] notes.txt                    1.2 KB Oct 23, 2025, 6:13 AM  File       ⋯█
-   [ ] report.pdf                   471 KB Oct 23, 2025, 5:13 AM  File       ⋯█
+ [Up one f│ ! Delete notes.txt?                                Esc × │oad] [⋯]█
+          │ ──────────────────────────────────────────────────────── │        █
+ / Search │ It is deleted from atlas.                                │ptions ▾█
+   [ ] Nam│                                                          │        █
+   [ ] Fol│ • Folder: /home/ada                                      │       ⋯█
+   [ ] Fol│ • There is no trash: this can't be undone.               │       ⋯█
+   [ ] Fol│                                                          │       ⋯█
+   [ ] Tex│                                       [Cancel]  [Delete] │ume…   ⋯█
+   [ ] Fil└──────────────────────────────────────────────────────────┘       ⋯█
+   [ ] Text document notes.txt   1.2 KB Oct 23, 2025, 6:13 AM Text docume…   ⋯█
+   [ ] PDF report.pdf            482 KB Oct 23, 2025, 5:13 AM PDF            ⋯█
                                                                               █
  Questions                                                                    █
- ▸ How do I open a computer's files on my own device?
- ▸ How do I mount the files on Linux without a desktop?
+ ▸ How do I open a computer's files on my own device?                         █
+ ▸ How do I mount the files on Linux without a desktop?                       ▀
  ▸ Can I mount from the command line or from my code?
  ▸ What do I need to use a computer's files from my PC?
+ ▸ How do I put a folder from my PC into a computer?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

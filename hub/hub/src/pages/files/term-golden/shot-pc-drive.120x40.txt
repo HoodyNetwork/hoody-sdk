@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC                                            █
  Bots                  │  ───────────────────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────█
- Board                 │                                                                                              █
- Demo                  │  ── What do you want to do? ─────────────────────────────────────────────────────────────────█
- Vault                 │  Pick one. The steps below are for that choice only.                                         █
-                       │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
-On atlas ▾             │  │ ( ) Work on atlas's files  │ │ (•) Open them as a network │ │ ( ) Give atlas a folder    │█
- Programs              │  │     in a folder on your PC │ │     drive                  │ │     from your PC           │█
- Schedules             │  │     Open, edit and save    │ │     Nothing to install:    │ │     The folder shows up    │█
- Scripts               │  │     them with your own     │ │     Finder, File Explorer  │ │     inside atlas while a   │█
- Logs                  │  │     programs, at any size. │ │     or GNOME Files. Best   │ │     command runs on your   │█
- Tunnels               │  │     Needs the Hoody CLI.   │ │     for a quick look and   │ │     PC. Needs the Hoody    │█
- Notes                 │  │                            │ │     small files.           │ │     CLI.                   │█
- AI                    │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
- VMs                   │  ┌────────────────────────────┐                                                              █
-                       │  │ ( ) Do it from your code   │                                                              █
-Account                │  │     Mount atlas's files    │                                                              █
- Plans & Billing       │  │     from JavaScript or     │                                                              █
- Referrals             │  │     TypeScript with the    │                                                              █
- Keys and tokens       │  │     Hoody SDK.             │                                                              █
- API                   │  └────────────────────────────┘                                                              █
- Notifications      26 │  SFTP, scp and SSH forwarding aren't offered: the public SSH gateway refuses them.           █
- Account               │                                                                                              █
+ Email               3 │                                                                                              █
+ Domains               │  ── What do you want to do? ─────────────────────────────────────────────────────────────────█
+ Board                 │  Pick one. The steps below are for that choice only.                                         █
+ Demo                  │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
+ Vault                 │  │ ( ) Work on atlas's files  │ │ (•) Open them as a network │ │ ( ) Give atlas a folder    │█
+                       │  │     in a folder on your PC │ │     drive                  │ │     from your PC           │█
+On atlas ▾             │  │     Open, edit and save    │ │     Nothing to install:    │ │     The folder shows up    │█
+ Programs              │  │     them with your own     │ │     Finder, File Explorer  │ │     inside atlas while a   │█
+ Schedules             │  │     programs, at any size. │ │     or GNOME Files. Best   │ │     command runs on your   │█
+ Scripts               │  │     Needs the Hoody CLI.   │ │     for a quick look and   │ │     PC. Needs the Hoody    │█
+ Logs                  │  │                            │ │     small files.           │ │     CLI.                   │█
+ Tunnels               │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
+ Notes                 │  ┌────────────────────────────┐                                                              █
+ AI                    │  │ ( ) Do it from your code   │                                                              █
+ VMs                   │  │     Mount atlas's files    │                                                              █
+                       │  │     from JavaScript or     │                                                              █
+                       │  │     TypeScript with the    │                                                              █
+                       │  │     Hoody SDK.             │                                                              █
+                       │  └────────────────────────────┘                                                              █
+                       │  SFTP, scp and SSH forwarding aren't offered: the public SSH gateway refuses them.           ▀
                        │
- + Rent servers        │  ── Open atlas's files as a network drive ───────────────────────────────────────────────────
- Guide                 │  Paste this address on your device.
- Support               │  https://••••  ⧉ copy
+Account                │
+ Plans & Billing       │  ── Open atlas's files as a network drive ───────────────────────────────────────────────────
+ Referrals             │  Paste this address on your device.
+ Keys and tokens       │
+ API                   │  Files address
+ Notifications      26 │  The address is the key: anyone with it can open and change these files. You manage access in
+ Account               │  Keys and tokens.
                        │
-                       │  Your device
+ + Rent servers        │  https://•••• ⧉ copy [QR] [Open Keys and tokens]
+ Guide                 │
+ Support             2 │  Your device
                        │  (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone
-                       │  Finder opens the files as a read-only drive.
-                       │  01  In Finder, choose Go > Connect to Server (Command-K).
-                       │  02  Paste the address in the Server Address field.
-                       │  03  Click Connect.
-                       │  04  Open the drive under Locations in the Finder sidebar.
-                       │
+hub.example.test       │  Finder opens the files as a read-only drive.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

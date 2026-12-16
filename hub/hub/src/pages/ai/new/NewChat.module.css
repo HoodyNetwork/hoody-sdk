@@ -1,20 +1,54 @@
-/* New chat: one centred column (760 px at every width, as the conversation's column: a wider screen gets more margin, not
-   longer lines) in the main region, the composer in it, the four ways to start under it as one strip (below). */
+/* A new chat uses the reading width of an open conversation. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  inline-size: min(100%, 760px);
+  inline-size: min(100%, calc(760px + 2 * var(--pad-page)));
   margin-inline: auto;
   padding: var(--sp-6) var(--pad-page) var(--sp-5);
   box-sizing: border-box;
 }
 
-/* The kit composer keeps its own padding for the dock; here it sits flush in the column. */
-.composer > * { padding: 0; }
+@container content (width >= 760px) {
+  .page { padding-block-start: var(--sp-9); }
+}
 
-/* The chips stay on the composer's one control row: they take the room + and / leave beside Send and shrink there, their
-   labels ending in an ellipsis (the whole label stays the chip's accessible name). */
+.emblem {
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border-radius: var(--r-0);
+  background: var(--hx-acc-ink);
+  color: var(--hx-acc);
+}
+
+.composer { min-inline-size: 0; }
+
+/* When the kit flips above the trigger it pins the bottom. Reserve the shell bar at the other edge
+   (the Popover, PopoverBody and PopoverFooter control width, scrolling and the pinned footer). */
+.picker[data-placement='top'] { inset-block-start: calc(var(--topbar-h) + var(--sp-3)); }
+.pickNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.manage {
+  flex: none;
+  max-inline-size: 40%;
+}
+
+@media (pointer: coarse) {
+  .manage { display: flex; inline-size: fit-content; }
+}
+
+/* Keep the three choices beside Send. The composer moves + and / up next to the draft on phones.
+   Long labels end in an ellipsis and the full accessible names stay on the buttons. */
 .chips {
   display: flex;
   flex: 1 1 0;
@@ -30,54 +64,37 @@
   gap: var(--sp-2);
 }
 
-/* The composer and the four ways to start as one object: the kit composer's plate (square, open at the bottom) with the
-   strip right under it, no step between them. The strip's frame is the plate's fourth side. */
+/* Give the composer's focus ring space before the suggestions. */
 .start {
   display: flex;
   flex-direction: column;
 }
 
-/* The strip: four equal cells, each at least 132 px tall at every width (the tile height), in one panel-line
-   frame on the card fill. The lines between cells are the cells' own start borders, switched on per layout (four, two
-   or one across), so the strip paints nothing behind its cells and forced colours keep every boundary. */
+/* Three direct choices, then a full row for the daily example and its two distinct actions. */
 .suggestions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(132px, auto);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
   margin: 0;
-  padding: 0;
-  border: var(--bw) solid var(--hx-panel-line);
+  padding: var(--sp-5) 0 0;
   list-style: none;
 }
 
 .suggestions > li {
-  display: flex;
-  border: 0 solid var(--hx-start-cell-line);
-  background: var(--hx-card);
+  display: grid;
+  min-inline-size: 0;
 }
 
-/* Four across: a line before every cell but a row's first, and above every row but the first. */
-.suggestions > li:not(:nth-child(4n + 1)) { border-inline-start-width: var(--bw); }
-.suggestions > li:nth-child(n + 5) { border-block-start-width: var(--bw); }
+.choice { background: var(--hx-card); }
+.choice:has(button[aria-pressed='true']) { background: var(--hx-selected); }
 
-/* Two across. After the rules above and no more specific than them, so these win where they hold. */
-@container content (width < 760px) {
-  .suggestions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .suggestions > li:nth-child(odd) { border-inline-start-width: 0; }
-  .suggestions > li:nth-child(n + 3) { border-block-start-width: var(--bw); }
-}
+/* Mirror the plain CutFrame's edge and clip together. Keep its contents in their natural direction. */
+.suggestions > li:dir(rtl),
+.sug:dir(rtl),
+.sugDaily:dir(rtl) { transform: scaleX(-1); }
 
-/* One column on a phone-wide frame (--bp-phone). After the two-across rules: both hold there. */
-@container content (width < 600px) {
-  .suggestions { grid-template-columns: minmax(0, 1fr); }
-  .suggestions > li:nth-child(n) { border-inline-start-width: 0; }
-  .suggestions > li:nth-child(n + 2) { border-block-start-width: var(--bw); }
-}
-
-@media (forced-colors: active) {
-  .suggestions,
-  .suggestions > li { border-color: CanvasText; }
-}
+.suggestions > li:last-child { grid-column: 1 / -1; }
+.symbols { display: flex; align-self: stretch; justify-content: space-between; align-items: center; }
 
 /* A cell: the icon above the text. */
 .sug {
@@ -86,7 +103,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sp-2);
-  padding: calc(var(--sp-3) + var(--sp-half));
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  overflow-wrap: anywhere;
   border: 0;
   background: transparent;
   color: var(--hx-ink);
@@ -94,25 +113,60 @@
   text-align: start;
 }
 
-button.sug { cursor: pointer; }
-button.sug:hover:not(:disabled) { background: var(--hx-hover); }
-button.sug:disabled { color: var(--hx-muted); cursor: default; }
+.suggestions > li:last-child .sug { flex-direction: row; }
 
-/* The ring is drawn inside the cell: an outer ring would lie under the next cell's fill. The ring is a shadow, which
-   forced-colors mode drops: the transparent outline then takes the system colour, so focus still shows. */
-.sug:focus-visible {
-  outline: var(--bw-2) solid transparent;
-  box-shadow: var(--focus-ring-inset);
+/* The full-width daily example block (holds its own links, never shares the pressed button layer). */
+.sugDaily {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+button.sug { position: relative; cursor: pointer; }
+button.sug[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--bw);
+  inset-inline-start: var(--bw);
+  inline-size: var(--bw-notice);
+  background: var(--hx-selected-bar);
+}
+button.sug:is(:hover, :focus-visible):not(:disabled) { background: var(--hx-hover); }
+button.sug:active:not(:disabled) { background: var(--hx-press); }
+button.sug:disabled { color: var(--hx-muted); cursor: default; }
+button.sug:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+
+@media (prefers-reduced-motion: no-preference) {
+  button.sug { transition: background-color var(--dur-hover) var(--ease-out); }
+}
+
+@media (forced-colors: active) {
+  button.sug:focus-visible { outline: var(--bw-2) solid Highlight; outline-offset: calc(-1 * var(--sp-1)); }
+}
+
+@container content (width < 600px) {
+  .suggestions { grid-template-columns: minmax(0, 1fr); padding-block-start: var(--sp-3); }
+  .page { padding-block: var(--sp-2); }
+  .sug, .sugDaily { flex-direction: row; padding: var(--sp-3); }
+  button.sug { padding-inline-end: var(--sp-8); }
+  .symbols { align-self: flex-start; }
+  .symbols > :last-child { position: absolute; inset-inline-end: var(--sp-3); inset-block-start: var(--sp-3); }
 }
 
 .sugText {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-half);
+  gap: var(--sp-1);
   min-width: 0;
 }
 
-.sugText > strong { font: var(--t-body-strong); }
+.sugText > strong { font: var(--t-group); }
 
 .sugText > span {
   color: var(--hx-muted);

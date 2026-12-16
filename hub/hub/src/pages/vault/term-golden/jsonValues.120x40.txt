@@ -2,39 +2,39 @@
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
- Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │  4               302 B        3% of 50 MB
-On atlas ▾             │
- Programs              │  / Search                   Encryption ▾  Kind ▾        4 entries  [↻ Refresh]  View options ▾
+ Bots                  │  Personal · 4 entries · 302 B · 3% of 50 MB ⓘ
+ Email               3 │
+ Domains               │  / Search                   Encryption ▾  Kind ▾        4 entries  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Name ↑                 Encrypted        Kind             Size                    Updated
+▌Vault                 │  ▌ A app.config           · Not marked     Yours            69 B                19 days ago
+                       │    B blank.value          · Not marked     Yours             0 B                19 days ago
+On atlas ▾             │    D deep.config          · Not marked     Yours           201 B                19 days ago
+ Programs              │    G github-token         · Not marked     Yours            32 B                19 days ago
  Schedules             │
- Scripts               │    Name ↑                    Encrypted     Kind             Size  Updated
- Logs                  │  ▌ app.config                · Not marked  Yours            69 B  Oct 23, 2026, 4:40 PM
- Tunnels               │    blank.value               · Not marked  Yours             0 B  Oct 23, 2026, 4:40 PM
- Notes                 │    deep.config               · Not marked  Yours           201 B  Oct 23, 2026, 4:40 PM
- AI                    │    github-token              · Not marked  Yours            32 B  Oct 23, 2026, 4:40 PM
- VMs                   │
-                       │
-Account                │  Questions
- Plans & Billing       │  ▸ What goes in the vault?
- Referrals             │  ▸ What is the difference between Global and a realm's entries?
- Keys and tokens       │  ▸ How do I see or copy a value?
- API                   │  ▸ What does "Encrypt with a password" do?
- Notifications      26 │  ▸ What can I put in a name and a value?
- Account               │  ▸ What is metadata?
+ Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What goes in the vault?
+ Notes                 │  ▸ What is the difference between Global and a realm's entries?
+ AI                    │  ▸ How do I see or copy a value?
+ VMs                   │  ▸ What does "Encrypt with a password" do?
+                       │  ▸ What can I put in a name and a value?
+                       │  ▸ What is metadata?
                        │  ▸ What does Export vault do?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

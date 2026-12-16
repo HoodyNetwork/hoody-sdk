@@ -55,6 +55,7 @@ export function noClaudeCode(err: { status: number; code: string }): boolean {
   return err.status === 404 && err.code.toLowerCase() === 'unknown_agent';
 }
 
+/** Reads the Claude setup state from the agent response. */
 export function claudeSetOf(r: Settled<unknown> | null): ClaudeSet {
   if (!r || !r.ok) {
     // Only the agent's own word that it has no Claude Code; another 404 (a realm its login does not serve, a missing route) is unknown.
@@ -82,11 +83,12 @@ export function claudeModelOf(spec: string): string | null {
   return ID_RE.test(m) ? m : null;
 }
 
-/** GET /acp/default's {delegated_agent}: 'claude', '' (Hoody's own agent is the default), or null when the answer is not that shape
- *  (missing, another type or an unknown value): unreadable, never read as Hoody's own. The ONE decoder of the field: Settings and New
- *  chat (pages/ai/acp.ts) and the dock's create options (ask/engine.ts dockOpts) read it here. */
-export function delegatedOf(body: unknown): 'claude' | '' | null {
+/** GET /acp/default's {delegated_agent}: 'claude' (Claude Code), 'antigravity' (Antigravity), '' (Hoody's own agent is the
+ *  default), or null when the answer is not that shape (missing, another type or an unknown value): unreadable, never read as
+ *  Hoody's own. The ONE decoder of the field: Settings and New chat (pages/ai/acp.ts) and the dock's create options
+ *  (ask/engine.ts dockOpts) read it here. */
+export function delegatedOf(body: unknown): 'claude' | 'antigravity' | '' | null {
   if (!obj(body)) return null;
   const v = body.delegated_agent;
-  return v === 'claude' || v === '' ? v : null;
+  return v === 'claude' || v === 'antigravity' || v === '' ? v : null;
 }

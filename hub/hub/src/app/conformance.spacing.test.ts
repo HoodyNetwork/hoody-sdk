@@ -33,10 +33,7 @@ const ALLOWED_RAW = new Set([
   // The room is the Realm limit number's own width: its character count (--cap-ch) in ch, plus tokens.
   'shell/Switchers.module.css padding-inline-end: calc(var(--pad-row-x) + var(--cap-ch, 3) * 1ch + var(--sp-3))',
 ]);
-const ALLOWED_INLINE = new Set([
-  'pages/logs/parts/LogList.tsx paddingBlockStart', // virtual list spacers: the height of the rows not drawn, above and below
-  'pages/logs/parts/LogList.tsx paddingBlockEnd',
-]);
+const ALLOWED_INLINE = new Set<string>();
 
 function ratchet(hits: Map<string, string[]>, allowed: ReadonlySet<string>, fix: string) {
   const bad = [...hits].filter(([k]) => !allowed.has(k)).flatMap(([k, lines]) => lines.map((l) => `${k} (line ${l})`));

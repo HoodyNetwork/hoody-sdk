@@ -11,6 +11,7 @@ import { focusInk } from '../../term/prim/FocusInk';
 
 export type { DisclosureProps } from './Disclosure';
 
+/** Terminal Disclosure — toggle a labelled region without moving its trigger. */
 export const Disclosure: typeof Web.Disclosure = ({ title, description, children, defaultExpanded, isExpanded, onExpandedChange, level, triggerRef, heading = true }) => {
   // Open state from React Stately (the web Disclosure's own state hook): controlled and uncontrolled alike.
   const state = useDisclosureState({ isExpanded, defaultExpanded: defaultExpanded === true, onExpandedChange });

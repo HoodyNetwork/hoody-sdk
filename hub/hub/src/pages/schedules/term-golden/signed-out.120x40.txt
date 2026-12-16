@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  At least 13 schedules on atlas · next: ping-api in 3 minutes
- Files                 │  3 failed today · Computers › · 9 programs running ›
- Bots                  │
- Board                 │
- Demo                  │    The agent on this computer is signed out, so its loops can't be shown.
- Vault                 │
-                       │    [Sign the agent in]
-On atlas ▾             │
- Programs              │    It signs in to your Hoody account and stays signed in until you sign out of the Hub. Its
-▌Schedules             │    key is on the Keys page.
- Scripts               │
- Logs                  │
- Tunnels               │  / Search schedules
- Notes                 │  (•) Any  ( ) Commands 7  ( ) Scripts 3  ( ) Web requests 2  ( ) Agent 1  Status ▾
- AI                    │  At least 13 schedules  [↻ Refresh]  View options ▾
- VMs                   │
-                       │    Name                                     Next run ↑            Last result          On
-Account                │  ▌   ping-api   Web request                 in 3 minutes          ✓ Worked       [■ on ]     ⋯
- Plans & Billing       │    ! queue-drain   Script                   in 4 minutes          ✗ Failed              −    ⋯
- Referrals             │    ! sync-photos   Command                  in 8 minutes          ✗ Failed       [■ on ]     ⋯
- Keys and tokens       │      Nightly backup   Command               in 9 hours            ✓ Worked       [■ on ]     ⋯
- API                   │      nightly-digest   Script                in 13 hours           ✓ Worked              −    ⋯
- Notifications      26 │      morning-check   Agent timer            in 15 hours           · In chat      [■ on ]     ⋯
- Account               │    ! POST hooks.example.org   Web request   in 20 hours           ✗ Failed       [■ on ]     ⋯
-                       │      rotate-logs   Command                  in 3 days             ✓ Worked       [■ on ]     ⋯
- + Rent servers        │      cleanup-tmp   Command                  in 9 days             · Not run yet  [■ on ]     ⋯
- Guide                 │      archive   Script                       Script is turned off  ! Skipped             −    ⋯
- Support               │      old-report   Command                   Paused                ✓ Worked       [□ off]     ⋯
-                       │      poll.sh   Hand-written                 Can't tell            · No results          −
-                       │      warm-cache   Command                   At start              · Not run yet  [■ on ]     ⋯
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
+ Computers             │  On atlas · next: ping-api in 3 minutes · 3 failed today
+ Files                 │
+ Bots                  │  │
+ Email               3 │  │  The agent on this computer is signed out, so its loops can't be shown.
+ Domains               │  │
+ Board                 │  │  [Sign the agent in]
+ Demo                  │  │
+ Vault                 │  │  It signs in to your Hoody account and stays signed in until you sign out of the Hub. Its
+                       │  │  key is on the Keys page.
+On atlas ▾             │  │
+ Programs              │
+▌Schedules             │  / Search schedules
+ Scripts               │  (•) Any  ( ) Commands 7  ( ) Scripts 3  ( ) Web requests 2  ( ) Agent 1  Status ▾
+ Logs                  │  At least 13 schedules  [↻ Refresh]  View options ▾
+ Tunnels               │
+ Notes                 │    Next run ↑            Name                                     Last result          On
+ AI                    │  ▌ in 3 minutes            ping-api   Web request                 ✓ Worked       [■ on ]     ⋯
+ VMs                   │    in 4 minutes          ! queue-drain   Script                   ✗ Failed              −    ⋯
+                       │    in 8 minutes          ! sync-photos   Command                  ✗ Failed       [■ on ]     ⋯
+                       │    in 9 hours              Nightly backup   Command               ✓ Worked       [■ on ]     ⋯
+                       │    in 13 hours             nightly-digest   Script                ✓ Worked              −    ⋯
+                       │    in 15 hours             morning-check   Agent timer            · In chat      [■ on ]     ⋯
+                       │    in 20 hours           ! POST hooks.example.org   Web request   ✗ Failed       [■ on ]     ⋯
+                       │    in 3 days               rotate-logs   Command                  ✓ Worked       [■ on ]     ⋯
+Account                │    in 9 days               cleanup-tmp   Command                  · Not run yet  [■ on ]     ⋯
+ Plans & Billing       │    Script is turned off    archive   Script                       ! Skipped             −    ⋯
+ Referrals             │    Paused                  old-report   Command                   ✓ Worked       [□ off]     ⋯
+ Keys and tokens       │    Can't tell              poll.sh   Hand-written                 · No results          −
+ API                   │    At start                warm-cache   Command                   · Not run yet  [■ on ]     ⋯
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

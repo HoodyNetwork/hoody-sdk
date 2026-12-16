@@ -1,5 +1,4 @@
-// Viewport-height lengths (the AI chat frame grew 38 → 47 → 56 rows as messages came, so the composer
-// and the approval card fell off the screen). Web behaviours this file holds the terminal to:
+// The AI chat frame keeps the viewport height as messages arrive so the composer and approval card stay visible.
 // | # | Web behaviour | Test |
 // | 1 | `100dvh` (and vh/svh/lvh, inside calc with lengths) is the viewport's height: a box sized by it keeps that height whatever its content, which scrolls or overflows inside | 'the AI frame is the region's height, not its content's' |
 // | 2 | The viewport is what the page is mounted in: in the terminal the nearest pane (the shell's content pane, a drawer body), not the whole terminal | 'the AI frame is the region's height, not its content's' |

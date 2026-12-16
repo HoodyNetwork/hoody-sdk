@@ -11,10 +11,11 @@ import { useAiApi, waitScale } from './data';
 import { pageFaq } from './faq';
 import { browserEnv } from './env';
 import strings from './strings.en.json';
+import s from './Models.module.css';
 import { AllowanceSection } from './Allowance';
 import { AdvancedSection } from './parts/Advanced';
 import { AccountsSection } from './parts/Accounts';
-import { ClaudeSection } from './parts/Claude';
+import { AntigravitySection, ClaudeSection } from './parts/Claude';
 import { ConnectDrawer, DisconnectDialog, EditDrawer, TripBand, type ConnectTarget, type Trip } from './parts/Connect';
 import { AiProvider } from './parts/ctx';
 import { DefaultSection } from './parts/Default';
@@ -162,6 +163,7 @@ export default function AiPage() {
   return (
     <AiProvider value={ctx}>
       <SettingsPage
+        className={s.models}
         header={{
           title: t('models.title'),
           subtitle: m.summary ?? (m.firstLoad ? undefined : t('subtitle')),
@@ -183,13 +185,15 @@ export default function AiPage() {
             </>
           ) : undefined
         }
-        // The summary is there only for a problem and its fix: otherwise the subtitle and Default model say what it would.
-        summary={!m.firstLoad && !allFailed && m.problem ? <Summary /> : undefined}
+        // The summary is there only for problems not fixed inline on Default model: needs_key acts in the AI helper row,
+        // so the summary carries it only when that row cannot draw (the defaults read failed).
+        summary={!m.firstLoad && !allFailed && m.problem && (m.problem.kind !== 'needs_key' || m.loads.defaults !== 'ok') ? <Summary /> : undefined}
         // Nothing read: the page error above stands alone, no section repeats it.
         sections={allFailed ? [] : [
           { id: 'default', title: t('sec.default'), description: t('sec.defaultDesc'), content: m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} /> },
           { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection key={ctxKey} onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
           { id: 'claude', title: t('sec.claude'), description: t('sec.claudeDesc'), content: <ClaudeSection /> },
+          { id: 'antigravity', title: t('sec.agy'), description: t('sec.agyDesc'), content: <AntigravitySection /> },
           { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDesc'), content: <AllowanceSection /> },
           { id: 'spending', title: t('sec.spending'), description: t('sec.spendingDesc'), content: <SpendingSection /> },
           { id: 'advanced', title: t('sec.advanced'), content: <AdvancedSection key={ctxKey} /> },

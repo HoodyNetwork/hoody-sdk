@@ -1,5 +1,5 @@
 // Which computer: the picker's trigger and every row draw the computer's
-// colour mark between the state dot and the flag (`● ■ 🇸🇬 name`). The colour is the API's value as the caller passes
+// colour mark before the flag (`■ 🇸🇬 name`). The colour is the API's value as the caller passes
 // it; only ComputerMark normalises it, so a hostile value draws no mark and reaches no style. The shared mapper copies
 // a row's colour, so every page that spreads an API row through it shows the mark with no edit of its own.
 import { render, renderHook, screen, within } from '@testing-library/react';
@@ -30,7 +30,7 @@ function renderPicker(value: string | undefined) {
 const trigger = () => screen.getByRole('button', { name: / Computer for the left pane$/ });
 
 describe('ComputerPicker: the computer colour mark', () => {
-  it('the trigger draws the picked computer’s mark after the state dot and before the flag and name', () => {
+  it('the trigger draws the picked computer’s mark before the flag and name', () => {
     renderPicker('atlas');
     const mark = markIn(trigger());
     expect(mark).not.toBeNull();
@@ -39,8 +39,8 @@ describe('ComputerPicker: the computer colour mark', () => {
     expect(mark).toHaveAttribute('aria-hidden', 'true');
     const lead = mark!.parentElement!;
     const kids = [...lead.children];
-    expect(kids.indexOf(mark!)).toBe(1); // the state dot first
-    expect(kids[2]).toHaveTextContent('🇸🇬');
+    expect(kids.indexOf(mark!)).toBe(0);
+    expect(kids[1]).toHaveTextContent('🇸🇬');
     // The mark is decoration: the trigger's name is unchanged.
     expect(trigger()).toHaveAccessibleName('atlas Running Computer for the left pane');
   });

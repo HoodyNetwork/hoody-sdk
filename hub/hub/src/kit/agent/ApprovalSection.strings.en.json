@@ -1,6 +1,7 @@
 {
   "ap.title": "Approvals",
   "ap.mode": "When it asks you",
+  "ap.compare": "Compare approval modes",
   "ap.default": "Default",
   "ap.defaultDesc": "Asks when an action needs you. What you allow in this chat, your rules and your hooks can let actions run without asking.",
   "ap.strict": "Ask every time",
@@ -20,6 +21,7 @@
   "ap.policyLocked": "Set by this computer's policy, so it can't be changed here.",
   "ap.yolo": "Allow everything",
   "ap.yoloOn": "On. Actions that would ask you run without asking. Deny rules still win, and questions still wait for you.",
+  "ap.yoloNow": "You can change this now.",
   "ap.yoloOff": "Off. Actions that need you ask first.",
   "ap.yoloConfirmTitle": "Allow everything in this chat?",
   "ap.yoloConfirmBody": "The Agent on {{computer}} will run every action in this chat without asking you first, as you: commands, file changes and deletions, and some actions normally kept for a person. Deny rules still win. Questions, hooks that ask and connected tool servers that confirm each call still wait for you.",

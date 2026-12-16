@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Rent a server                                                                        [× Close]
- Computers             │ 1 Review 2 Confirm
+ Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Singapore M Singapore, SG
- Demo                  │
- Vault                 │  Rental                                                                                $39.00
-                       │  Total first payment                                                                   $39.00
-On atlas ▾             │  Wallet balance                                                                        $42.50
- Programs              │
- Schedules             │ This charges at most $39.00. If the price goes up, you are asked again.
- Scripts               │ Purchases are prepaid and not eligible for customer-requested refunds.
- Logs                  │
- Tunnels               │ This adds a new server. Your free server ash-3 stays as it is.
+ Email               3 │
+ Domains               │   Your purchase                                                                First payment
+ Board                 │   Singapore M for 30 days                                                      $39.00
+ Demo                  │   Singapore, SG
+ Vault                 │   This adds a new server. Your free server ash-3 stays as it is.
+                       │
+On atlas ▾             │
+ Programs              │ Total first payment                                                                     $39.00
+ Schedules             │ Wallet balance                                                                          $42.50
+ Scripts               │
+ Logs                  │ This charges at most $39.00. If the price goes up, you are asked again.
+ Tunnels               │ Purchases are prepaid and not eligible for customer-requested refunds.
  Notes                 │
  AI                    │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
  VMs                   │     the Terms of Service and Privacy Policy.
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                    [Cancel]   Confirm and pay
+hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm and pay
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -27,7 +27,7 @@
   "value.tb": "{{n}} TB",
   "value.unlimited": "Unlimited",
   "value.mhz": "{{n}} MHz",
-  "value.whole": "A whole machine, only yours",
+  "value.whole": "A whole machine with Hoody, only yours",
   "value.vm": "A virtual machine",
   "value.category.compute": "Compute-heavy work",
   "value.category.memory": "Memory-heavy work",

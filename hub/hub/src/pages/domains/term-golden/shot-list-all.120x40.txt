@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains                                                                        Find a domain
+ Computers             │  Manage where your domains point and when they renew.
+ Files                 │   Your domains   Find a domain   Prices   Contacts
+ Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+▌Domains               │  ── Your domains ────────────────────────────────────────────────────────────────────────────█
+ Board                 │  / Search domains           Filters ▾      35 domains  [Sort by]  [↻ Refresh]  View options ▾█
+ Demo                  │                                                                                              █
+ Vault                 │  ▾ Your domains · 28                                                                        ██
+                       │  ▌   A agile-sparrow.net                                          Auto-renews Oct 15, 2027 ⋯██
+On atlas ▾             │        Not pointed yet                                                                      ██
+ Programs              │                                                                                             ██
+ Schedules             │      A amber-squid.org                                            Auto-renews Oct 24, 2027 ⋯██
+ Scripts               │        Not pointed yet                                                                      ██
+ Logs                  │                                                                                             ██
+ Tunnels               │      W warm-stork.dev                                              Auto-renews Nov 2, 2027 ⋯██
+ Notes                 │        Not pointed yet                                                                      ██
+ AI                    │                                                                                             ██
+ VMs                   │      V vivid-otter.me                                             Auto-renews Nov 11, 2027 ⋯██
+                       │        Not pointed yet                                                                      ██
+                       │                                                                                             ██
+                       │      Q quick-finch.cloud                                          Auto-renews Nov 20, 2027 ⋯██
+                       │        Not pointed yet                                                                      ██
+                       │                                                                                             ██
+                       │      F fancy-marten.studio                                        Auto-renews Nov 29, 2027 ⋯██
+Account                │        Not pointed yet                                                                      ██
+ Plans & Billing       │                                                                                             ██
+ Referrals             │      B bright-bison.site                                           Auto-renews Dec 8, 2027 ⋯██
+ Keys and tokens       │        Not pointed yet                                                                      ██
+ API                   │                                                                                             █
+ Notifications      26 │      B bold-moose.com                                             Auto-renews Dec 17, 2027 ⋯█
+ Account               │        Not pointed yet                                                                      █
+                       │                                                                                             █
+ + Rent servers        │  ▾ Past registrations · 2                                                                   █
+ Guide                 │      H harbor-sail.com                                                    · Moved away     ⋯░
+ Support             2 │                                                                                             ░
+                       │  26–35 of 35 ‹ ›
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

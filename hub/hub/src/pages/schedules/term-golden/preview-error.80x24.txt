@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
+ Schedules                         [Use with your agent]   + New schedule   [⋯]
  16 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
  / Search schedules     Filters ▾     16 schedules  [↻ Refresh]  View options ▾
-   Name                      Next run ↑               Last result        On
- ▌   ping-api   Web request  in 3 minutes             ✓ Worked      [■ on ]   ⋯
-   ! queue-drain   Script    in 4 minutes             ✗ Failed            −   ⋯
-     Watch the build         in 4 minutes             ✓ Worked      [■ on ]   ⋯
-   ! sync-photos   Command   in 8 minutes             ✗ Failed      [■ on ]   ⋯
-     Nightly backup          in 9 hours               ✓ Worked      [■ on ]   ⋯
-     nightly-digest          in 13 hours              ✓ Worked            −   ⋯
-     morning-check           in 15 hours              · In chat     [■ on ]   ⋯
-   ! POST hooks.example.org  in 20 hours              ✗ Failed      [■ on ]   ⋯
-     rotate-logs   Command   in 3 days                ✓ Worked      [■ on ]   ⋯
-     cleanup-tmp   Command   in 9 days                · Not run yet [■ on ]   ⋯
-   ! Unnamed loop            Paused after failed runs ✗ Failed      [□ off]   ⋯
-     archive   Script        Script is turned off     ! Skipped           −   ⋯
-   ! night-sweep   Command   Invalid schedule         · Not run yet [■ on ]   ⋯
-     old-report   Command    Paused                   ✓ Worked      [□ off]   ⋯
-     poll.sh   Hand-written  Can't tell               · No results        −
-     warm-cache   Command    At start                 · Not run yet [■ on ]   ⋯
+   Next run ↑                Name                            Last result
+ ▌ in 3 minutes                ping-api   Web request        ✓ Worked         ⋯
+   in 4 minutes              ! queue-drain   Script          ✗ Failed         ⋯
+   in 4 minutes                Watch the build               ✓ Worked         ⋯
+   in 8 minutes              ! sync-photos   Command         ✗ Failed         ⋯
+   in 9 hours                  Nightly backup   Command      ✓ Worked         ⋯
+   in 13 hours                 nightly-digest   Script       ✓ Worked         ⋯
+   in 15 hours                 morning-check   Agent timer   · In chat        ⋯
+   in 20 hours               ! POST hooks.example.org        ✗ Failed         ⋯
+   in 3 days                   rotate-logs   Command         ✓ Worked         ⋯
+   in 9 days                   cleanup-tmp   Command         · Not run yet    ⋯
+   Paused after failed runs  ! Unnamed loop   Agent loop     ✗ Failed         ⋯
+   Script is turned off        archive   Script              ! Skipped        ⋯
+   Invalid schedule          ! night-sweep   Command         · Not run yet    ⋯
+   Paused                      old-report   Command          ✓ Worked         ⋯
+   Can't tell                  poll.sh   Hand-written        · No results
+   At start                    warm-cache   Command          · Not run yet    ⋯
+
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

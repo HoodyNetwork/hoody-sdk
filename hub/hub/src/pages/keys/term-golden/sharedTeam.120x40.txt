@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Keys and tokens                                            [Use with your agent]   + New key
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │
+ Email               3 │   API keys 9 keys   SSH keys   Shared access 4 shares
+ Domains               │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Access ▾  State: Active ×  Ends ▾
+ Vault                 │  6 keys  [↻ Refresh]  View options ▾
+                       │  Keys that work in Personal. Show all realms
+On atlas ▾             │
+ Programs              │    Name ↑                                  Works in        Ends             State
+ Schedules             │  ▌ C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯
+ Scripts               │      Developer · Only from 203.0.113.7/32
+ Logs                  │    H hoody share bcdefghijklm Robin        Personal        Nov 17, 2026     ● Active         ⋯
+ Tunnels               │      5 of 43 rights
+ Notes                 │    H hoody share cdefghijklmn              Personal        Nov 12, 2026     ● Active         ⋯
+ AI                    │      Read only
+ VMs                   │    H hoody share efghijklmnop Alex         Personal        Nov 15, 2026     ● Active         ⋯
+                       │      3 of 43 rights
+                       │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
+                       │      Full · Agent sign-in · Can make keys
+                       │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
+                       │      Read only
+                       │
+Account                │
+ Plans & Billing       │  Questions
+ Referrals             │  ▸ Can I see a key's secret again?
+▌Keys and tokens       │  ▸ What is an API key for?
+ API                   │  ▸ Which realms does a key work in?
+ Notifications      26 │  ▸ What can a key do, and what does Full mean?
+ Account               │  ▸ When does a key stop working, and can I limit where it works from?
+                       │  ▸ How does the SSH key work?
+ + Rent servers        │  ▸ What does sharing a realm give someone?
+ Guide                 │  ▸ What do I send to the person I share with?
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

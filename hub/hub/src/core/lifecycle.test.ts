@@ -252,7 +252,7 @@ describe('sign-out', () => {
     await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith('/computers/c1/start'))).toBe(true));
     const t0 = Date.now();
     logout({ minWaitMs: 1500 });
-    expect(w.notices).toEqual([{ realm: R1, signingOut: true }]);
+    expect(w.notices).toEqual([{ realm: R1, signingOut: true, key: null }]);
     answer.res();
     expect(await p).toMatchObject({ kind: 'pending', pending: true });
     expect(w.notices.length).toBe(1);

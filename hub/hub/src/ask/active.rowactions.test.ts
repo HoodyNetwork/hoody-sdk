@@ -190,7 +190,7 @@ describe('retry', () => {
     const users = { ...f.snap.conv.users, u2: user('u2', 'sent', { text: 'tu1', key: 'kR' }) };
     f.put({ conv: { ...f.snap.conv, users } });
     expect(await p).toEqual({ k: 'done' });
-    expect(f.calls.retryMsg).toEqual([['u1']]);
+    expect(f.calls.retryMsg).toEqual([['u1', undefined, expect.any(Function)]]);
     expect(f.calls.send ?? []).toEqual([]);
   });
 

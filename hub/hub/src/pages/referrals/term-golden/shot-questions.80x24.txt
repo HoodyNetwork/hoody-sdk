@@ -2,18 +2,18 @@
  Referrals                                                      [Program rules]
  Invite people to Hoody. When they pay for servers by card or crypto, you
  earn Referral credit.
-                                                     made a qualifying payment
- Active                                                           Fewer than 3
-                                                    earned you credit recently
+ earned you credit recently
+
+ You see totals only. For privacy, one or two people appear as “Fewer than 3”.
 
  ── Monthly ──────────────────────────────────────────────────────────────────
- The last 12 months, including credit still on hold. Months without
- earnings are not listed.
+ Last 12 months, including credit still on hold. Reversals are separate.
+ Months without earnings are not listed.
                                                          3 months  [↻ Refresh]
-   Month                                         Earned            Reversed
-   Oct 2026                                       $6.40               $0.00
-   Sep 2026                                       $9.00               $0.00
-   Jul 2026                                       $5.00               $0.00
+   Month                                       Earned              Reversed
+   Oct 2026                                     $6.40                 $0.00
+   Sep 2026                                     $9.00                 $0.00
+   Jul 2026                                     $5.00                 $0.00
 
  Questions
  ▸ How much do I earn?

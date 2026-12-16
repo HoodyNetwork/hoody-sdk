@@ -152,8 +152,11 @@ type Spot = { kind: 'row'; row: unknown; el: HTMLElement } | { kind: 'body' } | 
 /** The drop handlers and mark useTableDrag puts on the table's frame. */
 export interface FrameDropProps {
   'data-drop-frame'?: string;
+  /** Handle a drag over this target. */
   onDragOver?: DragEventHandler<HTMLElement>;
+  /** Clear the target as the pointer leaves. */
   onDragLeave?: DragEventHandler<HTMLElement>;
+  /** Accept the dropped item. */
   onDrop?: DragEventHandler<HTMLElement>;
 }
 /** The drag handlers and mark useTableDrag puts on one row. */
@@ -161,8 +164,11 @@ export interface RowDragProps {
   'data-drop-row'?: string;
   /** This row is being dragged (the row a drag started on, and every selected row it carries): drawn dimmed. */
   'data-dragging'?: '';
+  /** Allow the row to be reordered by dragging. */
   draggable?: true;
+  /** Handle a pointer press before child controls. */
   onMouseDownCapture?: MouseEventHandler<HTMLElement>;
+  /** Start dragging this item. */
   onDragStart?: DragEventHandler<HTMLElement>;
 }
 

@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "Pemangkasan belum bisa dikonfirmasi. Periksa lagi untuk melihat riwayat tersimpan terbaru.",
   "conv.elsewhere": "Chat ini berjalan di {{computer}}. Tampilkan komputer itu di bilah atas untuk membacanya di sini.",
   "conv.unavailable": "Chat ini tidak dapat dibaca di sini saat ini.",
+  "conv.empty": "Belum ada pesan",
+  "conv.emptyBody": "Kirim pesan untuk memulai percakapan.",
   "conv.reading": "Membaca chat ini...",
   "conv.placeholder": "Kirim pesan ke agen Anda",
   "slash.compact": "Ringkas pesan sebelumnya agar ada ruang",
@@ -161,5 +164,7 @@
   "conv.add.url.checkAgain": "Periksa lagi",
   "conv.add.url.redirected": "Alamat ini mengalihkan ke alamat lokal atau privat, atau mengalami terlalu banyak pengalihan, sehingga tidak ada yang dilampirkan.",
   "conv.add.url.failed": "Alamat tidak dapat dibaca dari komputer Anda, sehingga tidak ada yang dilampirkan.",
-  "conv.add.url.failedMd": "Komputer ini tidak dapat membaca halaman sebagai Markdown, sehingga tidak ada yang dilampirkan. Coba Apa adanya."
+  "conv.add.url.failedMd": "Komputer ini tidak dapat membaca halaman sebagai Markdown, sehingga tidak ada yang dilampirkan. Coba Apa adanya.",
+  "conv.gate.skipQuestion": "Jika Anda mengirim pesan, pertanyaan ini akan dilewati.",
+  "conv.gate.skipTurnEnd": "Jika Anda mengirim pesan, pertanyaan ini akan dilewati. Claude Code akan membaca pesan Anda setelah balasan ini selesai."
 }

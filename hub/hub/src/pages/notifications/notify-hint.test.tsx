@@ -2,7 +2,7 @@
 // Home widget's empty state carries the "bell" hint. The hint's own rules (one per screen, dismissal, alerts already on,
 // a hidden Notifications page) are shell/notify/NotifyHint.test.tsx's: here it is a marker that records its kind.
 import { bootFixtureCore } from '@core';
-import { renderPage, screen } from '@app/testing';
+import { renderPage, screen, waitFor } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
@@ -21,10 +21,14 @@ beforeEach(() => {
 });
 
 describe('notification hints', () => {
-  it('the inbox shows the inbox hint under its list', async () => {
-    await renderPage(page);
+  it('the inbox omits the duplicate hint while the Where you get notified card is shown, and shows it when cards are hidden', async () => {
+    const first = await renderPage(page);
     await screen.findByRole('table', {}, { timeout: 8000 });
-    expect(hints()).toEqual(['inbox']);
+    expect(hints()).toEqual([]);
+    first.unmount();
+    await renderPage(page, { path: '/notifications?sel=4e0000000000000000000000' });
+    await screen.findByRole('table', {}, { timeout: 8000 });
+    await waitFor(() => expect(hints()).toEqual(['inbox']), { timeout: 8000 });
   });
 
   it('the Home widget, all read, shows the bell hint with its empty line', async () => {

@@ -10,7 +10,7 @@
 // Computers are each one section holding one table. A section shows at most one Band: several things to say at once
 // are its sentences, each in its own span (tests and readers find each sentence whole).
 import { useCan, useCore } from '@core';
-import { AnatomySection, Band, Button, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, Stack, StatusPill, Tabs, Tag, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
+import { AnatomySection, Band, Button, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, Stack, statusPillMetrics, StatusPill, Tabs, Tag, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
 import { useEffect, useState } from 'react';
 import { useMembers, useProjectComputerList, useProjectRules } from '../data';
 import strings from '../strings.en.json';
@@ -123,30 +123,33 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       ) : undefined}
       state={{ kind: 'ready' }}
     >
-      <Facts items={glance} columns={1} label={t('pp.ov.glance')} />
+      <Facts items={glance} layout="spec" featured={0} columns={1} label={t('pp.ov.glance')} />
     </AnatomySection>
   );
 
+  const editableRules = account && !!doc && projectMode(doc) !== 'advanced' && mayChangeRules(mine);
   const rulesTab = (
     <Stack gap={3}>
+      {!doc && rulesState === 'failed' ? (
+        <ErrorState size="compact" error={rules.error} title={t('pp.rules.error')} onRetry={() => void rules.refetch()} />
+      ) : (
+        <Verdict tone="state" label={t('pp.rules.now')} next={[t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}>
+          {rulesSentence}
+        </Verdict>
+      )}
       <AnatomySection
         id="pp-rules"
         title={t('pp.rules.title', { name: project.name })}
-        description={[t('pp.rules.ledeFull'), t('pp.rules.ledeAdded')].join(' ')}
         {...(doc && doc.hooks > 0 ? { note: t('pp.rules.hooksIgnored') } : {})}
         state={{ kind: 'ready' }}
       >
-        {!doc && rulesState === 'failed' ? (
-          <ErrorState size="compact" error={rules.error} title={t('pp.rules.error')} onRetry={() => void rules.refetch()} />
-        ) : (
-          <Verdict label={t('pp.rules.now')} {...(doc && !rulesNone ? { facts: <RulesFacts rules={doc} label={t('pp.rules.facts')} /> } : {})}>
-            {rulesSentence}
-          </Verdict>
-        )}
+        <Stack gap={3}>
+          {doc && !rulesNone && !editableRules ? <RulesFacts rules={doc} label={t('pp.rules.facts')} /> : null}
+          {/* The choices only over a document that is one of the four Hub modes, for whoever may change it;
+              a send's tracking stays mounted whatever the latest read says (failed, or set elsewhere). */}
+          {account ? <ProjectRulesChange key={project.id} project={project} doc={doc} editable={editableRules} owner={mine === 'owner'} /> : null}
+        </Stack>
       </AnatomySection>
-      {/* The choices only over a document that is one of the three (anything else would be lost), for whoever may
-          change it; a send's tracking stays mounted whatever the latest read says (it failed, or reads as set elsewhere). */}
-      {account ? <ProjectRulesChange key={project.id} project={project} doc={doc} editable={!!doc && projectMode(doc) !== 'advanced' && mayChangeRules(mine)} owner={mine === 'owner'} /> : null}
     </Stack>
   );
 
@@ -252,14 +255,12 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
     return t(src ?? (own === 'yes' ? 'pp.cx.by.hasOwn' : own === 'no' ? 'pp.cx.by.noOwn' : OWN_KEY[own]));
   };
   const columns = [
-    // The floors (name 140, not the pinned 220; State 100, not the default 120) leave Who gets in the room for its longest
-    // words in the drawer, and it is never dropped: there is no view menu to bring a column back.
-    col.display({ id: 'name', header: t('pp.cx.col.name'), meta: { pinned: true, minWidth: 140, list: 'primary', label: t('pp.cx.col.name') }, cell: (x) => x.row.original.name }),
+    // Keep the state pill and Who gets in whole beside the expired computer's extra menu.
+    col.display({ id: 'name', header: t('pp.cx.col.name'), meta: { pinned: true, minWidth: 120, list: 'primary', wraps: true, listWraps: true, label: t('pp.cx.col.name') }, cell: (x) => x.row.original.name }),
     col.display({
       id: 'state',
       header: t('pp.cx.col.state'),
-      // fitPad: the pill's dot and padding beside its words (fitText measures the words only).
-      meta: { size: 'fit', fitPad: 28, minWidth: 100, list: 'status', label: t('pp.cx.col.state'), fitText: (r: ProjectComputer) => t(`state.${bucket(r.status)}`) },
+      meta: { size: 'fit', fitMetrics: statusPillMetrics(true), minWidth: 100, list: 'status', label: t('pp.cx.col.state'), fitText: (r: ProjectComputer) => t(`state.${bucket(r.status)}`) },
       cell: (x) => {
         const b = bucket(x.row.original.status);
         return <StatusPill tone={STATE_TONE[b] ?? 'neutral'} dot>{t(`state.${b}`)}</StatusPill>;
@@ -268,7 +269,7 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
     col.display({
       id: 'by',
       header: t('pp.cx.col.by'),
-      meta: { size: 'fit', priority: 1, listLabel: true, label: t('pp.cx.col.by'), fitText: (r: ProjectComputer) => whoText(r) },
+      meta: { size: 'fit', minWidth: 132, priority: 1, listLabel: true, wraps: true, listWraps: true, label: t('pp.cx.col.by'), fitText: (r: ProjectComputer) => whoText(r) },
       cell: (x) => whoText(x.row.original),
     }),
   ];
@@ -292,7 +293,7 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
     <Stack gap={3}>
       {state.kind === 'ready' && rows.length > 0 ? (
         <AnatomySection id="pp-cx-glance" title={t('pp.ov.glance')} description={t('pp.cx.factsOf')} state={{ kind: 'ready' }}>
-          <Facts items={facts} columns={2} label={t('pp.ov.glance')} />
+          <Facts items={facts} layout="spec" featured={0} columns={2} label={t('pp.ov.glance')} />
         </AnatomySection>
       ) : null}
       <AnatomySection

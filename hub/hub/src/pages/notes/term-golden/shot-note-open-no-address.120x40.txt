@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     [Use with your agent]   + New note
- Computers             │
- Files                 │  ‹ Notes  Esc
- Bots                  │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
- Board                 │  atlas · Work · Changed 12 minutes ago
- Demo                  │
- Vault                 │
-                       │  · This note has no web address right now.
-On atlas ▾             │    Its computer has no web address yet, so its Notes cannot be opened from
- Programs              │    here. Refresh in a moment, or check the computer in Computers.
+ ▐━┓ HOODY HUB            Notes                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Notes  Esc
+ Computers             │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
+ Files                 │  atlas · Work · Changed 12 minutes ago
+ Bots                  │
+ Email               3 │  · No web address yet
+ Domains               │    Its computer has no web address yet, so its
+ Board                 │    Notes cannot be opened from here. Refresh in a
+ Demo                  │    moment, or check the computer in Computers.
+ Vault                 │    [↻ Refresh]  Open Computers
+                       │
+On atlas ▾             │
+ Programs              │
  Schedules             │
- Scripts               │    [↻ Refresh]  Open Computers
+ Scripts               │
  Logs                  │
  Tunnels               │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -71,6 +71,7 @@ const isIpv6 = (m: string): boolean => {
 // belongs to a letter or symbol of another script stays, ASCII after it or not.
 const SPLITTING_MARKS = /(?<=[\x21-\x7e])[\u200d\p{M}\u2400-\u2421\ufffd]+|(?<![^\x00-\x7f])[\u200d\p{M}\u2400-\u2421\ufffd]+(?=[\x21-\x7e])/gu;
 
+/** Masks private details before updating the terminal title. */
 export function maskTitleDetail(s: string): string {
   return DETAIL_MASKS.reduce((t, re) => t.replace(re, ELLIPSIS), s.replace(SPLITTING_MARKS, '')).replace(IPV6, (m) => (isIpv6(m) ? ELLIPSIS : m));
 }

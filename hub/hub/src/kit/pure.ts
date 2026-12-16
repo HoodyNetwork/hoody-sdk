@@ -3,7 +3,7 @@
 // kit/entries.closure.test.ts passes with it; its list there is the membership. Pages import it as '@kit/pure'.
 export { makeT } from './strings';
 export { hubDir, hubLocale } from './lang';
-export { bytesToGb, countryFlag, formatDate, formatDateTime, formatNumber, formatPercent, formatRelative, formatStorage, formatTime } from './format';
+export { bytesToGb, bytesToMemoryGb, countryFlag, formatDate, formatDateTime, formatMemory, formatNumber, formatPercent, formatRelative, formatStorage, formatTime } from './format';
 export { matchesSearch } from './data/DataTableViewLogic';
 export { codeLangOfPath } from './data/codeLang';
 export { maskId } from './data/Ids.pure';
@@ -27,3 +27,6 @@ export { connectQuery as voiceConnectQuery, decodeOutputAudio as voiceDecodeOutp
 // The API's text cleaning and its size rules on the stored text (kit/data/apiText.ts, no imports), for the Support
 // message forms and the abuse notice reply: one copy of the rule the API applies to both.
 export { cleanOnce, cleanText, cleanedBodySize, MAX_CLEAN_PASSES, textSize } from './data/apiText';
+// The email address shape check, the address cut and the room left (kit/forms/AddressListField.pure.ts, no imports), for
+// the mail page's logic: Send waits while any address is invalid, as AddressListField marks them.
+export { addressRoom, isMailAddress, splitAddresses } from './forms/AddressListField.pure';

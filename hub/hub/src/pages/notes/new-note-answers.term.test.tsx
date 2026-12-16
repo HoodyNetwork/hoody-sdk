@@ -63,7 +63,7 @@ async function create(title: string): Promise<void> {
 }
 
 const DEFINITE = [
-  { fx: 'createNotSent', head: forms['outcome.notSent'], words: strings['new.notSent'] },
+  { fx: 'createNotSent', head: null, words: strings['new.notSentLine'] },
   { fx: 'createProtected', head: forms['outcome.failed'], words: strings['new.protected'] },
 ] as const;
 
@@ -73,7 +73,7 @@ for (const c of DEFINITE) {
     await s.settle();
     await create(TITLE);
     expect(sends).toHaveLength(1);
-    expect(said(c.head)).toBeGreaterThan(0);
+    if (c.head) expect(said(c.head)).toBeGreaterThan(0);
     expect(said(c.words)).toBeGreaterThan(0);
     // Nothing of it may have applied: no "may have gone through", no Check again, no Send again.
     expect(said(forms['outcome.pending'])).toBe(0);
@@ -109,10 +109,8 @@ test('createFailed: the refusal is said, the title can be typed again, and Creat
   const field = all('textbox', strings['new.field']);
   expect(field[0]!.states.disabled).toBeUndefined();
   expect(field[0]!.value).toBe(TITLE);
-  expect(all('button', strings['new.create'], { disabled: false })).toHaveLength(0);
-  // Pressed anyway (and Enter in the field), it sends nothing.
-  act(all('button', strings['new.create'])[0]!, 'press', undefined, { force: true });
-  await s.settle();
+  expect(all('button', strings['new.create'])).toHaveLength(0);
+  // Enter in the field sends nothing once a fatal refusal dropped Create.
   await s.keys.press('enter');
   await s.settle();
   expect(sends).toHaveLength(1);
@@ -140,7 +138,7 @@ test('/notes?new=1 opens New note on the shell\'s computer once; closed, it stay
   s = await renderPage({ page: 'notes', path: '/notes?new=1', cols: 120, rows: 40, afterBoot: countCalls });
   await s.settle();
   expect(all('dialog', strings['new.title'])).toHaveLength(1);
-  expect(said(strings['new.body'].replace('{{computer}}', 'atlas').replace('{{section}}', 'Work'))).toBeGreaterThan(0);
+  expect(said(strings['new.body'].replaceAll('{{computer}}', 'atlas').replaceAll('{{section}}', 'Work'))).toBeGreaterThan(0);
   await s.keys.press('escape');
   await s.settle();
   expect(all('dialog', strings['new.title'])).toHaveLength(0);

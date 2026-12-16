@@ -7,6 +7,7 @@ import { loadRealms } from '@core/shell';
 // newer context (`gen`) than the running read's queues one more read for after it, never a second at once.
 let realmsRead: { p: Promise<unknown>; gen: number } | null = null;
 let realmsAgain: number | null = null;
+/** Refreshes the list of realms used by the shell. */
 export function refreshRealms(gen: number): void {
   if (realmsRead) {
     if (realmsRead.gen !== gen) realmsAgain = gen;

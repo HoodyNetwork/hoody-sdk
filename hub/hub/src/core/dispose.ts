@@ -21,6 +21,7 @@ import { resetCore } from './ctx';
 import { resetLeave } from './leave';
 import { resetLifecycle } from './lifecycle';
 import { resetNotifications } from './notifications';
+import { resetMailSummary } from './mail-summary';
 import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetRealm, runAuthPurge } from './realm';
@@ -57,6 +58,7 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetLifecycle,
     resetLeave,
     resetNotifications,
+    resetMailSummary,
     resetAnnouncements,
     resetChatAttention,
     resetTabLock,
@@ -103,6 +105,7 @@ function bounded(p: Promise<void>, ms: number): Promise<void> {
   return Promise.race([p, over]).finally(() => { clearTimeout(t); });
 }
 
+/** Releases resources owned by the current core session. */
 export async function disposeCoreSession(reason: DisposeReason): Promise<void> {
   let first: { e: unknown } | null = null;
   try {

@@ -39,16 +39,22 @@ import './here.css';
 // ── Panel: a titled level-1 card (only where the content is a distinct object) ────────
 
 export interface PanelProps {
+  /** Title shown above the content. */
   title?: ReactNode;
+  /** Supporting text for the label. */
   description?: ReactNode;
+  /** Controls associated with this content. */
   actions?: ReactNode;
   /** No inner padding (tables, lists that run edge to edge). */
   flush?: boolean;
+  /** Semantic treatment of the content. */
   tone?: CardTone;
   /** A note after the content (a list cut short, what a table leaves out), in its own padded slot: it never touches
    * the edge of a flush table above it. */
   notice?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -58,6 +64,7 @@ export type CardTone = 'default' | 'warn' | 'danger';
 
 const toneClass = (tone: CardTone | undefined) => (tone === 'danger' ? s.panelDanger : tone === 'warn' ? s.panelWarn : undefined);
 
+/** Wrap related content and its heading in one surface. */
 export function Panel({ title, description, actions, flush, tone = 'default', notice, className, children }: PanelProps) {
   const cut = useCardCut();
   return (
@@ -73,7 +80,7 @@ export function Panel({ title, description, actions, flush, tone = 'default', no
           {actions && <div className={s.panelActions}>{actions}</div>}
         </header>
       )}
-      <div className={cx(s.panelBody, flush && s.flush)}>{children}</div>
+      <div className={cx(s.panelBody, flush && s.flush)} data-flush={flush ? '' : undefined}>{children}</div>
       {notice && <div className={cx(s.panelNotice, flush && s.panelNoticeFlush)}>{notice}</div>}
       </CardScope>
     </section>
@@ -116,6 +123,7 @@ export interface PageLoadingProps {
   tabs?: ReactNode;
   /** The shape of the loading lines. Defaults to a detail's. */
   variant?: SkeletonProps['variant'];
+  /** Number of placeholder rows to show. */
   rows?: number;
 }
 
@@ -139,7 +147,9 @@ export function PageLoading({ title, subtitle, tabs, variant = 'detail', rows = 
 export interface CanvasPageProps {
   /** The page's name: a visually hidden h1, where the shell's route focus lands. */
   title: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -159,6 +169,7 @@ export function CanvasPage({ title, children, className }: CanvasPageProps) {
 }
 
 export interface TablePageProps<K extends string = string> {
+  /** Content above the main region. */
   header: PageHeaderProps;
   /** The page's view switch, as DetailPage's and ListDetailPage's: under the header and above the notice, so the bar
    * keeps its y when a switch changes the layout (a view may be another layout). */
@@ -172,9 +183,11 @@ export interface TablePageProps<K extends string = string> {
   /** The page's questions: the last region after the table. The page then scrolls as one document, so
    * the table grows with its rows instead of scrolling inside a box cut at the viewport. */
   faq?: FaqSpec;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Place a table and its controls beneath a page header. */
 export function TablePage<K extends string = string>({ header, views, notice, stats, children, faq, className }: TablePageProps<K>) {
   return (
     <div className={cx(s.page, s.fill, faq && s.fillFaq, className)}>
@@ -200,7 +213,7 @@ export interface DetailTab {
   content: ReactNode;
 }
 
-export interface DetailPageProps<K extends string = string> {
+interface DetailPageBase<K extends string = string> {
   /** PageHeader's props without `context`: in a ListDetail pane the header is a DetailHeader, which has no context row,
    * so a context line would show on the full page and vanish in the pane. Refused here instead (`never`, so a
    * PageHeaderProps value that carries one does not pass either). In the pane, `primary` is the last action button
@@ -221,6 +234,9 @@ export interface DetailPageProps<K extends string = string> {
   tabParam?: string;
   /** Facts rail (facts, ids, links, help): 280 px on the end side at >= 1180, above the main column below. */
   aside?: ReactNode;
+  /** The facts rail's accessible name: a named complementary landmark ("On this computer"). Without it the rail is an
+   * unnamed `<aside>`, as before. */
+  asideLabel?: string;
   /** The ⋯ menu of a detail shown in a ListDetail pane: in the header's end, before the pane control (the last). */
   menu?: readonly MenuEntry[];
   /** The ⋯ menu's name ("Actions for atlas"); defaults to "More actions". */
@@ -240,19 +256,70 @@ export interface DetailPageProps<K extends string = string> {
   state?: SectionState;
   /** Required when the state can be empty. */
   empty?: EmptySpec;
-  children?: ReactNode;
   className?: string;
+}
+
+/**
+ * A page with `tabs` shows each tab's content and nothing else: it takes no `children`, so content (an overlay, a
+ * drawer) given as children never goes unseen. A drawer or dialog of a tabbed page sits beside the page. Without tabs,
+ * `children` is the body.
+ */
+export type DetailPageProps<K extends string = string> = DetailPageBase<K> &
+  ({ tabs?: readonly DetailTab[]; children?: never } | { tabs?: undefined; children?: ReactNode });
+
+/** Keep a tabbed-to control clear of the sticky parts of a detail. A narrow pane can give scrolling back
+ *  to the shell, and a second row of actions changes the footer height without resizing the viewport. */
+function useDetailScrollInsets(inPane: boolean, hasFooter: boolean, hasTabs: boolean) {
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = page.current;
+    if (!root || (!inPane && !hasFooter && !hasTabs)) return;
+    const header = root.firstElementChild;
+    const strip = hasTabs ? root.querySelector('[data-sticky-tabs]') : null;
+    const footer = hasFooter ? root.lastElementChild : null;
+    const pane = root.closest<HTMLElement>('[data-detail-scroll]');
+    const main = root.closest<HTMLElement>('#hub-main');
+    let host: HTMLElement | null = null;
+    const clear = () => {
+      host?.style.removeProperty('--detail-scroll-head');
+      host?.style.removeProperty('--detail-scroll-foot');
+      host = null;
+    };
+    const height = (el: Element | null) => el && getComputedStyle(el).position === 'sticky' ? Math.ceil(el.getBoundingClientRect().height) : 0;
+    const measure = () => {
+      if (!root.getClientRects().length) return clear();
+      const target = pane && getComputedStyle(pane).overflowY !== 'visible' ? pane : main;
+      if (host !== target) clear();
+      host = target;
+      host?.style.setProperty('--detail-scroll-head', `${height(header) + height(strip)}px`);
+      host?.style.setProperty('--detail-scroll-foot', `${height(footer)}px`);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (header) observer?.observe(header);
+    if (footer) observer?.observe(footer);
+    if (strip) observer?.observe(strip);
+    if (pane) observer?.observe(pane);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      clear();
+    };
+  }, [inPane, hasFooter, hasTabs]);
+  return page;
 }
 
 /** One object. As a full page it has a PageHeader; inside a ListDetail pane it draws the 64 px
  * DetailHeader with the pane control (Hide list / ×) instead. */
-export function DetailPage<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, menu, menuLabel, footer, accent, faq, state, empty, children, className }: DetailPageProps<K>) {
+export function DetailPage<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, asideLabel, menu, menuLabel, footer, accent, faq, state, empty, children, className }: DetailPageProps<K>) {
   const pane = useDetailPane();
+  const page = useDetailScrollInsets(Boolean(pane), Boolean(footer), Boolean(tabs));
   const label = typeof header.title === 'string' ? header.title : undefined;
   const grid = (main: ReactNode) => (
     <div className={s.detailBody}>
       <div className={cx(s.detailGrid, aside !== undefined && s.withAside)}>
-        {aside !== undefined && <aside className={s.detailAside}>{aside}</aside>}
+        {aside !== undefined && <aside className={s.detailAside} aria-label={asideLabel}>{aside}</aside>}
         <div className={s.detailMain}>
           {/* The state draws where the main column's content goes (each tab's, with tabs); the facts rail and the
               questions stay, as a Section keeps its head. */}
@@ -265,10 +332,10 @@ export function DetailPage<K extends string = string>({ header, views, banner, n
     </div>
   );
   const band = computerColor({ color: accent }) ?? undefined;
-  const content = tabs ? <Tabs items={tabs.map((x) => ({ ...x, content: grid(x.content) }))} param={tabParam} label={label ?? ''} sticky panelClassName={s.tabPanel} accent={band} accentWhen={pane ? 'narrow' : 'always'} /> : grid(children);
+  const content = tabs ? <Tabs items={tabs.map((x) => ({ ...x, content: grid(x.content) }))} param={tabParam} label={label ?? ''} sticky className={pane ? s.paneTabs : undefined} panelClassName={s.tabPanel} accent={band} accentWhen={pane ? 'narrow' : 'always'} /> : grid(children);
   if (pane) {
     return (
-      <div className={cx(s.inPane, className)}>
+      <div ref={page} className={cx(s.inPane, className)}>
         <DetailHeader
           title={header.title}
           leading={header.leading}
@@ -287,23 +354,25 @@ export function DetailPage<K extends string = string>({ header, views, banner, n
           menu={menu}
           menuLabel={menuLabel}
           accent={band}
+          ruled={!views && !tabs}
+          className={s.paneHead}
         />
         {views && <ViewStrip views={views} className={cx(s.noticeStack, s.paneNotice)} />}
         {banner && <div className={cx(s.noticeStack, s.paneNotice)}>{banner}</div>}
         {notice && <div className={cx(s.noticeStack, s.paneNotice)}>{notice}</div>}
-        <div className={s.paneBody}>{content}</div>
-        {footer && <div className={cx(s.detailFooter, s.paneFooter)}>{footer}</div>}
+        <div className={cx(s.paneBody, tabs && s.paneBodyTabs)}>{content}</div>
+        {footer && <div className={cx(s.detailFooter, s.paneFooter)} data-hub-sticky-foot="">{footer}</div>}
       </div>
     );
   }
   return (
-    <div className={cx(s.page, s.capped, className)}>
-      <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={menu && menu.length > 0 ? <ActionMenu items={menu} label={menuLabel} plain /> : undefined} />
+    <div ref={page} className={cx(s.page, s.capped, className)}>
+      <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={menu && menu.length > 0 ? <ActionMenu plain items={menu} label={menuLabel} /> : undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {banner && <div className={s.noticeStack}>{banner}</div>}
       {notice && <div className={s.noticeStack}>{notice}</div>}
       {content}
-      {footer && <div className={s.detailFooter}>{footer}</div>}
+      {footer && <div className={s.detailFooter} data-hub-sticky-foot="">{footer}</div>}
     </div>
   );
 }
@@ -322,14 +391,19 @@ export interface SettingsSection extends Pick<SectionProps, 'count' | 'info' | '
   /** A table section (sessions, keys) that may span the form and summary columns: at
    * >= 1180 with a summary rail, it and every later section move under both columns. */
   wide?: boolean;
+  /** Left out of the page and its rail (a section this reader has no use for, such as an owner's own settings). */
+  hidden?: boolean;
 }
 
 export interface SettingsPageProps<K extends string = string> {
+  /** Content above the main region. */
   header: PageHeaderProps;
   /** The page's view switch, as DetailPage's and ListDetailPage's: under the header and above the notice,
    * closing the header (its `tabsFollow` unless the header object says otherwise). A view can be another route. */
   views?: PageViews<K>;
+  /** Context to show alongside the main content. */
   notice?: ReactNode;
+  /** Sections in navigation order. */
   sections: readonly SettingsSection[];
   /** Summary rail (300 px at >= 1180; a strip above the form at M; folded below). */
   summary?: ReactNode;
@@ -340,6 +414,14 @@ export interface SettingsPageProps<K extends string = string> {
   faq?: FaqSpec;
   /** URL search parameter that names the section in view. */
   sectionParam?: string;
+  /**
+   * How the sections are listed (with two or more). 'rail' (default): a column beside the sections at 840 px of content
+   * or more, the sticky strip above them below that. 'strip': the sticky strip at every width, for a page drawn beside
+   * another page's own rail (a mail account's settings inside the Email page), so a wide screen does not stack three
+   * columns of navigation.
+   */
+  nav?: 'rail' | 'strip';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -464,7 +546,9 @@ function SettingsSectionCard({ x, wide, cut }: { x: SettingsSection; wide: true 
   );
   }
 
-export function SettingsPage<K extends string = string>({ header, views, notice, sections, summary, footer, faq, sectionParam = 'section', className }: SettingsPageProps<K>) {
+/** Organise settings sections and their navigation. */
+export function SettingsPage<K extends string = string>({ header, views, notice, sections: given, summary, footer, faq, sectionParam = 'section', nav: navMode = 'rail', className }: SettingsPageProps<K>) {
+  const sections = useMemo(() => given.filter((x) => !x.hidden), [given]);
   const t = useStrings(kitStrings);
   const cut = useCardCut();
   const body = useRef<HTMLDivElement>(null);
@@ -566,20 +650,55 @@ export function SettingsPage<K extends string = string>({ header, views, notice,
   }, []);
   // Deep link: scroll to the section named in the URL, each time it names another (a command or link on the page
   // that is already open writes ?section= again), not only the first time. A reader's own jump writes the param too:
-  // its landing is skipped by scrollSettingsSection while that jump still glides.
+  // its landing is skipped by scrollSettingsSection while that jump still glides. A section not drawn yet (the page
+  // shows its loading form first, or the section appears once a role is known) is landed on when it appears: the
+  // landing counts as done only once its target is found.
   const handled = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!current || handled.current === current) {
-      if (!current) {
-        handled.current = undefined;
-        gliding = null;
-      }
+    if (!current) {
+      handled.current = undefined;
+      gliding = null;
       return;
     }
+    if (handled.current === current) return;
+    const host = body.current;
+    const target = host?.querySelector<HTMLElement>(`[data-section="${CSS.escape(current)}"]`);
+    if (!host || !target) return;
     handled.current = current;
-    scrollToSection(body.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(current)}"]`), false);
+    const land = () => scrollToSection(target, false);
+    land();
     setSpy(current);
-  }, [current]);
+    // Sections above the target that finish loading after the landing grow and push it down, and so does a notice or
+    // view strip that mounts above the sections (the page wrapper grows, the sections do not): land again on each such
+    // change for a few seconds, until the reader moves the page themselves. Only the reader's own wheel, touch, pointer
+    // (a scrollbar drag starts with one on the scroller) or key stops it: a scroll event alone cannot tell the reader's
+    // move from the browser's as the page grows above the target, so it never stops the landing.
+    if (typeof ResizeObserver === 'undefined') return;
+    let moved = false;
+    const stop = () => { moved = true; ro.disconnect(); };
+    const ro = new ResizeObserver(() => { if (!moved) land(); });
+    ro.observe(host);
+    if (host.parentElement) ro.observe(host.parentElement);
+    const timer = window.setTimeout(stop, 4000);
+    const opts = { passive: true } as const;
+    window.addEventListener('wheel', stop, opts);
+    window.addEventListener('touchstart', stop, opts);
+    // Keys move the page from inside it (page keys go through usePageShortcuts, never a window listener).
+    host.addEventListener('keydown', stop);
+    window.addEventListener('pointerdown', stop, opts);
+    return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      host.removeEventListener('keydown', stop);
+      window.removeEventListener('pointerdown', stop);
+      // Torn down before the reader moved and before the few seconds passed (a development double run, or the set of
+      // sections changed under it): the next run lands and watches again.
+      if (!moved) handled.current = undefined;
+    };
+    // ids: a section that appears (or goes) re-runs the landing until its target is found.
+  }, [current, ids]);
   const rail = entries.length > 1;
   // Wide split: only beside a summary rail; without one every section has the column.
   const firstWide = summary === undefined ? -1 : sections.findIndex((x) => x.wide);
@@ -597,8 +716,8 @@ export function SettingsPage<K extends string = string>({ header, views, notice,
     <div className={cx(s.page, s.capped, className)}>
       <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
-      {notice && <div className={s.noticeStack}>{notice}</div>}
-      <div className={cx(s.settingsGrid, rail && s.withRail, summary !== undefined && s.withSummary, tail.length > 0 && s.hasWide)} ref={body}>
+      {notice && <div className={cx(s.noticeStack, rail && navMode === 'strip' && summary === undefined && s.noticeInForm)}>{notice}</div>}
+      <div className={cx(s.settingsGrid, rail && (navMode === 'strip' ? s.navStrip : s.withRail), summary !== undefined && s.withSummary, tail.length > 0 && s.hasWide)} ref={body}>
         {rail && (
           // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- j/k and arrows rove over the nav's own buttons
           <nav className={s.settingsNav} aria-label={t('settings.sections')} ref={nav} onKeyDown={onNavKey}>
@@ -655,12 +774,15 @@ export { SettingRow } from '../forms/SettingRow';
 // ── DashboardPage ───────────────────────────────────────────────────────────────────
 
 export interface DashboardPageProps {
+  /** Content above the main region. */
   header: PageHeaderProps;
+  /** Context to show alongside the main content. */
   notice?: ReactNode;
   /** Widgets (kit Widget) in reading order; dense packing fills the gaps. */
   children: ReactNode;
   /** The page's questions: full width after the widgets. */
   faq?: FaqSpec;
+  /** Extra class for the component root. */
   className?: string;
   /**
    * 'dense' (default): a later small widget may move up into an earlier hole. 'ordered': the visual order is the DOM
@@ -673,6 +795,8 @@ export interface DashboardPageProps {
    * it the column caps at --content-max and stays at the start edge. The terminal draws its own measure.
    */
   centered?: boolean;
+  /** Terminal only (the web ignores it): a card's least width in columns, for a page whose cards need more than the kit's 38 (DASH_CARD_MIN). */
+  cardMin?: number;
 }
 
 /** The last row fills: the last widget of every incomplete row widens to the
@@ -723,6 +847,7 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
   }, [ref]);
 }
 
+/** Arrange summary widgets beneath a page header. */
 export function DashboardPage({ header, notice, children, faq, className, flow = 'dense', centered = false }: DashboardPageProps) {
   const grid = useRef<HTMLDivElement>(null);
   useFillRows(grid);
@@ -746,7 +871,8 @@ export interface WidgetProps extends PanelProps {
   viewAll?: { href: string; label?: string; end?: boolean };
   /** The widget's ⋯ menu, always shown. */
   menu?: readonly MenuEntry[];
-  /** The body is as high as its content (a one-line card), without the usual minimum height. */
+  /** The body is as high as its content (a one-line card), without the usual minimum height; the card itself also
+   * releases its grid minimum (`min-block-size: 0`), so a row of cards never grows for it. */
   fit?: boolean;
   /** The body is as high as its content however much that is: no cap, so nothing scrolls inside the card. For the one
    * card a page is about (a setup panel), never for a card in a row of cards. */
@@ -755,6 +881,7 @@ export interface WidgetProps extends PanelProps {
   level?: 'rows' | 'fill';
 }
 
+/** Group a dashboard reading with its actions. */
 export function Widget({ size = 'm', className, viewAll, menu, actions, title, description, flush, tone, notice, fit, tall, level, children }: WidgetProps) {
   const t = useStrings(kitStrings);
   const cut = useCardCut();
@@ -766,7 +893,7 @@ export function Widget({ size = 'm', className, viewAll, menu, actions, title, d
     </AriaLink>
   );
   return (
-    <section {...cut} className={cx(s.panel, s.widget, s[`w_${size}`], level && s.widgetLevel, toneClass(tone), className)}>
+    <section {...cut} className={cx(s.panel, s.widget, s[`w_${size}`], fit && s.widgetFitCard, level && s.widgetLevel, toneClass(tone), className)}>
       <CardEdge />
       <CardScope>
       {hasHead && (
@@ -779,13 +906,13 @@ export function Widget({ size = 'm', className, viewAll, menu, actions, title, d
           {viewAll && !viewAll.end && link}
           {menu && menu.length > 0 && (
             <span className={s.widgetMenu}>
-              <ActionMenu items={menu} size="sm" />
+              <ActionMenu plain items={menu} size="sm" />
             </span>
           )}
           {viewAll?.end && link}
         </header>
       )}
-      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, tall && s.widgetTall, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)}>{children}</div>
+      <div className={cx(s.panelBody, s.widgetBody, flush && s.flush, fit && s.widgetFit, tall && s.widgetTall, level === 'rows' && s.levelRows, level === 'fill' && s.levelFill)} data-flush={flush ? '' : undefined}>{children}</div>
       {notice && <div className={cx(s.panelNotice, flush && s.panelNoticeFlush)}>{notice}</div>}
       </CardScope>
     </section>
@@ -797,15 +924,19 @@ export function Widget({ size = 'm', className, viewAll, menu, actions, title, d
 export type { WizardStep } from './wizardStep';
 
 export interface WizardPageProps {
+  /** Content above the main region. */
   header: PageHeaderProps;
+  /** Steps in completion order. */
   steps: readonly WizardStep[];
   /** Index of the current step (the page owns it; useWizardStep keeps it in the URL). */
   current: number;
   /** Done steps are clickable; pass the setter from useWizardStep. */
   onStep?: (index: number) => void;
+  /** Context to show alongside the main content. */
   notice?: ReactNode;
   /** Summary rail (price, choices so far): 300 px at >= 1180, below the body at M. */
   summary?: ReactNode;
+  /** Content supplied by the caller. */
   children: ReactNode;
   /** The page's questions: the page's last block, after the step body, the summary and the footer's buttons (as on every
    *  other page). A step change never moves focus into it. */
@@ -815,6 +946,7 @@ export interface WizardPageProps {
   footNote?: ReactNode;
   /** The 64 px sticky footer: Back (start), Cancel, Next / final action (end). WizardFooter lays it out in one row. */
   footer?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
   /** default: a left step list beside a 640 px body (realms). flow: a step strip over the page, the body takes the width
    *  (beside `aside` when given), and the footer follows the step's content, sticking to the window bottom only while
@@ -833,6 +965,7 @@ export interface TileProps {
   /** stack (default): the content in a column, start-aligned and centred in the tile's height (keycaps above their
    *  words); center: one row, centred across (a control). */
   layout?: 'stack' | 'center';
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -966,6 +1099,7 @@ function StepStrip({ steps, current, onStep }: { steps: readonly WizardStep[]; c
   );
 }
 
+/** Organise a sequence of steps with persistent navigation. */
 export function WizardPage({ header, steps, current, onStep, notice, summary, children, faq, footNote, footer, className, variant = 'default', aside, asideTitle }: WizardPageProps) {
   const t = useStrings(kitStrings);
   const cut = useCardCut();

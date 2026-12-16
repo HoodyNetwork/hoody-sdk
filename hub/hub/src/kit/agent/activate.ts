@@ -19,7 +19,7 @@ import { can, type Action, type CapFacts, type Capability } from './capability';
 import type { ApproverState } from './approver';
 import type { ShellJobStops } from './shellJobStop';
 import { whyWords } from './why';
-import type { ActiveSource, Answer, ConversationSource, ConvSnapshot, Decision, Draft, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, Watch, WatchRank, WithdrawOutcome } from './source';
+import type { ActiveSource, Answer, AskRetryConfirmation, ConversationSource, ConvSnapshot, Decision, Draft, ReviewReportsRead, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, Watch, WatchRank, WithdrawOutcome } from './source';
 
 export type Readiness = CapFacts['prereq'];
 
@@ -34,7 +34,7 @@ export interface SourceOps {
   recheckOutcome?(): void;
   /** Row actions. The host re-reads the row at the call and refuses one that is no longer on offer. */
   resend?(p: PendingRef): Promise<SendOutcome>;
-  retry?(p: PendingRef): Promise<SendOutcome>;
+  retry?(p: PendingRef, ask?: AskRetryConfirmation): Promise<SendOutcome>;
   takeBack?(p: PendingRef): TakeBack;
   /** Asks the agent to take a queued follow-up back; the host never sends it twice for one row. */
   withdraw?(p: PendingRef, then: 'remove' | 'edit'): Promise<WithdrawOutcome>;
@@ -48,6 +48,11 @@ export interface SourceOps {
   /** The chat's shell jobs. `gate` is this module's own can('stopJob'), read at each press, so the store's Stop is
    *  checked against the same prerequisites as every other operation. A host without shell jobs leaves it out. */
   shellJobs?(gate: () => Capability): ShellJobStops | null;
+  /** A review a person asked for: cancel its task (asked only after can('stopReview')); read its state again after an unknown Stop
+   *  (a read only); the session's review reports (a read only). A host without reviews leaves them out. */
+  stopReview?(taskId: string): Promise<SendOutcome>;
+  checkReview?(): void;
+  reviewReports?(): Promise<ReviewReportsRead>;
 }
 
 export interface ActivationDeps {
@@ -107,6 +112,7 @@ const withdrawOf = (o: unknown): WithdrawOutcome => {
   return { k: 'unknown' };
 };
 
+/** Activate a conversation source and return its lifecycle controls. */
 export function activateSource(deps: ActivationDeps): ActiveSource {
   const { read, ops } = deps;
   let cache: { base: ConvSnapshot; ready: string; extra: number; snap: ConvSnapshot } | null = null;
@@ -166,6 +172,7 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
       const f = snapshot().facts;
       const action: Action = f.turn || f.gate !== 'none' ? 'followUp' : 'send';
       const need: Action[] = [action];
+      if (d.decline) need.push('answer');
       if (d.images && d.images.length) need.push('attachImages');
       if (o?.autoApproveTurn) need.push('autoApproveTurn');
       return guarded(need, () => ops.send(d, o));
@@ -177,7 +184,8 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
     // A read only, so no send prerequisite and no unsettled send is needed; a chat that is gone has nothing to read.
     ...(ops.recheckOutcome ? { recheckOutcome: () => { if (snapshot().facts.state !== 'gone') ops.recheckOutcome!(); } } : {}),
     ...(ops.resend ? { resend: (p: PendingRef) => guarded(['resend'], () => ops.resend!(p)) } : {}),
-    ...(ops.retry ? { retry: (p: PendingRef) => guarded(['retry'], () => ops.retry!(p)) } : {}),
+    ...(ops.retry ? { retry: (p: PendingRef, ask?: AskRetryConfirmation) =>
+      guarded(['retry'], () => ask ? ops.retry!(p, confirm => ask(() => guarded(['retry'], confirm))) : ops.retry!(p)) } : {}),
     ...(ops.takeBack ? {
       takeBack(p: PendingRef): TakeBack {
         // A local change, not a send: no prerequisites, but the table still decides (a read-only source has no such method at all).
@@ -204,5 +212,9 @@ export function activateSource(deps: ActivationDeps): ActiveSource {
     ...(ops.hideFork ? { hideFork: (k1: string) => ops.hideFork!(k1) } : {}),
     ...(ops.forks ? { forks: () => ops.forks!() } : {}),
     ...(ops.shellJobs ? { shellJobs: () => ops.shellJobs!(() => canNow('stopJob')) } : {}),
+    // A requested review's Stop is checked at the call like every other change; Check again and the reports are reads.
+    ...(ops.stopReview ? { stopReview: (taskId: string) => guarded(['stopReview'], () => ops.stopReview!(taskId)) } : {}),
+    ...(ops.checkReview ? { checkReview: () => { if (snapshot().facts.state !== 'gone') ops.checkReview!(); } } : {}),
+    ...(ops.reviewReports ? { reviewReports: () => ops.reviewReports!() } : {}),
   };
 }

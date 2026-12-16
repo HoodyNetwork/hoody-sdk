@@ -21,10 +21,14 @@ const A = 'a'.repeat(64);
 const J = (c: string) => c.repeat(32);
 const path = '/vms?view=images';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
-const images = () => screen.findByRole('table', { name: say('images.label', { name: 'atlas' }) }, WAIT).catch(() => screen.findByRole('grid', { name: say('images.label', { name: 'atlas' }) }, WAIT));
-const downloads = () => screen.findByRole('table', { name: say('images.dl.label', { name: 'atlas' }) }, WAIT).catch(() => screen.findByRole('grid', { name: say('images.dl.label', { name: 'atlas' }) }, WAIT));
+const images = () => screen.findByRole('list', { name: say('images.label', { name: 'atlas' }) }, WAIT);
+const downloads = () => screen.findByRole('list', { name: say('images.dl.label', { name: 'atlas' }) }, WAIT);
 const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
 const sent = (change: string) => imageLog.filter((x) => x.change === change);
+async function openItemMenu(list: HTMLElement, text: string) {
+  const item = within(list).getByText(text).closest('li') as HTMLElement;
+  await userEvent.click(within(item).getByRole('button', { name: /more actions/i }));
+}
 
 // Pasted, not typed key by key: a link is long.
 async function put(field: HTMLElement, text: string) {
@@ -32,8 +36,9 @@ async function put(field: HTMLElement, text: string) {
   await userEvent.paste(text);
 }
 async function askDelete(name = 'Debian 13') {
-  await images();
-  await userEvent.click(await screen.findByRole('button', { name: say('images.row.deleteName', { name }) }, WAIT));
+  const list = await images();
+  await openItemMenu(list, name);
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('images.row.deleteName', { name })}`) }, WAIT));
   return dialog(say('images.remove.title', { name }));
 }
 async function openAdd(url: string, sha = '') {
@@ -59,22 +64,24 @@ describe('the lists', () => {
     for (const text of ['Debian 13', 'CCCOMA_X64FRE_EN-US_DV9', 'Ubuntu 24.04', strings['images.unnamed'], strings['images.state.otherArch'], strings['images.state.uploading']]) expect(within(t).getAllByText(text).length).toBeGreaterThan(0);
     const d = await downloads();
     for (const key of ['running', 'verifying', 'ready', 'failed', 'interrupted'] as const) expect(within(d).getAllByText(strings[`images.dl.state.${key}`]).length).toBeGreaterThan(0);
-    expect(within(d).getByText('the site answered 404 for this link')).toBeInTheDocument();
+    expect(within(d).getByText('The site answered 404 for this link')).toBeInTheDocument();
     expect(within(d).getByText(strings['images.dl.words.unchecked'])).toBeInTheDocument();
     // Only the site of a link and its image file are shown, never the link (its folders, query or fragment): two
     // downloads from one site are told apart by their file.
-    expect(within(d).getAllByText('ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com').length).toBeGreaterThan(0);
-    expect(within(d).getAllByText('debian-13.1.0-amd64-netinst.iso · cdimage.debian.org').length).toBeGreaterThan(0);
-    expect(within(d).getAllByText('debian-13.1.0-amd64-DVD-1.iso · cdimage.debian.org').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('ubuntu-24.04.1-live-server-amd64.iso').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('debian-13.1.0-amd64-netinst.iso').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('debian-13.1.0-amd64-DVD-1.iso').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('cdimage.debian.org').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('releases.ubuntu.com/24.04');
     expect(document.body.textContent).not.toContain('https://');
     expect(imageLog).toEqual([]);
   });
 
-  it('images-empty: both lists say so', async () => {
+  it('images-empty: one compact empty state for the tab with footnote in body', async () => {
     await renderPage(page, { state: 'images-empty', path });
     expect(await screen.findByText(strings['images.empty.title'], undefined, WAIT)).toBeInTheDocument();
-    expect(await screen.findByText(strings['images.dl.empty'], undefined, WAIT)).toBeInTheDocument();
+    expect(screen.getByText(strings['images.note'], { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(strings['images.dl.empty'])).toBeNull();
   });
 
   it('images-loading: skeletons, no rows', async () => {
@@ -94,7 +101,7 @@ describe('the lists', () => {
 
   it('images-shared: the view is not offered and the image store is never asked', async () => {
     await renderPage(page, { state: 'images-shared', path });
-    expect(await screen.findByText(say('st.shared', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
+    expect(await screen.findByText(say('blocked.shared.title', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: strings['view.images'] })).toBeNull();
     await pause();
     expect(screen.queryByRole('heading', { name: strings['images.title'] })).toBeNull();
@@ -116,7 +123,7 @@ describe('delete an image', () => {
     await waitFor(() => expect(sent('remove')).toHaveLength(1), WAIT);
     expect(sent('remove')[0]!.path.endsWith(`/${A}`)).toBe(true);
     expect(await screen.findByText(strings['images.remove.done'], undefined, WAIT)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: say('images.row.deleteName', { name: 'Debian 13' }) })).toBeNull(), WAIT);
+    await waitFor(() => expect(screen.queryByText('Debian 13')).toBeNull(), WAIT);
     expect(heldChanges(IMAGES_LOCK)).toEqual([]);
   });
 
@@ -140,8 +147,10 @@ describe('delete an image', () => {
     expect(heldChanges(IMAGES_LOCK).map((h) => (h.identity as { image?: string }).image)).toEqual([A]);
     expect(screen.queryByText(strings['images.remove.done'])).toBeNull();
     // While held, no other delete can be pressed.
-    const other = await screen.findByRole('button', { name: say('images.row.deleteName', { name: 'Ubuntu 24.04' }) }, WAIT);
+    await openItemMenu(await images(), 'Ubuntu 24.04');
+    const other = await screen.findByRole('menuitem', { name: new RegExp(`^${say('images.row.deleteName', { name: 'Ubuntu 24.04' })}`) }, WAIT);
     expect(other).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: /check again/i }));
     await pause(500);
     expect(screen.getByText(say('images.held.remove', { name: 'Debian 13' }))).toBeInTheDocument();
@@ -259,33 +268,34 @@ describe('add from a link', () => {
 
 describe('downloads', () => {
   const cancelName = say('images.dl.cancelName', { site: 'releases.ubuntu.com/…/ubuntu-24.04.1-live-server-amd64.iso' });
+  const pickDlMenu = async (file: string, itemName: string) => {
+    await openItemMenu(await downloads(), file);
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }, WAIT));
+  };
+
   it('cancel asks first; keep sends nothing; confirm sends once for that download', async () => {
     await renderPage(page, { state: 'images-many', path });
-    await downloads();
-    await userEvent.click(await screen.findByRole('button', { name: cancelName }, WAIT));
+    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     let d = await dialog(strings['images.stop.title']);
     await userEvent.click(within(d).getByRole('button', { name: strings['images.stop.keep'] }));
     await pause();
     expect(imageLog).toEqual([]);
-    await userEvent.click(await screen.findByRole('button', { name: cancelName }, WAIT));
+    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     d = await dialog(strings['images.stop.title']);
     await userEvent.click(within(d).getByRole('button', { name: strings['images.stop.go'] }));
     await waitFor(() => expect(sent('stop')).toHaveLength(1), WAIT);
     expect(sent('stop')[0]!.path.endsWith(`/${J('1')}`)).toBe(true);
-    await waitFor(() => expect(screen.queryByRole('button', { name: cancelName })).toBeNull(), WAIT);
+    await waitFor(() => expect(within(screen.getByRole('list', { name: say('images.dl.label', { name: 'atlas' }) })).getByText('ubuntu-24.04.1-live-server-amd64.iso').closest('li')).toHaveTextContent(strings['images.dl.state.cancelled']), WAIT);
   });
 
   it('a finished row is cleared without a question; a download being checked can be neither cancelled nor cleared', async () => {
     await renderPage(page, { state: 'images-many', path });
-    await downloads();
-    const all = await screen.findAllByRole('button', { name: new RegExp(`^${say('images.dl.clearName', { site: 'cdimage.debian.org' })}`) }, WAIT);
-    // Two rows from that site: the one being checked offers no action at all; the finished one clears.
-    expect(all.length).toBe(1);
-    expect(screen.getByRole('button', { name: say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-DVD-1.iso' }) })).toBe(all[0]);
-    expect(screen.queryByRole('button', { name: say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-netinst.iso' }) })).toBeNull();
-    expect(screen.queryByRole('button', { name: say('images.dl.cancelName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-netinst.iso' }) })).toBeNull();
+    const list = await downloads();
+    // Two rows from that site: the one being checked offers no menu at all; the finished one clears.
+    const checking = within(list).getByText('debian-13.1.0-amd64-netinst.iso').closest('li') as HTMLElement;
+    expect(within(checking).queryByRole('button', { name: /more actions/i })).toBeNull();
     expect(imageLog).toEqual([]);
-    await userEvent.click(all[0]!);
+    await pickDlMenu('debian-13.1.0-amd64-DVD-1.iso', say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-DVD-1.iso' }));
     await waitFor(() => expect(sent('stop')).toHaveLength(1), WAIT);
     expect(sent('stop')[0]!.path.endsWith(`/${J('4')}`)).toBe(true);
     expect(await screen.findByText(strings['images.stop.done'], undefined, WAIT)).toBeInTheDocument();
@@ -293,8 +303,7 @@ describe('downloads', () => {
 
   it('images-stop-refused: the view\'s sentence, nothing held', async () => {
     await renderPage(page, { state: 'images-stop-refused', path });
-    await downloads();
-    await userEvent.click(await screen.findByRole('button', { name: cancelName }, WAIT));
+    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     await userEvent.click(within(await dialog(strings['images.stop.title'])).getByRole('button', { name: strings['images.stop.go'] }));
     expect(await screen.findByText(strings['images.err.stop.BadState'], undefined, WAIT)).toBeInTheDocument();
     expect(heldChanges(IMAGES_LOCK)).toEqual([]);
@@ -303,8 +312,7 @@ describe('downloads', () => {
 
   it('images-clear-lost-kept: a lost clear of an already cancelled row is not proved by that row still reading cancelled', async () => {
     await renderPage(page, { state: 'images-clear-lost-kept', path });
-    await downloads();
-    await userEvent.click(await screen.findByRole('button', { name: say('images.dl.clearName', { site: 'mirror.example.org/…/rescue.iso' }) }, WAIT));
+    await pickDlMenu('rescue.iso', say('images.dl.clearName', { site: 'mirror.example.org/…/rescue.iso' }));
     const text = say('images.held.stop', { site: 'mirror.example.org/…/rescue.iso' });
     expect(await screen.findByText(text, undefined, WAIT)).toBeInTheDocument();
     expect(heldChanges(IMAGES_LOCK).map((h) => h.identity)).toEqual([expect.objectContaining({ job: J('7'), how: 'clear' })]);
@@ -318,8 +326,7 @@ describe('downloads', () => {
 
   it('images-stop-lost: held, then proved by a fresh list', async () => {
     await renderPage(page, { state: 'images-stop-lost', path });
-    await downloads();
-    await userEvent.click(await screen.findByRole('button', { name: cancelName }, WAIT));
+    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     await userEvent.click(within(await dialog(strings['images.stop.title'])).getByRole('button', { name: strings['images.stop.go'] }));
     await waitFor(() => expect(heldChanges(IMAGES_LOCK)).toHaveLength(1), WAIT);
     expect(heldChanges(IMAGES_LOCK)[0]!.identity).toMatchObject({ job: J('1'), how: 'cancel' });
@@ -341,7 +348,7 @@ describe('another computer shown while a change is out', () => {
     // granite is shown while atlas's add is still out, and its own add form is being filled in.
     const c = fixtureWorld.computer('granite');
     act(() => { setTarget({ project: { id: c.project_id }, container: { id: c.id, server_name: c.server_name } }); });
-    await screen.findByRole('table', { name: say('images.label', { name: 'granite' }) }, WAIT).catch(() => screen.findByRole('grid', { name: say('images.label', { name: 'granite' }) }, WAIT));
+    await screen.findByRole('list', { name: say('images.label', { name: 'granite' }) }, WAIT);
     await userEvent.click(await screen.findByRole('button', { name: strings['images.add.open'] }, WAIT));
     const mine = await dialog(strings['images.add.title']);
     await put(within(mine).getByRole('textbox', { name: strings['images.add.url'] }), 'https://mirror.example.org/x/granite.iso');

@@ -127,7 +127,7 @@ export function liveBoot(client: HoodyClient, context: HubTermContext, herePath:
           const inner = opts.alive;
           const o: TermCallOpts = { ...opts, alive: () => live() && (typeof inner !== 'function' || inner()), signal: ended };
           return shared().apiCall(method, url, body === null ? undefined : body, null, undefined, o);
-        }, { deadlineMs: opts.timeoutMs })),
+        }, { deadlineMs: opts.timeoutMs, signal: opts.signal ?? null })),
         // No deadline of its own on this leg: the caller's (kit timeout, upload cancel, stream-open timeout) arrives as
         // init.signal and is joined into the call's ended signal: the moment the caller gives up,
         // the client's signal aborts, beforeWire answers false (a held first send or retry never leaves) and the consumer

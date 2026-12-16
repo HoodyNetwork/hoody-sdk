@@ -81,9 +81,9 @@ for (const [what, path, action] of [
 for (const path of ['/market?plan=fam-plus', '/market#plans'] as const) {
   test(`${path} opens the Plans view`, async () => {
     s = await renderPage({ page: 'market', path, cols: 120, rows: 40 });
-    const frame = await until((f) => f.includes(billing.plansLede));
+    const frame = await until((f) => f.includes(billing['plans.intentBuy']));
     expect(openTab(raw)).toBe(PLANS);
-    expect(frame).toContain(billing.plansLede);
+    expect(frame).toContain(billing['plans.intentBuy']);
     expect(frame.match(PAY)?.[0] ?? null).toBeNull();
     clean();
   }, 180_000);

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { interpolate } from '@kit';
 import { allowedOps } from './logic';
+import { computers } from './fixtures';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
@@ -27,7 +28,7 @@ describe('computers: an expired computer offers no Start', () => {
     const hd = await head();
     expect(within(hd).queryByRole('button', { name: new RegExp(`^${strings['menu.start']}`) })).toBeNull();
     const way = within(hd).getByRole('link', { name: interpolate(strings['head.toServer'], { server: 'n12' }) });
-    expect(way.getAttribute('href') ?? '').toContain(links.server('n12'));
+    expect(way.getAttribute('href') ?? '').toContain(links.server(computers.find((c) => c.name === 'atlas')!.server_id!));
   }, 40000);
 
   it('the Open on tiles say Expired, never Start, and the menu holds no Start', async () => {

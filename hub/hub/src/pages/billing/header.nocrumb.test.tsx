@@ -5,14 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import page from './page';
+import serverStrings from './servers/strings.en.json';
 import strings from './strings.en.json';
 
 describe('Plans & Billing header', () => {
-  for (const path of ['/billing', '/billing?view=wallet', '/billing?view=servers']) {
+  for (const [path, subtitle] of [
+    ['/billing', strings.subtitle],
+    ['/billing?view=wallet', strings['overview.wallet']],
+    ['/billing?view=servers', serverStrings['show.pick']],
+  ] as const) {
     it(`${path}: the title, with no trail above it and no link back to Account`, async () => {
       await renderPage(page, { path });
       // The subtitle shows once the page itself, not its loading frame, draws the header.
-      const header = (await screen.findByText(strings.subtitle)).closest('header') as HTMLElement;
+      const header = (await screen.findByText(subtitle)).closest('header') as HTMLElement;
       expect(within(header).getByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument();
       expect(screen.queryByLabelText(kitStrings.breadcrumbs)).toBeNull();
       expect(header.querySelector('a[href*="account"]')).toBeNull();

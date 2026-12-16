@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agente em {{computer}}",
+  "signin.notSignedIn": "Sem login",
+  "signin.signedOut": "Sessão encerrada",
   "signin.need": "O assistente trabalha por meio do agente em {{computer}}, que ainda não entrou na conta.",
   "signin.needAgain": "O agente em {{computer}} saiu da conta.",
   "signin.tick": "Conectar o agente à minha conta Hoody",

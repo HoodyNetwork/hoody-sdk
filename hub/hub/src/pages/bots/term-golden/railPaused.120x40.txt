@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                       [Use with your agent]   + New Bot
- Computers             │  Every Bot on your running computers, and the page of each one.
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
-▌Bots                  │  Bots              Working now    ! Need you                         In chat apps
- Board                 │  5                 0              3                                  2
- Demo                  │  on 2 computers    All quiet      3 paused after a sign-in change    Show
- Vault                 │
-                       │  / Search                   Filters ▾                      2 Bots  [↻ Refresh]  View options ▾
-On atlas ▾             │  ‖ sunny-red-lemur: 2 Bots are paused after a sign-in change.                         [Resume]
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  ‖ glad-silver-falcon: 1 Bot is paused after a sign-in change.                        [Resume]
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │
- Tunnels               │  ▌ B bright-crimson-lynx                                                              ● Idle ⋯
- Notes                 │      Last active 19 days ago · Runs the team day: triage, approvals and summaries
- AI                    │       · sunny-red-lemur · Acme client · Model Hoody Free
- VMs                   │      Telegram Slack Discord  Public link
-                       │    C Chief                                                                            ● Idle ⋯
-Account                │      Last active 19 days ago · Watches deploys and reports failures
- Plans & Billing       │       · daring-mint-walrus · Acme client · Model gpt-5
- Referrals             │      Telegram  Public link
- Keys and tokens       │
- API                   │
- Notifications      26 │  Questions
- Account               │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
- + Rent servers        │  ▸ What is a link, and what do keys do?
- Guide                 │  ▸ What do Other websites (CORS) and the call limits mean?
- Support               │  ▸ What does Allow everything do, and what does mixed mean?
-                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+▌Bots                  │  Bots              ! Need you                         Working now    In chat apps
+ Email               3 │  5                 3                                  0              2
+ Domains               │  on 2 computers    3 paused after a sign-in change    All quiet      Show
+ Board                 │
+ Demo                  │  / Search                   Filters ▾                      2 Bots  [↻ Refresh]  View options ▾
+ Vault                 │   ‖ SG sunny-red-lemur ! Paused                                                      [Resume]
+                       │     2 more Bots · Paused after a sign-in change
+On atlas ▾             │   ‖ DE glad-silver-falcon ! Paused                                                   [Resume]
+ Programs              │     1 Bot · Paused after a sign-in change
+ Schedules             │
+ Scripts               │  ▌ B bright-crimson-lynx                                                              ● Idle ⋯
+ Logs                  │      Last active 19 days ago · Runs the team day: triage, approvals and summaries
+ Tunnels               │       · sunny-red-lemur · Acme client · Model Hoody Free
+ Notes                 │      Telegram Slack Discord
+ AI                    │       Public link
+ VMs                   │    C Chief                                                                            ● Idle ⋯
+                       │      Last active 19 days ago · Watches deploys and reports failures
+                       │       · daring-mint-walrus · Acme client · Model gpt-5
+                       │      Telegram
+                       │       Public link
+                       │
+                       │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a Bot, and where does it run?
+ Referrals             │  ▸ What is the default Bot of a realm?
+ Keys and tokens       │  ▸ What is a link, and what do keys do?
+ API                   │  ▸ What do Other websites (CORS) and the call limits mean?
+ Notifications      26 │  ▸ What does Allow everything do, and what does mixed mean?
+ Account               │  ▸ Who becomes the owner of a chat app, and how do others join?
                        │  ▸ What does the warning that privacy is on mean?
-                       │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ + Rent servers        │  ▸ What does the Bot read in a group?
+ Guide                 │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Support             2 │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
                        │  ▸ What is the file that Save as HTML makes?
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -174,6 +174,26 @@ describe('the table is whole', () => {
     const used = new Set<string>(RULES.flatMap((r) => [r.primary, r.secondary]).filter((a): a is ActionId => a !== undefined));
     for (const a of used) expect(ACTION_PAGE[a as ActionId], a).toBeTruthy();
     expect(ACTION_PAGE.link).toBeNull();
+    expect(ACTION_PAGE.link2).toBeNull();
+  });
+});
+
+describe("a notice's own second link", () => {
+  const X = { to: { kind: 'web' as const, href: 'https://x.com/Hoody_AI' }, label: 'Follow @Hoody_AI' };
+  const TG = { to: { kind: 'web' as const, href: 'https://t.me/hoody' }, label: null };
+  it('news with two links: its own link first, the second the quieter action', () => {
+    expect(eventOf(notice('Hoody is on X', 'ANNOUNCEMENT', 'INFO', { global: true, link: X, secondaryLink: TG }))).toEqual({
+      kind: 'news', level: 'quiet', security: false, primary: 'link', secondary: 'link2', folds: false,
+    });
+  });
+  it('replaces a rule\'s second place, never its first', () => {
+    expect(eventOf(notice('API token created', 'ANNOUNCEMENT', 'INFO', { link: X, secondaryLink: TG }))).toMatchObject({ primary: 'link', secondary: 'link2' });
+  });
+  it('only with a second link, and only beside a first', () => {
+    expect(eventOf(notice('Hoody is on X', 'ANNOUNCEMENT', 'INFO', { global: true, link: X })).secondary).toBeUndefined();
+    expect(eventOf(notice('Hoody is on X', 'ANNOUNCEMENT', 'INFO', { global: true, secondaryLink: TG }))).toEqual({ kind: 'news', level: 'quiet', security: false, folds: false });
+    // A platform notice keeps its rule's second place when it has no second link.
+    expect(eventOf(notice('API token created', 'ANNOUNCEMENT', 'INFO', { link: X }))).toMatchObject({ primary: 'link', secondary: 'revoke' });
   });
 });
 

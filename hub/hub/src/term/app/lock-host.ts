@@ -172,6 +172,7 @@ export interface TermLockHost {
   stop(): void;
 }
 
+/** Installs the terminal's lock screen handler. */
 export function installTermLock(d: TermLockDeps): TermLockHost {
   const ro = d.readOnlyChoice === true;
   let forgetFailed = false;

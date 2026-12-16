@@ -1,0 +1,120 @@
+/* Domain lookup, pricing, and the two columns of the registration overview. */
+.name {
+  font-family: var(--font-text);
+  font-size: 1.24em;
+  line-height: 1.35;
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  font-family: var(--font-head);
+  font-size: 1.2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+}
+
+.globe {
+  color: var(--hx-ink);
+  flex: none;
+}
+
+.star {
+  fill: var(--hx-acc);
+}
+
+.domainTitle {
+  font-family: var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.home {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@container content (width < 930px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.discover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  align-items: center;
+  background: var(--hx-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  min-inline-size: 0;
+}
+
+.entry {
+  padding: var(--sp-7);
+  min-inline-size: 0;
+}
+
+.orbit {
+  inline-size: 100%;
+  max-block-size: calc(4 * var(--sp-10));
+}
+
+.query {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.tlds {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.tld {
+  background: var(--hx-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  padding: var(--sp-5) var(--sp-4);
+}
+
+@container content (960px <= width < 1100px) {
+  .tld {
+    padding-inline: var(--sp-3);
+  }
+}
+
+@container content (width < 960px) {
+  .tlds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .entry {
+    padding: var(--sp-5);
+  }
+}
+
+@container content (width < 680px) {
+  .discover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orbit {
+    display: none;
+  }
+
+  .entry {
+    padding: var(--sp-4);
+  }
+
+  .tlds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .tld {
+    padding: var(--sp-3) var(--sp-4);
+  }
+}

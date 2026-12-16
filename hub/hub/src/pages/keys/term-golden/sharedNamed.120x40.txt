@@ -2,20 +2,27 @@
  Home                  │  Keys and tokens                                            [Use with your agent]   + New key
  Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
  Files                 │  own key, with an end date.
- Bots                  │   API keys 8 keys   SSH keys   Shared access 3 shares
- Board                 │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
- Demo                  │  i Keys that work in Personal.                                               [Show all realms]
- Vault                 │
-                       │  / Search                   Access ▾  State: Active ×  Ends ▾
-On atlas ▾             │  6 keys · 1 expired  [↻ Refresh]  View options ▾
- Programs              │
- Schedules             │    Name ↑                         Works in             Ends (UTC)       State
- Scripts               │  ▌ ci-deploy                      Personal             Jan 20, 2027     ● Active             ⋯
- Logs                  │    hoody share bcdefghijklm       Personal             Nov 14, 2026     ● Active             ⋯
- Tunnels               │    hoody share cdefghijklmn       Personal             Nov 12, 2026     ● Active             ⋯
- Notes                 │    hoody share defghijklmno Alex  Personal             Nov 13, 2026     ● Active             ⋯
- AI                    │    hoody-agent auto 7f3a          All realms           No end date      ● Active             ⋯
- VMs                   │    sdk-readonly                   All realms           Nov 20, 2026     ● Active             ⋯
+ Bots                  │
+ Email               3 │   API keys 8 keys   SSH keys   Shared access 3 shares
+ Domains               │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Access ▾  State: Active ×  Ends ▾
+ Vault                 │  6 keys  [↻ Refresh]  View options ▾
+                       │  Keys that work in Personal. Show all realms
+On atlas ▾             │
+ Programs              │    Name ↑                                  Works in        Ends             State
+ Schedules             │  ▌ C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯
+ Scripts               │      Developer · Only from 203.0.113.7/32
+ Logs                  │    H hoody share bcdefghijklm              Personal        Nov 14, 2026     ● Active         ⋯
+ Tunnels               │      5 of 43 rights
+ Notes                 │    H hoody share cdefghijklmn              Personal        Nov 12, 2026     ● Active         ⋯
+ AI                    │      5 of 43 rights
+ VMs                   │    H hoody share defghijklmno Alex         Personal        Nov 13, 2026     ● Active         ⋯
+                       │      5 of 43 rights
+                       │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
+                       │      Full · Agent sign-in · Can make keys
+                       │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
+                       │      Read only
                        │
 Account                │
  Plans & Billing       │  Questions
@@ -27,14 +34,7 @@ Account                │
                        │  ▸ How does the SSH key work?
  + Rent servers        │  ▸ What does sharing a realm give someone?
  Guide                 │  ▸ What do I send to the person I share with?
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

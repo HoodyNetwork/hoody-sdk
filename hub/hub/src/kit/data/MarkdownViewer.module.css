@@ -25,6 +25,7 @@
   white-space: nowrap;
   font-weight: var(--fw-semibold);
 }
+
 .actions {
   display: flex;
   align-items: center;

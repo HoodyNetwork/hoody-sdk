@@ -113,7 +113,7 @@ describe('the Download folders section holds its own explanations', () => {
     for (let i = 0; i < MAX_FOLDERS && add().getAttribute('aria-disabled') !== 'true'; i++) {
       await userEvent.click(add());
       const d = await screen.findByRole('dialog');
-      await userEvent.type(within(d).getByRole('textbox', { name: strings['zip.field'] }), `/srv/f${i}`);
+      await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `/srv/f${i}{Escape}`);
       await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

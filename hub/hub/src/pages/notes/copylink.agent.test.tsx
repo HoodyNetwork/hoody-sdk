@@ -26,9 +26,8 @@ async function menuOf(title: RegExp, state?: string) {
 }
 
 describe('Notes: Copy for an agent', () => {
-  it('copies the command that reads this note on its computer, and says what it is and who can read it', async () => {
+  it('copies the command that reads this note on its computer', async () => {
     const item = await menuOf(/Weekly plan/);
-    expect(item.textContent).toContain(strings['action.copyAgentHint'].replace('{{computer}}', 'atlas'));
     const written = clipboard();
     fireEvent.click(item);
     await waitFor(() => expect(written.length).toBe(1));

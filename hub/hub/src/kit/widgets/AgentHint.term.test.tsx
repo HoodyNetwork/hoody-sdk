@@ -1,9 +1,6 @@
-// "Use with your agent" in the terminal (AgentHint.term.tsx), on the pages that place it (fixtures): a quiet control
-// that opens the web's drawer with its four tabs. Closed it is one line; open, the Prompts tab says what the prompts
-// act on and shows the page's main prompt; Copy gives exactly a prompt; Ask Hoody Agent hands the prompt to the Ask
-// dock, unsent; the other tabs hold the set-up lines, the sign-in ways and what the agent can do; Esc closes; Hide
-// removes the control for this page.
+// Agent drawer keyboard controls, masked previews, clipboard output and unsent drafts in a terminal.
 import { afterEach, expect, test } from 'bun:test';
+import { clipCells } from '@term/prim';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { hostEnv } from '../../core/host-env';
 import { act, getByRef, semanticsOf, type SemNode } from '../../term/prim/semantics';
@@ -57,11 +54,24 @@ test('keys: the drawer opens on Prompts; Copy gives the main prompt and a starte
   expect(f, p.frame).toContain('list your API keys');
   expect(f, p.frame).toContain('Acts on');
   expect(f, p.frame).toContain('Review my keys');
-  expect(f, p.frame).toContain('Two ways to use it');
-  expect(f, p.frame).toContain('Use the Hoody skill.');
+  expect(find(p, 'radiogroup', 'Choose an agent'), p.frame).toBeDefined();
+  expect(f, p.frame).toContain('Hoody Agent');
+  expect(f, p.frame).toContain('Your own agent');
+  expect(f, p.frame).toContain('Show prompt');
+  expect(f, p.frame).not.toContain('Use the Hoody skill.');
+  expect(f, p.frame).not.toContain('1. Ask me what I want with my keys');
   expect(f, p.frame).toContain('Skills in the Guide');
   expect(f, p.frame).toContain('Hide on this page');
-  await press(p, 'button', 'Copy for your agent');
+  await press(p, 'radio', 'Your own agent');
+  const open = words(await press(p, 'button', 'Show prompt'));
+  expect(open, p.frame).toContain('Use the Hoody skill.');
+  expect(open, p.frame).toContain('Target');
+  expect(open, p.frame).not.toMatch(/[0-9a-f]{24}/i);
+  expect(copied).toHaveLength(0);
+  await press(p, 'button', 'Hide prompt');
+  expect(find(p, 'button', 'Hide prompt')).toBeUndefined();
+  expect(words(p.frame)).not.toContain('Use the Hoody skill.');
+  await press(p, 'button', 'Copy the prompt: Review my keys');
   expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\n\nTarget\n- Realm: .+\n- Keys: .+\n[^]*\nSteps\n1\. Ask me what I want with my keys[^]*\nRules\n- Never show a secret, key or password, in a reply or in a file\.\n- Never act on another computer or realm\.\n- Ask me before you delete anything or do anything that costs money\.$/);
   await press(p, 'button', 'Copy the prompt: Find unused keys');
   expect(copied.at(-1)).toMatch(/^Use the Hoody skill\.\nTarget: .+\nTask: List the keys with when each was last used[^]*\nFirst: [^\n]+\nRules: [^\n]+$/);
@@ -91,6 +101,8 @@ test('vault: Set up, Access and Can do hold the set-up lines, the sign-in ways a
   expect(find(p, 'list', 'What your agent can do here')?.children.length, p.frame).toBe(3);
   expect(find(p, 'group', 'On this page'), p.frame).toBeDefined();
   expect(find(p, 'group', 'Everywhere else'), p.frame).toBeDefined();
+  expect(find(p, 'list', 'Computers and servers')).toBeUndefined();
+  await press(p, 'button', 'Computers and servers');
   expect(find(p, 'list', 'Computers and servers')?.children.length, p.frame).toBe(6);
   expect(p.failures).toEqual([]);
   expect(p.trapsAt).toEqual([]);
@@ -105,11 +117,20 @@ test('logs: Ask Hoody Agent closes the drawer and opens the Ask dock with the pr
     expect(words(p.frame), p.frame).toMatch(/Hoody Agent (is turned off|works only)/);
     return;
   }
-  const f = words(await press(p, 'button', /^Ask Hoody Agent: Look through my logs$/));
-  expect(f, p.frame).not.toContain('Acts on');
+  const frame = await press(p, 'button', /^Ask Hoody Agent: Look through my logs$/);
+  expect(words(frame), p.frame).not.toContain('Acts on');
+  const dock = find(p, 'complementary', 'Agent');
+  expect(dock, p.frame).toBeDefined();
+  const [x, y, , height] = dock!.box;
+  const dockFrame = frame.split('\n').slice(y, y + height).map((line) => line.slice(clipCells(line, x, '').length)).join('\n');
+  const f = words(dockFrame);
   // The dock names the asking page and holds the prompt in its composer (its end is in view), with Send still to press.
   expect(f, p.frame).toContain('From Logs');
-  expect(f, p.frame).toContain('Ask me before you delete anything or do anything that costs money.');
+  const composer = flat(dock!.children).find((node) => node.role === 'textbox');
+  expect(composer, p.frame).toBeDefined();
+  const lastRule = 'Ask me before you delete anything or do anything that costs money.';
+  expect(f, p.frame).toContain(lastRule);
+  expect(composer!.value).toContain(lastRule);
   expect(f, p.frame).toContain('[Send');
   expect(p.failures).toEqual([]);
 }, 120_000);

@@ -3,12 +3,14 @@
  Computers             │  build  ● Creating
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview
- Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
-                       │  State           ● Creating                      Creating        ████░░░░░░
-On atlas ▾             │  Created so far  8 GB of 20 GB
- Programs              │  This VM is being created. Its settings show once it exists.
+ Email               3 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Domains               │  This VM is being created. Its settings show once it exists.
+ Board                 │  Creating                        8 GB of 20 GB
+ Demo                  │  ─────────────────────────────────────────────
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │  Created so far  8 GB of 20 GB
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

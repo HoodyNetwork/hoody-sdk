@@ -20,22 +20,38 @@ test('@search the search box narrows the rows and never writes ?q', async ({ hub
   });
 });
 
-test('@filter a chip filters the rows and shows its value with ×', async ({ hubPage: page }) => {
+test('@filter Needs attention shows exactly the four failed schedules', async ({ hubPage: page }) => {
   await gotoHub(page, '/schedules');
   await expect(dataRows(page).nth(3)).toBeVisible();
   const before = await dataRows(page).count();
-  await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['f.status'] }).click();
-  await page.getByRole('menuitemradio', { name: strings['f.attention'] }).or(page.getByRole('menuitem', { name: strings['f.attention'] })).first().click(); // first: radio and plain-menu variants of one item are never both present
+  // Status draws as segments when the toolbar has room, else as a chip with a menu: pick it either way.
+  const segment = page.getByRole('radiogroup', { name: strings['f.status'] }).getByRole('radio', { name: strings['f.attention'] });
+  if (await segment.isVisible()) await segment.click();
+  else {
+    await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['f.status'] }).click();
+    await page.getByRole('menuitemradio', { name: strings['f.attention'] }).or(page.getByRole('menuitem', { name: strings['f.attention'] })).first().click(); // first: radio and plain-menu variants of one item are never both present
+  }
   await expect(page).toHaveURL(/[?&]status=attention/);
   await expect.poll(() => dataRows(page).count()).toBeLessThan(before);
-  for (const row of await dataRows(page).all()) await expect(row.getByLabel(strings['f.attention'])).toBeVisible();
+  // A failed row signals attention with the result itself. Other attention states have a warning icon.
+  const failures = ['queue-drain', 'sync-photos', 'POST hooks.example.org', 'Unnamed loop'];
+  await expect(dataRows(page)).toHaveCount(failures.length);
+  for (const name of failures) {
+    const row = dataRows(page).filter({ has: page.getByText(name, { exact: true }) });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByText(strings['last.failedShort'], { exact: true })).toBeVisible();
+  }
 });
 
 test('@sort a column header sorts the rows and keeps ?sort', async ({ hubPage: page }) => {
   await gotoHub(page, '/schedules');
   await expect(dataRows(page).nth(1)).toBeVisible(); // the data rows are drawn before the columns are read
+  await page.getByRole('radio', { name: strings['mode.table'] }).click();
+  await expect(page.getByRole('radio', { name: strings['mode.table'] })).toBeChecked();
+  await expect(table(page).getByRole('columnheader', { name: strings['col.name'] }).getByRole('button')).toBeVisible();
   const heads = await table(page).getByRole('columnheader').allInnerTexts();
   const col = heads.findIndex((h) => h.includes(strings['col.name']));
+  expect(col).toBeGreaterThanOrEqual(0);
   const names = async () => (await dataRows(page).evaluateAll((rs, i) => rs.map((r) => (r.querySelectorAll('td, [role="gridcell"], [role="cell"]')[i]?.textContent ?? '').trim()), col));
   const header = table(page).getByRole('columnheader', { name: strings['col.name'] });
   await header.getByRole('button').click();
@@ -107,7 +123,7 @@ test('select a schedule, then Back returns to the list', async ({ hubPage: page 
 
 test('New schedule opens the chooser and Back in the browser closes it', async ({ hubPage: page }) => {
   await gotoHub(page, '/schedules');
-  await page.getByRole('button', { name: strings['action.new'] }).first().click(); // first: the header and the empty-state button both say New
+  await page.getByRole('button', { name: strings['action.new'] }).click();
   await expect(page).toHaveURL(/edit=new/);
   await expect(page.getByText(strings['new.pick'])).toBeVisible();
   await page.goBack();

@@ -1,11 +1,11 @@
  Edit item                                                            [× Close]
+ The new name will appear in the list and in item details.
  ──────────────────────────────────────────────────────────────────────────────
  Name (unavailable)
  │ atlas-2
 
 
  [Stop tracking this save]
-
 
 
 

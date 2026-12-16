@@ -55,12 +55,15 @@ export interface StaticTableRow {
 export interface StaticTableProps {
   /** The table's accessible name (what it lists). */
   label: string;
+  /** Column definitions in display order. */
   columns: readonly StaticTableColumn[];
+  /** Rows to display in order. */
   rows: readonly StaticTableRow[];
   /** Every cell in the mono face (paths, names as typed); the column headers stay in the text face. */
   mono?: boolean;
 }
 
+/** Show a small read-only table with named columns. */
 export function StaticTable({ label, columns, rows, mono }: StaticTableProps) {
   return (
     <table className={cx(s.table, mono && s.mono)} aria-label={label} data-static-table="">

@@ -37,12 +37,13 @@ export interface GroupNotesProps {
   /** The computer the notes are about: in each action's name, and in the words when `named`. Omitted for a strip whose
    *  notes each say theirs (`of`). */
   name?: string;
+  /** Explanations keyed to the groups they describe. */
   notes: readonly GroupNote[];
   /** Outside the computer's group: each note names the computer. */
   named?: boolean;
 }
 
-/** A computer's notes as flush Bands. In the computer's group the header names it, so the words do not, and each
+/** Show plain group metadata and reserve bands for actions and alerts. In the computer's group the header names it, so the words do not, and each
  *  action's accessible name says which computer it acts on (a screen reader moving between buttons never hears the
  *  header). With `named` each note names its computer and its action keeps the short name; a note with `of` names its
  *  computer in both. */
@@ -53,6 +54,9 @@ export function GroupNotes({ name, notes, named = false }: GroupNotesProps) {
     <>
       {notes.map((n) => {
         const a = n.action;
+        if (!a && !n.tone && !n.icon && !n.of && !named) {
+          return <span key={n.id} data-group-meta="">{n.text}</span>;
+        }
         const who = n.of ?? name ?? '';
         const aria = !a ? undefined : n.of ? t('groupNotes.actionOn', { action: a.label, name: who }) : named ? undefined : t('groupNotes.actionOn', { action: a.label, name: who });
         const action = !a ? undefined : a.kind === 'button' ? (

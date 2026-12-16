@@ -22,15 +22,15 @@ beforeEach(() => {
   resetAbuseFixtures();
 });
 
-it('Check again: the result is announced in a status line and the check line with its warning stays', async () => {
+it('Check again: the result is announced in a status line and the info tip with its warning stays', async () => {
   await renderPage(page, { state: 'notice-reply-unknown', path: `/notifications/notices?sel=${NOTICE_PLAIN}` });
   await userEvent.type(await screen.findByRole('textbox', { name: strings['an.reply.label'] }, T), 'Fixed.');
   await userEvent.click(screen.getByRole('button', { name: strings['an.reply.send'] }));
   expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-  expect(screen.getByText(strings['an.held.checkLine'])).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: new RegExp(strings['an.held.details'], 'i') })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: kit['outcome.pending.check'] }));
   const checked = await screen.findByText(/^Checked at /, undefined, T);
   expect(checked.closest('[role="status"]')).not.toBeNull();
   expect(within(checked.closest('[role="status"]') as HTMLElement).getByText(/^Checked at /)).toBe(checked);
-  expect(screen.getByText(strings['an.held.checkLine'])).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: new RegExp(strings['an.held.details'], 'i') })).toBeInTheDocument();
 });

@@ -1,6 +1,7 @@
 // Playwright: the account page's flows on fixtures (run by hub:check --page account).
 import { type Page, expect } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, test } from '@app/e2e';
+import kitStrings from '@kit/strings.en.json';
 import strings from './strings.en.json';
 
 test('the password drawer opens from the page, validates, and Back closes it', async ({ hubPage: page }) => {
@@ -80,9 +81,10 @@ test('@filter the Active | Ended filter picks the list and the URL keeps it', as
   await expect(table.getByText('Safari on iPhone').first()).toBeVisible(); // reason: several ended rows share the device name
 });
 
-test('@sort the sessions table sorts by a column header (?sort)', async ({ hubPage: page }) => {
+test('@sort the sessions list sorts through the toolbar Sort by menu (?sort)', async ({ hubPage: page }) => {
   await gotoHub(page, '/account');
-  await page.getByRole('columnheader', { name: new RegExp(strings['s.col.device']) }).getByRole('button').click();
+  await page.getByRole('region', { name: strings['s.title'] }).getByRole('button', { name: kitStrings['table.sortBy'] }).click();
+  await page.getByRole('menuitem', { name: new RegExp(strings['s.col.device']) }).click();
   await expect(page).toHaveURL(/[?&]sort=/);
 });
 

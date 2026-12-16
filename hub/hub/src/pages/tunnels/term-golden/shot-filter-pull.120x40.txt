@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
- Board                 │
- Demo                  │  / Search by address or…    Shared as: Inside this computer ×           3 entries  [↻ Refresh]
- Vault                 │
-                       │      Shared as                         Address                                     Port ↑
-On atlas ▾             │  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 1
- Programs              │  ▌   Inside this computer              127.0.0.1:5432                                5432    ⋯
- Schedules             │
- Scripts               │  ▾ Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024 · 2
- Logs                  │      Inside this computer              127.0.0.2:5432                                5432    ⋯
-▌Tunnels               │      Inside this computer              127.0.0.1:6379                                6379    ⋯
- Notes                 │
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
+ Computers             │  Publish an app from your device through atlas, or give atlas access to a
+ Files                 │  service on your device. 2 sessions connected to atlas · tunnel program
+ Bots                  │  running since 3 hours ago
+ Email               3 │
+ Domains               │  / Search by address or…    Filters (1) ▾
+ Board                 │  3 entries  [Sort by port (highest first)]  [↻ Refresh]
+ Demo                  │
+ Vault                 │  ▾ Device at 203.0.113.x · 1 ● Connected
+                       │  ▌     :5432 · Inside this computer                                                          ⋯
+On atlas ▾             │        127.0.0.1:5432
+ Programs              │
+ Schedules             │  ▾ Device at 192.0.2.x · 2 ● Connected
+ Scripts               │        :5432 · Inside this computer                                                          ⋯
+ Logs                  │        127.0.0.2:5432
+▌Tunnels               │        :6379 · Inside this computer                                                          ⋯
+ Notes                 │        127.0.0.1:6379
  AI                    │
- VMs                   │  Questions
+ VMs                   │
+                       │  Questions
                        │  ▸ What is a tunnel for?
-Account                │  ▸ Should I put a laptop app online or bring a laptop service in?
- Plans & Billing       │  ▸ Which port on the computer should I use?
- Referrals             │  ▸ Which ports does the Hub warn about?
- Keys and tokens       │  ▸ When do I tick the password box?
- API                   │  ▸ Why did my tunnel fail to open?
- Notifications      26 │  ▸ Why doesn't a web address load?
- Account               │  ▸ What does "Reconnecting or closing" mean?
+                       │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+                       │  ▸ Which port on the computer should I use?
+                       │  ▸ Which ports does the Hub warn about?
+                       │  ▸ When do I tick the password box?
+Account                │  ▸ Why did my tunnel fail to open?
+ Plans & Billing       │  ▸ Why doesn't a web address load?
+ Referrals             │  ▸ What does "Reconnecting or closing" mean?
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

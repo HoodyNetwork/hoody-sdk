@@ -27,7 +27,7 @@ describe('the Logs list after its loading skeleton', () => {
     const r = render(<LogList {...props} snap={snap([], true)} />);
     const rows = Array.from({ length: 400 }, (_, i) => visit(400 - i));
     r.rerender(<LogList {...props} snap={snap(rows, false)} />);
-    // 2,400 px of 32 px rows plus overscan: about 83 rows; a list stuck at the 640 px guess draws about 28.
-    expect(r.container.querySelectorAll('button[data-key]').length).toBeGreaterThan(75);
+    // 2,400 px of 52 px rows plus overscan: about 54 rows; a list stuck at the 640 px guess draws about 20.
+    expect(r.container.querySelectorAll('button[data-key]').length).toBeGreaterThan(45);
   });
 });

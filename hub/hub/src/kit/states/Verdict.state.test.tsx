@@ -1,4 +1,4 @@
-// The Verdict `state` tone. The ink plate is a CutFrame (the kit's cut corner, its edge in --hx-verdict-edge),
+// The Verdict `state` tone. The feature plate is a CutFrame (the kit's cut corner, its edge in --hx-feature-edge),
 // still one group named by its label; calm stays the plain light plate; a state plate takes no slot or facts.
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
@@ -56,20 +56,20 @@ describe('Verdict tone="state"', () => {
     const c = readFileSync(join(here, 'Verdict.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const m = /\.tone_state \.sentence a,\s*\.tone_state \.next a\s*\{([^}]*)\}/.exec(c);
     expect(m).not.toBeNull();
-    expect(m![1]).toMatch(/color:\s*var\(--hx-verdict-ink\);/);
+    expect(m![1]).toMatch(/color:\s*var\(--hx-feature-ink\);/);
     expect(m![1]).toMatch(/text-decoration:\s*underline;/);
     // (0,2,1) beats every Link variant's colour rule, (0,1,0) or (0,2,0) with a state attribute.
     const link = readFileSync(join(here, '../controls/Link.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const r of link.matchAll(/([^{}]+)\{[^}]*\bcolor:/g)) for (const sel of r[1]!.split(',')) expect(sel.trim().split(/[\s>+~]+/).length, sel).toBeLessThanOrEqual(1);
   });
 
-  it('every colour on the state plate is a --hx-verdict-* tint or a fill swatch; its CutFrame edge names --hx-verdict-edge', () => {
+  it('every colour on the state plate is a --hx-feature-* tint or a fill swatch; its CutFrame edge names --hx-feature-edge', () => {
     const c = readFileSync(join(here, 'Verdict.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const state = c.slice(c.indexOf('.stateFrame'));
-    expect(state).toMatch(/\.stateFrame\s*\{\s*--cut-edge:\s*var\(--hx-verdict-edge\);/);
+    expect(state).toMatch(/\.stateFrame\s*\{\s*--cut-edge:\s*var\(--hx-feature-edge\);/);
     const used = [...state.matchAll(/var\((--hx-[\w-]+)\)/g)].map((m) => m[1]!);
     expect(used.length).toBeGreaterThan(0);
-    for (const t of used) expect(t, t).toMatch(/^--hx-(verdict-|warn-fill$|danger-fill$)/);
+    for (const t of used) expect(t, t).toMatch(/^--hx-(feature-|warn-fill$|danger-fill$)/);
     const frame = readFileSync(join(here, '../layouts/CutFrame.module.css'), 'utf8');
     expect(frame).toMatch(/color:\s*var\(--cut-edge,\s*var\(--hx-panel-line\)\)/);
   });

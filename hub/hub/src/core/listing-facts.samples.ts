@@ -87,20 +87,20 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "disks": [
       {
         "count": 2,
-        "gb": 1966,
+        "gb": 1920,
         "type": "NVMe",
         "iface": "PCIe",
         "model": null
       },
       {
         "count": 2,
-        "gb": 8192,
+        "gb": 8000,
         "type": "HDD",
         "iface": "SATA",
         "model": "Toshiba MG08"
       }
     ],
-    "diskGb": 20224,
+    "diskGb": 19840,
     "diskSummary": "2 x 1.92 TB NVMe + 2 x 8 TB HDD",
     "bandwidthMbps": 1000,
     "trafficTb": null,
@@ -234,7 +234,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "disks": [
       {
         "count": 2,
-        "gb": 1024,
+        "gb": 1000,
         "type": "NVMe",
         "iface": null,
         "model": null
@@ -304,7 +304,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "disks": [
       {
         "count": 2,
-        "gb": 1966,
+        "gb": 1920,
         "type": "NVMe",
         "iface": "PCIe",
         "model": "Micron 7450"
@@ -339,7 +339,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "disks": [
       {
         "count": 4,
-        "gb": 1966,
+        "gb": 1920,
         "type": "NVMe",
         "iface": null,
         "model": null
@@ -374,7 +374,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "disks": [
       {
         "count": 1,
-        "gb": 1024,
+        "gb": 1000,
         "type": "NVMe",
         "iface": null,
         "model": null

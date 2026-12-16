@@ -467,6 +467,7 @@ function scrimFill(cols: number, rows: number): ReactElement | null {
   return createElement(Text, { colour: 'faint' }, Array.from({ length: Math.max(0, rows) }, () => line).join('\n'));
 }
 
+/** Places overlay content in its terminal layer. */
 export function Layer(p: LayerProps): ReactElement | null {
   // Nothing of a closed layer is mounted: no size listener, no stack entry (a page with many menus stays light).
   return p.open ? createElement(OpenLayer, p) : null;

@@ -5,7 +5,7 @@
 import { type ReactNode, useMemo } from 'react';
 import { Dialog as AriaDialog, DialogTrigger, Popover as AriaPopover } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
-import { countryFlag } from '../format';
+import { CountryFlag } from '../controls/CountryFlag';
 import { hubLocale } from '../lang';
 import { useStrings } from '../strings';
 import { CopyButton } from './Ids';
@@ -25,12 +25,14 @@ function countryName(cc: string): string {
 }
 
 export interface IpInfoProps {
+  /** Additional information about the current item. */
   details: IpDetails;
   /** A line under the details for this page (e.g. "allow lists take IPv4 only"). */
   note?: ReactNode;
   /** 'auto' (default) and 'emoji' draw the flag (the Hub's flag face draws it on every system); 'code' shows the
    *  two-letter code as text. */
   flags?: 'auto' | 'emoji' | 'code';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -88,12 +90,16 @@ export function IpInfo({ details: d, note, flags = 'auto', className }: IpInfoPr
   }, [d, country, note, t]);
   return (
     <span className={cx(s.chip, className)}>
-      {d.country && (
-        <span role="img" aria-label={country} className={emoji ? s.flag : s.code}>
-          {emoji ? countryFlag(d.country) : d.country}
-        </span>
-      )}
-      <span className={s.ip}>{d.ip}</span>
+      <span className={s.address}>
+        {d.country && (emoji ? (
+          <CountryFlag code={d.country} label={country} className={s.flag} />
+        ) : (
+          <span role="img" aria-label={country} className={s.code}>
+            {d.country}
+          </span>
+        ))}
+        <bdi data-ip-value="" className={s.ip}>{d.ip}</bdi>
+      </span>
       {place && <span className={s.place}>· {place}</span>}
       <CopyButton text={d.ip} label={t('ip.copy', { ip: d.ip })} />
       {/* The kit IconButton: its look, ring and coarse reach; the details are its tooltip body and, pressed, a popover. */}

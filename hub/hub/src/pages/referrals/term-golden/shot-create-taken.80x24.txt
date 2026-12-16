@@ -3,13 +3,13 @@
  Invite people to Hoody. When they pay for servers by card or crypto, you
  earn Referral credit.
  │ ✗ This didn't go through                                                   █
- │   That code is taken or was used before.                                   █
+ │   Change the code to try again.                                            █
  │   ▸ Details
  │   [Hide this note]
 
  Available $12.40   On hold $8.00   Level Referrer · 5%
 
- ── Your links ───────────────────────────────────────────────────────────────
+ ── Your referral link ───────────────────────────────────────────────────────
  Each code is its own signup link. Every code earns you the same.
 
  Main code

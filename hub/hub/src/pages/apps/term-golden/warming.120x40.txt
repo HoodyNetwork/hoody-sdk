@@ -3,38 +3,38 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search opened apps       State ▾                                       10 apps  [↻ Refresh]
- Vault                 │
-                       │    Name                             State                 Opens in        Action
-On atlas ▾             │  ▌ Grafana Nix                      ● Getting ready       Web             Getting ready…     ⋯
-▌Programs              │    VS Code Registry                 ● Replaced            Web                                ⋯
- Schedules             │    JupyterLab Registry              ● Ready               Web             [Open]             ⋯
- Scripts               │    htop Installed                   ● Ready               Terminal        [Open]             ⋯
- Logs                  │    Firefox Installed                ● Warming up          Display         [Open display]     ⋯
- Tunnels               │    VS Code Registry                 ● Starting            Web             Starting…          ⋯
- Notes                 │    Shared folder Registry           ● Stopped             Web             [Open again]       ⋯
- AI                    │    btop Installed                   ✗ Error               Terminal        [Open again]       ⋯
- VMs                   │    sqlite-web pkgx                  ● Check needed        Web             [Check again]      ⋯
-                       │    Open WebUI Registry              ✗ Port in use         Web             [See open apps]    ⋯
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+ Email               3 │
+ Domains               │  / Search opened apps       (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3
+ Board                 │  10 apps  [↻ Refresh]
+ Demo                  │
+ Vault                 │    Name                             State                 Opens in        Action
+                       │  ▌ G Grafana                        ● Getting ready       Web                                ⋯
+On atlas ▾             │      Nix
+▌Programs              │    V VS Code                        ● Replaced            Web                                ⋯
+ Schedules             │      Registry
+ Scripts               │    J JupyterLab                     ● Ready               Web             [Open]             ⋯
+ Logs                  │      Registry
+ Tunnels               │    H htop                           ● Ready               Terminal        [Open]             ⋯
+ Notes                 │      Installed
+ AI                    │    F Firefox                        ● Warming up          Display         [Open display]     ⋯
+ VMs                   │      Installed
+                       │    V VS Code                        ● Starting            Web                                ⋯
+                       │      Registry
+                       │    S Shared folder                  ● Stopped             Web             [Open again]       ⋯
+                       │      Registry
+                       │    B btop                           ✗ Error               Terminal        [Open again]       ⋯
+                       │      Installed
+Account                │    S sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+ Plans & Billing       │      pkgx
+ Referrals             │    O Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+ Keys and tokens       │      Registry
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

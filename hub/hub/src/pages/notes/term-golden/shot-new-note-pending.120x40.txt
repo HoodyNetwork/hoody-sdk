@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ at┌──────────────────────────────────────────────────────────┐
-On atlas ▾             │      │ New note                                           Esc × │    12 minutes ago          ⋯
- Programs              │      │ ──────────────────────────────────────────────────────── │    2 hours ago             ⋯
- Schedules             │      │ On atlas, in Work. Everyone who opens Notes on this      │    7 hours ago             ⋯
- Scripts               │      │ computer will see it.                                    │    yesterday               ⋯
- Logs                  │      │                                                          │    4 days ago              ⋯
- Tunnels               │      │ Title (unavailable)                                      │    9 days ago              ⋯
-▌Notes                 │      │ │ Q4 plan                                                │
- AI                    │  ▾ bo│                                                          │
- VMs                   │      │ ◷ This may have gone through                             │    40 minutes ago          ⋯
-                       │      │ The Hub could not confirm whether the note was created.  │    5 hours ago             ⋯
-Account                │      │ Check again before adding it a second time. Keep the Hub │    3 days ago              ⋯
- Plans & Billing       │      │ open until it is confirmed. Once the Hub is closed it    │    —                       ⋯
- Referrals             │      │ can no longer check this note, so it could be created    │
- Keys and tokens       │    ce│ twice.                                                   │
- API                   │      │                                                          │
- Notifications      26 │    du│ [Check again]                                            │y. Computers
- Account               │      │ Stop tracking this note                                  │
-                       │    em│                                                          │ad. Computers
- + Rent servers        │      │                                                  [Close] │
- Guide                 │    fj└──────────────────────────────────────────────────────────┘
- Support               │
-                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Email               3 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ at┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ New note                                           Esc × │          12 minutes ago    ⋯
+                       │      │ ──────────────────────────────────────────────────────── │             2 hours ago    ⋯
+On atlas ▾             │      │ On atlas · Work. Everyone who opens Notes on atlas sees  │             7 hours ago    ⋯
+ Programs              │      │ it.                                                      │               yesterday    ⋯
+ Schedules             │      │                                                          │              4 days ago    ⋯
+ Scripts               │      │ Title (unavailable)                                      │              9 days ago    ⋯
+ Logs                  │      │ │ Q4 plan                                                │
+ Tunnels               │  ▾ bo│                                                          │
+▌Notes                 │      │ ◷ This may have gone through                             │          40 minutes ago    ⋯
+ AI                    │      │ The Hub could not confirm whether the note was created.  │             5 hours ago    ⋯
+ VMs                   │      │ Check again before adding it a second time. Keep the Hub │              3 days ago    ⋯
+                       │      │ open until it is confirmed. Once the Hub is closed it    │                            ⋯
+                       │      │ can no longer check this note, so it could be created    │
+                       │    ce│ twice.                                                   │
+                       │      │                                                          │
+                       │    du│ [Check again]                                            │y. Computers
+                       │      │ Stop tracking this note                                  │
+Account                │    em│                                                          │ad. Computers
+ Plans & Billing       │      │                                                  [Close] │
+ Referrals             │    fj└──────────────────────────────────────────────────────────┘
+ Keys and tokens       │
+ API                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Notifications      26 │
+ Account               │    harbor No notes yet. Open Notes ⇗
                        │
-                       │    harbor No notes yet. Open Notes ⇗ · New note
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

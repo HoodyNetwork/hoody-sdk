@@ -50,16 +50,19 @@
   --nt-bar: var(--hx-danger-fill);
 }
 
+/* flex: none: in a column that is shorter than its content (a docked form's body) the band keeps its own height; its
+   min-height replaces the automatic content minimum, so it would otherwise shrink and its wrapped actions spill out. */
 .band {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-1) var(--sp-3);
+  gap: var(--sp-2) var(--sp-3); /* wrapped actions sit a full step under the sentence */
   min-height: var(--ctl-h); /* one field row: 44 under a coarse pointer, as the buttons in it */
   padding: var(--sp-2) var(--sp-4);
   border: var(--bw) solid var(--nt-line);
   border-inline-start: var(--bw-notice) solid var(--nt-bar);
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--nt-fill);
   color: var(--hx-notice-text);
   font-size: var(--fs-md);
@@ -79,6 +82,7 @@
 }
 
 .text {
+  overflow-wrap: anywhere;
   flex: 1 1 240px;
   min-width: 0;
 
@@ -95,7 +99,7 @@
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  gap: var(--sp-3);
+  gap: var(--gap-actions);
   margin-inline-start: auto;
 }
 
@@ -287,6 +291,11 @@
 }
 
 /* HeldBand's note: what the last check said, on its own line under the band's sentence. */
+/* A held result can precede a form with no gap of its own. */
+.held:not(:last-child) {
+  margin-block-end: var(--sp-3);
+}
+
 .heldNote {
   display: block;
   margin-block-start: var(--sp-1);

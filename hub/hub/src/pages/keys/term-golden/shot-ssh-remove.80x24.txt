@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY  Keys and tokens             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Keys and tokens                                          [Use with your agent]
+ A key lets your agent, the CLI or the SDK act for you. Give each one its
  own key, with an end date.
-  API keys 5 keys   SSH keys   Shared access 0 shares                          █
- ──────────────────━━━━━━━━━━───────────────────────────────────────────────── █
-          ┌──────────────────────────────────────────────────────────┐         █
- Each comp│ ! Remove the SSH key from atlas?                   Esc × │change   █
- its own. │ ──────────────────────────────────────────────────────── │         █
-          │ Whoever holds the matching private key can no longer log │         █
- ─────────│ in to atlas with ssh.                                    │──────── █
-          │                                                          │         █
- Computer │                                   [Cancel]  [Remove key] │         █
-          └──────────────────────────────────────────────────────────┘         █
- Current key                     ana@laptop                          [Replace] █
-                                 ssh-ed25519 …00000000                         █
+  API keys┌──────────────────────────────────────────────────────────┐
+ ─────────│ ! Remove the SSH key from atlas?                   Esc × │─────────
+ Each comp│ ──────────────────────────────────────────────────────── │change  █
+ its own. │ Whoever holds the matching private key can no longer log │        █
+          │ in to atlas with ssh.                                    │        █
+ ─────────│                                                          │────────█
+          │                                   [Cancel]  [Remove key] │        █
+ Computer └──────────────────────────────────────────────────────────┘        █
+                                                                              █
+ Current key                     ana@laptop · ed25519 ⓘ              [Replace]█
+                                                                              █
+ Connect                         ssh atlas.ssh.cloud.example  ⧉ copy          █
+                                                                              █
+ Take this key off atlas         [Remove…]                                    █
+                                                                              ▀
 
- Connect                         Connect with
-                                 ssh atlas.ssh.cloud.example  ⧉ copy
-
-
-
- ── Remove ───────────────────────────────────────────────────────────────────
-
- Take this key off atlas         [Remove…]
+ Questions
+ ▸ Can I see a key's secret again?
+ ▸ What is an API key for?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

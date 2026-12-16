@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Order status  ✗ Failing                             [▷ Try it] [✦ Fix with the assistant] [⋯]
- Board                 │  /orders/:id ·  atlas
- Demo                  │
- Vault                 │   Overview   Code   Test   Settings
-                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── About this script ───────────────────────────────────────────────────────────────────────█
- Programs              │                                                                                              █
- Schedules             │  Address pattern                                                                             █
-▌Scripts               │  People and programs call your script at this address.                                       █
- Logs                  │  https://atlas-exec-1.cloud.example.test/orders/:id ⧉ copy                                   █
- Tunnels               │  The exec-1 part is this computer's script program, where the script runs.                   █
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Order status  ✗ Failing                                                                   [⋯]
+ Files                 │  /orders/:id  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │                                                                                              █
+ Demo                  │  Address pattern                                                                             █
+ Vault                 │  People and programs call your script at this address.                                       █
+                       │  https://atlas-exec-1.cloud.example.test/orders/:id ⧉ copy ⓘ                                 █
+On atlas ▾             │                                                                                              █
+ Programs              │  Computer                                atlas   Schedule                                None█
+ Schedules             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+▌Scripts               │  File                           orders/[id].ts   Key                                Protected█
+ Logs                  │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+ Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
- AI                    │  Computer  atlas                                 Schedule  None                              █
- VMs                   │  File      orders/[id].ts                        Key       Protected                         █
-                       │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │  ── Last 24 hours ─────────────────────────────────────────────────── Open failures in Logs ─█
- Referrals             │   Calls                          Failed                         Typical time                 █
- Keys and tokens       │   1,290                          ✗ 61                           38 ms                        █
- API                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  ── Recent failures ─────────────────────────────────────────────────────────────────────────
- + Rent servers        │    500
- Guide                 │    Oct 23, 2026, 3:41 AM                                                       See the call
- Support               │    TypeError: order.items is undefined
-                       │    404
-                       │    Oct 23, 2026, 2:12 AM                                                       See the call
-                       │    not found
-                       │    500
-                       │    Oct 22, 2026, 9:30 PM                                                       See the call
-                       │    TypeError: order.items is undefined
+ AI                    │  Last 24 hours                                                        [Open failures in Logs]█
+ VMs                   │   Calls                          Failed                         Typical time                 █
+                       │   1,290                          ✗ 61                           38 ms                        █
+                       │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
                        │
                        │
-                       │  ── Schedule ───────────────────────────────────────────────────────────── [◷ Set schedule] ─
+                       │  Recent failures
+                       │
+Account                │  500
+ Plans & Billing       │  19 days ago                                                                     See the call
+ Referrals             │  TypeError: order.items is undefined
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  404
+ Account               │  19 days ago                                                                     See the call
+                       │  not found
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  500
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

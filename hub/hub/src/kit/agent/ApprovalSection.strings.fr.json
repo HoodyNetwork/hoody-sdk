@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "Tout autoriser dans ce chat ?",
   "ap.yoloConfirmBody": "L’Agent sur {{computer}} exécutera chaque action de ce chat en votre nom, sans vous demander votre accord au préalable : commandes, modifications et suppressions de fichiers, et certaines actions normalement réservées à une personne. Les règles de refus restent prioritaires. Les questions, les hooks qui demandent une validation et les serveurs d’outils connectés qui demandent une confirmation à chaque appel attendent toujours votre réponse.",
   "ap.yoloConfirmGo": "Tout autoriser",
-  "ap.yoloRefused": "« Tout autoriser » est désactivé tant que les approbations sont en mode « Demander à chaque fois » ou verrouillées."
+  "ap.yoloRefused": "« Tout autoriser » est désactivé tant que les approbations sont en mode « Demander à chaque fois » ou verrouillées.",
+  "ap.compare": "Comparer les modes d’approbation",
+  "ap.yoloNow": "Vous pouvez modifier ce réglage maintenant."
 }

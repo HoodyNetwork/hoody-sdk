@@ -1,0 +1,24 @@
+ New email                                                            [× Close]
+ A plain text email.
+ ──────────────────────────────────────────────────────────────────────────────
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          █
+                                                                              █
+ To                                                                           █
+ │ name@example.com                                                           █
+                                                                              █
+ [+ Add Cc] [+ Add Bcc]                                                       █
+                                                                              ▀
+ Subject
+ │ ___________________________________________________________________________
+
+ Message
+ │ Write your message…
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Add at least one recipient.                                   [Cancel]   Send

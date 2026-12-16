@@ -8,17 +8,17 @@
  website call the link from a                                                 █
  browser.                                                                     █
                                                                               █
-                                                                              █
  ── Limits ───────────────────────────────────────────────────────────────────█
                                                                               █
- Calls per minute, each key      │ 60                                         ▀
- 1 to 600
-
+ Calls per minute, each key      │ 60                                         █
+ 1 to 600                                                                     █
+                                                                              █
  Calls per minute, all keys      │ 120
  1 to 3000
 
  Calls at once, each key         │ 4
  1 to 16
 
+ Calls at once, all keys         │ 8
  ──────────────────────────────────────────────────────────────────────────────
                                                                 [Cancel]  Save

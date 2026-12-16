@@ -1,0 +1,13 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Remover {{address}}",
+  "invalidChip": "Não é um endereço de e-mail válido",
+  "markedChip": "Marcado: o motivo está abaixo do campo",
+  "invalid_one": "{{count}} endereço não é um endereço de e-mail válido. Remova esse endereço e digite de novo.",
+  "invalid_many": "{{count}} endereços não são endereços de e-mail válidos. Remova esses endereços e digite de novo.",
+  "invalid_other": "{{count}} endereços não são endereços de e-mail válidos. Remova esses endereços e digite de novo.",
+  "left_one": "{{count}} endereço ficou de fora: o limite total de endereços é {{max}}.",
+  "left_many": "{{count}} endereços ficaram de fora: o limite total de endereços é {{max}}.",
+  "left_other": "{{count}} endereços ficaram de fora: o limite total de endereços é {{max}}.",
+  "full": "O limite total de endereços é {{max}}."
+}

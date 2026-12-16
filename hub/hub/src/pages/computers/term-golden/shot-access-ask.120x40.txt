@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Ask the Agent about access to atlas                                                  [× Close]
 ▌Computers             │ Starts a new conversation with the Agent on atlas. The answer shows in
  Files                 │ the Agent panel.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │ Your request
-                       │ Explain who can open atlas
-On atlas ▾             │ The Agent explains who can open this computer's programs and from where, what is blocked, and
- Programs              │ anything risky. It changes nothing.
- Schedules             │ ▸ Exact instructions sent with it                                                       ⧉ copy
- Scripts               │
- Logs                  │
- Tunnels               │ What the Agent reads
- Notes                 │  ▸ How access rules combine                                                            ⧉ copy
- AI                    │  ▸ atlas: access rules                                                                 ⧉ copy
- VMs                   │ Passwords and keys are left out and ids are masked.
+ Email               3 │
+ Domains               │
+ Board                 │ Your request
+ Demo                  │ Explain who can open atlas
+ Vault                 │ The Agent explains who can open this computer's programs and from where, what is blocked, and
+                       │ anything risky. It changes nothing.
+On atlas ▾             │ ▸ Exact instructions sent with it                                                       ⧉ copy
+ Programs              │
+ Schedules             │
+ Scripts               │ What the Agent reads
+ Logs                  │  ▸ How access rules combine                                                            ⧉ copy
+ Tunnels               │  ▸ atlas: access rules                                                                 ⧉ copy
+ Notes                 │ Passwords and keys are left out and ids are masked.
+ AI                    │
+ VMs                   │ Tell the Agent what you want
+                       │ │
                        │
-Account                │ Tell the Agent what you want
- Plans & Billing       │ │
+                       │
+                       │ Example: only my office IP can open the terminal. The Agent gets your request and these rules,
+                       │ without passwords or keys. It asks you to approve each change. It can't add passwords or key
+                       │ links: use Only people or keys I pick for those.
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
- API                   │ Example: only my office IP can open the terminal. The Agent gets your request and these rules,
- Notifications      26 │ without passwords or keys. It asks you to approve each change. It can't add passwords or key
- Account               │ links: use Only people or keys I pick for those.
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                     [Close]   ✦ Ask the Agent
+hub.example.test       │                                                                     [Close]   ✦ Ask the Agent
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

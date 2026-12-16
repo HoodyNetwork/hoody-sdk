@@ -3,11 +3,13 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ── Shared-access session ─────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  · Account settings stay with the account
- Vault                 │    Sign in to the account itself to see or change its sign-in and security.
+ Email                 │
+ Domains               │  · Account settings stay with the account
+ Board                 │    Sign in to the account itself to see or change its sign-in and security.
+ Demo                  │
+ Vault                 │    [Leave the Hub]
                        │
-On atlas ▾             │    [Leave the Hub]
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    [Leave the Hub]
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

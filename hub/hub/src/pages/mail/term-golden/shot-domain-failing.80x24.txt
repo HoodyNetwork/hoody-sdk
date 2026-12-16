@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › ada.example.test
+ ada.example.test  ● Check failing                           [⋯]   ↻ Check now
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ SETUP                                                         2 OF 3 DONE │█
+ │ The last check failed on Oct 23, 2026, 8:00 AM. Email may stop            │█
+ │ arriving until the records are back.                                      │█
+ │ Next: fix step 3, Receive email.                                          │█
+ │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍ │█
+ └───────────────────────────────────────────────────────────────────────────┘▀
+  ✓  Prove it's yours                                                    Found
+  ✓  Sign email                                                        2 found
+  !  ┌───────────────────────────────────────────────────────────────────────┐
+     │ Receive email                                                         │
+     │ Point your MX records at Hoody.                                       │
+     │                                                                       │
+     │ They bring email for ada.example.test to Hoody. Remove any other MX   │
+     │ record for this name.                                                 │
+     │                                                                       │
+     │ ● MX found                                                            │
+     │ Type                                                               MX │
+     │ ───────────────────────────────────────────────────────────────────── │
+     │ Priority                                                           10 │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -48,6 +48,50 @@ function rowOf(name: string): HTMLElement {
   return row;
 }
 
+describe('DataTable row updates', () => {
+  it('keeps unchanged rows, refreshes a changed cell and rechecks replacement callbacks', () => {
+    const identify = vi.fn((row: Row) => row.id);
+    const open = vi.fn();
+    const props = { label: 'Things', columns: COLUMNS, getRowId: identify, onRowAction: open };
+    const { rerender } = render(<DataTable {...props} data={ROWS} />);
+    const first = rowOf('alpha');
+    identify.mockClear();
+    rerender(<DataTable {...props} data={ROWS.slice()} />);
+    expect(identify).not.toHaveBeenCalled();
+    const replacement = { id: 'b', name: 'changed' };
+    const updated = [ROWS[0]!, replacement, ROWS[2]!];
+    rerender(<DataTable {...props} data={updated} />);
+    expect(identify.mock.calls.map(([r]) => r.id)).toEqual(['b']);
+    expect(rowOf('alpha')).toBe(first);
+    expect(screen.queryByText('bravo')).toBeNull();
+    fireEvent.click(rowOf('changed'));
+    expect(open).toHaveBeenCalledWith(replacement);
+    const other = vi.fn();
+    rerender(<DataTable {...props} data={updated.slice()} onRowAction={other} />);
+    fireEvent.click(rowOf('alpha'));
+    expect(other).toHaveBeenCalledWith(ROWS[0]);
+    fireEvent.keyDown(rowOf('charlie'), { key: 'Enter' });
+    expect(other).toHaveBeenLastCalledWith(ROWS[2]);
+    expect(open).toHaveBeenCalledTimes(1);
+    rerender(<DataTable {...props} data={updated} activeId="c" rowMark={row => row.id === 'a' && 'ink'} />);
+    expect(first).toHaveAttribute('data-mark', 'ink');
+    expect(first).toHaveAttribute('tabindex', '-1');
+    expect(rowOf('charlie')).toHaveAttribute('aria-selected', 'true');
+    expect(rowOf('charlie')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('updates the order, ids and cached values under new accessors', () => {
+    const { rerender } = render(<DataTable label="Things" data={ROWS} columns={COLUMNS} />);
+    const reversed = [...ROWS].reverse();
+    rerender(<DataTable label="Things" data={reversed} columns={COLUMNS} getRowId={row => row.name} />);
+    expect(rowOf('charlie')).toHaveAttribute('data-row-id', 'charlie');
+    expect(rowOf('alpha').previousElementSibling).toBe(rowOf('bravo'));
+    const upper = [col.accessor((row) => row.name.toUpperCase(), { id: 'name', header: 'Name' })];
+    rerender(<DataTable label="Things" data={reversed} columns={upper} getRowId={row => row.name} />);
+    expect(rowOf('ALPHA')).toHaveAttribute('data-row-id', 'alpha');
+  });
+});
+
 describe('DataTable selection', () => {
   it('toggles the focused row with Space and x, and keeps earlier picks', () => {
     render(<Selectable />);

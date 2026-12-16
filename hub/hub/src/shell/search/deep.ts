@@ -20,6 +20,7 @@ export function inLanguage(e: DeepEntry): DeepEntry {
   return { ...e, label: label ?? e.label, ...(e.under !== undefined ? { under: under ?? e.under } : {}), words };
 }
 
+/** Loads the page search index on demand. */
 export function loadDeep(): Promise<readonly DeepEntry[]> {
   loading ??= import('virtual:hub-search-index').then(
     (m) => m.DEEP.map(inLanguage),

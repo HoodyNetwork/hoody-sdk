@@ -1,25 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
- Computers             │ Connect an account
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ Name * (required)
- Demo                  │ │ ________________________________________________________________________________________
- Vault                 │
-                       │ Address * (required)
-On atlas ▾             │ │ https://
- Programs              │ A public https address, for example https://api.example.com/v1.
- Schedules             │
- Scripts               │ Models * (required)
- Logs                  │ │
+ Computers             │ Add your own endpoint
+ Files                 │ Add models on atlas, then the API key.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ Name * (required)
+ Board                 │ │ ________________________________________________________________________________________
+ Demo                  │
+ Vault                 │ Address * (required)
+                       │ │ https://
+On atlas ▾             │ A public https address, for example https://api.example.com/v1.
+ Programs              │
+ Schedules             │ Models * (required)
+ Scripts               │ │
+ Logs                  │
  Tunnels               │
  Notes                 │
-▌AI                    │
- VMs                   │ One model name per line, as the endpoint names it.
+▌AI                    │ One model name per line, as the endpoint names it.
+ VMs                   │
+                       │ ▸ Advanced
                        │
-Account                │ ▸ Advanced
+                       │ Enter a name, address and at least one model.
+                       │
+                       │ [Cancel]  Add endpoint
+                       │
+Account                │
  Plans & Billing       │
- Referrals             │ [Cancel]  Add endpoint
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │ ▸ Advanced
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -135,10 +135,15 @@ describe('inlineFonts and buildCsp', () => {
 });
 
 describe('listsAlternative', () => {
-  const src = (a: string, b: string) => `'use strict';\nvar STANDALONE_ORIGIN = '${a}';\nvar STANDALONE_ALT_ORIGIN = '${b}';\nvar X = 1;\n`;
+  const src = (a: string, b: string, flag = true) =>
+    `'use strict';\nvar STANDALONE_ORIGIN = '${a}';\nvar STANDALONE_ALT_ORIGIN = '${b}';\n${flag ? 'var STANDALONE_ALT = STANDALONE_ALT_ORIGIN !== STANDALONE_ORIGIN;\n' : ''}var X = 1;\n`;
   it('true only when the two origin constants differ', () => {
     expect(listsAlternative(src('https://api.one.test', 'https://api.two.test'))).toEqual({ alt: true });
     expect(listsAlternative(src('https://api.one.test', 'https://api.one.test'))).toEqual({ alt: false });
+    expect(listsAlternative(src('https://api.one.test', 'https://api.one.test', false))).toEqual({ alt: false });
+  });
+  it('refuses two different origins in a shared.js without the alternative (a published one)', () => {
+    expect(listsAlternative(src('https://api.one.test', 'https://api.two.test', false))).toHaveProperty('problem');
   });
   it('refuses a source where either is missing, written twice or not a plain literal', () => {
     for (const bad of [
@@ -291,7 +296,7 @@ describe('language blocks', () => {
     expect(assemble({ ...input(), languages: '' }).html).toBe(plain.html);
   });
 
-  it('the size limit of the file is 15 MiB (11 languages, keys once, as gzip blocks: about 13.6 MiB)', () => {
-    expect(SIZE_BUDGET).toBe(15 * 1024 * 1024);
+  it('the size limit of the file is 17 MiB (11 languages, keys once, as gzip blocks, with the Email page: about 15.2 MiB)', () => {
+    expect(SIZE_BUDGET).toBe(17 * 1024 * 1024);
   });
 });

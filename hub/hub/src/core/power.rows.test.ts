@@ -1,3 +1,4 @@
+// Checks lifecycle actions against each kind of list row.
 import { describe, expect, it } from 'vitest';
 import { lifecycleProves, lifecycleVerdict, type ComputerWire } from './power';
 

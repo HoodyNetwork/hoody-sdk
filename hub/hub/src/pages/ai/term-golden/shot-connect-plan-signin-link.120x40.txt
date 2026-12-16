@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How do you want to use Claude on atlas?
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ (•) Use your Claude plan                   │ │ ( ) Use an API key                         │
-On atlas ▾             │ │     Runs Claude Code, Anthropic's own app, │ │     Pay as you go on your own key          │
- Programs              │ │     on atlas. You sign in on Anthropic's   │ │                                            │
- Schedules             │ │     page with your own account.            │ │                                            │
- Scripts               │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Logs                  │ Anthropic's terms for Claude Code
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How do you want to use Claude on atlas?
+ Demo                  │ (•) Use your Claude account
+ Vault                 │     via Claude Code on atlas
+                       │     Anthropic's terms for Claude Code
+On atlas ▾             │
+ Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │     Not signed in to Claude Code
+ Logs                  │
  Tunnels               │
- Notes                 │ ── Claude Code on atlas ──────────────────────────────────────────────────────────────────────
-▌AI                    │
- VMs                   │ Not signed in to Claude Code
+ Notes                 │
+▌AI                    │     Setting up Claude Code
+ VMs                   │     The sign-in command is running in a terminal on the computer. Open the sign-in page, sign
+                       │     in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This
+                       │     page sees when you are signed in.
                        │
-Account                │
- Plans & Billing       │
- Referrals             │ Setting up Claude Code
- Keys and tokens       │ The sign-in command is running in a terminal on the computer. Open the sign-in page, sign in,
- API                   │ then paste the code Claude gives you; Open outside the Hub shows the terminal. This page sees
- Notifications      26 │ when you are signed in.
+                       │     ▸ Sign-in link
+                       │      Open sign-in page  ⧉ Copy link
+                       │     Paste the code
+Account                │     ┃
+ Plans & Billing       │     [Send code]
+ Referrals             │     [Check again] [Do it myself]
+ Keys and tokens       │ ( ) Use an API key
+ API                   │     Pay as you go on your own key
+ Notifications      26 │
  Account               │
-                       │ Sign-in link
- + Rent servers        │ https://claude.com/cai/oauth/authorize?                                                 ⧉ copy
- Guide                 │ code=true&client_id=00000000-0000-4000-8000-000000000000&response_type=code&redirect_u
- Support               │ ri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope=user%3Aprofile+us
-                       │ er%3Ainference&code_challenge=FixtureChallengeGhIjKlMnOpQrStUvWxYz012345_-
-                       │ &code_challenge_method=S256&state=FixtureStateZyXwVuTsRqPoNmLkJiHgFeDcBa9876_- ⇗
-                       │  Open sign-in page
-                       │ Paste the code
-                       │ ┃
-                       │ [Send code]
-                       │ [Check again] [Do it myself]
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Back]  [Close]
+hub.example.test       │                                                                                [Back]  [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

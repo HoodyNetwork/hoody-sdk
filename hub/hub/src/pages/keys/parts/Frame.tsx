@@ -1,25 +1,26 @@
-// The page frame: header (title, lede, the tab's primary action) and the three tabs. The tabs are the kit's route
-// tabs (links), so Back walks between them and each is a deep link. The page's questions end the body of a tab
-// that scrolls with the page; the API keys tab (fill, a list/detail) shows them at the end of its list instead.
+// The page's chrome for the kit layouts every tab is drawn with (ListDetailPage for API keys, DetailPage for SSH key and
+// Shared access): the header (title, lede, the agent hint, the tab's primary action), the three tabs as the layout's view
+// switch and the page-level notices (held key changes no row can show, then the tab's own notice: KeysBanner). Each tab
+// passes the page's questions itself (faq={{ items }}: the search index reads them where they are drawn).
+// The tabs are routes: a switch goes to the tab's address (a history entry), so Back walks between them and each is a
+// deep link.
 import {
   AgentHint,
-  Faq,
-  PageBlock,
-  PageHeader,
-  Tabs,
+  useGo,
   useStrings,
   type PageHeaderProps,
+  type PageViews,
   type PrimaryAction,
 } from "@kit";
 import { useAgentScopeFacts } from "@core";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useKeyList, useUnshownHolds } from "../data";
-import { pageFaq } from "../faq";
+import type { TabId } from "../screens";
 import { UnshownHolds } from "./UnshownHolds";
 import strings from "../strings.en.json";
 import s from "./keys.module.css";
 
-export type TabId = "keys" | "ssh" | "shared";
+export type { TabId } from "../screens";
 
 const HREF: Record<TabId, string> = {
   keys: "/keys",
@@ -27,106 +28,82 @@ const HREF: Record<TabId, string> = {
   shared: "/keys/shared",
 };
 
-export interface FrameProps {
+export interface ChromeProps {
   tab: TabId;
   /** The primary action of the current tab: last in the header, the floating button on phone width. */
   primary?: PrimaryAction;
-  /** One accent per screen: an open detail's own primary is the accent, so the tab's turns secondary and does not
-   * float. */
+  /** One accent per screen: an open detail's own primary (or an empty list's own) is the accent, so the tab's turns
+   * secondary and does not float. */
   primaryQuiet?: boolean;
   counts?: Partial<Record<TabId, number | undefined>>;
-  /** Extra header actions before the primary one. */
-  actions?: ReactNode;
-  /** A strip between the tabs and the body (realm band, outcome notices). */
-  notice?: ReactNode;
-  children: ReactNode;
-  /** The body scrolls itself (the list/detail tab does). */
-  fill?: boolean;
 }
 
-export function Frame({
-  tab,
-  primary,
-  primaryQuiet = false,
-  actions,
-  counts,
-  notice,
-  children,
-  fill,
-}: FrameProps) {
+export interface Held {
+  holds: ReturnType<typeof useUnshownHolds>["holds"];
+  check: () => void;
+  dismiss: ReturnType<typeof useUnshownHolds>["dismiss"];
+}
+
+/** Whether the page's banner has anything to show: held changes no row can show, or the tab's own notice. */
+export const hasBanner = (held: Held, notice?: ReactNode): boolean => held.holds.length > 0 || !!notice;
+
+/** The page-level notices, in the layout's banner: held key changes no row can show (on every tab), then the tab's
+ *  own notice. */
+export function KeysBanner({ held, notice }: { held: Held; notice?: ReactNode }) {
+  return (
+    <>
+      {held.holds.length > 0 && <UnshownHolds holds={held.holds} onCheck={held.check} onDismiss={held.dismiss} />}
+      {notice}
+    </>
+  );
+}
+
+export interface Chrome {
+  /** No context line and no page menu: the same header fits ListDetailPage and DetailPage. */
+  header: Omit<PageHeaderProps, "context" | "menu">;
+  views: PageViews<TabId>;
+  /** The page-level notices for the layout's `banner` (KeysBanner): held key changes no row can show. */
+  held: Held;
+}
+
+export function useKeysChrome({ tab, primary, primaryQuiet = false, counts }: ChromeProps): Chrome {
   const t = useStrings(strings);
+  const go = useGo();
   const agentFacts = useAgentScopeFacts(null);
   // Held key changes no row can show: on every tab, above the tab's own notice.
   const list = useKeyList();
   const unshown = useUnshownHolds(list.data?.rows);
-  const strip = unshown.holds.length > 0 ? (
-    <>
-      <UnshownHolds holds={unshown.holds} onCheck={() => list.refetch()} onDismiss={unshown.dismiss} />
-      {notice}
-    </>
-  ) : notice;
-  const header: PageHeaderProps = {
+  const held: Held = { holds: unshown.holds, check: () => void list.refetch(), dismiss: unshown.dismiss };
+  const header: Chrome["header"] = {
     title: t("title"),
     subtitle: t("subtitle"),
-    breadcrumbs: undefined,
     actions: (
-      // One group that wraps within the header (a pagehead container): the hint and a tab's extra actions do not fit
-      // one line on a narrow phone, and the header's action row never wraps on its own.
-      <div className={s.headActions}>
-        <AgentHint page="keys" facts={agentFacts} />
-        {actions}
-      </div>
+      <span className={s.headActions}>
+        <AgentHint page="keys" facts={agentFacts} size="md" />
+      </span>
     ),
     primary,
     primaryQuiet,
     primaryAsFab: !primaryQuiet,
   };
-  // A count badge says what it counts ("3 keys", "1 share"), and those words join the tab's name.
-  // The SSH tab never has a count.
-  const unit: Partial<Record<TabId, (n: number) => string>> = {
-    keys: (n) => t("tab.keysUnit", { count: n }),
-    shared: (n) => t("tab.sharedUnit", { count: n }),
-  };
-  const item = (id: TabId, label: string) => ({
-    id,
-    label,
-    href: HREF[id],
-    badge: counts?.[id],
-    badgeUnit: unit[id],
-  });
-  const tabs = (
-    <Tabs
-      label={t("tabs.label")}
-      value={tab}
-      items={[
-        item("keys", t("tab.keys")),
-        item("ssh", t("tab.ssh")),
-        item("shared", t("tab.shared")),
-      ]}
-    />
+  const keysCount = counts?.keys;
+  const sharedCount = counts?.shared;
+  const views = useMemo<PageViews<TabId>>(
+    () => ({
+      label: t("tabs.label"),
+      // A count badge says what it counts ("3 keys", "1 share"), and those words join the tab's name. The SSH tab
+      // never has a count.
+      items: [
+        { id: "keys", label: t("tab.keys"), badge: keysCount, badgeUnit: (n: number) => t("tab.keysUnit", { count: n }) },
+        { id: "ssh", label: t("tab.ssh") },
+        { id: "shared", label: t("tab.shared"), badge: sharedCount, badgeUnit: (n: number) => t("tab.sharedUnit", { count: n }) },
+      ],
+      value: tab,
+      onChange: (id: TabId) => {
+        if (id !== tab) go(HREF[id]);
+      },
+    }),
+    [t, tab, go, keysCount, sharedCount],
   );
-  return (
-    <div className={fill ? `${s.frame} ${s.frameFill}` : s.frame}>
-      <div className={s.frameHead}>
-        <PageHeader {...header} tabsFollow />
-        <PageBlock gap={Boolean(fill && !strip)}>{tabs}</PageBlock>
-      </div>
-      {/* A tab whose body scrolls itself (fill) has no body padding: one gap closes the strip, or the notice under
-          it when there is one (never a gap between the strip and its notice), as the kit's page layouts place theirs.
-          A page-scrolling tab's body padding is its gap. */}
-      {strip && (
-        <div className={s.notice}>
-          {fill ? <PageBlock>{strip}</PageBlock> : strip}
-        </div>
-      )}
-      <div className={fill ? s.bodyFill : s.body}>
-        {children}
-        {!fill && (
-          <div className={s.faq}>
-            <Faq faq={{ items: pageFaq(t).items }} titleLevel={2} />
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return { header, views, held };
 }

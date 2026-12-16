@@ -65,6 +65,7 @@
   "mark.ended": "Runde beendet",
   "mark.closed": "Geschlossen",
   "tag.claude": "Claude Code",
+  "tag.agy": "Antigravity",
   "tag.bot": "Bot {{name}}",
   "tag.botUnnamed": "Bot",
   "scope.label": "Chats auf",

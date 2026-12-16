@@ -16,6 +16,7 @@ export const PERF_ATTR: typeof Web.PERF_ATTR = 'data-hx-perf';
 const listeners = new Set<() => void>();
 const notify = () => { for (const l of listeners) l(); };
 
+/** Terminal perfOn — read the current reduced-effects preference. */
 export const perfOn: typeof Web.perfOn = () => {
   try { return hostEnv().local?.getItem(PERF_KEY) === '1'; } catch { return false; }
 };
@@ -44,6 +45,7 @@ function subscribe(l: () => void): () => void {
   return () => { listeners.delete(l); off(); };
 }
 
+/** Terminal usePerf — subscribe to the reduced-effects preference. */
 export const usePerf: typeof Web.usePerf = () => {
   const t = useStrings(strings);
   const on = useSyncExternalStore(subscribe, perfOn, () => false);

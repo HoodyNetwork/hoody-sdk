@@ -33,7 +33,6 @@ const DISPLAY: Readonly<Record<string, number>> = {
   'pages/ai/data.ts': 1,
   // A computer's server as the Computers list shows it: the grouping fallback, the label, the search text (display only).
   'pages/computers/logic.ts': 2,
-  'pages/computers/parts/ComputersList.tsx': 1,
   'pages/computers/parts/ExitIp.pure.ts': 1,
   // The Bots picker row's place line (computerOf.server, shown as "city · server").
   'pages/bots/data.ts': 1,

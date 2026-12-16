@@ -69,6 +69,157 @@ async function chat(o: WorldOptions = {}, mode: 'default' | 'always' = 'default'
 const handleOf = (eng: AskEngine) => ({ current: () => eng, release: vi.fn() });
 const users = (eng: AskEngine) => Object.values(eng.getSnapshot().conv.users);
 
+it('a slow transcript cannot replace a newer turn observed on the same journal record', async () => {
+  const { eng, sid, first } = await chat({ script: [[{ k: 'text', text: 'Original reply' }], [{ k: 'text', text: 'New reply' }]] });
+  first.end();
+  const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+  const agent = w!.agent;
+  const old = await agent.transcript(sid);
+  let release!: () => void;
+  vi.spyOn(agent, 'transcript').mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(old); }));
+  eng.checkOutcome();
+  await w!.flush();
+  expect(release).toBeDefined();
+  // A different client has no turn key in this browser. Its turn changes the displayed tail only.
+  await agent.turn(sid, 'another client', 'outside', REALM);
+  eng.wake();
+  await w!.flush(1000);
+  const replies = () => src.snapshot().blocks.filter((b) => b.k === 'reply').map((b) => b.text);
+  expect(replies()).toContain('New reply');
+  release();
+  await w!.flush(1000);
+  expect(src.snapshot().blocks.flatMap(b => b.k === 'reply' && b.key.startsWith('saved-') ? [b.text] : [])).toEqual(['Original reply', 'New reply']);
+  expect(replies().at(-1)).toBe('New reply');
+  expect(eng.getSnapshot().conv.saved?.closed.some(b => b.k === 'user' && b.msg.text === 'another client')).toBe(true);
+});
+
+it('Check again on an older outcome during a reply cannot roll back the finished turn', async () => {
+  const { eng, sid, first } = await chat({ pace: 100, script: [[{ k: 'text', text: 'Earlier' }], [{ k: 'text', text: 'Final reply' }]] });
+  first.end();
+  const agent = w!.agent;
+  expect(eng.getSnapshot().conv.saved?.closed.length).toBeGreaterThan(0);
+  expect(eng.send('Please continue')).toBe(true);
+  await w!.flush(60);
+  expect(C.running(C.current(eng.getSnapshot().conv))).toBe(true);
+  const read = agent.transcript.bind(agent);
+  const partial = await read(sid);
+  let release: (() => void) | undefined;
+  const spy = vi.spyOn(agent, 'transcript').mockImplementation((id) => C.running(C.current((eng as any).conv))
+    ? new Promise((resolve) => { release = () => resolve(partial); }) : read(id));
+  eng.checkOutcome();
+  await w!.flush(1000);
+  const replies = () => C.blocks(eng.getSnapshot().conv, 0).filter((b) => b.k === 'reply').map((b) => b.text);
+  expect(replies()).toContain('Final reply');
+  release?.();
+  await w!.flush(1000);
+  expect(replies()).toEqual(['Earlier', 'Final reply', 'Final reply']);
+  expect(C.blocks(eng.getSnapshot().conv, 0).filter(b => b.area === 'recent').filter(b => b.k === 'reply')).toMatchObject([{ text: 'Final reply' }]);
+  expect(spy).toHaveBeenCalled();
+  expect(eng.getSnapshot().conv.turns.some((t) => t.unsure)).toBe(false);
+});
+
+it('a commit into an unseen turn survives an older transcript until idle state recovers the reply', async () => {
+  const { eng, sid, first } = await chat({ script: [[{ k: 'text', text: 'Earlier' }],
+    [{ k: 'confirm', tool: 'edit_file', params: {} }, { k: 'text', text: 'Later reply' }]] });
+  first.end();
+  const agent = w!.agent;
+  const old = await agent.transcript(sid);
+  let release!: () => void;
+  vi.spyOn(agent, 'transcript').mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(old); }));
+  eng.checkOutcome();
+  await w!.flush();
+  const state = agent.state.bind(agent);
+  let resume!: () => void;
+  const held = new Promise<void>((resolve) => { resume = resolve; });
+  const reads = vi.spyOn(agent, 'state').mockImplementation((id) => held.then(() => state(id)));
+  await agent.turn(sid, 'Another client', 'outside', REALM);
+  await w!.flush(50);
+  const gate = eng.getSnapshot().gate!;
+  expect(gate.kind).toBe('confirm');
+  expect(eng.send('Keep this message')).toBe(true);
+  await w!.flush(50);
+  const message = () => users(eng).filter((u) => u.text === 'Keep this message');
+  expect(message()[0]?.state).toBe('queued');
+  await agent.confirm(sid, { gate_id: gate.id, generation: gate.generation, approved: true, remember: false, request_id: 'another-client' });
+  await w!.flush(500);
+  expect(message()[0]?.state).toBe('sent');
+  release();
+  await w!.flush(50);
+  expect(message()[0]?.state).toBe('sent');
+  expect(eng.getSnapshot().conv.saved?.closed.some(b => b.k === 'user' && b.msg.text === 'Another client')).toBe(true);
+  expect(reads).toHaveBeenCalled();
+  resume();
+  await w!.flush(500);
+  expect(message()).toHaveLength(1);
+  expect(C.current(eng.getSnapshot().conv)?.s.segs.join('')).toContain('Later reply');
+  expect(eng.getSnapshot().incomplete).toBeFalsy();
+});
+
+it('a sleeping session reads a missed turn once without waking the agent', async () => {
+  const { eng, sid, first } = await chat({ script: [[{ k: 'text', text: 'Earlier' }], [{ k: 'text', text: 'While away' }]] });
+  first.end();
+  eng.suspend();
+  const agent = w!.agent;
+  await agent.turn(sid, 'Another client', 'outside', REALM);
+  await w!.flush(1000);
+  agent.setDormant(sid, true);
+  const attach = vi.spyOn(agent, 'attach');
+  const read = agent.transcript.bind(agent);
+  let release!: () => void;
+  const history = vi.spyOn(agent, 'transcript').mockImplementationOnce((id) => new Promise((resolve) => { release = () => resolve(read(id)); }));
+  eng.resume();
+  await w!.flush(500);
+  expect(eng.getSnapshot().dormant).toBe(true);
+  expect(history).toHaveBeenCalledOnce();
+  release();
+  await w!.flush(15_000);
+  expect(eng.getSnapshot().conv.saved?.closed.at(-1)).toMatchObject({ k: 'reply', text: 'While away' });
+  expect(eng.getSnapshot().incomplete).toBeFalsy();
+  expect(history).toHaveBeenCalledTimes(2);
+  expect(attach).not.toHaveBeenCalled();
+});
+
+it.each([false, true])('a delayed rebuild carries an approval only to its own turn (another turn %s)', async (another) => {
+  w = world({ script: [[{ k: 'confirm', tool: 'edit_file', params: {} }, { k: 'text', text: 'First' }], [{ k: 'text', text: 'Second' }]] });
+  const eng = await w.dock();
+  eng.setAuto(false);
+  eng.send('Please edit');
+  await w.flush(500);
+  eng.decide('once');
+  await w.flush(1000);
+  const sid = eng.session()!;
+  const tail = () => C.current(eng.getSnapshot().conv)!;
+  expect([...eng.conversation().identified.values()].filter(t => t.decided.length)).toHaveLength(1);
+  eng.suspend();
+  if (another) {
+    await w.agent.turn(sid, 'Another client', 'outside', REALM);
+    await w.flush(500);
+  }
+  const read = w.agent.transcript.bind(w.agent);
+  let release!: () => void;
+  vi.spyOn(w.agent, 'transcript').mockImplementationOnce((id) => new Promise((resolve) => { release = () => resolve(read(id)); }));
+  eng.resume();
+  await w.flush(100);
+  expect([...eng.conversation().identified.values()].filter(t => t.decided.length)).toHaveLength(1);
+  release();
+  await w.flush(500);
+  expect(eng.getSnapshot().conv.saved?.closed.at(-1)).toMatchObject({ k: 'reply', text: another ? 'Second' : 'First' });
+  expect(tail().decided).toHaveLength(1);
+  expect(C.blocks(eng.getSnapshot().conv, 0).filter(b => b.area === 'recent').filter(b => b.k === 'decided')).toHaveLength(1);
+});
+
+it('the idle dock catches up on a whole turn completed while closed', async () => {
+  const { eng, sid, first } = await chat({ script: [[{ k: 'text', text: 'Earlier' }], [{ k: 'text', text: 'While away' }]] });
+  first.end();
+  eng.suspend();
+  await w!.agent.turn(sid, 'Another client', 'outside', REALM);
+  await w!.flush(1000);
+  eng.resume();
+  await w!.flush(1000);
+  expect(eng.getSnapshot().conv.saved?.closed.filter(b => b.k === 'user').map(b => b.msg.text)).toEqual(['start', 'Another client']);
+  expect(C.blocks(eng.getSnapshot().conv, 0).filter((b) => b.k === 'reply').map((b) => b.text)).toEqual(['Earlier', 'While away']);
+});
+
 describe('readiness: the facts the table reads come from the live leases and the journal', () => {
   it('journal, recovery and attachment present, a default-mode chat needs no approver: send is allowed', async () => {
     const { eng, sid } = await chat();
@@ -245,6 +396,292 @@ describe('decide and answer: done only when the decision shows as applied', () =
     return { eng, sid };
   }
   const ref = (eng: AskEngine) => { const g = eng.getSnapshot().gates[0]!.gate; return { id: g.id, generation: g.generation }; };
+
+  it('without scoped decline support Cancel is unavailable and ordinary text waits', async () => {
+    const caps = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy'];
+    const { eng, sid } = await parked({ script: [scripts.question], caps });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const send = vi.spyOn(w!.agent, 'command');
+    expect(src.snapshot().facts.skipQuestion).toBeUndefined();
+    expect((await src.send({ text: 'Skip', decline: ref(eng) })).k).toBe('refused');
+    const p = src.send({ text: 'Leave the question open' });
+    await w!.flush(500);
+    expect(await p).toEqual({ k: 'done' });
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0]?.slice(5)).toEqual(['wait', undefined]);
+    expect(eng.getSnapshot().gate?.kind).toBe('question');
+  });
+
+  it.each([false, true])('a definite unknown-field refusal disables scoped declines and only ordinary text falls back (Cancel %s)', async (cancel) => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const q = ref(eng);
+    let refuse!: () => void;
+    const send = vi.spyOn(w!.agent, 'command').mockImplementationOnce(() => new Promise((_, reject) => {
+      refuse = () => reject({ status: 400, code: 'bad_request', details: { field: 'decline_gate_id' } });
+    }));
+    const p = src.send({ text: 'Keep the existing branch', ...(cancel ? { decline: q } : {}) });
+    await w!.flush(100);
+    expect(send.mock.calls[0]?.slice(5)).toEqual(['deny', q.id]);
+    refuse();
+    await w!.flush(500);
+    expect((await p).k).toBe(cancel ? 'refused' : 'done');
+    expect(send).toHaveBeenCalledTimes(cancel ? 1 : 2);
+    if (!cancel) {
+      expect(send.mock.calls[1]?.slice(5)).toEqual(['wait', undefined]);
+      expect(send.mock.calls[1]?.[2]).not.toBe(send.mock.calls[0]?.[2]);
+      expect(send.mock.calls[1]?.[1]).toBe('Keep the existing branch');
+    }
+    expect(eng.attemptOf(q.id)).toBeUndefined();
+    expect(eng.getSnapshot().gate?.id).toBe(q.id);
+    expect(src.snapshot().facts.skipQuestion).toBeUndefined();
+    const other = w!.pinned(sid);
+    other.open();
+    await w!.flush(500);
+    expect(other.getSnapshot().skipQuestion).toBeUndefined();
+    expect(eng.send('And this too')).toBe(true);
+    await w!.flush(500);
+    expect(send.mock.calls.at(-1)?.slice(5)).toEqual(['wait', undefined]);
+  });
+
+  it('a question frame prevents an older state answer from restoring next-step delivery', async () => {
+    const { eng, sid, first } = await chat({ script: [[{ k: 'text', text: 'Earlier' }], scripts.question] });
+    first.end();
+    const agent = w!.agent;
+    const old = await agent.state(sid);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const read = agent.state.bind(agent);
+    let fresh!: () => void;
+    const newer = new Promise<void>((resolve) => { fresh = resolve; });
+    vi.spyOn(agent, 'state').mockImplementation((id) => newer.then(() => read(id))).mockImplementationOnce(() => held.then(() => old));
+    eng.wake();
+    await w!.flush();
+    await agent.turn(sid, 'Next', 'outside', REALM);
+    await w!.flush(100);
+    expect(eng.getSnapshot().gate?.kind).toBe('question');
+    release();
+    await w!.flush(100);
+    expect(eng.getSnapshot().skipQuestion).toBeUndefined();
+    const send = vi.spyOn(agent, 'command');
+    expect(eng.send('Leave the question open')).toBe(true);
+    await w!.flush(100);
+    expect(send.mock.calls[0]?.slice(5)).toEqual(['wait', undefined]);
+    fresh();
+    await w!.flush(500);
+    expect(eng.getSnapshot().skipQuestion).toBe('next_step');
+  });
+
+  it('a hook refusal after queueing is shown on the same question until the next attempt', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question], refuseDecline: true });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const q = ref(eng);
+    const p = src.send({ text: 'Skip it', decline: q });
+    await w!.flush();
+    expect(await p).toEqual({ k: 'done' });
+    expect(src.snapshot().gates[0]?.decision).toBe('sending');
+    await w!.flush(500);
+    expect(users(eng).find((u) => u.text === 'Skip it')).toMatchObject({ state: 'refused', reason: 'ask.refusedHook' });
+    expect(src.snapshot().gates[0]).toMatchObject({ ref: q, decision: null, declineRefused: true });
+    const next = src.send({ text: 'Skip again', decline: q });
+    await w!.flush();
+    expect(src.snapshot().gates[0]?.declineRefused).toBeFalsy();
+    expect((await next).k).toBe('done');
+  });
+
+  it.each([false, true])('a message skips the waiting question and leaves the composer usable (Cancel %s)', async (cancel) => {
+    const { eng, sid } = await parked({ script: [scripts.question, [{ k: 'text', text: 'All done' }]] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const text = cancel ? 'I decline to answer. Keep the old port.' : 'Show me the last report.';
+    const command = vi.spyOn(w!.agent, 'command');
+    const expected = ref(eng);
+    const p = src.send({ text, ...(cancel ? { decline: expected } : {}) });
+    await w!.flush(3000);
+    expect(await p).toEqual({ k: 'done' });
+    expect(command).toHaveBeenCalledTimes(1);
+    expect(command.mock.calls[0]?.[1]).toBe(text);
+    expect(command.mock.calls[0]?.slice(5)).toEqual(['deny', expected.id]);
+    expect(src.snapshot().gates).toHaveLength(0);
+    expect(src.can('send').ok).toBe(true);
+    const next = src.send({ text: 'Thanks' });
+    await w!.flush(2000);
+    expect(await next).toEqual({ k: 'done' });
+  });
+
+  it.each([false, true])('a decline claims the question across tabs through consumption (Cancel %s)', async (cancel) => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const other = w!.pinned(sid, 'B');
+    other.open();
+    await w!.flush(500);
+    const q = ref(eng);
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const p = src.send({ text: 'Skip it', ...(cancel ? { decline: q } : {}) });
+    await w!.flush();
+    expect(eng.getSnapshot().gates[0]?.decision).toBe('sending');
+    expect(w!.jB.pending(HANDLE)).toContainEqual(expect.objectContaining({ kind: 'message', g: q.id, gn: q.generation }));
+    const attempted = w!.asB(() => other.answer('8080', q));
+    if (attempted) expect(other.decisionProof(attempted)).toBe('notTaken');
+    expect(other.getSnapshot().gates[0]?.decision).toBe('unknown');
+    expect(w!.agent.log.some(([name]) => name === 'answer')).toBe(false);
+    await w!.flush(1000);
+    expect(await p).toEqual({ k: 'done' });
+    expect(eng.getSnapshot().gates).toHaveLength(0);
+    expect(eng.attemptOf(q.id)).toBeUndefined();
+    const { events } = await w!.agent.replay(sid) as { events: Array<{ event: unknown }> };
+    expect(events.map((e) => e.event)).toContainEqual({ type: 'event.gate_resolved', data: expect.objectContaining({ kind: 'question', outcome: 'answered', provenance: 'decision' }) });
+  });
+
+  it.each([false, true])('a question removed after admission is checked at dispatch (Cancel %s)', async (cancel) => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const q = ref(eng);
+    const command = vi.spyOn(w!.agent, 'command');
+    const p = src.send({ text: 'Skip it', ...(cancel ? { decline: q } : {}) });
+    expect(w!.j.pending(HANDLE).some((e) => e.g === q.id)).toBe(true);
+    w!.agent.declineGates(sid);
+    await w!.flush(1000);
+    const row = users(eng).find((u) => u.text === 'Skip it')!;
+    if (cancel) {
+      expect((await p).k).toBe('refused');
+      expect(row).toMatchObject({ state: 'notSent', reason: 'ask.questionChanged' });
+      eng.resend(row.id);
+      await w!.flush(100);
+      expect(command).not.toHaveBeenCalled();
+    } else {
+      expect(await p).toEqual({ k: 'done' });
+      expect(command).toHaveBeenCalledTimes(1);
+      expect(command.mock.calls[0]?.slice(5)).toEqual(['wait', undefined]);
+    }
+    expect(w!.j.pending(HANDLE).some((e) => e.g === q.id)).toBe(false);
+  });
+
+  it('a queued decline leaves the replacement question open when the waiter wakes', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const q = ref(eng);
+    expect(eng.send('Skip it')).toBe(true);
+    await w!.flush();
+    await w!.flush();
+    expect(w!.agent.parked(sid).lead).toEqual([q.id]);
+    expect(users(eng).find((u) => u.text === 'Skip it')?.state).toBe('queued');
+    w!.agent.reattach();
+    const replacement = w!.agent.parked(sid).lead;
+    expect(replacement).not.toContain(q.id);
+    await w!.flush(1000);
+    expect(w!.agent.parked(sid).lead).toEqual(replacement);
+    expect(w!.agent.applied.has(q.id)).toBe(false);
+  });
+
+  it('checking a decline with a lost receipt reads that command, without a second send', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question], commandLost: true });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const q = ref(eng);
+    const command = vi.spyOn(w!.agent, 'command');
+    const read = vi.spyOn(w!.agent, 'commandByKey');
+    const p = src.send({ text: 'Skip it', decline: q });
+    await w!.flush();
+    expect((await p).k).toBe('unknown');
+    expect(eng.getSnapshot().gates[0]?.decision).toBe('unknown');
+    const check = src.check({ key: q.id, kind: 'decision' });
+    await w!.flush(1000);
+    expect(read.mock.calls.some((c) => c[1] === command.mock.calls[0]?.[2])).toBe(true);
+    expect((await check).k).toBe('done');
+    expect(command).toHaveBeenCalledTimes(1);
+  });
+
+  it('Send again drops a refused command’s expired question reference', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const send = vi.spyOn(w!.agent, 'command').mockRejectedValueOnce({ status: 400, code: 'bad_request' });
+    const p = src.send({ text: 'Continue' });
+    await w!.flush(100);
+    expect((await p).k).toBe('refused');
+    const row = users(eng).find((u) => u.text === 'Continue')!;
+    expect(row.state).toBe('notSent');
+    expect(eng.getSnapshot().gates[0]?.decidable).toBe(true);
+    w!.agent.declineGates(sid);
+    await w!.flush(1000);
+    eng.resend(row.id);
+    await w!.flush(500);
+    expect(send.mock.calls[1]?.slice(5)).toEqual(['wait', undefined]);
+    expect(eng.getSnapshot().conv.users[row.id]?.skipQuestion).toBeUndefined();
+  });
+
+  it('a restored textless follow-up cannot hold a card decline as a duplicate', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question], commandCapability: 'turn_end' });
+    expect(eng.send('First message')).toBe(true);
+    await w!.flush(100);
+    eng.end();
+    const other = w!.pinned(sid, 'B');
+    vi.spyOn(w!.agent, 'claudeCode').mockResolvedValue(true);
+    other.open();
+    await w!.flush(500);
+    expect(users(other).some((u) => !u.text && u.via === 'command')).toBe(true);
+    const command = vi.spyOn(w!.agent, 'command');
+    const q = ref(other);
+    expect(other.send('Skip it', false, undefined, undefined, q)).toBe(true);
+    await w!.flush(500);
+    expect(other.getSnapshot().dup).toBeNull();
+    expect(command.mock.calls[0]?.slice(5)).toEqual(['deny', q.id]);
+  });
+
+  it.each(['turn_end', 'unsupported'] as const)('a native %s question cannot be skipped', async (commandCapability) => {
+    const { eng, sid } = await parked({ script: [scripts.question], commandCapability });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    expect(src.snapshot().facts.skipQuestion).toBeUndefined();
+    expect((await src.send({ text: 'Skip', decline: ref(eng) })).k).toBe('refused');
+    const command = vi.spyOn(w!.agent, 'command');
+    const p = src.send({ text: 'Continue' });
+    await w!.flush(500);
+    expect(await p).toEqual({ k: 'done' });
+    expect(command.mock.calls[0]?.[5]).toBe('wait');
+    expect(src.snapshot().gates).toHaveLength(1);
+  });
+
+  it('a helper next to the lead question keeps the waiting route', async () => {
+    const { eng } = await parked({ script: [[{ k: 'helper', tool: 'read_file', params: {}, lifeMs: 10000 }, ...scripts.question]] });
+    expect(eng.getSnapshot().gates).toHaveLength(2);
+    expect(eng.getSnapshot().skipQuestion).toBeUndefined();
+    const command = vi.spyOn(w!.agent, 'command');
+    expect(eng.send('Continue')).toBe(true);
+    await w!.flush(500);
+    expect(command.mock.calls[0]?.[5]).toBe('wait');
+  });
+
+  it('a message waits behind an approval, even when a decline is requested for that same id', async () => {
+    const { eng, sid } = await parked();
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const command = vi.spyOn(w!.agent, 'command');
+    expect((await src.send({ text: 'Skip', decline: ref(eng) })).k).toBe('refused');
+    const p = src.send({ text: 'Show the last report.' });
+    await w!.flush(500);
+    expect((await p).k).toBe('done');
+    expect(command).toHaveBeenCalledTimes(1);
+    expect(command.mock.calls[0]?.[5]).toBe('wait');
+    expect(src.snapshot().gates[0]?.gate.kind).toBe('confirm');
+  });
+
+  it('the composer also accepts a new message after an ordinary choice was answered', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question, [{ k: 'text', text: 'All done' }]] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const answer = src.answer(ref(eng), '8080');
+    await w!.flush(2000);
+    expect(await answer).toEqual({ k: 'done' });
+    expect(src.snapshot().gates).toHaveLength(0);
+    const next = src.send({ text: 'Show me the last report.' });
+    await w!.flush(2000);
+    expect(await next).toEqual({ k: 'done' });
+  });
+
+  it('Cancel cannot send a message for a replaced question', async () => {
+    const { eng, sid } = await parked({ script: [scripts.question] });
+    const src = engineActive(handleOf(eng), REF(sid), host, deps(w!).d);
+    const command = vi.spyOn(w!.agent, 'command');
+    const p = src.send({ text: 'I decline to answer.', decline: { ...ref(eng), generation: 99 } });
+    await w!.flush(1000);
+    expect((await p).k).toBe('refused');
+    expect(command).not.toHaveBeenCalled();
+    expect(src.snapshot().gates).toHaveLength(1);
+  });
 
   it('Allow once: done after the agent applied it; the gate is decided once', async () => {
     const { eng, sid } = await parked();
@@ -447,6 +884,24 @@ describe('an engine with no journal cannot send', () => {
 describe('images: all or nothing', () => {
   const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
   const JUNK = Buffer.from([0, 1, 2, 255, 254, 0, 0, 7, 9]).toString('base64');
+  it('a lead question arriving before its turn cannot consume an image in a command', async () => {
+    const { eng, sid } = await chat({ script: [[{ k: 'text', text: 'Earlier' }], scripts.question] });
+    const { d } = deps(w!);
+    const command = vi.spyOn(w!.agent, 'command');
+    // Hold the state read triggered by the frame until the draft is checked.
+    vi.spyOn(w!.agent, 'state').mockImplementation(() => new Promise(() => {}));
+    await w!.agent.turn(sid, 'Next', 'outside', REALM);
+    await w!.flush(50);
+    expect(C.routeFor(eng.getSnapshot().conv)).toBe('command');
+    expect(eng.getSnapshot().gate?.kind).toBe('question');
+    eng.attach([A.prepare('dock1', 'dock.png', d.decode(PNG)!, () => 'blob:dock1')], 'Look');
+    expect(eng.attBlock('Look')).toBe('ask.attImgLater');
+    expect(eng.send('Look')).toBe(false);
+    expect(eng.getSnapshot().att.items).toHaveLength(1);
+    await w!.flush(1000);
+    expect(command).not.toHaveBeenCalled();
+  });
+
   it('one good image and one that cannot be attached: refused, and the good one is not kept either', async () => {
     const { eng, sid } = await chat();
     const { d } = deps(w!);
@@ -527,7 +982,7 @@ describe('images: all or nothing', () => {
     expect(made).toHaveLength(1);
     expect(made[0]).toContain('image/png');
     expect(users(eng).find((u) => u.text === 'look')?.imgs?.[0]?.url).toBe(made[0]);
-    const block = src.snapshot().blocks.find((b) => b.k === 'user' && b.text === 'look') as { files?: Array<{ kind: string; name: string; url?: string | null }> } | undefined;
+    const block = src.snapshot().blocks.filter(b => b.area === 'recent').find((b) => b.k === 'user' && b.text === 'look' && !!b.req) as { files?: Array<{ kind: string; name: string; url?: string | null }> } | undefined;
     expect(block?.files).toEqual([expect.objectContaining({ kind: 'image', name: 'a.png', url: made[0] })]);
     expect(gone).toEqual([]);
   });

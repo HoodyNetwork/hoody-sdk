@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ▌3 Fill it in   4 Check it   5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ▸ Your script so far
- Demo                  │  ── Fill in the details ──────────────────────────────────────────────────────────────────────
- Vault                 │  This idea needs a little information.
-                       │  Address to check
-On atlas ▾             │  ┃
- Programs              │  A key is made for you when it goes live.
- Schedules             │
-▌Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What is a script?
- Notes                 │  ▸ Do I need to know how to code?
- AI                    │  ▸ What can a script do?
- VMs                   │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-Account                │  ▸ What is a public link, and how is its name chosen?
- Plans & Billing       │  ▸ How does a script key work?
- Referrals             │  ▸ Where do I keep secrets such as passwords or API keys?
- Keys and tokens       │  ▸ What are magic comments, and what do the settings do?
- API                   │  ▸ Can I undo a change or bring back a deleted script?
+ Email               3 │  ▸ Your script so far
+ Domains               │  ── Fill in the details ──────────────────────────────────────────────────────────────────────
+ Board                 │  This idea needs a little information.
+ Demo                  │  Address to check
+ Vault                 │  ┃
+                       │  A key is made for you when it goes live.
+On atlas ▾             │
+ Programs              │
+ Schedules             │  Questions
+▌Scripts               │  ▸ What is a script?
+ Logs                  │  ▸ Do I need to know how to code?
+ Tunnels               │  ▸ What can a script do?
+ Notes                 │  ▸ How does the assistant write a script?
+ AI                    │  ▸ How do I make a script run on a schedule?
+ VMs                   │  ▸ What is a public link, and how is its name chosen?
+                       │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: the computer checks the code.
-                       │  [Back]                                                                   [Cancel]   Continue
+hub.example.test       │  [Back]                                                                   [Cancel]   Continue
  Typing · Esc leaves the field · Ctrl+K commands

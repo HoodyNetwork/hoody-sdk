@@ -53,9 +53,9 @@ describe('the Inbox counts', () => {
     expect(screen.queryByRole('button', { name: strings.readAll })).toBeNull();
   });
 
-  it('the newest only, no filter: "26 of 312 unread" and the button names the whole Inbox', async () => {
+  it('the newest only, no filter: "26 of 312 unread · newest shown" in the toolbar and the button names the whole Inbox', async () => {
     await renderPage(page, { state: 'capped' });
-    expect(await screen.findByText(fill(strings['count.unreadOf'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
+    expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings.readAllInbox })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings.readAll })).toBeNull();
   });
@@ -67,10 +67,10 @@ describe('the Inbox counts', () => {
     expect(screen.queryByText(fill(strings['count.unreadOf'], { n: 26, total: 26 }))).toBeNull();
   });
 
-  it('the newest only: the line says how many, and how the older ones come into view', async () => {
+  it('the newest only: folded into the toolbar count with no orphan footnote under the table', async () => {
     await renderPage(page, { state: 'capped' });
-    const line = await screen.findByText(fill(strings.showing, { n: 26, total: 312 }), undefined, T);
-    expect(line.textContent).toMatch(/Older ones show here as you mark these read\.$/);
+    expect(await screen.findByText(fill(strings['count.unreadCapped'], { n: 26, total: 312 }), undefined, T)).toBeInTheDocument();
+    expect(screen.queryByText(fill(strings.showing, { n: 26, total: 312 }))).toBeNull();
   });
 });
 

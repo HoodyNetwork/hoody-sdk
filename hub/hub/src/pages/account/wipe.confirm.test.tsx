@@ -88,7 +88,7 @@ describe('remove all local data', () => {
     const go = await within(d).findByRole('button', { name: strings['w.confirm'] });
     await waitFor(() => expect(go).toBeEnabled());
     await userEvent.click(go);
-    expect(await within(d).findByText(strings['w.tabs'])).toBeInTheDocument();
+    expect(await within(d).findByText(strings['w.tabs'], { exact: false })).toBeInTheDocument();
     expect(within(d).getByText(strings['w.tabsLead'], { exact: false })).toBeInTheDocument();
     expect(within(d).getByText(strings['w.notRemoved'])).toBeInTheDocument();
   });

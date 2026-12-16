@@ -3,7 +3,7 @@
 // Read only: people and the project's rules are changed in the project's own Permissions (Projects), realms in the
 // computer's Realms drawer.
 import { useCan, useCore } from '@core';
-import { type ActionSpec, AnatomySection, Band, Facts, useGo, useStrings, type Fact } from '@kit';
+import { type ActionSpec, AnatomySection, Band, Facts, TextButton, useGo, useStrings, type Fact } from '@kit';
 import { useAccessScope, useMembers } from '../data';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
@@ -12,7 +12,9 @@ import { projectRulesOf } from './access.logic';
 import strings from './AccessDrawer.strings.en.json';
 import { levelCounts } from './ProjectPerms';
 import { myLevel, peopleOf, rosterWhole } from './projectPerms.logic';
+import { End } from './TabA';
 
+/** Show who can manage this computer and which realms it belongs to. */
 export function PermissionsProject({ c, projects, onRealms }: { c: Computer; projects: Project[] | undefined; onRealms?: (() => void) | undefined }) {
   const t = useStrings(strings);
   const tp = useStrings(pageStrings);
@@ -46,22 +48,29 @@ export function PermissionsProject({ c, projects, onRealms }: { c: Computer; pro
           { label: t('perm.project.rules'), value: has === 'yes' ? t('perm.project.rules.yes') : has === 'no' ? t('perm.project.rules.no') : t('perm.project.rules.unknown') },
         ]
       : []),
-    { label: t('perm.realms.title'), value: realms === 0 ? t('perm.realms.none') : t('perm.realms.count', { count: realms }) },
+    // Realms are changed in the computer's Realms drawer: its action sits beside the fact it changes.
+    {
+      label: t('perm.realms.title'),
+      value: (
+        <End>
+          {realms === 0 ? t('perm.realms.none') : t('perm.realms.count', { count: realms })}
+          {onRealms ? <TextButton onPress={onRealms}>{t('perm.realms.manage')}</TextButton> : null}
+        </End>
+      ),
+    },
   ];
-  const actions: ActionSpec[] = [
-    ...(project ? [{ id: 'open-projects', label: t('perm.project.open'), icon: 'chevron-right' as const, onPress: () => go(links.projects) }] : []),
-    ...(onRealms ? [{ id: 'manage-realms', label: t('perm.realms.manage'), opens: 'dialog' as const, onPress: onRealms }] : []),
-  ];
+  const open: ActionSpec | null = project ? { id: 'open-projects', label: t('perm.project.open'), icon: 'chevron-right' as const, onPress: () => go(links.projects) } : null;
   return (
     <AnatomySection
+      headingStyle="group"
       id="perm-project"
       title={t('perm.project.title')}
       description={t('perm.project.lede', { name: c.name })}
-      {...(actions.length === 2 ? { actions: { secondary: [actions[0]!, actions[1]!] as const } } : actions.length === 1 ? { actions: { secondary: [actions[0]!] as const } } : {})}
+      {...(open ? { actions: { secondary: [open] as const } } : {})}
       {...(projects && !project ? { notices: <Band size="table" /* noDetails: the project is not in this list, not a rejection */>{t('perm.project.missing')}</Band> } : {})}
       state={projects ? { kind: 'ready' } : { kind: 'loading', rows: 3 }}
     >
-      <Facts items={items} columns={2} label={t('perm.project.title')} />
+      <Facts items={items} layout="spec" columns={2} label={t('perm.project.title')} />
     </AnatomySection>
   );
 }

@@ -8,5 +8,6 @@
   "path.noMatch": "Nessuna corrispondenza.",
   "path.hidden": "Digita un punto per vedere i nomi nascosti.",
   "path.inside": "I percorsi si trovano in {{root}}.",
-  "path.outside": "L'elenco mostra solo i percorsi in {{root}}."
+  "path.outside": "L'elenco mostra solo i percorsi in {{root}}.",
+  "path.typeSlash": "Inizia con / per vedere le cartelle oppure premi Sfoglia."
 }

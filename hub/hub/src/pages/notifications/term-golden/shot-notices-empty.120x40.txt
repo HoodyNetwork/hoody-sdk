@@ -3,19 +3,26 @@
  Computers             │  Notices Hoody sent you about one of your servers. Read them and reply
  Files                 │  here.
  Bots                  │
- Board                 │   Inbox 26   Notices   Get notified
- Demo                  │  ───────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Email               3 │   Inbox 26   Notices   Get notified
+ Domains               │  ───────────━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  ── Notices from Hoody ───────────────────────────────────────────────────────────────────────
  Vault                 │
-                       │  ── Notices from Hoody ───────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  · No notices about your servers
- Schedules             │    If Hoody needs to tell you about one of your servers, the notice shows
- Scripts               │    here.
+                       │  · No notices about your servers
+On atlas ▾             │    If Hoody needs to tell you about one of your servers, the notice shows
+ Programs              │    here.
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,19 +3,26 @@
  Computers             │ The backup codes you have now stop working. Use a code from your
  Files                 │ authenticator app to confirm.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ Current password
- Vault                 │ ┃
-                       │
-On atlas ▾             │ 6-digit code
- Programs              │ │ [_][_][_][_][_][_]
- Schedules             │ The 6-digit code from your authenticator app.
+ Email               3 │
+ Domains               │ Current password
+ Board                 │ ┃
+ Demo                  │
+ Vault                 │ 6-digit code
+                       │ │ [_][_][_][_][_][_]
+On atlas ▾             │ The 6-digit code from your authenticator app.
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                     [Cancel]   Make new codes
+hub.example.test       │                                                                     [Cancel]   Make new codes
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

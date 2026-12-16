@@ -59,6 +59,7 @@
   "agent.auto": "Izinkan semua",
   "agent.autoNotKnown": "Tidak diketahui",
   "agent.autoOn": "Aktif",
+  "agent.table": "Tabel dalam percakapan",
   "agent.code": "Kode",
   "agent.codeFolded": "{{n}} baris lagi",
   "agent.composer": "Pesan ke agen Anda",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Tidak dijadikan link karena membuka alamat ini dapat menjalankan sesuatu.)",
   "agent.linkTip": "Membuka {{host}}",
   "agent.linkCopy": "Salin alamat di {{host}}",
-  "agent.needsAnswer": "Agen Anda punya pertanyaan",
+  "agent.needsAnswer": "Pertanyaan untuk Anda",
   "agent.needsApproval": "Agen Anda perlu persetujuan Anda",
   "agent.needsYou": "Perlu tindakan Anda",
-  "agent.questionTitle": "Agen Anda punya pertanyaan",
+  "agent.questionTitle": "Pertanyaan untuk Anda",
   "agent.questionN": "Pertanyaan {{n}}",
   "agent.reason": "Alasan yang dikirim saat memilih Tolak",
   "agent.send": "Kirim",
@@ -163,5 +164,10 @@
   "result.files": "{{n}} file diubah",
   "result.review": "Tinjau",
   "result.reviewName": "Tinjau {{n}} file yang diubah di Detail",
-  "agent.gateArming": "Input keyboard ditahan sebentar agar tombol yang sudah telanjur ditekan tidak menjawab pertanyaan ini."
+  "agent.gateArming": "Input keyboard ditahan sebentar agar tombol yang sudah telanjur ditekan tidak menjawab pertanyaan ini.",
+  "agent.decline": "Tidak menjawab",
+  "agent.declineRefused": "Jawaban Anda belum terkirim. Periksa pertanyaannya dan coba lagi.",
+  "agent.comment": "Komentar (opsional)",
+  "agent.declineMessage": "Saya memilih untuk tidak menjawab.",
+  "agent.declineComment": "Saya memilih untuk tidak menjawab. {{comment}}"
 }

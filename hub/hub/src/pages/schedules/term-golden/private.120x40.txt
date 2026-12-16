@@ -3,10 +3,12 @@
  Computers             │
  Files                 │
  Bots                  │  ✗ Not allowed in
- Board                 │    atlas doesn't let the Hub in, so its schedules can't be shown here.
- Demo                  │
- Vault                 │    [Try again]
-                       │    ▸ Details
+ Email               3 │    atlas doesn't let the Hub in, so its schedules can't be shown here.
+ Domains               │
+ Board                 │    [Try again]
+ Demo                  │    ▸ Details
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
 ▌Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

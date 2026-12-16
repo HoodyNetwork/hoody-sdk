@@ -3,38 +3,38 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │  ── You're on the list for a free server ────────────────────────────────────────────────────█
- Board                 │  ● On the list                                                                               █
- Demo                  │                                                                                              █
- Vault                 │  We'll add a free server to your account automatically when one becomes                      █
-                       │  available. You don't need to do anything.                                                   █
+ Email               3 │  ● On the list                                                                               █
+ Domains               │                                                                                              █
+ Board                 │  We'll add it to your account as soon as one is available. You can close                     █
+ Demo                  │  this tab.                                                                                   █
+ Vault                 │                                                                                              █
+                       │  │ ◷ There’s no wait estimate yet.                                                           █
 On this computer       │                                                                                              █
- Programs              │  │ ◷ It can be a few minutes from now or a few days from now.                                █
+ Programs              │  │ @ We'll email you when your server is ready.                                              █
  Schedules             │                                                                                              █
- Scripts               │  │ i We'll email you when your server is ready.                                              █
+ Scripts               │   Read the Guide  [View paid plans]                                                          █
  Logs                  │                                                                                              █
- Tunnels               │   Explore the guide   [View paid plans]                                                      █
- Notes                 │                                                                                              █
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  Your own computers in the cloud, each with an                                       [× Hide]█
-                       │  AI agent. Reach them from anywhere.                                                         █
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Your own computers in the cloud, each with an                                       [× Hide]█
+ AI                    │  AI agent. Reach them from anywhere.                                                         █
+ VMs                   │                                                                                              █
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+                       │                                                                                              █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
 Account                │                                                                                              █
- Plans & Billing       │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]        █
- Referrals             │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │  HOW HOODY FITS TOGETHER                                                                     █
  Keys and tokens       │                                                                                              █
- API                   │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │  HOW HOODY FITS TOGETHER                                                                     █
+ API                   │  1. Realms                                                                                   █
+ Notifications      26 │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
  Account               │                                                                                              █
-                       │  1. Realms                                                                                   █
- + Rent servers        │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Guide                 │                                                                                              █
- Support               │  2. Computers                                                                                █
-                       │     Real Linux machines that you own, each with its own address.                             █
-                       │                                                                                              █
-                       │  3. On each computer                                                                         █
-                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
-                       │     there.                                                                                   █
-                       │                                                                                              █
-                       │  4. Bots                                                                                     █
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
-                       │     API. They can ask you before risky steps.
+                       │  2. Computers                                                                                █
+ + Rent servers        │     Real Linux machines that you own, each with its own address.                             ▀
+ Guide                 │
+ Support             2 │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+hub.example.test       │     there.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

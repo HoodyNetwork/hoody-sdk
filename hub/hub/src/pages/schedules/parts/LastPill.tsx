@@ -3,9 +3,10 @@
 import { StatusPill, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 
-export function LastPill({ tone, children }: { tone: Tone; children: ReactNode }) {
+/** Render a schedule's last run result as a body-font dot and word status pill. */
+export function LastPill({ tone, children, fullWidth = false }: { tone: Tone; children: ReactNode; fullWidth?: boolean }) {
   return (
-    <StatusPill tone={tone} dot>
+    <StatusPill tone={tone} dot fullWidth={fullWidth}>
       {children}
     </StatusPill>
   );

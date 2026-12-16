@@ -2,6 +2,7 @@
 // the removable Tag and Tile, Ask the Agent (askAgent.tsx), every state rendered at once for shots. view.tsx mounts it. PathField (typed or browsed path).
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { BrandMark } from '../data/BrandMark';
+import { Picture } from '../data/Picture';
 import { ComputerMark } from '../data/ComputerMark';
 import { Facts, StatusToggle, Tag } from '../data/Display';
 import { ProblemList } from '../data/ProblemList';
@@ -16,7 +17,7 @@ import { ComputerPickerPieces } from './computerPicker';
 import { FileChooserPieces } from './fileChooser';
 import { PickCardPieces } from './pickCards';
 import { ProjectProgramPickerPieces } from './projectProgramPicker';
-import { CopyButton } from '../data/Ids';
+import { Code, CopyButton } from '../data/Ids';
 import { DateTimeField } from '../forms/DateTimeField';
 import { PathField, type PathEntry, type PathReads } from '../forms/PathField';
 import { Row, Stack } from '../layouts/Stack';
@@ -30,6 +31,16 @@ import { PlanCard, PlanGrid } from '../widgets/PlanCard';
 import { Button } from '../controls/Button';
 import { Shortcut } from '../controls/Kbd';
 import strings from './kit3.strings.en.json';
+
+/** A wide banner for the Picture specimen: a drawing in its own sheet's colours, as a notice's picture would be. */
+const PICTURE_SAMPLE =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="500" viewBox="0 0 1500 500"><style>.bg{fill:#eeece6} .bar{fill:#ffd400} .ink{fill:#1c1c1c;font:700 96px Helvetica,Arial,sans-serif}</style>' +
+      '<rect class="bg" width="1500" height="500"/><rect class="bar" x="96" y="120" width="120" height="16"/><text class="ink" x="96" y="290">A wide banner</text></svg>',
+  );
+/** An address that never draws: the specimen shows the words in its place. */
+const PICTURE_BROKEN = 'data:image/png;base64,AAAA';
 import s from './kit3.module.css';
 
 // PathField's made-up folders (gallery only), read after a short wait like a computer's folder.
@@ -137,7 +148,7 @@ export function Kit3Pieces() {
         <Stack gap={3}>
           <Row gap={3} wrap>
             <span className={s.what}>{t('copy.text')}</span>
-            <code>{SAMPLE_HOST}</code>
+            <Code>{SAMPLE_HOST}</Code>
             <CopyButton text={SAMPLE_HOST} label={t('copy.host')} />
           </Row>
           <Row gap={3} wrap>
@@ -223,6 +234,16 @@ export function Kit3Pieces() {
             <BrandMark words={false} />
             <BrandMark size="lg" />
           </Row>
+        </div>
+      </AnatomySection>
+      <AnatomySection id="picture" title={t('picture.title')}>
+        {/* Picture: a picture from outside the kit (a notice's banner), whole and never taller than 240 px; with no address, or one that does not load, its words in its place. */}
+        <div data-gallery="picture">
+          <Stack gap={4}>
+            <Picture href={PICTURE_SAMPLE} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
+            <Picture href={null} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
+            <Picture href={PICTURE_BROKEN} alt={t('picture.alt')} width={1500} height={500} caption={t('picture.caption', { alt: t('picture.alt') })} />
+          </Stack>
         </div>
       </AnatomySection>
       <AnatomySection id="node-link" title={t('nodelink.title')}>

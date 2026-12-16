@@ -21,6 +21,10 @@ export interface PageViews<K extends string = string> {
   value: K;
   /** The page switches the view (a search parameter or another route). */
   onChange: (id: K) => void;
+  /** Route views: each view's own address. The strip then draws every view as a link (a middle-click, Ctrl/Cmd-click or
+   * Copy link on a tab works), and `onChange` still switches. The address comes from here, never from an item: a view
+   * item stays bare. */
+  hrefOf?: (id: K) => string;
 }
 
 /** The view bar: bar-only Tabs, the open view's layout being the page itself. */
@@ -29,7 +33,7 @@ export function ViewStrip<K extends string>({ views, className }: { views: PageV
     <div className={className}>
       <Tabs
         label={views.label}
-        items={views.items.map(({ id, label, badge, badgeUnit, isDisabled }) => ({ id, label, badge, badgeUnit, isDisabled }))}
+        items={views.items.map(({ id, label, badge, badgeUnit, isDisabled }) => ({ id, label, badge, badgeUnit, isDisabled, href: views.hrefOf?.(id) }))}
         value={views.value}
         onChange={views.onChange}
       />

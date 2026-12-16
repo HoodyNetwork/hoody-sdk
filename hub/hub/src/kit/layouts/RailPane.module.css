@@ -9,6 +9,55 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* fill: the frame is the region's height and its one row is too, so a page that fills the height (ListDetailPage,
+   TablePage) scrolls its own panes instead of growing the frame with its rows. */
+.frame[data-rail-fill] {
+  block-size: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.frame[data-rail-fill] > * {
+  min-block-size: 0;
+}
+
+/* A filling page under a strip (RailSubnav above the screen, inside the region): the region is a column, the strip keeps its
+   height and the screen takes the rest, so the screen's own `height: 100%` never pushes its footer past the frame. */
+.frame[data-rail-fill] > :last-child {
+  display: flex;
+  flex-direction: column;
+
+  /* A screen that is longer than the region (a table page with a section after its table) scrolls here, in its own
+     column: the frame is the region's height, so without this the whole main area scrolled and took the rail with it,
+     leaving a blank column where the rail stood. Pages that fill the height have nothing to scroll. */
+  overflow-y: auto;
+}
+
+.frame[data-rail-fill] > :last-child > :last-child {
+  flex: 1 1 0;
+  min-block-size: 0;
+}
+
+/* Phones: the filling pages scroll as one document there (ListDetailPage.module.css, content < 600px), so the frame
+   grows with them again. A fixed-height frame would let the page overflow it, and the main area's end padding (the
+   bottom bar plus the floating button's room) would then land before the last rows: the button would cover them.
+   One slot is a plain block there: a grid item is as tall as its row, so the page's least height (a share of its
+   region) would grow the row and then itself past it, and the last rows would overflow again. */
+@container content (width < 600px) {
+  .frame[data-rail-fill] {
+    block-size: auto;
+    grid-template-rows: auto;
+  }
+
+  .frame[data-rail-fill] > :last-child {
+    display: block;
+    overflow-y: visible;
+  }
+
+  .frame[data-rail-fill][data-rail-single] {
+    display: block;
+  }
+}
+
 /* The rail stays put beside the page's scroll, as tall as the page region. The handle lies over its end edge. */
 .rail {
   position: sticky;
@@ -48,8 +97,9 @@
 }
 
 .head {
+  /* The primary action spans the same width as the nav tiles below it (their list is inset --sp-1 from the rail edge). */
   display: flex;
-  padding: var(--rail-pad) var(--rail-pad) var(--sp-2);
+  padding: var(--pad-surface) var(--rail-pad) var(--sp-2);
 }
 
 .head > * {
@@ -71,7 +121,7 @@
   flex-direction: column;
   gap: calc(var(--sp-1) + var(--sp-half));
   margin: 0;
-  padding: 0 var(--sp-1) var(--sp-1);
+  padding: 0 var(--rail-pad) var(--sp-1);
   list-style: none;
 }
 
@@ -90,12 +140,13 @@
   box-sizing: border-box;
   block-size: max(var(--section-row-h), var(--touch-min));
   padding-inline: calc(var(--rail-pad) - var(--sp-1) - var(--bw));
-  border: var(--bw) dashed var(--hx-section-rail);
+  border: var(--bw) solid transparent;
+  border-radius: var(--r-1);
   color: var(--hx-rail-tile-text);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
+  font: var(--t-body-strong);
+  letter-spacing: normal;
   text-decoration: none;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .strip .navItem {
@@ -111,7 +162,10 @@
 
 .navItem[aria-current] {
   border: var(--bw) solid var(--hx-rail-tile-now-line);
-  background: var(--hx-rail-tile-now-bg);
+  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
+  padding-inline-start: calc(var(--rail-pad) - var(--sp-1) - var(--bw-notice));
+  font-weight: var(--fw-semibold);
+  background: var(--hx-selected);
   color: var(--hx-ink);
 }
 
@@ -155,7 +209,7 @@
 
   /* The scroller clips what is drawn outside it: the block padding keeps a link's 4 px focus ring (--focus-ring) inside. */
   padding-block: var(--sp-1);
-  padding-inline: var(--rail-pad);
+  padding-inline: calc(var(--pad-page) - var(--sp-3)); /* the item brings its own 12 px: the first label starts on the page's edge, under the H1 */
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -220,4 +274,53 @@
     background: CanvasText;
     forced-color-adjust: none;
   }
+}
+
+/* The nav at the bottom (navAt="bottom"): under the list, above the foot, set off by a line, as one compact row of
+   tiles (icon over a short label), like a tab bar, so the list above keeps its height. */
+.navLow {
+  flex: none;
+  padding-block: var(--sp-1);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.navLow .navList {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  justify-content: space-between;
+  gap: 0;
+  padding: 0 var(--sp-1);
+}
+
+.navLow .navItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-half);
+  block-size: auto;
+  min-block-size: var(--touch-min);
+  padding: var(--sp-1) var(--sp-half);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-tight);
+  font-weight: var(--fw-medium);
+  text-align: center;
+}
+
+.navLow .navItem[aria-current] {
+  border-inline-start-width: var(--bw);
+  border-block-end: var(--bw-notice) solid var(--hx-selected-bar);
+  padding-inline-start: var(--sp-half);
+  font-weight: var(--fw-semibold);
+}
+
+.navLow .navLabel {
+  max-inline-size: 100%;
+}
+
+.navLow .navMark {
+  position: absolute;
+  inset-block-start: var(--sp-1);
+  inset-inline-end: var(--sp-1);
 }

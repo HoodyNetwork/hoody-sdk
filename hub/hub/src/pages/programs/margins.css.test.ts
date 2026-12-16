@@ -5,7 +5,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string) => fs.readFileSync(path.join(__dirname, p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const FILES = ['parts/Addresses.module.css', 'sandbox/SandboxPanel.module.css', 'sandbox/SandboxFields.module.css'];
+const FILES = fs.readdirSync(__dirname, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.css'));
 
 /** Every rule as [selector list, declarations]; nested at-rules contribute their inner rules. */
 function rules(css: string): [string[], Map<string, string>][] {
@@ -25,10 +25,10 @@ function rules(css: string): [string[], Map<string, string>][] {
 
 describe('programs CSS: padding or gap, not margin', () => {
   it('has no non-zero margin', () => {
+    expect(FILES).toContain('sandbox/SandboxFields.module.css');
     for (const f of FILES)
       for (const [sels, d] of rules(read(f)))
         for (const [p, v] of d)
           if (/^margin/.test(p)) expect(v.split(' ').every((x) => x === '0' || x === 'auto'), `${f} ${sels.join(', ')} ${p}: ${v}`).toBe(true);
   });
-
 });

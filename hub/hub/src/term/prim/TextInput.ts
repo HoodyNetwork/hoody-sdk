@@ -23,6 +23,7 @@ export interface TextInputProps {
   handle?: { current: Focusable | null };
 }
 
+/** Renders a terminal text editor for a control. */
 export function TextInput(p: TextInputProps): ReactElement {
   // Printable keys and editing keys are the input's own; Tab still moves the focus (FocusRoot sees it first).
   const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus ? 'explicit' : undefined, onKey: (k) => p.onKey?.(k) === true || k.name !== 'escape' });

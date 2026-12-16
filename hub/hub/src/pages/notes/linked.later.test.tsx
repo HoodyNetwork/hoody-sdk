@@ -50,7 +50,7 @@ describe('Notes: a linked computer past the first page', () => {
     await renderPage(page, { path: `/notes?sel=${FAR}~${NOTE}` });
     await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
     const again = await screen.findAllByRole('button', { name: kitStrings['action.retry'] }, { timeout: 8000 });
-    expect(screen.queryByText(strings['note.noComputer'])).toBeNull();
+    expect(screen.queryByText(strings['note.noComputerTitle'])).toBeNull();
     await userEvent.click(again[again.length - 1] as HTMLElement);
     expect(walk.retries).toBe(1);
   });

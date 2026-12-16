@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Addresses › ada@hoody.email
+ ada@hoody.email
+ ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys   Mail rules
+ ──────────────────────────────────────────────────────────━━━━━━━━━━━━────────
+ │ 30 days ▾
+
+ Exports
+ Export of Oct 23, 2026, 5:00 AM ✓ Ready                 [↓ Download] [Remove]
+   1.4 MB · until Nov 12, 2026, 5:00 AM
+ ── PGP keys ─────────────────────────────────────────────────────  Add key  ─
+ Let others find your public key and send you encrypted email.
+ 3F2A 9C0B 7D1E 4F6A 8B2C 5D9E 0F1A 2B3C 4D5E 6F70 ✓ Published             [⋯]
+   For ada@hoody.email
+ ── Mail rules ───────────────────────────────────────────────────────────────
+
+ Webhooks
+ After delivery ✓ Active
+   https://hooks.example.test/mail · All mailboxes, all realms
+
+ Forwarding rules                                                             ▄
+ ada@hoody.email ✓ Active                                                     █
+   Keep a copy · 1 forwarding address                                         █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

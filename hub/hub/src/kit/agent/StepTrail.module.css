@@ -1,30 +1,46 @@
-/* StepTrail: the summary row of a turn's steps and, open, one row per step. Kit tokens only. The summary row starts at the
-   column's text edge with no rule; only the open list of rows has the start rule. */
-.trail { color: var(--hx-muted); }
-
-/* The summary row: the toggle, then (closed) a preview of the step that matters now. One line; the preview gives way first. */
-.trailHead {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-
-/* The trail toggle is the kit TextButton (its focus ring, forced colours and touch size). It is a quiet summary, not an action
-   in prose: muted, medium weight, no underline at rest; the kit's own underline returns under the pointer, on focus and when
-   pressed. A long label shrinks with an ellipsis; the outcome mark stays. */
-.trailRow {
-  flex: 0 1 auto;
-  gap: var(--sp-2);
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+/* One button spans the entire summary. Its preview shares the last grid track, outside the accessible name. */
+.trail {
+  color: var(--hx-muted);
+  inline-size: fit-content;
+  min-inline-size: min(100%, var(--summary-w));
   max-inline-size: 100%;
 }
 
-.trailHead .trailRow { font-weight: var(--fw-medium); }
+.trail:has(.steps) { inline-size: 100%; }
 
-.trailHead .trailRow:not([data-hovered], [data-focus-visible], [data-pressed]) {
-  color: var(--hx-muted);
+/* The summary row: the toggle, then (closed) a preview of the step that matters now. One line; the preview gives way first. */
+.trailHead {
+  display: grid;
+  grid-template-columns: var(--icon-sm) minmax(0, max-content) minmax(var(--tag-h), max-content) minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--sp-2);
+  padding-inline: var(--sp-3);
+  min-width: 0;
+  font: var(--t-body-strong);
+}
+
+/* Keep the focus ring around the entire press area, including the preview. */
+.trailHead .trailRow {
+  display: grid;
+  grid-area: 1 / 1 / 2 / -1;
+  grid-template-columns: subgrid;
+  min-block-size: max(var(--option-row-h), var(--touch-min));
+  margin-inline: calc(-1 * var(--sp-3));
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
   text-decoration: none;
 }
+
+.trailRow > svg { margin-inline-start: 0; }
+.trailHead .trailRow[aria-expanded=true] { background: var(--hx-table-head-bg); }
+.trailHead .trailRow[data-hovered] { background: var(--hx-hover); }
+.trailHead .trailRow[data-pressed] { background: var(--hx-selected); }
+.trailHead .trailRow[data-focus-visible] { box-shadow: var(--focus-ring); }
 
 .trailText {
   flex: 0 1 auto;
@@ -34,12 +50,31 @@
   white-space: nowrap;
 }
 
-.trailMark { display: inline-flex; flex: none; }
+.trailMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  block-size: var(--tag-h);
+  min-inline-size: var(--tag-h);
+  font: var(--t-small);
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-round);
+  background: var(--hx-tag-warn-dot);
+}
+
+.dot[data-state=failed] { background: var(--hx-tag-bad-dot); }
 
 /* The preview, closed: the step's kind and what it worked on, muted, cut with an ellipsis (the open trail shows every row). */
 .trailPeek {
   display: flex;
-  flex: 1 1 0;
+  grid-area: 1 / 4;
+  pointer-events: none;
   align-items: baseline;
   gap: var(--sp-2);
   overflow: hidden;
@@ -66,10 +101,12 @@
   display: grid;
   grid-template-columns: var(--sp-4) fit-content(calc(var(--sp-10) * 2)) minmax(0, 1fr) max-content var(--sp-4);
   column-gap: var(--sp-3);
-  margin: var(--sp-1) 0 0;
+  margin: 0;
   padding: 0;
-  padding-inline-start: var(--sp-3);
-  border-inline-start: var(--bw) solid var(--hx-line-strong);
+  padding-inline: var(--sp-3);
+  background: var(--hx-card);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-block-start: 0;
   list-style: none;
 }
 
@@ -98,9 +135,9 @@
   align-items: start;
   min-height: var(--option-row-h);
   padding: var(--sp-2) var(--sp-2);
-  margin-inline: calc(-1 * var(--sp-2));
+  min-inline-size: 0;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: var(--r-0);
   background: transparent;
   color: inherit;
   font: var(--t-small);
@@ -111,12 +148,16 @@
 /* Without subgrid each row lays itself out on the same fixed columns, so rows still line up (the row stretches as its
    list item's one grid cell). */
 @supports not (grid-template-columns: subgrid) {
+  .trailHead { display: flex; }
+  .trailHead .trailRow { display: flex; max-inline-size: 100%; margin-inline-end: 0; }
+  .trailMark { flex: none; min-inline-size: var(--tag-h); }
+  .trailPeek { pointer-events: auto; }
   .step { grid-template-columns: minmax(0, 1fr); }
 
   .stepRow {
     grid-column: 1;
     grid-template-columns: var(--sp-4) calc(var(--sp-10) * 2) minmax(0, 1fr) var(--sp-10) var(--sp-4);
-    column-gap: var(--sp-3);
+    column-gap: var(--sp-2);
   }
 
   .step > .stepDetail { grid-column: 1; }
@@ -177,7 +218,7 @@
 /* The open row's detail: under the input column, to the row's end. */
 .stepDetail {
   display: flex;
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   flex-direction: column;
   gap: var(--sp-2);
   min-width: 0;
@@ -187,8 +228,36 @@
 .detailLine { margin: 0; color: var(--hx-muted); font: var(--t-small); overflow-wrap: anywhere; }
 
 .ok { color: var(--hx-ok); }
-.bad { color: var(--hx-danger); }
-.infoMark { color: var(--hx-muted); }
+
+/* Narrow rows keep the same column order as the fallback. */
+@container conv (width < 600px) {
+  .steps {
+    --step-columns: var(--sp-4) minmax(0, 1fr) max-content var(--sp-4);
+    grid-template-columns: var(--step-columns);
+    column-gap: var(--sp-2);
+  }
+
+  .stepMain { grid-column: 2 / -1; grid-row: 2; margin-block-start: var(--sp-1); }
+  .stepTime { grid-column: 3; grid-row: 1; }
+  .stepChevron { grid-column: 4; grid-row: 1; }
+  .stepTool { white-space: normal; overflow-wrap: anywhere; }
+}
+
+@supports not (grid-template-columns: subgrid) {
+  @container conv (width < 600px) {
+    .stepRow { grid-template-columns: var(--step-columns); column-gap: var(--sp-2); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trailHead .trailRow { transition: background-color var(--dur-hover) var(--ease-out); }
+  .steps,
+  .stepDetail { animation: reveal var(--dur-enter) var(--ease-out); }
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--sp-1))); }
+}
 
 @media (pointer: coarse) {
   .stepRow { min-height: var(--touch-min); }
@@ -196,9 +265,11 @@
 
 /* Forced colours drop box-shadow, so the ring above would vanish: an inset outline in the system Highlight colour. */
 @media (forced-colors: active) {
+  .trailHead .trailRow { outline: var(--bw) solid ButtonText; }
+  .trailHead .trailRow[data-focus-visible] { outline: var(--bw-2) solid Highlight; outline-offset: var(--bw-2); }
   .step + .step { border-block-start-color: CanvasText; }
 
-  .steps { border-inline-start-color: CanvasText; }
+  .steps { border-color: CanvasText; }
 
   .stepRow:is(:focus-visible, [data-focus-visible]) {
     outline: var(--bw-2) solid Highlight;

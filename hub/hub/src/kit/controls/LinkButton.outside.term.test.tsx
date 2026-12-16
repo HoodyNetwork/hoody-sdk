@@ -111,3 +111,20 @@ test('an id written percent-encoded never shows either (kit Link and LinkButton)
   expect(shown()).toEqual([{ title: 'Copied the address: open it in your browser', body: 'https://••••' }]);
   expect(copied).toEqual([url, url]);
 });
+
+// An address the caller marks secret (a payment page), or one with a credential in its query, is never shown on
+// screen by a press either: the clipboard gets it whole, the toast shows the mask.
+test('a secret address, or one with a credential in its query, shows only the mask on a press', async () => {
+  for (const [url, props] of [['https://pay.example.com/c/pay/session-1', { secret: true }], ['https://board.example.com/open?token=abc', {}]] as const) {
+    clear();
+    const copied: string[] = [];
+    s = beginTermSession({ copy: (x) => { copied.push(x); } });
+    t = await drawTest(<FocusRoot><LinkButton href={url} {...props}>Open page</LinkButton></FocusRoot>, { width: 40, height: 4 });
+    await t.settle();
+    await pressLink('Open page');
+    expect(copied).toEqual([url]);
+    expect(JSON.stringify(shown())).not.toContain('example.com');
+    expect(shown().map((x) => x.body)).toEqual(['https://••••']);
+    t.renderer.destroy(); t = null; s.end(); s = null;
+  }
+});

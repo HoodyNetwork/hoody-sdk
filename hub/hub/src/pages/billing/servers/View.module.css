@@ -2,39 +2,57 @@
 .nameCell {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--sp-1);
-  min-width: 0;
-  padding-block: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: var(--sp-7);
+  justify-content: center;
+  padding-block: var(--sp-1);
+  text-align: start;
 }
 
 /* The model is never cut (its number tells two machines apart): in a narrow column it wraps onto another line. */
+.hero {
+  min-inline-size: 0;
+  font: var(--t-stat);
+  text-align: start;
+}
+.nameCell .name { font: var(--t-group); }
 .name {
-  min-width: 0;
+  font-weight: var(--fw-semibold);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
   white-space: normal;
-}
-.late {
-  color: var(--hx-danger);
+  text-align: start;
 }
 
-/* The Listings tab's scrolling column: the instant footnote, then the table at a usable height. */
+/* Let the page size to its rows. Only the two-pane inspector uses a bounded list. */
+@container content (inline-size >= 600px) {
+  .browse.browse {
+    block-size: auto;
+    min-block-size: 100%;
+    flex-shrink: 0;
+  }
+}
 .withOverview {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
+  min-block-size: 0;
   flex-direction: column;
   gap: var(--sp-3);
 }
 
 .tableArea {
+  /* Keep two tracks at 1100 and three on wide screens, even with the sidebar closed. */
+  --card-track-min: max(460px, 31%);
   display: flex;
-  flex: 1 0 auto;
+  flex: 1;
+  min-block-size: 0;
   flex-direction: column;
-  min-height: min(560px, 80dvh);
 }
 
-/* The asterisk's explanation, next to the list it marks. */
-.footnote {
-  margin: 0;
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
+/* Let search give a selected range room for its value and clear button. */
+.inlineFilters { --toolbar-search-min: var(--toolbar-search-min-tight); }
+/* At the final phone layout step, search takes the room left by the touch targets. */
+.phoneFilters { --toolbar-search-min-tight: 0px; }
+.places { flex: 1 1 20rem; min-inline-size: 0; --seg-fit-align: flex-end; }

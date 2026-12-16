@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  borealis  ● Running                                      [Open terminal ⇗] [Make current] [⋯]
+ Domains               │  DE fra-7 · Frankfurt · Acme storefront · █  Acme client
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  borealis  ● Running                                      [Open terminal ⇗] [Make current] [⋯]
-                       │  DE fra-7 · Acme storefront · █  Acme client
-On atlas ▾             │
- Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Scripts               │  ── Open on borealis ────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                              █
- Tunnels               │    Terminal                                       Desktop                                    █
- Notes                 │    Outside the Hub ⇗                              Outside the Hub ⇗                          █
- AI                    │                                                                                              █
- VMs                   │      ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]       █
+ Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ Status and usage                                                                         │█
+ Programs              │  │ [□ off] Show usage                                                                       │█
+ Schedules             │  │ ✓State Running                                                                           │█
+ Scripts               │  │ CPU 2 vCPU                                                                               │█
+ Logs                  │  │ Memory 4 GB                                                                              │█
+ Tunnels               │  │ Disk 80 GB                                                                               │█
+ Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
+ AI                    │  │ SSH address  borealis.ssh.cloud.example  ⧉ copy                                          │█
+ VMs                   │  │ CPU and memory are shared with the other computers on fra-7; none is reserved for this   │█
+                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
-Account                │
- Plans & Billing       │    Files                                          Browser
- Referrals             │    Outside the Hub ⇗                              Outside the Hub ⇗
- Keys and tokens       │
- API                   │      ⧉ copy [QR] [Put Files on Board]               ⧉ copy [QR] [Put Browser on Board]
- Notifications      26 │
- Account               │
-                       │    Agent                                          Website
- + Rent servers        │    New conversation ›                             Set up ›
+                       │  ── Open on borealis ────────────────────────────────────────────────────────────────────────
+                       │          Terminal                                       Desktop
+                       │          Outside the Hub ⇗                              Outside the Hub ⇗
+Account                │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
+ Plans & Billing       │          Files                                          Browser
+ Referrals             │          Outside the Hub ⇗                              Outside the Hub ⇗
+ Keys and tokens       │               ⧉ copy [QR] [Put Files on Board]            ⧉ copy [QR] [Put Browser on Board]
+ API                   │          Agent                                          Website
+ Notifications      26 │          New conversation ›                             Set up ›
+ Account               │          SSH
+                       │          Add a key ›
+ + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │    SSH
-                       │    Add a key ›
-                       │
-                       │
-                       │
-                       │
-                       │  ── Status and usage ────────────────────────────────────────────────────────────────────────
-                       │  CPU and memory are shared with the other computers on fra-7; none is
+ Support             2 │  ── On borealis ──────────────────────────────  ── Access ───────────────────────────────────
+                       │  Opening Schedules, Board, and SSH keys makes   [Access of borealis: Has access rules]
+hub.example.test       │  borealis your current computer.                Who can open its programs
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

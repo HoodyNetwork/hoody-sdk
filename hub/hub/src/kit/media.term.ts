@@ -8,7 +8,7 @@ import type * as Web from './media';
 import { useEffect, useState, type RefObject } from 'react';
 import { usePaneSize, useTerminalSize } from '../term/prim';
 
-export type { RowNeed } from './media';
+export type { DocumentTheme, RowNeed } from './media';
 
 /** px one column stands for when shared code asks a px question. "Phone" (the overlays' `(width < 600px)`) is then a
  *  terminal under 75 columns, the same line as termBreaks NARROW_COLS: an 80x24 terminal is not a phone, a phone's SSH
@@ -53,7 +53,11 @@ function matches(query: string, px: number): boolean {
   });
 }
 
+/** Terminal useMedia — subscribe to a media query on hosts that support it. */
 export const useMedia: typeof Web.useMedia = (query) => matches(query, useTerminalSize().width * CELL_PX);
+
+/** A terminal draws no picture, so no picture variant is chosen by its theme: the light one is named. */
+export const useDocumentTheme: typeof Web.useDocumentTheme = () => 'light';
 
 export const titledRowNeed: typeof Web.titledRowNeed = () => () => 0;
 export const rowContentSig: typeof Web.rowContentSig = () => '';
@@ -104,4 +108,5 @@ export const useContainerNarrow: typeof Web.useContainerNarrow = (px, ref?: RefO
 export const useReloadOnReturn: typeof Web.useReloadOnReturn = () => {};
 /** The first height with room to spare: an 80x24 terminal is short, 120x40 is not. */
 const ROOMY_ROWS = 30;
+/** Terminal useShortScreen — report whether the available height calls for compact content. */
 export const useShortScreen: typeof Web.useShortScreen = () => useTerminalSize().height < ROOMY_ROWS;

@@ -60,10 +60,12 @@ export interface StepScope {
   dead: boolean;
 }
 const targetKey = (t: Target | null): string => (t ? `${t.project.id}|${t.container.id}` : '');
+/** Captures the context of the current setup step. */
 export function stepScope(): StepScope {
   const ctx = capture();
   return { ctx, target: targetKey(ctx.target), dead: false };
 }
+/** Checks that the setup step still belongs to the displayed context. */
 export function stepScopeLive(sc: StepScope): boolean {
   if (!sc.dead && (!alive(sc.ctx) || targetKey(shownTarget()) !== sc.target)) sc.dead = true;
   return !sc.dead;

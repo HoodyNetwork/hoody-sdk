@@ -1,3 +1,4 @@
+// Checks terminal layout for shared HTML and JSX.
 import { expect, test } from 'bun:test';
 import { drawTest } from '../prim/testing';
 import { FocusRoot } from '../prim';

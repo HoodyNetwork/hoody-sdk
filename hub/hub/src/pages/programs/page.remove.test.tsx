@@ -47,7 +47,8 @@ const said = (key: 'rm.done') => strings[key].replace('{{name}}', 'web');
 
 const pane = () => screen.getByRole('region', { name: 'Details' });
 async function moreActions() {
-  await userEvent.click(within(pane()).getByRole('button', { name: 'More actions' }));
+  const head = pane().querySelector('header') as HTMLElement;
+  await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
   return screen.findByRole('menu');
 }
 const REMOVE_WEB = /^Remove web/;
@@ -81,7 +82,8 @@ describe('programs: Remove a program you added', () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=temp%3Aquick_1760000000_1' });
     await screen.findByRole('region', { name: 'Details' });
     await within(pane()).findAllByText('http-server');
-    const more = within(pane()).queryByRole('button', { name: 'More actions' });
+    const head = pane().querySelector('header') as HTMLElement;
+    const more = within(head).queryByRole('button', { name: 'More actions' });
     if (more) {
       await userEvent.click(more);
       expect(within(await screen.findByRole('menu')).queryByRole('menuitem', { name: /^Remove/ })).toBeNull();

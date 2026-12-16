@@ -4,12 +4,11 @@
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                          Ask █
-                                                                              █
- [Install the popular coding agents] [Keep my app running after restarts]     █
- [What is running on atlas?] [Back up my files daily] [Create a bot that…]    █
+ [Install the popular coding agents] [↻ Keep my app running after restarts]   █
+ [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]  █
  ── Your computer ─────────────────────────────────────────────── View all › ─█
- atlas ● Running · SG n12 · Up 5d 0h                                          ▀
-
+ atlas ● Running · SG Singapore · Up 5d 0h                                    █
+                                                                              ▀
  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
  Files ⇗     ⧉ copy [QR] [Put Files on Board]
@@ -21,4 +20,5 @@
    You have a computer           ✓ Done New Bot             Open the Board
  · Make an API key                      Assistants that     Programs,
                                         work on your        terminals and
+ TRY NEXT                               computers           displays side by
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -50,8 +50,14 @@ describe('New Bot steps', () => {
     expect(stateOf('bot')).toBe('unknown');
   });
 
-  it('done without a link: the Bot done, and only the steps the create was sent with are rows (none reads "to do")', async () => {
+  it('done cleanly without a link: hides the step track and shows the created summary', async () => {
     await mount(changeOf('done', { state: 'done', botKey: 'c1~global~atlas', link: null, secret: null }));
+    expect(track()).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(strings['newBot.done']);
+  });
+
+  it('stopped after Bot creation without a link: shows only the Bot step done (none reads "to do")', async () => {
+    await mount(changeOf('done', { state: 'runsignored', botKey: 'c1~global~atlas', link: null, secret: null }));
     expect(stateOf('bot')).toBe('done');
     const t = track() as HTMLElement;
     expect(t.querySelectorAll('[data-step]')).toHaveLength(1);

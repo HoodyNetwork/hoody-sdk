@@ -43,5 +43,6 @@
   "det.lost": "La tua risposta potrebbe essere andata persa (non è più in attesa): {{what}}",
   "det.helper": "richiesta dell'agente ausiliario “{{name}}”",
   "det.helperAnon": "richiesta di un agente ausiliario",
-  "det.show": "Mostra"
+  "det.show": "Mostra",
+  "det.files": "Modifiche ai file"
 }

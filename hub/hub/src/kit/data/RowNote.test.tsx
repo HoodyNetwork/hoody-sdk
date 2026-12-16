@@ -35,11 +35,20 @@ describe('RowNote', () => {
     expect(r).toMatch(/color:\s*var\(--hx-muted\)/);
   });
 
+  it('sets its whole type, the small regular face on its own line box: under a semibold list name it stays quiet meta', () => {
+    const r = rule('rowNote');
+    expect(r, 'the font shorthand resets the weight and line height a list name would hand down').toMatch(/font:\s*var\(--t-small\)/);
+    expect(r).not.toMatch(/font-(?:size|weight):/);
+    const tokens = readFileSync(path.join(import.meta.dirname, '..', 'tokens.css'), 'utf8');
+    expect(tokens, '--t-small is the regular small face on the 16 px small line box').toMatch(/--t-small:\s*400 12px\/var\(--lh-box-small\)/);
+  });
+
   it('cut: one line ending in an ellipsis, still the muted note (the more specific rule wins over the wrap)', () => {
     render(<RowNote cut>ada@laptop</RowNote>);
     const note = screen.getByText('ada@laptop');
     expect(note.className.split(/\s+/).length).toBe(2);
     const r = /(?:^|\n)\.rowNote\.rowNoteCut\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(css).toMatch(/\.rowNote\.rowNoteCut:only-child\s*\{[^}]*display:\s*block/);
     expect(r).toMatch(/white-space:\s*nowrap/);
     expect(r).toMatch(/overflow:\s*hidden/);
     expect(r).toMatch(/text-overflow:\s*ellipsis/);

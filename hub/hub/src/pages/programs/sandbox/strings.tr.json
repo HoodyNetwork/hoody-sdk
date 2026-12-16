@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Yeniden başlatma ilkesi",
+  "np.behaviorGroup": "Portlar ve yeniden başlatmalar",
+  "np.commandGroup": "Çalıştırılacak komut",
   "sb.col": "Sandbox",
   "sb.chip.none": "İlke yok",
   "sb.chip.set": "İlke tanımlı",
@@ -30,6 +33,8 @@
   "sb.live.degraded": "Beklendiği gibi değil (aşağıya bakın)",
   "sb.unconfined": "Bu programın önceki bir kopyası sandbox koruması olmadan hâlâ çalışıyor olabilir. O kopya durana kadar güvenlik duvarı kuralları ve portları ayrılmış kalır.",
   "sb.problems": "Bilgisayarın bildirdikleri",
+  "sb.problemsPlain": "Bilgisayardaki sandbox, Hub dışından değiştirildi. İlkeyi yeniden uygulayın.",
+  "sb.problemsDetails": "Ayrıntılar",
   "sb.missing": "Bu ilkenin gerektirdiği bileşenler ({{parts}}) bilgisayarda eksik. Eksikler kurulana veya ilke değişene kadar program başlatılmaz.",
   "sb.part.bwrap": "sandbox çalışma ortamı",
   "sb.part.systemd_run": "işlem sınırlarını uygulayan araç",
@@ -242,7 +247,7 @@
   "np.command.d": "Komut satırının tamamını yazın, örneğin node server.js. Bu alan kendi kodunuz içindir. Sistem hizmetleri başka bir yerden yönetilir.",
   "np.user": "Çalıştıran hesap",
   "np.user.d": "Programın çalıştığı Linux hesabı.",
-  "np.ports": "Portlar",
+  "np.ports": "Dinlenen portlar",
   "np.ports.none": "Port yok",
   "np.ports.one": "Tek port",
   "np.ports.range": "Aralık (port başına bir kopya)",
@@ -359,5 +364,6 @@
   "np.mode.why": "Sunucu gibi tekrar başlatacağınız bir program için “Sakla”yı seçin. Tek bir iş için “Bir kez çalıştırın” seçeneğini seçin.",
   "np.mode.more": "“Sakla” ve “Bir kez çalıştırın” hakkında daha fazla bilgi",
   "sb.effective.revLabel": "İlke",
-  "sb.editOff": "Sandbox durumu okunana ve önceki değişiklikler doğrulanana kadar sandbox değiştirilemez."
+  "sb.editOff": "Sandbox durumu okunana ve önceki değişiklikler doğrulanana kadar sandbox değiştirilemez.",
+  "np.ports.help": "Port, uygulamanın bağlantıları kabul ettiği numaradır. Uygulamanızın dinlediği portu ekleyin (örneğin 8080). Bağlantı kabul etmeyen programlarda “{{none}}” seçili kalsın."
 }

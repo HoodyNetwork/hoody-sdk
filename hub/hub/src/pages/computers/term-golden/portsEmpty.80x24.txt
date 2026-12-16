@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ‹ Computers  Esc
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
+
+ ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups    1 ›
+ ─────━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ At a glance                                                               │█
+ │ [View access rules ›]                                                     │█
+ │ ✓Who can open Access rules apply                                          │█
+ │ Ports None open                                                           │█
+ │ Aliases 1                                                                 │█
+ │ The access rule of atlas decides who can open its web addresses and       │█
+ │ aliases, the same for every port. Ports that are not web have no address. │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+
+ ── Ports ────────────────────────────────────────────────────────────────────
+ Every port a program listens on; only web ports get an address on the
+ internet.
+ · Nothing is listening
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

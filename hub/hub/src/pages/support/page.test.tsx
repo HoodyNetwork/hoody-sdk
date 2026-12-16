@@ -16,7 +16,7 @@ describe('the ticket list', () => {
     await renderPage(page);
     await screen.findByText(String(T_WAITING.subject), undefined, { timeout: 10000 });
     expect(screen.getByText(String(T_OPEN.subject))).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: strings.unread }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(strings.unread).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(strings['status.waitingYou']).length).toBeGreaterThan(0);
   });
 

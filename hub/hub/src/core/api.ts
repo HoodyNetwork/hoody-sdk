@@ -7,9 +7,11 @@
 //     as the route's realm kind allows (default: the captured realm, or a token session's pin). kit: a Hoody
 //     Kit program (kit.ts). The host is the route table's alone: account-wide routes (BASE_ONLY) always go
 //     to the base host, a membership move (realm_ids) only as a base PATCH/PUT of the full new set, a Global
-//     Bot create only on base. A token session sends every Hoody API call to its pinned realm's host and
-//     refuses account-only routes unsent (TOKEN_SESSION_REFUSED), and a call its token lacks the leaf for
-//     (routePerms.ts, token.ts tokenLack) unsent as TOKEN_LACKS with `perm`.
+//     Bot create only on base. A mailbox's or mail domain's realm set (an empty set is valid there) and a mailbox's
+//     project_id go to the base host whatever the route's scope. A token session sends every Hoody API call to its
+//     pinned realm's host and refuses account-only routes unsent (TOKEN_SESSION_REFUSED: the BASE_ONLY table, a realm
+//     set; pinned to one realm, also a route declared baseOnly that needs a leaf and a mailbox's project_id), and a call
+//     its token lacks the leaf for (routePerms.ts, token.ts tokenLack) unsent as TOKEN_LACKS with `perm`.
 //   - A change is any method but GET and HEAD, and a kit GET its route declares a change (routes.ts change: a
 //     create-or-get); its rejections carry change: true.
 //   - Framed pages refuse every change, in every scope, and the sensitive reads (shared.js's list), unsent.
@@ -33,16 +35,24 @@
 //     check, also an answer that is then dropped; a scrub that throws settles the call with no result.
 //   - Every Hoody API change is sent as the user this page shows (or the captured account before the
 //     identity is known) and goes through the 2FA step: OTP_REQUIRED asks the shell's prompt for a code and
-//     retries with otp_code, until the user cancels. A token session cannot do 2FA.
+//     retries with otp_code, until the user cancels. A token session cannot do 2FA. The prompt belongs to the page that
+//     started the change: once the person has moved to another page, no prompt is shown and the change ends cancelled.
 //   - Only a request that reached the send point (onSend) can be pending, and only those are open for the
 //     sign-out warning (openMutations).
-import { alive, capture, identity, page, sessionGone, tokenRealm, tokenSession, type Ctx } from './ctx';
-import { admit, agentRealm, rejection, send as kitSend, type KitPlan } from './kit';
+//   - idem on a Hoody API route (routes.ts): the call must carry a key of newKey()'s shape (else IDEMPOTENCY_KEY_INVALID,
+//     unsent), sent as Idempotency-Key on the request and every retry of it (refresh, 2FA); a key on any other base or
+//     realm route is refused the same way.
+//   - hoodyLeg (kit-io.ts downloadApi / uploadApi only): the same rules for a Hoody API bytes route (the answer is a
+//     file's bytes, HoodyBytes) or rawBody route (the body is a file's bytes, the answer JSON). api() refuses both
+//     (routes.ts build: ROUTE_NOT_ALLOWED); an upload never takes the 2FA step (its body cannot carry a code).
+import { alive, capture, identity, page, sessionGone, tokenRealm, tokenSession, vgen, type Ctx } from './ctx';
+import { admit, agentRealm, isMintedKey, rejection, send as kitSend, type KitPlan } from './kit';
 import { answerTickets, settleTickets, type SpentTickets } from './ticket';
 import { otpPrompt } from './otp';
-import { build, IF_MATCH, IF_MATCH_ETAG, isChangeCall, isDeclared, type CallInput, type Route } from './routes';
+import { build, buildRequest, IF_MATCH, IF_MATCH_ETAG, isChangeCall, isDeclared, type CallInput, type Route } from './routes';
 import { API_BASE, hubApiBase, isFramed, sessionUid, shared, type ApiCallOpts, type HubErrorBase } from './session';
 import { tokenLack, tokenLacked } from './token';
+import { needsNoLeaf } from './routePerms';
 import { routeLabel, traceIdOf } from './trace-id';
 import { hostEnv } from './host-env';
 import { lockoutSeconds } from './lockout';
@@ -63,6 +73,8 @@ export interface HubError extends HubErrorBase {
   tokenSaid?: true;
   /** A keepDetails route's (routes.ts) pending answer whose details were over DETAILS_MAX: none are kept (keptDetails). */
   detailsDropped?: true;
+  /** A keepDataOn route's refusal: the named, checked and bounded fields of its answer's data (keptData). */
+  refusalData?: Record<string, string[]>;
 }
 
 export type Outcome = 'done' | 'pending' | 'failed' | 'not_sent' | 'stale';
@@ -77,6 +89,8 @@ export const BASE_ONLY: readonly RegExp[] = [
   /^\/notifications(?:\/|$)/, /^\/wallet(?:\/|$)/, /^\/offers(?:\/|$)/, /^\/reservations(?:\/|$)/,
   /^\/subserver-plans(?:\/|$)/, /^\/servers\/available$/, /^\/servers\/[^/]+\/(?:rent|runtime)$/,
   /^\/rentals\/[^/]+\/runtime$/, /^\/referrals(?:\/|$)/, /^\/support(?:\/|$)/,
+  // Domains are the account's own (the API refuses realm hosts and realm-bound keys): a token session is refused unsent.
+  /^\/domains(?:\/|$)/,
 ];
 /** A Hoody API change to realm-owned data (its unknown-outcome lock is filed under the realm, query.ts changeScope): a
  *  realm-host route that is not base-only. A base route, or one the table sends to the base host, is
@@ -86,6 +100,13 @@ export function realmScopedRoute(route: Route): boolean {
   return route.scope === 'realm' && !route.baseOnly && !BASE_ONLY.some((re) => re.test(route.path));
 }
 const MEMBERSHIP = /^\/(?:projects\/[^/]+\/)?computers\/[^/]+$/;
+// A mailbox's or a mail domain's realm set: moved on the base host only, as a computer's, but an empty set is valid
+// there (the item is then seen on the base host alone).
+const MAIL_MEMBERSHIP = /^\/mail\/(?:mailboxes|domains)\/[^/]+$/;
+// A mailbox shared with a project (project_id, set or cleared): the same place rule as its realm set.
+const MAIL_PROJECT = /^\/mail\/mailboxes\/[^/]+$/;
+const changesMailPlace = (m: string, path: string, body: unknown): boolean =>
+  (m === 'PATCH' || m === 'PUT') && ((MAIL_MEMBERSHIP.test(path) && has(body, 'realm_ids')) || (MAIL_PROJECT.test(path) && has(body, 'project_id')));
 
 function has(o: unknown, k: string): o is Record<string, unknown> {
   return !!o && typeof o === 'object' && Object.hasOwn(o, k);
@@ -96,15 +117,23 @@ function globalBot(m: string, path: string, body: unknown): boolean {
   return !!b && typeof b === 'object' && b.realm === 'global';
 }
 
-/** The Hoody API host for (method, path, body, scope, realm): {base} or {refused: code}. */
-export function hoodyRoute(m: string, path: string, body: unknown, scope: 'base' | 'realm', realm: string, baseOnly = false): { base: string } | { refused: string } {
-  if (tokenSession()) return tokenRoute(m, path, body);
+/** The Hoody API host for (method, path, body, scope, realm): {base} or {refused: code}. `template`: the route's declared
+ *  path, when known (a token session lets a base-only route that needs no leaf, routePerms.ts, keep its pinned host). */
+export function hoodyRoute(m: string, path: string, body: unknown, scope: 'base' | 'realm', realm: string, baseOnly = false, template?: string): { base: string } | { refused: string } {
+  if (tokenSession()) return tokenRoute(m, path, body, baseOnly && !(template !== undefined && needsNoLeaf(m, template)));
   // Moving a container between realms: a realm host merges its own realm back in, so only a base PATCH
   // with the full new realm_ids set moves it.
   if ((m === 'PATCH' || m === 'PUT') && MEMBERSHIP.test(path) && has(body, 'realm_ids')) {
     const ids = body.realm_ids;
     if (!Array.isArray(ids) || !ids.length || ids.some((r) => !isRealmId(r))) return { refused: 'MEMBERSHIP_SET_INVALID' };
     return scope === 'base' ? { base: API_BASE } : { refused: 'MEMBERSHIP_ON_BASE_ONLY' };
+  }
+  // A mailbox's or domain's realm set (whole set, empty allowed) or a mailbox's project: the base host, whatever scope
+  // the route declares (the mailbox route carries other settings that follow the realm).
+  if (changesMailPlace(m, path, body)) {
+    const ids = has(body, 'realm_ids') ? body.realm_ids : [];
+    if (!Array.isArray(ids) || ids.some((r) => !isRealmId(r))) return { refused: 'MEMBERSHIP_SET_INVALID' };
+    return { base: API_BASE };
   }
   if (baseOnly || BASE_ONLY.some((re) => re.test(path))) return { base: API_BASE };
   // Global Bots are created on the base host only.
@@ -113,12 +142,18 @@ export function hoodyRoute(m: string, path: string, body: unknown, scope: 'base'
 }
 
 // Under a token pin both Hoody API scopes go to the pinned realm's host (base for `all`). Only the identity
-// read may cross BASE_ONLY; every other account route, a membership move and a Global Bot create are refused.
-function tokenRoute(m: string, path: string, body: unknown): { base: string } | { refused: string } {
+// read may cross BASE_ONLY; every other account route, a membership move and a Global Bot create are refused. Pinned to
+// one realm, a route declared base-only that needs a leaf (`accountOnly`: account-wide data, e.g. the mail subdomain,
+// hooks and forwarding) and a mailbox's project change are refused too: that realm's host would refuse them.
+function tokenRoute(m: string, path: string, body: unknown, accountOnly: boolean): { base: string } | { refused: string } {
   const pin = tokenRealm();
-  const base = pin === 'all' || !pin ? API_BASE : hubApiBase(pin);
+  const pinned = !!pin && pin !== 'all';
+  const base = pinned ? hubApiBase(pin) : API_BASE;
   if (m === 'GET' && path === '/users/auth/me') return { base };
   if (MEMBERSHIP.test(path) && has(body, 'realm_ids')) return { refused: 'TOKEN_SESSION_REFUSED' };
+  if ((m === 'PATCH' || m === 'PUT') && MAIL_MEMBERSHIP.test(path) && has(body, 'realm_ids')) return { refused: 'TOKEN_SESSION_REFUSED' };
+  if (pinned && changesMailPlace(m, path, body)) return { refused: 'TOKEN_SESSION_REFUSED' };
+  if (pinned && accountOnly) return { refused: 'TOKEN_SESSION_REFUSED' };
   if (globalBot(m, path, body)) return { refused: 'TOKEN_SESSION_REFUSED' };
   if (BASE_ONLY.some((re) => re.test(path))) return { refused: 'TOKEN_SESSION_REFUSED' };
   return { base };
@@ -178,6 +213,77 @@ export function keptDetails(route: Pick<Route, 'keepDetails' | 'scope'>, e: unkn
   return { details: JSON.parse(json) as Record<string, unknown> };
 }
 
+/** The most items a kept refusal field holds, by its kind, and the longest item. */
+const KEPT_MAX = { addresses: { count: 500, length: 254 }, ids: { count: 500, length: 64 }, time: { count: 1, length: 40 }, word: { count: 1, length: 64 } } as const;
+// An address as the Hoody API names it: a local part and a domain. The local part is plain (no space, angle bracket,
+// comma, semicolon, quote, parenthesis, bracket, backslash or control character; an apostrophe is a valid local-part
+// character, o'neil@x.test) or quoted ("a b"@x.test: any printable character but a quote or backslash between the
+// quotes). The domain has none of those. Shown as text only, never as markup.
+const KEPT_ADDRESS = /^(?:[^\s@<>,;"()[\]\\\u0000-\u001f\u007f]{1,64}|"[^"\\\u0000-\u001f\u007f]{1,62}")@[^\s@<>,;"'()[\]\\\u0000-\u001f\u007f]{1,190}$/u;
+const KEPT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+// A time as the Hoody API writes one: a UTC (or offset) ISO 8601 date-time, digits and separators only, that parses.
+const KEPT_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+/**
+ * The fields a keepDataOn route (routes.ts) keeps of its refusal: only for a code the route names, only the fields it
+ * names for that code, each an array of strings of its kind ('addresses': plain email addresses; 'ids': id-shaped
+ * strings) within its count and length bounds, or one id-shaped string ('key') or one plain address ('address') kept as a one-item array, or ('time') one
+ * date-time string, ('word') one id-shaped string or ('flag') one boolean as 'true' or 'false', each also kept as a one-item list. A field that is missing, not an array, over its bound or holding one
+ * item of the wrong kind is dropped whole (never a part of it). Fresh arrays of fresh strings: nothing of the answer's
+ * own objects reaches the page. Never logged. undefined when nothing is kept.
+ */
+export function keptData(route: Pick<Route, 'keepDataOn'>, e: unknown): Record<string, string[]> | undefined {
+  const spec = route.keepDataOn;
+  const x = e as HubError | null;
+  if (!spec || !x || typeof x !== 'object' || typeof x.code !== 'string' || !Object.prototype.hasOwnProperty.call(spec, x.code)) return undefined;
+  // A rejection carries the answer in one of two shapes (as core/lockout.ts and source.ts retryWaitOf read it): `data` is the
+  // whole answer body, so the fields sit in its own `data` (the web page's client), or `data` is the body's own `data` (the
+  // terminal's client). Both are read, the body's own `data` first for each field.
+  const body = (x as { data?: unknown }).data;
+  const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!plain(body)) return undefined;
+  const inner = plain(body.data) ? body.data : undefined;
+  const out: Record<string, string[]> = {};
+  for (const [field, kind] of Object.entries(spec[x.code]!)) {
+    const from = [inner, body].find((o) => o !== undefined && Object.prototype.hasOwnProperty.call(o, field));
+    const v = from ? from[field] : undefined;
+    // One key-shaped word (a limit's name): kept as a one-item list, never anything longer or wider.
+    if (kind === 'key') {
+      if (typeof v === 'string' && v.length <= KEPT_MAX.ids.length && KEPT_ID.test(v)) out[field] = [String(v)];
+      continue;
+    }
+    // One plain address (the one a refusal names): kept as a one-item list, checked as each item of 'addresses' is.
+    if (kind === 'address') {
+      if (typeof v === 'string' && v.length <= KEPT_MAX.addresses.length && KEPT_ADDRESS.test(v)) out[field] = [String(v)];
+      continue;
+    }
+    // One true or false (whether a part of the change was put back), kept as a one-item list: 'true' or 'false'.
+    if (kind === 'flag') {
+      if (typeof v === 'boolean') out[field] = [v ? 'true' : 'false'];
+      continue;
+    }
+    // One whole number (a limit's most), kept as its decimal text: nothing else, nothing larger.
+    if (kind === 'count') {
+      if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000) out[field] = [String(v)];
+      continue;
+    }
+    const max = KEPT_MAX[kind];
+    if (kind === 'time') {
+      if (typeof v === 'string' && v.length <= max.length && KEPT_TIME.test(v) && Number.isFinite(Date.parse(v))) out[field] = [String(v)];
+      continue;
+    }
+    // One id-shaped word (a refusal's `field`, a reason), kept as a one-item list.
+    if (kind === 'word') {
+      if (typeof v === 'string' && v.length <= max.length && KEPT_ID.test(v)) out[field] = [String(v)];
+      continue;
+    }
+    if (!Array.isArray(v) || v.length > max.count) continue;
+    const re = kind === 'addresses' ? KEPT_ADDRESS : KEPT_ID;
+    if (!v.every((i) => typeof i === 'string' && i.length <= max.length && re.test(i))) continue;
+    out[field] = v.map((i) => String(i));
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 // A 409 that says the same request is still running (the agent's in_progress for a key whose first request has
 // not finished; the API's IDEMPOTENCY_REQUEST_IN_PROGRESS; the agent's gate_decision_pending, a decision for
 // the gate still being applied): the first send may still apply. Fixed codes that carry nothing the request sent.
@@ -189,7 +295,7 @@ const STILL_RUNNING = ['in_progress', 'IDEMPOTENCY_REQUEST_IN_PROGRESS', 'gate_d
 const SAFE_FLAGS = ['notSent', 'stale', 'superseded', 'cancelled', 'framed', 'pending', 'notApplied'] as const;
 // A job id the agent names: a short opaque token, nothing longer or wider than an id.
 const JOB_ID = /^[A-Za-z0-9_-]{1,64}$/;
-function bareRejection(e: HubError, codes: readonly string[] | null, unknownCodes: readonly string[] | null, jobIdOn: readonly string[] | null = null): HubError {
+function bareRejection(e: HubError, codes: readonly string[] | null, unknownCodes: readonly string[] | null, jobIdOn: readonly string[] | null = null, reasonOn: Readonly<Record<string, readonly string[]>> | null = null): HubError {
   // The Hoody API's maintenance answer (503 API_MAINTENANCE) is a fixed code too: the error words and the panel read it.
   const listed = typeof e.code === 'string' && !!codes && codes.includes(e.code);
   const keep = typeof e.code === 'string' && (listed || (unknownCodes && unknownCodes.includes(e.code)) || STILL_RUNNING.includes(e.code) || maintenanceError(e));
@@ -199,6 +305,13 @@ function bareRejection(e: HubError, codes: readonly string[] | null, unknownCode
   // can follow the sign-in already waiting (oauth_in_progress). Every other secret route keeps no detail at all.
   const d = e.details && typeof e.details === 'object' ? (e.details as { job_id?: unknown }) : null;
   if (e.status === 409 && typeof e.code === 'string' && !!jobIdOn && jobIdOn.includes(e.code) && typeof d?.job_id === 'string' && JOB_ID.test(d.job_id)) c.details = { job_id: d.job_id };
+  // A code the route opted in by name (Route.reasonOn): its data.reason stays when it is one of the listed fixed words
+  // (the answering Bot URL turned off), as { reason } and nothing else of the data.
+  const reasons = keep && typeof e.code === 'string' && reasonOn ? reasonOn[e.code] : undefined;
+  if (reasons) {
+    const reason = reasonOf(e.data);
+    if (reason !== undefined && reasons.includes(reason)) c.data = { reason };
+  }
   if (typeof e.kind === 'string' && /^[a-z_]{1,32}$/.test(e.kind)) c.kind = e.kind;
   for (const k of ['status', 'retryAfter', 'retryAfterMs'] as const) if (typeof e[k] === 'number') (c as Record<string, unknown>)[k] = e[k];
   for (const k of SAFE_FLAGS) if (e[k] === true) c[k] = true;
@@ -206,6 +319,16 @@ function bareRejection(e: HubError, codes: readonly string[] | null, unknownCode
   const tid = traceIdOf(e.traceId);
   if (tid) c.traceId = tid;
   return c;
+}
+
+/** A refusal's data.reason (in its data, or the data the answer body nests), when it is a string. */
+function reasonOf(d: unknown): string | undefined {
+  if (!d || typeof d !== 'object') return undefined;
+  const own = (d as { reason?: unknown }).reason;
+  if (typeof own === 'string') return own;
+  const inner = (d as { data?: unknown }).data;
+  const nested = inner && typeof inner === 'object' ? (inner as { reason?: unknown }).reason : undefined;
+  return typeof nested === 'string' ? nested : undefined;
 }
 
 /** The suspended account's answer: 403 ACCOUNT_BANNED, strict on both (Hub.bannedError). */
@@ -235,6 +358,9 @@ export interface PendingNotice {
   readonly realm: string;
   /** Sign-out started while the change was in flight. */
   readonly signingOut: boolean;
+  /** The idempotency key the change was sent with (null: its route takes none, or a sign-out's notice): a page's mark
+   *  of one held send names the same key (data-outcome-key), so the shell can tell its own change from another. */
+  readonly key: string | null;
 }
 /** Where the change was sent from, beside the notice (the notice itself stays realm + signingOut). */
 export interface PendingFrom {
@@ -249,14 +375,15 @@ export interface PendingFrom {
 const pendingListeners = new Set<(n: PendingNotice, from: PendingFrom) => void>();
 
 /** One notice per context that has a change that may have gone through. */
-export function notifyPending(ctx: Ctx | null | undefined, signingOut = false): void {
+export function notifyPending(ctx: Ctx | null | undefined, signingOut = false, key: string | null = null): void {
   if (!ctx || ctx.pendingShown) return;
   ctx.pendingShown = true;
-  const n: PendingNotice = Object.freeze({ realm: ctx.realm, signingOut });
+  const n: PendingNotice = Object.freeze({ realm: ctx.realm, signingOut, key });
   const from: PendingFrom = Object.freeze({ vgen: ctx.vgen, gen: ctx.gen, account: ctx.account });
   for (const l of [...pendingListeners]) { try { l(n, from); } catch { /* the listener's own */ } }
 }
 
+/** Subscribes to calls whose outcome still needs confirmation. */
 export function onPending(l: (n: PendingNotice, from: PendingFrom) => void): () => void {
   pendingListeners.add(l);
   return () => { pendingListeners.delete(l); };
@@ -295,7 +422,9 @@ export interface OtpPrompt {
 }
 // Default: otp.ts, the prompt state the shell renders. null = no prompt (every OTP_REQUIRED is a cancel).
 let otp: OtpPrompt | null = otpPrompt;
+/** Registers the prompt for a required one-time code. */
 export function setOtpPrompt(p: OtpPrompt | null): void { otp = p; }
+/** Cancels the active verification prompt. */
 export function cancelOtpPrompt(): void { try { otp?.cancel(); } catch { /* the prompt's own */ } }
 
 // ---- open changes (sign-out warns about them) ----
@@ -317,6 +446,7 @@ function boundedCall(m: string, url: string, b: unknown, opts: ApiCallOpts, meta
     transport().hoody(m, url, b, o, meta).then((v) => { clearTimeout(t); resolve(v); }, (e: unknown) => { clearTimeout(t); reject(e); });
   });
 }
+/** Reports mutations that are still in flight. */
 export function openMutations(): readonly Ctx[] { return open.slice(); }
 
 /** A 404 or 409 whose code the route lists in unknownCodes (routes.ts): the change may still be under way. */
@@ -343,7 +473,7 @@ function isOtpRequired(e: unknown, sentCode: boolean): boolean {
 
 // apiCall that answers OTP_REQUIRED with the prompt and retries with otp_code. Every attempt is bound to
 // the operation's user (owner) or page identity (session); once storage names another, no prompt, no retry.
-function withOtp(m: string, url: string, body: unknown, opts: ApiCallOpts, meta: Parameters<ReturnType<typeof transport>['hoody']>[4], unknownCodes: readonly string[] | null = null): Promise<unknown> {
+function withOtp(m: string, url: string, body: unknown, opts: ApiCallOpts, meta: Parameters<ReturnType<typeof transport>['hoody']>[4], unknownCodes: readonly string[] | null = null, onView: () => boolean = () => true): Promise<unknown> {
   const sess = opts.session || null;
   const owner = sess ? sess.uid : (opts.owner ?? null);
   const bound: ApiCallOpts = { ...opts, owner };
@@ -366,6 +496,9 @@ function withOtp(m: string, url: string, body: unknown, opts: ApiCallOpts, meta:
       if (!definiteRefusal(e, unknownCodes) || !isOtpRequired(e, !!extra)) { settled(); throw e; }
       if (sess && sess.kind === 'token') { settled(); throw Object.assign({}, e as object, { notAllowed: true }); }
       if (typeof opts.alive === 'function' && !opts.alive()) { settled(); throw { cancelled: true }; }
+      // A code is asked on the page that started the change: when the person has left it (before the first ask, or while
+      // a code was being checked and a new one is needed), nothing is asked on the page they are on now and nothing more is sent.
+      if (!onView()) { settled(); throw { cancelled: true }; }
       if (!held()) { settled(); throw shared().supersededAuthError(); }
       if (!otp) throw { cancelled: true };
       return otp.ask({ retry: !!extra, op }).then((code) => {
@@ -409,13 +542,27 @@ async function reissued(res: unknown, owner: string | null): Promise<void> {
 /** Sends one declared route. Resolves the answer; rejects a HubError (see the contract above) that names the
  *  declared route it was for (`route`, "METHOD /template": error details). */
 export function api<R, B = never>(route: Route<R, B>, input: CallInput<B> = {}): Promise<R> {
+  return call(route, input, JSON_LEG) as Promise<R>;
+}
+
+/** How a Hoody API call carries its body and answer: JSON (api()), a byte read or a raw-body upload (hoodyLeg). */
+type Leg = { readonly kind: 'json' } | { readonly kind: 'bytes'; readonly maxBytes: number } | { readonly kind: 'raw'; readonly body: Blob | ArrayBuffer | ArrayBufferView };
+const JSON_LEG: Leg = Object.freeze({ kind: 'json' });
+
+/** kit-io.ts only (downloadApi, uploadApi): one Hoody API bytes or rawBody route with every rule of api(). A byte read
+ *  resolves HoodyBytes; an upload the answer's JSON. */
+export function hoodyLeg(route: Route, input: CallInput, leg: Exclude<Leg, { kind: 'json' }>): Promise<unknown> {
+  return call(route, input, leg);
+}
+
+function call(route: Route, input: CallInput, leg: Leg): Promise<unknown> {
   // The tickets this call spent (ticket.ts), filled by request() at admission: told the call's settled outcome, exactly once,
   // as the caller gets it (step 7).
   const held: { spent: SpentTickets | null } = { spent: null };
   // Admission is synchronous and may spend tickets; whatever the rest of the synchronous setup throws after that is this call's
   // rejection, so the handler below settles the tickets (step 7) like any other end.
-  let p: Promise<R>;
-  try { p = request(route as Route, input as CallInput, held) as Promise<R>; } catch (thrown) { p = Promise.reject(thrown); }
+  let p: Promise<unknown>;
+  try { p = request(route as Route, input as CallInput, held, leg); } catch (thrown) { p = Promise.reject(thrown); }
   // Only a declared route's template: a hand-made route object's path is the caller's and could carry anything.
   if (!isDeclared(route)) return p;
   const label = routeLabel(route.method, route.path);
@@ -445,9 +592,12 @@ function withRoute(e: unknown, route: string, change: boolean): unknown {
   return Object.assign({}, e, change ? { route, change: true } : { route });
 }
 
-function request(route: Route, input: CallInput, held: { spent: SpentTickets | null }): Promise<unknown> {
+function request(route: Route, input: CallInput, held: { spent: SpentTickets | null }, leg: Leg): Promise<unknown> {
   if (!isDeclared(route)) return Promise.reject(refusal('ROUTE_NOT_DECLARED'));
   const m = route.method, scope = route.scope;
+  const hoodyScope = scope === 'base' || scope === 'realm';
+  // A byte read and an upload go only through their own leg, and only on a route that declares it.
+  if (leg.kind === 'bytes' ? !(hoodyScope && route.bytes) : leg.kind === 'raw' ? !route.rawBody : false) return Promise.reject(refusal('ROUTE_NOT_ALLOWED'));
   // A scrub that is not a function would leave a secret in place: refused before anything is sent.
   if (input.scrub != null && typeof input.scrub !== 'function') return Promise.reject(refusal('SCRUB_INVALID'));
   const scrub = input.scrub || null;
@@ -456,7 +606,10 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
   // The idempotency key, read once: the value checked is the value admitted and sent (a getter or a body's toJSON
   // during build() never changes it).
   const idem: unknown = input.idem;
-  if (idem != null && scope !== 'agent' && scope !== 'kit') return Promise.reject(refusal('IDEMPOTENCY_KEY_INVALID'));
+  // The key a lost answer's notice names (PendingNotice.key): only a key this route sends.
+  const sentKey = route.idem && typeof idem === 'string' ? idem : null;
+  // A Hoody API idem route takes exactly one key of newKey()'s shape; any other base or realm route takes none.
+  if (hoodyScope && (route.idem ? !isMintedKey(idem) : idem != null)) return Promise.reject(refusal('IDEMPOTENCY_KEY_INVALID'));
   // If-Match: exactly on an ifMatch route, one strong token (routes.ts IF_MATCH). Read once: the value checked is
   // the value sent (a getter or a body's toJSON during build() never changes it).
   // An etagMatch route takes no value (no header) or one quoted strong ETag.
@@ -485,7 +638,8 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
   // reported none, so a caller that needs one status reads anything else as not that status.
   let okStatus = 0;
   const statusOpt = route.readsStatus ? { onStatus: (st: number) => { okStatus = st; } } : {};
-  const built = build(route, input);
+  // A leg's route is built without a body (an upload's bytes go beside it, never through the body key check).
+  const built = leg.kind === 'json' ? build(route, input) : buildRequest(route, { ...input, body: undefined });
   if ('refused' in built) return Promise.reject(refusal(built.refused));
   // Tickets are an agent route's: a ticket on a base or realm call fails, an empty list is no ticket.
   const given: unknown = input.tickets;
@@ -497,7 +651,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
   let base = '';
   let plan: KitPlan | null = null;
   if (scope === 'base' || scope === 'realm') {
-    const r = hoodyRoute(m, built.path, built.body, scope, ctx.realm, route.baseOnly);
+    const r = hoodyRoute(m, built.path, built.body, scope, ctx.realm, route.baseOnly, route.path);
     if ('refused' in r) return Promise.reject(refusal(r.refused));
     // A token session asks only what its token may do (routePerms.ts): a call it lacks the leaf for is refused unsent,
     // so no page's read or poll draws a 403. A change says so once (token.ts tokenLacked); a read says it in place.
@@ -540,9 +694,14 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
   if (plan) {
     p = kitSend(plan, { signal, onSend, alive: live, ...etagOpt, ...statusOpt, ...(input.keepalive === true ? { keepalive: true } : {}) });
   } else {
-    const meta = { route, method: m, path: built.path, query: built.query, body: built.body, ...sendIfMatch, ...(input.bind !== undefined ? { bind: input.bind } : {}) };
-    const opts: ApiCallOpts = { base, alive: live, onSend, ...sendIfMatch, ...sendIfNoneMatch, ...etagOpt };
-    if (input.timeoutMs) opts.timeoutMs = input.timeoutMs;
+    const sendIdem = route.idem ? { idempotencyKey: idem as string } : {};
+    const meta = { route, method: m, path: built.path, query: built.query, body: built.body, ...sendIfMatch, ...(route.idem ? { idem: idem as string } : {}), ...(input.bind !== undefined ? { bind: input.bind } : {}) };
+    const opts: ApiCallOpts = { base, alive: live, onSend, ...(input.abortFetch === true && signal ? { signal } : {}),
+      ...sendIfMatch, ...sendIfNoneMatch, ...etagOpt, ...sendIdem,
+      ...(leg.kind === 'bytes' ? { binary: { maxBytes: leg.maxBytes } } : {}), ...(leg.kind === 'raw' ? { rawBody: leg.body } : {}) };
+    // A bytes or rawBody route may declare its own time bound (a large file); the call's wins.
+    const ms = input.timeoutMs || route.timeoutMs;
+    if (ms) opts.timeoutMs = ms;
     const pg = page();
     if (tokenSession() && pg) opts.session = pg;
     if (!mutation) p = boundedCall(m, built.url, null, opts, meta);
@@ -556,7 +715,8 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
       // and a null owner refuses unsent instead of sending with whatever token another tab stored).
       else if (!opts.session) opts.owner = null;
       owner = opts.owner ?? null;
-      p = withOtp(m, built.url, built.body, opts, meta, route.unknownCodes);
+      // An upload's body is its bytes: it cannot carry a 2FA code, so it goes out once, bound to the same owner.
+      p = leg.kind === 'raw' ? boundedCall(m, built.url, null, opts, meta) : withOtp(m, built.url, built.body, opts, meta, route.unknownCodes, () => vgen() === ctx.vgen);
     }
   }
   } catch (thrown) { p = Promise.reject(thrown); }
@@ -577,7 +737,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
     }
     if (!alive(ctx)) {
       // A change that was answered after its context died did go out: pending, never a refusal.
-      if (mutation) { notifyPending(ctx); throw { kind: 'pending', pending: true } as HubError; }
+      if (mutation) { notifyPending(ctx, false, sentKey); throw { kind: 'pending', pending: true } as HubError; }
       throw gone(ctx, false);
     }
     if (onEtag) { try { (onEtag as (t: string | null) => void)(etag); } catch { /* the caller's note only */ } }
@@ -612,7 +772,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
       const wait = lockoutSeconds(e);
       if (wait !== undefined) e.retryAfter = wait;
     }
-    if (secret && e && typeof e === 'object') e = bareRejection(e, codes, route.unknownCodes, scrub ? null : route.jobIdOn);
+    if (secret && e && typeof e === 'object') e = bareRejection(e, codes, route.unknownCodes, scrub ? null : route.jobIdOn, route.reasonOn);
     // A 404 or 409 the route names in unknownCodes: the change may still be under way, so pending like an unknown outcome.
     const underWay = listedUnderWay(e, route.unknownCodes);
     // A cancel (the 2FA prompt answered Cancel) or a framed refusal means nothing was applied only while the
@@ -628,7 +788,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
     const proven = !!(e && e.notApplied === true);
     if (mutation && !unsent && !proven && (!alive(ctx) || unknownOutcome(e) || underWay)) {
       // recovers: the caller reads the outcome back itself, so no notice while its context lives.
-      if (!(input.recovers && alive(ctx))) notifyPending(ctx);
+      if (!(input.recovers && alive(ctx))) notifyPending(ctx, false, sentKey);
       // A server's "come back later" stays on it: a caller that replays (the run-open machine) waits for it.
       const p: HubError = { kind: 'pending', pending: true, status: e && e.status, code: e && e.code } as HubError;
       if (e && typeof e.retryAfter === 'number') p.retryAfter = e.retryAfter;
@@ -640,6 +800,11 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
       throw p;
     }
     if (!alive(ctx)) throw proven ? e : gone(ctx, !sent);
+    // A route that opted in keeps the named, checked fields of this refusal's data (keptData); nothing else of it moves on.
+    if (route.keepDataOn && e && typeof e === 'object') {
+      const kept = keptData(route, e);
+      if (kept) (e as HubError).refusalData = kept;
+    }
     // The account this page shows is suspended: an account session's Hoody API scopes only.
     if (ban && sent && (scope === 'base' || scope === 'realm') && !tokenSession() && bannedHandler) bannedHandler();
     // Only the Hoody API scopes carry the token: a kit or agent call's 401/403 is the program's own.

@@ -41,9 +41,9 @@ describe('the inspector Ports table sends a single port', () => {
 
   it('Stop port 8000 of api sends one stop of program 2, port 8000', async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A2' });
-    const ports = await screen.findByRole('table', { name: 'Ports of api' });
-    const row = within(ports).getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === '8000') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    await screen.findByRole('list', { name: 'Ports of api' });
+    const row = document.querySelector<HTMLElement>('li[data-hub-item="8000"]')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'More actions' }));
     await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Stop port 8000 of api' }));
     await waitFor(() => expect(sent.stops).toHaveLength(1));
     const req = sent.stops[0] as FixtureRequest;

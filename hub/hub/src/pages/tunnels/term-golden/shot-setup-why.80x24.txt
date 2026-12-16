@@ -1,24 +1,24 @@
- Connect a laptop to atlas                                            [× Close]
+ Connect a device to atlas                                            [× Close]
+ Run a tunnel on your phone, laptop, or server to share an app
+ through atlas.
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ WHAT YOU GET                                                              │█
- │ Like ngrok without a middleman: put a laptop app online straight          │█
- │ from atlas, with no outside service to pay for.                           │█
- │ Next: run the command on the laptop                                       │█
- └───────────────────────────────────────────────────────────────────────────┘█
+  ✓  What to connect                                                          █
                                                                               █
-                                                                              ▀
-  ✓  What to connect
-
-     ┌──────────────────────────────────┐ ┌──────────────────────────────────┐
-     │ (•) Put a laptop app online      │ │ ( ) Bring a laptop service into  │
-     │     Web pages and WebSockets, at │ │     this computer                │
-     │     a web address.               │ │     Any TCP service, such as a   │
+     ┌──────────────────────────────────┐ ┌──────────────────────────────────┐█
+     │ (•) Publish an app from your     │ │ ( ) Give this computer private   │█
+     │     device                       │ │     access to a service on your  │█
+     │     Web pages and WebSockets, at │ │     device                       │█
+     │     a web address.               │ │     Any TCP service, such as a   │▀
      │                                  │ │     database.                    │
      └──────────────────────────────────┘ └──────────────────────────────────┘
      ▾ Which one should I pick?
        Public addresses carry web traffic only: web pages and
        WebSockets. Bring a service in for other TCP, like a database:
        only this computer reaches it.
+       Both ways, compared
+
+  ✓  On your device
+
+     Host                                  Port
  ──────────────────────────────────────────────────────────────────────────────
                                                                         [Close]

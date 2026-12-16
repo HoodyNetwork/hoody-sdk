@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
- Bots                  │
- Board                 │  ‹ Schedules  Esc
- Demo                  │  queue-drain  ✗ Failed                                                          [Run now] [⋯]█
- Vault                 │   Script                                                                                     █
+ ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Schedules  Esc
+ Computers             │  queue-drain  ✗ Failed                                                                    [⋯]█
+ Files                 │  Script · Change in Scripts                                                                  █
+ Bots                  │                                                                                              █
+ Email               3 │  ✗ Failed 19 days ago See output                                                             █
+ Domains               │  queue-drain: lock held by pid 4411                                                          █
+ Board                 │                                                                                              █
+ Demo                  │  Schedule                                                                    Every 10 minutes█
+ Vault                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │  i Run now runs the same way as its timer. To change it, open it in Scripts.                 █
- Programs              │                                                                                              █
-▌Schedules             │  Schedule     Every 10 minutes                                                               █
- Scripts               │  Next run     in 4 minutes · 09:04                                                           █
- Logs                  │  Last result  Failed                                                                         █
- Tunnels               │               queue-drain: lock held by pid 4411                                             █
- Notes                 │               See output                                                                     █
+On atlas ▾             │                                                                                              █
+ Programs              │  Next run                                                                                    █
+▌Schedules             │  Times are in UTC.                                                                           █
+ Scripts               │                                                                                              █
+ Logs                  │  in 4 minutes                                                                           09:04█
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │                                                                                              █
  AI                    │                                                                                              █
- VMs                   │  Next run                                                                                    █
+ VMs                   │  History                                                                                     █
                        │  Times are in UTC.                                                                           █
-Account                │  in 4 minutes · 09:04                                                                        █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  History                                                                                     █
- API                   │  Times are in UTC.                                                                           █
- Notifications      26 │      Started                  Result                                                  Took   █
- Account               │    ▸ Today 08:54              ✗ Failed · exit 1                                        8 s   █
+                       │                                                                                              █
+                       │      Started                  Result                                                  Took   █
+                       │    ▸ Today 08:54              ✗ Failed · exit 1                                        8 s   █
                        │      Today 08:44              ✓ Worked                                                11 s   █
- + Rent servers        │      Today 08:34              ✓ Worked                                                 9 s   █
- Guide                 │      Today 08:24              ✓ Worked                                                12 s   █
- Support               │      Today 08:14              ✓ Worked                                                10 s   █
-                       │      Today 08:04              ✓ Worked                                                13 s   █
-                       │      Today 07:54              ✓ Worked                                                11 s   █
-                       │      Today 07:44              ✓ Worked                                                 8 s   █
-                       │      Today 07:34              ✓ Worked                                                11 s   █
-                       │      Today 07:24              ✓ Worked                                                 9 s   █
+                       │      Today 08:34              ✓ Worked                                                 9 s   █
+Account                │      Today 08:24              ✓ Worked                                                12 s   █
+ Plans & Billing       │      Today 08:14              ✓ Worked                                                10 s   █
+ Referrals             │      Today 08:04              ✓ Worked                                                13 s   █
+ Keys and tokens       │      Today 07:54              ✓ Worked                                                11 s   █
+ API                   │      Today 07:44              ✓ Worked                                                 8 s   █
+ Notifications      26 │      Today 07:34              ✓ Worked                                                11 s   ▀
+ Account               │      Today 07:24              ✓ Worked                                                 9 s
                        │  [Show more]
-                       │
-                       │
-                       │  Advanced
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  Advanced
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                      [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

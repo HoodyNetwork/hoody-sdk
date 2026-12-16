@@ -17,6 +17,7 @@ import { hostEnv, localStore } from './host-env';
 import { bump, setIdentity } from './ctx';
 import { resetComputer } from './computer';
 import { resetNotifications } from './notifications';
+import { resetMailSummary } from './mail-summary';
 import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetPrefs } from './prefs';
@@ -67,6 +68,7 @@ function clearRegistered(): void {
 interface RealmsSpec { readonly ids: readonly string[]; readonly aliases: Readonly<Record<string, string>> }
 const realmsMarker = defineRoute<unknown>({ method: 'GET', path: '/__fixture/realms', scope: 'base' });
 const realmSpecs = new WeakMap<FixtureRule, RealmsSpec>();
+/** Builds the realm list used by preview sessions. */
 export function realmsFixture(ids: readonly string[], aliases: Readonly<Record<string, string>> = {}): FixtureRule[] {
   const spec: RealmsSpec = Object.freeze({ ids: Object.freeze([...ids]), aliases: Object.freeze({ ...worldAliases(), ...aliases }) });
   const marker = reply(realmsMarker, { status: 404, body: {} }, { when: () => false });
@@ -97,11 +99,12 @@ export function fixtureSession(spec: FixtureSessionSpec): FixtureRule {
   return rule;
 }
 
+/** Starts core with the selected fixture data. */
 export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
   // Before anything is cleared: on a live page this refuses and touches nothing.
   if (!fixturesAllowed()) throw new Error('FIXTURES_REFUSED: fixture mode on a live page');
   bump('fixture-boot');
-  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetNotifications(); resetAnnouncements();
+  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetNotifications(); resetMailSummary(); resetAnnouncements();
   if (!o.keepStorage) clearRegistered();
   for (const [k, v] of Object.entries(o.storage ?? {})) { try { localStore().setItem(k, v); } catch { /* storage unavailable */ } }
   const { rules, coreState, storage: _s, keepStorage: _k, ...rest } = o;

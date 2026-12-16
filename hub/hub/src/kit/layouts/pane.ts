@@ -30,10 +30,14 @@ export interface DetailPane {
   listHidden: boolean;
   toggleList: () => void;
   close: () => void;
+  /** Fill mode: the detail's header also carries a × that closes it (a page whose detail is what is being read). */
+  closable?: boolean;
 }
 
 export const ListPaneContext = createContext<ListPane>({});
 export const DetailPaneContext = createContext<DetailPane | null>(null);
 
+/** Read the current list-pane context. */
 export const useListPane = (): ListPane => useContext(ListPaneContext);
+/** Read the current detail-pane context. */
 export const useDetailPane = (): DetailPane | null => useContext(DetailPaneContext);

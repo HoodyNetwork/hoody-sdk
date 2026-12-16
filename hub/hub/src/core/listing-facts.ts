@@ -2,9 +2,10 @@
 // the Market (row, card, inspector) and Billing's rent/reserve checkout show the same facts and can never disagree.
 // Pure: no DOM, no network. A value the row left out comes back as NOT_LISTED, never dropped and never shown as 0;
 // only the CPU score (stock rows with a benchmark) and the stock count (offers the rail counts) appear when present.
-// Sizes go through the kit's formatStorage (binary steps: 1024 GB and up read in TB). The labels and value words are
+// Sizes go through the kit: disks by formatStorage (1,000 GB and up read in TB), memory by formatMemory (1,024 GB and
+// up). The labels and value words are
 // listing-facts.strings.en.json; both pages read them from here.
-import { formatNumber, formatStorage } from '../kit/format';
+import { formatMemory, formatNumber, formatStorage } from '../kit/format';
 import { makeT } from '../kit/strings';
 import type { MarketDisk, MarketRow } from './commerce-pure';
 import words from './listing-facts.strings.en.json';
@@ -155,6 +156,7 @@ function summaryParts(summary: string | null): { count: number; sized: boolean; 
   return out;
 }
 
+/** Describes the disks present in a server or virtual machine listing. */
 export function diskLayout(row: Pick<FactsInput, 'disks' | 'diskSummary' | 'isVm'>): DiskLayout | null {
   if (row.isVm === true) return null;
   const groups = groupsOf(row);
@@ -185,7 +187,7 @@ export function machineLine(row: Pick<FactsInput, 'model' | 'disks' | 'diskSumma
 
 /** The memory on one line, for a row or card: "128 GB DDR4 ECC"; the size alone when the row names no type. */
 export function ramLine(row: Pick<FactsInput, 'ramGb' | 'ramType'>): string {
-  return [row.ramGb === null ? '' : formatStorage(row.ramGb), row.ramType ?? ''].filter(Boolean).join(' ');
+  return [row.ramGb === null ? '' : formatMemory(row.ramGb), row.ramType ?? ''].filter(Boolean).join(' ');
 }
 
 /** The processor's size on one line, for a row or card: "16 cores · 32 threads"; the cores alone when the row gives no
@@ -267,7 +269,7 @@ export function listingFacts(row: FactsInput): ListingFact[] {
   const disks: ListingFact['value'] =
     groups.length > 1 ? groups.map((g) => diskGroupLine(g, row, true)) : groups[0] ? diskGroupLine(groups[0], row, true) : row.diskSummary || NOT_LISTED;
   out.push(
-    f('ram', or(row.ramGb, formatStorage)),
+    f('ram', or(row.ramGb, formatMemory)),
     f('ramType', or(row.ramType, (s) => s)),
     f('ramSpeed', or(row.ramMhz, (n) => t('value.mhz', { n: formatNumber(n) }))),
     f('disks', disks),

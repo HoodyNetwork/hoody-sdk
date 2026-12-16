@@ -116,7 +116,7 @@ describe('PlanCard', () => {
     expect(tokens).toMatch(/--t-price:\s*300 40px\/44px var\(--font-head\);/);
   });
 
-  it('draws blue only in the accent edge: the checks and every other rule stay neutral', () => {
+  it('reserves the plan frame for the accent edge and keeps the checks neutral', () => {
     // The lint exception for this file (exceptions.ts, hub/blue-only-link-focus) covers the whole file, so this test is
     // what keeps blue to the accent tone. Blue is what the lint rule calls blue: a --hx-blue* token, or any token of
     // tokens.css whose value reaches one in either theme (--hx-link, --hx-selected-bar, --focus-ring...).
@@ -136,7 +136,8 @@ describe('PlanCard', () => {
     const css = readFileSync(join(import.meta.dirname, 'PlanCard.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
     const blue = rules.filter((r) => refs(r.body).some((t) => blueTokens.has(t))).map((r) => r.sel);
-    expect(blue).toEqual(['.card[data-tone=accent]']);
+    expect(blue).toEqual([]);
+    expect(rules.find((r) => r.sel === '.card[data-tone=accent]')?.body).toContain('--cut-edge: var(--hx-plan-frame)');
     const checks = rules.filter((r) => r.sel.split(',').some((x) => /\.check\b/.test(x)));
     expect(checks.length).toBeGreaterThan(0);
     const colors = checks.flatMap((r) => [...r.body.matchAll(/(?:^|;)\s*color\s*:\s*([^;]+)/g)].map((m) => m[1]!.trim()));
@@ -211,7 +212,11 @@ describe('PlanCard', () => {
     const list = within(card()).getByRole('list', { name: '3 regions' });
     const tags = within(list).getAllByRole('listitem');
     // What a screen reader says of each tag: its text without the aria-hidden flag.
-    const spoken = (li: HTMLElement) => [...li.children].filter((c) => c.getAttribute('aria-hidden') !== 'true').map((c) => c.textContent).join('');
+    const spoken = (li: HTMLElement) => {
+      const copy = li.cloneNode(true) as HTMLElement;
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      return copy.textContent;
+    };
     expect(tags.map(spoken)).toEqual(['Frankfurt', 'Amsterdam, full', 'New York']);
     expect(tags[1]).toHaveAttribute('data-full');
     expect(tags[0]).not.toHaveAttribute('data-full');

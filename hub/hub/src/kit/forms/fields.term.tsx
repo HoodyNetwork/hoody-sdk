@@ -42,6 +42,7 @@ function useFieldValue(value: string | undefined, defaultValue: string | undefin
   return [controlled ? value : own, (v) => { if (!controlled) setOwn(v); onChange?.(v); }];
 }
 
+/** Terminal TextField — edit text with an associated label, description and error. */
 export const TextField: typeof Web.TextField = (props) => {
   const { label, description, errorMessage, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action } = props;
   const isDisabled = useFieldLock(props.isDisabled);
@@ -131,6 +132,7 @@ export const RuleChecklist: typeof Web.RuleChecklist = ({ rules, label }) => (
 
 const SEARCH_MIN_CELLS = 25;
 const SEARCH_MAX_CELLS = 45;
+/** Terminal SearchField — collect a search query with a clear action. */
 export const SearchField: typeof Web.SearchField = ({ placeholder, label, width, inputRef, ...rest }) => {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
@@ -215,6 +217,7 @@ function SwitchMark({ on, focused, disabled }: { on: boolean; focused: boolean; 
   );
 }
 
+/** Terminal Switch — toggle a binary setting with a persistent label. */
 export const Switch: typeof Web.Switch = ({ label, labelHidden, description, disabledReason, ...rest }) => {
   // Why a disabled switch cannot change: read with its description and drawn under it (the web shows it as a tip).
   const why = rest.isDisabled && disabledReason ? disabledReason : undefined;
@@ -246,6 +249,7 @@ export const Switch: typeof Web.Switch = ({ label, labelHidden, description, dis
 
 /** The value list a CheckboxGroup shares with the Checkboxes inside it (each takes part by its `value`). */
 interface CheckboxGroupState {
+  limit?: { max: number; reason: string };
   value: readonly string[];
   toggle: (value: string) => void;
   disabled: boolean;
@@ -253,11 +257,14 @@ interface CheckboxGroupState {
 }
 const CheckboxGroupContext = createContext<CheckboxGroupState | null>(null);
 
-export const Checkbox: typeof Web.Checkbox = ({ label, description, ...rest }) => {
+/** Terminal Checkbox — toggle one independently selectable option. */
+export const Checkbox: typeof Web.Checkbox = ({ label, description, disabledReason, ...rest }) => {
   const group = useContext(CheckboxGroupContext);
   // In a group, a checkbox with a value is one entry of the group's list: the group holds whether it is ticked.
   const member = group !== null && typeof rest.value === 'string' ? rest.value : null;
-  const isDisabled = useFieldLock(rest.isDisabled || group?.disabled);
+  const limited = group?.limit && member !== null && !group.value.includes(member) && group.value.length >= group.limit.max;
+  const reason = rest.isDisabled ? disabledReason : limited ? group.limit?.reason : undefined;
+  const isDisabled = useFieldLock(rest.isDisabled || group?.disabled || limited);
   const state = useToggleState({
     isSelected: member !== null && group ? group.value.includes(member) : rest.isSelected,
     defaultSelected: rest.defaultSelected,
@@ -276,7 +283,7 @@ export const Checkbox: typeof Web.Checkbox = ({ label, description, ...rest }) =
     // ticks it.
     <Pressable dir="row" gap={1} shrink={0} maxWidth="100%" alignSelf="start" disabled={isDisabled} autoFocus={rest.autoFocus} onPress={toggle}
       sem={{ role: 'checkbox', name: textOf(label as ReactNode) || rest['aria-label'] || '', checked: mixed ? 'mixed' : on, readonly: rest.isReadOnly || undefined,
-        invalid: v.invalid || undefined, errorText: typeof v.error === 'string' ? v.error : undefined, description: typeof description === 'string' ? description : undefined }}>
+        invalid: v.invalid || undefined, errorText: typeof v.error === 'string' ? v.error : undefined, description: reason ?? (typeof description === 'string' ? description : undefined) }}>
       {({ focused }) => (
         <>
           {/* The mark is one piece; the label beside it wraps (or is cut) when the row is narrow. */}
@@ -286,10 +293,11 @@ export const Checkbox: typeof Web.Checkbox = ({ label, description, ...rest }) =
           ) : (
             <Text shrink={0} colour={isDisabled ? 'faint' : v.invalid ? 'danger' : 'ink'} {...focusInk(focused)}>{mixed ? '[-]' : on ? '[x]' : '[ ]'}</Text>
           )}
-          {(label || description) && (
+          {(label || description || reason) && (
             <Box dir="column" shrink={1} minWidth={0}>
               {label ? <Text colour={isDisabled ? 'faint' : 'ink'}>{label}</Text> : null}
               {say(description as ReactNode)}
+              {say(reason)}
               {v.error ? <Text colour="danger">✗ {v.error}</Text> : null}
             </Box>
           )}
@@ -332,7 +340,7 @@ export const CheckboxGroup: typeof Web.CheckboxGroup = ({ label, description, er
     isInvalid: rest.isInvalid, errorMessage, validationBehavior: rest.validationBehavior, focus: () => {},
   });
   return (
-    <CheckboxGroupContext.Provider value={{ value, toggle, disabled: isDisabled, readOnly }}>
+    <CheckboxGroupContext.Provider value={{ value, toggle, disabled: isDisabled, readOnly, limit: rest.limit }}>
       <FieldFrame label={label} required={rest.isRequired} disabled={isDisabled} readOnly={readOnly} description={description} error={v.error}>
         <Box dir="column" shrink={0}
           sem={{ role: 'group', ...fieldSem({ label: label ?? rest['aria-label'], description, error: v.error, invalid: v.invalid, required: rest.isRequired }),

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Domains                                                + Add domain
+ Computers             │     Mail                │ Receive email at any name on a domain you own.
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │ ── Your domains ────────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ / Search             Filters ▾
+ Domains               │     Webhooks            │ 4 domains  [↻ Refresh]  View options ▾
+ Board                 │     Senders             │
+ Demo                  │     Usage               │ ▌ ada.example.test                   ● Working
+ Vault                 │                         │   What's left Nothing to do · Addresses None yet · Catch-all Off
+                       │   Inboxes               │
+On atlas ▾             │   Aada@hoody.email2     │   mail.example.test                ● Setup incomplete [Finish setup]
+ Programs              │   Awork@ada.hoody.ema…  │   What's left Mail records · Addresses None yet · Catch-all Off
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │   news.example.test                ● Setup incomplete [Finish setup]
+ Logs                  │                         │   What's left Signing records · Addresses None yet · Catch-all Off
+ Tunnels               │                         │
+ Notes                 │                         │   shop.example.test        ● Waiting for verification [Finish setup]
+ AI                    │                         │   What's left Ownership record · Addresses None yet · Catch-all Off
+ VMs                   │                         │
+                       │                         │
+                       │                         │ ── Provided by Hoody ───────────────────────────────────────────────
+                       │                         │ Hoody runs these domains: there are no records to add.
+                       │                         │ hoody.email ✓ Ready                                    [New address]
+                       │                         │   The default · 1 address
+                       │                         │ ada.hoody.email · Your subdomain                            [Manage]
+Account                │                         │   Any name before @ reaches you
+ Plans & Billing       │                         │ hoodymail.test ✓ Ready                                 [New address]
+ Referrals             │                         │   1 address
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

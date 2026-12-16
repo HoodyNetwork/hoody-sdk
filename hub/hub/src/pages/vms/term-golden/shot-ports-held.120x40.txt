@@ -3,19 +3,26 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  │ ! Another change to this VM may have gone through. Check it where it was made.
- Demo                  │
- Vault                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
-                       │  ────────────────────━━━━━━━──────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Ports ──────────────────────────────────────────────────────────────────── [Open a port] ─
- Programs              │  Ports that lead into the VM.
- Schedules             │  ◷ The new ports of win11 may have gone through. It is not      [Check again]  [Stop tracking]
- Scripts               │    confirmed yet.
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ────────────────────━━━━━━━──────────────────────────────────────────────────────────────────
+ Board                 │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Ports that lead into the VM.
+ Vault                 │  ◷ The new ports of win11 may have gone through. It is not      [Check again]  [Stop tracking]
+                       │    confirmed yet.
+On atlas ▾             │  · No open ports
+ Programs              │    The VM can reach out, and nothing can reach in.
+ Schedules             │    Open a port to let a service in.
+ Scripts               │
  Logs                  │
- Tunnels               │  · No open ports
- Notes                 │    The VM can reach out, and nothing can reach in. Open a port to let a
- AI                    │    service in.
+ Tunnels               │
+ Notes                 │
+ AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

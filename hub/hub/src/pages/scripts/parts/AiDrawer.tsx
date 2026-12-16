@@ -39,6 +39,7 @@ interface Proposal {
   base: string;
 }
 
+/** Ask the assistant for a script change and show the proposal for review. */
 export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse }: AiDrawerProps) {
   const t = useStrings(strings);
   const validate = useValidate();
@@ -151,12 +152,13 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   );
 
   return (
-    <Drawer resizeKey="scripts-ai-drawer"
+    <Drawer resizeKey="scripts-ai-drawer" overlayId="scripts-ai"
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
       title={t(failing ? 'ai.titleFix' : 'ai.title')}
       subtitle={t('ai.sub', { name: item.name })}
       size="lg"
+      height={proposal ? 'full' : 'fit'}
       dirty={proposal !== null || (text.trim() !== '' && text !== prefill.current)}
       // One primary per state: Send until there is a proposal, then Use this change (Send stays as the way to ask again).
       // Close is the kit's Cancel, so it asks first over unsent words, as × and Esc do.
@@ -205,18 +207,16 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
                 </SubSection>
               ) : null}
               {stat ? (
-                <div className={s.diff}>
-                  <CodeBlock
-                    wrap
-                    lang="diff"
-                    label={t('ai.diff')}
-                    code={stat.ops
-                      .filter((o) => o.t !== ' ')
-                      .slice(0, 80)
-                      .map((o) => `${o.t} ${o.line}`)
-                      .join('\n')}
-                  />
-                </div>
+                <CodeBlock
+                  wrap
+                  lang="diff"
+                  label={t('ai.diff')}
+                  code={stat.ops
+                    .filter((o) => o.t !== ' ')
+                    .slice(0, 80)
+                    .map((o) => `${o.t} ${o.line}`)
+                    .join('\n')}
+                />
               ) : null}
             </Stack>
           </Section>

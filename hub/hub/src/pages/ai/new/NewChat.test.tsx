@@ -27,6 +27,7 @@ import strings from './NewChat.strings.en.json';
 import aiStrings from '../strings.en.json';
 import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
+import chooserStrings from '@kit/pickers/ModelChooser.strings.en.json';
 import { isOff } from '@app/testing';
 import type * as AiData from '../data';
 import type * as CoreModule from '@core';
@@ -107,11 +108,18 @@ async function open(path: string, o: OpenOpts = {}) {
 
 const heading = () => screen.findByRole('heading', { level: 1, name: strings.title });
 const optionsChip = () => screen.getByRole('button', { name: /^Options/ });
+const modelChip = () => screen.getByRole('button', { name: /^Model: / });
 const agentChip = () => screen.getByRole('button', { name: /^Agent: / });
 /** The agent chip names the agent the chat would start on. */
 const agentIs = (name: string) => expect(agentChip()).toHaveAccessibleName(fill(strings['agent.chip'], { name }));
 const WORK = strings['agent.general'];
 const CHAT = strings['agent.chat'];
+/** Model drawer: the panel the Model chip opens (models and Claude/Google account sign-ins), once enabled. */
+async function openModel() {
+  await waitFor(() => expect(isOff(modelChip())).toBe(false));
+  await userEvent.click(modelChip());
+  return screen.findByRole('dialog', { name: strings['model.title'] });
+}
 /** Options: the panel the Options chip opens. While it is open the page behind it is out of reach. */
 async function openOptions() {
   await userEvent.click(optionsChip());
@@ -135,8 +143,14 @@ const pickAgent = async (picker: HTMLElement, name: string) => {
   await userEvent.click(await rowOf(picker, name));
   await userEvent.click(within(picker).getByRole('button', { name: strings['pick.useAgent'] }));
 };
-/** The list folds its one filter into Filters: open it, then Can do, then the value (its menu item carries the count). */
-const narrowTo = async (picker: HTMLElement, label: string) => {
+/** Pick the capability directly on a wide toolbar or from the Filters menu when space is tight. */
+const narrowTo = async (picker: HTMLElement, label: string, layout: 'inline' | 'menu') => {
+  if (layout === 'inline') {
+    const group = within(picker).getByRole('radiogroup', { name: strings['pick.filter'] });
+    await userEvent.click(within(group).getByRole('radio', { name: label }));
+    expect(within(group).getByRole('radio', { name: label })).toHaveAttribute('aria-checked', 'true');
+    return;
+  }
   if (!screen.queryByRole('dialog', { name: 'Filters' })) await userEvent.click(within(picker).getByRole('button', { name: /^Filters/ }));
   await userEvent.click(within(screen.getByRole('dialog', { name: 'Filters' })).getByRole('button', { name: new RegExp(`^${strings['pick.filter']}`) }));
   await userEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp(`^${label}`) }));
@@ -158,6 +172,7 @@ afterEach(() => {
   provideActiveConversations(null);
   queryClient.clear();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
 });
 
 describe('New chat: the screen', () => {
@@ -362,6 +377,7 @@ describe('the agent picker', () => {
     const again = await openPicker();
     expect(await rowOf(again, 'reviewer')).toHaveTextContent(strings['pick.current']);
     expect(await rowOf(again, 'reviewer')).toHaveAttribute('aria-selected', 'true');
+    expect(isOff(within(again).getByRole('button', { name: strings['pick.useAgent'] }))).toBe(true);
     expect(within(again).getByRole('button', { name: strings['pick.useAgent'] })).toHaveAccessibleDescription(strings['pick.already']);
     await pickAgent(again, 'chat');
     await waitFor(() => agentIs(CHAT));
@@ -385,6 +401,7 @@ describe('the agent picker', () => {
     const picker = await openPicker();
     const row = await rowOf(picker, 'reviewer');
     expect(row).toHaveAttribute('aria-selected', 'true');
+    expect(isOff(within(picker).getByRole('button', { name: strings['pick.useAgent'] }))).toBe(true);
     expect(within(picker).getByRole('button', { name: strings['pick.useAgent'] })).toHaveAccessibleDescription(strings['pick.already']);
     row.focus();
     await userEvent.keyboard('{Enter}');
@@ -402,7 +419,22 @@ describe('the agent picker', () => {
     expect(router.state.location.search).not.toHaveProperty('agent');
   });
 
-  it('search covers the name and the description; the filter narrows by what an agent can do, or to the person\'s own', async () => {
+  it.each(['menu', 'inline'] as const)('search covers the name and the description and filters by capability or ownership (%s)', async (layout) => {
+    if (layout === 'menu') {
+      // The test DOM has no layout. Give the picker toolbar less room than its five choices need.
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('toolbar') ? 390 : width;
+        },
+      });
+      Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('toolbar') && this.querySelector('[role="radiogroup"]') ? 640 : 0;
+        },
+      });
+    }
     await open('/ai/new', { agents: [...newChatSeed(), { name: 'docs', provenance: 'user', description: 'Writes the handbook', strict_tools: true, tools: ['read_file'] }] });
     await heading();
     const picker = await openPicker();
@@ -413,10 +445,10 @@ describe('the agent picker', () => {
     expect(pickRow(picker, 'docs')).not.toBeNull();
     await userEvent.clear(search);
     await rowOf(picker, 'mine');
-    await narrowTo(picker, strings['pick.reach.read']);
+    await narrowTo(picker, strings['pick.reach.read'], layout);
     await waitFor(() => expect(pickRow(picker, 'general')).toBeNull());
     expect([...picker.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual(['docs', 'reviewer']);
-    await narrowTo(picker, strings['pick.yours']);
+    await narrowTo(picker, strings['pick.yours'], layout);
     await waitFor(() => expect(pickRow(picker, 'reviewer')).toBeNull());
     expect([...picker.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual(['docs', 'mine']);
   });
@@ -495,26 +527,34 @@ describe('Options', () => {
     expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: 'shop' }));
   });
 
-  it('Claude Code is offered only when ready; otherwise it says so and links its setup', async () => {
-    await open('/ai/new', { claude: { logged_in: 'logged_out' } });
-    const panel = await openOptions();
-    const cc = within(panel).getByRole('radio', { name: strings['runs.claude'] });
-    await waitFor(() => expect(within(panel).getByText(fill(strings['runs.claudeNotReady'], { computer: 'atlas' }), { exact: false })).toBeInTheDocument());
-    expect(isOff(cc)).toBe(true);
-    expect(within(panel).getByRole('link', { name: strings['runs.claudeSetup'] })).toHaveAttribute('href', '/ai/models?section=claude');
+  it('Claude Code is selectable only when ready; otherwise the model drawer says it is signed out and opens its setup', async () => {
+    const router = await open('/ai/new', { claude: { logged_in: 'logged_out' } });
+    await heading();
+    const drawer = await openModel();
+    const cc = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
+    expect(cc).not.toBeChecked();
+    expect(cc).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.account.signedOut']));
+    await userEvent.click(cc);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ai/models'));
+    expect(router.state.location.search).toMatchObject({ section: 'claude' });
   });
 
   it('a realm whose default is Claude Code preselects it while nothing is remembered; a remembered pick wins', async () => {
-    await open('/ai/new', { claude: {}, acpDefault: 'claude' });
+    await open('/ai/new', { claude: {}, acpDefault: 'claude', first: catalogueRules() });
     await heading();
-    await waitFor(() => expect(optionsChip()).toHaveAccessibleName(fill(strings['options.chipSummary'], { summary: strings['summary.claude'] })));
-    const panel = await openOptions();
-    await userEvent.click(within(panel).getByRole('radio', { name: strings['runs.hoody'] }));
+    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] })));
+    const drawer = await openModel();
+    expect(await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeChecked();
+    await userEvent.click(await within(drawer).findByRole('option', { name: /^Hoody Free\b/ }));
+    await waitFor(() => expect(accountPref(PREF_KEY, parseRemembered).get().runsWith).toBe('hoody'));
     cleanup();
-    await open('/ai/new', { claude: {}, acpDefault: 'claude', remount: true });
+    await open('/ai/new', { claude: {}, acpDefault: 'claude', first: catalogueRules(), remount: true });
     await heading();
     await waitFor(() => expect(reads('/acp/default').length).toBeGreaterThan(0));
-    expect(optionsChip()).toHaveAccessibleName(new RegExp(`^${strings['options.chip']}$`));
+    // The remembered pick wins over the realm default: the chip names the Hoody Free model, not the Claude account.
+    await waitFor(() => expect(modelChip()).toHaveAccessibleName(/^Model: Hoody Free\b/));
+    expect(modelChip()).not.toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] }));
+    expect(accountPref(PREF_KEY, parseRemembered).get().runsWith).toBe('hoody');
   });
 });
 
@@ -664,15 +704,20 @@ describe('reads, drawers and what is remembered', () => {
     expect(every.length).toBeGreaterThan(0);
   });
 
-  it('with Hoody\'s agent, Anthropic\'s models need a key even where the computer has Claude Code: the words never name the Claude plan', async () => {
-    // Claude Code is there and signed in; this chat runs with Hoody's agent (the default), whose Anthropic models a plan cannot pay for.
+  it('Anthropic models say "Claude account or API key" when the computer has Claude Code, and "API key" alone when it does not', async () => {
     await open('/ai/new', { first: catalogueRules(), claude: {} });
     await heading();
-    await userEvent.click(screen.getByRole('button', { name: /^Model: / }));
-    const drawer = await screen.findByRole('dialog', { name: strings['model.title'] });
+    const drawer = await openModel();
     await userEvent.click(await within(drawer).findByRole('button', { name: 'Anthropic' }));
-    expect(await within(drawer).findByText('Needs setup · API key')).toBeInTheDocument();
-    expect(within(drawer).queryByText(/Claude plan or API key/)).toBeNull();
+    expect(await within(drawer).findByText('Needs setup · Claude account or API key')).toBeInTheDocument();
+    cleanup();
+    queryClient.clear();
+    await open('/ai/new', { first: catalogueRules() });
+    await heading();
+    const drawerNoCc = await openModel();
+    await userEvent.click(await within(drawerNoCc).findByRole('button', { name: 'Anthropic' }));
+    expect(await within(drawerNoCc).findByText('Needs setup · API key')).toBeInTheDocument();
+    expect(within(drawerNoCc).queryByText(/Claude account|Claude plan/)).toBeNull();
   });
 
   it('no write is reachable from anything on the screen', async () => {
@@ -842,24 +887,26 @@ describe('reads, drawers and what is remembered', () => {
     queryClient.clear();
     await open('/ai/new', { claude: {}, acpDefault: 'claude', first: noneReady() });
     await heading();
-    await waitFor(() => expect(optionsChip()).toHaveAccessibleName(new RegExp(strings['summary.claude'])));
+    await waitFor(() => expect(modelChip()).toHaveAccessibleName(fill(strings['model.chip'], { name: strings['model.claudeAccount'] })));
     await waitFor(() => expect(reads('/models').length + every.filter((r) => r.path.endsWith('/models')).length).toBeGreaterThan(0));
     expect(screen.queryByText(strings['band.noModel'], { exact: false })).toBeNull();
   });
 
-  it('Claude Code that cannot be checked says so with Check again, never "not ready"', async () => {
+  it('Claude Code that cannot be checked says so in the model drawer with Check again, never "not ready"', async () => {
     await open('/ai/new', { acpFails: true });
-    const panel = await openOptions();
-    await waitFor(() => expect(within(panel).getByText(new RegExp(fill(strings['runs.claudeUnknown'], { computer: 'atlas' })))).toBeInTheDocument());
-    expect(within(panel).queryByText(fill(strings['runs.claudeNotReady'], { computer: 'atlas' }), { exact: false })).toBeNull();
-    expect(within(panel).getByRole('button', { name: strings['runs.claudeRetry'] })).toBeInTheDocument();
+    await heading();
+    const drawer = await openModel();
+    await waitFor(() => expect(within(drawer).getByText(fill(strings['model.membershipRead'], { computer: 'atlas' }))).toBeInTheDocument());
+    expect(within(drawer).queryByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeNull();
+    expect(within(drawer).getByRole('button', { name: strings['runs.claudeRetry'] })).toBeInTheDocument();
   });
 
-  it('while Claude Code is being checked it says so', async () => {
+  it('while Claude Code is being checked it neither offers it nor claims it failed or is not set up', async () => {
     await open('/ai/new', { first: [reply(routes.acp, () => new Promise(() => undefined))] });
-    const panel = await openOptions();
-    expect(within(panel).getByText(fill(strings['runs.claudeChecking'], { computer: 'atlas' }), { exact: false })).toBeInTheDocument();
-    expect(within(panel).queryByText(fill(strings['runs.claudeNotReady'], { computer: 'atlas' }), { exact: false })).toBeNull();
+    await heading();
+    const drawer = await openModel();
+    expect(within(drawer).queryByRole('radio', { name: chooserStrings['mc.account.claude'] })).toBeNull();
+    expect(within(drawer).queryByText(fill(strings['model.membershipRead'], { computer: 'atlas' }))).toBeNull();
   });
 
   it('with no computer the page still has its one heading, and asks for a computer', async () => {
@@ -901,9 +948,8 @@ describe('reads, drawers and what is remembered', () => {
 
 const cwdsAsked = () => every.filter((r) => r.path.endsWith('/sessions/cwds')).length;
 const claudeLines = (panel: HTMLElement) => ({
-  unknown: within(panel).queryByText(new RegExp(fill(strings['runs.claudeUnknown'], { computer: 'atlas' }))),
-  notReady: within(panel).queryByText(fill(strings['runs.claudeNotReady'], { computer: 'atlas' }), { exact: false }),
-  setup: within(panel).queryByRole('link', { name: strings['runs.claudeSetup'] }),
+  card: within(panel).queryByRole('radio', { name: chooserStrings['mc.account.claude'] }),
+  unknown: within(panel).queryByText(fill(strings['model.membershipRead'], { computer: 'atlas' })),
   again: within(panel).queryByRole('button', { name: strings['runs.claudeRetry'] }),
 });
 
@@ -966,31 +1012,26 @@ describe('every read: unreadable is unknown, an empty answer is empty', () => {
   // absent), then one malformed row per field the classifier reads, then rows that contradict themselves.
   const ok = (row: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ status: 'ok', report: { agents: [{ name: 'codex', installed: false, logged_in: 'unknown', startable: false }, row], ...extra } });
   const real = { name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in', source: 'credentials file', version: '2.1.308', auto_approving: true, install_hint: 'sudo npm install -g @anthropic-ai/claude-code', login_hint: 'claude auth login', setup_user: 'ada', model: 'sonnet', env_display: ['ANTHROPIC_API_KEY=••••'] };
-  const radio = (panel: HTMLElement) => within(panel).getByRole('radio', { name: strings['runs.claude'] });
   for (const [what, body, view] of [
-    ['signed in, enabled, startable (every optional field the agent sends)', ok({ ...real, login_verified: true, install_state: 'ok', missing_launcher: false }), 'ready'],
-    ['signed in, with the optional fields omitted', ok({ name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in' }), 'ready'],
-    ['installed and signed in but not enabled (enabled omitted)', ok({ ...real, enabled: undefined }), 'notReady'],
-    ['not installed', ok({ name: 'claude', installed: false, logged_in: 'unknown', startable: false, install_hint: real.install_hint }), 'notReady'],
-    ['its launcher missing', ok({ name: 'claude', installed: false, missing_launcher: true, logged_in: 'unknown', startable: false }), 'notReady'],
-    ['signed out', ok({ ...real, logged_in: 'logged_out' }), 'notReady'],
+    ['signed in, enabled, startable (every optional field the agent sends)', ok({ ...real, login_verified: true, install_state: 'ok', missing_launcher: false }), 'signedIn'],
+    ['signed in, with the optional fields omitted', ok({ name: 'claude', installed: true, enabled: true, startable: true, logged_in: 'logged_in' }), 'signedIn'],
+    ['installed and signed in but not enabled (enabled omitted)', ok({ ...real, enabled: undefined }), 'setup'],
+    ['not installed', ok({ name: 'claude', installed: false, logged_in: 'unknown', startable: false, install_hint: real.install_hint }), 'setup'],
+    ['its launcher missing', ok({ name: 'claude', installed: false, missing_launcher: true, logged_in: 'unknown', startable: false }), 'setup'],
+    ['signed out', ok({ ...real, logged_in: 'logged_out' }), 'signedOut'],
     ['a sign-in the agent could not tell', ok({ ...real, logged_in: 'unknown' }), 'unknown'],
   ] as const) {
     it(`Claude Code, real answer: ${what} reads ${view}`, async () => {
       await open('/ai/new', { acpBody: body });
-      const panel = await openOptions();
-      if (view === 'ready') {
-        await waitFor(() => expect(isOff(radio(panel))).toBe(false));
-        expect(claudeLines(panel).unknown).toBeNull();
-        expect(claudeLines(panel).notReady).toBeNull();
-      } else if (view === 'notReady') {
-        await waitFor(() => expect(claudeLines(panel).notReady).not.toBeNull());
-        expect(claudeLines(panel).unknown).toBeNull();
-        expect(isOff(radio(panel))).toBe(true);
+      await heading();
+      const drawer = await openModel();
+      const card = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
+      expect(card).toHaveAccessibleDescription(new RegExp(chooserStrings[`mc.account.${view}`]));
+      if (view === 'unknown') {
+        expect(claudeLines(drawer).unknown).not.toBeNull();
+        expect(claudeLines(drawer).again).not.toBeNull();
       } else {
-        await waitFor(() => expect(claudeLines(panel).unknown).not.toBeNull());
-        expect(claudeLines(panel).setup).toBeNull();
-        expect(isOff(radio(panel))).toBe(true);
+        expect(claudeLines(drawer).unknown).toBeNull();
       }
     });
   }
@@ -1022,21 +1063,21 @@ describe('every read: unreadable is unknown, an empty answer is empty', () => {
   ] as const) {
     it(`Claude Code: ${what} is unknown with Check again, never setup advice`, async () => {
       await open('/ai/new', { acpBody: body });
-      const panel = await openOptions();
-      await waitFor(() => expect(claudeLines(panel).unknown).not.toBeNull());
-      expect(claudeLines(panel).notReady).toBeNull();
-      expect(claudeLines(panel).setup).toBeNull();
-      expect(claudeLines(panel).again).not.toBeNull();
-      expect(isOff(radio(panel))).toBe(true);
+      await heading();
+      const drawer = await openModel();
+      await waitFor(() => expect(claudeLines(drawer).unknown).not.toBeNull());
+      expect(claudeLines(drawer).card).toBeNull();
+      expect(claudeLines(drawer).again).not.toBeNull();
     });
   }
 
-  it('Claude Code: an agent list without Claude Code says it is not ready, with its setup', async () => {
+  it('Claude Code: an agent list without Claude Code hides the Claude account card without showing a read error', async () => {
     await open('/ai/new', { acpBody: { status: 'ok', report: { agents: [] } } });
-    const panel = await openOptions();
-    await waitFor(() => expect(claudeLines(panel).notReady).not.toBeNull());
-    expect(claudeLines(panel).setup).not.toBeNull();
-    expect(claudeLines(panel).unknown).toBeNull();
+    await heading();
+    await waitFor(() => expect(reads('/acp/agents').length).toBeGreaterThan(0));
+    const drawer = await openModel();
+    expect(claudeLines(drawer).card).toBeNull();
+    expect(claudeLines(drawer).unknown).toBeNull();
   });
 
   it('agents: an entry the Hub cannot read is the error band with Try again', async () => {
@@ -1273,6 +1314,39 @@ describe('starting a chat (through the starter)', () => {
     expect(writes()).toEqual([]);
   });
 
+  it('Automatic review in Options: off by default and not remembered; on, the start carries it and the chip says so', async () => {
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    const panel = await openOptions();
+    const sw = within(settingOf(panel, strings['autoReview.legend'])).getByRole('switch');
+    expect(sw).not.toBeChecked();
+    expect(settingOf(panel, strings['autoReview.legend'])).toHaveTextContent(strings['autoReview.off']);
+    await userEvent.click(sw);
+    expect(settingOf(panel, strings['autoReview.legend'])).toHaveTextContent(strings['autoReview.on']);
+    await closeOptions();
+    expect(optionsChip()).toHaveAccessibleName(new RegExp(strings['summary.autoReview']));
+    await typeAndSend('Fix the build');
+    expect(f.log.starts.map((x) => x.opts.autoReview)).toEqual([true]);
+    expect(writes()).toEqual([]);
+  });
+
+  it('Automatic review ends with the start that took it: the next start on this page is off again', async () => {
+    const f = fakeStarter();
+    await open('/ai/new');
+    await heading();
+    let panel = await openOptions();
+    await userEvent.click(within(settingOf(panel, strings['autoReview.legend'])).getByRole('switch'));
+    await closeOptions();
+    await typeAndSend('Fix the build');
+    // Opened with no link to go to: the page stays, and says so.
+    f.phase({ k: 'opened', ref: { computer: HANDLE, realm: PERSONAL, sid: '?' } });
+    expect(await screen.findByText(strings['start.unlinked'])).toBeInTheDocument();
+    expect(optionsChip()).not.toHaveAccessibleName(new RegExp(strings['summary.autoReview']));
+    panel = await openOptions();
+    expect(within(settingOf(panel, strings['autoReview.legend'])).getByRole('switch')).not.toBeChecked();
+  });
+
   it('a start the starter refuses says it was not sent, until the draft changes', async () => {
     const f = fakeStarter();
     f.starter.start = () => false;
@@ -1346,12 +1420,11 @@ describe('starting a chat (through the starter)', () => {
   it("All realms, a computer in one realm: the model list asks Claude Code in that realm too, never in the top bar's All realms", async () => {
     await open('/ai/new', { realm: 'all', claude: {} });
     await heading();
-    const panel = await openOptions();
-    const cc = within(panel).getByRole('radio', { name: strings['runs.claude'] });
-    await waitFor(() => expect(isOff(cc)).toBe(false));
+    const drawer = await openModel();
+    const cc = await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] });
     const before = reads('/acp/agents').length;
     await userEvent.click(cc);
-    await closeOptions();
+    await userEvent.click(await within(drawer).findByRole('button', { name: strings['model.accountDone'] }));
     // Runs with Claude Code: the model list reads its Claude Code part. GET /acp/agents refuses 'all' unsent, so this read
     // reaches the agent only when it names the chat's realm.
     await waitFor(() => expect(reads('/acp/agents').length).toBeGreaterThan(before), { timeout: 5000 });
@@ -1527,14 +1600,16 @@ describe('starting a chat (through the starter)', () => {
   it('Strict, a folder and Claude Code reach the start as chosen', async () => {
     const f = fakeStarter();
     await open('/ai/new', { claude: {} });
+    await heading();
     const panel = await openOptions();
     await userEvent.click(within(panel).getByRole('radio', { name: strings['approvals.strict'] }));
-    await waitFor(() => expect(isOff(within(panel).getByRole('radio', { name: strings['runs.claude'] }))).toBe(false));
-    await userEvent.click(within(panel).getByRole('radio', { name: strings['runs.claude'] }));
     await userEvent.click(within(panel).getByRole('button', { name: new RegExp(strings['folder.legend']) }));
     await userEvent.click(await screen.findByRole('option', { name: strings['folder.another'] }));
     await userEvent.type(await within(panel).findByRole('combobox', { name: strings['folder.path'] }), '/srv/shop{Escape}');
     await closeOptions();
+    const drawer = await openModel();
+    await userEvent.click(await within(drawer).findByRole('radio', { name: chooserStrings['mc.account.claude'] }));
+    await userEvent.click(await within(drawer).findByRole('button', { name: strings['model.accountDone'] }));
     await typeAndSend('ship it');
     expect(f.log.starts).toEqual([{ text: 'ship it', opts: { agent: 'general', claude: { model: '' }, cwd: '/srv/shop', strict: true } }]);
   });

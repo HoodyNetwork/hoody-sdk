@@ -1,7 +1,7 @@
-// Vitest: the list's columns (Time, Result, From, What, Visitor, Took), the Visitor column per source, and the
-// windowing of a long list at one fixed row height.
+// Vitest: the Logs row list renders title + non-OK status, body-font meta (request lead, source only on Everything,
+// visitor IP only on visitor sources, duration formatted as ms/s), right-aligned time, and windowing for 2,000 rows.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@app/testing';
+import { cleanup, fireEvent, render } from '@app/testing';
 import type { Snapshot } from './controller';
 import { DEFAULT_VIEW, type DataItem } from './logic';
 import { LogList } from './parts/LogList';
@@ -11,12 +11,12 @@ import strings from './strings.en.json';
 const table = strings as Record<string, string>;
 const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(o?.[x] ?? ''))) as never;
 
-const visit = (n: number, ip?: string): DataItem => ({
+const visit = (n: number, ip?: string, durationMs = 12): DataItem => ({
   kind: 'kit',
   k: `k${n}`,
   t: 1_700_000_000_000 - n * 1000,
   id: n,
-  row: { id: n, serviceName: 'files', method: 'GET', url: '/files/a.txt?token_ref=secret', status: n % 7 === 0 ? 429 : 200, durationMs: 12, ...(ip ? { clientIp: ip } : {}) },
+  row: { id: n, serviceName: 'files', method: 'GET', url: '/files/a.txt?token_ref=secret', status: n % 7 === 0 ? 429 : 200, durationMs, ...(ip ? { clientIp: ip } : {}) },
 });
 
 const snap = (items: DataItem[], source: Source): Snapshot => ({
@@ -33,41 +33,39 @@ const snap = (items: DataItem[], source: Source): Snapshot => ({
 
 const props = { t, selected: undefined, onSelect: () => {}, onOlder: () => {}, onNewer: () => {}, onJump: () => {}, onReading: () => {}, active: undefined, onActive: () => {} };
 
-describe('LogList columns', () => {
+describe('LogList rows', () => {
   afterEach(cleanup);
 
-  it('heads and fills Time, Result, From, What, Visitor, Took in that order', () => {
-    const { container } = render(<LogList {...props} snap={snap([visit(7, '203.0.113.7')], 'visits')} />);
-    const head = container.querySelector('[aria-hidden="true"]') as HTMLElement;
-    expect(Array.from(head.children).map((c) => c.textContent)).toEqual(['Time', 'Result', 'From', 'What happened', 'Visitor', 'Took']);
+  it('shows title, non-OK status, request lead, visitor IP and duration without a mono table header or redundant From', () => {
+    const { container } = render(<LogList {...props} snap={snap([visit(7, '203.0.113.7', 4200)], 'visits')} />);
+    expect(container.querySelector('[class*="columns"]')).toBeNull();
     const row = container.querySelector('button[data-key="k7"]') as HTMLElement;
-    const cells = Array.from(row.children).map((c) => c.textContent);
-    expect(cells.slice(1)).toEqual(['Too many requests', 'Visits', 'GET 429Files: tried to open /files/a.txt', '203.0.113.7', '12 ms']);
-    expect(row.children[4]?.getAttribute('title')).toBe('203.0.113.7');
+    expect(row.textContent).toContain('Files: tried to open');
+    expect(row.textContent).toContain('Too many requests');
+    expect(row.textContent).toContain('GET 429 /files/a.txt');
+    expect(row.textContent).toContain('203.0.113.7');
+    expect(row.textContent).toContain('4.2 s');
+    expect(row.textContent).not.toContain('Visits');
   });
 
-  it('leads a visit with its method and status and trails its path, never its query string; a Bot call has neither', () => {
+  it('shows source only on Everything, hides OK status, strips query strings, and formats short durations in ms', () => {
     const bot: DataItem = { kind: 'kit', k: 'kb', t: 1, row: { id: 9, serviceName: 'bots', method: 'POST', url: '/bots/support', status: 200, data: { bot_label: 'support' } } };
     const { container } = render(<LogList {...props} snap={snap([visit(1), bot], 'everything')} />);
-    const what = (k: string) => (container.querySelector(`button[data-key="${k}"]`) as HTMLElement).children[3] as HTMLElement;
-    expect(what('k1').textContent).toBe('GET 200Files: opened /files/a.txt');
+    const k1 = container.querySelector('button[data-key="k1"]') as HTMLElement;
+    const kb = container.querySelector('button[data-key="kb"]') as HTMLElement;
+    expect(k1.textContent).toContain('Files: opened');
+    expect(k1.textContent).toContain('GET 200 /files/a.txt');
+    expect(k1.textContent).toContain('Visits');
+    expect(k1.textContent).toContain('12 ms');
+    expect(k1.textContent).not.toContain('OK');
     expect(container.textContent).not.toContain('token_ref');
-    expect(what('kb').textContent).toBe('Bot call: support');
+    expect(kb.textContent).toContain('Bot call: support');
+    expect(kb.textContent).not.toContain('/bots/support');
   });
 
-  it('a row with no address leaves its Visitor cell empty and keeps the other columns in place', () => {
-    const { container } = render(<LogList {...props} snap={snap([visit(1)], 'everything')} />);
-    const row = container.querySelector('button[data-key="k1"]') as HTMLElement;
-    expect(row.children.length).toBe(6);
-    expect(row.children[4]?.textContent).toBe('');
-    expect(row.children[5]?.textContent).toBe('12 ms');
-  });
-
-  it('a source without addresses has no Visitor column at all', () => {
+  it('a source without addresses omits Visitor data completely', () => {
     const { container } = render(<LogList {...props} snap={snap([visit(1, '203.0.113.7')], 'helper')} />);
-    expect(screen.queryByText('Visitor')).toBeNull();
     const row = container.querySelector('button[data-key="k1"]') as HTMLElement;
-    expect(row.children.length).toBe(5);
     expect(row.textContent).not.toContain('203.0.113.7');
   });
 
@@ -77,7 +75,7 @@ describe('LogList columns', () => {
     expect(container.querySelectorAll('button[data-key]').length).toBeLessThan(80);
     expect(container.querySelector('button[data-key="k1999"]')).toBeNull();
     const list = container.querySelector('[role="region"]') as HTMLElement;
-    fireEvent.scroll(list, { target: { scrollTop: 32 * 2000 } });
+    fireEvent.scroll(list, { target: { scrollTop: 52 * 2000 } });
     expect(container.querySelector('button[data-key="k1999"]')).not.toBeNull();
     expect(container.querySelector('button[data-key="k0"]')).toBeNull();
     expect(container.querySelectorAll('button[data-key]').length).toBeLessThan(80);

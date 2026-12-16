@@ -3,38 +3,38 @@
  Computers             │   Skills   Instructions  ▌Memory
  Files                 │  Memory
  Bots                  │  What agents learned while working on atlas. Agents recall it when it
- Board                 │  fits the task.
- Demo                  │
- Vault                 │  Memory of
-                       │  (•) Realm Personal  ( ) Global
-On atlas ▾             │  │ i Realm Personal · Choosing this realm's memory host… ·   Use this computer   Hide details
- Programs              │  │   memory on
+ Email               3 │  fits the task.
+ Domains               │
+ Board                 │  Memory of
+ Demo                  │  (•) Realm Personal  ( ) Global
+ Vault                 │  │ i Realm Personal · Choosing this realm's memory host… ·   Use this computer   Hide details
+                       │  │   memory on
+On atlas ▾             │
+ Programs              │    ── Memory on or off ─────────────────────────────────────────────────────────────────────
  Schedules             │
- Scripts               │    ── Memory on or off ─────────────────────────────────────────────────────────────────────
- Logs                  │
- Tunnels               │    Agents remember what they       [■ on ]
- Notes                 │    learn in realm Personal
-▌AI                    │    Turns memory on or off for
- VMs                   │    every agent in realm Personal
-                       │    on atlas. What is stored
-Account                │    stays.
+ Scripts               │    Agents remember what they       [■ on ]
+ Logs                  │    learn in realm Personal
+ Tunnels               │    Turns memory on or off for
+ Notes                 │    every agent in realm Personal
+▌AI                    │    on atlas. What is stored
+ VMs                   │    stays.
+                       │
+                       │
+                       │
+                       │
+                       │    Memory hosts
+                       │    State                Choosing a memory host   Computers             atlas · this computer
+Account                │    ───────────────────────────────────────────   ───────────────────────────────────────────
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │    Memory hosts
- Account               │    State                Choosing a memory host   Computers             atlas · this computer
-                       │    ───────────────────────────────────────────   ───────────────────────────────────────────
+ Keys and tokens       │  ✗ Memory for realm Personal can't be read right now
+ API                   │    Try again in a moment. Nothing was changed.
+ Notifications      26 │    [Try again]
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
- Support               │  ✗ Memory for realm Personal can't be read right now
-                       │    Try again in a moment. Nothing was changed.
-                       │    [Try again]
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

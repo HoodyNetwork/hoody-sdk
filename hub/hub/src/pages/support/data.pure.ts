@@ -108,6 +108,8 @@ export function useTickets(status: TicketStatus | null) {
     partialError: qs.slice(1).find((q) => q.isError)?.error ?? null,
     cursorRefused,
     dropped: loaded.reduce((n, p) => n + (p?.dropped ?? 0), 0),
+    /** The list has requested another page, so all tickets it fetched stay in view. */
+    paged: qs.length > 1,
     nextCursor: last?.nextCursor ?? null,
     loadingMore: qs.length > 1 && !!tail?.isPending,
     loadMore: () => {

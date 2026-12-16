@@ -1,46 +1,20 @@
 // Fake-API states of the onboarding page for hub:dev, hub:shots, tests and specs, in core's format: the answers of
 // the routes the page reads, built from the one fixture world (Ada and her computer atlas).
-import { answers, commerce, containersRoute, defineFixtures, fixtureWorld, reply, setupFixtures, type FixtureRule } from '@core';
+import { answers, containersRoute, defineFixtures, fixtureWorld, reply, setupFixtures, subsListRoute, type FixtureRule } from '@core';
 import { WORDED } from './questions';
 import { routes } from './routes';
+import { optionRules, plansRule } from './fixtures.links';
+export { PLANS, plansRule } from './fixtures.links';
 
 const W = fixtureWorld;
 const atlas = W.computers[0]!;
 const raw = (status: string) => ({ id: atlas.id, name: atlas.name, status, project_id: atlas.project_id, server_name: atlas.server_name, server: atlas.server, realm_ids: atlas.realm_ids, created_at: atlas.created_at });
 // The setup read asks the same route with include_expired: core's setup rule answers that one, this rule the rest.
 const list = (rows: Array<Record<string, unknown>>): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: rows } }), { when: (r) => !r.query.include_expired });
-// The plans on sale (core's plans route, the one Billing reads), in the API's shape: Small, Medium and Large, each sold
-// monthly and yearly with 2 months free, as the catalogue answers. The page reads them only while the person waits in
-// line for a free server (Skip the queue).
-const term = (price: number, months: number, free = 0) => ({
-  term_months: months,
-  billed_months: months - free,
-  free_months: free,
-  discount_percent: 0,
-  list_cents: price * months,
-  charge_cents: price * (months - free),
-  savings_cents: price * free,
-  effective_cents_per_month: Math.floor((price * (months - free)) / months),
-});
-const plan = (id: string, family: string, title: string, cents: number, sort: number, cpu: number, ram: number, disk: number, computers: number) => ({
-  id,
-  family_id: family,
-  price_cents_per_month: cents,
-  hold_days: 7,
-  sort_order: sort,
-  ai_tier: sort === 1 ? 'plus' : 'pro',
-  resources: { cpu_cores: cpu, ram_gb: ram, disk_limit_gb: disk, max_computers: computers, network_limit_mbps: 250 * cpu, snapshots_per_computer: 3 },
-  text: { title, type_label: 'Shared server', description: '' },
-  billing_terms: [term(cents, 1), term(cents, 12, 2)],
-});
-/** The catalogue's answer. Medium is listed first: the page puts the cheapest first itself. */
-export const PLANS = [
-  plan('plan-pro-v2', 'fam-pro', 'Medium', 2900, 2, 4, 8, 160, 8),
-  plan('plan-plus-v2', 'fam-plus', 'Small', 1200, 1, 2, 4, 60, 3),
-  plan('plan-max-v1', 'fam-max', 'Large', 5900, 3, 8, 16, 320, 16),
-];
-export const plansRule = (plans: readonly unknown[] = PLANS): FixtureRule => reply(commerce.commerceRoutes.plansRoute, answers.ok({ data: { plans } }));
-const none = (kind: Parameters<typeof setupFixtures>[0]): FixtureRule[] => [list([]), ...setupFixtures(kind), plansRule()];
+// A setup state is an account with no paid plan, said outright: where another page's rules answer the subscriptions
+// read with a live plan, that plan would win over every free-server state (core/setup.ts).
+const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200, offset: 0 }));
+const none = (...args: Parameters<typeof setupFixtures>): FixtureRule[] => [list([]), noPlan, ...setupFixtures(...args), plansRule(), ...optionRules];
 
 // The questions the API lists (its catalogue), the answers the account has stored, and a write that answers as the
 // API does: the stored row back.
@@ -52,6 +26,7 @@ const stored = (key: string, options: string[] = []) => ({ question: key, versio
 // What this session's writes stored, per question: a later read answers with it, as the API does.
 const written = new Map<string, ReturnType<typeof stored>>();
 const asked = (answered: Array<ReturnType<typeof stored>>): FixtureRule[] => [
+  ...optionRules,
   reply(routes.answers, () => answers.ok({ data: { questions: catalogue, answers: [...answered.filter((a) => !written.has(a.question)), ...written.values()] } })),
   reply(routes.answer, (req) => {
     const body = (req.body ?? {}) as { version?: number; options?: string[] };
@@ -91,6 +66,11 @@ export default defineFixtures({
     adding: [list([raw('creating')]), ...asked([])],
     // No row yet; the free-tier status says the account's server is claimed.
     reserved: none('provisioning'),
+    // No row yet; a live paid plan's server takes the computer (the account is on the free-server list too: the plan wins).
+    paid: [reply(subsListRoute, answers.ok({ data: [{ id: 'sub_paid1', state: 'active', server_id: W.servers.find((x) => x.name === 'fra-7')!.id, server_name: 'fra-7', paid_through: '2099-01-01T00:00:00.000Z', active_operation_id: null }], total: 1, limit: 200, offset: 0 })), ...none('waiting')],
+    // No row yet; a paid plan just bought is still being set up while the account is on the free-server check's list
+    // (core setupFixtures 'paidSetup' answers the plan itself, so no noPlan here): the plan's words.
+    planSetup: [list([]), ...setupFixtures('paidSetup'), plansRule(), ...optionRules],
     // No row yet and the setup state does not answer: nothing is claimed either way.
     looking: [list([]), reply(containersRoute, answers.slow({ data: { computers: [] } }, 600000), { when: (r) => r.query.include_expired === 'true' }), ...asked([])],
     // The whole first run: no row, then a row being made, then running (the page's own reads move it).
@@ -107,10 +87,30 @@ export default defineFixtures({
     // A row whose status the page cannot read: its state is unknown, never "not running".
     unknown: [list([{ ...raw('running'), status: undefined }]), ...quiet],
     invite: none('invite'),
+    inviteFailed: none('invite', { signupCodeFailed: true }),
+    inviteTrouble: none('invite'),
+    held: none('held'),
+    heldNoTime: none('held', { releaseAt: null }),
+    heldEnded: none('held', { releaseAt: '2020-01-01T00:00:00.000Z' }),
+    heldClaim: none('held', { claim: true }),
+    emailChange: none('emailChange'),
+    review: none('review'),
+    reviewDenied: none('review', { denied: true, deniedReason: 'We could not confirm this account. An invite code still works.' }),
+    mailbox: none('mailbox'),
+    expired: none('expired'),
+    reinstalled: none('reinstalled'),
     // The free-server check: invited (Home starts it), and a pass.
     checkRequired: none('checkRequired'),
+    checkAhead: none('checkRequired', { ahead: true }),
+    checkPhone: none('checkPhone'),
+    checkReview: none('checkReview'),
+    checkRefused: none('checkRefused'),
+    checkRefusedMessage: none('checkRefused', { refusedMessage: 'Only one free server per person. Your other account already has one.' }),
     checkPassed: none('checkPassed'),
     waiting: none('waiting'),
+    // Pair with Billing's matching fixture when following a yearly offer through checkout.
+    // Billing's default fixture sells monthly only.
+    'plans-terms-same': none('waiting'),
     // Waiting for a turn at the free-server check, no computer yet, every question answered (question 1 with two
     // picks): the answers fold, and each question shows its own row.
     checkWaiting: [...none('checkWaiting'), ...asked([stored('first_goal', ['ai_agents', 'files']), stored('main_users', ['team']), stored('found_via', ['github']), stored('ai_access', ['claude_sub', 'cursor'])])],

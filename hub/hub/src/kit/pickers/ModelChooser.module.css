@@ -1,6 +1,31 @@
-/* The model chooser's views: existing tokens only, no new grey. Cards use
-   --hx-card with an --hx-line border and --hx-hover, as the AI page tiles do; the current option --hx-selected with
-   --hx-selected-bar; attention and consent --hx-warn-t with --hx-warn text. */
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+
+/* Model choice cards share the selection, hover and warning treatments of the AI tiles. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+  padding-inline: var(--sp-2);
+  background: var(--hx-table-head-bg);
+  border-inline-start: var(--section-bar-w) solid var(--hx-panel-line);
+}
+
+@container (inline-size >= 320px) {
+  .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--sp-1);
+  }
+}
+
+@container (inline-size < 320px) {
+  .tools > :last-child {
+    padding-inline-start: var(--sp-3);
+  }
+}
 
 .browser {
   display: flex;
@@ -10,8 +35,18 @@
   container-type: inline-size;
 }
 
+.browser[data-compact] {
+  gap: var(--sp-2);
+}
+
+.browser[data-compact] .more {
+  gap: var(--sp-1);
+  padding-block-start: var(--sp-1);
+}
+
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
@@ -20,8 +55,7 @@
 .title {
   margin: 0;
   color: var(--hx-ink);
-  font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
+  font: var(--t-group);
   overflow-wrap: anywhere;
 }
 
@@ -38,7 +72,7 @@
   gap: var(--sp-2);
   align-items: center;
   padding-block: var(--sp-1);
-  background: var(--hx-card);
+  background: var(--hx-raised);
 }
 
 /* The field takes the chooser's width (the kit caps a page search; here the field is the view's own), less the
@@ -60,6 +94,12 @@
   font-size: var(--fs-sm);
 }
 
+.head .count {
+  margin-inline-start: auto;
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -69,8 +109,8 @@
 
 .sectionTitle {
   margin: 0;
-  color: var(--hx-muted);
-  font: var(--t-label);
+  color: var(--hx-ink);
+  font: var(--t-group);
 }
 
 .listbox {
@@ -81,10 +121,8 @@
 }
 
 .group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-half);
-  min-width: 0;
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-panel-line);
 }
 
 .groupHead {
@@ -92,11 +130,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
-  padding: var(--sp-1) var(--pad-row-x) 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--hx-table-head-bg);
   color: var(--hx-ink);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  min-width: 0;
+  font: var(--t-body-strong);
 }
 
 .groupName {
@@ -104,21 +141,41 @@
 }
 
 .groupFacts {
+  margin-inline-start: auto;
   color: var(--hx-muted);
-  font-weight: var(--fw-regular);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
 }
 
+/* The option and its description form one target. A dot means selected, never keyboard focus. */
 .option {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: var(--toggle-box) minmax(0, 1fr);
+  align-content: center;
   align-items: center;
-  gap: var(--sp-half) var(--sp-2);
-  min-height: var(--option-row-h);
-  min-width: 0;
-  padding: var(--pad-row-y) var(--pad-row-x);
-  border-radius: var(--r-2);
+  gap: var(--sp-half) var(--sp-3);
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3);
   color: var(--hx-ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: calc(var(--ctl-h) + var(--sp-2));
   cursor: pointer;
+}
+
+.option:not(:first-child) {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
+  border: var(--bw) solid var(--ctl-line-toggle);
+  border-radius: var(--r-round);
+  background: var(--hx-input-bg);
 }
 
 .option:hover {
@@ -126,18 +183,35 @@
 }
 
 .option[data-selected] {
+  position: relative;
   background: var(--hx-selected);
-  box-shadow: inset 3px 0 0 var(--hx-selected-bar);
+  font-weight: var(--fw-semibold);
+}
+
+.option[data-selected]::before {
+  position: absolute;
+  content: '';
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--section-bar-w);
+  background: var(--hx-selected-bar);
+}
+
+.option[data-selected] .marker {
+  border-color: var(--hx-ink);
+}
+
+.option[data-selected] .marker::before {
+  content: '';
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: var(--r-round);
+  background: var(--hx-ink);
 }
 
 .option:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
-}
-
-/* After the two rules above so both show: the chosen option keeps its bar while it has the focus ring. */
-.option[data-selected]:focus-visible {
-  box-shadow: inset 3px 0 0 var(--hx-selected-bar), var(--focus-ring-inset);
 }
 
 .option[data-off],
@@ -155,40 +229,37 @@
 
 .optText {
   display: flex;
-  flex: 1 1 12rem;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--sp-1);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .optLabel {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
+  margin-inline-end: auto;
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+}
+
+.tag + .tag::before {
+  content: '· ';
 }
 
 .tag {
-  flex: none;
-  padding: 0 var(--sp-1);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
   color: var(--hx-muted);
   font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
 }
 
-.optState {
-  flex: 1 1 100%;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
-
+.optState,
 .optFacts {
-  color: var(--hx-faint);
-  font-size: var(--fs-sm);
+  grid-column: 2;
+  color: var(--hx-muted);
+  font: var(--t-small);
 }
 
+/* Setup owns the visible title unless focus returns to the list heading. */
+.setupHead:not(:focus-within),
 .srOnly {
   position: absolute;
   width: 1px;
@@ -232,15 +303,22 @@
   color: var(--hx-ink);
 }
 
+.markMd {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+}
+
+.directory {
+  gap: var(--sp-4);
+}
+
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
+  display: grid;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
   padding: var(--sp-3);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
-  background: var(--hx-card);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .cardAttention {
@@ -252,23 +330,28 @@
 }
 
 .cardTop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  min-width: 0;
+  display: contents;
 }
 
-/* 6rem, not more: a two-column card (284 px) then keeps its button beside the name for "Set up" as for the shorter
-   "View", so one grid shows one card layout; narrower, every card wraps the same way. */
+.cardSetup {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
 .cardName {
-  flex: 1 1 6rem;
-  overflow: hidden;
   color: var(--hx-ink);
-  font-weight: var(--fw-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
+  font: var(--t-group);
+  overflow-wrap: anywhere;
+}
+
+.cardFacts,
+.card > .reason,
+.card > span:last-child:not(.cardFacts) {
+  grid-column: 2 / 4;
+}
+
+.card > .cardFacts {
+  grid-column: 2;
 }
 
 .cardFacts {
@@ -285,8 +368,8 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-2);
+  grid-template-columns: minmax(0, 1fr);
+  border: var(--bw) solid var(--hx-panel-line);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -295,6 +378,10 @@
 .cards > li {
   display: flex;
   min-width: 0;
+}
+
+.cards > li + li {
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
 .cards > li > .card {
@@ -322,10 +409,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-3);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
-  background: var(--hx-card);
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-panel-line);
 }
 
 .inUse {
@@ -386,16 +471,14 @@
   font-size: var(--fs-sm);
 }
 
-/* Cards stack in one column below 560 px of container width; Set up drops under the name below 360 px. */
-@container (max-width: 559px) {
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
+@container (inline-size < 300px) {
+  .cardTop .cardSetup {
+    grid-column: 2 / 4;
+    grid-row: 3;
   }
-}
 
-@container (max-width: 359px) {
-  .cardTop > .cardSetup {
-    flex-basis: 100%;
+  .card > .cardFacts {
+    grid-column: 2 / 4;
   }
 }
 
@@ -405,6 +488,39 @@
   .option {
     min-height: var(--touch-min);
   }
+}
+
+/* Keep the heading and cards on the same inset. At 180px per card plus the gaps, the whole row fits. */
+.accountGroup[role=radiogroup] {
+  container-type: inline-size;
+  gap: var(--sp-2);
+}
+
+.accountGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--sp-2);
+}
+
+@container (inline-size >= 368px) {
+  .accountGrid:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (inline-size >= 556px) {
+  .accountGrid:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.accountGrid .accountCard {
+  padding-inline: var(--sp-2);
+}
+
+.accountTitle {
+  white-space: nowrap;
 }
 
 /* The composed chooser and its setup step. */
@@ -418,7 +534,9 @@
 .step {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-4);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
   min-width: 0;
 }
 
@@ -436,6 +554,10 @@
 /* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the
    system Highlight colour instead, as Button's. */
 @media (forced-colors: active) {
+  .option[data-selected] .marker::before {
+    background: Highlight;
+  }
+
   .title:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);

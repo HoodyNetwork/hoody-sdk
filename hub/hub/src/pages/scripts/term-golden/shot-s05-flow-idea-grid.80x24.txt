@@ -9,15 +9,15 @@
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
- │  Describe it          │ │  Start from an idea   │ │  Write the code       │
+ │  ✦  Describe it       │ │   Start from an idea  │ │   Write the code      │
  │  The assistant        │ │  Ready-made scripts   │ │  myself               │
  │  builds it from your  │ │  you set up in a      │ │  For when you         │
  │  words.               │ │  minute.              │ │  already know the     │
  │                       │ │                       │ │  code.                │
  └───────────────────────┘ └───────────────────────┘ │                       │
                                                      └───────────────────────┘
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │                                    │ │                                    │
+
+ Ideas
  ──────────────────────────────────────────────────────────────────────────────
  Next: where it answers.
                                                            [Cancel]   Continue

@@ -3,16 +3,18 @@
 // server could not place says so, never a guessed place. A refused attempt is marked: its own words carry the warning
 // mark when they already say refused ("Sign-in refused"), else a Refused mark follows them, so refused is said once.
 // An event this page has no words for is shown as its cleaned name, capitalised like the rest.
-import { DataTable, EmptyState, ErrorState, StatusPill, When, countryFlag, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { hostEnv } from '@core';
+import { DataTable, EmptyState, ErrorState, FilterChips, RowNote, StatusPill, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { type HistoryEntry, useHistoryPages } from '../data';
 import { cleanLabel, historyChannel, historyChoice, historyEventKey } from '../logic';
 import strings from '../strings.en.json';
 import m from './Mono.module.css';
+import { countryName, placeText } from './place';
 import { HISTORY_EVENT_FIT, HISTORY_FIT, HISTORY_WHOLE_EVENTS, historyEventFloor, historyFromFloor } from './tableShape';
 
 const col = createColumnHelper<HistoryEntry>();
-/** A 'fit' From column's widest ask: a full IPv6 address and its country without a cut (as the sessions table's). */
+/** A 'fit' From column's widest ask for an address and its country without a cut. */
 const WHERE_MAX_W = 360;
 /** A 'fit' Event column's widest ask: its longest words ("Two-step sign-in removed with the alert email link") whole. */
 const EVENT_MAX_W = 440;
@@ -29,10 +31,6 @@ const FILTER = 'history';
 /** The events whose own words already say refused ("Sign-in refused", "Code refused"): the words take the mark. */
 const SAYS_REFUSED: ReadonlySet<string> = new Set(['login_failed', 'otp_verify_failed']);
 
-/** Where an entry came from, as its cell shows it: the address and the country, or the words for no country. */
-// The country as its flag (the code in the terminal, countryFlag.term.ts); a value that is not a code keeps its cleaned text.
-const whereText = (r: HistoryEntry, noCountry: string): string => [cleanLabel(r.ip, 45), r.country ? countryFlag(r.country) || cleanLabel(r.country, 8) : noCountry].filter(Boolean).join(' · ');
-
 /** The history choice in the URL, as the section's filter reads it. */
 function useHistoryChoice() {
   const [own] = useSearchParam(PARAM + FILTER);
@@ -45,13 +43,16 @@ export function useHistoryEverything(): boolean {
   return useHistoryChoice().which === 'all';
 }
 
+/** Read-only security history list with Sign-ins | Everything filter and relative timestamps. */
 export function HistorySection() {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   // The view's own URL key for the required Sign-ins | Everything filter picks which list is loaded (the view reads the
   // same key, with the same default, so the chip and the list never disagree).
   const { which, fallback } = useHistoryChoice();
   const everything = which === 'all';
   const q = useHistoryPages(everything);
+  const hasRows = (q.entries?.length ?? 0) > 0;
   // The shown events whose words differ from another's only at the end: Event keeps them whole (a terminal's floor).
   const eventFloor = useMemo(() => {
     const words = (q.entries ?? []).flatMap((r) => {
@@ -76,16 +77,16 @@ export function HistorySection() {
         id: 'event',
         header: t('h.col.event'),
         meta: HISTORY_EVENT_FIT
-          ? { pinned: true, size: 'fit' as const, fitText: eventText, maxWidth: EVENT_MAX_W, ...(eventFloor === undefined ? {} : { minWidth: eventFloor }) }
-          : { pinned: true },
+          ? { pinned: true, size: 'fit' as const, fitText: eventText, maxWidth: EVENT_MAX_W, list: 'primary' as const, ...(eventFloor === undefined ? {} : { minWidth: eventFloor }) }
+          : { pinned: true, list: 'primary' as const, ...(web ? { listWraps: true } : {}) },
         cell: (c) => {
           const r = c.row.original;
           const key = historyEventKey(r.event);
-          if (key && r.failed && SAYS_REFUSED.has(r.event)) return <StatusPill tone="warn">{t(key)}</StatusPill>;
+          if (key && r.failed && SAYS_REFUSED.has(r.event)) return <StatusPill tone="warn" dot={web}>{t(key)}</StatusPill>;
           return (
             <span className={m.line}>
               <bdi>{key ? t(key) : sentenceCase(cleanLabel(r.event.replace(/_/g, ' '), 40))}</bdi>
-              {r.failed && <StatusPill tone="warn">{t('h.refused')}</StatusPill>}
+              {r.failed && <StatusPill tone="warn" dot={web}>{t('h.refused')}</StatusPill>}
             </span>
           );
         },
@@ -93,44 +94,45 @@ export function HistorySection() {
       col.accessor((r) => r.at ?? '', {
         id: 'when',
         header: t('h.col.when'),
-        meta: HISTORY_FIT ? { size: 'fit' as const, fitText: (r: HistoryEntry) => (r.at ? formatRelative(r.at) : '') } : { width: '130px' },
+        meta: HISTORY_FIT ? { size: 'fit' as const, fitText: (r: HistoryEntry) => (r.at ? formatRelative(r.at) : ''), list: 'meta' as const } : { width: '130px', list: 'meta' as const },
         cell: (c) => {
           const v = c.getValue();
-          return v ? <When at={v} /> : '';
+          return v ? <When at={v} /> : null;
         },
       }),
       col.accessor((r) => r.ip ?? '', {
         id: 'where',
         header: t('h.col.where'),
         meta: HISTORY_FIT
-          ? { size: 'fit' as const, fitText: (r: HistoryEntry) => whereText(r, t('h.noCountry')), maxWidth: WHERE_MAX_W, mono: true, priority: 2 as const, ...(fromFloor === undefined ? {} : { minWidth: fromFloor }) }
-          : { width: '200px', mono: true, priority: 2 as const },
-        cell: (c) => whereText(c.row.original, t('h.noCountry')),
+          ? { size: 'fit' as const, fitText: (r: HistoryEntry) => placeText(r.ip, r.country, t('h.noCountry'), web), maxWidth: WHERE_MAX_W, mono: true, priority: 2 as const, list: 'meta' as const, ...(fromFloor === undefined ? {} : { minWidth: fromFloor }) }
+          : { width: '200px', mono: true, priority: 2 as const, list: 'meta' as const, ...(web ? { listWraps: true } : {}) },
+        cell: (c) => placeText(c.row.original.ip, c.row.original.country, t('h.noCountry'), web) || null,
       }),
       // The sessions table's words, which the column also sorts by; a channel the server did not know ("unknown",
       // empty) is the no-value dash. The search still matches the raw channel too.
       col.accessor((r) => historyChannel(r.client, t) ?? '', {
         id: 'client',
         header: t('h.col.client'),
-        meta: HISTORY_FIT ? { size: 'fit' as const, fitText: (r: HistoryEntry) => historyChannel(r.client, t) ?? '—', priority: 3 as const } : { width: '110px', priority: 3 as const },
+        meta: HISTORY_FIT ? { size: 'fit' as const, fitText: (r: HistoryEntry) => historyChannel(r.client, t) ?? '—', priority: 3 as const, list: 'meta' as const } : { width: '110px', priority: 3 as const, list: 'meta' as const },
         cell: (c) => c.getValue() || '—',
       }),
     ];
-  }, [t, eventFloor, fromFloor]);
+  }, [t, eventFloor, fromFloor, web]);
 
   const view = useDataView<HistoryEntry>({
     rows: q.entries,
     columns,
     getRowId: (r) => r.id,
-    search: (r) => [r.event, r.ip ?? '', r.country ?? '', r.client ?? '', historyChannel(r.client, t) ?? ''],
+    search: (r) => [r.event, r.ip ?? '', r.country ?? '', countryName(r.country), r.client ?? '', historyChannel(r.client, t) ?? ''],
     param: PARAM,
     sort: '-when',
-    pageSize: 50,
+    pageSize: web ? 6 : 50,
     more: true,
     filters: [
       {
         id: FILTER,
         label: t('h.which'),
+        // The same two-way list switch as Sessions' Active | Ended: a segmented control on a wide toolbar.
         display: 'segmented',
         required: true,
         defaultValue: fallback,
@@ -149,19 +151,25 @@ export function HistorySection() {
 
   return (
     <>
+      {/* The switch chooses which list is loaded, including in list presentation or when sign-ins are empty:
+          give it a permanent place above the table so Sign-ins | Everything stays one press away. */}
+      {web && <FilterChips filters={view.chips} />}
       <DataTable
         label={t('h.title')}
-        view={view}
+        view={web ? { ...view, chips: [] } : view}
         columns={columns}
+        presentation={web ? 'list' : 'auto'}
+        bare={web && !hasRows && Boolean(q.error)}
+        search={web && !hasRows ? false : undefined}
         onRetry={() => void q.refetch()}
         onRefresh={() => void q.refetch()}
         countLabel={(n) => t('count.events', { count: n })}
+        toolbarNote={q.capped ? <RowNote>{t('h.capped')}</RowNote> : undefined}
         fill={false}
         noViewMenu
-        empty={<EmptyState icon="lock" size="sm" title={t('h.none')} />}
+        empty={<EmptyState icon="lock" size={web ? 'compact' : 'sm'} title={t('h.none')} />}
       />
       {q.moreError && <ErrorState size="sm" title={t('h.moreFailed')} error={q.moreError} onRetry={() => void q.refetch()} />}
-      {q.capped && <p className={m.help}>{t('h.capped')}</p>}
     </>
   );
 }

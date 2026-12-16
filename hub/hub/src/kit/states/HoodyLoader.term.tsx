@@ -9,6 +9,7 @@ export type { HoodyLoaderProps } from './HoodyLoader';
  *  and a sibling exports every runtime name of its module): the same re-export of kit/hubMark.pure.ts. */
 export { HUB_MARK_PATH as HOODY_MARK, HUB_MARK_PARTS as HOODY_PARTS } from '../hubMark.pure';
 
+/** Terminal HoodyLoader — show the Hub activity mark during a wait. */
 export const HoodyLoader: typeof Web.HoodyLoader = ({ size, label, text }) => {
   const hasText = text !== undefined && text !== null && text !== false && text !== '';
   const bold = size === 'lg';

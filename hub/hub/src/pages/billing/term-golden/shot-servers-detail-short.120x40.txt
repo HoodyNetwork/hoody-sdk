@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $15.00  Low · 1 server on hold unpaid  [+ Add funds]
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Plans   Bare metal   Wallet & usage
+ Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ‹ Plans & Billing  Esc
-On atlas ▾             │  AMD EPYC 7502P                                                                              █
- Programs              │  Tokyo, Saxony, Japan · instant delivery*                                                    █
- Schedules             │                                                                                              █
- Scripts               │                                                                                              █
- Logs                  │  Your order                                                                                  █
- Tunnels               │  Term                                                                                        █
- Notes                 │  (•) $228 for 30 days                                                                        █
- AI                    │  ( ) $499 for 90 days                                                                        █
- VMs                   │                                                                                              █
-                       │  Rental                                                                                  $179█
-Account                │  One-time setup                                                                           $49█
-▌Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │  Total first payment                                                                     $228
- Keys and tokens       │
- API                   │  Left in stock  1
- Notifications      26 │  Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes
- Account               │                 longer than 60 minutes, you get a voucher. Then about 15 minutes of setup.
-                       │
- + Rent servers        │  CPU                Memory      Storage                            Bandwidth
- Guide                 │  32 / 64            256 GB      19.75 TB                           1 Gbit/s
- Support               │  cores / threads    DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD    Unlimited traffic
-                       │
-                       │
-                       │  Processor
-                       │  Geekbench multi-core                                                                  56,000
+ Bots                  │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Email               3 │  ‹ Plans & Billing  Esc
+ Domains               │  AMD EPYC 7502P                                                                              █
+ Board                 │  Tokyo, Japan · instant delivery*                                                            █
+ Demo                  │                                                                                              █
+ Vault                 │                                                                                              █
+                       │  Choose a rental period                                                                      █
+On atlas ▾             │  Term                                                                                        █
+ Programs              │  (•) $228 for 30 days                                                            $179 / month█
+ Schedules             │  ( ) $499 for 90 days                                               $166.33 / month  Save 7% █
+ Scripts               │  Rental                                                                                  $179█
+ Logs                  │  One-time setup                                                                           $49█
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Total first payment                                                                     $228█
+ AI                    │  Monthly rates compare 30 days of rental. You pay for the full term up front.
+ VMs                   │  Setup is a one-time fee. A renewal covers the rental only.
+                       │  Left in stock                                                                              1
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Delivery  Instant delivery*: Usually ready in 5 seconds to 60 minutes. If it takes longer
+                       │            than 60 minutes, you get a voucher. Then about 15 minutes of setup.
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  ! You're $213 short
-                       │                                                                [Add funds]   Rent this server
+Account                │  CPU                Memory      Storage                            Bandwidth
+▌Plans & Billing       │  32 / 64            256 GB      19.84 TB                           1 Gbit/s
+ Referrals             │  cores / threads    DDR4 ECC    2 × 1.92 TB NVMe + 2 × 8 TB HDD    Unlimited traffic
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Full hardware details
+ Account               │
+                       │  Processor
+ + Rent servers        │  Geekbench multi-core                                                                  56,000
+ Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  $228 for 30 days                                                          ! You're $213 short
+hub.example.test       │                                                                [Add funds]   Rent this server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

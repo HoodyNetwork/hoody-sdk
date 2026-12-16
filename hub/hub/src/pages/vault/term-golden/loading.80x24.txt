@@ -2,7 +2,8 @@
  Vault                                     [Use with your agent]   + New entry
  Tokens, passwords and settings your tools and agents read by name. The
  list shows only names.
- These entries belong to Personal. Other realms and Global have their own.
+ These entries belong to Personal. Other realms and Global have their
+ own.
  / Search               Filters ▾                   [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -17,7 +18,6 @@
  ▸ What can I put in a name and a value?
  ▸ What is metadata?
  ▸ What does Export vault do?
-
 
 
 

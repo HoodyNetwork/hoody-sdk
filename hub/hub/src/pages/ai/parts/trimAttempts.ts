@@ -16,12 +16,12 @@ export interface TrimAttempt {
   /** The requests that sent it: Check again reads through these, never through the current props. */
   readonly calls: agent.SessionApi;
   /** 'sending': the request is out; 'unknown': the outcome is not known; 'done' / 'failed': settled (the record is gone). */
-  phase: 'sending' | 'unknown' | 'done' | 'failed';
+  phase: 'sending' | 'unknown' | 'done' | 'failed' | 'dropped';
   /** With 'failed': what to say. */
   failure?: 'busy' | 'cannot' | 'gone' | 'failed' | 'refused';
 }
 
-export type TrimAttempts = Omit<AttemptStore<TrimAttempt>, 'drop'>;
+export type TrimAttempts = AttemptStore<TrimAttempt>;
 
 export const createTrimAttempts = (): TrimAttempts => createAttemptStore<TrimAttempt>();
 

@@ -210,6 +210,8 @@ describe('the handoff happens only at a quiet point', () => {
     expect(R.dockHandoff(slot)).toEqual({ k: 'finishing' });
     const h = R.openRef(ACCOUNT, refOf(sid), AT)!;
     expect(h.current()).toBe(eng);
+    h.watch('stream');
+    eng.suspend();
     await tick(150);
     expect(fake().openStreams(sid)).toBe(1);
     h.release();

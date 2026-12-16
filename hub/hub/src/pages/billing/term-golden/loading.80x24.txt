@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Plans & Billing                                    Balance ····   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ Plans & Billing                                       Wallet ····  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
   Plans   Bare metal   Wallet & usage
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  (•) Buy a new server  ( ) Upgrade a server                                   █
                                                                               █
- ┌────────────────────────────────────┐  ◷ Loading…                           ▀
- │ Free                   ✓ Your plan │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ $0 / month                         │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ Included with your account         │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ Free server details                │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ Computers                        3 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- │ Hardware           Shared hardware │
- │ Free AI                    Free 1× │
- │                            █       │
- │ Locations                          │
- │ No choice of location              │
- └────────────────────────────────────┘
+                                                                              █
+ ◷ Loading…
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- ┃ Bare metal                                                                ┃
- ┃ A whole machine for you alone                                             ┃
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │               Bare metal                                                  │
+ │               Your own physical server                                    │
+ │               A whole machine for you alone, fully run by Hoody. Nothing  │
+ │               on it is shared with another customer.                      │
+ │               ◷ Instant delivery                                          │
+ │               @ 100 mailboxes · 2,000 emails a day                        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

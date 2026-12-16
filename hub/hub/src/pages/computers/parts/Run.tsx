@@ -1,13 +1,13 @@
-// Run tab (the quick command box): the folder, one line, Run, and what the computer printed with its exit
-// status. The command runs once on pipes, as the computer's default user, in the folder shown; a lost answer is
-// "may have run" and is never sent again by itself. Output is untrusted text, drawn as text only.
-import { ActionMenu, AnatomySection, Button, CodeBlock, ComputerMark, ConfirmDialog, OutcomeBanner, PathField, TextField, Why, useStrings, type OutcomeKind, openOutside } from '@kit';
+// Run shows the folder, command, result and temporary terminal.
+// An uncertain result stays held. Output is untrusted and renders as text.
+import { ActionMenu, AnatomySection, Button, CodeBlock, ComputerMark, ConfirmDialog, FieldRow, OutcomeBanner, PathField, Row, RowNote, Stack, StatusPill, TextField, Why, useStrings, type OutcomeKind, type SectionState, openOutside } from '@kit';
 import { usePrefUpdate } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { addHistory, historyDoc, check, checkFolder, destructive, isCwdCode, looksSecret, type CwdCode } from '../cmd-logic';
 import { subjectOf, useRunCommand } from '../data';
 import { BoardAddButton } from '../../board/links';
 import { Held } from './Held';
+import { TabColumn } from './TabA';
 import { asUnknown, useHeldChangeOf } from './runner';
 import { pageFaq } from '../faq';
 import { bucket } from '../logic';
@@ -17,6 +17,16 @@ import strings from '../strings.en.json';
 import type { CommandResult, Computer } from '../types';
 import { programUrl, temporaryTerminalUrl } from '../urls';
 import s from './parts.module.css';
+import css from './Run.module.css';
+
+const READY: SectionState = { kind: 'ready' };
+
+// Three read-only commands for someone who has never typed one: each only fills the Command box.
+const TRIES = [
+  { id: 'disk', command: 'df -h' },
+  { id: 'memory', command: 'free -h' },
+  { id: 'uptime', command: 'uptime' },
+] as const;
 
 // The last commands per computer: core's account preference (the hub_qcmd_v1 document).
 type Doc = { v: 1; c: string[] };
@@ -36,6 +46,7 @@ const FOLDER_REFUSED = { INVALID_CWD: 'run.folder.refused.missing', CWD_PERMISSI
 /** The program's refusal of a folder: kept with the folder and the computer it was about. */
 type Refused = { code: CwdCode; cwd: string; computer: string };
 
+/** Compose a one-off command and keep its result or recovery actions with the form. */
 export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: boolean; onStart: () => void; onCheck: () => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
@@ -82,6 +93,8 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   const [confirm, setConfirm] = useState<{ command: string; cwd: string } | null>(null);
   const [clearAsk, setClearAsk] = useState(false);
   const checked = check(text);
+  // The Command box: a command to try is put in it and it takes the focus, so Enter runs what is shown.
+  const commandBox = useRef<HTMLInputElement | null>(null);
   // The full terminal is a temporary one: a new session that closes after its window does. The Board button keeps a
   // numbered terminal that stays.
   const terminal = temporaryTerminalUrl(c);
@@ -124,14 +137,15 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   }
 
   return (
-    <div className={s.stack}>
+    <TabColumn gap={2}>
       {!running ? (
         <OutcomeBanner
           kind="stale"
           title={t('run.stopped', { name: c.name })}
           body={
             canStart ? (
-              <Button size="sm" variant="primary" icon="play" onPress={onStart}>
+              // Secondary: the detail's header holds the one yuzu Start of a stopped computer.
+              <Button size="sm" variant="secondary" icon="play" onPress={onStart}>
                 {t('menu.start')}
               </Button>
             ) : (
@@ -141,82 +155,106 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
         />
       ) : null}
 
-      <PathField
-        label={t('run.folder')}
-        value={folder}
-        onChange={(v) => setFolder(v.replace(/^\/+/, ''))}
-        read={reads}
-        mode="folder"
-        rootLabel="/"
-        computerName={c.name}
-        isDisabled={!running}
-        {...(refusedHere ? { errorMessage: t(FOLDER_REFUSED[refusedHere.code], { name: c.name }) } : !folderChecked.ok ? { errorMessage: t(`run.folder.invalid.${folderChecked.why}`) } : {})}
-      />
-      <div className={s.runRow}>
-        <TextField
-          aria-label={t('run.label')}
-          placeholder={t('run.placeholder')}
-          mono
-          value={text}
-          onChange={setText}
-          isDisabled={!running}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') submit();
-          }}
-          isInvalid={!checked.ok && text.trim() ? true : undefined}
-          suffix={
-            <ActionMenu
-              size="sm"
-              label={t('run.history')}
-              icon="clock"
-              items={
-                history.length
-                  ? [
-                      ...history.map((h, i) => ({ id: `h${i}`, label: h.length > 70 ? `${h.slice(0, 69)}…` : h, onAction: () => setText(h) })),
-                      '-' as const,
-                      { id: 'clear', label: t('run.historyClear'), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => setClearAsk(true) },
-                    ]
-                  : [{ id: 'none', label: t('run.historyEmpty'), isDisabled: true, disabledReason: t('run.historyEmptyWhy'), onAction: () => undefined }]
-              }
-            />
-          }
-        />
-        <Button variant={shown.kind === 'outcome' && shown.outcome === 'pending' ? 'secondary' : 'primary'} icon="play" busy={shown.kind === 'running'} isDisabled={!running || !checked.ok || !folderChecked.ok} onPress={submit}>
-          {t('run.go')}
-        </Button>
-      </div>
-      <p className={s.help}>{!checked.ok && text.trim() ? t(`run.invalid.${checked.why}`) : text && looksSecret(text) ? t('run.secretHint') : t('run.hint')}</p>
-
-      <div className={s.outputs}>
-        <div className={s.outputPanel}>
-          {shown.kind === 'result' ? (
-            <>
-              {shown.result.out ? <CodeBlock code={shown.result.out} label={t('run.stdout')} wrap lang="ansi" /> : null}
-              {shown.result.err ? <CodeBlock code={shown.result.err} label={t('run.stderr')} wrap lang="ansi" /> : null}
-              {!shown.result.out && !shown.result.err ? <p className={s.faint}>{t('run.noOutput')}</p> : null}
-            </>
-          ) : shown.kind === 'outcome' && shown.outcome === 'pending' ? (
-            <p className={s.faint}>{t('run.noOutputCame')}</p>
-          ) : (
-            <p className={s.faint}>{t('run.outputEmpty')}</p>
-          )}
-        </div>
-        {/* Dismiss names this computer (the lock is per computer): with no variables core would take only the
-            current computer's change. Another page's change is never this page's to forget. */}
-        <div ref={statusRow}>
-          {held ? <Held kind="run" name={c.name} onCheck={async () => { await run.readBack().catch(() => false); onCheck(); }} onDismiss={async () => { const hold = heldChange?.hold; if (!hold) return; const v = { ...subjectOf(c), command: '', cwd: '' }; if (await run.heldByOther(v).catch(() => true)) return; await run.dismiss(v, hold); setShown({ kind: 'none' }); }} /> : <RunStatus shown={shown} onCheck={async () => { if (await run.readBack().catch(() => false)) setShown({ kind: 'none' }); onCheck(); }} />}
-        </div>
-      </div>
+      {/* The command form is a kit section like the Temporary terminal under it and every other tab's blocks; its output
+          and status follow it. */}
+      <AnatomySection headingStyle="group" id="run-command" title={t('run.title')} description={t('run.lede', { name: c.name })} state={READY}>
+        <Stack gap={1}>
+          <div className={css.box}>
+            <div className={css.composer}>
+              <PathField
+                label={t('run.folder')}
+                value={folder}
+                onChange={(v) => setFolder(v.replace(/^\/+/, ''))}
+                read={reads}
+                mode="folder"
+                rootLabel="/"
+                computerName={c.name}
+                isDisabled={!running}
+                {...(refusedHere ? { errorMessage: t(FOLDER_REFUSED[refusedHere.code], { name: c.name }) } : !folderChecked.ok ? { errorMessage: t(`run.folder.invalid.${folderChecked.why}`) } : {})}
+              />
+              <FieldRow wrap={false}>
+                <TextField
+                  width="full"
+                  label={t('run.label')}
+                  placeholder={t('run.placeholder')}
+                  mono
+                  value={text}
+                  onChange={setText}
+                  inputRef={commandBox}
+                  isDisabled={!running}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') submit();
+                  }}
+                  isInvalid={!checked.ok && text.trim() ? true : undefined}
+                  suffix={
+                    <ActionMenu
+                      size="toolbar"
+                      label={t('run.history')}
+                      icon="clock"
+                      items={
+                        history.length
+                          ? [
+                              ...history.map((h, i) => ({ id: `h${i}`, label: h.length > 70 ? `${h.slice(0, 69)}…` : h, onAction: () => setText(h) })),
+                              '-' as const,
+                              { id: 'clear', label: t('run.historyClear'), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => setClearAsk(true) },
+                            ]
+                          : [{ id: 'none', label: t('run.historyEmpty'), isDisabled: true, disabledReason: t('run.historyEmptyWhy'), onAction: () => undefined }]
+                      }
+                    />
+                  }
+                />
+                <Button size="toolbar" variant={shown.kind === 'outcome' && shown.outcome === 'pending' ? 'secondary' : 'primary'} icon="play" busy={shown.kind === 'running'} isDisabled={!running || !checked.ok || !folderChecked.ok} onPress={submit}>
+                  {t('run.go')}
+                </Button>
+              </FieldRow>
+            </div>
+          </div>
+          <p className={s.help}>{!checked.ok && text.trim() ? t(`run.invalid.${checked.why}`) : text && looksSecret(text) ? t('run.secretHint') : t('run.hint')}</p>
+          {/* Nothing has run and the box is empty: three harmless commands to start from. A press only fills the box. */}
+          {running && !held && shown.kind === 'none' && !text ? (
+            <Row gap={2} wrap>
+              <RowNote>{t('run.try.title')}</RowNote>
+              {TRIES.map((x) => (
+                <Button key={x.id} size="xs" variant="ghost" onPress={() => { setText(x.command); commandBox.current?.focus(); }}>
+                  {t(`run.try.${x.id}`)}
+                </Button>
+              ))}
+            </Row>
+          ) : null}
+          {held || shown.kind !== 'none' ? (
+            <Stack gap={1}>
+              {/* How it ended comes first, then what it printed. Dismiss names this computer (the lock is per computer):
+                  with no variables core would take only the current computer's change. Another page's change is never this
+                  page's to forget. */}
+              <div ref={statusRow}>
+                {held ? <Held kind="run" name={c.name} onCheck={async () => { await run.readBack().catch(() => false); onCheck(); }} onDismiss={async () => { const hold = heldChange?.hold; if (!hold) return; const v = { ...subjectOf(c), command: '', cwd: '' }; if (await run.heldByOther(v).catch(() => true)) return; await run.dismiss(v, hold); setShown({ kind: 'none' }); }} /> : <RunStatus shown={shown} onCheck={async () => { if (await run.readBack().catch(() => false)) setShown({ kind: 'none' }); onCheck(); }} />}
+              </div>
+              {shown.kind === 'result' ? (
+                <div role="group" aria-label={t('run.result')}>
+                  <Stack gap={2}>
+                    {shown.result.out ? <CodeBlock code={shown.result.out} label={t('run.stdout')} wrap lang="ansi" /> : null}
+                    {shown.result.err ? <CodeBlock code={shown.result.err} label={t('run.stderr')} wrap lang="ansi" /> : null}
+                    {!shown.result.out && !shown.result.err ? <p className={s.faint}>{t('run.noOutput')}</p> : null}
+                  </Stack>
+                </div>
+              ) : !held && shown.kind === 'outcome' && shown.outcome === 'pending' ? (
+                <p className={s.faint}>{t('run.noOutputCame')}</p>
+              ) : null}
+            </Stack>
+          ) : null}
+        </Stack>
+      </AnatomySection>
 
       {/* The temporary terminal is a kit section. How long it lasts, said before it is opened, is its description. */}
-      <AnatomySection id="run-terminal" title={t('run.terminalTitle')} description={t('run.terminalLife')}>
-        <div className={s.row}>
+      <AnatomySection headingStyle="group" id="run-terminal" title={t('run.terminalTitle')} description={t('run.terminalLife')}>
+        <Row wrap>
           <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!running || !terminal} onPress={() => openOutside(terminal)}>
             {t('run.openTerminal')}
           </Button>
           {/* A new terminal on the Board: the Board gives it the next free number when it takes the link. */}
           <BoardAddButton computer={subjectOf(c)} program="terminal" session="new" what={t('program.terminal')} labelled isDisabled={!running || !boardTerminal} />
-        </div>
+        </Row>
+        {running && (!terminal || !boardTerminal) ? <RowNote>{t('menu.noTerminal')}</RowNote> : null}
         {/* The rest of how a terminal lasts, folded: its answer ends with the page's question about shells. */}
         <Why question={t('run.terminalMore')} faq={{ item: byId.sshAndTerminal, label: t('run.terminalFaq') }}>
           {t('run.terminalWhy')}
@@ -243,6 +281,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
             <div>{t('run.confirm.body', { name: c.name })}</div>
           </>
         }
+        confirmIcon="play"
         confirmLabel={t('run.go')}
         tone="danger"
         onConfirm={() => {
@@ -261,6 +300,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
         onOpenChange={setClearAsk}
         title={t('run.historyClear.title')}
         body={t('run.historyClear.body', { name: c.name })}
+        confirmIcon="trash"
         confirmLabel={t('run.historyClear.go')}
         tone="danger"
         onConfirm={() => {
@@ -268,14 +308,14 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
           clearHistory();
         }}
       />
-    </div>
+    </TabColumn>
   );
 }
 
 function RunStatus({ shown, onCheck }: { shown: Shown; onCheck: () => void | Promise<void> }) {
   const t = useStrings(strings);
-  if (shown.kind === 'none') return <p className={s.runStatus} />;
-  if (shown.kind === 'running') return <p className={s.runStatus} role="status">{t('run.running')}</p>; // reason: one-line running hint
+  if (shown.kind === 'none') return null;
+  if (shown.kind === 'running') return <p className={s.runStatus} role="status"><StatusPill plain dot tone="info">{t('run.running')}</StatusPill></p>; // reason: one-line running hint
   if (shown.kind === 'outcome') {
     return shown.outcome === 'pending' ? (
       <OutcomeBanner kind="pending" title={t('run.unknownShort')} body={t('run.unknown.body')} onCheck={onCheck} />
@@ -287,7 +327,7 @@ function RunStatus({ shown, onCheck }: { shown: Shown; onCheck: () => void | Pro
   const ok = r.state === 'exit' && r.code === 0;
   return (
     <p className={s.runStatus} role="status"> {/* reason: one-line exit summary */}
-      <strong className={ok ? undefined : s.dangerText}>{ok ? t('run.exit.ok') : r.state === 'timeout' ? t('run.exit.timeout') : r.state === 'signal' ? t('run.exit.signal', { signal: r.signal }) : t('run.exit.code', { code: r.code ?? '?' })}</strong>
+      <StatusPill plain dot tone={ok ? 'ok' : 'danger'}>{ok ? t('run.exit.ok') : r.state === 'timeout' ? t('run.exit.timeout') : r.state === 'signal' ? t('run.exit.signal', { signal: r.signal }) : t('run.exit.code', { code: r.code ?? '?' })}</StatusPill>
       {/* How long it took and where it ran: the folder the program reports, said against the one asked for. */}
       <span className={s.faint}>{[r.time, r.cwd === null ? t('run.folder.unreported') : r.cwd === shown.sent ? t('run.ranIn', { cwd: r.cwd }) : t('run.ranInAsked', { cwd: r.cwd, sent: shown.sent })].filter(Boolean).join(' · ')}</span>
       {r.outCut || r.errCut ? <span className={s.faint}>{t('run.cut')}</span> : null}

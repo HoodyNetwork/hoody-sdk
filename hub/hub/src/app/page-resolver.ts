@@ -6,6 +6,7 @@ import type { PageManifest } from '@kit/page';
 import { makeT } from '@kit/strings';
 import { hubHref } from './hrefs';
 
+/** Register titles and links for error details by page ID. */
 export function registerPageResolver(pages: readonly PageManifest[]): void {
   const byId = new Map(pages.map((p) => [p.id, p]));
   setPageResolver({

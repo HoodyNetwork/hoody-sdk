@@ -88,16 +88,16 @@ describe('the list: a single-port program\'s Ports cell opens its address', () =
   });
 });
 
-/** The Ports table's row of a port, once it shows. */
+/** The Ports list's row of a port, once it shows. */
 const findPortRow = async (port: number): Promise<HTMLElement> =>
   waitFor(() => {
-    const row = screen.getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === String(port));
+    const row = document.querySelector(`[data-hub-item="${port}"]`) as HTMLElement | null;
     if (!row) throw new Error(`no Ports row for ${port}`);
     return row;
   });
 /** A port row's ⋯ menu item names, opened and closed here. */
 async function menuNames(port: number): Promise<string[]> {
-  await userEvent.click(within(await findPortRow(port)).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(within(await findPortRow(port)).getByRole('button', { name: 'More actions' }));
   // An item that opens something ends in its ellipsis ("Create alias for port 3000…"); the names are without it.
   const names = within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/…$/, ''));
   await userEvent.keyboard('{Escape}');

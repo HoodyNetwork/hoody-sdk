@@ -1,6 +1,4 @@
-// A runtime row of a Bot's Activity ("i Update · Read deploy log · on atlas", its text, its time): the text is drawn whole
-// on the line under its kind, at the row's width, never as a narrow middle column wrapped beside the kind (the web's
-// `flex: 1 1 200px` is 25 cells here; term-decls row pane.module.css#runtimeText).
+// A Bot's Activity draws the update message across the full row below its heading.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../../scripts/term/render';
 
@@ -15,7 +13,9 @@ for (const [cols, rows] of [[120, 40], [80, 24], [200, 50]] as const) {
     await s.keys.press('enter');
     let f = await s.settle();
     // Bring the row on screen: Load older is above it; the log opens at its end, the row is a few rows up.
-    for (let i = 0; i < 12 && !(f.includes('Update') && f.includes(TEXT)); i++) { await s.keys.press('pageup'); f = await s.settle(); }
+    const input = (s.renderer as unknown as { stdin: { emit(event: 'data', data: Buffer): void } }).stdin;
+    const wheel = Buffer.from(`\x1b[<64;${Math.floor(cols / 2)};${Math.floor(rows / 2)}M`);
+    for (let i = 0; i < 16 && !(f.includes('Update') && f.includes(TEXT)); i++) { input.emit('data', wheel); f = await s.settle(); }
     expect(f).toContain('Update');
     expect(f).toContain(TEXT);
     expect(s.trapsAt).toEqual([]);

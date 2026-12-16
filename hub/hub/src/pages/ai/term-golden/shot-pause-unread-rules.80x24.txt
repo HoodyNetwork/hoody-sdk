@@ -10,15 +10,15 @@
  Limits checked before a tool runs, and guidance for every chat.
  How rules and hooks work
  / Search                                   3 rules  [Add a rule]  [↻ Refresh]
-   Rule                                         Type       Applies to
-   Never push to main; open a pull request ins… · Limit    Tools: bash. A…   ⋯
-   Ask before changing a database migration, a… · Check in Tools: write_f…   ⋯
-   Answer in British English.                   · Guidance Any agent         ⋯
+   Rule                                      Type        Applies to
+   Never push to main; open a pull request…  Limit       Tools: bash. An…    ⋯
+   Ask before changing a database migratio…  Check in    Tools: write_fi…    ⋯
+   Answer in British English.                Guidance    Any agent           ⋯
  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.
  ── Hooks ────────────────────────────────────────────────────────────────────
  Commands that run on this computer, as you, when something happens in a
  chat: before a tool runs, when a chat ends, and so on.
  / Search
  3 hooks  [Add hook…]  [Disable all hooks…]  [↻ Refresh]
-   Hook                              Runs                       State
+   Hook                            Runs                        State
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

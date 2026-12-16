@@ -2,8 +2,11 @@
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { answers, lifecycleFixtures, providers, reply, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { answers, lifecycleFixtures, providers, reply, versionRoute, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { botMessageByKey } from '@ask/io';
 import { defineFixtures, type StateOpen } from '@app/fixtures';
+import { ROUTES, logOf } from './data';
+import { filePolicyOf, fileUsageOf, objectOf, type InlineFile } from './files.logic';
 import { channelFailure, NO_HOME_ROW } from './channelLog';
 import type {
   AudioModel,
@@ -224,7 +227,7 @@ function viewOf(r: BotRow, over: Partial<BotView> = {}): BotView {
     waitSeconds: 30,
     realtimeMaxItems: 200,
     speech: { enabled: false, ready: null, why: null, config: null },
-    workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '' },
+    workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', parallel: { mode: '', max: null } },
     // A view that names no backend: Hoody's own loop (data.ts leadOf).
     lead: { backend: 'llm', delegatedModel: '', sessionBackend: null },
     caps: { botExpect: true, botGateHttp: true, botTurnCancel: true },
@@ -239,6 +242,12 @@ function keyOf(id: string, name: string, over: Partial<LinkKey> = {}): LinkKey {
 }
 
 function linkOf(r: BotRow, over: Partial<BotLink> = {}): BotLink {
+  const l = linkFields(r, over);
+  // Open as the API's answer would show it: from the link's final fields.
+  return { ...l, open: over.open ?? (l.status === 'active' && l.ownerEnabled && l.visitors) };
+}
+
+function linkFields(r: BotRow, over: Partial<BotLink>): Omit<BotLink, 'open'> {
   const label = `${r.id}-shop-bot`;
   return {
     id: `url-${r.id}`,
@@ -247,6 +256,7 @@ function linkOf(r: BotRow, over: Partial<BotLink> = {}): BotLink {
     status: r.link === 'none' ? 'active' : r.link,
     statusReason: null,
     ownerEnabled: r.link !== 'disabled',
+    visitors: r.linkPrivate !== true,
     cors: true,
     limits: { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 },
     keys: [
@@ -256,6 +266,10 @@ function linkOf(r: BotRow, over: Partial<BotLink> = {}): BotLink {
     ],
     keysKnown: true,
     propagation: { state: 'applied', pending: 0, failed: 0, succeeded: 3, targets: 3 },
+    // A list row carries no address state (the API sends it only on a single link's answer).
+    address: { state: 'unknown', readyAt: null },
+    revision: 1,
+    botUid: '',
     createdAt: ago(60 * 24 * 12),
     ...over,
   };
@@ -518,7 +532,8 @@ const claudeSet: agent.ClaudeSet = {
 const base = {
   rules: providerRules,
   helperAgents: { data: helperAgents },
-  claudeSet: { data: claudeSet },
+  // The computer's agent lists Antigravity too (installed, signed in), so Runs on and Helpers offer it in the demo.
+  claudeSet: { data: { ...claudeSet, agy: { state: 'ready' as const, models: [{ id: 'gemini-3-pro', label: 'Gemini 3 Pro' }], efforts: ['high' as const], signedOut: false } } },
   claudeOn: { data: claudeSet },
   // Every computer's agent lists bot_backend (a current agent); runsOld is one that does not.
   leadCap: { data: true },
@@ -592,10 +607,26 @@ export const FIXTURE_ONLY_STATES = ['needsKey', 'needsKeyChatsPausedBot', 'noExp
 /** Where the terminal page gate draws a state that is seen on a Bot's page, not on the list (StateOpen): the home chat states in
  *  the chat app's drawer, the [channel] log row in the Bot's Activity. */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  botFiles: { path: `?sel=${first.key}` },
+  botFilesHeld: { path: `?sel=${first.key}` },
+  botFilesDisabled: { path: `?sel=${first.key}` },
+  botFilesUnlisted: { path: `?sel=${first.key}` },
+  botFilesLegacy: { path: `?sel=${first.key}` },
+  botFilesTooLarge: { path: `?sel=${first.key}` },
+  botFilesUnavailable: { path: `?sel=${first.key}` },
+  botFilesDropUnknown: { path: `?sel=${first.key}` },
+  botFileDeliveryUnknown: { path: `?sel=${first.key}` },
   channelHomeAuto: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeMissing: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   channelHomeMissingOne: { path: `?sel=${first.key}&tab=apps&app=ch-tg` },
   logChannel: { path: `?sel=${first.key}` },
+  // The address line of a link is on its Link tab.
+  linkAddressPending: { path: `?sel=${first.key}&tab=link` },
+  linkAddressFailed: { path: `?sel=${first.key}&tab=link` },
+  linkAddressLive: { path: `?sel=${first.key}&tab=link` },
+  linkAddressLiveNowPrivate: { path: `?sel=${first.key}&tab=link` },
+  linkAddressReadyOld: { path: `?sel=${first.key}&tab=link` },
+  linkAddressLiveOff: { path: `?sel=${first.key}&tab=link` },
 };
 
 /** The agent's [channel] rows for logChannel, parsed as logOf parses them (its failure rows through channelLog). */
@@ -608,6 +639,131 @@ const channelRows: LogRow[] = [
   const failed = channelFailure('channel', text);
   return { seq: 200 + i, kind: failed ? ('channel' as const) : ('note' as const), text: failed?.text ?? text, at: ago(4 - i), raw: null, delegateTitle: null, sessionId: null, sender: null, ...(failed?.say ? { say: failed.say } : {}) };
 });
+
+const fileSettings = {
+  accept_owner: true, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json'],
+  any_type_owner: false, max_file_bytes: 10 * 1024 * 1024, max_files_per_message: 4, retention_days: 7,
+  max_disk_bytes: 256 * 1024 * 1024, vision_fallback: 'agent',
+};
+const sampleCsv = 'month,orders\nMay,42\nJune,53\n';
+const sampleChart = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAKAAAABaCAIAAACwpMoFAAABM0lEQVR4nO3boU0EQABE0WuGwrAUgKETWsSg0CAuqBUECNz8vOTbTWb36b28vL59u/uHp58c1x90+clhwLcf4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wG+dvf4/Iv9+3U+A3wN8CHAgGcCfAgw4JkAHwIMeCbAhwADngnwIcCAZwJ8CDDgmQAfAgx4JsCHvg18g695g5MAAwa8PAkwYMDLkwADBrw8CTBgwMuTAAMGvDwJMGDAy5MAAwa8PAkwYMDLkwADBrw8CTBgwMuTAAMGvDwJMGDAy5MAAwa8PAkwYMDLkwADBrw8CTDgLwB/ICmcH/7xAMcDHA9wPMDxAMcDHA9wPMDxAMcDHA9wPMDxAMcDHA9wPMDx3gEw5+DvjIGHrgAAAABJRU5ErkJggg=='), (ch) => ch.charCodeAt(0));
+const exampleFiles = [
+  { id: 'bf_7KQ2M9T4XW1HB3ZD', ref: 'f1', name: 'chart.png', kind: 'image', media_type: 'image/png', width: 160, height: 90, size: sampleChart.length, state: 'released' },
+  { id: 'bf_7KQ2M9T4XW1HB3ZE', ref: 'f2', name: 'orders.csv', kind: 'csv', media_type: 'text/csv', size: sampleCsv.length, state: 'bound' },
+  // The agent zeroes the size of an expired or deleted file (`size: 0`, never omitted).
+  { id: 'bf_7KQ2M9T4XW1HB3ZF', ref: 'f3', name: 'notes.md', kind: 'markdown', media_type: 'text/markdown', size: 0, state: 'expired' },
+];
+const sampleItems = [
+  { seq: 101, role: 'user', text: 'Here are the monthly orders.', at: ago(3), files: exampleFiles.slice(1) },
+  { seq: 102, role: 'bot', text: '', at: ago(1), files: exampleFiles.slice(0, 1) },
+];
+const sampleLog = logOf({ items: sampleItems });
+
+/** The agent's row for a file the Bot shared whose delivery could not be confirmed (file_delivery_unknown, role system). */
+const fileUnknownRow = { seq: 104, role: 'system', kind: 'file_delivery_unknown', text: "File delivery could not be confirmed. Check the Bot's files before retrying.", at: ago(1), session_id: 'sess-chief' };
+
+/**
+ * The Bot files states. `lead`: the Bot's own session read (GET /sessions/{id}): 'on' has file tools, 'off' is a conversation
+ * started before them (started without bot_file_tools). `refuse`: the message route's refusal (status, code, details).
+ * `dropped`: with `cut`, the key's receipt says the Bot dropped the message for this reason. `rows`: more log rows.
+ */
+function filesState({ cut = false, accept = true, listed = true, only, lead = 'on', refuse, dropped, rows: extra = [] }: {
+  cut?: boolean; accept?: boolean; listed?: boolean; only?: number; lead?: 'on' | 'off';
+  refuse?: { status: number; code: string; details?: Record<string, unknown> }; dropped?: string; rows?: readonly object[];
+} = {}) {
+  // Receipts by the Idempotency-Key the send carried, where the fixture transport hands it over (a by-key read of any other
+  // key is then message_not_found); an agent call whose key it does not hand over keeps one receipt for this state.
+  const receipts = new Map<string, object>();
+  const keep = (req: FixtureRequest, receipt: object) => { receipts.set(req.idem ?? '*', receipt); };
+  let nextRef = 4;
+  const deleted = new Set<string>();
+  const fileFrom = (req: FixtureRequest) => exampleFiles.find((file) => req.path.endsWith(`/${file.id}`));
+  const rules = [
+    reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null,
+      capabilities: listed ? [{ name: 'bot_files', supported: true, available: true }] : [],
+    })),
+    reply(ROUTES.sendMessage, async (req) => {
+      const body = objectOf(req.body);
+      const attachments = Array.isArray(body?.attachments) ? body.attachments as InlineFile[] : [];
+      if (attachments.length > 4 || (!attachments.length && !(typeof body?.text === 'string' && body.text))) return answers.refused(400, 'bad_request');
+      // A text-only message is taken whatever the Files settings say.
+      if (!attachments.length) {
+        const n = nextRef++;
+        const message = { message_id: `msg-${n}`, state: 'posted', turn_id: `turn-${n}` };
+        keep(req, message);
+        return cut ? answers.lost(10) : { status: 202, body: message };
+      }
+      if (!accept) return answers.refused(415, 'files_not_accepted');
+      // A size refusal only for a file that is over the limit it names (the owner lowered it after this page read it).
+      const over = typeof refuse?.details?.max_bytes === 'number' ? refuse.details.max_bytes : undefined;
+      if (refuse && (over === undefined || attachments.some(({ data }) => atob(data).length > over))) return { status: refuse.status, body: { code: refuse.code, message: 'refused', ...(refuse.details ? { details: refuse.details } : {}) } };
+      // The declared type must fit the bytes, as the agent checks them: a picture is one only by its signature.
+      const picture = (b: string) => /^(?:\x89PNG\r\n\x1a\n|\xff\xd8\xff|GIF8[79]a)/.test(b);
+      if (attachments.some(({ media_type, data }) => media_type.startsWith('image/') !== picture(atob(data)))) return answers.refused(422, 'file_invalid');
+      const start = nextRef;
+      nextRef += attachments.length;
+      const files = await Promise.all(attachments.map(async ({ name, media_type, data }, i) => {
+        const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const sha256 = Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join('');
+        const kind = media_type === 'image/png' || media_type === 'image/jpeg' || media_type === 'image/gif' ? 'image'
+          : media_type === 'text/csv' ? 'csv' : media_type === 'text/markdown' ? 'markdown' : media_type === 'application/json' ? 'json'
+          : media_type === 'text/plain' ? 'text' : 'other';
+        const number = start + i;
+        const id = `bf_${String(number).padStart(16, '0')}`;
+        return { ref: `f${number}`, id, kind, media_type, name, sha256, state: 'bound', size: bytes.length };
+      }));
+      const message = { message_id: `msg-${start}`, state: 'posted', turn_id: `turn-${start}` };
+      keep(req, dropped !== undefined
+        ? { message_id: message.message_id, state: 'dropped', reason: dropped, files: files.map(({ id, sha256 }) => ({ id, sha256 })) }
+        : { ...message, files: files.map(({ id, sha256 }) => ({ id, sha256 })) });
+      if (cut) return answers.lost(10);
+      return { status: 202, body: { ...message, files: files.map(({ sha256: _sha256, ...file }) => file) } };
+    }),
+    reply(botMessageByKey, (req) => {
+      const found = receipts.get(decodeURIComponent(req.path.slice(req.path.lastIndexOf('/') + 1))) ?? receipts.get('*');
+      return found ? answers.ok(found) : answers.refused(404, 'message_not_found');
+    }),
+    // The Bot's own session, attached: its lead has file tools, or (its lead says 'off') it started before them.
+    reply(agent.agentRoutes.session, (req) => req.path.endsWith('/sess-chief')
+      ? answers.ok({
+        session: { id: 'sess-chief', origin: { kind: 'bot', bot_uid: first.uid, bot_id: first.id, realm: first.realm } },
+        attached: true,
+        started: lead === 'on' ? { backend: 'llm', bot_file_tools: true } : { backend: 'llm' },
+      })
+      : answers.refused(404, 'not_found')),
+    reply(ROUTES.fileContent, (req) => [...deleted].some((id) => req.path.endsWith(`/${id}/content`)) ? answers.refused(404, 'file_not_found')
+      : req.path.includes(exampleFiles[0]!.id)
+      ? answers.bytes(sampleChart, 'image/png')
+      : req.path.includes(exampleFiles[1]!.id) && req.query.variant === 'original'
+        ? answers.bytes(new TextEncoder().encode(sampleCsv), 'application/octet-stream')
+        : answers.refused(404, 'file_not_found')),
+    reply(ROUTES.file, (req) => {
+      const file = fileFrom(req);
+      return file && deleted.has(file.id) ? answers.ok({ file: { ...file, state: 'deleted', size: 0, width: undefined, height: undefined } })
+        : answers.refused(404, 'file_not_found');
+    }),
+    reply(ROUTES.fileDelete, (req) => {
+      const file = fileFrom(req);
+      if (req.query.expect_uid !== first.uid) return answers.refused(412, 'bot_changed');
+      if (!file) return answers.refused(404, 'file_not_found');
+      deleted.add(file.id);
+      return answers.lost(10);
+    }),
+    ...providerRules,
+  ];
+  const chosen = only === undefined ? (extra.length ? logOf({ items: [...sampleItems, ...extra] }) : sampleLog) : logOf({ items: [
+    { seq: 103, role: 'bot', text: '', at: ago(2), files: [exampleFiles[only]] },
+    ...extra,
+  ] });
+  const usage = fileUsageOf({ day: '2026-10-23', files_today: 3, bytes_today: 93493, disk_bytes: 485327, disk_max_bytes: fileSettings.max_disk_bytes, vision_turns_today: 1 });
+  return {
+    ...withFirst({ files: filePolicyOf({ ...fileSettings, accept_owner: accept }), fileUsage: usage, gate: null, attention: [], turnRunning: false, queued: 0, sessionId: 'sess-chief' }),
+    rules,
+    log: { data: { ...logs, [first.key]: chosen } },
+    archive: { data: { ...archives, [`${first.key}|`]: chosen } },
+  };
+}
 
 export default defineFixtures({
   default: 'many',
@@ -715,10 +871,10 @@ export default defineFixtures({
     voiceCheckLost: { ...base, voiceCheck: { error: 'server' as const } },
     voiceModelsLost: { ...base, audioTts: { error: 'server' as const }, audioStt: { error: 'server' as const } },
     voiceSaveRefused: { ...withFirst({ speech: { enabled: true, ready: null, why: null, config: ownVoice } }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
-    workersClaude: withFirst({ workers: { known: true, backend: 'acp', allowed: ['llm', 'acp'], agent: 'claude', model: 'claude-sonnet-5-5' } }),
+    workersClaude: withFirst({ workers: { known: true, backend: 'acp', allowed: ['llm', 'acp'], agent: 'claude', model: 'claude-sonnet-5-5', parallel: { mode: '', max: null } } }),
     // Routing per task, two agents allowed, Claude Code allowed too.
     workersRouting: withFirst({
-      workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '' },
+      workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '', parallel: { mode: '', max: null } },
       routing: 'auto',
       routingSet: { mode: 'auto', light: { model: 'hoody-ai/hoody-free', thinking: '' }, heavy: { model: 'openai/gpt-5', thinking: 'high' } },
       allowedAgents: ['research', 'writer'],
@@ -741,9 +897,15 @@ export default defineFixtures({
       return { ...base, ...listFor(v), view: { data: { ...views, [first.key]: v } } };
     })(),
     runsRefused: { ...withFirst({ lead: { backend: 'acp', delegatedModel: 'haiku', sessionBackend: null }, turnRunning: false, turnId: null, gate: null, sessionModel: null }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
-    workersRefused: { ...withFirst({ workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '' } }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
+    workersRefused: { ...withFirst({ workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', parallel: { mode: '', max: null } } }), saveSettings: { outcome: 'failed' as const, code: 'model_unavailable' } },
     // The first Bot's conversation in markdown.
     markdown: { ...withFirst({ gate: null, attention: [] }), log: { data: { ...logs, [first.key]: { rows: markdownRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } } },
+    // A long thread whose last reply names a page on the computer itself: the address is not a link, its Copy is (Prose),
+    // and Copy's hidden status line ends the thread. The Bot pane scrolls to the thread's end and no further (scroll.end.spec).
+    localLinkEnd: {
+      ...withFirst({ gate: null, attention: [] }),
+      log: { data: { ...logs, [first.key]: { rows: [...logRows(14), { seq: 120, kind: 'bot' as const, text: 'All 8 pages answer on http://127.0.0.1:8110/ now.', at: ago(1), raw: null, delegateTitle: null, sessionId: null, sender: null }], live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
+    },
     noExpect: withFirst({ caps: { botExpect: false, botGateHttp: false, botTurnCancel: false } }),
     autoApprove: withFirst({ yolo: true }),
     // Link states
@@ -754,10 +916,31 @@ export default defineFixtures({
     // Delete Bot stopped at its link (data.ts deleteBotFlow): only the project's owner may remove it, so the Bot stays.
     deleteLinkOwnerOnly: { ...base, botAction: { outcome: 'failed' as const, code: 'BOT_LINK_OWNER_ONLY' } },
     linkPropagating: withLink(linkOf(first, { propagation: { state: 'pending', pending: 2, failed: 0, succeeded: 1, targets: 3 } })),
-    // A link the server made at 8 o'clock UTC (tests set the clock just after it).
+    // A link the server made at 8 o'clock UTC (tests set the clock just after it). The API cannot say whether its
+    // address answers (a server without the address check), so the page falls back on the created time.
     linkFresh: withLink(linkOf(first, { createdAt: '2026-10-25T08:00:00.000Z' })),
+    // The API's address check of a new link (useLinkAddress reads the link itself): still spreading, blocked, and just
+    // live (15 s before the instant the terminal frames are drawn at, scripts/term/clock.ts GOLDEN_NOW; tests set that clock).
+    linkAddressPending: { ...withLink(linkOf(first, { createdAt: ago(0.25) })), linkAddress: { data: { address: { state: 'pending', readyAt: null }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    linkAddressFailed: { ...withLink(linkOf(first, { createdAt: ago(10) })), linkAddress: { data: { address: { state: 'failed', readyAt: null }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // Still spreading, but the link's publication to its server failed: it may not start working by itself.
+    linkAddressStalled: { ...withLink(linkOf(first, { createdAt: ago(3) })), linkAddress: { data: { address: { state: 'pending', readyAt: null }, speaks: true, at: '', uid: '', applied: false, failed: true, rev: null } } },
+    linkAddressLive: { ...withLink(linkOf(first, { createdAt: '2026-11-11T08:58:30.000Z' })), linkAddress: { data: { address: { state: 'ready', readyAt: '2026-11-11T08:59:45.000Z' }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // The same just-live address, but the newer read of the link shows its visitors turned off (changed elsewhere since the
+    // list was read): the page says nothing about the address.
+    linkAddressLiveNowPrivate: { ...withLink(linkOf(first, { createdAt: '2026-11-11T08:58:30.000Z' })), linkAddress: { data: { address: { state: 'ready', readyAt: '2026-11-11T08:59:45.000Z' }, speaks: false, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // An older link whose address answers (read on the link): no line.
+    linkAddressReadyOld: { ...withLink(linkOf(first)), linkAddress: { data: { address: { state: 'ready', readyAt: ago(60 * 24 * 12) }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // The same just-live address on a link that is off: the page says nothing about the address.
+    linkAddressLiveOff: { ...withLink(linkOf(first, { createdAt: '2026-11-11T08:58:30.000Z', status: 'disabled', ownerEnabled: false })), linkAddress: { data: { address: { state: 'ready', readyAt: '2026-11-11T08:59:45.000Z' }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
     linkFrozen: withLink(linkOf(first, { status: 'frozen', statusReason: 'The account has an unpaid balance.' })),
     linkOff: withLink(linkOf(first, { status: 'disabled', ownerEnabled: false })),
+    // Visitors off (a link pairing made for an answering Bot starts this way): only the owner's other Bots can ask it.
+    linkPrivate: withLink(linkOf(first, { visitors: false })),
+    // The link turned off while its visitors are off too.
+    linkOffPrivate: withLink(linkOf(first, { status: 'disabled', ownerEnabled: false, visitors: false })),
+    // A frozen link whose visitors are off.
+    linkFrozenPrivate: withLink(linkOf(first, { status: 'frozen', statusReason: 'The account has an unpaid balance.', visitors: false })),
     // The suggestion carries no zone: it is read from the address of a link that exists, or unknown before the first link.
     noModels: { ...base, rules: providerRulesFor([]), models: { data: [] as ModelRow[] } },
     manyModels: { ...base, rules: providerRulesFor(manyModels), models: { data: manyModels } },
@@ -802,6 +985,24 @@ export default defineFixtures({
     linkCreateSlow: { ...withLink(linkOf(first, { keys: [] })), createLink: { outcome: 'done' as const, data: linkOf(first, { keys: [] }), delayMs: 600 } },
     revokeAllUnknown: { ...base, ...quiet, keyRevokeAll: { outcome: 'pending' as const } },
     keysFull: withLink(linkOf(first, { keys: Array.from({ length: 20 }, (_, i) => keyOf(`kfull${String(i).padStart(7, '0')}`, `key ${i + 1}`)) })),
+    botFiles: filesState(),
+    botFilesHeld: filesState({ cut: true }),
+    botFilePicture: filesState({ only: 0 }),
+    botFileDocument: filesState({ only: 1 }),
+    botFileExpired: filesState({ only: 2 }),
+    botFilesDisabled: filesState({ accept: false }),
+    botFilesUnlisted: filesState({ listed: false }),
+    // A conversation started before the lead had file tools: no attach, and the composer says a restart turns files on.
+    botFilesLegacy: filesState({ lead: 'off' }),
+    // The owner lowered "Maximum file size" to 4 bytes after this page read the settings: a 5-byte file is over it, and the
+    // agent's refusal names the limit and that setting (the any-type shape is covered by the unit tests).
+    botFilesTooLarge: filesState({ refuse: { status: 413, code: 'file_too_large', details: { max_bytes: 4, switch: 'max_file_bytes' } } }),
+    // The agent's own 503 on a send: the message was not queued (an inline file may have been stored), so the draft stays.
+    botFilesUnavailable: filesState({ refuse: { status: 503, code: 'service_unavailable', details: { reason: 'outcome_unknown' } } }),
+    // A cut send whose key now says the Bot dropped it with its delivery unknown: held, Stop tracking only.
+    botFilesDropUnknown: filesState({ cut: true, dropped: 'outcome_unknown' }),
+    // A file the Bot shared whose delivery could not be confirmed (the agent's file_delivery_unknown row).
+    botFileDeliveryUnknown: filesState({ only: 0, rows: [fileUnknownRow] }),
     // Activity, work, chat apps
     reconnecting: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { ...(logs[first.key] as LogPage), live: 'reconnecting' as const } } } },
     noStream: { ...base, ...quiet, log: { data: { ...logs, [first.key]: { ...(logs[first.key] as LogPage), live: 'no_stream' as const } } } },
@@ -843,6 +1044,8 @@ export default defineFixtures({
     newBotUnknown: { ...base, createBot: { outcome: 'pending' as const } },
     newBotNameTaken: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, state: 'nametaken' as const, secret: null } } },
     newBotNoLink: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, link: null, secret: null } } },
+    // A new Bot whose link's create answer says its address is still spreading, and so does the read after it.
+    newBotLinkPending: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, link: { ...newBotDone.link!, address: { state: 'pending' as const, readyAt: null } } } }, linkAddress: { data: { address: { state: 'pending', readyAt: null }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
     newBotKeyLost: { ...base, createBot: { outcome: 'done' as const, data: { ...newBotDone, state: 'keylost' as const, secret: null } } },
     channelChangeFailed: { ...base, channelChange: { outcome: 'failed' as const, code: 'channel_failed' } },
     // A key change the agent refuses (a key's Pause, Resume or Revoke).

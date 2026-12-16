@@ -17,6 +17,7 @@ export interface TabRuleProps {
   focused?: boolean;
 }
 
+/** Draws the strip rule with a heavier segment under the selected tab. */
 export function TabRule({ under, focused }: TabRuleProps): ReactElement {
   const kids: ReactElement[] = [];
   if (under && under.open >= 1) {

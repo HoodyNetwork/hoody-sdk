@@ -23,9 +23,10 @@ export function StoragePanel({ computers }: { computers: FilesComputers }) {
   if (!c) return <EmptyState size="sm" icon="computer" title={t('storage.pick.title')} body={t('storage.pick.body')} />;
   return (
     <Stack gap={3}>
-      <StorageDisk key={c.id} computer={c} canWrite={canWrite} />
+      {/* Both parts start again for another computer; each has its own key (two children of one list may not share one). */}
+      <StorageDisk key={`disk:${c.id}`} computer={c} canWrite={canWrite} />
       {/* The computer's shared folders, with the switch to every computer's, while the sharesUi flag is on. */}
-      {sharesUiOn() ? <SharesSection key={c.id} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true }); }} /> : (
+      {sharesUiOn() ? <SharesSection key={`shares:${c.id}`} computer={c} scopes canWrite={canWrite} {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})} onShareClosed={() => { if (share !== undefined) setShare(undefined, { replace: true }); }} /> : (
         // A Hub that does not draw the section says where it is, so shared folders are not taken for missing.
         <Band tone="neutral" size="table">{t('storage.sharesElsewhere')}</Band>
       )}

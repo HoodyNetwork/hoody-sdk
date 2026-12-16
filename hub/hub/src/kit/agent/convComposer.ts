@@ -46,6 +46,7 @@ const subs = new Set<() => void>();
 /** The chat's identity for its attempts: the account and the chat's own reference. */
 export const attemptTarget = (account: string, computer: string, realm: string, sid: string): string => `${account}|${computer}|${realm}|${sid}`;
 
+/** Read the send attempts associated with a conversation. */
 export function attemptsOf(target: string): ChatAttempts { return byTarget.get(target) ?? EMPTY; }
 
 /** Changes one chat's record; every holder repaints. */
@@ -63,6 +64,7 @@ export function takeBackToDraft(target: string, text: string): void {
   setAttempts(target, (x) => (x.draft.trim() === '' ? { ...x, draft: text } : x.draft === text ? x : { ...x, draft: x.draft + '\n\n' + text }));
 }
 
+/** Notify a listener when the set of send attempts changes. */
 export function subscribeAttempts(fn: () => void): () => void {
   subs.add(fn);
   return () => { subs.delete(fn); };

@@ -34,6 +34,7 @@ const me = (banned: boolean) => reply(meRoute, answers.ok({ data: { id: W.accoun
 /** Computers per realm in the world. */
 export const worldUsage = (): Record<string, { computers: number }> =>
   Object.fromEntries(W.realms.map((r) => [r.id, { computers: W.computers.filter((c) => c.realm_ids.includes(r.id)).length }]));
+/** Returns the aliases used by the fixture world. */
 export const worldAliases = (): Record<string, string> => Object.fromEntries(W.realms.map((r) => [r.id, r.name]));
 /** The Realm limit the sample world's realm list reports, by the page's `?realmcap=` (dev and shots): `under`, `at`,
  *  `over` (more realms than the limit, kept from before), `top` (the top plan at its limit), `limit` (an answer without

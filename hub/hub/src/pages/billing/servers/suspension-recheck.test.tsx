@@ -10,7 +10,7 @@ import { resHeads } from './fixtures';
 
 const bands = () => screen.queryAllByText(billingStrings['band.suspendedTitle']);
 const checkStatus = () => within(document.querySelector<HTMLElement>('[data-band="banned"]')!).getByRole('button', { name: billingStrings['band.checkStatus'] });
-const addFunds = () => screen.getAllByRole('button', { name: billingStrings.addFunds })[0] as HTMLElement;
+const addFunds = () => screen.getByRole('button', { name: billingStrings['addFunds.name'] });
 
 describe('Check status outside Bare metal', () => {
   it('a clean full recheck from Wallet & usage lifts a suspension Bare metal found', async () => {

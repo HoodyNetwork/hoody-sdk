@@ -184,6 +184,8 @@ export function RemoveDialog({ api, computer }: { api: RemoveApi; computer: stri
   return (
     <ConfirmDialog
       overlayId="programs-remove"
+      confirmIcon="trash"
+      consequenceIcons={a?.running ? ['stop', 'trash'] : ['trash']}
       isOpen={api.asked !== null}
       onOpenChange={(open) => !open && api.cancel()}
       title={a ? t('rm.title', v) : ''}
@@ -240,7 +242,7 @@ export function RemoveNote({ attempt: a, compact, onCheck, onDismiss }: RemoveNo
           /* noDetails: nothing failed; the outcome is not known yet and Check again reads the list */
         />
         <ConfirmDialog
-          overlayId="programs-remove-dismiss"
+          overlayId="programs-remove-dismiss" confirmIcon="x"
           isOpen={askedFor === a}
           onOpenChange={(o) => !o && setAskedFor(null)}
           title={t('op.dismissTitle')}

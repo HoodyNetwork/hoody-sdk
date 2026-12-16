@@ -45,9 +45,11 @@ describe('computers: Programs tab', () => {
     const menuOf = async () => within(await within(table).findByRole('row', { name: /^web/ })).getByRole('button', { name: /actions/i });
     await userEvent.click(await menuOf());
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['prog.stop'] }));
-    const pill = await within(table).findByText(strings['op.pill.pending']);
-    // Short words in the pill; the full sentence is its tooltip.
-    expect(pill.closest('[title]')).toHaveAttribute('title', strings['op.pending']);
+    // Short words in the pill; the full sentence is the word's tip, its accessible description while it shows.
+    const pill = await within(table).findByRole('button', { name: strings['op.pill.pending'] });
+    await userEvent.click(pill);
+    expect(pill).toHaveAccessibleDescription(strings['op.pending']);
+    await userEvent.keyboard('{Escape}');
     expect(heldChanges(programLock.stop)).toHaveLength(1);
     await userEvent.click(await menuOf());
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['held.dismiss'] }));

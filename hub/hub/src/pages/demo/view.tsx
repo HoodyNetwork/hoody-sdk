@@ -11,6 +11,7 @@ import {
   Button,
   ConfirmDialog,
   DataTable,
+  DetailFooter,
   DetailPage,
   Drawer,
   EmptyState,
@@ -18,7 +19,11 @@ import {
   Form,
   FormFooter,
   ListDetailPage,
-  Section,
+  MarkCell,
+  Monogram,
+  Row,
+  AnatomySection,
+  openShortcutsSheet,
   StatusPill,
   TextField,
   createColumnHelper,
@@ -38,6 +43,11 @@ import { type Attempt, type Item, type ItemStatus, type SaveVars, dropSettled, k
 import { STATUSES, attentionRank } from './logic';
 import strings from './strings.en.json';
 
+// Keyed by the item's ID: the kit's one mark palette, the same tint on every page.
+function itemMark(item: Item) {
+  return <Monogram name={item.name} tintKey={item.id} />;
+}
+
 /** The create attempt's own reference: a row carrying it is the created one. Random per attempt (122 bits), so two
  *  tabs creating in the same millisecond never share one. */
 const newRef = (): string => `demo-${crypto.randomUUID()}`;
@@ -45,6 +55,7 @@ const newRef = (): string => `demo-${crypto.randomUUID()}`;
 const TONE: Record<ItemStatus, Tone> = { active: 'ok', paused: 'neutral', failed: 'danger' };
 const col = createColumnHelper<Item>();
 
+/** The Demo page: a reference list-detail screen backed by fixture data. */
 export default function DemoPage() {
   const t = useStrings(strings);
   const items = useItems();
@@ -55,13 +66,17 @@ export default function DemoPage() {
   // Every column declares a priority: 1 always shows, 4 drops first as the table narrows.
   const columns = useMemo(
     () => [
-      col.accessor('name', { header: t('col.name'), meta: { pinned: true } }),
+      col.accessor('name', {
+        header: t('col.name'),
+        meta: { pinned: true },
+        cell: (c) => <MarkCell mark={itemMark(c.row.original)} weight="strong">{c.getValue()}</MarkCell>,
+      }),
       col.accessor((r) => attentionRank(r.status), {
         id: 'status',
         header: t('col.status'),
         meta: { width: '120px', priority: 1, list: 'status' },
         cell: (c) => (
-          <StatusPill tone={TONE[c.row.original.status]} dot>
+          <StatusPill tone={TONE[c.row.original.status]} dot columnLabels={[t('status.active'), t('status.paused'), t('status.failed')]}>
             {t(`status.${c.row.original.status}`)}
           </StatusPill>
         ),
@@ -117,6 +132,11 @@ export default function DemoPage() {
     closeEdit();
   };
   const isEmpty = items.data?.length === 0;
+  const counts = useMemo(() => {
+    const totals: Record<ItemStatus, number> = { active: 0, paused: 0, failed: 0 };
+    for (const row of view.matchedRows) totals[row.status]++;
+    return totals;
+  }, [view.matchedRows]);
   const actions = (r: Item): readonly RowActionEntry[] => [
     { id: 'open', label: t('action.open'), icon: 'arrow-right', onAction: () => view.open(r.id) },
     { id: 'edit', label: t('action.editMenu'), icon: 'pen', onAction: () => openEdit(r.id) },
@@ -130,13 +150,25 @@ export default function DemoPage() {
         header={{
           title: t('title'),
           subtitle: t('subtitle'),
-          // One accent per screen: the EmptyState's own primary replaces this one while it shows.
+          meta: !items.error && view.matched > 0 ? (
+            <Row wrap>
+              {STATUSES.map((status) => (
+                <StatusPill key={status} tone={TONE[status]} dot>
+                  {t(`status.${status}`)} {counts[status]}
+                </StatusPill>
+              ))}
+            </Row>
+          ) : undefined,
+          actions: <Button variant="ghost" icon="command" shortcut="?" onPress={openShortcutsSheet}>{t('shortcuts')}</Button>,
+          // Editing takes priority while an item is open. The empty state has its own create action.
+          primaryQuiet: Boolean(current),
           primary: isEmpty ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => openEdit('new') },
         }}
         list={
           <DataTable
             label={t('title')}
             columns={columns}
+            search={t('search')}
             view={view}
             onRetry={() => void items.refetch()}
             onRefresh={() => void items.refetch()}
@@ -161,11 +193,18 @@ export default function DemoPage() {
         }
         detail={
           view.activeId === undefined ? null : current ? (
-            <ItemDetail item={current} onEdit={() => openEdit(current.id)} />
+            <ItemDetail item={current} />
           ) : items.data ? (
             <EmptyState icon="warn" title={t('detail.notFound')} action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
           ) : null
         }
+        detailFooter={current ? (
+          <DetailFooter>
+            <Button variant="primary" icon="pen" onPress={() => openEdit(current.id)}>
+              {t('action.edit')}
+            </Button>
+          </DetailFooter>
+        ) : undefined}
       />
       {(editing === 'new' || editItem) && (
         <EditDrawer
@@ -188,22 +227,17 @@ export default function DemoPage() {
   );
 }
 
-function ItemDetail({ item, onEdit }: { item: Item; onEdit: () => void }) {
+function ItemDetail({ item }: { item: Item }) {
   const t = useStrings(strings);
   return (
     <DetailPage
       header={{
+        leading: itemMark(item),
         title: item.name,
         meta: (
           <StatusPill tone={TONE[item.status]} dot>
             {t(`status.${item.status}`)}
           </StatusPill>
-        ),
-        subtitle: item.owner,
-        actions: (
-          <Button icon="pen" size="sm" onPress={onEdit}>
-            {t('action.edit')}
-          </Button>
         ),
       }}
       tabs={[
@@ -211,25 +245,23 @@ function ItemDetail({ item, onEdit }: { item: Item; onEdit: () => void }) {
           id: 'overview',
           label: t('tab.overview'),
           content: (
-            <Section title={t('detail.facts')}>
+            <AnatomySection id="demo-facts" title={t('detail.facts')} state={{ kind: 'ready' }}>
               <Facts
-                columns={2}
+                layout="spec" columns={1}
                 items={[
                   { label: t('fact.owner'), value: item.owner },
                   { label: t('fact.updated'), value: formatDateTime(item.updatedAt) },
                   { label: t('fact.size'), value: formatBytes(item.sizeBytes) },
                 ]}
               />
-            </Section>
+            </AnatomySection>
           ),
         },
         {
           id: 'activity',
           label: t('tab.activity'),
           content: (
-            <Section title={t('detail.activity')}>
-              <EmptyState icon="clock" title={t('detail.activityEmpty')} size="compact" />
-            </Section>
+            <AnatomySection id="demo-activity" title={t('detail.activity')} description={t('detail.activityEmpty')} />
           ),
         },
       ]}
@@ -280,14 +312,15 @@ function EditDrawer({ item, isNew, gone, attempt, onAttempt, onShown, onClose, r
   };
   return (
     <>
-    <Drawer resizeKey="demo-view"
+    <Drawer overlayId="demo-item-drawer" resizeKey="demo-view"
       isOpen
       onOpenChange={(open) => (open ? undefined : onClose())}
       title={isNew ? t('edit.newTitle') : t('edit.title')}
+      subtitle={isNew ? t('edit.createHelp') : t('edit.renameHelp')}
       size="sm" height="fit"
       dirty={dirty && outcome !== 'done'}
       busy={sending}
-      footer={<FormFooter dirty={dirty} busy={sending} outcome={outcome} onCheck={check} onSubmit={submit} submitLabel={t('edit.save')} />}
+      footer={<FormFooter explain dirty={dirty} busy={sending} outcome={outcome} onCheck={check} onSubmit={submit} submitLabel={t('edit.save')} />}
     >
       <Form onSubmit={submit} busy={sending} outcome={outcome} onCheck={check}>
         <TextField label={t('edit.name')} value={name} onChange={setName} isDisabled={blocked} description={blocked ? t('edit.gone') : undefined} reserveError />

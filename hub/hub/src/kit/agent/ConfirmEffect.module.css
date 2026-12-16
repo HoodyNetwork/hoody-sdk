@@ -1,3 +1,4 @@
+/* Confirmation effects keep each consequence beside its icon. */
 .effects {
   display: flex;
   flex-direction: column;

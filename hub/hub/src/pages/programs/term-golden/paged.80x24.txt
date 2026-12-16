@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
- 79 programs on atlas · 71 running · 4 need a look
+ Programs                                [Use with your agent]   + New program
+ 79 programs on atlas · 71 running · ✗ 4 need a look
   Running programs   Apps   Ports & aliases
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
  / Search programs      Filters ▾                     79 programs  [↻ Refresh]█
- ▌   ! nightly-sync                              ✗ Ended (code 2)   [Start] ⋯██
-     ! worker                                    ✗ Not working      [Start] ⋯██
+ ▌   ! nightly-sync                                   ✗ Ended with an error ⋯██
+     ! worker                                              ✗ Not working    ⋯██
        ✗ Problem                                                             ██
-     ! mystery                                   ● Can't tell               ⋯░█
-       api                                       ● Running        [Restart] ⋯░█
+     ! mystery                                             ● Can't tell     ⋯░█
+       api                                                 ● Running        ⋯░█
        8000-8003 · 2/4 up                                                    ░█
-       job-01                                  ● Running · 10 min [Restart] ⋯░█
+       job-01                                            ● Running · 10 min ⋯░█
        Port 20000                                                            ░█
-       job-02                                  ● Running · 10 min [Restart] ⋯░
+       job-02                                            ● Running · 10 min ⋯░
        Port 20001                                                            ░
-       job-03                                  ● Running · 10 min [Restart] ⋯░
+       job-03                                            ● Running · 10 min ⋯░
        Port 20002                                                            ░
-       job-04                                  ● Running · 10 min [Restart] ⋯░
+       job-04                                            ● Running · 10 min ⋯░
        Port 20003                                                            ░
-       job-05                                  ● Running · 10 min [Restart] ⋯░
+       job-05                                            ● Running · 10 min ⋯░
        Port 20004                                                            ░
  1–50 of 79 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -240,10 +240,9 @@ describe('a held create: no draft reason, no unsaved changes', () => {
       await setHeld({ project: 'p1', name: 'birch' });
       await within(d).findByRole('button', { name: strings['held.check'] }, T);
       const footer = footerOf(d);
-      const go = goOf(d);
+      expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
       for (const words of [strings['create.sum.notReady'], strings['create.sum.loading'], formStrings['form.unsaved']]) {
         expect(footer).not.toHaveTextContent(words);
-        expect(described(go)).not.toContain(words);
       }
     }, 40000);
   }
@@ -271,7 +270,7 @@ describe('a held create: no draft reason, no unsaved changes', () => {
     await within(d).findByRole('button', { name: strings['held.check'] }, T);
     expect(footerOf(d)).not.toHaveTextContent(strings['create.newProjectOpen']);
     expect(footerOf(d)).not.toHaveTextContent(formStrings['form.unsaved']);
-    expect(described(goOf(d))).not.toContain(strings['create.newProjectOpen']);
+    expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
     await userEvent.click(within(footerOf(d)).getByRole('button', { name: new RegExp(`^(${formStrings['form.cancel']}|${formStrings['form.close']})$`) }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['create.title'] })).toBeNull(), T);
     expect(screen.queryByText(ov['discardAsk'])).toBeNull();

@@ -4,6 +4,7 @@
 import { useRef } from 'react';
 import { usePaste } from '@opentui/react';
 
+/** Connects an editable field to terminal paste events. */
 export function usePasteText(active: boolean, handler: (text: string) => boolean | void): void {
   const live = useRef({ active, handler });
   live.current = { active, handler };

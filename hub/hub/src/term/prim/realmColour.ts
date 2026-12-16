@@ -10,4 +10,5 @@ export const REALM_HEX: Readonly<Record<RealmColourName, string>> = {
   red: '#ff242b', orange: '#ff7b24', yellow: '#ffb41e', green: '#61ff81', teal: '#26ffea', blue: '#3092ff', purple: '#9e2dff', pink: '#f062a0',
 };
 
+/** Resolves a realm colour to its terminal hex value. */
 export const realmHex = (c: RealmColourName | null | undefined): string | undefined => (c ? REALM_HEX[c] : undefined);

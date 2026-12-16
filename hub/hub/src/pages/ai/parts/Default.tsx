@@ -22,8 +22,9 @@
 // the realm and the agent, never kept in this component: leaving Settings and coming back (or the agent's own page, which holds
 // the same way) shows it again with Check again, and the row's Change stays off until a read-back shows the model or the
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
-import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, Row, SettingGroup, SettingRow, Skeleton, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
+import { Band, Button, ConfirmDialog, Drawer, EmptyState, ErrorState, ModelPickPanel, PanelSummary, ProviderMark, Row, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, Tag, useModelCatalogue, useSearchParam, useStrings } from '@kit';
 import { hostEnv, providers, type HandoffDest } from '@core';
+import { membershipState } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chooserApi } from '../data';
@@ -33,7 +34,7 @@ import { shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, type Ui } from './outcome';
-import { CodeLeaf, Point, Points } from './raw';
+import { Point, Points } from './raw';
 import s from './parts.module.css';
 
 type Part = 'helper' | 'bots';
@@ -64,6 +65,7 @@ function rulesOf(part: Part, current: string): providers.JudgeRules {
   return { ...r, eligible: (spec, ev) => spec !== DECIDE && r.eligible(spec, ev) };
 }
 
+/** Choose the default models and keep each change on its own row. */
 export function DefaultSection() {
   const t = useStrings(strings);
   const { m, api, reload, connect, goto } = useAi();
@@ -118,9 +120,9 @@ export function DefaultSection() {
   if (load === 'loading') return <Skeleton variant="rows" rows={2} />;
   if (!m.realm) return <EmptyState size="sm" icon="realm" title={t('def.chooseRealm')} body={t('def.chooseRealmBody')} />;
   if (load === 'error' || !d || !m.cat) return <ErrorState size="compact" title={t('def.loadFailed')} onRetry={reload} />;
-  const rows: Array<{ part: Part; label: string; hint: string; spec: string; follows: boolean }> = [
-    { part: 'helper', label: t('def.helper'), hint: t('def.helperHint'), spec: d.helper.effective, follows: false },
-    { part: 'bots', label: t('def.bots'), hint: d.bots.model ? t('def.botsOwn') : t('def.botsFollow'), spec: d.bots.effective, follows: !d.bots.model },
+  const rows: Array<{ part: Part; label: string; hint: string; spec: string }> = [
+    { part: 'helper', label: t('def.helper'), hint: t('def.helperHint'), spec: d.helper.effective },
+    { part: 'bots', label: t('def.bots'), hint: d.bots.model ? t('def.botsOwn') : t('def.botsFollow'), spec: d.bots.effective },
   ];
   const agentOf = (p: Part) => (p === 'helper' ? d.helper.agent : 'bot');
 
@@ -193,28 +195,27 @@ export function DefaultSection() {
   const target = change ? m.named.find((x) => x.spec === change.spec) : undefined;
   return (
     <div>
-      <SettingGroup>
+      <SettingGroup variant="value">
         {rows.map((r) => {
           const model = m.named.find((x) => x.spec === r.spec);
           const held = heldOf(r.part);
           // A held change shows over any earlier note of the row; a pending note without a hold is gone (settled elsewhere).
           const note = ui[r.part];
           const mine = held ? null : note && note.out.kind !== 'pending' ? note : null;
+          const needsKey = r.part === 'helper' && m.problem?.kind === 'needs_key' ? m.problem : null;
+          const canFree = needsKey !== null && m.models.some((x) => x.spec === FREE) && d.helper.effective !== FREE;
+          const helpLine = needsKey
+            ? t('now.needsKey', { provider: needsKey.provider, model: needsKey.model })
+            : mine && mine.unknown && mine.out.kind === 'done' && mine.spec === r.spec
+              ? `${r.hint} ${t('def.runsUnknown', { computer: m.computer?.name ?? t('name.computer') })}`
+              : r.hint;
           return (
             <SettingRow
               key={r.part}
               label={r.label}
               // A model saved with unknown readiness keeps its caveat in the row while the row shows that model (the done
               // outcome itself only flashes).
-              help={
-                mine && mine.unknown && mine.out.kind === 'done' && mine.spec === r.spec ? (
-                  <>
-                    {r.hint} {t('def.runsUnknown', { computer: m.computer?.name ?? t('name.computer') })}
-                  </>
-                ) : (
-                  r.hint
-                )
-              }
+              help={helpLine}
               // The row's last change: held (may have gone through: Check again, and Stop tracking once no request of it may
               // still be out, after the page's own warning; the change may still go through later, even over a model chosen
               // next), else its own answer.
@@ -224,34 +225,49 @@ export function DefaultSection() {
               onCheck={held ? () => check(r.part) : undefined}
               onStop={held && !held.inFlight ? () => setStopAsk(held) : undefined}
               actions={
-                <Button size="sm" variant="secondary" data-def-change={r.part} isDisabled={held !== null} onPress={() => setPick(r.part)}>
-                  {t('def.change')}
-                </Button>
+                <>
+                  {needsKey ? (
+                    <Button literal size="sm" variant="primary" onPress={() => connect(needsKey.providerId ?? undefined)}>
+                      {t('now.connect', { provider: needsKey.provider })}
+                    </Button>
+                  ) : null}
+                  {canFree ? (
+                    <Button size="sm" variant="secondary" onPress={() => setPickParam('free')}>
+                      {t('now.useFree')}
+                    </Button>
+                  ) : null}
+                  <Button size="sm" variant="secondary" data-def-change={r.part} isDisabled={held !== null} onPress={() => setPick(r.part)}>
+                    {t('def.change')}
+                  </Button>
+                </>
               }
             >
               <Row gap={2} wrap>
-                {/* The model's name is a data leaf (as the agent overview's spec), never explanation text. */}
-                <CodeLeaf className={s.truncate}>{modelLabel(m.named, r.spec)}</CodeLeaf>
-                {model && <Tag tone={model.ready === 'needs_key' ? 'warn' : 'neutral'}>{tagOf(model) || t('tag.unknown')}</Tag>}
+                <span>{modelLabel(m.named, r.spec)}</span>
+                {model && (model.ready === 'needs_key' ? (
+                  <StatusPill tone="warn" dot>{tagOf(model) || t('tag.unknown')}</StatusPill>
+                ) : (
+                  <Tag>{tagOf(model) || t('tag.unknown')}</Tag>
+                ))}
               </Row>
             </SettingRow>
           );
         })}
       </SettingGroup>
-      <Drawer resizeKey="ai-default-model"
+      <Drawer overlayId="ai-default-model-picker" resizeKey="ai-default-model"
         isOpen={pick !== null}
         onOpenChange={(o) => {
           if (o) return;
           setPick(null);
           setAgain(null);
         }}
-        title={t('pick.title')}
+        title={t('sec.default')}
         subtitle={pick === 'bots' ? t('pick.forBots') : t('pick.forHelper')}
         // md: the chooser's list and its inline provider setup get the width the Connect drawer has.
         size="md"
       >
         {pick && rules && (
-          <div className={s.stack}>
+          <Stack>
             {again && (
               <Band
                 tone="warn"
@@ -275,6 +291,12 @@ export function DefaultSection() {
               offer={{ endpoint: true, claude: false }}
               // The page's own reading of Claude Code (the connect drawer's rule): Anthropic's setup offers the Claude plan too.
               hasClaudePlan={claudePlanOf(m)}
+              accounts={{
+                mode: 'setup',
+                claude: membershipState(m.claude),
+                antigravity: membershipState(m.antigravity),
+                onSetup: (id) => { setPick(null); setAgain(null); goto(id); },
+              }}
               api={chooserApi(api)}
               away={(dest: HandoffDest, provider?: string) => {
                 setPick(null);
@@ -295,10 +317,11 @@ export function DefaultSection() {
                 return { kind: 'done' };
               }}
             />
-          </div>
+          </Stack>
         )}
       </Drawer>
       <ConfirmDialog
+        overlayId="ai-default-model-impact"
         isOpen={change !== null}
         onOpenChange={(o) => {
           if (o || busy) return;
@@ -321,14 +344,26 @@ export function DefaultSection() {
         body={
           // One list of effects, as the disconnect dialog's.
           impact && change ? (
-            <Points className={s.list}>
-              <Point>{change.part === 'helper' ? t('impact.helper') : t('impact.bots')}</Point>
-              {impact.known && impact.follow && impact.follow.length > 0 && change.part === 'bots' && <Point>{t('impact.follow', { names: names(impact.follow) })}</Point>}
-              {impact.known && impact.own.length > 0 && <Point>{t('impact.own', { names: names(impact.own) })}</Point>}
-              {!impact.known && <Point>{t('impact.unknown')}</Point>}
-              {impact.agents.length > 0 && <Point>{t('impact.agents', { names: names(impact.agents) })}</Point>}
-              {target && target.pay === 'own_key' && <Point>{t('impact.yourKey', { provider: target.providerLabel })}</Point>}
-            </Points>
+            <PanelSummary
+              tone="selection"
+              label={t('impact.for', { what: t(change.part === 'bots' ? 'def.bots' : 'def.helper'), computer: m.computer?.name ?? t('name.computer') })}
+              value={
+                <span className={s.impactHead}>
+                  {target && <ProviderMark id={target.providerId} name={target.providerLabel} size="sm" />}
+                  <span>{modelLabel(m.named, change.spec)}</span>
+                </span>
+              }
+              meta={target ? { value: target.providerLabel } : undefined}
+            >
+              <Points className={s.list}>
+                <Point>{change.part === 'helper' ? t('impact.helper') : t('impact.bots')}</Point>
+                {impact.known && impact.follow && impact.follow.length > 0 && change.part === 'bots' && <Point>{t('impact.follow', { names: names(impact.follow) })}</Point>}
+                {impact.known && impact.own.length > 0 && <Point>{t('impact.own', { names: names(impact.own) })}</Point>}
+                {!impact.known && <Point>{t('impact.unknown')}</Point>}
+                {impact.agents.length > 0 && <Point>{t('impact.agents', { names: names(impact.agents) })}</Point>}
+                {target && target.pay === 'own_key' && <Point>{t('impact.yourKey', { provider: target.providerLabel })}</Point>}
+              </Points>
+            </PanelSummary>
           ) : null
         }
       />

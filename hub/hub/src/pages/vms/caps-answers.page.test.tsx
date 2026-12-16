@@ -2,7 +2,7 @@
 // limit (its VM program sends the largest 64-bit number or null, as on a bare-metal computer) is a computer whose VMs show,
 // never one that "cannot be reached". An answer this Hub does not read is said as that, never as "cannot reach".
 import { answers, reply } from '@core';
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { requestLog } from './fixtures';
 import page from './page';
@@ -61,7 +61,7 @@ describe('a run the VM program cannot size holds all of the memory', () => {
     await renderPage(page, { rules: capsAnswer(held) });
     await screen.findByRole('table', { name: say('list.label', { name: 'atlas' }) }, WAIT);
     const room = document.querySelector('#vms-computer') as HTMLElement;
-    expect(within(room).getByText(strings['host.memory.allHeld'])).toBeInTheDocument();
+    expect(await within(room).findByText(strings['host.memory.allHeld'], undefined, WAIT)).toBeInTheDocument();
     expect(within(room).getByText(strings['host.fits.none'])).toBeInTheDocument();
     // The memory row says it all; the note about a part of the memory does not repeat it.
     expect(within(room).queryByText(strings['host.note.unmatched'])).toBeNull();
@@ -72,13 +72,11 @@ describe('a run the VM program cannot size holds all of the memory', () => {
 describe('an answer this Hub does not read', () => {
   it('says so, with Check again, and never says the VM program cannot be reached', async () => {
     await renderPage(page, { rules: capsAnswer(UNREADABLE) });
-    expect(await screen.findByText(say('st.unreadable', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    expect(screen.queryByText(say('st.unreachable', { name: 'atlas' }))).toBeNull();
-    expect(screen.getAllByRole('button', { name: strings['blocked.check.name'] }).length).toBe(1);
-    const blocked = document.querySelector('#vms-blocked') as HTMLElement;
-    expect(blocked).not.toBeNull();
+    const blocked = await waitFor(() => { const el = document.querySelector('#vms-blocked') as HTMLElement | null; expect(el).not.toBeNull(); return el!; }, WAIT);
     expect(within(blocked).getByText(say('blocked.unreadable.title', { name: 'atlas' }))).toBeInTheDocument();
     expect(within(blocked).getByText(strings['blocked.unreadable.body'])).toBeInTheDocument();
+    expect(screen.queryByText(say('st.unreachable', { name: 'atlas' }))).toBeNull();
+    expect(screen.getAllByRole('button', { name: strings['blocked.check.name'] }).length).toBe(1);
     expect(screen.queryByRole('table')).toBeNull();
   });
 

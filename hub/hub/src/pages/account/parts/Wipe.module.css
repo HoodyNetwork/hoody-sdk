@@ -3,7 +3,8 @@
   flex-direction: column;
   gap: var(--sp-1);
   margin: 0;
-  padding: 0 0 var(--sp-3) var(--sp-5);
+  padding-block-end: var(--sp-3);
+  padding-inline-start: var(--sp-5);
   font-size: var(--fs-sm);
 }
 

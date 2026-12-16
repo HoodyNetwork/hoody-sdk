@@ -181,7 +181,7 @@ function AgentText({ text, kind, label, tall }: { text: string; kind: AgentTextK
 
 /** One text the Agent reads behind a fold: the row names it and ends with Copy (the exact text, open or closed); open,
  *  the text takes the fold's width. */
-function ReadFold({ title, note, text, kind, tall }: { title: string; note?: string | undefined; text: string; kind: AgentTextKind | undefined; tall?: boolean }) {
+function ReadFold({ title, note, text, kind, tall }: { title: string; note?: string | undefined; text: string; kind?: AgentTextKind | undefined; tall?: boolean }) {
   const t = useStrings(strings);
   return (
     <div className={st.fold}>

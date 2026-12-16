@@ -91,19 +91,18 @@ describe("keys: Edit", () => {
     expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
   }, 40000);
 
-  it("opened as the key is, Save stays off and nothing is sent until something changes", async () => {
+  it("opened as the key is, the save bar stays hidden and nothing is sent until something changes", async () => {
     const d = await openEdit();
     expect(within(d).getByLabelText(strings["nk.name"])).toHaveValue("ci-deploy");
-    expect(within(d).getByText(strings["ed.none"])).toBeInTheDocument();
-    expect(isOff(save(d))).toBe(true);
-    await userEvent.click(save(d));
+    expect(within(d).queryByRole("button", { name: strings["ed.go"] })).toBeNull();
+    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.close"] })).toBeInTheDocument();
     expect(sent.edit).toBe(0);
   }, 30000);
 
   it("a new name is one send of {alias}, with no 2FA line; done closes the drawer", async () => {
     const d = await openEdit();
     await rename(d, "ci-deploy-2");
-    expect(within(d).getByText("1 change")).toBeInTheDocument();
+    expect(within(d).getByText("1 unsaved change")).toBeInTheDocument();
     expect(within(d).queryByText(strings["ed.guard"])).toBeNull();
     await userEvent.click(save(d));
     await waitFor(() => expect(sent.edit).toBe(1));
@@ -164,35 +163,33 @@ describe("keys: Edit", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull());
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     expect(await within(row()).findByText(strings["state.unknown"])).toBeInTheDocument();
-    // While it is held the footer offers Check again as its one action, in Edit key…'s place, with Pause kept in its
-    // own place but off; Copy and Delete key… in the header's ⋯ are off; nothing was sent twice.
-    const foot = () => within(inspFooter()!).getAllByRole("button").map((b) => b.textContent);
-    await waitFor(() => expect(foot()).toEqual([strings["act.pause"], strings["action.checkAgain"]]));
+    // While it is held, the inspector's ONE OutcomeBanner holds Check again and Stop tracking, the footer hides,
+    // Copy and Delete key… in the header's ⋯ are off, and nothing was sent twice.
+    const insp = inspPane();
+    await waitFor(() => expect(within(insp).getByRole("button", { name: strings["action.checkAgain"] })).toBeInTheDocument());
+    expect(inspFooter()).toBeNull();
     expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
-    const pause = within(inspFooter()!).getByRole("button", { name: strings["act.pause"] });
-    expect(pause.getAttribute("aria-disabled") === "true" || (pause as HTMLButtonElement).disabled).toBe(true);
     const held = await inspMenuItems("ci-deploy");
     expect(held.find((i) => i.label.includes(strings["act.deleteKey"]))?.off).toBe(true);
     expect(held.find((i) => i.label.includes(strings["act.copy"]))?.off).toBe(true);
     // A failed read proves nothing.
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
-    // Said on the row, never as a toast; Check again and Dismiss stay.
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
+    // Said on the row and inspector banner, never as a toast; Check again and Stop tracking stay.
     await waitFor(() =>
       expect(rowSaid(row())).toEqual({ short: strings["said.readFailed"], full: "ci-deploy could not be read. Check again in a moment." }),
     );
-    expect(within(row()).getByRole("button", { name: strings["state.checkAgain"] })).toBeInTheDocument();
+    expect(within(insp).getByRole("button", { name: strings["action.checkAgain"] })).toBeInTheDocument();
     // A read still showing the old name proves nothing either: the row says it may still go through (a warn).
     editRead.row = { ...(rows[0] as RawToken) };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
     await waitFor(() => expect(rowSaid(row()).short).toBe(strings["said.notYet"]));
     expect(rowSaid(row()).full).toMatch(/^ci-deploy does not show these changes yet/);
     // The inspector's banner says the same.
-    const insp = inspPane();
     expect(within(insp).getByText(/^ci-deploy does not show these changes yet/)).toBeInTheDocument();
     // A read showing it frees it: the row shows the key in place, with no toast.
     editRead.row = { ...(rows[0] as RawToken), alias: "ci-renamed" };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull());
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
+    await waitFor(() => expect(within(insp).queryByRole("button", { name: strings["action.checkAgain"] })).toBeNull());
     expect(rowSaid(row())).toEqual({ short: null, full: null });
     // The row can clear (core freed the hold on its read) before the Check itself has ended: let it end first.
     await act(async () => {
@@ -242,8 +239,10 @@ describe("keys: Edit", () => {
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     expect(await within(await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 })).findByText(strings["state.unknown"])).toBeInTheDocument();
     editRead.row = { ...(rows[0] as RawToken), alias: "ci-renamed" };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull());
+    await userEvent.click(within(row()).getByRole("button", { name: kitStrings["table.rowActions"] }));
+    const menu = await screen.findByRole("menu");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: strings["state.checkAgain"] }));
+    await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull());
     expect(heldChanges("keys.key_edit")).toEqual([]);
     expect(sent.edit).toBe(1);
   }, 40000);
@@ -265,7 +264,9 @@ describe("keys: Edit", () => {
     await userEvent.click(save(d));
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     await within(row()).findByText(strings["state.unknown"]);
-    await userEvent.click(within(row()).getByRole("button", { name: strings["dismiss.act"] }));
+    await userEvent.click(within(row()).getByRole("button", { name: kitStrings["table.rowActions"] }));
+    const menu = await screen.findByRole("menu");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
     const ask = await screen.findByRole("alertdialog");
     expect(within(ask).getByText(strings["dismiss.bodyEdit"])).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
@@ -288,19 +289,20 @@ describe("keys: Edit", () => {
     await userEvent.click(save(d));
     expect(await within(d).findByText(strings["out.refused.KEY_BUSY"])).toBeInTheDocument();
     expect(sent.edit).toBe(1);
-    await userEvent.click(within(d).getByRole("button", { name: /^cancel$/i }));
-    await userEvent.click(await within(d).findByRole("button", { name: /^discard$/i }));
+    await userEvent.click(within(d).getByRole("button", { name: strings["ed.discard"] }));
+    await userEvent.click(await within(d.querySelector("footer")!).findByRole("button", { name: strings["action.close"] }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull());
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     await within(row()).findByText(strings["state.unknown"]);
+    const insp = inspPane();
     // A read showing this drawer's unsent change (no end) but not the other tab's name proves nothing.
     editRead.row = { ...ci, expires_at: null };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
     await waitFor(() => expect(rowSaid(row()).short).toBe(strings["said.notYet"]));
     expect(rowSaid(row()).full).toMatch(/^ci-deploy does not show these changes yet/);
     editRead.row = { ...ci, alias: "from-a" };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull());
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
+    await waitFor(() => expect(within(insp).queryByRole("button", { name: strings["action.checkAgain"] })).toBeNull());
     expect(heldChanges("keys.key_edit")).toEqual([]);
     expect(sent.edit).toBe(1);
   }, 40000);
@@ -355,13 +357,14 @@ describe("keys: Edit", () => {
     await act(async () => void (await editRunner()({ id: ci.id, body: undefined as unknown as Record<string, never> })));
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
     await within(row()).findByText(strings["state.unknown"]);
+    const insp = inspPane();
     editRead.row = { ...ci };
-    await userEvent.click(within(row()).getByRole("button", { name: strings["state.checkAgain"] }));
+    await userEvent.click(within(insp).getByRole("button", { name: strings["action.checkAgain"] }));
     await waitFor(() =>
       expect(rowSaid(row())).toEqual({ short: strings["said.noBody"], full: strings["op.editNoBody"].replace("{{name}}", "ci-deploy") }),
     );
     expect(toasts()).not.toContain(strings["op.editNoBody"].replace("{{name}}", "ci-deploy"));
-    expect(within(row()).getByRole("button", { name: strings["dismiss.act"] })).toBeInTheDocument();
+    expect(within(insp).getByRole("button", { name: strings["dismiss.act"] })).toBeInTheDocument();
   }, 30000);
 
   it("Add my IP is off while Save is on its way, and a lookup started before Save changes nothing", async () => {

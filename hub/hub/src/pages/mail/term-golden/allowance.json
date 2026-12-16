@@ -1,0 +1,26 @@
+{
+  "_doc": "The terminal page's known gaps, which may only shrink: `bun scripts/term/check.ts --page <id> --update` drops what is gone and never adds. Fix the cause instead of listing it.",
+  "crashes": [],
+  "placeholders": [],
+  "holes": [],
+  "traps": [],
+  "domRefused": [],
+  "domUnsupported": [],
+  "consoleErrors": [],
+  "tableFaults": [],
+  "sameAsDefault": [
+    "createUnknown",
+    "cursorGone",
+    "hookTestFailed",
+    "laterPageFails",
+    "replyFromChanged",
+    "replyFromUnknown",
+    "replyRefused",
+    "sendAiQuota",
+    "sendFailed",
+    "sendLanded",
+    "sendUnknown",
+    "sendsCapped"
+  ],
+  "untranslatable": 0
+}

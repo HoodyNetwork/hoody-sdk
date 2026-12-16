@@ -9,13 +9,11 @@
     inset-inline: 0;
     inset-block-end: 0;
     z-index: var(--z-topbar);
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    display: flex;
     height: calc(var(--bottom-nav-h) + var(--safe-bottom));
     padding-block-end: var(--safe-bottom);
-    border-block-start: var(--bw) solid var(--hx-line);
-    background: var(--hx-card);
+    border-block-start: var(--bw) solid var(--hx-panel-line);
+    background: var(--bottom-nav-bg);
   }
 }
 
@@ -26,10 +24,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-half);
-  min-width: 0;
+  flex: 1 1 auto;
+  min-inline-size: var(--hit-narrow);
   border: 0;
   background: transparent;
-  color: var(--hx-muted);
+  color: var(--nav-muted);
   text-decoration: none;
   cursor: pointer;
   outline: none;
@@ -39,30 +38,43 @@
   box-shadow: var(--focus-ring-inset);
 }
 
-.tab[data-pressed] {
-  background: var(--hx-press);
+.tab[data-pressed]:not(.current) {
+  background: var(--nav-hover);
 }
 
+/* Short labels take the same share. A longer translation can claim spare room before it wraps. */
 .label {
-  max-width: 100%;
+  min-inline-size: var(--hit-narrow);
+  max-inline-size: 100%;
   overflow: hidden;
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   line-height: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
+/* The current tab: in light a white plate with a hairline and the yuzu top bar, in dark the smoke plate. */
 .current {
-  color: var(--hx-ink);
+  color: var(--nav-pick-ink);
+  background: var(--nav-pick);
+  box-shadow: inset 0 0 0 var(--bw) var(--nav-pick-line);
+}
+
+.current .label {
+  color: var(--nav-pick-ink);
+  font-weight: var(--fw-bold);
 }
 
 .current::before {
   position: absolute;
   inset-block-start: 0;
-  inset-inline: 25%;
-  height: var(--bw-2);
-  background: var(--hx-ink);
+  inset-inline: var(--sp-3);
+  block-size: var(--bw-notice);
+  background: var(--nav-pick-bar);
   content: "";
 }
 
@@ -79,7 +91,7 @@
   inset-inline-start: 14px;
   display: inline-flex;
   border-radius: var(--r-1);
-  box-shadow: 0 0 0 var(--bw-2) var(--hx-card);
+  outline: var(--bw-2) solid var(--bottom-nav-bg);
 }
 
 /* Ask "waiting for you": an 8 px accent dot on the icon's top end corner. */
@@ -89,9 +101,9 @@
   inset-inline-end: -4px;
   width: 8px;
   height: 8px;
-  border: var(--bw-2) solid var(--hx-card);
+  border: var(--bw-2) solid var(--bottom-nav-bg);
   border-radius: var(--r-round);
-  background: var(--hx-acc);
+  background: var(--nav-ink);
   box-sizing: content-box;
 }
 
@@ -101,6 +113,44 @@
   box-shadow: inset 0 0 0 var(--bw) var(--hx-muted-fill);
 }
 
+/* More's dot for unread items behind it (Email, Support): a count, not the AI waiting on you, so the muted grey,
+   never the accent. */
+.dot.dotCount {
+  background: var(--hx-muted-fill);
+}
+
+.current :is(.dot, .count) {
+  border-color: var(--nav-pick);
+  outline-color: var(--nav-pick);
+}
+
+.current .dotCount {
+  background: var(--nav-pick-ink);
+}
+
+@media (forced-colors: active) {
+  .tab[data-focus-visible] {
+    outline: var(--bw-2) solid highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
 .bar[hidden] {
   display: none;
+}
+
+.count > * {
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
+  box-shadow: none;
+  font-family: var(--font-head);
+}
+
+.current .dot {
+  background: var(--nav-pick-ink);
+}
+
+.current .count > * {
+  background: var(--nav-pick-ink);
+  color: var(--nav-pick);
 }

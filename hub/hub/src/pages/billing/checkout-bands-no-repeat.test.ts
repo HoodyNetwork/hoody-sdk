@@ -305,11 +305,10 @@ const bandAttrs = (src: string): string[] => [...src.matchAll(/<Band\s+tone=(?:"
 
 describe("bands() is the drawer's own Band list (source pin)", () => {
   it('the drawer draws exactly these Bands, in this order, and no other', () => {
-    expect(bandAttrs(drawer)).toEqual(['locations-unread', 'handoff', 'blocked', 'requote', 'notice', 'balance', 'suspended', 'notice', 'nolocks']);
-    expect(drawer.match(/<Band\b/g)).toHaveLength(9);
-    // The first is the Location choice's own (LocationField): the plan's locations could not be read, with Try again.
-    // It closes no gate (Automatic still buys), so the footer never says it, and it is drawn once, under the choice.
-    expect(drawer).toMatch(/\{read\.isError && \(\s*<Band\s+tone="warn"\s+dataAttr="locations-unread"\s+error=\{read\.error\}/);
+    expect(bandAttrs(drawer)).toEqual(['handoff', 'blocked', 'requote', 'notice', 'balance', 'suspended', 'notice', 'nolocks']);
+    expect(drawer.match(/<Band\b/g)).toHaveLength(8);
+    // The Location choice keeps its read error inline inside the Automatic choice card (no wedged Band).
+    expect(drawer).toMatch(/data-locations-unread=""/);
     expect(drawer.match(/<LocationField\b/g)).toHaveLength(1);
     // The hand-off band exists only on the standalone Hub (handoff !== null), so the served review this file models
     // never draws it: it says why there is no Confirm, a fact no other band or the footer states. It is made once and
@@ -341,15 +340,13 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     expect(review).toMatch(/const refusedTerm = state\.notice\?\.k === 'buy\.termGone';/);
     expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{say\(t, state\.notice\)\}/);
     expect(review).toMatch(/\{q\.balanceCents === null && \(\s*<Band tone="warn" dataAttr="balance"(?: \/\* noDetails: [^*]+\*\/)?>\s*\{t\('mkt\.balanceUnavailable'\)\}/);
-    expect(review.match(/\{kind === 'buy' && blocked\}/g)).toHaveLength(1);
-    expect(review.match(/\{kind !== 'buy' && blocked\}/g)).toHaveLength(1);
+    expect(review.match(/\{blocked\}/g)).toHaveLength(1);
     // Each Band is drawn once: the blocked element is named only where it is made and placed, and the
-    // only lists the body maps are the money lines (other checkouts; Buy a plan's go through BuyMoney), the warnings and
-    // the notes (the quote's notes less the one Buy a plan's plate says).
+    // only lists the body maps are notes, bodyWarnings and noteLines.
     const code = review.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![."\w])blocked\b(?!")/g)).toHaveLength(3);
+    expect(code.match(/(?<![."\w])blocked\b(?!")/g)).toHaveLength(2);
     expect(review.match(/\.map\(/g)).toHaveLength(3);
-    expect(review.match(/(?<![.\w])(?:q\.lines|q\.warnings|notes)\.map\(/g)).toHaveLength(3);
+    expect(review.match(/(?<![.\w])(?:notes|bodyWarnings|noteLines)\.map\(/g)).toHaveLength(3);
   });
 
   it('UnknownBody: the notice (not a noLocks one beside the no-Web-Locks Band) and that Band, neither while checking', () => {
@@ -388,17 +385,13 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     expect(drawer.match(/REASON_ID\b/g)).toHaveLength(3);
   });
 
-  it('the review body draws the shortfall sentence, the footer reason in other words, on shortfall(q) > 0', () => {
+  it('the review body draws the shortfall row once in OrderMoney on shortfall(q) > 0', () => {
     const review = slice("    case 'review':\n    case 'posting':\n    case 'reconciling': {", "    case 'checking':\n");
     expect(review).toContain('const short = shortfall(q);');
-    // Buy a plan: the wallet Ledger's strip, with a Short by warn row of the same number.
-    expect(review.match(/<BuyMoney t=\{t\} q=\{q\} short=\{short\}/g)).toHaveLength(1);
-    const money = slice('function BuyMoney(', 'function Consent(');
-    expect(money).toMatch(/\.\.\.\(short > 0 \? \[\{ id: 'short', label: t\('buy\.shortBy'\), amount: <Money cents=\{short\} \/>, tone: 'warn' as const \}\] : \[\]\)/);
-    expect(money).toMatch(/\.\.\.\(short > 0\s*\?\s*\{\s*attach: \{\s*text: t\('buy\.short', \{ amount: cents\(short\) \}\),/);
-    // The other checkouts: the short box beside Add funds.
-    // Each in its own words: a payment, an upgrade, else a purchase.
-    expect(review).toMatch(/\{short > 0 && kind !== 'buy' && \(\s*<div className=\{s\.short\} data-short="">\s*<span>\{t\(kind === 'pay' \? 'subs\.payShort' : kind === 'upgrade' \? 'up\.short' : 'buy\.short', \{ amount: cents\(short\) \}\)\}<\/span>/);
-    expect(drawer.match(/'buy\.short'/g)).toHaveLength(2);
+    // Every checkout uses the single stacked OrderMoney ledger with a Short by warn row and inline Add funds.
+    expect(review.match(/<OrderMoney t=\{t\} q=\{q\} short=\{short\}/g)).toHaveLength(1);
+    const money = slice('function OrderMoney(', 'function Consent(');
+    expect(money).toMatch(/id: 'short',\s*label: t\('buy\.shortBy'\),\s*amount: <span data-short=""><Money cents=\{short\} \/><\/span>,\s*tone: 'warn' as const,/);
+    expect(money).toMatch(/onPress=\{onFunds\}[\s\S]*?\{t\('addFunds'\)\}/);
   });
 });

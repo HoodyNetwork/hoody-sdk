@@ -4,14 +4,14 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ────────────────────━━━━━━━───────────────────────────────────────────────────
- ── Ports ──────────────────────────────────────────────────────  Edit ports  ─
- Ports that lead into the VM.
-   Protocol                    On the computer      In the VM
-   TCP                         8080                 80                 [Open] ⋯
-   TCP                         2222                 22                 [Open] ⋯
+ ── Ports ─────────────────────────────────────────────────────────────────────
+ Ports that lead into the VM. Shut the VM down to change this.
+ 8080 → 80                                                                  [⋯]
+   TCP
+ 2222 → 22                                                                  [⋯]
+   TCP
  A web link works when the VM serves HTTP there. Reach other services at
  localhost:<port> inside the computer.
-
 
 
 

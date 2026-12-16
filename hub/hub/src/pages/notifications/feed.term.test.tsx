@@ -61,7 +61,7 @@ test('groups and a fold', async () => {
 
 test('show each one', async () => {
   s = await renderPage({ page: 'notifications', fx: 'feed', path: `/notifications?sel=${FEED.token}`, cols: 200, rows: 50 });
-  const more = fill(ns['fold.more'], { n: 3 }).split('. ')[0]!;
+  const more = fill(ns['fold.metaMore'], { n: 3 });
   expect(await until(() => shows(more))).toBe(true);
   expect(rowsWith('API token created')).toHaveLength(1);
   const b = queryAllByRole(tree(), 'button', { name: ns['fold.showAll'] }).filter((n) => !n.states.disabled)[0];
@@ -70,7 +70,7 @@ test('show each one', async () => {
   expect(await until(() => rowsWith('API token created').length === 3)).toBe(true);
   expect(shows(more)).toBe(false);
   // The press is answered where it was made, with the way back beside it.
-  expect(shows(fill(ns['fold.each'], { n: 3 }))).toBe(true);
+  expect(shows(fill(ns['fold.metaEach'], { n: 3 }))).toBe(true);
   const back = queryAllByRole(tree(), 'button', { name: ns['fold.showOne'] }).filter((n) => !n.states.disabled)[0];
   expect(back).toBeDefined();
   act(back!, 'press');
@@ -80,7 +80,7 @@ test('show each one', async () => {
 
 test('show each one, one pane', async () => {
   s = await renderPage({ page: 'notifications', fx: 'feed', path: `/notifications?sel=${FEED.token}`, cols: 80, rows: 24 });
-  const more = fill(ns['fold.more'], { n: 3 }).split('. ')[0]!;
+  const more = fill(ns['fold.metaMore'], { n: 3 });
   expect(await until(() => shows(more))).toBe(true);
   // One pane: the open notice is all there is, no list beside it.
   expect(flat(s.frame)).not.toContain(ns['period.today']);
@@ -114,7 +114,6 @@ test('marked news', async () => {
   const frame = flat(s.frame);
   expect(frame).toContain(ns['sev.ERROR']);
   expect(frame).toContain(ns['kind.news']);
-  expect(frame).toContain(ns['period.today']);
   expect(frame).not.toContain(ns['period.needs']);
   expect(rowsWith('Network incident in Frankfurt')[0]).toBeDefined();
   expect(INCIDENT).toBeTruthy();

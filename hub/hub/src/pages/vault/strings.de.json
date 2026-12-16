@@ -1,4 +1,6 @@
 {
+  "edit.destination": "In {{partition}} speichern",
+  "edit.protection": "Schutz des Werts",
   "title": "Tresor",
   "nav": "Tresor",
   "subtitle": "Werte, die deine Tools und Agenten anhand des jeweiligen Namens abrufen: Zugriffstoken, Passwörter und Einstellungen. Die Liste zeigt nur die Namen.",
@@ -22,11 +24,13 @@
   "stats.size": "Größe hier",
   "stats.used": "Speicherplatz des Kontos",
   "stats.usedDetail": "von {{limit}} MB",
+  "stats.usedValue": "{{percent}} % {{detail}}",
   "col.name": "Name",
   "col.lock": "Verschlüsselt",
   "col.kind": "Art",
   "col.size": "Größe",
   "col.updated": "Aktualisiert",
+  "col.updatedInline": "aktualisiert",
   "lock.yes": "Verschlüsselt",
   "lock.no": "Nicht markiert",
   "lock.noLong": "Nicht als verschlüsselt markiert",
@@ -362,5 +366,13 @@
   "import.sum.notSent_one": "{{count}} nicht gesendet",
   "import.sum.notSent_other": "{{count}} nicht gesendet",
   "import.report": "Der Import in {{partition}} wurde vorzeitig beendet: {{summary}}.",
-  "import.reportUnread": "Der Import nach {{partition}} hat den letzten Eintrag erreicht, aber das Ergebnis ließ sich durch erneutes Lesen nicht prüfen. Daher ist für keinen Eintrag das Speichern bestätigt: {{summary}}."
+  "import.reportUnread": "Der Import nach {{partition}} hat den letzten Eintrag erreicht, aber das Ergebnis ließ sich durch erneutes Lesen nicht prüfen. Daher ist für keinen Eintrag das Speichern bestätigt: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Von Hoody genutzt · schreibgeschützt",
+  "edit.plain": "Unverschlüsselt",
+  "edit.plainDesc": "Wird wie eingegeben gespeichert, lesbar für deine Tools und Agenten.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Erneut prüfen",
+  "hold.checking": "Wird geprüft …",
+  "hold.stopTracking": "Nicht weiterverfolgen"
 }

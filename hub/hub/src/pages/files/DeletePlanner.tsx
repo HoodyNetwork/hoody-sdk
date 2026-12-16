@@ -19,12 +19,11 @@ import { shownOutcome } from './changes';
 import { useShares } from './shares/data';
 import { sharesUiOn } from './shares/flag';
 import strings from './strings.en.json';
-import s from './files.module.css';
 
 type Result = { kind: OutcomeLike['kind']; code?: string } | null;
 interface Sent { readonly lines: readonly string[]; readonly typed: string | null; readonly done: number; readonly running: boolean; readonly result: Result }
 
-interface PlannerProps { c: FilesComputer; items: readonly DeleteItem[]; onClose: () => void }
+interface PlannerProps { c: FilesComputer; items: readonly DeleteItem[]; onClose: () => void; onOpenStorage?: () => void }
 /** What the plan knows of the folders this computer shares: their paths (and where each resolves), still being read, or
  *  a read that failed or came back with rows it could not read (`unresolved`: where a shared folder leads could not be
  *  read, so a link to it cannot be told apart). */
@@ -36,7 +35,7 @@ type SharesKnown = { readonly paths: readonly string[] } | 'reading' | { readonl
  *  they name no sharing control, since this Hub shows none. */
 export function DeletePlanner(p: PlannerProps) {
   const [sharesUi] = useState(() => sharesUiOn());
-  return <SharedPlanner c={p.c} items={p.items} onClose={p.onClose} sharesUi={sharesUi} />;
+  return <SharedPlanner c={p.c} items={p.items} onClose={p.onClose} {...(p.onOpenStorage ? { onOpenStorage: p.onOpenStorage } : {})} sharesUi={sharesUi} />;
 }
 
 /** No plan until a whole list of what this computer shares was read since the dialog opened (a cached one may miss a
@@ -54,12 +53,12 @@ function SharedPlanner(p: PlannerProps & { sharesUi: boolean }) {
     : !whole || resolved === undefined ? 'reading'
     : 'failed' in resolved ? { failed: true, unresolved: true, error: resolved.error, retry: resolved.retry }
     : { paths: [...new Set([...sources, ...resolved.real.values()])] };
-  return <Planner c={p.c} items={p.items} onClose={p.onClose} shares={shares} sharesUi={p.sharesUi} />;
+  return <Planner c={p.c} items={p.items} onClose={p.onClose} {...(p.onOpenStorage ? { onOpenStorage: p.onOpenStorage } : {})} shares={shares} sharesUi={p.sharesUi} />;
 }
 
 /** `sharesUi`: the Shared folders switch. Folders are shared (either way) with it off too, so every share rule always
  *  applies; only the words differ: with it off they name no sharing control, since this Hub shows none. */
-function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { shares: SharesKnown; sharesUi: boolean }) {
+function Planner({ c, items, onClose, onOpenStorage, shares, sharesUi }: PlannerProps & { shares: SharesKnown; sharesUi: boolean }) {
   const t = useStrings(strings);
   const del = useFilesChange('delete');
   const paths = items.map((i) => i.path);
@@ -109,7 +108,7 @@ function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { share
   // only while a hold is here: one settled during that read (by the read or elsewhere) leaves nothing unknown to say.
   if (!sent && (heldNow || heldShown || checking || over)) {
     const pending = heldNow && !over;
-    return <Dialog isOpen onOpenChange={close} title={title} role="alertdialog" body={t('delete.heldBody')} outcome={pending ? { kind: 'pending' } : undefined} onCheck={onCheck} cancelLabel={t('action.close')} />;
+    return <Dialog centered isOpen overlayId="files-delete-held" onOpenChange={close} title={title} role="alertdialog" body={t('delete.heldBody')} outcome={pending ? { kind: 'pending' } : undefined} onCheck={onCheck} cancelLabel={t('action.close')} />;
   }
 
   let view: { lines: readonly string[]; typed: string | null };
@@ -121,7 +120,7 @@ function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { share
     if (reads.failed || sharesFailed || reads.mounts === undefined || !reads.real || shares === 'reading') {
       const retry = reads.failed ? reads.retry : sharesFailed?.retry;
       return (
-        <Dialog isOpen onOpenChange={close} title={title} role="alertdialog"
+        <Dialog centered isOpen overlayId="files-delete-checking" onOpenChange={close} title={title} role="alertdialog"
           body={reads.failed ? t('delete.checkFailed') : sharesFailed ? t(sharesFailed.unresolved ? 'delete.sharesUnresolved' : 'delete.sharesFailed') : t('delete.checking')}
           {...(retry ? { primaryLabel: t('action.checkAgain'), onPrimary: retry } : {})}>
           {/* noDetails: a list holding rows it could not read is no rejection; a failed read shows its own details. */}
@@ -133,7 +132,21 @@ function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { share
     const plan = planDelete(items, (p) => real.get(p) ?? p, reads.mounts, 'paths' in shares ? shares.paths : []);
     if (plan.refused) {
       const why = plan.refused === 'root' ? t('delete.root') : plan.refused === 'shareRoot' ? t(sharesUi ? 'delete.shareRoot' : 'delete.shareRootNoUi') : plan.refused === 'mountsUnknown' ? t('delete.mountsUnknown') : t('delete.holdsMount', { name: plan.refused.mount || t('delete.aStorage') });
-      return <Dialog isOpen onOpenChange={close} title={title} role="alertdialog" body={why} cancelLabel={t('action.close')} />;
+      const refusedTitle = items.length === 1 ? t('delete.refusedTitleOne', { name: displayName(items[0]!.name) }) : t('delete.refusedTitleMany');
+      const offerStorage = !!onOpenStorage && (typeof plan.refused === 'object' || (plan.refused === 'shareRoot' && sharesUi));
+      return (
+        <Dialog
+          centered
+          isOpen
+          overlayId="files-delete-refused"
+          onOpenChange={close}
+          title={refusedTitle}
+          role="alertdialog"
+          body={why}
+          cancelLabel={t('action.close')}
+          {...(offerStorage ? { primaryLabel: t('delete.openStorage'), onPrimary: () => { onClose(); onOpenStorage(); } } : {})}
+        />
+      );
     }
     const folders = new Set(items.map((i) => parentOf(i.path)));
     const folder = folders.size === 1 ? [...folders][0]! : null;
@@ -176,21 +189,22 @@ function Planner({ c, items, onClose, shares, sharesUi }: PlannerProps & { share
   // below, so it is never counted as not sent; only the items after it never left.
   const stopped = !!sent && !sent.running && sent.done < items.length;
   const unsent = stopped ? items.length - sent.done - 1 : 0;
-  const body = (
-    <div className={s.planLines}>
-      {view.lines.map((l) => <p key={l}>{l}</p>)}
-      {stopped && sent.done > 0 ? <p>{t('delete.partial', { done: sent.done, count: items.length })}</p> : null}
-      {unsent > 0 ? <p>{t('delete.unsent', { count: unsent })}</p> : null}
-      {!sent && !canChange ? <p>{t('changes.off')}</p> : null}
-    </div>
-  );
+  const consequences = [
+    ...view.lines.slice(1),
+    ...(stopped && sent.done > 0 ? [t('delete.partial', { done: sent.done, count: items.length })] : []),
+    ...(unsent > 0 ? [t('delete.unsent', { count: unsent })] : []),
+    ...(!sent && !canChange ? [t('changes.off')] : []),
+  ];
   return (
-    <ConfirmDialog
+    <ConfirmDialog overlayId="files-delete"
       isOpen
       onOpenChange={close}
       title={title}
       tone="danger"
-      body={body}
+      body={view.lines[0]}
+      consequences={consequences}
+      consequenceIcons={consequences.map((line) => line === t('delete.noTrash') ? 'trash' : 'info')}
+      confirmIcon="trash"
       confirmLabel={t('action.delete')}
       onConfirm={() => void run()}
       confirmDisabled={!armed}

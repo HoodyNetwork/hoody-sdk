@@ -6,17 +6,17 @@
  ──────────────────────────────────────━━━━━━━━━━━─────────────────────────────
  ── Snapshots ─────────────────────────────────────────── [+ Take a snapshot] ─
  A snapshot keeps the VM's disk as it is now, so you can go back to it.
-   Label            Taken                Disk size Restore
-   clean-install    Oct 9, 2025, 8:53 AM     64 GB ● Possible       [Restore] ⋯
-   before-drivers   Oct 14, 2025, 12:00…     64 GB ● Possible       [Restore] ⋯
-   old-layout       Sep 27, 2025, 7:06…      40 GB ● Not possible   [Restore] ⋯
- ── Move this VM ──────────────────────────────────────────────────────────────
+ clean-install                                                              [⋯]
+   64 GB · last year
+ before-drivers                                                             [⋯]
+   64 GB · last year
+ old-layout ! Not possible                                                  [⋯]
+   40 GB · last year
+
+ Move this VM
  To move a VM to another computer, export a snapshot with the CLI.
                                                                         ⧉ copy
   $ hoody vm snapshots export create win11 before-drivers
-
-
-
 
 
 

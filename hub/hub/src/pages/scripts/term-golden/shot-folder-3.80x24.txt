@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Scripts                       Folder 3   [Use with your agent]   + New script
+ Scripts                                  [Use with your agent]   + New script
  Small programs on your computers that answer an address or run on a
  schedule.
+ Folder 3 Back to folder 1
  / Search               Filters ▾                                             █
  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾               █
-     Script ↑                  Status           Address                       █
  ▾ atlas · 2                                                                  █
- ▌   Inventory count           ● Working        /inventory                   ⋯█
-     Weekly report             ● Working        /reports/weekly              ⋯█
- ▾ borealis · 0                                                               █
-     i Runs an older Scripts program. You can read and test its scripts. To   █
-       change them, update the computer.                                      █
-     ─────────────────────────────────────────────────────────────────────────█
- ▾ cedar · 0                                                                  █
-     i Turned off. Start it to see its scripts.                               ▀
-     ─────────────────────────────────────────────────────────────────────────
- ▾ harbor · 0
-     i Keeps its scripts private from the Hub. Allow access in the computer's
-       settings to see them.
-     ─────────────────────────────────────────────────────────────────────────
-
- ▸ Advanced
+ ▌   Inventory count…                                    ● Working…          ⋯█
+     /inventory · 57 calls today · Open                                       █
+     Weekly report…                                      ● Working…          ⋯█
+     /reports/weekly · 4 calls today · Open                                   █
+   borealis Runs an older Scripts program. You can read and test its scripts.…█
+   cedar Turned off. Start it to see its scripts.                             █
+   harbor Keeps its scripts private from the Hub. Allow access in the compute…█
+                                                                              █
+ ▸ Advanced                                                                   █
+                                                                              █
+ Questions                                                                    ▀
+ ▸ What is a script?
+ ▸ Do I need to know how to code?
+ ▸ What can a script do?
+ ▸ How does the assistant write a script?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

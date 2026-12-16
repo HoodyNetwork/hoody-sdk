@@ -13,7 +13,9 @@ export interface SplitterProps {
   orientation: 'vertical' | 'horizontal';
   /** The first pane's share, 0..100. */
   value: number;
+  /** Smallest allowed pane size. */
   min?: number;
+  /** Largest allowed pane size. */
   max?: number;
   /** What it resizes, e.g. "Resize terminal-2 and agent-1". */
   label: string;
@@ -21,15 +23,21 @@ export interface SplitterProps {
   controls?: string;
   /** A keyboard step, in percentage points (+ grows the first pane). */
   onStep: (delta: number) => void;
+  /** Restore equal pane sizes. */
   onEqualise: () => void;
+  /** Start dragging this item. */
   onDragStart?: () => void;
+  /** Track movement during a drag. */
   onDrag?: (clientX: number, clientY: number) => void;
+  /** Finish the current drag. */
   onDragEnd?: () => void;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 const STEP = 5;
 
+/** Resize adjacent content by pointer or keyboard. */
 export function Splitter({ orientation, value, min = 0, max = 100, label, controls, onStep, onEqualise, onDragStart, onDrag, onDragEnd, className }: SplitterProps) {
   const dragging = useRef<number | null>(null);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

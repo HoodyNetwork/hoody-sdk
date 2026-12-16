@@ -40,3 +40,16 @@ export function TagsWrap({ children }: { children: ReactNode }): ReactElement {
 
 /** For a Tag: whether it sits inside TagsWrap. */
 export const useTagsWrap = (): boolean => useContext(Wraps);
+
+// A fact's own value (Usage's "Almost at the limit" after a mailbox's count) is the row's state, not a secondary label
+// after a name: a warn tag there never yields either (at 80 columns it left a bare ✗ on the meter). Its words wrap on
+// the tint, as in TagsWrap; other tones there still give way whole.
+const FactWraps = createContext(false);
+
+/** A fact's value: its warn tags never yield (they wrap). */
+export function FactTagsWrap({ children }: { children: ReactNode }): ReactElement {
+  return createElement(FactWraps.Provider, { value: true }, children);
+}
+
+/** For a Tag: whether it sits in a fact's value. */
+export const useFactTagsWrap = (): boolean => useContext(FactWraps);

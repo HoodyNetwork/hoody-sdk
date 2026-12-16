@@ -38,9 +38,9 @@ const realmRow = (d: HTMLElement) => d.querySelector('[data-create-row="realm"]'
 function expectFixed(d: HTMLElement, name: string) {
   const row = realmRow(d);
   expect(row).not.toBeNull();
-  expect(within(row!).getByText(strings['create.realm'])).toBeInTheDocument();
+  expect(row).toHaveTextContent(strings['create.realm']);
   expect(within(row!).getByText(name)).toBeInTheDocument();
-  expect(within(row!).getByText(strings['create.realmHost'])).toBeInTheDocument();
+  expect(row).toHaveTextContent(strings['create.realmHost']);
   expect(within(row!).queryByRole('checkbox')).toBeNull();
   expect(within(row!).queryByRole('switch')).toBeNull();
   expect(within(row!).queryByRole('button')).toBeNull();

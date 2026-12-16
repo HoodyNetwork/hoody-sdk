@@ -1,8 +1,8 @@
 // IpAllowlistField: the one IPv4 allow-list field, with Add my IP on every such field,
 // used by Keys (New key / Edit, Share realm), Computers (Firewall) and Bots (public access). The page gives readIp, its
 // own read of GET /ip, so each page keeps its own query and fixtures. The button only fills the field: nothing is sent
-// until the person presses the form's own Save or Share. The address read shows as a kit IpInfo chip; an IPv6, private
-// or already listed address is shown and never added.
+// until the person presses the form's own Save or Share. The address read shows as a kit IpInfo chip; a private or
+// already listed address is shown and never added; an IPv6 answer only asks for an IPv4 address (never shown or added).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
 import { IpInfo, type IpDetails } from '../data/IpInfo';
@@ -42,6 +42,7 @@ export type IpAllowlistFieldProps = IpAllowlistFieldBaseProps & IpAllowlistHold;
 
 export { readIpFrom } from './IpAllowlistField.pure';
 
+/** Add a verified address to the draft and keep its location and details beside the field. */
 export function IpAllowlistField({ label, description, value, onChange, readIp, errorMessage, multiline, ...hold }: IpAllowlistFieldProps) {
   const locked = hold.isDisabled ?? hold.locked ?? false;
   const t = useStrings(strings);
@@ -115,7 +116,7 @@ export function IpAllowlistField({ label, description, value, onChange, readIp, 
             role="status" // reason: live note after Add my IP
           >
             <span>{note}</span>
-            {shown && <> <IpInfo details={shown} /></>}
+            {shown && <> <IpInfo details={shown} className={value.includes(shown.ip) ? s.inField : undefined} /></>}
           </span>
         )}
       </div>

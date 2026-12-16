@@ -3,38 +3,38 @@
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
- Board                 │  Available $12.40   On hold $8.00   Level Referrer · 5%                                      █
- Demo                  │                                                                                              █
- Vault                 │  ── Your links ──────────────────────────────────────────────────────────────────────────────█
-                       │  Each code is its own signup link. Every code earns you the same.                            █
-On atlas ▾             │                                                                                              █
- Programs              │  Main code                                                                                   █
- Schedules             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
- Scripts               │  toward your own codes.                                                                      █
- Logs                  │                                                                                              ▀
- Tunnels               │  k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
- Notes                 │
- AI                    │  Your own codes
- VMs                   │  No more codes of your own can be made now.
+ Email               3 │  Available $12.40   On hold $8.00   Level Referrer · 5%                                      █
+ Domains               │                                                                                              █
+ Board                 │  ── Your referral link ──────────────────────────────────────────────────────────────────────█
+ Demo                  │  Each code is its own signup link. Every code earns you the same.                            █
+ Vault                 │                                                                                              █
+                       │  Main code                                                                                   █
+On atlas ▾             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
+ Programs              │  toward your own codes.                                                                      █
+ Schedules             │
+ Scripts               │  k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
+ Logs                  │
+ Tunnels               │  Your own codes
+ Notes                 │  No more codes of your own can be made now.
+ AI                    │
+ VMs                   │  maya-builds  Your own
+                       │  https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy  [Retire…] ⓘ
                        │
-Account                │  maya-builds  Your own
- Plans & Billing       │  https://api.hoody.com/auth/signup?ref=maya-builds ⇗  ⧉ copy  [Retire…] ⓘ
-▌Referrals             │
- Keys and tokens       │  Up to 3 of your own codes active at a time, and 10 over the life of your account. A retired
- API                   │  code still counts toward the 10. Codes that could be mistaken for Hoody or its offers, or
- Notifications      26 │  are offensive, are refused.
- Account               │  Code rules ⇗
-                       │
- + Rent servers        │  Share material
- Guide                 │  Logos, banners and text you can use when you share Hoody.
- Support               │  Media kit ⇗
-                       │
-                       │  A new account can become your referral when it's created through one of your links, or with
-                       │  one of your codes typed at signup. A link opened while signed out is remembered in the
+                       │  Up to 3 of your own codes active at a time, and 10 over the life of your account. A retired
+                       │  code still counts toward the 10. Codes that could be mistaken for Hoody or its offers, or
+                       │  are offensive, are refused.
+                       │  Code rules ⇗
+Account                │
+ Plans & Billing       │  Share material
+▌Referrals             │  Logos, banners and text you can use when you share Hoody.
+ Keys and tokens       │  Media kit ⇗
+ API                   │
+ Notifications      26 │  A new account can become your referral when it's created through one of your links, or with
+ Account               │  one of your codes typed at signup. A link opened while signed out is remembered in the
                        │  browser for up to 7 days, or until someone signs in. An earlier remembered code stays; one
-                       │  typed at signup replaces it. A retired or blocked code refers no one, and none of your codes
-                       │  does while your account isn't earning; the Program rules list the other exceptions.
+ + Rent servers        │  typed at signup replaces it. A retired or blocked code refers no one, and none of your codes
+ Guide                 │  does while your account isn't earning; the Program rules list the other exceptions.
+ Support             2 │
                        │
-                       │
-                       │  ── Referral credit ─────────────────────────────────────────────────────────────────────────
+hub.example.test       │  ── Referral credit ─────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

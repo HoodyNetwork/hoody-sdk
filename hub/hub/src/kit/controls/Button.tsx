@@ -76,6 +76,8 @@ interface ButtonBaseProps extends Omit<AriaButtonProps, 'children' | 'className'
   busy?: boolean;
   /** Why a disabled button cannot act: see SoftDisabled below. Only read with `isDisabled`. */
   disabledReason?: string;
+  /** ID of an always visible copy of disabledReason. Use that text as the description in place of a tooltip. */
+  disabledReasonId?: string;
   /** The button element, as well as the kit's own ref (React 19 ref prop). */
   ref?: Ref<HTMLButtonElement>;
   fullWidth?: boolean;
@@ -309,6 +311,7 @@ export function ReasonTip({ reason, shown, id, open, setOpen, trigger, placement
   );
 }
 
+/** Run a labelled action with shared focus, busy and disabled behaviour. */
 export function Button({
   variant = 'secondary',
   tone,
@@ -317,6 +320,7 @@ export function Button({
   iconEnd,
   busy,
   disabledReason,
+  disabledReasonId,
   ref: callerRef,
   fullWidth,
   shortcut,
@@ -348,7 +352,7 @@ export function Button({
   const soft = softDisabled(disabledReason, isDisabled, busy);
   const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, busy, isDisabled, keysRef, { aria: rest['aria-disabled'] });
   const reasonId = useId();
-  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': joinDescribedBy(rest['aria-describedby'], reasonId) } : {};
+  const softProps = soft ? { ...softDisabledProps(rest), 'aria-describedby': joinDescribedBy(rest['aria-describedby'], disabledReasonId || reasonId) } : {};
   // Inside a ButtonStrip the button takes the strip look and never the end glyph.
   const strip = useInButtonStrip();
   const look = buttonLook(variant, tone);
@@ -402,7 +406,7 @@ export function Button({
       ) : (
         el
       )}
-      <ReasonTip reason={disabledReason} shown={soft} id={reasonId} open={reasonOpen} setOpen={setReasonOpen} trigger={elNode} />
+      <ReasonTip reason={disabledReason} shown={soft && !disabledReasonId} id={reasonId} open={reasonOpen} setOpen={setReasonOpen} trigger={elNode} />
     </>
   );
 }
@@ -525,6 +529,7 @@ function AnchorButton({ href, variant = 'secondary', tone, size = 'md', icon, ic
 
 // `isPending` is omitted as on Button: pending is spelled `busy`.
 export interface IconButtonProps extends Omit<AriaButtonProps, 'children' | 'className' | 'style' | 'aria-label' | 'isPending'> {
+  /** Kit icon to show with the label. */
   icon: IconName;
   /** Accessible name and tooltip text (a resolved string). */
   label: string;
@@ -539,8 +544,11 @@ export interface IconButtonProps extends Omit<AriaButtonProps, 'children' | 'cla
   variant?: 'ghost' | 'secondary' | 'primary' | 'danger';
   /** `danger`: the outlined danger look, whatever the variant (an icon button is never the filled one). */
   tone?: ButtonTone;
+  /** Choose the component size for the available space. */
   size?: ButtonSize;
+  /** Preferred position of the accessible hint. */
   tooltipPlacement?: 'top' | 'bottom' | 'start' | 'end';
+  /** Extra class for the component root. */
   className?: string;
   /** Marks a toggled state (aria-pressed). */
   pressed?: boolean;
@@ -580,6 +588,7 @@ function useTooltipEscape() {
   return { open, setOpen, ref };
 }
 
+/** Run an action from an icon with an accessible label. */
 export function IconButton({
   icon,
   label,
@@ -631,6 +640,7 @@ export function IconButton({
         aria-describedby={description ? joinDescribedBy(rest['aria-describedby'], descId) : rest['aria-describedby']}
         className={cx(s.button, s.iconOnly, s[tone === 'danger' ? 'danger' : variant], s[size], isOn(pressed, rest['aria-pressed']) && s.pressed, more && s.more, strip && s.inStrip, className)}
         data-strip={strip ? '' : undefined}
+        data-more={more ? '' : undefined}
       >
         {busy ? <ButtonSpinner /> : <Icon name={icon} />}
         {description && <span id={descId} className={s.srOnly}>{description}</span>}

@@ -12,13 +12,16 @@
 export const EXEC_DEFAULT = 1;
 export const EXEC_MAX = 9999;
 
+/** Checks whether a script folder index is in range. */
 export const execIndex = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= EXEC_MAX;
 
+/** Builds the root path for an Exec script folder. */
 export function execRoot(n: number): string {
   if (!execIndex(n)) throw new RangeError('exec folder out of range');
   return `default/${n}/`;
 }
 
+/** Validates the folder number supplied by a route parameter. */
 export function execOfParam(v: unknown): number | null {
   if (typeof v !== 'string' || !/^[1-9][0-9]{0,3}$/.test(v)) return null;
   const n = Number(v);

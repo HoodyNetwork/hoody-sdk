@@ -1,4 +1,6 @@
 {
+  "f.limits": "Quand s’arrêter",
+  "f.schedule": "Planification",
   "a.pause": "Mettre en pause",
   "a.resume": "Reprendre",
   "a.runNow": "Exécuter maintenant",
@@ -37,7 +39,7 @@
   "replace.confirm": "Remplacer la boucle",
   "new.title": "Nouvelle boucle",
   "new.subtitle": "La boucle répète un prompt dans un chat sur {{computer}}.",
-  "new.chat": "Chat",
+  "new.chat": "Discussion",
   "new.chatPick": "Choisir un chat",
   "new.chatsLoading": "Lecture de vos chats…",
   "new.chatsFailed": "Impossible de lire vos chats. Réessayez.",

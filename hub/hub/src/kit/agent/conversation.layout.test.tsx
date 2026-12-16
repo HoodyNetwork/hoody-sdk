@@ -169,7 +169,7 @@ describe('the Needs-you bar keeps one row', () => {
   });
   it('a narrow conversation stacks the label over the request (never the buttons on a row of their own); the request stays one line', () => {
     const session = css('SessionView.module.css');
-    expect(body(session, ".root[data-size='xs']")).toMatch(/--conv-needs-dir:\s*column/);
+    expect(body(session, '.root[data-size=xs]')).toMatch(/--conv-needs-dir:\s*column/);
     const bar = css('NeedsBar.module.css');
     expect(body(bar, '.text')).toMatch(/flex-direction:\s*var\(--conv-needs-dir, row\)/);
     expect(body(bar, '.bar')).not.toMatch(/flex-wrap/);

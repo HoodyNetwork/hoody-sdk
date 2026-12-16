@@ -9,6 +9,7 @@ import { bootFixtureCore } from './fixture-boot';
 import { containersRoute } from './computer';
 import { computersList } from './power';
 import { queryClient } from './query';
+import { sourceReads } from './source';
 import { reply } from './transport';
 
 const wrap = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
@@ -61,7 +62,8 @@ describe('useBotsWaiting: an unreadable list is not a count', () => {
     expect(h.current()).toBeUndefined();
   });
 
-  const refetchBots = async () => { await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[4] === botsListRoute.id }); }); await flush(); };
+  const isComputerList = sourceReads('bots', 'computerBots');
+  const refetchBots = async () => { await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => isComputerList(q.queryKey) }); }); await flush(); };
 
   it('an incomplete first page whose computers show no waiting Bot is unknown, never 0 (a computer past it may have Bots waiting)', async () => {
     const page2 = (rows: unknown[]) => ({ data: { computers: rows, pagination: { total: 150, page: 1, limit: 100, totalPages: 2 } } });
@@ -133,11 +135,11 @@ describe('useBotsWaiting: an unreadable list is not a count', () => {
     await flush();
     expect(last).toBeUndefined();
     seen.c2 = 'ok';
-    await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[4] === botsListRoute.id }); });
+    await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => isComputerList(q.queryKey) }); });
     await flush();
     expect(last).toBe(1);
     seen.c2 = 'fail';
-    await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => q.queryKey[4] === botsListRoute.id }); });
+    await act(async () => { await queryClient.invalidateQueries({ predicate: (q) => isComputerList(q.queryKey) }); });
     await flush();
     expect(last).toBeUndefined();
   });

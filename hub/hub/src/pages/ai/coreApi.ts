@@ -69,6 +69,7 @@ export function coreApi(): Api {
     customDelete: (pid) => write(routes.customDelete, { params: { pid } }),
     agentModel: (realm, agent, model) => write(routes.agentModel, { params: { name: agent }, body: { model }, realm }),
     acpEnabled: (realm, enabled) => write(routes.acpEnabled, { body: { enabled }, realm }),
+    acpAgyEnabled: (realm, enabled) => write(routes.acpAgyEnabled, { body: { enabled }, realm }),
     acpDefaultPut: (realm, agent) => write(routes.acpDefaultPut, { body: { delegated_agent: agent }, realm }),
     jevPut: (realm, _guard, body) => write(routes.jevPut, { body, ...realmOf(realm) }),
 

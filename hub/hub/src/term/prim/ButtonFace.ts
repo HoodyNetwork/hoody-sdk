@@ -38,12 +38,16 @@ export interface ButtonFaceProps {
   flat?: boolean;
   /** Wrap the words over several lines instead of one line cut with "…". */
   wrap?: boolean;
+  /** An outside web address the button goes to: the face is a terminal hyperlink (OSC 8) to it (Text `href`; safe.ts
+   *  admits http(s) only). Never set for a disabled face. */
+  href?: string;
 }
 
 /** True when this kind draws as a fill (not `flat`): a coloured plate in the colour tiers, reverse video in mono. */
 const filled = (kind: ButtonKind, flat?: boolean): boolean => !flat && (kind === 'primary' || kind === 'dangerSolid');
 
-export function ButtonFace({ label, kind = 'secondary', icon, iconEnd, keyHint, shortcut, busy, done, off, focused, hovered, flat, wrap }: ButtonFaceProps): ReactElement {
+/** Draws the visible contents of a terminal button. */
+export function ButtonFace({ label, kind = 'secondary', icon, iconEnd, keyHint, shortcut, busy, done, off, focused, hovered, flat, wrap, href }: ButtonFaceProps): ReactElement {
   const solid = !flat && (kind === 'primary' || kind === 'dangerSolid');
   const fill = filled(kind, flat);
   const mono = colourTier() === 'mono';
@@ -52,7 +56,7 @@ export function ButtonFace({ label, kind = 'secondary', icon, iconEnd, keyHint, 
   // The quiet parts (brackets, key, shortcut): muted beside the label, the plate's own ink while focused or on a fill.
   const quiet: Colour | undefined = off ? 'faint' : focused || fill ? undefined : 'muted';
   const part = (key: string, text: string): ReactNode => (quiet ? createElement(Text, { key, colour: quiet }, text) : text);
-  return createElement(Text, { colour: fg, bg, bold: solid && !off, dim: off, inverse: fill && mono && !off, truncate: !wrap, ...focusInk(focused) },
+  return createElement(Text, { colour: fg, bg, bold: solid && !off, dim: off, inverse: fill && mono && !off, truncate: !wrap, ...(href && !off ? { href } : {}), ...focusInk(focused) },
     fill ? ' ' : part('o', '['),
     done ? '✓ ' : '',
     busy ? '… ' : icon ? `${icon} ` : '',

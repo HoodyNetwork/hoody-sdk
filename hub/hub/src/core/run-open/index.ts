@@ -210,10 +210,13 @@ export function createRunOpen(deps: RunOpenDeps): RunOpen {
 export const computerIdOf = (c: unknown): string | undefined => core().computerIdOf(c);
 /** Blanks the secret values of a resolve answer nobody will pass to the machine. Returns how many it blanked. */
 export const scrubResolveAnswer = (answer: unknown): number => core().scrubResolveAnswer(answer);
+/** Parses a target for opening a run. */
 export const parseRunTarget = (input: unknown) => core().parseTarget(input);
+/** Formats a run handle for display. */
 export const formatRunHandle = (h: RunHandle): string => core().formatHandle(h);
 /** The outcome codes a page maps to its own strings. */
 export const runOpenCodes = (): readonly string[] => Object.keys(core().MESSAGES);
+/** Exposes the limits used by the run opener. */
 export const RUN_OPEN_LIMITS = (): Readonly<Record<string, number>> => core().LIMITS;
 
 export { BAND, LEGACY_BAND, RESOLVE_CODES, RESOLVE_PATH, RUN_OPEN_ROUTES, inBand, inHeld, qs, route } from './kitRoutes';

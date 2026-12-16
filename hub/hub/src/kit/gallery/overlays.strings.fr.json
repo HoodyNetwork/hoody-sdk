@@ -190,5 +190,9 @@
   "act.connect": "Connecter",
   "btn.browse": "Parcourir (920)",
   "browse.title": "Fenêtre de navigation",
-  "browse.body": "La fenêtre contextuelle la plus large, avec une barre latérale de catégories à côté de deux colonnes de tuiles, comme dans Ajouter un programme sur le Board. Largeur de 920 px, dans les limites de l’écran. Panneau sur téléphone."
+  "browse.body": "La fenêtre contextuelle la plus large, avec une barre latérale de catégories à côté de deux colonnes de tuiles, comme dans Ajouter un programme sur le Board. Largeur de 920 px, dans les limites de l’écran. Panneau sur téléphone.",
+  "btn.pinned": "Choisir un espace",
+  "pinned.title": "Choisir un espace",
+  "pinned.list": "Espaces",
+  "pinned.chosen": "Sélection de {{name}}."
 }

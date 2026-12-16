@@ -36,66 +36,57 @@ describe('the held band', () => {
     expect(within(b).getByRole('button', { name: new RegExp(`^${strings['subs.resumeRetry']}`) })).toHaveTextContent(strings['subs.resumeRetry']);
   });
 
-  it('a banned account sees the band with its button off, saying why', async () => {
+  it('a banned account sees the suspended band alone, with no duplicate held band or disabled Pay now', async () => {
     await renderPage(page, { state: 'banned', path: '/billing' });
-    const b = within(await band()).getByRole('button', { name: /^Pay now/ });
-    expect(b).toHaveAttribute('aria-disabled', 'true');
-    expect(b).toHaveAccessibleDescription(strings['mkt.suspended']);
+    expect(await screen.findByText(strings['band.suspendedTitle'])).toBeInTheDocument();
+    expect(document.querySelector('[data-band="held-server"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Pay now/ })).toBeNull();
   });
 
   const bands = () => document.querySelectorAll('[data-band="held-server"]');
   const more = () => document.querySelector('[data-band="held-more"]');
 
-  it('3 held servers: 3 bands, each with its own name, and no count line', async () => {
-    await renderPage(page, { state: 'held-3', path: '/billing' });
-    await band();
-    expect(Array.from(bands()).map((b) => b.textContent?.split(':')[0])).toEqual(['held-1', 'held-2', 'held-3']);
-    expect(more()).toBeNull();
-  });
-
-  it('4 held servers: 3 bands and "1 more server is held"', async () => {
-    await renderPage(page, { state: 'held-4', path: '/billing' });
-    await band();
-    expect(bands()).toHaveLength(3);
-    expect(more()).toHaveTextContent('1 more server is held');
-  });
-
-  it('5 held servers: 3 bands, the count line says 2, and its button goes to Wallet & usage', async () => {
+  it('multiple held servers collapse into one band naming the count and earliest deletion, with one Review servers action', async () => {
     const { router } = await renderPage(page, { state: 'held-5', path: '/billing' });
-    await band();
-    expect(bands()).toHaveLength(3);
-    expect(more()).toHaveTextContent('2 more servers are held');
-    await userEvent.click(within(more() as HTMLElement).getByRole('button', { name: strings['view.wallet'] }));
+    const b = await band();
+    expect(bands()).toHaveLength(1);
+    expect(more()).toBeNull();
+    expect(b).toHaveTextContent(/5 servers on hold/);
+    await userEvent.click(within(b).getByRole('button', { name: strings['subs.reviewHeld'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'wallet' }));
   });
 
-  it('the second band opens the second server, not the first', async () => {
-    await renderPage(page, { state: 'held-3', path: '/billing' });
-    await band();
-    await userEvent.click(within(bands()[1] as HTMLElement).getByRole('button', { name: /^Pay now/ }));
-    const d = await screen.findByRole('dialog');
-    await waitFor(() => expect(d).toHaveTextContent('held-2'));
-    expect(d).not.toHaveTextContent('held-1');
+  it('the collapsed band keeps each held server\'s own line and deletion date: three named, the rest counted', async () => {
+    await renderPage(page, { state: 'held-5', path: '/billing' });
+    const b = await band();
+    const lines = [...b.querySelectorAll('[data-held-line]')].map((el) => el.textContent ?? '');
+    expect(lines).toHaveLength(3);
+    lines.forEach((line, i) => expect(line).toMatch(new RegExp(`^held-${i + 1}: On hold — deleted `)));
+    expect(b).toHaveTextContent('2 more servers are held');
   });
 
-  // Two servers share the last 8 characters: whichever is pressed, no pay checkout opens for either.
-  for (const [from, at] of [['the band', 0], ['the Wallet row', 1]] as const) {
-    it(`two servers sharing the last 8 characters: Pay now on ${from} opens that server's own payment`, async () => {
-      const { router } = await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet' });
-      const all = await screen.findAllByRole('button', { name: /^Pay now.*clash-2/ }, { timeout: 10_000 });
-      expect(all).toHaveLength(2);
-      expect(Boolean((all[0] as HTMLElement).closest('[data-band="held-server"]'))).toBe(true);
-      expect(Boolean((all[1] as HTMLElement).closest('[data-band="held-server"]'))).toBe(false);
-      await userEvent.click(all[at] as HTMLElement);
-      // The link carries the whole id: the shared ending would name neither.
-      await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
-      const d = await screen.findByRole('dialog');
-      expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
-      expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
-      expect(within(d).getAllByText(/clash-2/).length).toBeGreaterThan(0);
-      expect(within(d).queryByText(/clash-1/)).toBeNull();
-    });
-  }
+  it('on Wallet & usage, the collapsed held band carries no link to the tab already open', async () => {
+    await renderPage(page, { state: 'held-3', path: '/billing?view=wallet' });
+    const b = await band();
+    expect(bands()).toHaveLength(1);
+    expect(b).toHaveTextContent(/3 servers on hold/);
+    expect(within(b).queryByRole('button', { name: strings['subs.reviewHeld'] })).toBeNull();
+  });
+
+  // Two servers share the last 8 characters: pressing Pay now on the Wallet row opens that server's own payment.
+  it('two servers sharing the last 8 characters: Pay now on the Wallet row opens that server\'s own payment', async () => {
+    const { router } = await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet' });
+    const btn = await screen.findByRole('button', { name: /^Pay now.*clash-2/ }, { timeout: 10_000 });
+    expect(Boolean(btn.closest('[data-band="held-server"]'))).toBe(false);
+    await userEvent.click(btn);
+    // The link carries the whole id: the shared ending would name neither.
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
+    const d = await screen.findByRole('dialog');
+    expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
+    expect(within(d).getAllByText(/clash-2/).length).toBeGreaterThan(0);
+    expect(within(d).queryByText(/clash-1/)).toBeNull();
+  });
 
   it("a verified credit's Continue for a payment of clash-2 opens clash-2's own payment, not a refusal", async () => {
     const { router } = await renderPage(page, { state: 'return-received-clash', path: '/billing?view=wallet' });
@@ -142,10 +133,13 @@ describe('the held band', () => {
     expect(within(d).getByRole('link', { name: strings['subs.heading'] })).toBeInTheDocument();
   });
 
-  it('Upgrade on a twin server\'s row opens that server\'s own upgrade, not a refusal', async () => {
+  it('Upgrade on a twin server\'s row menu opens that server\'s own upgrade, not a refusal', async () => {
     const { router } = await renderPage(page, { state: 'plans-sub-twins', path: '/billing?view=wallet' });
-    const ups = await screen.findAllByRole('button', { name: /^Upgrade.*twin-2/ }, { timeout: 10_000 });
-    await userEvent.click(ups[ups.length - 1] as HTMLElement);
+    const table = await screen.findByRole('table', { name: strings['subs.heading'] }, { timeout: 10_000 });
+    const row = within(table).getAllByRole('row').find((r) => /twin-2/.test(r.textContent ?? '')) as HTMLElement;
+    expect(row).toBeDefined();
+    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['up.button'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
     const d = await screen.findByRole('dialog');
     await waitFor(() => expect(within(d).queryByText(strings.payAmbiguous)).toBeNull());
@@ -154,9 +148,8 @@ describe('the held band', () => {
 
   it('no held server, no band', async () => {
     await renderPage(page, { state: 'empty', path: '/billing' });
-    // The page has settled once the plan columns draw (the Plans view has no table).
     await screen.findByRole('heading', { name: strings.plans }, { timeout: 10_000 });
-    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-kit="plan-card"]')).not.toBeNull(), { timeout: 10_000 });
+    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-plan-id]')).not.toBeNull(), { timeout: 10_000 });
     expect(document.querySelector('[data-band="held-server"]')).toBeNull();
     expect(document.querySelector('[data-band="held-more"]')).toBeNull();
   });

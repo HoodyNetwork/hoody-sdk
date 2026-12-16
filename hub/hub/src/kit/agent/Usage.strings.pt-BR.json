@@ -1,5 +1,5 @@
 {
-  "title": "Uso",
+  "title": "Totais da conversa",
   "failed.title": "Não foi possível consultar o uso deste chat",
   "failed.unreadable": "A resposta do agente deste computador não contém dados de uso. Tente de novo.",
   "failed.status": "O agente deste computador não informou os dados de uso (status {{status}}). Tente de novo.",
@@ -44,7 +44,7 @@
   "req.open": "Sem conclusão",
   "req.uncertain": "Custo pode estar impreciso",
   "req.inferred": "Atribuído pela contagem de tokens",
-  "req.kind.chat": "Chat",
+  "req.kind.chat": "Conversa",
   "req.kind.compaction": "Compactação",
   "req.kind.side": "Pergunta paralela",
   "req.err.timeout": "tempo esgotado",
@@ -63,5 +63,6 @@
   "speech_other": "Fala: {{count}} chamadas, {{cost}}",
   "side_one": "Perguntas paralelas: {{count}} chamada, {{cost}}",
   "side_many": "Perguntas paralelas: {{count}} chamadas, {{cost}}",
-  "side_other": "Perguntas paralelas: {{count}} chamadas, {{cost}}"
+  "side_other": "Perguntas paralelas: {{count}} chamadas, {{cost}}",
+  "model.table": "Solicitações aos modelos, tokens e custo"
 }

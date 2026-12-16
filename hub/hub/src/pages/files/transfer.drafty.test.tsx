@@ -72,19 +72,18 @@ describe('copy / move dialogs', () => {
     expect(within(d).getByText(ts['walk.links'])).toBeVisible();
   });
 
-  it('a folder copy: its plan and the caveat that it cannot be checked are one Verdict plate; what it leaves out is a "Left out" section listing each path', async () => {
+  it('a folder copy: its plan sits as body text under the title with the caveat beside it; what it leaves out is a "Left out" section listing each path', async () => {
     addOdd('/home/ada/projects/site', ['out=>[external]'], ['run.pipe']);
     await renderPage(page, two('/home/ada', '/tmp'));
     const d = await copyOf(/projects/);
-    const caveat = await within(d).findByText(ts['walk.opaque']);
-    const plate = within(d).getByRole('group', { name: ts['plate.copy'] });
-    expect(plate).toContainElement(caveat);
-    expect(plate.textContent).toMatch(/projects/);
+    expect(await within(d).findByText(ts['walk.opaque'])).toBeInTheDocument();
+    expect(within(d).getByText(fill(ts['walk.planUnchecked'], { name: 'projects', count: '5' }))).toBeInTheDocument();
+    expect(within(d).queryByRole('group', { name: ts['plate.copy'] })).toBeNull();
     const left = within(d).getByRole('region', { name: ts['left.title'] });
     expect(within(left).getByText(ts['walk.left'])).toBeInTheDocument();
     const paths = within(within(left).getByRole('list', { name: ts['left.title'] })).getAllByRole('listitem');
     expect(paths.map((li) => li.textContent)).toEqual([expect.stringMatching(/run\.pipe$/)]);
-    // No loose status lines: every sentence sits in a kit part (Verdict, section, Band, Disclosure, Facts).
+    // No loose status lines: every sentence sits in a kit part (Dialog body, RowNote, section, Band, Disclosure, Facts).
     expect(d.querySelectorAll('p[class*="note"]')).toHaveLength(0);
   });
 

@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} doesn't report whether this exit works.",
   "net.refused": "Requests are refused (502) until it works or you clear it. They're never sent from {{name}}'s own address.",
   "net.refused.unnamed": "Requests are refused (502) until you set another exit or clear it. They're never sent from {{name}}'s own address.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Can't tell",
   "net.broken": "502",
   "net.site.sub": "websites and services",
   "exit.pick.label": "Leave from",

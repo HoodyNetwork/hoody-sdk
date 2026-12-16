@@ -2,39 +2,39 @@
  Home                  │ New key                                                                              [× Close]
  Computers             │ Made in Personal
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              ▄
- Board                 │ Basics                                                                                       █
- Demo                  │ Name                                                                                         █
- Vault                 │ │ ________________________________________________________________________________________   █
-                       │ Name it after the agent or app that uses it.                                                 █
-On atlas ▾             │                                                                                              █
+ Bots                  │
+ Email               3 │
+ Domains               │ Realms
+ Board                 │
+ Demo                  │ Works in                        Only Personal                                                █
+ Vault                 │ It cannot see or change                                                                      █
+                       │ anything in other realms.                                                                    █
+On atlas ▾             │ ▸ Which realms can a key work in?                                                            █
  Programs              │                                                                                              █
- Schedules             │ Realms                                                                                       █
- Scripts               │                                                                                              █
- Logs                  │ Works in                        Only Personal                                                █
- Tunnels               │ It cannot see or change                                                                      █
- Notes                 │ anything in other realms.                                                                    █
- AI                    │ ▸ Which realms can a key work in?                                                            █
- VMs                   │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │ Limits                                                                                       █
+ Logs                  │ Ends                                                                                         █
+ Tunnels               │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date                                            █
+ Notes                 │ Allowed IPv4 addresses                                                                       █
+ AI                    │ │ 203.0.113.7, 198.51.100.0/24                                                               █
+ VMs                   │ Comma separated. Empty works anywhere.                                                       █
+                       │ [Add my IP]                                                                                  █
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────   █
                        │                                                                                              █
-Account                │ Limits                                                                                       █
- Plans & Billing       │ Ends                                                                                         ▀
- Referrals             │ (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
-▌Keys and tokens       │ Allowed IPv4 addresses
- API                   │ │ 203.0.113.7, 198.51.100.0/24
- Notifications      26 │ Comma separated. Empty works anywhere.
- Account               │ [Add my IP]
-                       │ [ ] This key can make other keys
- + Rent servers        │     Its keys never get more than it has.
- Guide                 │
- Support               │
-                       │ Access
-                       │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
-                       │ │ ( ) Full                                 │ │ (•) Choose rights                        │
+                       │ This key can make other keys    [□ off]                                                      █
+                       │ Its keys never get more than                                                                 █
+                       │ it has.                                                                                      █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+▌Keys and tokens       │                                                                                              █
+ API                   │ Access
+ Notifications      26 │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐
+ Account               │ │ ( ) Full                                 │ │ (•) Choose rights                        │
                        │ │     Everything you can do in the realms  │ │     Only what you tick.                  │
-                       │ │     this key works in, billing and       │ │                                          │
-                       │ │     payments included.                   │ │                                          │
-                       │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
+ + Rent servers        │ │     this key works in, billing and       │ │                                          │
+ Guide                 │ │     payments included.                   │ │                                          │
+ Support             2 │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Give the key a name.                                                      [Cancel]   Make key
+hub.example.test       │ Give the key a name.    Only Personal · Tick at least one right. · Never  [Cancel]   Make key
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

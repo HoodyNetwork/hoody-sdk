@@ -114,6 +114,7 @@ export interface UpgradeLinkProps {
   label: string;
   /** quiet (default), near or full: from `upgradeProminence`. */
   prominence?: UpgradeProminence;
+  /** Extra class for the component root. */
   className?: string;
 }
 

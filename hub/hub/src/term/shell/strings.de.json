@@ -19,6 +19,7 @@
   "status.pending": "{{key}} … (dann der Buchstabe für die Seite)",
   "status.again": "Drücke zum Verlassen erneut Ctrl+C.",
   "status.noSearch": "Diese Seite hat kein Suchfeld",
+  "status.stray": "Hier lässt sich nichts eintippen. Mit Tab wechselst du zu einem Feld.",
   "status.noComputers": "Kein Computer zur Auswahl",
   "status.noRealms": "Kein Realm zur Auswahl",
   "rename.go": "Umbenennen",

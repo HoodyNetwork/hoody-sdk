@@ -7,7 +7,7 @@
 // policy changed, a host without helper approvals) sends the person to the Agent. Decided cards fold to one muted line.
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GateAllowAll } from './gateAllowAll';
-import { Button, cx } from '../controls/Button';
+import { Button, IconButton } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStopQuestion } from '../states/stopQuestion';
 import kitStrings from '../strings.en.json';
@@ -17,9 +17,12 @@ import { Checkbox, TextField } from '../forms/fields';
 import { RadioGroup } from '../forms/more';
 import { formatNumber } from '../format';
 import { Icon } from '../icons';
+import { useContainerNarrow } from '../media';
 import { useStrings } from '../strings';
 import { asLine, clean, gateInput, scrubSecrets, type InputPart, type WfName } from './code';
 import { focusCard } from './focusCard';
+import type { SendOutcome } from './source';
+import { useDecline } from './useDecline';
 import { ELSE, questionChoices } from './questionChoices';
 import { windowLeft } from './takesText';
 import { FoldedCode, Prose } from './Reply';
@@ -66,9 +69,11 @@ const riskKey = (risk: string): (typeof RISK)[keyof typeof RISK] | null => (Obje
 export function CardFrame({ label, children }: { label: string; children: ReactNode }) {
   return <section className={s.card} aria-label={label}>{children}</section>;
 }
+/** Lay out a card title and its actions. */
 export function CardHead({ children }: { children: ReactNode }) {
   return <div className={s.cardHead}><h3 className={s.cardTitle}>{children}</h3></div>;
 }
+/** Keep card content aligned with the heading. */
 export function CardBody({ children }: { children: ReactNode }) {
   return <div className={s.cardBody}>{children}</div>;
 }
@@ -102,8 +107,8 @@ function Part({ p }: { p: InputPart }) {
     case 'wfMore': return <p className={s.kv}>{t('agent.workflow.more', { n: p.n })}</p>;
     case 'warn': return <p className={s.cardWarn}>{p.text}</p>;
     case 'path': return <p className={s.cardPath} translate="no">{p.text}</p>;
-    // Shown as written (marked): whole, never folded, so no mark sits below a fold.
-    case 'code': return <FoldedCode text={clean(p.src, undefined, { code: true }).text.replace(/\n+$/, '')} lang={p.tag} path={p.path} whole={p.marked} />;
+    // An approval command and any marked input stay whole.
+    case 'code': return <FoldedCode text={clean(p.src, undefined, { code: true }).text.replace(/\n+$/, '')} lang={p.tag} path={p.path} whole={p.wrap || p.marked} />;
     case 'kv': return <p className={s.kv}><span className={s.kvName}>{p.name}</span><span className={s.kvValue} translate="no">{p.value}</span></p>;
     case 'rich': return <Prose text={p.text} />;
     case 'diff': {
@@ -120,13 +125,12 @@ function Part({ p }: { p: InputPart }) {
 
 function Unknown({ onCheck, checkUnavailable, onDismiss, t }: { onCheck: () => void; checkUnavailable?: string; onDismiss?: () => void; t: T }) {
   return (
-    <p className={s.cardUnknown}>
+    <div className={s.recovery}>
       <span>{t('agent.decisionUnknown')}</span>
-      <span aria-hidden="true">·</span>
-      <TextButton isDisabled={!!checkUnavailable} onPress={onCheck}>{t('agent.checkAgain')}</TextButton>
+      <Button size="sm" variant="ghost" isDisabled={!!checkUnavailable} onPress={onCheck}>{t('agent.checkAgain')}</Button>
       {checkUnavailable && <span>{checkUnavailable}</span>}
-      {onDismiss && <><span aria-hidden="true">·</span><TextButton onPress={onDismiss}>{t('agent.dismissDecision')}</TextButton></>}
-    </p>
+      {onDismiss && <Button size="sm" variant="ghost" onPress={onDismiss}>{t('agent.dismissDecision')}</Button>}
+    </div>
   );
 }
 
@@ -154,8 +158,11 @@ function InAgent({ t }: { t: T }) {
 }
 
 export interface CardProps {
+  /** Decision the agent needs before continuing. */
   gate: GateView;
+  /** A decision is in progress. */
   pending: boolean;
+  /** The last decision has no confirmed result. */
   unknown: boolean;
   /** Reported by the agent before its answerable identity: shown, not answerable yet. */
   addressing?: boolean;
@@ -170,10 +177,20 @@ export interface CardProps {
   held?: 'claiming' | 'full' | null;
   /** The words for why this source cannot decide (read-only, a missing lease): the buttons wait and the line says why. */
   unavailable?: string;
+  /** The host's words for why this call asks (the Bots page: a check-in rule asks): an approval's line beside what a decision
+   *  covers. Absent: no such line. */
+  why?: string;
   /** The person is typing in the composer: the card does not take focus. */
   typing: boolean;
+  /** Send the selected permission decision. */
   onDecide: (c: GateChoice, reason?: string) => void;
+  /** Send an answer to the agent. */
   onAnswer: (v: string | Record<string, string>) => void;
+  /** Decline the request. */
+  onDecline?: (text: string) => void | Promise<SendOutcome>;
+  /** The last attempt to decline did not succeed. */
+  declineRefused?: boolean;
+  /** Read the latest result of the outstanding operation. */
   onCheck: () => void;
   /** Why Check again cannot run (the source refuses the check): the control is disabled and the line says why. */
   checkUnavailable?: string;
@@ -190,6 +207,7 @@ export interface CardProps {
 export function GateCard(p: CardProps) {
   const t = useStrings(strings);
   const ref = useRef<HTMLElement>(null);
+  const narrow = useContainerNarrow(600, ref);
   const first = useRef(true);
   useEffect(() => {
     // Arrival: focus moves to the card's first enabled control (the shared rule, not a code block's Copy) unless the person is
@@ -214,7 +232,7 @@ export function GateCard(p: CardProps) {
     <>
     <section ref={ref} className={s.card} aria-label={p.gate.kind === 'confirm' ? t('agent.needsApproval') : t('agent.needsAnswer')} data-ask-gate>
       <span className={s.needsYou}>{t(p.helper ? 'agent.helperGate' : 'agent.needsYou')}</span>
-      {p.gate.kind === 'confirm' ? <Approval {...q} blocked={!!blocked} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
+      {p.gate.kind === 'confirm' ? <Approval {...q} blocked={!!blocked} narrow={narrow} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
       {p.addressing && !blocked && <p className={s.cardUnknown}>{t('agent.gateAddressing')}</p>}
       {!p.addressing && p.held === 'full' && !blocked && <p className={s.cardUnknown}>{t('agent.gateHeldFull')}</p>}
       {p.unavailable && !p.addressing && !p.held && !busy && !blocked && <p className={s.cardUnknown}>{p.unavailable}</p>}
@@ -238,7 +256,7 @@ function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
   return <p className={s.cardUnknown}>{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</p>;
 }
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onDecide, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, why, onDecide, onCheck, checkUnavailable, onDismiss, blocked, narrow, t }: CardProps & { blocked: boolean; narrow: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
   // The choice this card sent: while it is on its way that button is the busy one (it keeps focus), the others wait disabled.
@@ -296,6 +314,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onD
         {act === 'agent.act.tool' && toolName && <span className={s.cardAct} translate="no">{toolName}</span>}
         {riskWords && <Tag tone="warn">{riskWords}</Tag>}
       </div>
+      <AskedBy helper={helper} t={t} />
       <div className={s.cardBody}>
         {marked && <p className={s.cardWarn}>{t(blind ? (onlyLong ? 'agent.longBlind' : 'agent.asWrittenBlind') : onlyLong ? 'agent.longShown' : 'agent.asWritten')}</p>}
         {parts.map((x, i) => <Part key={i} p={x} />)}
@@ -305,29 +324,31 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onD
             {dirs.map((d) => <li key={d.raw} className={s.pathChip} translate="no">{d.text}</li>)}
           </ul>
         )}
-        <AskedBy helper={helper} t={t} />
-        {/* What a decision covers, above the buttons so a card scrolled to its end keeps them in view. */}
-        {!helper && !blocked && !unknown && <p className={s.cardUnknown}>{t(session ? 'agent.coversSession' : 'agent.coversCall')}</p>}
-        {session && !blocked && !unknown && (
-          <p className={s.cardUnknown}>
-            {tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: toolName })}
-          </p>
-        )}
+        {why && !unknown && <p className={s.scope}>{why}</p>}
+        {!helper && !blocked && !unknown && <p className={s.scope}>{t(session ? 'agent.coversSession' : 'agent.coversCall')}</p>}
       </div>
       {/* A lost answer stays in front: a gate this Hub cannot decide now still owes the person what happened to the earlier decision. */}
       {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
         <>
           {marked && !blind && <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} />}
-          <div className={s.cardActions}>
-            <Button variant="primary" shortcut="Y" busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => decide('once')}>{t('agent.allowOnce')}</Button>
-            {session && <Button variant="secondary" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => decide('session')}>{t('agent.allowSession')}</Button>}
-            <Button variant="secondary" shortcut="N" busy={busyOn('deny')} isDisabled={busy} onPress={() => decide('deny')}>{t('agent.deny')}</Button>
-            {!reasonOpen && <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton>}
+          <div className={`${s.cardActions} ${s.approvalActions}`}>
+            <Button variant="primary" shortcut={narrow ? undefined : 'Y'} aria-keyshortcuts="Y" busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => decide('once')}>{t('agent.allowOnce')}</Button>
+            {session && <div className={s.sessionAction}>
+              <p className={s.scope}>
+                {tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: toolName })}
+              </p>
+              <Button variant="secondary" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => decide('session')}>{t('agent.allowSession')}</Button>
+            </div>}
+            <div className={s.denyGroup}>
+              <Button variant="secondary" shortcut={narrow ? undefined : 'N'} aria-keyshortcuts="N" busy={busyOn('deny')} isDisabled={busy} onPress={() => decide('deny')}>{t('agent.deny')}</Button>
+              {reasonOpen
+                ? <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} />
+                : <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton>}
+            </div>
             {/* The widest choice only asks: the host's confirm names what it covers, and that confirm sends. It waits for the
                 "I read this text" tick as Allow once does, since it would allow this very call. */}
-            {allowAll && !helper && <TextButton isDisabled={busy || allowShut} onPress={allowAll}>{ts('am.card.all')}</TextButton>}
+            {allowAll && !helper && <TextButton className={s.allowAll} isDisabled={busy || allowShut} onPress={allowAll}>{ts('am.card.all')}</TextButton>}
           </div>
-          {reasonOpen && <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} />}
         </>
       )}
     </div>
@@ -336,7 +357,13 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, onD
 
 // A radio's value names the choice without ever equalling another (questionChoices.ts). The picks and typed texts are Maps
 // keyed by question id: a question id is any string, `constructor` included, and a plain object would answer it from its prototype.
-function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+  const kt = useStrings(kitStrings);
+  const attempt = useDecline(unknown);
+  const { comment, setComment } = attempt;
+  const declining = comment !== null && (!!onDecline || pending || unknown || attempt.outcome === 'sending');
+  const commentRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (declining) commentRef.current?.focus(); }, [declining]);
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
@@ -351,7 +378,12 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
     return v?.startsWith('o') ? v.slice(1) : '';
   };
   const ready = groups.every((g) => value(g));
-  const busy = pending || unknown || !!unavailable;
+  const inlineSend = !declining && !blocked && !unknown && !onDecline && groups.length === 1 && groups[0]?.options.length === 0;
+  const busy = pending || unknown || !!unavailable || attempt.outcome === 'sending';
+  const decline = () => {
+    if (busy || blocked || !declining) return;
+    if (onDecline) void attempt.send(onDecline);
+  };
   const send = () => {
     if (!ready || busy) return;
     if (groups.length === 1 && !groups[0]?.id) onAnswer(value(groups[0] as { id: string; options: string[] }));
@@ -360,11 +392,12 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
   return (
     <div>
       <div className={s.cardHead}><h3 className={s.cardTitle}>{t('agent.questionTitle')}</h3></div>
+      <AskedBy helper={helper} t={t} />
       <div className={s.cardBody}>
         {groups.map((g, gi) => (
           <div key={g.id || gi} className={s.qGroup}>
             <Prose text={(groups.length > 1 ? `${gi + 1}. ` : '') + clean(scrubSecrets(g.text), 4000).text} />
-            {g.options.length > 0 && (
+            {!declining && g.options.length > 0 && (
               <RadioGroup
                 label={groups.length > 1 ? t('agent.questionN', { n: gi + 1 }) : t('agent.questionTitle')}
                 className={s.qRadios}
@@ -374,16 +407,19 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
                 options={questionChoices(g.options, (o) => clean(scrubSecrets(o), 300).text, t('agent.somethingElse'))}
               />
             )}
-            {(g.options.length === 0 || picked.get(g.id) === ELSE) && (
-              <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} />
+            {!declining && (g.options.length === 0 || picked.get(g.id) === ELSE) && (
+              <TextField suffix={inlineSend ? <IconButton icon="arrow-up" label={t('agent.sendAnswer')} busy={pending} isDisabled={!ready || busy} onPress={send} /> : undefined} label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} />
             )}
           </div>
         ))}
-        <AskedBy helper={helper} t={t} />
+        {declining && <TextField label={t('agent.comment')} multiline rows={2} maxLength={500} value={comment} onChange={setComment} isDisabled={busy || blocked} inputRef={commentRef} />}
       </div>
+      {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending && <p role="status" className={s.cardUnknown}>{t('agent.declineRefused')}</p>}
       {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
-        <div className={s.cardActions}>
-          <Button variant="primary" busy={pending} isDisabled={!ready || busy} onPress={send}>{t('agent.sendAnswer')}</Button>
+        !inlineSend && <div className={s.cardActions}>
+          {onDecline && <Button chip={false} isDisabled={busy} onPress={attempt.toggle}>{kt(declining ? 'action.back' : 'action.cancel')}</Button>}
+          {declining ? <Button variant="primary" busy={pending || attempt.outcome === 'sending'} isDisabled={busy} onPress={decline}>{t('agent.decline')}</Button>
+            : <Button variant="primary" busy={pending} isDisabled={!ready || busy} onPress={send}>{t('agent.sendAnswer')}</Button>}
         </div>
       )}
     </div>
@@ -400,7 +436,7 @@ export function DecidedLine({ d }: { d: DecidedView }) {
   const said = d.kind !== 'answered' ? '' : d.answer !== undefined ? clean(scrubSecrets(d.answer), 200).text.split('\n')[0] : d.typed ? t('agent.d.ownAnswer') : '';
   const more = d.kind === 'answered' && d.more ? t('agent.d.moreAnswers', { count: d.more, n: formatNumber(d.more) }) : '';
   return (
-    <p className={cx(s.decided, d.kind === 'deny' && s.decidedNo)}>
+    <p className={s.decided} data-decision={d.kind}>
       <Icon name={D_ICON[d.kind]} size="sm" />
       <span className={s.decidedWhat}>{t(`agent.d.${d.kind}`)}</span>
       {act && d.kind !== 'deny' && <><span aria-hidden="true">·</span><span>{act}</span></>}

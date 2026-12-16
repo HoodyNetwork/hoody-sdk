@@ -7,7 +7,7 @@
 // Fixture mode (the dev server and the shots) swaps the agent for fake.ts, whose scenario comes from the
 // `askfx` query parameter; the production build defines __HUB_FIXTURES__ false and drops that branch.
 import { useSyncExternalStore } from 'react';
-import { hostEnv, attentionGates, clearChatNote, computerHandle, fixtureModeActive, fixtureComputer, fixtureChats, addFixtureAgent, type FixtureChatSeed, noteLeftRunning, onBump, onRouting, RANKS, routingAllows, type Level, type Rank, type Target } from '@core';
+import { hostEnv, agentHeld, attentionGates, clearChatNote, computerHandle, fixtureModeActive, fixtureComputer, fixtureChats, addFixtureAgent, type FixtureChatSeed, noteLeftRunning, onAgentBackoff, onBump, onRouting, RANKS, routingAllows, type Level, type Rank, type Target } from '@core';
 import { liveIO, readStore, withFixtureDest, type AgentIO } from './data';
 import { Journal, isWatchedKey, legacyRead, type Entry } from './journal';
 import { revoke } from './attachio';
@@ -16,7 +16,11 @@ import { ForkRecovery } from './forkRecovery';
 import { FakeAgent, scripts, type Beat, type FakeOptions } from './fake';
 import * as C from './conv';
 import { phasesOf, readActivity, type Activity } from './activity';
+import { bindAskRegistry } from './dockState';
 
+import { Conversations } from './conversation';
+
+const conversations = new Conversations();
 const engines = new Map<string, AskEngine>();
 const listeners = new Set<() => void>();
 const unsubs = new Map<AskEngine, () => void>();
@@ -85,6 +89,7 @@ function scanSoon(): void {
   if (!unsettledListeners || scanTimer !== null) return;
   scanTimer = setTimeout(() => { scanTimer = null; if (unsettledListeners) { try { journal.pending(); } catch { /* unreadable: nothing is concluded */ } } }, UNSETTLED_SCAN_MS);
 }
+/** Subscribes to changes in work awaiting an outcome. */
 export function subscribeUnsettled(fn: () => void): () => void {
   unsettledListeners += 1;
   const off = journal.subscribe(fn);
@@ -138,6 +143,7 @@ const moveRevNow = () => moveRev;
 /** Moves each time a dock engine that a caller asked to move while busy becomes quiet: the dock's engine choice reads it again. */
 export function useOwedMoves(): number { return useSyncExternalStore(subscribeMoves, moveRevNow, moveRevNow); }
 
+/** Identifies the engine slot for a conversation. */
 export function slotKey(s: Slot): string { return [s.account, s.project, s.computer, s.realm].join('|'); }
 
 /** The engine for a slot (made and opened on first use). */
@@ -168,7 +174,7 @@ export function engineFor(slot: Slot, target: Target): AskEngine {
   const handle = computerHandle({ id: slot.computer, name: slot.name });
   handles.set(slot.computer, handle);
   migrateNow();
-  const eng = new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage });
+  const eng = new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations });
   routed.set(eng, routingAllows(slot.computer, slot.server));
   eng.revokeUrl = revoke;
   // The dock's engine never takes up a conversation a pinned engine holds (its stored front record, a Recent row).
@@ -193,7 +199,14 @@ function drop(k: string, eng: AskEngine): void {
 
 // A generation bump (realm switch, account change) ends every engine made for the old context right away, so an
 // idle one never shows its old conversation until its next step.
-onBump(() => { for (const e of [...engines.values()]) e.checkAlive(); for (const p of [...pinned.values()]) p.eng.checkAlive(); migrateNow(); });
+onBump(reason => {
+  // Realm navigation ends the old engines. Their visit data is already
+  // isolated by account, computer, realm and session.
+  if (reason !== 'switch' && reason !== 'fallback') conversations.clear();
+  for (const e of [...engines.values()]) e.checkAlive();
+  for (const p of [...pinned.values()]) p.eng.checkAlive();
+  migrateNow();
+});
 // A computer's row names the engine's server again after withholding it (or after naming another): core refused the engine's reads
 // meanwhile (core/routing.ts), so an engine those refusals left unreachable or blocked checks again on its own, as its Try Again
 // does (reads only: nothing it sent or holds is sent again). Only on that transition, only while nothing of it is on its way, and
@@ -225,6 +238,12 @@ hostEnv().onExternalChange((_area, key) => {
 
 /** A conversation named by its reference: the computer's handle, the realm it is bound to and its session id. */
 export interface ConvRef { computer: string; realm: string; sid: string }
+
+/** Forgets the registry state for a single conversation. */
+export function forgetConversation(account: string, ref: ConvRef): void {
+  const id = directory?.resolve(ref.computer)?.id ?? [...handles].find(([, h]) => h === ref.computer)?.[0];
+  if (id) conversations.forget(account, id, ref.realm, ref.sid);
+}
 export interface RefHandle {
   current(): AskEngine;
   release(): void;
@@ -321,6 +340,7 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
     if (dock && !dock.quiet()) {
       const lent: Pinned = { eng: dock, n: 1, unsub: dock.subscribe(() => emit()), lent: true, swaps: new Set(), account, ref, c, off: null, watches: new Set() };
       pinned.set(k, lent);
+      dock.lend(true);
       lent.off = watchLent(k, lent);
       e = lent;
     } else {
@@ -360,6 +380,7 @@ export function openRef(account: string, ref: ConvRef, at?: { project: string; i
       if (snap.phase !== 'ended' && snap.status !== null) noteLeftRunning(mine.account, { computer: mine.c.id, realm: mine.ref.realm, sid: mine.ref.sid });
       // A lent dock engine is the dock's: letting the reference go never ends it.
       if (!mine.lent) mine.eng.end();
+      else mine.eng.lend(false);
     },
   };
 }
@@ -370,7 +391,7 @@ function buildPinned(account: string, ref: ConvRef, c: Computer): AskEngine {
   const slot: Slot = { account, project: c.project, computer: c.id, realm: ref.realm, name: c.name, server: c.server };
   const target = targetOf(c.project, c.id, c.server);
   const io = ioFor(slot, target);
-  const eng = new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, journal: { j: journal, handle: ref.computer }, usage });
+  const eng = new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, journal: { j: journal, handle: ref.computer }, usage, conversations });
   routed.set(eng, routingAllows(slot.computer, slot.server));
   eng.revokeUrl = revoke;
   return eng;
@@ -406,7 +427,6 @@ function retire(e: Pinned): void { e.off?.(); e.off = null; e.unsub(); }
  *  a holder that never asked is stream at `dock`), at the best rank among the holders that want a stream. A lent entry's
  *  engine is the dock's own, which streams while the dock watches: holders never set it. */
 function applyWatch(e: Pinned): void {
-  if (e.lent) return;
   const unasked = e.n - e.watches.size;
   let level: Level = unasked > 0 ? 'stream' : 'off';
   let rank: Rank | null = unasked > 0 ? 'dock' : null;
@@ -414,7 +434,8 @@ function applyWatch(e: Pinned): void {
     if (x.level === 'stream') { level = 'stream'; if (!rank || RANKS.indexOf(x.rank) < RANKS.indexOf(rank)) rank = x.rank; }
     else if (x.level === 'state' && level === 'off') level = 'state';
   }
-  e.eng.setWatch(level, rank ?? undefined);
+  if (e.lent) e.eng.lend(level !== 'off');
+  else e.eng.setWatch(level, rank ?? undefined);
 }
 
 /** A lent entry's dock engine moved on (it holds another conversation) or ended: the holders go to the right engine at once. The
@@ -442,6 +463,7 @@ function swapLent(k: string, e: Pinned): void {
   try {
     e.off?.(); e.off = null;
     e.unsub();
+    e.eng.lend(false);
     const eng = buildPinned(e.account, e.ref, e.c);
     e.eng = eng;
     e.lent = false;
@@ -521,8 +543,11 @@ export function anyWaiting(account: string | null): boolean {
   return C.waitingRecs(store.read(account), account).some((r) => !live.has(r.k1));
 }
 
+/** Subscribes to changes across the registered sessions. */
 export function subscribeAll(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; }
 const versionNow = () => version;
+/** The engines' change count (what useEnginesVersion follows). */
+export const enginesVersion = versionNow;
 /** Re-renders when any engine changes. */
 export function useEnginesVersion(): number { return useSyncExternalStore(subscribeAll, versionNow, versionNow); }
 
@@ -530,7 +555,10 @@ export function useEnginesVersion(): number { return useSyncExternalStore(subscr
 export function useSnapshot(eng: AskEngine): Snapshot { return useSyncExternalStore(eng.subscribe, eng.getSnapshot, eng.getSnapshot); }
 
 // ---- running conversations: the agent's own state, read per slot while someone shows it ----
-interface ActSlot { value: Activity | null; ph: Readonly<Record<string, string>> | null; phKey: string; subs: Set<() => void>; timer: ReturnType<typeof setTimeout> | null; busy: boolean; again: boolean; gen: number; round: number; slot: Slot; target: Target }
+/** `held`: the last look skipped its agent read because the computer's agent asks for a password (core agentHeld); the
+ *  back-off's end (cleared or expired) looks again. `againNow`: a person's look (Recent opened) asked while a round was out;
+ *  the look that follows that round is theirs (it reads even while held). */
+interface ActSlot { value: Activity | null; ph: Readonly<Record<string, string>> | null; phKey: string; subs: Set<() => void>; timer: ReturnType<typeof setTimeout> | null; busy: boolean; again: boolean; againNow: boolean; held: boolean; gen: number; round: number; slot: Slot; target: Target }
 const acts = new Map<string, ActSlot>();
 /** How often a shown count is read again while the page is visible. */
 export const ACTIVITY_EVERY_MS = 15_000;
@@ -548,14 +576,23 @@ function actStoreRead(a: ActSlot) {
   if (phKey !== a.phKey) { a.ph = ph; a.phKey = phKey; for (const l of [...a.subs]) l(); }
   return recs;
 }
-function actRound(k: string): void {
+/** One look: `now` is a person's ask (Recent opened), which reads even while the computer is held; every other look
+ *  (the interval, a subscriber, the tab shown, a send or turn ending) skips the agent read of a held computer and shows
+ *  no count (unknown), as a failed read does. */
+function actRound(k: string, now = false): void {
   const a = acts.get(k);
   if (!a || !a.subs.size) return;
   // Every look reads the phases, also while a round is in flight (its agent read may take a /state timeout).
   const recs = actStoreRead(a);
-  if (a.busy) { a.again = true; return; }
+  if (a.busy) { a.again = true; if (now) a.againNow = true; return; }
   if (a.timer) { clearTimeout(a.timer); a.timer = null; }
   if (!hostEnv().visible()) return;
+  if (!now && agentHeld(a.target)) {
+    a.held = true;
+    if (a.value !== null) { a.value = null; for (const l of [...a.subs]) l(); }
+    return;
+  }
+  a.held = false;
   a.busy = true;
   const gen = a.gen, round = ++a.round;
   noteServer(k, a.slot);
@@ -566,10 +603,10 @@ function actRound(k: string): void {
     if (acts.get(k) !== a) return;
     if (!hostEnv().visible()) return;
     // Read for a context that has since changed: dropped, and read again for the new one.
-    if (a.gen !== gen) { a.again = false; if (a.subs.size) actRound(k); return; }
+    if (a.gen !== gen) { a.again = false; a.againNow = false; if (a.subs.size) actRound(k); return; }
     a.value = v;
     for (const l of [...a.subs]) l();
-    if (a.again) { a.again = false; actRound(k); return; }
+    if (a.again) { const asked = a.againNow; a.again = false; a.againNow = false; actRound(k, asked); return; }
     if (a.subs.size) a.timer = setTimeout(() => actRound(k), ACTIVITY_EVERY_MS);
   });
 }
@@ -580,11 +617,13 @@ function actForget(a: ActSlot): void {
   a.gen++;
   a.value = null;
   a.again = false;
+  a.againNow = false;
   if (a.timer) { clearTimeout(a.timer); a.timer = null; }
   for (const l of [...a.subs]) l();
 }
-/** Read the slot's running conversations again now (a send, Recent opened, the tab shown again). */
-export function pokeActivity(slot: Slot): void { actRound(slotKey(slot)); }
+/** Read the slot's running conversations again now (a send, Recent opened, the tab shown again). `now`: the person
+ *  asked (Recent opened): read even while the computer is held (see actRound). */
+export function pokeActivity(slot: Slot, now = false): void { actRound(slotKey(slot), now); }
 /** The slot's running conversations, or null while not known (no badge). Reads while subscribed. */
 export function activitySource(slot: Slot, target: Target): { get: () => Activity | null; phases: () => Readonly<Record<string, string>> | null; subscribe: (fn: () => void) => () => void } {
   const k = slotKey(slot);
@@ -594,10 +633,10 @@ export function activitySource(slot: Slot, target: Target): { get: () => Activit
   // A round in flight for the old target (it may wait out a /state timeout on no host) is given up, so the next look reads the
   // new server at once instead of after it, and its late answer is never shown under the new one.
   if (a && (a.slot.server ?? '') !== (slot.server ?? '')) {
-    a.slot = slot; a.target = target; a.gen++; a.round++; a.busy = false; a.again = false;
+    a.slot = slot; a.target = target; a.gen++; a.round++; a.busy = false; a.again = false; a.againNow = false;
     if (a.subs.size) actRound(k);
   }
-  if (!a) { a = { value: null, ph: null, phKey: '', subs: new Set(), timer: null, busy: false, again: false, gen: 0, round: 0, slot, target }; acts.set(k, a); }
+  if (!a) { a = { value: null, ph: null, phKey: '', subs: new Set(), timer: null, busy: false, again: false, againNow: false, held: false, gen: 0, round: 0, slot, target }; acts.set(k, a); }
   const me = a;
   return {
     get: () => me.value,
@@ -613,6 +652,9 @@ export function activitySource(slot: Slot, target: Target): { get: () => Activit
     },
   };
 }
+// The shell's reads (the "needs you" dot, the Agent button's count) reach the registry through dockState.ts, which the boot
+// chunk holds without the engines: bound as this module loads.
+bindAskRegistry({ anyWaiting, activitySource, slotKey, subscribeAll, version: versionNow });
 // Subscribed at load. A browser env with no document (a node-run test importing this module) throws there by design
 // (host-env.test.ts): no page, nothing to follow, as the original `typeof document` guard had it.
 try {
@@ -621,6 +663,12 @@ try {
     for (const [k, a] of acts) { if (hidden) actForget(a); else actRound(k); }
   });
 } catch { /* no document: no visibility to follow */ }
+// A computer's back-off ended (a 2xx answer, a generation bump, or its time ran out): each slot whose look it skipped looks
+// once again (the interval goes on from that round).
+onAgentBackoff((kind) => {
+  if (kind === 'held') return;
+  for (const [k, a] of acts) if (a.held && !agentHeld(a.target)) actRound(k);
+});
 // A new context (realm switch, account change): nothing read for the old one is shown.
 // The slots stay (their pages still show them); each reads again on the new context's connection.
 onBump(() => {
@@ -776,6 +824,7 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
 export function resetRegistryForTests(): void {
   for (const [k, e] of engines) { drop(k, e); e.end(); }
   engines.clear();
+  conversations.clear();
   owedMoves.clear();
   for (const [, p] of pinned) { p.unsub(); p.eng.end(); }
   pinned.clear();

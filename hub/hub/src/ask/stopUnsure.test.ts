@@ -207,7 +207,7 @@ describe('the engine: a 404 session read while a message is unsettled', () => {
     expect(Object.values(t.eng.getSnapshot().conv.users).find((u) => u.text === 'Also add a legend')?.state).toBe('unknown');
   });
 
-  it('with nothing unsettled the same read still means the chat is gone', async () => {
+  it('with nothing unsettled the same read preserves the open conversation', async () => {
     const t = await setup({ pace: 10, script: [scripts.approval] });
     t.eng.setAuto(false);
     t.eng.send('Add a chart');
@@ -215,6 +215,7 @@ describe('the engine: a 404 session read while a message is unsettled', () => {
     hide(t.agent);
     t.eng.wake();
     await t.flush(5000);
-    expect(t.eng.getSnapshot().blocked?.key).toBe('ask.gone');
+    expect(t.eng.getSnapshot().blocked).toBeNull();
+    expect(t.eng.getSnapshot().conv.turns.length).toBeGreaterThan(0);
   });
 });

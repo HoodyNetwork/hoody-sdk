@@ -1,0 +1,24 @@
+ Reply                                                                [× Close]
+ Goes back to the sender.
+ ──────────────────────────────────────────────────────────────────────────────
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          █
+ The mailbox's main address.                                                  █
+ ! The reply address changed from shop-x@ada.hoody.email. Check it, then send █
+   again.                                                                     █
+                                                                              █
+ To                                                                           █
+ Recipients are fixed on a reply.                                             ▀
+ billing@acme.example.test
+
+ Subject (read only)
+ │ Re: Your invoice for October
+
+ Message
+ ┃ Thanks
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through                                           [Cancel]   Send

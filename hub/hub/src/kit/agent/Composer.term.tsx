@@ -34,7 +34,9 @@ import termStrings from './Composer.term.strings.en.json';
 export type { ComposerAttachment, ComposerNote, ComposerProps, ComposerScreenshot } from './Composer';
 
 const COUNTER_SHARE = 0.9;
+/** Terminal composerPlain — extract the plain text of a composer draft. */
 export const composerPlain: typeof Web.composerPlain = askPlain;
+/** Terminal composerCount — count the text that contributes to the message limit. */
 export const composerCount: typeof Web.composerCount = (plain) => [...plain].length;
 /** The longest a "/" draft waits for the host's command list before it sends as typed. */
 export const SLASH_HOLD_MS: typeof Web.SLASH_HOLD_MS = 4000;
@@ -96,6 +98,7 @@ function Notes({ notes, hold }: { notes: readonly ComposerNote[]; hold: string |
   );
 }
 
+/** Terminal Composer — collect a message and its attachments and expose the available send actions. */
 export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);
@@ -364,8 +367,8 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           <Box dir="row" gapX={2} wrap shrink={1}>
           {/* More places to add files from (the host's own pickers) follow the file-by-path item in one menu. */}
           {p.onAddFiles ? (p.addMenu && p.addMenu.length > 0
-            ? <ActionMenu items={[{ id: 'upload', label: tt('attach'), description: t('agent.attach'), onAction: () => setAttachOpen((v) => !v) }, ...p.addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
-            : <RowButton label={'+ ' + tt('attach')} onPress={() => setAttachOpen((v) => !v)} />) : null}
+            ? <ActionMenu items={[{ id: 'upload', label: tt('attach'), description: p.attachLabel ?? t('agent.attach'), onAction: () => setAttachOpen((v) => !v) }, ...p.addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
+            : <RowButton label={'+ ' + (p.attachLabel ?? tt('attach'))} onPress={() => setAttachOpen((v) => !v)} />) : null}
           {p.slash ? <RowButton label={'/ ' + t('agent.slash')} onPress={openSlash} disabled={composerPlain(draft) !== ''} why={composerPlain(draft) === '' ? undefined : t('agent.slashEmptyOnly')} /> : null}
           {p.auto ? (
             <Box dir="row" gap={1}>

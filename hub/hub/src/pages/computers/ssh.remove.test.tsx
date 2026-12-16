@@ -13,7 +13,7 @@ import strings from './strings.en.json';
 
 // The kit's untouched-form line (kit/forms/forms.strings.en.json form.noChanges).
 const NO_CHANGES = 'No changes yet.';
-const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHfixturefixturefixturefixturefixturefixtur ada@laptop';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0fixturefixturefixturefixturefixturefixtur ada@laptop';
 
 beforeEach(() => {
   sshKeySends.length = 0;

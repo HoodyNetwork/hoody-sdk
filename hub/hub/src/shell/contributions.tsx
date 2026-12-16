@@ -101,10 +101,12 @@ export function topBarOf(pages: readonly PageManifest[]): TopBarContribution[] {
   return pages.flatMap((p) => (p.topBar ? [{ pageId: p.id, id: p.topBar.id, Component: lazyIn(topBarCache, `${p.id}:${p.topBar.id}`, p.topBar.load) }] : []));
 }
 
+/** Shares page contributions with the shell. */
 export function ContributionsProvider({ pages, children }: { pages: readonly PageManifest[]; children: ReactNode }) {
   return <Ctx.Provider value={pages}>{children}</Ctx.Provider>;
 }
 
+/** Reads the page contributions available to this shell. */
 export function useContributions(): Contributions {
   const pages = useContext(Ctx);
   return useMemo(() => (pages ? contributionsOf(pages) : EMPTY), [pages]);

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ ada@hoody.email
+ Files                 │  ▌@ Addresses           │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
+ Bots                  │     Domains             │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ ── Name and signature ─────────────────────────────────────────────█
+ Domains               │     Webhooks            │ Display name                                                       █
+ Board                 │     Senders             │ │ Ada                                                              █
+ Demo                  │     Usage               │ The name people see next to your address.                          █
+ Vault                 │                         │ Signature                                                          █
+                       │   Inboxes               │ │ Ada                                                              █
+On atlas ▾             │   Aada@hoody.email2     │   Sent from Hoody                                                  █
+ Programs              │   Awork@ada.hoody.ema…  │                                                                    █
+ Schedules             │   Oorders@hoodymail.t…  │                                                                    █
+ Scripts               │                         │ ───────────────────────────────────────────────────────────────────
+ Logs                  │                         │
+ Tunnels               │                         │ Plus addressing                 [■ on ]
+ Notes                 │                         │ Add +anything before the @
+ AI                    │                         │ (you+shop@…) and the email
+ VMs                   │                         │ still reaches you, tagged so
+                       │                         │ you can filter it.
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │ ── AI filter ──────────────────────────────────────────────────────
+                       │                         │ Uses your AI credit.
+Account                │                         │ Model
+ Plans & Billing       │                         │ │ Choose a model ▾
+ Referrals             │                         │ Pick a model first.
+ Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
+ API                   │                         │
+ Notifications      26 │                         │ Check new email                 [□ off]
+ Account               │                         │ Pick a model first.
+                       │                         │
+ + Rent servers        │                         │ Rules for new email (unavailable)
+ Guide                 │                         │ │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

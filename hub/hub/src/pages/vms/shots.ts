@@ -2,6 +2,8 @@
 // state table: what kind of server the computer is on, whether KVM is on, and what the VM program inside answers.
 import type { Shots } from '@app/shots.types';
 
+const DRIVE_MENU = { click: 'role=list[name="Disc drives of web-1"] >> role=button[name=/more actions/i] >> nth=0' } as const;
+
 export default [
   // Bare metal, KVM on, one VM in each state.
   { name: 'many', extra: ['1350-light', '1350-dark', '390-dark'] },
@@ -63,10 +65,10 @@ export default [
   { name: 'storage-live', state: 'storage-live', path: '/web-1?tab=storage' },
   { name: 'storage-grow', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { waitFor: 'text=A disk only grows' }] },
   { name: 'storage-full-held', state: 'storage-full-held', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GiB)"]', text: '200' }, { press: 'Tab' }, { click: 'Make it bigger' }, { waitFor: 'text=not enough free disk' }] },
-  { name: 'storage-live-held', state: 'storage-live-held', path: '/web-1?tab=storage', act: [{ click: 'role=button[name^="Change disc"]' }, { fill: 'role=textbox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=may have reached' }] },
+  { name: 'storage-live-held', state: 'storage-live-held', path: '/web-1?tab=storage', act: [DRIVE_MENU, { click: 'role=menuitem[name^="Change disc"]' }, { fill: 'role=combobox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=may have reached' }] },
   { name: 'ports-busy', state: 'ports-busy', path: '/win11?tab=ports', act: [{ click: 'Open a port' }, { click: 'Add a port' }, { fill: 'role=textbox[name="Port 1 in the VM"]', text: '80' }, { press: 'Tab' }, { fill: 'role=textbox[name="Port 1 on the computer"]', text: '8080' }, { press: 'Tab' }, { click: 'Save ports' }, { waitFor: 'text=Another change of this VM is under way' }] },
   { name: 'storage-busy', state: 'storage-busy', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GiB)"]', text: '100' }, { press: 'Tab' }, { click: 'role=button[name^="Make it bigger"]' }, { waitFor: 'text=Another change of this VM is under way' }] },
-  { name: 'storage-nodrive', state: 'storage-live-nodrive', path: '/web-1?tab=storage', act: [{ click: 'role=button[name^="Insert a disc"]' }, { fill: 'role=textbox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=This drive was empty when the VM started' }] },
+  { name: 'storage-nodrive', state: 'storage-live-nodrive', path: '/web-1?tab=storage', act: [DRIVE_MENU, { click: 'role=menuitem[name^="Insert a disc"]' }, { fill: 'role=combobox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=This drive was empty when the VM started' }] },
   // The list's and a VM's power and delete.
   { name: 'vm-stopped', path: '/win11', waitForText: 'Starts with', extra: ['390-dark'] },
   { name: 'vm-stalled', path: '/stuck', waitForText: 'This VM stopped answering', extra: ['390-dark'] },

@@ -32,6 +32,8 @@ export interface ViewFilter<T> {
   /** 'segmented': a single-choice filter shown as a segmented control on wide toolbars (it still
    * folds into Filters on narrow ones). Default 'chip'. */
   display?: 'chip' | 'segmented';
+  /** Localized label for the unfiltered choice of an optional single filter. Defaults to “Any”. */
+  anyLabel?: string;
   /** A required single choice (an Unread | Archive switch): it always has a value, `defaultValue`
    * when the URL has none (the default is never written). No "Any", no ×, not counted as a filter,
    * kept by Clear filters; still sent in `query.filters`. */
@@ -697,6 +699,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
           kind,
           options,
           display: f.display,
+          anyLabel: f.anyLabel,
           required: f.required,
           range: f.range,
           filter: filterValues[f.id],

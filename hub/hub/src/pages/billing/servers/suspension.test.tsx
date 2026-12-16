@@ -43,6 +43,7 @@ async function expectSuspended() {
   expect(screen.queryByRole('button', { name: strings['buy.rent'] })).toBeNull();
   expect(screen.queryByRole('button', { name: strings['buy.reserve'] })).toBeNull();
   expect(screen.queryByRole('button', { name: billingStrings.addFunds })).toBeNull();
+  expect(screen.queryByRole('button', { name: billingStrings['addFunds.name'] })).toBeNull();
   expect(screen.queryByRole('button', { name: billingStrings['co.resend'] })).toBeNull();
   expect(screen.queryByRole('table', { name: strings['tab.listings'] })).toBeNull();
   expect(screen.queryByRole('table', { name: strings['res.title'] })).toBeNull();

@@ -3,7 +3,7 @@
 // than 1). With the computer's name or the script's path unknown there is no such action, never a link to the bare list
 // or to another computer's script. links.script itself and its round trip on the Scripts page: scripts/links.script.test.tsx.
 import { computerHandle, fixtureWorld } from '@core';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import defaultFixtures from './fixtures';
@@ -30,7 +30,8 @@ const handle = computerHandle({ id: fixtureWorld.current.id, name: fixtureWorld.
 async function openMenu() {
   const r = await renderPage(page, { path: `/schedules?sel=${encodeURIComponent(scriptRow.key)}` });
   await screen.findByText(strings['detail.history']);
-  const [more] = await screen.findAllByRole('button', { name: /^More\b/ });
+  const inspector = await screen.findByRole('region', { name: 'Details' });
+  const [more] = await within(inspector).findAllByRole('button', { name: /^More\b/ });
   await userEvent.click(more!);
   return r;
 }

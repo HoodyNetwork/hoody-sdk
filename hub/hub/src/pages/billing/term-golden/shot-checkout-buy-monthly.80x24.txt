@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
- Small
+ Plus
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ YOUR PURCHASE                                                             │█
- │ This adds a new server to your account. Your free server ash-3            │█
- │ stays as it is.                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+   Your purchase                                                 Charged now  █
+   Plus                                                          $10.00       █
+   You’re adding a separate server.                                           █
+                                                                              █
+   Your free server                                                           █
+   ash-3                                                                      █
+    stays as it is.                                                           █
+                                                                              █
                                                                               █
  Billing term                                                                 █
  │ Monthly ▾                                                                  █
+                                                                              █
+ Location                                                                     █
+ │ Automatic (best available) ▾                                               █
+ Right now that is Frankfurt, Germany. The location is set when you confirm.
 
- Plan                                                                   $12.00
- ─────────────────────────────────────────────────────────────────────────────
- Charged now                                                            $12.00
-
+ Charged now                                                            $10.00
  Wallet balance                                                         $42.50
-
- What you get
- Computers                                                                   3
- ─────────────────────────────────────────────────────────────────────────────
- vCPU cores                                                                  2
  ──────────────────────────────────────────────────────────────────────────────
  Tick the box to agree to the terms first.         [Cancel]   Confirm purchase

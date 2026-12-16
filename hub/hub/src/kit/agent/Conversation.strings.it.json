@@ -59,6 +59,7 @@
   "agent.auto": "Consenti tutto",
   "agent.autoNotKnown": "Sconosciuto",
   "agent.autoOn": "Attivo",
+  "agent.table": "Tabella nella conversazione",
   "agent.code": "Codice",
   "agent.codeFolded": "Altre {{n}} righe",
   "agent.composer": "Messaggio al tuo agente",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Link non attivo: aprire questo indirizzo potrebbe eseguire qualcosa.)",
   "agent.linkTip": "Apre {{host}}",
   "agent.linkCopy": "Copia l'indirizzo su {{host}}",
-  "agent.needsAnswer": "Il tuo agente ha una domanda",
+  "agent.needsAnswer": "Una domanda per te",
   "agent.needsApproval": "Il tuo agente chiede la tua approvazione",
   "agent.needsYou": "Serve il tuo aiuto",
-  "agent.questionTitle": "Il tuo agente ha una domanda",
+  "agent.questionTitle": "Una domanda per te",
   "agent.questionN": "Domanda {{n}}",
   "agent.reason": "Motivo da inviare con “Nega”",
   "agent.send": "Invia",
@@ -171,5 +172,10 @@
   "result.files": "{{n}} file modificati",
   "result.review": "Esamina",
   "result.reviewName": "Esamina i {{n}} file modificati in Dettagli",
-  "agent.gateArming": "Per un istante la tastiera non accetta risposte, così un tasto già premuto non può inviarne una."
+  "agent.gateArming": "Per un istante la tastiera non accetta risposte, così un tasto già premuto non può inviarne una.",
+  "agent.decline": "Non rispondere",
+  "agent.declineRefused": "La tua risposta non è stata inviata. Controlla la domanda e riprova.",
+  "agent.comment": "Commento (facoltativo)",
+  "agent.declineMessage": "Preferisco non rispondere.",
+  "agent.declineComment": "Preferisco non rispondere. {{comment}}"
 }

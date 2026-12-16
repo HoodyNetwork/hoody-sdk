@@ -1,0 +1,24 @@
+ Settings for Chief                                                   [× Close]
+ Choose how the Bot answers, runs tasks and asks for permission.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+   Settings sections                                                 Files ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │ Model                                                                      ▀
+ │ Behaviour
+ │ Voice
+ │▌Files
+ │
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
+
+   ── Files ────────────────────────────────────────────────────────────────
+   Choose what you can send this Bot and how long it keeps files.

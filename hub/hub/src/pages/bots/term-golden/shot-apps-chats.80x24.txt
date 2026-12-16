@@ -1,17 +1,21 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
- │ Setup                 ! In groups the Bot sees only commands    [How to fix]
- │ People                  and replies to its messages.
+
+   Chat app sections                                                  Chats ▾
+
+ │ Setup
+ │ People
  │▌Chats
  │ Settings
-                         ▸ Add the Bot to a group
 
+   ── Chats ─────────────────────────────────────────────────────────────────
+   A private chat shows here when someone writes to the Bot; a group, when
+   it asks to join.
+   ! In groups the Bot sees only commands and replies to its     [How to fix]
+     messages.
+     Support chat  Home chat  ● Approved…                                   ⋯
+     Home chat
+     Ana ● Approved…                                                        ⋯
 
-                         ── Chats ─────────────────────────────────────────────
-                         A private chat shows here when someone writes to the
-                         Bot; a group, when it asks to join.
-                           Support chat…           ● Approved [Chat settings] ⋯
-                           Home chat · Kind Group
-                           Ana                     ● Approved [Chat settings] ⋯
-                           Kind Direct message
+   ▸ Add the Bot to a group

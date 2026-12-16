@@ -3,12 +3,14 @@
  Computers             │  On atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ✗ Update this computer
- Vault                 │    atlas runs an older version that can't list its programs here. Update
-                       │    the computer to manage them.
-On atlas ▾             │
-▌Programs              │     How to update
+ Email               3 │
+ Domains               │
+ Board                 │  ✗ Update this computer
+ Demo                  │    atlas runs an older version that can't list its programs here. Update
+ Vault                 │    the computer to manage them.
+                       │
+On atlas ▾             │     How to update
+▌Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

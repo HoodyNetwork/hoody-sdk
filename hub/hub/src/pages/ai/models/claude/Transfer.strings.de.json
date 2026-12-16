@@ -99,5 +99,17 @@
   "need.to": "Wähle den Zielcomputer.",
   "need.path": "Gib den Pfad der Datei oder des Ordners ein, die oder den du kopieren willst.",
   "need.file": "Das ist ein Ordner. Wähle eine Datei daraus oder oben „Ordner“.",
-  "need.consent": "Kreuze zuerst an, dass du die Anmeldung auf {{to}} ersetzen willst."
+  "need.consent": "Kreuze zuerst an, dass du die Anmeldung auf {{to}} ersetzen willst.",
+  "agy.login.help": "Kopiere die Anmeldung von Antigravity von einem Computer, auf dem sie funktioniert, auf einen anderen Computer dieses Realms.",
+  "agy.login.title": "Anmeldung von Antigravity kopieren",
+  "agy.login.subject": "Anmeldung von Antigravity nach {{to}} kopieren",
+  "agy.login.done": "Kopiert. Die Anmeldedatei von Antigravity liegt jetzt auf {{to}}.",
+  "agy.login.absent": "Auf {{to}} gibt es noch keine Anmeldung bei Antigravity.",
+  "agy.login.present": "Auf {{to}} gibt es bereits eine Anmeldung bei Antigravity. Beim Kopieren wird sie ersetzt.",
+  "agy.login.unknown": "Es ließ sich nicht prüfen, ob es auf {{to}} bereits eine Anmeldung bei Antigravity gibt. Falls es eine gibt, wird sie beim Kopieren ersetzt.",
+  "agy.why.source_empty": "Dort gibt es keine Anmeldung zum Kopieren. Melde dich zuerst auf diesem Computer bei Antigravity an.",
+  "agy.why.notAllowed": "Die Zugriffseinstellungen dieses Computers erlauben das Kopieren der Anmeldung von Antigravity nicht.",
+  "pending.replaced.login": "Die Anmeldung auf {{to}} wurde vielleicht ersetzt. Eine Vorschau kann die alte Anmeldung nicht von der kopierten unterscheiden.",
+  "pending.stopBody": "Beende die Statusverfolgung nur, wenn du weißt, was jetzt auf {{to}} liegt. Erneutes Kopieren ersetzt es womöglich noch einmal.",
+  "agy.login.doneReplaced": "Kopiert. Die Anmeldedatei von Antigravity auf {{to}} wurde ersetzt."
 }

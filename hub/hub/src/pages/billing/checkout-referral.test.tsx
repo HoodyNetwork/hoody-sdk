@@ -214,7 +214,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$4.00');
     expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))![1]).toContain('$5.00');
-    expect(await inBody(dialog, /\$3\.00 short for this purchase/i)).toBeInTheDocument();
+    expect(line(dialog, new RegExp(strings['buy.shortBy'], 'i'))![1]).toContain('$3.00');
     expect(within(dialog).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(confirmOf(dialog)).toHaveAttribute('aria-disabled', 'true');
@@ -258,7 +258,8 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const { dialog } = await openBuy('checkout-referral-malformed');
     await waitFor(() => expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))).not.toBeNull());
     expect(line(dialog, /referral credit/i)).toBeNull();
-    expect(await inBody(dialog, /\$7\.00 short for this purchase/i)).toBeInTheDocument();
+    const short = line(dialog, new RegExp(`^${strings['buy.shortBy']}$`));
+    expect(short?.[1]).toContain('$7.00');
   });
 
   it('baremetal_setup_in_affordability: rental 90.00 + setup 20.00 against 60.00 + 40.00 is short by $10.00', async () => {
@@ -267,7 +268,8 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$40.00');
-    expect(await inBody(dialog, /\$10\.00 short for this purchase/i)).toBeInTheDocument();
+    const short = line(dialog, new RegExp(`^${strings['buy.shortBy']}$`));
+    expect(short?.[1]).toContain('$10.00');
     await userEvent.click(within(dialog).getByRole('button', { name: strings.addFunds }));
     const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('10.00'));

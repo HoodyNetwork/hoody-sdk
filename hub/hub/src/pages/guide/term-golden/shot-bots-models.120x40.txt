@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              ── Bots ─────────────────────────────────── [Open Bots] [Docs] ─
- Computers             │  │ Ask your agent            Talk to a Bot from a chat app, an AI app or its own link. It
- Files                 │  │ Connect                   runs agent sessions and reports back.
- Bots                  │  │ Skills                     Bot URL
- Board                 │  │ Build your own            ▌AI apps     OpenAI-compatible apps use the base with /v1.
- Demo                  │  │ Every link                 MCP         Anthropic-compatible apps use the base without
- Vault                 │  │▌Bots                       Chat apps   it.
-                       │  │ Tools
-On atlas ▾             │  │ Try this                               AI apps             ⧉ Copy all (Make a Bot first)
- Programs              │  │ Realms                                 1. OpenAI-compatible base
- Schedules             │  │ Topics                                  https://‹bot›.hoody.bot/v1
- Scripts               │  │ Keyboard                                ⧉ copy (Make a Bot first)
- Logs                  │  │ Look                                   2. Anthropic-compatible base
- Tunnels               │                                            https://‹bot›.hoody.bot
- Notes                 │   [j] [k] move between                     ⧉ copy (Make a Bot first)
- AI                    │   sections                                3. Use it with Claude Code
- VMs                   │                                            ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot
-                       │                                            ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude
-Account                │                                            ⧉ copy (Make a Bot first)
- Plans & Billing       │                                           Make a Bot
- Referrals             │                                                                                               ▄
- Keys and tokens       │                                                                                               █
- API                   │                                                                                               █
- Notifications      26 │                              ── Tools ─────────────────────────────────────────────────────── ▀
- Account               │                              The tools, for when you want to see or touch. Each one opens on
-                       │                              the computer picked in the top bar: atlas.
- + Rent servers        │                              Agent
-▌Guide                 │                              Your AI next to your files. Watch it, steer it.
- Support               │                              New conversation  Docs
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email               3 │                            ── Bots ───────────────────────────────────── [Open Bots] [Docs] ─
+ Domains               │  │ Ask your agent          Talk to a Bot from a chat app, an AI app or its own link. It runs
+ Board                 │  │ Connect                 agent sessions and reports back.
+ Demo                  │  │ Skills                   Bot URL
+ Vault                 │  │ Build your own          ▌AI apps     OpenAI-compatible apps use the base with /v1.
+                       │  │ Every link               MCP         Anthropic-compatible apps use the base without it.
+On atlas ▾             │  │▌Bots                     Chat apps
+ Programs              │  │ Tools                                AI apps                            Make a Bot first
+ Schedules             │  │ Try this                             1. OpenAI-compatible base
+ Scripts               │  │ Realms                                https://‹bot›.hoody.bot/v1
+ Logs                  │  │ Topics                                ⧉ copy (Make a Bot first)
+ Tunnels               │  │ Keyboard                             2. Anthropic-compatible base
+ Notes                 │  │ Look                                  https://‹bot›.hoody.bot
+ AI                    │                                          ⧉ copy (Make a Bot first)
+ VMs                   │                                         3. Use it with Claude Code
+                       │                                          ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot          █
+                       │                                          ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude           █
+                       │                                          ⧉ copy (Make a Bot first)                           ▀
+                       │                                         Make a Bot
                        │
-                       │                              Terminal
-                       │                              A full shell in a tab, shared with your agent.
-                       │                              Open  [Put Terminal on Board]  Docs
                        │
-                       │                              Display
-                       │                              The computer's desktop, live, on any device.
-                       │                              Open  [Put Display on Board]  Docs
+Account                │
+ Plans & Billing       │                            ── Tools ─────────────────────────────────────────────────────────
+ Referrals             │                            The tools, for when you want to see or touch. Each one opens on
+ Keys and tokens       │                            the computer picked in the top bar: atlas.
+ API                   │                            Agent
+ Notifications      26 │                            Your AI next to your files. Watch it, steer it.
+ Account               │                            New conversation  Docs
                        │
+ + Rent servers        │                            Terminal
+▌Guide                 │                            A full shell in a tab, shared with your agent.
+ Support             2 │                            Open  Add to Board  Docs
+                       │
+hub.example.test       │                            Display
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

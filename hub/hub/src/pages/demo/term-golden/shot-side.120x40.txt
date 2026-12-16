@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Demo                                                                              + New item
- Computers             │  Everything in one list, newest first.
+ ▐━┓ HOODY HUB            Demo                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Demo  Esc
+ Computers             │  boreal-1  ● Active
  Files                 │
- Bots                  │  ‹ Demo  Esc
- Board                 │  boreal-1  ● Active                                                                   [✎ Edit]
-▌Demo                  │  Ben Okafor
- Vault                 │
-                       │   Overview   Activity
-On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Programs              │  Details
- Schedules             │  Owner    Ben Okafor                             Size     1.4 GB
- Scripts               │  Updated  Oct 22, 2026, 5:00 AM
+ Bots                  │   Overview   Activity
+ Email               3 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ── Details ──────────────────────────────────────────────────────────────────────────────────
+ Board                 │  Owner                                                                              Ben Okafor
+▌Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Updated                                                                 Oct 22, 2026, 5:00 AM
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Size                                                                                   1.5 GB
+ Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                        ✎ Edit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

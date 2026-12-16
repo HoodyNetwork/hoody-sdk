@@ -67,6 +67,7 @@ const focusable = (el: Element): boolean => {
 const disabled = (el: Element): boolean => infoOf(el).states.disabled === true;
 const editable = (el: Element): boolean => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && !el.disabled && !el.readOnly;
 
+/** Drives a shared component scenario in the browser. */
 export function webDriver(): Driver {
   return {
     platform: 'web',

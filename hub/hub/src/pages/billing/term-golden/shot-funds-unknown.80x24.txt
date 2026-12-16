@@ -5,20 +5,20 @@
  │   We couldn't tell whether your payment page was set up. Check again only
  │   looks and sends nothing.
  │   ▸ Details
- │   [Send the same request again]  [Stop tracking this payment]
 
- ── Adding $20.00 by card ─────────────────────────────────────────────────────
- ! Not confirmed
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │                                                                            │
+ │   ◷ Not confirmed                                                          │
+ │   Adding $20.00 by card                                                    │
+ │   Card payment page                                                        │
+ │                                                                            │
+ └────────────────────────────────────────────────────────────────────────────┘
 
- Amount                                                                  $20.00
- Payment method                                                            Card
  Don't start a new payment yet. Sending the same request again opens the same
  payment page, not a second one.
 
  ▸ How does adding funds work?
 
-
-
-
  ──────────────────────────────────────────────────────────────────────────────
-                                                        [Cancel]   Check again
+                                                                 ↻ Check again
+          [Cancel]  [Stop tracking this payment]  [Send the same request again]

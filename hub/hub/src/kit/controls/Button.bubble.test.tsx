@@ -63,12 +63,12 @@ describe('Button variant bubble', () => {
   });
   // The family's plate without a frame: a square grey plate, no line, a 9 px cut at the bottom end painted by the
   // background (never a clip-path, which would cut the focus ring away), the accent plate with its own ink on hover.
-  it('its CSS: a square line-less plate, the cut painted at the bottom end (mirrored in rtl), the accent on hover, the kit focus ring', () => {
+  it('its CSS: a plate with a hairline, the cut painted at the bottom end (mirrored in rtl), a stronger line on hover, the kit focus ring', () => {
     const root = rule(button, '.button.bubble');
-    expect(decl(root, 'font-size')).toBe('var(--fs-bubble)');
-    expect(decl(root, 'border')).toBe('0');
-    expect(decl(root, 'padding-block')).toBe('calc(var(--sp-2) + var(--sp-half))');
-    expect(decl(root, 'padding-inline')).toBe('calc(var(--sp-3) + var(--sp-half)) var(--sp-5)');
+    expect(decl(root, 'font-size')).toBe('var(--fs-md)');
+    expect(decl(root, 'border')).toBe('var(--bw) solid var(--hx-line)');
+    expect(decl(root, 'padding-block')).toBe('var(--sp-2)');
+    expect(decl(root, 'padding-inline')).toBe('var(--sp-3)');
     // It paints through the family's plate properties: its own fill and cut, one layer (no frame layer).
     expect(decl(root, '--plate')).toBe('var(--hx-bubble-plate)');
     expect(decl(root, '--plate-cut')).toBe('var(--hx-bubble-cut)');
@@ -77,7 +77,7 @@ describe('Button variant bubble', () => {
     expect(decl(root, 'text-transform')).toBe('none');
     expect(decl(root, 'white-space')).toBe('normal');
     // Square, flat, mirrored and ringed by the family's own rules: the bubble restates none of them.
-    expect(decl(rule(button, '.button'), 'border-radius')).toBe('0');
+    expect(decl(rule(button, '.button'), 'border-radius')).toBe('var(--r-1)');
     expect(decl(rule(button, '.button:dir(rtl)'), '--plate-angle')).toBe('45deg');
     expect(decl(rule(button, '.button[data-focus-visible]'), 'box-shadow')).toBe('var(--focus-ring)');
     expect(bubbleRules.length).toBeGreaterThanOrEqual(2);
@@ -89,8 +89,9 @@ describe('Button variant bubble', () => {
     expect(at('.button[data-hovered]')).toBeGreaterThan(0);
     expect(at('.button[data-pressed]')).toBeGreaterThan(at('.button[data-hovered]'));
     expect(button.indexOf('\n.bubble[data-hovered],\n.bubble[data-pressed] {')).toBeGreaterThan(at('.button[data-pressed]'));
-    expect(decl(hover, '--plate')).toBe('var(--hx-acc)');
-    expect(decl(hover, 'color')).toBe('var(--hx-acc-ink)');
+    expect(decl(hover, '--plate')).toBe('var(--hx-btn-plate-press)');
+    expect(decl(hover, 'border-color')).toBe('var(--hx-line-strong)');
+    expect(decl(root, 'color')).toBe('var(--hx-ink)');
     // The ink swaps with the plate: only the ring eases (a colour fade would pass light ink over the accent).
     expect(decl(rule(button, '.button'), 'transition')).toBe('box-shadow var(--dur-press) var(--ease-out)');
   });
@@ -101,23 +102,23 @@ describe('Button variant bubble', () => {
     expect(decl(focus, 'outline')).toBe('var(--bw-2) solid Highlight');
     expect(decl(focus, 'outline-offset')).toBe('var(--bw-2)');
   });
-  it('the plate tokens: #d6d6d6 and a 9 px cut, a derived dark plate; it has no line or corner token', () => {
-    expect(tokens).toMatch(/--hx-bubble-plate: #d6d6d6;/);
+  it('the plate tokens: #ecebeb and a 9 px cut, a derived dark plate; it has no line or corner token', () => {
+    expect(tokens).toMatch(/--hx-bubble-plate: #ecebeb;/);
     expect(tokens).toMatch(/--hx-bubble-cut: 9px;/);
     expect(tokens).toMatch(/--hx-bubble-plate: var\(--hx-fill\);/);
     expect(tokens).not.toMatch(/--hx-bubble-line|--r-bubble/);
   });
-  it('--fs-bubble is defined once, as 14px, in the tokens; the bubble rules hold no raw size', () => {
-    expect(tokens.match(/--fs-bubble\s*:/g)).toHaveLength(1);
-    expect(tokens).toMatch(/--fs-bubble:\s*14px;/);
+  it('--fs-md is defined once, as 13px, in the tokens; the bubble rules hold no raw size', () => {
+    expect(tokens.match(/--fs-md\s*:/g)).toHaveLength(1);
+    expect(tokens).toMatch(/--fs-md:\s*13px;/);
     const block = bubbleRules.join('\n');
-    expect(block).toMatch(/font-size:\s*var\(--fs-bubble\)/);
+    expect(block).toMatch(/font-size:\s*var\(--fs-md\)/);
     expect(block).not.toMatch(/font-size:\s*[\d.]+(px|rem|em)/);
     expect(block).not.toMatch(/calc\(var\(--fs-md\)/);
   });
   it("Home keeps no copy of the bubble: its Ask ideas are the kit's variant", () => {
     expect(homeParts).not.toMatch(/\.chips\s+\.chip|\.chips\s+li\s*>\s*\.chip/);
-    expect(readFileSync(join(SRC, 'pages/home/parts/AskStrip.tsx'), 'utf8')).toMatch(/variant="bubble"/);
+    expect(readFileSync(join(SRC, 'pages/home/parts/AskStrip.tsx'), 'utf8')).toMatch(/<Button variant="ghost" size="sm" icon=\{IDEA_ICONS\[id\]\}/);
   });
 });
 
@@ -141,7 +142,7 @@ describe('Button has no size lg', () => {
     expect([lg, lgIcon]).toHaveLength(2);
   });
   it('no lg token is left either: md reads --btn-h, the tallest button token', () => {
-    expect(decl(rule(button, '.button'), '--plate-h')).toBe('var(--btn-h)');
+    expect(decl(rule(button, '.button'), '--plate-h')).toBe('var(--group-control-h, var(--btn-h))');
     expect(tokens).not.toMatch(/--btn-h-lg\b/);
     expect(button).not.toMatch(/--btn-h-lg\b/);
     expect(tokens).not.toMatch(/--ctl-h-lg:/);

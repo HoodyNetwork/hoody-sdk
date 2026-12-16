@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "Comprobando…",
+  "sv.retryConfirmTitle": "¿Volver a intentar este mensaje?",
+  "sv.retryConfirmBody": "Este equipo no puede comprobar si la tarea ya se ejecutó en otro lugar. Si vuelves a intentarlo, podría ejecutarse otra vez. Revisa primero los mensajes más recientes.",
+  "sv.modelsAndKeys": "Modelos y claves",
+  "sv.switchModel": "Cambiar de modelo",
+  "sv.upgrade": "Mejorar el plan",
+  "sv.earlier": "Antes en esta visita",
+  "sv.above": "Se actualizó el historial guardado más arriba",
+  "sv.saved": "Copia del navegador del {{when}}. Puede estar desactualizada.",
+  "sv.older": "Copia anterior de este navegador",
   "sv.log": "Conversación",
   "sv.step.running": "En ejecución",
   "sv.step.ok": "Listo",
@@ -20,7 +30,6 @@
   "sv.gap": "Algunos pasos anteriores ya no están disponibles.",
   "sv.summary": "La conversación anterior se resumió para ahorrar espacio",
   "sv.reading": "Leyendo este chat…",
-  "sv.saved": "Se muestra una copia guardada {{when}}. Leyendo la versión más reciente de la computadora…",
   "sv.why.loading": "Cargando esta conversación.",
   "sv.why.unreachable": "No se puede conectar con el agente de esta computadora.",
   "sv.why.forbidden": "No tienes acceso a esta conversación.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "paso {{n}}",
   "sv.work.quiet": "sin cambios en {{time}}",
   "sv.work.stop": "Detener",
+  "sv.original": "Mensaje original",
   "sv.checkAgain": "Volver a revisar"
 }

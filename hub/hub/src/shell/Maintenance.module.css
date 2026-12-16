@@ -1,3 +1,4 @@
+/* Keeps the maintenance message and recovery control in view. */
 .screen[data-hub-maintenance] {
   display: block;
   overflow: auto;

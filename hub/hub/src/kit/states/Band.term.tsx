@@ -35,6 +35,7 @@ const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blu
  *  name: AI Memory's place band read "neutral Realm Personal · …". */
 const markIcon = (given: IconName | undefined, own: IconName): IconName => (given && ICON_GLYPHS[given]?.kind !== 'none' ? given : own);
 
+/** Terminal Band — pair a page or row notice with the actions that resolve it. */
 export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false, live = 'auto', lead, end, closeLabel }) => {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
@@ -79,6 +80,7 @@ export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize
   return <Box dir="column" shrink={0}>{attach}{quiet ? null : band}</Box>;
 };
 
+/** Terminal Notice — display a short explanation beside the component it concerns. */
 export const Notice: typeof Web.Notice = ({ level = 'calm', icon, inline = false, width, block = false, title, children }) => {
   const headingLevel = Math.min(6, useHeadingLevel() + 1);
   const name = icon === null ? null : markIcon(icon, level === 'warn' ? 'warn' : 'info');

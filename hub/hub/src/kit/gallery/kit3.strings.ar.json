@@ -84,5 +84,8 @@
   "problems.labelPlain": "المشكلات، للقراءة فقط",
   "problems.notDefined": "الدالة fetch غير معرّفة",
   "problems.unused": "المتغير x غير مستخدم",
-  "problems.noExport": "لا يتضمن الملف تصديرا افتراضيًا"
+  "problems.noExport": "لا يتضمن الملف تصديرا افتراضيًا",
+  "picture.title": "صورة",
+  "picture.alt": "لافتة عريضة يعلو كلماتها خط أصفر",
+  "picture.caption": "صورة: {{alt}}"
 }

@@ -51,5 +51,5 @@ test('160x50: turning auto-renew off asks about the server by plan and name', as
   await s.click(x + 2, y);
   const asked = await s.settle();
   expect(asked).toContain('Turn off auto-renew?');
-  expect(asked).toContain('Small n12 keeps running until');
+  expect(asked).toContain('Plus n12 keeps running until');
 }, 180_000);

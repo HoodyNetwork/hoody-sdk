@@ -296,6 +296,8 @@ export default defineFixtures({
     'keys-empty': { ...base, 'computer-keys': { data: { rows: [], whole: true } } },
     'keys-error': { ...base, 'computer-keys': { error: 'server' } },
     'keys-partial': { ...base, 'computer-keys': { data: { ...computerKeys, whole: false } } },
+    // The first read listed no computer, and there are more than it holds.
+    'keys-empty-partial': { ...base, 'computer-keys': { data: { rows: [], whole: false } } },
     'ip-loading': { ...base, 'my-ip': { pending: true } },
     'ip-error': { ...base, 'my-ip': { error: 'server' } },
     // An answer naming no address (ipDetailsFrom gives null): not known, never a blank row.

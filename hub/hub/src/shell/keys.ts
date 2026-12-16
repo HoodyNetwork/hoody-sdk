@@ -32,6 +32,7 @@ function focusSearch(): boolean {
   return true;
 }
 
+/** Installs the shell shortcuts while respecting editors and overlays. */
 export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKeyActions): void {
   const ref = useRef(actions);
   ref.current = actions;
@@ -74,7 +75,9 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
       }
       // Alt+R / Alt+C open the realm / computer switcher, which focus mode hides.
       if (e.altKey && !mod && !e.shiftKey && (e.code === 'KeyR' || e.code === 'KeyC') && !chromeHidden()) {
-        const btn = document.querySelector<HTMLElement>(`[data-hub-switch="${e.code === 'KeyR' ? 'realm' : 'computer'}"]`);
+        const picker = document.querySelector<HTMLElement>(`[data-hub-switch="${e.code === 'KeyR' ? 'realm' : 'computer'}"]`);
+        const shared = document.querySelector<HTMLElement>('[data-hub-switch="context"]');
+        const btn = shared?.getClientRects().length ? shared : picker;
         if (btn) {
           e.preventDefault();
           btn.click();

@@ -27,7 +27,7 @@ const REFUSED: ReadonlySet<FeedWhy | undefined> = new Set<FeedWhy | undefined>([
 /** What a computer's part shows (exported for its test): a change of it wakes the list. */
 export function digest(p: Part): string {
   const r = p.read;
-  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.cwd].join('\u0001')).join('\u0002') ?? '-';
+  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.agy, x.cwd].join('\u0001')).join('\u0002') ?? '-';
   return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r?.isPending, r?.error?.code, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
 }
 

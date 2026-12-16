@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+                       │                                                                                              █
+On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Programs              │  │ ✦ Recommended · 2 on this plan                                                           │█
+ Schedules             │  │ Plus                                                                                     │█
+ Scripts               │  │ $10 / month                                                                              │█
+ Logs                  │  │ Paid monthly from your wallet                                                            │▀
+ Tunnels               │  │                                                                                          │
+ Notes                 │  │                      │                      │                     │                      │
+ AI                    │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+ VMs                   │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+                       │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+                       │  │ Host a site or keep a bot running.                                                       │
+                       │  │ Up to 12 computers                                                                       │
+                       │  │ @ —                                                                                      │
+                       │  │ ✦ 2× the Free AI allowance                                                               │
+Account                │  │ 25 Bot URLs to share your Bots                                                           │
+▌Plans & Billing       │  │ 50 custom URLs for sites and domains                                                     │
+ Referrals             │  │ 25 snapshots per computer                                                                │
+ Keys and tokens       │  │ DE FI SG 3 locations                                                                     │
+ API                   │  │                                                                                          │
+ Notifications      26 │  │ The lowest monthly rate among these plans.                                               │
+ Account               │  │                                                                                          │
+                       │  │                                                                           Choose Plus →  │
+ + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Guide                 │
+ Support             2 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ Shared server · 2 on this plan                                                           │
+hub.example.test       │  │ Pro                                                                                      │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

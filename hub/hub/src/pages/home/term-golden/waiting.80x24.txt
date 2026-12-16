@@ -5,20 +5,20 @@
  ── You're on the list for a free server ─────────────────────────────────────█
  ● On the list                                                                █
                                                                               █
- We'll add a free server to your account automatically when one becomes       █
- available. You don't need to do anything.                                    █
+ We'll add it to your account as soon as one is available. You can close      █
+ this tab.                                                                    █
                                                                               █
- │ ◷ It can be a few minutes from now or a few days from now.                 █
+ │ ◷ There’s no wait estimate yet.                                            █
                                                                               █
- │ i We'll email you when your server is ready.                               █
-                                                                              █
-  Explore the guide   [View paid plans]
+ │ @ We'll email you when your server is ready.                               █
+                                                                              ▀
+  Read the Guide  [View paid plans]
  ─────────────────────────────────────────────────────────────────────────────
  Your own computers in the cloud, each with an                        [× Hide]
  AI agent. Reach them from anywhere.
 
- ⇗ The tour is an animated page that plays on the web Hub.
- [c Copy link] [r QR code]
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
- ─────────────────────────────────────────────────────────────────────────────
+
+ Open-source SDK and CLI
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

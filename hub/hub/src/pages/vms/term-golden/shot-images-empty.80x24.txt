@@ -3,15 +3,12 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ──────━━━━━━━━────────────────────────────────────────────────────────────────
- ── Images ───────────────────────────────── [+ Add from a link] [Open Files] ─
- Installer images (ISO) kept on this computer.
+ ── Images ───────────────────────────────────────────────────── [Open Files] ─
  · No images yet
-   Add one from a link.
- Already have the file? Put it on this computer with Files, then pick it when
- you create the VM.
- ── Downloads ─────────────────────────────────────────────────────────────────
- Images being fetched from a link. A finished one shows under Images.
- · No downloads
+   Add one from a link. Already have the file? Put
+   it on this computer with Files, then pick it
+   when you create the VM.
+    + Add from a link
 
  Questions
  ▸ What is a VM?
@@ -21,4 +18,7 @@
  ▸ How do I reach a website that runs in a VM?
  ▸ Why did my VM stop or not start?
  ▸ Is the console line a terminal?
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

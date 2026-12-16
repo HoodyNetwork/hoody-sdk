@@ -21,12 +21,14 @@ import {
   SrOnly,
   TextButton,
   usePresentation,
+  useContainerNarrow,
+  STACK_MAX_PX,
   type Stat,
   Skeleton,
   StatusPill,
   Tooltip,
   createColumnHelper,
-  formatDateTime,
+  When,
   formatRelative,
   useGo,
   useDataView,
@@ -34,6 +36,7 @@ import {
   useSelection,
   useStrings,
   GroupNotes,
+  ItemList,
   type DataTableProps,
   type GroupNote,
   type RowActionEntry,
@@ -41,35 +44,40 @@ import {
   Tag,
   HeldFromLink,
   ComputerLink,
+  CountryFlag,
   PageLinkTo,
+  flagged,
   followPageLink,
   usePageLink,
   usePageShortcuts,
   useStopQuestion,
 } from '@kit';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { queuedLabel } from './parts/queuedLabel';
 import { links as computerLinks } from '../computers/links';
-import { type BotRow, type Computer, useBotAction, useBotModelLabels, useBots, useComputers, useLinkOffer, useLinkUrls, useModels, useRealms, useShownComputer, useStartComputer, type HeldSend, type RunOutcome, type StartHold } from './data';
+import { type BotRow, type Computer, useDelegates, useBotAction, useBotModelLabels, useBots, useComputers, useLinkOffer, useLinkUrls, useModels, useRealms, useShownComputer, useStartComputer, type HeldSend, type RunOutcome, type StartHold } from './data';
 import { alive, capture, computerHandle, filterComputer, hostEnv, useAgentScopeFacts, useCore, type Ctx } from '@core';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
-import { BOT_STATUSES, STATUS_RANK, botTint, compareBots, listSummary, needsYou, parseBotKey } from './logic';
+import { BOT_STATUSES, STATUS_RANK, compareBots, listSummary, needsYou, parseBotKey } from './logic';
 import { botLinks } from './links';
 import { pageFaq } from './faq';
 import { BotPane } from './parts/BotPane';
 import { GuideConnectLink, STATUS_TONE, useComputerGoes } from './parts/Bits';
 import { GoneCreates } from './parts/GoneCreates';
-import { NewBotDrawer } from './parts/NewBotDrawer';
-import { RailLine, railStatus } from './parts/RailLine';
+import { railStatus } from './parts/RailLine';
+import { BotMark } from './parts/BotMark';
+import { BotRailMeta, listNameClass, renderTeamCard, TeamFilters, priorityGroup, teamGridClass, type ResponseAction } from './parts/Team';
 import p from './parts/pane.module.css';
 import strings from './strings.en.json';
 
+// New Bot (the create form, its model chooser and provider setup) is its own chunk: still rendered with the page, so its
+// state and ?drawer=new deep link behave the same; only its code arrives after the list's first frame.
+const NewBotDrawer = lazy(() => import('./parts/NewBotDrawer').then((m) => ({ default: m.NewBotDrawer })));
+
 const col = createColumnHelper<BotRow>();
 type TableGroup = NonNullable<DataTableProps<BotRow>['groups']>[number];
-
-/** What marks a locked Bot: its lock, before its name (a table and a rail alike). */
-// A row's state is its status pill alone (no dot beside it saying the same, and no lead column left empty).
-const botMark = (r: BotRow) => (r.locked ? <Icon name="lock" size="sm" className={p.lockIcon} /> : null);
+/** The Paused group's id, and the prefix of its computers' groups: a `~` is in no computer id or priority group id. */
+const PAUSED = '~paused~';
 
 export default function BotsPage() {
   const t = useStrings(strings);
@@ -118,6 +126,8 @@ export default function BotsPage() {
 
   // The words the Link column shows for a row (its cell and its measured width share them).
   const linkWord = (v: BotRow['link']) => (v === 'active' ? t('ui.on') : v === 'none' ? t('ui.off') : t(`link.status.${v}`));
+  // A working link with its visitors off answers only the owner's other Bots: the list says so instead of "On".
+  const linkWordOf = (r: BotRow) => (r.link === 'active' && r.linkPrivate === true ? t('link.private') : linkWord(r.link));
 
   // Measured columns: Computer, Model, Link and Last take their words' width (their declared widths
   // stay their floors); the name takes the rest. Status, Realm and Chat apps draw pills and tags, which the cell-font
@@ -126,21 +136,22 @@ export default function BotsPage() {
   // a row under its computer's header does not name it again, in the list or the table (no COMPUTER column then).
   const noted = computers.filter(hasNotes);
   const spanning = new Set([...bots.map((b) => b.computerId), ...noted.map((c) => c.id)]).size > 1;
-  // Cards are one grid, the Bots needing the person first, each card naming its computer; the computers' notes then sit
-  // above the grid. The table, and the list rows beside an open Bot, group by computer.
+  // The web cards and open list share groups. The table keeps the computer groups.
   const [present, setPresent] = usePresentation('bots', 'cards');
-  const rail = !!selected;
-  const grouped = spanning && (present !== 'cards' || rail);
+  // Beside an open Bot only: the same test that opens the detail pane (a well-formed key). A stale or malformed ?sel=
+  // opens no pane, so the list keeps its own presentation (the rail's one-line identity drawn in a card title ran its
+  // chat apps over the computer's name).
+  const rail = parseBotKey(selected) !== null;
+  // The phone List and the rail beside a Bot share the same priority sections.
+  const stacked = useContainerNarrow(STACK_MAX_PX + 1);
+  const webRail = (rail || (stacked && present === 'list')) && hostEnv().browserPage === true;
+  const webCards = present === 'cards' && !rail && hostEnv().browserPage === true;
+  const byPriority = webRail || webCards;
+  const grouped = spanning && !byPriority && (present !== 'cards' || rail);
   // The terminal's card rows (model on its own meta line, the reach foot under it) are the page's list only. Beside an
   // open Bot the rows are the rail's two lines, as on the web: a row of four lines showed 8 Bots where 16 fit, and the
   // foot in the rail's 36 cells wrapped the app names letter by letter beside a privacy note.
   const termCards = hostEnv().browserPage !== true && present === 'cards' && !rail;
-  // The web's rail row is two lines of one height: the name, then its status and one cut line (what it is doing, its
-  // realm, its chat apps' marks at the end). The terminal draws its rail from the fields themselves (its own two lines).
-  const webRail = rail && hostEnv().browserPage === true;
-  // The page's cards: a lead line (what the Bot is doing), what it is for, then its facts as label and value rows
-  // (Computer, Realm, Model) on the card's shared value edge.
-  const webCards = present === 'cards' && !rail && hostEnv().browserPage === true;
   // A realm on every row says something only when the Bots listed are not all in one (a realm chosen, or one realm in use).
   const realmsVary = new Set(bots.map((b) => b.realm)).size > 1;
   // A Bot's chat apps as one ChatNames text: each app's mark and name, a space between them.
@@ -185,12 +196,8 @@ export default function BotsPage() {
     </>
   );
 
-  // The web rail's line 2 after the status says only what the status does not: its realm first where the listed Bots
-  // differ in it, then what it is doing (when it was last active, New before its first message, the groups waiting for a
-  // Bot that holds Let in, another program for a locked one, the moving dots of one at work), then "Privacy on" beside
-  // its chat apps' marks at the line's end (a row with its word, Answer, Write or Let in, ends with the word after them).
-  // What is not drawn stays in the row's words (`hidden`, beside the status).
-  const railParts = (r: BotRow): { now: ReactNode | null; realm: string | null; apps: string | null; privacy: boolean; hidden: ReactNode } => {
+  // The computer, chat apps and whole phrases that fit share the quiet line. Keep omitted details in the row's words.
+  const railParts = (r: BotRow): { now: ReactNode | null; realm: string | null; privacy: boolean; hidden: ReactNode } => {
     const worded = !r.locked && (r.status === 'waiting' || r.status === 'paused' || r.chatsWaiting > 0);
     const letIn = worded && r.chatsWaiting > 0;
     const marks = r.chatApps.length > 0;
@@ -212,7 +219,6 @@ export default function BotsPage() {
     return {
       now,
       realm: drawnRealm ? r.realmName : null,
-      apps: marks ? appsText(r) : null,
       privacy: drawnPrivacy,
       hidden: (
         <>
@@ -224,13 +230,11 @@ export default function BotsPage() {
     };
   };
 
-  // One set of columns for three presentations. Cards (the default) and list rows read their roles: the Bot's mark
+  // Table, rail and terminal columns. Cards (the default) and list rows read their roles: the Bot's mark
   // (lead), its name (primary), its status, then one line each for what it is doing now, what it is for, where it
   // lives and its model, and how to reach it in the card's foot. The table keeps its dense columns (Status, Computer,
   // Realm, Chat apps, Model, Link, Last active); the card-only fields never show there.
-  // The web rail's status column: one width on every row (pane.module.css, nine characters of the status type), so the
-  // line's words start at one x. Short words fit it: "Needs you", "3 queued"; the row's words keep the whole status. A
-  // Bot waiting on the person (Needs you, Paused) keeps the status's box, so those rows stand out.
+  // Short status opposite the name. Preserve the full status for assistive technology.
   const railStatusWord = (r: BotRow): string =>
     r.locked ? t('status.locked') : r.status === 'queued' ? t('status.queuedRail', { count: r.queued }) : r.status === 'waiting' ? t('status.needsYou') : t(`status.${r.status}`);
   const railStatusFull = (r: BotRow): string => (r.locked ? t('status.locked') : r.status === 'queued' ? queuedLabel(t, r.queued) : t(`status.${r.status}`));
@@ -240,33 +244,37 @@ export default function BotsPage() {
         id: 'mark',
         header: t('col.mark'),
         meta: { list: 'lead', table: false },
-        // lg marks a card; beside an open Bot the kit draws list rows, whose lead column holds a row mark (md).
-        cell: (c) => <Monogram name={c.row.original.name} size={rail ? 'md' : 'lg'} tint={botTint(c.row.original.key)} />,
+        // The web mark follows the name across views. Terminal layouts keep their own compact mark.
+        cell: (c) => hostEnv().browserPage === true
+          ? <BotMark name={c.row.original.name} size="rail" />
+          : <Monogram name={c.row.original.name} size={rail ? 'md' : 'lg'} tintKey={c.row.original.key} />,
       }),
       col.accessor('name', {
         header: t('col.name'),
         meta: { pinned: true, size: 'fill', list: 'primary' },
         cell: (c) => {
           const r = c.row.original;
-          const inner = (
-            <span className={p.nameCell}>
-              {/* In the rail, LOCKED on line 2 says it: no lock before the name, so every name starts at one x. */}
-              {r.locked && !webRail && <span className={p.nameMark}>{botMark(r)}</span>}
-              <span className={p.cellText}>{c.getValue()}</span>
-            </span>
-          );
-          return r.locked ? <Tooltip content={t('row.locked')}>{<span className={p.lockedRow}>{inner}</span>}</Tooltip> : inner;
+          // Locked rows keep the explanation on the name. The compact list already says Locked on its status line.
+          const name = r.locked ? (
+            <Tooltip content={t('row.locked')}>
+              <span className={p.lockedRow}>
+                {!webRail && <span className={p.nameMark}><Icon name="lock" size="sm" /></span>}
+                <span className={p.cellText}>{c.getValue()}</span>
+              </span>
+            </Tooltip>
+          ) : c.getValue();
+          // A name in a list of many: the text face, semibold (listNameClass), in the table, the list and the rail.
+          return <span className={listNameClass}>{name}</span>;
         },
       }),
       col.accessor('status', {
         header: t('col.status'),
         // Fits the longest full form, "99 messages waiting", after the pill's 8 px dot, inside the cell padding.
-        meta: { width: '176px', list: 'status' },
+        meta: { width: '194px', list: 'status' },
         sortingFn: (a, b) => STATUS_RANK[a.original.status] - STATUS_RANK[b.original.status],
         cell: (c) => (
           <>
             {webRail ? (
-              // The rail's status column: one width on every row; boxed only where the Bot waits on the person (Needs you, Paused).
               railStatus(railStatusWord(c.row.original), railStatusFull(c.row.original), c.row.original.locked ? 'neutral' : STATUS_TONE[c.getValue()], !c.row.original.locked && (c.getValue() === 'waiting' || c.getValue() === 'paused'))
             ) : c.row.original.locked ? (
               <StatusPill tone="neutral">{t('status.locked')}</StatusPill>
@@ -288,12 +296,12 @@ export default function BotsPage() {
         cell: (c) => nowLine(c.row.original),
       }),
       // In a rail the row has room for three fields after its status (now, where, chat apps): the role is left to the open Bot.
-      col.accessor('role', { header: t('col.role'), meta: { list: rail ? false : 'meta', table: false, listWraps: true } }),
+      col.accessor('role', { header: t('col.role'), meta: { list: rail || webRail ? false : 'meta', table: false, listWraps: true } }),
       // Where it lives: its computer (only when the list does not group by computer, whose header names it) and realm.
       col.accessor((r) => `${computerOf(r.computerId)?.name ?? ''} ${r.realmName}`, {
         id: 'where',
         header: t('col.where'),
-        meta: { list: webRail || webCards ? false : 'meta', table: false },
+        meta: { list: webRail ? false : 'meta', table: false },
         cell: (c) => {
           const r = c.row.original;
           const comp = grouped ? undefined : computerOf(r.computerId);
@@ -312,14 +320,12 @@ export default function BotsPage() {
         header: t('col.computer'),
         // 12 px narrower to give Status its dot room: the row's columns still fit where they did, and the name cuts with an ellipsis.
         // Fit: the flag and its gap sit before the name (fitPad).
-        meta: { width: '154px', priority: 2, size: 'fit', list: webCards ? ('meta' as const) : false, listLabel: true, fitText: (r: BotRow) => computerOf(r.computerId)?.name ?? '', fitPad: 22, ...(spanning ? { table: false as const } : {}) },
+        meta: { width: '154px', priority: 2, size: 'fit', list: false, fitText: (r: BotRow) => computerOf(r.computerId)?.name ?? '', fitPad: 22, ...(spanning ? { table: false as const } : {}) },
         cell: (c) => {
           const comp = computerOf(c.row.original.computerId);
-          // A card's fact is the name alone, on the value edge the other facts start on.
-          if (webCards) return comp ? <ComputerLink name={comp.name} handle={computerHandle(comp)} variant="inline" cut /> : null;
           return comp ? (
             <span className={p.cell}>
-              <span aria-hidden="true">{comp.flag}</span>
+              <span aria-hidden="true"><CountryFlag code={comp.flag} /></span>
               {/* The link cuts its own name (cut), so no clipping wrapper hides its focus ring. inline, not nav: on a coarse
                   pointer a nav link is a 44 px box, taller than the row. */}
               <ComputerLink name={comp.name} handle={computerHandle(comp)} variant="inline" cut />
@@ -327,7 +333,7 @@ export default function BotsPage() {
           ) : null;
         },
       }),
-      col.accessor('realmName', { header: t('col.realm'), meta: { width: '140px', priority: 3, list: webCards ? ('meta' as const) : false, listLabel: true }, cell: (c) => (webCards ? c.getValue() : <Tag>{c.getValue()}</Tag>) }),
+      col.accessor('realmName', { header: t('col.realm'), meta: { width: '140px', priority: 3, list: false }, cell: (c) => <Tag>{c.getValue()}</Tag> }),
       col.accessor((r) => r.chatApps.join(','), {
         id: 'chatApps',
         header: t('col.apps'),
@@ -347,24 +353,32 @@ export default function BotsPage() {
         },
       }),
       // The terminal draws a card as a list row: the model wraps onto its meta lines, past the list's three-field cap.
-      // The page's cards too: the model is the card's fifth line, one more than a card keeps unless the field wraps.
       // The ways to reach the Bot are the card's foot there too (the kit draws a card row's foot under its meta lines).
-      col.accessor('modelLabel', { header: t('col.model'), meta: { width: '140px', priority: 4, size: 'fit', list: webRail ? false : 'meta', listLabel: true, ...(termCards || webCards ? { listWraps: true } : {}) } }),
-      // The web rail's line 2 after the status (RailLine): one field that fills the line (listFill), so every row is the
-      // same two lines and its ⋯ sits at the same place.
+      col.accessor('modelLabel', { header: t('col.model'), meta: { width: '140px', priority: 4, size: 'fit', list: webRail ? false : 'meta', listLabel: true, ...(termCards ? { listWraps: true } : {}) } }),
+      // One flexible field leaves the response and the row menu aligned.
       col.display({
         id: 'railLine',
         header: t('col.now'),
         meta: { list: webRail ? ('meta' as const) : false, table: false, card: false as const, listFill: true },
         cell: (c) => {
-          const { now, realm, apps, privacy } = railParts(c.row.original);
-          return <RailLine now={now} realm={realm} apps={apps} privacy={privacy ? t('list.privacySubject') : null} />;
+          const { now, realm, privacy } = railParts(c.row.original);
+          const bot = c.row.original;
+          return (
+            <BotRailMeta
+              host={grouped ? undefined : computerOf(bot.computerId)}
+              waiting={!bot.locked && bot.chatsWaiting > 0}
+              apps={appsText(bot)}
+              now={now}
+              realm={realm}
+              privacy={privacy ? t('list.privacySubject') : null}
+            />
+          );
         },
       }),
       col.accessor('link', {
         header: t('col.link'),
-        meta: { width: '84px', priority: 3, size: 'fit', list: false, fitText: (r: BotRow) => linkWord(r.link) },
-        cell: (c) => linkWord(c.getValue()),
+        meta: { width: '84px', priority: 3, size: 'fit', list: false, fitText: (r: BotRow) => linkWordOf(r) },
+        cell: (c) => linkWordOf(c.row.original),
       }),
       col.accessor('lastActivityAt', {
         id: 'lastActivityAt',
@@ -372,9 +386,7 @@ export default function BotsPage() {
         meta: { width: '110px', priority: 4, size: 'fit', list: false, fitText: (r: BotRow) => (r.lastActivityAt ? formatRelative(r.lastActivityAt) : t('col.new')) },
         cell: (c) =>
           c.getValue() ? (
-            <Tooltip content={formatDateTime(c.getValue() as string)}>
-              <span>{formatRelative(c.getValue() as string)}</span>
-            </Tooltip>
+            <When at={c.getValue() as string} />
           ) : (
             t('col.new')
           ),
@@ -389,45 +401,27 @@ export default function BotsPage() {
         cell: (c) => {
           const r = c.row.original;
           const link = r.link === 'active';
-          // The two-line height in every card (chat apps with a link take two lines), the words centred in it: every
-          // card's foot is then the same height, and the row menu sits at the same place.
-          const ways: ReactNode =
-            r.chatApps.length === 0 && !link ? (
-              t('reach.hubOnly')
-            ) : (
-              <>
-                {r.chatApps.length > 0 && <ChatNames text={appsText(r)} />}
-                {link && (
-                  <>
-                    {' '}
-                    {hostEnv().browserPage === true ? (
-                      // A mark and its word, as the chat apps beside it.
-                      <span className={p.reachLink}>
-                        <Icon name="globe" size="sm" />
-                        {t('reach.link')}
-                      </span>
-                    ) : (
-                      <Tag>
-                        <Icon name="globe" size="sm" />
-                        {t('reach.link')}
-                      </Tag>
-                    )}
-                  </>
-                )}
-                {appNotes(r, false)}
-              </>
-            );
+          // A private link (visitors off) is no public way in: the lock and "Your Bots only", as the list says.
+          const linkPrivate = link && r.linkPrivate === true;
           return (
-            <span className={p.reach}>
-              <span className={p.reachWays}>{ways}</span>
-            </span>
+            <>
+              {r.chatApps.length === 0 && !link && t('reach.hubOnly')}
+              {r.chatApps.length > 0 && <ChatNames text={appsText(r)} />}
+              {link && (
+                <Tag>
+                  <Icon name={linkPrivate ? 'lock' : 'globe'} size="sm" />
+                  {linkPrivate ? t('link.private') : t('reach.link')}
+                </Tag>
+              )}
+              {appNotes(r, false)}
+            </>
           );
         },
       }),
     ],
     // computerOf reads `computers`; linkWord reads `t`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, computers, spanning, grouped, rail, termCards, webRail, webCards, realmsVary],
+    [t, computers, spanning, grouped, rail, termCards, webRail, realmsVary],
   );
 
   const loading = computersQ.isPending || botsQ.isPending;
@@ -487,48 +481,77 @@ export default function BotsPage() {
     );
   const stats: Stat[] = [
     { label: t('strip.bots'), value: sum.bots, detail: t('strip.botsOn', { count: sum.computers }) },
-    { label: t('strip.working'), value: sum.working, detail: sum.working > 0 ? shows('status', 'working', t('strip.showWorking')) : t('strip.workingNone') },
     {
       label: t('strip.needs'),
       value: sum.needs + sum.suspended,
       ...(sum.needs + sum.suspended > 0 ? { status: 'warn' as const } : {}),
       detail: sum.needs > 0 ? shows('needs', 'yes', t('strip.showNeeds')) : sum.suspended > 0 ? t('strip.suspended', { count: sum.suspended }) : t('strip.needsNone'),
     },
+    { label: t('strip.working'), value: sum.working, detail: sum.working > 0 ? shows('status', 'working', t('strip.showWorking')) : t('strip.workingNone') },
     { label: t('strip.inChat'), value: sum.inChat, detail: sum.inChat > 0 ? shows('apps', 'on', t('strip.showInChat')) : t('strip.inChatNone') },
   ];
-  const summary = <StatStrip label={t('strip.label')} items={stats} />;
+  const summary = hostEnv().browserPage ? <TeamFilters view={view} sum={sum} /> : <StatStrip label={t('strip.label')} items={stats} />;
   // "more Bots than the list can show" is said only where it is true and useful: the computer has
   // rows, no search is narrowing them (a search finds only what was read), and the person has paged to the end of what was
   // read (before that, the pager still has rows to give).
   const moreSayable = view.q.trim() === '' && view.query.q.trim() === '' && view.page >= view.pages;
   const sayMore = (c: Computer): boolean => moreSayable && bots.some((b) => b.computerId === c.id);
   const notesNow = (c: Computer): boolean => hasNotes(c.hasMore && !sayMore(c) ? { ...c, hasMore: false } : c);
-  // A computer with something to fix (Bots paused after a sign-in change, a read that failed) first, its note and its one
-  // action at the top of the list; then the computer with a waiting Bot; a computer with only another note comes after
-  // those with Bots. Each computer's own
-  // notes (a failed read, paused Bots, more than listed, starting, another realm) are its group's first row, and paused
-  // Bots also show as a count beside its name, which a collapsed group keeps.
+  // Bots paused after a sign-in change: the agent never lists them, it only counts them per computer (suspended_count). So
+  // they are a Paused group of their own, under "Needs your attention" (or first, by computer): one line per computer with
+  // its count, the reason and its Resume (that computer's Bots). A computer with Bots in the list counts its paused ones as
+  // "2 more Bots", so no listed Bot reads as one of them. While the table draws no groups (no match, one computer, no Bot
+  // listed), the same lines stand above it (PausedList).
+  const pausedOn = computers.filter((c) => c.suspended > 0);
+  const pausedWords = (c: Computer): string => t(bots.some((b) => b.computerId === c.id) ? 'paused.more' : 'list.count', { count: c.suspended });
+  const pausedGroups: TableGroup[] = pausedOn.length === 0 ? [] : [
+    { id: PAUSED, label: t('status.paused'), countLabel: t('list.count', { count: sum.suspended }), count: sum.suspended, showEmpty: true },
+    ...pausedOn.map((c): TableGroup => ({
+      id: PAUSED + c.id,
+      parent: PAUSED,
+      label: flagged(c.flag, c.name),
+      count: c.suspended,
+      countLabel: pausedWords(c),
+      text: t('paused.why'),
+      extra: <Button size="sm" busy={resume.running} onPress={() => resumeOn(c.id)} aria-label={t('paused.resumeOn', { name: c.name })}>{t('notice.resume')}</Button>,
+      extraEnd: true,
+      showEmpty: true,
+    })),
+  ];
+  const pausedInTable = (byPriority || grouped) && bots.length > 0 && view.matched > 0;
+  // By computer: the Paused group first, then a computer with something to fix (Bots paused, a read that failed), then the
+  // computer with a waiting Bot; a computer with only another note comes after those with Bots. Each computer's own notes
+  // (a failed read, more than listed, starting, another realm) are its group's first row, and its paused Bots also show
+  // as a count beside its name, which a collapsed group keeps.
   const groups: TableGroup[] = (() => {
+    if (byPriority) {
+      const labels = { requests: t('list.groupNeed'), active: t('list.busy'), others: t('list.quiet'), helpers: t('list.idleHelpers') };
+      return (['requests', 'paused', 'active', 'others', 'helpers'] as const).flatMap((id): TableGroup[] => {
+        if (id === 'paused') return pausedGroups;
+        const count = rows.filter((r) => priorityGroup(r) === id).length;
+        return count ? [{ id, label: labels[id], countLabel: t('list.count', { count }), defaultCollapsed: id === 'helpers' }] : [];
+      });
+    }
     if (!grouped) return [];
     const ids = [...new Set([...rows.map((r) => r.computerId), ...computers.filter(notesNow).map((c) => c.id)])];
     const fix = (id: string) => computers.some((c) => c.id === id && (c.suspended > 0 || c.listState === 'failed'));
     const rank = (id: string) => (fix(id) ? -1 : Math.min(Number.MAX_SAFE_INTEGER, ...rows.filter((r) => r.computerId === id).map((r) => STATUS_RANK[r.status])));
-    return ids
+    return [...pausedGroups, ...ids
       .sort((a, b) => rank(a) - rank(b))
-      .map((id) => {
+      .map((id): TableGroup => {
         const c = computers.find((x) => x.id === id);
         const n = rows.filter((r) => r.computerId === id).length;
         return {
           id,
-          label: c ? `${c.flag} ${c.name}` : id,
+          label: c ? flagged(c.flag, c.name) : id,
           // The count in words (countLabel): "2 Bots", and "No Bots" for a group that holds only its note.
           // Never a count that is not known or not true: a computer whose Bots could not be read says so, and one
           // whose only Bots are paused shows no count of them (its paused count says "1 paused").
           // Paused Bots are counted in the same quiet words, after it: "3 Bots · 1 paused", or "1 paused" alone.
           countLabel: [n > 0 ? t('list.count', { count: n }) : c?.listState === 'failed' ? t('group.countFailed') : c && c.suspended > 0 ? '' : t('group.countNone'), c && c.suspended > 0 ? t('group.paused', { count: c.suspended }) : ''].filter(Boolean).join(' · '),
-          ...(c && notesNow(c) ? { note: <ComputerNotes computer={c} named={false} more={sayMore(c)} onRetry={() => refetch()} onResume={() => resumeOn(c.id)} resuming={resume.running} /> } : {}),
+          ...(c && notesNow(c) ? { note: <ComputerNotes computer={c} named={false} more={sayMore(c)} onRetry={() => refetch()} /> } : {}),
         };
-      });
+      })];
   })();
 
 
@@ -544,20 +567,26 @@ export default function BotsPage() {
     void botsQ.refetch();
   };
 
+  const firstRequest = webCards ? rows.find(needsYou) : undefined;
+  // Bound the overview to one existing Tasks read. A task is only shown on its own
+  // working Bot. Other cards and unavailable reads use the list status as usual.
+  const firstWorking = webCards ? rows.find((r) => !r.locked && r.status === 'working' && !r.chatsWaiting) : undefined;
+  const tasks = useDelegates(firstWorking?.key);
+  const task = tasks.isError ? undefined : tasks.delegates.find((d) => d.state === 'working');
+  const responseFor = (r: BotRow): ResponseAction | undefined => {
+    if (r.locked) return;
+    if (r.status === 'waiting') return { id: 'answer', label: t('row.answerName', { name: r.name }), short: t('row.answer'), onAction: () => select(r.key) };
+    if (r.status === 'paused') return { id: 'write', label: t('row.writeName', { name: r.name }), short: t('row.write'), onAction: () => select(r.key) };
+    if (r.chatsWaiting > 0) return { id: 'groups', label: t('row.letInName', { name: r.name }), short: t('row.letIn'), onAction: () => go(botLinks.tab(r.key, 'apps')) };
+  };
+
   const rowMenu = (r: BotRow): readonly RowActionEntry[] => {
     if (r.locked) return [];
     const url = urls.urlOf(r.key);
     const { openComputer, openLogs } = computerGoes(computerOf(r.computerId));
-    // The one thing the Bot needs from the person, as the row's labelled button: answer it, write to it after its pause,
-    // or see the groups asking to be let in. A Bot that needs nothing has none (the row itself opens it).
-    const fix: RowActionEntry[] =
-      r.status === 'waiting'
-        ? [{ id: 'answer', label: t('row.answerName', { name: r.name }), short: t('row.answer'), inline: true, onAction: () => select(r.key) }]
-        : r.status === 'paused'
-          ? [{ id: 'write', label: t('row.writeName', { name: r.name }), short: t('row.write'), inline: true, onAction: () => select(r.key) }]
-          : r.chatsWaiting > 0
-            ? [{ id: 'groups', label: t('row.letInName', { name: r.name }), short: t('row.letIn'), inline: true, onAction: () => go(botLinks.tab(r.key, 'apps')) }]
-            : [];
+    // Custom cards place this same action beside the reason. All other actions stay in the kit menu.
+    const response = webCards ? undefined : responseFor(r);
+    const fix = response ? [{ ...response, inline: true }] : [];
     return [
       ...fix,
       { id: 'open', label: t('action.open'), icon: 'chevron-right', onAction: () => select(r.key) },
@@ -576,6 +605,8 @@ export default function BotsPage() {
   const notices = (
     <ComputerNotesStrip
       computers={grouped && bots.length > 0 && view.matched > 0 ? [] : computers}
+      paused={pausedInTable ? [] : pausedOn}
+      pausedWords={pausedWords}
       sayMore={sayMore}
       allComputers={computers}
       onRetry={refetch}
@@ -591,8 +622,16 @@ export default function BotsPage() {
   );
   let tableDrawn = false;
   let list;
-  if (loading) list = <Skeleton variant="table" rows={8} />;
-  else if (failed) list = <ErrorState error={computersQ.error ?? botsQ.error} onRetry={refetch} />;
+  if (loading) {
+    const shape = <Skeleton variant={webCards ? 'card' : 'table'} rows={webCards ? 3 : 8} />;
+    list = webCards ? (
+      <div className={p.loadingCards}>
+        {shape}
+        {[1, 2, 3].map((i) => <div key={i} aria-hidden="true">{shape}</div>)}
+      </div>
+    ) : shape;
+  }
+  else if (failed) list = <ErrorState title={t('list.error')} error={computersQ.error ?? botsQ.error} onRetry={refetch} />;
   else if (computers.length === 0)
     list = (
       <EmptyState
@@ -601,7 +640,7 @@ export default function BotsPage() {
         body={t('list.noComputer.body')}
         action={
           computersLink ? (
-            <Button onPress={() => (computersLink.kind === 'hub' ? go(computerLinks.list) : followPageLink(computersLink, go))}>{t('list.noComputer.action')}</Button>
+            <Button variant="primary" onPress={() => (computersLink.kind === 'hub' ? go(computerLinks.list) : followPageLink(computersLink, go))}>{t('list.noComputer.action')}</Button>
           ) : undefined
         }
       />
@@ -644,36 +683,26 @@ export default function BotsPage() {
         body={t('list.noRunning.body')}
         action={
           <div className={p.stoppedList}>
-            <DataTable
-              bare
-              fill={false}
-              label={t('list.noRunning.title')}
-              data={stopped.slice(0, 5)}
-              getRowId={(c) => c.id}
-              noViewMenu
-              columns={[
-                col2.accessor('name', { header: t('col.computer'), cell: (c) => `${c.row.original.flag} ${c.getValue()}` }),
-                col2.display({
-                  id: 'start',
-                  // A visible header: never an empty header (axe empty-table-header).
-                  header: t('list.startShort'),
-                  // 136: Start as a small chip button (95.5 px, 105.5 on a coarse pointer) and the cell's padding;
-                  // the name is in the next cell and in the button's name.
-                  meta: { width: '136px' },
-                  cell: (c) => (
-                    <Button
-                      size="sm"
-                      busy={start.running}
-                      isDisabled={start.heldComputer(c.row.original.id)}
-                      onPress={() => void start.run({ computerId: c.row.original.id })}
-                      aria-label={t('list.start', { name: c.row.original.name })}
-                    >
-                      {t('list.startShort')}
-                    </Button>
-                  ),
-                }),
-              ]}
-            />
+            <ul className={p.stoppedRows} aria-label={t('list.noRunning.title')}>
+              {stopped.slice(0, 5).map((comp, i) => (
+                <li key={comp.id} className={p.stoppedRow}>
+                  <span className={p.cell}>
+                    <span aria-hidden="true"><CountryFlag code={comp.flag} /></span>
+                    <span className={listNameClass}>{comp.name}</span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant={i === 0 ? 'primary' : 'secondary'}
+                    busy={start.running}
+                    isDisabled={start.heldComputer(comp.id)}
+                    onPress={() => void start.run({ computerId: comp.id })}
+                    aria-label={t('list.start', { name: comp.name })}
+                  >
+                    {t('list.startShort')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </div>
         }
         secondary={stopped.length > 5 ? <PageLinkTo href={computerLinks.list} variant="nav" plain>{t('list.moreStopped', { count: stopped.length - 5 })}</PageLinkTo> : undefined}
@@ -691,37 +720,44 @@ export default function BotsPage() {
         // Cards by default, each Bot with its mark, what it is doing and how to reach it; List is the dense table (the
         // choice is remembered on this device). Beside an open Bot the kit draws list rows either way.
         presentation={present === 'cards' ? 'cards' : 'auto'}
+        cardRender={webCards ? (bot, { menu }) => renderTeamCard(t, {
+          bot, menu, host: computerOf(bot.computerId), action: responseFor(bot), primary: bot.key === firstRequest?.key,
+          task: bot.key === firstWorking?.key ? task : undefined, now: nowLine(bot), notes: appNotes(bot, false),
+        }) : undefined}
+        railLayout={webRail ? { reserveGutter: true } : undefined}
+        // The Cards | List switch is the kit's, in the list toolbar as on Computers, Notes, Vault and Schedules (beside an
+        // open Bot the kit leaves it out: the rail draws rows either way; on a phone it folds into the view options).
         presentChoice={{ value: present, onChange: setPresent }}
         countLabel={(n) => t('list.count', { count: n })}
         pagerNamed
+        className={webRail ? p.botList : webCards ? teamGridClass : undefined}
         railTextWord
         onRefresh={refetch}
         onRowAction={(r) => !r.locked && select(r.key)}
         activeId={selected}
-        groupBy={grouped ? (r) => r.computerId : undefined}
+        groupBy={byPriority ? priorityGroup : grouped ? (r) => r.computerId : undefined}
         groups={groups}
+        attentionGroup={byPriority ? 'requests' : undefined}
         actions={rowMenu}
         noMatch={stoppedFilterName ? t('list.noMatchStopped', { name: stoppedFilterName }) : unknownFilter ? t('list.noMatchUnknown') : undefined}
         empty={
           bots.length === 0 ? (
             <EmptyState
               icon="bot"
-              title={t('empty.title')}
-              body={
-                <>
-                  <span>
-                    <ChatNames text={t('empty.body')} />
-                  </span>{' '}
-                  <FaqLink item={byId.whatIsBot}>{t('empty.more')}</FaqLink>
-                </>
-              }
+              title={t(sum.suspended ? 'list.suspended' : 'empty.title')}
+              body={t(sum.suspended ? 'list.suspendedBody' : 'empty.body')}
               hint={<ChatNames text={t('empty.reach', CHAT_SLOTS)} />}
               action={
-                <Button icon="plus" onPress={() => setDrawer('new')}>
+                <Button variant={sum.suspended ? 'secondary' : 'primary'} icon="plus" onPress={() => setDrawer('new')}>
                   {t('action.new')}
                 </Button>
               }
-              secondary={<GuideConnectLink />}
+              secondary={
+                <>
+                  <GuideConnectLink />
+                  <FaqLink item={byId.whatIsBot}>{t('empty.more')}</FaqLink>
+                </>
+              }
             />
           ) : undefined
         }
@@ -739,6 +775,7 @@ export default function BotsPage() {
         header={{
           title: t('title'),
           subtitle,
+          primaryQuiet: !!firstRequest,
           actions: <AgentHint page="bots" facts={agentFacts} />,
           // The empty list's own New Bot is the one primary while it shows; an open Bot's pane has its own (a view has one primary action).
           primary: running.length === 0 || (tableDrawn && bots.length === 0) || parsedSel ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => setDrawer('new') },
@@ -747,25 +784,25 @@ export default function BotsPage() {
         list={list}
         detail={parsedSel ? <BotPane row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading} /> : null}
       />
-      <NewBotDrawer
-        open={drawer === 'new'}
-        onClose={() => setDrawer(undefined)}
-        computers={computers}
-        realms={realms}
-        bots={bots}
-        models={models}
-        offer={offerQ.data}
-        initialComputer={initial}
-        currentComputer={shownComputer}
-        onOpenBot={(key, giveLink) => go(giveLink ? `${botLinks.tab(key, 'link')}&drawer=link` : botLinks.item(key))}
-      />
+      <Suspense fallback={null}>
+        <NewBotDrawer
+          open={drawer === 'new'}
+          onClose={() => setDrawer(undefined)}
+          computers={computers}
+          realms={realms}
+          bots={bots}
+          models={models}
+          offer={offerQ.data}
+          initialComputer={initial}
+          currentComputer={shownComputer}
+          onOpenBot={(key, giveLink) => go(giveLink ? `${botLinks.tab(key, 'link')}&drawer=link` : botLinks.item(key))}
+        />
+      </Suspense>
       {/* A create held for a computer the list does not show: freed once that computer is proved gone. */}
       <GoneCreates listed={computersQ.data} />
     </>
   );
 }
-
-const col2 = createColumnHelper<Computer>();
 
 /** The shown computer's Bots read, refused because its agent is signed out: the sign-in (the schedules way) that brings them back. */
 function AgentOutNote({ computer: c, reread }: { computer: Computer; reread: (computerId: string) => Promise<boolean> }) {
@@ -774,19 +811,19 @@ function AgentOutNote({ computer: c, reread }: { computer: Computer; reread: (co
   return <AgentSignIn comp={comp} state={state} place="own" />;
 }
 
-/** A computer has something to say about its Bots list: its read failed or serves another realm, it is starting, it has
- * more Bots than listed, or some of its Bots are paused. */
+/** A computer has something to say about its Bots list: its read failed or serves another realm, it is starting, or it has
+ * more Bots than listed. Its paused Bots are the Paused group's (PausedList). */
 /** One notice of the strip in its own box (a rule under it). */
 function NoticeBox({ children }: { children: ReactNode }) {
   return <div className={p.noticeBox}>{children}</div>;
 }
 
-const hasNotes = (c: Computer): boolean => c.listState !== 'ok' || c.suspended > 0 || c.hasMore || c.state === 'starting';
+const hasNotes = (c: Computer): boolean => c.listState !== 'ok' || c.hasMore || c.state === 'starting';
 
 /** What reading one computer's Bots gave: one note each, with its one action, through the kit's shared GroupNotes
  * In the notices strip each names the computer; in the computer's own group (`named` false)
  * the header above already does, and each action's name says which computer it acts on. */
-function ComputerNotes({ computer: c, named = true, more = true, onRetry, onResume, resuming }: { computer: Computer; named?: boolean; more?: boolean; onRetry: () => void; onResume: () => void; resuming: boolean }) {
+function ComputerNotes({ computer: c, named = true, more = true, onRetry }: { computer: Computer; named?: boolean; more?: boolean; onRetry: () => void }) {
   const t = useStrings(strings);
   const notes: GroupNote[] = [
     // A computer's list keeps only that its read failed, not why; Try again reads it again.
@@ -794,9 +831,29 @@ function ComputerNotes({ computer: c, named = true, more = true, onRetry, onResu
     ...(c.listState === 'other_realm' ? [{ id: 'realm', text: t('notice.otherRealm') }] : []),
     ...(c.state === 'starting' ? [{ id: 'starting', text: t('notice.starting') }] : []),
     ...(c.hasMore && more ? [{ id: 'more', text: t('notice.more') }] : []),
-    ...(c.suspended > 0 ? [{ id: 'paused', icon: 'pause' as const, text: t('notice.paused', { count: c.suspended }), action: { label: t('notice.resume'), onPress: onResume, busy: resuming, kind: 'button' as const } }] : []),
   ];
   return <GroupNotes name={c.name} named={named} notes={notes} />;
+}
+
+/** The Paused group's lines where the table draws no groups (no Bot matches, one computer, no Bot listed): one kit row per
+ *  computer with Bots paused after a sign-in change, its count and the reason, and its Resume (that computer's Bots). */
+function PausedList({ computers, words, onResume, resuming }: { computers: readonly Computer[]; words: (c: Computer) => string; onResume: (computerId: string) => void; resuming: boolean }) {
+  const t = useStrings(strings);
+  return (
+    <NoticeBox>
+      <ItemList
+        label={t('status.paused')}
+        items={computers.map((c) => ({
+          id: c.id,
+          title: flagged(c.flag, c.name),
+          leading: 'pause' as const,
+          status: { tone: STATUS_TONE.paused, label: t('status.paused') },
+          meta: [words(c), t('paused.why')] as const,
+          actions: { inline: [{ id: 'resume', label: t('notice.resume'), name: t('paused.resumeOn', { name: c.name }), onPress: () => onResume(c.id), busy: resuming }] as const },
+        }))}
+      />
+    </NoticeBox>
+  );
 }
 
 /** What the list's Resume last did, for the notices: its outcome, the computer it was pressed on, and what frees one that may have gone through. */
@@ -844,7 +901,7 @@ function StartHeldNotice({ h, name, onCheck, onDismiss }: { h: StartHold; name: 
 }
 
 /** The list's notices, one stack: a held start, the sign-in, then each computer's notes. In the table's `toolbarNote`, or above an empty state. */
-export function ComputerNotesStrip({ computers, allComputers, holds, onRetry, rereadBots, onResume, resuming, resumed, starting, onCheckStart, onDismissStart, sayMore = () => true }: { computers: readonly Computer[]; allComputers: readonly Computer[]; holds: readonly StartHold[]; onRetry: () => void; sayMore?: (c: Computer) => boolean; rereadBots?: (computerId: string) => Promise<boolean>; onResume: (computerId: string) => void; resuming: boolean; resumed?: ResumeShown; starting: boolean; onCheckStart: () => void; onDismissStart: (shown: { computerId: string; hold: string }) => void }) {
+export function ComputerNotesStrip({ computers, paused = [], pausedWords, allComputers, holds, onRetry, rereadBots, onResume, resuming, resumed, starting, onCheckStart, onDismissStart, sayMore = () => true }: { computers: readonly Computer[]; paused?: readonly Computer[]; pausedWords?: (c: Computer) => string; allComputers: readonly Computer[]; holds: readonly StartHold[]; onRetry: () => void; sayMore?: (c: Computer) => boolean; rereadBots?: (computerId: string) => Promise<boolean>; onResume: (computerId: string) => void; resuming: boolean; resumed?: ResumeShown; starting: boolean; onCheckStart: () => void; onDismissStart: (shown: { computerId: string; hold: string }) => void }) {
   const t = useStrings(strings);
   const { target } = useCore();
   // A Resume that may have gone through shows here with Check again (a read) and the warned Dismiss; a refused one says so.
@@ -865,7 +922,7 @@ export function ComputerNotesStrip({ computers, allComputers, holds, onRetry, re
   const signedOut = rereadBots ? allComputers.find((c) => c.agentOut === true && c.id === target?.container?.id) : undefined;
   // A computer's "more Bots" note counts only where the page says it now (sayMore).
   const rows = computers.filter((c) => hasNotes(c.hasMore && !sayMore(c) ? { ...c, hasMore: false } : c));
-  if (rows.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null) return null;
+  if (rows.length === 0 && paused.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null) return null;
   const nameOf = (id: string): string | null => allComputers.find((c) => c.id === id)?.name ?? null;
   const resumeName = resumeAt ? nameOf(resumeAt) : null;
   return (
@@ -892,8 +949,9 @@ export function ComputerNotesStrip({ computers, allComputers, holds, onRetry, re
         onConfirm={resumeStop.confirm}
       />
       {signedOut && rereadBots ? <NoticeBox><AgentOutNote key={signedOut.id} computer={signedOut} reread={rereadBots} /></NoticeBox> : null}
+      {paused.length > 0 && <PausedList computers={paused} words={pausedWords ?? ((c) => t('list.count', { count: c.suspended }))} onResume={onResume} resuming={resuming} />}
       {rows.map((c) => (
-        <ComputerNotes key={c.id} computer={c} more={sayMore(c)} onRetry={onRetry} onResume={() => onResume(c.id)} resuming={resuming} />
+        <ComputerNotes key={c.id} computer={c} more={sayMore(c)} onRetry={onRetry} />
       ))}
     </>
   );

@@ -55,10 +55,11 @@ describe("Share realm: Add my IP", () => {
     expect(within(d).queryByText("unknown")).toBeNull();
   }, 40000);
 
-  it("an IPv6 address is shown, never added", async () => {
+  it("an IPv6 answer asks for an IPv4 address, never added", async () => {
     const d = await open("myIpV6");
     await addMine(d);
-    await within(d).findByText(ipStrings["ipf.v6"]);
+    await within(d).findByText(ipStrings["ipf.useV4"]);
+    expect(within(d).queryByText("2001:db8::7")).toBeNull();
     expect(ips(d)).toBe("");
   }, 40000);
 });

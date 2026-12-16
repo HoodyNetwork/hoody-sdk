@@ -64,9 +64,7 @@ describe('Settings sections and their own Save', () => {
   it('an untouched section cannot submit because Behaviour is dirty', async () => {
     await act(async () => go('voice'));
     await flush();
-    const save = screen.getByRole('button', { name: /^Save/ });
-    expect(save.hasAttribute('disabled') || save.getAttribute('aria-disabled') === 'true').toBe(true);
-    await userEvent.click(save).catch(() => undefined);
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
     expect(sent).toEqual([]);
   });
 

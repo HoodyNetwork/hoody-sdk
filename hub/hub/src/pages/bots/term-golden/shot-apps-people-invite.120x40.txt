@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │ │ Setup                 ── People ────────────────────────────────────────  + Add a person  ─
- Board                 │ │▌People                People join by sending the owner code or a pairing code to the Bot in█
- Demo                  │ │ Chats                 a private message.                                                   █
- Vault                 │ │ Settings                Ana…                                                       [Edit] ⋯█
-                       │                           Can  Owner   Talk to the Bot   Stop and steer work                 █
-On atlas ▾             │                            Decide approvals                                                  █
- Programs              │                                                                                              █
- Schedules             │                           Ben                                                        [Edit] ⋯█
- Scripts               │                           Can  Talk to the Bot   Stop and steer work                         █
- Logs                  │                                                                                              █
- Tunnels               │                           User ID 5151003…                                           [Edit] ⋯█
- Notes                 │                           Can  Talk to the Bot                                               █
- AI                    │                                                                                              █
- VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │                         ── Invite someone ───────────────────────────────────────────────────█
- Referrals             │                         BACK HERE ───────────────────────────────────────────────────────────█
- Keys and tokens       │                         01  Pick their rights and create the code.                           █
- API                   │                         02  Send the code to the person.                                     █
- Notifications      26 │                             Invite code                                                      █
- Account               │                             │ •••••••••••• (Hidden until you press Show) [Show] [Copy]       █
-                       │                             ⚿ Send this code to the person. It works once and is not shown   █
- + Rent servers        │                             again.                                                           █
- Guide                 │                                                                                              █
- Support               │                         IN THEIR CHAT APP ───────────────────────────────────────────────────█
-                       │                         03  They send it to @atlas_support_bot in a private Telegram chat.   █
-                       │                         The code                                   Works once, for 15 minutes█
-                       │                         ─────────────────────────────────────────────────────────────────────█
-                       │                         How you send it                                      Any way you like█
-                       │                         ─────────────────────────────────────────────────────────────────────█
-                       │                         Once it is used                             They show up in this list█
-                       │                         ─────────────────────────────────────────────────────────────────────█
-                       │                         [Done, I sent it] [Cancel this code]                                 █
-                       │                                                                                              █
+▌Bots                  │ │ Chats                     │   People join by sending the owner code or a pairing code to
+ Email               3 │ │ Settings                  │   the Bot in a private message.
+ Domains               │                             │     Ana…                                                    ⋯  █
+ Board                 │                             │                                                                █
+ Demo                  │                             │     Ben…                                                    ⋯  █
+ Vault                 │                             │                                                                █
+                       │                             │     Unnamed person…                                         ⋯  █
+On atlas ▾             │                             │                                                                █
+ Programs              │                             │                                                                █
+ Schedules             │                             │                                                                █
+ Scripts               │                             │                                                                █
+ Logs                  │                             │   ── Invite someone ─────────────────────────────────────────  █
+ Tunnels               │                             │   BACK HERE ─────────────────────────────────────────────────  █
+ Notes                 │                             │   01  Pick their rights and create the code.                   █
+ AI                    │                             │   02  Send the code to the person.                             █
+ VMs                   │                             │       Invite code                                              █
+                       │                             │       │ •••••••••••• (Hidden until you press Show)             █
+                       │                             │          [Show] [Copy]                                         █
+                       │                             │       ⚿ Send this code to the person. It works once and is     █
+                       │                             │       not shown again.                                         █
+                       │                             │                                                                █
+                       │                             │       ▾ One-tap link                                           █
+Account                │                             │         Open this link on the phone that has Telegram, or      █
+ Plans & Billing       │                             │         scan the QR, then tap Start.                           █
+ Referrals             │                             │
+ Keys and tokens       │                             │         Link with the code
+ API                   │                             │         │ •••••••••••••••••••••••••••••••• (Hidden until you
+ Notifications      26 │                             │           press Show)
+ Account               │                             │            [Show] [Copy the link]
+                       │                             │
+ + Rent servers        │                             │         QR code                                          [QR]
+ Guide                 │                             │         ─────────────────────────────────────────────────────
+ Support             2 │                             │         The link                   Works once, for 15 minutes
+                       │                             │         ─────────────────────────────────────────────────────
+hub.example.test       │                             │         If only the chat opens  Tap Start there, or send the
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

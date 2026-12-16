@@ -19,6 +19,7 @@
   "status.pending": "{{key}}……（再按页面对应的字母键）",
   "status.again": "再按一次 Ctrl+C 退出",
   "status.noSearch": "此页面没有搜索框",
+  "status.stray": "此处无法输入文字。按 Tab 可移到输入框。",
   "status.noComputers": "没有可选的电脑",
   "status.noRealms": "没有可选的领域",
   "rename.go": "重命名",

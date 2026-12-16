@@ -51,6 +51,7 @@ function pagesOfRecords(): Map<string, string> {
   return out;
 }
 
+/** Reads the account currently displayed on this device. */
 export function shownAccount(): string | null {
   try {
     const s = snapshot();
@@ -60,6 +61,7 @@ export function shownAccount(): string | null {
   }
 }
 
+/** Summarizes payment work affected by local data removal. */
 export function payments(): LocalWipeWarning['payments'] {
   try { return paymentsSettled(); } catch { return 'unreadable'; }
 }

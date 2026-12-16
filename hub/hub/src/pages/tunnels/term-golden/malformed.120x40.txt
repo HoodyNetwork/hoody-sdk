@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
+ Computers             │  Publish an app from your device through atlas, or give atlas access to a
+ Files                 │  service on your device. 2 sessions connected to atlas
  Bots                  │
- Board                 │  / Search by address or…    Shared as ▾                                 6 entries  [↻ Refresh]
- Demo                  │
- Vault                 │      Shared as                      Address                                        Port ↑
-                       │  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 3
-On atlas ▾             │  ▌   Web address                    https://6a00…0001-c0a7…00a1-http-3000.n12.fi…    3000    ⋯
- Programs              │      Web address                    https://6a00…0001-c0a7…00a1-http-5173.n12.fi…    5173    ⋯
- Schedules             │      Inside this computer           127.0.0.1:5432                                   5432    ⋯
+ Email               3 │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
+ Domains               │
+ Board                 │  ▾ Device at 203.0.113.x · 3 ● Connected
+ Demo                  │  ▌     :3000 · Web address                                                                   ⋯
+ Vault                 │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
+                       │        :5173 · Web address                                                                   ⋯
+On atlas ▾             │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
+ Programs              │        :5432 · Inside this computer                                                          ⋯
+ Schedules             │        127.0.0.1:5432
  Scripts               │
- Logs                  │  ▾ Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024 · 2
-▌Tunnels               │      Inside this computer           127.0.0.2:5432                                   5432    ⋯
- Notes                 │      Inside this computer           127.0.0.1:6379                                   6379    ⋯
- AI                    │
- VMs                   │  ▾ Reconnecting or closing · 1
-                       │      Web address seen 09:00 AM      https://6a00…0001-c0a7…00a1-http-8080.n12.fi…    8080    ⋯
-Account                │
- Plans & Billing       │
- Referrals             │  Questions
- Keys and tokens       │  ▸ What is a tunnel for?
- API                   │  ▸ Should I put a laptop app online or bring a laptop service in?
- Notifications      26 │  ▸ Which port on the computer should I use?
- Account               │  ▸ Which ports does the Hub warn about?
-                       │  ▸ When do I tick the password box?
- + Rent servers        │  ▸ Why did my tunnel fail to open?
- Guide                 │  ▸ Why doesn't a web address load?
- Support               │  ▸ What does "Reconnecting or closing" mean?
+ Logs                  │  ▾ Device at 192.0.2.x · 2 ● Connected
+▌Tunnels               │        :5432 · Inside this computer                                                          ⋯
+ Notes                 │        127.0.0.2:5432
+ AI                    │        :6379 · Inside this computer                                                          ⋯
+ VMs                   │        127.0.0.1:6379
+                       │
+                       │  ▾ Reconnecting or closing · 1
+                       │        :8080 · Web address                                                                   ⋯
+                       │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
                        │
                        │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a tunnel for?
+ Referrals             │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ Keys and tokens       │  ▸ Which port on the computer should I use?
+ API                   │  ▸ Which ports does the Hub warn about?
+ Notifications      26 │  ▸ When do I tick the password box?
+ Account               │  ▸ Why did my tunnel fail to open?
+                       │  ▸ Why doesn't a web address load?
+ + Rent servers        │  ▸ What does "Reconnecting or closing" mean?
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -18,7 +18,7 @@ import type { TermBoot } from '../app/lifecycle';
 import { createTermApp } from '../app/App';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { FocusRoot, TextInput, setColourTier } from '../prim';
-import { createShellKeymap } from './keymap';
+import { createShellKeymap, LEAVE_SETTLE_MS } from './keymap';
 import { KeyCapture } from './TermShell';
 
 setDefaultTimeout(30_000);
@@ -127,8 +127,14 @@ test('actions: quit once', async () => {
   const app = createTermApp({ pages, queryClient, path: '/schedules', onQuit: () => { quits++; } });
   t = await drawTest(app.element, { width: 120, height: 40 });
   await until((f) => f.includes('HOODY') && !f.includes('Loading…'));
+  // q waits out its settle time before it leaves (a printable key inside it means a word was being typed, keymap.ts).
   await key('q');
+  expect(quits).toBe(0);
+  await until(() => quits > 0, LEAVE_SETTLE_MS + 4000);
   expect(quits).toBe(1);
+  // A second q, given its own settle time and more: the host's quit is not called again.
   await key('q');
+  await new Promise((r) => setTimeout(r, LEAVE_SETTLE_MS + 300));
+  await t!.settle();
   expect(quits).toBe(1);
 });

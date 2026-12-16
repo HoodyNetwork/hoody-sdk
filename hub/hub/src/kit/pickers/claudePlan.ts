@@ -15,6 +15,7 @@
 //     a read that was never sent. One read per computer, realm, account and realm generation; a late answer of an
 //     earlier one, or of a context that ended, changes nothing.
 import { agent, alive, capture, providers, useCore, type Ctx, type Target } from '@core';
+import type { Member, Memberships } from './Memberships';
 import { useEffect, useState } from 'react';
 
 type Settled = providers.Settled<unknown>;
@@ -31,10 +32,31 @@ export type PlanRead = (target: Target, ctx: Ctx, realm: string) => Promise<Sett
 
 const defaultRead: PlanRead = (target, ctx, realm) => providers.call(agent.agentRoutes.acp, { target, ctx, realm });
 
-export function useClaudePlan(target: Target | null, realm: string | null, o: { read?: PlanRead } = {}): boolean {
+type Report = Pick<Memberships, Member>;
+
+function accountReport(answer: Settled): Report {
+  if (!answer.ok) return planOffered(answer) ? { claude: 'unknown' } : {};
+  const rows = agent.acpRows(answer.body);
+  const state = (name: Member): Report['claude'] => {
+    const row = rows?.find((a) => a.name === name);
+    if (!row) return undefined;
+    if (row.installed === true && row.logged_in === 'logged_out') return 'signedOut';
+    const set = name === 'antigravity' ? agent.agyHereOf(answer.body) : agent.claudeSetOf(answer);
+    if (set.state === 'ready' && row.logged_in === 'logged_in') return 'signedIn';
+    return set.state === 'unknown' || set.state === 'ready' ? 'unknown' : 'setup';
+  };
+  return { claude: state('claude'), antigravity: state('antigravity') };
+}
+
+/** Determine whether this computer offers the account sign-in path. */
+export function useClaudePlan(target: Target | null, realm: string | null, o: { accounts: true; read?: PlanRead }): Report;
+/** Return whether the selected computer supports plan sign-in. */
+export function useClaudePlan(target: Target | null, realm: string | null, o?: { read?: PlanRead }): boolean;
+/** Read the selected computer once for the current target and realm. */
+export function useClaudePlan(target: Target | null, realm: string | null, o: { read?: PlanRead; accounts?: true } = {}): boolean | Report {
   const snap = useCore();
   const key = target && realm ? `${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${snap.account}|${snap.gen}` : '';
-  const [got, setGot] = useState<{ key: string; offered: boolean } | null>(null);
+  const [got, setGot] = useState<{ key: string; offered: boolean; accounts: Report } | null>(null);
   const read = o.read ?? defaultRead;
   useEffect(() => {
     if (!target || !realm || !key) return;
@@ -44,12 +66,13 @@ export function useClaudePlan(target: Target | null, realm: string | null, o: { 
       if (!live || !alive(ctx)) return;
       // Never sent (refused before it left, or its context ended): nothing was asked, so nothing is offered.
       const asked = r.ok || (r.err.kind !== 'not_sent' && r.err.kind !== 'stale');
-      setGot({ key, offered: asked && planOffered(r) });
+      setGot({ key, offered: asked && planOffered(r), accounts: asked ? accountReport(r) : {} });
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the read's identity (computer, realm, account, generation)
   }, [key]);
+  if (o.accounts) return got?.key === key ? got.accounts : {};
   return got !== null && got.key === key && got.offered;
 }

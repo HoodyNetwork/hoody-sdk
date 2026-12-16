@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
- atlas  ● Running                                         [Open terminal ⇗] [⋯]
- SG n12 · Home base · █  Personal ·  Current computer
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ────────────────────────────────────────────────────━━━━━━━━━─────────────────
- ── At a glance ──────────────────────────────────────────────────────────────█
- Connected storage  2 connected          Waiting to upload  2 files, 2 KB     █
- Open as folders    1 open                                                    █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Connected storage 2 connected From SFTP server, Amazon S3 or compatible   │█
+ │ Open as folders 1 open At /mnt/hoody/box                                  │█
+ │ !Waiting to upload 2 files, 2 KB Deliver, download or discard below       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
  ── Waiting to upload ────────────────────────────────────────────────────────█
  Files written to a storage folder that have not reached the storage yet,     █
  to deliver, download or discard.                                             █
-   Folder            State                Files  Waiting since                █
-   Backups box       ! Held       2 files, 2 KB  Oct 26, 2026      [Deliver] ⋯
+   ↑ Backups box                                            ● Held [Deliver] ⋯▀
+     2 files, 2 KB · Waiting since Oct 26, 2026 · the folder closed before it
+     was confirmed
 
  ── Connected storage ──────────────────────────────────────  + Add storage  ─
- Connect storage you have elsewhere, then open it as a folder on this
- computer.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

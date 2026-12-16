@@ -11,7 +11,7 @@ describe('computers: usage is shared across the server', () => {
   it('the Usage section names the server the resources are shared on, before and after turning usage on', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const title = await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
-    const section = title.closest('section') as HTMLElement;
+    const section = title.closest('#status[role="group"]') as HTMLElement;
     const line = interpolate(strings['usage.shared'], { server: 'n12' });
     expect(within(section).getByText(line)).toBeVisible();
     await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));

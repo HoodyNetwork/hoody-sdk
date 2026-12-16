@@ -18,7 +18,6 @@
   "templates/page-settings/view.tsx layout.state main": 3,
   "templates/page-table/view.tsx layout.explainGap main": 3,
   "templates/page-table/view.tsx layout.overlayId main": 1,
-  "templates/page-table/view.tsx layout.slot main": 1,
   "templates/page-table/view.tsx layout.state main": 2,
   "templates/page-table/view.tsx ui.actionTwice main": 1,
   "templates/page-wizard/view.tsx layout.legacy main": 2,

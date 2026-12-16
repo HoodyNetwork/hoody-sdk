@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
- Board                 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
- Demo                  │  ── Security history ─────────────────────────────────────────────────────────────────────
- Vault                 │  Sign-ins and security changes over the last 180 days, newest first.
-                       │  / Search                  Filters ▾                               20 entries  [↻ Refresh]
-On atlas ▾             │
- Programs              │    Event                           When ↓      From                            Through
- Schedules             │    Signed in                       19 days ago 203.0.113.24 · SG               Browser
- Scripts               │    ! Sign-in refused               19 days ago 198.51.100.201 · country unkno… Browser
- Logs                  │    Signed in                       20 days ago 192.0.2.88 · US                 Browser
- Tunnels               │    ! Sign-in refused               20 days ago 198.51.100.201 · country unkno… Browser
- Notes                 │    Signed in                       20 days ago 198.51.100.130 · GB             Browser
- AI                    │    Signed out                      20 days ago 192.0.2.12 · IN                 Browser
- VMs                   │    Signed in                       20 days ago 203.0.113.24 · SG               Browser
-                       │    Two-step sign-in turned on      21 days ago 198.51.100.7 · DE               Browser
-Account                │    Signed in                       21 days ago 192.0.2.88 · US                 Hoody CLI
- Plans & Billing       │    ! Code refused                  21 days ago 203.0.113.90 · SG               Browser    █
- Referrals             │    Signed in                       21 days ago 198.51.100.130 · GB             Browser    █
- Keys and tokens       │    Backup code used                21 days ago 192.0.2.12 · IN                 —          █
- API                   │    Signed in                       22 days ago 203.0.113.24 · SG               Browser    █
- Notifications      26 │    Password changed                22 days ago 198.51.100.7 · DE               Browser    █
-▌Account               │    Signed in                       22 days ago 192.0.2.88 · US                 Browser
-                       │    API key made                    22 days ago 203.0.113.90 · SG               Browser
- + Rent servers        │    Signed in                       22 days ago 198.51.100.130 · GB             Browser
- Guide                 │    Session ended                   23 days ago 192.0.2.12 · IN                 Browser
- Support               │    GitHub or Google sign-in linked 23 days ago 198.51.100.7 · DE               Browser
-                       │    Email change asked for          23 days ago 203.0.113.90 · SG               Browser
-                       │
-                       │
+ Email               3 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
+ Domains               │  ── Security history ─────────────────────────────────────────────────────────────────────
+ Board                 │  Sign-ins and security changes over the last 180 days, newest first.
+ Demo                  │  / Search                  Filters ▾                               20 entries  [↻ Refresh]
+ Vault                 │
+                       │    Event                           When ↓      From                            Through
+On atlas ▾             │    Signed in                       19 days ago 203.0.113.24 · SG               Browser
+ Programs              │    ! Sign-in refused               19 days ago 198.51.100.201 · country unkno… Browser
+ Schedules             │    Signed in                       20 days ago 192.0.2.88 · US                 Browser
+ Scripts               │    ! Sign-in refused               20 days ago 198.51.100.201 · country unkno… Browser
+ Logs                  │    Signed in                       20 days ago 198.51.100.130 · GB             Browser
+ Tunnels               │    Signed out                      20 days ago 192.0.2.12 · IN                 Browser
+ Notes                 │    Signed in                       20 days ago 203.0.113.24 · SG               Browser
+ AI                    │    Two-step sign-in turned on      21 days ago 198.51.100.7 · DE               Browser
+ VMs                   │    Signed in                       21 days ago 192.0.2.88 · US                 Hoody CLI
+                       │    ! Code refused                  21 days ago 203.0.113.90 · SG               Browser    ▄
+                       │    Signed in                       21 days ago 198.51.100.130 · GB             Browser    █
+                       │    Backup code used                21 days ago 192.0.2.12 · IN                 —          █
+                       │    Signed in                       22 days ago 203.0.113.24 · SG               Browser    █
+                       │    Password changed                22 days ago 198.51.100.7 · DE               Browser    █
+                       │    Signed in                       22 days ago 192.0.2.88 · US                 Browser    █
+Account                │    API key made                    22 days ago 203.0.113.90 · SG               Browser
+ Plans & Billing       │    Signed in                       22 days ago 198.51.100.130 · GB             Browser
+ Referrals             │    Session ended                   23 days ago 192.0.2.12 · IN                 Browser
+ Keys and tokens       │    GitHub or Google sign-in linked 23 days ago 198.51.100.7 · DE               Browser
+ API                   │    Email change asked for          23 days ago 203.0.113.90 · SG               Browser
+ Notifications      26 │
+▌Account               │
                        │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
-                       │  Each computer takes one SSH key, set on that computer.
-                       │  / Search                                                         5 computers  [↻ Refresh]
-                       │
-                       │    Computer ↑        Key
-                       │    atlas             ED25519 …AcctKey1
+ + Rent servers        │  Each computer takes one SSH key, set on that computer.
+ Guide                 │  / Search                                                         5 computers  [↻ Refresh]
+ Support             2 │  Only the computers in this realm are listed. Pick All realms in the realm menu to see
+                       │  every computer.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

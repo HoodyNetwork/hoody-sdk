@@ -21,7 +21,10 @@ const Opening = ({ C, html, p }: { C: (p: P) => ReactElement | null; html: Html;
 };
 
 const page = scenarios('ListDetailPage', loose(ListDetailPage), {
-  ignored: {},
+  ignored: {
+    emptyAsFrame: "look only: the empty card's vertical place in the list pane (web padding); the terminal draws the empty state where the rows would be",
+    viewsBelongToList: 'look only: the view tabs hide with the list in one pane (web); the terminal draws one column',
+  },
   unsupported: {
     onFollow: 'side mode following a row: the page drives it from its own rows (no keyboard of the layout)',
     mode: 'side vs fill: layout only; both modes close on Esc (covered with the default)',

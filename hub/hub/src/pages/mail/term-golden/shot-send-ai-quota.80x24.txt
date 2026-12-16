@@ -1,0 +1,24 @@
+ New email                                                            [× Close]
+ A plain text email.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Today's AI filter allowance is used up. Wait  [Turn off outgoing filter] █
+ │   for the daily reset, or turn off the outgoing                            █
+ │   filter for this mailbox.                                                 █
+                                                                              █
+ From                                                                         █
+ │ ada@hoody.email ▾
+
+ To
+ │ ___________________________________________________________________________
+ billing@acme.example.test x
+
+ [+ Add Cc] [+ Add Bcc]
+
+ Subject
+ ┃ Hello
+
+ Message
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through                                           [Cancel]   Send
+ This email was blocked and didn't go out. Your draft is
+ still here: fix what is said above, then send.

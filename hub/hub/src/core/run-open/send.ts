@@ -101,6 +101,7 @@ const launches = (d: Declared): boolean =>
 
 const answered = (e: Record<string, unknown>): boolean => typeof e.status === 'number' && e.status >= 400 && e.status <= 599;
 
+/** Creates the sender used by the run opener. */
 export function runOpenSend(o: RunSendOptions = {}): RunSend {
   const dropped = (): boolean => {
     if (o.signal?.aborted) return true;

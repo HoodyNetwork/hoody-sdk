@@ -51,11 +51,10 @@ describe('words', () => {
     expect(strings['edit.valueDesc']).toMatch(/eye/i);
   });
 
-  it('the storage tile shows its percentage once', async () => {
+  it('the storage summary shows its percentage once', async () => {
     await renderPage(page, { path: '/vault' });
-    // The tile is the dt (label) and its dd (number and detail).
-    const term = await screen.findByText(strings['stats.used']);
-    const used = term.nextElementSibling?.textContent ?? '';
+    const meta = await screen.findByText(/of \d+ MB/);
+    const used = meta.textContent ?? '';
     expect(used).toMatch(/\d+\s*%/);
     expect(used.match(/\d+\s*%/g) ?? []).toHaveLength(1);
     expect(used).toMatch(/of \d+ MB/);

@@ -43,5 +43,6 @@
   "det.lost": "Yanıtınız kaybolmuş olabilir. Artık beklemede değil: {{what}}",
   "det.helper": "“{{name}}” adlı yardımcı sordu",
   "det.helperAnon": "bir yardımcı sordu",
-  "det.show": "Göster"
+  "det.show": "Göster",
+  "det.files": "Dosya değişiklikleri"
 }

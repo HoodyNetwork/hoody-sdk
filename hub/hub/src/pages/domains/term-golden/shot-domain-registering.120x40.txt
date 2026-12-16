@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › atlas-notes.org
+ Computers             │  atlas-notes.org  ● Registering
+ Files                 │
+ Bots                  │  │ ◷ Registering atlas-notes.org. Some registries take a few minutes; you'll  [↻ Check again]
+ Email               3 │  │   see a notification when it's done.
+▌Domains               │
+ Board                 │   Overview   DNS   Point at a computer   Orders   Transfer
+ Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │  Renewal
+ Programs              │  Details show once registration finishes.
+ Schedules             │
+ Scripts               │  Auto-renew                                 On
+ Logs                  │  ─────────────────────────────────────────────
+ Tunnels               │
+ Notes                 │  Nameservers
+ AI                    │  Managed by                          Hoody DNS
+ VMs                   │  ─────────────────────────────────────────────
+                       │
+                       │
+                       │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
+                       │
+                       │  Owner
+                       │  Details show once registration finishes.
+Account                │
+ Plans & Billing       │  Country                             CA Canada
+ Referrals             │  ─────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Registration                                                                              [⋯]
+ Notifications      26 │  Details show once registration finishes.
+ Account               │
+                       │  Added to your account            Nov 11, 2026   Domain ID                   d000…0003  ⧉ copy
+ + Rent servers        │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Guide                 │  Registered under                    Your name
+ Support             2 │  ─────────────────────────────────────────────
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

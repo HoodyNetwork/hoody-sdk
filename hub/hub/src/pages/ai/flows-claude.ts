@@ -8,30 +8,35 @@
 // show it whole, and the code Claude gives back is typed for the person (sendCode).
 import { RUN_BAND } from '@core';
 import { isStale, isUnknown, type Api, type TermApi, type TermOwned } from './api';
-import { delegatedOf, parseAcpAgents } from './acp';
+import { AGY, delegatedOf, parseAcpAgents } from './acp';
 import { atCodePrompt, signInLinkIn, sinceCommand } from './claudeLink';
 import { COMMANDS, obj } from './logic';
 import type { ClaudeCode, Outcome } from './types';
 
 export type ToggleResult = { state: 'saved' | 'not_confirmed' | 'stale' } | { state: 'failed'; err: Outcome };
 
-export async function setEnabled(api: Api, realm: string, enabled: boolean): Promise<ToggleResult> {
-  const r = await api.acpEnabled(realm, enabled);
+/** A delegated agent the Hub sets up: Claude Code or Antigravity. */
+export type Delegated = 'claude' | 'antigravity';
+
+/** Turns `agent` on or off in `realm` (Claude Code when not named), then reads it back. */
+export async function setEnabled(api: Api, realm: string, enabled: boolean, agent: Delegated = 'claude'): Promise<ToggleResult> {
+  const r = agent === AGY ? await api.acpAgyEnabled(realm, enabled) : await api.acpEnabled(realm, enabled);
   if (isStale(r)) return { state: 'stale' };
   if (!r.ok && !isUnknown(r)) return { state: 'failed', err: r.err };
-  return confirmEnabled(api, realm, enabled);
+  return confirmEnabled(api, realm, enabled, agent);
 }
 
 /** Check again: one read, nothing sent. */
-export async function confirmEnabled(api: Api, realm: string, enabled: boolean): Promise<ToggleResult> {
+export async function confirmEnabled(api: Api, realm: string, enabled: boolean, agent: Delegated = 'claude'): Promise<ToggleResult> {
   const back = await api.acp(realm);
   if (isStale(back)) return { state: 'stale' };
-  // GET /acp/agents, parsed (acp.ts): only a readable Claude Code row with the asked state confirms.
-  const row = back.ok ? parseAcpAgents(back.body)?.claude : null;
+  // GET /acp/agents, parsed (acp.ts): only a readable row of that agent with the asked state confirms.
+  const parsed = back.ok ? parseAcpAgents(back.body) : null;
+  const row = agent === AGY ? (parsed?.antigravity?.kind === 'row' ? parsed.antigravity.row : null) : parsed?.claude;
   return row && row.enabled === enabled ? { state: 'saved' } : { state: 'not_confirmed' };
 }
 
-export async function setBackend(api: Api, realm: string, agent: '' | 'claude'): Promise<ToggleResult> {
+export async function setBackend(api: Api, realm: string, agent: '' | Delegated): Promise<ToggleResult> {
   const r = await api.acpDefaultPut(realm, agent);
   if (isStale(r)) return { state: 'stale' };
   if (!r.ok && !isUnknown(r)) return { state: 'failed', err: r.err };
@@ -39,21 +44,24 @@ export async function setBackend(api: Api, realm: string, agent: '' | 'claude'):
 }
 
 /** Check again: one read, nothing sent. */
-export async function confirmBackend(api: Api, realm: string, agent: '' | 'claude'): Promise<ToggleResult> {
+export async function confirmBackend(api: Api, realm: string, agent: '' | Delegated): Promise<ToggleResult> {
   const back = await api.acpDefault(realm);
   if (isStale(back)) return { state: 'stale' };
-  // GET /acp/default, parsed (acp.ts delegatedOf): 'claude', or '' when Hoody's own agent is the default. A missing or unknown
+  // GET /acp/default, parsed (acp.ts delegatedOf): 'claude', 'antigravity', or '' when Hoody's own agent is the default. A missing or unknown
   // value proves nothing: not confirmed, and its hold stays.
   const now = back.ok ? delegatedOf(back.body) : null;
   return now !== null && now === agent ? { state: 'saved' } : { state: 'not_confirmed' };
 }
 
-export type SetupStep = 'install' | 'login';
+/** A setup step typed into a terminal. 'logout' is Antigravity's sign-out only (Claude Code's section never offers it). */
+export type SetupStep = 'install' | 'login' | 'logout';
 
-/** Whether a fresh read of Claude Code (claudeOf) says the typed step is done: a sign-in once it reads signed in; an install
- *  or update once it reads installed and current, whatever its sign-in. Unknown, failed or not yet done reads are not. */
+/** Whether a fresh read of Claude Code (claudeOf) says the typed step is done: a sign-in once it reads signed in; a sign-out
+ *  once it reads signed out; an install or update once it reads installed and current, whatever its sign-in. Unknown,
+ *  failed or not yet done reads are not. */
 export function setupDone(step: SetupStep, cc: ClaudeCode): boolean {
   if (step === 'login') return cc.state === 'signed_in';
+  if (step === 'logout') return cc.state === 'signed_out';
   return cc.state === 'signed_in' || cc.state === 'signed_out' || cc.state === 'sign_in_unknown';
 }
 /** `unknown`: the create's answer was lost or is not the kit's receipt for terminal `n`, so `n` may exist (its incarnation, the
@@ -133,7 +141,12 @@ const BAND_SIZE = RUN_BAND[1] - RUN_BAND[0] + 1;
 /** `ready(owned)` is awaited once the terminal exists (made now, or the one handed in) and before the command is
  *  written: the section draws the terminal there and waits for its frame to attach (waitAttached), so the program
  *  prints at the size the person sees. It never rejects; after it `left` is asked again. */
-export async function typeSetup(api: TermApi & Pick<Api, 'termOn'>, step: SetupStep, user: string, owned: TermOwned | null, left: () => boolean = () => false, pending: number | null = null, sending?: (n: number) => void, ready?: (owned: TermOwned) => Promise<void>): Promise<SetupResult> {
+/** `may()` (optional) is asked synchronously right before the create and right before the write, with nothing awaited
+ *  between: false sends neither (a terminal made here is closed, 'stale'). Never asked after the write. */
+/** `command`: what is typed (Claude Code's fixed command for the step when not given; Antigravity passes its own, checked
+ *  by agyLink.ts agyCommandsOf). A step with no fixed command ('logout') and no `command` types nothing: 'failed'. */
+export async function typeSetup(api: TermApi & Pick<Api, 'termOn'>, step: SetupStep, user: string, owned: TermOwned | null, left: () => boolean = () => false, pending: number | null = null, sending?: (n: number) => void, ready?: (owned: TermOwned) => Promise<void>, command: string | undefined = step === 'logout' ? undefined : COMMANDS[step], may: () => boolean = () => true): Promise<SetupResult> {
+  if (command === undefined || command === '') return { state: 'failed' };
   const t: TermApi = api.termOn ? api.termOn() : api;
   let o = owned;
   let made = false;
@@ -148,6 +161,7 @@ export async function typeSetup(api: TermApi & Pick<Api, 'termOn'>, step: SetupS
     if (!caps.ok) return { state: 'unsupported' };
     // A create whose answer was lost, and a read then did not find it, is asked again under its own number (exclusive), never a new one.
     const n = pending ?? BAND_FIRST + Math.floor(Math.random() * BAND_SIZE);
+    if (!may()) return { state: 'stale' };
     sending?.(n);
     const c = await t.termCreate(n, user);
     if (isStale(c)) return { state: 'stale' };
@@ -172,7 +186,8 @@ export async function typeSetup(api: TermApi & Pick<Api, 'termOn'>, step: SetupS
     await ready(o);
     if (left()) return quit();
   }
-  const w = await t.termWrite(o, COMMANDS[step]);
+  if (!may()) return quit();
+  const w = await t.termWrite(o, command);
   if (isStale(w) || left()) return quit();
   if (w.ok || isUnknown(w)) return { state: 'typed', owned: o };
   if (made) await closeSetup(t, o);

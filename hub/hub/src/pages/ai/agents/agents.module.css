@@ -9,13 +9,6 @@
   min-inline-size: 0;
 }
 
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-  min-width: 0;
-}
-
 /* The agent's file under the tools: the changed-chat note's Reset to shipped moves focus here (it has no control of its
    own to land on). */
 .file {

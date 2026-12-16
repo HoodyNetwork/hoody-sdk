@@ -1,6 +1,6 @@
 // raw.tsx in the terminal: the same names drawn with the terminal's own boxes and text.
 // - Points / Point: one "• " line per point, wrapped under its text.
-// - CodeLeaf: an id on one line, cut with an ellipsis when it does not fit (the web's truncate class).
+// - CodeLeaf shows an id on one line with an ellipsis when it runs out of room.
 // - Bidi: the text as it is (a terminal line has one direction).
 // - GroupBox: a group node named by its label.
 // - Block: a cell of the new-chat strip, a column with the cell's padding (the web's 14 px is two columns and one row).

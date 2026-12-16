@@ -76,7 +76,7 @@
   "th.max": "الحد الأقصى",
   "th.unsupported": "{{level}} (لا يدعمه هذا النموذج)",
   "th.field": "التفكير: {{level}}",
-  "foot.cancel": "ألغ",
+  "foot.cancel": "إلغاء",
   "foot.use": "استخدم هذا النموذج",
   "out.pending": "لم يتم التأكيد بعد. لن يتغير أي شيء آخر حتى يصل الرد.",
   "fld.noComputer": "اختر جهازا",

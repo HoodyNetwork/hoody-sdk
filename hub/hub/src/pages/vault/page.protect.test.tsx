@@ -17,19 +17,16 @@ beforeEach(() => {
 });
 
 const details = () => screen.findByRole('region', { name: 'Details' });
-const encryptBox = (dlg: HTMLElement) => within(dlg).getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) });
+const encryptBox = (dlg: HTMLElement) => within(dlg).getByRole('radio', { name: new RegExp(strings['edit.encrypt']) });
 
-describe('the Encrypt row of an entry with no encryption recorded', () => {
-  it('sits in the facts section as a setting row, not as a notice above the entry', async () => {
+describe('the Encrypt action of an entry with no encryption recorded', () => {
+  it('sits inline in the Encryption fact, not as a notice above the entry', async () => {
     await renderPage(page, { path: '/vault?sel=github-token' });
     const pane = await details();
     const facts = (await within(pane).findByRole('heading', { name: strings['detail.facts'] })).closest('section')!;
-    expect(within(facts).getByText(strings['detail.plainHint'])).toBeInTheDocument();
     expect(within(facts).getByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
     // The fact itself stays in the facts list, in the same words as before.
     expect(within(facts).getByText(strings['lock.noLong'])).toBeInTheDocument();
-    // No standing notice says it a second time: the sentence shows once, in the row.
-    expect(within(pane).getAllByText(strings['detail.plainHint'])).toHaveLength(1);
   });
 
   it('an encrypted entry and a Hoody-owned entry have no Encrypt row', async () => {

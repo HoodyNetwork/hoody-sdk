@@ -391,7 +391,17 @@ describe('download and save', () => {
       expect(save('a', parts, {})).toEqual({ refused: 'MAXBYTES_INVALID' });
       expect((save('...', [], { maxBytes: 1 }) as { name: string }).name).toBe('download');
       expect((save('x'.repeat(300), [], { maxBytes: 1 }) as { name: string }).name.length).toBe(120);
-      expect(clicks.length).toBe(3);
+      // Letters and digits of any script stay; control, path, bidi and reserved characters go; the extension survives an empty stem.
+      const named = (n: string) => (save(n, [], { maxBytes: 1 }) as { name: string }).name;
+      expect(named('報告書.pdf')).toBe('報告書.pdf');
+      expect(named('Résumé août 2026.docx')).toBe('Résumé août 2026.docx');
+      expect(named('تقرير-٢٠٢٦.txt')).toBe('تقرير-٢٠٢٦.txt');
+      expect(named('???.pdf')).toBe('download.pdf');
+      expect(named('😀😀.png')).toBe('download.png');
+      expect(named('../../報告書\u202Efdp.exe')).toBe('報告書fdp.exe');
+      expect(named('a/b\\c:d*e?.txt')).toBe('abcde.txt');
+      expect(Array.from(named('字'.repeat(300))).length).toBe(120);
+      expect(clicks.length).toBe(11);
     } finally {
       HTMLAnchorElement.prototype.click = realClick;
       URL.createObjectURL = realCreate;

@@ -1,10 +1,10 @@
 // The computers page: a list/detail layout. The list is a DataTable; the selection (a short
 // handle, never the full id) and the tab live in the URL, so Back and deep links work. The Servers
 // view is the second half of the page.
-import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside } from '@kit';
+import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, SR_ONLY, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside } from '@kit';
 import { chooseComputer, hostEnv, useAgentScopeFacts, useCan, useComputersAll } from '@core';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { pressBefore, useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, useServers, useShownRealm, useSubscriptions } from './data';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { pressBefore, useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
 import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, projectsInView, serverKey, serverLabel, type Op } from './logic';
 import { useOut } from './parts/useOut';
 import strings from './strings.en.json';
@@ -13,6 +13,7 @@ import { programUrl } from './urls';
 import { ComputersList } from './parts/ComputersList';
 import { CreateDrawer } from './parts/CreateDrawer';
 import { ColourDialog, DeleteComputer, MakeCurrentConfirm, RenameDialog, StopConfirm } from './parts/Dialogs';
+import { DefaultDelete, MakeDefaultConfirm, useDeleteGate } from './parts/DefaultSwitch';
 import { DetailView } from './parts/DetailView';
 import type { PortsOverlay } from './parts/Ports';
 import { useProgramOps } from './parts/programOps';
@@ -31,11 +32,15 @@ import { StatStrip } from './parts/StatStrip';
 import { useViewSwitch } from './parts/ViewSwitch';
 import { ZeroState } from './parts/ZeroState';
 import { ZeroWrap } from './parts/ZeroBits';
-import s from './parts/parts.module.css';
 import { pageFaq } from './faq';
+import { serverFilterOptions } from './parts/serverShown';
 
 // 'create' and 'newProject' may carry the computer Get a computer is copying, so New project returns to that copy.
-type Overlay = { kind: 'create' | 'newProject' | 'import'; from?: Computer } | { kind: PortsOverlay | 'removeAlias' | 'copyNewProject'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean } | { kind: 'stop' | 'restart' | 'makeCurrent'; c: Computer } | null;
+/** How long an opening drawer waits for its fresh servers read before it shows the servers already known. */
+// Longer than the bounded subscriptions read (15 s plus core's slack), so a slow plan read is still waited for.
+const PLACE_WAIT_MS = 21_000;
+
+type Overlay = { kind: 'create' | 'newProject' | 'import'; from?: Computer } | { kind: PortsOverlay | 'removeAlias' | 'copyNewProject'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean; guided?: boolean } | { kind: 'stop' | 'restart' | 'makeCurrent' | 'makeDefault'; c: Computer } | { kind: 'defaultDelete'; c: Computer; n: number; refused?: string } | null;
 
 export default function ComputersPage() {
   const t = useStrings(strings);
@@ -50,6 +55,9 @@ export default function ComputersPage() {
   const servers = useServers();
   const narrow = useContainerNarrow(600);
   const subs = useSubscriptions();
+  // Where a computer may go (create, copy, the plan filter): the servers list and the live paid subscriptions' servers.
+  const place = usePlaceServers();
+  const placeRefetch = place.refetch;
   const caps = useCaps();
   const currentId = useCurrentComputerId();
   const [sel, select] = useSearchParam('sel');
@@ -58,6 +66,22 @@ export default function ComputersPage() {
   const [wantAlias, setWantAlias] = useSearchParam('alias');
   const [usageOn, setUsageOn] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  // Opening Get a computer or Copy reads the servers again (a plan bought a moment ago, in another page or tab, is there).
+  // Until that read answers the drawer is given no servers (it shows them loading), so it never picks a default from the
+  // older list.
+  const placeOpen = overlay?.kind === 'create' || overlay?.kind === 'copy' ? overlay.kind : null;
+  // `freshFor`: the drawer whose opening read has answered; from the first render of an opening it is not that one.
+  const [freshFor, setFreshFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!placeOpen) return;
+    let live = true;
+    const done = () => { if (live) setFreshFor(placeOpen); };
+    // A read that does not answer never keeps the drawer waiting: after PLACE_WAIT_MS it shows what is known.
+    const late = setTimeout(done, PLACE_WAIT_MS);
+    void placeRefetch().finally(done);
+    return () => { live = false; clearTimeout(late); setFreshFor(null); };
+  }, [placeOpen, placeRefetch]);
+  const placeShown = placeOpen !== null && freshFor !== placeOpen ? undefined : place.data;
   // Make current's spoken answer (its result shows in place, with no toast): one polite status line, kept mounted.
   const [said, setSaid] = useState('');
   const [newProject, setNewProject] = useState(false);
@@ -74,7 +98,7 @@ export default function ComputersPage() {
   // pagination names no later page (pressBefore, listWholeOf), so a realm that fits one page sends no other read and a
   // short page that names a later one is walked.
   const allPages = useComputersAll({ enabled: computers.data !== undefined && pressBefore(computers.data) === undefined });
-  const reload = useCallback(() => { allPages.retry(); return Promise.all([computers.refetch(), servers.refetch()]); }, [computers, servers, allPages]);
+  const reload = useCallback(() => { allPages.retry(); return Promise.all([computers.refetch(), placeRefetch()]); }, [computers, placeRefetch, allPages]);
   const lifecycle = useLifecycleOps(reload);
   const programOps = useProgramOps();
 
@@ -140,23 +164,28 @@ export default function ComputersPage() {
     if (byTail && wantTake !== undefined) setWantTake(undefined, { replace: true });
     select(namedHandle, { replace: true, keepScroll: true });
   }, [sel, namedHandle, byTail, wantAlias, wantTake, select, setWantAlias, setWantTake]);
-  const serverOptions = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const c of list ?? []) seen.set(serverKey(c), serverLabel(c).name);
-    return [...seen].map(([key, name]) => ({ key, name }));
-  }, [list]);
-  // Free or paid: the computer's server in the servers list (by id, else by name); unknown until it loads.
+  // Each server by its own name, else its place (a paid plan's server is never named by the machine it runs on).
+  const serverOptions = useMemo(() => serverFilterOptions(list, place.data, t('fact.server')), [list, place.data, t]);
+  // Free or paid: the computer's server among the servers (by id, else by name); unknown until they load.
   const planOf = useMemo(() => {
     const by = new Map<string, 'free' | 'paid'>();
-    for (const x of servers.data ?? []) {
+    for (const x of place.data ?? []) {
       by.set(x.id, x.free ? 'free' : 'paid');
-      if (!by.has(x.name)) by.set(x.name, x.free ? 'free' : 'paid');
+      // Only a row that has a name is found by it (a plan that names no server yet has none).
+      if (x.name && !by.has(x.name)) by.set(x.name, x.free ? 'free' : 'paid');
     }
     return (c: Computer) => by.get(serverKey(c)) ?? by.get(serverLabel(c).name);
-  }, [servers.data]);
+  }, [place.data]);
 
   const openOverlay = (o: Overlay) => setOverlay(o);
-  const closeOverlay = () => setOverlay(null);
+  const closeOverlay = useCallback(() => setOverlay(null), []);
+  // The account's default (parts/DefaultSwitch.tsx): Delete on a live default is never the plain delete. The owner's,
+  // in a sign-in session under All realms, is the guided delete, mounted once per opening (`n` keys it); anywhere else,
+  // or while whose it is is not known, its menu entry is off with why and the handler does nothing.
+  const gateOf = useDeleteGate(shownProjects);
+  const openings = useRef(0);
+  const openGuided = useCallback((c: Computer, refused?: string) => setOverlay({ kind: 'defaultDelete', c, n: ++openings.current, ...(refused ? { refused } : {}) }), []);
+  const openDelete = useCallback((c: Computer) => setOverlay({ kind: 'delete', c, guided: true }), []);
 
   // A start, stop or restart of this computer out or held: no lifecycle press acts and no confirm opens, from any entry
   // point (head, menu, tab actions, page keys); the controls say why (menu.lifecycleWait).
@@ -189,10 +218,19 @@ export default function ComputersPage() {
       case 'logs':
         out.logsOf(handleOf(c));
         break;
+      case 'makeDefault':
+        // Asked first (MakeDefaultConfirm, bound to this computer). The top bar's current computer never changes here.
+        openOverlay({ kind: 'makeDefault', c });
+        break;
+      case 'delete': {
+        const gate = gateOf(c);
+        if (gate.kind === 'guided') openGuided(c);
+        else if (gate.kind === 'plain') openOverlay({ kind: a, c });
+        break;
+      }
       case 'rename':
       case 'realms':
       case 'copy':
-      case 'delete':
         openOverlay({ kind: a, c });
         break;
       case 'ssh':
@@ -314,11 +352,11 @@ export default function ComputersPage() {
 
   const overlays = (
     <>
-      <span className={s.srOnly} role="status">{said}</span>{/* spoken result of Make current, which answers in place with no toast */}
+      <span className={SR_ONLY} role="status">{said}</span>{/* spoken result of Make current, which answers in place with no toast */}
       <CreateDrawer
         isOpen={overlay?.kind === 'create'}
-        servers={servers.data}
-        serversError={servers.isError}
+        servers={placeShown}
+        serversError={place.isError}
         projects={projects.data}
         realms={realms.data}
         computers={list}
@@ -345,8 +383,9 @@ export default function ComputersPage() {
         onOpenChange={(o) => !o && setBulk(null)}
         title={bulk ? t(`bulk.${bulk.op}.title`, { count: bulkRows.length }) : ''}
         body={t('bulk.body')}
+        confirmIcon={bulk?.op === 'stop' ? 'stop' : 'reload'}
         confirmLabel={bulk ? t(`menu.${bulk.op}`) : ''}
-          onConfirm={() => {
+        onConfirm={() => {
           if (bulk) {
             for (const c of bulkRows) void lifecycle.run(c, bulk.op);
             bulk.clear();
@@ -358,7 +397,22 @@ export default function ComputersPage() {
       <ColourDialog c={overlay?.kind === 'colour' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
       {/* One delete dialog for the page: a project's Computers tab opens it for an expired computer too (expired: the base
           host's delete). Keyed by that, so a mount never switches its change. */}
-      <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { select(undefined); void reload(); }} />
+      <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { select(undefined); void reload(); }} onStale={() => void reload()}
+        {...(overlay?.kind === 'delete' && overlay.guided ? { onRefused: openGuided } : {})} />
+      <MakeDefaultConfirm c={overlay?.kind === 'makeDefault' ? overlay.c : null} onClose={closeOverlay} />
+      {/* The guided delete of the default, mounted only while open and once per opening; once another computer is the
+          default, the normal typed delete above opens for the same computer as its own confirmation. */}
+      {overlay?.kind === 'defaultDelete' ? (
+        <DefaultDelete
+          key={`${overlay.c.id}:${overlay.n}`}
+          c={overlay.c}
+          opening={overlay.n}
+          {...(overlay.refused ? { refused: overlay.refused } : {})}
+          onClose={closeOverlay}
+          onDelete={openDelete}
+          {...(allows(caps, 'create') ? { onGet: () => openOverlay({ kind: 'create' }) } : {})}
+        />
+      ) : null}
       <SshDrawer c={overlay?.kind === 'ssh' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
       <RealmsDrawer
         c={overlay?.kind === 'realms' ? overlay.c : null}
@@ -371,7 +425,7 @@ export default function ComputersPage() {
       />
       {/* A computer from another realm, then the Realms drawer with the realm shown now ticked. */}
       <ImportDrawer isOpen={overlay?.kind === 'import'} realms={realms.data} {...(overlay?.kind === 'import' && overlay.from ? { initial: overlay.from.id } : {})} onClose={closeOverlay} onPick={(c) => openOverlay({ kind: 'realms', c, add: shownRealm })} />
-      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={projects.data} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={servers.data} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
+      <CopyDrawer c={overlay?.kind === 'copy' ? overlay.c : null} projects={projects.data} projectsError={projects.isError ? (projects.error ?? true) : undefined} projectsBusy={projects.isFetching} onProjectsRetry={() => void projects.refetch()} servers={placeShown} onClose={closeOverlay} onDone={() => void reload()} onNewProject={overlay?.kind === 'copy' ? () => openOverlay({ kind: 'copyNewProject', c: overlay.c }) : undefined} />
       <AliasDrawer c={overlay?.kind === 'alias' ? overlay.c : null} port={overlay?.kind === 'alias' ? (overlay.port ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <RemoveAlias c={overlay?.kind === 'removeAlias' ? overlay.c : null} alias={overlay?.kind === 'removeAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} onDone={() => undefined} />
       <AliasEditDrawer c={overlay?.kind === 'editAlias' ? overlay.c : null} alias={overlay?.kind === 'editAlias' ? (overlay.alias ?? null) : null} onClose={closeOverlay} />
@@ -392,9 +446,9 @@ export default function ComputersPage() {
   // (ListDetailPage, below) shows the same questions in its list pane. The views are exclusive, so one Questions section shows.
   // `notice` names which notice the view shows, so the page's notices slot holds only kit notices it can read: the
   // recovery bands, or the note about projects outside the realm.
-  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: 'held' | 'outside'; stats?: ReactNode } = {}) => (
+  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: 'held' | 'outside'; strip?: boolean } = {}) => (
     <>
-      <TablePage faq={{ items }} header={tableHeader} views={views} notice={extra.notice === 'held' ? heldDeletes : extra.notice === 'outside' ? <Band>{t('proj.outsideNote')}</Band> : undefined} stats={extra.stats}>
+      <TablePage faq={{ items }} header={tableHeader} views={views} notice={extra.notice === 'held' ? heldDeletes : extra.notice === 'outside' ? <Band>{t('proj.outsideNote')}</Band> : undefined} stats={extra.strip && list && list.length > 0 ? <StatStrip computers={list} servers={servers.data} /> : undefined}>
         {body}
       </TablePage>
       {overlays}
@@ -434,8 +488,10 @@ export default function ComputersPage() {
   const canExplainAll = canAccess && list !== undefined && list.length > 0;
   const toolbarActions: ToolbarAction[] = [
     { id: 'usage', label: t('usage.show'), selected: usageOn, onSelectedChange: setUsageOn },
-    ...(usageOn ? [{ id: 'usageReload', label: t('usage.reload'), icon: 'reload' as const, iconOnly: true, onPress: () => void usage.refetch() }] : []),
   ];
+  // One Refresh in the toolbar (the kit's, at the end): while usage shows it reads the usage again too, so the toolbar has
+  // no second reload icon of its own.
+  const refreshList = () => { retryList(); if (usageOn) void usage.refetch(); };
 
   if (noComputers) {
     return tableRoot(
@@ -457,11 +513,13 @@ export default function ComputersPage() {
       loading={computers.isPending}
       error={listError}
       onRetry={retryList}
+      onRefresh={refreshList}
       ops={lifecycle.ops}
       usage={usageOn ? usage.data : undefined}
+      usageOn={usageOn}
       servers={serverOptions}
-      planOf={servers.data ? planOf : undefined}
-      serverFor={(c: Computer) => serverOf(c, servers.data)}
+      planOf={place.data ? planOf : undefined}
+      serverFor={(c: Computer) => serverOf(c, place.data)}
       onAction={onAction}
       onBulk={onBulk}
       toolbarActions={sel === undefined && !narrow ? toolbarActions : undefined}
@@ -479,13 +537,14 @@ export default function ComputersPage() {
   );
 
   if (sel === undefined) {
-    return tableRoot(header, listEl, { stats: list && list.length > 0 ? <StatStrip computers={list} servers={servers.data} /> : undefined, notice: 'held' });
+    return tableRoot(header, listEl, { strip: true, notice: 'held' });
   }
 
   return (
     <>
       <ListDetailPage
         storageKey="computers"
+        listWidth={288}
         faq={{ items }}
         header={header}
         // On a phone with a computer open, only "< Computers" leads back (as Programs): no page tabs above it.

@@ -128,7 +128,8 @@ samp {
 }
 
 ::selection {
-  background: var(--hx-selected);
+  background: var(--hx-acc-soft);
+  color: var(--hx-ink);
 }
 
 /* Every scroller's bar: thin, its thumb a token of its own that shows on every panel (a hairline colour would leave it
@@ -168,7 +169,7 @@ samp {
 
   ::-webkit-scrollbar-thumb {
     border: var(--scrollbar-inset) solid transparent;
-    border-radius: 0;
+    border-radius: var(--r-0);
     background: var(--hx-scroll-thumb) padding-box;
   }
 

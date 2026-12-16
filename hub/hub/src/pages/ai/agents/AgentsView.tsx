@@ -4,7 +4,7 @@
 // with this agent" (New chat's `?agent=`) for every agent New chat may start, never a product-owned one. The parent may
 // own the chosen agent (URL state); without it the view keeps its own.
 import { useEffect, useRef, useState } from 'react';
-import { Band, DetailPage, ErrorState, LeaveGuard, LinkButton, ListDetailPage, Skeleton, Tag, TextButton, useGo, useShellData, useStrings } from '@kit';
+import { Band, Button, DetailPage, ErrorState, LeaveGuard, LinkButton, ListDetailPage, RowNote, Skeleton, Stack, TextButton, useGo, useShellData, useStrings } from '@kit';
 import { isRealmOrGlobal, registerSwitchGuard, useCurrentComputer } from '@core';
 import { useAiRealm } from '../aiRealm';
 import { agentsSource, useAgents } from './data';
@@ -13,6 +13,7 @@ import { links } from '../links';
 import { AgentList, useAgentListView } from './List';
 import { AgentFileSettings } from './FileSettings';
 import { AgentOverview } from './Overview';
+import { NewAgent } from './NewAgent';
 import { provenanceWord } from './words';
 import { AgentSource } from './Source';
 import { AgentTools } from './Tools';
@@ -55,6 +56,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   // The list read's whole identity (account, realm, generation, computer, the realm it names): what is kept from a read, and
   // the editors, belong to it alone.
   const readKey = agentsSource.useQueryHash('list', realm);
+  const [newAt, setNewAt] = useState<string | null>(null);
   const [ownSel, setOwnSel] = useState<string | null>(null);
   // The host's choice that was just deleted, while the host has not moved off it (it gave no onDeleted).
   const [deleted, setDeleted] = useState<string | null>(null);
@@ -154,6 +156,9 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   // Closing the detail (its ×, Back on a phone, Escape). A host that owns the choice moves its route, and that change
   // alone is the leave: the route guard above asks once, so asking here as well would ask twice (a confirmed leave does
   // not clear what the editors hold until they unmount). Without a host the view clears its own choice behind its check.
+  const canCreate = computer && realm && !p.paused;
+  const openCreate = canCreate ? () => setNewAt(readKey) : undefined;
+  const createAction = openCreate ? <Button variant="primary" icon="plus" onPress={openCreate}>{t('create.open')}</Button> : undefined;
   const close = () => (p.onSelect ? go(links.agents) : askLeave(() => setOwnSel(null)));
   return (
     <>
@@ -177,7 +182,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
             </>
           ) : undefined
         }
-        header={{ title: t('title'), subtitle: computerName ? t('subtitle', { computer: computerName }) : t('subtitleBare') }}
+        header={{ title: t('title'), subtitle: computerName ? t('subtitle', { computer: computerName }) : t('subtitleBare'), actions: rows?.length === 0 && !failed ? undefined : createAction }}
         selected={selected ?? undefined}
         onClose={close}
         list={
@@ -193,6 +198,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
               onSelect={select}
               onRetry={read.retry}
               onRefresh={read.retry}
+              onCreate={openCreate}
             />
           )
         }
@@ -201,14 +207,14 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
             <DetailPage
               header={{
                 title: agent.name,
-                meta: <Tag>{provenanceWord(t, agent)}</Tag>,
+                meta: <RowNote>{provenanceWord(t, agent)}</RowNote>,
                 subtitle: agent.description || t('ov.noDescription'),
                 // Product-owned agents (bot, script-writer) are Hoody's to start: New chat never offers them.
                 actions: agent.productOwned ? undefined : <LinkButton href={links.newChatWith(agent.name)} size="sm">{t('detail.newChat')}</LinkButton>,
               }}
               footer={toolsBar ? <div ref={setFooterEl} className={s.footer} /> : undefined}
             >
-              <div className={s.detail}>
+              <Stack gap={6}>
                 {/* Keyed like the other editors: a model change's chooser, busy send or pending outcome never carries to another agent.
                     Siblings need keys of their own: two children on one key leave React's old overview mounted on a switch. */}
                 <AgentOverview key={`ov\u0000${editorKey}`} agent={agent} onModelSaved={read.retry} />
@@ -259,7 +265,7 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
                     onReset={read.retry}
                   />
                 </div>
-              </div>
+              </Stack>
             </DetailPage>
           ) : selected && rows !== undefined && !failed ? (
             <p className={s.note}>{t('state.gone', { name: selected })}</p>
@@ -268,6 +274,10 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
           ) : null
         }
       />
+      {computer && realm && canCreate && newAt === readKey && (
+        <NewAgent key={readKey} target={computer} realm={realm} taken={rows?.map((row) => row.name) ?? []}
+          onClose={() => setNewAt(null)} onRefresh={read.retry} onCreated={() => { setNewAt(null); read.retry(); }} />
+      )}
     </>
   );
 }

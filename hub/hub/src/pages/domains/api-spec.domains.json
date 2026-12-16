@@ -1,0 +1,7992 @@
+{
+ "about": "The /domains routes of the Hoody API, for contract.test.ts: method + path, query, If-Match, body and the declared 2xx answer schemas, copied from the API's openapi.json by the refresh mode of contract.test.ts.",
+ "routes": {
+  "POST /domains": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "name",
+     "idempotency_key"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253
+     },
+     "years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 1
+     },
+     "registration_mode": {
+      "type": "string",
+      "enum": [
+       "own_name",
+       "through_hoody"
+      ],
+      "default": "own_name"
+     },
+     "contact_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{24}$"
+     },
+     "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "first_name": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "last_name": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 128
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string",
+        "maxLength": 32
+       },
+       "address1": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 128
+       },
+       "city": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "state": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 64
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 16
+       },
+       "country": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 2
+       }
+      }
+     },
+     "contact_updated_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "save_contact": {
+      "type": "boolean",
+      "default": false
+     },
+     "nameservers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 13,
+      "items": {
+       "type": "string",
+       "maxLength": 253
+      }
+     },
+     "auto_renew": {
+      "type": "boolean",
+      "default": true
+     },
+     "renew_lead_days": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 120
+     },
+     "accept_registration_agreement": {
+      "type": "boolean"
+     },
+     "accept_license_terms": {
+      "type": "boolean"
+     },
+     "acknowledge_not_escrowed": {
+      "type": "boolean"
+     },
+     "whois_privacy": {
+      "type": "boolean"
+     },
+     "accept_public_whois": {
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+     },
+     "max_charge_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999999
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "order": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "register",
+           "renew",
+           "restore",
+           "transfer_in"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "domain_id": {
+          "type": "string",
+          "nullable": true
+         },
+         "years": {
+          "type": "integer"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "queued",
+           "submitted",
+           "waiting_registry",
+           "completed",
+           "failed"
+          ]
+         },
+         "outcome_pending": {
+          "type": "boolean"
+         },
+         "total_cents": {
+          "type": "integer"
+         },
+         "refund": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "completed"
+            ]
+           },
+           "amount_cents": {
+            "type": "integer"
+           }
+          }
+         },
+         "refund_debt_paid_cents": {
+          "type": "integer",
+          "nullable": true
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "result_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "failure": {
+          "type": "string",
+          "enum": [
+           "refused",
+           "not_sent",
+           "resolved"
+          ]
+         }
+        }
+       },
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "replayed": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains": {
+   "query": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 50
+    },
+    "cursor": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{24}$"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "pending",
+      "active",
+      "expired",
+      "redemption",
+      "pending_delete",
+      "deleted",
+      "failed",
+      "transferred_out"
+     ]
+    }
+   },
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "name": {
+           "type": "string"
+          },
+          "tld": {
+           "type": "string"
+          },
+          "https_only": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "active",
+            "expired",
+            "redemption",
+            "pending_delete",
+            "deleted",
+            "failed",
+            "transferred_out"
+           ]
+          },
+          "holds": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "kind": {
+              "type": "string",
+              "enum": [
+               "verification",
+               "abuse",
+               "payment_dispute",
+               "registry"
+              ]
+             },
+             "since": {
+              "type": "string",
+              "format": "date-time"
+             }
+            }
+           }
+          },
+          "registration_mode": {
+           "type": "string",
+           "enum": [
+            "own_name",
+            "through_hoody"
+           ]
+          },
+          "registrant": {
+           "type": "object",
+           "properties": {
+            "first_name": {
+             "type": "string",
+             "nullable": true
+            },
+            "last_name": {
+             "type": "string",
+             "nullable": true
+            },
+            "organization": {
+             "type": "string",
+             "nullable": true
+            },
+            "email": {
+             "type": "string",
+             "nullable": true
+            },
+            "country": {
+             "type": "string",
+             "nullable": true
+            }
+           }
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "registered_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true
+          },
+          "expires_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true
+          },
+          "transfer_lock": {
+           "type": "boolean",
+           "nullable": true
+          },
+          "transfer_out": {
+           "type": "object",
+           "properties": {
+            "method": {
+             "type": "string",
+             "enum": [
+              "code",
+              "by_request"
+             ]
+            },
+            "request": {
+             "type": "object",
+             "nullable": true,
+             "properties": {
+              "id": {
+               "type": "string",
+               "pattern": "^[0-9a-f]{24}$"
+              },
+              "status": {
+               "type": "string",
+               "enum": [
+                "requested",
+                "in_progress",
+                "sent",
+                "refused",
+                "completed"
+               ]
+              },
+              "requested_at": {
+               "type": "string",
+               "format": "date-time"
+              },
+              "due_at": {
+               "type": "string",
+               "format": "date-time"
+              },
+              "masked_recipient": {
+               "type": "string",
+               "nullable": true
+              },
+              "code_works_after_unlock": {
+               "type": "boolean"
+              },
+              "unlock_blocked": {
+               "type": "boolean"
+              },
+              "can_cancel": {
+               "type": "boolean"
+              },
+              "sent_at": {
+               "type": "string",
+               "format": "date-time",
+               "nullable": true
+              }
+             }
+            }
+           }
+          },
+          "nameservers": {
+           "type": "object",
+           "properties": {
+            "mode": {
+             "type": "string",
+             "enum": [
+              "hoody",
+              "custom"
+             ]
+            },
+            "hosts": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            },
+            "max_hosts": {
+             "type": "integer",
+             "minimum": 2,
+             "maximum": 13
+            }
+           }
+          },
+          "verification": {
+           "type": "object",
+           "properties": {
+            "status": {
+             "type": "string",
+             "nullable": true,
+             "enum": [
+              "unverified",
+              "pending",
+              "verified",
+              "suspended",
+              "manual_review",
+              "not_required",
+              "not_reported",
+              null
+             ]
+            },
+            "deadline_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true
+            },
+            "email_masked": {
+             "type": "string",
+             "nullable": true
+            }
+           }
+          },
+          "whois_privacy": {
+           "type": "object",
+           "properties": {
+            "enabled": {
+             "type": "boolean"
+            },
+            "status": {
+             "type": "string",
+             "enum": [
+              "active",
+              "updating",
+              "unavailable"
+             ]
+            }
+           },
+           "nullable": true
+          },
+          "renewal": {
+           "type": "object",
+           "properties": {
+            "auto_renew": {
+             "type": "boolean"
+            },
+            "renew_lead_days": {
+             "type": "integer"
+            },
+            "renews_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true
+            },
+            "charge_cents": {
+             "type": "integer",
+             "nullable": true
+            },
+            "years": {
+             "type": "integer",
+             "nullable": true
+            },
+            "will_renew": {
+             "type": "boolean",
+             "nullable": true
+            },
+            "wallet_coverage": {
+             "type": "string",
+             "nullable": true,
+             "enum": [
+              "covers_term",
+              "covers_nothing",
+              null
+             ]
+            },
+            "renewing": {
+             "type": "boolean"
+            },
+            "min_years": {
+             "type": "integer",
+             "nullable": true
+            },
+            "max_years": {
+             "type": "integer",
+             "nullable": true
+            },
+            "term_ceiling_years": {
+             "type": "integer",
+             "nullable": true
+            },
+            "grace_days": {
+             "type": "integer",
+             "nullable": true
+            },
+            "grace_renewal_online": {
+             "type": "boolean",
+             "nullable": true
+            },
+            "grace_ends_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true
+            },
+            "restore_available": {
+             "type": "boolean",
+             "nullable": true
+            },
+            "moved_away": {
+             "type": "boolean"
+            }
+           }
+          },
+          "dns": {
+           "type": "object",
+           "properties": {
+            "zone_version": {
+             "type": "integer"
+            },
+            "etag": {
+             "type": "string"
+            },
+            "publish_status": {
+             "type": "string",
+             "enum": [
+              "pending",
+              "published",
+              "failed"
+             ]
+            },
+            "published_at": {
+             "type": "string",
+             "format": "date-time",
+             "nullable": true
+            },
+            "record_types": {
+             "type": "array",
+             "items": {
+              "type": "string",
+              "enum": [
+               "A",
+               "AAAA",
+               "CNAME",
+               "MX",
+               "SRV",
+               "TXT"
+              ]
+             }
+            },
+            "priority_min": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 65535
+            },
+            "priority_max": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 65535
+            },
+            "ttl_editable": {
+             "type": "boolean"
+            },
+            "ttl_min": {
+             "type": "integer"
+            },
+            "ttl_max": {
+             "type": "integer"
+            },
+            "ttl_default": {
+             "type": "integer"
+            }
+           }
+          },
+          "point": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "computer_id": {
+             "type": "string"
+            },
+            "host": {
+             "type": "string",
+             "enum": [
+              "www"
+             ]
+            },
+            "apex": {
+             "type": "string",
+             "enum": [
+              "redirect",
+              "none"
+             ]
+            },
+            "status": {
+             "type": "string",
+             "enum": [
+              "active",
+              "waiting_dns"
+             ]
+            },
+            "port": {
+             "type": "integer",
+             "nullable": true,
+             "minimum": 1,
+             "maximum": 65535
+            },
+            "program": {
+             "type": "string"
+            },
+            "target_path": {
+             "type": "string",
+             "nullable": true
+            }
+           }
+          },
+          "mail": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "status": {
+             "type": "string",
+             "enum": [
+              "pending",
+              "active",
+              "failing"
+             ]
+            }
+           }
+          }
+         }
+        }
+       },
+       "next_cursor": {
+        "type": "string",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/check": {
+   "query": {
+    "names": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2700
+    }
+   },
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "available",
+            "taken",
+            "premium",
+            "unsupported_tld",
+            "invalid",
+            "review_required",
+            "temporarily_unavailable",
+            "unchecked"
+           ]
+          },
+          "price": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "register_cents": {
+             "type": "integer",
+             "nullable": true
+            },
+            "renew_cents": {
+             "type": "integer",
+             "nullable": true
+            },
+            "currency": {
+             "type": "string",
+             "enum": [
+              "USD"
+             ]
+            },
+            "first_year_discount": {
+             "type": "object",
+             "nullable": true,
+             "properties": {
+              "register_cents": {
+               "type": "integer"
+              },
+              "list_register_cents": {
+               "type": "integer"
+              },
+              "ends_at": {
+               "type": "string",
+               "format": "date-time"
+              }
+             }
+            }
+           }
+          },
+          "modes": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "enum": [
+             "own_name",
+             "through_hoody"
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/contacts": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "label": {
+           "type": "string"
+          },
+          "is_default": {
+           "type": "boolean"
+          },
+          "first_name": {
+           "type": "string"
+          },
+          "last_name": {
+           "type": "string"
+          },
+          "organization": {
+           "type": "string",
+           "nullable": true
+          },
+          "email": {
+           "type": "string",
+           "maxLength": 254
+          },
+          "phone": {
+           "type": "string"
+          },
+          "address1": {
+           "type": "string"
+          },
+          "address2": {
+           "type": "string",
+           "nullable": true
+          },
+          "city": {
+           "type": "string"
+          },
+          "state": {
+           "type": "string",
+           "nullable": true
+          },
+          "postal_code": {
+           "type": "string",
+           "nullable": true
+          },
+          "country": {
+           "type": "string"
+          },
+          "email_masked": {
+           "type": "string"
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "updated_at": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/contacts": {
+   "query": {},
+   "headers": {
+    "idempotency-key": {
+     "required": false
+    }
+   },
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "label",
+     "first_name",
+     "last_name",
+     "email",
+     "phone",
+     "address1",
+     "city",
+     "country"
+    ],
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "first_name": {
+      "type": "string"
+     },
+     "last_name": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string",
+      "nullable": true
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254
+     },
+     "phone": {
+      "type": "string"
+     },
+     "address1": {
+      "type": "string"
+     },
+     "address2": {
+      "type": "string",
+      "nullable": true
+     },
+     "city": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "nullable": true
+     },
+     "postal_code": {
+      "type": "string",
+      "nullable": true
+     },
+     "country": {
+      "type": "string"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "label": {
+        "type": "string"
+       },
+       "is_default": {
+        "type": "boolean"
+       },
+       "first_name": {
+        "type": "string"
+       },
+       "last_name": {
+        "type": "string"
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string"
+       },
+       "address1": {
+        "type": "string"
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true
+       },
+       "city": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string",
+        "nullable": true
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true
+       },
+       "country": {
+        "type": "string"
+       },
+       "email_masked": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/contacts/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "label": {
+        "type": "string"
+       },
+       "is_default": {
+        "type": "boolean"
+       },
+       "first_name": {
+        "type": "string"
+       },
+       "last_name": {
+        "type": "string"
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string"
+       },
+       "address1": {
+        "type": "string"
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true
+       },
+       "city": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string",
+        "nullable": true
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true
+       },
+       "country": {
+        "type": "string"
+       },
+       "email_masked": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/contacts/{}": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "minProperties": 1,
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "is_default": {
+      "type": "boolean"
+     },
+     "first_name": {
+      "type": "string"
+     },
+     "last_name": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string",
+      "nullable": true
+     },
+     "email": {
+      "type": "string",
+      "maxLength": 254
+     },
+     "phone": {
+      "type": "string"
+     },
+     "address1": {
+      "type": "string"
+     },
+     "address2": {
+      "type": "string",
+      "nullable": true
+     },
+     "city": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "nullable": true
+     },
+     "postal_code": {
+      "type": "string",
+      "nullable": true
+     },
+     "country": {
+      "type": "string"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "label": {
+        "type": "string"
+       },
+       "is_default": {
+        "type": "boolean"
+       },
+       "first_name": {
+        "type": "string"
+       },
+       "last_name": {
+        "type": "string"
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string"
+       },
+       "address1": {
+        "type": "string"
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true
+       },
+       "city": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string",
+        "nullable": true
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true
+       },
+       "country": {
+        "type": "string"
+       },
+       "email_masked": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "DELETE /domains/contacts/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "deleted": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/contacts/{}/make-default": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "label": {
+        "type": "string"
+       },
+       "is_default": {
+        "type": "boolean"
+       },
+       "first_name": {
+        "type": "string"
+       },
+       "last_name": {
+        "type": "string"
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string"
+       },
+       "address1": {
+        "type": "string"
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true
+       },
+       "city": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string",
+        "nullable": true
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true
+       },
+       "country": {
+        "type": "string"
+       },
+       "email_masked": {
+        "type": "string"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/limits": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "registrations_day": {
+        "type": "object",
+        "properties": {
+         "used": {
+          "type": "integer"
+         },
+         "max": {
+          "type": "integer"
+         }
+        }
+       },
+       "domains_held": {
+        "type": "object",
+        "properties": {
+         "used": {
+          "type": "integer"
+         },
+         "max": {
+          "type": "integer"
+         }
+        }
+       },
+       "contacts": {
+        "type": "object",
+        "properties": {
+         "used": {
+          "type": "integer"
+         },
+         "max": {
+          "type": "integer"
+         }
+        }
+       },
+       "years_per_order": {
+        "type": "object",
+        "properties": {
+         "max": {
+          "type": "integer"
+         }
+        }
+       },
+       "dns_writes_enabled": {
+        "type": "boolean"
+       },
+       "point_enabled": {
+        "type": "boolean"
+       },
+       "apex_redirect_enabled": {
+        "type": "boolean"
+       },
+       "purchase_enabled": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/orders": {
+   "query": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200,
+     "default": 50
+    },
+    "cursor": {
+     "type": "string",
+     "maxLength": 64
+    },
+    "domain": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 253
+    }
+   },
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "register",
+            "renew",
+            "restore",
+            "transfer_in"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "domain_id": {
+           "type": "string",
+           "nullable": true
+          },
+          "years": {
+           "type": "integer"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "queued",
+            "submitted",
+            "waiting_registry",
+            "completed",
+            "failed"
+           ]
+          },
+          "outcome_pending": {
+           "type": "boolean"
+          },
+          "total_cents": {
+           "type": "integer"
+          },
+          "refund": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "status": {
+             "type": "string",
+             "enum": [
+              "completed"
+             ]
+            },
+            "amount_cents": {
+             "type": "integer"
+            }
+           }
+          },
+          "refund_debt_paid_cents": {
+           "type": "integer",
+           "nullable": true
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "completed_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true
+          },
+          "result_expires_at": {
+           "type": "string",
+           "format": "date-time",
+           "nullable": true
+          },
+          "failure": {
+           "type": "string",
+           "enum": [
+            "refused",
+            "not_sent",
+            "resolved"
+           ]
+          }
+         }
+        }
+       },
+       "next_cursor": {
+        "type": "string",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/orders/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string",
+        "enum": [
+         "register",
+         "renew",
+         "restore",
+         "transfer_in"
+        ]
+       },
+       "name": {
+        "type": "string"
+       },
+       "domain_id": {
+        "type": "string",
+        "nullable": true
+       },
+       "years": {
+        "type": "integer"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "queued",
+         "submitted",
+         "waiting_registry",
+         "completed",
+         "failed"
+        ]
+       },
+       "outcome_pending": {
+        "type": "boolean"
+       },
+       "total_cents": {
+        "type": "integer"
+       },
+       "refund": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "completed"
+          ]
+         },
+         "amount_cents": {
+          "type": "integer"
+         }
+        }
+       },
+       "refund_debt_paid_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "completed_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "result_expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "failure": {
+        "type": "string",
+        "enum": [
+         "refused",
+         "not_sent",
+         "resolved"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/quote": {
+   "query": {
+    "name": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 253
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "register",
+      "renew"
+     ],
+     "default": "register"
+    },
+    "years": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10,
+     "default": 1
+    },
+    "registration_mode": {
+     "type": "string",
+     "enum": [
+      "own_name",
+      "through_hoody"
+     ],
+     "default": "own_name"
+    }
+   },
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "register",
+         "renew"
+        ]
+       },
+       "years": {
+        "type": "integer"
+       },
+       "total_cents": {
+        "type": "integer"
+       },
+       "renewal_charge_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "currency": {
+        "type": "string",
+        "enum": [
+         "USD"
+        ]
+       },
+       "new_expires_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "base_expires_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "grace": {
+        "type": "boolean"
+       },
+       "https_only": {
+        "type": "boolean"
+       },
+       "first_year_discount": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "register_cents": {
+          "type": "integer"
+         },
+         "list_register_cents": {
+          "type": "integer"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       },
+       "wallet_coverage": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+         "covers_term",
+         "covers_nothing",
+         null
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/tlds": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tld": {
+           "type": "string"
+          },
+          "modes": {
+           "type": "array",
+           "items": {
+            "type": "string",
+            "enum": [
+             "own_name",
+             "through_hoody"
+            ]
+           }
+          },
+          "currency": {
+           "type": "string",
+           "enum": [
+            "USD"
+           ]
+          },
+          "register_cents": {
+           "type": "integer",
+           "nullable": true
+          },
+          "renew_cents": {
+           "type": "integer",
+           "nullable": true
+          },
+          "post_expiry_renew_cents": {
+           "type": "integer",
+           "nullable": true
+          },
+          "restore_cents": {
+           "type": "integer",
+           "nullable": true
+          },
+          "first_year_discount": {
+           "type": "object",
+           "nullable": true,
+           "properties": {
+            "register_cents": {
+             "type": "integer"
+            },
+            "list_register_cents": {
+             "type": "integer"
+            },
+            "ends_at": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          },
+          "grace_days": {
+           "type": "integer"
+          },
+          "redemption_days": {
+           "type": "integer"
+          },
+          "min_years": {
+           "type": "integer"
+          },
+          "max_years": {
+           "type": "integer"
+          },
+          "term_ceiling_years": {
+           "type": "integer"
+          },
+          "https_only": {
+           "type": "boolean"
+          },
+          "popularity_rank": {
+           "type": "integer",
+           "minimum": 1,
+           "nullable": true
+          },
+          "whois_privacy": {
+           "type": "boolean",
+           "nullable": true
+          },
+          "contact_rules": {
+           "type": "object",
+           "properties": {
+            "ascii_only": {
+             "type": "boolean"
+            },
+            "owner_name_max": {
+             "type": "integer",
+             "nullable": true
+            },
+            "postcode_required": {
+             "type": "boolean"
+            }
+           }
+          }
+         }
+        }
+       },
+       "whois_privacy_default": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/tlds/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "tld": {
+        "type": "string"
+       },
+       "modes": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "own_name",
+          "through_hoody"
+         ]
+        }
+       },
+       "currency": {
+        "type": "string",
+        "enum": [
+         "USD"
+        ]
+       },
+       "register_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "renew_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "post_expiry_renew_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "restore_cents": {
+        "type": "integer",
+        "nullable": true
+       },
+       "first_year_discount": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "register_cents": {
+          "type": "integer"
+         },
+         "list_register_cents": {
+          "type": "integer"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       },
+       "grace_days": {
+        "type": "integer"
+       },
+       "redemption_days": {
+        "type": "integer"
+       },
+       "min_years": {
+        "type": "integer"
+       },
+       "max_years": {
+        "type": "integer"
+       },
+       "term_ceiling_years": {
+        "type": "integer"
+       },
+       "https_only": {
+        "type": "boolean"
+       },
+       "popularity_rank": {
+        "type": "integer",
+        "minimum": 1,
+        "nullable": true
+       },
+       "whois_privacy": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "contact_rules": {
+        "type": "object",
+        "properties": {
+         "ascii_only": {
+          "type": "boolean"
+         },
+         "owner_name_max": {
+          "type": "integer",
+          "nullable": true
+         },
+         "postcode_required": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "name": {
+        "type": "string"
+       },
+       "tld": {
+        "type": "string"
+       },
+       "https_only": {
+        "type": "boolean"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "active",
+         "expired",
+         "redemption",
+         "pending_delete",
+         "deleted",
+         "failed",
+         "transferred_out"
+        ]
+       },
+       "holds": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "enum": [
+            "verification",
+            "abuse",
+            "payment_dispute",
+            "registry"
+           ]
+          },
+          "since": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       },
+       "registration_mode": {
+        "type": "string",
+        "enum": [
+         "own_name",
+         "through_hoody"
+        ]
+       },
+       "registrant": {
+        "type": "object",
+        "properties": {
+         "first_name": {
+          "type": "string",
+          "nullable": true
+         },
+         "last_name": {
+          "type": "string",
+          "nullable": true
+         },
+         "organization": {
+          "type": "string",
+          "nullable": true
+         },
+         "email": {
+          "type": "string",
+          "nullable": true
+         },
+         "country": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "registered_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "transfer_lock": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "transfer_out": {
+        "type": "object",
+        "properties": {
+         "method": {
+          "type": "string",
+          "enum": [
+           "code",
+           "by_request"
+          ]
+         },
+         "request": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "requested",
+             "in_progress",
+             "sent",
+             "refused",
+             "completed"
+            ]
+           },
+           "requested_at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "due_at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "masked_recipient": {
+            "type": "string",
+            "nullable": true
+           },
+           "code_works_after_unlock": {
+            "type": "boolean"
+           },
+           "unlock_blocked": {
+            "type": "boolean"
+           },
+           "can_cancel": {
+            "type": "boolean"
+           },
+           "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           }
+          }
+         }
+        }
+       },
+       "nameservers": {
+        "type": "object",
+        "properties": {
+         "mode": {
+          "type": "string",
+          "enum": [
+           "hoody",
+           "custom"
+          ]
+         },
+         "hosts": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "max_hosts": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 13
+         }
+        }
+       },
+       "verification": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+           "unverified",
+           "pending",
+           "verified",
+           "suspended",
+           "manual_review",
+           "not_required",
+           "not_reported",
+           null
+          ]
+         },
+         "deadline_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "email_masked": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "whois_privacy": {
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "updating",
+           "unavailable"
+          ]
+         }
+        },
+        "nullable": true
+       },
+       "renewal": {
+        "type": "object",
+        "properties": {
+         "auto_renew": {
+          "type": "boolean"
+         },
+         "renew_lead_days": {
+          "type": "integer"
+         },
+         "renews_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "charge_cents": {
+          "type": "integer",
+          "nullable": true
+         },
+         "years": {
+          "type": "integer",
+          "nullable": true
+         },
+         "will_renew": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "wallet_coverage": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+           "covers_term",
+           "covers_nothing",
+           null
+          ]
+         },
+         "renewing": {
+          "type": "boolean"
+         },
+         "min_years": {
+          "type": "integer",
+          "nullable": true
+         },
+         "max_years": {
+          "type": "integer",
+          "nullable": true
+         },
+         "term_ceiling_years": {
+          "type": "integer",
+          "nullable": true
+         },
+         "grace_days": {
+          "type": "integer",
+          "nullable": true
+         },
+         "grace_renewal_online": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "grace_ends_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "restore_available": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "moved_away": {
+          "type": "boolean"
+         }
+        }
+       },
+       "dns": {
+        "type": "object",
+        "properties": {
+         "zone_version": {
+          "type": "integer"
+         },
+         "etag": {
+          "type": "string"
+         },
+         "publish_status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "published",
+           "failed"
+          ]
+         },
+         "published_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "record_types": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "A",
+            "AAAA",
+            "CNAME",
+            "MX",
+            "SRV",
+            "TXT"
+           ]
+          }
+         },
+         "priority_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+         },
+         "priority_max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+         },
+         "ttl_editable": {
+          "type": "boolean"
+         },
+         "ttl_min": {
+          "type": "integer"
+         },
+         "ttl_max": {
+          "type": "integer"
+         },
+         "ttl_default": {
+          "type": "integer"
+         }
+        }
+       },
+       "point": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "computer_id": {
+          "type": "string"
+         },
+         "host": {
+          "type": "string",
+          "enum": [
+           "www"
+          ]
+         },
+         "apex": {
+          "type": "string",
+          "enum": [
+           "redirect",
+           "none"
+          ]
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "waiting_dns"
+          ]
+         },
+         "port": {
+          "type": "integer",
+          "nullable": true,
+          "minimum": 1,
+          "maximum": 65535
+         },
+         "program": {
+          "type": "string"
+         },
+         "target_path": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "mail": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "failing"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/auth-code": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "current_password": {
+      "type": "string",
+      "maxLength": 1024
+     },
+     "otp_code": {
+      "type": "string",
+      "maxLength": 64
+     }
+    },
+    "nullable": true
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "auth_code": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "PUT /domains/{}/auto-renew": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "auto_renew"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "auto_renew": {
+      "type": "boolean"
+     },
+     "renew_lead_days": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 120
+     },
+     "expected_auto_renew": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "renews_within_hour": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "id": {
+        "type": "string"
+       },
+       "auto_renew": {
+        "type": "boolean"
+       },
+       "renew_lead_days": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/auto-renew": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "auto_renew"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "auto_renew": {
+      "type": "boolean"
+     },
+     "renew_lead_days": {
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 120
+     },
+     "expected_auto_renew": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "renews_within_hour": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "id": {
+        "type": "string"
+       },
+       "auto_renew": {
+        "type": "boolean"
+       },
+       "renew_lead_days": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/dns": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       },
+       "published_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/dns/export": {
+   "query": {},
+   "headers": {},
+   "body": null
+  },
+  "GET /domains/{}/dns/records": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "A",
+            "AAAA",
+            "CNAME",
+            "MX",
+            "SRV",
+            "TXT"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          },
+          "priority": {
+           "type": "integer",
+           "nullable": true
+          },
+          "weight": {
+           "type": "integer",
+           "nullable": true
+          },
+          "port": {
+           "type": "integer",
+           "nullable": true
+          },
+          "ttl": {
+           "type": "integer",
+           "nullable": true
+          },
+          "managed_by": {
+           "type": "string",
+           "nullable": true,
+           "enum": [
+            "point",
+            "mail",
+            null
+           ]
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "updated_at": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       },
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/dns/records": {
+   "query": {},
+   "headers": {
+    "if-match": {
+     "required": false
+    }
+   },
+   "body": {
+    "type": "object",
+    "required": [
+     "type",
+     "name",
+     "value"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "type": "string",
+      "maxLength": 16
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 253
+     },
+     "value": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "priority": {
+      "type": "integer"
+     },
+     "weight": {
+      "type": "integer"
+     },
+     "port": {
+      "type": "integer"
+     },
+     "ttl": {
+      "type": "integer"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "record": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "type": {
+          "type": "string",
+          "enum": [
+           "A",
+           "AAAA",
+           "CNAME",
+           "MX",
+           "SRV",
+           "TXT"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "value": {
+          "type": "string"
+         },
+         "priority": {
+          "type": "integer",
+          "nullable": true
+         },
+         "weight": {
+          "type": "integer",
+          "nullable": true
+         },
+         "port": {
+          "type": "integer",
+          "nullable": true
+         },
+         "ttl": {
+          "type": "integer",
+          "nullable": true
+         },
+         "managed_by": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+           "point",
+           "mail",
+           null
+          ]
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "updated_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       },
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "PUT /domains/{}/dns/records": {
+   "query": {},
+   "headers": {
+    "if-match": {
+     "required": true
+    }
+   },
+   "body": {
+    "type": "object",
+    "required": [
+     "records"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "records": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+       "type": "object",
+       "required": [
+        "type",
+        "name",
+        "value"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "type": {
+         "type": "string",
+         "maxLength": 16
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 253
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 4096
+        },
+        "priority": {
+         "type": "integer"
+        },
+        "weight": {
+         "type": "integer"
+        },
+        "port": {
+         "type": "integer"
+        },
+        "ttl": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "A",
+            "AAAA",
+            "CNAME",
+            "MX",
+            "SRV",
+            "TXT"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          },
+          "priority": {
+           "type": "integer",
+           "nullable": true
+          },
+          "weight": {
+           "type": "integer",
+           "nullable": true
+          },
+          "port": {
+           "type": "integer",
+           "nullable": true
+          },
+          "ttl": {
+           "type": "integer",
+           "nullable": true
+          },
+          "managed_by": {
+           "type": "string",
+           "nullable": true,
+           "enum": [
+            "point",
+            "mail",
+            null
+           ]
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "updated_at": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       },
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/dns/records": {
+   "query": {},
+   "headers": {
+    "if-match": {
+     "required": true
+    }
+   },
+   "body": {
+    "type": "object",
+    "required": [
+     "records"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "records": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+       "type": "object",
+       "required": [
+        "type",
+        "name",
+        "value"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "type": {
+         "type": "string",
+         "maxLength": 16
+        },
+        "name": {
+         "type": "string",
+         "maxLength": 253
+        },
+        "value": {
+         "type": "string",
+         "maxLength": 4096
+        },
+        "priority": {
+         "type": "integer"
+        },
+        "weight": {
+         "type": "integer"
+        },
+        "port": {
+         "type": "integer"
+        },
+        "ttl": {
+         "type": "integer"
+        }
+       }
+      }
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[0-9a-f]{24}$"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "A",
+            "AAAA",
+            "CNAME",
+            "MX",
+            "SRV",
+            "TXT"
+           ]
+          },
+          "name": {
+           "type": "string"
+          },
+          "value": {
+           "type": "string"
+          },
+          "priority": {
+           "type": "integer",
+           "nullable": true
+          },
+          "weight": {
+           "type": "integer",
+           "nullable": true
+          },
+          "port": {
+           "type": "integer",
+           "nullable": true
+          },
+          "ttl": {
+           "type": "integer",
+           "nullable": true
+          },
+          "managed_by": {
+           "type": "string",
+           "nullable": true,
+           "enum": [
+            "point",
+            "mail",
+            null
+           ]
+          },
+          "created_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "updated_at": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       },
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/dns/records/{}": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "A",
+         "AAAA",
+         "CNAME",
+         "MX",
+         "SRV",
+         "TXT"
+        ]
+       },
+       "name": {
+        "type": "string"
+       },
+       "value": {
+        "type": "string"
+       },
+       "priority": {
+        "type": "integer",
+        "nullable": true
+       },
+       "weight": {
+        "type": "integer",
+        "nullable": true
+       },
+       "port": {
+        "type": "integer",
+        "nullable": true
+       },
+       "ttl": {
+        "type": "integer",
+        "nullable": true
+       },
+       "managed_by": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+         "point",
+         "mail",
+         null
+        ]
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "etag": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/dns/records/{}": {
+   "query": {},
+   "headers": {
+    "if-match": {
+     "required": false
+    }
+   },
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "minProperties": 1,
+    "properties": {
+     "type": {
+      "type": "string",
+      "maxLength": 16
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 253
+     },
+     "value": {
+      "type": "string",
+      "maxLength": 4096
+     },
+     "priority": {
+      "type": "integer"
+     },
+     "weight": {
+      "type": "integer"
+     },
+     "port": {
+      "type": "integer"
+     },
+     "ttl": {
+      "type": "integer",
+      "nullable": true
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "record": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "type": {
+          "type": "string",
+          "enum": [
+           "A",
+           "AAAA",
+           "CNAME",
+           "MX",
+           "SRV",
+           "TXT"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "value": {
+          "type": "string"
+         },
+         "priority": {
+          "type": "integer",
+          "nullable": true
+         },
+         "weight": {
+          "type": "integer",
+          "nullable": true
+         },
+         "port": {
+          "type": "integer",
+          "nullable": true
+         },
+         "ttl": {
+          "type": "integer",
+          "nullable": true
+         },
+         "managed_by": {
+          "type": "string",
+          "nullable": true,
+          "enum": [
+           "point",
+           "mail",
+           null
+          ]
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "updated_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        }
+       },
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "DELETE /domains/{}/dns/records/{}": {
+   "query": {},
+   "headers": {
+    "if-match": {
+     "required": false
+    }
+   },
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "zone_version": {
+        "type": "integer"
+       },
+       "etag": {
+        "type": "string"
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/nameservers": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "mode": {
+        "type": "string",
+        "enum": [
+         "hoody",
+         "custom"
+        ]
+       },
+       "hosts": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "PUT /domains/{}/nameservers": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "mode"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "hoody",
+       "custom"
+      ]
+     },
+     "hosts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 13,
+      "items": {
+       "type": "string",
+       "maxLength": 253
+      }
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "nameservers": {
+        "type": "object",
+        "properties": {
+         "mode": {
+          "type": "string",
+          "enum": [
+           "hoody",
+           "custom"
+          ]
+         },
+         "hosts": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "transfer_lock": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "relock": {
+        "type": "string",
+        "enum": [
+         "not_needed",
+         "done",
+         "failed"
+        ]
+       },
+       "manual_records": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "maxLength": 16
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 253
+          },
+          "value": {
+           "type": "string",
+           "maxLength": 4096
+          },
+          "priority": {
+           "type": "integer"
+          },
+          "weight": {
+           "type": "integer"
+          },
+          "port": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/nameservers": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "mode"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "hoody",
+       "custom"
+      ]
+     },
+     "hosts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 13,
+      "items": {
+       "type": "string",
+       "maxLength": 253
+      }
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "nameservers": {
+        "type": "object",
+        "properties": {
+         "mode": {
+          "type": "string",
+          "enum": [
+           "hoody",
+           "custom"
+          ]
+         },
+         "hosts": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       },
+       "transfer_lock": {
+        "type": "boolean",
+        "nullable": true
+       },
+       "relock": {
+        "type": "string",
+        "enum": [
+         "not_needed",
+         "done",
+         "failed"
+        ]
+       },
+       "manual_records": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "maxLength": 16
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 253
+          },
+          "value": {
+           "type": "string",
+           "maxLength": 4096
+          },
+          "priority": {
+           "type": "integer"
+          },
+          "weight": {
+           "type": "integer"
+          },
+          "port": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/point": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "computer_id"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "computer_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{24}$"
+     },
+     "port": {
+      "type": "integer",
+      "nullable": true,
+      "minimum": 1,
+      "maximum": 65535
+     },
+     "program": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "target_path": {
+      "type": "string",
+      "nullable": true,
+      "maxLength": 2048
+     },
+     "host": {
+      "type": "string",
+      "enum": [
+       "www"
+      ],
+      "default": "www"
+     },
+     "apex": {
+      "type": "string",
+      "enum": [
+       "redirect",
+       "none"
+      ]
+     },
+     "replace_conflicts": {
+      "type": "boolean",
+      "default": false
+     },
+     "replace_record_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{24}$"
+      }
+     },
+     "records_etag": {
+      "type": "string",
+      "pattern": "^\"?zone:v(0|[1-9][0-9]{0,9})\"?$",
+      "maxLength": 24
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "point": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "computer_id": {
+          "type": "string"
+         },
+         "host": {
+          "type": "string",
+          "enum": [
+           "www"
+          ]
+         },
+         "apex": {
+          "type": "string",
+          "enum": [
+           "redirect",
+           "none"
+          ]
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "waiting_dns"
+          ]
+         },
+         "port": {
+          "type": "integer",
+          "nullable": true,
+          "minimum": 1,
+          "maximum": 65535
+         },
+         "program": {
+          "type": "string"
+         },
+         "target_path": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "manual_records": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "maxLength": 16
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 253
+          },
+          "value": {
+           "type": "string",
+           "maxLength": 4096
+          },
+          "priority": {
+           "type": "integer"
+          },
+          "weight": {
+           "type": "integer"
+          },
+          "port": {
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       },
+       "https_only": {
+        "type": "boolean"
+       },
+       "previous_route_until": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/registrant": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "first_name": {
+        "type": "string",
+        "nullable": true
+       },
+       "last_name": {
+        "type": "string",
+        "nullable": true
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true
+       },
+       "email": {
+        "type": "string",
+        "nullable": true
+       },
+       "phone": {
+        "type": "string",
+        "nullable": true
+       },
+       "address1": {
+        "type": "string",
+        "nullable": true
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true
+       },
+       "city": {
+        "type": "string",
+        "nullable": true
+       },
+       "state": {
+        "type": "string",
+        "nullable": true
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true
+       },
+       "country": {
+        "type": "string",
+        "nullable": true
+       },
+       "contact_rules": {
+        "type": "object",
+        "properties": {
+         "ascii_only": {
+          "type": "boolean"
+         },
+         "owner_name_max": {
+          "type": "integer",
+          "nullable": true
+         },
+         "postcode_required": {
+          "type": "boolean"
+         }
+        }
+       },
+       "latest_change": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string",
+          "enum": [
+           "confirming",
+           "applied",
+           "not_applied"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/registrant": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{24}$"
+     },
+     "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+       "first_name": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "last_name": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "organization": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 128
+       },
+       "email": {
+        "type": "string",
+        "maxLength": 254
+       },
+       "phone": {
+        "type": "string",
+        "maxLength": 32
+       },
+       "address1": {
+        "type": "string",
+        "maxLength": 100
+       },
+       "address2": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 128
+       },
+       "city": {
+        "type": "string",
+        "maxLength": 64
+       },
+       "state": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 64
+       },
+       "postal_code": {
+        "type": "string",
+        "nullable": true,
+        "maxLength": 16
+       },
+       "country": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 2
+       }
+      }
+     },
+     "registration_mode": {
+      "type": "string",
+      "enum": [
+       "own_name",
+       "through_hoody"
+      ]
+     },
+     "opt_out_transfer_lock": {
+      "type": "boolean",
+      "default": false
+     },
+     "accept_registration_agreement": {
+      "type": "boolean"
+     },
+     "current_password": {
+      "type": "string",
+      "maxLength": 1024
+     },
+     "otp_code": {
+      "type": "string",
+      "maxLength": 64
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "registrant": {
+        "type": "object",
+        "properties": {
+         "first_name": {
+          "type": "string",
+          "nullable": true
+         },
+         "last_name": {
+          "type": "string",
+          "nullable": true
+         },
+         "organization": {
+          "type": "string",
+          "nullable": true
+         },
+         "email": {
+          "type": "string",
+          "nullable": true
+         },
+         "phone": {
+          "type": "string",
+          "nullable": true
+         },
+         "address1": {
+          "type": "string",
+          "nullable": true
+         },
+         "address2": {
+          "type": "string",
+          "nullable": true
+         },
+         "city": {
+          "type": "string",
+          "nullable": true
+         },
+         "state": {
+          "type": "string",
+          "nullable": true
+         },
+         "postal_code": {
+          "type": "string",
+          "nullable": true
+         },
+         "country": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "change_status": {
+        "type": "string",
+        "enum": [
+         "applied",
+         "confirming"
+        ]
+       },
+       "change_id": {
+        "type": "string",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/renew": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "expected_expires_at",
+     "idempotency_key"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 1
+     },
+     "expected_expires_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+     },
+     "max_charge_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999999
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "order": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "register",
+           "renew",
+           "restore",
+           "transfer_in"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "domain_id": {
+          "type": "string",
+          "nullable": true
+         },
+         "years": {
+          "type": "integer"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "queued",
+           "submitted",
+           "waiting_registry",
+           "completed",
+           "failed"
+          ]
+         },
+         "outcome_pending": {
+          "type": "boolean"
+         },
+         "total_cents": {
+          "type": "integer"
+         },
+         "refund": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "completed"
+            ]
+           },
+           "amount_cents": {
+            "type": "integer"
+           }
+          }
+         },
+         "refund_debt_paid_cents": {
+          "type": "integer",
+          "nullable": true
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "completed_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "result_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "failure": {
+          "type": "string",
+          "enum": [
+           "refused",
+           "not_sent",
+           "resolved"
+          ]
+         }
+        }
+       },
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "replayed": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/transfer-code-request": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "current_password": {
+      "type": "string",
+      "maxLength": 1024
+     },
+     "otp_code": {
+      "type": "string",
+      "maxLength": 64
+     }
+    },
+    "nullable": true
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "integer"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "request": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "requested",
+           "in_progress",
+           "sent",
+           "refused",
+           "completed"
+          ]
+         },
+         "requested_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "due_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "masked_recipient": {
+          "type": "string",
+          "nullable": true
+         },
+         "code_works_after_unlock": {
+          "type": "boolean"
+         },
+         "unlock_blocked": {
+          "type": "boolean"
+         },
+         "can_cancel": {
+          "type": "boolean"
+         },
+         "sent_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "DELETE /domains/{}/transfer-code-request": {
+   "query": {
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64
+    }
+   },
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "request": {
+        "type": "object",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "PUT /domains/{}/transfer-lock": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "transfer_lock"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "transfer_lock": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "id": {
+        "type": "string"
+       },
+       "transfer_lock": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/transfer-lock": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "transfer_lock"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "transfer_lock": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "id": {
+        "type": "string"
+       },
+       "transfer_lock": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/unpoint": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "point": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+         "computer_id": {
+          "type": "string"
+         },
+         "host": {
+          "type": "string",
+          "enum": [
+           "www"
+          ]
+         },
+         "apex": {
+          "type": "string",
+          "enum": [
+           "redirect",
+           "none"
+          ]
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "waiting_dns"
+          ]
+         },
+         "port": {
+          "type": "integer",
+          "nullable": true,
+          "minimum": 1,
+          "maximum": 65535
+         },
+         "program": {
+          "type": "string"
+         },
+         "target_path": {
+          "type": "string",
+          "nullable": true
+         }
+        }
+       },
+       "publish_status": {
+        "type": "string",
+        "enum": [
+         "pending",
+         "published",
+         "failed"
+        ]
+       },
+       "was_pointed": {
+        "type": "boolean"
+       }
+      }
+     }
+    }
+   }
+  },
+  "GET /domains/{}/verification": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+         "unverified",
+         "pending",
+         "verified",
+         "suspended",
+         "manual_review",
+         "not_required",
+         "not_reported",
+         null
+        ]
+       },
+       "deadline_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "email_masked": {
+        "type": "string",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "POST /domains/{}/verification/send": {
+   "query": {},
+   "headers": {},
+   "body": null,
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "string",
+        "nullable": true,
+        "enum": [
+         "unverified",
+         "pending",
+         "verified",
+         "suspended",
+         "manual_review",
+         "not_required",
+         "not_reported",
+         null
+        ]
+       },
+       "deadline_at": {
+        "type": "string",
+        "format": "date-time",
+        "nullable": true
+       },
+       "email_masked": {
+        "type": "string",
+        "nullable": true
+       }
+      }
+     }
+    }
+   }
+  },
+  "PUT /domains/{}/whois-privacy": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "whois_privacy"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "whois_privacy": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "id": {
+        "type": "string"
+       },
+       "whois_privacy": {
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "updating",
+           "unavailable"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "PATCH /domains/{}/whois-privacy": {
+   "query": {},
+   "headers": {},
+   "body": {
+    "type": "object",
+    "required": [
+     "whois_privacy"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "whois_privacy": {
+      "type": "boolean"
+     }
+    }
+   },
+   "answer": {
+    "type": "object",
+    "properties": {
+     "statusCode": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "data": {
+      "type": "object",
+      "properties": {
+       "domain": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{24}$"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tld": {
+          "type": "string"
+         },
+         "https_only": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "pending",
+           "active",
+           "expired",
+           "redemption",
+           "pending_delete",
+           "deleted",
+           "failed",
+           "transferred_out"
+          ]
+         },
+         "holds": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "verification",
+              "abuse",
+              "payment_dispute",
+              "registry"
+             ]
+            },
+            "since": {
+             "type": "string",
+             "format": "date-time"
+            }
+           }
+          }
+         },
+         "registration_mode": {
+          "type": "string",
+          "enum": [
+           "own_name",
+           "through_hoody"
+          ]
+         },
+         "registrant": {
+          "type": "object",
+          "properties": {
+           "first_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "last_name": {
+            "type": "string",
+            "nullable": true
+           },
+           "organization": {
+            "type": "string",
+            "nullable": true
+           },
+           "email": {
+            "type": "string",
+            "nullable": true
+           },
+           "country": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "created_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "registered_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+         },
+         "transfer_lock": {
+          "type": "boolean",
+          "nullable": true
+         },
+         "transfer_out": {
+          "type": "object",
+          "properties": {
+           "method": {
+            "type": "string",
+            "enum": [
+             "code",
+             "by_request"
+            ]
+           },
+           "request": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+             "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "requested",
+               "in_progress",
+               "sent",
+               "refused",
+               "completed"
+              ]
+             },
+             "requested_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "due_at": {
+              "type": "string",
+              "format": "date-time"
+             },
+             "masked_recipient": {
+              "type": "string",
+              "nullable": true
+             },
+             "code_works_after_unlock": {
+              "type": "boolean"
+             },
+             "unlock_blocked": {
+              "type": "boolean"
+             },
+             "can_cancel": {
+              "type": "boolean"
+             },
+             "sent_at": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+             }
+            }
+           }
+          }
+         },
+         "nameservers": {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "hoody",
+             "custom"
+            ]
+           },
+           "hosts": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "max_hosts": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 13
+           }
+          }
+         },
+         "verification": {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "unverified",
+             "pending",
+             "verified",
+             "suspended",
+             "manual_review",
+             "not_required",
+             "not_reported",
+             null
+            ]
+           },
+           "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "email_masked": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "whois_privacy": {
+          "type": "object",
+          "properties": {
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "updating",
+             "unavailable"
+            ]
+           }
+          },
+          "nullable": true
+         },
+         "renewal": {
+          "type": "object",
+          "properties": {
+           "auto_renew": {
+            "type": "boolean"
+           },
+           "renew_lead_days": {
+            "type": "integer"
+           },
+           "renews_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "charge_cents": {
+            "type": "integer",
+            "nullable": true
+           },
+           "years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "will_renew": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "wallet_coverage": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+             "covers_term",
+             "covers_nothing",
+             null
+            ]
+           },
+           "renewing": {
+            "type": "boolean"
+           },
+           "min_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "max_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "term_ceiling_years": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_days": {
+            "type": "integer",
+            "nullable": true
+           },
+           "grace_renewal_online": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "grace_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "restore_available": {
+            "type": "boolean",
+            "nullable": true
+           },
+           "moved_away": {
+            "type": "boolean"
+           }
+          }
+         },
+         "dns": {
+          "type": "object",
+          "properties": {
+           "zone_version": {
+            "type": "integer"
+           },
+           "etag": {
+            "type": "string"
+           },
+           "publish_status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "published",
+             "failed"
+            ]
+           },
+           "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+           },
+           "record_types": {
+            "type": "array",
+            "items": {
+             "type": "string",
+             "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "SRV",
+              "TXT"
+             ]
+            }
+           },
+           "priority_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "priority_max": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+           },
+           "ttl_editable": {
+            "type": "boolean"
+           },
+           "ttl_min": {
+            "type": "integer"
+           },
+           "ttl_max": {
+            "type": "integer"
+           },
+           "ttl_default": {
+            "type": "integer"
+           }
+          }
+         },
+         "point": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "computer_id": {
+            "type": "string"
+           },
+           "host": {
+            "type": "string",
+            "enum": [
+             "www"
+            ]
+           },
+           "apex": {
+            "type": "string",
+            "enum": [
+             "redirect",
+             "none"
+            ]
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "active",
+             "waiting_dns"
+            ]
+           },
+           "port": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 65535
+           },
+           "program": {
+            "type": "string"
+           },
+           "target_path": {
+            "type": "string",
+            "nullable": true
+           }
+          }
+         },
+         "mail": {
+          "type": "object",
+          "nullable": true,
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "pending",
+             "active",
+             "failing"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "id": {
+        "type": "string"
+       },
+       "whois_privacy": {
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "active",
+           "updating",
+           "unavailable"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

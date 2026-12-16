@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "Vuoi consentire tutto in questa chat?",
   "ap.yoloConfirmBody": "L'Agent su {{computer}} eseguirà ogni azione in questa chat a tuo nome, senza chiederti conferma: comandi, modifiche ed eliminazioni di file e alcune azioni normalmente riservate a una persona. Le regole di divieto hanno comunque la precedenza. Le domande, gli hook che chiedono conferma e i server di strumenti collegati che la richiedono per ogni chiamata continuano ad attendere una tua risposta.",
   "ap.yoloConfirmGo": "Consenti tutto",
-  "ap.yoloRefused": "“Consenti tutto” è disattivato finché le approvazioni sono su “Chiedi ogni volta” o sono bloccate."
+  "ap.yoloRefused": "“Consenti tutto” è disattivato finché le approvazioni sono su “Chiedi ogni volta” o sono bloccate.",
+  "ap.compare": "Confronta le modalità di approvazione",
+  "ap.yoloNow": "Ora puoi cambiare questa impostazione."
 }

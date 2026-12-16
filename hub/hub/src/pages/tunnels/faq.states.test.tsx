@@ -33,7 +33,7 @@ describe('tunnels: what the page is for, in every state', () => {
 
   it('the list keeps the questions, and its subtitle is the intro followed by the summary', async () => {
     await renderPage(page);
-    await screen.findByRole('table', { name: strings.title });
+    await screen.findByText(/2 sessions connected to atlas/);
     await faqTitle();
     expect(document.body.textContent).toContain(`${intro} 2 sessions connected to atlas`);
   });
@@ -62,7 +62,7 @@ describe('tunnels: what the page is for, in every state', () => {
   });
 
   it('the two-ways answer carries the two worked examples', () => {
-    expect(strings['faq.twoWays.a']).toMatch(/web app you are building on your laptop online/);
-    expect(strings['faq.twoWays.a']).toMatch(/database on your laptop in/);
+    expect(strings['faq.twoWays.a']).toMatch(/publish the site you’re building/);
+    expect(strings['faq.twoWays.a']).toMatch(/use a database on your device/);
   });
 });

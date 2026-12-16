@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
-                       │  ────────────────━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Programs              │  Use your own Claude plan through Claude Code on this computer.
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │
- Logs                  │  Claude Code on this computer    [Open a terminal to sign in] Do it myself
- Tunnels               │  Not signed in to Claude Code
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Demo                  │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+                       │  Use your own Claude plan through Claude Code on this computer.
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  Claude Code on this computer    [Open a terminal to sign in] Do it myself
+ Scripts               │  Not signed in to Claude Code
+ Logs                  │                                                                                           █
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Notes                 │                                                                                           █
-▌AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                           █
-                       │  Sign-in on other computers      [Copy sign-in…]                                          █
-Account                │  Copy Claude Code's sign-in                                                               █
- Plans & Billing       │  from a computer where it works                                                           █
- Referrals             │  to another computer of this                                                              █
- Keys and tokens       │  realm.                                                                                   ▀
+▌AI                    │  Sign-in on other computers      [Copy sign-in…]                                          █
+ VMs                   │  Copy Claude Code's sign-in                                                               █
+                       │  from a computer where it works                                                           █
+                       │  to another computer of this                                                              █
+                       │  realm.                                                                                   ▀
+                       │
+                       │  Settings on other computers     [Copy settings…]
+                       │  Copy Claude Code's settings,
+Account                │  agents, commands and skills to
+ Plans & Billing       │  another computer of this
+ Referrals             │  realm. Sign-ins and chats are
+ Keys and tokens       │  never copied.
  API                   │
- Notifications      26 │  Settings on other computers     [Copy settings…]
- Account               │  Copy Claude Code's settings,
-                       │  agents, commands and skills to
- + Rent servers        │  another computer of this
- Guide                 │  realm. Sign-ins and chats are
- Support               │  never copied.
-                       │
-                       │
-                       │
-                       │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
-                       │  Each server you own has its own free AI allowance, shared by every
-                       │  computer on it.
-                       │
-                       │  Your servers
-                       │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]
+ Notifications      26 │
+ Account               │
+                       │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Use your own Antigravity sign-in on this computer.
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │  Antigravity
+hub.example.test       │  Antigravity is not available
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

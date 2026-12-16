@@ -9,4 +9,5 @@ export function specHash(spec: string): string {
   }
   return h.toString(36);
 }
+/** Derive a stable DOM id from a model specification and its list. */
 export const optionId = (listId: string, spec: string): string => `${listId}-o-${specHash(spec)}`;

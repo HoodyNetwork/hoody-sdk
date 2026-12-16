@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │  ‹ Programs  Esc
- Bots                  │  sqlite-web  ● Check needed
- Board                 │
- Demo                  │  │ ◷ Opening sqlite-web may have gone through
- Vault                 │  │   The computer did not confirm. Check before you open it again, so a second copy is not
-                       │  │   started.
-On atlas ▾             │  │   [Check again]
-▌Programs              │
- Schedules             │  Opens in   Web                                  Source     pkgx
- Scripts               │  Where      Terminal 15009                       Variables  DB_PATH, READ_ONLY
- Logs                  │  Started    Nov 11, 2026, 8:57 AM                Handle     a7b8…a7b8 ⧉
- Tunnels               │
- Notes                 │                                                                                        ⧉ copy
- AI                    │   $ sqlite_web data.db
- VMs                   │
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  sqlite-web  ● Check needed                                                   + Launch an app
+ Files                 │
+ Bots                  │  │ ◷ Opening sqlite-web may have gone through
+ Email               3 │  │   The computer did not confirm. Check before you open it again, so a second copy is not
+ Domains               │  │   started.
+ Board                 │  │   [Check again]
+ Demo                  │
+ Vault                 │  Opens in                                                                                  Web
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Where                                                                          Terminal 15009
+▌Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Started                                                                         3 minutes ago
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Source                                                                                   pkgx
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Variables                                                                  DB_PATH, READ_ONLY
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │  Handle                                                                      a7b8…a7b8  ⧉ copy
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
-Account                │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Stop sqlite-web                 [■ Stop]
- Keys and tokens       │  It closes the app and anything
- API                   │  unsaved in it. You can open it
- Notifications      26 │  again later.
- Account               │
-                       │  This Open may still be going    [Stop tracking]
- + Rent servers        │  through
- Guide                 │  It may still be opening.
- Support               │  Opening it again may start a
-                       │  second copy.
+                       │                                                                                        ⧉ copy
+                       │   $ sqlite_web data.db
                        │
+                       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+Account                │
+ Plans & Billing       │  Stop sqlite-web                 [■ Stop]
+ Referrals             │  It closes the app and anything
+ Keys and tokens       │  unsaved in it. You can open it
+ API                   │  again later.
+ Notifications      26 │
+ Account               │  This Open may still be going    [Stop tracking]
+                       │  through
+ + Rent servers        │  It may still be opening.
+ Guide                 │  Opening it again may start a
+ Support             2 │  second copy.
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

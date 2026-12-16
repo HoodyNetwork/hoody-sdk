@@ -10,8 +10,8 @@
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
- │  Start from an idea   │ │  Write the code       │ │  Describe it          │█
- │  Ready-made scripts   │ │  myself               │ │  The agent on atlas   │▀
+ │   Start from an idea  │ │   Write the code      │ │  ✦  Describe it       │█
+ │  Ready-made scripts   │ │  myself               │ │  The agent on atlas   │
  │  you set up in a      │ │  For when you         │ │  hasn't said which    │
  │  minute.              │ │  already know the     │ │  account it uses      │
  │                       │ │  code.                │ │  yet.                 │

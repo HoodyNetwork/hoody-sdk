@@ -59,6 +59,7 @@ const asMenuItem = (a: Exclude<AnyAction, { href: string }>): MenuAction => ({
   onAction: a.onPress,
 });
 
+/** Terminal SectionGroup — organise related sections under one heading. */
 export const SectionGroup: typeof Web.SectionGroup = ({ title, firstUse, children }) => {
   const t = useStrings(kitStrings);
   const level = Math.min(6, useHeadingLevel() + 1);

@@ -9,6 +9,7 @@
 // ONE async step, `once`, does the whole settlement of an entry for every route; every retry (an owed one included) repeats it, so no
 // removal-only proof is ever queued for a turn or a create. The entry's store (req, or mig for a migrated member or a source row) is
 // read from the scan, never from the verdict.
+import * as L from '../logic';
 import type { Entries } from './entries';
 import type { Records } from './records';
 import { currentAccount } from './storage';
@@ -29,6 +30,11 @@ export class Settler {
    *  server proved). */
   async settle(v: Verdict, realm?: string, alive?: () => boolean): Promise<Settled> {
     if (!isVerdict(v)) return 'none';
+    if (v.t === 'admitted' && v.ref?.command && (!alive || alive())) {
+      const sc = this.entries.scan(v.h);
+      const entry = sc.s === 'ok' && sc.acct === v.acct && sc.entries.find(x => x.k === v.k);
+      if (entry) await this.records.remember(v.acct, entry, { state: 'admitted', command: v.ref.command });
+    }
     if (v.t === 'admitted' || v.t === 'unknown') return 'none';
     const dead = (): boolean => !!alive && !alive();
     if (dead()) return 'none';
@@ -64,7 +70,17 @@ export class Settler {
       else return false;
       return remove(fromTurnKept(v, tk, store));
     }
-    return remove(fromVerdict(v, store));
+    const proof = fromVerdict(v, store);
+    if (!proof) return false;
+    const b = L.isObj(v.body) ? v.body : {};
+    if (e.s && !(await this.records.remember(v.acct, e, {
+      ...(b.reason === 'hook' || b.reason === 'withdrawn' ? { reason: b.reason } : {}),
+      state: b.state === 'committed' ? 'committed' : b.state === 'superseded' ? 'superseded' : b.state === 'refused' || b.state === 'failed' ? 'refused' : 'settled',
+      ...(L.seg(b.command_id) ? { command: b.command_id } : {}),
+      ...(L.seg(b.turn_id) ? { turn: b.turn_id } : {}),
+      ...(b.how === 'next_step' || b.how === 'new_turn' ? { how: b.how } : {}),
+    }))) return false;
+    return remove(proof);
   }
 
   /** A verdict whose entry could not be looked at now: the whole settlement is owed (retried in its own account). */

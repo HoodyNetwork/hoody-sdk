@@ -79,7 +79,7 @@
   --card-edge: var(--hx-panel-line);
 
   border: var(--bw) solid var(--card-edge);
-  border-radius: var(--r-1);
+  border-radius: var(--r-0);
   background: var(--card-body);
 }
 
@@ -96,7 +96,7 @@
 .panelHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--sp-2) var(--sp-3);
 
   /* The head band: its own grey over a rule, the body below on --card-body. Half --pad-card-y above and below its
@@ -124,9 +124,46 @@
   font: var(--t-small);
 }
 
+/* A settings drawer is already a frame. Its sections only need a heading and a reading column. */
+.drawerSection {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.drawerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.drawerHead .panelTitles {
+  gap: var(--sp-1);
+}
+
+.drawerSection .drawerHead [data-hub-heading] {
+  font: var(--t-stat);
+}
+
+.drawerHead .panelDesc {
+  font: var(--t-body);
+}
+
+.drawerBody {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+  --sg-pad: 0px;
+  --sg-pane: var(--pane-inset, 0px);
+
+  min-inline-size: 0;
+  padding-block-start: var(--sp-4);
+}
+
 /* An action row: the buttons of one head, --gap-actions apart, as in every action row of the family (ActionBar,
    InlineActions, the page and detail headers, the footers). */
 .panelActions {
+  --group-control-h: var(--ctl-h);
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
@@ -155,6 +192,12 @@
 .flush {
   --sg-pad: var(--pad-card);
 
+  /* A table here starts its toolbar and its first column at the head band's own inset (DataTable.module.css). */
+  --dt-toolbar-inset: var(--pad-card);
+  --dt-toolbar-end: var(--pad-card);
+  --dt-first-inset: var(--pad-card);
+  --dt-actions-end: var(--pad-card);
+
   padding: 0;
 }
 
@@ -170,14 +213,31 @@
   margin-block-start: var(--sp-3);
 }
 
-/* A flush body that opens with a framed table starts at the head band's rule: no empty band between a section's head
-   and its table's toolbar, and the band's rule is the table's top line (never two lines). */
-.panelHead + .flush:has(> [data-table-frame]:first-child) {
+/* A small empty state supplies the full card inset, including the space below the heading. */
+.panelHead + .flush:has(> [data-dataview-empty]:first-child:not([data-fill]) > [data-empty-sm]) {
   margin-block-start: 0;
 }
 
-.panelHead + .flush > [data-table-frame]:first-child {
+.flush > [data-dataview-empty]:not([data-fill]) > [data-empty-sm] {
+  padding-block: var(--pad-card);
+}
+
+/* A flush body that opens with a framed table starts at the head band's rule: no empty band between a section's head
+   and its table's toolbar, and the band's rule is the table's top line (never two lines). */
+.panelHead + .flush:has(> [data-table-frame]:first-child, > :first-child > [data-table-frame]:first-child) {
+  margin-block-start: 0;
+}
+
+.panelHead + .flush > [data-table-frame]:first-child,
+.panelHead + .flush > :first-child > [data-table-frame]:first-child {
   border-block-start: 0;
+}
+
+/* A flush body that ends with a framed table ends at the card's own bottom line: the table's is not drawn as well
+   (two 1 px lines read as one 2 px rule). A notice after the table keeps the table's line above it. */
+.flush > [data-table-frame]:last-child,
+.flush > :last-child > [data-table-frame]:last-child {
+  border-block-end: 0;
 }
 
 /* Panel notice: after the body, padded like it, so a note never touches a flush table's edge. */
@@ -269,12 +329,6 @@
   margin-block-end: var(--sp-6);
 }
 
-/* On a short page the questions sit at the bottom of the scroll area, in flow: the page is at least the area's height
-   and the free space goes above them. A long page has none, so they follow the table. */
-.tableBody + .faq {
-  margin-block-start: auto;
-}
-
 .tabPanel {
   min-width: 0;
   padding-block-start: var(--sp-4);
@@ -321,10 +375,6 @@
    anatomy's two-class rule whichever stylesheet loads last. */
 .detailMain > [data-hub-section] + [data-hub-section] {
   margin-block-start: 0;
-}
-
-.detailMain > .faq {
-  margin-block-start: auto;
 }
 
 /* Beside a facts rail (>= 1180) the main column keeps its own height: a rail taller than it would otherwise stretch it,
@@ -380,11 +430,104 @@
   padding: 0 var(--pane-inset) var(--sp-6);
 }
 
+/* A part that asks for the detail's free height (data-detail-fill: the formatted view of an email, kit MailFrame). In a
+   pane the body then grows down to the footer, as a full page's body already does, and every box from the main column
+   down to that part grows with it: the part takes the height its siblings leave, never less than its own least height,
+   and the pane scrolls only once that least height no longer fits. Opt-in: a pane with no such part is unchanged.
+   Limits: every box from the main column down to the part is a flex column (a Row or a plain block in between stops the
+   fill), beside a facts rail (>= 1180) the main column keeps its own height so the part keeps its least height, and a
+   part must never sit under a page nested in a main column (these rules would grow that page's boxes too). */
+.paneBody:has([data-detail-fill]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.detailMain :has([data-detail-fill]),
+.detailMain [data-detail-fill] {
+  flex: 1 0 auto;
+}
+
+/* Under a ruled header (DetailHeader ruled) the first block clears the hairline: it was the header's own bottom padding
+   that kept it apart before. */
+@container content (width >= 600px) {
+  .inPane > [data-ruled] + :is(.paneNotice, .paneBody) {
+    padding-block-start: var(--sp-3);
+  }
+}
+
 /* These boxes already pad by the pane inset: a Tabs inside them adds none. */
 .paneNotice > *,
 .paneBody > *,
 .paneFooter > * {
   --pane-inset: 0px; /* a length, never a bare 0: SettingGroup rows compute with it */
+}
+
+/* In a ListDetail pane with room (600 px of content or more, a window 480 px tall or more), a DetailPage's header,
+   view strip, notices, tab strip and footer are fixed rows and only the body scrolls between them: the tab's panel,
+   or the pane body without tabs. Nothing sticks over what scrolls, so a control reached by Tab, scrollIntoView or
+   find-in-page is never under a bar, and the scrollbar starts under the strip. The pane's inset moves from the body
+   onto the Tabs (bar and panel pad by it), so a focus ring at the panel's edge is not clipped by its scroll.
+   Only when the DetailPage is the pane scroller's own child (a page that wraps it keeps the one scroll), and only where
+   the terminal's CSS reader is not (it reads @supports as false and keeps the one scroll). */
+@supports (overflow: clip) {
+  @container content (width >= 600px) {
+    @media (height >= 480px) {
+      [data-detail-scroll] > .inPane {
+        --pane-own: var(--pane-inset);
+
+        flex: 1 1 0;
+        min-height: 0;
+      }
+
+      [data-detail-scroll] > .inPane > :not(.paneBody) {
+        flex: none;
+      }
+
+      [data-detail-scroll] > .inPane > :is(.paneHead, .paneFooter) {
+        position: relative;
+      }
+
+      [data-detail-scroll] > .inPane > .paneBody {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+      }
+
+      /* The fixed footer has its own inset. Leave one card gap before it in an untabbed pane. */
+      [data-detail-scroll] > .inPane > .paneBody:not(.paneBodyTabs):has(+ .paneFooter) {
+        padding-block-end: var(--sp-4);
+      }
+
+      [data-detail-scroll] > .inPane > .paneBodyTabs {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+      }
+
+      [data-detail-scroll] > .inPane .paneTabs {
+        --pane-inset: var(--pane-own);
+        --tabs-sticky-position: relative;
+
+        flex: 1 1 0;
+        min-height: 0;
+      }
+
+      [data-detail-scroll] > .inPane .paneTabs > [data-sticky-tabs] {
+        flex: none;
+      }
+
+      [data-detail-scroll] > .inPane .paneTabs > .tabPanel {
+        --tabs-sticky-position: initial; /* a strip inside the panel sticks again, in the panel's own scroll */
+
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding-block-end: var(--sp-6);
+      }
+    }
+  }
 }
 
 
@@ -455,11 +598,21 @@
 
 /* A framed DataTable in a settings card runs to the card's inline edges, as a flush Panel's table does: the card is its
    frame at the sides (never a frame inside a frame), and the table keeps the width the card padding would take from
-   it. Its own top and bottom lines and its fill stay. */
+   it. A final table meets the card’s bottom edge. */
 .settingsSection [data-table-frame] {
+  --dt-toolbar-inset: var(--pad-card);
+  --dt-toolbar-end: var(--pad-card);
+  --dt-first-inset: var(--pad-card);
+  --dt-actions-end: var(--pad-card);
+
   margin-inline: calc(var(--pad-card) * -1);
   border-inline: 0;
   border-radius: 0;
+}
+
+.settingsSectionBody:last-child > [data-table-frame]:last-child {
+  margin-block-end: calc(var(--pad-card) * -1);
+  border-block-end: 0;
 }
 
 /* A danger section is the same card with a danger frame. After the card frame rule, which it recolours. */
@@ -483,6 +636,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-3);
+}
+
+/* A short title leaves its actions on its own line: the titles ask for 8 rem before the row wraps (the panel's 12 rem
+   pushed [Save] [⋯] under "AI filter" on a phone, left-aligned, while a longer title kept them beside it). */
+.settingsHeadRow .panelTitles {
+  flex-basis: 8rem;
 }
 
 .settingsTitle {
@@ -517,6 +676,65 @@
 
 .withRail.withSummary.hasWide .settingsNav {
   grid-row: 1 / span 2;
+}
+
+/* nav="strip": a SettingsPage beside another page's rail draws its section nav as the phone's sticky strip at every
+   width, above the sections, instead of a third column of navigation. Its grid is the one without a rail; the strip
+   takes a whole row. The look is the phone strip's (the width < 840px rules below; Settings.navStrip.test.tsx keeps
+   the two in step). */
+.navStrip .settingsNav {
+  --section-menu-flow: row;
+  --section-menu-gap: var(--sp-half);
+  --section-menu-marks: 0;
+  --section-menu-row: max(32px, var(--touch-min));
+  --section-menu-current-line: var(--hx-selected-bar);
+
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  flex-direction: row;
+  align-items: stretch;
+  margin-inline: calc(var(--pad-page) * -1);
+  padding-block: var(--sp-1);
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: var(--hx-bg);
+  grid-column: 1 / -1;
+}
+
+.navStrip .settingsNavList {
+  flex: 1;
+
+  /* The item brings its own 12 px, so the first label starts on the page's edge, under the title. */
+  padding-inline: calc(var(--pad-page) - var(--sp-3));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navStrip .settingsNavList::-webkit-scrollbar {
+  display: none;
+}
+
+.navStrip {
+  row-gap: var(--sp-4);
+}
+
+/* Without a summary the strip spans the page's whole width (every section name shows on a wide screen); the sections,
+   the FAQ and the save bar under it keep the form's width. */
+.navStrip:not(.withSummary) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.navStrip:not(.withSummary) > :not(.settingsNav) {
+  max-inline-size: var(--form-max);
+}
+
+/* The page's notices above a strip without a summary are as wide as the cards under them, not the strip's page width. */
+.noticeInForm {
+  max-inline-size: var(--form-max);
+}
+
+.navStrip.withSummary .settingsWide {
+  grid-row: 3;
 }
 
 .settingsWide > .settingsSection:not([data-wide]),
@@ -584,11 +802,6 @@
   grid-auto-flow: row dense;
   grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
   gap: var(--sp-4);
-}
-
-/* A short dashboard's questions sit at the bottom of the scroll area, in flow, as a table page's. */
-.dashGrid + .faq {
-  margin-block-start: auto;
 }
 
 /* DashboardPage flow="ordered": no back-filling, so the visual order is the DOM order. */
@@ -711,7 +924,21 @@
   min-height: 0;
 }
 
-/* tall: the page's one card shows all of its content; nothing scrolls inside it. */
+/* fit, on the card: no grid minimum either (a grid item's automatic minimum is its content). */
+.widgetFitCard {
+  min-block-size: 0;
+}
+
+/* A tall widget grows with its body. The heading and actions can take separate lines. */
+.widgetHead:has(+ .widgetTall) {
+  flex-wrap: wrap;
+}
+
+.widgetHead:has(+ .widgetTall) .widgetTitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .widgetTall {
   max-block-size: none;
 }
@@ -943,6 +1170,7 @@ button.stepBtn:focus-visible {
 }
 
 .wizardFooter {
+  --group-control-h: var(--ctl-h);
   position: sticky;
   inset-block-end: 0;
   z-index: var(--z-sticky);
@@ -1059,10 +1287,9 @@ button.stepBtn:focus-visible {
   border: 0;
   background: transparent;
   color: inherit;
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
+  font: var(--t-small);
   text-align: start;
-  text-transform: uppercase;
+  font-weight: var(--fw-semibold);
 }
 
 button.stripBtn {
@@ -1184,13 +1411,15 @@ button.stripBtn:focus-visible {
    is as wide as the step's card and padded as the card is (its line plus `--pad-card`), so the footer's line and
    buttons start and end where the card's content does, never on the band's own edges. */
 .wizardFooter.flowFooter {
-  margin-block-start: var(--sp-6);
+  margin-block-start: 0;
   margin-inline: 0;
   padding-inline: calc(var(--pad-card) + var(--bw));
 
   /* Stuck, it rests on the shell's covered strip (the phone bottom bar), not above the action button's room under it:
      the content area's end padding holds both, and a sticky box stops at the padding. */
   inset-block-end: calc(var(--shell-fab-room, 0px) * -1);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-block-start: 0;
 }
 
 /* The flow's questions close the main column, under the footer (or under the step when a step draws no footer, as
@@ -1327,7 +1556,9 @@ button.stripBtn:focus-visible {
 
   .settingsNavList {
     flex: 1;
-    padding-inline: var(--pad-page);
+
+    /* The item brings its own 12 px, so the first label starts on the page's edge, under the title. */
+    padding-inline: calc(var(--pad-page) - var(--sp-3));
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1379,6 +1610,20 @@ button.stripBtn:focus-visible {
 
 /* Phone (< 480): Back shows its arrow only; its name stays "Back" (aria-label). */
 @container content (width < 480px) {
+  /* Keep the next step and cancellation within thumb reach below the step note. */
+  .wizardFootRow > span:empty {
+    display: none;
+  }
+
+  .wizardFootRow .wizardFootEnd {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  .wizardFootRow .wizardFootEnd > button {
+    flex: 1 1 auto;
+  }
+
   .wizardFooter .wizardBack {
     gap: 0;
   }
@@ -1451,3 +1696,4 @@ button.stripBtn:focus-visible {
     outline-offset: var(--bw-2);
   }
 }
+

@@ -10,7 +10,7 @@
 //   catalogue7k (the real chat catalogue's size: 206 providers, 7,078 models, only Hoody Free ready), readyLost (the
 //   ready list fails: nothing can be proven ready; switched to mid-flow, it makes a pick unknown before Confirm).
 import { agent, answers, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, reply, type FixtureRequest } from '@core';
-import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer } from '@app/fixtures';
+import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer, type StateOpen } from '@app/fixtures';
 import { loadCatalogue7k } from '@kit';
 import { agentRules, loopRules, runRules, safetyRules, todoRules, workflowRules } from './autoFixtures';
 import { skillRules, skillSeed, type SkillOpts } from './knowledge/skills/fixtures';
@@ -42,7 +42,12 @@ const HOME: Record<string, { dirs: string[]; files: [string, number][] }> = {
   '/home': { dirs: ['ada'], files: [] },
   '/home/ada': { dirs: ['projects', 'backups'], files: [['plan.md', 1_204], ['notes.txt', 3_310], ['screenshot.png', 482_113]] },
   '/home/ada/projects': { dirs: ['site'], files: [['README.md', 2_048]] },
+  // Outside home: what a folder field's absolute path and Browse from "/" list.
+  '/srv': { dirs: ['shop', 'media'], files: [] },
+  '/srv/shop': { dirs: ['api', 'web'], files: [['compose.yaml', 912]] },
 };
+/** The top folder's folders (GET /?json). */
+const TOP = ['home', 'srv'];
 const HOME_T0 = Math.floor(Date.parse('2026-11-10T09:00:00Z') / 1000);
 
 /** The folder a request names, from its path after `/api/v1/files/`. */
@@ -51,7 +56,7 @@ const homePathOf = (r: FixtureRequest) => '/' + (r.path.split('?')[0] ?? '').spl
 function homeFolderRules() {
   return [
     reply(rootRoute, (r: FixtureRequest) => (r.query.json === ''
-      ? answers.ok({ breadcrumb: '', paths: [{ path_type: 'Dir', name: 'home', mtime: HOME_T0, size: 0 }], allow_upload: false, allow_delete: false })
+      ? answers.ok({ breadcrumb: '', paths: TOP.map((name) => ({ path_type: 'Dir', name, mtime: HOME_T0, size: 0 })), allow_upload: false, allow_delete: false })
       : answers.refused(404, 'NOT_FOUND'))),
     reply(folderRoute, (r: FixtureRequest) => {
       const path = homePathOf(r);
@@ -201,6 +206,7 @@ const writesDone = {
   agentModel: done(),
   agentEffort: done(),
   acpEnabled: done(),
+  acpAgyEnabled: done(),
   acpDefaultPut: done(),
   jevPut: done(),
   ...terminal,
@@ -393,6 +399,8 @@ const manyModels = [...modelsBase, ...modelNames.map((n, i) => mod(`${slugs[i % 
 export default defineFixtures({
   default: 'default',
   states: {
+    emptyAgents: { ...base, rules: [...agentRules({ empty: true }), ...tabRules()] },
+    agentCreateUnavailable: { ...base, rules: [...agentRules({ empty: true, createUnavailable: true }), ...tabRules()] },
     default: base,
     empty: {
       ...base,
@@ -538,5 +546,17 @@ export default defineFixtures({
     attentionUnserved: { ...base, rules: tabRules({ chats: attentionChats({ gates: [{ session_id: 's-wait', realm: UNSERVED_REALM }] }) }) },
     // Knowledge → Memory while the realm's memory host is being chosen and its store cannot be read.
     memoryDown: { ...base, rules: tabRules({ memory: { down: true } }) },
+    // The agent on atlas reports its home folder and no chat has run in a folder yet: a new TODO's folder starts on the
+    // home folder by its path, and a chat's "Another folder…" lists under it and Browse opens there.
+    folderHome: { ...base, rules: tabRules({ chats: { world: { ...chatWorld(), cwds: [], home: '/home/ada' } } }) },
   },
 });
+
+/** Where the terminal page gate draws a state that the chat list does not show (goldens.ts StateOpen): the agents states
+ *  on Agents, the home folder in a new TODO's folder field. Both screens are lazy views of the tab: each waits for its
+ *  text. */
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  emptyAgents: { path: '/agents', waitForText: 'No agents are defined here.' },
+  agentCreateUnavailable: { path: '/agents', waitForText: 'No agents are defined here.' },
+  folderHome: { path: '/auto/todos?new=1', waitForText: 'Home folder (/home/ada)' },
+};

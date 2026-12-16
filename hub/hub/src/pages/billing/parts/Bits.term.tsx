@@ -1,11 +1,11 @@
 // The billing page's small shared pieces in the terminal: the same names as Bits.tsx, drawn with the terminal prims
 // (no CSS module). A section is its heading (with its actions on the same row), the description under it, then its
-// content; a band is the kit Band; money and a flag are text. The heading takes no focus here: the terminal moves to a
+// content; a band is the kit Band; money is text. The heading takes no focus here: the terminal moves to a
 // section by its anchor, never by focusing a heading.
 export { say } from './Bits.pure';
 export type { T } from './Bits.pure';
 export type { BandProps, SectionProps } from './Bits';
-import { Band as KitBand, type BandTone, OUTCOME_ICON, countryFlag } from '@kit';
+import { Band as KitBand, type BandTone, OUTCOME_ICON } from '@kit';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Box, Text } from '@term/prim';
 import { cents } from '../logic';
@@ -71,10 +71,4 @@ export const Band: typeof Web.Band = ({ tone, children, actions, error, outcome 
       {children}
     </KitBand>
   );
-};
-
-export const Flag: typeof Web.Flag = ({ code }) => {
-  const glyph = countryFlag(code);
-  if (!glyph) return null;
-  return <Text sem={{ role: 'img', name: String(code).toUpperCase() }}>{glyph}</Text>;
 };

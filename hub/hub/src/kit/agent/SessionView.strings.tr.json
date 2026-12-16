@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "Kontrol ediliyor…",
+  "sv.retryConfirmTitle": "Bu mesaj yeniden denensin mi?",
+  "sv.retryConfirmBody": "Bu bilgisayar görevin başka bir yerde çalışıp çalışmadığını kontrol edemiyor. Yeniden denersen görev tekrar çalışabilir. Önce son mesajları kontrol et.",
+  "sv.modelsAndKeys": "Modeller ve anahtarlar",
+  "sv.switchModel": "Modeli değiştir",
+  "sv.upgrade": "Planı yükselt",
+  "sv.earlier": "Bu ziyarette daha önce",
+  "sv.above": "Yukarıdaki kayıtlı geçmiş güncellendi",
+  "sv.saved": "{{when}} tarihli tarayıcı kopyası. Güncel olmayabilir.",
+  "sv.older": "Bu tarayıcıdaki önceki kopya",
   "sv.log": "Konuşma",
   "sv.step.running": "Çalışıyor",
   "sv.step.ok": "Tamamlandı",
@@ -20,7 +30,6 @@
   "sv.gap": "Önceki adımlardan bazıları artık kullanılamıyor.",
   "sv.summary": "Yer kazanmak için önceki konuşma özetlendi",
   "sv.reading": "Bu sohbet okunuyor…",
-  "sv.saved": "{{when}} zamanında kaydedilen kopya gösteriliyor. Güncel sürüm bilgisayardan okunuyor…",
   "sv.why.loading": "Bu konuşma yükleniyor.",
   "sv.why.unreachable": "Bu bilgisayardaki ajana erişilemiyor.",
   "sv.why.forbidden": "Bu konuşmaya erişim izniniz yok.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "{{n}}. adım",
   "sv.work.quiet": "{{time}} süredir güncelleme yok",
   "sv.work.stop": "Durdur",
+  "sv.original": "Orijinal mesaj",
   "sv.checkAgain": "Tekrar kontrol et"
 }

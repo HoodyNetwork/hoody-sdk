@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Add funds                                                                            [× Close]
- Computers             │ Money you add goes to your wallet.
+ Computers             │ You’ll finish payment on the provider’s site.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Amount
- Demo                  │ │ $ 20                                                                                     USD
- Vault                 │ From $5.00 to $10,000.00.
-                       │
-On atlas ▾             │ [$10] [✓ $20] [$50] [$100]
- Programs              │
- Schedules             │ Payment method  Card
- Scripts               │
- Logs                  │ How you pay     Pay on the provider's page. Your wallet gets exactly what you pay once the
- Tunnels               │                 provider confirms.
- Notes                 │
- AI                    │ You add                                                                                 $20.00
- VMs                   │ Wallet balance now                                                                      $42.50
+ Email               3 │ Payment method                            Card
+ Domains               │ ──────────────────────────────────────────────
+ Board                 │
+ Demo                  │ How you pay  Pay on the provider's page. Your wallet gets exactly what you pay once the
+ Vault                 │              provider confirms.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-Account                │ Balance after                                                                           $62.50
-▌Plans & Billing       │
- Referrals             │ ▸ How does adding funds work?
- Keys and tokens       │
- API                   │ You pay on the provider's own page. By continuing you agree to the Terms of Service and the
- Notifications      26 │ Privacy Policy.
- Account               │
+On atlas ▾             │
+ Programs              │ Amount
+ Schedules             │ │ $ 20                                                                                     USD
+ Scripts               │ From $5.00 to $10,000.00.
+ Logs                  │
+ Tunnels               │ [$10] [✓ $20] [$50] [$100]
+ Notes                 │
+ AI                    │
+ VMs                   │   Payment method                                                               Balance after
+                       │   Card                                                                         $62.50
+                       │
+                       │ You add                                                                                 $20.00
+                       │ Wallet balance now                                                                      $42.50
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Balance after                                                                           $62.50
+Account                │
+▌Plans & Billing       │ ▸ How does adding funds work?
+ Referrals             │
+ Keys and tokens       │ │
+ API                   │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
+ Notifications      26 │ │  agree to the Terms of Service and the Privacy Policy.
+ Account               │ │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                [Cancel]   Continue to payment
+hub.example.test       │                                                              [Cancel]   Continue to payment ⇗
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

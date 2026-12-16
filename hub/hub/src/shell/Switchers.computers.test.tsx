@@ -97,7 +97,7 @@ describe('computer switcher: a list it does not know is never "none"', () => {
     expect(trigger()).toHaveTextContent('alpha');
     expect(trigger()).not.toHaveTextContent('Computers not loaded');
     await press(trigger());
-    expect(menuItems()).toEqual(['All computers', 'alpha', 'Get a computer']);
+    expect(menuItems()).toEqual(['All computers', 'alphaRunning', 'Get a computer']);
   });
 
   it('listed computers win over loading: the caret stays, no busy mark', () => {
@@ -192,7 +192,7 @@ describe('phone sheet: the computer list it does not know', () => {
   it('listed computers win: no loading or not-loaded line, no Try again', async () => {
     mount(<PhoneContext />, { computersRead: 'unknown', retryComputers: vi.fn(), computers: [{ id: 'a1', name: 'alpha', running: true }], computerId: 'a1' });
     await openSheet();
-    expect(computerRows()).toEqual(['All computers', 'alpha', 'Get a computer']);
+    expect(computerRows()).toEqual(['All computers', 'alpha Running', 'Get a computer']);
   });
 
   it('not loaded with no realm and no Get a computer (a token session): the chip still shows, so Try again is reachable', async () => {

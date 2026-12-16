@@ -3,7 +3,7 @@
 // phone-width content (< 600) it leaves the header and becomes the floating action button above the bottom bar, and the
 // breadcrumbs fold to "‹ Parent". Also here: Toolbar, the row of controls above content. An archetype draws the header
 // from its `header` prop; a page calls PageHeader itself only under a PageFrame.
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, type Ref, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Breadcrumb, Breadcrumbs as AriaBreadcrumbs, Link as AriaLink } from 'react-aria-components';
 import { Button, cx } from '../controls/Button';
@@ -23,8 +23,11 @@ export interface Crumb {
   href?: string;
   /** The accessible name when the label alone does not say where it goes (a folded "…"). */
   name?: string;
+  /** A literal value (an address, a domain, a host name): it keeps its own case, where the row sets words in capitals. */
+  literal?: boolean;
 }
 
+/** Link to ancestors and keep the nearest parent reachable on narrow screens. */
 export function Breadcrumbs({ items }: { items: readonly Crumb[] }) {
   const t = useStrings(kitStrings);
   const parent = [...items.slice(0, -1)].reverse().find((c) => c.href);
@@ -32,18 +35,18 @@ export function Breadcrumbs({ items }: { items: readonly Crumb[] }) {
     <>
       <AriaBreadcrumbs className={s.crumbs} aria-label={t('breadcrumbs')}>
         {items.map((c, i) => (
-          <Breadcrumb key={`${i}-${c.label}`} className={s.crumb}>
+          <Breadcrumb key={`${i}-${c.label}`} className={s.crumb} data-literal={c.literal ? '' : undefined}>
             <AriaLink href={c.href} className={s.crumbLink} aria-label={c.name}>
               {c.label}
             </AriaLink>
-            {i < items.length - 1 && (
+            {i < items.length - 1 && !(c.literal && c.label === '/') && (
               <Icon name="chevron-right" size="sm" className={s.crumbSep} />
             )}
           </Breadcrumb>
         ))}
       </AriaBreadcrumbs>
       {parent && (
-        <AriaLink href={parent.href} className={s.crumbBack}>
+        <AriaLink href={parent.href} className={s.crumbBack} data-literal={parent.literal ? '' : undefined}>
           <Icon name="chevron-left" size="sm" />
           {parent.label}
         </AriaLink>
@@ -55,9 +58,12 @@ export function Breadcrumbs({ items }: { items: readonly Crumb[] }) {
 export interface PrimaryAction {
   label: string;
   icon?: IconName;
-  /** The button's end glyph when the label's own is wrong for it ("Add funds" shows the dollar). Without it the Button
-   * picks: the plus for a "New …" label, else the arrow; the floating button picks the same way. */
+  /** Override the label's end glyph on the header and the floating action. */
   glyph?: PxIconName;
+  /** Decorative marks after the label, in place of the glyph. The terminal keeps only the words. */
+  marks?: ReactNode;
+  /** Accessible name starting with the visible label, including the meaning of any marks. */
+  ariaLabel?: string;
   onPress: () => void;
   isDisabled?: boolean;
   /** Why it is off, while `isDisabled`: the button stays focusable and says so (Button's `disabledReason`). */
@@ -66,6 +72,7 @@ export interface PrimaryAction {
 }
 
 export interface PageHeaderProps {
+  /** Title shown above the content. */
   title: ReactNode;
   /** Text of up to two lines; a longer one is clamped, which clips anything grown past its line box, so it holds no
    * ContextLine (a dev build throws when it does). */
@@ -75,6 +82,7 @@ export interface PageHeaderProps {
   context?: ReactNode;
   /** Status pills or chips next to the title. */
   meta?: ReactNode;
+  /** Ancestors of the current page in navigation order. */
   breadcrumbs?: readonly Crumb[];
   /** Secondary controls on the end side, rendered as given: the page keeps them few and puts the
    * rest in its own ⋯ ActionMenu (the header does not collapse them). When they leave the title too
@@ -103,6 +111,7 @@ export interface PageHeaderProps {
    *  subtitle a step further down and never clamped, and on one line the actions level with the end of the title block.
    *  Look only. */
   appearance?: 'display';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -126,26 +135,26 @@ function useNarrow<E extends HTMLElement>(): [RefObject<E | null>, boolean] {
   return [ref, narrow];
 }
 
-/** The ⋯ slot changes place when the row wraps (a new element in the other position): a focus held inside the old slot
- *  moves to the new slot's first control, never to the page body. The old slot is still in the document when its ref
- *  is cleared, so the check reads where focus is before it goes. An open ⋯ menu closes at that change, and its focus is not
- *  carried; a closed one keeps focus. */
-function useCarriedFocus(): (el: HTMLDivElement | null) => void {
-  const node = useRef<HTMLDivElement | null>(null);
+/** Keep focus on the same action when the menu moves or the primary switches between inline and floating.
+ *  The old ref clears before removal. A menu's open popup owns its own focus outside the slot. */
+function useCarriedFocus<T extends HTMLElement>(): (el: T | null) => void {
+  const node = useRef<T | null>(null);
   const carry = useRef(false);
-  return useCallback((el: HTMLDivElement | null) => {
+  return useCallback((el: T | null) => {
     if (el === null) {
       carry.current = Boolean(node.current?.contains(document.activeElement));
       // Only the slot mounted in the same commit takes it: a ⋯ that leaves the header and comes back later does not.
       queueMicrotask(() => { carry.current = false; });
     } else if (carry.current) {
       carry.current = false;
-      el.querySelector<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+      if (el.matches('button')) el.focus();
+      else el.querySelector<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')?.focus({ preventScroll: true });
     }
     node.current = el;
   }, []);
 }
 
+/** Place the page title, navigation and primary action together. */
 export function PageHeader({
   title,
   subtitle,
@@ -164,14 +173,16 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const [ref, narrow] = useNarrow<HTMLElement>();
-  const fab = primary !== undefined && narrow && primaryAsFab;
+  // An off primary never floats: it stays in the header, in the flow, with its reason, and nothing hovers over rows it cannot act on.
+  const fab = primary !== undefined && narrow && primaryAsFab && primary.isDisabled !== true;
   // The title row fits its own width: when the actions leave the title less than PAGE_TITLE_FLOOR (or the
   // row overflows), the title takes the whole line and wraps, and the actions take the line below.
   const rowRef = useRef<HTMLDivElement>(null);
   const stacked = useRowFit(rowRef, 1, typeof title === 'string' ? title : '', true, pageRowNeed, rowContentSig) === 1;
   // The ⋯: last on a one-line row; on a wrapped row (stacked, or under 600 px) it keeps the title row and the actions go
   // below, so it comes before them in the DOM there and Tab follows what is seen.
-  const menuSlot = useCarriedFocus();
+  const menuSlot = useCarriedFocus<HTMLDivElement>();
+  const primarySlot = useCarriedFocus<HTMLButtonElement>();
   const headMenu = menu ? (
     <div ref={menuSlot} className={s.menuEnd} data-head-menu="">
       {menu}
@@ -182,7 +193,7 @@ export function PageHeader({
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
       <div ref={rowRef} className={cx(s.row, stacked && s.stacked)}>
         {leading && <div className={s.leading}>{leading}</div>}
-        <div className={s.titles}>
+        <div className={s.titles} style={typeof title === 'string' ? ({ '--title-chars': title.length } as CSSProperties) : undefined}>
           <div className={s.titleLine}>
             <h1 className={s.title} tabIndex={-1} data-hub-title="">
               {title}
@@ -200,22 +211,39 @@ export function PageHeader({
         {(actions || (primary && !fab)) && (
           <div className={s.actions}>
             {actions}
-            {primary && !fab && <PrimaryButton action={primary} quiet={primaryQuiet} />}
+            {primary && !fab && <PrimaryButton ref={primarySlot} action={primary} quiet={primaryQuiet} />}
           </div>
         )}
         {!(stacked || narrow) && headMenu}
       </div>
-      {fab && <Fab action={primary} />}
+      {fab && <Fab ref={primarySlot} action={primary} quiet={primaryQuiet} />}
     </header>
   );
 }
 
 /** A page's primary action as a header button: last in a PageHeader, and last in the DetailHeader of a DetailPage shown
  * in a ListDetail pane (Layouts). `quiet` (the header's `primaryQuiet`) styles it secondary. */
-export function PrimaryButton({ action, quiet = false }: { action: PrimaryAction; quiet?: boolean }) {
+export function PrimaryButton({ action, quiet = false, ref }: { action: PrimaryAction; quiet?: boolean; ref?: Ref<HTMLButtonElement> }) {
+  const marked = action.marks != null;
   return (
-    <Button variant={quiet ? 'secondary' : 'primary'} icon={action.icon} {...(action.glyph ? { chipIcon: action.glyph } : {})} onPress={action.onPress} isDisabled={action.isDisabled} disabledReason={action.disabledReason} busy={action.busy}>
-      {action.label}
+    <Button
+      ref={ref}
+      variant={quiet ? 'secondary' : 'primary'}
+      icon={marked ? undefined : action.icon}
+      chip={!marked}
+      {...(action.glyph && !marked ? { chipIcon: action.glyph } : {})}
+      onPress={action.onPress}
+      isDisabled={action.isDisabled}
+      disabledReason={action.disabledReason}
+      busy={action.busy}
+      aria-label={action.ariaLabel ?? action.label}
+    >
+      {marked ? (
+        <span className={s.markedLabel}>
+          {action.label}
+          <span className={s.marks} aria-hidden="true">{action.marks}</span>
+        </span>
+      ) : action.label}
     </Button>
   );
 }
@@ -227,13 +255,13 @@ const usePhoneSheet = (): boolean => useMedia('(width < 768px)');
  * arrow), so the float may shrink to it; an arrow alone would be an unlabelled button on touch, where the name's tooltip
  * never opens. */
 function glyphNamesAction(action: PrimaryAction): boolean {
-  return chipGlyph(action.glyph, undefined, action.label) !== 'arrow';
+  return action.marks == null && chipGlyph(action.glyph, undefined, action.label) !== 'arrow';
 }
 
 /** The floating action button: --fab-h high, at the bottom end above the tab bar; while the content scrolls down it
  * shrinks to its glyph when the glyph names the action (glyphNamesAction), and grows back on scroll up. Hidden while the phone Ask sheet is open (the bottom bar it sits
  * above is hidden then too). */
-export function Fab({ action }: { action: PrimaryAction }) {
+export function Fab({ action, quiet = false, ref }: { action: PrimaryAction; quiet?: boolean; ref?: Ref<HTMLButtonElement> }) {
   const [small, setSmall] = useState(false);
   const ask = useAskDock();
   const phone = usePhoneSheet();
@@ -262,9 +290,7 @@ export function Fab({ action }: { action: PrimaryAction }) {
           arrow). The label stays mounted (collapsed to 0 by CSS), so the width can animate, focus never moves and the name
           is the same in both states; collapsed, the name also shows as a tooltip. */}
       <Tooltip content={action.label} isDisabled={!shrunk} data-hub-fab-tip="">
-        <Button variant="primary" chip {...(action.glyph ? { chipIcon: action.glyph } : {})} onPress={action.onPress} isDisabled={action.isDisabled} disabledReason={action.disabledReason} busy={action.busy} aria-label={action.label}>
-          {action.label}
-        </Button>
+        <PrimaryButton ref={ref} action={action} quiet={quiet} />
       </Tooltip>
     </div>,
     document.body,
@@ -272,9 +298,7 @@ export function Fab({ action }: { action: PrimaryAction }) {
 }
 
 /** A toolbar's control size: 'default' is the toolbar family (40, 44 on a coarse pointer); '32' is the compact rail
- *  (32, 44 on a coarse pointer) of a dense page such as Files. It sets `--tb-ctl-h` and `--tog-h` only, so only
- *  controls that ask for the toolbar size (Button/IconButton size="toolbar", a table's search, filters and view
- *  choice) follow it; an md control inside keeps its own size. */
+ *  (32, 44 on a coarse pointer) of a dense page such as Files. All controls inherit the group size. */
 export type ToolbarSize = 'default' | '32';
 
 /** The attribute that carries a toolbar size (kit/tokens.css `[data-tb-size]`). Every size carries it: 'default' is the scope's

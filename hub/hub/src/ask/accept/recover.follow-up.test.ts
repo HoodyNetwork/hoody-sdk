@@ -636,6 +636,7 @@ describe('a recovered queued command\'s id reaches frame settlement', () => {
     expect(storedKeys(w.fs), 'queued is not an outcome: the entry stays').toContain(key);
     expect(lastUser(b)?.state).toBe('queued');
     w.jB.observe(w.agent, { type: 'command', r: REALM, sid, kind: 'committed', ids: [receipt.command_id], state: 'committed' } as any);
+    await w.flush();
     expect(storedKeys(w.fs), 'the frame settled the entry').not.toContain(key);
   });
 });

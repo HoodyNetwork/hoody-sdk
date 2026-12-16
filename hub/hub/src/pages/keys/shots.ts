@@ -23,22 +23,13 @@ export default [
     click: "New key",
     keys: ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "ArrowDown"],
   },
-  // "Start from" typed into: the ready-made sets filtered by what was typed, the box empty before.
+  // "Start from" select opened to show preset options with right counts.
   {
     name: "new-key-start-from",
-    click: "New key",
-    keys: [
-      "Tab",
-      "Tab",
-      "Tab",
-      "Tab",
-      "Tab",
-      "Tab",
-      "ArrowDown",
-      "Tab",
-      "d",
-      "e",
-      "v",
+    act: [
+      { click: "New key" },
+      { click: 'role=dialog >> label:has-text("Choose rights")' },
+      { click: 'role=dialog >> role=button[name=/Start from/]' },
     ],
   },
   { name: "new-key-no-catalogue", state: "noCatalogue", click: "New key" },
@@ -72,7 +63,7 @@ export default [
   { name: "copy-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Copy with a new secret…']" }] },
   { name: "delete-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Delete key…']" }] },
   { name: "pause-unknown", state: "pendingOps", path: SEL, click: "Pause" },
-  // Edit: opened as the key is (Save off, "No changes yet"), then with a guarded change (count and the 2FA line).
+  // Edit: opened as the key is (clean, no save bar), then with a guarded change (unsaved-change bar and 2FA note).
   { name: "edit-key", path: SEL, click: EDIT },
   {
     name: "edit-key-changed",
@@ -81,7 +72,7 @@ export default [
       { click: EDIT },
       { fill: "Name", text: "ci-deploy-2" },
       { click: 'role=dialog >> label:has-text("Never")' },
-      { waitFor: "2 changes" },
+      { waitFor: "2 unsaved changes" },
     ],
   },
   // An edit that may have gone through: held on the row (Check again, a warned Dismiss).
@@ -109,16 +100,17 @@ export default [
   { name: "shared-error", state: "sharedError", path: "/shared" },
   { name: "shared-all-realms", state: "shared", realm: "all", path: "/shared" },
   {
-    // The row after the dialog closed on a stop that may have gone through: its note, Dismiss and Check again.
+    // The row after the dialog closed on a stop that may have gone through: State shows Not confirmed, ⋯ holds Check again / Stop tracking.
     name: "shared-stop-held-row",
     state: "sharedStopPending",
     path: "/shared",
     act: [
-      { click: 'role=button[name="Stop sharing…"] >> nth=0' },
+      { click: 'role=button[name="More for the Personal share"] >> nth=0' },
+      { click: 'role=menuitem[name=/^Stop sharing/]' },
       { click: 'role=alertdialog >> role=button[name="Stop sharing"]' },
       { waitFor: "This may have gone through" },
       { click: 'role=alertdialog >> role=button[name="Cancel"]' },
-      { waitFor: "Couldn't confirm it stopped" },
+      { waitFor: "Not confirmed" },
     ],
   },
   {
@@ -151,14 +143,14 @@ export default [
     ],
   },
   {
-    // Review with tagged rights and the warning. Wide: "Inside computers" ticks the area, then Run commands is
-    // taken off again; phones: it opens the folded area, then Run commands is ticked.
+    // Review with tagged rights and the warning: open "Inside computers" group, then tick "Run commands".
     name: "share-review-tags",
     state: "shared",
     path: "/shared",
     act: [
       { click: "Share this realm" },
-      { click: 'css=[role=dialog] [slot=trigger]:has-text("Inside computers"), [role=dialog] label:has-text("Inside computers")' },
+      { click: 'css=[role=dialog] label:has-text("Custom")' },
+      { click: 'role=dialog >> role=button[name="Inside computers"]' },
       { click: 'css=[role=dialog] label:has-text("Run commands")' },
       { click: 'role=dialog >> role=button[name="Review"]' },
       { waitFor: "Check these before you share" },

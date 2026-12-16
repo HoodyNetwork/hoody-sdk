@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Our team is taking a look ────────────────────────────────────────────────────────────────
- Board                 │  You'll see the result in the Hub.
- Demo                  │
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Your own computers in the cloud, each with an                                        [× Hide]
-On this computer       │  AI agent. Reach them from anywhere.
- Programs              │
- Schedules             │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]
- Scripts               │  https://hub.example.test/auth/home?realm=all#/onboarding
+ Bots                  │  ── We’re reviewing your check ───────────────────────────────────────────────────────────────
+ Email               3 │  The team will post the result here in the Hub. You can close this tab.
+ Domains               │
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Your own computers in the cloud, each with an                                        [× Hide]
+ Vault                 │  AI agent. Reach them from anywhere.
+                       │
+On this computer       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ Programs              │  https://hub.example.test/auth/home?realm=all#/onboarding
+ Schedules             │
+ Scripts               │  Open-source SDK and CLI
  Logs                  │
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │  HOW HOODY FITS TOGETHER
- AI                    │
- VMs                   │  1. Realms
+ Tunnels               │  [Star on GitHub]
+ Notes                 │
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │  HOW HOODY FITS TOGETHER
+                       │
+                       │  1. Realms
                        │     Separate spaces for work, a client or a project. The menu at the top picks one.
+                       │
+                       │  2. Computers
+                       │     Real Linux machines that you own, each with its own address.
 Account                │
- Plans & Billing       │  2. Computers
- Referrals             │     Real Linux machines that you own, each with its own address.
- Keys and tokens       │
- API                   │  3. On each computer
- Notifications      26 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Account               │     there.
+ Plans & Billing       │  3. On each computer
+ Referrals             │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+ Keys and tokens       │     there.
+ API                   │
+ Notifications      26 │  4. Bots
+ Account               │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+                       │     API. They can ask you before risky steps.
+ + Rent servers        │
+ Guide                 │  Read the 2-minute Guide
+ Support             2 │
                        │
- + Rent servers        │  4. Bots
- Guide                 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
- Support               │     API. They can ask you before risky steps.
-                       │
-                       │  Read the 2-minute Guide
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

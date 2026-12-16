@@ -36,6 +36,7 @@ export function usePauseDescription(computer: string): string {
 const readFailed = (v: PauseView): boolean => v.error?.of === 'read' && v.state === null;
 
 export interface PauseProps {
+  /** Source of updates and available actions. */
   store: PauseStore;
   /** The computer's name, as the person knows it. */
   computer: string;
@@ -64,6 +65,7 @@ export interface PauseToggle {
   run: () => void;
 }
 
+/** Resolve the pause action and its current availability. */
 export function usePauseToggle(store: PauseStore): PauseToggle | null {
   const t = useStrings(strings);
   const v = usePauseView(store);
@@ -93,7 +95,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   const description = t('pause.description', { computer });
   if (v.unsure) {
     return (
-      <span className={`${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}`} data-pause="unsure">
+      <span className={`${s.foot} ${s.warn}`} data-pause="unsure">
         <span className={s.strip}>{t('pause.unsureStrip')}</span>
         <Button size="sm" variant="ghost" onPress={() => void store.refresh()}>{t('pause.checkAgain')}</Button>
       </span>
@@ -102,7 +104,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   // An unknown state is neither running nor paused, so no Pause button until a read answers.
   if (readFailed(v)) {
     return (
-      <span className={`${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}`} data-pause="unread">
+      <span className={`${s.foot} ${s.warn}`} data-pause="unread">
         <span className={s.strip}>{t('pause.readFailedStrip')}</span>
         <Button size="sm" variant="ghost" onPress={() => void store.refresh()}>{t('pause.tryAgain')}</Button>
       </span>
@@ -111,7 +113,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   if (!toggle) return null; // unreachable: the two unknown states returned above
   if (toggle.kind === 'resume') {
     return (
-      <span className={`${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}`} data-pause="paused">
+      <span className={`${s.foot} ${s.warn}`} data-pause="paused">
         <span className={s.strip}>{t('pause.strip')}{refusalWords ? ` ${refusalWords}` : null}{refusal && <>{' '}<ErrorDetails error={refusal} mode="button" /></>}</span>
         <Button size="sm" variant="secondary" busy={toggle.busy} isDisabled={toggle.isDisabled} onPress={toggle.run}>
           {toggle.busy ? t('pause.resuming') : t('pause.resume')}
@@ -122,7 +124,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   // Quiet: the slot stays (an empty mark), so the foot's row keeps its two ends.
   if (quiet) {
     return (
-      <span className={refusal ? `${s.foot} ${s.warn}${rail ? ` ${s.railWarn}` : ''}` : s.foot} data-pause={refusal ? 'refused' : 'running'}>
+      <span className={refusal ? `${s.foot} ${s.warn}` : s.foot} data-pause={refusal ? 'refused' : 'running'}>
         {refusalWords}
         {refusal && <ErrorDetails error={refusal} mode="button" />}
       </span>

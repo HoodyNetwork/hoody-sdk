@@ -1,5 +1,5 @@
 {
-  "title": "用量",
+  "title": "聊天合计",
   "failed.title": "无法读取此聊天的用量",
   "failed.unreadable": "这台电脑上的智能体返回的内容不是用量数据。重试。",
   "failed.status": "这台电脑上的智能体未返回用量数据（状态 {{status}}）。重试。",
@@ -59,5 +59,6 @@
   "req.err.bad_tool_args": "工具参数无效",
   "req.err.unknown": "未知错误",
   "speech_other": "语音：{{count}} 次调用，{{cost}}",
-  "side_other": "附带问题：{{count}} 次调用，{{cost}}"
+  "side_other": "附带问题：{{count}} 次调用，{{cost}}",
+  "model.table": "模型请求、令牌和费用"
 }

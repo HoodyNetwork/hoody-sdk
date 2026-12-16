@@ -18,8 +18,9 @@ describe('a page header\'s actions', () => {
   const head = read('layouts/PageHeader.module.css');
 
   it('a worded button among them takes the header height and cut, whatever size it asked for', () => {
-    expect(rule(head, '.actions > :is(button, a)[data-variant][data-words]')).toEqual({ '--plate-h': 'var(--btn-h)', '--plate-cut': 'var(--btn-cut)' });
-    expect(rule(read('tokens.css'), ':root')['--btn-h']).toBe('32px');
+    expect(rule(head, '.actions > :is(button, a)[data-variant][data-words]')).toEqual({ '--plate-h': 'var(--group-control-h, var(--btn-h))', '--plate-cut': 'var(--btn-cut)', 'font-size': 'var(--fs-md)' });
+    expect(rule(read('tokens.css'), ':root')['--btn-h']).toBe('var(--ctl-h)');
+    expect(rule(read('tokens.css'), ':root')['--ctl-h']).toBe('40px');
   });
 
   it('sets the plate\'s own properties only: the Button keeps its touch floor and draws the height itself', () => {
@@ -31,15 +32,13 @@ describe('a page header\'s actions', () => {
 describe('a folder-tab switch in a toolbar', () => {
   const seg = read('controls/SegmentedControl.module.css');
 
-  it('is as tall as the toolbar\'s controls, never shorter than a tab strip', () => {
-    expect(rule(seg, '[data-tb-size] .folder')).toEqual({ height: 'max(var(--tb-ctl-h), var(--tabs-h))' });
-    // After the variant's own height, and heavier than it.
-    expect(seg.indexOf('[data-tb-size] .folder')).toBeGreaterThan(seg.indexOf('.folder {'));
-    expect(rule(seg, '.folder').height).toBe('var(--tabs-h)');
+  it('takes the toolbar height and retains the minimum touch target', () => {
+    expect(rule(seg, '.folder').height).toBe('max(var(--tb-ctl-h), var(--touch-min))');
+    expect(rule(seg, '.folder').padding).toBe('0');
   });
 
   it('every option fills the strip, so the taller strip needs no option rule', () => {
-    expect(rule(seg, '.folder')['align-items']).toBe('stretch');
-    expect(rule(seg, '.folder .segment').height).toBe('auto');
+    expect(rule(seg, '.folder .segment')['margin-block']).toBe('0');
+    expect(rule(seg, '.folder .segment').height).toBe('100%');
   });
 });

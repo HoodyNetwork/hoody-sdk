@@ -15,6 +15,7 @@ function Amount({ children, bold, colour }: { children: ReactNode; bold?: boolea
     : <Box dir="row" shrink={0}>{children}</Box>;
 }
 
+/** Terminal Ledger — align labels, amounts and totals in reading order. */
 export const Ledger: typeof Web.Ledger = ({ rows, total, attach }) => (
   <Box dir="column" shrink={0}>
     {rows.map((r) => {
@@ -50,6 +51,7 @@ function chordKeys(chord: string, space: string): string[] {
   return keys.length > 0 ? keys : [space];
 }
 
+/** Terminal ShortcutTable — pair commands with their keyboard shortcuts. */
 export const ShortcutTable: typeof Web.ShortcutTable = ({ groups }) => {
   const t = useStrings(strings);
   const keyText = (r: Web.ShortcutTableRow) =>

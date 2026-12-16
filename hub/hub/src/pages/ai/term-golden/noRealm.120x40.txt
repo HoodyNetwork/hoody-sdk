@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]  Ctrl+K commands · ? keys
  Home                  │
  Computers             │
- Files                 │  What should we do?
- Bots                  │
+ Files                 │
+ Bots                  │  What should we do?
+ Email               3 │
+ Domains               │
  Board                 │
- Demo                  │
- Vault                 │  · Pick a computer
-                       │    AI runs on one of your computers. Pick one in the top bar.
-On this computer ▾     │
- Programs              │    [Pick a computer]
+ Demo                  │  · Pick a computer
+ Vault                 │    AI runs on one of your computers. Pick one in the top bar.
+                       │
+On this computer ▾     │    [Pick a computer]
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer ▾     │
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

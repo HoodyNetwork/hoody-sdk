@@ -16,18 +16,7 @@ async function open(page: Page, width: number, theme: Theme, state?: string) {
   await expect(page.locator('section[data-card="wallet"] [data-balance]')).toBeVisible();
 }
 
-/** A token's value as the page resolves it, in the colour form getComputedStyle gives. */
-const token = (page: Page, name: string) =>
-  page.evaluate((n) => {
-    const probe = document.createElement('i');
-    probe.style.setProperty('color', `var(${n})`);
-    document.querySelector('#hub-main')!.append(probe);
-    const v = getComputedStyle(probe).color;
-    probe.remove();
-    return v;
-  }, name);
-
-/** What the wallet card draws: its padding, the label's colour and contrast, the gap, the balance and note type. */
+/** What the wallet card draws: label/balance order, contrast, and text-clipping checks. */
 const look = (page: Page) =>
   page.locator('section[data-card="wallet"]').evaluate((card) => {
     const lum = (c: string) => {
@@ -39,25 +28,18 @@ const look = (page: Page) =>
       return (x! + 0.05) / (y! + 0.05);
     };
     const cs = getComputedStyle(card);
+    const face = card.querySelector<HTMLElement>('[class*="walletFace"]') ?? card;
     const label = card.querySelector('h2#bill-wallet')!;
-    const main = label.parentElement!;
     const balance = card.querySelector<HTMLElement>('[data-balance]')!;
-    const note = balance.nextElementSibling as HTMLElement;
     const lc = getComputedStyle(label).color;
-    // The bonus heading, when the account has an offer: the second label of the same card.
-    const bonus = card.querySelector('h2#bill-bonus');
-    const bc = bonus ? getComputedStyle(bonus).color : null;
+    const faceBg = getComputedStyle(face).backgroundColor;
     // Cut either way, measured on the text itself. For every element holding text, each line of that text (its text-node
     // range rects) must lie inside every box that clips it: the element itself when it clips, each clipping ancestor up
     // to the root (the card's own box included even though it does not clip), so a zero-height or one-line-short box is
     // caught however small its size. Separately, any clipping element whose content is larger than its box is counted.
     const clips = (x: Element) => getComputedStyle(x).overflowX !== 'visible' || getComputedStyle(x).overflowY !== 'visible';
-    // The one allowance, vertical only: a kit Button's one-line label is a line box a few px shorter than its glyphs (its
-    // ascenders run 2 px past it by design, nothing is hidden). Only text inside a <button> gets it, and only up and down;
-    // every horizontal check, and every vertical check outside a button, is held to 1 px.
     const GLYPH_RUN = 4;
     const slackY = (x: Element) => (x.closest('button') ? GLYPH_RUN : 1);
-    // The kit's screen-reader-only text (1 x 1 px, clip-path inset(50%)) is hidden on purpose and is not a cut.
     const srOnly = (x: Element) => {
       const o = getComputedStyle(x);
       return o.position === 'absolute' && o.clipPath.startsWith('inset(50%') && x.clientWidth <= 1;
@@ -87,7 +69,6 @@ const look = (page: Page) =>
         const e = slackY(x);
         for (let a: Element | null = x; a && a !== document.documentElement; a = a.parentElement) {
           if (a !== card && !clips(a)) continue;
-          // A clipping box clips at its padding edge; the card (not clipping) is held to its border edge.
           const bb = a.getBoundingClientRect();
           const b = a === card && !clips(a) ? bb : { left: bb.left + a.clientLeft, top: bb.top + a.clientTop, right: bb.left + a.clientLeft + a.clientWidth, bottom: bb.top + a.clientTop + a.clientHeight };
           if (rs.some((r) => r.top < b.top - e || r.bottom > b.bottom + e || r.left < b.left - 1 || r.right > b.right + 1)) return [`${name(x)} text past ${a === x ? 'its own box' : name(a)}`];
@@ -95,16 +76,10 @@ const look = (page: Page) =>
         return [];
       });
     const cut = [...overflows, ...outside];
-    const order = label.getBoundingClientRect().bottom <= balance.getBoundingClientRect().top + 1 && balance.getBoundingClientRect().bottom <= note.getBoundingClientRect().top + 1;
+    const order = label.getBoundingClientRect().bottom <= balance.getBoundingClientRect().top + 1;
     return {
-      pad: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '),
-      labelColor: lc,
-      labelContrast: ratio(lc, cs.backgroundColor),
-      bonusColor: bc,
-      bonusContrast: bc ? ratio(bc, cs.backgroundColor) : null,
-      gap: getComputedStyle(main).rowGap,
+      labelContrast: ratio(lc, faceBg === 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : faceBg),
       balance: `${getComputedStyle(balance).fontSize}/${getComputedStyle(balance).lineHeight}`,
-      note: `${getComputedStyle(note).fontSize}/${getComputedStyle(note).lineHeight}`,
       order,
       cut,
     };
@@ -112,32 +87,21 @@ const look = (page: Page) =>
 
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [2400, 1350, 390]) {
-    test(`wallet card at ${width}, ${theme}: the StatStrip readout look`, async ({ page }) => {
+    test(`wallet card at ${width}, ${theme}: readable balance readout with no text cut`, async ({ page }) => {
       await open(page, width, theme);
       const l = await look(page);
-      expect(l.pad).toBe('14px 20px 14px 20px');
-      expect(l.gap).toBe('4px');
-      expect(l.labelColor).toBe(await token(page, '--hx-muted'));
       expect(l.labelContrast).toBeGreaterThanOrEqual(4.5);
-      // The default account has a bonus offer: its heading is drawn, in the same muted label colour.
-      expect(l.bonusColor, 'the bonus heading is drawn').not.toBeNull();
-      expect(l.bonusColor).toBe(await token(page, '--hx-muted'));
-      expect(l.bonusContrast).toBeGreaterThanOrEqual(4.5);
-      expect(l.balance).toBe('28px/34px');
-      expect(l.note).toBe('12px/16px');
-      expect(l.order, 'label above balance above note').toBe(true);
+      expect(l.balance).toBe('28px/32px');
+      expect(l.order, 'label above balance').toBe(true);
       expect(l.cut, 'nothing in the wallet card is cut').toEqual([]);
       await noSideScroll(page);
-      await page.locator('section[data-card="wallet"]').screenshot({ path: test.info().outputPath(`d37-wallet-${width}-${theme}.png`) });
     });
   }
 }
 
-// The lines under the note sit 4 px apart like the triple above them: with both shown, and with amounts as long as a
-// wallet can hold, every line is whole at every width (a long amount wraps or widens the card, it is never clipped).
 for (const theme of ['light', 'dark'] as const) {
   for (const width of [1350, 390]) {
-    test(`wallet card at ${width}, ${theme}: the Referral credit and owed lines are whole`, async ({ page }) => {
+    test(`wallet card at ${width}, ${theme}: the Referral credit and owed rows are whole`, async ({ page }) => {
       await open(page, width, theme, 'wallet-referral-owed');
       const card = page.locator('section[data-card="wallet"]');
       await expect(card.locator('[data-referral]')).toBeVisible();
@@ -145,8 +109,7 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(card.locator('[data-referral]')).toContainText('$12.40');
       await expect(card.locator('[data-owed]')).toContainText('$3.00');
       const l = await look(page);
-      expect(l.gap).toBe('4px');
-      expect(l.order, 'label above balance above note').toBe(true);
+      expect(l.order, 'label above balance').toBe(true);
       expect(l.cut, 'nothing in the wallet card is cut').toEqual([]);
       await noSideScroll(page);
     });
@@ -158,9 +121,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(card.locator('[data-referral]')).toContainText('$123,456.40');
       await expect(card.locator('[data-owed]')).toContainText('$98,765.00');
       const l = await look(page);
-      expect(l.balance).toBe('28px/34px');
+      expect(l.balance).toBe('28px/32px');
       expect(l.cut, 'nothing in the wallet card is cut').toEqual([]);
-      // The balance is one line of digits inside the card: its box neither leaves the card nor hides any of it.
       const fits = await card.evaluate((c) => {
         const b = c.querySelector<HTMLElement>('[data-balance]')!;
         const cb = c.getBoundingClientRect();

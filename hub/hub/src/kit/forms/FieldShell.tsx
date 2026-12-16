@@ -10,7 +10,7 @@ import f from './fields.module.css';
 
 /** The field's visible label, above the control. Renders nothing without one (the field is then named by aria-label). */
 export function FieldLabel({ children }: { children?: string }) {
-  return children ? <Label className={f.label}>{children}</Label> : null;
+  return children ? <Label data-field-label="" className={f.label}>{children}</Label> : null;
 }
 
 export interface FieldNotesProps {
@@ -29,12 +29,12 @@ export function FieldNotes({ description, errorMessage, reserveError, invalid }:
   return (
     <>
       {description && (
-        <Text slot="description" className={f.description}>
+        <Text data-field-note="" slot="description" className={f.description}>
           {description}
         </Text>
       )}
-      <FieldError className={cx(f.error, reserveError && f.errorLine)}>{errorMessage}</FieldError>
-      {reserveError && !invalid && <span className={f.errorLine} aria-hidden="true" />}
+      <FieldError data-field-note="" className={cx(f.error, reserveError && f.errorLine)}>{errorMessage}</FieldError>
+      {reserveError && !invalid && <span data-field-note="" className={f.errorLine} aria-hidden="true" />}
     </>
   );
 }

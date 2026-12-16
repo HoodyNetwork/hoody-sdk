@@ -1,5 +1,5 @@
 // A made share, shown once: the message to send first, then the other ways to hand it over (the sign-in link, a QR
-// code and a prompt for an agent), each behind its own fold. One Verdict says what anyone holding the text can open.
+// code and a prompt for an agent), each behind its own fold. One summary says what anyone holding the text can open.
 // "Include the token" is this component's own state: off on every open, never stored. Off, the code opens this Hub
 // and the prompt carries a placeholder; on, the code holds the sign-in link (the message when no link was held) and the
 // prompt the token, and both stay hidden until Show. The sign-in link is shown like the message: masked, with Copy
@@ -20,8 +20,7 @@ import {
   QrSecret,
   Row,
   SubSection,
-  Verdict,
-  VerdictMark,
+  PanelSummary,
   Why,
   useWipeOn,
   Switch,
@@ -76,9 +75,9 @@ export function TokenQr({ held, ctx, warning, label }: { held: HeldSecret; ctx: 
           {/* The caption under the code is the warning: what anyone who scans it gets. */}
           <QrSecret note={warning}>
             {shown && matrix ? (
-              <QrCode matrix={matrix} label={label ?? t("share.qrTokenLabel")} className={s.qr} secret />
+              <QrCode matrix={matrix} label={label ?? t("share.qrTokenLabel")} size="lg" secret />
             ) : (
-              <QrCode matrix={standIn} label={t("share.qrHiddenLabel")} className={`${s.qr} ${s.qrHidden}`} secret />
+              <QrCode matrix={standIn} label={t("share.qrHiddenLabel")} size="lg" concealed secret />
             )}
           </QrSecret>
         </div>
@@ -163,13 +162,10 @@ export function ShareShown({ held, heldPrompt, heldLink, ctx, realm, place, can,
   const faq = pageFaq(t).byId.shareMessage;
   return (
     <Panel>
-      <Verdict
-        label={t("share.shownLabel")}
-        {...(short && expires ? { next: t("share.shortened", { date: utc(expires) }) } : {})}
-      >
-        <VerdictMark tone="warn">{t("share.shownNow")}</VerdictMark>{" "}
+      <PanelSummary icon="share" label={t("share.shownLabel")} value={t("share.shownNow")}>
         {expires ? t("share.shownRest", { place, date: utc(expires) }) : t("share.shownRestNoDate")}
-      </Verdict>
+      </PanelSummary>
+      {short && expires && <Notice level="warn">{t("share.shortened", { date: utc(expires) })}</Notice>}
       <SubSection title={t("share.msgTitle")}>
         <HeldField held={held} ctx={ctx} label={t("share.ready")} description={t("share.readyNote")} format="text" />
         <div>
@@ -221,7 +217,7 @@ export function ShareShown({ held, heldPrompt, heldLink, ctx, realm, place, can,
             />
           ) : hub ? (
             <div className={s.qrBox}>
-              <QrCode matrix={hub} label={t("share.qrHubLabel")} className={s.qr} secret={false} />
+              <QrCode matrix={hub} label={t("share.qrHubLabel")} size="lg" secret={false} />
             </div>
           ) : (
             <Notice>{t(site ? "share.qrNoHub" : "share.qrNoSite")}</Notice>

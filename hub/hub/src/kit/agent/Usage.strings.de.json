@@ -1,5 +1,5 @@
 {
-  "title": "Nutzung",
+  "title": "Gesamtwerte des Chats",
   "failed.title": "Nutzungsdaten für diesen Chat konnten nicht abgerufen werden",
   "failed.unreadable": "Die Antwort des Agenten auf diesem Computer enthielt keine Nutzungszahlen. Versuche es erneut.",
   "failed.status": "Der Agent auf diesem Computer hat keine Nutzungszahlen geliefert (Status {{status}}). Versuche es erneut.",
@@ -61,5 +61,6 @@
   "speech_one": "Sprache: {{count}} Aufruf, {{cost}}",
   "speech_other": "Sprache: {{count}} Aufrufe, {{cost}}",
   "side_one": "Nebenfragen: {{count}} Aufruf, {{cost}}",
-  "side_other": "Nebenfragen: {{count}} Aufrufe, {{cost}}"
+  "side_other": "Nebenfragen: {{count}} Aufrufe, {{cost}}",
+  "model.table": "Modellanfragen, Tokens und Kosten"
 }

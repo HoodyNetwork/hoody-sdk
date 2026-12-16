@@ -165,6 +165,7 @@ const OWN_ONLY = new Set<unknown>([agentSignInRoutes.bootstrap, termTokenRevokeR
  *  declared change route is walked by 'money: every declared money route is refused at the wire'. */
 export const MONEY_WORDS: ReadonlySet<string> = new Set(['wallet', 'wallets', 'topup', 'top', 'topups', 'reserve', 'reservation', 'reservations', 'rent', 'rental', 'rentals', 'subscription', 'subscriptions', 'extend', 'extension', 'renew', 'purchase', 'purchases', 'checkout', 'invoice', 'invoices', 'pay', 'payment', 'payments', 'charge', 'charges', 'buy', 'billing', 'credit', 'credits', 'order', 'orders', 'transfer', 'transfers', 'bonus']);
 export const MONEY_BODY_KEYS: ReadonlySet<string> = new Set(['amount', 'max_charge_cents', 'charge_cents', 'price_cents', 'amount_cents', 'rental_days', 'plan_id', 'expected_fee_bps']);
+/** Identifies routes that involve a payment. */
 export function isMoneyRoute(route: unknown): boolean {
   const r = route as { path?: unknown; body?: unknown; scope?: unknown } | null;
   const p = r?.path;
@@ -256,6 +257,7 @@ export function bindTable(): {
 const purgeHooked = new WeakSet<object>();
 const purgeTargets = new Set<() => void>();
 
+/** Connects the live request policy to the current terminal mount. */
 export function liveWire(client: HoodyClient, session: TermSession, fence: Fence, w: LiveWiring): LiveWire {
   const places = seamPlaces(client, { loopbackHttp: w.loopbackHttp === true });
   const timers = w.timers ?? realTimers;
@@ -353,7 +355,7 @@ export function liveWire(client: HoodyClient, session: TermSession, fence: Fence
         wire: (attempt) => { if (!check(attempt)) return false; claim?.wired(); return true; },
       };
       return shared().apiCall(m, url, body === null ? undefined : body, null, undefined, o);
-    }, { deadlineMs: opts.timeoutMs }).then(
+    }, { deadlineMs: opts.timeoutMs, signal: opts.signal ?? null }).then(
       (v) => { if (mem) members.answer(mem, gen, true, v); return v; },
       (e: unknown) => { if (mem) members.answer(mem, gen, false, null); throw e; },
     ).finally(() => { policy.end(adm); claim?.release(); });

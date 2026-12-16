@@ -1,12 +1,13 @@
 // Confirmations and one-field decisions: stop / restart, make current, rename, colour, delete. Each is a centred dialog
 // that stays open while the change runs and shows the change outcome inside it.
 import { computerColor } from '@core';
-import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, TextField, useStrings } from '@kit';
+import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, Dialog, TextField, useStrings, type Translate } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import { computerGone, useRemove, useRemoveExpired, useRename, useSetColour } from '../data';
+import { computerGone, refreshDefaults, useRemove, useRemoveExpired, useRename, useSetColour } from '../data';
 import { cleanRename } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
+import { deleteRefusedForDefault } from './defaultSwitch.logic';
 import { Held } from './Held';
 import { holdWatch, type ShownHold } from './holdWatch';
 import { useRunner } from './runner';
@@ -20,6 +21,7 @@ export function StopConfirm({ c, op, onClose, onConfirm }: { c: Computer | null;
       title={t(`confirm.${op}.title`, { name: c?.name ?? '' })}
       titleMark={<ComputerMark color={c?.color} />}
       body={t(`confirm.${op}.body`)}
+      confirmIcon={op === 'restart' ? 'reload' : 'stop'}
       confirmLabel={t(`menu.${op}`)}
       onConfirm={() => {
         if (c) onConfirm(c);
@@ -178,17 +180,33 @@ export function ColourDialog({ c, onClose, onDone }: { c: Computer | null; onClo
   );
 }
 
+/** The changed DELETE's own refusals, in the page's words (the default, and the free server's last computer), never the
+ *  general permission sentence of its 403. Any other outcome is the dialog's own line. */
+function deleteRefusal<O extends { kind: string; code?: string; message?: string }>(o: O | undefined, t: Translate<typeof strings>): O | undefined {
+  if (!o || o.kind !== 'failed') return o;
+  if (o.code === 'COMPUTER_IS_DEFAULT') return { ...o, message: t('delete.isDefault') };
+  if (o.code === 'LAST_COMPUTER_ON_FREE_SERVER') return { ...o, message: t('delblock.LAST_COMPUTER_ON_FREE_SERVER') };
+  return o;
+}
+
 /** `expired`: an expired computer from a project's Computers tab (its server ended or was reinstalled), deleted on the
  *  base host; no list can prove that delete, so its Check again reads the computer itself (only its 404 frees the hold).
- *  The caller keys the dialog by `expired`, so one mount never switches its change. */
-export function DeleteComputer({ c, expired = false, onClose, onDone }: { c: Computer | null; expired?: boolean; onClose: () => void; onDone: () => void }) {
+ *  The caller keys the dialog by `expired`, so one mount never switches its change.
+ *  A refusal that may come from the default (its codes, or any 409) reads the list and the default candidates again;
+ *  `onRefused` (the guided delete handed off here) then takes the person back to a fresh guided read with its words;
+ *  `onStale` re-reads the page's whole list (every page of it). Refused because it is the default (COMPUTER_IS_DEFAULT)
+ *  outside the guided flow, the typed confirm is disarmed: its target and typed name are dropped and only the reason
+ *  and Close remain, so Delete is offered again only through the page's live-default gate. */
+export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused, onStale }: { c: Computer | null; expired?: boolean; onClose: () => void; onDone: () => void; onRefused?: (c: Computer, words: string) => void; onStale?: () => void }) {
   const t = useStrings(strings);
   // Both changes are built every render (hooks stay unconditional); the runner sends the one this target needs.
   const live = useRemove();
   const gone = useRemoveExpired();
   const remove = useRunner(expired ? gone : live, { lock: 'computer.remove', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? '') }) });
+  const [disarmed, setDisarmed] = useState(false);
   useEffect(() => {
     if (c) remove.reset();
+    setDisarmed(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id]);
   // Every delete is proved only by the computer's own 404 on the base host (computerGone): a computer missing from
@@ -205,8 +223,17 @@ export function DeleteComputer({ c, expired = false, onClose, onDone }: { c: Com
     }
   };
   return (
+    <>
+    <Dialog overlayId="computers-dialogs-delete-refused"
+      isOpen={c !== null && disarmed}
+      onOpenChange={(o) => !o && onClose()}
+      title={t('delete.title', { name: c?.name ?? '' })}
+      titleMark={<ComputerMark color={c?.color} />}
+      body={t('delete.isDefault')}
+      cancelLabel={t('gdel.close')}
+    />
     <DangerConfirm overlayId="computers-dialogs-delete"
-      isOpen={c !== null}
+      isOpen={c !== null && !disarmed}
       onOpenChange={(o) => !o && onClose()}
       title={t('delete.title', { name: c?.name ?? '' })}
       titleMark={<ComputerMark color={c?.color} />}
@@ -217,9 +244,11 @@ export function DeleteComputer({ c, expired = false, onClose, onDone }: { c: Com
       ) : t('delete.body')}
       confirmText={c?.name ?? ''}
       consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2')]}
+      consequenceIcons={['files', 'link']}
+      confirmIcon="trash"
       confirmLabel={t('delete.go')}
       busy={remove.busy}
-      outcome={remove.held ? undefined : remove.outcome}
+      outcome={remove.held ? undefined : deleteRefusal(remove.outcome, t)}
       onCheck={expired ? checkExpired : checkLive}
       onConfirm={() => {
         if (!c || remove.held) return;
@@ -227,9 +256,15 @@ export function DeleteComputer({ c, expired = false, onClose, onDone }: { c: Com
           if (r.outcome === 'done') {
             onDone();
             onClose();
+          } else if (deleteRefusedForDefault(r)) {
+            void refreshDefaults();
+            onStale?.();
+            if (onRefused) onRefused(c, deleteRefusal<{ kind: string; code?: string; message?: string }>({ kind: 'failed', ...(r.code ? { code: r.code } : {}) }, t)?.message ?? t('delete.changed'));
+            else if (r.code === 'COMPUTER_IS_DEFAULT') setDisarmed(true);
           }
         });
       }}
     />
+    </>
   );
 }

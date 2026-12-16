@@ -1,9 +1,4 @@
-// The kit Switch ("Square grey, yellow on") is a square 34 x 20 track, grey (#dedede) when off
-// and the yellow (#eeff22, the accent) with a #1c1c1c frame when on, with a square white 14 px thumb framed in the same
-// line. Read from source: the Switch rules take the --hx-switch-* tokens and square corners, the tokens hold the given
-// values (the off line is #7a7a7a, the one deviation from the given #9c9c9c, for 3:1), and that line reaches 3:1 on every
-// surface a switch sits on and on its own track, in both themes. The browser spec (switch.colors.spec.ts) reads the
-// computed result; this file pins the source so a stray value cannot pass by layout.
+// Switch geometry, mirrored movement and contrast against the thumb and surrounding surfaces.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -77,25 +72,25 @@ function ratio(a: string, b: string): number {
 describe('switch: the kit rules', () => {
   it('the off track is square, 34 x 20, the grey framed in the switch line', () => {
     const t = decls(CSS, '.track');
-    expect(t).toMatchObject({ width: 'var(--switch-w)', height: 'var(--switch-h)', 'box-sizing': 'border-box', 'border-radius': '0', background: 'var(--hx-switch-off)', border: 'var(--bw) solid var(--hx-switch-line)' });
+    expect(t).toMatchObject({ width: 'var(--switch-w)', height: 'var(--switch-h)', 'box-sizing': 'border-box', 'border-radius': 'var(--r-1)', background: 'var(--hx-switch-off)', border: 'var(--bw) solid var(--hx-switch-line)' });
     expect(LIGHT['--switch-w']).toBe('34px');
     expect(LIGHT['--switch-h'], 'the height as a token, the same 20 px').toBe('20px');
   });
 
   it('the thumb is square, 14 px, white, framed in the same line, 2 px in from the start', () => {
     expect(LIGHT['--switch-thumb'], 'the thumb as a token, the same 14 px').toBe('14px');
-    expect(decls(CSS, '.thumb')).toMatchObject({ width: 'var(--switch-thumb)', height: 'var(--switch-thumb)', 'box-sizing': 'border-box', 'border-radius': '0', background: 'var(--hx-switch-thumb)', border: 'var(--bw) solid var(--hx-switch-line)', 'inset-block-start': '2px', 'inset-inline-start': '2px' });
+    expect(decls(CSS, '.thumb')).toMatchObject({ width: 'var(--switch-thumb)', height: 'var(--switch-thumb)', 'box-sizing': 'border-box', 'border-radius': 'var(--r-0)', background: 'var(--hx-switch-thumb)', border: 'var(--bw) solid var(--hx-switch-line)', 'inset-block-start': '2px', 'inset-inline-start': '2px' });
   });
 
-  it('on: the yellow track and both frames in the on line; the thumb slides 14 px (to 16 px), mirrored in RTL', () => {
+  it('on: the ink track and both frames in the on line; the thumb slides 14 px (to 16 px), mirrored in RTL', () => {
     expect(decls(CSS, '.switch[data-selected] .track')).toEqual({ 'border-color': 'var(--hx-switch-on-line)', background: 'var(--hx-switch-on)' });
-    expect(decls(CSS, '.switch[data-selected] .thumb')).toEqual({ 'border-color': 'var(--hx-switch-on-line)', transform: 'translateX(calc(var(--switch-w) - var(--switch-h)))' });
+    expect(decls(CSS, '.switch[data-selected] .thumb')).toEqual({ 'border-color': 'var(--hx-switch-on-line)', background: 'var(--hx-on-ink)', transform: 'translateX(calc(var(--switch-w) - var(--switch-h)))' });
     expect(decls(CSS, ':dir(rtl) .switch[data-selected] .thumb')).toEqual({ transform: 'translateX(calc(var(--switch-h) - var(--switch-w)))' });
     // The travel is the track's width less its height: 34 - 20 = 14 px.
     expect(Number.parseFloat(LIGHT['--switch-w']!) - Number.parseFloat(LIGHT['--switch-h']!)).toBe(14);
   });
 
-  it('the old red off state and the round shapes are gone', () => {
+  it('both states keep neutral colours and square shapes', () => {
     for (const sel of ['.track', '.thumb', '.switch[data-selected] .track', '.switch[data-selected] .thumb']) {
       const body = JSON.stringify(decls(CSS, sel));
       expect(body, sel).not.toMatch(/danger|seg-on|r-pill|r-round/);
@@ -108,28 +103,32 @@ describe('switch: the kit rules', () => {
 });
 
 describe('switch: the tokens', () => {
-  it('light holds the given values (the off line is the documented deviation)', () => {
-    expect(LIGHT['--hx-switch-off']).toBe('#dedede');
-    expect(LIGHT['--hx-switch-line']).toBe('#7a7a7a');
+  it('light uses an ink track when selected', () => {
+    expect(LIGHT['--hx-switch-off']).toBe('#dad8d8');
+    expect(LIGHT['--hx-switch-line']).toBe('#787575');
     expect(LIGHT['--hx-switch-thumb']).toBe('#fff');
-    expect(LIGHT['--hx-switch-on']).toBe('var(--hx-acc)');
-    expect(colour(LIGHT, LIGHT['--hx-switch-on']!)).toBe('#ef2');
-    expect(LIGHT['--hx-switch-on-line']).toBe('#1c1c1c');
+    expect(LIGHT['--hx-switch-on']).toBe('var(--hx-ink)');
+    expect(colour(LIGHT, LIGHT['--hx-switch-on']!)).toBe('#101010');
+    expect(LIGHT['--hx-switch-on-line']).toBe('var(--hx-ink)');
   });
 
-  it('dark derives its off grey from the raised greys; line, thumb and the yellow stay', () => {
+  it('dark uses the field line and the theme ink', () => {
     expect(DARK['--hx-switch-off']).toBe('var(--hx-fill)');
-    for (const t of ['--hx-switch-line', '--hx-switch-thumb', '--hx-switch-on', '--hx-switch-on-line']) expect(DARK[t], t).toBe(LIGHT[t]);
+    expect(DARK['--hx-switch-line']).toBe('var(--hx-field-line)');
+    expect(DARK['--hx-switch-thumb']).toBe('var(--hx-ink)');
+    for (const t of ['--hx-switch-on', '--hx-switch-on-line']) expect(DARK[t], t).toBe(LIGHT[t]);
   });
 
   // The opaque surfaces a switch sits on (the browser spec adds the translucent hover, selected and tint layers).
   const SURFACES = ['--hx-raised', '--hx-card', '--hx-bg', '--hx-fill', '--hx-sidebar', '--hx-sec-bg'];
   for (const [name, theme] of [['light', LIGHT], ['dark', DARK]] as const) {
-    it(`the off line reaches 3:1 on every surface and on the off track, and the on line frames the thumb on the yellow (${name})`, () => {
+    it(`the off line reaches 3:1 on every surface and on the off track, and the selected thumb contrasts with the track (${name})`, () => {
       const line = colour(theme, theme['--hx-switch-line']!);
       for (const s of SURFACES) expect(ratio(line, colour(theme, theme[s]!)), `${name} line on ${s}`).toBeGreaterThanOrEqual(3);
       expect(ratio(line, colour(theme, theme['--hx-switch-off']!)), `${name} line on the off track`).toBeGreaterThanOrEqual(3);
-      expect(ratio(colour(theme, theme['--hx-switch-on-line']!), colour(theme, theme['--hx-switch-on']!)), `${name} on line on the yellow`).toBeGreaterThanOrEqual(3);
+      for (const paint of ['--hx-switch-on-line', '--hx-switch-on']) {
+        expect(ratio(colour(theme, theme[paint]!), colour(theme, theme['--hx-on-ink']!)), paint).toBeGreaterThanOrEqual(3);
+      }
     });
   }
 });

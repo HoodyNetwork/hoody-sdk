@@ -38,12 +38,24 @@ function otherModel(raw: unknown, shown: string): string | undefined {
   return alt && alt.toLowerCase() !== shown.toLowerCase() ? alt : undefined;
 }
 
+/** Whether a sale cuts this term's first payment: the row then names the term's list price beside its price (a stock
+ *  row in the tier's `list_price`, an offer row in `list_pricing_rules`). Renewals cost that list price. */
+function onSale(kind: 'stock' | 'offer', raw: unknown, day: string): boolean {
+  const row = rec(raw);
+  if (kind === 'offer') {
+    const list = rec(row.list_pricing_rules);
+    return Object.hasOwn(list, day) && list[day] !== null && list[day] !== undefined;
+  }
+  const tier = rec(rec(rec(row.pricing).price_tiers)[day]);
+  return typeof tier.list_price === 'string' && tier.list_price !== '';
+}
+
 /** A normalised core row as the page's listing. Terms come from the row's own quotes. */
 function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
   const terms: Term[] = [];
   for (const day of r.days) {
     const q = commerceRules.quoteFor(r, day);
-    if (q && q.totalCents !== null) terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays });
+    if (q && q.totalCents !== null) terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays, ...(onSale(r.kind, raw, day) ? { sale: true } : {}) });
   }
   const alt = r.kind === 'stock' ? otherModel(raw, r.model ?? '') : undefined;
   return {
@@ -92,6 +104,8 @@ function toReservation(raw: unknown): Reservation {
   return {
     id: str(r.id),
     name: row?.name ?? '',
+    ...(row?.country ? { country: row.country.toUpperCase() } : {}),
+    ...(row?.city ? { city: row.city } : {}),
     state,
     days: num(r.days),
     paidCents: num(r.total_paid_cents),

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Every Bot on your running computers, and the page of each one.
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
-▌Bots                  │  ‖ atlas: 2 Bots are paused after a sign-in change.                                   [Resume]
- Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │
-                       │  · Make your first Bot
-On atlas ▾             │    A Bot is an assistant that lives on one of your computers: it takes on
- Programs              │    tasks and asks you before risky steps.
- Schedules             │
- Scripts               │    What a Bot can do
+▌Bots                  │   ‖ SG atlas ! Paused                                                                [Resume]
+ Email               3 │     2 Bots · Paused after a sign-in change
+ Domains               │
+ Board                 │
+ Demo                  │  · Your Bots are paused
+ Vault                 │    Resume them on their computer above, or create a new Bot here.
+                       │
+On atlas ▾             │    [+ New Bot]  How to connect  What a Bot can do
+ Programs              │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
+ Schedules             │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
+ Scripts               │    clients.
  Logs                  │
- Tunnels               │    [+ New Bot]  How to connect
- Notes                 │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
- AI                    │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
- VMs                   │    clients.
-                       │
-Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ What is a Bot, and where does it run?
- Keys and tokens       │  ▸ What is the default Bot of a realm?
- API                   │  ▸ What is a link, and what do keys do?
- Notifications      26 │  ▸ What do Other websites (CORS) and the call limits mean?
- Account               │  ▸ What does Allow everything do, and what does mixed mean?
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What is a Bot, and where does it run?
+ VMs                   │  ▸ What is the default Bot of a realm?
+                       │  ▸ What is a link, and what do keys do?
+                       │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
                        │  ▸ Who becomes the owner of a chat app, and how do others join?
- + Rent servers        │  ▸ What does the warning that privacy is on mean?
- Guide                 │  ▸ What does the Bot read in a group?
- Support               │  ▸ Which model answers me, and which do the Bot's helpers use?
-                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
-                       │  ▸ What is the file that Save as HTML makes?
+                       │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+Account                │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Plans & Billing       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Referrals             │  ▸ What is the file that Save as HTML makes?
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

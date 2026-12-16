@@ -177,6 +177,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
         }}
         title={t('export.title', { partition: partitionName })}
         body={t('export.body', { partition: partitionName })}
+        confirmIcon="download"
         confirmLabel={heldInfo ? t('export.save') : t('export.confirm')}
         // Not `busy`: the kit refuses to close a busy dialog (a write in flight), and an export only reads, so Cancel and
         // Escape stay live while it runs and stop it. Only the primary button waits.
@@ -185,6 +186,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
       >
         <Stack gap={3}>
           <RadioGroup<ExportMode>
+            variant="cards"
             label={t('export.mode')}
             value={mode}
             isDisabled={busy || !!heldInfo}
@@ -229,6 +231,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
         tone="danger"
         title={t('export.readableTitle')}
         body={t('export.readableBody')}
+        confirmIcon="download"
         confirmLabel={t('export.readableConfirm')}
         onConfirm={() => {
           setAskReadable(false);

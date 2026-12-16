@@ -26,6 +26,7 @@ export interface IntroPanelComputer {
 export interface IntroPanelProps {
   /** The id of the line, for the panel's name. */
   labelId: string;
+  /** Short label preceding the title. */
   eyebrow: string;
   /** The one line; it is set in phrase lines (a break after each comma or full stop). */
   lead: string;
@@ -33,6 +34,7 @@ export interface IntroPanelProps {
   actions: ReactNode;
   /** The Hide control, on its plate at the top end corner. */
   hide: ReactNode;
+  /** Computer the selection applies to. */
   computer?: IntroPanelComputer;
   /** A quiet call drawn over the map while no computer is shown there (the computer's card takes that place): one
    *  short caption naming what `calloutAction` is for. */
@@ -61,6 +63,7 @@ const WAY_AT = [
 const WORLD_H_UNITS = 432;
 const round = (n: number): number => Math.round(n * 10) / 10;
 
+/** Introduce a feature with supporting information and actions. */
 export const IntroPanel = forwardRef<HTMLElement, IntroPanelProps>(function IntroPanel({ labelId, eyebrow, lead, actions, hide, computer, calloutLine, calloutAction, ways = [] }, ref) {
   const calloutId = `${labelId}-callout`;
   const land = useMemo(worldPath, []);

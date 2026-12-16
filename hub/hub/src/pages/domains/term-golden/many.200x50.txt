@@ -1,0 +1,50 @@
+ ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains                                                                                                                                                        Find a domain
+ Computers             │  Manage where your domains point and when they renew.
+ Files                 │   Your domains   Find a domain   Prices   Contacts
+ Bots                  │  ━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+▌Domains               │  ┌ Your domains ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │/ Search domains                Filters ▾                                                                               33 domains  [Sort by]  [↻ Refresh]  View options ▾│█
+ Demo                  │  │                                                                                                                                                                          │█
+ Vault                 │  │▾ Needs attention · 5                                                                                                                                                    █│█
+                       │  │▌    ‖  ember-lab.com                                                                                                                 ✗ Paused             [Review pause]█│█
+On atlas ▾             │  │        Expires Feb 13, 2027                                                                                                                                             █│█
+ Programs              │  │                                                                                                                                                                         █│█
+ Schedules             │  │     @  cedar-garden.xyz                                                                                                              ✗ Paused              [Check email]█│█
+ Scripts               │  │        Expires Feb 22, 2027                                                                                                                                             █│█
+ Logs                  │  │                                                                                                                                                                         █│█
+ Tunnels               │  │     @  acme-storefront.com                                                                                                           ● Confirm email       [Check email]█│█
+ Notes                 │  │        Confirm by Nov 20, 2026                                                                                                                                          █│█
+ AI                    │  │                                                                                                                                                                         █│█
+ VMs                   │  │        borealis.shop                                                                                                                 ● Expired          [Review renewal]█│█
+                       │  │        Expired Nov 5, 2026                                                                                                                                              █│█
+                       │  │                                                                                                                                                                         █│█
+                       │  │     ◷  atlas-notes.org                                                                                                               ● Registering         [Check again]░│█
+                       │  │                                                                                                                                                                         ░│█
+                       │  │▾ Your domains · 28                                                                                                                                                      ░│█
+                       │  │    A ada.dev                                                                                                                 Auto-renews Nov 25, 2026                  ⋯░│█
+                       │  │      Computer · atlas                                                                                                                                                   ░│█
+                       │  │                                                                                                                                                                         ░│█
+                       │  │    G granite-labs.net                                                                                                        Auto-renews Dec 22, 2026                  ⋯░│█
+                       │  │      Waiting for DNS                                                                                                                                                    ░│█
+                       │  │                                                                                                                                                                         ░│█
+                       │  │    L lumen-labs.ai                                                                                                           Auto-renews Feb 15, 2028                  ⋯░│█
+                       │  │      Not pointed yet                                                                                                                                                    ░│█
+                       │  │                                                                                                                                                                         ░│█
+                       │  │    G golden-gazelle.com                                                                                                      Auto-renews May 15, 2027                  ⋯░│█
+                       │  │      Not pointed yet                                                                                                                                                    ░│█
+Account                │  │                                                                                                                                                                         ░│█
+ Plans & Billing       │  │    R rapid-raven.net                                                                                                         Auto-renews May 24, 2027                  ⋯░│█
+ Referrals             │  │      Not pointed yet                                                                                                                                                    ░│█
+ Keys and tokens       │  │1–25 of 33 ‹ ›                                                                                                                                                            │█
+ API                   │  └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘█
+ Notifications      26 │                                                                                                                                                                              █
+ Account               │                                                                                                                                                                              █
+                       │  Questions                                                                                                                                                                   █
+ + Rent servers        │  ▸ Who registers my domain?                                                                                                                                                  █
+ Guide                 │  ▸ Is the domain mine, and can I move it elsewhere?
+ Support             2 │  ▸ How long does registering take, and why is a name unavailable?
+                       │  ▸ Will my contact details be public?
+hub.example.test       │  ▸ Does my domain renew by itself?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

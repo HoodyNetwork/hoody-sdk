@@ -578,7 +578,9 @@ export interface OpenApp {
   /** This session holds the launch plan of this marked row (live.ts registerRecovery); none after a reload. */
   planned?: boolean;
   /** While its Open is out: the step the machine reported last (resolve, create, execute), as core names it. */
-  phase?: string;
+  phase?: string | undefined;
+  /** Custom launch options need to be entered again before another open. */
+  retryNeedsOptions?: true;
 }
 
 /** A row whose Open may still be going through: it holds a second Open of the same app. Removing it from
@@ -609,12 +611,30 @@ export function sameApp(r: Pick<OpenApp, 'catalogId' | 'app' | 'candidate'>, ite
  *  changes with the words searched ("code" and "codex" list Codex in two sets). */
 export const candidateOf = (item: Pick<Item, 'type' | 'id' | 'provider'>): string | undefined => (item.type === 'row' && item.id ? `${item.provider ?? ''}:${item.id}` : undefined);
 
+/** The candidate identity saved with the launch, independent of the search that found it. */
+export function savedCandidate(r: Pick<OpenApp, 'candidate'>): { id: string; provider: Provider | null } | undefined {
+  const candidate = r.candidate;
+  if (!candidate) return undefined;
+  const sep = candidate.indexOf(':');
+  if (sep < 0 || sep === candidate.length - 1) return undefined;
+  const source = candidate.slice(0, sep);
+  const provider = FIND_SOURCES.find((p) => p === source) ?? (source === 'other' ? 'other' : null);
+  return { id: candidate.slice(sep + 1), provider };
+}
+
+export const canRetry = (r: OpenApp): boolean =>
+  marked(r) ? r.planned === true : !r.retryNeedsOptions && (!!r.catalogId || savedCandidate(r) !== undefined);
+
 /** The view a row shows: a launch that never started shows its own reason (a source still warming, a newer Open
  *  that replaced it), the rest their state. The list, its filters and the inspector all read this one. */
 export function rowView(r: OpenApp, twin = false): LaunchView {
   const failed = r.state === 'not_started' && !!r.code && r.code !== 'terminal_replaced';
   const v = view(failed ? { code: r.code as string, twin } : { state: r.state, ...(r.code ? { code: r.code } : {}), ...(r.exitCode !== undefined ? { exitCode: r.exitCode } : {}), ...(r.signal ? { signal: r.signal } : {}), ...(r.ipv6Only ? { ipv6Only: true } : {}), opensIn: r.opensIn });
-  return marked(r) && !r.planned ? fromFiles(v) : v;
+  if (marked(r)) return r.planned ? v : fromFiles(v);
+  if (canRetry(r)) return v;
+  const action = (a: Action): Action => a === 'openAgain' || a === 'retry' ? 'options' : a;
+  const primary = v.primary && action(v.primary);
+  return { ...v, primary, more: [...new Set(v.more.map(action))].filter((a) => a !== primary) };
 }
 
 const RELAUNCH: ReadonlySet<Action> = new Set(['openAgain', 'retry', 'options', 'pick', 'plain']);

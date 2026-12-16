@@ -30,7 +30,7 @@ describe('computers widget: programs link spacing', () => {
       chooseComputer(named('atlas'));
     });
     const words = await screen.findByText(/^Programs: \d+ running$/, undefined, { timeout: 8000 });
-    const pill = await screen.findByText((_, el) => !!el && el.children.length === 0 && /^\d+ needs? a look$/.test(el.textContent ?? ''));
+    const pill = await screen.findByText(/^\d+ needs? a look$/);
     const row = words.closest('span[class*="footLink"]');
     expect(row).not.toBeNull();
     expect(row!.contains(pill)).toBe(true);

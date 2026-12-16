@@ -1,6 +1,4 @@
-// Playwright ("Square grey, yellow on"): a kit Switch is a square 34 x 20 track with a square
-// 14 px thumb. OFF is the grey track (--hx-switch-off) framed in --hx-switch-line with a white thumb (--hx-switch-thumb)
-// framed in the same line; ON is the yellow (--hx-switch-on) framed in --hx-switch-on-line, the thumb framed in it too.
+// Check the ink switch track and its contrasting thumb in the browser.
 // The gallery forms tab's switch, read on and then turned off. The colours come from the tokens (none pinned here).
 // Each state's track stands out (3:1, WCAG 1.4.11, by its painted frame or its fill) from the surface it is on and from
 // every surface a switch sits on in the Hub, hover, selected and warning tints included (SURFACES). A frame counts only
@@ -100,7 +98,7 @@ async function readSwitches(page: Page): Promise<{ tokens: Record<string, string
     const hex = (c: C) => `rgb(${c.slice(0, 3).map((v) => Math.round(v)).join(',')})`;
     const root = getComputedStyle(document.documentElement);
     const token = (t: string) => rgba(root.getPropertyValue(t).trim());
-    const tokens = Object.fromEntries(['--hx-switch-off', '--hx-switch-line', '--hx-switch-thumb', '--hx-switch-on', '--hx-switch-on-line'].map((t) => [t, hex(token(t))]));
+    const tokens = Object.fromEntries(['--hx-on-ink', '--hx-switch-off', '--hx-switch-line', '--hx-switch-thumb', '--hx-switch-on', '--hx-switch-on-line'].map((t) => [t, hex(token(t))]));
     const named = surfaces.map((layers) => {
       let c: C = [255, 255, 255, 1];
       for (const t of layers) c = over(token(t), c);
@@ -182,7 +180,7 @@ async function settledRead(page: Page) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`a gallery switch is square, grey when off and yellow when on, stands out, and its knob says the state too (${theme})`, async ({ page }) => {
+  test(`a gallery switch is square, grey when off and ink when on, stands out, and its knob says the state too (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 1350, height: 900 });
     await gotoHub(page, '/_kit?tab=forms', { theme });
     // The forms tab's switch (Nightly snapshots) opens on: read it, turn it off as a person would, and read it again.
@@ -201,11 +199,11 @@ for (const theme of ['light', 'dark'] as const) {
       expect.soft(r.fill, `${at}: fill`).toBe(r.on ? tokens['--hx-switch-on'] : tokens['--hx-switch-off']);
       expect.soft(r.frame, `${at}: frame`).toBe(r.on ? tokens['--hx-switch-on-line'] : tokens['--hx-switch-line']);
       expect.soft(r.framed, `${at}: the frame is painted`).toBe(true);
-      expect.soft(r.knob, `${at}: knob`).toBe(tokens['--hx-switch-thumb']);
+      expect.soft(r.knob, `${at}: knob`).toBe(r.on ? tokens['--hx-on-ink'] : tokens['--hx-switch-thumb']);
       expect.soft(r.knobFrame, `${at}: knob frame`).toBe(r.on ? tokens['--hx-switch-on-line'] : tokens['--hx-switch-line']);
       expect.soft([r.trackW, r.trackH], `${at}: the track is 34 x 20`).toEqual([34, 20]);
       expect.soft([r.knobW, r.knobH], `${at}: the knob is 14 x 14`).toEqual([14, 14]);
-      expect.soft(r.trackRadius, `${at}: the track is square`).toBe(0);
+      expect.soft(r.trackRadius, `${at}: the track has the small control radius`).toBe(2);
       expect.soft(r.knobRadius, `${at}: the knob is square`).toBe(0);
       expect.soft(r.opacity, `${at}: drawn at full opacity`).toBe(1);
       expect.soft(r.edge, `${at}: the track's edge against the surface under it`).toBeGreaterThanOrEqual(3);

@@ -8,8 +8,8 @@
  recognise.
 
  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
- / Search               Filters ▾                                             █
- 12 sessions  [End all other sessions]  [↻ Refresh]                           ▀
+ / Search by device…    Filters ▾                                             ▄
+ 12 sessions  [End all other sessions]  [↻ Refresh]                           █
    Device                Signed in with    Last seen ↓ IP / country
   •Chrome on macOS       Password          19 days ago 203.0.113.24 · SG
     This device

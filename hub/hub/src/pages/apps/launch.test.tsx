@@ -22,6 +22,7 @@ const S = vi.hoisted(() => ({
   open: (() => Promise.resolve({ ok: false, code: 'start_unconfirmed', message: '', state: 'unknown' })) as OpenFn,
   status: (): Promise<unknown> => Promise.resolve({ ok: false, code: 'unreachable', message: '', state: 'unknown' }),
   statuses: 0,
+  close: (): Promise<unknown> => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' }),
   /** The targets core's hook was given (undefined: the current computer). */
   targets: [] as unknown[],
   /** Every watch made, with the handle it follows. */
@@ -68,7 +69,7 @@ vi.mock('@core', async (orig) => {
       S.statuses++;
       return S.status();
     },
-    close: () => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' }),
+    close: () => S.close(),
     discard: () => {
       S.discards++;
       return Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' });
@@ -103,6 +104,8 @@ const { useLaunchHeld } = await import('./links');
 const { placementOf } = await import('./launch/placement');
 const { arrivalOf, arriving, resetArrivals } = await import('./parts/arrival');
 const { arrivalKind } = await import('./launch/LaunchHold');
+const { Inspector } = await import('./parts/Inspector');
+const { rowView } = await import('./logic');
 const { redirectFor } = await import('./view');
 
 const targetFor = (id: string): Target => ({ project: { id: PID }, container: { id, server_name: 'n1' } }) as Target;
@@ -154,6 +157,7 @@ beforeEach(() => {
   S.watches.length = 0;
   S.statuses = 0;
   S.discards = 0;
+  S.close = () => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' });
   S.open = () => Promise.resolve({ ok: false, code: 'start_unconfirmed', message: '', state: 'unknown' });
   S.status = () => Promise.resolve({ ok: false, code: 'unreachable', message: '', state: 'unknown' });
   S.starters = undefined;
@@ -164,15 +168,26 @@ beforeEach(() => {
 });
 
 describe('AppLauncher (Board > Add a program)', () => {
-  it('marks every result in its compact list with a chip naming where it was found', async () => {
+  it('marks every search result in its compact list with a chip naming where it was found', async () => {
     View = () => <Launcher />;
     await renderPage(page, { path: '/apps' });
     const list = await screen.findByRole('list', { name: strings['tab.find'] }, { timeout: 4000 });
-    const rows = within(list).getAllByRole('listitem');
+    const htop = (within(list).getByText('htop').closest('li') as HTMLElement);
+    // Under the Ready to install section heading with nothing typed, rows omit a redundant source chip.
+    expect(within(htop).queryByText(strings['src.catalogue'])).toBeNull();
+    await userEvent.type(screen.getByRole('searchbox', { name: strings['launch.search'] }), 'jupyter');
+    const results = await waitFor(() => {
+      const l = screen.getByRole('list', { name: strings['tab.find'] });
+      within(l).getByText('jupyter/base-notebook');
+      return l;
+    }, { timeout: 5000 });
+    const rows = within(results).getAllByRole('listitem');
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.querySelector('[class*="pill" i]')?.textContent?.trim(), row.textContent ?? '').toBeTruthy();
-    const htop = (within(list).getByText('htop').closest('li') as HTMLElement);
-    expect(within(htop).getByText('Ready to install').closest('[class*="pill" i]')).not.toBeNull();
+    const jl = within(results).getByText('JupyterLab').closest('li') as HTMLElement;
+    expect(within(jl).getByText(strings['src.catalogue']).closest('[class*="pill" i]')).not.toBeNull();
+    const docker = within(results).getByText('jupyter/base-notebook').closest('li') as HTMLElement;
+    expect(within(docker).getByText('Docker').closest('[class*="pill" i]')).not.toBeNull();
   });
 
   it('runs on the computer it is given, not the current one', async () => {
@@ -251,6 +266,16 @@ describe('AppLauncher (Board > Add a program)', () => {
     expect(await screen.findByText(strings['launcher.failed'].replace('{{name}}', 'htop'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['act.retry'] })).toBeInTheDocument();
     expect(placed).toEqual([]);
+  });
+
+  it('opens Options directly from an inline launch refusal', async () => {
+    S.open = () => Promise.resolve({ ok: false, code: 'invalid_options', notSent: true, state: 'not_started' });
+    View = () => <Launcher />;
+    await renderPage(page, { path: '/apps' });
+    await openInLauncher('htop');
+    await userEvent.click(await screen.findByRole('button', { name: strings['act.options'] }));
+    expect(await screen.findByText(strings['opt.title'].replace('{{name}}', 'htop'))).toBeVisible();
+    expect(S.reqs).toHaveLength(1);
   });
 
   it('an Open held by an earlier unknown launch of the same app sends nothing and places nothing by itself', async () => {
@@ -667,8 +692,8 @@ describe('LaunchHold: the launch card', () => {
     const card = await screen.findByRole('group', { name: fill('card.starting', { name: 'firefox' }) }, { timeout: 4000 });
     expect(within(card).getByText(strings['card.waitScreen'])).toBeInTheDocument();
     expect(within(card).getByText(/^1[23] s$/)).toBeInTheDocument();
-    // Before 15 s nothing says it downloads.
-    expect(within(card).queryByText(strings['card.slow'])).toBeNull();
+    // The slow note appears after 15 seconds.
+    expect(within(card).queryByText(strings['launch.slow'])).toBeNull();
     expect(screen.queryByText('the program')).toBeNull();
     const reads = S.statuses;
     await userEvent.click(within(card).getByRole('button', { name: strings['card.showScreen'] }));
@@ -680,6 +705,7 @@ describe('LaunchHold: the launch card', () => {
 
   it('the wait is a centred loader in the frame: a large spinner, the step as its title, the wait, the time, then Show', async () => {
     listedApp('w30', 'running', 'screen');
+    ops.patch('w30', { urls: { terminal: 'https://terminal.example.test/' } });
     arriving('w30', Date.now() - 20000);
     await show();
     const card = await screen.findByRole('group', { name: fill('card.starting', { name: 'firefox' }) }, { timeout: 4000 });
@@ -690,11 +716,11 @@ describe('LaunchHold: the launch card', () => {
     expect(loader.className).toContain('spinnerLg');
     const title = within(frame).getByText(fill('card.starting', { name: 'firefox' }), { selector: 'p' });
     expect(title.className).toContain('title');
-    // Reading order: spinner, title, what it waits for, the time, the download line, then Show.
-    const order = [loader, title, within(frame).getByText(strings['card.waitScreen']), within(frame).getByText(/^\d+ s$/), within(frame).getByText(strings['card.slow']), within(frame).getByRole('button', { name: strings['card.showScreen'] })];
+    // Reading order: spinner, title, what it waits for, the time, the slow note, then Show.
+    const order = [loader, title, within(frame).getByText(strings['card.waitScreen']), within(frame).getByText(/^\d+ s$/), within(frame).getByText(strings['launch.slow']), within(frame).getByRole('button', { name: strings['card.showScreen'] })];
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The wait lines take the muted colour (.wait), the time its tabular figures too.
-    for (const el of order.slice(2, 5)) expect(el.className).toContain('wait');
+    for (const el of order.slice(2, 4)) expect(el.className).toContain('wait');
     expect(order[3]!.className).toContain('elapsed');
   });
 
@@ -719,12 +745,12 @@ describe('LaunchHold: the launch card', () => {
     expect(within(frame as HTMLElement).getByRole('button', { name: strings['act.dismiss'] })).toBeInTheDocument();
   });
 
-  it('starting reads "Getting it ready"; past 15 s it says the first start downloads it; past a minute in minutes and seconds', async () => {
+  it('slow preparation has its own note and counts minutes and seconds', async () => {
     listedApp('w2', 'starting', 'screen');
     arriving('w2', Date.now() - 65000);
     await show();
     const card = await screen.findByRole('group', { name: fill('st.starting', { name: 'firefox' }) }, { timeout: 4000 });
-    expect(within(card).getByText(strings['card.slow'])).toBeInTheDocument();
+    expect(within(card).getByText(strings['launch.slowPreparing'])).toBeInTheDocument();
     expect(within(card).getByText(/^1 min [56] s$/)).toBeInTheDocument();
   });
 
@@ -780,14 +806,14 @@ describe('LaunchHold: the launch card', () => {
     expect(arrivalOf('w13')).toBeDefined();
   });
 
-  it('the download line comes once 15 s have passed, while the card is shown, and says "if"', async () => {
+  it('the slow note appears after 15 seconds while the card is shown', async () => {
     listedApp('w14', 'running', 'screen');
+    ops.patch('w14', { urls: { terminal: 'https://terminal.example.test/' } });
     arriving('w14', Date.now() - 14000);
     await show();
     await screen.findByText(strings['card.waitScreen'], {}, { timeout: 4000 });
-    expect(screen.queryByText(strings['card.slow'])).toBeNull();
-    expect(await screen.findByText(strings['card.slow'], {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(strings['card.slow']).toMatch(/^If /);
+    expect(screen.queryByText(strings['launch.slow'])).toBeNull();
+    expect(await screen.findByText(strings['launch.slow'], {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
   it('a launch this tab did not send (a reload, another tab) shows the program, never "Starting"', async () => {
@@ -813,22 +839,105 @@ describe('LaunchHold: the launch card', () => {
     expect(screen.queryByText('the program')).toBeNull();
   });
 
-  it('ended before it was there: says so in the row\'s words, points to Add a program, offers no Try again', async () => {
-    listedApp('w9', 'exited', 'screen', { exitCode: 1 });
+  it('an ended launch shows its exit code, terminal and Retry', async () => {
+    listedApp('w9', 'exited', 'screen', { exitCode: 7 });
+    ops.patch('w9', { urls: { terminal: 'https://terminal.example.test/' } });
     arriving('w9');
     await show();
     const card = await screen.findByRole('group', { name: fill('st.error', { name: 'firefox' }) }, { timeout: 4000 });
-    expect(within(card).getByText(strings['card.again'])).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: strings['act.retry'] })).toBeNull();
-    expect(within(card).queryByText(/may/)).toBeNull();
-    // Show only: no Dismiss (a terminal it left keeps the row's own Remove).
-    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual([strings['card.showScreenEnded']]);
+    expect(within(card).getByText(fill('launch.exit', { code: 7 }))).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: strings['launch.output'] })).toHaveAttribute('href', 'https://terminal.example.test/');
+    expect(within(card).getByRole('button', { name: strings['act.retry'] })).toBeVisible();
     const reads = S.statuses;
     await userEvent.click(within(card).getByRole('button', { name: strings['card.showScreenEnded'] }));
     expect(await screen.findByText('the program')).toBeInTheDocument();
     expect(S.reqs).toHaveLength(0);
     expect(S.statuses).toBe(reads);
     expect(S.discards).toBe(0);
+  });
+
+  it('follows a retried screen app onto its new display', async () => {
+    listedApp('first', 'exited', 'screen', { exitCode: 7 });
+    arriving('first');
+    S.open = () => Promise.resolve({ ok: true, code: 'started', state: 'started', handle: H('f'.repeat(16), CID, 15002, 'window' as never) });
+    function BoardTile() {
+      const [session, setSession] = useState(15001);
+      return (
+        <LaunchHold target={targetFor(CID)} at={{ kind: 'display', session }} onPlaced={(p) => { if (p.kind === 'display') setSession(p.session); }}>
+          <p>display-{session}</p>
+        </LaunchHold>
+      );
+    }
+    View = () => <BoardTile />;
+    await renderPage(page, { path: '/apps' });
+    await userEvent.click(await screen.findByRole('button', { name: strings['act.retry'] }));
+    expect(await screen.findByText(strings['card.waitScreen'])).toBeVisible();
+    expect(screen.queryByText(fill('launch.exit', { code: 7 }))).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['card.showScreen'] }));
+    expect(await screen.findByText('display-15002')).toBeVisible();
+    expect(S.reqs).toHaveLength(1);
+  });
+
+  it('restores a launch that needs its original options and offers to enter them', async () => {
+    const handle = H('f'.repeat(16), CID, 15001, 'window' as never);
+    const record = fromHandle(handle as never, { name: 'firefox', catalogId: 'firefox', retryNeedsOptions: true }, 1)!;
+    let mount!: () => void;
+    function Later() {
+      const [on, setOn] = useState(false);
+      mount = () => setOn(true);
+      return on ? (
+        <LaunchHold target={targetFor(CID)} at={{ kind: 'display', session: 15001 }}>{tile}</LaunchHold>
+      ) : null;
+    }
+    View = () => <Later />;
+    await renderPage(page, { path: '/apps' });
+    saveRecent(addRecent(loadRecent(), record));
+    S.status = () => Promise.resolve({ ok: true, code: 'exited', state: 'exited', exit_code: 7 });
+    const key = 'r-' + handle.launch_tag + '-' + handle.command_id;
+    arriving(key);
+    await act(async () => mount());
+    await userEvent.click(await screen.findByRole('button', { name: strings['act.options'] }));
+    expect(await screen.findByText(strings['opt.title'].replace('{{name}}', 'firefox'))).toBeVisible();
+    expect(S.reqs).toHaveLength(0);
+  });
+
+  it('the slow Board note omits the terminal sentence when there is no terminal address', async () => {
+    listedApp('slow', 'running', 'screen');
+    arriving('slow', Date.now() - 20000);
+    await show();
+    expect(await screen.findByText('Taking longer than usual. Stop the app if you no longer need it.')).toBeVisible();
+    expect(screen.queryByText(strings['launch.slow'])).toBeNull();
+    expect(screen.queryByRole('link', { name: strings['launch.output'] })).toBeNull();
+  });
+
+  it.each(['nix:firefox:candidate', undefined])('only retries a restored search launch with a stored candidate (%s)', async (candidate) => {
+    const stored = listedApp('restored', 'exited', 'screen', { exitCode: 7 });
+    const { catalogId: _catalogue, ...row } = ops.get().launches.find(({ key }) => key === 'restored')!;
+    const { catalog_id: _storedCatalogue, ...record } = stored;
+    ops.addLaunch({ ...row, ...(candidate ? { candidate } : {}) });
+    ops.bind('restored', { ...record, ...(candidate ? { candidate } : {}) });
+    arriving('restored');
+    await show();
+    const card = await screen.findByRole('group', { name: fill('st.error', { name: 'firefox' }) });
+    if (!candidate) {
+      expect(within(card).queryByRole('button', { name: strings['act.retry'] })).toBeNull();
+      return;
+    }
+    await userEvent.click(within(card).getByRole('button', { name: strings['act.retry'] }));
+    await waitFor(() => expect(S.reqs).toEqual([
+      { app: 'firefox', pick: { candidate_id: 'firefox:candidate' }, opensIn: 'window', selector: { source: ['nix'] } },
+    ]));
+  });
+
+  it('the Board reports a refused Stop', async () => {
+    S.close = () => Promise.resolve({ ok: false, code: 'access_refused', notSent: true });
+    listedApp('wstop', 'running', 'screen');
+    arriving('wstop', Date.now() - 20000);
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: strings['act.stop'] }));
+    const dialog = await screen.findByRole('alertdialog', { name: fill('stop.title', { name: 'firefox' }) });
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['stop.confirm'] }));
+    expect(await screen.findByText(strings['note.stopFailed'])).toBeVisible();
   });
 
   it('a launch that left its terminal behind never gets the card: the row keeps its Remove', async () => {
@@ -840,7 +949,7 @@ describe('LaunchHold: the launch card', () => {
   });
 
   it('never started: its own words', async () => {
-    listedApp('w10', 'not_started', 'screen', { code: 'not_found' });
+    listedApp('w10', 'not_started', 'screen');
     arriving('w10');
     await show();
     expect(await screen.findByRole('group', { name: fill('st.notStarted', { name: 'firefox' }) }, { timeout: 4000 })).toBeInTheDocument();
@@ -906,7 +1015,7 @@ describe('AppLauncher: the Open in flight says the machine\'s step', () => {
     await waitFor(() => expect(S.reqs).toHaveLength(1));
     expect(await screen.findByText(strings['launcher.opening'].replace('{{name}}', 'htop'))).toBeInTheDocument();
     // The time since the Open was sent, beside the line.
-    expect(screen.getByText(/^[0-9] s$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\([0-9] s\)$/)).toBeInTheDocument();
     act(() => step({ state: 'starting', phase: 'resolve' }));
     expect(await screen.findByText(strings['launcher.phase.resolve'].replace('{{name}}', 'htop'))).toBeInTheDocument();
     act(() => step({ state: 'starting', phase: 'create' }));
@@ -931,11 +1040,33 @@ describe('AppLauncher: the Open in flight says the machine\'s step', () => {
       await openInLauncher('htop');
       await waitFor(() => expect(S.reqs).toHaveLength(1));
       expect(await screen.findByText(strings['launcher.opening'].replace('{{name}}', 'htop'))).toBeInTheDocument();
-      expect(screen.getByText('0 s')).toBeInTheDocument();
+      expect(screen.getByText('(0 s)')).toBeInTheDocument();
       await act(async () => void vi.advanceTimersByTime(3000));
-      expect(screen.getByText('3 s')).toBeInTheDocument();
+      expect(screen.getByText('(3 s)')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
+    }
+  });
+});
+
+describe('Programs launch detail', () => {
+  const noop = () => undefined;
+  it.each([false, true])('shows a timed arrival only for launches from this tab (%s)', async (fromThisTab) => {
+    listedApp('detail', 'running', 'screen');
+    if (fromThisTab) arriving('detail', Date.now() - 3000);
+    const app = { ...ops.get().launches.find(({ key }) => key === 'detail')!, phase: 'execute' };
+    View = () => <Inspector app={app} v={rowView(app)} accessCode={undefined} busy={undefined} href={undefined}
+      onCheck={noop} onRestart={noop} onForget={noop} />; // no onPrimary: the primary action lives in InspectorFooter
+    await renderPage(page, { path: '/apps' });
+    expect(screen.queryByText(strings['launcher.phase.execute'].replace('{{name}}', app.name))).toBeNull();
+    expect(screen.queryByText(strings['launch.slow'])).toBeNull();
+    expect(screen.queryByText(/Last status/)).toBeNull();
+    if (fromThisTab) {
+      const step = await screen.findByText(strings['card.waitScreen']);
+      expect(step).toHaveAttribute('role', 'status');
+      expect(screen.getByText(/^\([34] s\)$/)).toBeVisible();
+    } else {
+      expect(screen.queryByText(/^\(.* s\)$/)).toBeNull();
     }
   });
 });

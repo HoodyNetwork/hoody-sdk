@@ -16,8 +16,7 @@
     "disconnect-lost-listed",
     "disconnect-refused",
     "disconnect-slow",
-    "drift",
-    "partial"
+    "drift"
   ],
   "untranslatable": 0
 }

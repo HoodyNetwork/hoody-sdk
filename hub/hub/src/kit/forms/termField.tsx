@@ -15,8 +15,8 @@ import { textOf, type Sem } from '../../term/prim/semantics';
 import { submitRawForm, useEnclosingRawForm, useRawFormSubmitter } from '../../term/jsx/dom';
 import { useStyleResolver } from '../../term/jsx/style';
 
-/** --field-w-* (8, 15, 22.5, 30 rem) in cells; `full` and none fill the row. */
-export const FIELD_CELLS: Readonly<Record<FieldWidth, number | undefined>> = { xs: 16, sm: 30, md: 45, lg: 60, full: undefined };
+/** --field-w-* (8, 15, 22.5, 30 rem) in cells; `full`, `grow` and none fill the row; `fill` stops at the md width. */
+export const FIELD_CELLS: Readonly<Record<FieldWidth, number | undefined>> = { xs: 16, sm: 30, md: 45, lg: 60, full: undefined, fill: 45, grow: undefined };
 
 /** A node as text: strings and numbers through Text, elements as they are, nothing for empty. */
 export function say(n: ReactNode, colour: Colour = 'muted'): ReactNode {
@@ -25,15 +25,21 @@ export function say(n: ReactNode, colour: Colour = 'muted'): ReactNode {
 }
 
 export interface FrameProps {
+  /** Label that identifies this control. */
   label?: ReactNode;
+  /** Indicate that the field needs a value. */
   required?: boolean;
+  /** Prevent edits to this field. */
   disabled?: boolean;
+  /** Allow inspection without changing the value. */
   readOnly?: boolean;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** Shown instead of the description; marked ✗. */
   error?: ReactNode;
   /** Keep the error line's row even without an error. */
   reserveError?: boolean;
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** The page's class on the field. Only its flex-grow is read: a field the web grows to fill its row (Home's Ask
    *  input, `flex: 1`) fills it here too; any other property of the class stays web-only. */
@@ -43,6 +49,7 @@ export interface FrameProps {
   fit?: boolean;
   /** A control on the label's own row, after the label (SecretInput's labelAction: the sign-up card's Generate). */
   labelEnd?: ReactNode;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 

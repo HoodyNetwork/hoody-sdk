@@ -111,6 +111,7 @@ test('StatTile, StatusPill and ContextLine read without colour', async () => {
     <>
       <StatTile label="Failed" value="4" tone="danger" hint="today" />
       <StatusPill tone="ok">Running</StatusPill>
+      <StatusPill quiet>Working</StatusPill>
       <ContextLine realm={{ name: 'Home' }} computer={{ name: 'atlas', tone: 'ok', state: 'running' }} server={{ name: 'fra-1', flag: '🇩🇪' }} />
     </>,
     { width: 60, height: 8 },
@@ -118,6 +119,7 @@ test('StatTile, StatusPill and ContextLine read without colour', async () => {
   const f = await t.settle();
   expect(f).toMatch(/✗ 4/);
   expect(f).toContain('✓ Running');
+  expect(f).toMatch(/^Working\s*$/m);
   // The server's flag as its two letters, never the regional-indicator emoji (CountryFlag's rule).
   expect(f).toMatch(/■ Home · ✓ atlas \(running\) · DE fra-1/);
   expect(f).not.toMatch(/[\u{1F1E6}-\u{1F1FF}]/u);

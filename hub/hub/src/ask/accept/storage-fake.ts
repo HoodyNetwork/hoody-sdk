@@ -35,6 +35,7 @@ export interface FaultRule {
 export interface FaultSpec { op?: Op; key?: string; skip?: number; times?: number; error?: unknown }
 export interface Call { op: Exclude<Op, 'any'>; key: string | null; tab: string; threw: boolean; ok: boolean }
 
+/** Builds a named storage exception for a test. */
 export function domError(name: string, message = name, code = 0): Error {
   const D = (globalThis as any).DOMException;
   if (typeof D === 'function') {
@@ -42,7 +43,9 @@ export function domError(name: string, message = name, code = 0): Error {
   }
   return Object.assign(new Error(message), { name, code });
 }
+/** Simulates exhausted browser storage. */
 export const quotaError = () => domError('QuotaExceededError', 'The quota has been exceeded.', 22);
+/** Simulates a browser storage access refusal. */
 export const securityError = () => domError('SecurityError', 'The operation is insecure.', 18);
 
 /** Fixed units of a stored entry: a key's and a value's UTF-16 length (browsers count code units; the exact factor is not
@@ -117,6 +120,12 @@ export class FakeLocalStorage {
     const was = this.actor;
     this.actor = tab;
     try { return fn(); } finally { this.actor = was; }
+  }
+
+  async asTabAsync(tab: string, fn: () => Promise<void>): Promise<void> {
+    const was = this.actor;
+    this.actor = tab;
+    try { await fn(); } finally { this.actor = was; }
   }
 
   // ---- faults ----

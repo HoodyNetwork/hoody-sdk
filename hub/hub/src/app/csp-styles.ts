@@ -24,6 +24,7 @@ function isReactAriaStyle(node: Node): node is HTMLStyleElement {
   return KNOWN.has(norm(css));
 }
 
+/** Adopts runtime styles under the page's content security policy. */
 export function adoptInjectedStyles(doc: Document = document): void {
   const head = doc.head as HTMLHeadElement | null;
   if (!head || typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in doc)) return;

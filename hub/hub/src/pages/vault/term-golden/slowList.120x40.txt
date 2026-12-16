@@ -2,39 +2,39 @@
  Home                  │  Vault                                                    [Use with your agent]   + New entry
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
+ Bots                  │  These entries belong to Personal. Other realms and Global have their
+ Email               3 │  own.
+ Domains               │
+ Board                 │  / Search                   Encryption ▾  Kind ▾                   [↻ Refresh]  View options ▾
  Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │  3               327 B        3% of 50 MB
-On atlas ▾             │
- Programs              │  / Search                   Encryption ▾  Kind ▾                   [↻ Refresh]  View options ▾
+▌Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+On atlas ▾             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Schedules             │
- Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Logs                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Tunnels               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Notes                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- AI                    │
- VMs                   │
-                       │  Questions
-Account                │  ▸ What goes in the vault?
- Plans & Billing       │  ▸ What is the difference between Global and a realm's entries?
- Referrals             │  ▸ How do I see or copy a value?
- Keys and tokens       │  ▸ What does "Encrypt with a password" do?
- API                   │  ▸ What can I put in a name and a value?
- Notifications      26 │  ▸ What is metadata?
- Account               │  ▸ What does Export vault do?
+ Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What goes in the vault?
+ Notes                 │  ▸ What is the difference between Global and a realm's entries?
+ AI                    │  ▸ How do I see or copy a value?
+ VMs                   │  ▸ What does "Encrypt with a password" do?
+                       │  ▸ What can I put in a name and a value?
+                       │  ▸ What is metadata?
+                       │  ▸ What does Export vault do?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

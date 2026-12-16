@@ -3,7 +3,7 @@
 // nothing while the old copy may still run.
 import type { RunHandle, RunOpen, RunResult, Target } from '@core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { unresolved, type Item, type OpenApp } from '../logic';
+import { rowView, unresolved, type Item, type OpenApp } from '../logic';
 import { closePatch, itemFor, liveCheck, liveForget, liveOpen, liveRestart, liveStop, openPatch, openRequest, relistStored, statusPatch, switchScopeForTests, type LiveCtx } from './live';
 import { admitLaunch, releaseLaunch, resetAdmitForTests, RESERVE_TTL_MS } from './admit';
 import { merge, ops } from './ops';
@@ -473,6 +473,38 @@ describe('the recent list', () => {
 
 describe('double presses and dropped options', () => {
   afterEach(() => void vi.useRealTimers());
+
+  it('source warming offers manual Retry after seven unsent opens', async () => {
+    vi.useFakeTimers();
+    let opens = 0;
+    const m = { open: async () => (opens++, ok({ ok: false, code: 'source_warming', notSent: true })) } as unknown as RunOpen;
+    ops.addLaunch(row('warm'));
+    await liveOpen({ m, target: TARGET }, 'warm', starter, {});
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(opens).toBe(7);
+    expect(rowView(patched('warm') as OpenApp)).toMatchObject({ key: 'fail.warmingManual', primary: 'retry', live: false });
+  });
+
+  it('publishes a quick successful exit and its exit code together, with no stale step', async () => {
+    const m = {
+      open: async (_req: unknown, { onProgress }: { onProgress: (e: unknown) => void }) => {
+        onProgress({ state: 'starting', phase: 'execute' });
+        onProgress({ state: 'exited', phase: 'execute', exit_code: 0 });
+        return ok({ state: 'exited', exit_code: 0 });
+      },
+    } as unknown as RunOpen;
+    ops.addLaunch(row('exited'));
+    const observed: string[] = [];
+    const unsubscribe = ops.subscribe(() => observed.push(rowView(patched('exited') as OpenApp).key));
+    try {
+      await liveOpen({ m, target: TARGET }, 'exited', starter, {});
+      expect(observed).toContain('st.done');
+      expect(observed).not.toContain('st.error');
+      expect(patched('exited')).toMatchObject({ state: 'exited', exitCode: 0, phase: undefined });
+    } finally {
+      unsubscribe();
+    }
+  });
 
   it('the source-warming rerun starts nothing once another Open of the same app is under way', async () => {
     vi.useFakeTimers();

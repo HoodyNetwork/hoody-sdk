@@ -110,6 +110,22 @@ describe('lackOf answers as the server checks', () => {
       expect(lackOf('POST', p, p, held('computers.read', 'projects.read', 'resources.read_account'), false)).toBe('never');
     }
   });
+  it('mail: realm-bound refused outright on account-wide routes; an unrestricted token needs every leaf listed', () => {
+    const path = '/mail/hooks';
+    expect(lackOf('POST', '/mail/hooks', path, held('mail.read', 'mail.manage', 'mail.send'), true)).toBe('never');
+    expect(lackOf('POST', '/mail/hooks', path, held('mail.read', 'mail.manage'), false)).toBe('mail.send');
+    expect(lackOf('POST', '/mail/hooks', path, held('mail.manage', 'mail.send'), false)).toBe('mail.read');
+    expect(lackOf('POST', '/mail/hooks', path, held('mail.read', 'mail.manage', 'mail.send'), false)).toBeNull();
+    expect(lackOf('GET', '/mail/hooks', path, held('mail.read'), false)).toBeNull();
+  });
+  it('mail: a mailbox route works for a realm-bound token with its one leaf', () => {
+    expect(lackOf('GET', '/mail/summary', '/mail/summary', held('mail.read'), true)).toBeNull();
+    expect(lackOf('GET', '/mail/mailboxes/:id/sends/by-key', '/mail/mailboxes/m1/sends/by-key', held('mail.send'), true)).toBeNull();
+    expect(lackOf('GET', '/mail/mailboxes/:id/from-check', '/mail/mailboxes/m1/from-check', held('mail.read', 'mail.manage'), true)).toBe('mail.send');
+    expect(lackOf('GET', '/mail/addresses/check', '/mail/addresses/check', held('mail.manage'), true)).toBeNull();
+    expect(lackOf('POST', '/mail/mailboxes/:id/messages/:mid/reply', '/mail/mailboxes/m1/messages/x/reply', held('mail.send'), true)).toBe('mail.read');
+    expect(lackOf('GET', '/ai/models', '/ai/models', held(), true)).toBeNull();
+  });
   it('realm-bound refused outright; an unrestricted token needs its leaf', () => {
     expect(lackOf('GET', '/wallet/balances', '/wallet/balances', held('financial.wallet.read'), true)).toBe('never');
     expect(lackOf('GET', '/wallet/balances', '/wallet/balances', held(), false)).toBe('financial.wallet.read');

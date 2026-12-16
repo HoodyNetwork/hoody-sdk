@@ -3,20 +3,27 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Board                 │  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │
-                       │  ✗ Support
-On this computer       │    The server had a problem. Try again in a moment.
- Programs              │    [Try again]
- Schedules             │    ▸ Details
+ Email                 │  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │
+ Demo                  │  ✗ Support
+ Vault                 │    The server had a problem. Try again in a moment.
+                       │    [Try again]
+On this computer       │    ▸ Details
+ Programs              │
+ Schedules             │
  Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │  Questions
- AI                    │  ▸ What should I never put in a ticket?
- VMs                   │  ▸ Why does my message look plain?
-                       │  ▸ Why is there a limit on tickets?
+ Logs                  │  Questions
+ Tunnels               │  ▸ What should I never put in a ticket?
+ Notes                 │  ▸ Why does my message look plain?
+ AI                    │  ▸ Why is there a limit on tickets?
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
 ▌Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,7 +5,7 @@
 //     computers are gone, delete them in Projects; room: from one more read of the server list made only then:
 //     'room' (a server or slice with room for a new computer), 'maybe' (a slice whose room the answer does not say),
 //     'none' (no server it could go on), null (the read failed or has no list); reinstalledOffers says what a page
-//     offers for each: Create only with a server to create on, Rent unless one has room, so no account is stuck) | 'expired' (a server of the account expired: rent another) | 'invite' (an
+//     offers for each: Create only with a server to create on, Rent unless one has room, so no account is stuck) | 'expired' (a server of the account expired: rent another; with a live paid server the state is 'empty' instead, and with a plan being set up 'paidSetup', see below) | 'invite' (an
 //     invite code is needed; signupCodeFailed when the sign-up code did not work) | 'waiting' (no free server is
 //     available now and the server says the account is on the list: one is added automatically when one becomes
 //     available, and the account is emailed; free_server_waiting true with claim reason pool_empty. Nothing to
@@ -17,7 +17,10 @@
 //     that time has passed and the answer still says wait (nothing to press: the server goes on by itself); claim true
 //     once a free server can be claimed now: the hold has ended, or the server says a claim would pass; the setup
 //     retry claims it) | 'emailChange' (the account's email address was changed recently: the free server waits until that
-//     change can no longer be undone) | 'empty' (no computer here and no evidence that one
+//     change can no longer be undone) | 'paidSetup' (a paid plan was bought and its server is still being set up, and
+//     no paid server takes a computer yet: a computer can be made once it is ready; never a free-server reason. Not
+//     when the account owns its free server (already_claimed) or, in a realm, has computers elsewhere: those keep
+//     'empty', with its Get a computer and import offer) | 'empty' (no computer here and no evidence that one
 //     is being set up: the page offers to create one). 'provisioning' (the free computer is being set up) stays in
 //     the type for a server signal that would prove it; no read answers it today. On 'empty',
 //     freeSetup: all realms only, the account can still get its free computer (claim reason 'none'; the setup retry
@@ -36,6 +39,15 @@
 //     that does not hold together (an invite reason with the gate off), is unknown too. The page decides what an
 //     unknown state shows (it must not strand the account behind an invite wall). A context that moved on fails it
 //     as stale. Home shows it when the list has no computer.
+//     Paid servers come before the free-server claim: two more reads, the subscriptions (every page) and the rentals.
+//     A live paid server (a plan paidPlaceable takes a computer on, or a live rental: liveRental) makes the state
+//     'empty' whatever the claim says; else a plan being set up (paidSettingUp) makes it 'paidSetup' (unless the free
+//     server is owned or, in a realm, computers are elsewhere: 'empty', see above). The claim itself
+//     is left as it is (the account keeps its place on any list). A paid read that fails or stalls (PAID_READ_MS) is
+//     no answer: a free-server reason is then unknown (that read's error), never shown to an account that may be
+//     paying; 'expired', 'reinstalled' and 'empty' stay as the other reads say (they name no free server).
+//   - useSetupState() reads 'paidSetup' again by itself on every page (paidSetupPoll), so the page moves on to Get a
+//     computer once the plan is ready, without a reload.
 //   - useSetupState({ awayPoll: true }) (Home only) reads again by itself where the page cannot hear a return to it
 //     (a terminal): every setupAwayPoll.ms while the state is one that ends away from the page (SETUP_AWAY), slower as the wait goes on,
 //     and not after a failed read. A web page reads again on its window focus and never polls.
@@ -46,10 +58,12 @@
 //     only a request that provably never went out releases it.
 //   - setupFixtures: fixture rules for each state, for pages' fixture states.
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { api, type HubError } from './api';
 import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
 import { prefix, useCore } from './query';
+import { commerceRoutes } from './commerce';
 import { containersRoute } from './computer';
 import { hostEnv } from './host-env';
 import { pageOf } from './power';
@@ -57,7 +71,7 @@ import { defineRoute } from './routes';
 import { can } from './token';
 import { reply, type FixtureRule } from './transport';
 
-export type SetupKind = 'expired' | 'reinstalled' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'held' | 'emailChange' | 'provisioning' | 'empty'
+export type SetupKind = 'expired' | 'reinstalled' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'held' | 'emailChange' | 'provisioning' | 'paidSetup' | 'empty'
   | CheckKind;
 /** The free-server check states (claim reasons check_*): not invited yet (checkWaiting); invited, the check to do
  *  (checkRequired, with `ahead` when the invitation came ahead of stock); the check asked on a phone (checkPhone); a
@@ -182,7 +196,8 @@ function roomOf(list: unknown): SetupRoom | null {
     const sv = x.server && typeof x.server === 'object' ? x.server : null;
     const c = sv ? sv.computer_capacity : null;
     const cap = c && typeof c.used === 'number' && typeof c.max === 'number' ? { used: c.used, max: c.max } : null;
-    if (cap) { if (cap.max > 0 && cap.used >= cap.max) continue; return 'room'; }
+    // max 0: the server takes no computer now (paused): no room.
+    if (cap) { if (cap.max <= 0 || cap.used >= cap.max) continue; return 'room'; }
     if (x.is_free_tier === true || sv?.is_vm === true) { maybe = true; continue; }
     return 'room';
   }
@@ -195,6 +210,80 @@ function roomOf(list: unknown): SetupRoom | null {
 export function reinstalledOffers(room: SetupRoom | null | undefined): { create: boolean; rent: boolean } {
   return { create: room === 'room' || room === 'maybe', rent: room !== 'room' };
 }
+/**
+ * A paid subscription whose server takes a new computer now: live (`active`), it names its server (id and name), no change of the
+ * plan is running (`active_operation_id`) and its paid period has not ended (`paid_through` past: the renewal is
+ * due). The API refuses a new computer in every other case. One rule for the setup state below and the computers
+ * page's placement (usePlaceServers). Reads a raw list row: anything else is false.
+ */
+export function paidPlaceable(sub: unknown, now = Date.now()): boolean {
+  if (!sub || typeof sub !== 'object') return false;
+  const x = sub as { state?: unknown; server_id?: unknown; server_name?: unknown; active_operation_id?: unknown; paid_through?: unknown };
+  // A server with no name cannot be shown in a picker, so it is not one to offer.
+  if (x.state !== 'active' || typeof x.server_id !== 'string' || !x.server_id || typeof x.server_name !== 'string' || !x.server_name || x.active_operation_id) return false;
+  const until = typeof x.paid_through === 'string' ? Date.parse(x.paid_through) : NaN;
+  return Number.isNaN(until) || until > now;
+}
+/** A plan bought and still being set up (`provisioning`, with or without its server named yet): no computer can go on
+ *  it now, one can as soon as it is ready. Reads a raw list row: anything else is false. */
+export function paidSettingUp(sub: unknown): boolean {
+  return !!sub && typeof sub === 'object' && (sub as { state?: unknown }).state === 'provisioning';
+}
+/** A live rental (a server rented from the marketplace): status `active` and not the free server (is_free_tier). Its
+ *  server takes a new computer (the Create drawer says when it is full). Reads a raw list row: anything else is false. */
+export function liveRental(row: unknown): boolean {
+  if (!row || typeof row !== 'object') return false;
+  const x = row as { status?: unknown; is_free_tier?: unknown };
+  return x.status === 'active' && x.is_free_tier !== true;
+}
+/** Bound of each paid read the setup state waits for: a stalled one is no answer (unknown, see the contract). */
+const PAID_READ_MS = 15_000;
+/** The subscriptions are read a page at a time, at most this many pages (an account has far fewer). */
+const PAID_PAGE = 200;
+const PAID_PAGES = 10;
+/** What the account's paid servers say: a server that takes a computer now, 'livePlan' a paid plan's (the servers list
+ *  never holds it) or else 'liveRental' a rental's (the servers list holds it); 'settingUp' a plan being set up (and
+ *  nothing live), 'none' neither. */
+type PaidFact = 'livePlan' | 'liveRental' | 'settingUp' | 'none';
+const isLive = (p: PaidFact | null): boolean => p === 'livePlan' || p === 'liveRental';
+const unreadable = (): HubError => ({ kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError);
+
+/** The subscriptions, on every page the list's total names: 'livePlan' at the first usable plan (paidPlaceable), else
+ *  'settingUp' when one is being set up. A page that fails rejects; so does an answer without a list, and a list
+ *  longer than the pages read (a live plan could sit beyond them). */
+async function plansRead(ctx: Ctx): Promise<PaidFact> {
+  let settingUp = false;
+  for (let page = 0, offset = 0; page < PAID_PAGES; page += 1) {
+    const r = (await api(commerceRoutes.subsListRoute, { query: { limit: PAID_PAGE, offset }, ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown; total?: unknown; limit?: unknown } | null;
+    const d = r?.data;
+    if (!Array.isArray(d)) throw unreadable();
+    if (d.some((x) => paidPlaceable(x))) return 'livePlan';
+    if (d.some((x) => paidSettingUp(x))) settingUp = true;
+    const step = typeof r?.limit === 'number' && r.limit > 0 ? r.limit : d.length;
+    offset += step;
+    if (step <= 0 || typeof r?.total !== 'number' || offset >= r.total) return settingUp ? 'settingUp' : 'none';
+  }
+  throw unreadable();
+}
+/** The rentals, account-wide: whether one is live (liveRental). An answer without a list rejects. */
+async function rentalRead(ctx: Ctx): Promise<boolean> {
+  const r = (await api(commerceRoutes.rentalsRoute, { ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown } | null;
+  const d = r?.data;
+  if (!Array.isArray(d)) throw unreadable();
+  return d.some((x) => liveRental(x));
+}
+/** Both paid reads: a live server on either side proves it whatever the other did (a live plan first: it is the one
+ *  the servers list does not hold); otherwise a failed read rejects (a stopped one first), so nothing is decided on
+ *  half the evidence. */
+async function paidRead(ctx: Ctx): Promise<PaidFact> {
+  const [plans, rental] = await Promise.allSettled([plansRead(ctx), rentalRead(ctx)]);
+  if (plans.status === 'fulfilled' && plans.value === 'livePlan') return 'livePlan';
+  if (rental.status === 'fulfilled' && rental.value) return 'liveRental';
+  const failed = [plans, rental].flatMap((x) => (x.status === 'rejected' ? [x.reason as unknown] : []));
+  if (failed.length > 0) throw failed.find((e) => stopped(e)) ?? failed[0];
+  return plans.status === 'fulfilled' && plans.value === 'settingUp' ? 'settingUp' : 'none';
+}
+
 function refused(): HubError { return { kind: 'not_sent', notSent: true, code: 'TOKEN_SESSION_REFUSED' }; }
 
 /** The account's setup state under `ctx` (see the contract). Rejects when a read failed (unknown), when the
@@ -213,27 +302,65 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
     return null;
   });
   const gate = api(freeTierRoute, { ctx }).then((r) => (r && r.data) || null);
-  // Both settle before anything is decided; a stale context wins over a failed read.
-  const [h, gt] = await Promise.allSettled([hidden, gate]);
+  // The account's paid servers: a live one means a computer can be made now, whatever the free-server claim says (that
+  // claim, its place on any list included, is left as it is); a plan being set up means one can be soon. A failed or
+  // stalled read is no answer (null below).
+  const paidP = paidRead(ctx);
+  // All settle before anything is decided; a stale context wins over a failed read.
+  const [h, gt, pd] = await Promise.allSettled([hidden, gate, paidP]);
   if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
-  for (const x of [h, gt]) if (x.status === 'rejected' && stopped(x.reason)) throw x.reason;
+  for (const x of [h, gt, pd]) if (x.status === 'rejected' && stopped(x.reason)) throw x.reason;
   if (h.status === 'rejected') throw h.reason;
   if (gt.status === 'rejected') throw gt.reason;
-  const expired = h.value, g0 = gt.value;
-  if (expired === 'expired') return { kind: expired };
+  const expired = h.value, g0 = gt.value, paid: PaidFact | null = pd.status === 'fulfilled' ? pd.value : null;
+  // A server that expired, and no paid server live or coming: rent or renew (also when the paid read did not answer:
+  // this billing-led state names no free server). With a live paid server the account can make a computer now, so it
+  // gets the plain empty state below (Get a computer); with a plan being set up, that plan's own state.
+  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp') return { kind: expired };
   if (expired === 'reinstalled') {
     // Its computers are gone: whether a new one can be made at once (Create) or a server must be rented first (Rent).
     const room = await api(serversRoute, { ctx }).then((r) => roomOf(r && r.data)).catch((e: unknown) => { if (stopped(e)) throw e; return null; });
     if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
-    return { kind: 'reinstalled', room };
+    // A live paid plan's server is a server to create on that the servers list never holds; its room is not known
+    // here, so it is 'maybe' (Create and Rent both offered) unless the list already proves room. A live rental's server
+    // is in that list, so the list's own answer stands (a full one is never offered as room).
+    return { kind: 'reinstalled', room: paid === 'livePlan' && room !== 'room' ? 'maybe' : room };
   }
+  // A live paid server: the plain empty state (Get a computer), never a free-server wait, invite or check as the reason.
+  if (isLive(paid)) return emptyState(ctx, false, {});
   const g = g0 || {}, reason = g.claim_blocked_reason;
+  if (paid === 'settingUp') {
+    // The account owns its free server: a computer can be made on it now, so the plain empty state, as before the plan.
+    if (reason === 'already_claimed') return emptyState(ctx, false, { claimed: true });
+    // In a realm whose account has computers elsewhere: the empty state with its import offer, as before the plan.
+    const elsewhere = await emptyState(ctx, false, {});
+    if (elsewhere.accountComputers === true) return elsewhere;
+    // Otherwise a plan bought and still being set up: its own state (a computer once it is ready), never a free-server
+    // reason either.
+    return { kind: 'paidSetup' };
+  }
+  const free = freeServerState(g);
+  if (free) {
+    // A free-server reason while the paid read did not answer: the account may be paying, so the state is unknown.
+    if (pd.status === 'rejected') throw pd.reason;
+    return free;
+  }
+  // The account owns its free server: said only when so (an answer without it is no claim).
+  const claimed = reason === 'already_claimed' ? { claimed: true } : {};
+  return emptyState(ctx, reason === 'none', claimed);
+}
+
+/** The free-server claim's own state from the free-tier answer: a reason the account has no free server yet (invite,
+ *  list, check, hold, review…), or null when there is none (reason 'none' with no hold, or 'already_claimed': the
+ *  empty state). A reason this Hub does not know, or one that does not hold together, throws (unknown). */
+function freeServerState(g: NonNullable<GateAnswer['data']>): SetupState | null {
+  const reason = g.claim_blocked_reason;
   if (reason === 'mailbox_already_used') return { kind: 'mailbox' };
   if (reason === 'invite_required' && g.gate_enabled) return { kind: 'invite', signupCodeFailed: !!g.signup_code_failed };
   // The free-server check: its state from the reason, checked against the claim object; a contradiction is unknown.
   if (typeof reason === 'string' && Object.hasOwn(CHECK_REASONS, reason)) {
     const c = checkStateOf(reason, g.claim_check);
-    if (!c) throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
+    if (!c) throw unreadable();
     return c;
   }
   // On the list (only an exact true, with the reason that says none is available now): one comes by itself.
@@ -261,12 +388,16 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   // Reason 'none' with a hold still on the account: a free server can be claimed now (the hold has ended, or
   // something on the account releases it at the claim, whatever the hold's own next action says), and only a claim
   // of the person is sure to take it: the page offers the claim (in every view, as an invite: the account has no free
-  // server). 'none' with no hold stays the plain empty state below.
+  // server). 'none' with no hold stays the plain empty state.
   if (reason === 'none' && hold.present) return { kind: 'held', claim: true };
-  if (reason !== 'already_claimed' && reason !== 'none') throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
-  // The account owns its free server: said only when so (an answer without it is no claim).
-  const claimed = reason === 'already_claimed' ? { claimed: true } : {};
-  if (ctx.realm === 'all') return { kind: 'empty', freeSetup: reason === 'none', ...claimed };
+  if (reason !== 'already_claimed' && reason !== 'none') throw unreadable();
+  return null;
+}
+
+/** The empty state: with every realm shown it is the account's; in one realm, whether the account has computers
+ *  elsewhere (one more read; unknown, null, when it fails). */
+async function emptyState(ctx: Ctx, freeSetup: boolean, claimed: { claimed?: boolean }): Promise<SetupState> {
+  if (ctx.realm === 'all') return { kind: 'empty', freeSetup, ...claimed };
   const accountComputers = await api(accountContainersRoute, { query: { page: 1, limit: 1 }, ctx }).then((r) => {
     const { rows, complete } = pageOf(r);
     return rows.length > 0 ? true : complete ? false : null;
@@ -282,6 +413,8 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
 export function useSetupState(o: { enabled?: boolean; awayPoll?: boolean } = {}): UseQueryResult<SetupState, HubError> {
   const s = useCore();
   const allowed = can('account');
+  // The answers this page had when it first read 'paidSetup' (null while another state shows): its poll counts from there.
+  const paidSince = useRef<number | null>(null);
   return useQuery<SetupState, HubError>({
     queryKey: [...prefix(s), 'setup-state'],
     queryFn: () => readSetupState(capture()),
@@ -290,13 +423,36 @@ export function useSetupState(o: { enabled?: boolean; awayPoll?: boolean } = {})
     // On the list: every return to the page reads again (stale or not), so the card goes on the first read that shows
     // the free server owned. No polling.
     // The free-server check is done in another tab: back on the Hub, the state is read again (a pass, a review).
-    refetchOnWindowFocus: (q) => (q.state.data?.kind === 'waiting' || REFOCUS_CHECK.includes(q.state.data?.kind as SetupKind) ? 'always' : false),
+    // Every state but the plain empty one is read again on a return too: a plan bought in another tab (Billing, the
+    // website) makes the account's next state 'empty' (Get a computer) whatever the free-server state was.
+    refetchOnWindowFocus: (q) => (q.state.data?.kind === 'waiting' || REFOCUS_CHECK.includes(q.state.data?.kind as SetupKind) || (q.state.data !== undefined && q.state.data.kind !== 'empty') ? 'always' : false),
     // Where no return to the page can be seen (a terminal has no window focus to hear), the states that end by
     // themselves or in a browser are read again on a slow timer instead, so the page moves on without a restart.
     // It slows down as the wait goes on and stops after a failed read (the panel then offers Check again; a read that
     // answers starts it again). It ends with the page: no observer, no timer.
-    refetchInterval: (q) => (o.awayPoll === true ? setupAwayPollMs(q.state.data?.kind, hostEnv().browserPage === true, { reads: q.state.dataUpdateCount, failed: q.state.status === 'error' }) : false),
+    // A plan being set up is read again on every page, web included (paidSetupPollMs): nothing on the page ends it, and
+    // the person waits on it to make the first computer.
+    refetchInterval: (q) => {
+      const failed = q.state.status === 'error';
+      if (q.state.data?.kind === 'paidSetup') {
+        paidSince.current ??= q.state.dataUpdateCount;
+        return paidSetupPollMs(q.state.dataUpdateCount - paidSince.current, failed);
+      }
+      paidSince.current = null;
+      return o.awayPoll === true ? setupAwayPollMs(q.state.data?.kind, hostEnv().browserPage === true, { reads: q.state.dataUpdateCount, failed }) : false;
+    },
   });
+}
+
+/** How often a plan being set up ('paidSetup') is read again while a page shows it: every `ms` for the first `fast`
+ *  reads (about 10 minutes, the usual set-up time), then every `slowMs` up to `max` reads (about an hour more), then
+ *  no more (a return to the page, or Check again where offered, reads it again). Tests shorten it. */
+export const paidSetupPoll = { ms: 15_000, fast: 40, slowMs: 60_000, max: 100 };
+/** The read-again interval of 'paidSetup' (pure): `reads` the answers since the page first showed it; none after a read
+ *  that failed (the page shows the read error with its own Check again). */
+export function paidSetupPollMs(reads: number, failed: boolean): number | false {
+  if (failed) return false;
+  return reads < paidSetupPoll.fast ? paidSetupPoll.ms : reads < paidSetupPoll.max ? paidSetupPoll.slowMs : false;
 }
 
 const REFOCUS_CHECK: readonly SetupKind[] = ['checkRequired', 'checkPhone'];
@@ -350,8 +506,11 @@ export function claimRetryMinute(): { release: () => void } | null {
  *  shows for 'empty' in a realm (default: no computer). servers: what the server list shows, for 'reinstalled':
  *  true a dedicated server ('room'), 'slice' a free slice without its gauge ('maybe'), default none ('none').
  *  'review': denied (with deniedReason) for a declined review. 'held': releaseAt (null: none said; a past time or none answers `ended`), claim (a
- *  free server can be claimed now). */
-export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string } = {}): FixtureRule[] {
+ *  free server can be claimed now).
+ *  The paid reads, after any page rule that answers them (a page's own subscriptions rule goes first): no plan and no
+ *  rental, unless `settingUp` (a plan just bought, naming no server yet) or `rental` (a live marketplace rental).
+ *  'paidSetup' is the free-server check's waiting list (check_waiting) with a plan being set up. */
+export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string; settingUp?: boolean; rental?: boolean } = {}): FixtureRule[] {
   // The claim object of a check reason, as the free-tier read answers it (no address, device or reason code).
   const claim = (state: string, extra: Record<string, unknown> = {}) => ({ state, invited_at: state === 'not_invited' ? null : '2026-11-20T09:00:00.000Z', ahead: !!o.ahead, passed_at: null, review_reason: null, refused_reason: null, can_start: state === 'invited', ...extra });
   const gate: Record<SetupKind, Record<string, unknown>> = {
@@ -375,13 +534,19 @@ export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; 
     checkPassed: { gate_enabled: true, claim_blocked_reason: o.ready ? 'check_ready' : 'check_hold', free_server_waiting: true, claim_check: claim(o.ready ? 'ready' : 'hold', { passed_at: '2026-11-21T10:00:00.000Z' }) },
     checkReview: { gate_enabled: true, claim_blocked_reason: 'check_review', free_server_waiting: false, claim_check: claim('review', { review_reason: 'alt' }) },
     checkRefused: { gate_enabled: true, claim_blocked_reason: 'check_refused', free_server_waiting: false, claim_check: claim('refused', { refused_reason: o.refusedMessage ?? null }) },
+    paidSetup: { gate_enabled: true, claim_blocked_reason: 'check_waiting', free_server_waiting: false, claim_check: claim('not_invited') },
   };
+  // A plan in its first moments: being set up, no server named yet (the page names nothing it was not given).
+  const plans = o.settingUp || kind === 'paidSetup' ? [{ id: 'sub_setup1', state: 'provisioning', server_id: null, server_name: null, paid_through: '2099-01-01T00:00:00.000Z', active_operation_id: null }] : [];
   return [
     // Only setup's own check (it asks for expired and deleting rows): the computer list falls through to its own rule.
     reply(containersRoute, { status: 200, body: { data: { computers: kind === 'expired' ? [{ server_expired: true }] : kind === 'reinstalled' ? [{ server_expired: true, status: 'host_reinstalled' }] : [] } } }, { when: (req) => req.query.include_expired === 'true' }),
     reply(freeTierRoute, { status: 200, body: { data: gate[kind] } }),
     reply(accountContainersRoute, { status: 200, body: { data: { computers: o.accountComputers ? [{}] : [] } } }),
     reply(serversRoute, { status: 200, body: { data: o.servers === 'slice' ? [{ status: 'active', is_free_tier: true, server: { id: 's2', name: 'ash-3', is_vm: true } }] : o.servers ? [{ id: 'r1', status: 'active', server: { id: 's1', name: 'n12', is_vm: false } }] : [] } }),
+    // Only setup's own subscriptions read (it asks for no locale: Billing's does), so no other page's read changes.
+    reply(commerceRoutes.subsListRoute, { status: 200, body: { data: plans, total: plans.length, limit: PAID_PAGE, offset: 0 } }, { when: (req) => req.query.locale === undefined }),
+    reply(commerceRoutes.rentalsRoute, { status: 200, body: { data: o.rental ? [{ id: 'r1', status: 'active', is_free_tier: false, server_id: 's1', server: { id: 's1', name: 'n12', is_vm: false } }] : [] } }),
   ];
 }
 

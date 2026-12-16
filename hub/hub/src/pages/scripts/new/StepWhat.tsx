@@ -1,10 +1,9 @@
 // Step 1 of New script, "What it does": the description and its examples (the AI way, the
 // default), or an idea from the grid, or the choice to write the code. Pure presentation: the flow owns the draft.
-import { ActionMenu, AnatomySection, Band, Button, SubSection, SuggestionActions, TextField, useStrings, type MenuGroup } from '@kit';
+import { ActionMenu, AnatomySection, Band, Button, Icon, RadioGroup, SubSection, SuggestionActions, TextField, useStrings, type MenuGroup } from '@kit';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { TEMPLATES } from '../logic';
 import strings from '../strings.en.json';
-import s from '../parts/parts.module.css';
 import f from './Flow.module.css';
 import { focusDescriptionEnd } from '../describeFocus';
 
@@ -83,7 +82,7 @@ export function StepWhat(p: StepWhatProps) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); p.onSubmit(); }
   };
   const aiCard = (
-    <OptionCard
+    <OptionCard icon="sparkle"
       key="ai"
       title={t('flow.what.aiCard')}
       body={p.aiOff ? t(p.aiOff as never, { computer: p.computer }) : t('flow.what.aiCardBody')}
@@ -92,12 +91,13 @@ export function StepWhat(p: StepWhatProps) {
       onPress={() => p.onWay('ai')}
     />
   );
-  const ideaCard = <OptionCard key="idea" title={t('flow.what.ideaCard')} body={p.ideasOff ? t(p.ideasOff as never) : t('flow.what.ideaCardBody')} on={p.way === 'idea'} disabled={!!p.ideasOff} onPress={() => p.onWay('idea')} />;
-  const writeCard = <OptionCard key="write" title={t('flow.what.writeCard')} body={t('flow.what.writeCardBody')} on={p.way === 'write'} onPress={() => p.onWay('write')} />;
+  const ideaCard = <OptionCard icon="apps" key="idea" title={t('flow.what.ideaCard')} body={p.ideasOff ? t(p.ideasOff as never) : t('flow.what.ideaCardBody')} on={p.way === 'idea'} disabled={!!p.ideasOff} onPress={() => p.onWay('idea')} />;
+  const writeCard = <OptionCard icon="scripts" key="write" title={t('flow.what.writeCard')} body={t('flow.what.writeCardBody')} on={p.way === 'write'} onPress={() => p.onWay('write')} />;
   // The way comes first: the three ways as one row, the chosen one pressed. With the assistant unavailable
   // its card comes last, disabled with its reason, and nothing focuses the dead box.
   const ways = p.aiOff ? [ideaCard, writeCard, aiCard] : [aiCard, ideaCard, writeCard];
   return (
+    <div className={f.stepWrap}>
     <AnatomySection
       id="new-what"
       // The examples and the ideas are lists built into the page, never read: always ready.
@@ -118,7 +118,7 @@ export function StepWhat(p: StepWhatProps) {
               onChange={p.onDescription}
               onKeyDown={keys}
               multiline
-              rows={4}
+              rows={3}
               errorMessage={p.missing && !p.description.trim() ? t('flow.what.missing') : undefined}
             />
           </div>
@@ -126,17 +126,15 @@ export function StepWhat(p: StepWhatProps) {
         </>
       ) : null}
       {p.way === 'idea' && !p.ideasOff ? (
-        <>
-          <ul className={s.ideaGrid} role="radiogroup" aria-label={t('new.pickIdea')}>
-            {TEMPLATES.map((x) => (
-              <li key={x.name}>
-                <button type="button" role="radio" aria-checked={p.idea === x.name} className={s.ideaCard} data-on={p.idea === x.name ? 'true' : undefined} onClick={() => p.onIdea(x.name)}>
-                  <span className={s.nameMain}>{t(`idea.${x.name}` as never)}</span>
-                  <span className={s.faint}>{t(`idea.${x.name}.body` as never)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        <SubSection title={t('flow.what.ideasHeading')}>
+          {/* The ready-made ideas: the kit's choice cards in one column (no orphan hole); arrow keys move the pick, Continue goes on. */}
+          <RadioGroup
+            variant="cards"
+            aria-label={t('new.pickIdea')}
+            value={p.idea ?? undefined}
+            onChange={p.onIdea}
+            options={TEMPLATES.map((x) => ({ value: x.name, label: t(`idea.${x.name}` as never), description: t(`idea.${x.name}.body` as never) }))}
+          />
           {/* Only with the assistant: every more idea is one it builds. */}
           {p.aiOff ? null : (
             <ActionMenu
@@ -147,16 +145,17 @@ export function StepWhat(p: StepWhatProps) {
             />
           )}
           {p.missing && !p.idea ? <Band tone="danger" size="table" /* noDetails: the page's own check, Continue needs an idea first; nothing was sent */>{t('flow.what.pickFirst')}</Band> : null}
-        </>
+        </SubSection>
       ) : null}
     </AnatomySection>
+    </div>
   );
 }
 
-function OptionCard({ title, body, on, disabled, onPress }: { title: string; body: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+function OptionCard({ icon, title, body, on, disabled, onPress }: { icon: 'sparkle' | 'apps' | 'scripts'; title: string; body: string; on: boolean; disabled?: boolean; onPress: () => void }) {
   return (
     <button type="button" className={f.card} aria-pressed={on} disabled={disabled} data-on={on ? 'true' : undefined} onClick={onPress}>
-      <span className={f.cardTitle}>{title}</span>
+      <span className={f.cardTitle}><Icon name={icon} size="sm" /> {title}</span>
       <span className={f.cardBody}>{body}</span>
     </button>
   );

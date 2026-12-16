@@ -2,8 +2,8 @@
  Logs                                                     [Use with your agent]
  │ Scripts ▾                                                           [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour               [Refresh] [⋯]
- [Clear all]
- · Pick a script in Scripts to see its runs here.
+ · No script chosen
+   Pick a script in Scripts to see its runs here.
     Open Scripts
 
 

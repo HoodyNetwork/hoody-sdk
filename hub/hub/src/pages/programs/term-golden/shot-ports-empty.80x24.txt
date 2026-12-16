@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
+ Programs                                                 [Use with your agent]
  Open ports and aliases on atlas
   Running programs   Apps   Ports & aliases
  ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
@@ -12,13 +12,13 @@
  1 port Hoody uses itself is not shown.                                       █
  ── Aliases and domains ───────────────────────────────────── [Create alias] ─█
  Short addresses that point to a web port or a program. Each one can also     █
- open at a domain you own.                                                    ▀
+ open at a domain you own.                                                    █
  · No aliases yet
    Create one for any web port, for example port
    3000 as my-shop. Nothing needs to be running on
    it yet.
-   ▸ How do I use my own domain?
 
  Questions
  ▸ What is a program, and what are Running programs and Apps?
+ ▸ What are the system programs, and is it safe to stop one?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,21 @@
+/* Run tab (Run.tsx): the command composer and the result under it. Sizes follow the tab's own width (a container
+   query), never the window's. */
+.box {
+  container: runbox / inline-size;
+}
+
+/* Folder, then the command and Run. Stacked on a narrow tab; side by side, like a prompt, once there is room. */
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+@container runbox (width >= 640px) {
+  .composer {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2.4fr);
+    align-items: start;
+    gap: var(--sp-4);
+  }
+}

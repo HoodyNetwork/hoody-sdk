@@ -23,7 +23,7 @@ describe('Tabs with a body under a bar-only strip', () => {
   });
 
   it('the padding is the item panel\'s 16 px, at zero weight', () => {
-    expect(css).toMatch(/:where\(\.bodyPanel\)\s*\{\s*padding-block-start:\s*var\(--sp-4\);\s*\}/);
+    expect(css).toMatch(/:where\(\.bodyPanel\)\s*\{\s*padding-inline:\s*var\(--pane-inset, 0\);\s*padding-block-start:\s*var\(--sp-4\);\s*\}/);
     expect(/(?:^|\})\s*\.panel\s*\{([^}]*)\}/.exec(css)?.[1]).toMatch(/padding-block-start:\s*var\(--sp-4\)/);
   });
 });

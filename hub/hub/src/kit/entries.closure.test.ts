@@ -16,7 +16,7 @@ const SRC = join(HUB, 'src');
 /** The membership: a name joins an entry only together with this list, and only if the closure stays clean. */
 const MEMBERS: Record<string, readonly string[]> = {
   'kit/pure.ts': [
-    'agentSignedOut', 'bytesToGb', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
+    'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatMemory', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
     'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
     // Bots voice: the Talk machine, for pages/bots/voice (pending.ts, runner.ts).
     'VOICE_NOTES_CAP', 'VOICE_NOTE_TTL_MS', 'voiceInitial', 'voicePendingOf', 'voiceRestorePending', 'voiceStep',
@@ -37,10 +37,12 @@ const MEMBERS: Record<string, readonly string[]> = {
     'maskId',
     // The API's text cleaning and size rules, for pages/support/logic.ts and pages/notifications/abuseLogic.ts.
     'MAX_CLEAN_PASSES', 'cleanOnce', 'cleanText', 'cleanedBodySize', 'textSize',
+    // The email address shape check and the address cut, for pages/mail/logic.ts (Send waits while an address is invalid).
+    'addressRoom', 'isMailAddress', 'splitAddresses',
   ],
   'kit/hooks.ts': ['useNow', 'useShellData', 'useStrings'],
   // @core/pure: Node-loaded code (Playwright specs, the links.ts files they import) uses it.
-  'core/pure.ts': ['OTHER_PUBLIC_KEY_TYPES', 'TOKEN_ID', 'checkSshKey', 'hash53', 'isRealmId', 'isRealmOrGlobal', 'secretLike', 'startsLikePublicKey', 'tokenListOf', 'type SshCheck', 'utf8Bytes'],
+  'core/pure.ts': ['OTHER_PUBLIC_KEY_TYPES', 'SSH_KEY_TEXT_MAX', 'TOKEN_ID', 'checkSshKey', 'hash53', 'isBlankSshKeyText', 'isRealmId', 'isRealmOrGlobal', 'secretLike', 'startsLikePublicKey', 'tokenListOf', 'type SshCheck', 'utf8Bytes'],
 };
 
 /** Packages the closures may load. Any other package is a problem until someone audits it and adds it here. */

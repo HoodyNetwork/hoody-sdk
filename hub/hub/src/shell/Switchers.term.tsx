@@ -21,6 +21,7 @@ export const openComputerSwitcher: typeof Web.openComputerSwitcher = () => {
   if (switcherShown('computer')) openMenu('computer');
 };
 
+/** Reports whether the terminal can open its computer chooser. */
 export const useComputerSwitcherReady: typeof Web.useComputerSwitcherReady = () => useSwitcherShown('computer');
 
 /** A realm label up to this many cells is never cut: a long computer name beside it takes the loss (at 80 columns the
@@ -46,6 +47,7 @@ function Trigger({ label, caret, name, open, onPress, colour, keep = false }: { 
   );
 }
 
+/** Lists the realms this account can switch to. */
 export const RealmSwitcher: typeof Web.RealmSwitcher = () => {
   const t = useStrings(strings);
   const data = useShellData();
@@ -65,6 +67,7 @@ export const RealmSwitcher: typeof Web.RealmSwitcher = () => {
   return <Trigger label={label} caret={going ? undefined : ' ▾'} keep={cellWidth(label) <= REALM_KEEP_CELLS} open={open} onPress={() => toggleMenu('realm')} />;
 };
 
+/** Offers computer selection in the current terminal context. */
 export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   const t = useStrings(strings);
   const data = useShellData();
@@ -85,6 +88,7 @@ export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   return <Trigger label={`${mark}${name}`} caret=" ▾" open={open} onPress={() => toggleMenu('computer')} />;
 };
 
+/** Lists account actions available in the terminal. */
 export const AccountMenu: typeof Web.AccountMenu = ({ onOpenShortcuts }) => {
   const data = useShellData();
   const open = useOpenMenu() === 'account';
@@ -95,4 +99,5 @@ export const AccountMenu: typeof Web.AccountMenu = ({ onOpenShortcuts }) => {
   return <Trigger label={`[${initials(data.account?.name)}]`} name={t('top.account')} open={open} onPress={() => toggleMenu('account')} colour="muted" keep />;
 };
 
+/** Leaves context selection to the terminal's individual switchers. */
 export const PhoneContext: typeof Web.PhoneContext = () => null;

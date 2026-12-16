@@ -14,6 +14,8 @@
 sdk:lib/vault-crypto.ts
 sdk:lib/run-open-core.js
 sdk:lib/bot-label.ts
+sdk:lib/bot-peers.ts
+sdk:lib/bot-peers-types.ts
 sdk:lib/domain-utils.ts
 sdk:lib/embeds/runtime.ts
 sdk:generated/embeds.catalog.v1.json

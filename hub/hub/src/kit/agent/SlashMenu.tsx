@@ -1,4 +1,4 @@
-// The composer's menu: rows drawn above the draft box. The draft box keeps focus
+// The composer's menu: rows anchored to the draft box. The draft box keeps focus
 // and the keys (Composer.tsx): arrows move the active row (aria-activedescendant), Enter or Tab picks it, Escape closes. A row
 // picks on a click too (a screen reader's included), or on Enter or Space when an assistive tool focused it; pressing it never
 // takes focus from the box. Picking only writes into the draft: nothing sends itself. One menu for both, never two popovers.
@@ -28,11 +28,15 @@ export interface ComposerMenuProps {
   id: string;
   /** The listbox's name ("Commands", "Files"). */
   label: string;
+  /** Rows to display in order. */
   rows: readonly ComposerMenuRow[];
+  /** Index of the highlighted command. */
   active: number;
   /** A line under the rows (reading, could not be read, nothing matches); null for none. */
   note: string | null;
+  /** Accept the selected entry. */
   onPick: (i: number) => void;
+  /** Report the active entry. */
   onActive: (i: number) => void;
 }
 

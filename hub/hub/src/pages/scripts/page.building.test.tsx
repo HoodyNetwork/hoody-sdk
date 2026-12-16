@@ -4,7 +4,7 @@
 // cancel then end, Open showing the build's computer, the 5 s reads paused while hidden, /state only for Building rows; a deploy
 // nobody answered for: "Going live · not confirmed" (no cause claimed), its Check a fresh read of the script on the
 // reservation's computer (no answer and no script there each said; nothing freed here), its Discard warned that it may be live.
-import { act, render, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { snapshot } from '@core/ctx';
 import { R1, TARGET } from '@core/test/env';
 import type { DraftRecord, ScriptAsk } from '@core';
@@ -21,6 +21,29 @@ type Shown = { title: string; body?: string; tone?: string; action?: { label: st
 const toasts = vi.hoisted(() => [] as Array<{ title: string; body?: string; tone?: string; action?: { label: string; onAction: () => unknown } }>);
 vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: Shown) => { toasts.push(c); return 'toast-1'; } }));
 const plain = (l: Shown[]) => l.map(({ title, tone }) => ({ title, tone }));
+
+/** A row's actions in order: its drawn buttons (the ⋯ trigger as "⋯"), then the items of its ⋯ menu, opened and closed
+ *  again. Exact lists, so a row that wrongly offers another action (Stop, Run) fails. */
+async function rowActions(row: HTMLElement): Promise<{ buttons: string[]; menu: string[] }> {
+  const all = within(row).getAllByRole('button');
+  const buttons = all.map((b) => (/^(Actions for |More actions$)/.test(b.getAttribute('aria-label') ?? '') ? '⋯' : (b.textContent ?? '').trim()));
+  const trigger = all.find((b) => /^(Actions for |More actions$)/.test(b.getAttribute('aria-label') ?? ''));
+  if (!trigger) return { buttons, menu: [] };
+  await userEvent.click(trigger);
+  const menuEl = await screen.findByRole('menu');
+  const menu = within(menuEl).getAllByRole('menuitem').map((m) => (m.textContent ?? '').trim());
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  return { buttons, menu };
+}
+
+async function pickMenu(scope: HTMLElement | null, name: string | RegExp) {
+  const trigger = scope
+    ? await within(scope).findByRole('button', { name: /^(Actions for |More actions$)/ })
+    : await screen.findByRole('button', { name: /^(Actions for |More actions$)/ });
+  await userEvent.click(trigger);
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
+}
 
 describe('at the page', () => {
   it('three builds above the list: their labels, pills and computers; a stopped one on another computer is read there', async () => {
@@ -60,6 +83,9 @@ describe('at the page', () => {
     const s = await screen.findByRole('region', { name: 'Being built in this browser' });
     expect(within(s).getByText('This browser is holding 32 assistant requests: 3 for new scripts and 29 for changes to scripts. Make a script live, or discard a build or a change request, to start another.')).toBeInTheDocument();
     await userEvent.click(within(s).getByRole('button', { name: 'Show the change requests' }));
+    // Capped at 5 until Show all is pressed.
+    expect(within(s).getAllByText(/jobs\/job-\d\d\.ts/)).toHaveLength(5);
+    await userEvent.click(within(s).getByRole('button', { name: 'Show all 29' }));
     expect(within(s).getAllByText(/jobs\/job-\d\d\.ts/)).toHaveLength(29);
   });
 
@@ -67,7 +93,7 @@ describe('at the page', () => {
     await renderPage(page, { state: 'buildsLegacy' });
     const s = await screen.findByRole('region', { name: 'Being built in this browser' });
     const row = (await within(s).findByText('An earlier assistant request')).closest('li')!;
-    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open', 'Discard']);
+    expect(await rowActions(row)).toEqual({ buttons: ['Open', '⋯'], menu: ['Discard'] });
   });
 
   it("an unreadable store says so with Try again, never an empty or hidden section", async () => {
@@ -139,7 +165,7 @@ describe('the section', () => {
     const { io, calls } = recorder([o.d], [o.a], { 's-bbbbbbbbbb': 'dispatched' });
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Stop the build on borealis' }));
+    await pickMenu(null, 'Stop the build on borealis');
     await flush();
     expect(of(calls, 'stop')).toEqual([{ op: 'stop', b: { target: OTHER, realm: 'r2', owner: 'fp1', exec: 1 }, sid: 's-bbbbbbbbbb', turnId: 't-bbbbbbbbbb' }]);
   });
@@ -149,7 +175,7 @@ describe('the section', () => {
     io.stop = vi.fn(async () => false);
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Stop the build on atlas' }));
+    await pickMenu(null, 'Stop the build on atlas');
     await flush();
     expect(plain(toasts)).toEqual([{ title: strings['build.stopUnknownOn'].replace('{{computer}}', 'atlas'), tone: 'unknown' }]);
     const before = calls.length;
@@ -166,7 +192,7 @@ describe('the section', () => {
     io.stop = vi.fn(async () => false);
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(plain(toasts)).toEqual([{ title: strings['build.discardedRunningOn'].replace('{{computer}}', 'atlas'), tone: 'unknown' }]);
@@ -186,7 +212,7 @@ describe('the section', () => {
     const { io, calls } = recorder([draft('aaaaaaaaaa')], [ask('aaaaaaaaaa')], { 's-aaaaaaaaaa': 'accepted' });
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Discard this build?')).toBeInTheDocument();
     expect(within(dialog).getByText(/The assistant's work is not kept\./)).toBeInTheDocument();
@@ -205,7 +231,7 @@ describe('the section', () => {
     (io.stop as ReturnType<typeof vi.fn>).mockImplementation(async (b: Binding, sid: string, turnId: string) => { calls.push({ op: 'stop', b, sid, turnId }); return 'unknown'; });
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/it may keep running/)).toBeInTheDocument();
     expect(io.close).not.toHaveBeenCalled();
@@ -226,7 +252,7 @@ describe('the section', () => {
     const { io, calls } = recorder([], [legacy], {});
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/it may keep running/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
@@ -240,7 +266,7 @@ describe('the section', () => {
     const { io, calls } = recorder([draft('aaaaaaaaaa')], [ask('aaaaaaaaaa')], { 's-aaaaaaaaaa': 'failed' });
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(of(calls, 'stop')).toHaveLength(0);
@@ -294,7 +320,7 @@ describe('the section', () => {
     expect(await screen.findByText("Can't tell yet")).toBeInTheDocument();
     expect(lines[0]!.binding).toBeNull();
     expect(of(calls, 'receipt')).toHaveLength(0);
-    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(of(calls, 'stop')).toHaveLength(0);
@@ -307,7 +333,7 @@ describe('the section', () => {
     render(<Harness io={io} />);
     await flush();
     expect(await screen.findByText("Can't tell yet")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/may keep running on atlas until it finishes/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
@@ -328,7 +354,7 @@ describe('the section', () => {
     const refetch = vi.fn(async (): Promise<unknown> => ({ data: containers }));
     render(<Harness io={io} rows={null} refetch={refetch} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     // Its turn was recorded: never the "no turn was ever recorded" copy, and a read-only Check again is offered.
@@ -361,7 +387,7 @@ describe('the section', () => {
     io.discard = vi.fn(async (r: DraftRecord) => { calls.push({ op: 'discard', draftId: r.draftId }); return { ok: true as const, clean: true, removed: [stored] }; });
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(plain(toasts)).toEqual([{ title: strings['build.discardedRunningOn'].replace('{{computer}}', 'atlas'), tone: 'unknown' }]);
@@ -380,7 +406,7 @@ describe('the section', () => {
     io.discard = vi.fn(async () => ({ ok: true as const, clean: true, removed: [{ ...shown, turnId: 't-new' }] }));
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     const before = calls.length;
@@ -409,8 +435,8 @@ describe('the section', () => {
     await flush();
     const row = (await screen.findByText('Not started')).closest('li')!;
     expect(within(row).getByText(strings['build.labelUnknown'])).toBeInTheDocument();
-    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open', 'Discard']);
-    await userEvent.click(within(row).getByRole('button', { name: 'Discard' }));
+    expect(await rowActions(row)).toEqual({ buttons: ['Open', '⋯'], menu: ['Discard'] });
+    await pickMenu(row, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(strings['build.discardBody'])).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
@@ -433,7 +459,7 @@ describe('the section', () => {
     const { io } = recorder([draft('aaaaaaaaaa', { state: 'discarded' })], [ask('aaaaaaaaaa', { phase: 'create', sessionId: null, turnId: null })], {});
     render(<Harness io={io} />);
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await pickMenu(null, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(io.close).toHaveBeenCalledTimes(1);
@@ -445,8 +471,8 @@ describe('the section', () => {
     render(<Harness io={io} />);
     await flush();
     await userEvent.click(await screen.findByRole('button', { name: 'Show the change requests' }));
-    const item = screen.getByText('default/1/gone-3.ts').closest('li')!;
-    await userEvent.click(within(item).getByRole('button', { name: 'Discard' }));
+    const item = screen.getByText(/gone-3\.ts/).closest('li')!;
+    await pickMenu(item, 'Discard');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Discard this change request?')).toBeInTheDocument();
     expect(io.close).not.toHaveBeenCalled();
@@ -463,7 +489,7 @@ describe('the section', () => {
     render(<Harness io={io} />);
     await flush();
     await userEvent.click(await screen.findByRole('button', { name: 'Show the change requests' }));
-    await userEvent.click(within(screen.getByText('default/1/gone-3.ts').closest('li')!).getByRole('button', { name: 'Discard' }));
+    await pickMenu(screen.getByText(/gone-3\.ts/).closest('li')!, 'Discard');
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await flush();
     expect(toasts.map((x) => x.title)).toEqual([strings['build.discardChangeFailed']]);
@@ -515,7 +541,7 @@ describe('the section', () => {
       // The pill says what is known, not a cause: an unknown outcome is not always a computer that didn't answer.
       expect(within(row).getByText('Going live · not confirmed')).toBeInTheDocument();
       expect(within(row).queryByText(/didn.t answer/i)).toBeNull();
-      expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual([strings['build.check'], strings['build.open'], strings['build.discard']]);
+      expect(await rowActions(row)).toEqual({ buttons: [strings['build.check'], strings['build.open'], '⋯'], menu: [strings['build.discard']] });
       expect(within(row).getByText('atlas')).toBeInTheDocument();
       expect(calls).toEqual([]);
     });
@@ -586,7 +612,7 @@ describe('the section', () => {
       const { io, calls } = recorder([held()], [], {});
       render(<Harness io={io} />);
       await flush();
-      await userEvent.click(within(await rowOf()).getByRole('button', { name: strings['build.discard'] }));
+      await pickMenu(await rowOf(), strings['build.discard']);
       const dialog = await screen.findByRole('alertdialog');
       expect(within(dialog).getByText(strings['flow.live.discardWarn.title'])).toBeInTheDocument();
       expect(within(dialog).getByText(strings['flow.live.discardWarn.body'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
@@ -601,7 +627,7 @@ describe('the section', () => {
       const { io, calls } = recorder([draft('aaaaaaaaaa')], [ask('aaaaaaaaaa')], { 's-aaaaaaaaaa': 'failed' });
       render(<Harness io={io} />);
       await flush();
-      await userEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+      await pickMenu(null, 'Discard');
       const dialog = await screen.findByRole('alertdialog');
       expect(within(dialog).queryByText(strings['flow.live.discardWarn.title'])).toBeNull();
       await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));

@@ -1,50 +1,50 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                                                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                                                                                                              [Pay now]
- Vault                 │
-                       │  (•) Buy a new server  ( ) Upgrade a server 2                                                                                                                                █
-On atlas ▾             │                                                                                                                                                                              █
- Programs              │  ┌────────────────────────────────────────┐  ┌───────────────────────────────────────┐  ┌────────────────────────────────────────┐  ┌───────────────────────────────────────┐█
- Schedules             │  │ Free                       ✓ Your plan │  │ Small             ✓ 2 of your servers │  │ Medium             ✓ 2 of your servers │  │ Large                                 │█
- Scripts               │  │ $0 / month                             │  │ $12 / month                           │  │ $29 / month                            │  │ $59 / month                           │█
- Logs                  │  │ Your free server: ash-3                │  │ Paid monthly from your wallet         │  │ Paid monthly from your wallet          │  │ Paid monthly from your wallet         │█
- Tunnels               │  │ Free server details                    │  │ [Choose Small]                        │  │ [Choose Medium]                        │  │ [Choose Large]                        │█
- Notes                 │  │ ✓ You keep it when you buy more.       │  │ Computers                           3 │  │ Computers                            8 │  │ Computers                          16 │█
- AI                    │  │ Computers                            3 │  │ vCPU cores                          2 │  │ vCPU cores                           4 │  │ vCPU cores                          8 │█
- VMs                   │  │ Hardware               Shared hardware │  │ Memory                           4 GB │  │ Memory                            8 GB │  │ Memory                          16 GB │█
-                       │  │ Free AI                     Free 1×    │  │ Disk                            60 GB │  │ Disk                            160 GB │  │ Disk                           320 GB │█
-Account                │  │                             █░░░░░░░░░ │  │ Hardware              Shared hardware │  │ Hardware               Shared hardware │  │ Hardware              Shared hardware │█
-▌Plans & Billing       │  │ Locations                              │  │ Free AI                    Plus 4×    │  │ Free AI                     Pro 10×    │  │ Free AI                    Pro 20×    │█
- Referrals             │  │ No choice of location                  │  │                            ██░░░░░░░░ │  │                             █████░░░░░ │  │                            ██████████ │▀
- Keys and tokens       │  │ Next: Small. When you need more than 3 │  │ Locations                             │  │ Locations                              │  │ Locations                             │
- API                   │  │ computers.                             │  │ DE Frankfurt, Germany                 │  │ DE Frankfurt, Germany                  │  │ DE Frankfurt, Germany                 │
- Notifications      26 │  │                                        │  │ FI Helsinki, Finland  SG Singapore    │  │ FI Helsinki, Finland  SG Singapore     │  │ FI Helsinki, Finland  SG Singapore    │
- Account               │  │                                        │  │ Next: Medium. When 4 GB of memory or  │  │ Next: Large. When 8 GB of memory or 8  │  │ Next: Bare metal, a whole machine of  │
-                       │  │                                        │  │ 3 computers get tight.                │  │ computers get tight.                   │  │ your own, below.                      │
- + Rent servers        │  └────────────────────────────────────────┘  └───────────────────────────────────────┘  └────────────────────────────────────────┘  └───────────────────────────────────────┘
- Guide                 │
- Support               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-                       │  ┃ Bare metal                                                                                                                                                               ┃
-                       │  ┃ A whole machine for you alone                                                                                                                                            ┃
-                       │  ┃ From $30 a month                                                                                                                                                         ┃
-                       │  ┃ Hardware     Dedicated hardware   Locations                         Dedicated cores             4–32   Memory             32 GB–512 GB   Disk            500 GB–19.75 TB ┃
-                       │  ┃                                   Pick a listing and its location                                                                                                        ┃
-                       │  ┃ Countries                                                                                                                                                              4 ┃
-                       │  ┃                                                                                                                                                                          ┃
-                       │  ┃ [Browse machines →]                                                                                                                                                      ┃
-                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                       │
-                       │
-                       │  Compare plans
-                       │
-                       │    What you get              Small                                                Medium                        Large                         Bare metal
-                       │    Price                     $12 / month                                          $29 / month                   $59 / month                   From $30 / month
-                       │    Computers                 3                                                    8                             16                            Within hardware capacity
-                       │    Cores                     2 vCPU                                               4 vCPU                        8 vCPU                        4–32 dedicated cores
-                       │    Memory                    4 GB                                                 8 GB                          16 GB                         32 GB–512 GB
-                       │    Disk                      60 GB                                                160 GB                        320 GB                        500 GB–19.75 TB
+ Home                  │  Plans & Billing                                                                                                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                                                                                                          [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2                                                                                                                                █
+                       │                                                                                                                                                                              █
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────┐  ┌───────────────────────────────────────────────────────────────────────────────────┐█
+ Programs              │  │ ✦ Recommended · 2 on this plan                                                    │  │ Shared server · 2 on this plan                                                    │█
+ Schedules             │  │                                                                                   │  │                                                                                   │█
+ Scripts               │  │ Plus                                                                              │  │ Pro                                                                               │█
+ Logs                  │  │ $10 / month                                                                       │  │ $25 / month                                                                       │█
+ Tunnels               │  │ Paid monthly from your wallet                                                     │  │ Paid monthly from your wallet                                                     │█
+ Notes                 │  │                                                                                   │  │                                                                                   │█
+ AI                    │  │                 │                   │                  │                          │  │                 │                  │                   │                          │█
+ VMs                   │  │ 3               │ 6 GB              │ 75 GB            │ up to 50 Mbps            │  │ 6               │ 16 GB            │ 200 GB            │ up to 200 Mbps           │█
+                       │  │ vCPU            │ Memory            │ Disk             │ Network                  │  │ vCPU            │ Memory           │ Disk              │ Network                  │█
+                       │  │                 │                   │                  │                          │  │                 │                  │                   │                          │█
+                       │  │                                                                                   │  │                                                                                   │█
+                       │  │ Host a site or keep a bot running.                                                │  │ Build larger projects in parallel.                                                │█
+                       │  │ Up to 12 computers                                                                │  │ Up to 30 computers                                                                │█
+                       │  │ @ 10 mailboxes · 50 emails a day                                                  │  │ @ 10 mailboxes · 250 emails a day                                                 │
+                       │  │ ✓ Email on your own domain: you@yourdomain.com                                    │  │ ✓ Email on your own domain: you@yourdomain.com                                    │
+                       │  │ ✦ 2× the Free AI allowance                                                        │  │ ✦ 5× the Free AI allowance                                                        │
+                       │  │ 25 Bot URLs to share your Bots                                                    │  │ 250 Bot URLs to share your Bots                                                   │
+                       │  │ 50 custom URLs for sites and domains                                              │  │ 250 custom URLs for sites and domains                                             │
+                       │  │ 25 snapshots per computer                                                         │  │ 100 snapshots per computer                                                        │
+                       │  │ DE FI SG 3 locations                                                              │  │ DE FI SG 3 locations                                                              │
+                       │  │                                                                                   │  │                                                                                   │
+                       │  │ The lowest monthly rate among these plans.                                        │  │                                                                                   │
+                       │  │                                                                                   │  │                                                                    [Choose Pro →] │
+                       │  │                                                                    Choose Plus →  │  │                                                                                   │
+Account                │  └───────────────────────────────────────────────────────────────────────────────────┘  └───────────────────────────────────────────────────────────────────────────────────┘
+▌Plans & Billing       │
+ Referrals             │  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ Keys and tokens       │  │                   Bare metal                                                                                                                                             │
+ API                   │  │                   Your own physical server                                                                                                                               │
+ Notifications      26 │  │                   A whole machine for you alone, fully run by Hoody. Nothing on                                                                       From $30 / 30 days │
+ Account               │  │                   it is shared with another customer.                                                                                                                    │
+                       │  │                   ◷ Instant delivery                                                                                                                 [Browse machines →] │
+ + Rent servers        │  │                   @ 100 mailboxes · 2,000 emails a day                                                                                                                   │
+ Guide                 │  │                   ✓ Email on your own domain: you@yourdomain.com                                                                                                         │
+ Support             2 │  │                                                                                                                                                                          │
+                       │  │ Total privacy                              Security by isolation                      All the power is yours                    Pick your location                       │
+hub.example.test       │  │ No other customers on the machine. Your    No neighbours sharing memory, disks or     Every core, every GB of memory and        Machines in 4 countries. Choose the one  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

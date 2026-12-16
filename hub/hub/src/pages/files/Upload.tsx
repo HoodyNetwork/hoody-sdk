@@ -1,15 +1,10 @@
-// Upload of new names. The toolbar button and a drop on the folder's table (view.tsx,
-// the kit's DataTable drop) pick files; the dialog shows the plan (sizes, taken names: Keep both or Skip, names
-// that can't be sent, the limits) and then the batch as it goes; the band (HeldUploads) shows, on every tab, a batch
-// that runs, uploads that may have gone through (Check again, which only reads; the warned Stop tracking) and the
-// files a batch did not send.
-import { Band, Button, Dialog, formatBytes, IconButton, Outcome, RadioGroup, Spinner, TextButton, useStrings } from '@kit';
+// Upload reviews the plan, follows the batch and keeps uncertain uploads available for a read-only check.
+import { Band, Button, Dialog, formatBytes, IconButton, ItemList, Outcome, RadioGroup, Row, RowNote, Spinner, Stack, TextButton, useIsPhone, useStrings } from '@kit';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCanChange, useFolder, useUploadsOn, type FilesComputer, type HeldUpload } from './data';
 import { displayName, partsOf } from './logic';
 import { MAX_UNKNOWN, planOf, sendName, type Choice, type PlanRow } from './upload';
 import { forgetNote, useBatch, useBatches, useCheckNotes, useUpload, type Batch, type Item } from './uploadRun';
-import s from './Upload.module.css';
 import strings from './Upload.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -27,7 +22,7 @@ export function UploadButton({ compact, isDisabled, disabledReason, onFiles }: {
         : <Button icon="upload" isDisabled={isDisabled} {...reason} onPress={() => input.current?.click()}>{t('action.upload')}</Button>}
       <input
         ref={input}
-        className={s.fileInput}
+        hidden
         type="file"
         multiple
         tabIndex={-1}
@@ -38,11 +33,48 @@ export function UploadButton({ compact, isDisabled, disabledReason, onFiles }: {
   );
 }
 
-/** A long pick lists at most this many rows (the ones that need a look first); the rest are counted. */
-const ROWS_SHOWN = 200;
-function firstOf<X>(xs: readonly X[], look: (x: X) => boolean): readonly X[] {
-  if (xs.length <= ROWS_SHOWN) return xs;
-  return [...xs.filter(look), ...xs.filter((x) => !look(x))].slice(0, ROWS_SHOWN);
+// A long list leads with conflicts or files needing attention. Showing more never changes the batch.
+function UploadRows<X extends { i: number; size: number }>({ rows, priority, name, note }: {
+  rows: readonly X[];
+  priority: (x: X) => boolean;
+  name: (x: X) => string;
+  note: (x: X) => string | null;
+}) {
+  const t = useStrings(strings);
+  const first = useIsPhone() ? 5 : 8;
+  const [extra, setExtra] = useState(0);
+  const limit = first + extra;
+  // Keep only the rows we can show, even when a progress update concerns thousands of files.
+  const urgent: X[] = [];
+  const rest: X[] = [];
+  for (const row of rows) {
+    if (rows.length > first && priority(row)) {
+      urgent.push(row);
+      if (urgent.length === limit) break;
+    } else if (rest.length < limit) {
+      rest.push(row);
+    }
+  }
+  const visible = urgent.concat(rest.slice(0, limit - urgent.length));
+  const left = rows.length - limit;
+  return (
+    <Stack gap={2}>
+      <ItemList
+        label={t('list.label')}
+        items={visible.map((row) => {
+          const detail = note(row);
+          const size = formatBytes(row.size);
+          return { id: String(row.i), title: displayName(name(row)), meta: detail ? [size, detail] : [size] };
+        })}
+      />
+      {left > 0 ? (
+        <Row wrap justify="between">
+          <RowNote>{t('rows.more', { count: left })}</RowNote>
+          <Button size="sm" variant="ghost" onPress={() => setExtra((n) => n + 20)}>{t('rows.showMore')}</Button>
+        </Row>
+      ) : null}
+    </Stack>
+  );
 }
 
 const ROW_KEY = { queued: 'row.queued', hashing: 'row.hashing', sending: 'row.sending', done: 'row.done', taken: 'row.taken', refused: 'row.refused', unknown: 'row.unknown', notSent: 'row.notSent' } as const;
@@ -104,7 +136,7 @@ export function UploadDialog({ c, folder, files, onClose }: { c: FilesComputer; 
     const running = shown.phase === 'running';
     const p = progressOf(shown);
     return (
-      <Dialog
+      <Dialog centered overlayId="files-upload-progress"
         isOpen
         onOpenChange={(open) => { if (!open) onClose(); }}
         title={t('title', { folder: where })}
@@ -112,64 +144,57 @@ export function UploadDialog({ c, folder, files, onClose }: { c: FilesComputer; 
         cancelLabel={t('close')}
         {...(running ? { primaryLabel: t('cancel'), primaryVariant: 'secondary' as const, primaryChip: false, onPrimary: () => up.cancel(shown.id) } : {})}
       >
-        <div className={s.body}>
+        <Stack>
           {running
-            ? <div className={s.progress}><Spinner /><span>{t('progress', { done: String(p.done), count: p.count, bytes: formatBytes(p.bytes), total: formatBytes(p.total) })}</span></div>
+            ? <Row gap={2}><Spinner /><span>{t('progress', { done: String(p.done), count: p.count, bytes: formatBytes(p.bytes), total: formatBytes(p.total) })}</span></Row>
             : <p>{resultWords(t, shown)}</p>}
-          {running ? <p className={s.note}>{t('background')}</p> : null}
-          <ul className={s.rows} aria-label={t('list.label')}>
-            {firstOf(shown.items, (x) => x.state !== 'done' && x.state !== 'queued').map((x) => (
-              <li key={x.i} className={s.row}>
-                <span className={s.name}>{displayName(x.as)}</span>
-                <span className={s.size}>{formatBytes(x.size)}</span>
-                <span className={s.state}>{itemWords(t, x)}</span>
-              </li>
-            ))}
-          </ul>
-          {shown.items.length > ROWS_SHOWN ? <p className={s.note}>{t('rows.more', { count: shown.items.length - ROWS_SHOWN })}</p> : null}
-        </div>
+          {running ? <RowNote>{t('background')}</RowNote> : null}
+          <UploadRows
+            key={shown.id}
+            rows={shown.items}
+            priority={(x) => x.state !== 'done' && x.state !== 'queued'}
+            name={(x) => x.as}
+            note={(x) => itemWords(t, x)}
+          />
+        </Stack>
       </Dialog>
     );
   }
 
   const problem = listing.isError ? t('problem.unlisted') : plan.problem ? t(`problem.${plan.problem}`) : null;
   return (
-    <Dialog
+    <Dialog centered overlayId="files-upload"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('title', { folder: where })}
       size="lg"
+      primaryIcon="upload"
       primaryLabel={t('primary', { count: picks.length })}
       onPrimary={() => void start()}
       primaryDisabled={!!problem || !entries || !picks.length || !canChange || starting}
       busy={starting}
     >
-      <div className={s.body}>
+      <Stack>
         <p>{t('summary', { count: files.length, bytes: formatBytes(plan.bytes) })}{bad ? ` ${t('bad.count', { count: bad })}` : ''}</p>
         {problem ? <Band tone="warn" size="table" /* noDetails: a limit of the plan, nothing was sent */>{problem}</Band> : null}
         {anyTaken ? (
-          <RadioGroup
+          <RadioGroup variant="cards" columns={2} orientation="vertical"
             label={t('taken.title', { folder: where })}
             options={[{ value: 'keep' as const, label: t('choice.keep') }, { value: 'skip' as const, label: t('choice.skip') }]}
             value={choice}
             onChange={(v) => setChoice(v as Choice)}
           />
         ) : null}
-        <ul className={s.rows} aria-label={t('list.label')}>
-          {firstOf(plan.rows, (r) => !!r.bad || r.taken).map((r) => {
+        <UploadRows
+          rows={plan.rows}
+          priority={(r) => !!r.bad || r.taken}
+          name={(r) => r.name}
+          note={(r) => {
             const as = sendName(r, choice);
-            const note: ReactNode = r.bad ? badWords(t, r) : r.taken ? (as ? t('row.as', { name: displayName(as) }) : t('row.skip')) : null;
-            return (
-              <li key={r.i} className={s.row}>
-                <span className={s.name}>{displayName(r.name)}</span>
-                <span className={s.size}>{formatBytes(r.size)}</span>
-                {note ? <span className={s.state}>{note}</span> : null}
-              </li>
-            );
-          })}
-        </ul>
-        {plan.rows.length > ROWS_SHOWN ? <p className={s.note}>{t('rows.more', { count: plan.rows.length - ROWS_SHOWN })}</p> : null}
-      </div>
+            return r.bad ? badWords(t, r) : r.taken ? (as ? t('row.as', { name: displayName(as) }) : t('row.skip')) : null;
+          }}
+        />
+      </Stack>
     </Dialog>
   );
 }
@@ -280,7 +305,7 @@ function StopUploads({ c, held, onClose }: { c: FilesComputer; held: HeldUpload;
   const [busy, setBusy] = useState(false);
   const folder = held.meta ? folderName(c, held.meta.folder) : '/';
   return (
-    <Dialog
+    <Dialog centered overlayId="files-upload-stop"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('stopTitle')}

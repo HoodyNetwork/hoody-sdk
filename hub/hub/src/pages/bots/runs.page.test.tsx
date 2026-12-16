@@ -87,15 +87,17 @@ describe('the log of a Bot on Claude Code', () => {
 });
 
 describe('the Bot\'s details', () => {
+  const claudeName = (model: string) => strings['details.modelName'].replace('{{account}}', strings['model.member.claude']).replace('{{model}}', model);
   it('a model-only save: the details say the model running now and the one after a restart, never only the saved one', async () => {
     await open('runsModelNext', '&details=1');
-    expect(await screen.findByText(strings['about.runs.switchingModel'].replace('{{now}}', 'haiku').replace('{{next}}', 'sonnet'))).toBeInTheDocument();
-    expect(screen.queryByText(strings['about.runs.acp'].replace('{{model}}', 'sonnet'))).toBeNull();
+    const both = strings['details.after'].replace('{{current}}', claudeName('haiku')).replace('{{next}}', claudeName('sonnet'));
+    expect(await screen.findByText(both)).toBeInTheDocument();
+    expect(screen.queryByText(claudeName('sonnet'))).toBeNull();
   });
 
-  it('Settings > Runs on is summed up as Claude Code and its model', async () => {
+  it('Settings > Model is summed up as Claude account and its model', async () => {
     await open('runsClaude', '&details=1');
-    expect(await screen.findByText(strings['about.runs.acp'].replace('{{model}}', 'haiku'))).toBeInTheDocument();
+    expect(await screen.findByText(claudeName('haiku'))).toBeInTheDocument();
   });
 });
 

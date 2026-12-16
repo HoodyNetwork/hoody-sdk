@@ -1,0 +1,22 @@
+ Support chat                                                         [× Close]
+ Telegram
+ ──────────────────────────────────────────────────────────────────────────────
+
+   Chat ap┌──────────────────────────────────────────────────────────┐Chats ▾
+          │ Approve testgroup?                                 Esc × │
+ │ Setup  │ ──────────────────────────────────────────────────────── │
+ │ People │ Everyone in the group can read the Bot's replies there.  │
+ │▌Chats  │                                                          │
+ │ Setting│                                [Cancel]   Approve group  │
+          └──────────────────────────────────────────────────────────┘
+   ── Chats ─────────────────────────────────────────────────────────────────
+   A private chat shows here when someone writes to the Bot; a group, when
+   it asks to join.
+   ! In groups the Bot sees only commands and replies to its     [How to fix]
+     messages.
+   ▌ testgroup ● Asks to be approved…                             [Approve] ⋯
+     Support chat  Home chat  ● Approved…                                   ⋯
+     Home chat
+     Ana ● Approved…                                                        ⋯
+
+   ▸ Add the Bot to a group

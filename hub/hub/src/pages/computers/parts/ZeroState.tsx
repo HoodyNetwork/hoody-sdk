@@ -9,6 +9,8 @@
 // on hold, under review, an email change) offers it here too, in both.
 // Each state says what it is with its mark (the icon: a refusal or an end, a hold or a loss, a pass, a login's limit)
 // and has one main action. "Being prepared" shows only with positive evidence (useZeroState).
+// A paid plan bought and still being set up says so, and that the first computer can be made once it is ready; it has
+// nothing to press (it moves on to Get a computer by itself), and never names a free server.
 // When the state moves on by itself (a read again after the browser check, the free server added), the computer list is
 // read again too, so a computer that came is shown.
 import { Band, Button, ConfirmDialog, EmptyState, ErrorState, NotifyHint, OutcomeBanner, SecretInput, formatDateTime, useGo, useStrings, type IconName } from '@kit';
@@ -117,8 +119,8 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
           onOpenChange={(open) => !open && setAsked(null)}
           title={t('held.dismissTitle')}
           body={<p>{t('held.dismissBody')}</p>}
+          confirmIcon="x"
           confirmLabel={t('held.dismissGo')}
-          tone="danger"
           onConfirm={() => {
             const shown = asked ?? [];
             setAsked(null);
@@ -178,7 +180,9 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
         // On the list for a free server: the email line follows the body.
         body={body}
         // On hold: when it ends, when the server says.
-        hint={kind === 'held' && zero.releaseAt ? t('zero.held.until', { time: formatDateTime(zero.releaseAt) }) : undefined}
+        // A plan being set up: the page reads it again by itself (core useSetupState and the placement read), so
+        // nothing is to be pressed.
+        hint={kind === 'held' && zero.releaseAt ? t('zero.held.until', { time: formatDateTime(zero.releaseAt) }) : kind === 'paidSetup' ? t('zero.paidSetup.hint') : undefined}
         // The invite card below is the one card: the empty state above it is the plain small look, never a second card
         // stacked over it.
         {...(kind === 'invite' ? { size: 'sm' as const } : {})}

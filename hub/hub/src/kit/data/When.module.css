@@ -1,0 +1,5 @@
+/* A moment in a cell, a fact or a byline: tabular figures keep the dot after a day open ("23.10.2026" in the text font
+   draws "2310.2026" at small sizes with proportional figures) and let moments line up. */
+.when {
+  font-variant-numeric: tabular-nums;
+}

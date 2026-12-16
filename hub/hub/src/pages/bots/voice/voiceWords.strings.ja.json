@@ -53,5 +53,9 @@
   "textResult.other": "メッセージは送信されませんでした。",
   "textDropped.access_revoked": "メッセージは送信されませんでした。送信者はこのBotにメッセージを送れなくなった可能性があります。",
   "textDropped.key_conflict": "Botがメッセージを届けられず、送信されませんでした。再送信してください。",
+  "textDropped.file_unavailable": "Botがファイルを準備できず、メッセージは送信されませんでした。再送信してください。",
+  "textDropped.file_busy": "待機中のメッセージやタスクに添付されすぎているファイルがあるため、メッセージは送信されませんでした。後でもう一度送信してください。",
+  "textDropped.file_too_large": "画像がBotには大きすぎるため、メッセージは送信されませんでした。枚数を減らすか、小さい画像を送信してください。",
+  "textDropped.outcome_unknown": "このメッセージが届いたかどうかをBotが確認できませんでした。もう一度送信する前に会話を確認してください。",
   "textDropped.other": "メッセージは送信されませんでした。今後も送信されません。"
 }

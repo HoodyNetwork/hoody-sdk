@@ -1,4 +1,8 @@
 {
+  "panel.sections": "إعدادات المربع",
+  "panel.defaults": "الإعدادات الافتراضية",
+  "panel.draft": "تغييرات غير محفوظة",
+  "panel.pageHint": "تنطبق عناصر التحكم هذه على صفحة الويب التي تظهر بجانب الطرفية. أدخل عنوانها لاستخدامها.",
   "panel.title": "خيارات {{name}}",
   "panel.subtitle": "على {{computer}}",
   "panel.subtitleName": "على",
@@ -64,7 +68,7 @@
   "preview.dir2": "docs",
   "preview.file1": "README.md",
   "preview.file2": "build.sh",
-  "preview.bold": "Build finished in 2.1s",
+  "preview.bold": "اكتمل البناء خلال 2.1 ثانية",
   "choice.default": "افتراضي",
   "choice.on": "مفعّل",
   "choice.off": "غير مفعّل",

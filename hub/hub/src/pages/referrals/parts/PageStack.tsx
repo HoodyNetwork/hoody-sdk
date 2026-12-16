@@ -4,5 +4,5 @@ import { Stack } from '@kit';
 import type { ReactNode } from 'react';
 
 export function PageStack({ children }: { children: ReactNode }) {
-  return <Stack gap={6}>{children}</Stack>;
+  return <Stack gap={4}>{children}</Stack>;
 }

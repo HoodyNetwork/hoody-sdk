@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  Models & keys                                                           + Connect an account
  Bots                  │
- Board                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
-                       │  The model your AI helper and your Bots use unless told otherwise.                        █
-On this computer       │  ◷ Loading…                                                                               █
- Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                  █
- Schedules             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                              █
- Scripts               │                                                                                           █
- Logs                  │                                                                                           █
- Tunnels               │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
- Notes                 │  The AI providers this computer can use, and how each one connects.                       █
-▌AI                    │  / Search                                                                      [↻ Refresh]█
- VMs                   │                                                                                           █
-                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                         ▀
-Account                │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Plans & Billing       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Referrals             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Keys and tokens       │
- API                   │
- Notifications       2 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Account               │  Use your own Claude plan through Claude Code on this computer.
-                       │  · Choose a realm
- + Rent servers        │    This computer is in more than one realm. A realm
- Guide                 │    is a separate space with its own computers, keys
- Support               │    and settings. Pick it from the realm menu at the
-                       │    top. Pick one there to see its default model.
+ Email                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
+ Vault                 │  ◷ Loading…                                                                               █
+                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                  █
+On this computer       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                              █
+ Programs              │                                                                                           █
+ Schedules             │                                                                                           █
+ Scripts               │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  The AI providers this computer can use, and how each one connects.                       █
+ Tunnels               │  / Search                                                                      [↻ Refresh]█
+ Notes                 │                                                                                           █
+▌AI                    │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                         ▀
+ VMs                   │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │
                        │
-                       │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
-                       │  Each server you own has its own free AI allowance, shared by every
-                       │  computer on it.
-                       │
-                       │  Your servers
-                       │  / Search                                                   [Usage and plans]  [↻ Refresh]
+                       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+                       │  Use your own Claude plan through Claude Code on this computer.
+Account                │  · Choose a realm
+ Plans & Billing       │    This computer is in more than one realm. A realm
+ Referrals             │    is a separate space with its own computers, keys
+ Keys and tokens       │    and settings. Pick it from the realm menu at the
+ API                   │    top. Pick one there to see its default model.
+ Notifications       2 │
+ Account               │
+                       │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Use your own Antigravity sign-in on this computer.
+ Guide                 │  · Choose a realm
+ Support               │    This computer is in more than one realm. A realm
+                       │    is a separate space with its own computers, keys
+hub.example.test       │    and settings. Pick it from the realm menu at the
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

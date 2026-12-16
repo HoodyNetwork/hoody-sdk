@@ -31,5 +31,6 @@
   "aiu.unavailable": "現在は取得できません。",
   "aiu.noAccess": "このログインではAIの使用量は表示されません。",
   "aiu.throttle": "確認の頻度が高すぎます。1分後に再試行してください。",
-  "aiu.loadErr": "AIの使用量を取得できませんでした。"
+  "aiu.loadErr": "AIの使用量を取得できませんでした。",
+  "aiu.retry": "再試行"
 }

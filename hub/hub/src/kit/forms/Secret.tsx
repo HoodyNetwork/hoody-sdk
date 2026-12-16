@@ -147,6 +147,7 @@ interface SecretLoad {
 }
 
 export interface SecretFieldProps {
+  /** Label that identifies this control. */
   label: string;
   /** The secret as core holds it (mintSecret). Preferred. */
   held?: HeldSecret | null;
@@ -197,13 +198,17 @@ export interface SecretFieldProps {
   json?: boolean;
   /** The page's words for the buttons ("Show value" rather than the kit's "Show"). */
   showLabel?: string;
+  /** Keep the label available to assistive technology only. */
   hideLabel?: string;
+  /** Accessible name of the copy action. */
   copyLabel?: string;
   /** With `onRead`: the spinner's name while the value is read. */
   readingLabel?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Edit a concealed value with an explicit reveal control. */
 export function SecretField({
   label,
   held: heldProp,
@@ -427,7 +432,7 @@ export function SecretField({
           <span>{goneText ?? t('secret.gone')}</span>
         </div>
       ) : (
-        <div className={cx(s.box, format !== 'single' && s.multi)} role="group" aria-labelledby={`${id}-label`}>
+        <div className={cx(s.box, format !== 'single' && s.multi, format !== 'lines' && shown && view && view.kind !== 'plain' && s.codeBox)} role="group" aria-labelledby={`${id}-label`}>
           <div className={s.value} translate="no">
             {format === 'lines' ? (
               <ol className={s.lines} aria-label={shown ? undefined : t('secret.masked')}>
@@ -439,9 +444,9 @@ export function SecretField({
               </ol>
             ) : shown && view && view.kind !== 'plain' ? (
               view.kind === 'json' && !raw ? (
-                <CodeBlock code={view.text} lang="json" label={label} maxHeight="md" noCopy />
+                <CodeBlock className={s.codeValue} code={view.text} lang="json" label={label} maxHeight="md" noCopy />
               ) : (
-                <CodeBlock code={secret ?? ''} lang="plain" label={label} maxHeight="md" noCopy wrap /> // reason: a stored secret value is data as typed, not code
+                <CodeBlock className={s.codeValue} code={secret ?? ''} lang="plain" label={label} maxHeight="md" noCopy wrap /> // reason: a stored secret value is data as typed, not code
               )
             ) : shown ? (
               <span className={cx(s.text, format === 'text' && s.pre)}>{secret}</span>
@@ -555,18 +560,26 @@ export interface SecretInputProps {
    * 'new-password': a password being chosen; a manager may offer to save or generate it. Neither of the last two carries the opt-outs.
    */
   kind?: 'secret' | 'current-password' | 'new-password';
+  /** Label that identifies this control. */
   label?: string;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** The reassurance as short promises with a lock glyph each: "Pasted here only", "This
    *  page doesn't store it". Read with the field's description, after `description`; never a grey caption. */
   promises?: readonly string[];
+  /** Validation message associated with the field. */
   errorMessage?: string;
+  /** Extra class for the component root. */
   className?: string;
   /** Write-only: the kit never pre-fills a stored secret; the page clears it after submit. */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (v: string) => void;
+  /** Hint shown while the field is empty. */
   placeholder?: string;
+  /** Mark this field as required. */
   isRequired?: boolean;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Accessible name when there is no visible label. */
   'aria-label'?: string;
@@ -574,6 +587,7 @@ export interface SecretInputProps {
   name?: string;
   /** A change (realm id, object id) clears what was typed. */
   resetKey?: unknown;
+  /** Move focus here on mount. */
   autoFocus?: boolean;
   /** Move focus into the field when `errorMessage` appears (the one field a refusal is about), as TextField's. */
   focusOnError?: boolean;

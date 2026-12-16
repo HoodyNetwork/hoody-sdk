@@ -1,3 +1,4 @@
+/* Error details keep diagnostic text and copy actions inside the panel. */
 .details {
   display: flex;
   flex-direction: column;

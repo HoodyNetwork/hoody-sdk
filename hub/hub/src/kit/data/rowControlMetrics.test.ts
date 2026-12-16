@@ -15,6 +15,7 @@ const raw = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(root)?.[1]
 /** A root token in px: a px literal, another token, or a calc() that only adds tokens. */
 function px(name: string): number {
   const v = raw(name);
+  if (name === '--btn-tracking' && v === 'normal') return 0;
   if (/^-?[\d.]+px$/.test(v)) return parseFloat(v);
   const one = /^var\((--[\w-]+)\)$/.exec(v);
   if (one) return px(one[1]!);
@@ -39,7 +40,7 @@ describe('row control metrics follow the kit Button', () => {
     expect(base).toMatch(/gap:\s*var\(--btn-gap\)/);
     expect(base).toMatch(/font-size:\s*var\(--fs-md\)/);
     expect(base).toMatch(/letter-spacing:\s*var\(--btn-tracking\)/);
-    expect(base).toMatch(/font-family:\s*var\(--font-mono\)/);
+    expect(base).toMatch(/font-family:\s*var\(--font-text\)/);
     expect(base).toMatch(/border:\s*var\(--bw\) solid/);
     expect(rule('.button.iconStart')).toMatch(/padding-inline-end:\s*var\(--btn-pad-icon\)/);
     // sm keeps the base padding: a rule that changes it must change inlineWidth.
@@ -48,7 +49,7 @@ describe('row control metrics follow the kit Button', () => {
 
   it('the three-dot and the hover icons fit the widths the plan reserves', () => {
     const sm = px('--btn-h-sm');
-    expect(rule('.sm')).toMatch(/--plate-h:\s*var\(--btn-h-sm\)/);
+    expect(rule('.sm')).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--btn-h-sm\)\)/);
     expect(rule('.iconOnly')).toMatch(/inline-size:\s*max\(var\(--plate-h\), var\(--icon-hit\)\)/);
     const fineIcon = Math.max(sm, px('--icon-hit'));
     expect(HOVER_W).toBeGreaterThanOrEqual(fineIcon + px('--sp-half'));
@@ -59,11 +60,16 @@ describe('row control metrics follow the kit Button', () => {
     expect(CELL_PAD).toBeGreaterThanOrEqual(px('--sp-2'));
   });
 
+  it('reserves a full em for each wide glyph, including the kana long vowel mark', () => {
+    expect(inlineWidth('コンピューターを見る', true)).toBe(10 * 13 + 14 + 16 + 6 + 16 + 2 + 8);
+    expect(inlineWidth('A計算기！', false)).toBe(Math.ceil((0.63 + 4) * 13) + 28 + 2 + 8);
+  });
+
   it('an inline word button is reserved at least its drawn width', () => {
-    // "Start" with a start icon: 5 characters of 13 px Geist Mono (0.6 em) with 0.3 px tracking, the plate around them.
-    const drawn = 5 * (7.8 + 0.3) + 14 + 16 + 8 + 16 + 2;
+    // "Start" with a start icon: five estimated advances at 13 px, the plate around them.
+    const drawn = 5 * 13 * 0.63 + 14 + 16 + 6 + 16 + 2;
     expect(inlineWidth('Start', true)).toBe(Math.ceil(drawn) + 8);
-    expect(inlineWidth('Start', false)).toBe(Math.ceil(5 * 8.1 + 28 + 2) + 8);
+    expect(inlineWidth('Start', false)).toBe(Math.ceil(5 * 13 * 0.63 + 28 + 2) + 8);
     expect(inlineWidth('Resume', false) - inlineWidth('Start', false)).toBeGreaterThanOrEqual(8);
   });
 });

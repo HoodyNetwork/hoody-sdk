@@ -1,0 +1,24 @@
+ Reply                                                                [× Close]
+ Goes back to the sender.
+ ──────────────────────────────────────────────────────────────────────────────
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          █
+ The mailbox's main address.                                                  █
+                                                                              █
+ To                                                                           █
+ Recipients are fixed on a reply.                                             █
+ billing@acme.example.test                                                    █
+                                                                              █
+ Subject (read only)
+ │ Re: Your invoice for October
+
+ Message
+ │ Write your message…
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Write a message first.                                        [Cancel]   Send

@@ -24,7 +24,7 @@ const find = (text: string | RegExp) => screen.findByText(text, undefined, { tim
 const choice = () => document.querySelector('[data-tour-choice]') as HTMLElement | null;
 const panel = () => document.querySelector('[data-tour-panel]') as HTMLElement | null;
 // The visible label, not the strings key: a missing key would give no name, and no name would match every button.
-const skipButton = () => screen.queryByRole('button', { name: 'Skip the queue' });
+const skipButton = () => screen.queryByRole('button', { name: /^Skip the queue/ });
 const primaries = () => document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]');
 const plansRoute = commerce.commerceRoutes.plansRoute;
 /** The catalogue as the API answers it, terms parsed as the page's read parses them (data.ts selectPlans). */
@@ -85,10 +85,10 @@ describe('logic: when the choice shows, and what it says', () => {
 
   it('planOffers: the plans on sale, cheapest first, each named once; the free plan and malformed rows never show', () => {
     const offers = L.planOffers(parsed());
-    expect(offers.map((o) => [o.title, o.monthlyCents])).toEqual([['Small', 1200], ['Medium', 2900], ['Large', 5900]]);
-    expect(offers[0]?.facts).toEqual({ computers: 3, cores: 2, ram: 4, disk: 60 });
-    expect(offers[0]?.yearly?.effectiveCentsPerMonth).toBe(1000);
-    expect(L.lowestMonthly(offers)).toBe(1200);
+    expect(offers.map((o) => [o.title, o.monthlyCents])).toEqual([['Plus', 1000], ['Pro', 2500]]);
+    expect(offers[0]?.facts).toEqual({ computers: 12, cores: 3, ram: 6, disk: 75 });
+    expect(offers[0]?.yearly?.effectiveCentsPerMonth).toBe(833);
+    expect(L.lowestMonthly(offers)).toBe(1000);
     // Free (price 0), a row without a family, the same id twice, and an id that is another row's family are not offered.
     const odd = L.planOffers([
       ...parsed(),
@@ -98,7 +98,7 @@ describe('logic: when the choice shows, and what it says', () => {
       plan({ id: 'twice', family_id: 'fam-b' }),
       plan({ id: 'fam-plus', family_id: 'fam-x', price_cents_per_month: 100 }),
     ]);
-    expect(odd.map((o) => o.id)).toEqual(['plan-plus-v2', 'plan-pro-v2', 'plan-max-v1']);
+    expect(odd.map((o) => o.id)).toEqual(['plan-plus-v2', 'plan-pro-v2']);
     // A plan sold only on a longer term stays (its card shows that term) but never sets the line's "a month" price; one the
     // read lists no terms for (an older catalogue) is monthly at its list price.
     const terms = L.planOffers(D.selectPlans({ data: { plans: [
@@ -151,35 +151,27 @@ describe('logic: when the choice shows, and what it says', () => {
 });
 
 describe('rendered: the choice beside the wait', () => {
-  it('on the list for a free server: the choice sits under the large line, before the card, with the lowest real price', async () => {
+  const plate = () => document.querySelector('[data-tour-plate]') as HTMLElement | null;
+
+  it('on the list for a free server: the choice sits in the arrival card with the lowest real price', async () => {
     // A catalogue whose cheapest plan is not the default fixture's: the line follows the read, never a set figure.
     const mini = plan({ id: 'plan-mini-v1', family_id: 'fam-mini', price_cents_per_month: 750, text: { title: 'Mini' }, billing_terms: [rawTerm(750, 1)] });
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [F.plansRule([...F.PLANS, mini])] });
-    await find(S['hero.queue']!);
-    const strip = await waitFor(() => {
-      const el = choice();
-      if (!el?.textContent?.includes('$7.50')) throw new Error('no priced choice yet');
-      return el;
+    await find(S['hero.waiting']!);
+    await waitFor(() => {
+      if (!plate()?.textContent?.includes('$7.50')) throw new Error('no priced choice yet');
     }, { timeout: 10000 });
-    expect(within(strip).getByRole('heading', { name: 'Start a paid server right away' })).toBeTruthy();
-    expect(strip.textContent).toContain('Paid plans start at $7.50 a month. Waiting stays free, and you keep your place.');
-    // Under the large line and before the Getting started card in reading order (a phone shows it right after the line).
-    const hero = screen.getByText(S['hero.queue']!);
-    const plate = document.querySelector('[data-tour-plate]') as HTMLElement;
-    expect(hero.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(strip.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Skip the queue is the screen's one accent: the questions' Next and the topics are not.
-    const button = within(strip).getByRole('button', { name: S['skip.action'] });
-    expect(button.getAttribute('data-variant')).toBe('primary');
+    const button = within(must(choice(), 'choice')).getByRole('button', { name: S['skip.actionFrom']!.replace('{{price}}', '$7.50') });
+    expect(button.getAttribute('data-variant')).toBe('secondary');
     expect(primaries()).toHaveLength(1);
+    expect(primaries()[0]?.textContent).toContain(S['action.guide']);
   });
 
-  it('waiting with questions still to answer: Skip the queue stays the one accent, the questions\' Next is secondary', async () => {
+  it('waiting with questions still to answer: only one primary action on the screen', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all', rules: [reply(routes.answers, answers.ok({ data: { questions: [{ key: 'first_goal', version: 1, min_picks: 1, max_picks: 2, options: ['ai_agents', 'files'], exclusive: [] }], answers: [] } }))] });
     await waitFor(() => expect(skipButton()).toBeTruthy(), { timeout: 10000 });
     await waitFor(() => expect(document.querySelector('[data-load-ask]')).toBeTruthy(), { timeout: 10000 });
     expect(primaries()).toHaveLength(1);
-    expect(primaries()[0]?.textContent).toContain(S['skip.action']);
   });
 
   // The plans read answered (counted at the fixture), then a tick for the page to draw it: the line is judged after the
@@ -192,40 +184,39 @@ describe('rendered: the choice beside the wait', () => {
   it('the plans read failed: the choice and its button stay, and the line names no price', async () => {
     let n = 0;
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [reply(plansRoute, () => { n += 1; return answers.refused(500, 'SERVER_ERROR'); })] });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await settledRead(() => n);
-    expect(choice()?.textContent).toContain('Waiting stays free, and you keep your place.');
-    expect(choice()?.textContent).not.toContain('$');
-    expect(skipButton()).toBeTruthy();
+    expect(plate()?.textContent).not.toContain('$');
+    expect(screen.getByRole('button', { name: S['skip.action'] })).toBeTruthy();
   });
 
   it('no plan on sale: the line names no price', async () => {
     let n = 0;
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [reply(plansRoute, () => { n += 1; return answers.ok({ data: { plans: [] } }); })] });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await settledRead(() => n);
-    expect(choice()?.textContent).toContain('Waiting stays free, and you keep your place.');
-    expect(choice()?.textContent).not.toContain('$');
+    expect(plate()?.textContent).not.toContain('$');
+    expect(screen.getByRole('button', { name: S['skip.action'] })).toBeTruthy();
   });
 
   it('a session that may not buy, a framed page or a load without Billing sees no choice (as Home\'s waiting panel)', async () => {
     gate.billing = false;
     const z = await renderPage(page, { state: 'waitingMixed', realm: 'all' });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(choice()).toBeNull();
     z.unmount();
     gate.billing = true;
     gate.purchase = false;
     const a = await renderPage(page, { state: 'waitingMixed', realm: 'all' });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(choice()).toBeNull();
     a.unmount();
     gate.purchase = true;
     gate.framed = true;
     const b = await renderPage(page, { state: 'waitingMixed', realm: 'all' });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(choice()).toBeNull();
     b.unmount();
@@ -244,7 +235,7 @@ describe('rendered: the choice beside the wait', () => {
     ['check required (home)', { state: 'checkRequired', realm: 'all' }, 'now.blocked.checkRequired'],
     ['under review', { state: 'invite', realm: 'all', rules: setupFixtures('review') }, 'now.blocked.review'],
     ['on hold (later)', { state: 'invite', realm: 'all', rules: setupFixtures('held') }, 'now.blocked.held'],
-    ['a failed read', { state: 'error' }, 'now.unread'],
+    ['a failed read', { state: 'error' }, 'hero.unread'],
   ];
   for (const [label, opts, status] of noChoice)
     it(`no choice when ${label}`, async () => {
@@ -258,7 +249,7 @@ describe('rendered: the choice beside the wait', () => {
 
   it('while the first read is out: no choice', async () => {
     await renderPage(page, { state: 'loading' });
-    await find(S['now.loading']!);
+    await find(S['hero.loading']!);
     expect(choice()).toBeNull();
   });
 });
@@ -267,7 +258,7 @@ describe('rendered: the paid plans in the topics\' place', () => {
   let shown: Awaited<ReturnType<typeof renderPage>> | null = null;
   const open = async (rules: FixtureRule[] = []) => {
     shown = await renderPage(page, { state: 'waitingMixed', realm: 'all', rules });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     const button = await waitFor(() => {
       const b = skipButton();
       if (!b) throw new Error('no choice yet');
@@ -276,76 +267,72 @@ describe('rendered: the paid plans in the topics\' place', () => {
     fireEvent.click(button);
     return waitFor(() => {
       const p = panel();
-      if (!p || !within(p).queryByRole('link', { name: 'Choose Small' })) throw new Error('no plans yet');
+      if (!p || within(p).queryAllByRole('link', { name: /^Choose / }).length === 0) throw new Error('no plans yet');
       return p;
     }, { timeout: 10000 });
   };
 
   it('Skip the queue swaps the topics for the plans, cheapest first; Back to tour brings the topics and the choice back', async () => {
     const p = await open();
-    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('button', { name: S['tour.more'] })).toBeNull();
     expect(choice()).toBeNull();
-    // The large line says what the place is for now; Back brings the wait's line back (below).
-    expect(screen.getByText('Choose a paid plan to start a server right away.')).toBeTruthy();
-    expect(screen.queryByText(S['hero.queue']!)).toBeNull();
     expect(p.textContent).toContain(S['plans.notice']);
     const names = within(p).getAllByRole('link', { name: /^Choose / }).map((a) => a.textContent?.trim());
-    expect(names).toEqual(['Choose Small', 'Choose Medium', 'Choose Large']);
+    expect(names).toEqual(['Choose Plus', 'Choose Pro']);
     // The cheapest is marked as the lowest price, and its Choose is the one accent.
     const cards = [...p.querySelectorAll('[data-kit="plan-grid"] > *')] as HTMLElement[];
     expect(cards[0]?.textContent).toContain(S['plans.lowest']);
     expect(cards[1]?.textContent).not.toContain(S['plans.lowest']);
     expect(primaries()).toHaveLength(1);
-    expect(primaries()[0]?.textContent).toContain('Choose Small');
-    // The Getting started card stays beside it; the plans come first in reading order (in one column, right under the
-    // large line).
+    expect(primaries()[0]?.textContent).toContain('Choose Plus');
+    // The arrival card stays above the plans panel in reading order.
     const plate = document.querySelector('[data-tour-plate]') as HTMLElement;
     expect(plate).toBeTruthy();
-    expect(p.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(plate.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The focus moved to the way back (the button pressed is gone).
     const back = within(p).getByRole('button', { name: S['plans.back'] });
     expect(document.activeElement).toBe(back);
     fireEvent.click(back);
-    await waitFor(() => expect(screen.getByRole('tablist')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: S['tour.more'] })).toBeTruthy());
     expect(panel()).toBeNull();
     expect(choice()).toBeTruthy();
-    expect(screen.getByText(S['hero.queue']!)).toBeTruthy();
+    expect(screen.getByText(S['hero.waiting']!)).toBeTruthy();
     expect(document.activeElement).toBe(skipButton());
   });
 
   it('Choose <plan> opens Billing\'s own checkout for that plan version, coming back here when closed', async () => {
     const p = await open();
     const href = (name: string) => within(p).getByRole('link', { name }).getAttribute('href') ?? '';
-    expect(href('Choose Small')).toContain(billing.checkout('buy', { plan: 'plan-plus-v2', exact: true, from: '/onboarding' }));
-    expect(href('Choose Medium')).toContain(billing.checkout('buy', { plan: 'plan-pro-v2', exact: true, from: '/onboarding' }));
-    expect(href('Choose Small')).toMatch(/[?&]checkout=buy(&|$)/);
+    expect(href('Choose Plus')).toContain(billing.checkout('buy', { plan: 'plan-plus-v2', exact: true, from: '/onboarding' }));
+    expect(href('Choose Pro')).toContain(billing.checkout('buy', { plan: 'plan-pro-v2', exact: true, from: '/onboarding' }));
+    expect(href('Choose Plus')).toMatch(/[?&]checkout=buy(&|$)/);
     expect(within(p).getByRole('link', { name: S['plans.compare'] }).getAttribute('href')).toContain(billing.plans.split('#')[0]);
   });
 
   it('Monthly | Yearly: the real terms\' prices, and Choose opens the yearly checkout', async () => {
     const p = await open();
-    expect(within(p).getAllByText('$12').length).toBeGreaterThan(0);
+    expect(within(p).getAllByText('$10').length).toBeGreaterThan(0);
     const term = within(p).getByRole('radiogroup', { name: S['plans.term'] });
     fireEvent.click(within(term).getByRole('radio', { name: S['plans.yearly'] }));
-    await waitFor(() => expect(within(p).getByRole('link', { name: 'Choose Small' }).getAttribute('href')).toContain(billing.checkout('buy', { plan: 'plan-plus-v2', exact: true, term: 12, from: '/onboarding' })));
-    // One precision for the row: Medium's yearly figure has cents ($24.16), so every card keeps them.
-    expect(within(p).getAllByText('$10.00').length).toBeGreaterThan(0);
-    expect(within(p).getAllByText('$24.16').length).toBeGreaterThan(0);
-    expect(p.textContent).toContain(S['plans.billedYearly']!.replace('{{total}}', '$120.00'));
+    await waitFor(() => expect(within(p).getByRole('link', { name: 'Choose Plus' }).getAttribute('href')).toContain(billing.checkout('buy', { plan: 'plan-plus-v2', exact: true, term: 12, from: '/onboarding' })));
+    // One precision for the row: yearly figures carry cents ($8.33, $20.83), so every card keeps them.
+    expect(within(p).getAllByText('$8.33').length).toBeGreaterThan(0);
+    expect(within(p).getAllByText('$20.83').length).toBeGreaterThan(0);
+    expect(p.textContent).toContain(S['plans.billedYearly']!.replace('{{total}}', '$100.00'));
   });
 
   it('no plan sells a yearly term: no Monthly | Yearly switch', async () => {
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [F.plansRule(F.PLANS.map((x) => ({ ...x, billing_terms: [x.billing_terms[0]] })))] });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     fireEvent.click(await waitFor(() => must(skipButton(), 'choice'), { timeout: 10000 }));
     const p = await waitFor(() => must(panel(), 'panel'), { timeout: 10000 });
-    await waitFor(() => expect(within(p).getByRole('link', { name: 'Choose Small' })).toBeTruthy());
+    await waitFor(() => expect(within(p).getByRole('link', { name: 'Choose Plus' })).toBeTruthy());
     expect(within(p).queryByRole('radiogroup', { name: S['plans.term'] })).toBeNull();
   });
 
   it('the plans read failed: the plans say so with Try again, and the way back stays', async () => {
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [reply(plansRoute, answers.refused(500, 'SERVER_ERROR'))] });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     fireEvent.click(await waitFor(() => must(skipButton(), 'choice'), { timeout: 10000 }));
     const p = await waitFor(() => must(panel(), 'panel'), { timeout: 10000 });
     await waitFor(() => expect(within(p).getByText(S['plans.loadErr']!)).toBeTruthy(), { timeout: 10000 });
@@ -353,18 +340,15 @@ describe('rendered: the paid plans in the topics\' place', () => {
     expect(within(p).getByRole('button', { name: S['plans.back'] })).toBeTruthy();
   });
 
-  it('Back to tour comes back to the topic the person had picked', async () => {
+  it('Back to tour comes back to the topic page the person had picked', async () => {
     await renderPage(page, { state: 'waitingMixed', realm: 'all' });
-    await find(S['hero.queue']!);
-    const tabs = await screen.findByRole('tablist', undefined, { timeout: 10000 });
-    const tab = within(tabs).getAllByRole('tab')[2]!;
-    fireEvent.click(tab);
-    await waitFor(() => expect(tab.getAttribute('aria-selected')).toBe('true'));
+    await find(S['hero.waiting']!);
+    fireEvent.click(await screen.findByRole('button', { name: S['tour.more'] }, { timeout: 10000 }));
+    expect(screen.getByRole('button', { name: S['tour.previous'] })).toBeTruthy();
     fireEvent.click(must(skipButton(), 'choice'));
     const p = await waitFor(() => must(panel(), 'panel'), { timeout: 10000 });
     fireEvent.click(within(p).getByRole('button', { name: 'Back to tour' }));
-    const again = await screen.findByRole('tablist', undefined, { timeout: 10000 });
-    expect(within(again).getAllByRole('tab')[2]?.getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByRole('button', { name: S['tour.previous'] }, { timeout: 10000 })).toBeTruthy();
   });
 
   it('Yearly ranks by the yearly figures: the cheaper a month on that term comes first, marked and accented', async () => {
@@ -382,7 +366,7 @@ describe('rendered: the paid plans in the topics\' place', () => {
   it('a read again that fails shows the failure, never the earlier prices to buy at', async () => {
     let n = 0;
     const p = await open([reply(plansRoute, () => (n++ === 0 ? answers.ok({ data: { plans: F.PLANS } }) : answers.refused(500, 'SERVER_ERROR')))]);
-    expect(within(p).getAllByRole('link', { name: /^Choose / })).toHaveLength(3);
+    expect(within(p).getAllByRole('link', { name: /^Choose / })).toHaveLength(2);
     await act(async () => { await shown!.queryClient.invalidateQueries(); });
     await waitFor(() => expect(within(must(panel(), 'panel')).getByText('The plans could not be loaded.')).toBeTruthy(), { timeout: 10000 });
     expect(within(must(panel(), 'panel')).queryByRole('link', { name: /^Choose / })).toBeNull();
@@ -398,11 +382,12 @@ describe('rendered: the paid plans in the topics\' place', () => {
       plan({ id: 'plan-pro-v2', family_id: 'fam-pro', price_cents_per_month: 2900, text: { title: 'Medium' }, billing_terms: [rawTerm(2900, 12, 2)] }),
     ];
     await renderPage(page, { state: 'waitingMixed', realm: 'all', rules: [reply(plansRoute, () => { n += 1; return answers.ok({ data: { plans: yearly } }); })] });
-    await find(S['hero.queue']!);
+    await find(S['hero.waiting']!);
     await waitFor(() => expect(n).toBeGreaterThan(0), { timeout: 10000 });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(choice()?.textContent).toContain('Waiting stays free, and you keep your place.');
-    expect(choice()?.textContent).not.toContain('$');
+    const plateEl = document.querySelector('[data-tour-plate]') as HTMLElement;
+    expect(plateEl.textContent).not.toContain('$');
+    expect(screen.getByRole('button', { name: S['skip.action'] })).toBeTruthy();
     fireEvent.click(must(skipButton(), 'choice'));
     const p = await waitFor(() => {
       const el = panel();

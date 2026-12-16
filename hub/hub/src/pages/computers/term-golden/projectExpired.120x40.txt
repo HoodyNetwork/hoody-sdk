@@ -3,38 +3,38 @@
 ▌Computers             │  Projects group your computers. Each computer is in one project.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
- Vault                 │
-                       │  ▌ █ Acme storefront                                                                         ⋯
-On atlas ▾             │    3 computers › · No access rules · Only you ·  █ Acme client
- Programs              │
- Schedules             │    █ Experiments                                                                             ⋯
- Scripts               │    2 computers › · No access rules · Only you ·  █ Lab
- Logs                  │
- Tunnels               │    █ Home base  First project                                                                ⋯
- Notes                 │    1 computer › · Access rules · Only you ·  █ Personal
- AI                    │
+ Email               3 │
+ Domains               │    Keep work separate           │  Choose a realm              │  Share a project
+ Board                 │    Use a project for each       │  A new project joins the     │  Set teammates’ roles in
+ Demo                  │    client, app or               │  realm selected at the       │  People. Access rules
+ Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
+                       │    can run on different         │  realm see only what’s in    │  programs by address.
+On atlas ▾             │    servers.                     │  it.                         │
+ Programs              │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
+ Schedules             │
+ Scripts               │  ▌ █ Acme storefront›                                                                        ⋯
+ Logs                  │    █   Acme client · 3 computers › · Only you · No access rules
+ Tunnels               │
+ Notes                 │    █ Experiments›                                                                            ⋯
+ AI                    │    █   Lab · 2 computers › · Only you · No access rules
  VMs                   │
-                       │
-Account                │  Questions
- Plans & Billing       │  ▸ What does a new computer come with?
- Referrals             │  ▸ What are realms and projects?
- Keys and tokens       │  ▸ Who can open my computer's programs?
- API                   │  ▸ How does the firewall work, and what does No internet block?
- Notifications      26 │  ▸ How do I use a computer as a proxy, and what is an exit?
- Account               │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
- + Rent servers        │  ▸ What is the difference between a snapshot and a zip backup?
- Guide                 │
- Support               │
+                       │    █ Home base›  First project                                                               ⋯
+                       │    █   Personal · 1 computer › · Only you · Access rules
                        │
                        │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+                       │  Questions
+Account                │  ▸ What does a new computer come with?
+ Plans & Billing       │  ▸ What are realms and projects?
+ Referrals             │  ▸ What does First project mean?
+ Keys and tokens       │  ▸ How do People and Access rules work together?
+ API                   │  ▸ What can I do in a project shared with me?
+ Notifications      26 │  ▸ Why is a project marked “Not in this realm”?
+ Account               │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+ + Rent servers        │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Guide                 │  ▸ How do I use my own domain for a web address?
+ Support             2 │  ▸ How do I get a shell on my computer?
+                       │  ▸ What is the difference between a snapshot and a zip backup?
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

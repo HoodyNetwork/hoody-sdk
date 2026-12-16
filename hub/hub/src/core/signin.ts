@@ -280,7 +280,7 @@ export interface SignupRun {
   readonly done: Promise<SignupState>;
 }
 
-/** The server rule's four character classes (src/utils/password.ts): upper, lower, digit and its own punctuation set.
+/** The server rule's four character classes: upper, lower, digit and its own punctuation set.
  *  A space or any other character counts for none of them. Shared by the rule and the sign-up strength meter. */
 export const PASSWORD_CLASSES: readonly RegExp[] = [/[A-Z]/, /[a-z]/, /[0-9]/, /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/];
 

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ! Paused                                                 [Bot settings] [Details] [⋯]
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
-                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │     I opened a task to read the deploy log. It is working on it now.
- Schedules             │     19 days ago
- Scripts               │
- Logs                  │     i Update ·  Read deploy log  · on atlas
- Tunnels               │     Task "Read deploy log" started on atlas.
- Notes                 │     19 days ago
- AI                    │     ▸ Advanced details
- VMs                   │
-                       │     i Task report ·  Read deploy log  · on atlas
-Account                │     The deploy failed because the build step ran out of memory. I suggest raising the
- Plans & Billing       │     limit to 2 GB.
- Referrals             │     19 days ago
- Keys and tokens       │                                                                                              ▄
- API                   │                                            Direct message                                    █
- Notifications      26 │                                            Do that, but ask me before restarting anything.   █
- Account               │                                            19 days ago                                       █
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ! Paused                                                     [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │    │ i Task ended ·  Read deploy log  · on atlas                               19 days ago
+ Demo                  │    │ Task "Read deploy log" finished.
+ Vault                 │
+                       │                                                                  Direct message 19 days ago
+On atlas ▾             │                                      Can you check why the last deploy of the shop failed?
+ Programs              │
+ Schedules             │    Chief 19 days ago
+ Scripts               │    I opened a task to read the deploy log. It is working on it now.
+ Logs                  │
+ Tunnels               │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
+ Notes                 │    │ Task "Read deploy log" started on atlas.
+ AI                    │    │ ▸ Advanced details                                                                      █
+ VMs                   │                                                                                              █
+                       │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago   █
+                       │    │ The deploy failed because the build step ran out of memory. I suggest raising the       █
+                       │    │ limit to 2 GB.                                                                          █
                        │                                                                                              █
- + Rent servers        │     Understood. I will change the limit and ask before any restart.                          █
- Guide                 │     19 days ago                                                                              █
- Support               │                                                                                              █
-                       │    │ i Paused at its limit                                                                   █
-                       │    │   It used 20 of 20 actions on its own. It does nothing more on its own until you send   █
-                       │    │   it a message.                                                                         █
-                       │     ┌────────────────────────────────────────────────────────────────────────────────────┐   █
-                       │     │ Message the Bot                                                                    │   █
-                       │     └────────────────────────────────────────────────────────────────────────────────────┘   █
-                       │                                                 Write a message first.  [⇗ Talk]  [Send ↵]   █
+                       │                                                                  Direct message 19 days ago  █
+                       │                                            Do that, but ask me before restarting anything.   █
+Account                │                                                                                              █
+ Plans & Billing       │    Chief 19 days ago                                                                         █
+ Referrals             │    Understood. I will change the limit and ask before any restart.                           █
+ Keys and tokens       │                                                                                              █
+ API                   │    │ i Paused at its limit                                                                   █
+ Notifications      26 │    │   It used 20 of 20 actions on its own. It does nothing more on its own until you send   █
+ Account               │    │   it a message.                                                                         █
+                       │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+ + Rent servers        │    │ Message the Bot                                                                      │  █
+ Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
                        │                                                                                              █
-                       │                                                                                              █
+hub.example.test       │                                                                                              █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

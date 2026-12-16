@@ -2,7 +2,7 @@
 // carries (never a price: every amount comes from the quote under it). Up to TERM_RADIO_MAX terms show as radios, more
 // (and the terminal) as a Select. Buy a plan (`segments`) draws 2 to TERM_SEGMENTS_MAX terms as one segmented row, the
 // offer as each segment's second line, so the term and the money under it sit together; a Select from one more.
-import { RadioGroup, SegmentedControl, Select, useFieldLock, useStrings } from '@kit';
+import { ChoiceCards, type ChoiceCard, RowNote, SegmentedControl, Select, StatusPill, useFieldLock, useStrings } from '@kit';
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import { termName, termOffer } from '../logic';
 import type { BillingTerm } from '../types';
@@ -104,9 +104,20 @@ export function TermField({ label, choices, value, onChange, description, focusR
         />
       </div>
     );
+  const cardOptions: ChoiceCard<string>[] = choices.map((c) => {
+    const offer = c.gone ? null : termOffer(c.term);
+    return {
+      value: String(c.term.termMonths),
+      name: say(t, termName(c.term.termMonths)),
+      line: c.gone ? t('buy.termNoLonger') : c.mark ?? undefined,
+      cue: offer ? <StatusPill tone="ok" dot={false}>{say(t, offer)}</StatusPill> : undefined,
+      isDisabled: c.gone,
+    };
+  });
   return look === 'radios' ? (
     <div ref={box}>
-      <RadioGroup label={label} value={String(value)} onChange={choose} options={options} description={description} isDisabled={disabled} />
+      <ChoiceCards<string> label={label} value={String(value)} onChange={choose} options={cardOptions} isDisabled={disabled} />
+      {description && <RowNote>{description}</RowNote>}
     </div>
   ) : (
     <Select label={label} value={String(value)} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />

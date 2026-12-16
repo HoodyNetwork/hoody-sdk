@@ -3,10 +3,12 @@
  Computers             │  What happened on this computer, newest first.
  Files                 │
  Bots                  │
- Board                 │  · atlas is stopped
- Demo                  │    Start it from Computers, then come back here.
+ Email               3 │  · atlas is stopped
+ Domains               │    Start it from Computers, then come back here.
+ Board                 │
+ Demo                  │    [Open Computers]
  Vault                 │
-                       │    [Open Computers]
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

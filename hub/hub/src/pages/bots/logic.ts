@@ -1,6 +1,6 @@
 // Pure functions of the bots page (no React, no I/O): status words, list filtering, name and
 // label rules, allowed-address parsing, key states, limits.
-import type { BotRow, BotStatus, BotView, Delegate, Lead, LeadBackend, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, KeyStatus, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
+import type { BotRow, BotStatus, BotView, Delegate, Lead, LeadBackend, RouteTier, RoutingSet, SettingsPatch, SpeechConfig, WorkerBackend, WorkerEffort, WorkerOptions, Workers, AddressState, KeyStatus, LinkAddress, LinkKey, LinkStatus, LogKind, LogRow, LogVoice, ParallelMode, Person, PersonInput, Right, SpeechUsage, VoiceCaps, VoiceCheck, VoiceOrigin } from './data';
 import type { MicReason, RealmColor } from '@kit';
 import { cleanAgentText, scrubSecrets } from '@kit';
 import { computerHandle } from '@core';
@@ -90,7 +90,7 @@ export function botIdFromName(name: string): string {
 /** Ids the Bot's agent refuses for a new Bot (400 bad_request, field id): each is a route word under /bots/{id}/ (the
  *  agent's own list of sub-routes, plus every registered /bots/{id}/<word> route). A word the agent adds later
  *  is still refused there; the drawer then says so from the refusal's field. */
-export const RESERVED_BOT_IDS: readonly string[] = ['archive', 'audio', 'cancel', 'channel-settings', 'channels', 'delegates', 'forget', 'gate', 'guardrails', 'log', 'messages', 'purge', 'realtime', 'reset', 'stream', 'twilio', 'voice'];
+export const RESERVED_BOT_IDS: readonly string[] = ['archive', 'audio', 'cancel', 'channel-settings', 'channels', 'delegates', 'forget', 'gate', 'guardrails', 'log', 'messages', 'messaging', 'peers', 'purge', 'realtime', 'reset', 'stream', 'twilio', 'voice'];
 
 export type NameProblem = 'empty' | 'bad_id' | 'reserved' | 'taken' | null;
 
@@ -313,6 +313,86 @@ export const LINK_TONE: Record<LinkStatus, 'ok' | 'neutral' | 'warn' | 'danger'>
   unknown: 'neutral',
 };
 
+// ── link address (does the link answer yet) ─────────────────────────────────────────
+
+/** How often a pending address is read again: every 5 s for the first five minutes it is watched, then every 30 s.
+ *  Any other state is not read again (a move reads it again). `retry`: the read failed on the way (network, server)
+ *  before any answer, so it is tried again every 30 s. */
+export const ADDRESS_POLL_MS = 5_000;
+export const ADDRESS_POLL_SLOW_MS = 30_000;
+export const ADDRESS_FAST_FOR_MS = 5 * 60_000;
+/** How late the next address read may be (failed on the way, or still out) before the last answer no longer backs "live"
+ *  or "share it now". */
+export const ADDRESS_FRESH_GRACE_MS = 10_000;
+
+/** What a view keeps to date the answers of a link's address reads: `out`, when it first saw the read now out (null when
+ *  none is); `ev`, the newest answer it has (of copy `copy`, the read's key), dated `at`, backing a line until
+ *  `at + limit`. */
+export interface AnswerClock {
+  readonly out: number | null;
+  readonly ev: { readonly copy: string; readonly upd: number; readonly at: number; readonly limit: number } | null;
+}
+export const NO_ANSWER_CLOCK: AnswerClock = { out: null, ev: null };
+
+/**
+ * One render's step of an AnswerClock. `fetching`: a read is out; `answered`/`upd`: the newest answer and when it came;
+ * `failedAt`: when the newest read that failed ended (0: none); `limit`: how long an answer coming now may back a line
+ * (the read pace in force plus the grace). An answer is dated from when its request went out: when this view first saw
+ * it out in an earlier render (never before it was asked; a read first seen in this render went out after this answer);
+ * unseen, the latest it can have gone out without counting, after the previous answer of the same copy or the newest
+ * failed read before it (an answer that came late then backs nothing); for the first answer of a copy, its arrival.
+ */
+export function clockAnswer(
+  c: AnswerClock,
+  r: { readonly copy: string; readonly fetching: boolean; readonly answered: boolean; readonly upd: number; readonly failedAt: number; readonly limit: number; readonly now: number },
+): AnswerClock {
+  const seen = c.out;
+  let ev = c.ev;
+  if (r.answered && r.upd > 0 && (ev === null || ev.copy !== r.copy || ev.upd !== r.upd)) {
+    const prev = ev !== null && ev.copy === r.copy && ev.upd < r.upd ? ev.upd : null;
+    const failedBefore = r.failedAt > 0 && r.failedAt < r.upd ? r.failedAt : 0;
+    const at = seen !== null ? Math.min(seen, r.upd) : prev !== null ? Math.max(prev, failedBefore) : r.upd;
+    ev = { copy: r.copy, upd: r.upd, at, limit: r.limit };
+  }
+  // A sighting belongs to the request whose answer just came: a read still out after it is a newer one, seen now.
+  const out = r.fetching ? (ev !== c.ev ? r.now : (seen ?? r.now)) : null;
+  return out === c.out && ev === c.ev ? c : { out, ev };
+}
+export function addressPollMs(state: AddressState, watchedMs: number, retry = false): number | false {
+  if (state === 'pending') return watchedMs < ADDRESS_FAST_FOR_MS ? ADDRESS_POLL_MS : ADDRESS_POLL_SLOW_MS;
+  return retry ? ADDRESS_POLL_SLOW_MS : false;
+}
+
+/** What a failed address read means: 'transient' (the network, the server, an answer after its context ended: the last
+ *  answer still stands and a read is tried again), 'definite' (refused, gone, not allowed: nothing read before counts). */
+export type AddressFault = 'transient' | 'definite' | null;
+export function addressFault(err: unknown): AddressFault {
+  if (err === null || err === undefined) return null;
+  const kind = typeof err === 'object' && typeof (err as { kind?: unknown }).kind === 'string' ? (err as { kind: string }).kind : '';
+  return kind === 'network' || kind === 'server' || kind === 'stale' ? 'transient' : 'definite';
+}
+
+/** The address state shown: unknown after a refusal; else the newest read once one answered (unknown included), else what
+ *  the link's own answer said (a create's answer says 'pending'). */
+export function shownAddress(read: LinkAddress | undefined, fault: AddressFault, fromLink: LinkAddress): LinkAddress {
+  if (fault === 'definite') return { state: 'unknown', readyAt: null };
+  return read ?? fromLink;
+}
+
+
+/** A change the API reports applied (`propagation.state`) reaches visitors about 11 s later, as the API documents it:
+ *  "live" waits that long after the page first sees the change applied. */
+export const SERVED_AFTER_MS = 11_000;
+
+/** A link counts as just live for two minutes after its address started answering: someone who opened it earlier
+ *  may still be shown "Bot not found" for about a minute, so the page says to try again. */
+export const JUST_LIVE_MS = 2 * 60_000;
+export function justLive(a: LinkAddress, now: number = Date.now()): boolean {
+  if (a.state !== 'ready' || a.readyAt === null) return false;
+  const age = now - Date.parse(a.readyAt);
+  return Number.isFinite(age) && age < JUST_LIVE_MS && age > -JUST_LIVE_MS;
+}
+
 /** A propagation block is still working while anything is pending and nothing has failed. */
 export function propagationBusy(p: { state: string; pending: number } | null): boolean {
   return p !== null && p.pending > 0 && p.state !== 'failed';
@@ -353,6 +433,10 @@ export function plainLine(s: unknown, max = 120): string {
   const text = typeof s === 'string' ? s : '';
   const clean = text.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]+/g, ' ').replace(/\s+/g, ' ').trim();
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+export function activityBotName(bot: { name: string }): string {
+  return plainLine(scrubSecrets(bot.name), 80);
 }
 
 const HIDDEN = '[hidden]';
@@ -439,7 +523,9 @@ export function compareBots(a: Pick<BotRow, 'status' | 'lastActivityAt' | 'name'
 const TINTS: readonly RealmColor[] = ['blue', 'green', 'orange', 'pink', 'purple', 'red', 'teal', 'yellow'];
 
 /** The colour of a Bot's mark: one palette colour picked from its row key, so a Bot keeps its colour on every visit.
- *  Decoration only: it means nothing, and the name beside it says which Bot it is. */
+ *  Decoration only: it means nothing, and the name beside it says which Bot it is.
+ *  Not drawn any more: the list's marks use the kit's one palette (`Monogram tintKey`, no accent yellow or link blue),
+ *  as every page does. Kept while `list.character.test.ts` pins it; delete both together. */
 export function botTint(seed: string): RealmColor {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -473,7 +559,7 @@ export function tabOf(raw: string | undefined): BotTab {
   return (BOT_TABS as readonly string[]).includes(raw ?? '') ? (raw as BotTab) : 'activity';
 }
 
-export const SETTINGS_SECTIONS = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
+export const SETTINGS_SECTIONS = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'files', 'advanced'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** The section a `?settings=` value opens; anything else opens the first. */
@@ -705,9 +791,27 @@ export interface WorkersForm {
   hModel: string;
   hThinking: RouteTier['thinking'];
   effort: WorkerEffort;
+  /** The delegated agent delegated helpers run with: absent for Claude Code, 'antigravity' for Antigravity. */
+  agent?: 'antigravity';
+  /** The Antigravity model box holds typed text the agent would refuse (HelperModels ClaudeHelpers): Save waits until it is
+   *  corrected or cleared, so a save never goes out with a model other than the one the box shows. Never sent. */
+  modelEntryBad?: true;
+  /** Helpers inside a task (Workers.parallel): drawn and sent only when the Bot read carries the setting. '' and null are unset. */
+  pMode: ParallelMode;
+  pMax: number | null;
 }
 
+/** The delegated agent a held policy names ('' and anything but Antigravity read as Claude Code, the agent's own default). */
+export const workerAgentOf = (agent: string): 'claude' | 'antigravity' => (agent === 'antigravity' ? 'antigravity' : 'claude');
+/** The delegated agent a form names. */
+export const formAgentOf = (f: { agent?: 'antigravity' }): 'claude' | 'antigravity' => (f.agent === 'antigravity' ? 'antigravity' : 'claude');
+
 const NO_OPTIONS: WorkerOptions = { model: '', thinking: '', effort: '' };
+
+/** The agent's limit for max_parallel_helpers. */
+export const PARALLEL_MAX = 16;
+/** A limit the agent takes for max_parallel_helpers: a whole number from 0 to 16. */
+export const parallelMaxOk = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= PARALLEL_MAX;
 
 /** The backend that stands for a form: an unticked one cannot be the default, and the only one left is. */
 export function workersBackend(f: Pick<WorkersForm, 'llm' | 'acp' | 'backend'>): WorkerBackend {
@@ -718,7 +822,11 @@ export function workersBackend(f: Pick<WorkersForm, 'llm' | 'acp' | 'backend'>):
 
 export function workersFormOf(w: Workers): WorkersForm {
   const o = w.options ?? NO_OPTIONS;
-  return { llm: w.allowed.includes('llm'), acp: w.allowed.includes('acp'), backend: w.backend, model: w.model, hModel: o.model, hThinking: o.thinking, effort: o.effort };
+  return {
+    llm: w.allowed.includes('llm'), acp: w.allowed.includes('acp'), backend: w.backend, model: w.model, hModel: o.model, hThinking: o.thinking, effort: o.effort,
+    pMode: w.parallel?.mode ?? '', pMax: w.parallel?.max ?? null,
+    ...(workerAgentOf(w.agent) === 'antigravity' ? { agent: 'antigravity' as const } : {}),
+  };
 }
 
 /** The backends a form allows, in the agent's order. */
@@ -730,10 +838,12 @@ export const workersProblem = (f: WorkersForm): 'none' | undefined => (f.llm || 
 /** Whether the form differs from what the Bot holds. Claude Code's model counts only while Claude Code is allowed (it is kept, unused, otherwise). */
 export function workersDirty(f: WorkersForm, w: Workers): boolean {
   if (!w.known) return false;
+  if (w.parallel && (f.pMode !== w.parallel.mode || f.pMax !== w.parallel.max)) return true;
   if (workersAllowed(f).join() !== w.allowed.join()) return true;
   if (workersBackend(f) !== w.backend) return true;
   if (w.options && f.llm && (f.hModel !== w.options.model || f.hThinking !== w.options.thinking)) return true;
   if (w.options && f.acp && f.effort !== w.options.effort) return true;
+  if (f.acp && formAgentOf(f) !== workerAgentOf(w.agent)) return true;
   return f.acp && f.model.trim() !== w.model;
 }
 
@@ -745,7 +855,7 @@ export function workersDirty(f: WorkersForm, w: Workers): boolean {
 export function workersPatch(
   f: WorkersForm,
   w: Workers,
-): Pick<SettingsPatch, 'worker_backend' | 'allowed_worker_backends' | 'worker_delegated_agent' | 'worker_delegated_model' | 'worker_model' | 'worker_thinking' | 'worker_delegated_effort'> {
+): Pick<SettingsPatch, 'worker_backend' | 'allowed_worker_backends' | 'worker_delegated_agent' | 'worker_delegated_model' | 'worker_model' | 'worker_thinking' | 'worker_delegated_effort' | 'parallel_helpers' | 'max_parallel_helpers'> {
   const out: ReturnType<typeof workersPatch> = {};
   if (!w.known || workersProblem(f) !== undefined) return out;
   const allowed = workersAllowed(f);
@@ -760,8 +870,21 @@ export function workersPatch(
     if (f.hModel !== '' && f.hThinking !== w.options.thinking) out.worker_thinking = f.hThinking;
   }
   if (w.options && f.acp && f.effort !== w.options.effort) out.worker_delegated_effort = f.effort;
-  // Claude Code needs its agent whenever it is allowed: the agent refuses a merged policy without one, whatever else the save changes.
-  if (f.acp && w.agent !== 'claude' && Object.keys(out).length > 0) out.worker_delegated_agent = 'claude';
+  // A change of delegated agent is sent on its own (with the model the form holds: the agent refuses a stored model of the other
+  // agent, so the form clears it when the agent changes).
+  const agent = formAgentOf(f);
+  if (f.acp && agent !== workerAgentOf(w.agent)) {
+    out.worker_delegated_agent = agent;
+    if (out.worker_delegated_model === undefined && w.model !== '') out.worker_delegated_model = f.model.trim();
+  }
+  // The delegated agent is named whenever delegated helpers are allowed: the agent refuses a merged policy without one, whatever else the save changes.
+  if (f.acp && w.agent !== agent && Object.keys(out).length > 0) out.worker_delegated_agent = agent;
+  // Helpers inside a task: not part of the worker policy the agent merges, so added after the agent is named (they never name it).
+  // '' and an emptied limit go back to unset with null; a limit the agent would refuse is not sent (the field holds it to 0..16).
+  if (w.parallel) {
+    if (f.pMode !== w.parallel.mode) out.parallel_helpers = f.pMode === '' ? null : f.pMode;
+    if (f.pMax !== w.parallel.max && (f.pMax === null || parallelMaxOk(f.pMax))) out.max_parallel_helpers = f.pMax;
+  }
   return out;
 }
 
@@ -771,18 +894,36 @@ export function workersPatch(
  */
 export function workersAfter(f: WorkersForm, w: Workers): Workers {
   if (!w.known) return w;
-  const after: Workers = { known: true, backend: workersBackend(f), allowed: workersAllowed(f), agent: f.acp ? 'claude' : w.agent, model: f.acp ? f.model.trim() : w.model };
+  const after: Workers = {
+    known: true, backend: workersBackend(f), allowed: workersAllowed(f), agent: f.acp ? formAgentOf(f) : w.agent, model: f.acp ? f.model.trim() : w.model,
+    ...(w.parallel ? { parallel: { mode: f.pMode, max: f.pMax === null || parallelMaxOk(f.pMax) ? f.pMax : w.parallel.max } } : {}),
+  };
   if (!w.options) return after;
   const llm = f.llm ? { model: f.hModel, thinking: f.hModel === '' ? ('' as const) : f.hThinking } : { model: w.options.model, thinking: w.options.thinking };
   return { ...after, options: { ...llm, effort: f.acp ? f.effort : w.options.effort } };
 }
 
+/** An Antigravity helper model id as typed: a bare id or `antigravity/<id>`, by the agent's grammar (lowercase letters, digits,
+ *  `.`, `_`, `-`, at most 128, a letter or digit first), never one of Claude Code's own aliases (the agent refuses those for
+ *  Antigravity). The bare id, or null when the agent would refuse it. The agent stays the judge: a grammar-valid id this
+ *  computer does not list is kept (a helper may run on another computer), and the agent checks it there. */
+const AGY_TYPED_ID = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+const AGY_NOT_IDS: readonly string[] = ['sonnet', 'opus', 'haiku', 'default', 'opusplan'];
+export function agyTypedModelOf(text: string): string | null {
+  const t = text.trim();
+  const id = t.startsWith('antigravity/') ? t.slice('antigravity/'.length) : t;
+  return AGY_TYPED_ID.test(id) && !AGY_NOT_IDS.includes(id) ? id : null;
+}
+
 /** The words for a refused Helpers save, from the agent's code and details (never its text); undefined when it names nothing known. */
-export function workersRefusalKey(code: string | undefined, details: Readonly<Record<string, unknown>> | undefined): string | undefined {
+export function workersRefusalKey(code: string | undefined, details: Readonly<Record<string, unknown>> | undefined, agent: 'claude' | 'antigravity' = 'claude'): string | undefined {
   const field = typeof details?.field === 'string' ? details.field : '';
+  // A refused agent is named as the one the form sent (Claude Code's words name Claude Code).
+  if (code === 'bad_request' && field === 'worker_delegated_agent' && agent === 'antigravity') return 'workers.refused.worker_delegated_agent.agy';
+  if (code === 'model_unavailable' && field === 'worker_delegated_model' && details?.reason === 'not_antigravity') return 'workers.refused.agentModel';
   if (code === 'model_unavailable' && field === 'worker_delegated_model') return 'workers.refused.model';
   if (code === 'model_unavailable' && field === 'worker_model') return 'workers.refused.hModel';
-  if (code === 'bad_request' && ['worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort'].includes(field)) return `workers.refused.${field}`;
+  if (code === 'bad_request' && ['worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers'].includes(field)) return `workers.refused.${field}`;
   return undefined;
 }
 
@@ -792,27 +933,41 @@ export function workersRefusalKey(code: string | undefined, details: Readonly<Re
 export interface LeadForm {
   backend: LeadBackend;
   model: string;
+  /** On backend acp: absent for Claude Code, 'antigravity' for Antigravity. */
+  agent?: 'antigravity';
 }
 
-export const leadFormOf = (l: Lead | undefined): LeadForm => ({ backend: l?.backend ?? 'llm', model: l?.delegatedModel ?? '' });
+export const leadFormOf = (l: Lead | undefined): LeadForm => ({ backend: l?.backend ?? 'llm', model: l?.delegatedModel ?? '', ...(l?.delegatedAgent === 'antigravity' ? { agent: 'antigravity' as const } : {}) });
+
+/** The delegated agent the Bot holds for its own conversation ('claude' unless the view says Antigravity). */
+export const leadAgentOf = (l: Pick<Lead, 'delegatedAgent'> | undefined): 'claude' | 'antigravity' => (l?.delegatedAgent === 'antigravity' ? 'antigravity' : 'claude');
 
 /** Whether the form differs from what the Bot holds. Claude Code's model counts only while Claude Code is chosen (it is kept, unused, otherwise). */
 export function leadDirty(f: LeadForm, l: Lead | undefined): boolean {
   if (!l) return false;
-  return f.backend !== l.backend || (f.backend === 'acp' && f.model.trim() !== l.delegatedModel);
+  return f.backend !== l.backend || (f.backend === 'acp' && (f.model.trim() !== l.delegatedModel || formAgentOf(f) !== leadAgentOf(l)));
 }
 
 /** The PATCH for the form: only the keys that changed (an omitted key keeps the Bot's value). Going back to Hoody AI models keeps the Claude model. */
-export function leadPatch(f: LeadForm, l: Lead | undefined): Pick<SettingsPatch, 'backend' | 'delegated_model'> {
-  const out: Pick<SettingsPatch, 'backend' | 'delegated_model'> = {};
+export function leadPatch(f: LeadForm, l: Lead | undefined): Pick<SettingsPatch, 'backend' | 'delegated_model' | 'delegated_agent'> {
+  const out: Pick<SettingsPatch, 'backend' | 'delegated_model' | 'delegated_agent'> = {};
   if (!l) return out;
   if (f.backend !== l.backend) out.backend = f.backend;
   if (f.backend === 'acp' && f.model.trim() !== l.delegatedModel) out.delegated_model = f.model.trim();
+  // Another delegated agent: named, with the model the form holds (the agent refuses a stored model of the other agent; the
+  // form clears it when the agent changes).
+  if (f.backend === 'acp' && formAgentOf(f) !== leadAgentOf(l)) {
+    out.delegated_agent = formAgentOf(f);
+    if (out.delegated_model === undefined && l.delegatedModel !== '') out.delegated_model = f.model.trim();
+  }
   return out;
 }
 
 /** What the Bot holds once the form's save is applied (the conversation it runs keeps its backend until it restarts). */
-export const leadAfter = (f: LeadForm, l: Lead): Lead => ({ backend: f.backend, delegatedModel: f.backend === 'acp' ? f.model.trim() : l.delegatedModel, sessionBackend: l.sessionBackend });
+export const leadAfter = (f: LeadForm, l: Lead): Lead => {
+  const agent = f.backend === 'acp' ? formAgentOf(f) : leadAgentOf(l);
+  return { backend: f.backend, delegatedModel: f.backend === 'acp' ? f.model.trim() : l.delegatedModel, sessionBackend: l.sessionBackend, ...(agent === 'antigravity' ? { delegatedAgent: 'antigravity' as const } : {}), ...(l.sessionAgent ? { sessionAgent: l.sessionAgent } : {}) };
+};
 
 /** What the Bot's current conversation runs on: Claude Code when the view says so, Hoody AI models for any other conversation it holds,
  *  null when it holds none (the next message opens one on the saved choice) or the view cannot be read. */
@@ -830,6 +985,15 @@ export const claudeSessionOf = (bot: Pick<BotView, 'sessionId' | 'lead'>): strin
 export function leadWaiting(bot: Pick<BotView, 'sessionId' | 'lead'>): LeadBackend | null {
   const now = leadNow(bot);
   return now !== null && bot.lead && bot.lead.backend !== now ? bot.lead.backend : null;
+}
+
+/** The delegated agent the Bot's next conversation switches to when its current one (on a delegated agent) runs the other; null
+ *  when nothing waits (another backend waits instead: leadWaiting; the same agent; no conversation). */
+export function leadAgentWaiting(bot: Pick<BotView, 'sessionId' | 'lead'>): 'claude' | 'antigravity' | null {
+  if (leadNow(bot) !== 'acp' || !bot.lead || bot.lead.backend !== 'acp') return null;
+  const now = bot.lead.sessionAgent === 'antigravity' ? 'antigravity' : 'claude';
+  const next = leadAgentOf(bot.lead);
+  return next !== now ? next : null;
 }
 
 /** A Claude model as the agent compares it (providers.ClaudeCodeModel): trimmed, the reserved `claude-code/` form and the `anthropic/`
@@ -854,6 +1018,8 @@ export function leadModelNow(bot: Pick<BotView, 'sessionId' | 'lead' | 'sessionM
  *  not reported its model (unknown: not said here; Settings says a save of its own applies at the restart). */
 export function leadModelWaiting(bot: Pick<BotView, 'sessionId' | 'lead' | 'sessionModel'>): string | null {
   if (leadNow(bot) !== 'acp' || !bot.lead || bot.lead.backend !== 'acp' || bot.sessionModel === null) return null;
+  // Another agent waits: its model is that agent's (leadAgentWaiting says the switch).
+  if (leadAgentWaiting(bot) !== null) return null;
   // An empty saved model is Claude Code's default (the computer's configured one, else Claude's own): no reported model contradicts it.
   if (claudeModelKey(bot.lead.delegatedModel) === '') return null;
   return claudeModelKey(bot.sessionModel) !== claudeModelKey(bot.lead.delegatedModel) ? bot.lead.delegatedModel : null;
@@ -867,14 +1033,24 @@ export function leadDiffersFromNow(bot: Pick<BotView, 'sessionId' | 'lead' | 'se
   if (now === null) return false;
   if (saved.backend !== now) return true;
   if (now !== 'acp') return false;
+  // Another delegated agent than the one the current conversation runs.
+  if (leadAgentOf(saved) !== (bot.lead?.sessionAgent === 'antigravity' ? 'antigravity' : 'claude')) return true;
   // The default ('') is never contradicted by what a conversation reports (Settings says its own clearing save applies at the restart).
   if (claudeModelKey(saved.delegatedModel) === '') return false;
   return bot.sessionModel === null || claudeModelKey(saved.delegatedModel) !== claudeModelKey(bot.sessionModel);
 }
 
 /** The words for a refused Runs on save, from the agent's code and details (never its text). */
-export function leadRefusalKey(code: string | undefined, details: Readonly<Record<string, unknown>> | undefined): 'runs.refused.backend' | 'runs.refused.model' | 'runs.refused.generic' {
+export function leadRefusalKey(
+  code: string | undefined,
+  details: Readonly<Record<string, unknown>> | undefined,
+): 'runs.refused.backend' | 'runs.refused.model' | 'runs.refused.agentModel' | 'runs.refused.catalogue' | 'runs.refused.notQualified' | 'runs.refused.generic' {
   const field = typeof details?.field === 'string' ? details.field : '';
+  // Antigravity's own refusals: a model checked against a catalogue the computer has not read yet (a read has started: a retry
+  // soon can pass), and a Bot's own conversation that Antigravity is not cleared to run on this agent.
+  if (code === 'model_unavailable' && details?.reason === 'catalogue_unknown') return 'runs.refused.catalogue';
+  if (code === 'unsupported_setting' && details?.reason === 'lead_not_qualified') return 'runs.refused.notQualified';
+  if (code === 'model_unavailable' && field === 'delegated_model' && details?.reason === 'not_antigravity') return 'runs.refused.agentModel';
   if (code === 'model_unavailable' && field === 'delegated_model') return 'runs.refused.model';
   if (code === 'bad_request' && field === 'delegated_model') return 'runs.refused.model';
   if (code === 'bad_request' && field === 'backend') return 'runs.refused.backend';
@@ -939,6 +1115,34 @@ export function claudeFailOf(code: string | undefined, onClaude: boolean): Claud
                   ? 'checkFirst'
                   : 'again';
   return { code: c, next };
+}
+
+/** The words (string keys) for a failure of the Bot's own conversation while it runs on Antigravity: the causes it shares with
+ *  Claude Code by name, any other code as a turn Antigravity couldn't finish; never Claude Code's words or its login command. */
+export function agyFailKeys(fail: ClaudeFail) {
+  const c = fail.code;
+  const cause =
+    c === 'auth' || c === 'delegated_connect_timeout' || c === 'acp_stalled'
+      ? 'log.agy.cause.auth'
+      : c === 'rate_limit'
+        ? 'log.agy.cause.rate_limit'
+        : c === 'context_overflow'
+          ? 'log.agy.cause.context_overflow'
+          : CLAUDE_LOST.has(c)
+            ? 'log.agy.cause.lost'
+            : 'log.agy.cause.other';
+  const n = fail.next;
+  const next =
+    n === 'login'
+      ? 'log.agy.next.login'
+      : n === 'wait'
+        ? 'log.agy.next.wait'
+        : n === 'update' || n === 'updateClaude' || n === 'checkRuns'
+          ? 'log.agy.next.update'
+          : n === 'checkFirst'
+            ? 'log.claude.next.checkFirst'
+            : 'log.claude.next.again';
+  return { cause, next } as const;
 }
 
 // ---- Helpers' models (Settings > Helpers): Routing and the agents a task may name ------------------

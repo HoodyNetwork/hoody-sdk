@@ -1,6 +1,6 @@
-// Vitest: the wallet is ONE band: the balance and the GitHub bonus under it as a second line. Add funds is the
-// page header's alone, rail or no rail (a copy in the band would make two on narrower pages).
-import { renderPage, userEvent, waitFor, within } from '@app/testing';
+// Vitest: the wallet overview cards (Available balance, active GitHub bonus offer). Add funds is the
+// page header's alone (a copy in the wallet band would make two on narrower pages).
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -11,29 +11,30 @@ const up = async (state?: string) => {
   return r;
 };
 const band = () => document.querySelector<HTMLElement>('[data-card="wallet"]') as HTMLElement;
-const addFunds = (el: HTMLElement) => within(el).queryAllByRole('button', { name: strings.addFunds });
+const addFunds = (el: HTMLElement) => within(el).queryAllByRole('button', {
+  name: (name) => name === strings.addFunds || name === strings['addFunds.name'],
+});
 
 describe('the wallet band', () => {
-  it('is one card: the balance and, when the account has an offer, the bonus inside it, never a second card', async () => {
+  it('shows the balance card and, when the account has an offer, the GitHub bonus card beside it', async () => {
     await up();
-    await within(band()).findByText(strings.wallet);
+    await within(band()).findByText(strings['story.wallet']);
     expect(document.querySelectorAll('[data-card="wallet"]')).toHaveLength(1);
-    const bonus = await within(band()).findByRole('group', { name: strings['bonus.ghBonusTitle'] });
-    expect(band().contains(bonus)).toBe(true);
+    const bonus = await screen.findByRole('group', { name: strings['bonus.ghBonusTitle'] });
     expect(within(bonus).getByRole('button', { name: strings['bonus.ghBonusClaim'] })).toBeInTheDocument();
     expect(within(band()).getByText(strings.generalNote)).toBeInTheDocument();
   });
 
-  it('no offer, no bonus line: the band is the balance alone', async () => {
+  it('no offer, no bonus card: only the wallet card is shown', async () => {
     await up('bonus-none');
-    await within(band()).findByText(strings.wallet);
+    await within(band()).findByText(strings['story.wallet']);
     await waitFor(() => expect(document.querySelector('[data-balance]')).not.toBeNull());
-    expect(within(band()).queryByRole('group')).toBeNull();
+    expect(document.querySelector('[data-card="bonus"]')).toBeNull();
   });
 
   it('carries no Add funds; the page has one, and it opens the Add funds drawer', async () => {
     const { router } = await up();
-    await within(band()).findByText(strings.wallet);
+    await within(band()).findByText(strings['story.wallet']);
     expect(addFunds(band())).toHaveLength(0);
     const all = addFunds(document.body);
     expect(all).toHaveLength(1);
@@ -43,28 +44,27 @@ describe('the wallet band', () => {
 
   it('a suspended account cannot press the page\'s Add funds', async () => {
     await up('banned');
-    await within(band()).findByText(strings.wallet);
+    await within(band()).findByText(strings['story.wallet']);
     await waitFor(() => expect(addFunds(document.body)[0]).toBeDisabled());
     expect(addFunds(band())).toHaveLength(0);
   });
 
-  it('a balance that cannot be read says so with Try again, and the bonus line is unaffected', async () => {
+  it('a balance that cannot be read says so with Try again, and the bonus offer is unaffected', async () => {
     await up('widget-balance-error');
     expect(await within(band()).findByText(strings.balanceErr)).toBeInTheDocument();
     expect(within(band()).getByRole('button', { name: /try again|retry/i })).toBeInTheDocument();
     // The offer is its own read: a failing balance neither hides it nor stops its claim.
-    const bonus = await within(band()).findByRole('group', { name: strings['bonus.ghBonusTitle'] });
+    const bonus = await screen.findByRole('group', { name: strings['bonus.ghBonusTitle'] });
     expect(within(bonus).getByRole('button', { name: strings['bonus.ghBonusClaim'] })).toBeEnabled();
   });
 
-  it('while the offer is being read, and when it cannot be read, the band shows no bonus line and no placeholder for it', async () => {
+  it('while the offer is being read, and when it cannot be read, no bonus card or placeholder is shown', async () => {
     for (const state of ['bonus-loading', 'bonus-read-error']) {
       const { unmount } = await up(state);
-      await within(band()).findByText(strings.wallet);
+      await within(band()).findByText(strings['story.wallet']);
       await waitFor(() => expect(document.querySelector('[data-balance]')).not.toBeNull());
-      expect(within(band()).queryByRole('group')).toBeNull();
-      expect(within(band()).queryByText(strings['bonus.ghBonusTitle'])).toBeNull();
-      expect(band().querySelector('[data-card="bonus"]')).toBeNull();
+      expect(document.querySelector('[data-card="bonus"]')).toBeNull();
+      expect(screen.queryByText(strings['bonus.ghBonusTitle'])).toBeNull();
       // the balance is drawn, so a skeleton left in the band could only be the offer's
       expect(band().querySelector('[data-skeleton]')).toBeNull();
       unmount();

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
+ ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Schedules  Esc
+ Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]
+ Files                 │  Command
  Bots                  │
- Board                 │  ‹ Schedules  Esc
- Demo                  │  Nightly backup  ✓ Worked                                                [Edit] [Run now] [⋯]
- Vault                 │   Command
-                       │
-On atlas ▾             │  in 2 days · Oct 25, 02:00 · your Oct 24, 18:00
- Programs              │  in 3 days · Oct 26, 02:00 · your Oct 25, 18:00
-▌Schedules             │  in 4 days · Oct 27, 02:00 · your Oct 26, 18:00
- Scripts               │  in 5 days · Oct 28, 02:00 · your Oct 27, 18:00                                              ▄
- Logs                  │                                                                                              █
- Tunnels               │                                                                                              █
- Notes                 │  History                                                                                     █
- AI                    │  Times are in the computer's time zone.                                                      █
- VMs                   │      Started                  Result                                                  Took   █
-                       │      Today 02:00              ✓ Worked                                          1 min 34 s   █
-Account                │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █
- Plans & Billing       │      Oct 21 02:00             ✓ Worked                                          1 min 35 s   █
- Referrals             │      Oct 20 02:00             ✓ Worked                                          1 min 38 s   █
- Keys and tokens       │      Oct 19 02:00             ✓ Worked                                          1 min 36 s   █
- API                   │    ▸ Oct 18 02:00             ✗ Failed · exit 1                                 1 min 39 s   █
- Notifications      26 │      Oct 17 02:00             ✓ Worked                                          1 min 37 s   █
- Account               │      Oct 16 02:00             ✓ Worked                                          1 min 34 s   █
+ Email               3 │  in 5 days                                                                      Oct 28, 02:00
+ Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │
+ Vault                 │  History
+                       │  Times are in the computer's time zone.
+On atlas ▾             │
+ Programs              │      Started                  Result                                                  Took
+▌Schedules             │      Today 02:00              ✓ Worked                                          1 min 34 s   ▄
+ Scripts               │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █
+ Logs                  │      Oct 21 02:00             ✓ Worked                                          1 min 35 s   █
+ Tunnels               │      Oct 20 02:00             ✓ Worked                                          1 min 38 s   █
+ Notes                 │      Oct 19 02:00             ✓ Worked                                          1 min 36 s   █
+ AI                    │    ▸ Oct 18 02:00             ✗ Failed · exit 1                                 1 min 39 s   █
+ VMs                   │      Oct 17 02:00             ✓ Worked                                          1 min 37 s   █
+                       │      Oct 16 02:00             ✓ Worked                                          1 min 34 s   █
                        │      Oct 15 02:00             ✓ Worked                                          1 min 37 s   █
- + Rent servers        │      Oct 14 02:00             ✓ Worked                                          1 min 35 s   █
- Guide                 │  [Show more]                                                                                 █
- Support               │                                                                                              █
+                       │      Oct 14 02:00             ✓ Worked                                          1 min 35 s   █
+                       │  [Show more]                                                                                 █
                        │                                                                                              █
-                       │  Advanced                                                                                    █
-                       │  The saved command, with the secrets we recognise hidden.                                    █
-                       │  Cron expression  0 2 * * *                                                                  █
-                       │                                                                                       ⧉ copy █
+                       │                                                                                              █
+Account                │  Advanced                                                                                    █
+ Plans & Billing       │  The saved command, with the secrets we recognise hidden.                                    █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Cron expression                                                             0 2 * * * ⧉ copy█
+ API                   │                                                                            Every day at 02:00█
+ Notifications      26 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Account               │                                                                                       ⧉ copy █
                        │   restic backup /home --password-file /root/.pw --token=••••                                 █
-                       │  ! We hide the secrets we recognise, but some may still show. Anyone who can see this screen █
-                       │    can see the command.                                                                      █
-                       │  ⧉ Copy ⧉ Copy exactly [Hide]
+ + Rent servers        │  We hide the secrets we recognise, but some may still show. Anyone who can see this screen   █
+ Guide                 │  can see the command.                                                                        █
+ Support             2 │  ⧉ Copy ⧉ Copy exactly [Hide]                                                                █
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

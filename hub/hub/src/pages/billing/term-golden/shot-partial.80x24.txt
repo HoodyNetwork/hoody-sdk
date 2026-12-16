@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ See what’s due, pay for your servers and track Free AI.
   Plans   Bare metal   Wallet & usage
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
-                                                                              █
-   WALLET                                                                     █
-   $42.50                                                                     █
-   Pays for servers and plans.
-
-
-   GITHUB BONUS  $10.00 in Wallet credit is available.
-   [Claim bonus] GitHub account: @octocat
-   Limit: one bonus per Hoody account and one per GitHub account.
-
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
+ │                                    │  │  GitHub bonus                     │█
+ │    Available balance               │  │ Claim $10.00 in wallet credit.    │█
+ │   $42.50                           │  │ [Claim bonus]                     │▀
+ │                                    │  │ GitHub account: @octocat          │
+ │                                    │  │ One bonus per Hoody account and   │
+ │   Use your balance for servers     │  │ per GitHub account.               │
+ │   and renewals.                    │  └───────────────────────────────────┘
+ │   Review AI usage                  │
+ │                                    │
+ │   Reservation history              │
+ └────────────────────────────────────┘
 
 
  Server subscriptions
- What you pay for, when it renews, and what needs you.
+ Pay, upgrade or change when a server renews.
  What happens when auto-renew is off
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

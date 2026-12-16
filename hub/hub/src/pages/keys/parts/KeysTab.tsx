@@ -1,23 +1,26 @@
 // API keys tab: the list with its inspector, New key, Edit, Copy, Pause/Resume and Delete.
 // Changes never retry. An unknown answer reads the list back; nothing is sent twice.
 import {
-  Band,
   Button,
+  CellLines,
   ConfirmDialog,
   createColumnHelper,
   DataTable,
   EmptyState,
   Link,
+  MarkCell,
   useGo,
   usePageLink,
   usePageShortcuts,
   ListDetailPage,
-  Shortcut,
+  Row,
   showToast,
   closeToast,
   RowNote,
+  SR_ONLY,
   StatusPill,
-  Tag,
+  TextButton,
+  When,
   useDataView,
   useSearch,
   useStrings,
@@ -70,25 +73,25 @@ import {
   type Body,
 } from "../logic";
 import { PREFIX, shareConforms } from "../share-logic";
-import { pageFaq } from "../faq";
 import strings from "../strings.en.json";
 import type { Key, KeyRow } from "../types";
 import { CopyKeyDrawer } from "./CopyKeyDrawer";
-import { DismissButton } from "./Dismiss";
+import { DismissDialog } from "./Dismiss";
 import { EditKeyDrawer } from "./EditKeyDrawer";
-import { Frame } from "./Frame";
+import { hasBanner, KeysBanner, useKeysChrome } from "./Frame";
+import { pageFaq } from "../faq";
 import { KeyFooter, KeyInspector, keyFooterShown, type Lineage, STATE_TONE } from "./KeyInspector";
+import { keyMark } from "./KeyMark";
 import { NewKeyDrawer } from "./NewKeyDrawer";
+import { PROOF_FIELD_CODES, ResumeProofDialog, grantsTransfer } from "./TransferProof";
 import {
   accessChoice,
   accessText,
   dayUtc,
-  localTime,
   outcomeText,
   realmName,
   type K,
 } from "./words";
-import { ElsewhereLink } from "./Elsewhere";
 import s from "./keys.module.css";
 
 /** `del`: the change is a delete that may have gone through (it outlives the dialog it was sent from). `edit`: an
@@ -154,11 +157,15 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const realms = useRealms();
   const { realm: sel, showAll } = useRealm();
   const setEnabled = useSetEnabled();
+  // A Resume of a key that can move domains asks for the account password first (the API asks for it; a Pause does not).
+  // Its dialog reads whether the account has one only when it opens (nothing more is read with the tab).
+  const [resumeAsk, setResumeAsk] = useState<{ key: Key; error?: string } | null>(null);
   const editKey = useEditKey();
   const freshKey = useFreshKey();
   const removeKey = useRemoveKey();
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [del, setDel] = useState<Del | null>(null);
+  const [dismissing, setDismissing] = useState<{ key: Key; op: Op } | null>(null);
   const [ops, setOps] = useState<Record<string, Op>>({});
   // What each row shows now, read after an await: a Check or Dismiss clears its row only while it is still the
   // send it acted on.
@@ -382,14 +389,25 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   }, []);
   /** `want`: what to ask for (default: the opposite of what the row shows). Try again passes the failed press's own
    *  want, so a new send asks for the same thing even if the list moved meanwhile. */
-  const toggle = async (k: Key, want = !k.enabled): Promise<void> => {
+  const toggle = async (k: Key, want = !k.enabled, pw?: string): Promise<void> => {
     // A Try again left over from a tab that has gone sends nothing.
     if (!live.current) return;
+    // A Resume of a key that can move domains: the password first (its dialog sends it once, never kept).
+    if (want && pw === undefined && grantsTransfer(k.perms)) {
+      setResumeAsk({ key: k });
+      return;
+    }
     // No await before the send: the checks and the send share one tick.
     if (editFirst(k)) return;
     if (unmanagedNow.current.has(k.id)) return;
     setOp(k.id, { kind: want ? "resuming" : "pausing", want });
-    const r = await setEnabled({ id: k.id, on: want });
+    const r = await setEnabled({ id: k.id, on: want, ...(pw ? { pw } : {}) });
+    // The password refused: asked again in its dialog, said at its field (never as a failed request or a sign-in).
+    if (pw !== undefined && r.code && PROOF_FIELD_CODES.has(r.code)) {
+      setOp(k.id, null);
+      setResumeAsk({ key: k, error: r.code });
+      return;
+    }
     if (r.cancelled) {
       // The sign-in-code prompt was cancelled: nothing was sent, nothing to say.
       setOp(k.id, null);
@@ -448,7 +466,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
 
   /** Sends an edit once. Done: saved; may have gone through: the drawer closes into the row's held state (Check
    *  again, a warned Dismiss); not sent or refused: the drawer stays open with the reason (the answer is returned). */
-  const saveEdit = async (k: Key, body: Body): Promise<Change & { fresh?: Key }> => {
+  const saveEdit = async (k: Key, body: Body, pw?: string): Promise<Change & { fresh?: Key }> => {
     // The body replaces whole groups (rights with making keys, realms, addresses, end) built on the key as the drawer
     // opened it. Read the key again first: when a group it replaces changed elsewhere meanwhile (a right or making keys
     // taken away, say), nothing is sent, and the drawer shows the key as it is now with the person's changes on top.
@@ -472,7 +490,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     if (sendsNow.current.heldNow(k.id).other) return { outcome: "not_sent", code: "KEY_BUSY" };
     if (!editableNow.current(k.id)) return { outcome: "not_sent", code: "CHANGE_FROM_ALL" };
     setOp(k.id, { kind: "saving", want: k.enabled, edit: body });
-    const r = await editKey({ id: k.id, body });
+    // The password (an edit of a key that can move domains) goes only in this request: never in the op or the hold.
+    const r = await editKey({ id: k.id, body, ...(pw ? { pw } : {}) });
     const name = (body.alias ?? k.name) || t("unnamed");
     if (r.outcome === "pending" && r.code === "READ_BACK_FIRST") {
       // Another tab's edit of the key is held: nothing went out from here. The row shows that edit, with the body
@@ -770,51 +789,29 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
 
   const stateCell = (k: Key) => {
     const op = ops[k.id];
-    // Another page's change: that page checks or dismisses it.
+    // Held state stays compact in the cell (dot + word); Check again and Stop tracking live in the row ⋯ and inspector band.
     if (op?.kind === "unknown" && op.away)
       return (
-        <span className={`${s.stateCell} ${s.stateWrap}`}>
-          <span>{t("state.heldElsewhere")}</span>
-          <ElsewhereLink away={op.away} />
-        </span>
+        <StatusPill tone="warn" dot>
+          {t("state.heldElsewhere")}
+        </StatusPill>
       );
     if (op?.kind === "unknown")
       return (
-        <span className={`${s.stateCell} ${s.stateWrap}`}>
-          {op.said ? (
-            // The last Check proved nothing: a warn on the row; its full words are read out and shown in the inspector.
-            <>
-              <StatusPill tone="warn" dot>
-                {op.said.short}
-              </StatusPill>
-              <span className={s.srOnly} role="status">{/* reason: spoken words of the row's last Check, which answers in place with no toast */}
-                {op.said.full}
-              </span>
-            </>
-          ) : (
-            <span>{t("state.unknown")}</span>
+        <>
+          <StatusPill tone="warn" dot>
+            {op.said ? op.said.short : t("state.unknown")}
+          </StatusPill>
+          {op.said && (
+            <span className={SR_ONLY} role="status">{/* reason: spoken words of the row's last Check, which answers in place with no toast */}
+              {op.said.full}
+            </span>
           )}
-          <Button
-            variant="row"
-            size="sm"
-            busy={checkingIds.has(k.id)}
-            onPress={() => void checkOp(k, op)}
-          >
-            {t("state.checkAgain")}
-          </Button>
-          <DismissButton
-            key={op.hold ?? ""}
-            variant="row"
-            isDisabled={checkingIds.has(k.id)}
-            onDismiss={() => dismissOp(k, op)}
-            {...(op.edit !== undefined ? { body: t("dismiss.bodyEdit") } : {})}
-          />
-        </span>
+        </>
       );
     if (op)
       return (
-        <span className={s.stateCell}>
-          <span className={s.pulseDot} aria-hidden="true" />
+        <StatusPill dot live>
           {t(
             op.kind === "saving"
               ? "state.saving"
@@ -822,10 +819,10 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
                 ? "state.pausing"
                 : "state.resuming",
           )}
-        </span>
+        </StatusPill>
       );
     return (
-      <StatusPill tone={STATE_TONE[k.state]} dot>
+      <StatusPill tone={STATE_TONE[k.state]} dot columnLabels={[t("state.active"), t("state.paused"), t("state.expired")]}>
         {t(`state.${k.state}`)}
       </StatusPill>
     );
@@ -836,95 +833,55 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       col.accessor((r) => r.key.name, {
         id: "name",
         header: t("col.name"),
-        // Measured columns: Key, Works on, Access and Ends take their words' width (declared widths stay their
-        // floors), the name takes the rest; Tags and State draw tags, pills and buttons and keep their widths.
-        meta: { pinned: true, size: "fill" },
-        cell: (c) => (
-          <span className={s.nameCell}>
-            {c.row.original.key.name ? (
-              <span className={s.nameLine}>{c.row.original.key.name}</span>
-            ) : (
-              // A key saved with no name: the kit's muted item meta says so, never a made-up name.
-              <RowNote cut>{t("unnamed")}</RowNote>
-            )}
-          </span>
-        ),
-      }),
-      // The notes (boot key, IP limits, can make keys) are their own column, so a list row keeps one line of
-      // name and one of facts instead of tags laid over them.
-      col.accessor((r) => badgesOf(t, r.key).join(" "), {
-        id: "tags",
-        header: t("col.tags"),
-        enableSorting: false,
-        meta: { width: "220px", priority: 4 },
+        meta: { pinned: true, size: "fill", wraps: true, listWraps: true },
         cell: (c) => {
-          const badges = badgesOf(t, c.row.original.key);
-          return badges.length > 0 ? (
-            <span className={s.badges}>
-              {badges.map((b) => (
-                <Tag key={b}>{b}</Tag>
-              ))}
-            </span>
-          ) : null;
+          const k = c.row.original.key;
+          const meta = [accessText(t, k), ...badgesOf(t, k)].join(" · ");
+          return (
+            <MarkCell mark={keyMark(k.id, nameOf(k))}>
+              <CellLines>
+                {k.name ? <bdi className={s.nameLine}>{k.name}</bdi> : <RowNote cut>{t("unnamed")}</RowNote>}
+                <RowNote>{meta}</RowNote>
+              </CellLines>
+            </MarkCell>
+          );
         },
-      }),
-      col.accessor((r) => r.key.prefix, {
-        id: "key",
-        header: t("col.key"),
-        // Priority 4: the prefix gives way before the end date (an 80-column table otherwise lost Ends first).
-        meta: { width: "110px", priority: 4, size: "fit", mono: true, fitText: (r: KeyRow) => t("prefixShort", { prefix: r.key.prefix }) },
-        cell: (c) => (
-          <span className={s.mono}>
-            {t("prefixShort", { prefix: c.getValue() })}
-          </span>
-        ),
       }),
       col.accessor((r) => (r.key.allRealms ? "" : r.key.realms.join(",")), {
         id: "works",
         header: t("col.works"),
         meta: {
-          width: "150px",
+          width: "138px",
+          list: "meta",
           priority: 2,
           size: "fit",
           fitText: (r: KeyRow) => (r.key.allRealms ? t("allRealms") : r.key.realms.map((x) => realmName(realms, x)).join(", ")),
         },
         cell: (c) => {
           const k = c.row.original.key;
-          return k.allRealms ? (
-            <span className={s.muted}>{t("allRealms")}</span>
-          ) : (
-            <span>{k.realms.map((r) => realmName(realms, r)).join(", ")}</span>
-          );
+          return k.allRealms ? <RowNote>{t("allRealms")}</RowNote> : k.realms.map((r) => realmName(realms, r)).join(", ");
         },
-      }),
-      col.accessor((r) => accessText(t, r.key), {
-        id: "access",
-        header: t("col.access"),
-        meta: { width: "130px", priority: 4, size: "fit" },
       }),
       col.accessor((r) => r.key.endsAt ?? "", {
         id: "ends",
         header: t("col.ends"),
-        meta: { width: "120px", priority: 3, size: "fit", fitText: (r: KeyRow) => (r.key.endsAt ? dayUtc(r.key.endsAt) : t("never")) },
+        meta: {
+          width: "120px",
+          priority: 2,
+          size: "fit",
+          list: "meta",
+          listLabel: (row: KeyRow) => Boolean(row.key.endsAt),
+          fitText: (row: KeyRow) => (row.key.endsAt ? dayUtc(row.key.endsAt) : t("never")),
+        },
         cell: (c) => {
           const k = c.row.original.key;
-          return k.endsAt ? (
-            <span title={t("endsLocal", { when: localTime(k.endsAt) })}>
-              {dayUtc(k.endsAt)}
-            </span>
-          ) : (
-            <span className={s.muted}>{t("never")}</span>
-          );
+          return k.endsAt ? <When at={k.endsAt} text={dayUtc(k.endsAt)} /> : <RowNote>{t("never")}</RowNote>;
         },
       }),
       col.accessor((r) => r.key.state, {
         id: "state",
         header: t("col.state"),
-        // Priority 1: State gives way last (after Works in). A narrow table or an 80-column terminal otherwise dropped it,
-        // and with it a paused or expired key's mark.
-        // wraps: a key whose change is not confirmed shows its words with Check again and Stop tracking (or, held by
-        // another page, that page's link), which do not fit the cell on one line; they wrap inside the cell instead.
-        meta: { width: "140px", priority: 1, wraps: true, listWraps: true },
+        meta: { width: "140px", priority: 1, wraps: true, list: "meta", listWraps: true },
         cell: (c) => stateCell(c.row.original.key),
       }),
     ],
@@ -939,8 +896,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     const k = r.key;
     const off = !r.editable || !!ops[k.id];
     const own = !unmanaged(k);
-    // Every disabled item says why (the kit's menu rule): read-only here, a change in flight, expired, not copyable here.
     const op = ops[k.id];
+    const checking = checkingIds.has(k.id);
     const offWhy = !r.editable
       ? t("band.readonly")
       : op?.kind === "unknown"
@@ -950,7 +907,31 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         : op
           ? t("act.why.busy", { name: nameOf(k) })
           : undefined;
+    const heldItems: RowActionEntry[] =
+      op?.kind === "unknown" && !op.away
+        ? [
+            {
+              id: "check",
+              label: t("state.checkAgain"),
+              icon: "reload" as const,
+              isDisabled: checking,
+              disabledReason: checking ? t("act.why.busy", { name: nameOf(k) }) : undefined,
+              onAction: () => void checkOp(k, op),
+            },
+            {
+              id: "dismiss",
+              label: t("dismiss.act"),
+              icon: "x" as const,
+              opens: true,
+              isDisabled: checking,
+              disabledReason: checking ? t("act.why.busy", { name: nameOf(k) }) : undefined,
+              onAction: () => setDismissing({ key: k, op }),
+            },
+            "-",
+          ]
+        : [];
     return [
+      ...heldItems,
       ...(own
         ? [
             {
@@ -1090,30 +1071,16 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     };
   };
 
-  // One accent per screen: while a key's detail is open its Edit… is the primary, so New key steps back.
-  const newButton = (
-    <Button
-      variant={current ? "secondary" : "primary"}
-      icon="plus"
-      onPress={() => setDrawer({ kind: "new", realm: sel })}
-    >
-      {t("action.new")}
-    </Button>
-  );
+  const createKey = () => setDrawer({ kind: "new", realm: sel });
 
-  // The empty-realm state offers Show all realms itself: the band above it would be a second one.
-  const notice = bound && !(keys && total === 0 && list.data?.rows.length) ? (
-    <Band
-      size="table"
-      actions={
-        <Button variant="ghost" size="sm" onPress={showAll}>
-          {t("band.showAll")}
-        </Button>
-      }
-    >
-      {t("band.realm", { realm: realmName(realms, sel as string) })}
-    </Band>
-  ) : undefined;
+  // Quiet realm scope line folded inside the table under its toolbar; the empty-realm state offers Show all realms itself.
+  const realmScope =
+    bound && !!keys && total > 0 && !list.error ? (
+      <Row gap={2} wrap align="center">
+        <RowNote>{t("band.realm", { realm: realmName(realms, sel as string) })}</RowNote>
+        <TextButton onPress={showAll}>{t("band.showAll")}</TextButton>
+      </Row>
+    ) : undefined;
 
   const emptyAll = list.data && list.data.rows.length === 0;
   const emptyRealm = !emptyAll && keys && bound && total === 0;
@@ -1122,14 +1089,10 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       icon="key"
       title={t("st.empty.title")}
       body={t("st.empty.body")}
-      action={newButton}
+      hint={t("st.empty.hint")}
+      action={<Button variant="primary" icon="plus" onPress={createKey}>{t("action.new")}</Button>}
       secondary={
-        guideLink && <Link href={guideLink.href}>{t("st.guide")}</Link>
-      }
-      hint={
-        <span>
-          <Shortcut keys="n" /> {t("st.empty.hint")}
-        </span>
+        guideLink ? <Link href={guideLink.href}>{t("st.guide")}</Link> : undefined
       }
     />
   ) : emptyRealm ? (
@@ -1157,25 +1120,27 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         : t("del.plain", { name: delName })
     : "";
 
+  // A filtered or failed read can replace the empty state. Keep New key available there and on a detail link.
+  const firstKey = emptyAll && !list.error && !dv.isFiltered && handle === undefined;
+  const chrome = useKeysChrome({
+    tab: "keys",
+    primary: firstKey ? undefined : { label: t("action.new"), icon: "plus", onPress: createKey },
+    // Edit or Check again takes the primary position on a detail that offers it.
+    primaryQuiet:
+      handle !== undefined &&
+      (!current || !!currentRow?.editable || (!!currentRow && ops[current.id]?.kind === "unknown" && !ops[current.id]?.away)),
+    counts: { keys: keys ? total : undefined, shared: sharedCount },
+  });
+
   return (
-    <Frame
-      tab="keys"
-      primary={{ label: t("action.new"), icon: "plus", onPress: () => setDrawer({ kind: "new", realm: sel }) }}
-      // A key open in the detail gives way to its Edit, and so does a stale one (the detail says "Key not found");
-      // an open key that cannot be edited here leaves New key the page's primary, unless its footer shows Check again
-      // (a change of this page's not confirmed yet: it only reads, so it is offered read-only too), which is then the
-      // one primary. An empty list's own empty state holds the primary New key: the header's stays secondary and never floats.
-      primaryQuiet={
-        !!emptyAll ||
-        (handle !== undefined &&
-          (!current || !!currentRow?.editable || (!!currentRow && ops[current.id]?.kind === "unknown" && !ops[current.id]?.away)))
-      }
-      counts={{ keys: keys ? total : undefined, shared: sharedCount }}
-      notice={notice}
-      fill
-    >
+    <>
       <ListDetailPage
         mode="side"
+        header={chrome.header}
+        views={chrome.views}
+        // On a phone with a key open, only "‹ Keys and tokens" leads back (as Programs and Computers): no tabs above it.
+        viewsBelongToList
+        banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}
         storageKey="keys"
         inspectorWidth={440}
         detailFooter={
@@ -1211,20 +1176,13 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
             columns={columns}
             view={dv}
             onRetry={refresh}
+            bare={Boolean(list.error) && !list.data && !dv.isFiltered}
             onRefresh={refresh}
+            toolbarNote={realmScope}
             empty={emptyState}
             noMatch={t("st.noMatch")}
-            // No count while the list never loaded: 0 would claim there are no keys. The expired part counts the whole
-            // realm: beside a search's or an Access or Ends filter's count it reads as part of the match ("5 keys · 323
-            // expired"), so it shows only without them. Under the State filter (Active by default) it is the note that
-            // expired keys exist.
-            countLabel={(n) =>
-              !keys
-                ? ""
-                : scoped && scoped.expired > 0 && dv.q.trim() === "" && dv.filterValue("access") === undefined && dv.filterValue("ends") === undefined
-                  ? `${t("count", { count: n })} · ${t("expired", { count: scoped.expired })}`
-                  : t("count", { count: n })
-            }
+            // Consistent count matching the filtered rows currently listed.
+            countLabel={(n) => (!keys ? "" : t("count", { count: n }))}
             actions={actions}
             storageKey="keys"
             fill
@@ -1280,7 +1238,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
           realms={realms}
           cat={cat}
           onClose={() => setDrawer(null)}
-          onSave={(body) => saveEdit(drawer.key, body)}
+          onSave={(body, pw) => saveEdit(drawer.key, body, pw)}
         />
       )}
       {drawer?.kind === "copy" && (
@@ -1292,11 +1250,35 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
           onChanged={refresh}
         />
       )}
+      {resumeAsk ? (
+        <ResumeProofDialog
+          name={nameOf(resumeAsk.key)}
+          error={resumeAsk.error}
+          onCancel={() => setResumeAsk(null)}
+          onConfirm={(pw) => {
+            const k = resumeAsk.key;
+            setResumeAsk(null);
+            void toggle(k, true, pw);
+          }}
+        />
+      ) : null}
+      <DismissDialog
+        key={dismissing?.op.hold ?? ""}
+        isOpen={!!dismissing}
+        onOpenChange={(o) => !o && setDismissing(null)}
+        isDisabled={!!dismissing && checkingIds.has(dismissing.key.id)}
+        body={dismissing?.op.edit !== undefined ? t("dismiss.bodyEdit") : undefined}
+        onConfirm={() => dismissing && dismissOp(dismissing.key, dismissing.op)}
+      />
       <ConfirmDialog
+        overlayId="keys-delete-confirm"
         isOpen={!!del}
         onOpenChange={(o) => !o && setDel(null)}
         title={t("del.title", { name: delName })}
-        body={[delText, t("del.once")].join(" ")}
+        body={delText}
+        consequences={[t("del.once")]}
+        consequenceIcons={["warn"]}
+        confirmIcon="trash"
         confirmLabel={t("del.go")}
         tone="danger"
         busy={del?.busy}
@@ -1312,6 +1294,6 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         onCheck={() => checkDelete()}
         onConfirm={() => void doDelete()}
       />
-    </Frame>
+    </>
   );
 }

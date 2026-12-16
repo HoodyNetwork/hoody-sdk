@@ -3,12 +3,14 @@
  Computers             │
  Files                 │
  Bots                  │
+ Email               3 │  ✗ Could not load your computers
+ Domains               │    Nothing on this page can be shown until the list loads.
  Board                 │
- Demo                  │  ✗ Could not load your computers
- Vault                 │    Nothing on this page can be shown until the list loads.
+ Demo                  │    [Try again]
+ Vault                 │    ▸ Details
                        │
-On this computer       │    [Try again]
- Programs              │    ▸ Details
+On this computer       │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer       │    [Try again]
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

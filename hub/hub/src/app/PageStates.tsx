@@ -3,6 +3,7 @@
 import { Button, EmptyState, ErrorState, Link, PageFrame, PageHeader, useGo, useStrings } from '@kit';
 import kitStrings from '@kit/strings.en.json';
 
+/** Offers a way back from an unknown route. */
 export function NotFound() {
   const t = useStrings(kitStrings);
   const go = useGo();
@@ -20,6 +21,7 @@ export function NotFound() {
   );
 }
 
+/** Shows the recovery actions for a page that cannot render. */
 export function PageError() {
   const t = useStrings(kitStrings);
   return <ErrorState body={t('page.loadError')} onRetry={() => window.location.reload()} />;

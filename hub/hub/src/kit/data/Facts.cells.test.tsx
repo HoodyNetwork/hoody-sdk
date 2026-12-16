@@ -69,9 +69,9 @@ describe('Facts cells: structure', () => {
     expect(dd.lastElementChild).toBe(meters[0]);
   });
 
-  it('the spec layout keeps its rows and draws no meter', () => {
+  it('the spec layout keeps its rows (no cell spans) and draws the meter beside the value', () => {
     const { container } = render(<Facts layout="spec" items={[{ label: 'Running VMs', value: '3 of 16', meter: { value: 18.75, label: '3 of 16 VMs running' } }]} />);
-    expect(screen.queryByRole('meter')).toBeNull();
+    expect(screen.getByRole('meter', { name: '3 of 16 VMs running' })).toBeInTheDocument();
     expect((container.querySelector('dl') as HTMLElement).style.getPropertyValue('--cell-span')).toBe('');
   });
 });
@@ -132,11 +132,10 @@ describe('Facts cells: the stylesheet', () => {
     return m[1]!;
   };
 
-  it('the label is the table header type: mono small capitals in the muted text colour', () => {
+  it('the muted label uses small body text and preserves case', () => {
     const label = rule('.cellLabel');
-    expect(label).toMatch(/font: var\(--t-label\);/);
-    expect(label).toMatch(/letter-spacing: var\(--tracking-caps\);/);
-    expect(label).toMatch(/text-transform: var\(--case-caps\);/);
+    expect(label).toMatch(/font: var\(--t-small\);/);
+    expect(label).not.toMatch(/--tracking-caps|text-transform/);
     expect(label).toMatch(/color: var\(--hx-muted\);/);
   });
 

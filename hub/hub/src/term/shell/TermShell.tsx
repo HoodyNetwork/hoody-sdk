@@ -423,6 +423,7 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
   );
 }
 
+/** Arranges page content, navigation and overlays for the terminal. */
 export function TermShell(props: TermShellProps) {
   return (
     <KeymapContext value={props.keymap}>

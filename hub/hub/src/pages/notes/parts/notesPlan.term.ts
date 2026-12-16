@@ -9,5 +9,4 @@ export const GROUP_ACTIONS_APART: typeof Web.GROUP_ACTIONS_APART = true;
 // The terminal link draws no icon of its own.
 export const OPEN_MARKED: typeof Web.OPEN_MARKED = true;
 export const GROUP_WARN_MARK: typeof Web.GROUP_WARN_MARK = true;
-export const EMPTY_CARD_OWNS_NEW: typeof Web.EMPTY_CARD_OWNS_NEW = true;
 export const DOWNLOAD_ELSEWHERE: typeof Web.DOWNLOAD_ELSEWHERE = true;

@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
- 2 programs on atlas · 0 running · 2 need a look
+ Programs                                [Use with your agent]   + New program
+ 2 programs on atlas · 0 running · ✗ 2 need a look
   Running programs   Apps   Ports & aliases
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
  / Search programs      Filters ▾                      2 programs  [↻ Refresh]█
- ▌   ! nightly-sync                                 ✗ Ended (code 2) [Start] ⋯█
-     ! worker                                       ✗ Not working    [Start] ⋯█
+ ▌   ! nightly-sync                                    ✗ Ended with an error ⋯█
+     ! worker                                               ✗ Not working    ⋯█
        ✗ Problem                                                              █
                                                                               █
  Questions                                                                    █

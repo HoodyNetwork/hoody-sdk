@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New email                                                                            [× Close]
+ Computers             │ A plain text email.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ │ ! Today's sending limit is used up. Daily counts start again at Oct 24, 2026, 12:00 AM.    █
+ Domains               │                                                                                              █
+ Board                 │ From                                                                                         █
+ Demo                  │ │ ada@hoody.email ▾                                                                          █
+ Vault                 │                                                                                              █
+                       │ To                                                                                           █
+On atlas ▾             │ │ name@example.com                                                                           █
+ Programs              │                                                                                              █
+ Schedules             │ [+ Add Cc] [+ Add Bcc]                                                                       █
+ Scripts               │                                                                                              █
+ Logs                  │ Subject                                                                                      █
+ Tunnels               │ │ ___________________________________________________________________________________________█
+ Notes                 │                                                                                              █
+ AI                    │ Message                                                                                      █
+ VMs                   │ │ Write your message…                                                                        █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │ ⇗ Choosing files from this computer needs the web Hub.  [c Copy link] [r QR code]
+ Notifications      26 │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?new=1
+ Account               │
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │ Add my signature                [■ on ]
+ Support             2 │ Adds your mailbox signature at
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                               [Cancel]   Send
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

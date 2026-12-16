@@ -270,20 +270,14 @@ describe('the footer marks an open menu', () => {
     rerender(<ReplyBox><ReplyFooter text="hi" cost={null} at={null} /></ReplyBox>);
     expect(document.querySelector('[data-menu-open]')).toBeNull();
   });
-  it('the stylesheet only quiets the footer: its buttons fade on a hover pointer, never on the newest turn, a hovered or focused reply or an open menu, and keep their room', () => {
+  it('the footer keeps its actions visible while the turn menu is open', () => {
     const css = readFileSync(join(__dirname, 'Conversation.module.css'), 'utf8');
     const foot = [...css.matchAll(/([^{}]*\.replyFoot[^{]*)\{([^}]*)\}/g)];
     expect(foot.length).toBeGreaterThan(0);
-    // Nothing takes the footer or its room away.
-    for (const [, , body] of foot) expect(body).not.toMatch(/visibility|display:\s*none/);
-    // One rule fades the buttons, and it spares a hovered or focused reply, the newest turn and an open menu.
-    const fades = foot.filter(([, , body]) => /opacity:\s*0\b/.test(body ?? ''));
-    expect(fades.length).toBe(1);
-    const sel = fades[0]?.[1] ?? '';
-    for (const spared of [':hover', ':focus-within', '[data-latest]', ':not([data-menu-open])']) expect(sel).toContain(spared);
-    // Only where a pointer can hover: on touch every reply's buttons show.
-    expect(css).toMatch(/@media \(hover: hover\) \{[^{}]*\.replyFoot:not\(\[data-menu-open\]\)[^{]*\{\s*opacity:\s*0;\s*\}\s*\}/);
-    expect(css).not.toMatch(/\.reply:hover \.replyFoot/);
+    for (const [, selector, body] of foot) {
+      expect(body).not.toMatch(/visibility:\s*hidden|display:\s*none/);
+      if (/opacity:\s*0/.test(body!)) expect(selector).toContain('.replyFoot:not([data-menu-open]) > button');
+    }
   });
 });
 

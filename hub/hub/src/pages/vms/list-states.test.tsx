@@ -7,12 +7,13 @@
 //  5. A download is named by its site and image file; a link's other parts are never shown.
 //  6. "KVM on computers" has no list place: there the notice keeps its way out. A healthy list draws no empty notices
 //     box above the table. The refusal reads right in Italian and Turkish.
-import { renderPage, screen, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FX, requestLog } from './fixtures';
 import { hostFactsOf, hostState, refusedRead, vmsNotAllowed, type FactsRead } from './logic';
 import { linkFile, linkPlace, shortSha } from './images-logic';
 import page from './page';
+import stateStrings from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 import it_ from './strings.it.json';
 import tr_ from './strings.tr.json';
@@ -68,24 +69,35 @@ describe('the rules', () => {
 describe('the page', () => {
   it('blocked by the computer\'s access rules: said as such, where the rules are set, with Check again, never "cannot reach"', async () => {
     await renderPage(page, { state: 'blocked' });
-    expect(await screen.findByText(say('st.refused', ATLAS), undefined, WAIT)).toBeInTheDocument();
-    expect(screen.queryByText(say('st.unreachable', ATLAS))).toBeNull();
-    const blocked = document.querySelector('#vms-blocked') as HTMLElement;
+    const blocked = await waitFor(() => { const b = document.querySelector('#vms-blocked') as HTMLElement | null; expect(b).not.toBeNull(); return b!; }, WAIT);
     expect(within(blocked).getByText(say('blocked.refused.title', ATLAS))).toBeInTheDocument();
     expect(within(blocked).getByText(strings['blocked.refused.body'])).toBeInTheDocument();
     expect(within(blocked).getByRole('button', { name: strings['blocked.check.name'] })).toBeInTheDocument();
+    expect(screen.queryByText(say('st.unreachable', ATLAS))).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it.each(['unreachable', 'computer-stopped', 'shared', 'blocked'])('%s: the notice carries the reason and no action; the list\'s place carries the next step', async (state) => {
+  it.each(['unreachable', 'computer-stopped', 'shared', 'blocked'])('%s: the list\'s place carries the reason and next step once', async (state) => {
     await renderPage(page, { state });
     const blocked = await waitFor(() => { const b = document.querySelector('#vms-blocked') as HTMLElement | null; expect(b).not.toBeNull(); return b!; }, WAIT);
     const actions = (root: ParentNode) => [...root.querySelectorAll('button, a[href]')].map((x) => x.textContent?.trim() ?? '');
     const nexts = [strings['st.check'], strings['st.openComputers'], strings['st.shared.action']];
     expect(actions(blocked).some((a) => nexts.includes(a))).toBe(true);
-    // Outside the list's place (the notice included) none of these steps is offered again.
+    // Outside the list's place none of these steps is offered again.
     const rest = [...document.querySelectorAll('button, a[href]')].filter((x) => !blocked.contains(x)).map((x) => x.textContent?.trim() ?? '');
     expect(rest.filter((a) => nexts.includes(a))).toEqual([]);
+  });
+
+  it.each([['/vms', '#vms-blocked'], ['/vms?view=images', '#vms-images-blocked']])('%s refused by the access rules: the notice above says the reason with its Details, and no action', async (path, place) => {
+    await renderPage(page, { state: 'blocked', path });
+    const blocked = await waitFor(() => { const b = document.querySelector(place) as HTMLElement | null; expect(b).not.toBeNull(); return b!; }, WAIT);
+    const reason = await screen.findByText(say('st.refused', ATLAS), { exact: false }, WAIT);
+    expect(blocked.contains(reason)).toBe(false);
+    const details = screen.getAllByRole('button', { name: stateStrings['err.details'] });
+    expect(details.some((d) => !blocked.contains(d))).toBe(true);
+    const nexts = [strings['st.check'], strings['st.openComputers'], strings['st.shared.action']];
+    const rest = [...document.querySelectorAll('button, a[href]')].filter((x) => !blocked.contains(x)).map((x) => x.textContent?.trim() ?? '');
+    expect(rest.filter((x) => nexts.includes(x))).toEqual([]);
   });
 
   it('a server that does not allow VMs: no New VM anywhere, and the empty list says why', async () => {
@@ -95,32 +107,30 @@ describe('the page', () => {
     expect(screen.queryByText(strings['list.empty.body'])).toBeNull();
   });
 
-  it('KVM not usable inside: a warning with Open Computers, not the switch\'s help', async () => {
+  it('KVM not usable inside: folded into the KVM row with Open Computers', async () => {
     await renderPage(page, { state: 'kvm-not-inside' });
     const room = document.querySelector('#vms-computer') as HTMLElement;
-    const note = await within(room).findByText(strings['host.note.notInside'], undefined, WAIT);
-    expect(note.closest('[role="alert"], [role="status"]')).not.toBeNull();
+    expect(await within(room).findByText(strings['host.note.notInsidePlain'], undefined, WAIT)).toBeInTheDocument();
     expect(within(room).getByRole('link', { name: strings['st.openComputers'] })).toBeInTheDocument();
-    const kvm = screen.queryByRole('switch', { name: strings['kvm.switch'] });
-    if (kvm) expect(kvm).not.toHaveAccessibleDescription(strings['host.note.notInside']);
   });
 
-  it('a server kind not checked: a warning with Check again', async () => {
+  it('a server kind not checked: folded into the KVM row with Check again', async () => {
     await renderPage(page, { state: 'kind-not-known' });
     const room = document.querySelector('#vms-computer') as HTMLElement;
     expect(await within(room).findByText(strings['host.note.kindUnknown'], undefined, WAIT)).toBeInTheDocument();
     expect(within(room).getByRole('button', { name: strings['st.check'] })).toBeInTheDocument();
   });
 
-  it('the table: a stalled VM says Not answering, a VM not created says Remove, a search that hides all counts 0 of 17', async () => {
+  it('the table: a stalled VM says Not answering, a VM not created offers Remove in its row menu', async () => {
     await renderPage(page, { path: '/vms' });
     const table = await screen.findByRole('table', { name: say('list.label', ATLAS) }, WAIT);
     const row = (vm: string) => within(table).getByText(vm).closest('tr') as HTMLElement;
     await waitFor(() => expect(within(row('stuck')).getByText(strings['state.stalled'])).toBeInTheDocument(), WAIT);
     expect(within(row('stuck')).queryByText(strings['state.running'])).toBeNull();
     expect(within(row('web-1')).getByText(strings['state.running'])).toBeInTheDocument();
-    expect(within(row('import-1')).getByText(strings['delete.remove.go'])).toBeInTheDocument();
-    expect(within(row('import-1')).queryByText(strings['delete.remove'])).toBeNull();
+    // Remove sits inside the row's ⋯ menu.
+    await userEvent.click(within(row('import-1')).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${say('delete.remove.named', { vm: 'import-1' })}`) }, WAIT)).toBeInTheDocument();
   });
 
   it('no match: the count says 0 of all the VMs', async () => {

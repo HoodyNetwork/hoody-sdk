@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agent sur {{computer}}",
+  "signin.notSignedIn": "Non connecté",
+  "signin.signedOut": "Déconnecté",
   "signin.need": "L’assistant passe par l’agent sur {{computer}}. Cet agent n’est pas encore connecté.",
   "signin.needAgain": "L’agent sur {{computer}} a été déconnecté.",
   "signin.tick": "Connecter l’agent à mon compte Hoody",

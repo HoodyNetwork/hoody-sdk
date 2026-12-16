@@ -9,6 +9,7 @@ import { Link } from './Link';
 
 export type { ComputerLinkProps } from './ComputerLink';
 
+/** Terminal ComputerLink — link a computer name to its destination. */
 export const ComputerLink: typeof Web.ComputerLink = ({ name, handle, id, variant = 'inline', plain = false, cut = false, underlined = false }) => {
   const link = usePageLink('computers');
   const h = handle || (id ? computerHandle({ id, name }) : '');

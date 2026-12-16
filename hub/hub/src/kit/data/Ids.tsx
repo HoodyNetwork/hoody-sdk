@@ -46,7 +46,9 @@ export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: st
 }
 
 export type CopyButtonProps = {
+  /** Label that identifies this control. */
   label: string;
+  /** Show text beside the icon. */
   withLabel?: boolean;
   /**
    * `primary`: the view's one thing to copy (Referrals' main link) as the kit's primary Button. Its visible text is
@@ -57,7 +59,9 @@ export type CopyButtonProps = {
   /** `sm` (default: the kit's small size, `--ctl-h-sm`; the touch minimum on a coarse pointer) or `md` (the regular
    *  control height). */
   size?: 'sm' | 'md';
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 } & (
   | { /** The text to copy. */ text: string; getValue?: never; secret?: never }
@@ -132,6 +136,7 @@ export interface IdChipProps {
   label?: string;
   /** No copy button (inside a row that is itself pressable). */
   noCopy?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -152,6 +157,7 @@ export function IdChip({ id, label, noCopy, className }: IdChipProps) {
 }
 
 export interface CopyFieldProps {
+  /** Label that identifies this control. */
   label?: string;
   /** The value to show and copy. Never pass a secret here: use SecretField. */
   value: string;
@@ -169,17 +175,21 @@ export interface CopyFieldProps {
   copyName?: string;
   /** No Copy inside the box: the page puts the field's one copy action beside it (a primary CopyButton). */
   noCopy?: boolean;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** `ticket`: the value as fine print on a ticket (a wallet's link under its code): no field box, a hairline above it,
    *  the address whole and wrapping. */
   appearance?: 'ticket';
+  /** A masked address shows its host before the bullets (ExtLink showHost), where the reader must see where it goes. */
+  showHost?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 /** One labelled value to copy (an address, a link, a code) in a field-sized box, on one line with its Copy button.
  * Use IdChip instead for an id inline in a row, CodeBlock when the value is a command or config with lines,
  * SecretField when it is a secret. */
-export function CopyField({ label, value, masked, plain, copyName, noCopy, description, appearance, className }: CopyFieldProps) {
+export function CopyField({ label, value, masked, plain, copyName, noCopy, description, appearance, showHost, className }: CopyFieldProps) {
   const t = useStrings(kitStrings);
   // A secret address is the masked ExtLink button even under plain (secretShape: an id in the written authority,
   // userinfo included, or the parsed host; holdsId: a 24-hex run anywhere in the text, as written or decoded, read past
@@ -191,7 +201,7 @@ export function CopyField({ label, value, masked, plain, copyName, noCopy, descr
       {label && <span className={s.fieldLabel}>{label}</span>}
       <div className={s.fieldBox}>
         <span className={s.fieldValue} translate="no">
-          {masked ? maskId(value) : link ? <ExtLink url={value} look="nav" /> : safeShown(value)}
+          {masked ? maskId(value) : link ? <ExtLink url={value} look="nav" {...(showHost ? { showHost: true } : {})} /> : safeShown(value)}
         </span>
         {!noCopy && <CopyButton text={value} label={copyName || t('action.copy')} />}
       </div>
@@ -236,13 +246,15 @@ export interface CodeBlockProps {
    * the part shown ('ansi' copies it without escapes, as `code`).
    */
   fullText?: string;
-  /** Steps: each line has its own caption and Copy; the header has Copy all. */
+  /** Each step has a caption and Copy. Multiple complete steps also offer Copy all. */
   lines?: readonly CodeLine[];
   /** Accessible name ("Install command"); also shown in the header of a `lines` block. */
   label?: string;
+  /** Visible heading for a single block, with Copy at the end. */
+  header?: string;
   /**
    * Long lines: wrap them, breaking anywhere, or keep each on one line in a scroll region
-   * (focusable, with a visible bar). Default: a single block scrolls, `lines` steps wrap. Copy
+   * (focusable, with a visible bar). A single block wraps on phones and scrolls on wider screens by default. Steps wrap. Copy
    * always gives the exact text.
    */
   wrap?: boolean;
@@ -270,6 +282,7 @@ export interface CodeBlockProps {
    * gives the exact stored text and this block's Copy would give the reformatted one.
    */
   noCopy?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -381,21 +394,10 @@ function Placeholder({ name }: { name: string }) {
   );
 }
 
-/** A copy button that stays visible but refuses (soft-disabled: focusable, aria-disabled), with its reason as its description and in its tooltip. */
-function CopyRefused({ label, reason, withLabel, className }: { label: string; reason: string; withLabel?: boolean; className?: string }) {
-  return withLabel ? (
-    <Button variant="ghost" size="sm" icon="copy" className={className} isDisabled disabledReason={reason} aria-label={label}>
-      {label}
-    </Button>
-  ) : (
-    <IconButton icon="copy" size="sm" label={label} className={className} isDisabled disabledReason={reason} />
-  );
-}
-
 /** A command, config or output on its own lines in a box, with Copy; `lines` makes it captioned steps, each with its
- * own Copy, under a Copy all. Use CodeLine instead for one short typed value inside a sentence or a StepList row,
+ * own Copy and one Copy all for multiple steps. Use CodeLine for one short typed value inside a sentence or StepList row,
  * CopyField for a single labelled value that is not code, IdChip for an id. */
-export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, className }: CodeBlockProps) {
+export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, className }: CodeBlockProps) {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   if (!lines) {
@@ -411,12 +413,18 @@ export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, pl
         : hl
         ? highlightLines(shown.join('\n'), hl).map((line) => line.map((t, k) => <HlTok key={k} t={t} />))
         : null;
+    const copyText = fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText;
     return (
-      <figure className={cx(s.code, !noCopy && s.withCopy, className)} aria-label={label}>
+      <figure className={cx(s.code, header && s.withHeader, !header && !noCopy && s.withCopy, className)} aria-label={label}>
+        {header && <div className={s.stepsHead}>
+          <span className={s.stepsTitle}>{header}</span>
+          {!noCopy && <CopyButton text={copyText} label={t('code.copy')} className={s.copyAll} />}
+        </div>}
         <pre
-          className={cx(s.pre, wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
+          className={cx(s.pre, wrap === undefined ? s.phoneWrap : wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
+          dir={header ? 'ltr' : undefined}
           translate="no"
-          {...(wrap && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? ti('code.region') })}
+          {...(wrap && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? header ?? ti('code.region') })}
         >
           {shown.map((line, i) => (
             <span key={i} className={cx(s.line, prompt && s.prompt)}>
@@ -425,7 +433,7 @@ export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, pl
             </span>
           ))}
         </pre>
-        {!noCopy && <CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={t('code.copy')} className={s.codeCopy} />}
+        {!header && !noCopy && <CopyButton text={copyText} label={t('code.copy')} className={s.codeCopy} />}
         {footer && <figcaption className={s.codeFooter}>{footer}</figcaption>}
       </figure>
     );
@@ -439,14 +447,16 @@ export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, pl
   const all = texts.every((x) => x !== undefined) ? texts.join('\n') : undefined;
   return (
     <figure className={cx(s.code, s.steps, className)} aria-label={label}>
-      <div className={s.stepsHead}>
-        {label && <span className={s.stepsTitle}>{label}</span>}
-        {all !== undefined ? (
-          <CopyButton text={all} label={ti('code.copyAll')} withLabel className={s.copyAll} />
-        ) : (
-          <CopyRefused label={ti('code.copyAll')} reason={reason} withLabel className={s.copyAll} />
-        )}
-      </div>
+      {(label || all === undefined || lines.length > 1) && (
+        <div className={s.stepsHead}>
+          {label && <span className={s.stepsTitle}>{label}</span>}
+          {all === undefined ? (
+            <span className={s.copyHint}>{reason}</span>
+          ) : lines.length > 1 && (
+            <CopyButton text={all} label={ti('code.copyAll')} withLabel className={s.copyAll} />
+          )}
+        </div>
+      )}
       <ol className={s.stepList}>
         {lines.map((line, i) => {
           const text = texts[i];
@@ -467,7 +477,7 @@ export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, pl
                 {text !== undefined ? (
                   <CopyButton text={text} label={copyLabel} className={cx(s.copyCell, s.lineCopy)} />
                 ) : (
-                  <CopyRefused label={copyLabel} reason={reason} className={cx(s.copyCell, s.lineCopy)} />
+                  <IconButton icon="copy" size="sm" label={copyLabel} isDisabled disabledReason={reason} className={cx(s.copyCell, s.lineCopy)} />
                 )}
               </div>
             </li>
@@ -479,6 +489,11 @@ export function CodeBlock({ code, fullText, lines, label, wrap, prompt, lang, pl
   );
 }
 
+/** A short, already formatted value with no copy action. Pass only the text safe to show. */
+export function Code({ children }: { children: string }) {
+  return <code className={s.codeInlineText} translate="no" title={children}>{children}</code>;
+}
+
 export interface CodeLineProps {
   /** What the person types or pastes ("/setprivacy", a bot's @name, a CNAME, a path), shown in mono. */
   value: string;
@@ -488,24 +503,21 @@ export interface CodeLineProps {
   masked?: boolean;
   /** The Copy button's name when "Copy this line" would not say which ("Copy the CNAME"). */
   copyLabel?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
-/**
- * CodeLine (the inline COMPONENT): one typed or pasted value inside a sentence or a StepList row.
- * CodeBlock's line look at the icon hit height, with its copy cell; a value too long for the room ends in an ellipsis
- * and shows whole in its title. A masked id stays masked on screen and copies whole. On a coarse pointer the copy cell
- * is a `--touch-min` target. Not the `CodeLine` type above (a CodeBlock line record), which shares the name. Use
- * CodeBlock instead when the code has several lines or needs a caption, IdChip when the value is only an id.
- */
-export function CodeLine({ value, copy, masked, copyLabel, className }: CodeLineProps) {
+/** A text child is a shorthand for value. Require one source so the displayed text is unambiguous. */
+type LineInput = (CodeLineProps & { children?: never }) | (Omit<CodeLineProps, 'value'> & { value?: never; children: string });
+
+/** One inline value and its copy control. The visible text wraps and a masked value copies in full. */
+export function CodeLine({ value: given, children, copy, masked, copyLabel, className }: LineInput) {
+  const value = given ?? children;
   const ti = useStrings(idStrings);
   const shown = masked ? maskId(value) : value;
   return (
     <span className={cx(s.codeInline, className)}>
-      <code className={s.codeInlineText} translate="no" title={shown}>
-        {shown}
-      </code>
+      <Code>{shown}</Code>
       <CopyButton text={copy ?? value} label={copyLabel ?? ti('code.copyLinePlain')} className={cx(s.copyCell, s.codeInlineCopy)} />
     </span>
   );

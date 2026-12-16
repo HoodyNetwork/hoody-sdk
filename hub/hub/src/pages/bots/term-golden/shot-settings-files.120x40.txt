@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Settings for Chief                                                                   [× Close]
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │                                                                                              █
+ Email               3 │ │ The Bot itself            │                                                                █
+ Domains               │ │ Model                     │   ── Files ──────────────────────────────────────────────────  █
+ Board                 │ │ Behaviour                 │   Choose what you can send this Bot and how long it keeps      █
+ Demo                  │ │ Voice                     │   files.                                                       █
+ Vault                 │ │▌Files                     │   ───────────────────────────────────────────────────────────  █
+                       │ │ The helpers it starts     │                                                                █
+On atlas ▾             │ │ Helpers                   │   Accept files from me            [■ on ]                      █
+ Programs              │ │ Guardrails and limits     │   Allow attachments in messages                                █
+ Schedules             │ │                           │   you send this Bot.                                           █
+ Scripts               │ │                           │                                                                █
+ Logs                  │ │ Advanced                  │   Accept any file type from me    [□ off]                      █
+ Tunnels               │                             │   The Bot can give these files                                 █
+ Notes                 │                             │   to its helpers, so send only                                 █
+ AI                    │                             │   files you trust.                                             █
+ VMs                   │                             │                                                                █
+                       │                             │   ── Allowed file types ─────────────────────────────────────  █
+                       │                             │                                                                █
+                       │                             │   Picture                         [■ on ]                      █
+                       │                             │                                                                █
+                       │                             │   Text                            [■ on ]                      █
+                       │                             │                                                                █
+Account                │                             │   Markdown                        [■ on ]                      █
+ Plans & Billing       │                             │                                                                █
+ Referrals             │                             │   CSV                             [■ on ]
+ Keys and tokens       │                             │
+ API                   │                             │   JSON                            [■ on ]
+ Notifications      26 │                             │
+ Account               │                             │   ── Limits and image handling ──────────────────────────────
+                       │                             │
+ + Rent servers        │                             │   Maximum file size in bytes      │ [−] 10,485,760   [+]
+ Guide                 │                             │
+ Support             2 │                             │   Files per message               │ [−] 4            [+]
+                       │                             │
+hub.example.test       │                             │   Keep files for this many days   │ [−] 7            [+]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

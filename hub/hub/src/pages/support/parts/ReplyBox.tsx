@@ -1,17 +1,18 @@
-// The reply box under a thread. One press holds an attempt in core and sends it
-// once with that attempt's client_key. While a reply of this ticket may have gone through (a lost answer here, after a
-// reload or in another tab), the box offers only the pending banner: Check again reads, Stop tracking forgets, nothing
-// is sent again. While this tab's own send waits for its answer the box is locked and Send reads busy, with no banner
-// (Attempt.tsx answerOwed). A definite refusal unlocks the draft with its words; the message cap and closed for good hide the box.
-import { Button, OutcomeBanner, TextField, formatNumber, useStrings } from '@kit';
+// The reply box under a thread. One press holds an attempt in core and sends it once with that attempt's client_key.
+// While a reply of this ticket may have gone through, nothing is sent again: on the web the pending status sits cleanly
+// at the end of the thread (Thread.tsx), keeping this footer free of bands; on the terminal it stays in the footer body.
+// While this tab's own send waits for its answer the box is locked and Send reads busy. On the web the status sentence
+// folds into the field description, refusals appear on the field itself with Details beside Send, and Send stays live
+// to validate on press rather than sitting disabled on every open thread.
+import { Button, DetailFooter, ErrorDetails, OutcomeBanner, StatusLine as KitStatusLine, TextField, formatNumber, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { draftOf, keepAnswer, replyLock, sendReply, useHeld, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
 import { BODY_MAX, bodyEmpty, bodyProblem, bodySize, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
-import s from './parts.module.css';
 import { replyRows } from './rows';
-import { StatusLine } from './Status';
+import { StatusLine, statusLineText } from './Status';
 import { busyUntil, fieldError, refusalWords } from './words';
 
 export type ReplyEnd = 'messageCap' | 'closedForGood' | 'notFound';
@@ -29,11 +30,13 @@ export function ReplyBox({
   onDraft?: (has: boolean) => void;
 }) {
   const t = useStrings(strings);
+  const isBrowser = hostEnv().browserPage === true;
   const [focused, setFocused] = useState(false);
   // Grown once it had the focus or text (a held send's too): it never shrinks back, so Send does not jump after a send.
   const [grown, setGrown] = useState(false);
   const held = useHeld(replyLock(ticket.id));
   const [text, setText] = useState('');
+  const [tried, setTried] = useState(false);
   useEffect(() => onDraft?.(text !== ''), [text, onDraft]);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
@@ -41,8 +44,7 @@ export function ReplyBox({
   const [busyTill, setBusyTill] = useState<number | null>(null);
   const first = held[0];
   // The thread is keyed per ticket: switching tickets mid-send leaves this box, and its answer is kept for the next box
-  // of this ticket, which takes it: a refusal's words over the text it refused, an
-  // end, or a sent reply's note.
+  // of this ticket, which takes it: a refusal's words over the text it refused, an end, or a sent reply's note.
   const answer = useUnclaimed(replyLock(ticket.id));
   const open = useRef(true);
   useEffect(() => {
@@ -70,8 +72,9 @@ export function ReplyBox({
   const busy = busyTill !== null && now < busyTill;
   const empty = bodyEmpty(text);
   const canSend = !first && !sending && !busy && !empty && !over;
-  // Off only because nothing is written yet: Send says so (a hold, a send, a wait or a too-long text shows its own words).
-  const need = !first && !sending && !busy && !over && empty ? t('new.need.message') : null;
+  // Terminal keeps Send disabled when empty with its reason; on the web Send stays live and validates on press.
+  const sendDisabled = isBrowser ? Boolean(first || sending || busy || over) : !canSend;
+  const need = !isBrowser && !first && !sending && !busy && !over && empty ? t('new.need.message') : null;
   // The wait ends by itself at that time, with no edit: Send is live again and the busy words go.
   useEffect(() => {
     if (busyTill === null) return undefined;
@@ -81,10 +84,7 @@ export function ReplyBox({
     }, Math.max(0, busyTill - Date.now()));
     return () => clearTimeout(id);
   }, [busyTill]);
-  // After this box's own reply went through, the focus goes back to the empty field for the next message: Send turns off
-  // with the empty text, and a focused control that turns off gives the focus up (in a terminal to nowhere, so the next
-  // Tab started at the top of the screen). Run after the render that ends the send: while sending the field is read-only,
-  // which in a terminal is another field (the one that had the focus is gone).
+  // After this box's own reply went through, the focus goes back to the empty field for the next message.
   const replyField = useRef<HTMLTextAreaElement>(null);
   const refocus = useRef(false);
   useEffect(() => {
@@ -97,6 +97,7 @@ export function ReplyBox({
   const settle = (r: SendResult, draft?: Draft, answeredAt = Date.now()) => {
     if (r.verdict === 'sent') {
       setText('');
+      setTried(false);
       setCleaned(!!r.cleaned);
       return;
     }
@@ -109,10 +110,16 @@ export function ReplyBox({
     setResult(r);
   };
   const submit = async () => {
-    if (!canSend) return;
+    if (first || sending || busy || over) return;
+    if (empty) {
+      setTried(true);
+      replyField.current?.focus();
+      return;
+    }
     setSending(true);
     setResult(null);
     setCleaned(false);
+    setTried(false);
     try {
       const r = await sendReply(ticket.id, text);
       if (!open.current) {
@@ -145,40 +152,62 @@ export function ReplyBox({
   const owed = held.filter(answerOwed);
   const waiting = sending || owed.length < held.length;
   const words = result ? refusalWords(t, result, now, busyTill ?? undefined) : null;
+  const otherFail = result && !words && !field && result.verdict === 'other';
+  const inlineError =
+    field?.field === 'body'
+      ? field.words
+      : isBrowser && words
+        ? words
+        : isBrowser && otherFail
+          ? t('error.unavailable')
+          : problem
+            ? t(problem, { max: formatNumber(BODY_MAX) })
+            : isBrowser && tried && empty
+              ? t('new.need.message')
+              : undefined;
+  const fieldDesc =
+    isBrowser && lockedText === ''
+      ? statusLineText(t, ticket)
+      : t('field.help', { counter: t('field.counter', { n: formatNumber(size.chars) }), hint: t('field.hint') });
+  const webFailError = isBrowser && result && (words || otherFail) && result.error != null ? result.error : null;
   return (
-    <div className={s.reply}>
-      {/* What happens next sits with the reply box, not at the end of the messages: in a short pane the messages scroll
-          and the box stays, so the line is always in view beside the action it explains. */}
-      <StatusLine ticket={ticket} />
-      {held.filter(answerOwed).map((h) => (
-        <AttemptBanner key={h.id} held={h} {...(onShowMessage ? { onShowMessage } : {})} />
-      ))}
-      {cleaned && <p className={s.note} role="status">{t('thread.cleaned')}</p>} {/* reason: one-line note after a send */}
-      {result && words && <OutcomeBanner kind="failed" body={words} error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
-      {result && !words && !field && result.verdict === 'other' && <OutcomeBanner kind="failed" error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
-      <TextField
-        label={t('reply.label')}
-        multiline
-        rows={replyRows({ focused: focused || grown, empty: lockedText === '' })}
-        onFocusChange={setFocused}
-        value={lockedText}
-        onChange={(v) => {
-          setText(v);
-          if (field) setResult(null);
-        }}
-        onKeyDown={onKeyDown}
-        inputRef={replyField}
-        isReadOnly={!!first || sending}
-        keepRows={waiting}
-        description={t('field.help', { counter: t('field.counter', { n: formatNumber(size.chars) }), hint: t('field.hint') })}
-        errorMessage={field?.field === 'body' ? field.words : problem ? t(problem, { max: formatNumber(BODY_MAX) }) : undefined}
-        focusOnError
-      />
-      <div className={s.replyActions}>
-        <Button variant="primary" onPress={() => void submit()} isDisabled={!canSend} {...(need ? { disabledReason: need } : {})} busy={waiting}>
-          {t('action.send')}
-        </Button>
-      </div>
-    </div>
+    <DetailFooter
+      {...(webFailError ? { start: <ErrorDetails error={webFailError} mode="button" /> } : {})}
+      body={
+        <>
+          {!isBrowser && <StatusLine ticket={ticket} />}
+          {/* On the web, held replies render at the end of the thread (Thread.tsx); terminal keeps them in the footer. */}
+          {!isBrowser && Array.from(owed).map((h) => (
+            <AttemptBanner key={h.id} held={h} {...(onShowMessage ? { onShowMessage } : {})} />
+          ))}
+          {cleaned ? <KitStatusLine>{t('thread.cleaned')}</KitStatusLine> : null}
+          {!isBrowser && result && words ? <OutcomeBanner kind="failed" body={words} error={result.error} attempt={result} onDismiss={() => setResult(null)} /> : null}
+          {!isBrowser && otherFail ? <OutcomeBanner kind="failed" error={result.error} attempt={result} onDismiss={() => setResult(null)} /> : null}
+          <TextField
+            label={t('reply.label')}
+            multiline
+            rows={replyRows({ focused: focused || grown, empty: lockedText === '' })}
+            onFocusChange={setFocused}
+            value={lockedText}
+            onChange={(v) => {
+              setText(v);
+              if (tried && !bodyEmpty(v)) setTried(false);
+              if (field) setResult(null);
+            }}
+            onKeyDown={onKeyDown}
+            inputRef={replyField}
+            isReadOnly={!!first || sending}
+            keepRows={waiting}
+            description={fieldDesc}
+            errorMessage={inlineError}
+            focusOnError
+          />
+        </>
+      }
+    >
+      <Button variant="primary" icon="send" onPress={() => void submit()} isDisabled={sendDisabled} {...(need ? { disabledReason: need } : {})} busy={waiting}>
+        {t('action.send')}
+      </Button>
+    </DetailFooter>
   );
 }

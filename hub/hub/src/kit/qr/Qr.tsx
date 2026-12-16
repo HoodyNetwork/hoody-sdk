@@ -51,25 +51,45 @@ export function useQrSecretNote(): string | undefined {
 }
 
 export interface QrCodeProps {
+  /** Encoded modules of the QR symbol. */
   matrix: QrMatrix;
+  /** Label that identifies this control. */
   label: string;
+  /** Extra class for the component root. */
   className?: string;
+  /** Optional mark in the centre of the code. */
   logo?: QrLogoKind;
   /** The code carries a secret (a token, a key, or an address that grants access). Put it in a QrSecret, which draws
    *  the key badge above it and the caption under it; the code is described by that caption. The drawing itself never changes. Every page
    *  caller states it (qr.conformance.test.ts). */
   secret?: boolean;
+  /** A fixed size instead of the box's: `lg` is 200 px (a secret QR in a drawer). Default: fills its box. */
+  size?: QrSize;
+  /** The secret is hidden: the code is drawn blurred as a stand-in (pass a stand-in matrix and a label that says it is
+   *  hidden, as QrPanel does). The element carries `data-concealed`. */
+  concealed?: boolean;
 }
+
+/** Fixed QR sizes: `lg` is 200 px. */
+export type QrSize = 'md' | 'lg';
 
 /** An SVG QR code with its quiet zone, scaled to its box; the Hoody mark (or the Bot B) in the middle when the matrix
  *  leaves room. */
-export function QrCode({ matrix, label, className, logo: kind = 'hoody', secret = false }: QrCodeProps) {
+export function QrCode({ matrix, label, className, logo: kind = 'hoody', secret = false, size, concealed = false }: QrCodeProps) {
   const note = useQrSecretNote();
   const side = matrix.size + QUIET * 2;
   const d = useMemo(() => matrixPath(matrix, QUIET), [matrix]);
   const logo = matrix.logo;
   return (
-    <svg className={className} viewBox={`0 0 ${side} ${side}`} role="img" aria-label={label} aria-describedby={secret ? note : undefined} shapeRendering="crispEdges">
+    <svg
+      className={cx(size === 'lg' && s.sizeLg, concealed && s.concealed, className)}
+      viewBox={`0 0 ${side} ${side}`}
+      role="img"
+      aria-label={label}
+      aria-describedby={secret ? note : undefined}
+      data-concealed={concealed || undefined}
+      shapeRendering="crispEdges"
+    >
       <rect width={side} height={side} fill={QR_LIGHT} />
       <path d={d} fill={QR_DARK} />
       {logo && (
@@ -101,15 +121,19 @@ export function QrCode({ matrix, label, className, logo: kind = 'hoody', secret 
 export interface QrImageProps {
   /** A QR code the API sent as an image: a `data:image/png` or `data:image/svg+xml` base64 URL. */
   src: string;
+  /** Accessible description of the image. */
   alt: string;
+  /** `lg`: 200 px. Default: fills the box its QrSecret is given. */
+  size?: QrSize;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 /** A QR code that reached the Hub only as an image (the 2FA setup answer). Inside a QrSecret it is described by the
  *  caption. The terminal reads the modules back from the image and draws them in cells. */
-export function QrImage({ src, alt, className }: QrImageProps): ReactElement | null {
+export function QrImage({ src, alt, size, className }: QrImageProps): ReactElement | null {
   const note = useQrSecretNote();
-  return <img className={cx(s.image, className)} src={src} alt={alt} aria-describedby={note} />;
+  return <img className={cx(s.image, size === 'lg' && s.sizeLg, className)} src={src} alt={alt} aria-describedby={note} />;
 }
 
 export interface QrSecretProps {
@@ -125,18 +149,23 @@ export interface QrSecretProps {
   /** The key badge above the box (default true). A QR panel leaves it out: its caption starts with the same key mark, and
    *  its slots stay one column with one left edge. */
   badge?: boolean;
+  /** `lg`: a 200 px box with a hairline frame on the code's light plate; the caption wraps to the box's width. */
+  size?: QrSize;
+  /** `start`: the box and caption start at the inline start (a column of fields); default centred. */
+  align?: 'center' | 'start';
+  /** Extra class for the component root. */
   className?: string;
 }
 
 /** A code that carries a secret: the key badge above its box, the box as given, and the caption under it, which the code
  *  is described by. The badge is outside the code and its quiet zone, so the code is drawn and read exactly as without
  *  it, whatever its size (a centre mark fits only codes up to version 12). */
-export function QrSecret({ children, note, reach, boxClassName, badge = true, className }: QrSecretProps) {
+export function QrSecret({ children, note, reach, boxClassName, badge = true, size, align = 'center', className }: QrSecretProps) {
   const t = useStrings(strings);
   const id = useId();
   return (
     <SecretNote.Provider value={id}>
-      <div className={cx(s.secret, className)}>
+      <div className={cx(s.secret, size === 'lg' && s.secretLg, align === 'start' && s.secretStart, className)}>
         {/* The badge and the box share a column, so the badge stays centred over the code wherever a page aligns the
             QrSecret (the account's 2FA column starts it at the left). The caption says it in words; the badge is its mark. */}
         <div className={s.secretStack}>
@@ -149,7 +178,7 @@ export function QrSecret({ children, note, reach, boxClassName, badge = true, cl
               <span>{t('qr.keyBadge')}</span>
             </span>
           )}
-          <div className={cx(s.secretBox, boxClassName)}>{children}</div>
+          <div className={cx(s.secretBox, size === 'lg' && s.secretBoxLg, boxClassName)}>{children}</div>
         </div>
         <p id={id} className={s.keyNote}>
           <Icon name="key" size="sm" />
@@ -184,12 +213,15 @@ export interface QrPanelProps {
   keyed?: boolean;
   /** What the address reaches, said by the caption's InfoTip (a secret address with none: one program on the computer). */
   reach?: QrReach;
+  /** Whether the protected address is visible. */
   revealed: boolean;
+  /** Request a change in visibility of the protected address. */
   onRevealedChange: (revealed: boolean) => void;
   /** `popover` 240 px code, `large` 440 px, `sheet` (phone) 280 px. */
   variant?: 'popover' | 'large' | 'sheet';
   /** Toggle between the popover and the large dialog; omitted on the sheet. */
   onToggleLarge?: () => void;
+  /** Request that this surface close. */
   onClose: () => void;
   /** The mark in the middle: 'bot' on a Bot's address (default 'hoody'). */
   logo?: QrLogoKind;
@@ -314,9 +346,11 @@ export interface QrButtonProps {
   resetKey?: string;
   /** Keyboard hint for the tooltip ("Alt+Q"); the page binds the key and calls `openRef`. */
   shortcut?: string;
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
   /** Receives a function that opens the surface (for a page-level shortcut). */
   openRef?: (open: (() => void) | null) => void;
+  /** Extra class for the component root. */
   className?: string;
   /** The mark in the middle of the code: 'bot' on a Bot's address (default 'hoody'). */
   logo?: QrLogoKind;

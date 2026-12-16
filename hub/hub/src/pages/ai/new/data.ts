@@ -1,15 +1,15 @@
-// New chat's own reads: Claude Code on the computer (GET /acp/agents) and the realm's default backend
+// New chat's own reads: Claude Code and Antigravity on the computer (GET /acp/agents) and the realm's default backend
 // (GET /acp/default, only on an agent that reports the capability), for Runs with; the folders chats ran in
 // (GET /sessions/cwds), with whether that read answered. The agents and the tool catalogue come from the Agents screen's
 // sources (agents/data.ts, agents/toolsData.ts). Read-only: nothing here sends.
 import { coreSource, providers, type Target } from '@core';
 import { useMemo } from 'react';
-import { claudeOf } from '../logic';
+import { agyOf, claudeOf } from '../logic';
 import { acpWire, parseAcpAgents } from '../acp';
 import { foldersOf, homeOf } from './logic';
 import { chatRoutes } from '../parts/data';
 import { routes } from '../routes';
-import type { ClaudeCode, Settled } from '../types';
+import type { Antigravity, ClaudeCode, Settled } from '../types';
 
 const realmInput = (realm: string) => ({ realm });
 type Cwds = { folders: string[]; home: string | null };
@@ -37,6 +37,10 @@ export interface ClaudeRead {
   claude: ClaudeCode | null;
   /** The realm's default backend is Claude Code (getACPDefault), to preselect Runs with; null when not known. */
   preferClaude: boolean | null;
+  /** Antigravity on the computer, read from the same answers (agyOf); null until both reads settled. */
+  agy?: Antigravity | null;
+  /** The realm's default backend is Antigravity; null when not known. */
+  preferAgy?: boolean | null;
   failed: boolean;
   retry: () => void;
 }
@@ -66,9 +70,14 @@ export function useClaude(realm: string): ClaudeRead {
     // An agent without the capability has no default to read: Hoody's own agent is the default there.
     const d = defOn ? settled(def) : version.isSuccess ? null : undefined;
     const claude = a && d !== undefined && !(defOn && d === null) ? claudeOf(a, d) : null;
+    // Antigravity parses the same answer itself (agyOf over parseAcpAgents): an unreadable answer reads unknown there too.
+    const raw = acp.isSuccess ? ({ ok: true as const, body: acp.data }) : settled(acp);
+    const agy = raw && d !== undefined && !(defOn && d === null) ? agyOf(raw, d) : null;
     return {
       claude,
       preferClaude: claude ? claude.selected : null,
+      agy,
+      preferAgy: agy ? agy.selected : null,
       failed: acp.isError || version.isError || malformed,
       retry: () => {
         void version.refetch();

@@ -1,32 +1,37 @@
-// New ticket, a kit Drawer on ?new=1. It takes the in-memory prefill
-// once (links.ts; never from the URL) and never sends on its own. One press holds a create attempt in core and sends it
-// once with that attempt's client_key; while a create may have gone through (here, after a reload or in another tab)
-// the drawer offers only the pending banner and keeps the draft locked.
-import { Button, Drawer, LinkButton, OutcomeBanner, Select, TextField, formatNumber, useMedia, useStrings } from '@kit';
+// New ticket, a kit Drawer on ?new=1. It takes the in-memory prefill once (links.ts; never from the URL) and never
+// sends on its own. One press holds a create attempt in core and sends it once with that attempt's client_key; while a
+// create may have gone through the drawer shows the pending state and keeps the draft locked. On the web, categories
+// render as a compact icon button grid and Send ticket stays live to validate on press.
+import { Button, Drawer, Fieldset, LinkButton, OutcomeBanner, RowNote, Select, Stack, TextField, formatNumber, useMedia, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { CREATE_LOCK, draftOf, keepAnswer, sendCreate, useHeld, useLimits, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
 import { links, takePrefill, type Prefill } from '../links';
 import { BODY_MAX, CATEGORIES, SUBJECT_MAX, bodyEmpty, bodyProblem, bodySize, duplicateRefusal, messageRows, textSize, type Category, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
+import { CATEGORY_ICON } from './CategoryMark';
 import { Limits } from './Limits';
-import { messageBoxRows } from './rows';
 import s from './parts.module.css';
+import { messageBoxRows } from './rows';
 import { busyUntil, fieldError, refusalWords } from './words';
 
 const asCategory = (c: string | undefined): Category | undefined => (CATEGORIES as readonly string[]).includes(c ?? '') ? (c as Category) : undefined;
 
 export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => void; onCreated: (t: Ticket | undefined) => void; followUp?: Ticket }) {
   const t = useStrings(strings);
+  const isBrowser = hostEnv().browserPage === true;
   // Taken once, at the drawer's first render: a follow-up from the message cap, or another page's prefill.
   const [initial] = useState<Prefill>(() => (followUp ? { category: followUp.category, subject: t('thread.followUp', { subject: followUp.subject }) } : (takePrefill() ?? {})));
   const [category, setCategory] = useState<Category | undefined>(asCategory(initial.category));
   const [subject, setSubject] = useState(Array.from(initial.subject ?? '').slice(0, SUBJECT_MAX).join(''));
   const [body, setBody] = useState(initial.body ?? '');
+  const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
+  const firstCatRef = useRef<HTMLButtonElement>(null);
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   // Answered sent: the ticket exists and the drawer is on its way out, which can take a moment (its close steps Back).
-  // Until it has gone, nothing here is live: no second send, no discard ask, and no other close (a second one would step
-  // the page back past this one). The Drawer's own busy stays off: it would refuse the very Back that closes the drawer.
   const [sent, setSent] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
   const [busyTill, setBusyTill] = useState<number | null>(null);
@@ -35,9 +40,7 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const held = useHeld(CREATE_LOCK);
   const first = held[0];
   // Stop tracking unlocks the text on screen: the released draft becomes this drawer's own text, also when the drawer
-  // that pressed it was left and this one opened while storage confirmed. A drawer opened with text of its own (a
-  // follow-up, another page's prefill) that never showed the held send leaves it for the next plain New ticket: its
-  // own text is never replaced by an older draft.
+  // that pressed it was left and this one opened while storage confirmed.
   const { draft: releasedDraft, take: takeReleased } = useReleasedDraft(CREATE_LOCK);
   const ownStart = initial.category !== undefined || initial.subject !== undefined || initial.body !== undefined;
   const seenHolds = useRef(new Set<string>());
@@ -47,11 +50,9 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
     const d = takeReleased();
     if (!d) return;
     setCategory((c) => asCategory(d.category) ?? c);
-    setSubject((s) => d.subject ?? s);
+    setSubject((sub) => d.subject ?? sub);
     setBody(d.body);
   }, [releasedDraft, takeReleased, ownStart]);
-  // This drawer's answer acts only while this drawer is open. The palette can leave a busy drawer: a late answer must not
-  // move the page the user has gone on to, or close a drawer opened since.
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -59,17 +60,11 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
       open.current = false;
     };
   }, []);
-  // A send this drawer's earlier mount made, answered after it was left, is taken here:
-  // a definite refusal comes back with its words and its text to edit. A created ticket opens only in a drawer that
-  // showed that very send held (open while it was out); a drawer opened after the answer starts empty (the list has it).
   const answer = useUnclaimed(CREATE_LOCK);
   if (first) seenHolds.current.add(first.id);
   const owed = held.filter(answerOwed);
-  // A send still out from an earlier mount of this drawer reads as busy too: its banner is hidden, so this is what says so.
   const sendOut = sending || owed.length < held.length;
   const draft = first ? draftOf(first.id) : undefined;
-  // What the fields show: a held send's draft while it is held (after the drawer was left and opened again), else the
-  // text being written. The counter and the length checks read the same text.
   const shownCategory = first ? (asCategory(draft?.category) ?? category) : category;
   const shownSubject = first ? (draft?.subject ?? subject) : subject;
   const shownBody = first ? (draft?.body ?? body) : body;
@@ -91,33 +86,48 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const bodyNone = bodyEmpty(body);
   const canSend = !first && !sending && !sent && !busy && !!category && subject.trim() !== '' && !bodyNone && !subjectOver && !bodyOver;
   const dirty = !first && !sent && (subject !== '' || body !== '');
-  // The one required field still empty, in the form's order: the footer names it, so a form that lacks only that never
-  // looks dead (the API requires all three; an over-long or refused field has its own error at the field).
-  const need = first || sending || sent || busy || subjectOver || bodyOver ? null : !category ? t('new.need.category') : subject.trim() === '' ? t('new.need.subject') : bodyNone ? t('new.need.message') : null;
+  // On the web Send ticket stays live and validates missing fields on press; terminal keeps the disabled footer reason.
+  const locked = !!first || sending || sent;
+  const sendDisabled = isBrowser ? Boolean(locked || busy || subjectOver || bodyOver) : !canSend;
+  const need = isBrowser || first || sending || sent || busy || subjectOver || bodyOver ? null : !category ? t('new.need.category') : subject.trim() === '' ? t('new.need.subject') : bodyNone ? t('new.need.message') : null;
 
-  // One answer, in this drawer: a sent one opens the ticket; a refusal shows its words over the text it refused (`draft`:
-  // the text a kept answer was sent with, back in the fields).
-  const settle = (r: SendResult, draft?: Draft, answeredAt = Date.now()) => {
+  // One answer, in this drawer: a sent one opens the ticket; a refusal shows its words over the text it refused.
+  const settle = (r: SendResult, draftText?: Draft, answeredAt = Date.now()) => {
     if (r.verdict === 'sent') {
       setSent(true);
       onCreated(r.ticket);
       return;
     }
-    if (draft) {
-      setCategory(asCategory(draft.category));
-      setSubject(draft.subject ?? '');
-      setBody(draft.body);
+    if (draftText) {
+      setCategory(asCategory(draftText.category));
+      setSubject(draftText.subject ?? '');
+      setBody(draftText.body);
     }
     if (r.verdict === 'busy') setBusyTill(busyUntil(r, answeredAt));
     setResult(r);
   };
   const submit = async () => {
-    if (!canSend || !category) return;
+    if (locked || busy || subjectOver || bodyOver) return;
+    if (!category) {
+      setTried(true);
+      firstCatRef.current?.focus();
+      return;
+    }
+    if (subject.trim() === '') {
+      setTried(true);
+      subjectRef.current?.focus();
+      return;
+    }
+    if (bodyNone) {
+      setTried(true);
+      bodyRef.current?.focus();
+      return;
+    }
     setSending(true);
     setResult(null);
+    setTried(false);
     try {
       const r = await sendCreate({ category, subject, body });
-      // Left before the answer: kept for the next drawer, never acted on here (the page has moved on).
       if (!open.current) {
         keepAnswer(r);
         return;
@@ -130,7 +140,6 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const { kept, take } = answer;
   useEffect(() => {
     if (!kept) return;
-    // Another hold shows: a newer send holds the lock (perhaps another tab's); the old answer is dropped, never settled.
     if (held.some((h) => h.id !== kept.hold)) return void take(kept);
     if (!take(kept)) return;
     if (kept.result.verdict !== 'sent' || seenHolds.current.has(kept.hold)) settle(kept.result, kept.draft, kept.at);
@@ -140,38 +149,81 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const words = result ? refusalWords(t, result, now, busyTill ?? undefined) : null;
   const isDuplicate = result?.verdict === 'duplicate';
   const savedIn = isDuplicate ? duplicateRefusal(result.data).ticketId : null;
-  const locked = !!first || sending || sent;
+  const hideLimits = result?.verdict === 'quota';
+  const quotaAtTop = isBrowser && hideLimits;
+  // A duplicate links to the existing ticket only while this draft still matches it. Any edit clears that refusal.
+  const refusal = result && words && (
+    <OutcomeBanner
+      kind="failed"
+      body={words}
+      error={result.error}
+      attempt={result}
+      actions={savedIn ? <LinkButton size="sm" href={links.ticket(savedIn)}>{t('send.matchLink')}</LinkButton> : undefined}
+      onDismiss={() => setResult(null)}
+    />
+  );
+  const firstMissing = !shownCategory ? 'category' : shownSubject.trim() === '' ? 'subject' : bodyEmpty(shownBody) ? 'body' : null;
   return (
     <Drawer
       isOpen
       overlayId="support-new"
       resizeKey="support-new"
-      onOpenChange={(open) => (open || sent ? undefined : onClose())}
+      onOpenChange={(isOpen) => (isOpen || sent ? undefined : onClose())}
       title={t('new.title')}
-      size="sm" height="fit"
+      subtitle={t('new.context')}
+      size="md"
       dirty={dirty}
       busy={sendOut}
-      {...(need ? { reason: need } : {})}
+      {...(need ? { reason: need, reasonIcon: 'info' as const } : {})}
       primary={
-        <Button variant="primary" onPress={() => void submit()} isDisabled={!canSend} {...(need ? { disabledReason: need } : {})} busy={sendOut || sent}>
+        <Button variant="primary" icon="send" onPress={() => void submit()} isDisabled={sendDisabled} {...(need ? { disabledReason: need } : {})} busy={sendOut || sent}>
           {t('action.sendTicket')}
         </Button>
       }
     >
-      <div className={s.form}>
-        <Limits limits={limits.data} />
-        <Select
-          label={t('new.category')}
-          options={CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`), description: t(`categoryHint.${c}`) }))}
-          value={shownCategory}
-          onChange={(v) => {
-            setCategory(v);
-            if (isDuplicate) setResult(null);
-          }}
-          isDisabled={locked}
-          isRequired
-        />
+      <Stack gap={4}>
+        {quotaAtTop && refusal}
+        {!hideLimits && <Limits limits={limits.data} />}
+        {isBrowser ? (
+          <Stack gap={1}>
+            <Fieldset label={t('new.category')} {...(shownCategory ? { description: t(`categoryHint.${shownCategory}`) } : {})}>
+              <div className={s.categoryGrid}>
+                {CATEGORIES.map((c, i) => (
+                  <Button
+                    key={c}
+                    {...(i === 0 ? { ref: firstCatRef } : {})}
+                    size="sm"
+                    chip={false}
+                    icon={CATEGORY_ICON[c]}
+                    pressed={shownCategory === c}
+                    isDisabled={locked}
+                    onPress={() => {
+                      setCategory(c);
+                      if (isDuplicate) setResult(null);
+                    }}
+                  >
+                    {t(`category.${c}`)}
+                  </Button>
+                ))}
+              </div>
+            </Fieldset>
+            {tried && !shownCategory && <RowNote>{t('new.need.category')}</RowNote>}
+          </Stack>
+        ) : (
+          <Select
+            label={t('new.category')}
+            options={CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`), description: t(`categoryHint.${c}`) }))}
+            value={shownCategory}
+            onChange={(v) => {
+              setCategory(v);
+              if (isDuplicate) setResult(null);
+            }}
+            isDisabled={locked}
+            isRequired
+          />
+        )}
         <TextField
+          inputRef={subjectRef}
           label={t('new.subject')}
           value={shownSubject}
           onChange={(v) => {
@@ -180,14 +232,24 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
           }}
           isReadOnly={locked}
           isRequired
-          errorMessage={field?.field === 'subject' ? field.words : subjectOver ? (subj.lines > 1 ? t('text.multiline') : t('text.tooLong', { max: formatNumber(SUBJECT_MAX) })) : undefined}
-          focusOnError
-          reserveError
+          errorMessage={
+            field?.field === 'subject'
+              ? field.words
+              : subjectOver
+                ? subj.lines > 1
+                  ? t('text.multiline')
+                  : t('text.tooLong', { max: formatNumber(SUBJECT_MAX) })
+                : tried && shownSubject.trim() === ''
+                  ? t('new.need.subject')
+                  : undefined
+          }
+          focusOnError={field?.field === 'subject' || (tried && firstMissing === 'subject')}
         />
         <TextField
+          inputRef={bodyRef}
           label={t('new.message')}
           multiline
-          rows={messageBoxRows(rows, shownBody)}
+          rows={messageBoxRows(quotaAtTop ? Math.min(rows, 8) : rows, shownBody)}
           value={shownBody}
           onChange={(v) => {
             setBody(v);
@@ -197,29 +259,24 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
           keepRows={sendOut || sent}
           isRequired
           description={t('field.help', { counter: t('field.counter', { n: formatNumber(msg.chars) }), hint: t('new.hint') })}
-          errorMessage={field?.field === 'body' ? field.words : bodyIssue ? t(bodyIssue, { max: formatNumber(BODY_MAX) }) : undefined}
-          focusOnError
+          errorMessage={
+            field?.field === 'body'
+              ? field.words
+              : bodyIssue
+                ? t(bodyIssue, { max: formatNumber(BODY_MAX) })
+                : tried && bodyEmpty(shownBody)
+                  ? t('new.need.message')
+                  : undefined
+          }
+          focusOnError={field?.field === 'body' || (tried && firstMissing === 'body')}
         />
-        {/* The banners go in the body under the fields, not the footer's Outcome slot: a banner's sentences need the
-            drawer's width (the 64 px footer squeezed them to a word a line). */}
         {owed.map((h) => (
           <AttemptBanner key={h.id} held={h} />
         ))}
-        {/* Any edit clears this refusal and so its link: following it drops the form with no discard question, which is
-            safe only while the form holds the very text the ticket already has. */}
-        {result && words && (
-          <OutcomeBanner
-            kind="failed"
-            body={words}
-            error={result.error}
-            attempt={result}
-            actions={savedIn ? <LinkButton size="sm" href={links.ticket(savedIn)}>{t('send.matchLink')}</LinkButton> : undefined}
-            onDismiss={() => setResult(null)}
-          />
-        )}
-        {/* Only a definite failure: a lost answer ('unknown') shows the held attempt's banner above and nothing else. */}
+        {!quotaAtTop && refusal}
+        {/* Only a definite failure: a lost answer ('unknown') shows the held attempt above and nothing else. */}
         {result && !words && !field && result.verdict === 'other' && <OutcomeBanner kind="failed" error={result.error} attempt={result} onDismiss={() => setResult(null)} />}
-      </div>
+      </Stack>
     </Drawer>
   );
 }

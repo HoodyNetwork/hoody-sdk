@@ -37,13 +37,17 @@ export interface SoftPressProps {
   busy?: boolean;
   /** Soft off: focusable, no press, the reason shows while focused. */
   soft: boolean;
+  /** Explain why this action is unavailable. */
   reason?: string;
+  /** Run the action when activated. */
   onPress?: () => void;
+  /** Move focus here on mount. */
   autoFocus?: boolean;
   /** The control's web `id`: code that focuses it by id on the web finds it here (FocusControl.focusDomId). */
   domId?: string;
   /** Keys beyond Enter and Space while it has the focus (the web control's onKeyDown); true = taken. */
   onKey?: KeyHandler;
+  /** Fill remaining space in the row. */
   grow?: boolean;
   /** May be narrowed by its row (a link cut with an ellipsis). */
   shrink?: boolean;
@@ -54,7 +58,9 @@ export interface SoftPressProps {
   children: (state: { focused: boolean; hovered: boolean }) => ReactNode;
   /** A roving group's own (a toolbar of segments): whether Tab stops here, the group's handle on it, and its focus. */
   tabStop?: boolean;
+  /** Reference for operating the control from its host. */
   handle?: { current: Focusable | null };
+  /** Notify the caller when focus arrives. */
   onFocus?: (focused: boolean) => void;
 }
 

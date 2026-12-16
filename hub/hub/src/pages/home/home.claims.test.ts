@@ -88,6 +88,9 @@ describe('onboarding', () => {
   it('is observed only in a first-run setup, never from a computer or an expired trial', () => {
     expect(observesOnboarding({ mode: 'setup', setup: 'provisioning', shared: false })).toBe(true);
     expect(observesOnboarding({ mode: 'setup', setup: 'invite', shared: false })).toBe(true);
+    // A new account that starts with a paid plan: its plan being set up is its first run too.
+    expect(observesOnboarding({ mode: 'setup', setup: 'paidSetup', shared: false })).toBe(true);
+    expect(observesOnboarding({ mode: 'setup', setup: 'paidSetup', shared: true })).toBe(false);
     expect(observesOnboarding({ mode: 'setup', setup: 'expired', shared: false })).toBe(false);
     expect(observesOnboarding({ mode: 'setup', setup: 'reinstalled', shared: false })).toBe(false);
     expect(observesOnboarding({ mode: 'ready', setup: undefined, shared: false })).toBe(false);

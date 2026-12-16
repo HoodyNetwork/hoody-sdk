@@ -14,6 +14,8 @@ export function estimateRows(b: ConvBlock, width: number): number {
     case 'reply': return wrapped(b.text) + Math.ceil(b.text.split('\n\n').length / 2) + (b.final ? 2 : 0) + 1;
     case 'decided':
     case 'line': return 2;
+    // The review strip: its line and its facts, the Stop or the findings row under them.
+    case 'review': return 4;
   }
 }
 

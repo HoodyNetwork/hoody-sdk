@@ -80,6 +80,7 @@ export interface FieldInputProps {
 const NO_LIMIT = 1_000_000;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-_]/g;
 
+/** Renders an editable value inside a terminal field. */
 export function FieldInput(props: FieldInputProps): ReactElement {
   const multi = (props.lines ?? 1) > 1;
   // A value that could steer the terminal (see the header) is read-only here: drawn, never edited.

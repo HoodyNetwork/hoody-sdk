@@ -31,17 +31,25 @@ export interface ProjectChoice {
 export interface ProjectPickerProps {
   /** What the picker is for ("Project"): the list's name, and the trigger's after the words it shows. */
   label: string;
+  /** Projects available for selection. */
   projects: readonly ProjectChoice[] | undefined;
+  /** Current controlled value. */
   value: string | undefined;
+  /** Receive the next value after a user edit. */
   onChange: (id: string) => void;
+  /** Hint shown while the field is empty. */
   placeholder?: string;
+  /** Current availability of the choices. */
   status?: { error?: unknown; onRetry?: () => void };
   /** The panel's last stop, not searched ("New project"). */
   renderCreate?: () => ReactNode;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Choose a project by name or realm. */
 export function ProjectPicker({ label, projects, value, onChange, placeholder, status, renderCreate, isDisabled: disabledProp, className }: ProjectPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);

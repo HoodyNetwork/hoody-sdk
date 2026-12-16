@@ -17,7 +17,7 @@
 // ProviderSetup draws, above the step it chose; for a sign-in nothing is picked at first, so none starts before the person
 // chooses one (Anthropic opens on the Claude plan, whose step only shows state). Switching ways leaves the step as Back did: a sign-in is cancelled, a key not sent is dropped.
 import { hostEnv, type HandoffResult, type providers } from '@core';
-import { Band, Button, ConfirmDialog, Drawer, EmptyState, Link, ProviderDirectory, RadioGroup, Skeleton, SubSection, TextButton, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ConfirmDialog, Drawer, EmptyState, Link, ProviderDirectory, Skeleton, Stack, SubSection, TextButton, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GONE } from '../api';
 import { checkDisconnect, disconnectAtOf, sendDisconnect, stopDisconnect, useHeldDisconnect, useSettleUnlisted } from '../disconnectHold';
@@ -29,13 +29,13 @@ import strings from '../strings.en.json';
 import { ClaudePlanStep } from './Claude';
 import { useAi } from './ctx';
 import { EndpointCreate, EndpointEdit } from './EndpointStep';
+import { membershipState } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
 import { sectionEl } from './sectionEl';
 import { GptStep } from './GptStep';
 import { KeyStep, type Saved } from './KeyStep';
 import { OpenRouterStep } from './OpenRouterStep';
 import { failedUi, pendingUi, type Ui } from './outcome';
-import s from './parts.module.css';
 
 /** No computer or no catalogue: the directory says providers can't be listed, and keeps its Other ways. */
 const UNREAD: providers.Evidence = { seq: 0, scope: { account: '', realm: '', computer: '', gen: 0, boot: '' }, at: 0, catalogue: { state: 'failed', err: GONE }, claude: null };
@@ -51,6 +51,7 @@ type Step =
   | { s: 'gpt' }
   | { s: 'or' }
   | { s: 'plan' }
+  | { s: 'google' }
   | { s: 'endpoint' }
   | { s: 'done'; id: string; label: string; how: Saved['how'] | 'signin' | 'signinOr' };
 
@@ -81,9 +82,10 @@ export function TripBand({ trip }: { trip: Trip }) {
   );
 }
 
+/** Guide account setup and keep the selected provider through the final check. */
 export function ConnectDrawer({ target, onClose, trip = null }: { target: ConnectTarget | null; onClose: () => void; trip?: Trip | null }) {
   const t = useStrings(strings);
-  const { m, goto, reload } = useAi();
+  const { m, api, goto, reload } = useAi();
   const [step, setStep] = useState<Step>({ s: 'pick' });
   // Claude Code jumps to its section: focus goes to that section's heading on close, not back to the header's Connect
   // (whose return would scroll the page back to the top, or leave focus above the view).
@@ -112,7 +114,12 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   // "Use your Claude plan" is Anthropic's second way wherever the catalogue lists Anthropic and the computer's agent
   // answers for Claude Code there (a read that failed or has not come still offers it: the step shows what the read
   // says). Without a realm nothing is read (no Claude Code state at all): Anthropic is the key alone.
-  const planOffered = !!rowOf(ANTHROPIC) && claudePlanOf(m);
+  const googleOffered = !!membershipState(m.antigravity) && !rowOf('google')?.custom;
+  const planOffered = !!rowOf(ANTHROPIC) && !rowOf(ANTHROPIC)?.custom && claudePlanOf(m);
+  // If this computer stops listing the Google account while its setup step is open, return to the provider list.
+  useEffect(() => {
+    if (step.s === 'google' && !googleOffered && m.loads.claude !== 'loading') setStep({ s: 'pick' });
+  }, [step.s, googleOffered, m.loads.claude]);
   // The plan step opened before Claude Code's read answered. If the agent then says it has no Claude Code, that opening
   // goes to the key step (nothing was typed or sent on the plan step: it only shows state).
   const unread = !m.claude;
@@ -137,22 +144,23 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     if (!focusKey.current || step.s !== 'key') return;
     focusKey.current = false;
     // Only in a browser page and only while the drawer is up: the terminal edition has no document (even `typeof document`
-    // traps there, term/env/strict-globals.ts) and keeps its own focus.
-    if (target === null || hostEnv().browserPage !== true) return;
-    const drawers = document.querySelectorAll<HTMLElement>('[role="dialog"]');
-    drawers[drawers.length - 1]?.querySelector<HTMLElement>('input[type="password"]')?.focus();
+    // traps there, term/env/strict-globals.ts) and keeps its own focus. The guard sits on the line that reads it.
+    if (target === null) return;
+    const drawers = hostEnv().browserPage === true ? document.querySelectorAll<HTMLElement>('[role="dialog"]') : null;
+    drawers?.[drawers.length - 1]?.querySelector<HTMLElement>('input[type="password"]')?.focus();
   }, [step.s, target]);
   // No realm is the one reason this computer shows no plan way: the computer is in more than one realm and none is chosen.
   const planNeedsRealm = !!rowOf(ANTHROPIC) && !!m.computer && m.realm === null;
   // OpenRouter's sign-in is offered only when the computer's agent lists it for that provider.
   const hasChoice = (id: string) =>
-    (id === 'openai' && device) || (id === 'openrouter' && m.cat?.byId.openrouter?.status?.methods?.includes('signin') === true) || (id === ANTHROPIC && planOffered);
+    (id === 'openai' && device) || (id === 'openrouter' && m.cat?.byId.openrouter?.status?.methods?.includes('signin') === true) || (id === ANTHROPIC && planOffered) || (id === 'google' && googleOffered);
   function start(id: string): Step {
     // Anthropic opens on the Claude plan: that step only shows Claude Code's state, and starts nothing by itself.
     if (id === ANTHROPIC && planOffered) {
       planUnread.current = unread;
       return { s: 'plan' };
     }
+    if (id === 'google' && googleOffered) return { s: 'google' };
     if (hasChoice(id)) return { s: 'choice', id, label: labelOf(id) };
     return { s: 'key', id, label: labelOf(id), endpoint: strict(id) };
   }
@@ -183,16 +191,31 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     step.s === 'choice' ? { id: step.id, label: step.label, how: undefined }
       : step.s === 'gpt' ? { id: 'openai', label: labelOf('openai'), how: 'sign' }
         : step.s === 'or' ? { id: 'openrouter', label: labelOf('openrouter'), how: 'sign' }
+          : step.s === 'google' ? { id: 'google', label: labelOf('google'), how: 'sign' }
           : step.s === 'plan' ? { id: ANTHROPIC, label: labelOf(ANTHROPIC), how: 'sign' }
           : step.s === 'key' && !step.replace && hasChoice(step.id) ? { id: step.id, label: step.label, how: 'key' } : null;
   const forId = ways ? ways.id : null;
-  const title = step.s === 'key' && step.replace ? t('connect.replaceTitle', { provider: step.label }) : forId ? t('connect.titleFor', { provider: labelOf(forId) }) : t('connect.title');
+  const title = step.s === 'key' && step.replace ? t('connect.replaceTitle', { provider: step.label }) : step.s === 'endpoint' ? t('connect.endpointTitle') : forId ? t('connect.titleFor', { provider: labelOf(forId) }) : t('connect.title');
 
   const here = m.computer?.name || t('connect.planHere');
   const howTitle = ways ? (ways.id === ANTHROPIC ? t('connect.planHow', { computer: here }) : t('connect.how', { provider: ways.label })) : '';
 
   // Anthropic's key step where no realm is why the plan way is missing: one line saying a realm brings it.
   const realmLine = step.s === 'key' && step.id === ANTHROPIC && !step.replace && planNeedsRealm ? <Band tone="neutral">{t('connect.planRealm')}</Band> : null;
+  const signDetail =
+    ways?.how === 'sign' ? (
+      <Stack gap={3}>
+        {ways.id === ANTHROPIC && (
+          <Link href={CLAUDE_TERMS} variant="nav">
+            {t('connect.planTerms')}
+          </Link>
+        )}
+        {step.s === 'plan' && <ClaudePlanStep />}
+        {step.s === 'google' && googleOffered && <ClaudePlanStep agent="antigravity" />}
+        {step.s === 'gpt' && <GptStep onBack={() => setStep(start('openai'))} onSigned={() => done('openai', labelOf('openai'), 'signin')} />}
+        {step.s === 'or' && <OpenRouterStep onBack={() => setStep(start('openrouter'))} onSigned={() => done('openrouter', labelOf('openrouter'), 'signinOr')} />}
+      </Stack>
+    ) : undefined;
   // The step itself; on a trip the band goes above it (not on the done step, whose primary is Go back).
   const inner = (
     <>
@@ -202,11 +225,22 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
         ) : (
           <ProviderDirectory
             idBase="connect-dir"
+            computer={here}
+            accounts={{
+              mode: 'setup',
+              claude: planOffered ? membershipState(m.claude) : undefined,
+              antigravity: googleOffered ? membershipState(m.antigravity) : undefined,
+              onSetup: (id) => setUp(id === 'claude' ? ANTHROPIC : 'google'),
+              chatgpt: rowOf('openai')?.custom ? undefined : {
+                api, device, onSignIn: () => setStep({ s: 'gpt' }), onManage: () => setUp('openai'),
+              },
+            }}
             evidence={evidence ?? UNREAD}
             purpose="bot"
             verb="connect"
             offer={{ endpoint: true, claude: !planOffered }}
             hasClaudePlan={planOffered}
+            hasGoogleAccount={googleOffered}
             providerWord={tk('name.provider')}
             onSetup={(id) => setUp(id)}
             // A failed refresh keeps the last answer: the directory says how old it is, Try again reads the page again.
@@ -220,39 +254,31 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
           />
         ))}
       {ways && (
-        // The step's one question is its heading; the ways are the kit's choice cards under it, then one quiet help link;
-        // the chosen way's step follows the block.
+        // The step's one question is its heading; the ways are ChoiceCards whose selected card holds the step inline.
         <SubSection title={howTitle}>
-          <RadioGroup<'sign' | 'key'>
-            variant="cards"
-            aria-label={howTitle}
+          <ChoiceCards<'sign' | 'key'>
+            label={howTitle}
             value={ways.how}
             onChange={(how) => {
               if (how === ways.how) return;
               if (how === 'key') setStep({ s: 'key', id: ways.id, label: ways.label, endpoint: strict(ways.id) });
-              else setStep({ s: ways.id === ANTHROPIC ? 'plan' : ways.id === 'openrouter' ? 'or' : 'gpt' });
+              else setStep({ s: ways.id === ANTHROPIC ? 'plan' : ways.id === 'google' ? 'google' : ways.id === 'openrouter' ? 'or' : 'gpt' });
             }}
             options={[
               ways.id === ANTHROPIC
-                ? { value: 'sign' as const, label: t('connect.plan'), description: t('connect.planNote', { computer: here }) }
+                ? { value: 'sign' as const, icon: 'claude' as const, name: t('connect.plan'), line: t('connect.planNote', { computer: here }), detail: signDetail, detailWide: true }
+                : ways.id === 'google'
+                  ? { value: 'sign' as const, icon: 'google' as const, name: t('connect.useGoogle'), line: t('connect.viaGoogle', { computer: here }), detail: signDetail, detailWide: true }
                 : ways.id === 'openrouter'
-                  ? { value: 'sign' as const, label: t('connect.openrouter'), description: t('connect.openrouterNote') }
-                  : { value: 'sign' as const, label: t('connect.chatgpt'), description: t('connect.chatgptNote') },
-              { value: 'key' as const, label: t('connect.apikey'), description: t('connect.apikeyNote') },
+                  ? { value: 'sign' as const, name: t('connect.openrouter'), line: t('connect.openrouterNote'), detail: signDetail, detailWide: true }
+                  : { value: 'sign' as const, icon: 'openai' as const, name: t('connect.useChatgpt'), line: t('connect.chatgpt'), detail: signDetail, detailWide: true },
+              { value: 'key' as const, name: t('connect.apikey'), line: t('connect.apikeyNote') },
             ]}
           />
-          {ways.id === ANTHROPIC && (
-            <Link href={CLAUDE_TERMS} variant="nav">
-              {t('connect.planTerms')}
-            </Link>
-          )}
         </SubSection>
       )}
-      {step.s === 'plan' && <ClaudePlanStep />}
       {realmLine}
       {step.s === 'key' && <KeyStep key={step.id} providerId={step.id} providerLabel={step.label} endpoint={step.endpoint === true} onSaved={(r) => done(step.id, step.label, r.how)} />}
-      {step.s === 'gpt' && <GptStep onBack={() => setStep(start('openai'))} onSigned={() => done('openai', labelOf('openai'), 'signin')} />}
-      {step.s === 'or' && <OpenRouterStep onBack={() => setStep(start('openrouter'))} onSigned={() => done('openrouter', labelOf('openrouter'), 'signinOr')} />}
       {step.s === 'endpoint' && (
         <EndpointCreate
           onCreated={(id, label) => {
@@ -295,10 +321,10 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   // The way to connect sits above its step, with the stack's gap between them.
   // One wrapper whatever the step: a provider's ways can come and go under a step that stays (Anthropic's plan way goes
   // when the agent says it has no Claude Code), and the key step must keep what was typed, its focus and its send.
-  const body = <div className={ways ? s.stack : s.flat}>{inner}</div>;
+  const body = <Stack gap={ways ? 4 : 0}>{inner}</Stack>;
 
   return (
-    <Drawer resizeKey="ai-connect"
+    <Drawer overlayId="ai-connect-drawer" resizeKey="ai-connect"
       isOpen={target !== null}
       onOpenChange={(o) => !o && onClose()}
       closeFocus={() => (jumpTo.current ? sectionEl(jumpTo.current, 'h2[tabindex]') : null)}
@@ -306,15 +332,15 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
       size="md"
       onBack={back}
       backLabel={t('connect.back')}
-      subtitle={step.s === 'pick' ? t('connect.sub') : undefined}
+      subtitle={step.s === 'pick' ? t('connect.sub') : step.s === 'endpoint' ? t('connect.endpointNext', { computer: here }) : t('connect.on', { computer: here })}
       // The plan step sends nothing of its own, so it has no form footer: Back and Close sit where the other steps' do.
-      {...(step.s === 'plan' && back ? { secondary: <Button chip={false} variant="secondary" onPress={back}>{t('connect.back')}</Button>, cancel: t('connect.planClose') } : {})}
+      {...((step.s === 'plan' || step.s === 'google') && back ? { secondary: <Button chip={false} variant="secondary" onPress={back}>{t('connect.back')}</Button>, cancel: t('connect.planClose') } : {})}
     >
       {trip && step.s !== 'done' ? (
-        <div className={s.stack}>
+        <Stack>
           <TripBand trip={trip} />
           {body}
-        </div>
+        </Stack>
       ) : (
         body
       )}
@@ -322,15 +348,17 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   );
 }
 
+/** Edit one saved endpoint. */
 export function EditDrawer({ account, onClose }: { account: Account | null; onClose: () => void }) {
   const t = useStrings(strings);
   return (
-    <Drawer resizeKey="ai-endpoint-edit" isOpen={account !== null} onOpenChange={(o) => !o && onClose()} title={t('ep.editTitle', { provider: account?.label ?? '' })} size="sm" height="fit">
+    <Drawer overlayId="ai-endpoint-edit-drawer" resizeKey="ai-endpoint-edit" isOpen={account !== null} onOpenChange={(o) => !o && onClose()} title={t('ep.editTitle', { provider: account?.label ?? '' })} size="sm">
       {account && <EndpointEdit providerId={account.id} onSaved={onClose} />}
     </Drawer>
   );
 }
 
+/** Show the effects of disconnecting and confirm the selected account. */
 export function DisconnectDialog({ account, onClose }: { account: Account | null; onClose: () => void }) {
   const t = useStrings(strings);
   const { m, api, env, reload } = useAi();
@@ -416,6 +444,7 @@ export function DisconnectDialog({ account, onClose }: { account: Account | null
   };
   return (
     <ConfirmDialog
+      overlayId="ai-disconnect-confirm"
       isOpen={a !== null}
       onOpenChange={(o) => !o && !busy && onClose()}
       title={t(`dis.title.${what}` as never, { provider: a?.label ?? '' })}
@@ -433,6 +462,12 @@ export function DisconnectDialog({ account, onClose }: { account: Account | null
       // What it ends and what it does not; while a key save holds the removal, why Confirm waits instead. Then what uses
       // this account now: the kit's consequence list.
       body={saveShown ? t(note === 'unproved' ? 'key.saveUnprovedRemove' : 'key.saveHeldRemove') : <>{t('dis.stops')} {t('dis.nothingSwitches')}</>}
+      consequenceIcons={[
+        ...(helperHere ? ['hoody-ai' as const] : []),
+        ...(n > 0 && imp?.known ? ['bot' as const] : []),
+        ...(imp && !imp.known ? ['warn' as const] : []),
+        ...(agentsHere.length > 0 ? ['hoody-ai-agent' as const] : []),
+      ]}
       consequences={[
         ...(helperHere ? [t('dis.helper')] : []),
         ...(n > 0 && imp?.known ? [t('dis.bots', { count: n })] : []),

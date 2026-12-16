@@ -1,4 +1,12 @@
 {
+  "empty.hint": "Choose a program, then split its tile to add another. You can use different computers on the same Board.",
+  "empty.phoneHint": "Choose a program to open it here. Switch between tiles using the bar below.",
+  "ssh.originHelp": "This computer starts the SSH session. Enter any credentials inside the terminal.",
+  "ssh.destination": "Remote host",
+  "browser.proxyHelp": "Enter a proxy address to set its sign-in details and exceptions.",
+  "browser.dohHelp": "Send address lookups over an encrypted connection. You can set the resolver below.",
+  "browser.quicHelp": "Let supported sites use HTTP/3 for faster connections.",
+  "browser.devtoolsHelp": "Start the browser with its developer tools open.",
   "title": "Board",
   "nav": "Board",
   "nav.count_one": "{{name}} {{count}} program",
@@ -22,7 +30,7 @@
   "board.export": "Export Board",
   "board.html": "Download as HTML",
   "html.title": "Download {{name}} as HTML",
-  "html.body": "A static copy of this Board, not synced. Programs open in a new tab from the file; web addresses and ports show inside. No password or key is saved.",
+  "html.body": "Download a copy of this Board. Tiles with an address can load when you open the file. The Board won’t sync, and no password or key is saved.",
   "html.download": "Download",
   "html.empty": "This Board has no tiles.",
   "html.failed": "{{name}} could not be saved as a file.",
@@ -689,6 +697,7 @@
   "browser.full": "This computer has no free browser number left (the Board starts browsers 1 to {{max}}).",
   "browser.running": "{{name}} is already running, so its options can't change. Nothing was sent. Start again to use the next free number.",
   "browser.readFailed": "Couldn't check whether {{name}} is running, so nothing was sent. Try again.",
+  "browser.pickFailed": "{{name}} could not start.",
   "browser.unknown": "Starting {{name}} may have gone through. Check again to see.",
   "browser.notYet": "{{name}} isn't running yet. It may still be starting: check again, or start it again (the same browser, never a second one).",
   "browser.retryNot": "The second try did not go through. {{why}} The first start of {{name}} may still land: Check again reads it back.",
@@ -809,5 +818,8 @@
   "picker.scriptDesc": "A script of this computer",
   "picker.botDesc": "A Bot on this computer",
   "picker.portDesc": "A web page this computer serves",
-  "picker.recentClearShort": "Clear"
+  "picker.recentClearShort": "Clear",
+  "html.frameHelp": "If a tile stays blank, use its link to open the page in a new tab.",
+  "tile.browserControls": "Fit and viewport",
+  "tile.browserFull": "Full browser display"
 }

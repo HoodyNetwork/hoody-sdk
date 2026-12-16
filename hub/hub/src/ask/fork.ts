@@ -68,6 +68,7 @@ export function refusalReason(key: string): ForkReason {
   }
 }
 
+/** Builds the request to branch from a session or a specific turn. */
 export function forkBody(realm: unknown, container: unknown, parent: unknown, idx: number | null): L.ForkBody | null {
   const base = L.createBody(realm, container);
   if (!base || !L.seg(parent)) return null;
@@ -89,6 +90,7 @@ export function boundsOf(body: unknown): readonly number[] | null {
 /** The pin check at press time: the turn is still there and still ends where the page saw it end (a trim, a /clear or a compaction since
  *  would shift the indexes and fork at the wrong turn). Without a spec (the whole chat) the chat needs one finished turn. */
 export type PinView = 'ok' | 'changed' | 'nothing';
+/** Checks the pinned turn against the available transcript boundaries. */
 export function pinView(bounds: readonly number[], spec: { turn: number; pin: number } | null): PinView {
   if (spec === null) return bounds.length ? 'ok' : 'nothing';
   if (!Number.isSafeInteger(spec.turn) || spec.turn < 0 || !Number.isSafeInteger(spec.pin)) return 'changed';

@@ -1,4 +1,4 @@
-// The Bot's archive: the rows Start over and Forget moved out of the conversation, read only, a page of 100 at a time
+// The Bot's archive: the rows Start over and Forget moved out of the conversation, a page of 100 at a time
 // (newest page first; Older steps back, Newer forward, at the top). It reads only while open, and draws rows as the Activity
 // log does. A read panel: the line under the title says how far back a page is, and there is no footer.
 import { Drawer, EmptyState, ErrorState, Skeleton, TextButton, useStrings } from '@kit';
@@ -14,11 +14,15 @@ interface Props {
   onClose: () => void;
   botKey: string | undefined;
   name: string;
+  uid?: string;
+  editable?: boolean;
   /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */
   claudeSession?: string | null;
+  /** That conversation runs on Antigravity: its rows get Antigravity's words. */
+  agyLead?: boolean;
 }
 
-export function ArchiveDrawer({ open, onClose, botKey, name, claudeSession = null }: Props) {
+export function ArchiveDrawer({ open, onClose, botKey, name, uid, editable = false, claudeSession = null, agyLead = false }: Props) {
   const t = useStrings(strings);
   const ta = useStrings(archiveStrings);
   // The pages stepped back through, held with the Bot they belong to: each entry is the seq the page ends before (the
@@ -64,7 +68,7 @@ export function ArchiveDrawer({ open, onClose, botKey, name, claudeSession = nul
         {page && page.rows.length > 0 && (
           <ol className={s.log} aria-label={t('archive.title', { name })}>
             {page.rows.map((r) => (
-              <LogItem key={r.seq} row={r} claudeSession={claudeSession} />
+              <LogItem botName={name} key={r.seq} row={r} fileBot={botKey && uid ? { key: botKey, uid, editable } : undefined} claudeSession={claudeSession} agyLead={agyLead} />
             ))}
           </ol>
         )}

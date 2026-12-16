@@ -1,0 +1,24 @@
+ Use your own domain for shop                                         [× Close]
+ Open this alias at an address on a domain you own, such as
+ app.example.com.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                              █
+ HTTPS for your domains                                                       █
+ app.example.com ✓ HTTPS ready                                                █
+ shop.example.net ! Waiting                                                   █
+   Weekly certificate limit reached for this domain's provider. You can check…█
+ docs.example.org i Setting up                                   [Check again]█
+   Setting up HTTPS… You can check again after Dec 5, 2026, 12:00 PM.         █
+ blog.example.com ! Action needed                                [Check again]▀
+   Cloudflare proxy is on — switch it to DNS only (grey cloud)
+ www.example.org ! Action needed
+   CNAME is not pointing here yet
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ THE ROUTE                                                                 │
+ │ One CNAME record sends your domain to this alias.                         │
+ │ The Hub can't read your DNS. The HTTPS status above shows what            │
+ │ our server sees.                                                          │
+ │ Type                                                                CNAME │
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                        [Close]

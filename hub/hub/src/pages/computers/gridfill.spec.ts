@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 
 async function parts(page: Page, hideList = false) {
   await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect');
-  const section = page.locator('section#connect-ssh');
+  const section = page.locator('[role="group"]#connect-ssh');
   await section.getByRole('button', { name: new RegExp(`^${strings['ssh.gateway.title']}`) }).waitFor({ timeout: 15_000 });
   if (hideList) {
     const before = await section.evaluate((sec) => sec.getBoundingClientRect().width);

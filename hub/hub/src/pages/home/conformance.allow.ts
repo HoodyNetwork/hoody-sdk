@@ -7,7 +7,6 @@ import type { PageAllow } from '@app/conformance/allow';
 export const allow: PageAllow = {
   'literal.debt': {
     'parts/AskStrip.tsx': 1,
-    'view.tsx': 1,
   },
   'literal.hubText': {
     'parts/NeedsYou.tsx': [1, 'the action label is one of this page\'s t(\'…\') strings (needsWords.ts useNeedAction; the named form, which holds a computer name, is asked for by the terminal part only)'],
@@ -18,20 +17,14 @@ export const allow: PageAllow = {
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
     'parts/AskStrip.tsx': 3,
-    // 5: each state's one press under its text, in a plain box so the column does not stretch it; the fifth is Check
-    // again once the page stopped checking on its own (WidgetActions would add a top margin the other four do not have).
-    'parts/SetupPanel.tsx': 5,
-    'view.tsx': 5,
+    'view.tsx': 4,
     'widgets/OrderList.tsx overlay:home-customize-drawer': 1,
   },
   'layout.cssGap': {
-    'parts/home.module.css': 11,
-    'parts/parts.module.css': 5,
+    'parts/home.module.css': 10,
+    'parts/parts.module.css': 3,
   },
   'layout.explain': {
-    // 2: once the page stopped checking on its own, the hint says so and names the press to use, in place of
-    // the time; the body shortens to its first sentence at the same time.
-    'parts/SetupPanel.tsx': 2,
     'view.tsx': 4,
   },
   'layout.explainGap': {
@@ -65,7 +58,6 @@ export const allow: PageAllow = {
   'layout.slot': {
     'parts/EmptyRealm.tsx': 1, // a value written directly in a slot that takes no text must be one the check can read
     'parts/WidgetFrame.tsx': 1,
-    'view.tsx': 1,
     'widgets/WidgetCard.tsx': 1,
   },
   'layout.state': {
@@ -80,7 +72,7 @@ export const allow: PageAllow = {
     'parts/NeedsYou.tsx': 2,
     'parts/QuickActions.tsx': 2,
     'parts/RealmsCard.tsx': 2,
-    'parts/SetupPanel.tsx': 3,
+    'parts/SetupPanel.tsx': 1,
     'view.tsx': 1,
   },
   // layout:end
@@ -90,17 +82,14 @@ export const allow: PageAllow = {
     'widgets/WidgetCard.tsx': 1,
   },
   'ui.kitClass': {
-    'parts/AskStrip.tsx': 4,
+    'parts/AskStrip.tsx': 2,
     'parts/FirstSteps.tsx': 1,
-    'parts/NeedsYou.tsx': 1,
     'parts/QuickActions.tsx': 2,
-    'parts/SetupPanel.tsx': 1,
-    'view.tsx': 4,
-    'widgets/WidgetCard.tsx': 1,
+    'view.tsx': 3,
   },
   'ui.pageLook': {
-    'parts/home.module.css': 99,
-    'parts/parts.module.css': 10,
+    'parts/home.module.css': 92,
+    'parts/parts.module.css': 7,
     'widgets/widgets.module.css': 10,
   },
   'ui.rawControl': {

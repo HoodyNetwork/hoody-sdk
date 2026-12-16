@@ -47,7 +47,7 @@ const ATLAS = computerHref(computerHandle({ id: 'c-atlas', name: 'atlas' }));
 const hrefOf = (el: HTMLElement) => el.getAttribute('href') ?? '';
 const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
 const hosting = async (h: HTMLElement) => {
-  await userEvent.click(within(h).getByRole('button', { name: /^\+2 more:/ }));
+  await userEvent.click(within(h).getByRole('button', { name: strings['bot.hostingTitle'] }));
   return screen.findByRole('dialog', { name: strings['bot.hostingTitle'] });
 };
 

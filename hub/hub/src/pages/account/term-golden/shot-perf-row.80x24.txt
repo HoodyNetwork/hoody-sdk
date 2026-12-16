@@ -10,15 +10,15 @@
  Language                        [English ▾]
  The language the Hub is
  written in.
+ ─────────────────────────────────────────────────────────────────────────────
 
  Performance mode                [□ off]
  A terminal draws no shadows,
  animations or transitions, so
  this switch changes nothing
  here.
-
+                                                                              ▄
+                                                                              █
  Remove all local data           [Remove local data]
- Removes this account's saved                                                 █
- settings, layouts, drafts and                                                ▀
- tracked changes from this
+ Removes this account's saved
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

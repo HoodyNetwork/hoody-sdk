@@ -1,23 +1,32 @@
-// New VM. Top to bottom: a plate saying what you get (and the one thing still missing), the VM (name, system), what
-// goes on its disk, its size and screen, and "Advanced" for what is fixed for the VM's life. Every choice is a row of a
-// titled group. A field is sent only when it differs from what the VM program picks by itself (create-logic.ts check).
+// New VM. Top to bottom: the one line that applies above the form (framed, reading, not made), a summary of what you get
+// (system, memory, CPUs, disk, firmware, screen), the VM's name, its system and what goes on its disk as choice cards
+// (an image from the store or a path on the computer), its size and screen, and "Advanced" for what is fixed for the
+// VM's life. A field is sent only when it differs from what the VM program picks by itself (create-logic.ts check).
 //
 // One create at a time. An accepted create closes the drawer and opens the VM's own screen, which shows it being made.
 // A create whose answer was lost, or that the computer answered with a server error, may have gone through: the form
-// gives way to a band naming what was sent, with Check again (reads the VM list, never sends) and Stop tracking. The
-// list is read every few seconds for the first minute; a read that shows the VM opens it, one that proves it was not
-// made brings the form back as typed. While it is held the footer offers Close only: nothing can be sent or discarded.
-// A refusal about the name (taken, not valid) marks the Name field and moves the focus there, until the name changes.
-// In a Hub shown inside another page nothing is sent, and the form says so.
+// gives way to a held state naming what was sent, with Check again (reads the VM list, never sends); a create another
+// tab sent says so, since only that tab can stop tracking it. The list is read every few seconds for the first minute;
+// a read that shows the VM opens it, one that proves it was not made brings the form back as typed. While it is held nothing can be sent or discarded: the footer offers
+// Close, and Stop tracking for this form's own send.
+// A refusal about the name (taken, not valid) marks the Name field and moves the focus there, until the name changes;
+// the footer then does not say it again. In a Hub shown inside another page nothing is sent, and the form says so.
 import { refusal } from '@core';
-import { Band, Disclosure, Drawer, DrawerCancel, Facts, Form, FormFooter, formatBytes, HeldBand, NumberField, RadioGroup, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextField, Verdict, Widget, useStrings, type Fact, type OutcomeLike } from '@kit';
+import {
+  AnatomySection, Band, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, formatBinaryBytes, formatBytes,
+  NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, PanelSummary, useStrings,
+  type ChoiceCard, type OutcomeLike,
+} from '@kit';
+import { VmFilePath } from './VmFilePath';
 import { useEffect, useRef, useState } from 'react';
 import { freshVmList, useCreateGate, useCreateVm, useImages, useTemplates } from '../create';
 import { BOUNDS, check, copySources, createVerdict, DEFAULT_FORM, gates, memoryRoomMib, resolve, sentOf, sizeOf, SOURCES, SYSTEMS, type CreateForm, type CreateSent, type Field, type FieldError } from '../create-logic';
+
+type SystemKind = CreateForm['system'];
+type SourceKind = CreateForm['source'];
 import type { Host, VmListRead } from '../data';
 import { POLL_FAST_MS, vmCode, type VmCode } from '../logic';
 import strings from '../strings.en.json';
-import { SUMMARY_LINE } from './shape';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
@@ -29,9 +38,8 @@ const ownCode = (c: VmCode | null): OwnCode | null => CODES.find((k) => k === c)
 const NAME_REFUSALS: Partial<Record<OwnCode, 'create.error.nameTaken' | 'create.refused.NameInvalid'>> = { AlreadyExists: 'create.error.nameTaken', NameInvalid: 'create.refused.NameInvalid' };
 /** How long after a send the form reads the VM list by itself (reads only); after it, the person's Check again does. */
 const AUTO_CHECK_MS = 60_000;
-/** The first field the plate names as missing, in the form's order. */
-const ORDER: readonly Field[] = ['name', 'system', 'image', 'imagePath', 'template', 'copyOf', 'filePath', 'memory', 'vcpus', 'disk', 'firmware', 'secureBoot', 'tpm', 'share'];
 
+/** Drawer for creating a new virtual machine on the selected computer. */
 export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   isOpen: boolean;
   host: Host;
@@ -56,6 +64,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const [advanced, setAdvanced] = useState(false);
   // What the last check said while the create stays held.
   const [checkNote, setCheckNote] = useState<string | undefined>(undefined);
+  const [checking, setChecking] = useState(false);
+  const [askStop, setAskStop] = useState(false);
   // A held create that a read proved was not made: said once above the form, until the next send.
   const [notMade, setNotMade] = useState<string | null>(null);
   // The person changed a field since the form opened (plain flag: closing asks before it drops typed values).
@@ -91,6 +101,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setSettling(null);
     setPreflight(null);
     setSentName(null);
+    setAskStop(false);
     create.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -112,6 +123,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setNotMade(null);
     setSettling(null);
     setPreflight(null);
+    setAskStop(false);
     setMade((m) => (m && m.computer !== computerId ? null : m));
   }, [computerId]);
   // Another id holds the picked VM's name (it was replaced): the pick is dropped and asked for again, never carried
@@ -130,12 +142,14 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       const same = before && before.sent.name === sent.name && before.sent.at === sent.at && before.sent.computer === sent.computer;
       was.current = same ? before : { sent, dismissed: false };
       // A newer create is held (this form's or another sender's): an earlier one still waiting on the list is not
-      // judged over it, and the earlier one's "not created" is no longer the news.
-      if (!same) { setSettling(null); setNotMade(null); }
+      // judged over it, and the earlier one's "not created" is no longer the news; a Stop tracking question asked
+      // about the earlier hold closes.
+      if (!same) { setSettling(null); setNotMade(null); setAskStop(false); }
       return;
     }
     was.current = null;
     setCheckNote(undefined);
+    setAskStop(false);
     // The hold is gone. A hold that was this computer's and not stopped by the person is judged by the VM list below;
     // a hold that left with the computer shown says nothing.
     if (!before || before.dismissed || before.sent.computer !== computerRef.current) return;
@@ -219,7 +233,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const ownWords = failedCode !== null;
   // A refusal about the name, while the field still holds the name it was about: the field's own error.
   const nameKey = failedCode !== null && !held && sentName !== null && sentName === form.name ? NAME_REFUSALS[failedCode] : undefined;
-  const outcome: OutcomeLike | undefined = create.outcome && !held && create.outcome.kind !== 'done'
+  // Deduplicate: when a name refusal is already shown inline on the Name field, leave the footer clean.
+  const outcome: OutcomeLike | undefined = create.outcome && !held && create.outcome.kind !== 'done' && nameKey === undefined
     ? { kind: create.outcome.kind, ...(failedCode !== null ? { message: t(`create.refused.${failedCode}`) } : {}) }
     : undefined;
 
@@ -227,7 +242,17 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const r = caps ? resolve(form, caps) : null;
   const size = sizeOf(form.system);
   const computer = host.name;
-  const missing = ORDER.find((k) => errors[k] !== undefined);
+  const pathField = (k: 'imagePath' | 'filePath', label: string, help: string) => (
+    <VmFilePath
+      host={host}
+      inRow
+      label={label}
+      value={form[k]}
+      onChange={(v) => patch(k === 'imagePath' ? { imagePath: v } : { filePath: v })}
+      help={help}
+      errorMessage={err(k)}
+    />
+  );
   const stopped = copySources(rows);
   const sized = form.source === 'image' || form.source === 'blank';
 
@@ -238,66 +263,104 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     : !caps ? { tone: 'neutral', text: t('create.wait') }
     : null;
 
-  const facts: Fact[] = [];
-  if (r && g) {
-    facts.push({ label: t('create.f.memory'), value: formatBytes(r.memoryMib * MIB) });
-    facts.push({ label: t('create.f.cpus'), value: String(r.vcpus) });
-    facts.push({ label: t('create.f.disk'), value: r.diskGib !== null ? formatBytes(r.diskGib * GIB) : t(form.source === 'template' ? 'create.f.disk.template' : form.source === 'copy' ? 'create.f.disk.copy' : 'create.f.disk.file') });
-    facts.push({ label: t('create.f.screen'), value: t(r.screen ? 'create.on' : 'create.off') });
-    facts.push({ label: t('create.f.firmware'), value: t(r.biosFallback ? 'create.f.firmware.fallback' : `vm.firmware.${r.firmware}`) });
-    facts.push({ label: t('create.f.tpm'), value: t(r.tpm ? 'create.yes' : form.system === 'windows-server' && form.tpm === null && !g.tpm ? 'create.f.tpm.none' : 'create.no') });
-    if (r.driverDisc) facts.push({ label: t('create.f.discs'), value: t('create.f.discs.driver') });
-    else if (r.bus === 'sata') facts.push({ label: t('create.f.bus'), value: t('create.bus.sata') });
-  }
+  // Single concise meta line for the unframed summary block.
+  const summaryMeta = r && g ? [
+    t('list.spec.ram', { size: formatBinaryBytes(r.memoryMib * MIB) }),
+    t('list.spec.cores', { count: r.vcpus, n: r.vcpus }),
+    r.diskGib !== null ? t('list.spec.disk', { size: formatBinaryBytes(r.diskGib * GIB) }) : t(form.source === 'template' ? 'create.f.disk.template' : form.source === 'copy' ? 'create.f.disk.copy' : 'create.f.disk.file'),
+    t(r.biosFallback ? 'create.f.firmware.fallback' : `vm.firmware.${r.firmware}`),
+    t(r.screen ? 'create.sum.screenOn' : 'create.sum.screenOff'),
+    ...(r.tpm ? [t('create.sum.tpm')] : []),
+    ...(r.driverDisc ? [t('create.f.discs.driver')] : []),
+  ].join(' · ') : '';
 
   const imageReveal = (
-      <Stack gap={2}>
-        <RadioGroup
-          aria-label={t('create.imageFrom')}
-          orientation="horizontal"
-          options={[{ value: 'store', label: t('create.imageFrom.store') }, { value: 'path', label: t('create.imageFrom.path') }]}
-          value={form.imageFrom}
-          onChange={(v) => patch({ imageFrom: v })}
+    <Stack gap={3}>
+      <SegmentedControl<'store' | 'path'>
+        label={t('create.imageFrom')}
+        value={form.imageFrom}
+        onChange={(v) => patch({ imageFrom: v })}
+        items={[
+          { id: 'store', label: t('create.imageFrom.store') },
+          { id: 'path', label: t('create.imageFrom.path') },
+        ]}
+      />
+      {form.imageFrom === 'store' ? (
+        <Select
+          aria-label={t('create.image')}
+          placeholder={t('create.image.pick')}
+          value={form.image || undefined}
+          onChange={(v) => patch({ image: v })}
+          options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
+          description={images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined}
+          errorMessage={images.isError ? t('create.imagesFail') : err('image')}
         />
-        {form.imageFrom === 'store' ? (
-          <Select
-            aria-label={t('create.image')}
-            placeholder={t('create.image.pick')}
-            value={form.image || undefined}
-            onChange={(v) => patch({ image: v })}
-            options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
-            description={images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined}
-            errorMessage={images.isError ? t('create.imagesFail') : err('image')}
-          />
-        ) : (
-          <TextField aria-label={t('create.imagePath')} mono value={form.imagePath} onChange={(v) => patch({ imagePath: v })} placeholder={t('create.path.placeholder')} description={t('create.imagePath.help')} errorMessage={err('imagePath')} spellCheck="false" autoComplete="off" />
-        )}
-      </Stack>
-    );
+      ) : (
+        pathField('imagePath', t('create.imagePath'), t('create.imagePath.help'))
+      )}
+    </Stack>
+  );
   const templateReveal = (
-      <Select
-        aria-label={t('create.template')}
-        placeholder={t('create.template.pick')}
-        value={form.template || undefined}
-        onChange={(v) => patch({ template: v })}
-        options={(templates.data ?? []).map((x) => ({ value: x.id, label: x.id, description: formatBytes(x.diskBytes) }))}
-        errorMessage={err('template')}
-      />
-    );
+    <Select
+      aria-label={t('create.template')}
+      placeholder={t('create.template.pick')}
+      value={form.template || undefined}
+      onChange={(v) => patch({ template: v })}
+      options={(templates.data ?? []).map((x) => ({ value: x.id, label: x.id, description: formatBinaryBytes(x.diskBytes) }))}
+      errorMessage={err('template')}
+    />
+  );
   const copyReveal = (
-      <Select
-        aria-label={t('create.copyOf')}
-        placeholder={t('create.copyOf.pick')}
-        value={form.copyOf || undefined}
-        onChange={(v) => patch({ copyOf: v, copyOfId: (rows ?? []).find((x) => x.name === v)?.vmId ?? null })}
-        options={stopped.map((n) => ({ value: n, label: n }))}
-        description={stopped.length === 0 ? t('create.copyOf.none') : t('create.copyOf.help')}
-        errorMessage={err('copyOf')}
-      />
-    );
-  const fileReveal = <TextField aria-label={t('create.filePath')} mono value={form.filePath} onChange={(v) => patch({ filePath: v })} placeholder={t('create.path.placeholder')} description={t('create.filePath.help')} errorMessage={err('filePath')} spellCheck="false" autoComplete="off" />;
+    <Select
+      aria-label={t('create.copyOf')}
+      placeholder={t('create.copyOf.pick')}
+      value={form.copyOf || undefined}
+      onChange={(v) => patch({ copyOf: v, copyOfId: (rows ?? []).find((x) => x.name === v)?.vmId ?? null })}
+      options={stopped.map((n) => ({ value: n, label: n }))}
+      description={stopped.length === 0 ? t('create.copyOf.none') : t('create.copyOf.help')}
+      errorMessage={err('copyOf')}
+    />
+  );
+  const fileReveal = pathField('filePath', t('create.filePath'), t('create.filePath.help'));
   // A template is offered only where the computer has some.
   const sources = SOURCES.filter((k) => k !== 'template' || (g?.templates === true && (templates.data ?? []).length > 0));
+
+  const systemCards: ChoiceCard<SystemKind>[] = SYSTEMS.map((k) => {
+    const why = g?.system[k];
+    const def = sizeOf(k);
+    const fw = k === 'windows-11' ? t('vm.firmware.uefi-secure-boot') : k === 'other' && g?.uefi === false ? t('vm.firmware.bios') : t('vm.firmware.uefi');
+    return {
+      value: k,
+      name: t(`create.system.${k}`),
+      line: why ? t(`create.system.${why}`) : t('create.system.line', { ram: formatBinaryBytes(def.memoryGib * GIB), cpus: def.vcpus, disk: formatBinaryBytes(def.diskGib * GIB), firmware: fw }),
+      ...(why ? { isDisabled: true } : {}),
+    };
+  });
+
+  const sourceCards: ChoiceCard<SourceKind>[] = sources.map((k) => ({
+    value: k,
+    name: t(`create.source.${k}`),
+    line: t(`create.source.${k}.line` as 'create.source.image.line'),
+    detail: k === 'image' ? imageReveal : k === 'template' ? templateReveal : k === 'copy' ? copyReveal : k === 'file' ? fileReveal : undefined,
+    detailWide: true,
+  }));
+
+  const onCheckHeld = async () => {
+    setChecking(true);
+    try {
+      const ok = await create.check();
+      if (!ok) setCheckNote(t('create.held.notYet'));
+    } finally {
+      setChecking(false);
+    }
+  };
+  const onStopConfirmed = async () => {
+    setAskStop(false);
+    if (was.current) was.current.dismissed = true;
+    const freed = await create.stopTracking();
+    if (!freed && was.current) was.current.dismissed = false;
+  };
+  const heldBody = `${t('create.held', { vm: heldName ?? '', name: computer })}${own ? '' : ` ${t('create.held.elsewhere')}`}${checkNote ? ` ${checkNote}` : ''}`;
 
   return (
     <Drawer
@@ -309,94 +372,104 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       size="lg"
       dirty={touched && heldName === null && made === null}
       footer={
-        // Held: the band above is the whole body, so the footer is Close only (no Unsaved changes, no Create VM that
-        // cannot be pressed, nothing to discard: what was typed comes back if a read proves it was not made).
-        held ? <DrawerCancel label={t('power.close')} /> : <FormFooter
-          dirty={touched && made === null}
-          requireDirty={false}
-          submitDisabled={!!create.held || gate.framed}
-          busy={create.busy || reading}
-          outcome={outcome}
-          error={ownWords ? undefined : refusal(create.outcome)} /* noDetails: only for this form's own refusal codes (CODES), whose sentence the kit map would replace; every other refusal passes error= */
-          submitLabel={t('create.go')}
-          onSubmit={() => void submit()}
-          onCancel={onClose}
-        />
+        held ? (
+          <Row gap={3} align="center" justify="end">
+            {own && <TextButton onPress={() => setAskStop(true)}>{t('create.held.stop')}</TextButton>}
+            <DrawerCancel label={t('power.close')} />
+          </Row>
+        ) : (
+          <FormFooter
+            dirty={touched && made === null}
+            requireDirty={false}
+            submitDisabled={!!create.held || gate.framed}
+            busy={create.busy || reading}
+            outcome={outcome}
+            error={nameKey || ownWords ? undefined : refusal(create.outcome)} /* noDetails: name refusals show on the field; own refusal codes use page sentences */
+            submitLabel={t('create.go')}
+            onSubmit={() => void submit()}
+            onCancel={onClose}
+          />
+        )
       }
     >
       {held ? (
-        <HeldBand
-          overlayId="vms-create-held"
-          text={t('create.held', { vm: heldName ?? '', name: computer })}
-          readOnly={!own}
-          note={checkNote}
-          attempt={create.hold}
-          onCheck={async () => {
-            const ok = await create.check();
-            if (!ok) setCheckNote(t('create.held.notYet'));
-          }}
-          onDismiss={async () => {
-            if (was.current) was.current.dismissed = true;
-            const freed = await create.stopTracking();
-            if (!freed && was.current) was.current.dismissed = false;
-          }}
-        />
+        <CardScope panelSections>
+          <AnatomySection
+            id="vms-create-held-state"
+            title={t('create.held.title')}
+            headless
+            state={{
+              kind: 'notHere',
+              icon: 'clock',
+              title: t('create.held.title'),
+              body: heldBody,
+              action: { id: 'create-check', label: t('create.held.check'), busy: checking, onPress: () => void onCheckHeld() },
+            }}
+          />
+          <ConfirmDialog
+            overlayId="vms-create-held"
+            isOpen={askStop}
+            onOpenChange={(o) => !o && setAskStop(false)}
+            title={t('create.held.stopTitle')}
+            body={t('create.held.stopBody')}
+            confirmIcon="x"
+            confirmLabel={t('create.held.stopGo')}
+            tone="danger"
+            onConfirm={() => void onStopConfirmed()}
+          />
+        </CardScope>
       ) : (
         <Form layout="bare" busy={create.busy || reading} onSubmit={() => void submit()}>
           <Stack gap={4}>
-            {top ? <Band tone={top.tone} size="table" /* noDetails: the form's own state (shown inside another page, still checking, the press's own list read sent nothing, or a fresh read showed the VM was not made); a failed list read has no details worth showing */>{top.text}</Band> : null}
-            <Verdict label={t('create.sum.label')} facts={facts.length === 0 ? undefined : <Facts label={t('create.sum.label')} items={SUMMARY_LINE ? factsLine(facts) : facts} columns={2} />} next={missing !== undefined && errors[missing] ? t(`create.next.${errors[missing]}`) : undefined}>
-              {t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}
-            </Verdict>
+            {top ? <Band tone={top.tone} size="table" /* noDetails: form preflight or not-made state; no rejection to show */>{top.text}</Band> : null}
+            <PanelSummary icon="computer" label={t('create.sum.label')} value={t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}>
+              {summaryMeta ? <RowNote>{summaryMeta}</RowNote> : null}
+            </PanelSummary>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.vm')}>
+            <SettingGroup variant="field" title={t('create.g.vm')}>
               <SettingRow label={t('create.name')} help={t('create.name.help')}>
                 {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />}
               </SettingRow>
-              <SettingRow label={t('create.system')} help={t('create.system.help')} align="start">
-                <RadioGroup
-                  aria-label={t('create.system')}
-                  options={SYSTEMS.map((k) => {
-                    const why = g?.system[k];
-                    return { value: k, label: t(`create.system.${k}`), ...(why ? { isDisabled: true, description: t(`create.system.${why}`) } : {}) };
-                  })}
-                  value={form.system}
-                  onChange={(v) => patch({ system: v })}
-                  errorMessage={err('system')}
-                />
-              </SettingRow>
-            </SettingGroup></Widget>
+            </SettingGroup>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.disk')}>
-              <SettingRow label={t('create.source')} align="start">
-                <RadioGroup
-                  aria-label={t('create.source')}
-                  options={sources.map((k) => ({ value: k, label: t(`create.source.${k}`), reveal: k === 'image' ? imageReveal : k === 'template' ? templateReveal : k === 'copy' ? copyReveal : k === 'file' ? fileReveal : undefined }))}
-                  value={form.source}
-                  onChange={(v) => patch({ source: v })}
-                />
-              </SettingRow>
-            </SettingGroup></Widget>
+            <FormSection title={t('create.system')} description={t('create.system.help')}>
+              <ChoiceCards<SystemKind>
+                label={t('create.system')}
+                options={systemCards}
+                value={form.system}
+                onChange={(v) => patch({ system: v })}
+              />
+              {err('system') ? <Band tone="danger" size="table" /* noDetails: form validation before send */>{err('system')}</Band> : null}
+            </FormSection>
 
-            <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.size')}>
-              <SettingRow label={t('create.memory')} help={roomMib !== null ? t('create.memory.help', { free: formatBytes(roomMib * MIB) }) : undefined}>
+            <FormSection title={t('create.g.disk')}>
+              <ChoiceCards<SourceKind>
+                label={t('create.source')}
+                options={sourceCards}
+                value={form.source}
+                onChange={(v) => patch({ source: v })}
+              />
+            </FormSection>
+
+            <SettingGroup variant="field" title={t('create.g.size')}>
+              <SettingRow label={t('create.memory')} help={roomMib !== null ? t('create.memory.help', { free: formatBinaryBytes(roomMib * MIB) }) : t('size.memoryHelp')}>
                 <NumberField aria-label={t('create.memory')} value={form.memoryGib ?? size.memoryGib} onChange={(v) => patch({ memoryGib: Number.isFinite(v) ? v : null })} minValue={BOUNDS.memoryGib.min} step={0.5} errorMessage={err('memory')} />
               </SettingRow>
-              <SettingRow label={t('create.vcpus')}>
+              <SettingRow label={t('create.vcpus')} help={t('size.cpuHelp')}>
                 <NumberField aria-label={t('create.vcpus')} value={form.vcpus ?? size.vcpus} onChange={(v) => patch({ vcpus: Number.isFinite(v) ? v : null })} minValue={BOUNDS.vcpus.min} step={1} errorMessage={err('vcpus')} />
               </SettingRow>
               {sized ? (
-                <SettingRow label={t('create.disk')} help={caps ? t('create.disk.help', { free: formatBytes(caps.freeDiskBytes) }) : undefined}>
+                <SettingRow label={t('create.disk')} help={caps ? t('create.disk.help', { free: formatBinaryBytes(caps.freeDiskBytes) }) : undefined}>
                   <NumberField aria-label={t('create.disk')} value={form.diskGib ?? size.diskGib} onChange={(v) => patch({ diskGib: Number.isFinite(v) ? v : null })} minValue={BOUNDS.diskGib.min} step={1} errorMessage={err('disk')} />
                 </SettingRow>
               ) : null}
               <SettingSwitch label={t('create.screen')} help={t('create.screen.help')} isSelected={form.screen} onChange={(v) => patch({ screen: v })} />
               <SettingSwitch label={t('create.autostart')} help={t('create.autostart.help')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
-            </SettingGroup></Widget>
+            </SettingGroup>
 
             <Disclosure title={t('create.advanced')} description={t('create.advanced.what')} isExpanded={advanced} onExpandedChange={setAdvanced}>
-              <Widget size="l" fit><SettingGroup variant="field" title={t('create.g.fixed')}>
-                <SettingRow label={t('create.firmware')}>
+              <SettingGroup variant="field" title={t('create.g.fixed')}>
+                <SettingRow label={t('create.firmware')} help={t('create.firmware.help')}>
                   <Select
                     aria-label={t('create.firmware')}
                     value={r?.firmware === 'bios' ? 'bios' : 'uefi'}
@@ -405,16 +478,16 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
                     errorMessage={err('firmware')}
                   />
                 </SettingRow>
-                <SettingSwitch label={t('create.secureBoot')} isSelected={r?.firmware === 'uefi-secure-boot'} isDisabled={r?.firmware === 'bios' || g?.secureBoot === false} onChange={(v) => patch({ secureBoot: v })} />
-                <SettingSwitch label={t('create.tpm')} isSelected={r?.tpm === true} isDisabled={g?.tpm === false} onChange={(v) => patch({ tpm: v })} />
+                <SettingSwitch label={t('create.secureBoot')} help={t(g?.secureBoot === false ? 'create.secureBoot.unavailable' : r?.firmware === 'bios' ? 'create.secureBoot.bios' : 'create.secureBoot.help')} isSelected={r?.firmware === 'uefi-secure-boot'} isDisabled={r?.firmware === 'bios' || g?.secureBoot === false} onChange={(v) => patch({ secureBoot: v })} />
+                <SettingSwitch label={t('create.tpm')} help={t(g?.tpm === false ? 'create.tpm.unavailable' : 'create.tpm.help')} isSelected={r?.tpm === true} isDisabled={g?.tpm === false} onChange={(v) => patch({ tpm: v })} />
                 <SettingRow label={t('create.bus')} help={t('create.bus.help')}>
                   <Select aria-label={t('create.bus')} value={r?.bus ?? 'virtio'} onChange={(v) => patch({ bus: v })} options={[{ value: 'virtio', label: t('create.bus.virtio') }, { value: 'sata', label: t('create.bus.sata') }]} />
                 </SettingRow>
                 <SettingSwitch label={t('create.hostCpu')} help={t('create.hostCpu.help')} isSelected={form.hostCpu} onChange={(v) => patch({ hostCpu: v })} />
-                <SettingSwitch label={t('create.agent')} isSelected={form.agent} onChange={(v) => patch({ agent: v })} />
-                <SettingSwitch label={t('create.console')} isSelected={form.console} onChange={(v) => patch({ console: v })} />
+                <SettingSwitch label={t('create.agent')} help={t('create.agent.help')} isSelected={form.agent} onChange={(v) => patch({ agent: v })} />
+                <SettingSwitch label={t('create.console')} help={t('create.console.help')} isSelected={form.console} onChange={(v) => patch({ console: v })} />
                 {g?.share ? <SettingSwitch label={t('create.share')} help={t('create.share.help')} isSelected={form.share} onChange={(v) => patch({ share: v })} /> : null}
-              </SettingGroup></Widget>
+              </SettingGroup>
             </Disclosure>
           </Stack>
         </Form>
@@ -422,7 +495,3 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     </Drawer>
   );
 }
-
-/** The summary's facts as one run of words ("Memory 2 GB · CPUs 2 · …"), where a grid would take the screen: one wide
- *  fact under the plate's own label, so it needs no label of its own. */
-const factsLine = (facts: readonly Fact[]): Fact[] => [{ label: '', value: facts.map((f) => `${f.label} ${String(f.value ?? '')}`).join(' · '), wide: true }];

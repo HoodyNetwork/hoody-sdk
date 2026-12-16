@@ -148,7 +148,7 @@ describe('the Inbox count', () => {
     await renderPage(page, { state: 'capped', path: `/notifications?sel=${ID0}` });
     await waitFor(() => expect(doneAckSends()).toEqual([ID0]), T);
     // 26 unread were listed; one is read now and kept in the list: 25 of the 311 still unread.
-    expect(await screen.findByText('25 of 311 unread', undefined, T)).toBeInTheDocument();
+    expect(await screen.findByText(/25 of 311 unread/, undefined, T)).toBeInTheDocument();
   });
 });
 

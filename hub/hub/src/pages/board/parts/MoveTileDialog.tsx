@@ -57,7 +57,7 @@ export function MoveTileDialog(p: {
         close();
       }}
     >
-      {capture && <RadioGroup label={t('move.to')} options={options} value={chosen} onChange={setPick} />}
+      {capture && <RadioGroup variant="cards" label={t('move.to')} options={options} value={chosen} onChange={setPick} />}
     </Dialog>
   );
 }

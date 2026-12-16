@@ -50,23 +50,27 @@ const unmountAll = () => cleanup();
 const css = readFileSync(path.join(import.meta.dirname, 'options.module.css'), 'utf8');
 
 describe('the Options drawer', () => {
-  it('names the tile, says Save reloads it, and Save waits for a change (aria-disabled, not disabled)', async () => {
+  it('names the tile, hides the idle Save footer until a change, then says Save reloads it', async () => {
     const onSave = vi.fn();
     render(<Host program="terminal" onSave={onSave} />);
     expect(within(dialog()).getByRole('heading', { name: 'Options for terminal-2' })).toBeInTheDocument();
     expect(within(dialog()).getByText('On atlas')).toBeInTheDocument();
+    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(within(dialog()).queryByText('Saving reloads terminal-2.')).toBeNull();
+    await press(section('Text'));
+    await type(within(dialog()).getByRole('textbox', { name: 'Font size' }), '18');
     expect(within(dialog()).getByText('Saving reloads terminal-2.')).toBeInTheDocument();
-    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     expect(saveButton()).not.toBeDisabled();
-    await press(saveButton());
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('a stopped tile says the options apply when it next opens; files warns to save work first', () => {
+  it('a stopped tile says the options apply when it next opens; files warns to save work first', async () => {
     const { unmount } = render(<Host program="terminal" running={false} onSave={() => undefined} />);
+    await press(section('Text'));
+    await type(within(dialog()).getByRole('textbox', { name: 'Font size' }), '18');
     expect(within(dialog()).getByText('Saved options apply when terminal-2 next opens.')).toBeInTheDocument();
     unmount();
-    render(<Host program="files" view="root" onSave={() => undefined} />);
+    render(<Host program="files" view="folder" onSave={() => undefined} />);
     expect(within(dialog()).getByText('Saving reloads files-2. Save your work in it first.')).toBeInTheDocument();
   });
 
@@ -74,10 +78,11 @@ describe('the Options drawer', () => {
     const onSave = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<Host program="terminal" params={{ cursorStyle: 'bar' }} onSave={onSave} />);
-    expect(section('Cursor')).toHaveAttribute('aria-expanded', 'true');
-    expect(section('Text')).toHaveAttribute('aria-expanded', 'false');
+    expect(section('Cursor')).toHaveAttribute('aria-current', 'true');
+    expect(section('Text')).not.toHaveAttribute('aria-current');
     await press(section('Text'));
-    expect(section('Cursor')).toHaveAttribute('aria-expanded', 'false');
+    expect(section('Cursor')).not.toHaveAttribute('aria-current');
+    expect(section('Text')).toHaveAttribute('aria-current', 'true');
     const size = within(dialog()).getByRole('textbox', { name: 'Font size' });
     await act(async () => {
       fireEvent.change(size, { target: { value: '18' } });
@@ -127,14 +132,14 @@ describe('the Options drawer', () => {
     const page = within(dialog()).getByRole('textbox', { name: 'Page' });
     await type(page, 'docs.example.com');
     expect(within(dialog()).getByText('Start with http:// or https://')).toBeInTheDocument();
-    await press(section('Side panel'));
-    expect(section('Side panel')).toHaveAttribute('aria-expanded', 'false');
+    await press(section('Session'));
+    expect(section('Side panel')).not.toHaveAttribute('aria-current');
     expect(within(dialog()).getByText('1 to fix')).toBeInTheDocument();
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     await press(saveButton());
     await wait();
     expect(onSave).not.toHaveBeenCalled();
-    expect(section('Side panel')).toHaveAttribute('aria-expanded', 'true');
+    expect(section('Side panel')).toHaveAttribute('aria-current', 'true');
     expect(document.activeElement).toBe(within(dialog()).getByRole('textbox', { name: 'Page' }));
   });
 
@@ -253,10 +258,10 @@ describe('the Options drawer', () => {
       expect(onSave).toHaveBeenCalledWith({ view, params });
     });
 
-    it('a tile that already holds its folder opens unchanged: Save waits for a change', () => {
+    it('a tile that already holds its folder opens unchanged: Save stays hidden until a change', () => {
       render(<Host program="files" view="folder" params={{ path: '/srv' }} onSave={() => undefined} />);
       expect(box('Folder')).toHaveValue('/srv');
-      expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+      expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
     });
 
     it('a tile saved with no view opens on the start view, not a view that needs a field it never had', () => {
@@ -272,7 +277,8 @@ describe('the Options drawer', () => {
     const onSave = vi.fn();
     render(<Host program="files" view="folder" params={{ path: '/srv', sort: 'size' }} onSave={onSave} />);
     expect(within(dialog()).getByRole('radio', { name: 'A folder' })).toBeChecked();
-    await press(within(dialog()).getByRole('button', { name: 'Reset all' }));
+    await press(within(dialog()).getByRole('button', { name: 'More' }));
+    await press(screen.getByRole('menuitem', { name: 'Reset all' }));
     expect(within(dialog()).getByRole('radio', { name: 'Root folder' })).toBeChecked();
     expect(onSave).not.toHaveBeenCalled();
     await press(saveButton());
@@ -311,7 +317,7 @@ describe('the Options drawer', () => {
 
   it('dirty close asks first, inline', async () => {
     render(<Host program="terminal" onSave={() => undefined} />);
-    expect(section('Session')).toHaveAttribute('aria-expanded', 'true');
+    expect(section('Session')).toHaveAttribute('aria-current', 'true');
     await act(async () => {
       fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Start in' }), { target: { value: '/srv' } });
     });
@@ -427,12 +433,12 @@ describe('display options of the catalogue', () => {
     expect(onSave).toHaveBeenLastCalledWith({ params: { readonly: true } });
   });
 
-  it('a stored tile the load kept whole shows no stale-options notice and Save waits for a change', () => {
+  it('a stored tile the load kept whole shows no stale-options notice and hides Save until a change', () => {
     const t = parseProgramTile({ project: 'p1a2b3', computer: 'c0ffee', program: 'display', session: 1, params: { readonly: true } });
     expect(t?.dropped).toBeUndefined();
     render(<Host program="display" params={t?.params} dropped={t?.dropped} onSave={() => undefined} />);
     expect(within(dialog()).queryByText('Some saved options no longer apply and will be removed when you save.')).toBeNull();
-    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
   it('no recording, retry or removed row is drawn in any section', async () => {
@@ -521,7 +527,8 @@ describe('the panel: help lines and the phone layout', () => {
     expect(within(dialog()).queryByRole('textbox', { name: 'Theme JSON' })).toBeNull();
     unmount();
     render(<Host program="terminal" params={{ theme: { foreground: '#ffeeaa' } }} onSave={() => undefined} />);
-    await press(within(dialog()).getByRole('button', { name: 'Reset all' }));
+    await press(within(dialog()).getByRole('button', { name: 'More' }));
+    await press(screen.getByRole('menuitem', { name: 'Reset all' }));
     expect(within(dialog()).queryByRole('textbox', { name: 'Theme JSON' })).toBeNull();
   });
 

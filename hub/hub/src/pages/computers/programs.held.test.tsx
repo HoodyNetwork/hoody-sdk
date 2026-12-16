@@ -15,8 +15,16 @@ async function menu(): Promise<HTMLElement> {
   return screen.findByRole('menu');
 }
 // The row is drawn again on every change: read it afresh each time. The pill shows short words; the full sentence
-// is its tooltip.
-const shows = (text: string) => waitFor(async () => expect(within(await web()).getByTitle(text)).toBeInTheDocument(), { timeout: 8000 });
+// is the word's tip: pressing the word shows it, and while it shows it is the word's accessible description.
+const pill = async () => within(await web()).findByRole('button', { name: strings['op.pill.pending'] }, { timeout: 8000 });
+async function shows(text: string) {
+  const word = await pill();
+  await userEvent.click(word);
+  expect(word).toHaveAccessibleDescription(text);
+  await userEvent.keyboard('{Escape}');
+  expect(word).not.toHaveAccessibleDescription(text);
+}
+const noPill = () => waitFor(async () => expect(within(await web()).queryByRole('button', { name: strings['op.pill.pending'] })).toBeNull(), { timeout: 8000 });
 async function stop() {
   await userEvent.click(within(await menu()).getByRole('menuitem', { name: strings['prog.stop'] }));
 }
@@ -41,7 +49,7 @@ describe('computers: a held program press, by its sender', () => {
     // Dismiss after the remount frees this page's own change in core (the warned confirm first).
     await userEvent.click(within(m).getByRole('menuitem', { name: strings['held.dismiss'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['held.dismissGo'] }));
-    await waitFor(async () => expect(within(await web()).queryByTitle(strings['op.pending'])).toBeNull(), { timeout: 8000 });
+    await noPill();
   });
 
   it('a press the Programs page sent is read-only here: no Check again, no Dismiss', async () => {
@@ -70,7 +78,7 @@ describe('computers: a held program press, by its sender', () => {
     await userEvent.keyboard('{Escape}');
     // The Programs page frees it: the row clears here.
     await act(async () => { expect(await programs.dismiss({ id: '1' }, hold)).toBe(true); });
-    await waitFor(async () => expect(within(await web()).queryByTitle(strings['op.pendingElsewhere'])).toBeNull(), { timeout: 8000 });
+    await noPill();
   });
 
   it('Check on Programs makes the held computer current first, so the Programs page shows it', async () => {

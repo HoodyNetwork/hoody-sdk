@@ -2,7 +2,8 @@
 // its first step once.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { focusedNode, semanticsOf } from '../../term/prim/semantics';
+import { focusedNode, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
+import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -16,7 +17,8 @@ const count = (frame: string, words: string): number => frame.split(words).lengt
 test('80x24, Setup: "What to connect" is said once, by the step', async () => {
   s = await renderPage({ page: 'tunnels', cols: 80, rows: 24, path: '/tunnels?setup=new' });
   const f = await s.settle();
-  expect(f).toContain('Put a laptop app online');
+  const r = s.renderer as unknown as { root: never; stdin: never };
+  expect(queryAllByRole(semanticsOf(r), 'radio', { name: strings['setup.expose'] })).toHaveLength(1);
   expect(count(f, 'What to connect')).toBe(1);
 }, 240_000);
 
@@ -30,6 +32,6 @@ test('80x24, rows that appeared: New sits beside "Inside this computer", never o
   await s.keys.press('enter');
   let f = await s.settle();
   for (let i = 0; i < 20 && !f.includes('127.0.0.2:5432'); i++) { await new Promise((r) => setTimeout(r, 250)); f = await s.settle(); }
-  expect(f).toContain('Inside this computer ◆ New');
+  expect(f).toMatch(/Inside this computer\s+◆ New/);
   expect(f.split('\n').filter((line) => /^[\s█▌]*◆ New[\s█]*$/.test(line))).toEqual([]);
 }, 240_000);

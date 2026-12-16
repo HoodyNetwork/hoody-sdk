@@ -351,10 +351,11 @@ describe('the Activity CSS', () => {
     expect(rule('.activity')).not.toMatch(/min-height|min-block-size/);
   });
 
-  it('below the phone breakpoint the Activity head wraps: title and state, then the rest, nothing shrinks past its box', () => {
+  it('below the phone breakpoint the Activity head wraps, the archive count resets its inline start margin, and nothing shrinks past its box', () => {
+    expect(rule('.logHead')).toMatch(/flex-wrap: wrap;/);
     const b = block('width < 600px');
     expect(b).not.toBe('');
-    expect(rule('.logHead', b)).toMatch(/flex-wrap: wrap;/);
-    expect(rule('.logHead > *', b)).toMatch(/min-width: 0;/);
+    expect(rule('.logArchive', b)).toMatch(/margin-inline-start: 0;/);
+    expect(rule('.logHead > *', b)).toMatch(/min-inline-size: 0;/);
   });
 });

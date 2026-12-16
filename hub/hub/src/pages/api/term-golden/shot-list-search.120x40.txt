@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     [Use with your agent]
- Computers             │  Every endpoint of the Hoody API, how to call it, and its docs page.
- Files                 │
- Bots                  │   Endpoints   Overview
- Board                 │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  / waitlist                 Service ▾                                 2 endpoints  [↻ Refresh]
-                       │
-On atlas ▾             │        Method               Path                         Summary
- Programs              │  ▾ Account API · 1 resource · 2 endpoints
- Schedules             │    ▾ Waitlist · 2 endpoints
- Scripts               │         PATCH               /api/v1/waitlist             Enrich an existing waitlist signup
- Logs                  │         POST                /api/v1/waitlist             Join the Hoody waitlist
+ Home                  │  Connect agents and tools                                                [Use with your agent]
+ Computers             │  Search by path, name or operation ID. Open an endpoint for examples and
+ Files                 │  documentation.
+ Bots                  │
+ Email               3 │   Connect   Endpoints
+ Domains               │  ──────────━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / waitlist                 Service ▾                                 2 endpoints  [↻ Refresh]
+ Vault                 │
+                       │        Method               Path                         Summary
+On atlas ▾             │  ▾ Account API · 1 resource · 2 endpoints Waitlist
+ Programs              │    ▾ Waitlist · 2 endpoints
+ Schedules             │         PATCH               /api/v1/waitlist             Enrich an existing waitlist signup
+ Scripts               │         POST                /api/v1/waitlist             Join the Hoody waitlist
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

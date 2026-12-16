@@ -145,7 +145,9 @@ describe('Tabs badgeUnit', () => {
   it('with a unit the badge reads "9 programs", and those words are the badge part of the tab name', () => {
     render(<Tabs label="Computer" items={[{ id: 'a', label: 'Programs', badge: 9, badgeUnit: unit }]} />);
     expect(screen.getByRole('tab', { name: 'Programs 9 programs' })).toBeTruthy();
-    expect(screen.getByText('9 programs').className).toBe(ts.badge);
+    const count = screen.getByRole('tab').querySelector(`.${ts.badge}`);
+    expect(count).toHaveTextContent('9 programs');
+    expect(count?.querySelector(`.${ts.badgeUnit}`)).toHaveTextContent('programs');
   });
 
   it('a count string takes the unit too; a word badge keeps its words', () => {

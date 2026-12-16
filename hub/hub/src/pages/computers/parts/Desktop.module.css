@@ -1,0 +1,191 @@
+/* The desktop window groups the toolbar, screen and keyboard handoff. */
+.window {
+  container: desktop-window / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-card);
+}
+
+/* The head: mark, the desktop's name (or the switcher), one state as dot + word, one sentence, the one way out. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-top);
+}
+
+.ident {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.title {
+  font: var(--t-stat);
+  letter-spacing: var(--tracking-title);
+  color: var(--hx-feature-ink);
+}
+
+/* The state: dot + word in the body font, beside the name. */
+.ident .state {
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+}
+
+/* Every tool and the way out, at the bar's end: they wrap under the name only when the window is narrow. */
+.headTools {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+}
+
+.fieldLabel {
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+  color: var(--hx-muted);
+}
+
+.notes {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.notes:empty {
+  display: none;
+}
+
+/* The body: the screen, or what stands in its place (stopped, stopping, a result to read). */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  padding: var(--sp-5);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.body[data-fill] {
+  gap: 0;
+  padding: 0;
+}
+
+.stage {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--sp-3);
+  min-block-size: calc(var(--sp-6) * 6);
+  padding: var(--sp-5);
+}
+
+/* The screen: the frame at a desktop's shape, edge to edge in the window. Until it loads a skeleton covers it and the
+   frame itself is hidden, so a blank frame never reads as a working desktop. */
+.screen {
+  position: relative;
+  inline-size: 100%;
+  min-inline-size: 0;
+  aspect-ratio: 16 / 10;
+  min-block-size: 240px;
+  max-block-size: 78vh;
+  background: var(--hx-fill);
+}
+
+.frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.screen[data-desktop='loading'] .frame {
+  visibility: hidden;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+}
+
+.slow {
+  padding: var(--sp-3) var(--sp-5);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* The foot: the way back to the Hub's own keys, and why it is there. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-5);
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-card-rail);
+}
+
+.foot:focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: calc(var(--bw-2) * -1);
+}
+
+.keys {
+  flex: 1 1 28ch;
+  min-inline-size: 0;
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+@container desktop-window (width < 600px) {
+  .head {
+    padding: var(--sp-4);
+  }
+
+  .headTools {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .notes,
+  .foot,
+  .slow {
+    padding-inline: var(--sp-4);
+  }
+
+  .body {
+    padding: var(--sp-4);
+  }
+
+  .body[data-fill] {
+    padding: 0;
+  }
+}

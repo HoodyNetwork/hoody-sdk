@@ -8,5 +8,6 @@
   "path.noMatch": "Tidak ada yang cocok.",
   "path.hidden": "Ketik titik untuk melihat nama tersembunyi.",
   "path.inside": "Path berada di dalam {{root}}.",
-  "path.outside": "Hanya path di dalam {{root}} yang ditampilkan."
+  "path.outside": "Hanya path di dalam {{root}} yang ditampilkan.",
+  "path.typeSlash": "Awali dengan / untuk melihat folder atau tekan Telusuri."
 }

@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── Your free server is under review ─────────────────────────────────────────█
- The Hoody team reviews your account first. If approved, this page shows      █
- what happens next. In most cases your free server is added                   █
- automatically.                                                               █
+ ── Your request is under review ─────────────────────────────────────────────█
+ The Hoody team is reviewing your request for a free server. You’ll see       █
+ the decision here.                                                           █
                                                                               █
- │ i To add details for the review, write to us from      [Open Support]      █
- │   Support.                                                                 █
+ To add details for the review, write to us from Support.                     █
                                                                               █
- [Check again]                                                                █
+ [Check again] [Open Support]                                                 █
  ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
+ Your own computers in the cloud, each with an                        [× Hide]█
+ AI agent. Reach them from anywhere.                                          █
 
- ⇗ The tour is an animated page that plays on the web Hub.
- [c Copy link] [r QR code]
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
+
+ Open-source SDK and CLI
+
+ [Star on GitHub]
  ─────────────────────────────────────────────────────────────────────────────
  HOW HOODY FITS TOGETHER
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

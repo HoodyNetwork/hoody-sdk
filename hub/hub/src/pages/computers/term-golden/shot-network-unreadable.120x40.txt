@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
- Scripts               │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Logs                  │  Internet access      Allowed                    Firewall             4 of 500 █░░░░░░░░░    █
- Tunnels               │                                                                                              █
- Notes                 │  Traffic leaves from  Can't tell                                                             █
- AI                    │                                                                                              █
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
+ Programs              │  │ Traffic leaves from Can't tell                                                           │█
+ Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Notes                 │  Whether atlas can open new connections to the internet.                                     █
+ AI                    │      ✓ Allowed atlas can open connections to the internet.                                   █
  VMs                   │                                                                                              █
-                       │  ── Internet access ⓘ ─────────────────────────────────────────────  Block internet access  ─█
-Account                │  Whether atlas can open new connections to the internet.                                     █
- Plans & Billing       │  ✓ Allowed atlas can open connections to the internet.                                       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  ── Where your traffic comes out ────────────────────────────────────────────────────────────█
- Notifications      26 │                      [Exit addresses in the docs] [VPN inside a computer]  Use another exit… █
- Account               │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
- + Rent servers        │  ✗ Could not read atlas's exit setting. The server had a problem. Try   · [Try again] Details█
- Guide                 │    again in a moment.                                                                        ▀
- Support               │
-                       │   Your app  →  atlas's proxy  →  Exit                                  The internet
-                       │                                  ?                                     websites and services
-                       │
-                       │
-                       │
+                       │  ✗ Could not read atlas's exit setting. The server had a problem. Try   · [Try again] Details█
+                       │    again in a moment.                                                                        █
+Account                │                                                                                              █
+ Plans & Billing       │                                   Exit                                The internet
+ Referrals             │    Your app  →  atlas's proxy  →  Can't tell                          websites and services
+ Keys and tokens       │
+ API                   │  Exit addresses in the docs  VPN inside a computer
+ Notifications      26 │
+ Account               │
                        │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
-                       │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-                       │      Action          Traffic                      From or to      Note
+ + Rent servers        │  Anything not blocked is allowed. A block always wins over an allow,
+ Guide                 │  whatever the order.
+ Support             2 │  ▾ Inbound · 3
+                       │       ×  Block TCP port 3306                                                         [Edit] ⋯
+hub.example.test       │          198.51.100.0/24 · Old office
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

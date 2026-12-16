@@ -22,11 +22,11 @@ describe('Facts layout="line"', () => {
     expect(dl.parentElement!.className).toMatch(/line/);
   });
 
-  it('wraps as one row of pairs, the label in the small caps label face; no cells, no rules', () => {
+  it('wraps as one row of pairs, the label in the small body face; no cells, no rules', () => {
     expect(rule('.line .facts')).toMatch(/display:\s*flex/);
     expect(rule('.line .facts')).toMatch(/flex-wrap:\s*wrap/);
-    expect(rule('.line .factLabel')).toMatch(/font:\s*var\(--t-label\)/);
-    expect(rule('.line .factLabel')).toMatch(/text-transform:\s*var\(--case-caps\)/);
+    expect(rule('.line .factLabel')).toMatch(/font:\s*var\(--t-small\)/);
+    expect(rule('.line .factLabel')).not.toMatch(/text-transform/);
     expect(rule('.line .fact')).not.toMatch(/border/);
   });
 });

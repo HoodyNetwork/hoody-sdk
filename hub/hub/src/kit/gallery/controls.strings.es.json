@@ -34,5 +34,13 @@
   "label.radio": "Plan",
   "label.tabs": "Secciones",
   "sec.tabsRow": "Pestañas en una fila de controles de la barra de herramientas",
-  "sec.tabsRowDesc": "toolbarRow: las pestañas van sobre la línea, los controles de ambos lados quedan 8 px por encima y la etiqueta de la pestaña abierta queda alineada con ellos."
+  "sec.tabsRowDesc": "toolbarRow: las pestañas van sobre la línea, los controles de ambos lados quedan 8 px por encima y la etiqueta de la pestaña abierta queda alineada con ellos.",
+  "frame.title": "Tamaños de los controles",
+  "frame.meta": "Cambia el tamaño de toda la fila. Ambos tamaños conservan el área táctil completa.",
+  "frame.regular": "Normal",
+  "frame.compact": "Compacto",
+  "frame.reset": "Restablecer ejemplo",
+  "filter.label": "Control",
+  "filter.all": "Todos los controles",
+  "filter.empty": "No hay controles que coincidan. Cambia de control o borra la búsqueda."
 }

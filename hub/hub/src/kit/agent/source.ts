@@ -8,6 +8,7 @@ import type { Capability, Action, CapFacts } from './capability';
 import type { DecidedView, GateView, GateChoice } from './GateCard';
 import type { RateLimitReading } from './rateLimit';
 import type { ShellJobStops } from './shellJobStop';
+import type { agent } from '@core';
 
 /** The canonical conversation reference: a computer by handle, a realm, a session id. */
 export interface ConvRef {
@@ -17,6 +18,7 @@ export interface ConvRef {
   realm: string;
   sid: string;
 }
+/** Build a stable lookup key for a conversation. */
 export const convKey = (r: ConvRef): string => `${r.computer}|${r.realm}|${r.sid}`;
 
 /** How much of the conversation this holder wants live: the stream, the state reads, or nothing (aggregated per handle). */
@@ -26,12 +28,15 @@ export type Watch = 'stream' | 'state' | 'off';
 export type WatchRank = 'open' | 'focused' | 'dock' | 'visible' | 'bot';
 
 /** What a send or decision came to. `unknown` is never shown as done or failed. */
+export type AskRetryConfirmation = (confirm: () => Promise<SendOutcome>) => void;
 export type SendOutcome = { k: 'done' } | { k: 'refused'; code: string } | { k: 'unknown' };
 
 export interface GateRef { id: string; generation: number }
 export type Decision = { choice: GateChoice; reason?: string };
 export type Answer = string | Record<string, string>;
 export interface Draft {
+  /** A decline belongs to the question the person saw, even if a new card has replaced it. */
+  decline?: GateRef;
   text: string;
   images?: readonly { name: string; mime: string; data: string }[];
   /** Text files, each its own part of the message (the host's file and message size rules), never folded into `text`. */
@@ -86,13 +91,15 @@ export interface FileView {
   /** A picture that was sent but can no longer be shown (the agent cannot serve it). */
   gone?: true;
 }
-export type ConvBlock =
+export type CreditLinks = { switchHref: string } & ({ upgradeHref: string } | { modelsHref: string });
+
+export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pending'; operation?: string } & (
   | { k: 'user'; key: string; text: string; at: number; files?: readonly FileView[]; note?: { text: string; bad?: boolean };
       /** The request this row stands for, named as the journal names it (the identity Check, resend, retry and take-back bind to; the
        *  block `key` is not one). Absent when the host cannot name it. */
       req?: PendingRef;
       /** The row actions on offer now, in display order; absent or empty: none. */
-      actions?: readonly RowAction[];
+      actions?: readonly RowAction[]; retryChecking?: true;
       /** Queued for the agent and not read by it yet: while a card waits, such a message at the end is drawn after the cards. */
       queued?: true;
       /** Sent into a turn that was already running (the agent reads it at a later step): it does not start a turn of its own. */
@@ -104,6 +111,10 @@ export type ConvBlock =
   // drawn as a reply's markdown; never a message of the person's (no "You", no row actions).
   | { k: 'summary'; key: string; text: string }
   | { k: 'reply'; key: string; text: string; streaming: boolean; final: boolean; cost: number | null; at: number | null; cut?: string;
+      /** The turn's own automatic review runs: this answer may still be replaced. Drawn with an "Under review" mark. */
+      underReview?: true;
+      /** Plain-language explanation for a saved diagnostic. Copy and turn actions retain the original reply. */
+      explanation?: { text: string; link?: { label: string; href: string } };
       /** The 0-based index of the completed turn this reply closes (the transcript's turn_boundaries, the index fork and trim take). Absent
        *  while the reply streams, for the live tail, or when the host has not read the boundaries: such a reply has no turn menu. */
       turn?: number;
@@ -111,14 +122,25 @@ export type ConvBlock =
        *  the snapshot's `edits` (memory only), never a block's. */
       files?: number }
   | { k: 'decided'; key: string; d: DecidedView }
+  // The automatic review of a turn's work, as the agent reported it (core's parser), drawn by the kit in its own words: the step that
+  // runs (Stop on it is the turn's Stop, or for a review a person asked for the cancel of the task that records it), then the report.
+  // `since`: when this page saw it start (Unix ms); absent: it did not, and no time is shown. Never a turn of the person's.
+  // `stop`: this page's Stop of a review a person asked for (a turn's own review stops with the turn): on its way, forwarded, its answer
+  // lost (may have gone through: only Check again), or refused.
+  | { k: 'review'; key: string; review: agent.AutoReview; since?: number; stop?: 'sending' | 'sent' | 'unknown' | 'refused';
+      /** The turn ended while this review was shown running and its report could not be read: it no longer runs, and how it ended
+       *  is not known. */
+      lost?: true }
   // `recheck`: the turn's outcome is not known ("Couldn't tell"); an active source with `recheckOutcome` offers Check again on it.
   // `stop`: the line says a Stop's answer never came (it may have gone through): a composer adds no Stop note beside it
   // (useConvComposer stopShown), so the chat says it once.
   // `link`: the Hub page where the next step is taken (a failure no Retry helps: the models page), drawn as a button beside it.
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; recheck?: true; stop?: true; link?: { label: string; href: string } };
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; credit?: CreditLinks; link?: { label: string; href: string } });
 
 export interface GateEntry {
   key: string;
+  /** A queued reply was refused while this same question stayed open. */
+  declineRefused?: true;
   /** The gate this card was drawn for: a decision names it, never a gate that replaced it before the repaint. */
   ref: GateRef;
   gate: GateView;
@@ -192,6 +214,9 @@ export interface ConvSnapshot {
   /** The blocks are this browser's saved copy of the chat (`at`: when it was kept), shown while its computer is read; they go
    *  as soon as the computer answers. A saved copy is never merged with the answer and nothing in it can be acted on. */
   saved?: { at: number };
+  older?: readonly ConvBlock[];
+  /** Opaque identity of the accepted snapshot. A changed target invalidates confirmation. */
+  historyVersion?: object;
   /** Where it runs; absent while unknown. */
   meta?: ConvMeta;
   /** The running turn's id as the agent named it; absent while no turn runs or before the agent named it. The same turn keeps
@@ -220,6 +245,10 @@ export interface ConvSnapshot {
 
 /** The read side. */
 export interface ConversationSource {
+  stopTrackingTrim?(attempt: object): void;
+  refreshHistory?(): void;
+  validateTrim?(turn: number, version: object): Promise<boolean>;
+  removeEarlier?(): Promise<boolean>;
   readonly kind: 'session' | 'bot';
   readonly ref: ConvRef | { bot: string };
   snapshot(): ConvSnapshot;
@@ -273,7 +302,13 @@ export interface DraftFile {
 }
 
 /** The activated source: the only way to send, stop, decide, answer or check. */
+/** A read of the session's review reports: the reports, or what refused it (`error` null: an answer that is not the contract's). */
+/** `wait`: the chat is not bound to its session yet (it is still opening), so nothing was read: read again once it is. */
+export type ReviewReportsRead = { ok: true; reports: readonly agent.ReviewReport[] } | { ok: false; error: unknown } | { ok: 'wait' };
+
 export interface ActiveSource extends ConversationSource {
+  /** A confirmed trim keeps the named turn and everything before it. */
+  trimmed?(last: number, version?: object): void;
   send(d: Draft, o?: { autoApproveTurn?: boolean }): Promise<SendOutcome>;
   stop(scope: 'turn' | 'chat'): Promise<SendOutcome>;
   decide(g: GateRef, d: Decision): Promise<SendOutcome>;
@@ -283,12 +318,21 @@ export interface ActiveSource extends ConversationSource {
   /** Reads the conversation again for a turn whose outcome is not known (a line with `recheck`); never sends. Absent on a
    *  source whose host cannot. */
   recheckOutcome?(): void;
+  /** Stops the review a person asked for that task `taskId` records (a review block with `requested`): sent once, checked against
+   *  can('stopReview') at the press. `done` says only that the agent took the request; the review's report says how it ended.
+   *  `unknown`: the answer was lost, and only `checkReview` reads it back. Absent on a source whose host cannot. */
+  stopReview?(taskId: string): Promise<SendOutcome>;
+  /** Reads back how the review a person asked for ended, after a Stop whose answer was lost (its report); never sends. */
+  checkReview?(): void;
+  /** Reads the session's review reports (the agent keeps the newest 16), newest first: a read only. Absent on a source whose host
+   *  cannot. */
+  reviewReports?(): Promise<ReviewReportsRead>;
   /** Send again a message the agent definitely did not take (a row with `resend` on offer): the host's own resend, which never asks
    *  a key that was tried again. `done` only on proof it was taken; a refusal when the row is no longer Not sent; otherwise `unknown`.
    *  Absent on a source whose host offers no row actions (no row then lists any). */
   resend?(p: PendingRef): Promise<SendOutcome>;
   /** Retry the prompt of a turn that failed (a row with `retry` on offer), as a new message with its own text and files. */
-  retry?(p: PendingRef): Promise<SendOutcome>;
+  retry?(p: PendingRef, ask?: AskRetryConfirmation): Promise<SendOutcome>;
   /** Take a Not sent message back to the draft (a row with `takeBack` on offer). A local change: nothing is sent. */
   takeBack?(p: PendingRef): TakeBack;
   /** Ask the agent to take a queued follow-up back (a row with `withdraw` or `editQueued` on offer). `then`: what the press was for; with
@@ -343,4 +387,5 @@ export interface ActiveSource extends ConversationSource {
 /** A gate card's identity in the page (its wrap's data-gate-key): key, gate id and generation. */
 export const gateIdOf = (g: GateEntry): string => `${g.key}:${g.ref.id}:${g.ref.generation}`;
 
+/** Check whether the conversation source remains active. */
 export const isActive = (s: ConversationSource): s is ActiveSource => typeof (s as Partial<ActiveSource>).send === 'function';

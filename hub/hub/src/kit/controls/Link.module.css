@@ -7,7 +7,7 @@
   text-underline-offset: 3px;
 }
 
-/* "Blue go": a link that goes somewhere is blue, the same blue at rest and on hover, underlined on
+/* A link that goes somewhere is blue, the same blue at rest and on hover, underlined on
    hover. inline (running text) and nav (a row's "Open", a footer link, a page link) look alike. */
 .inline {
   color: var(--hx-link);

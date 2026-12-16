@@ -1,0 +1,5 @@
+/* Keep the Questions rows and their keyboard rings inside the settings frame.
+   The kit still owns each disclosure, including its full touch height. */
+.models [data-faq-title] + div {
+  padding-inline: var(--sp-3);
+}

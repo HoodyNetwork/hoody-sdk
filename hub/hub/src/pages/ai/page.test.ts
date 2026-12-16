@@ -45,7 +45,8 @@ describe('the page in each state', () => {
     await renderPage(page, { path: '/ai/models', state: 'needsKey' });
     await userEvent.click(await screen.findByRole('button', { name: strings['now.useFree'] }, SLOW));
     const dialog = await screen.findByRole('alertdialog', undefined, SLOW);
-    expect(within(dialog).getByText(/Hoody Free/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: /Hoody Free/ })).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/Hoody Free/).length).toBeGreaterThanOrEqual(2);
   });
 
   // The pick chooser offers Your own endpoint under its list itself (kit ModelPickBody); no directory step before it.

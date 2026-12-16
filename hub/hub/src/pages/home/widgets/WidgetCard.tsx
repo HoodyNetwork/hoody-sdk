@@ -48,7 +48,7 @@ export function UrlWidgetCard({ card, web, onHide }: Props) {
   ];
   const nameBad = renaming !== null && cleanName(renaming) === null;
   return (
-    <Widget size={card.size} className={s.card} title={<WidgetTitle><bdi>{name}</bdi></WidgetTitle>} menu={menu} flush={card.frame}>
+    <Widget size={card.size} title={<WidgetTitle><bdi>{name}</bdi></WidgetTitle>} menu={menu} flush={card.frame}>
       <div className={s.body} data-size={card.size} data-frame={card.frame || undefined}>
         {card.frame ? (
           <Frame key={generation} url={card.url} name={name} />
@@ -71,6 +71,8 @@ export function UrlWidgetCard({ card, web, onHide }: Props) {
       </div>
       <Dialog
         overlayId="home-widget-rename"
+        centered
+        primaryIcon="pen"
         isOpen={renaming !== null}
         onOpenChange={(open) => !open && setRenaming(null)}
         title={t('rename.title')}
@@ -84,6 +86,7 @@ export function UrlWidgetCard({ card, web, onHide }: Props) {
       </Dialog>
       <ConfirmDialog
         overlayId="home-widget-remove"
+        confirmIcon="trash"
         isOpen={removing}
         onOpenChange={setRemoving}
         tone="danger"

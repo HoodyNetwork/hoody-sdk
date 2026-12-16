@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New email                                                                            [× Close]
+ Computers             │ A plain text email.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ │ ! Sending isn't part of your plan. Change your plan in your Hoody account to send email.   █
+ Domains               │                                                                                              █
+ Board                 │ From (unavailable)                                                                           █
+ Demo                  │ │ ada@hoody.email ▾                                                                          █
+ Vault                 │                                                                                              █
+                       │ To (unavailable)                                                                             █
+On atlas ▾             │ │ ___________________________________________________________________________________________█
+ Programs              │                                                                                              █
+ Schedules             │ [+ Add Cc] [+ Add Bcc]                                                                       █
+ Scripts               │                                                                                              █
+ Logs                  │ Subject (read only)                                                                          █
+ Tunnels               │ │ ___________________________________________________________________________________________█
+ Notes                 │                                                                                              █
+ AI                    │ Message (read only)                                                                          █
+ VMs                   │ │ Write your message…                                                                       │█
+                       │                                                                                              █
+                       │ [Attach files]                                                                               █
+                       │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │ Add my signature                [■ on ]                                                      █
+Account                │ Adds your mailbox signature at                                                               █
+ Plans & Billing       │ the end of this message.                                                                     █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Account               │                                                                                              █
+                       │ Add an unsubscribe link         [□ off]
+ + Rent servers        │ For newsletters.
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                               [Cancel]   Send
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

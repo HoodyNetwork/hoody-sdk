@@ -40,11 +40,8 @@
 }
 
 .body[data-frame] .address {
-  padding: 0 var(--sp-3) var(--sp-2);
-}
-
-.card {
-  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
 .row {
@@ -52,8 +49,25 @@
   align-items: center;
   gap: var(--sp-2);
   min-block-size: 44px;
-  padding-inline: var(--sp-1) var(--sp-2);
+  padding-inline: 0;
   border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+.row:last-child {
+  border-block-end: 0;
+}
+
+@media (pointer: coarse) {
+  .row {
+    gap: var(--sp-1);
+  }
+
+  .row .grip {
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
 }
 
 .row[data-dragging] {
@@ -71,7 +85,6 @@
 .grip {
   display: inline-flex;
   padding: var(--sp-1);
-  color: var(--hx-muted);
   cursor: grab;
   touch-action: none;
 }

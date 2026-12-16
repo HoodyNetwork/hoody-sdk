@@ -1,4 +1,7 @@
 {
+  "signin.agent": "{{computer}} 上的智能体",
+  "signin.notSignedIn": "尚未登录",
+  "signin.signedOut": "已退出登录",
   "signin.need": "助手通过 {{computer}} 上的智能体工作，但该智能体尚未登录。",
   "signin.needAgain": "{{computer}} 上的智能体已退出登录。",
   "signin.tick": "让智能体登录我的 Hoody 账号",

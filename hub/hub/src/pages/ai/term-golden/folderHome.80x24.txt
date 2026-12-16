@@ -1,0 +1,24 @@
+ New TODO                                                             [× Close]
+ Add a task to a folder on atlas.
+ ──────────────────────────────────────────────────────────────────────────────
+ (•) Write it  ( ) Ask the agent
+
+ Title * (required)
+ │ ____________________________________________________________________________
+
+ Details
+ │
+
+
+
+
+ Priority
+ │ P2, normal ▾
+
+ Folder
+ │ Home folder (/home/ada) ▾
+
+
+ ▸ More options
+ ──────────────────────────────────────────────────────────────────────────────
+                                                           [Cancel]   Add TODO

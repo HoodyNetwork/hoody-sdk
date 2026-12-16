@@ -3,13 +3,18 @@
 // per question that has a stored answer or skip, so the person sees everything they told us. A single choice
 // is a radio group; several is a check group that says its limit in words. Next sends the picks and Skip a skip; both
 // show the next question at once.
-import { Button, Checkbox, CheckboxGroup, RadioGroup, hubLocale, useStrings, type LoadAsk } from '@kit';
+import { Button, Checkbox, CheckboxGroup, Icon, RadioGroup, Row, hubLocale, useStrings, type IconName, type LoadAsk } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asking } from './ask';
 import { canPick, pick, type Question } from './questions';
 import strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+const goalIcons: Readonly<Record<string, IconName>> = {
+  ai_agents: 'ai', browser: 'globe', learn: 'guide', files: 'files',
+  host_app: 'programs', dev_env: 'terminal', automation: 'schedules', other: 'plus',
+};
+
 type Key = keyof typeof strings;
 // The words of a question are looked up by its key and version: questions.ts lists only those this file holds.
 const word = (t: T, q: Question, part: string): string => t(`q.${q.key}.v${q.version}.${part}` as Key);
@@ -114,6 +119,7 @@ export function useAskBlock(asking: Asking & { total: number }, o: { accent: boo
         edit: (
           <Button
             ref={editButton}
+            icon="pen"
             variant="secondary"
             size="sm"
             chip={false}
@@ -143,20 +149,34 @@ export function useAskBlock(asking: Asking & { total: number }, o: { accent: boo
       place: t('ask.place', { n: asking.at, total: asking.total }),
       steps: { at: asking.at, total: asking.total },
       title: word(t, q, 'title'),
-      hint: q.max === 1 ? undefined : q.max < q.options.length ? t('ask.upTo', { max: q.max }) : t('ask.any'),
+      hint: q.max === 1 ? undefined : q.max < q.options.length ? picked.length ? t('ask.selected', { picked: picked.length, max: q.max }) : t('ask.upTo', { max: q.max }) : t('ask.any'),
       children: (ids) =>
         q.max === 1 ? (
-          <RadioGroup aria-labelledby={ids.title} options={q.options.map((x) => ({ value: x, label: word(t, q, `o.${x}`) }))} value={picked[0]} onChange={(v) => set([v])} />
+          <RadioGroup variant="cards" aria-labelledby={ids.title} options={q.options.map((x) => ({ value: x, label: word(t, q, `o.${x}`) }))} value={picked[0]} onChange={(v) => set([v])} />
         ) : (
-          <CheckboxGroup aria-labelledby={ids.title} aria-describedby={ids.hint} value={[...picked]} onChange={(next) => set(pick(q, picked, next))}>
+          <CheckboxGroup variant="cards" columns={2} aria-labelledby={ids.title} aria-describedby={ids.hint} value={[...picked]} onChange={(next) => set(pick(q, picked, next))}>
             {q.options.map((x) => (
-              <Checkbox key={x} value={x} label={word(t, q, `o.${x}`)} isDisabled={!canPick(q, picked, x)} />
+              <Checkbox
+                key={x}
+                value={x}
+                label={
+                  q.key === 'first_goal' && goalIcons[x] ? (
+                    <Row gap={2} align="center">
+                      <Icon name={goalIcons[x]} size="sm" />
+                      <span>{word(t, q, `o.${x}`)}</span>
+                    </Row>
+                  ) : (
+                    word(t, q, `o.${x}`)
+                  )
+                }
+                isDisabled={!canPick(q, picked, x)}
+              />
             ))}
           </CheckboxGroup>
         ),
       actions: (
         <>
-          <Button variant={o.accent ? 'primary' : 'secondary'} size="sm" onPress={own(() => asking.answer(picked))} isDisabled={none || asking.busy} disabledReason={none ? t('ask.pickFirst') : undefined}>
+          <Button iconEnd="arrow-right" variant={o.accent ? 'primary' : 'secondary'} size="sm" onPress={own(() => asking.answer(picked))} isDisabled={none || asking.busy} disabledReason={none ? t('ask.pickFirst') : undefined}>
             {t('ask.next')}
           </Button>
           <Button variant="ghost" size="sm" onPress={own(asking.skip)} isDisabled={asking.busy}>

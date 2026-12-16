@@ -1,41 +1,42 @@
-// Link and keys (the Backups/Storage pattern): an At a glance block (link state, keys "N of max"
-// with a meter, limits, other websites), a Keys table, and an Addresses table with one row per address the link answers
-// on. The link's own controls sit in the Addresses head (Limits and websites; Re-point, Turn off/on and Panic in its
-// menu). A fresh key's secret lives only in the SecretField the parent holds; nothing here keeps it. Link states
-// (applying, frozen) show in the glance; an unknown state and any other reason show in the Addresses notices.
+// One Bot address, the steps to share it, and the two working lists. A fresh key stays with its
+// existing reveal-once owner. The path only reads the link and the saved keys' states.
 import {
   AnatomySection,
   Band,
   Button,
+  CardScope,
   ConfirmDialog,
   DataTable,
   EmptyState,
   Facts,
-  Meter,
+  Icon,
   OutcomeBanner,
+  RowNote,
   SecretField,
   Stack,
-  StatusPill,
-  Tag,
+  When,
   createColumnHelper,
   useFresh,
-  formatDateTime,
+  useNow,
   useStrings,
   type ActionSpec,
-  type Fact,
   type MenuList,
   type RowActionEntry,
   openOutside,
 } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { heldAttempt, useBotAction, type BotLink, type BotView, type Change, type LinkKey, type LinkOffer, type MintResult } from '../data';
-import { KEYS_MAX, LINK_TONE, keyStateOf, linkAddresses, lockNote, previewUrl, propagationBusy, type AddressKind } from '../logic';
+import { useLinkCarriesPairs } from '../peers.store';
+import { KEYS_MAX, botOrigin, keyStateOf, linkAddresses, lockNote, type AddressKind } from '../logic';
 import strings from '../strings.en.json';
 import { HeldDangerConfirm, dialogOutcome } from './Bits';
 import { KeyShare, issueKey } from './KeyShare';
 import { DoorDrawer, type Door } from './LinkDoor';
+import { useLinkReadyState } from './LinkReady';
 import { cancelJob, focusAfterDialogs, type KeysCue } from './keysCue';
 import { launcherSaveOrigin, saveLauncher } from './launcher';
+import { LinkSetup } from './link/LinkSetup';
+import words from './link/Link.strings.en.json';
 import l from './link.module.css';
 import s from './pane.module.css';
 
@@ -46,12 +47,14 @@ export interface FreshKey {
 
 interface Props {
   bot: BotView;
+  /** The Bot's page key: turning its link off names the permissions it answers (read by its Other Bots section). */
+  botKey?: string;
   link: BotLink | null;
   loading: boolean;
   offer: LinkOffer | undefined;
   fresh: FreshKey | null;
   onDropSecret: () => void;
-  patch: Change<BotLink, { enabled?: boolean; cors?: boolean }>;
+  patch: Change<BotLink, { enabled?: boolean; visitors_enabled?: boolean; cors?: boolean }>;
   panic: Change<BotLink, void>;
   revokeAll: Change<{ revoked: number }, void>;
   /** The delete of the link this Bot had: held ("may have gone through") after that link is no longer read, its
@@ -59,6 +62,9 @@ interface Props {
   /** The links of this Bot whose delete may have gone through (data.ts useHeldLinkDeletes: the ids the held deletes
    *  recorded): each is shown with its own Check again and Stop tracking, with or without a link in place. */
   heldDeletes?: { botKey: string; uid: string; ids: readonly string[] };
+  /** A change to the link sent from elsewhere on the page (its move, its delete) is on its way or may have gone through: the
+   *  address line says nothing while so (LinkReady `held`; this tab's own switches and Panic count too). */
+  linkHeld?: boolean;
   rotate: Change<MintResult, { keyId: string }>;
   keyChange: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit' }>;
   onOpenLinkDrawer: () => void;
@@ -72,10 +78,21 @@ interface Props {
    *  onKeysCueSeen. Keys already there: only onKeysCueSeen. */
   keysCue?: KeysCue | null;
   onKeysCueSeen?: () => void;
+  /** The Other Bots section (Bot-to-Bot permissions), last in the tab with or without a link: a Bot that answers other
+   *  Bots gets its link when the first permission is made, so the section keeps one key across both layouts (an open drawer
+   *  survives the link appearing). */
+  peers?: ReactNode;
 }
 
 /** How long the keys part stays marked: the kit's "here" tint (HERE_MS, --dur-4). */
 const KEYS_HERE_MS = 1200;
+
+// Keep long identifiers readable on a phone. Optional breaks leave the copied name intact.
+function keyName(name: string) {
+  return name.split(/([a-z0-9]{12})(?=[a-z0-9]{3})/i).map((part, i) =>
+    i % 2 ? <Fragment key={i}>{part}<wbr /></Fragment> : part,
+  );
+}
 export { focusAfterDialogs, keysCueFor, type KeysCue } from './keysCue';
 
 /** A link-level confirm (Panic, Revoke all, Turn off) carries the id of the link it was opened over. */
@@ -87,46 +104,6 @@ const doorCol = createColumnHelper<Door>();
 const NOW = () => Date.now();
 /** How long a copied address row says "Copied". */
 const COPIED_MS = 1200;
-
-type T = ReturnType<typeof useStrings<typeof strings>>;
-
-/** The four facts of the link: its state, its keys of the most it holds, its call limits, and other websites. Keys not
- *  read whole say "Can't tell", never a count. */
-function LinkGlance({ link, t }: { link: BotLink; t: T }) {
-  const count = link.keys.length;
-  const items: Fact[] = [
-    {
-      label: t('linkGlance.link'),
-      value: (
-        <StatusPill tone={LINK_TONE[link.status]} dot>
-          {t(`link.status.${link.status}`)}
-        </StatusPill>
-      ),
-    },
-    {
-      label: t('linkGlance.keys'),
-      value: link.keysKnown ? (
-        <span className={l.kept}>
-          {t('linkGlance.keysValue', { count, max: KEYS_MAX })}
-          <Meter value={(Math.min(count, KEYS_MAX) / KEYS_MAX) * 100} label={t('linkGlance.keysMeter', { count, max: KEYS_MAX })} />
-        </span>
-      ) : (
-        t('linkGlance.cantTell')
-      ),
-    },
-    { label: t('linkGlance.limits'), value: t('linkGlance.limitsValue', { key: link.limits.key_rpm ?? 60, bot: link.limits.bot_rpm ?? 120 }) },
-    { label: t('linkGlance.cors'), value: link.cors ? t('link.cors.on') : t('link.cors.off') },
-    // A frozen link says, with its state, why and what the person can do: the owner cannot unfreeze it here.
-    // A change still going out to the Bot's computers is said here too, with the state it changes.
-    ...(propagationBusy(link.propagation) ? [{ label: t('linkGlance.change'), value: t('link.propagating', { done: link.propagation?.succeeded ?? 0, total: link.propagation?.targets ?? 0, count: link.propagation?.targets ?? 0 }), wide: true }] : []),
-    ...(link.status === 'frozen' ? [{ label: t('linkGlance.frozenWhy'), value: [link.statusReason, t('linkGlance.frozenNext')].filter(Boolean).join(' '), wide: true }] : []),
-  ];
-  return (
-    <AnatomySection id="bot-link-glance" title={t('linkGlance.title')} state={{ kind: 'ready' }}>
-      <Facts items={items} columns={2} label={t('linkGlance.title')} />
-    </AnatomySection>
-  );
-}
 
 /**
  * A link delete whose answer never came: "may have gone through", Check again (reads; a delete is proved by no read here,
@@ -153,8 +130,19 @@ export function HeldLinkDeletes({ botKey, uid, ids }: { botKey: string; uid: str
 
 export function LinkTab(p: Props) {
   const t = useStrings(strings);
+  const w = useStrings(words);
   const { link, offer, bot } = p;
+  // Turning the link off also pauses the questions of the owner's other Bots it answers (the permissions that are on).
+  const offPausesPeers = useLinkCarriesPairs(p.botKey, link?.id ?? null);
   const fresh = useFresh(link?.createdAt);
+  const linkHeld =
+    p.linkHeld === true ||
+    p.patch.running ||
+    p.patch.outcome === 'pending' ||
+    p.panic.running ||
+    p.panic.outcome === 'pending' ||
+    (link !== null && (p.heldDeletes?.ids.includes(link.id) ?? false));
+  const readyState = useLinkReadyState(link, p.botKey, bot.uid, linkHeld, fresh);
   const [confirm, setConfirmState] = useState<Confirm>(null);
   // A confirm opens on its own: an earlier answer of the change it sends (a refused pause of another key, a rotate that
   // failed) is not this one's. Only a finished answer is let go (reset never drops a running or pending one).
@@ -180,6 +168,8 @@ export function LinkTab(p: Props) {
     });
   };
   const keyRows = useMemo(() => link?.keys ?? [], [link]);
+  // Expiry can change the steps and the list while this tab is open, without a new link read.
+  const now = useNow(keyRows.some((k) => k.expiresAt && Date.parse(k.expiresAt) > NOW()));
   const keysRef = useRef<HTMLDivElement>(null);
   const [keysHere, setKeysHere] = useState(false);
   // The cue this tab took (held for the tab's life, so the mark ending never cancels the focus job).
@@ -230,7 +220,7 @@ export function LinkTab(p: Props) {
       cue.end();
     };
   }, [cue]);
-  // While the link has no key, New key says why one is needed to assistive tech too (the Keys table's empty state says
+  // While the link has no key, New key says why one is needed to assistive tech too (the Keys section says
   // it on screen): an ActionSpec takes no description, so it is set on the drawn button, after
   // every commit, since the head may draw it afresh.
   const needKey = link !== null && link.keysKnown && keyRows.length === 0;
@@ -250,7 +240,11 @@ export function LinkTab(p: Props) {
   const entries = (k: LinkKey): RowActionEntry[] => {
     const state = keyStateOf(k, NOW());
     return [
-      { id: 'edit', label: t('key.edit'), icon: 'pen', inline: true, opens: true, onAction: () => p.onEditKey(k.id) },
+      {
+        id: 'edit', label: t('key.edit'), icon: 'pen', opens: true,
+        description: w('key.prefix', { prefix: k.prefix }),
+        onAction: () => p.onEditKey(k.id),
+      },
       state === 'paused'
         ? { id: 'resume', label: t('key.resume'), icon: 'play', onAction: () => direct('key', p.keyChange.run({ keyId: k.id, action: 'resume' })) }
         : { id: 'pause', label: t('key.pause'), icon: 'pause', isDisabled: state === 'expired', ...(state === 'expired' ? { disabledReason: t('key.expiredWhy') } : {}), onAction: () => direct('key', p.keyChange.run({ keyId: k.id, action: 'pause' })) },
@@ -262,85 +256,87 @@ export function LinkTab(p: Props) {
 
   const columns = useMemo(
     () => [
-      // Measured columns: Name, Prefix, Addresses and Expires take their words' width (declared widths stay their
-      // floors), Notes takes the rest; Status is a pill and keeps its width. Name is the first cell, which starts 16 px in,
-      // not 12: the kit pads it (DataTable Edges).
-      col.accessor('name', { header: t('keys.col.name'), meta: { pinned: true, size: 'fit' } }),
-      col.accessor('prefix', { header: t('keys.col.prefix'), meta: { width: '120px', priority: 2, size: 'fit', mono: true, fitText: (k: LinkKey) => t('keys.prefixShown', { prefix: k.prefix }) }, cell: (c) => t('keys.prefixShown', { prefix: c.getValue() }) }),
-      col.accessor((k) => keyStateOf(k, NOW()), {
-        id: 'state',
-        header: t('keys.col.status'),
-        meta: { width: '120px' },
-        cell: (c) => (
-          <StatusPill tone={c.getValue() === 'active' ? 'ok' : c.getValue() === 'expired' ? 'danger' : 'neutral'} dot>
-            {t(`keys.state.${c.getValue()}`)}
-          </StatusPill>
-        ),
+      col.accessor('name', {
+        header: t('keys.col.name'), meta: { pinned: true, list: 'primary', listWraps: true },
+        cell: ({ row: { original: k } }) => {
+          const state = keyStateOf(k, now);
+          const expiry = k.expiresAt ? (
+            <>
+              {w(state === 'expired' ? 'key.expired' : 'key.expires')} <When at={k.expiresAt} />
+            </>
+          ) : (
+            w('key.never')
+          );
+          return (
+            <span className={l.key} data-key-state={state}>
+              <Icon name="key" size="lg" className={l.keyMark} />
+              <span className={l.keyLabel}>
+                <bdi>{keyName(k.name)}</bdi>
+                <span className={l.keyStatus}>{t(`keys.state.${state}`)}</span>
+              </span>
+              <span className={l.keyFacts}>
+                <span>{k.allowlist.length ? w('key.ipCount', { count: k.allowlist.length }) : w('key.ip')}</span>
+                <span>{expiry}</span>
+                {k.notes && <span><bdi>{k.notes}</bdi></span>}
+              </span>
+            </span>
+          );
+        },
       }),
-      col.accessor((k) => k.allowlist.length, {
-        id: 'addresses',
-        header: t('keys.col.addresses'),
-        meta: { width: '140px', priority: 3, size: 'fit', fitText: (k: LinkKey) => (k.allowlist.length === 0 ? t('keys.anyAddress') : t('keys.addressCount', { count: k.allowlist.length })) },
-        cell: (c) => (c.getValue() === 0 ? t('keys.anyAddress') : t('keys.addressCount', { count: c.getValue() })),
-      }),
-      col.accessor((k) => k.expiresAt ?? '', { id: 'expires', header: t('keys.col.expires'), meta: { width: '130px', priority: 4, size: 'fit', fitText: (k: LinkKey) => (k.expiresAt ? formatDateTime(k.expiresAt) : t('keys.never')) }, cell: (c) => (c.getValue() ? formatDateTime(c.getValue()) : t('keys.never')) }),
-      col.accessor('notes', { header: t('keys.col.notes'), meta: { priority: 4, size: 'fill' }, cell: (c) => c.getValue() || '—' }),
     ],
-    [t],
+    [t, w, now],
   );
 
   const doorColumns = useMemo(
     () => [
-      doorCol.display({ id: 'kind', header: t('addr.col.kind'), meta: { pinned: true, size: 'fit', fitText: (d: Door) => t(`addr.kind.${d.id}`) }, cell: (x) => t(`addr.kind.${x.row.original.id}`) }),
-      // Plain text, never the table's default link: a program's address is copied, not opened (Open is in the row menu
-      // for the chat page and the skill file only, and Save as HTML for the chat page).
-      doorCol.accessor('value', { id: 'address', header: t('addr.col.address'), meta: { size: 'fill', minWidth: 220, mono: true, wraps: true }, cell: (x) => x.getValue() }),
-      doorCol.display({ id: 'works', header: t('addr.col.works'), meta: { size: 'fit', priority: 3, fitText: (d: Door) => t(`addr.works.${d.id}`) }, cell: (x) => <Tag>{t(`addr.works.${x.row.original.id}`)}</Tag> }),
+      doorCol.display({
+        id: 'kind', header: t('addr.col.kind'),
+        meta: { pinned: true, list: 'primary', listWraps: true },
+        cell: ({ row: { original: d } }) => (
+          <div className={l.doorRow}>
+            <div className={l.doorHead}>
+              <span className={l.name}>{t(`addr.kind.${d.id}`)}</span>
+              <RowNote>{t(`addr.works.${d.id}`)}</RowNote>
+            </div>
+            <span dir="ltr" className={l.endpoint}>{d.value}</span>
+            <RowNote><bdi>{w(`use.${d.id}`)}</bdi></RowNote>
+          </div>
+        ),
+      }),
     ],
-    [t],
+    [t, w],
   );
 
   const heldDeletes = p.heldDeletes ? <HeldLinkDeletes botKey={p.heldDeletes.botKey} uid={p.heldDeletes.uid} ids={p.heldDeletes.ids} /> : null;
   if (!link) {
-    const ready = offer?.door === 'ready';
-    const preview = offer ? previewUrl('', offer.zone, offer.suggestedLabel) : '';
-    // The example is text in the body's own sentence, never a raw element in the EmptyState's text slot.
-    const example =
-      offer && offer.door !== 'off' ? (
-        <>
-          {t('link.exampleLead')} {offer.zoneFrom === 'platform' ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone')}
-        </>
-      ) : undefined;
+    const door = offer?.door;
     return (
-      <div className={s.tabBody}>
+      <Stack gap={4}>
         {heldDeletes}
-        <AnatomySection id="bot-link-addresses" title={t('addr.title')} description={t('link.desc')}>
-          <EmptyState
-            size="sm"
-            icon="link"
-            title={t('link.none')}
-            body={
-              example !== undefined ? (
-                <>
-                  {t('link.noneBody')} {example}
-                </>
-              ) : (
-                t('link.noneBody')
-              )
-            }
+        <AnatomySection
+          id="bot-link-glance"
+          title={t('linkGlance.title')}
+          headless flush
+          notices={door && door !== 'ready' ? <Band size="table" /* noDetails: the offer names a capability of this computer */>{t(`link.door.${door}`)}</Band> : null}
+        >
+          <LinkSetup
+            link={null}
+            offer={offer}
+            loading={p.loading}
             action={
-              <Button variant="primary" icon="plus" isDisabled={!ready || p.loading} onPress={p.onOpenLinkDrawer}>
+              <Button variant="primary" icon="plus" isDisabled={door !== 'ready' || p.loading} onPress={p.onOpenLinkDrawer}>
                 {t('link.give')}
               </Button>
             }
-            {...(offer && offer.door !== 'ready' ? { hint: t(`link.door.${offer.door}`) } : {})}
           />
         </AnatomySection>
-      </div>
+        <Fragment key="bot-peers">{p.peers}</Fragment>
+      </Stack>
     );
   }
 
   const full = keyRows.length >= KEYS_MAX;
+  const off = !link.ownerEnabled && link.status === 'disabled';
   const addresses = linkAddresses(link.url);
   const band = link.status === 'unknown' ? { text: t('link.unknownStatus') } : link.statusReason && link.status !== 'frozen' ? { text: link.statusReason } : null;
   const nameOf = (d: Door) => t(`addr.kind.${d.id}`);
@@ -354,6 +350,7 @@ export function LinkTab(p: Props) {
   const keysNotices = (
     <>
       {!link.keysKnown && <Band size="table" /* noDetails: the agent's answer held no key list, not a rejection */>{t('keys.unknown')}</Band>}
+      {!link.visitors && <Band size="table" /* noDetails: the link's own visitors setting, said in words; the keys stay saved */>{t('keys.visitorsOff')}</Band>}
       {p.rotate.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('secret.unknown')} body={t('secret.unknownBody')} attempt={heldAttempt(p.rotate)} onCheck={() => p.rotate.readBack()} onDismiss={() => p.rotate.dismiss()} />}
       {refused?.what === 'key' && p.keyChange.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
       {p.keyChange.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('keys.notConfirmed')} attempt={heldAttempt(p.keyChange)} onCheck={() => p.keyChange.readBack()} onDismiss={() => p.keyChange.dismiss()} />}
@@ -365,21 +362,26 @@ export function LinkTab(p: Props) {
   const toggleOff = p.patch.running || link.status === 'frozen';
   // A frozen link's switch is off for a reason the person can act on (write to Support); else while a change runs.
   const frozenWhy = link.status === 'frozen' ? { disabledReason: t('linkGlance.frozenNext') } : p.patch.running ? { disabledReason: t('model.wait') } : {};
+  const turnOn = () => direct('link', p.patch.run({ enabled: true }));
   const addrMenu: MenuList = [
     { id: 'repoint', label: t('link.repoint'), icon: 'arrow-right', opens: true, onAction: p.onOpenRepoint },
     link.ownerEnabled
       ? { id: 'turn-off', label: t('addr.turnOff'), icon: 'pause', opens: true, isDisabled: toggleOff, ...frozenWhy, onAction: () => setConfirm({ kind: 'off', linkId: link.id }) }
-      : { id: 'turn-on', label: t('addr.turnOn'), icon: 'play', isDisabled: toggleOff, ...frozenWhy, onAction: () => direct('link', p.patch.run({ enabled: true })) },
+      : { id: 'turn-on', label: t('addr.turnOn'), icon: 'play', isDisabled: toggleOff, ...frozenWhy, onAction: turnOn },
+    // Visitors only narrows or widens who may use the link besides the owner's Bots: no confirm, like Turn link on.
+    // Visitors off only narrows: the API takes it on a frozen link too, so it waits only for a change already running.
+    // Visitors on widens: frozen gating like Turn link on; with the link off, it says visitor keys need the link on too.
+    link.visitors
+      ? { id: 'visitors-off', label: t('addr.visitorsOff'), description: t('addr.visitorsOffDesc'), icon: 'eye-off', isDisabled: p.patch.running, ...(p.patch.running ? { disabledReason: t('model.wait') } : {}), onAction: () => direct('link', p.patch.run({ visitors_enabled: false })) }
+      : { id: 'visitors-on', label: t('addr.visitorsOn'), description: link.ownerEnabled ? t('addr.visitorsOnDesc') : t('addr.visitorsOnDescLinkOff'), icon: 'eye', isDisabled: toggleOff, ...frozenWhy, onAction: () => direct('link', p.patch.run({ visitors_enabled: true })) },
     '-',
     { id: 'panic', label: t('panic.button'), description: t('panic.hint'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setConfirm({ kind: 'panic', linkId: link.id }) },
   ];
   const limitsAction: ActionSpec = { id: 'link-limits', label: t('addr.limits'), icon: 'settings', opens: 'dialog', onPress: p.onOpenLimits };
-  const addrNotices = (
+  const linkNotices = (
     <>
-      {fresh && <Band size="table" /* noDetails: a note from the link's own created time, not a rejection */>{t('link.freshNote')}</Band>}
       {link.propagation?.state === 'failed' && <OutcomeBanner kind="stale" title={t('link.propFailed')} />}
       {band && <Band size="table">{band.text}</Band>}
-      {addresses.length === 0 && <Band size="table" /* noDetails: the link read holds no address, not a rejection */>{t('link.any.noAddress')}</Band>}
       {refused?.what === 'link' && p.patch.outcome !== 'pending' && <OutcomeBanner kind={refused.kind} error={{ outcome: refused.kind, code: refused.code }} attempt={refused} onDismiss={() => setRefused(null)} />}
       {p.patch.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.patch)} onCheck={() => p.patch.readBack()} onDismiss={() => p.patch.dismiss()} />}
       {p.panic.outcome === 'pending' && <OutcomeBanner kind="pending" attempt={heldAttempt(p.panic)} onCheck={() => p.panic.readBack()} onDismiss={() => p.panic.dismiss()} />}
@@ -393,23 +395,39 @@ export function LinkTab(p: Props) {
     const saveFrom = d.id === 'chat' && d.open ? launcherSaveOrigin(d.open, null) : null;
     return [
       { id: 'copy', label: done ? t('addr.copied') : t('addr.copyName', { kind: name }), ...(done ? {} : { short: t('addr.copy') }), icon: done ? 'check' : 'copy', inline: true, copy: d.value, onAction: () => setCopied(d.id) },
-      ...(d.open ? [{ id: 'open', label: t(d.id === 'chat' ? 'link.any.open.chat' : 'link.any.open.skill'), icon: 'external' as const, onAction: () => void openOutside(d.open!) }] : []),
-      ...(saveFrom ? [{ id: 'save-html', label: t('link.any.save.chat'), description: t('link.any.save.chatDesc'), icon: 'download' as const, onAction: () => void saveLauncher(saveFrom, null) }] : []),
+      // Visitors off hides the pages: Open and Save as HTML say they work once visitors are on.
+      ...(d.open ? [{ id: 'open', label: t(d.id === 'chat' ? 'link.any.open.chat' : 'link.any.open.skill'), ...(link.visitors ? {} : { description: t('addr.worksOnceVisitors') }), icon: 'external' as const, onAction: () => void openOutside(d.open!) }] : []),
+      ...(saveFrom ? [{ id: 'save-html', label: t('link.any.save.chat'), description: link.visitors ? t('link.any.save.chatDesc') : t('addr.worksOnceVisitors'), icon: 'download' as const, onAction: () => void saveLauncher(saveFrom, null) }] : []),
       { id: 'how', label: t('addr.howName', { kind: name }), icon: 'file-code', opens: true, onAction: () => setDoor({ door: d, open: true }) },
     ];
   };
 
   return (
-    <div className={s.tabBody}>
+    <Stack gap={4}>
       {heldDeletes}
-      <LinkGlance link={link} t={t} />
+      <AnatomySection id="bot-link-glance" title={t('linkGlance.title')} headless flush state={{ kind: 'ready' }} notices={linkNotices}>
+        <LinkSetup
+          link={link}
+          address={botOrigin(link.url)?.slice(0, -1)}
+          active={keyRows.filter((k) => keyStateOf(k, now) === 'active').length}
+          fresh={fresh}
+          readyState={readyState}
+          checking={p.patch.outcome === 'pending' || p.panic.outcome === 'pending'}
+          checkingKeys={p.keyChange.outcome === 'pending' || p.rotate.outcome === 'pending' || p.revokeAll.outcome === 'pending'}
+          action={off ? (
+            <Button variant="primary" icon="play" isDisabled={toggleOff} {...frozenWhy} onPress={turnOn}>
+              {t('addr.turnOn')}
+            </Button>
+          ) : undefined}
+        />
+      </AnatomySection>
 
-      <div ref={keysRef} data-keys-block="" data-hub-here={keysHere ? '' : undefined}>
+      <div ref={keysRef} className={l.keyBlock} data-keys-block="" data-hub-here={keysHere ? '' : undefined}>
         <AnatomySection
           id="bot-link-keys"
           title={t('keys.heading')}
-          description={t('keys.desc')}
-          actions={{ primary: newKey, ...(keysMenu.length > 0 ? { menu: keysMenu } : {}) }}
+          description={needKey ? undefined : full ? w('keysFullNote', { count: keyRows.length, max: KEYS_MAX }) : w('access')}
+          actions={{ ...(!needKey ? (off ? { secondary: [newKey] as const } : { primary: newKey }) : {}), ...(keysMenu.length > 0 ? { menu: keysMenu } : {}) }}
           notices={keysNotices}
           state={{ kind: 'ready' }}
           flush
@@ -417,59 +435,90 @@ export function LinkTab(p: Props) {
           {/* The Keys body is flush (its table runs to the card's edges): the new key's block keeps an inset (kit Stack). */}
           {p.fresh && (
             <Stack padding="md">
-            <div className={s.freshKey}>
-              <SecretField label={t('secret.title', { name: p.fresh.name })} value={p.fresh.secret} description={t('secret.note')} onWipe={p.onDropSecret} />
-              <KeyShare key={issueKey(p.fresh)} secret={p.fresh.secret} url={link.url || undefined} />
-              <Button size="sm" onPress={p.onDropSecret}>
-                {t('secret.done')}
-              </Button>
-            </div>
+              <div className={s.freshKey}>
+                <SecretField label={t('keyForm.keyLabel')} value={p.fresh.secret} description={t('secret.note')} onWipe={p.onDropSecret} />
+                <KeyShare key={issueKey(p.fresh)} secret={p.fresh.secret} url={link.url || undefined} />
+                <Button size="sm" onPress={p.onDropSecret}>
+                  {t('secret.done')}
+                </Button>
+              </div>
             </Stack>
           )}
-          {link.keysKnown && (
+          {link.keysKnown && (needKey ? (
+            <Stack padding="md">
+              <CardScope>
+                <EmptyState
+                  size="sm"
+                  icon="key"
+                  title={t('keys.empty')}
+                  body={t('keys.emptyBody')}
+                  action={
+                    <Button data-action-id="keys-new" variant="primary" icon="plus" onPress={p.onNewKey}>
+                      {t('keys.new')}
+                    </Button>
+                  }
+                />
+              </CardScope>
+            </Stack>
+          ) : (
             <DataTable
               bare
               fill={false}
               label={t('keys.title', { count: keyRows.length })}
+              presentation="list"
               data={keyRows}
               columns={columns}
               getRowId={(k) => k.id}
               noViewMenu
               sortParam={false}
-              onRowAction={false}
-              empty={<EmptyState size="sm" icon="key" title={t('keys.empty')} body={t('keys.emptyBody')} />}
+              onRowAction={(k) => p.onEditKey(k.id)}
               actions={entries}
+            />
+          ))}
+        </AnatomySection>
+      </div>
+
+      <div className={l.addrBlock}>
+        <AnatomySection
+          id="bot-link-addresses"
+          title={t('addr.title')}
+          description={w('hint')}
+          actions={{ secondary: [limitsAction], menu: addrMenu }}
+          state={{ kind: 'ready' }}
+          flush
+        >
+          <div className={l.addrMeta}>
+            {/* The link's own limits and CORS, each a labelled fact, with what each controls. */}
+            <Facts
+              layout="line"
+              items={[
+                { label: t('linkGlance.limits'), value: t('linkGlance.limitsValue', { key: link.limits.key_rpm ?? 60, bot: link.limits.bot_rpm ?? 120 }) },
+                { label: t('linkGlance.cors'), value: link.cors ? t('link.cors.on') : t('link.cors.off') },
+              ]}
+            />
+            <RowNote>{w('limits')} {w('websites')}</RowNote>
+          </div>
+          {addresses.length > 0 && (
+            <DataTable
+              bare
+              fill={false}
+              label={t('addr.title')}
+              presentation="list"
+              data={addresses}
+              columns={doorColumns}
+              getRowId={(d) => d.id}
+              noViewMenu
+              sortParam={false}
+              onRowAction={false}
+              actions={doorActions}
             />
           )}
         </AnatomySection>
       </div>
 
-      <AnatomySection
-        id="bot-link-addresses"
-        title={t('addr.title')}
-        description={t('addr.desc')}
-        actions={{ secondary: [limitsAction], menu: addrMenu }}
-        notices={addrNotices}
-        state={{ kind: 'ready' }}
-        flush
-      >
-        {addresses.length > 0 && (
-          <DataTable
-            bare
-            fill={false}
-            label={t('addr.title')}
-            data={addresses}
-            columns={doorColumns}
-            getRowId={(d) => d.id}
-            noViewMenu
-            sortParam={false}
-            onRowAction={false}
-            actions={doorActions}
-          />
-        )}
-      </AnatomySection>
+      <Fragment key="bot-peers">{p.peers}</Fragment>
 
-      <DoorDrawer open={door?.open ?? false} door={door?.door ?? null} base={link.url} botName={bot.name} label={link.label} onClose={() => setDoor((d) => (d ? { ...d, open: false } : d))} />
+      <DoorDrawer open={door?.open ?? false} door={door?.door ?? null} base={link.url} botName={bot.name} label={link.label} visitorsOff={!link.visitors} onClose={() => setDoor((d) => (d ? { ...d, open: false } : d))} />
 
       <ConfirmDialog
         overlayId="bots-link-panic"
@@ -477,6 +526,7 @@ export function LinkTab(p: Props) {
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t('panic.confirmTitle')}
         body={t('panic.confirmBody', { name: bot.name })}
+        consequences={[t('keys.revokeAllPairs')]}
         confirmLabel={t('panic.confirm')}
         tone="danger"
         busy={p.panic.running}
@@ -492,7 +542,7 @@ export function LinkTab(p: Props) {
         title={t('keys.revokeAllTitle', { name: bot.name })}
         body={t('keys.revokeAllBody')}
         confirmText={bot.name}
-        consequences={[t('keys.revokeAllUndo'), t('keys.revokeAllLinkStays')]}
+        consequences={[t('keys.revokeAllUndo'), t('keys.revokeAllPairs'), t('keys.revokeAllLinkStays')]}
         confirmLabel={t('keys.revokeAllGo')}
         busy={p.revokeAll.running}
         outcome={dialogOutcome(p.revokeAll)}
@@ -505,6 +555,9 @@ export function LinkTab(p: Props) {
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t('link.offTitle')}
         body={t('link.offBody')}
+        // The page itself does not know the link is off: only a chat started from it says so, and only while visitors
+        // are on (with visitors off the page is hidden already).
+        consequences={link.visitors ? (offPausesPeers ? [t('link.offPage'), t('link.offPeers')] : [t('link.offPage')]) : offPausesPeers ? [t('link.offPeers')] : undefined}
         confirmLabel={t('link.turnOff')}
         busy={p.patch.running}
         outcome={dialogOutcome(p.patch)}
@@ -548,6 +601,6 @@ export function LinkTab(p: Props) {
           }
         }}
       />
-    </div>
+    </Stack>
   );
 }

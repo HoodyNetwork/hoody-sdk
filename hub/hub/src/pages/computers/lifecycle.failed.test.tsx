@@ -1,6 +1,7 @@
 // A refused start, stop or restart: the "didn't change" banner carries the refusal (kit error=), so it says why in
-// the kit's words and offers Details with the status and "Copy details for support" (Errors rule E1). The realm's
-// list answering 2xx without its containers is a read error with Try again, never an empty list (core's pageAt).
+// the kit's words and offers Details with the status and "Copy details for support" (a refusal
+// always says why). The realm's list answering 2xx without its containers is a read error with Try again, never an
+// empty list (core's pageAt).
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { queryClient } from '@core';

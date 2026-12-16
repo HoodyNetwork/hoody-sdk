@@ -62,6 +62,7 @@ export function routingNode(row: { readonly server_name?: unknown } | null | und
   return typeof n === 'string' ? n : '';
 }
 
+/** Builds the URL for an exposed port. */
 export function buildPortUrl(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined, protocol: string, port: number | string): string {
   return portUrlOn(proxyDomain(), project, container, protocol, port);
 }
@@ -92,6 +93,7 @@ export function computerOfPortUrl(url: string): string | null {
   return domains.includes(m[4]!) ? m[1]! : null;
 }
 
+/** Resolves the agent base address for a target. */
 export function agentBaseFor(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined): string {
   return buildPortUrl(project, container, 'agent', 1);
 }

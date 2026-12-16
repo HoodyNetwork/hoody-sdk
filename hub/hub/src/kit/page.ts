@@ -84,6 +84,10 @@ export interface PageNavCount<S extends StringTable> {
   label: StringKey<S>;
   /** Shown on hover and focus, plural by {{count}}, e.g. "{{count}} programs on this Board". */
   tip: StringKey<S>;
+  /** The count is of unread items (Email's unread mail, Support's tickets with a reply): only such counts light the
+   *  phone bar's More dot ("More, unread items") and show in the terminal's page lists, where a bare number has no
+   *  words. Left out: a count of things (the Board's programs), shown on the web's sidebar item alone. */
+  unread?: true;
 }
 
 /** Which of a page's Jump to places (the shell's deep search index: settings sections and rows, tabs, FAQ questions) its

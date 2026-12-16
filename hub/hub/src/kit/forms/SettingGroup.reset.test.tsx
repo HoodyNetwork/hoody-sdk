@@ -19,7 +19,9 @@ describe('SettingRow reset', () => {
         </SettingRow>
       </SettingGroup>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+    const reset = screen.getByRole('button', { name: 'Reset to default' });
+    expect(reset.closest('[data-sg-row]')).toHaveAttribute('data-sg-reset-only');
+    await userEvent.click(reset);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -35,6 +37,7 @@ describe('SettingRow reset', () => {
     const cell = container.querySelector('[data-sg-reset]');
     expect(cell).not.toBeNull();
     expect(cell).toHaveAttribute('data-sg-reset', 'hidden');
+    expect(cell?.closest('[data-sg-row]')).toHaveAttribute('data-sg-reset-only');
   });
 
   it('outside a group the row draws as a one-row group, so the cell has its column', () => {

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ All realms
+ Files                 │
+ Bots                  │  ── Setting up your paid server ─────────────────────────────────────────────────────────────█
+ Email               3 │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
+ Domains               │  Your plan is in place. You can create your first computer as soon as the                    █
+ Board                 │  server is ready.                                                                            █
+ Demo                  │                                                                                              █
+ Vault                 │  [Check again]                                                                               █
+                       │                                                                                              █
+On this computer       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Schedules             │  AI agent. Reach them from anywhere.                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ Tunnels               │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Notes                 │                                                                                              █
+ AI                    │  Open-source SDK and CLI                                                                     █
+ VMs                   │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │                                                                                              █
+                       │  1. Realms                                                                                   █
+Account                │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  2. Computers                                                                                █
+ Keys and tokens       │     Real Linux machines that you own, each with its own address.                             █
+ API                   │                                                                                              █
+ Notifications      26 │  3. On each computer                                                                         █
+ Account               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
+                       │     there.                                                                                   █
+ + Rent servers        │                                                                                              █
+ Guide                 │  4. Bots                                                                                     █
+ Support             2 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
+                       │     API. They can ask you before risky steps.
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

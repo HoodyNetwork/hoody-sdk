@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $250.00  Low · 1 server on hold unpaid  [+ Add funds]
- Upgrade a server, rent a whole machine, and see what you pay.
+ ≡  ▐━┓ HOODY  Plans & Billing             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Plans   Bare metal   Wallet & usage
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
  ‹ Plans & Billing  Esc
- AMD EPYC 7443P  · Pre-order                                                  █
+ AMD EPYC 7443P  ● Pre-order                                                  █
  Newcastle upon Tyne, United Kingdom · delivered in about 3 days              █
-                                                                              ▀
+                                                                              █
 
- Your order
+ Choose a rental period
  Term
- (•) $178 for 30 days
- ( ) $419 for 90 days
-
+ (•) $178 for 30 days                                             $149 / month
+ ( ) $419 for 90 days                                $139.67 / month  Save 6%
  Rental                                                                   $149
  One-time setup                                                            $29
  ─────────────────────────────────────────────────────────────────────────────
+ Total first payment                                                      $178
+ Monthly rates compare 30 days of rental. You pay for the full term up front.
+ Setup is a one-time fee. A renewal covers the rental only.
+ Delivery  Delivered within about 3 days of payment. Then about 30 minutes of
  ──────────────────────────────────────────────────────────────────────────────
- Your balance covers it
+ $178 for 30 days                                        Your balance covers it
                                                         Reserve this pre-order
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

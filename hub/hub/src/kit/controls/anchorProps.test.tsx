@@ -21,7 +21,7 @@ describe('anchorProps', () => {
   });
 });
 
-// Link, LinkButton in a G6 colour (the chip branch) and LinkButton in a plain colour (the other branch): three render paths.
+// Link, LinkButton in a chip colour (the chip branch) and LinkButton in a plain colour (the other branch): three render paths.
 const PATHS: Array<[string, (href: string, own?: { target?: '_self'; rel?: string }) => ReactElement]> = [
   ['Link', (href, own) => <Link href={href} {...own}>Go</Link>],
   ['LinkButton chip branch', (href, own) => <LinkButton href={href} variant="primary" {...own}>Go</LinkButton>],

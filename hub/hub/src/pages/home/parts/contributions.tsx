@@ -40,10 +40,10 @@ export const isHomeCard = (c: Card): c is HomeCard => c.pageId === 'home' && !('
 /** Page cards that only repeat what an empty realm's own empty state already says (no computer here, get one). */
 const REPEATS_EMPTY_REALM = new Set([widgetKey('computers', 'your-computer')]);
 
-/** The page cards Home shows in this mode: an empty realm drops the cards that would repeat its empty state, and so
- *  does a realm whose computers are past the part of the list Home read (`beyond`: its one card already leads to Computers). */
+/** The page cards Home shows in this mode: an empty realm or pick-one chooser drops the cards that would repeat its
+ *  prompt, and so does a realm whose computers are past the part of the list Home read (`beyond`). */
 export function withoutRepeats<W extends Pick<WidgetContribution, 'pageId' | 'id'>>(widgets: readonly W[], mode: HomeMode, beyond = false): readonly W[] {
-  return mode === 'empty-realm' || beyond ? widgets.filter((w) => !REPEATS_EMPTY_REALM.has(widgetKey(w.pageId, w.id))) : widgets;
+  return mode === 'empty-realm' || mode === 'pick-one' || beyond ? widgets.filter((w) => !REPEATS_EMPTY_REALM.has(widgetKey(w.pageId, w.id))) : widgets;
 }
 
 export function toContributions(widgets: readonly WidgetContribution[]): Contribution[] {

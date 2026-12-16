@@ -53,6 +53,7 @@ export function ReserveNew<C>({
           if (!open) setShown(null);
         }}
         tone="danger"
+        confirmIcon="plus"
         returnFocus={() => host.current?.querySelector<HTMLElement>('input[type="checkbox"]:not(:disabled)') ?? host.current}
         title={t('mkt.reserveNewTitle')}
         body={term ? t('mkt.reserveNewBodyTerm', { days: term }) : t('mkt.reserveNewBody')}

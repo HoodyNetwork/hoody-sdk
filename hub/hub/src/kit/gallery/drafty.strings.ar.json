@@ -75,5 +75,7 @@
   "f.run.primary": "انسخ الأمر",
   "t.steps.label": "طريقة إيقاف الخصوصية",
   "t.steps.restart": "أعد تشغيل هذا التطبيق",
-  "t.steps.restart.note": "يقرأ الوكيل الإعداد عند بدء تشغيل التطبيق."
+  "t.steps.restart.note": "يقرأ الوكيل الإعداد عند بدء تشغيل التطبيق.",
+  "thread.you": "أنت",
+  "thread.support": "الدعم"
 }

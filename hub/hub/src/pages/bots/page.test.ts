@@ -227,8 +227,8 @@ describe('link and keys', () => {
     await open('idle', '&tab=link');
     const keys = await screen.findByRole('table', { name: /keys/ });
     expect(within(keys).getByText('website widget')).toBeInTheDocument();
-    expect(within(keys).getByText(strings['keys.state.paused'])).toBeInTheDocument();
-    expect(within(keys).getByText(strings['keys.state.expired'])).toBeInTheDocument();
+    expect(keys.querySelector('[data-key-state="paused"]')?.textContent).toContain(strings['keys.state.paused']);
+    expect(keys.querySelector('[data-key-state="expired"]')?.textContent).toContain(strings['keys.state.expired']);
   });
 
   it('refuses a bad allowed address and keeps Make key off', async () => {
@@ -251,12 +251,12 @@ describe('link and keys', () => {
     expect(await screen.findByText('Europe/Lisbon')).toBeInTheDocument();
   });
 
-  it('an IPv6 address is shown with its place but never added', async () => {
+  it('an IPv6 answer asks for an IPv4 address: not shown, never added', async () => {
     await open('myIpV6', '&tab=link&drawer=key');
     const dialog = await screen.findByRole('dialog', { name: strings['keyForm.newTitle'] });
     await userEvent.click(within(dialog).getByRole('button', { name: ipStrings['ipf.add'] }));
-    expect(await within(dialog).findByText(ipStrings['ipf.v6'])).toBeInTheDocument();
-    expect(within(dialog).getByText('2001:db8::7')).toBeInTheDocument();
+    expect(await within(dialog).findByText(ipStrings['ipf.useV4'])).toBeInTheDocument();
+    expect(within(dialog).queryByText('2001:db8::7')).toBeNull();
     expect((within(dialog).getByLabelText(new RegExp(strings['ip.label'])) as HTMLTextAreaElement).value).not.toContain('2001:db8::7');
   });
 

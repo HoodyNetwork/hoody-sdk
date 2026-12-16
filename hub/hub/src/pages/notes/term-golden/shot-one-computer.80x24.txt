@@ -3,12 +3,12 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search               Filters (1) ▾      4 notes  [↻ Refresh]  View options ▾
-     Title                   Section                  Changed ↓
- ▾ borealis · 4  Open Notes ⇗ · New note
- ▌   Staging release notes   Work                     40 minutes ago          ⋯
-     Customer feedback       Work                     5 hours ago             ⋯
-     Launch timeline         Projects                 3 days ago              ⋯
-     Open questions          Work                     —                       ⋯
+     Title                    Section                            Changed ↓
+ ▾ borealis · 4  Open Notes ⇗
+ ▌   S Staging release notes  Work                          40 minutes ago    ⋯
+     C Customer feedback      Work                             5 hours ago    ⋯
+     L Launch timeline        Projects                          3 days ago    ⋯
+     O Open questions         Work                                            ⋯
 
 
 

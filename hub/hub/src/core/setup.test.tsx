@@ -12,7 +12,10 @@ afterEach(() => { resetSetup(); vi.useRealTimers(); });
 
 const isList = (c: Call) => c.url.includes('/computers?');
 const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status');
-function answers(list: Reply, gate: Reply) { onFetch((c) => (isList(c) ? list : isGate(c) ? gate : { status: 404, body: {} })); }
+// No paid server: the subscriptions and the rentals answer empty lists (setup.paid.test.tsx covers the paid reads);
+// any other read is not found.
+const noPaid = (c: Call): Reply => (c.url.includes('/subserver-subscriptions') ? { status: 200, body: { data: [], total: 0, limit: 200, offset: 0 } } : c.url.endsWith('/rentals') ? { status: 200, body: { data: [] } } : { status: 404, body: {} });
+function answers(list: Reply, gate: Reply) { onFetch((c) => (isList(c) ? list : isGate(c) ? gate : noPaid(c))); }
 const rows = (...r: unknown[]) => ({ status: 200, body: { data: { computers: r } } });
 const gate = (d: unknown) => ({ status: 200, body: { data: d } });
 
@@ -161,7 +164,7 @@ describe('readSetupState', () => {
     ['a failed read', { status: 500, body: {} }, null],
   ] as const)('reinstalled room: %s', async (_n, servers, room) => {
     boot({ realm: R1 });
-    onFetch((c) => (isServers(c) ? servers : isList(c) ? reinstalled : isGate(c) ? gate({ claim_blocked_reason: 'none' }) : { status: 404, body: {} }));
+    onFetch((c) => (isServers(c) ? servers : isList(c) ? reinstalled : isGate(c) ? gate({ claim_blocked_reason: 'none' }) : noPaid(c)));
     expect(await readSetupState()).toEqual({ kind: 'reinstalled', room });
   });
   it('an ended server alone never reads the server list; a reinstalled one reads it on the realm host', async () => {
@@ -209,7 +212,7 @@ describe('setup: provisioning only from a real signal', () => {
   // The account-wide list (base host, no include_expired) is told apart from setup's own containers read.
   const isAcct = (c: Call) => isList(c) && !c.url.includes('include_expired');
   function answers3(list: Reply, g: Reply, acct: Reply | (() => Reply)) {
-    onFetch((c) => (isGate(c) ? g : isAcct(c) ? (typeof acct === 'function' ? acct() : acct) : isList(c) ? list : { status: 404, body: {} }));
+    onFetch((c) => (isGate(c) ? g : isAcct(c) ? (typeof acct === 'function' ? acct() : acct) : isList(c) ? list : noPaid(c)));
   }
   it.each([
     ['all realms, the free server owned (already_claimed), nothing reports preparation: empty without free setup, never provisioning', 'all', gate({ gate_enabled: true, claim_blocked_reason: 'already_claimed' }), { kind: 'empty', freeSetup: false, claimed: true }],

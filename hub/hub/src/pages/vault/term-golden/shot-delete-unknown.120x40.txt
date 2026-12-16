@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
- Computers             │
- Files                 │  ‹ Vault  Esc
- Bots                  │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
+ ▐━┓ HOODY HUB            Vault                     ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Vault  Esc
+ Computers             │  deploy.notes                                                     ⧉ copy [✎ Replace value] [⋯]
+ Files                 │
+ Bots                  │  ! Deleting deploy.notes in Personal may have gone through Stop tracking
+ Email               3 │  The answer did not arrive. A delete can still be finishing after the list no longer shows the
+ Domains               │  entry, so this stays until you stop tracking it.
  Board                 │
- Demo                  │  │ ◷ Deleting deploy.notes in Personal may have gone through
-▌Vault                 │  │   The answer did not arrive. A delete can still be finishing after the list no longer
-                       │  │   shows the entry, so this stays until you stop tracking it.
-On this computer       │  │   [Stop tracking]
- Programs              │
- Schedules             │  ── About this entry ─────────────────────────────────────────────────────────────────────────
- Scripts               │  Belongs to     Personal                         Updated        Oct 23, 2026, 4:40 PM
- Logs                  │  Encryption     Not marked as encrypted          Created        Oct 20, 2026, 9:15 AM
- Tunnels               │  Size           44 B                             Other details  1 detail
+ Demo                  │
+▌Vault                 │  About this entry
+                       │  Belongs to                           Personal   Updated                           19 days ago
+On this computer       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Programs              │  Size                                     44 B   Created                           22 days ago
+ Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Encryption                      Not marked as encrypted                              Encrypt…
+ Tunnels               │
  Notes                 │
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
- VMs                   │
-                       │  Protect with a password         [Encrypt…]
-Account                │  No encryption is recorded for
- Plans & Billing       │  this entry. To protect this
- Referrals             │  value with a password, press
- Keys and tokens       │  Encrypt.
+ AI                    │  Metadata
+ VMs                   │  owner                                                                                     ops
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │  Value
+                       │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
+                       │  ▸ How is the value read, and what about encrypted values?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
-                       │  ── Metadata ─────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │  owner  ops
+                       │
+ + Rent servers        │
  Guide                 │
- Support               │
-                       │  ── Value ────────────────────────────────────────────────────────────────────────────────────
-                       │  Value
-                       │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
-                       │  ⚿ Read only on Show value or Copy; hiding it removes it from this page.
+ Support             2 │
                        │
-                       │  ▸ How is the value read, and what about encrypted values?
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

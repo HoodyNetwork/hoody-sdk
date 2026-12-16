@@ -76,7 +76,7 @@ export interface PolicyDeps {
   session(): { readonly sid: string; readonly generation: number };
   account(): string;
   /** core's routing decision (api.ts hoodyRoute). */
-  hoodyRoute(method: string, path: string, body: unknown, scope: 'base' | 'realm', realm: string, baseOnly: boolean): { base: string } | { refused: string };
+  hoodyRoute(method: string, path: string, body: unknown, scope: 'base' | 'realm', realm: string, baseOnly: boolean, template?: string): { base: string } | { refused: string };
   /** The realm core routes a realm-scoped call to: the selection, or the token's pin. */
   realm(): string;
   tokenSession(): boolean;
@@ -314,7 +314,8 @@ export class LivePolicy {
     }
     if (route.scope !== 'base' && route.scope !== 'realm') return refusal('TERM_ROUTE_UNDECLARED');
     const realm = d.realm();
-    const r = d.hoodyRoute(method, path, call.body ?? null, route.scope, realm, route.baseOnly === true);
+    // The route's path template too: a base-only route that needs no right (GET /ip) stays open to a realm-pinned key.
+    const r = d.hoodyRoute(method, path, call.body ?? null, route.scope, realm, route.baseOnly === true, route.path);
     if ('refused' in r) return refusal(r.refused);
     let want: string;
     if (r.base === API) want = apiOrigin;

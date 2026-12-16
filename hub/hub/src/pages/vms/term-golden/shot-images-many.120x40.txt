@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ── Images ──────────────────────────────────────────────── [+ Add from a link] [Open Files] ─
-                       │  Installer images (ISO) kept on this computer.
-On atlas ▾             │    Image                   State                    Size Added        SHA-256
- Programs              │    Debian 13               ● Ready                3.4 GB Oct 9, 2025  aaaaaaaaaaaa…   [Delete]
- Schedules             │    CCCOMA_X64FRE_EN-US_DV9 ● Ready                6.1 GB Oct 10, 2025 bbbbbbbbbbbb…   [Delete]
- Scripts               │    Ubuntu 24.04            ● Other machine type     2 GB Oct 11, 2025 dddddddddddd…   [Delete]
- Logs                  │    Unnamed image           ● Uploading              1 GB Oct 12, 2025 cccccccccccc…   [Delete]
- Tunnels               │  Already have the file? Put it on this computer with Files, then pick it when you create the
- Notes                 │  VM.
- AI                    │
-▌VMs                   │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
-                       │  Images being fetched from a link. A finished one shows under Images.
-Account                │    From                        State          Progress
- Plans & Billing       │    ubuntu-24.04.1-live-serve…  ● Downloading  ████░░░░░░ 38% · 988 MB of 2.5 GB       [Cancel]
- Referrals             │    rescue.iso · mirror.examp…  ● Downloading  120 MB so far                           [Cancel]
- Keys and tokens       │    debian-13.1.0-amd64-netin…  ● Checking     Checking the image
- API                   │    debian-13.1.0-amd64-DVD-1…  ● Done         Not checked against a SHA-256            [Clear]
- Notifications      26 │    installer.iso · downloads…  ✗ Failed       the site answered 404 for this link      [Clear]
- Account               │    Fedora-Everything-netinst…  ● Cut off      A restart cut it off. Clear it and…      [Clear]
-                       │
+ Email               3 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── Images ─────────────────────────────────────────────── [+ Add from a link] [Open Files] ─█
+ Demo                  │  Installer images (ISO) kept on this computer.                                               █
+ Vault                 │  Debian 13 ✓ Ready                                                                        [⋯]█
+                       │    3.7 GB · Oct 9, 2025                                                                      █
+On atlas ▾             │  CCCOMA_X64FRE_EN-US_DV9 ✓ Ready                                                          [⋯]█
+ Programs              │    6.6 GB · Oct 10, 2025                                                                     █
+ Schedules             │  Ubuntu 24.04 ! Other machine type                                                        [⋯]█
+ Scripts               │    2.1 GB · Oct 11, 2025                                                                     █
+ Logs                  │  Unnamed image i Uploading                                                                [⋯]█
+ Tunnels               │    1.1 GB · Oct 12, 2025                                                                     █
+ Notes                 │  Already have the file? Put it on this computer with Files, then pick it when you create the █
+ AI                    │  VM.                                                                                         █
+▌VMs                   │                                                                                              █
+                       │  ── Downloads ───────────────────────────────────────────────────────────────────────────────█
+                       │  Images being fetched from a link. A finished one shows under Images.                        █
+                       │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                       [⋯]█
+                       │    releases.ubuntu.com · 1 GB / 2.7 GB (38%)                                                 █
+                       │  rescue.iso i Downloading                                                                 [⋯]█
+                       │    mirror.example.org · 126 MB                                                               █
+Account                │  debian-13.1.0-amd64-netinst.iso i Checking                                                  █
+ Plans & Billing       │    cdimage.debian.org                                                                        █
+ Referrals             │  debian-13.1.0-amd64-DVD-1.iso ✓ Done                                                     [⋯]█
+ Keys and tokens       │    cdimage.debian.org · Not checked against a SHA-256                                        █
+ API                   │  installer.iso ✗ Failed                                                                   [⋯]█
+ Notifications      26 │    downloads.example.net · The site answered 404 for this link                               █
+ Account               │  Fedora-Everything-netinst-x86_64-42-1.1.iso ! Cut off                                    [⋯]█
+                       │    download.fedoraproject.org · A restart cut it off. Clear it and add the link again.       ▀
  + Rent servers        │
  Guide                 │
- Support               │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
-                       │
-                       │
+ Support             2 │
+                       │  Questions
+hub.example.test       │  ▸ What is a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

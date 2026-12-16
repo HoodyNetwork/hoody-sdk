@@ -25,9 +25,11 @@ describe('composer controls on one line', () => {
     const tsx = src('NewChat.tsx');
     expect(tsx.match(/<Button variant="ghost" size="sm" icon=[^>]*literal shrink/g)?.length).toBe(3);
   });
-  it('Allow everything stays visible on the Options chip as its warning icon, in the neutral chip look', () => {
-    expect(src('NewChat.tsx')).toMatch(/icon=\{approvalsNow === 'everything' \? 'warn' : 'sliders'\} literal shrink/);
-    expect(src('NewChat.tsx')).not.toMatch(/tone: 'danger'/);
+  it('Allow everything stays visible on the Options chip as its warning icon (and in its accessible summary), in the neutral chip look', () => {
+    const tsx = src('NewChat.tsx');
+    expect(tsx).toMatch(/icon=\{approvalsNow === 'everything' \? 'warn' : 'sliders'\} literal shrink/);
+    expect(tsx).toMatch(/approvalsNow === 'everything' \? \[tm\('am\.state\.everything'\)\] : \[\]/);
+    expect(tsx).not.toMatch(/tone: 'danger'/);
   });
   it('the agent chip shows the short agent name (General); the full choice stays its accessible name', () => {
     const tsx = src('NewChat.tsx');

@@ -73,7 +73,7 @@ async function openPicker() {
 /** Types a folder into the drawer and adds it. */
 async function typeFolder(path: string) {
   const d = await openAdd();
-  await userEvent.type(within(d).getByRole('textbox', { name: strings['zip.field'] }), path);
+  await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `${path}{Escape}`);
   await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -161,24 +161,25 @@ describe('files as .zip', () => {
     expect(screen.queryByText(/finished|complete|done/i)).toBeNull();
   });
 
-  it('a typed folder is cleaned and counted; a bad one is refused; no folder list is read for it', async () => {
+  it('a typed folder is cleaned and counted; a bad one is refused; only the folders on the typed path are listed', async () => {
     const seen: string[] = [];
     const listed: string[] = [];
     bootFixtureCore({ rules: rules({}, {}, seen, listed) });
     mount();
     const d = await openAdd();
-    const field = within(d).getByRole('textbox', { name: strings['zip.field'] });
-    await userEvent.type(field, 'home/../etc');
+    const field = within(d).getByRole('combobox', { name: strings['zip.field'] });
+    await userEvent.type(field, 'home/../etc{Escape}');
     expect(within(d).getByRole('button', { name: strings['zip.add'] })).toBeDisabled();
     await userEvent.clear(field);
-    await userEvent.type(field, '/srv//my app/');
+    await userEvent.type(field, '/srv//my app/{Escape}');
     await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
     await userEvent.keyboard('{Escape}');
     const link = await within(await findRow('/srv/my app')).findByRole('link', go('/srv/my app'));
     expect(link.getAttribute('href')).toMatch(/\/api\/v1\/files\/srv\/my%20app\?zip$/);
     await waitFor(() => expect(seen).toContain('/srv/my app'));
-    // The picker never opened: no folder of the computer was listed.
-    expect(listed).toEqual([]);
+    // The picker never opened: the field's own list read only the folders on the path as it was typed (kit PathField),
+    // never one past a ".." (the path refused stops its reads).
+    expect([...new Set(listed)]).toEqual(['/', '/home', '/srv', '/srv/my app']);
   });
 
   it('the picker walks folders and adds one; Up goes back', async () => {
@@ -240,7 +241,7 @@ describe('files as .zip', () => {
     // No browser fold to open; the drawer says why in its place.
     expect(within(d).queryByRole('button', { name: strings['pick.open'] })).toBeNull();
     expect(within(d).getByText(strings['zip.notRunning'])).toBeInTheDocument();
-    await userEvent.type(within(d).getByRole('textbox', { name: strings['zip.field'] }), '/srv/data');
+    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), '/srv/data{Escape}');
     await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
     await userEvent.keyboard('{Escape}');
     await findRow('/srv/data');
@@ -281,12 +282,12 @@ describe('Add a folder drawer', () => {
     bootFixtureCore({ rules: rules() });
     mount();
     const d = await openAdd();
-    await userEvent.type(within(d).getByRole('textbox', { name: strings['zip.field'] }), '/srv/site');
+    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), '/srv/site{Escape}');
     // The drawer's own footer holds Add folder, never an inline button outside it.
     const footer = d.querySelector('footer');
     expect(footer).not.toBeNull();
     await userEvent.click(within(footer as HTMLElement).getByRole('button', { name: strings['zip.add'] }));
-    expect(within(d).getByRole('textbox', { name: strings['zip.field'] })).toHaveValue('');
+    expect(within(d).getByRole('combobox', { name: strings['zip.field'] })).toHaveValue('');
     await userEvent.keyboard('{Escape}');
     expect(await findRow('/srv/site')).toBeInTheDocument();
   });

@@ -1,24 +1,24 @@
  Explain with your AI helper                                          [× Close]
  Asks your chosen model about this text. On atlas.
  ──────────────────────────────────────────────────────────────────────────────
- <<<LOG DATA                                                                 │
- | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms ·            │
- duration_ms=68 method=GET path=/download/backup.tar.gz                      │
- request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200                      │█
- LOG DATA>>>                                                                 │█
- What happened here?                                                         │█
- Recognized secrets are hidden as [REDACTED]. Check the text before sending.  █
-                                                                              █
- ▸ Instructions sent with it                                                  █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Model                           Hoody Free                             Change█
- Free.
+ Model                           Hoody Free · Free.                     Change█
+                                                                              █
+                                                                              █
+ Ready to use [Search models and providers]                                   █
+  H Hoody AI                                                          Included█
+  (•) Hoody Free Current · Recommended                                   Free.█
+ More models                                                                  █
+ More models are available once you set up a provider.                        █
+ [OpenAI] [Set up a provider]                                                 █
 
-
- Ready to use
-
- ┃ /  Search models and providers
+ Your AI helper will read exactly this
+ What I am looking at:                                                       │
+ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem. │
+                                                                             │
+ 1 log entry, newest first:                                                  │
+ <<<LOG DATA                                                                 │
  ──────────────────────────────────────────────────────────────────────────────
-                                                  [Close]   Ask your AI helper
+                                                [Close]   ✦ Ask your AI helper

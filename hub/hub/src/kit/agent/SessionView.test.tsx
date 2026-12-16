@@ -50,7 +50,7 @@ describe('SessionView draws the snapshot', () => {
   it('the step trail opens to its rows; a step of unknown outcome says it may have run, never failed', () => {
     render(<SessionView source={readSource(snap())} size="l" />);
     expect(screen.queryByText('npm run build')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '2 steps · 4 s Done' }));
+    fireEvent.click(screen.getByRole('button', { name: '2 steps · 4 s Done Outcome unknown' }));
     expect(screen.getByText('npm run build')).toBeTruthy();
     expect(screen.getByText('This step may have run.')).toBeTruthy();
     expect(screen.queryByText(/failed/i)).toBeNull();
@@ -63,14 +63,15 @@ describe('SessionView draws the snapshot', () => {
       { id: 'c', state: 'running', verb: 'Edit' }, { id: 'd', state: 'unknown', verb: 'Write' },
     ] }] });
     render(<SessionView source={readSource(marks)} size="l" />);
-    const btn = screen.getByRole('button', { name: '4 steps Running' });
+    const btn = screen.getByRole('button', { name: '4 steps Running Failed Outcome unknown' });
     expect(btn.hasAttribute('aria-label')).toBe(false);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('button', { name: '4 steps Running' })).toBe(btn);
+    expect(screen.getByRole('button', { name: '4 steps Running Failed Outcome unknown' })).toBe(btn);
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(items).toEqual(['DoneRun', 'FailedRead', 'RunningEdit', 'Outcome unknownWrite']);
+    expect(items).toEqual(['DoneRun', 'FailedReadFailed', 'RunningEdit', 'Outcome unknownWriteOutcome unknown']);
+    expect(screen.getByRole('log').querySelector('[data-step="unknown"] [data-state="unknown"][aria-hidden="true"]')).toBeTruthy();
   });
   // The dock draws its trail toggle with the kit TextButton (ask/Column.tsx): the AI tab's is the same control, never a private button.
   it('the trail toggle is the kit TextButton, as in the dock', () => {
@@ -78,6 +79,17 @@ describe('SessionView draws the snapshot', () => {
     const btn = screen.getByRole('button', { name: /^2 steps · 4 s/ });
     expect(btn.hasAttribute('data-text-button')).toBe(true);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+  it('explains a saved diagnostic and keeps the original reply available', () => {
+    const explanation = { text: 'This chat is full.', link: { href: '/ai/new', label: 'Start a chat' } };
+    const reply = { k: 'reply' as const, key: 'r1', text: 'Saved diagnostic', streaming: false, final: true, cost: null, at: null, explanation };
+    render(<SessionView source={readSource(snap({ blocks: [reply] }))} size="l" />);
+    expect(screen.getByText('This chat is full.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start a chat' })).toHaveAttribute('href', '/ai/new');
+    const original = screen.getByRole('button', { name: 'Original message' });
+    expect(original).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(original);
+    expect(screen.getByText('Saved diagnostic')).toBeInTheDocument();
   });
   // A reply still streaming is marked busy, so a screen reader waits for it to settle instead of reading every fragment.
   it('a streaming reply is aria-busy; once it settles the mark is gone', () => {
@@ -103,13 +115,13 @@ describe('SessionView draws the snapshot', () => {
     expect(screen.queryByText('Nothing yet')).toBeNull();
   });
   // A saved copy says so once, in the kit's band, above its blocks.
-  it('a saved copy draws its blocks under one "saved copy" band; a live transcript has no band', () => {
+  it('a saved copy draws its blocks under one dated browser-copy band; a live transcript has no band', () => {
     const { container, rerender } = render(<SessionView source={readSource(snap({ saved: { at: Date.now() - 5 * 60_000 } }, { state: 'loading' }))} size="s" />);
-    expect(screen.getByText(/^Showing a saved copy from .*\. Reading the latest from the computer…$/)).toBeTruthy();
+    expect(screen.getByText(/^Browser copy from .*/)).toBeTruthy();
     expect(container.querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
     expect(screen.getByText('Fix the checkout tests')).toBeTruthy();
     rerender(<SessionView source={readSource(snap())} size="s" />);
-    expect(screen.queryByText(/saved copy/)).toBeNull();
+    expect(screen.queryByText(/Browser copy/)).toBeNull();
   });
   it('a loading source that already shows blocks draws them, not the reading state', () => {
     render(<SessionView source={readSource(snap({}, { state: 'loading' }))} size="s" empty={<p>Nothing yet</p>} />);

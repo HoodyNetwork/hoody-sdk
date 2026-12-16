@@ -17,9 +17,11 @@ export interface WhyProps {
   faq: { item: FaqItem; label: string };
   /** Heading level of the question (the Disclosure's), 2-6. */
   level?: 2 | 3 | 4 | 5 | 6;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Reveal an explanation and optional help link on demand. */
 export function Why({ question, children, faq, level, className }: WhyProps) {
   return (
     <div className={cx(s.why, className)}>

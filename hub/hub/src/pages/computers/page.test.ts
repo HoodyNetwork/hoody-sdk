@@ -6,6 +6,8 @@ import { check as checkCommand, destructive, keepable, looksSecret, readHistory,
 import { parseEnv } from './create-logic';
 import { suggestName } from '@core';
 import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, subView, uptimeParts } from './logic';
+import { computers } from './fixtures';
+import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
 import type { Computer } from './types';
@@ -44,7 +46,7 @@ describe('lifecycle logic', () => {
     expect(opsFor('host_reinstalled')).toEqual([]);
     expect(allowedOps({ status: 'host_reinstalled' }, 'all')).toEqual([]);
     expect(stateGroup('host_reinstalled')).toBe('problems');
-    expect(strings['state.reinstalled']).toBe('Host reinstalled');
+    expect(strings['state.reinstalled']).toBe('Server reinstalled');
   });
 });
 
@@ -142,7 +144,10 @@ describe('computers page', () => {
     await renderPage(page, { state: 'emptyProvisioning', realm: 'all' });
     expect(await screen.findByText(strings['zero.empty.title'])).toBeInTheDocument();
     expect(screen.queryByText(strings['zero.provisioning.title'])).toBeNull();
-    expect(screen.queryByRole('button', { name: strings['action.get'] })).toBeNull();
+    // The header holds no Get button; the empty state's own first step does (its words are the same, "Get a computer").
+    const header = screen.getByRole('heading', { level: 1, name: strings['title'] }).closest('header') as HTMLElement;
+    expect(within(header).queryByRole('button', { name: strings['action.get'] })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['zero.empty.create'] })).toBeInTheDocument();
   });
 
   it('shows the error state', async () => {
@@ -153,12 +158,20 @@ describe('computers page', () => {
   it('shows the detail of a deep-linked computer without its full id', async () => {
     const { container } = await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     expect((await screen.findAllByText('atlas', {}, { timeout: 8000 })).length).toBeGreaterThan(0);
-    // The page never shows the full id. Its one use in the markup is the Files link's `cid`, which the Files page
-    // reads as that computer exactly (files/logic.ts startHref), so the link opens it even past the list Files reads.
+    // The page never shows the full id. Its uses in the markup: the Files link's `cid`, which the Files page reads as
+    // that computer exactly (files/logic.ts startHref), so the link opens it even past the list Files reads; and the
+    // server links' `?server=`, the server's id (never the computer's), which opens exactly that server's panel (a
+    // name can belong to more than one server), read once and dropped from the address.
     expect(container.textContent?.match(/[0-9a-f]{24}/g) ?? []).toEqual([]);
     const files = [...container.querySelectorAll('a[href^="#/files?"]')].map((a) => a.getAttribute('href'));
     expect(files).toEqual(['#/files?computer=atlas.00a1&cid=c0a7150000000000000000a1']);
-    const rest = container.innerHTML.replaceAll('#/files?computer=atlas.00a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.00a1"');
+    const atlas = computers.find((c) => c.name === 'atlas')!;
+    const toServer = [...container.querySelectorAll('a[href^="#/computers/servers?"]')].map((a) => a.getAttribute('href'));
+    expect(toServer.length).toBeGreaterThan(0);
+    expect(new Set(toServer)).toEqual(new Set([`#${links.server(atlas.server_id!)}`]));
+    const rest = container.innerHTML
+      .replaceAll('#/files?computer=atlas.00a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.00a1"')
+      .replaceAll(`#${links.server(atlas.server_id!)}"`, '#/computers/servers"');
     expect(rest.match(/.{40}[0-9a-f]{24}.{12}/g) ?? []).toEqual([]);
   });
 

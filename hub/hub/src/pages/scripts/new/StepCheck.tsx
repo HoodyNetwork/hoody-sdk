@@ -10,7 +10,6 @@ import { changesOf, header, usesOf, verdictOf, type ErrorLine } from '../logic';
 import strings from '../strings.en.json';
 import { ScriptAddress } from '../parts/ScriptAddress';
 import { verdictFor, verdictHolds, type Snapshot, type SnapshotVerdict } from './snapshot';
-import s from '../parts/parts.module.css';
 import f from './Flow.module.css';
 
 /** What the person asked is shown whole up to this many lines and characters; only a longer one is folded to two lines, with a
@@ -145,10 +144,10 @@ export function StepCheck(p: StepCheckProps) {
   const checkLabel = t('flow.check.verdict');
   // The check's answer as the step's top plate: one sentence, the one coloured phrase only when it found problems.
   const verdict =
-    check.k === 'ready' ? <Verdict label={checkLabel} {...(check.missing.length > 0 ? { next: t('code.willInstall', { names: check.missing.join(', ') }) } : {})}>{t('flow.check.ready')}</Verdict>
-    : check.k === 'needs_fix' ? <Verdict label={checkLabel}><VerdictMark tone="danger">{t('flow.check.problems', { n: check.errors.length })}</VerdictMark></Verdict>
-    : check.k === 'unknown' ? <Verdict label={checkLabel}>{t('review.checkFailed')}</Verdict>
-    : check.k === 'checking' ? <Verdict label={checkLabel}>{t('flow.check.checking', { computer: p.computer })}</Verdict>
+    check.k === 'ready' ? <Verdict framed={false} label={checkLabel} {...(check.missing.length > 0 ? { next: t('code.willInstall', { names: check.missing.join(', ') }) } : {})}>{t('flow.check.ready')}</Verdict>
+    : check.k === 'needs_fix' ? <Verdict framed={false} label={checkLabel}><VerdictMark tone="danger">{t('flow.check.problems', { n: check.errors.length })}</VerdictMark></Verdict>
+    : check.k === 'unknown' ? <Verdict framed={false} label={checkLabel}>{t('review.checkFailed')}</Verdict>
+    : check.k === 'checking' ? <Verdict framed={false} label={checkLabel}>{t('flow.check.checking', { computer: p.computer })}</Verdict>
     : null;
   const packages = check.k === 'ready' && p.check.holds ? (check.missing.length > 0 ? t('code.willInstall', { names: check.missing.join(', ') }) : t('flow.uses.packagesNone')) : t('flow.uses.packagesWait');
   // The step's heading takes focus on arrival (the wizard's first heading: the step has no field until Edit the code).
@@ -179,7 +178,7 @@ export function StepCheck(p: StepCheckProps) {
       ) : undefined}
     >
       {p.idea ? (
-        <Verdict label={checkLabel}>{t('flow.check.ideaMade')}</Verdict>
+        <Verdict framed={false} label={checkLabel}>{t('flow.check.ideaMade')}</Verdict>
       ) : (
         <>
           {/* The check's state through one polite region: re-checks while typing never move focus. */}
@@ -226,7 +225,7 @@ export function StepCheck(p: StepCheckProps) {
 
       <SubSection title={t('flow.check.where')} state={READY}>
         <Facts
-          columns={2}
+          columns={1}
           items={[
             // Values as nodes: Facts would autolink a string; the idea's name and the route are shown as written. The computer's
             // name links to its page in the Hub.
@@ -250,14 +249,14 @@ export function StepCheck(p: StepCheckProps) {
 
       {p.idea ? (
         <SubSection title={t('flow.check.ideaDetails')} state={READY}>
-          {p.idea.fields.length > 0 ? <Facts columns={2} items={p.idea.fields.map((x) => ({ label: x.label, value: <>{x.value}</> }))} /> : null}
+          {p.idea.fields.length > 0 ? <Facts columns={1} items={p.idea.fields.map((x) => ({ label: x.label, value: <>{x.value}</> }))} /> : null}
         </SubSection>
       ) : null}
 
       {uses ? (
         <SubSection title={t('flow.check.uses')} description={t('flow.check.usesNote')} state={READY}>
           <Facts
-            columns={2}
+            columns={1}
             items={[
               { label: t('flow.uses.files'), value: <>{uses.writes ? t('flow.uses.filesWrite', { computer: p.computer }) : uses.files ? t('flow.uses.filesRead', { computer: p.computer }) : t('flow.uses.noneSeen')}</> },
               { label: t('flow.uses.builtins'), value: <>{uses.builtins.length > 0 ? t('flow.uses.builtinsSome', { names: uses.builtins.join(', ') }) : t('flow.uses.noneSeen')}</> },
@@ -286,11 +285,10 @@ export function StepCheck(p: StepCheckProps) {
               rows={16}
               lang="ts"
               problems={check.k === 'needs_fix' ? check.errors.map((pr) => ({ line: pr.line ?? null, message: pr.message })) : []}
-              className={s.editor}
             />
           ) : (
             <Disclosure title={t('flow.built.seeCode')}>
-              <CodeEditor label={t('new.code')} value={bytes} onChange={() => undefined} readOnly rows={16} lang="ts" className={s.editor} />
+              <CodeEditor label={t('new.code')} value={bytes} onChange={() => undefined} readOnly rows={16} lang="ts" />
               <Button variant="ghost" onPress={() => setEditing(true)}>{t('flow.check.edit')}</Button>
             </Disclosure>
           )}

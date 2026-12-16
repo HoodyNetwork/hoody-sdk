@@ -29,6 +29,7 @@ import { RadioGroup } from '../forms/more';
 import { useStrings } from '../strings';
 import { asLine, clean, gateInput, scrubSecrets, type InputPart, type WfName } from './code';
 import { GATE_ARM, gateArmed } from './gateArm';
+import { useDecline } from './useDecline';
 import { ELSE, questionChoices } from './questionChoices';
 import { FoldedCode, Prose } from './Reply';
 import strings from './Conversation.strings.en.json';
@@ -40,10 +41,13 @@ export { GateAllowAll } from './gateAllowAll';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** Terminal CardFrame — draw the shared boundary around a card. */
 export const CardFrame: typeof Web.CardFrame = ({ label, children }) => (
   <Box dir="column" border borderColour="lineStrong" padX={1} shrink={0} sem={{ role: 'region', name: label }}>{children}</Box>
 );
+/** Terminal CardHead — lay out a card title and its actions. */
 export const CardHead: typeof Web.CardHead = ({ children }) => <Text bold>{children}</Text>;
+/** Terminal CardBody — keep card content aligned with the heading. */
 export const CardBody: typeof Web.CardBody = ({ children }) => <Box dir="column" shrink={0}>{children}</Box>;
 
 const FILE_TOOLS = /^(write_file|write_minified_file|edit_file|edit_minified_file|delete_file)$/;
@@ -167,6 +171,7 @@ function useArm(): { armed: () => boolean; holding: boolean } {
 /** A bare letter (no Ctrl, Alt, Meta), not a held key's repeat. */
 const bare = (k: Key, ch: string): boolean => k.name === ch && !k.ctrl && !k.meta && !(k as { option?: boolean }).option && !(k as { repeated?: boolean }).repeated;
 
+/** Terminal GateCard — collect a decision or answer and keep pending recovery actions available. */
 export const GateCard: typeof Web.GateCard = (p) => {
   const t = useStrings(strings);
   const kt = useStrings(kitStrings);
@@ -281,7 +286,13 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, typ
   );
 }
 
-function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, blocked, t }: CardProps & { blocked: boolean; t: T }) {
+  const kt = useStrings(kitStrings);
+  const attempt = useDecline(unknown);
+  const { comment, setComment } = attempt;
+  const declining = comment !== null && (!!onDecline || pending || unknown || attempt.outcome === 'sending');
+  const commentRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (declining) commentRef.current?.focus(); }, [declining]);
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
@@ -295,7 +306,11 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
     return v?.startsWith('o') ? v.slice(1) : '';
   };
   const ready = groups.every((g) => value(g));
-  const busy = pending || unknown || !!unavailable;
+  const busy = pending || unknown || !!unavailable || attempt.outcome === 'sending';
+  const decline = () => {
+    if (busy || blocked || !declining || !arm.armed()) return;
+    if (onDecline) void attempt.send(onDecline);
+  };
   const send = () => {
     if (!ready || busy || !arm.armed()) return;
     if (groups.length === 1 && !groups[0]?.id) onAnswer(value(groups[0] as { id: string; options: string[] }));
@@ -305,7 +320,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
     <Box dir="column" shrink={0}>
       <Text bold inverse colour="warn">{' ' + t('agent.questionTitle') + ' '}</Text>
       <Box dir="column" shrink={0} gap={1} pad={{ top: 1, bottom: 1 }}>
-        {groups.map((g, gi) => (
+        {declining ? <TextField label={t('agent.comment')} multiline rows={2} maxLength={500} value={comment} onChange={setComment} isDisabled={busy || blocked} inputRef={commentRef} /> : groups.map((g, gi) => (
           <Box key={g.id || gi} dir="column" shrink={0}>
             <Prose text={(groups.length > 1 ? `${gi + 1}. ` : '') + clean(scrubSecrets(g.text), 4000).text} />
             {g.options.length > 0 ? (
@@ -324,14 +339,20 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
         ))}
         <AskedBy helper={helper} t={t} />
       </Box>
+      {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending ? <Text colour="warn">{t('agent.declineRefused')}</Text> : null}
       {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <InAgent t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
-        <Box dir="row"><CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={send} /></Box>
+        <Box dir="row" gap={1}>
+          {onDecline ? <CardButton label={kt(declining ? 'action.back' : 'action.cancel')} disabled={busy} onPress={attempt.toggle} /> : null}
+          {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} onPress={decline} />
+            : <CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={send} />}
+        </Box>
       )}
     </Box>
   );
 }
 
 const D_MARK = { once: '✓', session: '✓', deny: '✗', answered: '→', declined: '✗', elsewhere: '→', ended: '✗' } as const;
+/** Terminal DecidedLine — summarise a completed approval or answer. */
 export const DecidedLine: typeof Web.DecidedLine = ({ d }: { d: DecidedView }) => {
   const t = useStrings(strings);
   const act = d.tool ? t(actionKey(d.tool)) : '';

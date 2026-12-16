@@ -1669,7 +1669,7 @@ describe('import: names, never values', () => {
     await paste(dlg, DOC);
     await preview(dlg);
     expect(within(dlg).getByText(strings['imp.refused'])).toBeInTheDocument();
-    // forms-required: one entry the agent refuses (no valid name, no command, no address) refuses the whole config with the
+    // one entry the agent refuses (no valid name, no command, no address) refuses the whole config with the
     // same 400, so the fixed words name those causes too, not only an unreadable document.
     for (const cause of [/valid name/, /command/, /address/]) expect(within(dlg).getByText(strings['imp.refused']).textContent).toMatch(cause);
     expect(pageOutsideBox()).not.toContain(ENV_VALUE);

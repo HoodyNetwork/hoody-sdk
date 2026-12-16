@@ -43,9 +43,8 @@ describe('tile header: saved options are a count on the options button', () => {
     const onOptions = vi.fn();
     render(<Tile {...props({ changed: 4, onOptions })} />);
     const b = within(tile()).getByRole('button', { name: optionsName(4) });
-    // The count follows the options icon on the button: a dot (hidden from assistive tech) and the number.
+    // The count follows the options icon on the button (no extra dot badge).
     expect(b.textContent).toBe('4');
-    expect(b.querySelector('span[aria-hidden="true"]:empty')).not.toBeNull();
     expect(within(tile()).queryAllByRole('button', { name: /changed/ })).toEqual([b]);
     expect(within(tile()).queryByRole('button', { name: t('tile.optionsFor', { name: 'terminal-1' }) })).toBeNull();
     fireEvent.click(b);

@@ -9,7 +9,7 @@ export default definePage({
   id: 'onboarding',
   path: '/onboarding',
   title: 'title',
-  description: 'Welcome: an animated first-run page with the Hoody logo, your first computer\'s real setup steps, and what you can do with Hoody.',
+  description: 'Welcome: your first computer\'s setup, available actions and a short tour of Hoody.',
   layout: 'canvas',
   screens: SCREENS,
   load: () => import('./view'),

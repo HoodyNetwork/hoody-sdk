@@ -4,7 +4,7 @@
 // is the header's button, which shows on this tab too.
 import { useState } from 'react';
 import { hostEnv, save } from '@core';
-import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, Panel, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, useStrings } from '@kit';
+import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, formatRelative, useStrings } from '@kit';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, Version } from '../types';
 import { ChangeBanner } from './Bits';
@@ -89,7 +89,7 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
         {ed.note ? <OutcomeBanner kind={ed.note.kind} title={ed.note.text} attempt={ed.note} onDismiss={ed.note.kind === 'pending' ? undefined : () => ed.setNote(null)} /> : null}
         <ChangeBanner out={ed.out?.kind === 'failed' ? ed.out : null} what="save" onDismiss={ed.dismiss} />
         {unsaved ? <OutcomeBanner kind="failed" title={t('code.downloadRefused')} onDismiss={() => setUnsaved(false)} /* noDetails: no request was made; the code is over the size the browser is given as one file */ /> : null}
-        <CodeEditor value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} className={s.editor} />
+        <CodeEditor value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} />
         {ed.verdict?.verdict === 'ready' && ed.verdict.missing.length > 0 ? <Band size="table">{t('code.willInstall', { names: ed.verdict.missing.join(', ') })}</Band> : null}
         {ed.dirty && ed.changes.length > 0 ? (
           <SubSection title={t('code.worthKnowing')} state={{ kind: 'ready' }}>
@@ -99,8 +99,7 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
       </div>
       {comp.caps?.history ? (
         <aside className={s.versions} aria-label={t('versions.title')}>
-          {/* Padded like every card: the rows line up with the heading and their buttons stay inside the frame. */}
-          <Panel title={t('versions.title')} description={t('versions.body')}>
+          <SubSection title={t('versions.title')} description={t('versions.body')} state={{ kind: 'ready' }}>
             {ed.versions.isPending ? (
               <Skeleton rows={3} />
             ) : (
@@ -114,19 +113,21 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
               <ItemList
                 label={t('versions.title')}
                 items={ed.versions.data.map((v) => {
-                  // A save is known by when it was kept, in the Hub's date format; the list is newest first.
+                  // Each save leads with relative time; the exact date-time and size sit in quiet meta.
                   const at = formatDateTime(v.savedAt);
-                  const meta = versionMeta(v);
+                  const rel = formatRelative(v.savedAt);
+                  const size = versionMeta(v);
+                  const meta = size ? ([at, size[0]] as const) : ([at] as const);
                   return {
                     id: String(v.version),
-                    title: at,
-                    ...(meta ? { meta } : {}),
+                    title: rel,
+                    meta,
                     // The list holds the code each save replaced, newest first, never the code in use: a version is the one in use
                     // only while it holds the same code (its revision is the file's, as right after it was restored). Every other
                     // one, the newest included, can be read before it is restored.
                     ...(v.revision !== undefined && v.revision === ed.file.data?.revision
                       ? { status: { tone: 'ok' as const, label: t('versions.current') } }
-                      : { actions: { inline: [{ id: 'preview', label: t('versions.preview'), name: t('versions.previewName', { at }), opens: 'dialog' as const, onPress: () => setPreview({ version: v.version, at }) }] as const } }),
+                      : { actions: { inline: [{ id: 'preview', icon: 'eye', label: t('versions.preview'), name: t('versions.previewName', { at }), opens: 'dialog' as const, onPress: () => setPreview({ version: v.version, at }) }] as const } }),
                   };
                 })}
               />
@@ -135,7 +136,7 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
                 )}
               </>
             )}
-          </Panel>
+          </SubSection>
         </aside>
       ) : null}
       {preview !== null ? (

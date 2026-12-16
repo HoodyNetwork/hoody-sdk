@@ -65,6 +65,7 @@ describe('an empty realm', () => {
     const w = (pageId: string, id: string) => ({ pageId, id }) as Parameters<typeof withoutRepeats>[0][number];
     const cards = [w('computers', 'your-computer'), w('bots', 'bots')];
     expect(withoutRepeats(cards, 'empty-realm').map((x) => x.id)).toEqual(['bots']);
+    expect(withoutRepeats(cards, 'pick-one').map((x) => x.id)).toEqual(['bots']);
     expect(withoutRepeats(cards, 'ready')).toEqual(cards);
   });
 

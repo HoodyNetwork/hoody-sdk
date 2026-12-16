@@ -74,6 +74,9 @@ function blockMd(b: ConvBlock, w: ExportWords): string {
     }
     case 'line':
       return '*' + inline(b.text, 300) + '*';
+    // A review of a turn's work is the reviewers' report to the owner, not the conversation: an export leaves it out.
+    case 'review':
+      return '';
     // The agent's summary of the earlier conversation: the agent wrote it, never a message of the person's.
     case 'summary': {
       const q = quote(hideSecrets(b.text)), out = ['## ' + w.assistant, '', '*' + w.earlier + '*', '', q.md];

@@ -32,6 +32,10 @@
 //     'list' (also 'all'), 'bot' (as 'realm'), 'opt' (optional). Default: the agent table (no realm on
 //     /models, /version, /health, /hoody/auth/status|bootstrap; 'list' on GET /bots and POST /bots/resume;
 //     'realm' elsewhere). idem: the route requires an idempotency key (newKey()), sent in that header.
+//   - idem on a Hoody API change route (base or realm): the route requires an idempotency key of newKey()'s shape, sent as
+//     Idempotency-Key (the only header a Hoody API route may name) on the request and every retry of it (refresh, 2FA).
+//     defineMutation mints one per press and keeps it while the change is held, so a replay of a lost answer carries
+//     the same key and the page reads the outcome back by it (MutationResult.idem, HeldChange.key, HeldRow.key).
 //   - kit routes: kit (program name) and index (a number or a predicate) say which program; realm is 'none'.
 //   - ifMatch (base/realm changes): the route requires an If-Match header (the server's version of the
 //     document, e.g. `file:v3`); the call's ifMatch value, one strong token (printable ASCII, no space, quote or
@@ -81,9 +85,18 @@
 //     keepDetails: a change whose answer's details object says what it did (a commit that landed before its push
 //     failed or timed out, the steps a sync ran): the pending error and the change's result keep that details object
 //     (api.ts keptDetails: at most DETAILS_MAX bytes of JSON, else none and detailsDropped). Agent scope, never secret.
+//     keepDataOn: a Hoody API change route (base or realm, never secret) names, per refusal code (each in `codes`), the fields of
+//     the answer's `data` it keeps and how each is checked: 'addresses' (at most 500 plain email addresses), 'ids' (at most
+//     500 id-shaped strings), 'key' (one id-shaped string), 'address' (one plain email address), 'time' (one UTC ISO 8601
+//     date-time string), 'word' (one id-shaped string), 'flag' (one boolean, kept as 'true' or 'false') or 'count' (one whole
+//     number from 0 to 1 000 000, kept as its text), each single one kept as a one-item list. api.ts keptData validates and bounds every field; a field that is missing, mistyped or over its
+//     bound is dropped whole; nothing is kept for any other code or route. The result carries them as `refusalData` (never logged).
 //     jobIdOn: a `secret: true` agent route whose body carries no credential names the 409 codes (each in `codes`)
 //     whose refusal keeps details.job_id (a short id, nothing else; api.ts bareRejection). Opted in route by route:
 //     no other secret route keeps any detail.
+//     reasonOn: a `secret: true` Hoody API route names, per refusal code (each in `codes`), the `data.reason` values its
+//     refusal keeps (fixed lowercase words the API defines, never request text; api.ts bareRejection). Any other reason
+//     and every other field of the refusal's data are dropped, as on any secret route.
 //     cwd: the route takes X-Hoody-Cwd (input.cwd, an absolute path sent as its UTF-8 bytes); X-Hoody-Config-Dir and
 //     every other X-Hoody-* header are never sent. tickets: an agent route may declare {journal?, lease?} (each 'required',
 //     'optional' or a function of the checked body that says when it is required): the call must then carry core-minted
@@ -98,6 +111,13 @@
 //     (createSpeech's audio). Body keys required; no idempotency key, secret, cas, envelope, readsEtag/readsStatus,
 //     keepDetails, cwd, tickets, unknownCodes or other leg's flag. build() refuses it (ROUTE_NOT_ALLOWED), so api() never
 //     sends one; download, stream, upload, run and sendFile refuse it by their own method or flag checks.
+//     On a Hoody API route (GET, base or realm; kit-io.ts downloadApi()): the 2xx answer is a file's bytes (an .eml, an
+//     attachment, an export). maxBytes (the answer's bound) is required, timeoutMs optional; no body, idempotency key or
+//     other leg's flag. Error answers are the API's JSON envelope, read as api() reads them.
+//   - rawBody (POST/PUT on Hoody API routes, kit-io.ts uploadApi()): the body is one file's bytes, sent as
+//     application/octet-stream; the answer is the API's JSON. maxBytes (the body's bound) is required, timeoutMs
+//     optional; no body keys, idempotency key, If-Match or other leg's flag. build() refuses it, so api() never sends one.
+//   - maxBytes and timeoutMs on a Hoody API route: only on a bytes or rawBody route.
 import type { Ctx, Target } from './ctx';
 import { encodePathParts } from './files-path';
 import { routeLabel } from './trace-id';
@@ -180,21 +200,36 @@ export interface RouteSpec {
   envelope?: true;
   /** Agent changes only: the answer's details object reaches the result (see the contract). */
   keepDetails?: true;
+  /** Hoody API change routes (never secret): per refusal code (each also in `codes`), the `data` fields the refusal keeps
+   *  and their check: 'addresses', 'ids', 'key', 'address', 'time', 'word', 'flag' or 'count' (api.ts keptData). Opted in route by route; no other route keeps any refusal data. */
+  keepDataOn?: Readonly<Record<string, Readonly<Record<string, KeptKind>>>>;
   /** Secret agent routes whose body carries no credential, opted in one by one: a 409 refusal with one of these codes
    *  (each also in `codes`) keeps `details.job_id`, a short id and nothing else (api.ts bareRejection). */
   jobIdOn?: readonly string[];
+  /** Secret Hoody API routes, opted in one by one: per refusal code (each also in `codes`), the `data.reason` values the
+   *  refusal keeps (api.ts bareRejection); nothing else of its data. */
+  reasonOn?: Readonly<Record<string, readonly string[]>>;
   /** Agent routes: the route takes X-Hoody-Cwd. */
   cwd?: true;
   /** Agent routes: the tickets the call must carry (ticket.ts): per kind 'required', 'optional' or a function of the body. */
   tickets?: RouteTickets;
   /** Agent GET only: a WebSocket route, opened by socket.ts alone (see the contract). */
   ws?: true;
-  /** Agent POST only: the 2xx answer is bytes, read by kit-io.ts postBytes alone (see the contract). */
+  /** Agent POST (kit-io.ts postBytes) or Hoody API GET (kit-io.ts downloadApi): the 2xx answer is bytes (see the contract). */
   bytes?: true;
+  /** Hoody API POST/PUT only: the body is one file's bytes, sent by kit-io.ts uploadApi alone (see the contract). */
+  rawBody?: true;
 }
 
+/** How a kept refusal field is checked (api.ts keptData): a list of addresses, a list of ids, one key-shaped word (a
+ *  limit's name) or one address (the one a refusal names), each single one kept as a one-item list. 'time': one date-time
+ *  string; 'word': one id-shaped string (a field's name, a reason); 'flag': one boolean, kept as 'true' or 'false';
+ *  'count': one whole number from 0 to 1 000 000 (a limit's most), kept as its decimal text; each also kept as a
+ *  one-item list. */
+export type KeptKind = 'addresses' | 'ids' | 'key' | 'address' | 'time' | 'word' | 'flag' | 'count';
+
 /** A declared route. `R` is the answer's JSON type, `B` the body's. */
-export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec, 'query' | 'body' | 'secret' | 'codes' | 'unknownCodes' | 'idem' | 'ifMatch' | 'etagMatch' | 'bodyText' | 'cas' | 'readsEtag' | 'readsStatus' | 'deleteBody' | 'refuses' | 'envelope' | 'keepDetails' | 'jobIdOn' | 'cwd' | 'tickets'>> {
+export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec, 'query' | 'body' | 'secret' | 'codes' | 'unknownCodes' | 'idem' | 'ifMatch' | 'etagMatch' | 'bodyText' | 'cas' | 'readsEtag' | 'readsStatus' | 'deleteBody' | 'refuses' | 'envelope' | 'keepDetails' | 'keepDataOn' | 'jobIdOn' | 'reasonOn' | 'cwd' | 'tickets'>> {
   readonly id: string;
   readonly cas: Cas | null;
   readonly readsEtag: boolean;
@@ -203,7 +238,9 @@ export interface Route<R = unknown, B = unknown> extends Readonly<Omit<RouteSpec
   readonly refuses: readonly string[] | null;
   readonly envelope: boolean;
   readonly keepDetails: boolean;
+  readonly keepDataOn: Readonly<Record<string, Readonly<Record<string, KeptKind>>>> | null;
   readonly jobIdOn: readonly string[] | null;
+  readonly reasonOn: Readonly<Record<string, readonly string[]>> | null;
   readonly cwd: boolean;
   readonly tickets: RouteTickets | null;
   readonly ifMatch: boolean;
@@ -258,6 +295,8 @@ export interface CallInput<B = unknown> {
    *  between a caller and api() pass this through unchanged. */
   tickets?: readonly Ticket[];
   signal?: AbortSignal;
+  /** Base/realm routes: also abort the in-flight fetch when the caller's signal fires. */
+  abortFetch?: true;
   /** The page is going away: an agent or kit request asks the browser to let it outlive the page (fetch keepalive). */
   keepalive?: boolean;
   /** An opaque value the transport sees on this call's CallMeta and nowhere else (a live terminal's record of one
@@ -357,7 +396,27 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   if (refuses && ((s.scope !== 'agent' && !(s.scope === 'kit' && s.kit === 'vm') && !hoodyChange) || !refuses.length || new Set(refuses).size !== refuses.length || refuses.some((c) => typeof c !== 'string' || !CODE.test(c)))) invalid('refuses');
   if (s.envelope !== undefined && (s.envelope !== true || s.scope !== 'agent' || !refuses)) invalid('envelope');
   if (s.jobIdOn !== undefined && (s.scope !== 'agent' || s.secret !== true || !Array.isArray(s.jobIdOn) || !s.jobIdOn.length || !s.codes || s.jobIdOn.some((c) => typeof c !== 'string' || !s.codes!.includes(c)))) invalid('jobIdOn');
+  if (s.reasonOn !== undefined) {
+    const ro = s.reasonOn as Record<string, unknown> | null;
+    const ok = (s.scope === 'base' || s.scope === 'realm') && s.secret === true && !!ro && typeof ro === 'object' && !Array.isArray(ro) &&
+      Object.keys(ro).length > 0 && Object.entries(ro).every(([c, rs]) => !!s.codes && s.codes.includes(c) && Array.isArray(rs) && rs.length > 0 &&
+        new Set(rs).size === rs.length && rs.every((r) => typeof r === 'string' && /^[a-z_]{1,32}$/.test(r)));
+    if (!ok) invalid('reasonOn');
+  }
   if (s.keepDetails !== undefined && (s.keepDetails !== true || s.scope !== 'agent' || s.method === 'GET' || s.method === 'HEAD' || s.secret === true || Array.isArray(s.secret))) invalid('keepDetails');
+  let keepDataOn: Readonly<Record<string, Readonly<Record<string, KeptKind>>>> | null = null;
+  if (s.keepDataOn !== undefined) {
+    const kd = s.keepDataOn as Record<string, Record<string, unknown>> | null;
+    const hoodyChangeRoute = (s.scope === 'base' || s.scope === 'realm') && s.method !== 'GET' && s.method !== 'HEAD' && s.secret !== true && !Array.isArray(s.secret);
+    const listed = Array.isArray(s.codes) ? s.codes : [];
+    const ok = hoodyChangeRoute && kd !== null && typeof kd === 'object' && !Array.isArray(kd) && Object.keys(kd).length > 0 && Object.keys(kd).every((code) => {
+      const f = kd[code];
+      return CODE.test(code) && listed.includes(code) && f !== null && typeof f === 'object' && !Array.isArray(f) && Object.keys(f).length > 0
+        && Object.keys(f).every((k) => /^[a-z][a-z_]{0,31}$/.test(k) && (f[k] === 'addresses' || f[k] === 'ids' || f[k] === 'key' || f[k] === 'address' || f[k] === 'time' || f[k] === 'word' || f[k] === 'flag' || f[k] === 'count'));
+    });
+    if (!ok) invalid('keepDataOn');
+    keepDataOn = Object.freeze(Object.fromEntries(Object.entries(kd as Record<string, Record<string, KeptKind>>).map(([c, f]) => [c, Object.freeze({ ...f })])));
+  }
   // A refuses code is a fixed word the route may keep on a secret rejection and errors.ts may show.
   const declCodes = s.codes === undefined ? null : snapshot(s.codes, 'codes');
   if (declCodes && declCodes.some((c) => typeof c !== 'string' || !CODE.test(c))) invalid('codes');
@@ -387,7 +446,8 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   // A code is either a refusal before any change (refuses) or a change that may still be under way (unknownCodes), never both.
   if (refuses && unknownCodes && refuses.some((c) => unknownCodes.includes(c))) invalid('refuses');
   if (s.baseOnly !== undefined && (typeof s.baseOnly !== 'boolean' || agentish)) invalid('baseOnly');
-  if (s.idem !== undefined && (!agentish || (s.idem !== false && s.idem !== true && s.idem !== 'Idempotency-Key' && s.idem !== 'X-Idempotency-Key'))) invalid('idem');
+  // A Hoody API route names Idempotency-Key only (the API reads no other).
+  if (s.idem !== undefined && (s.idem !== false && s.idem !== true && s.idem !== 'Idempotency-Key' && (s.idem !== 'X-Idempotency-Key' || !agentish))) invalid('idem');
   if (s.idem && (s.method === 'GET' || s.method === 'HEAD')) invalid('idem on a read');
   if (s.framed !== undefined && (typeof s.framed !== 'boolean' || s.method !== 'GET')) invalid('framed');
   if (s.change !== undefined && (s.change !== true || s.method !== 'GET' || s.scope !== 'kit' || s.run !== undefined || s.stream !== undefined)) invalid('change');
@@ -397,7 +457,7 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
     if (v !== undefined && (!Number.isInteger(v) || v <= 0)) invalid(n);
     // A browser timer holds at most 2^31-1 ms (about 24.8 days); a longer one would fire at once.
     if (n === 'timeoutMs' && v !== undefined && v > 2_147_483_647) invalid(n);
-    if (v !== undefined && !agentish) invalid(n + ' on a Hoody API route');
+    if (v !== undefined && !agentish && s.bytes === undefined && s.rawBody === undefined) invalid(n + ' on a Hoody API route');
   }
   let realm: RealmKind | undefined;
   if (s.scope === 'kit') {
@@ -422,9 +482,15 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   if (s.ws !== undefined && (s.ws !== true || s.scope !== 'agent' || s.method !== 'GET' || body || s.idem || s.secret || s.stream || s.run || s.upload
     || s.file || s.bodyText || s.change || s.cas || s.readsEtag || s.readsStatus || s.refuses || s.envelope || s.keepDetails || s.cwd || s.tickets
     || s.framed !== undefined || s.maxBytes || s.timeoutMs || unknownCodes)) invalid('ws');
-  if (s.bytes !== undefined && (s.bytes !== true || s.scope !== 'agent' || s.method !== 'POST' || !body || s.idem || s.secret || s.stream || s.run
+  if (s.bytes !== undefined && agentish && (s.bytes !== true || s.scope !== 'agent' || s.method !== 'POST' || !body || s.idem || s.secret || s.stream || s.run
     || s.upload || s.file || s.ws || s.bodyText || s.change || s.cas || s.readsEtag || s.readsStatus || s.refuses || s.envelope || s.keepDetails
-    || s.cwd || s.tickets || unknownCodes)) invalid('bytes');
+    || s.cwd || s.tickets || unknownCodes || s.rawBody)) invalid('bytes');
+  // A Hoody API byte read: a GET with its answer's bound, nothing a change or another leg declares.
+  if (s.bytes !== undefined && !agentish && (s.bytes !== true || s.method !== 'GET' || body || !s.maxBytes || s.idem || s.secret || s.reissues
+    || s.ifMatch || s.etagMatch || refuses || unknownCodes || s.rawBody)) invalid('bytes');
+  // A Hoody API upload of one file's bytes: POST or PUT, the body's bound, no body keys, no other leg's flag.
+  if (s.rawBody !== undefined && (s.rawBody !== true || agentish || (s.method !== 'POST' && s.method !== 'PUT') || body || !s.maxBytes || s.idem
+    || s.reissues || s.ifMatch || s.etagMatch || s.bytes)) invalid('rawBody');
   if (s.stream !== undefined) {
     const f = s.stream;
     const pos = (v: unknown) => Number.isInteger(v) && (v as number) > 0;
@@ -436,11 +502,12 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
     method: s.method, path: s.path, scope: s.scope, query, body, baseOnly: s.baseOnly === true,
     secret: s.secret === true || secretKeys.length > 0 || s.bodyText === true, secretKeys,
     ifMatch: s.ifMatch === true, etagMatch: s.etagMatch === true, bodyText: s.bodyText === true, codes, unknownCodes,
-    cas, readsEtag: s.readsEtag === true, readsStatus: s.readsStatus === true, deleteBody: s.deleteBody === true, refuses, envelope: s.envelope === true, keepDetails: s.keepDetails === true, jobIdOn: s.jobIdOn ? Object.freeze([...s.jobIdOn]) : null, cwd: s.cwd === true, tickets,
+    cas, readsEtag: s.readsEtag === true, readsStatus: s.readsStatus === true, deleteBody: s.deleteBody === true, refuses, envelope: s.envelope === true, keepDetails: s.keepDetails === true, keepDataOn, jobIdOn: s.jobIdOn ? Object.freeze([...s.jobIdOn]) : null,
+    reasonOn: s.reasonOn ? Object.freeze(Object.fromEntries(Object.entries(s.reasonOn).map(([c, rs]) => [c, Object.freeze([...rs])]))) : null, cwd: s.cwd === true, tickets,
     realm, idem: s.idem === true ? 'Idempotency-Key' : s.idem || undefined, kit: s.kit, index: s.index,
     maxBytes: s.maxBytes, timeoutMs: s.timeoutMs, framed: s.framed, change: s.change, guard: s.guard, params: Object.freeze(params), deep, pattern,
     run: s.run, upload: s.upload, senderKey: s.senderKey, file: s.file, reissues: s.reissues, stream: s.stream ? Object.freeze({ id: s.stream.id, noId: s.stream.noId }) : undefined,
-    ws: s.ws, bytes: s.bytes,
+    ws: s.ws, bytes: s.bytes, rawBody: s.rawBody,
   };
   Object.freeze(route);
   declared.add(route);
@@ -451,6 +518,7 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   return route as Route<R, B>;
 }
 
+/** Checks whether an operation has a declared route. */
 export function isDeclared(r: unknown): r is Route {
   return typeof r === 'object' && r !== null && declared.has(r);
 }
@@ -500,7 +568,7 @@ export interface Built {
 
 /** The request a call makes, or {refused: CODE}. Nothing is sent here. */
 export function build(route: Route, input: CallInput): Built | { refused: string } {
-  if (isDeclared(route) && (route.run || route.stream || route.upload || route.file || route.ws || route.bytes)) return { refused: 'ROUTE_NOT_ALLOWED' };
+  if (isDeclared(route) && (route.run || route.stream || route.upload || route.file || route.ws || route.bytes || route.rawBody)) return { refused: 'ROUTE_NOT_ALLOWED' };
   return buildRequest(route, input);
 }
 

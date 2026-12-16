@@ -4,6 +4,7 @@
 // shortcut for a port that listens now. A token without the alias permission gets neither.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { aliasRoutes, answers, computerRuntimeRoute, reply } from '@core';
 import type * as Core from '@core';
 import page from './page';
 import strings from './strings.en.json';
@@ -45,18 +46,46 @@ describe('Programs: Create alias without a listening port', () => {
     expect(String(q.get('sel'))).toMatch(/^[^.]+\.[0-9a-z]{4}$/i);
   });
 
-  it('with ports listening the section button is there too, beside the port rows\' own', async () => {
+  it('with ports listening the section button is there too, beside each port row\'s ⋯ menu', async () => {
     await renderPage(page, { path: PATH });
     await screen.findByRole('table', { name: strings['pa.aliases.title'] });
     expect(sectionCreate(await aliasSection())).not.toBeNull();
-    expect(rowOffers().length).toBeGreaterThan(0);
+    const portsTable = await screen.findByRole('table', { name: strings['pa.ports.title'] });
+    await userEvent.click(within(portsTable).getAllByRole('button', { name: 'Row actions' })[0]!);
+    expect(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /^Create alias for port/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
   });
 
-  it('the listeners still loading, or their read failed: the section still offers it', async () => {
+  it('the listeners still loading or failed (aliases ready): the section still offers Create alias', async () => {
+    for (const rule of [
+      reply(computerRuntimeRoute, () => new Promise(() => {})),
+      reply(computerRuntimeRoute, answers.refused(500, 'INTERNAL')),
+    ]) {
+      const view = await renderPage(page, { path: PATH, rules: [rule] });
+      const sec = await aliasSection();
+      await waitFor(() => expect(sectionCreate(sec)).not.toBeNull());
+      view.unmount();
+    }
+  });
+
+  it('the listeners still loading, or both reads failed: the section still offers it', async () => {
     for (const state of ['ports-loading', 'ports-error']) {
       const view = await renderPage(page, { state, path: PATH });
       const sec = await aliasSection();
       await waitFor(() => expect(sectionCreate(sec), state).not.toBeNull());
+      view.unmount();
+    }
+  });
+
+  it('the aliases still loading, or their read failed (listeners ready): the section still offers Create alias, enabled', async () => {
+    for (const rule of [
+      reply(aliasRoutes.list, () => new Promise(() => {})),
+      reply(aliasRoutes.list, answers.refused(500, 'INTERNAL')),
+    ]) {
+      const view = await renderPage(page, { path: PATH, rules: [rule] });
+      const sec = await aliasSection();
+      await waitFor(() => expect(sectionCreate(sec)).not.toBeNull());
+      expect(sectionCreate(sec)).not.toHaveAttribute('aria-disabled', 'true');
       view.unmount();
     }
   });

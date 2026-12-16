@@ -1,33 +1,36 @@
-// People you invited: the totals as band words ("None yet", "Fewer than 3", the number from 3), each with what it counts.
-// Never arithmetic, never who. A kit StatStrip that gives each stat a row on a phone (narrow="rows"), in the quiet
-// ledger look: the counts inform, the wallet and the levels lead.
-import { AnatomySection, InfoTip, StatStrip } from '@kit';
+// The three independent totals retain the API's privacy bands. Real numbers stand out
+// while word bands ("Fewer than 3", "None yet") stay in calm body font; the privacy
+// caption appears only when at least one row shows a band.
+import { AnatomySection, RowNote, SettingGroup, SettingRow } from '@kit';
 import { bandWords, type Me } from '../logic';
 import type { T } from './types';
 
+/** Real numbers in primary ink; word bands ("Fewer than 3", "None yet") in muted body font. */
+export function BandValue({ t, value }: { t: T; value: string | null }) {
+  const band = bandWords(value);
+  const text = t(band.k, band.v);
+  if (band.k === 'band.n') return <bdi>{text}</bdi>;
+  return <RowNote><bdi>{text}</bdi></RowNote>;
+}
+
+/** Show each total with its definition and keep the privacy note beside any masked counts. */
 export function Counts({ t, me }: { t: T; me: Me }) {
-  const w = (b: string | null) => {
-    const x = bandWords(b);
-    return <bdi>{t(x.k, x.v)}</bdi>;
-  };
-  // What each count counts, with its InfoTip (Paying says it is not the Creator count).
-  const tip = (hint: string, text: string, subject: string) => (
-    <InfoTip text={text} subject={subject}>
-      {hint}
-    </InfoTip>
-  );
+  const rows = [
+    { id: 'signedUp', label: t('counts.signedUp'), hint: t('counts.signedUpHint'), tip: t('tip.signedUp'), value: me.counts.signedUp },
+    { id: 'paying', label: t('counts.paying'), hint: t('counts.payingHint'), tip: t('tip.paying'), value: me.counts.paying },
+    { id: 'active', label: t('counts.active'), hint: t('counts.activeHint'), tip: t('tip.active'), value: me.counts.active },
+  ];
+  const hasBand = rows.some((r) => bandWords(r.value).k === 'band.few');
   return (
-    <AnatomySection id="referral-people" headingStyle="feature" title={t('counts.label')} description={t('counts.caption')} state={{ kind: 'ready' }}>
-      <StatStrip
-        label={t('counts.label')}
-        narrow="rows"
-        appearance="quiet-ledger"
-        items={[
-          { label: t('counts.signedUp'), value: w(me.counts.signedUp), detail: tip(t('counts.signedUpHint'), t('tip.signedUp'), t('counts.signedUp')) },
-          { label: t('counts.paying'), value: w(me.counts.paying), detail: tip(t('counts.payingHint'), t('tip.paying'), t('counts.paying')) },
-          { label: t('counts.active'), value: w(me.counts.active), detail: tip(t('counts.activeHint'), t('tip.active'), t('counts.active')) },
-        ]}
-      />
+    <AnatomySection id="referral-people" headingStyle="feature" title={t('counts.label')} state={{ kind: 'ready' }}>
+      <SettingGroup>
+        {rows.map((r) => (
+          <SettingRow key={r.id} fact label={r.label} info={r.tip} help={r.hint}>
+            <BandValue t={t} value={r.value} />
+          </SettingRow>
+        ))}
+      </SettingGroup>
+      {hasBand && <RowNote>{t('counts.caption')}</RowNote>}
     </AnatomySection>
   );
 }

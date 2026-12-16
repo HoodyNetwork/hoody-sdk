@@ -1,13 +1,15 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
- Files                 │  ‹ Programs  Esc
- Bots                  │  http-server  ● Running                                                           [■ Stop] [⋯]
- Board                 │
- Demo                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
- Vault                 │  Kind   Temporary program
-                       │  State  Running
-On atlas ▾             │  Ends   in 40 minutes (09:40 AM)
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  http-server  ● Running                                                   + Launch an app  [⋯]
+ Files                 │
+ Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Email               3 │  Kind                                                                        Temporary program
+ Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  Ends                                                                 in 40 minutes (09:40 AM)
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │
+On atlas ▾             │
 ▌Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │  Ends   in 40 minutes (09:40 AM)
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                       [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

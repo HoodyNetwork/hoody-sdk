@@ -1,6 +1,9 @@
+/* Lays out the command search overlay and grouped results. */
 .overlay {
   position: fixed;
-  inset: 0;
+  inset-inline: 0;
+  inset-block-start: var(--panel-vv-top, 0);
+  block-size: var(--panel-vv-h, 100dvh);
   z-index: var(--z-modal);
   display: flex;
   align-items: flex-start;
@@ -15,11 +18,16 @@
 
 .modal {
   width: min(640px, calc(100vw - 32px));
-  border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-2);
   background: var(--hx-raised);
-  box-shadow: var(--sh-pop);
   overflow: hidden;
+}
+
+@media (width >= 600px) {
+  .modal {
+    border: var(--bw) solid var(--pop-line);
+    border-radius: var(--r-2);
+    box-shadow: var(--sh-pop);
+  }
 }
 
 .dialog {
@@ -30,18 +38,19 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  max-height: 60vh;
+  max-block-size: min(70dvh, calc(var(--panel-vv-h, 100dvh) - var(--topbar-h)));
   padding-block-end: var(--surface-inset);
   outline: none;
 }
 
-/* The search row is 40 px like every text field: its separator is an inset shadow, which takes no
-   layout height (a bottom border made the row 41). */
+/* The separator stays inside the search row at every toolbar height. */
 .field {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  block-size: var(--ctl-h);
+  flex: none;
+  block-size: var(--topbar-h);
+  background: var(--hx-table-head-bg);
   padding: 0 var(--sp-4);
   box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-line);
 }
@@ -52,11 +61,21 @@
 
 .input {
   flex: 1;
+  min-inline-size: 0;
   height: var(--ctl-h); /* a search field is 40 px like every text field */
   border: 0;
   background: transparent;
+  color: var(--hx-ink);
   font-size: var(--fs-lg);
   outline: none;
+}
+
+.input::placeholder {
+  color: var(--hx-muted);
+}
+
+.field:focus-within {
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-focus);
 }
 
 .input::-webkit-search-cancel-button {
@@ -81,6 +100,7 @@
   min-height: 0;
   padding: var(--surface-inset) var(--surface-inset) 0;
   overflow: auto;
+  overscroll-behavior: contain;
   outline: none;
 }
 
@@ -88,26 +108,13 @@
   margin-block-start: var(--sp-2);
 }
 
-.sectionHead {
-  padding: var(--sp-1) var(--sp-2);
-  color: var(--hx-faint);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
-}
-
-/* The first section's label starts at the list's inset, as the rows do: no space of its own above it. */
-.section:first-child .sectionHead {
-  padding-block-start: 0;
-}
-
 .item {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  height: 36px;
-  padding: 0 var(--pad-row-x);
+  position: relative;
+  min-block-size: max(var(--pop-row-h), var(--touch-min));
+  padding: var(--pad-menu) calc(1.5 * var(--pad-row-x));
   border-radius: var(--r-1);
   color: var(--hx-muted);
   cursor: pointer;
@@ -119,17 +126,23 @@
   color: var(--hx-ink);
 }
 
+.item[data-focused]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--section-bar-w);
+  background: var(--hx-selected-bar);
+  content: '';
+}
+
 .itemLabel {
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
   color: var(--hx-ink);
 }
 
 /* A deep row: its label, then its place (its page, and the section of a setting) at the row's end in the row's muted ink.
    Both stay on one line, the place cut first; a phone stacks the place under the label and the row grows to fit. */
-.item:has(.itemText) {
-  height: auto;
-  min-height: 36px;
-}
-
 .itemText {
   display: flex;
   flex: 1;
@@ -179,7 +192,6 @@
 
 .empty {
   padding: var(--sp-6);
-  color: var(--hx-muted);
   text-align: center;
 }
 
@@ -201,10 +213,7 @@
 
   .modal {
     width: 100vw;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+    height: 100%;
   }
 
   .dialog {
@@ -215,7 +224,7 @@
   /* The Close button (40 px) sits inside the 40 px search row, never over the results. */
   .close {
     position: absolute;
-    inset-block-start: 0;
+    inset-block-start: calc((var(--topbar-h) - var(--ctl-h)) / 2);
     inset-inline-end: var(--sp-2);
     display: block;
   }
@@ -226,10 +235,42 @@
   }
 
   .field {
-    padding-inline-end: var(--sp-10);
+    padding-inline-end: calc(var(--ctl-h) + var(--sp-4));
   }
 
   .keys {
     display: none;
+  }
+}
+
+.guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-block: var(--sp-1) calc(-1 * var(--surface-inset));
+  padding: var(--sp-3) var(--sp-4);
+  border-block-start: var(--bw) solid var(--pop-sep);
+  background: var(--bar-bg);
+}
+
+.guide > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.guide > span:last-child {
+  margin-inline-start: auto;
+}
+
+@media (width < 600px), (height < 480px), (pointer: coarse) {
+  .guide {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .input {
+    font-size: max(1rem, var(--fs-lg));
   }
 }

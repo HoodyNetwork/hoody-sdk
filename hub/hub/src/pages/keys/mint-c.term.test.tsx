@@ -34,7 +34,8 @@ test('Make key, then c copies the key once', async () => {
     act(find('Make key', 'press'), 'press');
     await s.settle();
     for (let i = 0; i < 3; i++) { await new Promise((q) => setTimeout(q, 50)); await s.settle(); }
-    expect(s.frame).toContain('shown once');
+    expect(s.frame).toContain('gate-key is ready');
+    expect(s.frame).toContain('Copy it now.');
     expect(tree().some((x) => x.role === 'button' && x.name === 'Copy key' && !x.states.disabled)).toBe(true);
 
     const copied = copiesOf(s.renderer);

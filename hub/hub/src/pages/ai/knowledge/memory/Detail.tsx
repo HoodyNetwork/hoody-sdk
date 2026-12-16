@@ -187,9 +187,10 @@ export function Detail({ at, project, kind, id, realm, onGone, onMoved }: Detail
         </Section>
       )}
       <Section title={t('d.facts')}>
-        <Facts items={factsOf(rec, t)} columns={1} />
+        <Facts items={factsOf(rec, t)} layout="spec" featured={0} />
       </Section>
       <ConfirmDialog
+        overlayId="ai-memory-delete"
         isOpen={asking && blocked === null && !inMany && canWrite}
         onOpenChange={setAsking}
         title={t('del.title')}
@@ -327,7 +328,7 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
     if (mustShow) setMore(true);
   }, [mustShow]);
   return (
-    <Drawer resizeKey="ai-memory-edit"
+    <Drawer overlayId="ai-memory-edit" resizeKey="ai-memory-edit"
       isOpen
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('edit.title')}
@@ -441,6 +442,7 @@ export function Held({ text, readOnly, onCheck, onDismiss, onOpen, dismissBody }
         {text}
       </Band>
       <ConfirmDialog
+        overlayId="ai-memory-detail-dismiss"
         isOpen={asked && !readOnly}
         onOpenChange={setAsked}
         title={t('held.dismissTitle')}

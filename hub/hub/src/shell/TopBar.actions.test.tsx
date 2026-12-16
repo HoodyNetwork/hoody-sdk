@@ -87,6 +87,14 @@ describe('top bar actions', () => {
     expect(quiet.closest('header')?.querySelector('[data-count-badge]')).toBeNull();
   });
 
+  it.each([1440, 1100, 390])('caps the visible count and keeps the exact number in the button name at %i', async (width) => {
+    await show(width, 120);
+    const bell = screen.getByRole('button', { name: named('120') });
+    const badge = bell.parentElement?.querySelector('[data-count-badge]');
+    expect(badge).toHaveTextContent(/^99\+$/);
+    expect(badge).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('beside the worded plates the bell is a framed plate (secondary), never the frameless ghost', async () => {
     for (const width of [1440, 1024, 900, 768]) {
       await show(width, 6);

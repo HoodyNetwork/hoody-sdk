@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Find in atlas                                                                        [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Files                 │                                                                                              █
- Bots                  │ The top of a computer can't be searched in one go. Pick one of its folders to find in.       █
- Board                 │                                                                                              █
- Demo                  │                                                                                              █
- Vault                 │ bin                                                                                    [Find]█
-                       │ Folder                                                                                       █
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ copy                                                                                   [Find]█
- Scripts               │ Can't open here yet                                                                          █
- Logs                  │                                                                                              █
- Tunnels               │                                                                                              █
- Notes                 │ etc                                                                                    [Find]█
- AI                    │ Folder                                                                                       █
- VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │ home                                                                                   [Find]█
- Plans & Billing       │ Folder                                                                                       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │ root                                                                                   [Find]█
- Notifications      26 │ Folder                                                                                       █
- Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │ srv                                                                                    [Find]█
- Guide                 │ Folder                                                                                       █
- Support               │                                                                                              █
-                       │                                                                                              █
-                       │ tmp                                                                                    [Find]█
-                       │ Folder                                                                                       █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │ usr                                                                                    [Find]█
-                       │ Folder
+ Computers             │ The top of a computer can't be searched in one go. Pick one of its
+▌Files                 │ folders to find in.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ bin
+ Board                 │ copy · Can't open here yet
+ Demo                  │ etc
+ Vault                 │ home
+                       │ root
+On atlas ▾             │ srv
+ Programs              │ tmp
+ Schedules             │ usr
+ Scripts               │ var
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
                        │
                        │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

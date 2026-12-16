@@ -53,5 +53,9 @@
   "textResult.other": "消息未发送",
   "textDropped.access_revoked": "消息未发送：发送者可能已无权给这个 Bot 发消息",
   "textDropped.key_conflict": "消息未发送：Bot 无法送达。重新发送",
+  "textDropped.file_unavailable": "消息未发送：Bot 无法准备其文件。重新发送",
+  "textDropped.file_busy": "消息未发送：有文件附加到了过多等待中的消息或任务上。稍后重新发送",
+  "textDropped.file_too_large": "消息未发送：其中的图片对 Bot 来说太大。请少发几张或发送更小的图片",
+  "textDropped.outcome_unknown": "Bot 无法确认这条消息是否已送达。再次发送前，请先查看对话",
   "textDropped.other": "消息未发送，之后也不会发送"
 }

@@ -1,8 +1,4 @@
-// Keys: two leftovers of the page's own flows.
-// - With no key at all the empty state's New key is the page's one primary: the header's New key stands back
-//   (a view has one primary action).
-// - A remove refused under another page's hold closes the remove dialog: the tab shows that page's change read-only,
-//   and the dialog had only a Check again left that could settle nothing of its own.
+// Keys offers one first-key action. A refused remove leaves the other page's hold visible outside the dialog.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
@@ -28,8 +24,10 @@ describe('keys: the empty state and a refused remove', () => {
   it('no key at all: one primary New key, the empty state\'s', async () => {
     await renderPage(page, { state: 'empty' });
     expect(await screen.findByText(strings['st.empty.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['action.new'] }).length).toBeGreaterThan(1);
-    expect(primaries(strings['action.new'])).toHaveLength(1);
+    const create = screen.getByRole('button', { name: strings['action.new'] });
+    expect(primaries(strings['action.new'])).toEqual([create]);
+    await userEvent.click(create);
+    expect(await screen.findByRole('dialog', { name: strings['nk.title'] })).toBeInTheDocument();
   }, 30000);
 
   it('a remove refused under another page\'s hold closes the dialog', async () => {

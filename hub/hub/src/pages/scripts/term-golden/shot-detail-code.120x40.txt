@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Weather lookup  ● Working                                [▷ Try it] [✦ Ask the assistant] [⋯]
- Board                 │  /weather ·  atlas
- Demo                  │
- Vault                 │   Overview   Code   Test   Settings
-                       │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ⧉ copy                                                                                      █
- Programs              │  Script code                                                                                 █
- Schedules             │  │ // @label Weather lookup                                                                  █
-▌Scripts               │    // @description Current weather for a city.                                               █
- Logs                  │    export default async function (request: Request) {                                        █
- Tunnels               │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
- Notes                 │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
- AI                    │      return Response.json(await res.json());                                                 █
- VMs                   │    }                                                                                         █
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Weather lookup  ● Working                                                                 [⋯]
+ Files                 │  /weather  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ───────────━━━━━━────────────────────────────────────────────────────────────────────────────
+ Board                 │  ⧉ copy                                                                                      █
+ Demo                  │  Script code                                                                                 █
+ Vault                 │  │ // @label Weather lookup                                                                  █
+                       │    // @description Current weather for a city.                                               █
+On atlas ▾             │    export default async function (request: Request) {                                        █
+ Programs              │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
+ Schedules             │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
+▌Scripts               │      return Response.json(await res.json());                                                 █
+ Logs                  │    }                                                                                         █
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
                        │                                                                                              █
 Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
+ Plans & Billing       │  Enter new line · Tab next control · Ctrl+S save                                             █
  Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
+ API                   │  Versions                                                                                    █
+ Notifications      26 │  Every save is kept, newest first. Restore puts an older one back as a new save.             █
  Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │  Enter new line · Tab next control · Ctrl+S save                                             █
-                       │                                                                                              █
-                       │  ── Versions ────────────────────────────────────────────────────────────────────────────────█
-                       │  Every save is kept, newest first. Restore puts an older one back as a                       █
-                       │  new save.                                                                                   ▀
-                       │  Oct 22, 2026, 9:12 AM                                                              [Preview]
-                       │    1.8 KB
-                       │  Oct 19, 2026, 4:40 PM                                                              [Preview]
+                       │  20 days ago                                                                        [Preview]█
+ + Rent servers        │    Oct 22, 2026, 9:12 AM · 1.8 KB                                                            █
+ Guide                 │  23 days ago                                                                        [Preview]
+ Support             2 │    Oct 19, 2026, 4:40 PM · 1.8 KB
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Discard changes]   ✓ Save Ctrl+S
+hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

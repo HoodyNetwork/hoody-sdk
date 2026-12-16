@@ -1,10 +1,12 @@
- ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │
- Computers             │ · You don't have access to this
- Files                 │   Support needs your own account. Sign in with your account.
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Support
+ Computers             │  Ask us about anything in Hoody. We answer here, in writing.
+ Files                 │
  Bots                  │
- Board                 │   [Leave the Hub]
- Demo                  │
+ Email               3 │  · You don't have access to this
+ Domains               │    Support needs your own account. Sign in with your account.
+ Board                 │
+ Demo                  │    [Leave the Hub]
  Vault                 │
                        │
 On atlas ▾             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
 ▌Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -46,6 +46,7 @@ function hostFor(o: MountOptions, opened: string[]): () => void {
 
 type MountOptions = { at?: string; webOrigin?: string; watchOpen?: boolean };
 
+/** Drives a shared component scenario in the terminal. */
 export function termDriver(size: { width: number; height: number } = { width: 80, height: 24 }): Driver {
   return {
     platform: 'term',

@@ -1,12 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ✗ Purchase not completed
- Demo                  │ │   The purchase didn't go through. Nothing was charged.
- Vault                 │
-                       │ Reference op_9…zz71 ⧉
+ Email               3 │ │ ✗ Purchase not completed
+ Domains               │ │   The purchase didn't go through. Nothing was charged.
+ Board                 │
+ Demo                  │ Reference                                                                          op_9…zz71 ⧉
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                           [Close]   Try again
+hub.example.test       │                                                                           [Close]   Try again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

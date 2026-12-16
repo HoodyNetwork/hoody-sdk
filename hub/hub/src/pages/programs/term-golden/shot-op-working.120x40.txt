@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
- Files                 │  ‹ Programs  Esc
- Bots                  │  web  ● Running                                                       [↻ Restart] [■ Stop] [⋯]
- Board                 │
- Demo                  │  …  Stopping web…                                                                            █
- Vault                 │                                                                                              █
-                       │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │  Kind      Your program                                                                      █
-▌Programs              │  State     Running                                                                           █
- Schedules             │  Up        3 days                                                                            █
- Scripts               │  Restarts  Starts again whenever it ends                                                     █
- Logs                  │  Startup   [■ on ] Start with the computer                                                   █
- Tunnels               │                    Waiting until the last action on this program is confirmed.               █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
-                       │      Port              State                  Address               Alias                    █
-Account                │    ▸ 3000              ● Running              Open port 3000        shop-front              ⋯█
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
- API                   │  Limits what this program can reach: files, network and resources.                           █
- Notifications      26 │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is █
- Account               │  confirmed.                                                                                  █
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  web  ● Stopping web…                                                     + Launch an app  [⋯]
+ Files                 │
+ Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
+ Email               3 │  Kind                                                                            Your program█
+ Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Up                                                                                    3 days█
+ Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Restarts                                                       Starts again whenever it ends█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+▌Programs              │  Startup                         [■ on ] Start with the computer                             █
+ Schedules             │                                          Waiting until the last action on this program is    █
+ Scripts               │                                          confirmed.                                          █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+ AI                    │  3000 ✓ Running                                                                           [⋯]█
+ VMs                   │    Aliases  shop-front                                                                       █
                        │                                                                                              █
- + Rent servers        │  Saved policy            • Files are read-only except /hoody/storage/apps/web/data           █
- Guide                 │                          • Ports named: 8000 (listening is not limited in this network mode) █
- Support               │                          • New inbound IPv4 TCP connections from outside to its listening    █
-                       │                            ports only from 203.0.113.0/24; replies to its own connections    █
-                       │                            pass                                                              █
-                       │                          • Each address: at most 50/s new inbound IPv4 TCP connections to its█
-                       │                            listening ports (a short burst passes)
-                       │                          • The computer's own and the platform's connections are not filtered
-                       │                          • Other ports it listens on are not filtered (listening is not
-                       │                            limited in this network mode)
-                       │                          • Memory up to 256M
-                       │                          • Up to 64 processes
+                       │                                                                                              █
+                       │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
+                       │  Limits what this program can reach: files, network and resources.                           █
+                       │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is █
+                       │  confirmed.                                                                                  █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Saved policy                                                                                ▀
+ Keys and tokens       │  Files are read-only except /hoody/storage/apps/web/data
+ API                   │  Ports named: 8000 (listening is not limited in this network mode)
+ Notifications      26 │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
+ Account               │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
+                       │  The computer's own and the platform's connections are not filtered
+ + Rent servers        │  Other ports it listens on are not filtered (listening is not limited in this network mode)
+ Guide                 │  Memory up to 256M
+ Support             2 │  Up to 64 processes
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,6 +1,6 @@
-// The computer's AI catalogue, lifted from pages/ai/logic.ts so the AI page, the Bots page and
-// the kit's model picker read one projection. Raw agent answers in, plain values out: no React, no I/O, no
-// clock, and no words: the two fallback names (a hidden provider, a nameless model) come from the caller.
+// The AI page, Bots and the kit model picker share this computer catalogue.
+// It turns raw agent answers into plain values without React, I/O or a clock.
+// Callers supply the display names for hidden providers and nameless models.
 //
 // Truth rules kept here, in one place (applied by catalogueReadiness):
 //   - a model or ensemble is ready only by membership in a trusted ready list: the ready read (?ready=true) of an
@@ -34,12 +34,15 @@ export const SPEC_RE = /^[a-z0-9][a-z0-9._-]{0,63}\/[^\s\u0000-\u001f\u007f?#]{1
 const UNKNOWN = 'unknown';
 const PURPOSES = new Set(['bot', 'worker', 'default', 'explain']);
 
+/** Checks whether a catalogue object owns a field. */
 export function own(o: unknown, k: string): boolean {
   return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 }
+/** Checks for an object suitable for a catalogue entry. */
 export function obj(o: unknown): o is Obj {
   return !!o && typeof o === 'object' && !Array.isArray(o);
 }
+/** Reads a string value from a catalogue field. */
 export function str(s: unknown): s is string {
   return typeof s === 'string' && s !== '';
 }
@@ -100,6 +103,7 @@ export function idText(x: unknown, names: Names): string {
   return (ownedByHoody(v) ? publicId(v) || HOODY : v) || names.provider;
 }
 
+/** Extracts the provider prefix of a model specification. */
 export function prefixOf(spec: unknown): string {
   const i = typeof spec === 'string' ? spec.indexOf('/') : -1;
   return i > 0 ? (spec as string).slice(0, i) : '';
@@ -126,6 +130,7 @@ export function parseVersion(body: unknown): Record<string, boolean> {
   }
   return caps;
 }
+/** Checks a named catalogue capability. */
 export function cap(caps: Record<string, boolean> | null | undefined, name: string): boolean {
   return !!caps && caps[name] === true;
 }
@@ -327,6 +332,7 @@ export function classify(spec: string, cat: Catalogue | null): Ready | 'gone' {
   return catalogueReadiness(cat, spec);
 }
 
+/** Resolves the label of a model specification in the catalogue. */
 export function labelOf(spec: string, cat: Catalogue | null): string | null {
   const m = cat && cat.bySpec[spec];
   return m && str(m.display_name) ? clean(m.display_name, spec) || null : null;

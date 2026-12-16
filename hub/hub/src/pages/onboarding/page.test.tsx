@@ -61,6 +61,14 @@ describe('logic: what a read proves', () => {
     expect(stageOf(reads({ setup: null, whole: false })).kind).toBe('looking');
   });
 
+  it('waitNote: a paid plan\'s server never reads as setup going on, however long the page has read', () => {
+    const paid: Stage = { kind: 'reserved', paid: true };
+    for (const polls of [0, FAST_POLLS, FAST_POLLS + SLOW_POLLS, FAST_POLLS + SLOW_POLLS + 5]) expect(waitNote(paid, polls)).toBeNull();
+    // The free server's wait keeps its notes.
+    expect(waitNote({ kind: 'reserved' }, FAST_POLLS)).toBe('slow');
+    expect(waitNote({ kind: 'reserved' }, FAST_POLLS + SLOW_POLLS)).toBe('paused');
+  });
+
   it('stageOf: a shared session with no computer claims nothing and does not wait', () => {
     const s = stageOf(reads({ account: false }));
     expect(s.kind).toBe('shared');
@@ -72,12 +80,22 @@ describe('logic: what a read proves', () => {
   it('stageOf with no row: claims nothing unless the list is whole and the setup state answered', () => {
     const claimed = setup({ kind: 'empty', freeSetup: false });
     expect(stageOf(reads({ setup: claimed })).kind).toBe('reserved');
+    // Only an answer that says the free server is owned is the free server; without it the state is a paid plan's.
+    expect(stageOf(reads({ setup: claimed }))).toEqual({ kind: 'reserved', paid: true });
+    expect(stageOf(reads({ setup: setup({ kind: 'empty', freeSetup: false, claimed: true }) }))).toEqual({ kind: 'reserved' });
     expect(stageOf(reads({ setup: claimed, whole: false })).kind).toBe('looking');
     expect(stageOf(reads({ setup: undefined })).kind).toBe('looking');
     // In a realm the free-tier answer says nothing about this realm's server.
     expect(stageOf(reads({ setup: setup({ kind: 'empty', freeSetup: false, accountComputers: false }) })).kind).toBe('looking');
     expect(stageOf(reads({ setup: setup({ kind: 'empty', accountComputers: true }) })).kind).toBe('elsewhere');
     expect(stageOf(reads({ setup: setup({ kind: 'provisioning' }) })).kind).toBe('looking');
+  });
+
+  it('stageOf: a paid plan being set up is its own wait (the server step under way), never a free-server block', () => {
+    const s = stageOf(reads({ setup: setup({ kind: 'paidSetup' }) }));
+    expect(s).toEqual({ kind: 'planSetup' });
+    expect(waits(s)).toBe(true);
+    expect(states(s)).toEqual(['done', 'now', 'next', 'next']);
   });
 
   it('stageOf: a setup that needs the person is blocked, with its reason', () => {
@@ -331,73 +349,60 @@ describe('rendered', () => {
     resetFixtureServer();
   });
 
-  it('the Bots topic\'s chat chip shows the chat app\'s own mark once (no second icon beside ChatNames)', async () => {
+  const stepStates = () =>
+    within(screen.getByRole('list', { name: strings['steps.label'] }))
+      .getAllByRole('listitem')
+      .map((li) => li.getAttribute('data-state'));
+
+  it('the Bots topic card names Telegram through ChatNames with its platform mark', async () => {
     await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: strings['card.bots'] }));
-    const chips = [...(document.querySelector('[data-tour-stage]') as HTMLElement).querySelectorAll('[data-wire-from]')];
-    expect(chips).toHaveLength(2);
-    const chat = chips[1]!;
-    expect(chat.textContent).toMatch(/Telegram/);
-    expect(chat.querySelectorAll(':scope > svg').length).toBe(0);
+    await find(strings['now.ready']);
+    // Question 1 promotes Bots onto the first page of tour cards.
+    const botsCard = screen.getByText(strings['card.bots']).closest('li') ?? screen.getByText(strings['card.bots']).parentElement!;
+    expect(within(botsCard).getByText('Telegram', { exact: false })).toBeTruthy();
   });
 
-  it('the stage tile\'s Open my computer is the page\'s own link in the theme\'s case, never the accent', async () => {
+  it('ready: every step done, Open my computer is the one accent, Go to Home in header, no Skip', async () => {
     await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    const stage = document.querySelector('[data-tour-stage]') as HTMLElement;
-    const open = within(stage).getByRole('link', { name: strings['action.open'] });
-    expect(open.getAttribute('data-variant')).toBe('secondary');
-    expect(open.hasAttribute('data-literal')).toBe(false);
-  });
-
-  it('ready: every step done, Open my computer is the one accent, Home beside it, no Skip; the Guide once (in What next)', async () => {
-    await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    const bar = screen.getByRole('progressbar');
-    expect(bar.getAttribute('aria-valuenow')).toBe('4');
-    expect(bar.getAttribute('aria-valuemax')).toBe('4');
-    expect(within(plate()).getByText('Ready')).toBeTruthy();
+    await find(strings['now.ready']);
+    expect(stepStates()).toEqual(['done', 'done', 'done', 'done']);
     expect(inPlate(strings['action.open'])?.getAttribute('href')).toMatch(/computers\?sel=atlas/);
     expect(primaries().length).toBe(1);
-    expect(inPlate(strings['action.home'])).toBeTruthy();
+    expect(primaries()[0]!.textContent).toContain(strings['action.open']);
+    expect(link(strings['action.home'])).toBeTruthy();
     expect(link(strings['action.skip'])).toBeNull();
-    expect(screen.getAllByRole('link', { name: strings['next.guide'] })).toHaveLength(1);
-    expect(inPlate(strings['next.guide'])).toBeNull();
+    expect(inPlate(strings['action.guide'])).toBeNull();
   });
 
-  it('ready: What next sits above the topics, six links into their pages, question 1\'s picks first', async () => {
+  it('ready: Choose a first task sits open above the tour cards, six links into their pages, question 1\'s picks first', async () => {
     await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    const block = (await screen.findByRole('group', { name: strings['next.title'] }, { timeout: 10000 })) as HTMLElement;
-    // Above the tab grid in the document (and so in reading and focus order).
-    const tabs = screen.getByRole('tablist', { name: strings['cards.label'] });
-    expect(block.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const list = within(block).getByRole('list', { name: strings['next.label'] });
+    await find(strings['now.ready']);
+    expect(await screen.findByRole('heading', { name: strings['next.title'] }, { timeout: 10000 })).toBeTruthy();
+    const list = (await screen.findByRole('group', { name: strings['next.label'] }, { timeout: 10000 })) as HTMLElement;
+    const tourHeading = screen.getByRole('heading', { name: strings['cards.label'] });
+    expect(list.compareDocumentPosition(tourHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The fixture's question 1 is "Run AI agents" and "Host an app or a website": Bot, chat and program come first.
-    expect([...list.querySelectorAll('[data-next]')].map((x) => x.getAttribute('data-next'))).toEqual(['bot', 'chat', 'program', 'terminal', 'key', 'guide']);
-    const href = (id: string) => list.querySelector(`[data-next="${id}"] a`)?.getAttribute('href') ?? '';
-    expect(href('program')).toMatch(/\/programs$/);
-    expect(href('bot')).toMatch(/\/bots\?drawer=new/);
-    expect(href('chat')).toMatch(/\/bots$/);
-    expect(href('terminal')).toMatch(/\/computers\?sel=atlas/);
-    expect(href('key')).toMatch(/\/keys\?new=1/);
-    expect(href('guide')).toMatch(/\/guide$/);
-    // The chat row names its one live chat app for assistive tech too.
-    const chat = within(list).getByRole('link', { name: strings['next.chat'] });
-    const described = document.getElementById(chat.getAttribute('aria-describedby') ?? '');
-    expect(described?.textContent).toMatch(/Telegram/);
+    const links = within(list).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      expect.stringMatching(/\/bots\?drawer=new$/),
+      expect.stringMatching(/\/bots$/),
+      expect.stringMatching(/\/programs$/),
+      expect.stringMatching(/\/computers\?sel=atlas/),
+      expect.stringMatching(/\/keys\?new=1$/),
+      expect.stringMatching(/\/guide$/),
+    ]);
+    expect(links[1]!.textContent).toContain('Telegram');
     expect(primaries().length).toBe(1);
   });
 
   it('ready: the questions fold into "Your answers" with question 1\'s picks, and Edit opens them again in place', async () => {
     await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    const answers = (await waitFor(() => {
+    await find(strings['now.ready']);
+    const answers = await waitFor(() => {
       const el = document.querySelector('[data-load-answers]');
       if (!el) throw new Error('no answers yet');
       return el as HTMLElement;
-    }, { timeout: 10000 }));
+    }, { timeout: 10000 });
     expect(within(answers).getByText(strings['ask.summary'])).toBeTruthy();
     expect(within(answers).getByText(`${strings['q.first_goal.v1.o.ai_agents']}, ${strings['q.first_goal.v1.o.host_app']}`)).toBeTruthy();
     fireEvent.click(within(answers).getByRole('button', { name: strings['ask.edit'] }));
@@ -412,157 +417,129 @@ describe('rendered', () => {
 
   it('ready, every question skipped: "Your answers" says Skipped', async () => {
     await renderPage(page, { state: 'readySkipped' });
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
+    await find(strings['now.ready']);
     await waitFor(() => expect(within(document.querySelector('[data-load-answers]') as HTMLElement).getByText(strings['ask.skipped'])).toBeTruthy(), { timeout: 10000 });
   });
 
-  it('ready: eight topic tabs over one panel, Computers first and paused (a direct load never plays by itself)', async () => {
+  it('ready: eight topic cards in two pages of four, paused on direct load', async () => {
     await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    const tabs = within(screen.getByRole('tablist', { name: strings['cards.label'] })).getAllByRole('tab');
-    expect(tabs.map((x) => x.getAttribute('data-topic'))).toEqual([...CARDS]);
-    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
-    const panel = screen.getByRole('tabpanel');
-    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0]!.id);
-    expect(tabs.every((x) => x.getAttribute('aria-controls') === panel.id)).toBe(true);
+    await find(strings['now.ready']);
     expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
-    // A tab jumps to its topic in the same panel.
-    fireEvent.click(tabs[4]!);
-    expect(screen.getByRole('tabpanel')).toBe(panel);
-    expect(within(panel).getByRole('heading', { name: strings['card.bots'] })).toBeTruthy();
-    expect(within(panel).getByText('Telegram', { exact: false })).toBeTruthy();
+    // Page 0 holds the promoted topics first (agent, bots, programs, computers).
+    expect(screen.getByText(strings['card.agent'])).toBeTruthy();
+    expect(screen.getByText(strings['card.bots'])).toBeTruthy();
+    expect(screen.queryByText(strings['card.keys'])).toBeNull();
+    // More topics turns to the second set of four.
+    fireEvent.click(screen.getByRole('button', { name: strings['tour.more'] }));
+    expect(screen.getByRole('button', { name: strings['tour.previous'] })).toBeTruthy();
+    expect(screen.getByText(strings['card.files'])).toBeTruthy();
+    expect(screen.getByText(strings['card.keys'])).toBeTruthy();
   });
 
-  it('making: no What next yet; Start computer under way with running stripes, Skip to the Hub, the question first', async () => {
+  it('making: no Choose a first task yet; Start computer under way, Skip to the Hub, question shown', async () => {
     await renderPage(page, { state: 'making' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
     expect(document.querySelector('[data-load-next]')).toBeNull();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('3');
-    const steps = within(screen.getByRole('list', { name: strings['steps.label'] })).getAllByRole('listitem');
-    expect(steps.map((li) => li.getAttribute('data-state'))).toEqual(['done', 'done', 'done', 'now']);
-    expect(within(plate()).getByText('Step 4 of 4')).toBeTruthy();
+    expect(stepStates()).toEqual(['done', 'done', 'done', 'now']);
     expect(link(strings['action.skip'])).toBeTruthy();
     expect(link(strings['action.open'])).toBeNull();
-    expect(primaries().length).toBe(0);
-    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(0);
-    expect(screen.getByRole('button', { name: strings['tour.pause'] })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
   });
 
-  it('adding: Add computer is the step under way (3 of 4), Start computer still to come', async () => {
+  it('adding: Add computer is the step under way, Start computer still to come', async () => {
     await renderPage(page, { state: 'adding' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
-    const steps = within(screen.getByRole('list', { name: strings['steps.label'] })).getAllByRole('listitem');
-    expect(steps.map((li) => li.getAttribute('data-state'))).toEqual(['done', 'done', 'now', 'next']);
-    expect(within(plate()).getByText('Step 3 of 4')).toBeTruthy();
-    // While setup runs the question comes before the way out.
-    const ask = document.querySelector('[data-load-ask]') as HTMLElement;
+    expect(stepStates()).toEqual(['done', 'done', 'now', 'next']);
     await waitFor(() => expect(document.querySelector('[data-load-ask]')).toBeTruthy(), { timeout: 10000 });
-    const skip = inPlate(strings['action.skip']) as HTMLElement;
-    expect((document.querySelector('[data-load-ask]') ?? ask).compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link(strings['action.skip'])).toBeTruthy();
   });
 
-  it('did not start: Computers is the one accent, Home and the Guide; static hazard on Start computer (bar, mark, picture); paused', async () => {
+  it('did not start: Computers is the one accent, Go to Home and Read the Guide, Start computer stuck', async () => {
     await renderPage(page, { state: 'failed' });
     await find(strings['now.failed'].replace('{{name}}', 'atlas'));
     const primary = primaries();
     expect(primary.length).toBe(1);
     expect(primary[0]!.textContent).toContain(strings['action.computers']);
-    expect(inPlate(strings['action.home'])).toBeTruthy();
+    expect(link(strings['action.home'])).toBeTruthy();
     expect(inPlate(strings['action.guide'])).toBeTruthy();
-    expect(screen.getByRole('heading', { name: strings.started })).toBeTruthy();
-    expect(within(plate()).getByText('Step 4 of 4')).toBeTruthy();
-    const hazards = [...document.querySelectorAll('[data-tour-hazard]')];
-    expect(hazards.length).toBe(3);
-    expect(document.querySelector('[data-step="running"] [data-tour-hazard]')).toBeTruthy();
-    expect(document.querySelector('[data-tone="hazard"]')?.textContent).toContain(strings['step.running']);
-    expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
+    expect(stepStates()).toEqual(['done', 'done', 'done', 'stuck']);
   });
 
-  it('servers full: static hazard on Reserve server, Home and the Guide, no accent, the question under them', async () => {
+  it('servers full: Reserve server stuck, Check again, Go to Home and Read the Guide', async () => {
     await renderPage(page, { state: 'capacity', realm: 'all' });
     await find(strings['now.blocked.capacity']);
-    expect(within(plate()).getByText('Step 2 of 4')).toBeTruthy();
-    expect(document.querySelector('[data-step="server"] [data-tour-hazard]')).toBeTruthy();
-    // No computer: the picture's computer is an example and carries no step of the person's setup (the card has it).
-    expect(document.querySelector('[data-tour-example]')?.textContent).toContain(strings['tour.example']);
-    expect(document.querySelector('[data-tone]')).toBeNull();
-    // Home holds the next step: the large line says so in place of the promise.
-    expect(screen.getByText(strings['hero.home'])).toBeTruthy();
-    expect(screen.queryByText(strings['intro.promise'])).toBeNull();
-    expect(inPlate(strings['action.home'])).toBeTruthy();
+    expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
+    expect(screen.getByText(strings['hero.capacity'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['go.recheck'] })).toBeTruthy();
+    expect(link(strings['action.home'])).toBeTruthy();
     expect(inPlate(strings['action.guide'])).toBeTruthy();
-    // No link is the accent: the question's Next is the screen's one accent here, as while setup runs.
-    expect(document.querySelectorAll('a[data-variant="primary"]').length).toBe(0);
     expect(primaries().length).toBeLessThanOrEqual(1);
   });
 
-  it('check waiting, no computer: the large line says nothing is needed, the topics are for while they wait and play, the picture\'s computer is an example', async () => {
+  it('check waiting, no computer: waiting hero, invitation email line, waiting illustration', async () => {
     await renderPage(page, { state: 'checkWaiting', realm: 'all' });
     await find(strings['now.blocked.checkWaiting']);
-    expect(screen.getByText(strings['hero.queue'])).toBeTruthy();
-    expect(screen.queryByText(strings['intro.promise'])).toBeNull();
-    expect(screen.getByRole('tablist', { name: strings['cards.label.wait'] })).toBeTruthy();
-    const example = document.querySelector('[data-tour-example]');
-    expect(example?.textContent).toContain(strings['tour.example']);
-    // No step of the person's setup sits on the example, and no name.
-    expect(document.querySelector('[data-tone]')).toBeNull();
-    expect(within(example as HTMLElement).queryByText('atlas')).toBeNull();
-    // Nothing waits on the person: the topics play on their own (Pause is offered), and nothing is a hazard.
-    await waitFor(() => expect(screen.getByRole('button', { name: strings['tour.pause'] })).toBeTruthy());
-    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(0);
+    expect(screen.getByText(strings['hero.checkWaiting'])).toBeTruthy();
+    expect(screen.getByText(strings['wait.invitation'])).toBeTruthy();
+    expect(screen.getByText(strings['wait.time'])).toBeTruthy();
+    expect(document.querySelector('[data-wait-art="invite"]')).toBeTruthy();
   });
 
-  const answerRowsShown = async () => {
-    const answers = await waitFor(() => {
+  const answerBlock = async () =>
+    waitFor(() => {
       const el = document.querySelector('[data-load-answers]');
-      if (!el?.querySelector('dt')) throw new Error('no answer rows yet');
+      if (!el?.textContent?.includes(strings['ask.summary'])) throw new Error('no answer rows yet');
       return el as HTMLElement;
     }, { timeout: 10000 });
-    return [...answers.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
-  };
 
   it('check waiting, every question answered: "Your answers" shows each one, its short name and its picks (question 1 with two)', async () => {
     await renderPage(page, { state: 'checkWaiting', realm: 'all' });
-    expect(await answerRowsShown()).toEqual([
+    const answers = await answerBlock();
+    for (const [label, value] of [
       [strings['q.first_goal.v1.short'], `${strings['q.first_goal.v1.o.ai_agents']}, ${strings['q.first_goal.v1.o.files']}`],
       [strings['q.main_users.v1.short'], strings['q.main_users.v1.o.team']],
       [strings['q.found_via.v1.short'], strings['q.found_via.v1.o.github']],
       [strings['q.ai_access.v1.short'], `${strings['q.ai_access.v1.o.claude_sub']}, ${strings['q.ai_access.v1.o.cursor']}`],
-    ]);
+    ] as const) {
+      expect(within(answers).getByText(label)).toBeTruthy();
+      expect(within(answers).getByText(value)).toBeTruthy();
+    }
     expect(screen.getByRole('button', { name: strings['ask.edit'] })).toBeTruthy();
   });
 
-  it('on the list, two answered and two skipped: the answers show, each skip is a quiet Skipped row; the large line says nothing is needed', async () => {
+  it('on the list, two answered and two skipped: the answers show, each skip is a quiet Skipped row', async () => {
     await renderPage(page, { state: 'waitingMixed', realm: 'all' });
     await find(strings['now.blocked.waiting']);
-    expect(await answerRowsShown()).toEqual([
-      [strings['q.first_goal.v1.short'], strings['q.first_goal.v1.o.host_app']],
-      [strings['q.main_users.v1.short'], strings['ask.rowSkipped']],
-      [strings['q.found_via.v1.short'], strings['q.found_via.v1.o.friend']],
-      [strings['q.ai_access.v1.short'], strings['ask.rowSkipped']],
-    ]);
-    expect(screen.getByText(strings['hero.queue'])).toBeTruthy();
+    const answers = await answerBlock();
+    expect(within(answers).getByText(strings['q.first_goal.v1.o.host_app'])).toBeTruthy();
+    expect(within(answers).getByText(strings['q.found_via.v1.o.friend'])).toBeTruthy();
+    expect(within(answers).getAllByText(strings['ask.rowSkipped'])).toHaveLength(2);
+    expect(screen.getByText(strings['hero.waiting'])).toBeTruthy();
   });
 
-  it('ready, unchanged: the promise is the large line, the topics keep their label, the picture is the computer itself', async () => {
-    await renderPage(page);
-    await find(strings['now.ready'].replace('{{name}}', 'atlas'));
-    expect(screen.getByText(strings['intro.promise'])).toBeTruthy();
-    expect(screen.queryByText(strings['hero.queue'])).toBeNull();
-    expect(screen.queryByText(strings['hero.home'])).toBeNull();
-    expect(screen.getByRole('tablist', { name: strings['cards.label'] })).toBeTruthy();
-    expect(document.querySelector('[data-tour-example]')).toBeNull();
-    expect(document.querySelector('[data-tone="complete"]')?.textContent).toContain(strings['tour.running']);
+  it('a paid plan and no computer: the plan\'s words, never the free server\'s; Computers is the way on', async () => {
+    await renderPage(page, { state: 'paid', realm: 'all' });
+    await find(strings['now.plan']);
+    expect(screen.queryByText(strings['now.blocked.waiting'])).toBeNull();
+    expect(document.body.textContent ?? '').not.toMatch(/free server/i);
+    expect(screen.getByText(strings['hero.plan'])).toBeTruthy();
+    expect(link(strings['action.computers'])).toBeTruthy();
+  });
+
+  it('a paid plan being set up and no computer: the plan\'s words, never a free server\'s', async () => {
+    await renderPage(page, { state: 'planSetup', realm: 'all' });
+    await find(strings['now.planSetup']);
+    expect(screen.queryByText(strings['now.blocked.checkWaiting'])).toBeNull();
+    expect(screen.queryByText(strings['now.blocked.waiting'])).toBeNull();
+    expect(document.body.textContent ?? '').not.toMatch(/free server/i);
   });
 
   it('reserved: the server step is done only because the status read says so', async () => {
     await renderPage(page, { state: 'reserved', realm: 'all' });
     await find(strings['now.reserved']);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2');
-    // No claim that the computer is on its way: Computers is where to add one, Home the way on.
+    expect(stepStates()).toEqual(['done', 'done', 'next', 'next']);
     expect(screen.queryByText(/on its way/i)).toBeNull();
-    expect(screen.getByText(strings['hero.computers'])).toBeTruthy();
-    expect(document.querySelector('[data-tour-example]')).toBeTruthy();
+    expect(screen.getByText(strings['hero.reserved'])).toBeTruthy();
     expect(link(strings['action.computers'])).toBeTruthy();
     expect(link(strings['action.home'])).toBeTruthy();
   });
@@ -577,18 +554,17 @@ describe('rendered', () => {
   it('looking: with no answer about the server only the account step is done; Reserve server under way', async () => {
     await renderPage(page, { state: 'looking' });
     await find(strings['now.looking']);
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1');
-    expect(within(plate()).getByText('Step 2 of 4')).toBeTruthy();
+    expect(stepStates()).toEqual(['done', 'now', 'next', 'next']);
     expect(link(strings['action.skip'])).toBeTruthy();
   });
 
-  it('needs an invite: the step waits on the person, neutral (no hazard), and Home is the way on', async () => {
+  it('needs an invite: Reserve server waits on the person, and Home is the primary action', async () => {
     await renderPage(page, { state: 'invite' });
     await find(strings['now.blocked.invite']);
-    expect(document.querySelector('[data-load-screen]')?.getAttribute('data-load-screen')).toBe('stuck');
-    expect(within(plate()).getByText('Needs you')).toBeTruthy();
-    expect(document.querySelectorAll('[data-tour-hazard]').length).toBe(0);
-    expect(link(strings['action.home'])).toBeTruthy();
+    expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
+    const goCode = inPlate(strings['go.code']);
+    expect(goCode?.getAttribute('href')).toContain('/home?setup=1');
+    expect(goCode?.getAttribute('data-variant')).toBe('primary');
     expect(link(strings['action.open'])).toBeNull();
   });
 
@@ -602,50 +578,37 @@ describe('rendered', () => {
     expect(link(strings['action.open'])).toBeNull();
   });
 
-  it('a failed read: says the account could not be read, offers Try again, and the way out stays', async () => {
+  it('a failed read: puts the failure inside the hero with primary Try again, Details and neutral steps; the way out stays', async () => {
     await renderPage(page, { state: 'error' });
-    await waitFor(() => expect(screen.getAllByText(strings['now.unread']).length).toBeGreaterThan(0), { timeout: 10000 });
-    expect(screen.getByRole('button', { name: strings['note.retry'] })).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText(strings['hero.unread']).length).toBeGreaterThan(0), { timeout: 10000 });
+    expect(screen.queryByRole('alert')).toBeNull();
+    const retry = within(plate()).getByRole('button', { name: strings['note.retry'] });
+    expect(retry.getAttribute('data-variant')).toBe('primary');
+    expect(within(plate()).getByRole('button', { name: /details/i })).toBeTruthy();
+    expect(stepStates()).toEqual(['next', 'next', 'next', 'next']);
     expect(link(strings['action.skip'])).toBeTruthy();
   });
 
-  it('while the first read is out the way out is already there, and the topics wait for it', async () => {
+  it('while the first read is out the way out is already there, steps stay neutral, and the tour cards remain readable', async () => {
     await renderPage(page, { state: 'loading' });
-    await find(strings['now.loading']);
+    await find(strings['hero.loading']);
+    expect(stepStates()).toEqual(['next', 'next', 'next', 'next']);
     expect(link(strings['action.skip'])).toBeTruthy();
     expect(link(strings['action.guide'])).toBeTruthy();
     expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
   });
 
-  it('waiting with no computer: each topic\'s picture acts out its own sentence (the scene named as the topic), one at a time', async () => {
-    await renderPage(page, { state: 'waitingMixed', realm: 'all' });
-    await find(strings['now.blocked.waiting']);
-    const stage = document.querySelector('[data-tour-stage]') as HTMLElement;
-    for (const id of CARDS) {
-      fireEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: strings[`card.${id}`] }));
-      const shown = [...stage.querySelectorAll('[data-tour-scene]')];
-      expect(shown.map((x) => x.getAttribute('data-tour-scene'))).toEqual([id]);
-      expect(shown[0]!.parentElement!.closest('[aria-hidden="true"]')).toBeTruthy();
-    }
-  });
-
-  it('still (Performance mode): nothing plays and nothing moves; the eight tabs still work', async () => {
+  it('still (Performance mode): hides Play/Pause motion controls while topic paging still works', async () => {
     await renderPage(page, { state: 'making' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
-    expect(screen.getByRole('button', { name: strings['tour.pause'] })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['tour.play'] })).toBeTruthy();
     await act(async () => {
       document.documentElement.setAttribute('data-hx-perf', 'on');
       await Promise.resolve();
     });
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings['tour.pause'] })).toBeNull());
-    expect(screen.queryByRole('button', { name: strings['tour.play'] })).toBeNull();
-    expect(document.querySelectorAll('[data-tour-packet]').length).toBe(0);
-    const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
-    expect(tabs).toHaveLength(8);
-    fireEvent.click(tabs[2]!);
-    expect(within(screen.getByRole('tabpanel')).getByRole('heading', { name: strings['card.files'] })).toBeTruthy();
-    // The topic's scene stays drawn, still: its end frame.
-    expect(document.querySelector('[data-tour-stage]')?.getAttribute('data-tour-playing')).toBe('off');
-    expect(document.querySelector('[data-tour-stage] [data-tour-scene]')?.getAttribute('data-tour-scene')).toBe('files');
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['tour.play'] })).toBeNull());
+    expect(screen.queryByRole('button', { name: strings['tour.pause'] })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings['tour.more'] }));
+    expect(screen.getByRole('button', { name: strings['tour.previous'] })).toBeTruthy();
   });
 });

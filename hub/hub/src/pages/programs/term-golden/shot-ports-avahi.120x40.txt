@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  Open ports and aliases on atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Every port a program listens on. Web ports get an address you can open                      █
-                       │  or share.                                                                                   █
-On atlas ▾             │    Port             Program         Kind  Address               Aliases                      █
-▌Programs              │  ▌ 3000             node             Web  Open port 3000        shop-front   [Create alias] ⋯█
- Schedules             │  4 ports Hoody uses itself are not shown.                                                    █
- Scripts               │                                                                                              █
- Logs                  │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
- Tunnels               │  Short addresses that point to a web port or a program. Each one can also                    █
- Notes                 │  open at a domain you own.                                                                   █
- AI                    │    Alias                  Goes to                 Address                                    █
- VMs                   │    shop-front             Port 3000               shop-front.custom-domain.example.test     ⋯█
-                       │    term-desk              Terminal 3000           term-desk.custom-domain.example.test      ⋯█
-Account                │    api-two                Port 8001               api-two.custom-domain.example.test        ⋯█
- Plans & Billing       │    api-four               Port 8003               api-four.custom-domain.example.test       ⋯█
- Referrals             │    agent-door             Port 15000              agent-door.custom-domain.example.test     ⋯█
- Keys and tokens       │    ▸ How do I use my own domain?                                                             █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
+ Email               3 │
+ Domains               │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Every port a program listens on. Web ports get an address you can open                      █
+ Demo                  │  or share.                                                                                   █
+ Vault                 │    Port              Program          Kind   Address                     Aliases             █
+                       │  ▌ 3000              node              Web   Open port 3000              shop-front         ⋯█
+On atlas ▾             │  4 ports Hoody uses itself are not shown.                                                    █
+▌Programs              │                                                                                              █
+ Schedules             │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ Scripts               │  Short addresses that point to a web port or a program. Each one can also                    █
+ Logs                  │  open at a domain you own.                                                                   █
+ Tunnels               │    Alias                  Goes to                 Address                                    █
+ Notes                 │    shop-front             Port 3000               shop-front.custom-domain.example.test     ⋯█
+ AI                    │    term-desk              Terminal 3000           term-desk.custom-domain.example.test      ⋯█
+ VMs                   │    api-two                Port 8001               api-two.custom-domain.example.test        ⋯█
+                       │    api-four               Port 8003               api-four.custom-domain.example.test       ⋯█
+                       │    agent-door             Port 15000              agent-door.custom-domain.example.test     ⋯█
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
                        │  Questions                                                                                   █
- + Rent servers        │  ▸ What is a program, and what are Running programs and Apps?                                █
- Guide                 │  ▸ What are the system programs, and is it safe to stop one?                                 █
- Support               │  ▸ What is the difference between Keep it and Run once?                                      █
-                       │  ▸ When does a start count as done, and what happens when a program stops?                   █
-                       │  ▸ What does a sandbox limit, and what do the starting points do?                            █
-                       │  ▸ What do the network choices and allowed ranges do?                                        █
-                       │  ▸ When do new sandbox limits take effect, and what does removing them do?                   █
+Account                │  ▸ What is a program, and what are Running programs and Apps?                                █
+ Plans & Billing       │  ▸ What are the system programs, and is it safe to stop one?                                 █
+ Referrals             │  ▸ What is the difference between Keep it and Run once?                                      █
+ Keys and tokens       │  ▸ When does a start count as done, and what happens when a program stops?                   █
+ API                   │  ▸ What does a sandbox limit, and what do the starting points do?                            █
+ Notifications      26 │  ▸ What do the network choices and allowed ranges do?                                        █
+ Account               │  ▸ When do new sandbox limits take effect, and what does removing them do?                   █
                        │  ▸ What if a change may have gone through?                                                   █
-                       │  ▸ Which open ports get a web address?
-                       │  ▸ Why are some ports counted but not shown?
-                       │  ▸ What is the difference between a port's address and an alias?
+ + Rent servers        │  ▸ Which open ports get a web address?                                                       █
+ Guide                 │  ▸ Why are some ports counted but not shown?                                                 █
+ Support             2 │  ▸ What is the difference between a port's address and an alias?
                        │  ▸ How do I create an alias?
+hub.example.test       │  ▸ What happens to an alias when its program stops?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

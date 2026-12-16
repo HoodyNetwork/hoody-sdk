@@ -11,7 +11,7 @@ import strings from './strings.en.json';
 const MARK = 'FAKEnotAkey';
 const BODY = `${MARK}LINE1`.padEnd(70, 'x');
 const PRIVATE = `${['-----BEGIN OPENSSH', 'PRIVATE KEY-----'].join(' ')} ${BODY}`;
-const PUB = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ana@laptop';
+const PUB = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop';
 // The wire form of a key (made-up numbers): what a real .pub line of that type holds. A number is that many bytes.
 const field = (f: string | number): string => {
   const v = typeof f === 'number' ? 'k'.repeat(f) : f;

@@ -138,11 +138,11 @@ describe('a press that was dismissed', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Stop tracking anyway' }));
     await waitFor(() => expect(screen.queryByText(strings['chan.code.mayHaveChanged'])).toBeNull());
-    // an unrelated change now goes pending: Settings, rename
+    // an unrelated change now goes pending: Settings, rename (saved through the unified Save settings footer)
     await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.settings'] }));
     const name = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
     await userEvent.type(name, ' two');
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.name.save'] }));
+    await userEvent.click(screen.getByRole('button', { name: strings['set.save'] }));
     expect(await screen.findByText(strings['chan.maybe'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.setup'] }));
     expect(screen.queryByText(strings['chan.code.mayHaveChanged'])).toBeNull();

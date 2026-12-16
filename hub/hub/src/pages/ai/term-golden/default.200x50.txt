@@ -1,50 +1,50 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat                                │
- Computers             │  ▌✦ Chats                               ● │
- Files                 │     Agents                                │                    What should we do?
- Bots                  │     Automations                           │                    Give an agent a task on atlas, or just chat with a model. To use another
- Board                 │     Knowledge                             │                    computer, pick it in the top bar.
- Demo                  │     Settings                              │                    ■ Personal · ✓ atlas (Running)
- Vault                 │  / Search        Filters ▾                │
-                       │  5 chats                                  │
-On atlas ▾             │  (•) This computer  ( ) All computers     │                    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  [↻ Refresh]                              │                    │ Ask anything, or describe a task…                                                         │
- Schedules             │                                           │                    └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │  ▾ Needs you · 1                          │                    [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
- Logs                  │        Deploy the staging s… last month ⋯ │                    Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
- Tunnels               │                                           │
- Notes                 │  ▾ Today · 2                              │                      Work on this           ✦                       Work in a folder       Do it every day
-▌AI                    │        Fix the failing c… 2 minutes ago ⋯ │                      computer               Just chat               Pick a project         Ask your agent on
- VMs                   │        Review the release…  3 hours ago ⋯ │                      Start with the         Start a chat with       folder: its chats,     atlas: "Schedule
-                       │         Claude Code                       │                      General agent on       the Just chat           edits and              every morning at
-Account                │                                           │                      atlas.                 agent.                  repository in one      8, check my
- Plans & Billing       │  ▾ Yesterday · 1                          │                                                                     place.                 backups and tell
- Referrals             │        Answer the support ti… yesterday ⋯ │                                                                                            me if one failed".
- Keys and tokens       │         Bot support-desk                  │                                                                                            Or keep a TODO.
- API                   │                                           │                                                                                            Ask the agent
- Notifications      26 │  ▾ Older · 1                              │                                                                                            New TODO
- Account               │        Plan the backup job   last month ⋯ │
-                       │                                           │
- + Rent servers        │                                           │
- Guide                 │                                           │
- Support               │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
+ Computers             │  / Search        Filters ▾                │
+ Files                 │  5 chats                                  │
+ Bots                  │  (•) This computer  ( ) All computers     │                          What should we do?
+ Email               3 │  [↻ Refresh]                              │                   Give an agent a task on atlas, or just chat with a model. To use another
+ Domains               │                                           │                   computer, pick it in the top bar.
+ Board                 │  ▾ Needs you · 1                          │                   ■ Personal · ✓ atlas (Running)
+ Demo                  │        Deploy the staging site          ⋯ │
+ Vault                 │        last month                         │
+                       │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │  ▾ Today · 2                              │                   │ Ask anything, or describe a task…                                                           │
+ Programs              │        Fix the failing checkout tests   ⋯ │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
+ Schedules             │        2 minutes ago                      │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                    [Send ↵]
+ Scripts               │       Review the release notes          ⋯ │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Logs                  │       3 hours ago ·  Claude Code          │
+ Tunnels               │                                           │                   ┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
+ Notes                 │  ▾ Yesterday · 1                          │                   │                             │ │                             │ │                             │
+▌AI                    │       Answer the support ticket         ⋯ │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
+ VMs                   │       yesterday ·  Bot support-desk       │                   │   Work on this computer     │ │   Just chat                 │ │   Work in a folder          │
+                       │                                           │                   │   Start with the General    │ │   Start a chat with the     │ │   Pick a project folder:    │
+                       │  ▾ Older · 1                              │                   │   agent on atlas.           │ │   Just chat agent.          │ │   its chats, edits and      │
+                       │       Plan the backup job               ⋯ │                   │                             │ │                             │ │   repository in one         │
+                       │       last month                          │                   │                             │ │                             │ │   place.                    │
+                       │                                           │                   │                             │ │                             │ │                             │
+                       │                                           │                   └─────────────────────────────┘ └─────────────────────────────┘ └─────────────────────────────┘
+                       │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+                       │                                           │                   │                                                                                             │
+                       │                                           │                   │   Do it every day                                                                           │
+                       │                                           │                   │   Ask your agent on atlas: "Schedule every morning at 8, check my backups and tell me if    │
+                       │                                           │                   │   one failed". Or keep a TODO.                                                              │
+                       │                                           │                   │   Ask the agent New TODO                                                                    │
+                       │                                           │                   │                                                                                             │
+                       │                                           │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
                        │                                           │
                        │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │                                           │
-                       │ ──────────────────────────────────────────│
+Account                │                                           │
+ Plans & Billing       │                                           │
+ Referrals             │                                           │
+ Keys and tokens       │                                           │
+ API                   │                                           │
+ Notifications      26 │  ▌✦ Chats                               ● │
+ Account               │     Agents                                │
+                       │     Automations                           │
+ + Rent servers        │     Knowledge                             │
+ Guide                 │     Settings                              │
+ Support             2 │ ──────────────────────────────────────────│
                        │  atlas · Personal           [AI settings] │
-                       │  1 needs you                              │
+hub.example.test       │  1 needs you                              │
  Typing · Esc leaves the field · Ctrl+K commands

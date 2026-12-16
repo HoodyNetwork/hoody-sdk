@@ -42,7 +42,8 @@
   align-items: center;
   gap: var(--sp-1);
   height: var(--topbar-h);
-  padding: 0 var(--sp-2) 0 var(--sp-4);
+  padding-block: 0;
+  padding-inline: var(--sp-4) var(--sp-2);
   border-block-end: var(--bw) solid var(--hx-line);
 }
 

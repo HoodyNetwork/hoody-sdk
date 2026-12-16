@@ -33,17 +33,25 @@ describe('row actions wait for a held sandbox save of the same program', () => {
     const webRestarts = await screen.findAllByRole('button', { name: 'Restart web' });
     expect(webRestarts.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
     holdUnclear('prog:1');
-    // The list row's inline Restart: off with the sandbox's reason (the kit's soft disable, still focusable).
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Restart web' })[0]).toHaveAttribute('aria-disabled', 'true'));
-    expect(screen.getAllByRole('button', { name: 'Restart web' })[0]).toHaveAccessibleDescription(expect.stringContaining(ts['sb.actionsWait']));
-    expect(screen.getAllByRole('button', { name: 'Restart all ports of api' })[0]).toBeEnabled();
-    // Its menu's Stop is off with the same reason, and choosing it sends nothing.
+    // The inspector footer's Restart web is disabled with the sandbox's wait line as description.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Restart web' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Restart web' })).toHaveAccessibleDescription(expect.stringContaining(ts['sb.actionsWait']));
+    // Another program's Restart stays enabled in its row ⋯ menu.
+    const apiRow = screen.getAllByRole('row').find((x) => within(x).queryByText('api', { exact: true }) !== null && x.closest('[role="table"], table') !== null) as HTMLElement;
+    await userEvent.click(within(apiRow).getByRole('button', { name: 'Row actions' }));
+    expect(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Restart all ports of api' })).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+    // web's row menu actions (Restart and Stop) are off with the same reason, and choosing them sends nothing.
     const row = screen.getAllByRole('row').find((x) => within(x).queryByText('web', { exact: true }) !== null && x.closest('[role="table"], table') !== null) as HTMLElement;
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    const stop = within(await screen.findByRole('menu')).getByRole('menuitem', { name: /^Stop web/ });
+    const menu = await screen.findByRole('menu');
+    const restart = within(menu).getByRole('menuitem', { name: /^Restart web/ });
+    expect(restart).toHaveAttribute('aria-disabled', 'true');
+    expect(restart).toHaveAccessibleDescription(expect.stringContaining(ts['sb.actionsWait']));
+    const stop = within(menu).getByRole('menuitem', { name: /^Stop web/ });
     expect(stop).toHaveAttribute('aria-disabled', 'true');
     expect(stop).toHaveAccessibleDescription(expect.stringContaining(ts['sb.actionsWait']));
-    await userEvent.click(stop);
+    await userEvent.click(stop).catch(() => undefined);
     await userEvent.keyboard('{Escape}');
     // Every Restart of web on the page, enabled or not: none sends.
     for (const b of screen.getAllByRole('button', { name: 'Restart web' })) (b as HTMLButtonElement).click();

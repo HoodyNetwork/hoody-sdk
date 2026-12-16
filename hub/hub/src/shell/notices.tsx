@@ -64,7 +64,7 @@ import { Band, Notice, type BandTone } from '@kit/states/Band';
 import { showToast } from '@kit/states/Toast';
 import { makeT, type Translate, useStrings } from '@kit/strings';
 import permStrings from '@kit/states/strings.en.json';
-import { useCore } from '@core';
+import { officialPageSite, useCore } from '@core';
 import {
   announcementShown, announcementsSettled, bootLive, checkMaintenance, closeAnnouncement, endTokenSession, hubFileOffer, logout, offerHubFile, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
   type Announcement, type BarKind, type CloseReason, type LifecycleEvent, type RealmNotice, type TokenPanel,
@@ -116,11 +116,18 @@ onTeardown(() => {
 /** How long a page has to render its own outcome for a change before the shell toasts it. */
 export const PENDING_SETTLE_MS = 600;
 
-/** A page (not a toast) shows a "may have gone through" outcome (kit outcomes carry data-outcome="pending"). */
-function pageShowsPending(): boolean {
-  return Array.from(document.querySelectorAll('[data-outcome="pending"]')).some(
-    (el) => !(el.getAttribute('role') === 'alertdialog' && el.closest('[role="region"]')),
-  );
+/**
+ * A page (not a toast) shows the "may have gone through" outcome of the change `key` names (kit outcomes carry
+ * data-outcome="pending"). A mark inside a data-outcome-key scope is one held send's (a Board tile showing a change
+ * this or another page sent): it stands for that send only, so another change's lost answer still gets its toast. A
+ * mark with no scope is the page's own line at the action, as always.
+ */
+function pageShowsPending(key: string | null): boolean {
+  return Array.from(document.querySelectorAll('[data-outcome="pending"]')).some((el) => {
+    if (el.getAttribute('role') === 'alertdialog' && el.closest('[role="region"]')) return false;
+    const scope = el.closest('[data-outcome-key]');
+    return !scope || (key !== null && scope.getAttribute('data-outcome-key') === key);
+  });
 }
 
 /** How a failed token-session purge started: its Try again ends the session again the same way. */
@@ -176,6 +183,29 @@ function PageAnchor({ link, text }: { link: PageLink; text: string }) {
   );
 }
 
+/** A notice laid over the top of the page (a newer Hub, a failed chunk, offline, a suspended account on the views it
+ *  links to): the kit Band in a fixed strip. The strip is the one polite status region (the Band itself stays silent),
+ *  and its card fill sits under the Band's see-through warning fill. */
+function TopBanner({ tone, actionKey, onAction, children }: { tone: 'neutral' | 'warn'; actionKey: 'account.signOut' | 'notice.reload'; onAction: () => void; children: ReactNode }) {
+  const t = useStrings(strings);
+  return (
+    <div className={s.banner} role="status">
+      <Band
+        size="page"
+        tone={tone}
+        live="off"
+        actions={
+          <Button variant="ghost" size="sm" onPress={onAction}>
+            {t(actionKey)}
+          </Button>
+        }
+      >
+        {children}
+      </Band>
+    </div>
+  );
+}
+
 /** Subscribes to core's notices; renders the blocking panel or banner they call for. `path`: the
  *  current route (AppShell passes it), for the views the suspended screen gives way to. */
 export function CoreNotices({ path }: { path?: string } = {}) {
@@ -217,7 +247,7 @@ export function CoreNotices({ path }: { path?: string } = {}) {
       if (n.signingOut) return;
       const id = setTimeout(() => {
         timers.delete(id);
-        if (pageShowsPending()) return;
+        if (pageShowsPending(n.key)) return;
         showToast({ tone: 'unknown', title: t('notice.pending', { realm: nameOf(t, n.realm) }), body: t('notice.pendingBody') });
       }, PENDING_SETTLE_MS);
       timers.add(id);
@@ -261,12 +291,13 @@ export function CoreNotices({ path }: { path?: string } = {}) {
   const shown: Panel = panel ?? (banned ? { kind: 'suspended' } : null);
   if (!shown)
     return chunks ? (
-      <div className={s.banner} role="status">
-        <span>{chunks === 'updated' ? t('notice.hubUpdated') : t('notice.chunkFailed')}</span>
-        <Button variant="ghost" size="sm" onPress={() => window.location.reload()}>
-          {t('notice.reload')}
-        </Button>
-      </div>
+      <TopBanner
+        tone={chunks === 'updated' ? 'neutral' : 'warn'}
+        actionKey="notice.reload"
+        onAction={() => window.location.reload()}
+      >
+        {chunks === 'updated' ? t('notice.hubUpdated') : t('notice.chunkFailed')}
+      </TopBanner>
     ) : null;
   if (shown.kind === 'boot-failed')
     return (
@@ -284,24 +315,26 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     );
   if (shown.kind === 'offline')
     return (
-      <div className={s.banner} role="status">
-        <span>{shown.network ? t('notice.network') : t('notice.offline')}</span>
-        <Button variant="ghost" size="sm" onPress={() => window.location.reload()}>
-          {t('notice.reload')}
-        </Button>
-      </div>
+      <TopBanner
+        tone="warn"
+        actionKey="notice.reload"
+        onAction={() => window.location.reload()}
+      >
+        {shown.network ? t('notice.network') : t('notice.offline')}
+      </TopBanner>
     );
   const suspended = shown.kind === 'suspended';
   // The views the suspended screen links to inside the Hub: there it steps down to a banner.
   const opened = (l: PageLink | null) => !!l && path !== undefined && segment(path) === segment(l.href);
   if (suspended && (opened(inbox) || opened(sessions)))
     return (
-      <div className={s.banner} role="status">
-        <span>{t('notice.suspendedTitle')}</span>
-        <Button variant="ghost" size="sm" onPress={() => requestSignOut()}>
-          {t('account.signOut')}
-        </Button>
-      </div>
+      <TopBanner
+        tone="warn"
+        actionKey="account.signOut"
+        onAction={() => requestSignOut()}
+      >
+        {t('notice.suspendedTitle')}
+      </TopBanner>
     );
   return (
     <NoticeScreen
@@ -715,7 +748,10 @@ export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus 
   const web = bar.link?.kind === 'web' ? bar.link.href : null;
   const page = bar.link?.kind === 'hub' ? servingPage(bar.link.path) : null;
   const href = web ?? (page && bar.link?.kind === 'hub' ? placeUnder(page, bar.link.path) : null);
-  const linkLabel = bar.linkLabel ?? t('announce.learnMore');
+  // A link with no words of its own: one of Hoody's official pages is named by its site ("Hoody on X"), any other
+  // reads "Learn more".
+  const official = web ? officialPageSite(web) : null;
+  const linkLabel = bar.linkLabel ?? (official ? t('announce.officialPage', { site: official }) : t('announce.learnMore'));
   const countdown = total !== null && still ? <span className={s.annCountdown}>{t('announce.closesIn', { count: Math.max(1, Math.ceil(left / 1000)) })}</span> : null;
   // Where the line starts when it is drawn (shown again after "Show fewer", or a new total): the time left now.
   const run = running.get(key);
@@ -761,13 +797,18 @@ export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus 
           onDismiss={bar.dismissible ? () => leave('manual') : undefined}
           closeLabel={t('announce.close')}
         >
-          <span dir="auto" className={s.annText} data-hub-announce-text="">
+          <span dir="auto" data-hub-announce-text="">
             {bar.text}
           </span>
+          {/* The gap before the link is a space in the page's own direction (an en space, about the kit's small gap): a
+              margin on the words' span (dir auto) put it on the far side when the words' direction is not the page's. */}
           {href !== null && (
-            <Link href={href} variant="nav" iconEnd={web !== null ? 'external' : 'arrow-right'}>
-              {linkLabel}
-            </Link>
+            <>
+              {'\u2002'}
+              <Link href={href} variant="nav" iconEnd={web !== null ? 'external' : 'arrow-right'}>
+                {linkLabel}
+              </Link>
+            </>
           )}
           {countdown}
         </Band>

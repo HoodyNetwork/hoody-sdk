@@ -3,19 +3,26 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search opened apps       State ▾                                                [↻ Refresh]
+ Email               3 │
+ Domains               │  / Search opened apps       (•) Any  ( ) Running  ( ) Stopped  ( ) Needs attention
+ Board                 │  [↻ Refresh]
+ Demo                  │
  Vault                 │
-                       │
-On atlas ▾             │  ✗ Opened apps
-▌Programs              │    No answer from the server. Check your connection, then try again.
- Schedules             │    [Try again]
- Scripts               │    ▸ Details
+                       │  ✗ Opened apps
+On atlas ▾             │    No answer from the server. Check your connection, then try again.
+▌Programs              │    [Try again]
+ Schedules             │    ▸ Details
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

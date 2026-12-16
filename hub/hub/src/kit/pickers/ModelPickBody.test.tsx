@@ -295,13 +295,18 @@ describe('favourites', () => {
 });
 
 describe('setup, scope and reads', () => {
-  it('the setup step stands in for the list; a search ends it', async () => {
-    const onSetupView = vi.fn();
-    render(<Host setup={<p>the step</p>} onSetupView={onSetupView} />);
+  it('setup replaces the list and search, then restores the query on return', async () => {
+    const { rerender } = render(<Host />);
+    await userEvent.type(screen.getByRole('searchbox'), 'gpt');
+    const heading = screen.getByRole('heading', { level: 3 });
+    rerender(<Host setup={<p>the step</p>} />);
+    expect(screen.getByRole('heading', { level: 3 })).toBe(heading);
     expect(screen.getByText('the step')).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).toBeNull();
-    await userEvent.type(screen.getByRole('searchbox'), 'x');
-    expect(onSetupView).toHaveBeenCalled();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    rerender(<Host />);
+    expect(screen.getByRole('searchbox')).toHaveValue('gpt');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
   });
 
   it('openProvider shows that provider’s models across every readiness, once per token', async () => {

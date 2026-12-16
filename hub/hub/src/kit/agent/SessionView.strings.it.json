@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "Verifica in corso…",
+  "sv.retryConfirmTitle": "Riprovare con questo messaggio?",
+  "sv.retryConfirmBody": "Questo computer non può verificare se l’attività è già stata eseguita altrove. Se riprovi, potrebbe essere eseguita di nuovo. Controlla prima i messaggi più recenti.",
+  "sv.modelsAndKeys": "Modelli e chiavi",
+  "sv.switchModel": "Cambia modello",
+  "sv.upgrade": "Passa a un piano superiore",
+  "sv.earlier": "Prima, durante questa visita",
+  "sv.above": "La cronologia salvata è stata aggiornata più in alto",
+  "sv.saved": "Copia del browser del {{when}}. Potrebbe non essere aggiornata.",
+  "sv.older": "Copia precedente di questo browser",
   "sv.log": "Conversazione",
   "sv.step.running": "In esecuzione",
   "sv.step.ok": "Fatto",
@@ -20,7 +30,6 @@
   "sv.gap": "Alcuni passaggi precedenti non sono più disponibili.",
   "sv.summary": "Conversazione precedente riassunta per risparmiare spazio",
   "sv.reading": "Lettura della chat…",
-  "sv.saved": "Copia salvata: {{when}}. Lettura degli ultimi aggiornamenti dal computer…",
   "sv.why.loading": "Caricamento della conversazione.",
   "sv.why.unreachable": "Impossibile raggiungere l'agente su questo computer.",
   "sv.why.forbidden": "Non hai accesso a questa conversazione.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "passaggio {{n}}",
   "sv.work.quiet": "nessun aggiornamento da {{time}}",
   "sv.work.stop": "Ferma",
+  "sv.original": "Messaggio originale",
   "sv.checkAgain": "Ricontrolla"
 }

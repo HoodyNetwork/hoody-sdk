@@ -16,7 +16,8 @@ import { TOOLTIP_DELAY_MS, cx } from './Button';
 import btn from './Button.module.css';
 import strings from './tabs.strings.en.json';
 import s from './Tabs.module.css';
-import { badgeText, dropIndex } from './Tabs.pure';
+import { badgeParts, dropIndex } from './Tabs.pure';
+import { useRowFit } from '../media';
 
 // The pure rules live in Tabs.pure.ts (shared with the terminal); their names stay importable from here.
 export { dropIndex } from './Tabs.pure';
@@ -28,8 +29,8 @@ export interface TabItem<K extends string = string> {
   /** A small count or status after the label. */
   badge?: ReactNode;
   /**
-   * The unit of a number badge, given its count: `(n) => (n === 1 ? 'task' : 'tasks')`. The badge then reads "3 tasks"
-   * (at most 10 characters), and those words are the badge's part of the tab's name. A number badge is a number or a
+   * The unit of a number badge, given its count: `(n) => (n === 1 ? 'task' : 'tasks')`. The tab then reads "3 tasks"
+   * (at most 10 characters), in its accessible name. Only the count is visible. A number badge is a number or a
    * count string ("12", "99+"); any other badge, and every badge without a unit, renders as given.
    */
   badgeUnit?: (n: number) => string;
@@ -125,6 +126,7 @@ interface CommonProps<K extends string> {
 export interface TabsProps<K extends string = string> extends CommonProps<K> {
   /** The open tab (controlled). Ignored when `param` is set. */
   value?: K;
+  /** Receive the next value after a user edit. */
   onChange?: (value: K) => void;
   /** Keep the open tab in the URL under this search parameter (the first tab leaves it clean). */
   param?: string;
@@ -182,8 +184,8 @@ export function StripMore({ side, edges, scroller }: { side: 'start' | 'end'; ed
 }
 
 /**
- * Which sides of a strip have more beyond them, and which of those hide a badge: a tab's count or
- * mark wholly past that edge, so its chevron carries a dot instead of the badge going unseen ("Chat apps 2" on a phone).
+ * Which sides of a strip have more beyond them, and which of those hide a badge: a clipped tab's count or
+ * mark at that edge, so its chevron carries a dot instead of the badge going unseen ("Chat apps 2" on a phone).
  */
 type StripEdges = { start: boolean; end: boolean; startBadge?: boolean; endBadge?: boolean };
 
@@ -229,15 +231,17 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       const over = max > chevrons + 1;
       const start = over && left > 1;
       const end = over && max - left > 1;
-      // A badge wholly past an edge (screen sides, read back to logical ones for right to left).
+      // A badge on a clipped tab (screen sides, read back to logical ones for right to left).
       let leftBadge = false;
       let rightBadge = false;
       if (start || end) {
         const box = el.getBoundingClientRect();
         for (const b of el.querySelectorAll<HTMLElement>(`.${s.badge}`)) {
-          const r = b.getBoundingClientRect();
-          if (r.right <= box.left + 1) leftBadge = true;
-          else if (r.left >= box.right - 1) rightBadge = true;
+          const tab = (b.closest('[role="tab"]') ?? b).getBoundingClientRect();
+          // An oversized tab can never fit. In that case track the badge itself.
+          const r = tab.width <= box.width ? tab : b.getBoundingClientRect();
+          if (r.left < box.left - 1) leftBadge = true;
+          else if (r.right > box.right + 1) rightBadge = true;
         }
       }
       const rtl = (start || end) && getComputedStyle(el).direction === 'rtl';
@@ -256,6 +260,16 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
     el.addEventListener(HAND_SCROLL, hand);
     // The overflow also changes inside a scroller of the same width, with no scroll: the tabs or items grow (a rename, a
     // late font) or one is added. So the scroller's children are watched too, those added later included.
+    // Leave every tab in the accessibility tree and the scroll extent. A cut tab
+    // reappears when panning brings it fully into view. An oversized tab always paints.
+    const tabs = el.querySelector(`:scope > .${s.list}`);
+    const visibility = tabs && typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => {
+      for (const { target, rootBounds, boundingClientRect: tab, intersectionRect: shown } of entries) {
+        const clipped = rootBounds && tab.width <= rootBounds.width && shown.width + 1 < tab.width;
+        target.toggleAttribute('data-clipped', !!clipped);
+      }
+    }, { root: el, threshold: [0, 0.99, 1] }) : undefined;
+    if (visibility && tabs) for (const tab of tabs.children) visibility.observe(tab);
     const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
     ro?.observe(el);
     for (const child of el.children) ro?.observe(child);
@@ -263,6 +277,10 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
     // width changes no size, yet which side hides a badge changes. Only the scroller's own children get a size watch.
     const mo = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver((records) => {
       for (const r of records) {
+        if (visibility && r.target === tabs) {
+          for (const n of r.addedNodes) if (n instanceof Element) visibility.observe(n);
+          for (const n of r.removedNodes) if (n instanceof Element) visibility.unobserve(n);
+        }
         if (r.target === el) {
           for (const n of r.addedNodes) if (n instanceof Element) ro?.observe(n);
           for (const n of r.removedNodes) if (n instanceof Element) ro?.unobserve(n);
@@ -277,6 +295,7 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       el.removeEventListener('pointerdown', onPointer);
       el.removeEventListener('keydown', onKey);
       el.removeEventListener(HAND_SCROLL, hand);
+      visibility?.disconnect();
       ro?.disconnect();
       mo?.disconnect();
     };
@@ -376,6 +395,8 @@ function WarnTipWatch<K extends string>({ id, hovered, focused, onAsk }: { id: K
 function TabsView<K extends string>({ items, label, sticky, end, before, after, accent, accentWhen = 'always', className, panelClassName, children, value, onChange, edit, editRef, dropTargetId, toolbarRow }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
   const current = items.some((x) => x.id === value && !x.isDisabled) ? value : items.find((x) => !x.isDisabled)?.id;
   const { ref, edges } = useOverflowEdges(current);
+  // Close the gaps to --sp-3 before allowing the strip to scroll.
+  const tight = useRowFit(ref, 1, items.map((x) => `${x.id}\u0001${String(x.badge ?? '')}`).join('\u0002')) === 1;
   const panels = items.some((x) => x.content !== undefined);
   const body = !panels && children !== undefined && current !== undefined;
   // Bar only, no body: React Aria still points the selected tab at a panel id, which would name an
@@ -716,7 +737,7 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
         }}
         className={cx(s.tabs, className)}
       >
-        <div ref={barRef} className={cx(s.bar, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
+        <div ref={barRef} data-sticky-tabs={sticky || undefined} className={cx(s.bar, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
           {band && <span className={s.accent} aria-hidden="true" data-tab-accent={band} data-accent-when={accentWhen} style={{ ['--computer' as string]: band }} />}
           <div className={s.strip} data-hug={after !== undefined || undefined}>
             {before !== undefined && (
@@ -727,7 +748,8 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
             <StripMore side="start" edges={edges} scroller={ref} />
             <div
               ref={ref}
-              className={cx(s.scroller, edges.start && s.fadeStart, edges.end && s.fadeEnd)}
+              className={s.scroller}
+              data-tight={tight || undefined}
               {...(edit ? { onKeyDownCapture, onDoubleClick, onContextMenu, onDragOver, onDragLeave, onDrop, onMouseDown, onAuxClick } : {})}
             >
               <TabList aria-label={label} className={s.list}>
@@ -742,7 +764,15 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
                             <WarnTipWatch id={x.id} hovered={isHovered} focused={isFocusVisible} onAsk={askWarn} />
                           </>
                         ) : null}
-                        {x.badge !== undefined && <span className={s.badge}>{badgeText(x.badge, x.badgeUnit)}</span>}
+                        {x.badge !== undefined && (() => {
+                          const b = badgeParts(x.badge, x.badgeUnit);
+                          return (
+                            <span className={s.badge}>
+                              {b.count}
+                              {b.unit !== null && <span className={s.badgeUnit}>{` ${b.unit}`}</span>}
+                            </span>
+                          );
+                        })()}
                       </>
                     )}
                   </Tab>

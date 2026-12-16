@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Address of the owner of ada.dev                                                      [× Close]
+ Computers             │ Only the address and phone change.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Domains               │ How to reach the owner
+ Board                 │
+ Demo                  │ Phone
+ Vault                 │ │ [CA +1 ▾] 4165550123
+                       │ Without the calling code. Spaces are fine.
+On atlas ▾             │
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │ Address
+ Scripts               │
+ Logs                  │ Street address
+ Tunnels               │ │ 100 King Street West
+ Notes                 │
+ AI                    │ Address line 2 (optional)
+ VMs                   │ │ ____________________________________________________________________________________________
+                       │
+                       │ City
+                       │ │ Toronto
+                       │
+                       │ State or province (optional)
+                       │ │ ON
+Account                │
+ Plans & Billing       │ Postal code
+ Referrals             │ │ M5X 1A9
+ Keys and tokens       │
+ API                   │ Country
+ Notifications      26 │ │ CA Canada (CA) ▾
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                               [Cancel]   Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

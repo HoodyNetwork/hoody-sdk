@@ -1,4 +1,4 @@
-// Vitest: IconButton dropTarget (S-strip, Board strip New Board): the button is marked as the place a drag would drop on
+// Vitest: IconButton dropTarget (the Board strip's New Board): the button is marked as the place a drag would drop on
 // (data-drop-target) only while dropTarget is set, and its look is the kit Tabs drop-tab look (Tabs.module.css
 // .tab[data-drop-target]), with the focus ring kept its own. Read from source: jsdom applies no CSS module rules.
 import { readFileSync } from 'node:fs';
@@ -103,7 +103,12 @@ describe('IconButton dropTarget', () => {
     for (const [file, sel, borders] of cases) {
       const css = read(file);
       const forced = rule(css.slice(css.lastIndexOf('@media (forced-colors: active)')), sel);
-      const border = Math.max(...[...borders.map((b) => rule(css, b)), forced].map((body) => decl(body, 'border')).filter((v): v is string => !!v).map((v) => px(v.split(/\s+/)[0]!)));
+      // A flat tab only draws its start edge in forced colours.
+      const edges = [forced, ...borders.map((b) => rule(css, b))];
+      for (const block of forcedBlocks(css)) {
+        for (const name of borders) if (block.includes(name + ' {')) edges.push(rule(block, name));
+      }
+      const border = Math.max(...edges.flatMap((body) => ['border', 'border-block-start'].map((prop) => decl(body, prop))).filter((v): v is string => !!v).map((v) => px(v.split(/\s+/)[0]!)));
       const width = px(decl(forced, 'outline')!.split(/\s+/)[0]!);
       const offset = px(decl(forced, 'outline-offset')!);
       expect(border).toBeGreaterThan(0);

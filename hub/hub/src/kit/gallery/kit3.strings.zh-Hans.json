@@ -84,5 +84,8 @@
   "problems.labelPlain": "问题，只读",
   "problems.notDefined": "“fetch”未定义",
   "problems.unused": "变量 x 未使用",
-  "problems.noExport": "此文件没有默认导出"
+  "problems.noExport": "此文件没有默认导出",
+  "picture.title": "图片",
+  "picture.alt": "一张宽横幅，文字上方有一条黄线",
+  "picture.caption": "图片：{{alt}}"
 }

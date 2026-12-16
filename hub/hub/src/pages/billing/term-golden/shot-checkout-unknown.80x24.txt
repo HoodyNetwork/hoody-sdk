@@ -1,13 +1,13 @@
  Buy a plan                                                           [× Close]
- Small
+ Plus
  ──────────────────────────────────────────────────────────────────────────────
- │ ◷ We couldn't confirm Small
- │   We couldn't confirm the purchase. It may already have gone through. Check
- │   again only looks for it and sends nothing.
- │   [Check again]  [Send the same request again]
+ │ ◷ We couldn't confirm Plus
+ │   This may have gone through. Check again looks up the purchase without
+ │   sending it again.
 
- If the earlier request never reached us, this one goes through now and charges
- up to $12.00. If it did, you get its result and nothing new is charged.
+ If the first request arrived, you’ll see its result without a new charge.
+ Otherwise this one goes through now and charges up to $10.00.
+
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                                        [Close]
+                        [Close]  [Send the same request again]   ↻ Check again

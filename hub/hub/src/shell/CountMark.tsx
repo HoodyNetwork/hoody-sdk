@@ -12,6 +12,7 @@ export interface CountMarkProps {
   className?: string;
 }
 
+/** Positions the visual count while the enclosing control names it to assistive technology. */
 export function CountMark({ n, capped = false, tone, className }: CountMarkProps) {
   return (
     <span className={className}>

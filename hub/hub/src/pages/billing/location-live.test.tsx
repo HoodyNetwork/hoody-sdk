@@ -226,7 +226,7 @@ describe('the live checkout and the chosen location', () => {
 
   it('a choice the list can no longer be read for stays selectable with its flag, as when it was listed', async () => {
     const dialog = await openBuy();
-    expect(textOf(radioOf(dialog, /Helsinki, Finland/))).toMatch(/^🇫🇮 Helsinki, Finland/);
+    expect(textOf(radioOf(dialog, /Helsinki, Finland/))).toMatch(/^🇫🇮\s+Helsinki, Finland/);
     await choose(dialog, /Helsinki, Finland/);
     // The read fails now: the list offers nothing, the choice already made stays (any render reads the hook again).
     fx.regionsError = true;
@@ -235,7 +235,7 @@ describe('the live checkout and the chosen location', () => {
     expect(radios(dialog).map((r) => r.value)).toEqual(['auto', 'r:fi-hel']);
     const kept = radios(dialog).find((r) => r.value === 'r:fi-hel')!;
     expect(kept.checked).toBe(true);
-    expect(textOf(kept)).toBe('🇫🇮 Helsinki, Finland');
+    expect(textOf(kept)).toMatch(/^🇫🇮\s+Helsinki, Finland$/);
   });
 
   it('a kept request (outcome unknown) is shown as that: no Location choice is offered over it', async () => {
@@ -387,7 +387,7 @@ describe('the live checkout and the chosen location', () => {
     expect(dialog.querySelectorAll('[data-band="notice"]').length).toBe(1);
     // Another choice clears the refusal's line.
     await choose(dialog, /Frankfurt, Germany/);
-    expect(picker(dialog)).toHaveAccessibleDescription(fill(strings['loc.chosen'], { place: 'Frankfurt, Germany' }));
+    expect(within(picker(dialog)).getByText(fill(strings['loc.chosen'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
   });
 
   it('a refused location the re-read now marks Full: the refusal is said once, not again by the price read', async () => {
@@ -456,13 +456,13 @@ describe('the live checkout and the chosen location', () => {
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toHaveTextContent(fill(strings['loc.mismatch'], { got: 'Frankfurt, Germany', asked: 'Helsinki, Finland' })));
     expect(dialog).not.toHaveTextContent(fill(strings['loc.chosen'], { place: 'Helsinki, Finland' }));
-    expect(picker(dialog)).toHaveAccessibleDescription(fill(strings['loc.answerSays'], { place: 'Frankfurt, Germany' }));
+    expect(within(picker(dialog)).getByText(fill(strings['loc.answerSays'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(within(dialog).getByRole('button', { name: strings['buy.confirm'] })).toHaveAttribute('aria-disabled', 'true');
     expect(att.confirm).not.toHaveBeenCalled();
     wrong = false;
     await userEvent.click(within(dialog.querySelector('[data-band="blocked"]') as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] }));
-    await waitFor(() => expect(picker(dialog)).toHaveAccessibleDescription(fill(strings['loc.chosen'], { place: 'Helsinki, Finland' })));
+    await waitFor(() => expect(within(picker(dialog)).getByText(fill(strings['loc.chosen'], { place: 'Helsinki, Finland' }))).toBeInTheDocument());
     expect(dialog.querySelector('[data-band="blocked"]')).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+// Terminal identifiers and code preserve masking, line breaks and clipboard values.
 import { expect, test } from 'bun:test';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
@@ -78,7 +79,8 @@ test('CodeBlock: shell lines with a prompt, never cut (a long line wraps); Copy 
     { width: 60, height: 10 },
   );
   const fs = await s.settle();
-  expect(fs).toMatch(/Install\s+⧉ Copy all \(Fill in the missing part first\)/);
+  expect(fs).toMatch(/Install\s+Fill in the missing part first/);
+  expect(fs).not.toContain('Copy all');
   expect(fs).toContain('1. Add');
   expect(fs).toContain('‹computer›');
   s.renderer.destroy();

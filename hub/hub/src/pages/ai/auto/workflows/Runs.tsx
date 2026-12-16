@@ -445,7 +445,7 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
           {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{t('moved')}</Band> : null}
           <NewChatOutcome t={t} v={cv} store={chats} />
           <ActionOutcome t={t} v={v} store={store} here={here} chat={<ChatLink run={r} chatHref={chatHref} t={t} />} chatOf={chatHref ? (sid) => chatHref(sid, r.realm) : undefined} />
-          <Facts items={facts} columns={1} />
+          <Facts items={facts} layout="spec" featured={0} />
           <Widget title={t('d.steps')}>
             {steps === 'gone' ? <Band size="table">{t('steps.gone')}</Band>
               : steps === null ? <Band tone="warn" size="table" /* noDetails: the read failed; nothing came back */>{t('steps.failed')}</Band>

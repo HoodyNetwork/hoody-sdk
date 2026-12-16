@@ -2,16 +2,13 @@
  Vault                                [Use with your agent]   + New entry   [⋯]
  Tokens, passwords and settings your tools and agents read by name. The
  list shows only names.
- These entries belong to Personal. Other realms and Global have their own.
-
- Entries here    Size here    Account storage
- 4               302 B        3% of 50 MB
+ Personal · 4 entries · 302 B · 3% of 50 MB ⓘ
  / Search               Filters ▾        4 entries  [↻ Refresh]  View options ▾
-   Name ↑                    Encrypted     Kind    Updated
- ▌ app.config                · Not marked  Yours   Oct 23, 2026, 4:40 PM
-   blank.value               · Not marked  Yours   Oct 23, 2026, 4:40 PM
-   deep.config               · Not marked  Yours   Oct 23, 2026, 4:40 PM
-   github-token              · Not marked  Yours   Oct 23, 2026, 4:40 PM
+   Name ↑                 Encrypted        Kind                      Updated
+ ▌ A app.config           · Not marked     Yours                 19 days ago
+   B blank.value          · Not marked     Yours                 19 days ago
+   D deep.config          · Not marked     Yours                 19 days ago
+   G github-token         · Not marked     Yours                 19 days ago
 
  Questions
  ▸ What goes in the vault?
@@ -21,4 +18,7 @@
  ▸ What can I put in a name and a value?
  ▸ What is metadata?
  ▸ What does Export vault do?
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

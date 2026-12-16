@@ -211,10 +211,11 @@ interface ViewFacts {
   turnId: string | null;
   /** WIRING: the Bot's own session id (GET /bots/:id `session_id`); null while it has none. */
   sessionId: string | null;
-  /** The worker policy of the view; null when the view carries none (an agent that does not report it proves nothing about it). */
-  workers: { backend: string; allowed: string[]; agent: string; model: string } | null;
+  /** The worker policy of the view; null when the view carries none (an agent that does not report it proves nothing about it).
+   *  `parallel`: helpers inside a task ('' / null = unset), absent when the view could not read it. */
+  workers: { backend: string; allowed: string[]; agent: string; model: string; parallel?: { mode: string; max: number | null } } | null;
   /** What the Bot's own conversation runs on (backend, delegated_model); null when the view carries none this Hub can read. */
-  lead: { backend: string; delegatedModel: string } | null;
+  lead: { backend: string; delegatedModel: string; delegatedAgent?: 'antigravity' } | null;
 }
 
 /** A view the select marked well formed (`ok`) and whose own fields are of the right type; anything else is no view. */
@@ -250,7 +251,8 @@ function viewOf(v: unknown): ViewFacts | null {
 /** The Runs on setting of a view when it is a well formed one (data.ts leadOf: llm or acp, and a model string). */
 function leadFacts(l: unknown): ViewFacts['lead'] {
   if (!isObj(l) || (l.backend !== 'llm' && l.backend !== 'acp') || typeof l.delegatedModel !== 'string') return null;
-  return { backend: l.backend, delegatedModel: l.delegatedModel };
+  if (l.delegatedAgent !== undefined && l.delegatedAgent !== 'antigravity') return null;
+  return { backend: l.backend, delegatedModel: l.delegatedModel, ...(l.delegatedAgent === 'antigravity' ? { delegatedAgent: 'antigravity' as const } : {}) };
 }
 
 /** The worker policy of a view when it is a known, well formed one. */
@@ -258,7 +260,11 @@ function workersFacts(w: unknown): ViewFacts['workers'] {
   if (!isObj(w) || w.known !== true || typeof w.backend !== 'string' || !isStrArray(w.allowed) || typeof w.agent !== 'string' || typeof w.model !== 'string') return null;
   // The default is one of the allowed backends: a policy that says otherwise is no policy to prove anything with.
   if (w.allowed.length === 0 || !w.allowed.includes(w.backend)) return null;
-  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model };
+  const p = isObj(w.parallel) ? w.parallel : undefined;
+  const parallel = p && (p.mode === '' || p.mode === 'auto' || p.mode === 'off') && (p.max === null || (typeof p.max === 'number' && Number.isInteger(p.max) && p.max >= 0 && p.max <= 16))
+    ? { mode: p.mode, max: p.max as number | null }
+    : undefined;
+  return { backend: w.backend, allowed: w.allowed, agent: w.agent, model: w.model, ...(parallel ? { parallel } : {}) };
 }
 
 /** The view of this Bot from reads[i]: its own id and uid must be the Bot's. An empty uid names no incarnation: no view. */
@@ -553,6 +559,11 @@ interface SettingsIdentity extends Rec {
   workerModel: string | null;
   leadBackend: string | null;
   leadModel: string | null;
+  /** The Bot's delegated agent the save sent (absent from identities recorded before it existed: read as not sent). */
+  leadAgent?: string | null;
+  /** Helpers inside a task the save sent: the mode ('' = sent null, unset) and the limit ('unset' = sent null); absent or null: not sent. */
+  parallelMode?: string | null;
+  parallelMax?: number | 'unset' | null;
 }
 const rulesKey = (lines: readonly string[]): string => digest(lines.map((l) => l.trim()).filter((l) => l !== '').join('\n'));
 
@@ -588,10 +599,13 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       workerModel: has('worker_delegated_model') ? str(patch.worker_delegated_model).trim() : null,
       leadBackend: has('backend') ? str(patch.backend).trim() : null,
       leadModel: has('delegated_model') ? str(patch.delegated_model).trim() : null,
+      ...(has('delegated_agent') ? { leadAgent: str(patch.delegated_agent).trim() } : {}),
+      ...(has('parallel_helpers') ? { parallelMode: patch.parallel_helpers === 'auto' || patch.parallel_helpers === 'off' ? patch.parallel_helpers : '' } : {}),
+      ...(has('max_parallel_helpers') ? { parallelMax: typeof patch.max_parallel_helpers === 'number' ? patch.max_parallel_helpers : 'unset' as const } : {}),
     };
   },
   validate: (answers, i) => {
-    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel].some((x) => x !== null && x !== undefined);
+    const touched = [i.name, i.role, i.instructions, i.model, i.yolo, i.guardrailCheck, i.allowedComputers, i.allowedAgents, i.rules, i.workerBackend, i.workerAllowed, i.workerAgent, i.workerModel, i.leadBackend, i.leadModel, i.leadAgent, i.parallelMode, i.parallelMax].some((x) => x !== null && x !== undefined);
     return touched && typeof i.revision === 'number' ? pickView(answers, 0, i.botKey, i.uid) : null;
   },
   judge: (i, v) => {
@@ -614,12 +628,23 @@ const saveSettings = entry<SettingsIdentity, ViewFacts>({
       if (i.workerAgent !== null && w.agent !== i.workerAgent) return undefined;
       if (i.workerModel !== null && w.model !== i.workerModel) return undefined;
     }
+    // Helpers inside a task: the pair as the view reads it ('' / null = unset). A view that could not read it proves nothing.
+    const pMode = i.parallelMode ?? null;
+    const pMax = i.parallelMax ?? null;
+    if (pMode !== null || pMax !== null) {
+      const p = v.workers?.parallel;
+      if (!p) return undefined;
+      if (pMode !== null && p.mode !== pMode) return undefined;
+      if (pMax !== null && p.max !== (pMax === 'unset' ? null : pMax)) return undefined;
+    }
     // Runs on is read back as the view shows it (backend and delegated_model, absent = llm and none). A view this Hub cannot read proves nothing.
-    if (i.leadBackend !== null || i.leadModel !== null) {
+    const leadAgent = i.leadAgent ?? null;
+    if (i.leadBackend !== null || i.leadModel !== null || leadAgent !== null) {
       const l = v.lead;
       if (!l) return undefined;
       if (i.leadBackend !== null && l.backend !== i.leadBackend) return undefined;
       if (i.leadModel !== null && l.delegatedModel !== i.leadModel) return undefined;
+      if (leadAgent !== null && (l.delegatedAgent ?? 'claude') !== leadAgent) return undefined;
     }
     return 'applied';
   },

@@ -22,12 +22,12 @@ const band = (name: string) => card(name).querySelector('article [class*="foot"]
 const worded = (root: HTMLElement, label: string) => within(root).queryAllByRole('button', { name: new RegExp(label) }).filter((b) => (b.textContent ?? '').includes(label));
 
 describe('computers: the card band and title', () => {
-  it('a failed card offers Restart before the row menu; a running one has no worded Open terminal', async () => {
+  it('a failed card offers Restart before the row menu; a running card offers Open terminal before the row menu', async () => {
     await renderPage(page, { path: '/computers' });
     await screen.findByText('atlas', { selector: NAME }, { timeout: T });
     const run = band('atlas');
     expect(run).not.toBeNull();
-    expect(worded(run!, strings['menu.openTerminal'])).toHaveLength(0);
+    expect(worded(run!, strings['menu.openTerminal'])).toHaveLength(1);
     expect(within(run!).getByRole('button', { name: /actions/i })).toBeInTheDocument();
     const failed = band('ember')!;
     const restart = worded(failed, strings['menu.restart']);
@@ -58,13 +58,13 @@ describe('computers: the card band and title', () => {
     }
   });
 
-  it('a List row keeps one line and gets no worded Open terminal button', async () => {
+  it('a List row keeps one line and offers Open terminal on running computers', async () => {
     await renderPage(page, { path: '/computers' });
     await screen.findByText('atlas', { selector: NAME }, { timeout: T });
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
     const row = card('atlas');
     expect(row.querySelector('article, [class*="cardBottom"]')).toBeNull();
-    expect(worded(row, strings['menu.openTerminal'])).toHaveLength(0);
+    expect(worded(row, strings['menu.openTerminal'])).toHaveLength(1);
     expect(within(row).getByText('· Home base')).toBeTruthy();
   });
 });

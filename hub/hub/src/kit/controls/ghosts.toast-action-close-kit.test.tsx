@@ -131,15 +131,13 @@ describe('CopyButton is the kit IconButton (or ghost Button with its label)', ()
 
   it('a code block\'s refused step copy is a soft-disabled IconButton: focusable, named, its reason its description, nothing copied', async () => {
     render(<CodeBlock lang="shell" lines={[{ code: ['echo ', { placeholder: 'token' }] }]} placeholderReason="Fill the token in first" />);
-    const all = screen.getByRole('button', { name: 'Copy all' });
-    isKitGhost(all, 'sm', false);
-    expect(all).toHaveAttribute('aria-disabled', 'true');
-    const line = screen.getAllByRole('button').find((b) => b !== all) as HTMLElement;
+    expect(screen.queryByRole('button', { name: 'Copy all' })).toBeNull();
+    expect(screen.getByText('Fill the token in first', { selector: '[class*="copyHint"]' })).toBeVisible();
+    const line = screen.getByRole('button');
     isKitGhost(line, 'sm', true);
     expect(line).toHaveAttribute('aria-disabled', 'true');
     expect(line).toHaveAccessibleDescription(/Fill the token in first/);
     await press(line);
-    await press(all);
     expect(written).toEqual([]);
   });
 });

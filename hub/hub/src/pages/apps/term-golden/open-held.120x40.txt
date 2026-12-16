@@ -3,20 +3,27 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search opened apps       State ▾                                        8 apps  [↻ Refresh]
- Vault                 │
-                       │    Name                             State                 Opens in        Action
-On atlas ▾             │  ▌ JupyterLab Registry              ● Check needed        Web             [Check again]      ⋯
-▌Programs              │    htop Installed                   ● Ready               Terminal        [Open]             ⋯
- Schedules             │    Firefox Installed                ● Warming up          Display         [Open display]     ⋯
- Scripts               │    VS Code Registry                 ● Starting            Web             Starting…          ⋯
- Logs                  │    Shared folder Registry           ● Stopped             Web             [Open again]       ⋯
- Tunnels               │    btop Installed                   ✗ Error               Terminal        [Open again]       ⋯
- Notes                 │    sqlite-web pkgx                  ● Check needed        Web             [Check again]      ⋯
- AI                    │    Open WebUI Registry              ✗ Port in use         Web             [See open apps]    ⋯
- VMs                   │
-                       │
+ Email               3 │
+ Domains               │  / Search opened apps       (•) Any  ( ) Running 3  ( ) Stopped 2  ( ) Needs attention 4
+ Board                 │  8 apps  [↻ Refresh]
+ Demo                  │
+ Vault                 │    Name                             State                 Opens in        Action
+                       │  ▌ J JupyterLab                     ● Check needed        Web             [Check again]      ⋯
+On atlas ▾             │      Registry
+▌Programs              │    H htop                           ● Ready               Terminal        [Open]             ⋯
+ Schedules             │      Installed
+ Scripts               │    F Firefox                        ● Warming up          Display         [Open display]     ⋯
+ Logs                  │      Installed
+ Tunnels               │    V VS Code                        ● Starting            Web                                ⋯
+ Notes                 │      Registry
+ AI                    │    S Shared folder                  ● Stopped             Web             [Open again]       ⋯
+ VMs                   │      Registry
+                       │    B btop                           ✗ Error               Terminal        [Open again]       ⋯
+                       │      Installed
+                       │    S sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+                       │      pkgx
+                       │    O Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+                       │      Registry
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

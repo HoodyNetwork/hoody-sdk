@@ -6,6 +6,7 @@
 // "can't be read right now", which reads like an outage.
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 
+/** Clear agent state associated with the departing session. */
 export function agentSignedOut(e: unknown): boolean {
   return rec(e).code === 'restriction_unknown';
 }

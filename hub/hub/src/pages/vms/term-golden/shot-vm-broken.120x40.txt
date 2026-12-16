@@ -3,19 +3,26 @@
  Computers             │  batch  ✗ Failed                                                                   Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  │ ✗ Last problem: Not enough memory is left in this computer.
- Demo                  │
- Vault                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
-                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Programs              │  Memory                32 GB                     Disk connection       VirtIO
- Schedules             │  CPUs                  8                         Screen                Off
- Scripts               │  Disk                  20 GB                     Open ports            0
- Logs                  │  Starts with           UEFI                      Starts with computer  No
- Tunnels               │  TPM                   No
- Notes                 │
- AI                    │
-▌VMs                   │
+ Email               3 │  │ ✗ Last problem: Not enough memory is left in this computer.
+ Domains               │
+ Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+                       │  Memory                                  32 GB   Disk connection                        VirtIO
+On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Programs              │  CPUs                                        8   Screen                                  Off ›
+ Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Scripts               │  Disk                                    20 GB   Open ports                                0 ›
+ Logs                  │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Tunnels               │  Starts with                              UEFI   Starts with computer                       No
+ Notes                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ AI                    │  TPM                                        No
+▌VMs                   │  ─────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

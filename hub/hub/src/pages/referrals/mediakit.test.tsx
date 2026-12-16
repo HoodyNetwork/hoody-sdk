@@ -15,15 +15,13 @@ describe('Referrals: the media kit link', () => {
     expect(MEDIA_KIT_URL).toBe('https://hoody.com/media-kit?source=hub');
   });
 
-  it.each([[undefined], ['blocked'], ['noCustomCodes'], ['creator']])('state %s: Share material closes Your links with the link, its help and a new tab', async (state) => {
+  it.each([[undefined], ['blocked'], ['noCustomCodes'], ['creator']])('state %s: media kit link sits inside Your referral link and opens in a new tab', async (state) => {
     await open(state);
     expect(await screen.findByText(strings['link.title'], undefined, { timeout: T })).toBeInTheDocument();
     const sub = media() as HTMLElement;
     expect(sub).not.toBeNull();
-    expect(sub.getAttribute('data-hub-section')).toBe('sub');
     expect(document.getElementById('referral-link')!.contains(sub)).toBe(true);
-    expect(within(sub).getByRole('heading', { level: 3, name: strings['media.title'] })).toBeInTheDocument();
-    expect(within(sub).getByText(strings['media.help'])).toBeInTheDocument();
+    expect(within(sub).getByText(strings['share.media'])).toBeInTheDocument();
     const links = within(sub).getAllByRole('link');
     expect(links).toHaveLength(1);
     const a = links[0]!;
@@ -33,11 +31,9 @@ describe('Referrals: the media kit link', () => {
     expect(a.textContent).not.toContain('source=hub');
     expect(a.getAttribute('target')).toBe('_blank');
     expect((a.getAttribute('rel') ?? '').split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
-    // After the codes: the main link and the person's own codes come first.
+    // After the main link inside the card.
     const main = document.getElementById('referral-main')!;
     expect(main.compareDocumentPosition(sub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const custom = document.getElementById('referral-custom');
-    if (custom) expect(custom.compareDocumentPosition(sub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The page has this address once.
     expect(document.querySelectorAll('a[href*="media-kit"]')).toHaveLength(1);
   });

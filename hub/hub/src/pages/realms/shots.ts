@@ -25,5 +25,5 @@ export default [
   { name: 'name-refused', state: 'nameRefused', act: [...create, { waitFor: 'The realm was not created' }] },
   { name: 'name-retry-refused', state: 'nameLostThenRefused', act: [...create, { click: 'Check again' }, { waitFor: 'The name is not in your realm names' }, { click: 'Try again' }, { waitFor: "The latest try didn't save the name" }] },
   { name: 'computer-refused', state: 'computerRefused', act: [...create, { waitFor: '1 computer is not in the realm.' }] },
-  { name: 'pinned', state: 'pinned', waitForText: "A shared-access session can't make realms" },
+  { name: 'pinned', state: 'pinned', waitForText: "A shared-access session can't create realms" },
 ] satisfies Shots;

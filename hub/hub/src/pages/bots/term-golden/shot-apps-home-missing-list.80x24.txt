@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Waiting for you                          [■ Stop] [Bot settings] [⋯]█
-   SG atlas    Hoody Free  · Allow everything is off +2                       █
+ Chief  ● Waiting for you                                         [■ Stop] [⋯]█
+ SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps        █
                                                                               █
   ┌─ ! Needs you ───────────────────────────────────────────────────────────┐ █
   │  Allow this action?  Use a tool                                         │ █
@@ -12,13 +11,14 @@
   │ Applies to this call only.                                              │ █
   │ [Deny n]  [Allow once y]  Add a reason                                  │ █
   └─────────────────────────────────────────────────────────────────────────┘ █
-  A check-in rule asks you before the Bot goes on.                            █
-                                                                              ▀
-  Activity   Link and keys   Chat apps 2 waiting   Work 2 open
- ───────────────────────────━━━━━━━━━━━━━━━━━━━━━─────────────────────────────
-
-  ── At a glance ────────────────────────────────────────────────────────────
-  Apps             3
-  Waiting for you  2
-  People           4
+                                                                              █
+  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
+ ───────────────────────━━━━━━━━━━━━━━━───────────────────────────────────────█
+                                                                              █
+  ── Chat apps ─────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─ █
+  3 apps · 2 waiting for you · 4 people · 3 chats                             █
+    App               State        Needs you                                  █
+    Support chat      ● Running    No home chat        [Choose a home chat] ⋯ █
+    Team workspace    ● No owner   No owner yet                [Owner code] ⋯ █
+    Community server  ● Paused     Nothing                         [Manage] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

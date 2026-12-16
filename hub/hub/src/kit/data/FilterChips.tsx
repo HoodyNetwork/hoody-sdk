@@ -14,7 +14,7 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
 import { formatFilter } from './DataTableViewLogic';
-import { activeCount, chipValueText, FILTER_CONTROL, isSegmentedFilter, parsed, rangeEnd, type FilterChip, type FilterOption } from './FilterChips.pure';
+import { activeCount, chipValueText, FILTER_CONTROL, filterSegments, isSegmentedFilter, parsed, rangeEnd, requiredValues, type FilterChip, type FilterOption } from './FilterChips.pure';
 import s from './DataTable.module.css';
 
 export type { FilterOption, FilterChip } from './FilterChips.pure';
@@ -197,6 +197,7 @@ function Chip({ f }: { f: FilterChip }) {
       </MenuTrigger>
     );
   } else {
+    const anyLabel = f.anyLabel ?? kt('table.filterAny');
     body = (
       <MenuTrigger>
         {button}
@@ -209,8 +210,8 @@ function Chip({ f }: { f: FilterChip }) {
             onAction={(key) => f.onChange(key === '__any' ? undefined : String(key))}
           >
             {!f.required && (
-              <MenuItem id="__any" className={s.menuItem} textValue={kt('table.filterAny')}>
-                {({ isSelected }) => <OptionRow o={{ value: '__any', label: kt('table.filterAny') }} isSelected={isSelected} ids={optionIds(idBase, -1)} />}
+              <MenuItem id="__any" className={s.menuItem} textValue={anyLabel}>
+                {({ isSelected }) => <OptionRow o={{ value: '__any', label: anyLabel }} isSelected={isSelected} ids={optionIds(idBase, -1)} />}
               </MenuItem>
             )}
             {f.options.map((o, i) => {
@@ -243,10 +244,11 @@ function SegmentedFilter({ f }: { f: FilterChip }) {
   const v = parsed(f);
   return (
     <SegmentedControl
+      variant="folder"
       label={f.label}
       value={v?.kind === 'single' ? v.value : '__any'}
       onChange={(id) => f.onChange(id === '__any' ? undefined : id)}
-      items={[...(f.required ? [] : [{ id: '__any', label: kt('table.filterAny') }]), ...f.options.map((o) => ({ id: o.value, label: o.label, count: o.count }))]}
+      items={filterSegments(f, kt('table.filterAny'))}
     />
   );
 }
@@ -286,8 +288,13 @@ export function FilterChips({ filters, onClearAll, bar, clearOf, focusAfterClear
  *  while filters are on; the words, with the number on, are its name and tooltip. */
 export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: readonly FilterChip[]; onClearAll?: () => void; iconOnly?: boolean }) {
   const kt = useStrings(kitStrings);
+  const ct = useStrings(chipStrings);
   const active = activeCount(filters);
-  const words = active ? kt('table.filtersButtonCount', { count: active }) : kt('table.filtersButton');
+  // A required filter is not counted: the button names what it is set to ("Filters · Inbox"), so a folded toolbar
+  // still shows the chosen value.
+  const kept = requiredValues(filters, ct).join(', ');
+  const keptText = kept ? ` · ${kept}` : '';
+  const words = (active ? kt('table.filtersButtonCount', { count: active }) : kt('table.filtersButton')) + keptText;
   // Clear filters leaves the panel with the filters it clears: focus goes to the panel's first filter.
   const list = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
@@ -306,7 +313,7 @@ export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: read
         // The field look draws set and unset alike, so a set button shows its number in a small badge
         // inside its box. Hidden from the name, which already says "Filters (2)"; the number is the cue, not colour.
         <span className={s.filtersIcon} data-count={active > 0 ? '' : undefined}>
-          <IconButton size="toolbar" variant={active ? 'secondary' : 'ghost'} icon="filter" label={words} data-filters-trigger="" />
+          <IconButton size="toolbar" variant="ghost" icon="filter" label={words} data-filters-trigger="" />
           {active > 0 && (
             <span className={s.filtersCount} aria-hidden="true" data-filters-count="">
               {active}
@@ -314,8 +321,9 @@ export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: read
           )}
         </span>
       ) : (
-        <Button size="toolbar" variant={active ? 'secondary' : 'ghost'} icon="filter" data-filters-trigger="">
-          {active ? kt('table.filtersButtonCount', { count: active }) : kt('table.filtersButton')}
+        <Button size="toolbar" variant="ghost" icon="filter" literal={kept !== ''} data-filters-trigger="">
+          <span className={s.filtersWords}>{active ? kt('table.filtersButtonCount', { count: active }) : kt('table.filtersButton')}</span>
+          {keptText && <span className={s.filtersKept}>{keptText}</span>}
         </Button>
       )}
       <Popover className={cx(s.popover, s.filtersPanel)} placement="bottom start">

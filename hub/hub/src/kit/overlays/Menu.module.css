@@ -9,7 +9,7 @@
   min-width: 200px;
   max-width: min(var(--popover-w), calc(100vw - 2 * var(--sp-4)));
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   outline: none;
@@ -120,7 +120,7 @@
   background: var(--hx-press);
 }
 
-/* A one-of group's current choice: a medium label and the trailing blue check, kept in every state but unavailable. */
+/* A one-of group's current choice: a medium label and the trailing ink check, kept in every state but unavailable. */
 .current .label {
   font-weight: var(--fw-medium);
 }
@@ -128,7 +128,7 @@
 .currentMark {
   display: inline-flex;
   flex: none;
-  color: var(--hx-selected-bar);
+  color: var(--hx-ink);
 }
 
 /* A MenuThumb picture: cells in the muted fill, the current choice's in the selected fill (ink, like a ticked box) with
@@ -142,7 +142,7 @@
 
 .current .thumb {
   fill: var(--hx-selected-fill);
-  stroke: var(--hx-selected-bar);
+  stroke: var(--hx-ink);
 }
 
 /* The on/off box: edge --hx-muted; ticked = ink fill and an --hx-on-ink tick. */
@@ -169,20 +169,23 @@
   color: var(--hx-danger);
 }
 
-/* Unavailable wins over focus, danger, checked and current: load-bearing order, written after them at equal or higher
-   specificity. No opacity: label, lead, box and mark take --pop-off, and the reason line under stays readable. */
+/* Dim the action once and keep any explanation outside it legible. */
+.item:is([data-disabled], [data-unavailable]) :is(.lead, .label, .currentMark) {
+  opacity: var(--ctl-off-opacity);
+}
+
 .item[data-disabled],
 .item[data-unavailable],
 .item[data-disabled] .lead,
 .item[data-unavailable] .lead,
 .item[data-unavailable] .currentMark,
 .item[data-unavailable] .box {
-  color: var(--pop-off);
+  color: var(--hx-ink);
 }
 
 .item[data-unavailable] .box,
 .item[data-unavailable] .box[data-on] {
-  border-color: var(--pop-off);
+  border-color: var(--hx-ink);
   background: none;
 }
 
@@ -219,9 +222,8 @@
 .head {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-group);
+  background: var(--hx-table-head-bg);
 }
 
 .offscreen {
@@ -237,10 +239,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
-  margin: 0 calc(-1 * var(--pad-menu)) var(--pad-menu);
-  padding: var(--sp-2) calc(var(--pop-row-x) + var(--pad-menu));
-  border-block: var(--bw) solid var(--pop-sep);
-  background: var(--pop-band);
+  margin: 0;
+  padding: var(--sp-2) var(--pop-row-x);
   color: var(--hx-muted);
   font: var(--t-small);
 }
@@ -250,10 +250,10 @@
   margin-block-start: var(--sp-px);
 }
 
-/* A note directly under the menu's top edge or a rule needs no rule of its own above. */
-.section:first-child .header:first-child .note:first-child,
-.sep + .header .note:first-child {
-  border-block-start: 0;
+/* Shortcut keys keep the same muted treatment on destructive and ordinary actions. */
+.item kbd {
+  color: var(--hx-muted);
+  text-transform: none;
 }
 
 /* Phone tray: below 600 px an ActionMenu rises from the bottom as a modal panel over a scrim, above drawers and
@@ -288,6 +288,7 @@
 }
 
 .tray {
+  --drawer-head-h: var(--sp-10); /* phone panel header, included in the Toaster reserves */
   --ring-gap: var(--pop-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
@@ -313,6 +314,8 @@
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   outline: none;
+  border-start-start-radius: var(--r-2);
+  border-start-end-radius: var(--r-2);
 }
 
 .tray[data-entering] {

@@ -29,9 +29,9 @@ for (const [cols, rows, sheet] of [[80, 24, true], [160, 45, false]] as const) {
     await clickText(s, 'Open computer');
     const frame = await s.settle();
     expect(frame).not.toContain('Where your agent works');
-    // The Computers page is what shows (its header is compact while a computer is open, so its action, not its
-    // subtitle).
-    expect(frame).toContain('Get a computer');
+    // The Computers page is what shows, with the computer open: one pane (the page's header gives way to the detail, as
+    // on the web), so its way back names the page.
+    expect(frame).toContain('‹ Computers');
     if (sheet) expect(frame).not.toContain('Recent conversations');
     else expect(frame).toContain('Recent conversations');
     expect(s.trapsAt).toEqual([]);

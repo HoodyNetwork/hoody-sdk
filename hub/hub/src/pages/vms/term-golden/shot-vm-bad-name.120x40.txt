@@ -3,9 +3,11 @@
  Computers             │  Virtual machines
  Files                 │
  Bots                  │  · This is not a VM name
- Board                 │    A VM name has lower-case letters, digits and
- Demo                  │    hyphens, and starts with a letter or a digit.
- Vault                 │     All VMs
+ Email               3 │    A VM name has lower-case letters, digits and
+ Domains               │    hyphens, and starts with a letter or a digit.
+ Board                 │     All VMs
+ Demo                  │
+ Vault                 │
                        │
 On atlas ▾             │
  Programs              │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
 ▌VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

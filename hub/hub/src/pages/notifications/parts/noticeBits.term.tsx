@@ -6,7 +6,7 @@
 // named by where it goes ("Open hoody.com/notifications"), and by the whole address only when two of them go to the
 // same place.
 import { Fragment, type ReactNode } from 'react';
-import { noticeTextLink } from '@core';
+import { noticeTextLink, officialPageSite } from '@core';
 import { Facts, Link, useStrings } from '@kit';
 import { Box, Br, Text } from '@term/prim';
 import { noticeSegments } from '../logic';
@@ -111,19 +111,25 @@ const siteOf = (href: string): string => {
 };
 
 /** The addresses written in a message, each once, in the order written, as the controls that open them outside the
- *  Hub (kit Link: the host's browser, else copied and shown). */
+ *  Hub (kit Link: the host's browser, else copied and shown). One of Hoody's official pages is named by its site
+ *  ("Hoody on X"). */
 function NoticeLinks({ links }: { links: readonly (readonly [href: string, text: string])[] }) {
   const t = useStrings(strings);
-  const sites = links.map(([href]) => siteOf(href));
+  const names = links.map(([href]) => {
+    const official = officialPageSite(href);
+    if (official) return t('action.officialPage', { site: official });
+    const site = siteOf(href);
+    return site ? t('action.linkTo', { host: site }) : '';
+  });
   return (
     <>
       {links.map(([href, text], i) => {
-        const site = sites[i];
-        // Named by its site and path while that tells it apart from the others; else by the address as written.
-        const named = site && sites.filter((x) => x === site).length === 1;
+        const name = names[i];
+        // Named by its site (and path) while that tells it apart from the others; else by the address as written.
+        const named = name && names.filter((x) => x === name).length === 1;
         return (
           <Box key={href} dir="row">
-            <Link href={href}>{named ? t('action.linkTo', { host: site }) : text}</Link>
+            <Link href={href}>{named ? name : text}</Link>
           </Box>
         );
       })}
@@ -143,5 +149,20 @@ export const noticeMessage: typeof Web.noticeMessage = (message) => {
   );
 };
 
-// News from Hoody has no picture in the terminal: its body is its words, as every notice's.
-export const noticeBody: typeof Web.noticeBody = (message) => noticeMessage(message);
+/** A picture's words in its place: one muted line that wraps, above the message. Nothing is fetched. */
+function PictureWords({ alt }: { alt: string }) {
+  const t = useStrings(strings);
+  return <Text colour="muted">{t('notice.picture', { alt })}</Text>;
+}
+
+// News from Hoody has no drawn banner in the terminal: its body is its words, as every notice's. A notice's picture is
+// its words ("Picture: <alt>"), a blank line above the message.
+export const noticeBody: typeof Web.noticeBody = (message, _news, picture) =>
+  picture ? (
+    <Box dir="column" gap={1}>
+      <PictureWords alt={picture.alt} />
+      {noticeMessage(message)}
+    </Box>
+  ) : (
+    noticeMessage(message)
+  );

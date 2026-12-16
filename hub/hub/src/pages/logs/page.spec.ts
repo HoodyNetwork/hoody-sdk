@@ -69,9 +69,9 @@ test('@search @no-match search narrows the list and a no-match offers Clear filt
   await expect(page).not.toHaveURL(/q=/);
 });
 
-test('a deep link from Computers shows the program as a removable chip', async ({ page }) => {
+test('a deep link from Computers opens the program output with its URL kept', async ({ page }) => {
   await gotoHub(page, '/logs?computer=atlas.00a1&program=2');
-  await expect(page.getByText(strings['prog.notTimed'])).toBeVisible();
+  await expect(page.getByText(/times are the program's own/i)).toBeVisible();
   await expect(page).toHaveURL(/program=2/);
 });
 
@@ -249,12 +249,11 @@ test('a bare Logs link opens the default view: the view lives in the URL only', 
   await expect(page.getByRole('radio', { name: strings['src.bots'] })).not.toBeChecked();
 });
 
-test('@filter Clear all removes the Computer and Program chips', async ({ page }) => {
+test('@filter Clear all from a deep-linked program view resets computer and program params', async ({ page }) => {
   await gotoHub(page, '/logs?computer=c0a7150000000000000000a1&program=2');
-  await expect(page.getByRole('group', { name: 'Filters' })).toBeVisible();
-  await page.getByRole('button', { name: /clear all/i }).click();
+  await page.getByRole('button', { name: strings['act.barMore'] }).click();
+  await page.getByRole('menuitem', { name: RESET }).click();
   await expect(page).not.toHaveURL(/[?&](computer|program)=/);
-  await expect(page.getByRole('group', { name: 'Filters' })).toHaveCount(0);
 });
 
 test('j and k move the active row, and opening a row adds a history step', async ({ page }) => {
@@ -308,7 +307,8 @@ test('an open row leads on to its computer and the other places it belongs to', 
 test('@no-match an empty list says where entries come from and links there', async ({ page }) => {
   await gotoHub(page, '/logs?src=everything&win=24h', { state: 'empty' });
   const link = page.getByRole('button', { name: strings['lk.programs'] });
-  await expect(page.getByText(strings['st.empty'].replace(/\s*\{\{.*$/, ''))).toBeVisible(); // the empty state's title
+  await expect(page.getByText(strings['st.emptyTitle'])).toBeVisible();
+  await expect(page.getByText(strings['st.empty'].replace(/\s*\{\{.*$/, ''))).toBeVisible();
   if (await served(page, 'programs')) {
     await expect(page.getByText(strings['lk.empty'])).toBeVisible();
     await expect(link).toBeVisible();
@@ -389,22 +389,23 @@ test('@filter More chooses a source by keyboard; the group alone shows it as sel
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
 });
 
-test('@filter Clear all shows only off the defaults and brings source, how it went and when back to them', async ({ page }) => {
+test('@filter Clear all in ⋯ shows only off the defaults and brings source, how it went and when back to them', async ({ page }) => {
   await gotoHub(page, '/logs');
   await expect(page.getByRole('radio', { name: strings['src.everything'] })).toBeChecked();
   await expect(page.getByRole('button', { name: RESET })).toHaveCount(0);
   await gotoHub(page, '/logs?src=visits&sev=failed&win=24h');
   await expect(page.getByRole('radio', { name: strings['src.visits'] })).toBeChecked();
-  await page.getByRole('button', { name: RESET }).click();
+  await page.getByRole('button', { name: strings['act.barMore'] }).click();
+  await page.getByRole('menuitem', { name: RESET }).click();
   await expect(page).not.toHaveURL(/src=|sev=|win=/);
   await expect(page.getByRole('radio', { name: strings['src.everything'] })).toBeChecked();
-  await expect(page.getByRole('button', { name: RESET })).toHaveCount(0);
 });
 
 test('@filter Clear all from a program view goes back to everything, with no program or port left', async ({ page }) => {
   await gotoHub(page, '/logs?src=programs&program=2&port=8001');
   await expect(page.getByRole('radio', { name: strings['src.programs'] })).toBeChecked();
-  await page.getByRole('button', { name: RESET }).click();
+  await page.getByRole('button', { name: strings['act.barMore'] }).click();
+  await page.getByRole('menuitem', { name: RESET }).click();
   await expect(page).not.toHaveURL(/src=|program=|port=/);
   await expect(page.getByRole('radio', { name: strings['src.everything'] })).toBeChecked();
 });
@@ -502,7 +503,8 @@ test('@filter a saved view with a More source reopens on that source, how it wen
   await page.getByRole('textbox', { name: strings['v.name'] }).fill('Helper trouble');
   await page.getByRole('button', { name: strings['v.saveGo'], exact: true }).click();
   await expect(page.getByText(strings['v.done'].replace('{{name}}', 'Helper trouble'))).toBeVisible();
-  await page.getByRole('button', { name: strings['act.reset'] }).click();
+  await views.click();
+  await page.getByRole('menuitem', { name: strings['act.reset'] }).click();
   await expect(page).not.toHaveURL(/src=helper/);
   await expect(group.getByRole('radio', { name: strings['src.helper'] })).toHaveCount(0);
   await views.click();

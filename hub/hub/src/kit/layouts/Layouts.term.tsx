@@ -68,6 +68,7 @@ export const Panel: typeof Web.Panel = ({ title, description, actions, flush, to
   </CardFrame>
 );
 
+/** Terminal Section — group a heading, actions and body content. */
 export const Section: typeof Web.Section = ({ title, description, actions, children }) => {
   const gap = useGapRows();
   return (
@@ -113,6 +114,7 @@ export const CanvasPage: typeof Web.CanvasPage = ({ title, children }) => (
   </Box>
 );
 
+/** Terminal TablePage — place a table and its controls beneath a page header. */
 export const TablePage: typeof Web.TablePage = ({ header, views, notice, stats, children, faq }) => {
   const keep = useKeepKey();
   const rows = (
@@ -163,6 +165,7 @@ function DetailGrid({ aside, faq, state, empty, inPane, children }: { aside?: Re
 /** The least body rows a DetailPage keeps between its pinned head and footer; below it the head scrolls with the body. */
 const BODY_MIN_ROWS = 4;
 
+/** Terminal DetailPage — organise a record, its sections and an optional facts rail. */
 export const DetailPage = (<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, menu, footer, faq, state, empty, children }: Web.DetailPageProps<K>) => {
   const pane = useDetailPane();
   const keep = useKeepKey();
@@ -274,8 +277,11 @@ function MenuEntry({ title, current, onPress, onWalk, register, strip }: { title
   );
 }
 
-export const SettingsPage = (<K extends string = string>({ header, views, notice, sections, summary, footer, faq, sectionParam = 'section' }: Web.SettingsPageProps<K>) => {
+/** Terminal SettingsPage — organise settings sections and their navigation. */
+export const SettingsPage = (<K extends string = string>({ header, views, notice, sections: given, summary, footer, faq, sectionParam = 'section', nav: navMode = 'rail' }: Web.SettingsPageProps<K>) => {
   const t = useStrings(kitStrings);
+  // A hidden section is left out of the page and its rail, as on the web.
+  const sections = useMemo(() => given.filter((x) => !x.hidden), [given]);
   const keep = useKeepKey();
   const gap = useGapRows();
   const [size, onSize] = useBoxSize();
@@ -364,7 +370,8 @@ export const SettingsPage = (<K extends string = string>({ header, views, notice
     spyTimer.current = setTimeout(() => { spyTimer.current = null; spyNow.current(owner); }, 30);
   };
   const rail = entries.length > 1;
-  const railBeside = rail && width >= SETTINGS_RAIL_COLS;
+  // nav="strip": the strip at every width, as on the web (the page sits beside another page's rail).
+  const railBeside = rail && navMode !== 'strip' && width >= SETTINGS_RAIL_COLS;
   const summaryBeside = summary !== undefined && width >= ASIDE_COLS + (railBeside ? SETTINGS_RAIL_W : 0);
   // The strip's room is the page's width inside its one-cell padding, less its lead cell; an entry is a tab.
   const stripWidths = entries.map((x) => tabFaceCells(x.title));
@@ -468,14 +475,21 @@ interface DashGrid {
 }
 const DashCtx = createContext<DashGrid | null>(null);
 
-export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, children, faq }) => {
+/** Terminal DashboardPage — arrange summary widgets beneath a page header. */
+export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, children, faq, cardMin }) => {
   const keep = useKeepKey();
   const gap = useGapRows();
   // Framed cards are parted by the grid's row gap; cards drawn as titled rules keep their own blank row under them.
   const framed = useCardFramed();
   const [size, onSize] = useBoxSize();
-  const width = size?.width ?? 0;
-  const tracks = dashTracks(width);
+  // The page's scroll bar takes one column while the cards overflow: a layout that fits differently one column wider
+  // (no bar) can then stop overflowing, lose the bar, overflow again, for ever. One column more than the width laid out
+  // keeps that layout (the cards grow into the column); any other change lays out again.
+  const laid = useRef(0);
+  const seen = size?.width ?? 0;
+  const width = seen === laid.current + 1 ? laid.current : seen;
+  laid.current = width;
+  const tracks = dashTracks(width, 1, cardMin);
   // One wrapping row: each card is its span's width and grows into what its line leaves (so a short last line fills, as on
   // the web); a line's cards are as tall as its tallest (stretch), unless one is `fit`. Reading order = Tab order (no
   // 'dense' reordering in a terminal).
@@ -519,6 +533,7 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, childr
   );
 };
 
+/** Terminal Widget — group a dashboard reading with its actions. */
 export const Widget: typeof Web.Widget = ({ size = 'm', viewAll, menu, actions, title, description, flush, tone = 'default', notice, fit, level, children }) => {
   const t = useStrings(kitStrings);
   const dash = useContext(DashCtx);
@@ -568,6 +583,7 @@ export const Tile: typeof Web.Tile = ({ plain, layout = 'stack', children }) => 
 
 export const useWizardStep: typeof Web.useWizardStep = useStep;
 
+/** Terminal WizardFooter — keep the current step’s navigation and validation together. */
 export const WizardFooter: typeof Web.WizardFooter = ({ back, primary, secondary, note, noteId }) => {
   const t = useStrings(kitStrings);
   const row = (
@@ -605,6 +621,7 @@ function StepItem({ n, label, name = label, state, onPress }: { n: number; label
   );
 }
 
+/** Terminal WizardPage — organise a sequence of steps with persistent navigation. */
 export const WizardPage: typeof Web.WizardPage = ({ header, steps, current, onStep, notice, summary, children, faq, footNote, footer, variant = 'default', aside, asideTitle }) => {
   const t = useStrings(kitStrings);
   const keep = useKeepKey();

@@ -1,4 +1,6 @@
  Find in /srv                                                         [× Close]
+ Type part of a name and press Enter. Everything below this folder is
+ searched.
  ──────────────────────────────────────────────────────────────────────────────
  │ / app                                     ×  Find
 

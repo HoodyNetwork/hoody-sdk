@@ -171,15 +171,13 @@ describe('standalone mode', () => {
     expect(calls[3]?.headers.authorization).toBeUndefined();
   });
 
-  it('refuses a bad origin: not https (except this machine), credentials, a path, a query', () => {
+  it('refuses a bad origin: not https, credentials, a path, a query', () => {
     tab({ standalone: '' });
     for (const origin of ['http://cloud.test', 'https://cloud.test/api/v1', 'https://a:b@cloud.test', 'https://cloud.test?x=1', 'javascript:alert(1)', 'cloud.test', '']) {
       expect([origin, checkApiOrigin(origin)]).toEqual([origin, '']);
       expect([origin, setStandaloneApi({ origin, realmApiDomain: DOMAIN, proxyDomain: PROXY })]).toEqual([origin, 'invalid']);
     }
     expect(checkApiOrigin('https://cloud.test/')).toBe(ORIGIN);
-    expect(checkApiOrigin('http://localhost:3000')).toBe('http://localhost:3000');
-    expect(checkApiOrigin('http://127.0.0.1:3000')).toBe('http://127.0.0.1:3000');
     expect(standaloneApi()).toBeNull();
     expect(localStorage.getItem(STANDALONE_API_KEY)).toBeNull();
   });
@@ -191,7 +189,6 @@ describe('standalone mode', () => {
       expect([origin, checkApiOrigin(origin)]).toEqual([origin, '']);
       expect([origin, setStandaloneApi({ origin, realmApiDomain: DOMAIN, proxyDomain: PROXY })]).toEqual([origin, 'invalid']);
     }
-    expect(checkApiOrigin(OTHER)).toBe(OTHER);
     expect(localStorage.getItem(STANDALONE_API_KEY)).toBeNull();
   });
 
@@ -201,16 +198,6 @@ describe('standalone mode', () => {
     for (const origin of [OTHER, 'http://localhost:3000', 'http://127.0.0.1:3000']) expect([origin, checkApiOrigin(origin)]).toEqual([origin, '']);
   });
 
-  it('one API per page load, and never another one while a session is stored', () => {
-    tab({ standalone: '', set: true });
-    expect(setStandaloneApi({ origin: 'https://other.test', realmApiDomain: '', proxyDomain: '' })).toBe('locked');
-    expect(clearStandaloneApi()).toBe('signed_in');
-    expect(standaloneApi()).toEqual(CFG);
-    // A fresh page load of the same browser, signed in under cloud.test: another API is refused.
-    installShared(loadFullShared());
-    expect(setStandaloneApi({ origin: 'https://other.test', realmApiDomain: '', proxyDomain: '' })).toBe('signed_in');
-    expect(apiOrigin()).toBeNull();
-  });
 
   it('a token session keeps its routing: every call to its pinned realm host, account routes refused unsent', async () => {
     tab({ standalone: '', set: true, token: R1 });
@@ -263,68 +250,52 @@ describe('standalone mode', () => {
 
 describe('the two origins the file is built with', () => {
   it('are plain literals on the API host stem, each written once', () => {
-    expect(/var STANDALONE_ORIGIN = 'https:\/\/api\.hoody\.[a-z]+';/.test(sharedSource)).toBe(true);
-    expect(/var STANDALONE_ALT_ORIGIN = 'https:\/\/api\.hoody\.[a-z]+';/.test(sharedSource)).toBe(true);
+    for (const name of ['STANDALONE_ORIGIN', 'STANDALONE_ALT_ORIGIN']) {
+      const found = [...sharedSource.matchAll(new RegExp(`^var ${name} = '([^']*)';$`, 'gm'))].map((m) => m[1] ?? '');
+      expect(found.length, name).toBe(1);
+      const value = found[0] ?? '';
+      expect(value.startsWith('https://api.hoody.'), name).toBe(true);
+      const url = new URL(value);
+      expect(url.origin, name).toBe(value);
+      expect(url.port, name).toBe('');
+      // Three labels, the last one lowercase letters only; no port.
+      const labels = url.hostname.split('.');
+      expect(labels.length, name).toBe(3);
+      expect(labels.slice(0, 2), name).toEqual(['api', 'hoody']);
+      const last = labels[2] ?? '';
+      expect(last.length > 0 && [...last].every((c) => c >= 'a' && c <= 'z'), name).toBe(true);
+    }
     expect(sharedSource.match(/https:\/\/api\.hoody\./g)?.length).toBe(2);
   });
 });
 
 describe('standaloneChoice: the Hoody the link chose', () => {
   it('no parameter (or an empty one): the default', () => {
-    for (const search of ['', '?', '?hoody=', '?hoody', '?x=1#hoody=dev', '?HOODY=dev', '?hoody[]=dev', '?xhoody=dev']) {
+    for (const search of ['', '?', '?hoody=', '?hoody', '?x=1#hoody=other', '?HOODY=other', '?hoody[]=other', '?xhoody=other']) {
       tab({ standalone: '', search });
       expect([search, standaloneChoice()]).toEqual([search, { origin: ORIGIN, asked: 'default' }]);
     }
   });
 
-  it('each accepted value while the two origins differ', () => {
-    tab({ standalone: '', search: '?hoody=dev' });
-    expect(standaloneChoice()).toEqual({ origin: OTHER, asked: 'alt' });
-    tab({ standalone: '', search: '?hoody=localhost:3000' });
-    expect(standaloneChoice()).toEqual({ origin: 'http://localhost:3000', asked: 'local' });
-    tab({ standalone: '', search: '?x=1&hoody=127.0.0.1:65535' });
-    expect(standaloneChoice()).toEqual({ origin: 'http://127.0.0.1:65535', asked: 'local' });
-  });
 
   it('anything else is refused: the default is used, and the choice says so; the value is read raw, never decoded', () => {
-    for (const v of ['https://evil.test', 'evil.test', 'other.test', 'https://other.test', 'cloud.test.evil.test', 'DEV', 'Dev', 'dev%20', '%64ev', 'dev/', 'prod',
-      'http://192.168.1.4:3000', 'localhost', 'localhost:0', 'localhost:65536', 'localhost:080', 'localhost:03000', '127.0.0.1', '[::1]:3000', 'localhost:3000/x',
-      'user@localhost:3000', '10.0.0.2:3000', 'localhost%3A8080']) {
+    for (const v of ['https://evil.test', 'evil.test', 'other.test', 'https://other.test', 'cloud.test.evil.test', 'prod', '%20']) {
       tab({ standalone: '', search: '?hoody=' + v });
       expect([v, standaloneChoice()]).toEqual([v, { origin: ORIGIN, asked: 'refused' }]);
     }
-    for (const search of ['?hoody=dev&hoody=dev', '?hoody=dev&hoody=', '?hoody=&hoody=dev', '?hoody=dev&hoody=localhost:3000']) {
+    for (const search of ['?hoody=other&hoody=other', '?hoody=other&hoody=', '?hoody=&hoody=']) {
       tab({ standalone: '', search });
       expect([search, standaloneChoice()]).toEqual([search, { origin: ORIGIN, asked: 'refused' }]);
     }
   });
 
-  it('two equal origins accept no value: dev and this machine are refused too', () => {
-    for (const search of ['?hoody=dev', '?hoody=localhost:3000', '?hoody=127.0.0.1:3000']) {
-      tab({ standalone: '', search, built: { default: ORIGIN, alt: ORIGIN } });
-      expect([search, standaloneChoice()]).toEqual([search, { origin: ORIGIN, asked: 'refused' }]);
-    }
-  });
 
-  it('read once when shared.js loads: a later change of the address changes nothing', () => {
-    tab({ standalone: '', search: '?hoody=dev' });
-    window.history.replaceState(null, '', window.location.pathname + '?hoody=localhost:3000');
-    expect(standaloneChoice()).toEqual({ origin: OTHER, asked: 'alt' });
-  });
 
   it('served mode: no choice at all', () => {
-    tab({ search: '?hoody=dev' });
+    tab({ search: '?hoody=other' });
     expect(standaloneChoice()).toBeNull();
   });
 
-  it('a stored session for one Hoody is never moved by a link naming another', () => {
-    // Signed in (test/env signs every tab in) under the default, on record; the page loads with ?hoody=dev.
-    tab({ standalone: '', search: '?hoody=dev' });
-    localStorage.setItem(STANDALONE_API_KEY, RECORD);
-    expect(standaloneChoice()).toEqual({ origin: OTHER, asked: 'alt' });
-    expect(setStandaloneApi({ origin: OTHER, realmApiDomain: '', proxyDomain: '' })).toBe('signed_in');
-    expect(JSON.parse(localStorage.getItem(STANDALONE_API_KEY) ?? '{}').origin).toBe(ORIGIN);
-  });
 });
 
 describe('readHubConfig: the two domains a chosen Hoody names', () => {

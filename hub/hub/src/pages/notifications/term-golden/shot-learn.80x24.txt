@@ -7,18 +7,18 @@
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────
  ── What you get notified about ──────────────────────────────────────────────█
  Hoody writes a notice when something happens to your account.                █
- ── Computers, servers and storage ───────────────────────────────────────────▀
+ Computers, servers and storage                                               █
+ A computer failed to start. · Hub                                            ▀
+ A new computer finished being created and is running. · Hub
+ Computers expired. · Hub
+ A server rental was confirmed or extended, is ending soon, or went int… · Hub
+ A server order is ready, is running late, or was refunded. · Hub
+ A storage share was received, is about to expire, or expired. · Hub
 
- A computer failed to start.     Hub
+ Paid servers
+ A renewal is coming up. ✓ Hub and email
+ A paid server was renewed. · Hub
+ A paid server stopped because it was not renewed or not paid. ✓ Hub and email
+ A paid server is about to be deleted, or was deleted. ✓ Hub and email
 
- A new computer finished being   Hub
- created and is running.
-
- Computers expired.              Hub
-
- A server rental was confirmed   Hub
- or extended, is ending soon,
- or went into its hold period.
-
- A server order is ready, is     Hub
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

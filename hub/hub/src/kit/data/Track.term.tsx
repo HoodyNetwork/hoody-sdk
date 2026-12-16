@@ -2,7 +2,7 @@
 // as on the web, and it is the one framed card: its name and tags, its why, its body, then a rule and its foot (what a
 // press does, the quiet button, the one primary, never cut). A closed step is one line: its mark, its name and what it
 // ends with. A row that can open is a button (Enter or a click); opening it moves the focus to the opened step's
-// heading, as the web does.
+// heading, as the web does, and that heading presses to close the step again (focus then lands on its row).
 // Every state reads without colour: done `✓`, unknown `░` with its "Can't tell" tag, now and later their number (now
 // bold), wait its number and the word "Waiting" at the row's end. A warning or danger on a step puts `!` or `✗` in the
 // mark's place. A closed row's tail (result, Optional, Can't tell, Waiting) is plain words, all ending at one edge. `flat`: every step shows its body unframed; only the open one is framed. Under 75 cells of the track's own
@@ -38,6 +38,8 @@ interface StepCtx {
   /** The person opened this step just now: its heading takes the focus, as the row they pressed is gone. */
   focus: boolean;
   onOpen: () => void;
+  /** The open step may be closed by its head: undefined where it may not. */
+  onClose: (() => void) | undefined;
 }
 
 const Ctx = createContext<StepCtx | null>(null);
@@ -55,16 +57,20 @@ function Mark({ state, n, tone, optional }: { state: Web.TrackState; n: number; 
   );
 }
 
+/** Terminal TrackStep — describe one step and show its controls while open. */
 export const TrackStep: typeof Web.TrackStep = ({ id, state, tone, optional, name, result, why, tags, foot, children }) => {
   const ctx = useContext(Ctx);
   const t = useStrings(strings);
   const heading = useRef<Focusable | null>(null);
+  const rowButton = useRef<Focusable | null>(null);
   const focus = ctx?.focus ?? false;
+  // The head of the open step, the row of a closed one (the pressed head is gone: a handle may still name it).
+  const opened = ctx?.open ?? false;
   useEffect(() => {
-    if (focus) heading.current?.focus();
-  }, [focus]);
+    if (focus) (opened ? heading : rowButton).current?.focus();
+  }, [focus, opened]);
   if (!ctx) return null;
-  const { n, open, flat, level, narrow, onOpen } = ctx;
+  const { n, open, flat, level, narrow, onOpen, onClose } = ctx;
   const stateWord = t(`track.state.${state}`);
   const said = `${name}${t('track.state.sr', { state: stateWord })}`;
   const unknownTag = state === 'unknown' ? <Tag>{t('track.state.unknown')}</Tag> : null;
@@ -88,7 +94,7 @@ export const TrackStep: typeof Web.TrackStep = ({ id, state, tone, optional, nam
       </>
     );
     return canOpen ? (
-      <Pressable dir="row" gap={1} shrink={0} onPress={onOpen} sem={{ role: 'button', name: said, expanded: false }}>
+      <Pressable dir="row" gap={1} shrink={0} onPress={onOpen} handle={rowButton} sem={{ role: 'button', name: said, expanded: false }}>
         {({ focused }) => row(focused)}
       </Pressable>
     ) : (
@@ -97,9 +103,17 @@ export const TrackStep: typeof Web.TrackStep = ({ id, state, tone, optional, nam
   }
   const anyTag = tags != null || unknownTag !== null || optionalTag !== null;
   const tagRow = anyTag && <Box dir="row" gap={1} shrink={0}>{optionalTag}{unknownTag}{tags}</Box>;
+  // The head closes the open step where the track lets it (Enter, as on a closed row); else it is a heading only.
+  const toggle = onClose !== undefined && (children != null || why != null || foot != null);
   const title = (
     <Pressable dir="row" grow={1} shrink={1} tabStop={false} focusPaint={false} handle={heading} sem={{ role: 'heading', level, name: said }}>
-      <Text colour="ink" bold>{name}</Text>
+      {toggle ? (
+        <Pressable dir="row" shrink={1} onPress={onClose} sem={{ role: 'button', name: said, expanded: true }}>
+          {({ focused }) => <Text colour={focused ? 'focus' : 'ink'} bold underline={focused}>{name}</Text>}
+        </Pressable>
+      ) : (
+        <Text colour="ink" bold>{name}</Text>
+      )}
     </Pressable>
   );
   const hasFoot = foot != null && (foot.say != null || foot.primary != null || foot.secondary != null);
@@ -136,7 +150,8 @@ function stepsOf(children: ReactNode): ReactElement<Web.TrackStepProps>[] {
   return Children.toArray(children).filter((c): c is ReactElement<Web.TrackStepProps> => isValidElement(c) && c.type === TrackStep);
 }
 
-export const Track: typeof Web.Track = ({ label, open, onOpen, defaultOpen, flat = false, level = 3, children }) => {
+/** Terminal Track — show the state and sequence of a multi-step task. */
+export const Track: typeof Web.Track = ({ label, open, onOpen, onClose, defaultOpen, flat = false, level = 3, children }) => {
   const steps = stepsOf(children);
   const [own, setOwn] = useState<string | null>(() => (defaultOpen !== undefined ? defaultOpen : firstNowStep(steps.map((c) => c.props))));
   const [moved, setMoved] = useState<string | null>(null);
@@ -158,12 +173,20 @@ export const Track: typeof Web.Track = ({ label, open, onOpen, defaultOpen, flat
           flat,
           level,
           narrow,
-          focus: moved === id && current === id,
+          focus: moved === id,
           onOpen: () => {
             setMoved(id);
             if (open === undefined) setOwn(id);
             onOpen?.(id);
           },
+          onClose:
+            flat || (open !== undefined && !onClose)
+              ? undefined
+              : () => {
+                  setMoved(id);
+                  if (open === undefined) setOwn(null);
+                  onClose?.();
+                },
         };
         return <Ctx.Provider key={id} value={ctx}>{c}</Ctx.Provider>;
       })}

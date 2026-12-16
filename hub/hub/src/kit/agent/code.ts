@@ -625,6 +625,7 @@ function unopened(p: string): string {
   return p;
 }
 
+/** Limit displayed text and report any omitted content. */
 export function clean(text: unknown, max?: number, o?: { code?: boolean }): { text: string; cut: number } {
   const s = dropUnshown(typeof text === 'string' ? text : '', !!(o && o.code));
   return max && s.length > max ? bounded(s, max) : { text: s, cut: 0 };
@@ -729,6 +730,7 @@ const asMark = (c: string): string => {
 // Devanagari vowel sign) stays as written.
 // `tabs`: a tab stays as written (a file's content and an edit's sides hold tabs as text; a command marks them).
 let graphemes: Intl.Segmenter | undefined;
+/** Make ambiguous characters visible and report whether the display changed. */
 export function asWritten(text: unknown, o?: { line?: boolean; tabs?: boolean }): { text: string; marked: boolean } {
   const s = typeof text === 'string' ? text : '';
   const shown = new Uint8Array(s.length);

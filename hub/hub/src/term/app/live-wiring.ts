@@ -64,6 +64,7 @@ export function withStoreNotice(boot: TermBoot, notice: LiveStoreHandoff['notice
   };
 }
 
+/** Reads the live services associated with this terminal mount. */
 export function liveWiringOf(o: { store?: LiveStoreHandoff; requestDeadlineMs?: number }, now: () => number = Date.now): LiveWiring {
   const deadline = o.requestDeadlineMs;
   let screen: SecretScreenAsk | null = null;

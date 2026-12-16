@@ -5,12 +5,12 @@
 // the row: Check again reads the profile back, nothing is sent again, and after an inconclusive check a warned Stop
 // tracking. Both settings are the account's own: a shared-access (token) session sees them and cannot change them (the
 // API refuses the write from a token), so there the switches are off, their help says why, and nothing is sent. The
-// API also refuses a product updates change made for the account by anyone else (an operator, or an admin acting as the
-// account): 403 INSUFFICIENT_PERMISSIONS, the row says so in plain words and the switch keeps the value the profile
-// shows. Every other refusal (a suspended account, a staff account's own limits) keeps the kit's words for its code.
+// API also refuses a product updates change made for the account by anyone but its owner: 403
+// INSUFFICIENT_PERMISSIONS, the row says so in plain words and the switch keeps the value the profile shows. Every
+// other refusal (a suspended account, for one) keeps the kit's words for its code.
 // The rows sit in a SettingGroup, whose outcome line wraps, so a refusal's sentence is read whole at every width.
 import { capture, type HeldRow } from '@core';
-import { ConfirmDialog, SettingGroup, SettingRow, Switch, useStrings } from '@kit';
+import { ConfirmDialog, SettingGroup, SettingSwitch, useStrings } from '@kit';
 import { useEffect, useState } from 'react';
 import { mailAfterSave, pressContext, useArmedHolds, useProfile, useSupportMail, useUpdatesMail, type MailField } from '../data';
 import { refusal } from '../logic';
@@ -151,8 +151,8 @@ function useMailSwitch(field: MailField, change: MailChange) {
     error: failed?.error,
     /** The change was answered as saved, and the profile read after it shows another value. */
     unconfirmed: failed?.unconfirmed === true,
-    /** The API refused the change as not the account's own (its code for that, never any 403: a suspended account or a
-     *  staff account's limits are 403 too, with codes of their own). */
+    /** The API refused the change as not the account's own (its code for that, never any 403: other refusals
+     *  are 403 too, with codes of their own). */
     notOwn: failed?.kind === 'failed' && failed.error?.code === NOT_OWN_CODE,
     onCheck: held ? check : undefined,
     // Stop tracking only after a Check again that could not tell; the page asks first.
@@ -173,20 +173,19 @@ function SupportMailRow() {
   const m = useMailSwitch('supportMail', useSupportMail());
   return (
     <>
-      <SettingRow
+      <SettingSwitch
         label={t('mail.support')}
         help={m.byToken ? t('mail.supportHelpToken') : t('mail.supportHelp')}
+        isSelected={m.value}
+        isDisabled={m.disabled}
+        onChange={m.toggle}
         outcome={m.outcome}
         error={m.error}
         // noDetails: the change was answered as saved, and the profile read after it shows another value; there is no rejection to show.
         detail={m.unconfirmed ? t('mail.unconfirmed') : undefined}
         onCheck={m.onCheck}
         onStop={m.onStop}
-      >
-        {(ids) => (
-          <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={m.value} isDisabled={m.disabled} onChange={m.toggle} />
-        )}
-      </SettingRow>
+      />
       <ConfirmDialog
         overlayId="account-support-mail-stop"
         isOpen={m.askOpen}
@@ -206,9 +205,12 @@ function UpdatesMailRow() {
   const m = useMailSwitch('updatesMail', useUpdatesMail());
   return (
     <>
-      <SettingRow
+      <SettingSwitch
         label={t('mail.updates')}
         help={m.byToken ? t('mail.updatesHelpToken') : t('mail.updatesHelp')}
+        isSelected={m.value}
+        isDisabled={m.disabled}
+        onChange={m.toggle}
         outcome={m.outcome}
         error={m.error}
         // noDetails: a change answered as saved whose profile read shows another value has no rejection to show; a 403
@@ -216,11 +218,7 @@ function UpdatesMailRow() {
         detail={m.unconfirmed ? t('mail.unconfirmed') : m.notOwn ? t('mail.updatesNotOwn') : undefined}
         onCheck={m.onCheck}
         onStop={m.onStop}
-      >
-        {(ids) => (
-          <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={m.value} isDisabled={m.disabled} onChange={m.toggle} />
-        )}
-      </SettingRow>
+      />
       <ConfirmDialog
         overlayId="account-updates-mail-stop"
         isOpen={m.askOpen}
@@ -235,6 +233,7 @@ function UpdatesMailRow() {
   );
 }
 
+/** Optional email preference switches offered by the account profile. */
 export function EmailsSection() {
   const support = useMailOffered('supportMail', useSupportMail().pending);
   const updates = useMailOffered('updatesMail', useUpdatesMail().pending);

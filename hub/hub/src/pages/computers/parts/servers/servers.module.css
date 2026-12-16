@@ -1,0 +1,284 @@
+.workspace {
+  --card-track-min: max(310px, calc((100% - 2 * var(--sp-3)) / 3));
+
+
+.planTip .title,
+.planTip > span:not(:has(.title)) {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.card {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.face {
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  white-space: normal;
+  container: server / inline-size;
+}
+
+.identity,
+.billing,
+.machine,
+.split,
+.allowance {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  justify-content: space-between;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.identity {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.identityBody,
+.terms,
+.specs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  gap: var(--sp-1);
+  text-align: start;
+}
+
+.face .identity {
+  padding: var(--sp-3) var(--sp-4);
+  column-gap: var(--sp-3);
+  min-block-size: var(--sp-10);
+}
+
+.name,
+.place,
+.computer {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font: var(--t-body);
+}
+
+.name strong,
+.type .title {
+  font-weight: var(--fw-semibold);
+}
+
+.face .name {
+  font: var(--t-group);
+}
+
+.face .place,
+.type,
+.reading {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.plan {
+  margin-inline-start: auto;
+  max-inline-size: 46%;
+  text-align: end;
+}
+
+.planTip {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: var(--touch-min);
+  min-block-size: var(--touch-min);
+  text-align: start;
+}
+
+.type {
+  display: grid;
+  text-align: end;
+}
+
+.compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.compact .machines {
+  align-items: stretch;
+}
+
+.compact .billing {
+  color: var(--hx-ink);
+}
+
+.type .title {
+  font-size: var(--fs-md);
+  color: var(--hx-ink);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.face .billing {
+  background: var(--hx-table-head-bg);
+  border-block: var(--bw) solid var(--hx-line);
+  padding: var(--sp-2) var(--sp-4);
+  min-block-size: var(--sp-10);
+}
+
+.face .billing[data-attention] {
+  background: var(--hx-warn-t);
+  border-block-color: var(--hx-notice-warn-line);
+}
+
+.terms {
+  gap: var(--sp-1);
+}
+
+.face .terms {
+  font: var(--t-small);
+}
+
+.face .specs {
+  padding: var(--sp-3) var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.sizes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.sizes > div {
+  display: grid;
+  align-content: start;
+  padding-inline-end: var(--sp-1);
+}
+
+.sizes > div + div {
+  border-inline-start: var(--bw) solid var(--hx-line);
+  padding-inline-start: var(--sp-3);
+}
+
+.figure {
+  font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.machines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  text-align: start;
+  min-inline-size: 0;
+}
+
+.face .machines {
+  flex: 1;
+  align-items: stretch;
+  gap: 0;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.split {
+  flex-wrap: wrap;
+  row-gap: var(--sp-1);
+}
+
+.face .machines > .split {
+  min-block-size: var(--sp-7);
+  font-weight: var(--fw-semibold);
+}
+
+.capacity {
+  display: grid;
+  gap: var(--sp-1);
+  inline-size: 100%;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.face .capacity {
+  padding-block: var(--sp-1) var(--sp-2);
+}
+
+.machine {
+  min-block-size: var(--sp-7);
+}
+
+.machine + .machine {
+  border-block-start: var(--bw) solid var(--hx-line-2);
+}
+
+.computer {
+  font-weight: var(--fw-semibold);
+}
+
+.cardFoot {
+  padding: var(--sp-2) var(--sp-4);
+  padding-inline-end: var(--sp-5);
+  background: var(--hx-table-head-bg);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.allowance {
+  flex-wrap: wrap;
+  min-block-size: var(--sp-9);
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.allowance > :first-child {
+  flex: 1 1 135px;
+  min-inline-size: 0;
+}
+
+.allowance:has([data-expanded]) > :first-child {
+  flex-basis: 100%;
+}
+
+@container server (width < 360px) {
+  .face .identity,
+  .face .specs {
+    padding-block: var(--sp-2);
+    min-block-size: 0;
+  }
+
+  .face .machines,
+  .cardFoot {
+    padding-block: var(--sp-1);
+  }
+}
+
+@container server (width < 330px) {
+  .face .identity,
+  .face .billing,
+  .face .specs,
+  .face .machines {
+    padding-inline: var(--sp-3);
+  }
+
+  .figure {
+    font-size: var(--fs-xl);
+  }
+}

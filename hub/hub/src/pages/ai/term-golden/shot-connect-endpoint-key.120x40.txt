@@ -1,13 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect an account
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ My endpoint API key * (required)
- Demo                  │ ┃
- Vault                 │ Stored on atlas only. It is never shown again.
-                       │
-On atlas ▾             │ [Cancel]  Check and save
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ My endpoint API key * (required)
+ Board                 │ ┃
+ Demo                  │ Enter your API key to continue. Stored on atlas only. It is never shown again.
+ Vault                 │
+                       │ [Cancel]  Check and save
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │ [Cancel]  Check and save
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

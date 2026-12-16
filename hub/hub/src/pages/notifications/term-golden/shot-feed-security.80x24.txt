@@ -1,15 +1,16 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications
- Messages about your account: computers, rentals, sign-in and keys.
+ ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Inbox 11   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ‹ Notifications  Esc
  API token created
- Security and keys Nov 11, 2026, 8:34 AM Read
+ Security and keys 26 minutes ago Read
+
+ Newest of 3 alike Show each one
 
  A new API token "ci-deploy" was created on your account. If you didn't make
  this change, revoke it right away under Keys and tokens in the Hub.
 
- │ i This row stands for 3 notices that say the same thing.    [Show each one]
- │   This one is the newest.
+ [Not you? Revoke it]  Review tokens
 
 
 
@@ -19,6 +20,5 @@
 
 
 
- ──────────────────────────────────────────────────────────────────────────────
-                                          [Not you? Revoke it]   Review tokens
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

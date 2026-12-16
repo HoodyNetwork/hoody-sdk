@@ -22,19 +22,19 @@ vi.mock('./servers/data', async (importOriginal) => {
 const band = () => screen.findByRole('group', { name: strings['plans.bareMetal'] }, { timeout: 15_000 });
 
 describe('the Bare metal band during a market read', () => {
-  it('a read still going (not paired) with whole cached data: no price and no ranges', async () => {
+  it('a read still going (not paired) with whole cached data: no price and no live country count', async () => {
     fx.paired = false;
     await renderPage(page, { state: 'plans-live', path: '/billing' });
     const b = await band();
-    expect(within(b).queryByText(strings['plans.bareFromLabel'])).toBeNull();
-    expect(within(b).queryByText(strings['plans.bareCores'])).toBeNull();
+    expect(within(b).queryByText(strings['bare.from'])).toBeNull();
+    expect(within(b).getByText(strings['bare.whereBodyPlain'])).toBeVisible();
     expect(within(b).getByRole('button', { name: strings['plans.browseMachines'] })).toBeEnabled();
   });
-  it('the same data once both rails answered clean in one cycle: the price and ranges show', async () => {
+  it('the same data once both rails answered clean in one cycle: the price and countries show', async () => {
     fx.paired = true;
     await renderPage(page, { state: 'plans-live', path: '/billing' });
     const b = await band();
-    expect(await within(b).findByText(strings['plans.bareFromLabel'])).toBeVisible();
-    expect(within(b).getByText(strings['plans.bareCores'])).toBeVisible();
+    expect(await within(b).findByText(strings['bare.from'])).toBeVisible();
+    expect(within(b).queryByText(strings['bare.whereBodyPlain'])).toBeNull();
   });
 });

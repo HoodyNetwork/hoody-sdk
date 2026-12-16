@@ -80,8 +80,8 @@ describe('Usage keeps the counts it saw across a history rebuild', () => {
     t.eng.checkNow();                         // the receipt says ended, the replay fails: the history is read and applied
     await t.run(20_000);
     const conv = t.eng.getSnapshot().conv;
-    expect(C.current(conv)?.history, 'the turn shown is the transcript\'s now').toBe(true);
-    expect(C.current(conv)?.s.responses, 'a transcript turn carries no counts').toEqual([]);
+    expect(conv.saved?.turns.at(-1)?.history, 'the turn shown is the transcript\'s now').toBe(true);
+    expect(conv.saved?.turns.at(-1)?.s.responses, 'a transcript turn carries no counts').toEqual([]);
     expect(asked(t.usage())).toEqual([['Look at the logs', [counts(1), counts(2)]]]);
   });
 
@@ -94,7 +94,7 @@ describe('Usage keeps the counts it saw across a history rebuild', () => {
     expect(asked(t.usage())).toEqual([['Look at the logs', [counts(1)]]]);
     t.eng.open();
     await t.run(5000);
-    expect(C.current(t.eng.getSnapshot().conv)?.history, 'reopened from the transcript').toBe(true);
+    expect(t.eng.getSnapshot().conv.saved?.turns.at(-1)?.history, 'reopened from the transcript').toBe(true);
     expect(asked(t.usage())).toEqual([['Look at the logs', [counts(1)]]]);
   });
   it('a count that streamed just before the chat is opened again (not painted yet) is kept, though nothing replays it', async () => {
@@ -134,7 +134,7 @@ describe('Usage keeps every count it saw, once', () => {
     await t.run(1000);
     t.mute.on = false;
     const conv = t.eng.getSnapshot().conv;
-    expect(conv.turns.map((x) => x.s.turnId), 'the next turn\'s command dropped the unfinished turn it filled').not.toContain(first);
+    expect(conv.turns.map((x) => x.s.turnId)).toContain(first);
     expect(asked(t.usage())?.[0]).toEqual(['Look at the logs', [counts(1)]]);
   });
 
@@ -149,7 +149,7 @@ describe('Usage keeps every count it saw, once', () => {
     const again = new AskEngine(slot, t.agent, { read: () => null, write: () => true } as any, t.clock, { sid, usage });
     again.open();
     await t.run(5000);
-    expect(C.current(again.getSnapshot().conv)?.history, 'read from the transcript').toBe(true);
+    expect(again.getSnapshot().conv.saved?.turns.at(-1)?.history, 'read from the transcript').toBe(true);
     expect(asked(convSnapshot(again.getSnapshot(), HOST, 0).usage)).toEqual([['Look at the logs', [counts(1)]]]);
     // The same session id under another computer of the account is another conversation: nothing of the first is listed for it.
     again.end();

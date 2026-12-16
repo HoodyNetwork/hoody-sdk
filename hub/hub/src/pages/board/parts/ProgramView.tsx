@@ -16,7 +16,7 @@
 import { useRealms, realmLabel } from '@core';
 import {
   ActionMenu, Button, CanvasPage, closeToast, Dialog, ErrorState, IconButton, LinkButton, Skeleton, showToast, Tooltip, useChromeHidden, useGo, useIsPhone, usePageShortcuts,
-  useShellData, usePageLink, useServedPageLink, followPageLink, type MenuEntry,
+  useShellData, usePageLink, useServedPageLink, followPageLink, lazyPanel, type MenuEntry,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computersAt, computersDomain, findByHandle, handleOf, useBoardComputers } from '../computers';
@@ -35,7 +35,7 @@ import { Picker } from './Picker';
 import { recentScope } from './recentUndo';
 import { Tile } from './Tile';
 import { TileCard } from './TileCard';
-import { boardDefaults, browserTarget, infoFor, shellShown, shellTarget, terminalMenu } from './tileInfo';
+import { boardDefaults, browserTarget, browserViewMenu, infoFor, shellShown, shellTarget, terminalMenu } from './tileInfo';
 import { RestartDialog } from './RestartDialog';
 import { ShellDialog } from './ShellDialog';
 import { DevToolsDialog, type DevToolsTarget } from './DevToolsDialog';
@@ -43,8 +43,12 @@ import { sameTerminal, type ShellAt, type ShellTarget } from './shellChange';
 import { useCatalog } from './useCatalog';
 import { CATALOG, startView } from '../embed/catalog';
 import { refusedParams } from '../embed/options';
-import { OptionsPanel, type Saved } from '../options';
+import type { Saved } from '../options';
 import { useHubScheme } from './scheme';
+
+// The program Options drawer arrives the first time it opens and stays mounted from then on (a drawer never opened
+// holds no draft).
+const OptionsPanel = lazyPanel(() => import('../options/Panel'), 'OptionsPanel');
 
 const rand = () => Math.random();
 let lastSeen: { handle: string; realm: string } | null = null;
@@ -90,6 +94,8 @@ export function ProgramView({ target }: { target: ViewRef }) {
   // program's start view, as a new tile.
   const [opts, setOpts] = useState<Saved | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [optionsSeen, setOptionsSeen] = useState(false);
+  if (optionsOpen && !optionsSeen) setOptionsSeen(true);
   const prog = 'program' in target ? target : null;
   const view = !prog ? undefined : opts ? opts.view : startView(CATALOG, prog.program);
   const tile: TileKind | null = !computer ? null
@@ -191,11 +197,13 @@ export function ProgramView({ target }: { target: ViewRef }) {
   if (!computer && (comps.failed || !comps.complete)) {
     return (
       <CanvasPage title={t('title')}>
-        {comps.failed ? (
-          <TileCard note={<ErrorState title={t('picker.failed')} onRetry={comps.retry} size="sm" />} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
-        ) : (
-          <TileCard title={t('view.listPartialTitle')} body={t('view.listPartial')} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
-        )}
+        <div className={s.viewNote}>
+          {comps.failed ? (
+            <TileCard note={<ErrorState title={t('picker.failed')} onRetry={comps.retry} size="sm" />} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
+          ) : (
+            <TileCard title={t('view.listPartialTitle')} body={t('view.listPartial')} actions={<LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>} />
+          )}
+        </div>
       </CanvasPage>
     );
   }
@@ -204,21 +212,23 @@ export function ProgramView({ target }: { target: ViewRef }) {
     const moved = old !== null && old !== realms.selected;
     return (
       <CanvasPage title={t('title')}>
-        <TileCard
-          icon="computer"
-          title={moved ? t('view.notInRealm', { computer: target.handle.slice(0, target.handle.lastIndexOf('.')), realm: realms.selected === 'all' ? t('view.allRealms') : realmName(realms.selected) }) : t('view.notFound')}
-          body={moved ? t('view.notInRealmBody', { old: realmName(old as string) }) : undefined}
-          actions={
-            <>
-              {moved && shell.setRealm && (
-                <Button variant="primary" onPress={() => shell.setRealm?.(old as string)}>
-                  {t('view.switchBack')}
-                </Button>
-              )}
-              <LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>
-            </>
-          }
-        />
+        <div className={s.viewNote}>
+          <TileCard
+            icon="computer"
+            title={moved ? t('view.notInRealm', { computer: target.handle.slice(0, target.handle.lastIndexOf('.')), realm: realms.selected === 'all' ? t('view.allRealms') : realmName(realms.selected) }) : t('view.notFound')}
+            body={moved ? t('view.notInRealmBody', { old: realmName(old as string) }) : undefined}
+            actions={
+              <>
+                {moved && shell.setRealm && (
+                  <Button variant="primary" onPress={() => shell.setRealm?.(old as string)}>
+                    {t('view.switchBack')}
+                  </Button>
+                )}
+                <LinkButton href={links.board}>{t('tile.openBoard')}</LinkButton>
+              </>
+            }
+          />
+        </div>
       </CanvasPage>
     );
   }
@@ -232,12 +242,12 @@ export function ProgramView({ target }: { target: ViewRef }) {
       onAction: () => addTo(b.id),
     })),
     '-',
-    { id: 'new', label: t('view.newBoard'), isDisabled: api.state.boards.length >= MAX_BOARDS, disabledReason: api.state.boards.length >= MAX_BOARDS ? t('move.boardsFull', { n: MAX_BOARDS }) : undefined, onAction: () => addTo('new') },
+    { id: 'new', icon: 'plus' as const, label: t('view.newBoard'), isDisabled: api.state.boards.length >= MAX_BOARDS, disabledReason: api.state.boards.length >= MAX_BOARDS ? t('move.boardsFull', { n: MAX_BOARDS }) : undefined, onAction: () => addTo('new') },
   ];
   const full = !!board && boardFull(board);
   const addLabel = phone ? t(already ? 'view.addAgain' : 'view.addShort') : api.state.boards.length > 1 || board ? t('view.add', { board: board ? boardName(board) : '' }) : t('view.addShort');
   const addButton = (
-    <Button variant={cardShows ? 'secondary' : 'primary'} size="sm" shortcut="A" isDisabled={full} aria-label={full && board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : undefined} onPress={() => board && addTo(board.id)}>
+    <Button variant={cardShows ? 'secondary' : 'primary'} size="sm" aria-keyshortcuts="A" isDisabled={full} aria-label={full && board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : undefined} onPress={() => board && addTo(board.id)}>
       {addLabel}
     </Button>
   );
@@ -250,15 +260,16 @@ export function ProgramView({ target }: { target: ViewRef }) {
     </span>
   );
   const menu: MenuEntry[] = [
-    ...(isProgramTile(tile) ? [{ id: 'options', label: t('tile.options'), opens: true, onAction: () => setOptionsOpen(true) } as MenuEntry] : []),
-    ...(info.shareUrl ? [{ id: 'copy', label: t('tile.copyLink'), copy: info.shareUrl, onAction: () => undefined } as MenuEntry] : []),
+    ...(isProgramTile(tile) ? [{ id: 'options', icon: 'sliders' as const, label: t('tile.options'), opens: true, onAction: () => setOptionsOpen(true) } as MenuEntry] : []),
+    ...(info.shareUrl ? [{ id: 'copy', icon: 'link' as const, label: t('tile.copyLink'), copy: info.shareUrl, onAction: () => undefined } as MenuEntry] : []),
+    ...browserViewMenu(info, t, (next) => { setOpts(next); setReload((n) => n + 1); }),
     ...terminalMenu(info, t),
-    ...(shellTarget(info) ? [{ id: 'shell', label: t('tile.shell'), opens: true, onAction: () => setShellFor(shellTarget(info)) } as MenuEntry] : []),
-    ...(shellTarget(info) ? [{ id: 'restart', label: t('tile.restart'), opens: true, onAction: () => setRestartFor(shellTarget(info)) } as MenuEntry] : []),
-    ...(browserTarget(info) ? [{ id: 'devtools', label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(info)) } as MenuEntry] : []),
+    ...(shellTarget(info) ? [{ id: 'shell', icon: 'terminal' as const, label: t('tile.shell'), opens: true, onAction: () => setShellFor(shellTarget(info)) } as MenuEntry] : []),
+    ...(shellTarget(info) ? [{ id: 'restart', icon: 'reload' as const, label: t('tile.restart'), opens: true, onAction: () => setRestartFor(shellTarget(info)) } as MenuEntry] : []),
+    ...(browserTarget(info) ? [{ id: 'devtools', icon: 'browser' as const, label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(info)) } as MenuEntry] : []),
     ...computerLinks(info.computer, power(info.computer)),
-    { id: 'reload', label: t('tile.reload'), shortcut: 'R', isDisabled: !info.url, onAction: () => setReload((n) => n + 1) },
-    { id: 'focus', label: t('focus.on'), shortcut: 'F', onAction: () => setFocus((f) => !f) },
+    { id: 'reload', icon: 'reload' as const, label: t('tile.reload'), shortcut: 'R', isDisabled: !info.url, onAction: () => setReload((n) => n + 1) },
+    { id: 'focus', icon: 'maximize' as const, label: t('focus.on'), shortcut: 'F', onAction: () => setFocus((f) => !f) },
     ...(phone ? ['-' as const, ...otherMenu.map((m) => (m === '-' ? m : { ...m, label: t('view.otherMenu') + ': ' + m.label }))] : []),
   ];
 
@@ -308,7 +319,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
       <ShellDialog target={shellFor} onClose={() => setShellFor(null)} onChanged={(at) => { if (sameTerminal(shownAt.current, at)) setReload((n) => n + 1); }} />
       <RestartDialog target={restartFor} onClose={() => setRestartFor(null)} onChanged={(at) => { if (sameTerminal(shownAt.current, at)) setReload((n) => n + 1); }} />
       <DevToolsDialog target={devtoolsFor} onClose={() => setDevtoolsFor(null)} />
-      <Dialog isOpen={picking} onOpenChange={setPicking} title={t('tile.pickAnother')}>
+      <Dialog overlayId="board-pick-another" isOpen={picking} onOpenChange={setPicking} title={t('tile.pickAnother')}>
         <Picker
           computers={comps.rows}
           failed={comps.failed}
@@ -348,7 +359,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
           }}
         />
       </Dialog>
-      {isProgramTile(tile) && info && (
+      {isProgramTile(tile) && info && optionsSeen && (
         <OptionsPanel
           isOpen={optionsOpen}
           onOpenChange={setOptionsOpen}

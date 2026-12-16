@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Who does the work ────────────────────────────────█
- │ Model                 The helpers this Bot starts to do the work, and the  █
- │ Runs on               models they run on. The Bot's own model is not passed█
- │ Behaviour             on.                                                  █
- │ Voice                 ── The Bot may give work to ─────────────────────────█
- │ The helpers it                                                             █
- │ starts                Hoody models                                         █
- │▌Helpers               Helpers that run on the models of this computer.
- │ Guardrails and        [■ on ]
- │ limits
- │ Advanced              Claude Code
-                         Helpers that run in Claude Code on this computer.
-                         [□ off]
+                                                                              █
+   Settings sections                                               Helpers ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             ▀
+ │ Model
+ │ Behaviour
+ │ Voice
+ │
+ │
+ │ The helpers it starts
+ │▌Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
 
-                         New helpers run on
-                         Applies to new helpers after you save; helpers at
-                         work keep theirs. The Bot learns of it in its next
-                         message.
-                         Every new helper runs on Hoody models.
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Choose helpers ───────────────────────────────────────────────────────
+   Helpers work on tasks for this Bot. They use their own models. Leave at
+   least one option on.

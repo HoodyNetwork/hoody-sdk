@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ Setup                 ▸ Add the Bot to a group
- Demo                  │ │ People
- Vault                 │ │▌Chats
-                       │ │ Settings              ── Chats ─────────────────────────────────────────────────────────────
-On atlas ▾             │                         A private chat shows here when someone writes to the Bot; a group,
- Programs              │                         when it asks to join.
- Schedules             │                           Chat              Kind             State
- Scripts               │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
- Logs                  │                            Home chat
- Tunnels               │                           Chosen
- Notes                 │                           automatically
+ Email               3 │ │ Setup                     │
+ Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
+ Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
+ Demo                  │ │ Settings                  │   group, when it asks to join.
+ Vault                 │                             │     Ana  Home chat  ● Approved…                              ⋯
+                       │                             │     Home chat (automatic)
+On atlas ▾             │                             │
+ Programs              │                             │
+ Schedules             │                             │
+ Scripts               │                             │   ▸ Add the Bot to a group
+ Logs                  │                             │
+ Tunnels               │
+ Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

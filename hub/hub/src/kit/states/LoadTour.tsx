@@ -447,14 +447,23 @@ export function useTopicClock(ids: readonly string[], play: TourPlay, still: boo
 }
 
 export interface TourLearnProps {
+  /** Label that identifies this control. */
   label: string;
+  /** Topics available to explore. */
   topics: readonly LoadTopic[];
+  /** Sequence of topics to present. */
   order?: readonly string[];
+  /** Stable identity of the active demonstration. */
   playKey?: string;
+  /** Playback content for the selected topic. */
   play: TourPlay;
+  /** Static preview for paused playback. */
   still: boolean;
+  /** Preview of the topic. */
   tile: TourTile;
+  /** Accessible name for starting playback. */
   playLabel: string;
+  /** Accessible name for pausing playback. */
   pauseLabel: string;
 }
 
@@ -559,8 +568,7 @@ function TilePlate({ tile }: { tile: TourTile }) {
       )}
       {place && (place.city || place.flag || place.server) && (
         <span className={s.platePlace}>
-          {place.flag && <CountryFlag code={place.flag} />}
-          {place.city && <span>{place.city}</span>}
+          {place.city ? <CountryFlag code={place.flag}>{place.city}</CountryFlag> : place.flag && <CountryFlag code={place.flag} />}
           {place.server && <span className={s.plateServer}>{place.server}</span>}
         </span>
       )}

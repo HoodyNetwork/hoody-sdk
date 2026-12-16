@@ -147,6 +147,7 @@ describe('rows and the glance say only what the lists prove', () => {
     boot({ seed: seed(), lists: (w) => (fail && w === 'backends' ? 'fail' : 'ok') });
     await mount();
     const glance = () => document.getElementById('storage-glance')!;
+    await waitFor(() => expect(glance()).not.toBeNull());
     expect(await within(glance()).findByText(strings['glance.storage.n'].replace('{{count}}', '1'))).toBeInTheDocument();
     fail = true;
     await queryClient.refetchQueries();
@@ -190,6 +191,7 @@ describe('the waiting list and the glance say only what the lists prove', () => 
     boot({ seed: { ...seed(), mounts: [row, { ...row, id: 'mount_' + 'd'.repeat(32), mount_path: '/mnt/hoody/b2', status: 'mounting' }, { ...row, id: 'mount_' + 'e'.repeat(32), mount_path: '/mnt/hoody/b3', status: 'error' }, { ...row, id: 'mount_' + 'f'.repeat(32), mount_path: '/mnt/hoody/b4', status: 'unmounting' }] } });
     await mount();
     const glance = () => document.getElementById('storage-glance')!;
+    await waitFor(() => expect(glance()).not.toBeNull());
     expect(await within(glance()).findByText(strings['glance.folders.n'].replace('{{count}}', '1'))).toBeInTheDocument();
   });
 });

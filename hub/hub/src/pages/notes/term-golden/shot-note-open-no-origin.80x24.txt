@@ -1,5 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      [Use with your agent]   + New note
+ ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notes  Esc
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
  atlas · Work · Changed 12 minutes ago
@@ -11,6 +10,7 @@
   │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes                     │
   │ [c Copy link]                                                            │
   └──────────────────────────────────────────────────────────────────────────┘
+
 
 
 

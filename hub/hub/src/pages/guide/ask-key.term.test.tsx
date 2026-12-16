@@ -11,7 +11,7 @@ test('Guide: "Open Agent" names the terminal key, never Ctrl J', async () => {
   const frame = await s.settle();
   expect(frame).toContain('Open Agent');
   // Two shapes of the section draw the key: the button's own key cap, or (the newer Section shape) the note under it.
-  expect(frame).toMatch(/Open Agent \[Alt\+J\]|Alt\+J opens or closes the Agent panel/);
+  expect(frame).toMatch(/Open Agent (?:\[Alt\+J\]|\(Alt\+J\))|Alt\+J opens or closes the Agent panel/);
   expect(frame).not.toContain('Ctrl J');
   expect(frame).not.toContain('Ctrl+J');
 }, 180_000);

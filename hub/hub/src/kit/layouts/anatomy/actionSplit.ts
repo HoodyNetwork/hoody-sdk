@@ -28,15 +28,18 @@ const toMenuItem = (a: Exclude<AnyAction, { href: string }>): MenuAction => ({
   onAction: a.onPress,
 });
 
-/** What the bar draws and what its ⋯ holds, for a narrow or a wide content area. */
-export function splitActions(actions: SectionActions, narrow: boolean): BarSplit {
+/** What the bar draws and what its ⋯ holds, for a narrow or a wide content area (`withoutPrimary`: the primary is not drawn). */
+export function splitActions(actions: SectionActions, narrow: boolean, withoutPrimary = false): BarSplit {
   const secondary = actions.secondary ?? [];
   const shown: AnyAction[] = [];
   const folded: MenuAction[] = [];
-  for (const a of secondary) {
-    if (narrow && !isLinkSpec(a)) folded.push(toMenuItem(a));
+  // A bar with no primary to lead it keeps its first action drawn when narrow: folding every action would leave a lone ⋯
+  // with nothing named beside it (a card whose only actions are secondary).
+  const leads = narrow && (actions.primary === undefined || withoutPrimary);
+  secondary.forEach((a, i) => {
+    if (narrow && !isLinkSpec(a) && !(leads && i === 0)) folded.push(toMenuItem(a));
     else shown.push(a);
-  }
+  });
   const rest = actions.menu ?? [];
   const menu: MenuList = folded.length === 0 ? rest : rest.length === 0 ? folded : [...folded, '-', ...rest];
   return { primary: actions.primary, shown, menu };

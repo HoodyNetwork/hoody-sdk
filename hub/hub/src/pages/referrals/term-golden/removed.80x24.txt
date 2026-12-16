@@ -10,8 +10,8 @@
                                                                               █
  Main code                                                                    █
  k7m2q9xa  Main                                                               █
-                                                                              █
- Your own codes                                                               ▀
+                                                                              ▀
+ Your own codes
  maya-builds  Your own
 
  ── Referral credit ──────────────────────────────────────────────────────────

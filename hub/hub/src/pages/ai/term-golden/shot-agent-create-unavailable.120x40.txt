@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New agent                                                                            [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ Name * (required)
+ Email               3 │ │ team-notes
+ Domains               │
+ Board                 │ Description
+ Demo                  │ │ ____________________________________________________________________________________________
+ Vault                 │
+                       │ Instructions
+On atlas ▾             │ │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │ Model                           The chat's model                                [Change model]
+ Notes                 │
+▌AI                    │
+ VMs                   │ Tools                           All tools                                       [Choose tools]
+                       │ Choose built-in tools, or
+                       │ leave blank for all. Skills,
+                       │ workflow tools, and MCP tools
+                       │ stay available.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ ✗ Didn't go through                                                   [Cancel]  [Create agent]
+ Support             2 │ This computer’s agent needs an update before you can create agents
+                       │ here.
+hub.example.test       │ Details
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

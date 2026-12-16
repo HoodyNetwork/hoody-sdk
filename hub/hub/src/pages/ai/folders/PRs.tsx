@@ -134,6 +134,7 @@ function CreateDialog({ flow, at, held, isOpen, onClose, onSent }: {
   return (
     <>
       <Dialog
+        overlayId="ai-prs-create"
         isOpen={isOpen}
         onOpenChange={(o) => { if (!o && !busy) { setRefused(null); onClose(); } }}
         title={t(k === 'issue' ? 'issue.new' : 'pull.new')}
@@ -158,6 +159,7 @@ function CreateDialog({ flow, at, held, isOpen, onClose, onSent }: {
         {refused ? <Refused title={t(k === 'issue' ? 'issue.refused' : 'pull.refused')} result={refused} /> : null}
       </Dialog>
       <ConfirmDialog
+        overlayId="ai-prs-create-again"
         isOpen={again}
         onOpenChange={(o) => { if (!o) setAgain(false); }}
         title={t(k === 'issue' ? 'issue.again.title' : 'pull.again.title')}
@@ -225,6 +227,7 @@ function HeldCreate({ flow, at, hold, list }: { flow: CreateFlow; at: FolderAt; 
         />
       ) : null}
       <ConfirmDialog
+        overlayId="ai-prs-create-dismiss"
         isOpen={asked}
         onOpenChange={(o) => { if (!o) setAsked(false); }}
         title={t('dismiss.title')}
@@ -369,6 +372,7 @@ function HeldPullChange({ what, at, hold, list, onRepoChanged }: { what: 'checko
       />
       {fresh && !merged ? <EmptyState size="compact" icon="clock" title={t(otherRepo ? 'merge.otherRepo' : 'merge.notYet', { number })} /> : null}
       <ConfirmDialog
+        overlayId="ai-prs-action-dismiss"
         isOpen={asked}
         onOpenChange={(o) => { if (!o) setAsked(false); }}
         title={t('dismiss.title')}
@@ -451,6 +455,7 @@ export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names
         sortParam={false}
       />
       <ConfirmDialog
+        overlayId="ai-prs-confirm"
         isOpen={asking !== null}
         onOpenChange={(o) => { if (!o && !busy) setAsking(null); }}
         title={asking ? t(asking.what === 'checkout' ? 'checkout.title' : 'merge.title', { number: asking.pull.number }) : ''}

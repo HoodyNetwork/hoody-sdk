@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              ── Skills ──────────────────────────────────────────────────────
- Computers             │  │ Ask your agent            A skill is a file that teaches a coding agent how Hoody's HTTP
- Files                 │  │ Connect                   API works: which calls exist and how to make them. It gives no   █
- Bots                  │  │▌Skills                    access by itself; a key or a sign-in does that.                  █
- Board                 │  │ Build your own                                                                             █
- Demo                  │  │ Every link                Install the skill
- Vault                 │  │ Bots                      Run one of these in the folder where you use your agent. The
-                       │  │ Tools                     tool asks which of your agents to add the skill to.
-On atlas ▾             │  │ Try this
- Programs              │  │ Realms                    Install the skill                                     ⧉ Copy all
- Schedules             │  │ Topics                    1. The Hoody skill
- Scripts               │  │ Keyboard                   $ npx skills add https://hoody.com/SKILLS/SKILL.md      ⧉ copy
- Logs                  │  │ Look                      2. The same skill with every docs page on disk
- Tunnels               │                               $ npx skills add HoodyNetwork/hoody-sdk                 ⧉ copy
- Notes                 │   [j] [k] move between       3. For one agent, without questions
- AI                    │   sections                    $ npx skills add HoodyNetwork/hoody-sdk -a claude-code  ⧉ copy
- VMs                   │                               -y
-                       │                              4. For every project on this device
-Account                │                               $ npx skills add HoodyNetwork/hoody-sdk -g              ⧉ copy
- Plans & Billing       │                              npx comes with Node.js. The skills tool needs Node.js 22.20 or
- Referrals             │                              newer.
- Keys and tokens       │                              ! A skill runs with your agent's full permissions. Read what you
- API                   │                                install; the Hoody skill is plain text.
- Notifications      26 │                              ▸ Where each agent keeps it
- Account               │                                The tool knows other agents too. Each installs the same way,
-                       │                                with its name after -a.
- + Rent servers        │
-▌Guide                 │                              Check that it works
- Support               │                              List the skills the tool installed, then ask your agent
-                       │                              something the skill answers.
-                       │
-                       │                              Check that it works                                   ⧉ Copy all
-                       │                              1. See installed skills
-                       │                               npx skills list                                         ⧉ copy
-                       │                              2. See skills installed with -g
-                       │                               npx skills list -g                                      ⧉ copy
-                       │                              3. Ask your agent
-                       │                               Using the Hoody skill, list my Hoody computers and      ⧉ copy
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email               3 │                            ── Skills ────────────────────────────────────────────────────────
+ Domains               │  │ Ask your agent          A skill is a file that teaches a coding agent how Hoody's HTTP API▄
+ Board                 │  │ Connect                 works: which calls exist and how to make them. It gives no access █
+ Demo                  │  │▌Skills                  by itself; a key or a sign-in does that.                          █
+ Vault                 │  │ Build your own
+                       │  │ Every link              Install the skill
+On atlas ▾             │  │ Bots                    Run one of these in the folder where you use your agent. The tool
+ Programs              │  │ Tools                   asks which of your agents to add the skill to. A skill runs with
+ Schedules             │  │ Try this                your agent's full permissions. Read what you install; the Hoody
+ Scripts               │  │ Realms                  skill is plain text.
+ Logs                  │  │ Topics
+ Tunnels               │  │ Keyboard                npx                                                     ⧉ Copy all
+ Notes                 │  │ Look                    1. The Hoody skill
+ AI                    │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        ⧉ copy
+ VMs                   │                            2. The same skill with every docs page on disk
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk                   ⧉ copy
+                       │                            3. For one agent, without questions
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    ⧉ copy
+                       │                             -y
+                       │                            4. For every project on this device
+                       │                             $ npx skills add HoodyNetwork/hoody-sdk -g                ⧉ copy
+Account                │                            npx comes with Node.js. The skills tool needs Node.js 22.20 or
+ Plans & Billing       │                            newer.
+ Referrals             │                            ▸ Where each agent keeps it
+ Keys and tokens       │                              The tool knows other agents too. Each installs the same way,
+ API                   │                              with its name after -a.
+ Notifications      26 │
+ Account               │                            Check that it works
+                       │                            List the skills the tool installed, then ask your agent something
+ + Rent servers        │                            the skill answers.
+▌Guide                 │
+ Support             2 │                            Shell                                                   ⧉ Copy all
+                       │                            1. See installed skills
+hub.example.test       │                             npx skills list                                           ⧉ copy
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,12 +5,14 @@ import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import type { IconName } from '../icons';
 import { useStrings } from '../strings';
+import { useShellData } from '../../shell/context';
 import { EmptyState } from './States';
 import stateStrings from './strings.en.json';
 
 type Size = 'sm' | 'md' | 'compact';
 
 export interface FirstUseStateProps {
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** What the place is for ("Your computers live here"). */
   title: string;
@@ -22,7 +24,9 @@ export interface FirstUseStateProps {
   learn?: ReactNode;
   /** A keyboard hint (<Shortcut keys="n" /> plus words). */
   hint?: ReactNode;
+  /** Choose the component size for the available space. */
   size?: Size;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -36,7 +40,9 @@ export interface NoMatchStateProps {
   onClear: () => void;
   /** Override the title ("No bots match "atlas""). */
   title?: string;
+  /** Choose the component size for the available space. */
   size?: Size;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -59,22 +65,42 @@ export interface NoAccessStateProps {
   body?: ReactNode;
   /** One way out (a kit Link back to the list, or "Switch realm"). */
   action?: ReactNode;
+  /** The way out of a session that cannot use this page (an access key, a realm sign-in): the shell's own Sign out as
+   * the state's action (Leave the Hub in the terminal, which also takes the focus there, as the view's one action).
+   * Nothing when the shell has no sign-out. `action` wins when both are given. */
+  signOut?: boolean;
+  /** Title shown above the content. */
   title?: string;
+  /** The picture: a lock unless the reason is not about access (a part that is not released yet names its own). */
+  icon?: IconName;
+  /** Choose the component size for the available space. */
   size?: Size;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 /** The thing exists but this login can't see it. Never says whether it exists when that would leak. */
-export function NoAccessState({ body, action, title, size = 'md', className }: NoAccessStateProps) {
+export function NoAccessState({ body, action, signOut, title, icon = 'lock', size = 'md', className }: NoAccessStateProps) {
   const t = useStrings(stateStrings);
-  return <EmptyState icon="lock" title={title ?? t('recipe.noAccess.title')} body={body ?? t('recipe.noAccess.body')} action={action} size={size} className={className} />;
+  const shell = useShellData();
+  const way =
+    action ??
+    (signOut && shell.signOut ? (
+      <Button icon="logout" onPress={shell.signOut}>
+        {t('recipe.noAccess.signOut')}
+      </Button>
+    ) : undefined);
+  return <EmptyState icon={icon} title={title ?? t('recipe.noAccess.title')} body={body ?? t('recipe.noAccess.body')} action={way} size={size} className={className} />;
 }
 
 export interface OfflineStateProps {
   /** Read again. Also runs on its own when the browser says the connection is back. */
   onRetry?: () => void;
+  /** A retry is already in progress. */
   retrying?: boolean;
+  /** Choose the component size for the available space. */
   size?: Size;
+  /** Extra class for the component root. */
   className?: string;
 }
 

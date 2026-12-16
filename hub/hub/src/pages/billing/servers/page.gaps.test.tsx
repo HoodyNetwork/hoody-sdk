@@ -94,7 +94,11 @@ describe('the reservation inspector', () => {
   it('a reservation without quoted terms or money fields says nothing it does not know (never $0)', async () => {
     await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r05' });
     expect(await screen.findByText(strings['res.detail.terms'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['res.detail.paid'])).toBeNull();
+    // The API leaves every amount out for a reader without financials: the Payment section says so ("Not shown", as
+    // the list's Paid cell), with no amount and no ledger.
+    expect(screen.getByText(strings['res.detail.paid'])).toBeInTheDocument();
+    expect(screen.getAllByText(strings['res.notShown']).length).toBeGreaterThanOrEqual(1);
+    expect(document.querySelector('[data-ledger-total]')).toBeNull();
     expect(screen.queryByText(money(0))).toBeNull();
     expect(screen.queryByText(/data is deleted/)).toBeNull();
   });

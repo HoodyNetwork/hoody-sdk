@@ -4,9 +4,9 @@
 // {name, server_id, color}: the colour was preselected at random and shown, so it is sent as shown. The image
 // is the API's default (Debian 13) and is never sent. The rules mirror the API's and refuse nothing it accepts.
 import { utf8Bytes as utf8 } from '@core/pure';
-import { countryFlag, formatStorage, normalizeHexColor } from '@kit';
+import { flagged, formatMemory, normalizeHexColor } from '@kit';
 import { coresText, serverCpuKind, serverFull, specsText } from './logic';
-import { checkSshKey } from './ssh-logic';
+import { checkSshKey, isBlankSshKeyText } from './ssh-logic';
 import type { Computer, Server } from './types';
 
 const HEX24 = /^[0-9a-f]{24}$/;
@@ -144,7 +144,14 @@ export type CreateCheck =
   | { ok: true; body: Record<string, unknown>; name: string; auto: boolean }
   | { ok: false; errors: Record<string, string>; envErrors: EnvError[] };
 
-export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'free'>[]): CreateCheck {
+/** KVM is refused on shared hardware (the API's 403): a free slice and a paid plan's server (Plus, Pro) alike, as
+ *  serverCpuKind reads them. Only a bare-metal server, or one whose kind is not known (the API answers then), may ask
+ *  for it. No server picked: nothing to refuse yet. */
+export function kvmShared(server: Pick<Server, 'free' | 'kind'> | undefined): boolean {
+  return !!server && serverCpuKind(server) === 'shared';
+}
+
+export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'free' | 'kind'>[]): CreateCheck {
   const errors: Record<string, string> = {};
   const n = nameOf(form);
   if (!/^[A-Za-z0-9_-]{3,100}$/.test(n.name)) errors.name = 'name';
@@ -153,12 +160,14 @@ export function check(form: CreateForm, servers: readonly Pick<Server, 'id' | 'f
   else if (n.name.toLowerCase() === 'rand' && !(n.auto && !trim(form.suggestion))) errors.name = 'nameReserved';
   const sv = servers.find((x) => String(x.id) === String(form.server));
   if (!sv) errors.server = 'server';
-  const ssh = trim(form.ssh) ? checkSshKey(form.ssh) : null;
-  if (ssh && !ssh.ok) errors.ssh = `ssh_${ssh.why}`;
+  // No key only when the field holds nothing but spaces and line breaks (the API's own blank rule): a BOM, VT or
+  // FF alone, or blank text over the size, is checked and refused, never sent as "no key".
+  const ssh = isBlankSshKeyText(form.ssh) ? null : checkSshKey(form.ssh);
+  if (ssh && !ssh.ok) errors.ssh = ssh.why === 'empty' ? 'ssh_notkey' : `ssh_${ssh.why}`;
   if (Array.from(form.comment).length > LIMITS.comment) errors.comment = 'commentLong';
   const col = normalizeHexColor(form.color);
   if (trim(form.color) && !col) errors.color = 'color';
-  if (form.kvm && sv?.free) errors.kvm = 'kvmFree';
+  if (form.kvm && kvmShared(sv)) errors.kvm = 'kvmShared';
   const env = parseEnv(form.env);
   if (env.errors.length) errors.env = env.errors[0]?.code ?? 'env';
   if (Object.keys(errors).length || !sv) return { ok: false, errors, envErrors: env.errors };
@@ -225,11 +234,11 @@ export function serverOptions(
     const full = serverFull(x);
     const n = !x.cap && !x.free && !o.inRealm && o.computers ? o.computers.filter((c) => c.server_id === x.id).length : null;
     const room = o.inRealm ? null : x.cap ? o.t('server.cap', { used: x.cap.used, max: x.cap.max }) : n !== null ? o.t('create.serverCount', { count: n }) : null;
-    const label = [`${countryFlag(x.cc)} ${x.name}`.trim(), x.place ? x.place.split(',')[0] : null, room].filter(Boolean).join(' · ');
-    // A size the server does not say is left out, never shown as 0; sizes by the kit's formatStorage.
+    const label = [flagged(x.cc, x.name), x.place ? x.place.split(',')[0] : null, room].filter(Boolean).join(' · ');
+    // A size the server does not say is left out, never shown as 0; memory by the kit's formatMemory.
     // Shared hardware counts vCPUs, a whole machine its own cores.
     const kind = serverCpuKind(x);
-    const specs = x.cpu === null ? undefined : x.ram === null ? coresText(x.cpu, kind, o.t) : specsText(x.cpu, formatStorage(x.ram), kind, o.t);
+    const specs = x.cpu === null ? undefined : x.ram === null ? coresText(x.cpu, kind, o.t) : specsText(x.cpu, formatMemory(x.ram), kind, o.t);
     return full ? { value: x.id, label, description: o.t('create.serverFull'), isDisabled: true } : { value: x.id, label, description: specs };
   };
   const out = [...active.filter((x) => !serverFull(x)).map(row), ...active.filter(serverFull).map(row)];

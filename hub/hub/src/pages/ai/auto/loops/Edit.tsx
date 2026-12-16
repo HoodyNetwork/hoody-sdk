@@ -17,7 +17,7 @@
 //     faq, the form through a Why, an outcome through a FaqLink beside it.
 import { chatListRoutes, coreSource, providers, versionRoute } from '@core';
 import {
-  ActionBar, Band, Button, DetailBody, DetailHeader, Facts, Verdict, Checkbox, ConfirmDialog, Drawer, FaqLink, ItemList, LinkButton, Outcome, ReasonButton, Row, Select, Stack, StatusLine, TextButton, TextField, Why,
+  ActionBar, Band, Button, DetailBody, DetailHeader, Facts, Checkbox, ConfirmDialog, Drawer, FaqLink, FormSection, ItemList, LinkButton, Outcome, ReasonButton, Row, RowNote, Select, Stack, StatusLine, TextButton, TextField, Why,
   byLocale, formatDateTime, useStrings, type ActionSpec, type Fact, type MenuList, type Translate,
 } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -228,27 +228,29 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
   };
   const units = (['min', 'h', 'd'] as const).map((u) => ({ value: u, label: t(`u.${u}`) }));
   return (
-    <Stack gap={4}>
-      <TextField label={t('f.prompt')} description={t('f.promptHelp')} multiline rows={4} value={draft.prompt} onChange={(v) => set({ prompt: v })} {...(promptRequired ? { isRequired: true } : {})} errorMessage={shown === 'prompt' ? t('p.prompt') : undefined} />
-      <Row gap={3} align="start" wrap>
-        <TextField className={s.every} label={t('f.every')} inputMode="numeric" value={draft.every} onChange={(v) => set({ every: v })} errorMessage={shown === 'every' ? t('p.every') : undefined} />
-        <Select<Unit> className={s.unit} label={t('f.unit')} value={draft.unit} onChange={(u) => set({ unit: u })} options={units} />
-      </Row>
-      <Row gap={3} align="start" wrap>
-        <Select<End>
-          width="sm"
-          label={t('f.ends')}
-          value={draft.ends ?? undefined}
-          onChange={(e) => set({ ends: e })}
-          options={(Object.keys(ENDS) as End[]).map((e) => ({ value: e, label: t(`end.${e}`) }))}
-          errorMessage={shown === 'endsShort' ? t('p.endsShort') : shown === 'endsPick' ? t('p.endsPick') : undefined}
-        />
-        <TextField className={s.every} label={t('f.maxRuns')} inputMode="numeric" value={draft.maxRuns} onChange={(v) => set({ maxRuns: v })} errorMessage={shown === 'maxRuns' ? t('p.maxRuns') : undefined} />
-      </Row>
-      <Checkbox label={t('f.fireNow')} isSelected={draft.fireNow} onChange={(v) => set({ fireNow: v })} />
-      <Row gap={3} align="start" wrap>
+    <Stack gap={0}>
+      <FormSection label={t('f.prompt')}>
+        <TextField label={t('f.prompt')} description={t('f.promptHelp')} multiline rows={4} value={draft.prompt} onChange={(v) => set({ prompt: v })} {...(promptRequired ? { isRequired: true } : {})} errorMessage={shown === 'prompt' ? t('p.prompt') : undefined} />
+      </FormSection>
+      <FormSection title={t('f.schedule')}>
+        <div className={s.pair}>
+          <TextField label={t('f.every')} inputMode="numeric" value={draft.every} onChange={(v) => set({ every: v })} errorMessage={shown === 'every' ? t('p.every') : undefined} />
+          <Select<Unit> label={t('f.unit')} value={draft.unit} onChange={(u) => set({ unit: u })} options={units} />
+        </div>
+        <Checkbox label={t('f.fireNow')} isSelected={draft.fireNow} onChange={(v) => set({ fireNow: v })} />
+      </FormSection>
+      <FormSection title={t('f.limits')}>
+        <div className={s.pair}>
+          <Select<End>
+            label={t('f.ends')}
+            value={draft.ends ?? undefined}
+            onChange={(e) => set({ ends: e })}
+            options={(Object.keys(ENDS) as End[]).map((e) => ({ value: e, label: t(`end.${e}`) }))}
+            errorMessage={shown === 'endsShort' ? t('p.endsShort') : shown === 'endsPick' ? t('p.endsPick') : undefined}
+          />
+          <TextField label={t('f.maxRuns')} inputMode="numeric" value={draft.maxRuns} onChange={(v) => set({ maxRuns: v })} errorMessage={shown === 'maxRuns' ? t('p.maxRuns') : undefined} />
+        </div>
         <TextField
-          width="sm"
           label={t('f.maxCost')}
           description={t('f.maxCostHelp')}
           inputMode="decimal"
@@ -256,23 +258,24 @@ function LoopForm({ draft, onChange, computer, prefilled = false, promptRequired
           onChange={(v) => set({ maxCost: v })}
           errorMessage={shown === 'maxCost' ? t('p.maxCost') : shown === 'maxCostBig' ? t('p.tooBig') : undefined}
         />
-        <TextField
-          width="sm"
-          label={t('f.maxWall')}
-          description={t('f.maxWallHelp')}
-          inputMode="numeric"
-          value={draft.maxWall}
-          onChange={(v) => set({ maxWall: v })}
-          errorMessage={shown === 'maxWall' ? t('p.maxWall') : shown === 'maxWallBig' ? t('p.tooBig') : undefined}
-        />
-        <Select<Unit> width="sm" label={t('f.maxWallUnit')} value={draft.wallUnit} onChange={(u) => set({ wallUnit: u })} options={units} />
-      </Row>
-      {/* A Replace links the loop-change answer; a new loop the loop basics. */}
-      {prefilled ? (
-        <Why question={t('f.memoryQ')} faq={{ item: byId.loopChange, label: t('more.change') }}>{t('f.memory', { computer })}</Why>
-      ) : (
-        <Why question={t('f.memoryQ')} faq={{ item: byId.autoKinds, label: t('more.kinds') }}>{t('f.memory', { computer })}</Why>
-      )}
+        <div className={s.pair}>
+          <TextField
+            label={t('f.maxWall')}
+            description={t('f.maxWallHelp')}
+            inputMode="numeric"
+            value={draft.maxWall}
+            onChange={(v) => set({ maxWall: v })}
+            errorMessage={shown === 'maxWall' ? t('p.maxWall') : shown === 'maxWallBig' ? t('p.tooBig') : undefined}
+          />
+          <Select<Unit> label={t('f.maxWallUnit')} value={draft.wallUnit} onChange={(u) => set({ wallUnit: u })} options={units} />
+        </div>
+        {/* A Replace links the loop-change answer; a new loop the loop basics. */}
+        {prefilled ? (
+          <Why question={t('f.memoryQ')} faq={{ item: byId.loopChange, label: t('more.change') }}>{t('f.memory', { computer })}</Why>
+        ) : (
+          <Why question={t('f.memoryQ')} faq={{ item: byId.autoKinds, label: t('more.kinds') }}>{t('f.memory', { computer })}</Why>
+        )}
+      </FormSection>
     </Stack>
   );
 }
@@ -437,9 +440,9 @@ export function LoopDetailFrame({ row, computer, status, facts }: LoopActionsPro
       <DetailHeader title={row.prompt} status={status} actions={bar} />
       <DetailBody>
         <Stack gap={4}>
-          {row.group === 'paused' ? <Verdict label={tl('d.pausedLabel')} next={tl('d.pausedNext')}>{tl('d.pausedNote')}</Verdict> : null}
+          {row.group === 'paused' ? <RowNote>{tl('d.pausedNote')} {tl('d.pausedNext')}</RowNote> : null}
           {body}
-          <Facts items={facts} columns={1} />
+          <Facts items={facts} layout="spec" featured={0} />
         </Stack>
       </DetailBody>
     </>

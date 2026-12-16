@@ -8,6 +8,7 @@ import strings from './Voice.strings.en.json';
 
 export type { CaptionLine, CaptionStripProps } from './CaptionStrip';
 
+/** Terminal CaptionStrip — place supporting text beside the content it describes. */
 export const CaptionStrip: typeof Web.CaptionStrip = ({ you, bot }) => {
   const t = useStrings(strings);
   if (!you?.text && !bot?.text) return null;

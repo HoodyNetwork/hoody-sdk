@@ -87,6 +87,10 @@
 }
 
 /* heading={false}: a fold inside a list row. Small type, no block padding, so the row keeps its own height. */
+.rowFold[data-expanded] .panel {
+  padding-block-end: var(--sp-2);
+}
+
 .rowFold .trigger {
   padding-block: 0;
   font-size: var(--fs-sm);

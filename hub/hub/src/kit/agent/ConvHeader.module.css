@@ -7,7 +7,8 @@
   gap: var(--sp-3);
   min-width: 0;
   padding: var(--sp-2) var(--sp-4);
-  border-block-end: var(--bw) solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-card);
 }
 
 .text { flex: 1; min-width: 0; }
@@ -48,6 +49,8 @@
 }
 
 .meta li { min-width: 0; overflow-wrap: anywhere; }
+.meta li > svg { vertical-align: text-bottom; margin-inline-end: var(--sp-1); }
+.folder { font-family: var(--font-mono); }
 
 /* The model chip: the ghost chip New chat's composer uses, at the meta row's height. When the row is short (a phone, a long
    model name) the model's name is cut first (Button `shrink`: an ellipsis, the touch floor kept), so where it runs stays. */
@@ -92,7 +95,19 @@
 
 .head[data-size='xs'] .text { display: contents; }
 .head[data-size='xs'] .back { grid-area: 1 / 1; margin-inline-end: var(--sp-3); }
-.head[data-size='xs'] .title { grid-area: 1 / 2; align-self: center; }
+/* Two short lines fit beside the touch controls without making the row taller. */
+.head[data-size='xs'] .title {
+  grid-area: 1 / 2;
+  align-self: center;
+  font: var(--t-section);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .head[data-size='xs'] .actions { grid-area: 1 / 3; margin-inline-start: var(--sp-3); }
 
 .head[data-size='xs'] .where,

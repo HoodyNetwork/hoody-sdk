@@ -1,5 +1,4 @@
-// Detail header, the line under the name: server · project · Current computer. The "·" between items and the rule that
-// no line starts or ends with one are CSS (parts.module.css .headLine / .headItem).
+// The detail header's location, project and realms wrap as whole items.
 import type { ReactNode } from 'react';
 import s from './parts.module.css';
 

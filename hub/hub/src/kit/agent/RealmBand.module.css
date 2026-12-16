@@ -6,10 +6,10 @@
 }
 
 .details {
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
   border: var(--bw) solid var(--hx-line-2);
-  border-top: 0;
+  border-block-start: 0;
   border-radius: 0 0 var(--r-1) var(--r-1);
-  background: var(--hx-bg);
-  font-size: var(--fs-sm);
+  background: var(--hx-card);
+  font: var(--t-body);
 }

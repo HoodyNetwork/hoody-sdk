@@ -3,19 +3,19 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search ┌──────────────────────────────────────────────────────────┐options ▾
-     Title│ New note                                           Esc × │
+     Title│ New note                                           Esc × │ed ↓
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
-     Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
-     Deplo│ computer will see it.                                    │       ⋯█
-     Readi│                                                          │       ⋯█
-     Meeti│ Title                                                    │       ⋯█
-     Trip │ ┃                                                  [Now] │       ⋯█
-     Backu│ Now: name it with the date and time                      │       ⋯█
+     W Wee│ On atlas · Work. Everyone who opens Notes on atlas sees  │ ago   ⋯█
+     D Dep│ it.                                                      │ ago   ⋯█
+     R Rea│                                                          │ ago   ⋯█
+     M Mee│ Title                                                    │rday   ⋯█
+     T Tri│ ┃                                                  [Now] │ ago   ⋯█
+     B Bac│ Now: name it with the date and time                      │ ago   ⋯█
  ▾ boreali│                                                          │        █
-     Stagi│                                                          │       ⋯█
-     Custo│                                       [Cancel]   Create  │       ⋯█
-     Launc└──────────────────────────────────────────────────────────┘       ⋯█
-     Open questions                    Work            —                     ⋯█
+     S Sta│                                                          │ ago   ⋯█
+     C Cus│                                       [Cancel]   Create  │ ago   ⋯█
+     L Lau└──────────────────────────────────────────────────────────┘ ago   ⋯█
+     O Open questions                    Work                                ⋯█
    cedar This computer is stopped. Computers                                  █
    dune This computer is starting. Its notes show when it is ready. Computers █
    ember This computer needs attention before its notes can be read. Computers█

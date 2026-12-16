@@ -1,8 +1,10 @@
- ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools     ▄
-  Try this  Realms  Topics  Keyboard  Look                                     ▀
- it once and it gets real computers, terminals, displays, browsers and
- files.
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Guide
+ How to use Hoody: ask your agent, connect your own tools, and find every
+ link.
+  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools    ▄
+  Try this  Realms  Topics  Keyboard  Look
+ terminals, displays, browsers and files.
   AI chats
   Coding agents   Keep your account key out of browser code and source
   CLI             files.
@@ -19,6 +21,4 @@
                    hoody.withComputer('c0a7…00a1');
                   sdk.hoody.com  SDK quick start  Make a key
 
-
- ── Skills ───────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

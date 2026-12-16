@@ -31,5 +31,6 @@
   "aiu.unavailable": "지금은 사용량을 확인할 수 없어요.",
   "aiu.noAccess": "현재 로그인 방식으로는 AI 사용량이 표시되지 않아요.",
   "aiu.throttle": "너무 자주 조회했어요. 1분 후에 다시 시도하세요.",
-  "aiu.loadErr": "AI 사용량을 불러오지 못했어요."
+  "aiu.loadErr": "AI 사용량을 불러오지 못했어요.",
+  "aiu.retry": "다시 시도"
 }

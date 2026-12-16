@@ -3,10 +3,10 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ /            [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ /
 
  ✗ Couldn't read this folder
-   The files program sent an answer the Hub can't read. Try again.
+   The files program sent an answer the Hub can't read.
    [Try again]
    ▸ Details
 

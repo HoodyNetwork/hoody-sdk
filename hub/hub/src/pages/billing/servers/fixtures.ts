@@ -51,35 +51,38 @@ const base: Listing = {
   terms: [term(30, 6900), term(90, 18900), term(365, 69000)],
 };
 
-/** The disk groups a summary like "2 x 1.92 TB NVMe" names (a TB is 1024 GB here); none when it does not parse. */
+/** The disk groups a summary like "2 x 1.92 TB NVMe" names (a TB is 1000 GB, as disks are sold); none when it does not parse. */
 function groupsOf(summary: string): commerceRules.MarketDisk[] {
   const m = /^(?:(\d+) x )?([\d.]+) (GB|TB) (\w+)$/.exec(summary);
   if (!m) return [];
-  const size = Number(m[2]) * (m[3] === 'TB' ? 1024 : 1);
+  const size = Number(m[2]) * (m[3] === 'TB' ? 1000 : 1);
   return [{ count: m[1] ? Number(m[1]) : 1, gb: Math.round(size), type: m[4] ?? null, iface: null, model: null }];
 }
 
-// A listing's disk kinds and groups follow its summary unless it names its own. An offer row carries no RAM type,
-// RAM speed, IPv6, machine kind or category (the offers rail has none of those fields).
+// A listing's disk kinds and groups follow its summary unless it names its own. Non-Falkenstein listings omit the
+// Falkenstein region unless they name one. An offer row carries no RAM type, RAM speed, IPv6, machine kind or category.
 const l = (o: Partial<Listing>): Listing => {
   const summary = o.diskSummary ?? base.diskSummary;
+  const country = o.country ?? base.country;
+  const city = o.city ?? base.city;
+  const region = o.region ?? (country === 'DE' && city === 'Falkenstein' ? base.region : '');
   const offer = o.kind === 'offer' ? { ramType: '', ramMhz: null, region: '', ipv6: null, isVm: null, category: null, diskSummary: '' } : {};
-  return { ...base, disks: groupsOf(summary), ...offer, ...o, diskTypes: o.diskTypes ?? diskTypesOf([], summary) };
+  return { ...base, region, disks: groupsOf(summary), ...offer, ...o, diskTypes: o.diskTypes ?? diskTypesOf([], summary) };
 };
 
 export const listings: Listing[] = [
   l({ id: 'l01', name: 'Frankfurt L', disks: [{ count: 2, gb: 512, type: 'NVMe', iface: 'PCIe', model: 'Samsung PM9A1' }], featured: true, stockLeft: 2, terms: [term(30, 6900, null, 3), term(90, 18900, null, 7), term(365, 69000, null, 7)] }),
   l({ id: 'l02', name: 'Frankfurt M', cores: 8, threads: 16, ramGb: 64, diskGb: 512, diskSummary: '512 GB NVMe', cpu: 'AMD Ryzen 7 3700X', cpuScore: 24000, stockLeft: 9, terms: [term(30, 3900), term(90, 10500), term(365, 38000)] }),
-  l({ id: 'l03', name: 'Tokyo L', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 2', cpu: 'AMD EPYC 7502P', cores: 32, threads: 64, ramGb: 256, ramType: 'DDR4 ECC', ramMhz: 2933, diskGb: 20224, diskSummary: '2 x 1.92 TB NVMe + 2 x 8 TB HDD', disks: [{ count: 2, gb: 1966, type: 'NVMe', iface: 'PCIe', model: null }, { count: 2, gb: 8192, type: 'HDD', iface: 'SATA', model: 'Toshiba MG08' }], isVm: null, category: 'storage', ipv6: false, cpuScore: 56000, stockLeft: 1, deliveryHours: 0, terms: [term(30, 17900, 4900), term(90, 49900)] }),
+  l({ id: 'l03', name: 'Tokyo L', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 2', cpu: 'AMD EPYC 7502P', cores: 32, threads: 64, ramGb: 256, ramType: 'DDR4 ECC', ramMhz: 2933, diskGb: 19840, diskSummary: '2 x 1.92 TB NVMe + 2 x 8 TB HDD', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: null }, { count: 2, gb: 8000, type: 'HDD', iface: 'SATA', model: 'Toshiba MG08' }], isVm: null, category: 'storage', ipv6: false, cpuScore: 56000, stockLeft: 1, deliveryHours: 0, terms: [term(30, 17900, 4900), term(90, 49900)] }),
   l({ id: 'l04', name: 'Singapore M', country: 'SG', city: 'Singapore', datacenter: 'Example DC 3', cpu: 'Intel Xeon E-2288G', cores: 8, threads: 16, ramGb: 64, diskGb: 960, diskSummary: '2 x 480 GB SSD', cpuScore: 21000, cpuScoreType: 'passmark', bandwidthMbps: 500, trafficUnlimited: false, trafficTb: 20, deliveryHours: 2, terms: [term(30, 8900, null, 0), term(90, 24900, null, 0)] }),
-  l({ id: 'l05', name: 'Ashburn M', country: 'US', city: 'Ashburn', datacenter: 'Example DC 4', cpu: 'Intel Xeon Gold 6226R', cpuAlt: 'Xeon Cascade Lake 12C', cores: 12, threads: 24, ramGb: 96, diskGb: 1000, diskSummary: '1 TB NVMe', disks: [{ count: 1, gb: 1000, type: null, iface: null, model: null }], cpuScore: 29000, terms: [term(30, 7900), term(90, 21900), term(180, 41900)] }),
+  l({ id: 'l05', name: 'Ashburn M', country: 'US', city: 'Ashburn', region: 'Virginia', datacenter: 'Example DC 4', cpu: 'Intel Xeon Gold 6226R', cpuAlt: 'Xeon Cascade Lake 12C', cores: 12, threads: 24, ramGb: 96, diskGb: 1000, diskSummary: '1 TB NVMe', disks: [{ count: 1, gb: 1000, type: null, iface: null, model: null }], cpuScore: 29000, terms: [term(30, 7900), term(90, 21900), term(180, 41900)] }),
   l({ id: 'l06', name: 'Singapore S', country: 'SG', city: 'Singapore', datacenter: 'Example DC 5', cpu: 'Intel Core i5-13500', cores: 4, threads: 8, ramGb: 32, diskGb: 500, diskSummary: '500 GB NVMe', cpuScore: 17000, stockLeft: 12, terms: [term(30, 3000), term(90, 7900)] }),
   l({ id: 'l07', ramType: 'DDR5', name: 'Tokyo M', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 6', cpu: 'AMD Ryzen 9 7950X', cores: 16, threads: 32, ramGb: 128, diskGb: 2000, diskSummary: '2 x 1 TB NVMe', cpuScore: 62000, stockLeft: 3, terms: [term(30, 11900), term(90, 32900), term(365, 119000)] }),
   l({ id: 'l08', name: 'Frankfurt S', cpu: 'AMD Ryzen 7 5700X', cores: 8, threads: 16, ramGb: 64, diskGb: 1000, diskSummary: '2 x 500 GB NVMe', cpuScore: 25000, stockLeft: 6, terms: [term(30, 3400), term(90, 9400)] }),
-  l({ id: 'o01', kind: 'offer', cpuScoreType: null, name: 'Frankfurt XL', city: 'Frankfurt', datacenter: 'Example DC 7', cpu: 'AMD EPYC 7443P', cores: 24, threads: 48, ramGb: 256, diskGb: 3840, diskSummary: '2 x 1.92 TB NVMe', disks: [{ count: 2, gb: 1966, type: 'NVMe', iface: 'PCIe', model: 'Micron 7450' }], cpuScore: null, stockLeft: null, deliveryHours: 72, setupMinutes: 30, terms: [term(30, 14900, 2900, 14), term(90, 41900, null, 14)] }),
+  l({ id: 'o01', kind: 'offer', cpuScoreType: null, name: 'Frankfurt XL', city: 'Frankfurt', datacenter: 'Example DC 7', cpu: 'AMD EPYC 7443P', cores: 24, threads: 48, ramGb: 256, diskGb: 3840, diskSummary: '2 x 1.92 TB NVMe', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: 'Micron 7450' }], cpuScore: null, stockLeft: null, deliveryHours: 72, setupMinutes: 30, terms: [term(30, 14900, 2900, 14), term(90, 41900, null, 14)] }),
   l({ id: 'o02', kind: 'offer', cpuScoreType: null, name: 'Ashburn XL', country: 'US', city: 'Ashburn', datacenter: 'Example DC 8', cpu: 'AMD EPYC 9354P', cores: 32, threads: 64, ramGb: 512, diskGb: 7680, diskSummary: '4 x 1.92 TB NVMe', cpuScore: null, stockLeft: null, deliveryHours: 120, setupMinutes: null, terms: [term(30, 29900, 5900), term(90, 84900)] }),
   l({ id: 'o03', kind: 'offer', cpuScoreType: null, name: 'Singapore XL', country: 'SG', city: 'Singapore', datacenter: 'Example DC 9', cpu: 'Intel Xeon E-2386G', cores: 6, threads: 12, ramGb: 64, diskGb: 1000, diskSummary: '1 TB NVMe', cpuScore: null, stockLeft: 2, deliveryHours: 48, terms: [term(30, 6400, 1900)] }),
-  l({ id: 'u01', name: 'Ashburn S', country: 'US', city: 'Ashburn', datacenter: 'Example DC 10', terms: [], stockLeft: 0, cores: 2, threads: 4, ramGb: 4, diskGb: 80, diskSummary: '80 GB SSD', cpu: 'Intel Xeon E-2124', cpuScore: 8000, deliveryHours: null }),
+  l({ id: 'u01', name: 'Ashburn S', country: 'US', city: 'Ashburn', region: 'Virginia', datacenter: 'Example DC 10', terms: [], stockLeft: 0, cores: 2, threads: 4, ramGb: 4, diskGb: 80, diskSummary: '80 GB SSD', cpu: 'Intel Xeon E-2124', cpuScore: 8000, deliveryHours: null }),
 ];
 
 const reservation = (o: Partial<Reservation> & { id: string }): Reservation => ({
@@ -100,16 +103,18 @@ const reservation = (o: Partial<Reservation> & { id: string }): Reservation => (
 
 export const reservations: Reservation[] = [
   // Quoted when paid, before the offer's terms changed (the offer now holds 14 days, a $29 setup fee).
-  reservation({ id: 'r01', name: 'Frankfurt XL', quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 10, rentalCents: 15300, setupFeeCents: 2500 } }),
-  reservation({ id: 'r02', name: 'Ashburn XL', days: 90, paidCents: 84900, cores: 32, ramGb: 512, diskGb: 7680, readyBy: NOW - 2 * DAY, createdAt: NOW - 9 * DAY }),
-  reservation({ id: 'r03', name: 'Singapore XL', state: 'fulfilled', serverId: '64b0c0ffee0000000000a003', rentalId: '64b0c0ffee0000000000b003', quoted: { deliveryHours: 48, setupMinutes: 20, holdDays: 0, rentalCents: 6900, setupFeeCents: 1400 }, paidCents: 8300, cores: 6, ramGb: 64, diskGb: 1000, readyBy: NOW - 5 * DAY, createdAt: NOW - 8 * DAY }),
-  reservation({ id: 'r04', name: 'Frankfurt XL', state: 'refunded', days: 90, paidCents: 41900, readyBy: null, createdAt: NOW - 30 * DAY }),
-  reservation({ id: 'r05', name: 'Tokyo L', state: 'fulfilled', quoted: { deliveryHours: null, setupMinutes: null, holdDays: null, rentalCents: null, setupFeeCents: null }, days: null, paidCents: null, cores: null, ramGb: null, diskGb: null, readyBy: null, createdAt: NOW - 60 * DAY }),
+  reservation({ id: 'r01', city: 'Frankfurt', country: 'DE', name: 'Frankfurt XL', quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 10, rentalCents: 15300, setupFeeCents: 2500 } }),
+  reservation({ id: 'r02', city: 'Ashburn', country: 'US', name: 'Ashburn XL', days: 90, paidCents: 84900, quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 14, rentalCents: 82000, setupFeeCents: 2900 }, cores: 32, ramGb: 512, diskGb: 7680, readyBy: NOW - 2 * DAY, createdAt: NOW - 9 * DAY }),
+  reservation({ id: 'r03', city: 'Singapore', country: 'SG', name: 'Singapore XL', state: 'fulfilled', serverId: '64b0c0ffee0000000000a003', rentalId: '64b0c0ffee0000000000b003', quoted: { deliveryHours: 48, setupMinutes: 20, holdDays: 0, rentalCents: 6900, setupFeeCents: 1400 }, paidCents: 8300, cores: 6, ramGb: 64, diskGb: 1000, readyBy: NOW - 5 * DAY, createdAt: NOW - 8 * DAY }),
+  reservation({ id: 'r04', city: 'Frankfurt', country: 'DE', name: 'Frankfurt XL', state: 'refunded', days: 90, paidCents: 41900, quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 14, rentalCents: 39000, setupFeeCents: 2900 }, readyBy: null, createdAt: NOW - 30 * DAY }),
+  reservation({ id: 'r05', city: 'Tokyo', country: 'JP', name: 'Tokyo L', state: 'fulfilled', quoted: { deliveryHours: null, setupMinutes: null, holdDays: null, rentalCents: null, setupFeeCents: null }, days: null, paidCents: null, cores: null, ramGb: null, diskGb: null, readyBy: null, createdAt: NOW - 60 * DAY }),
 ];
 
 /** A reservation as GET /reservations answers it (its offer snapshot in the offer rail's raw fields). */
 function rawReservation(r: Reservation): Record<string, unknown> {
   const snap: Record<string, unknown> = { name: r.name };
+  if (r.city) snap.city = r.city;
+  if (r.country) snap.country = r.country;
   if (r.cores !== null) snap.cpu_cores = r.cores;
   if (r.ramGb !== null) snap.ram_gb = r.ramGb;
   if (r.diskGb !== null) snap.disks = [{ capacity_gb: r.diskGb, count: 1 }];

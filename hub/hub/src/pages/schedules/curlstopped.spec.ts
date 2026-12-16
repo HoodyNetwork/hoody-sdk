@@ -17,7 +17,7 @@ for (const width of [1440, 1100, 390]) {
       await expect(page.getByText(/At least 0/)).toHaveCount(0);
       await expect(page.getByText(strings['line.curl_stopped'])).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`curlstopped-page-${width}.png`) });
-      await page.getByRole('button', { name: strings['action.new'] }).first().click(); // first: in partial-empty the page header and the incomplete-list empty state each offer New
+      await page.getByRole('button', { name: strings['action.new'] }).click();
       const web = page.getByRole('dialog').getByRole('button', { name: new RegExp(strings['new.web']) });
       await expect(web).toContainText(strings['new.webBody']);
       await expect(page.getByRole('dialog').getByText(/Curl is stopped/)).toHaveCount(0);

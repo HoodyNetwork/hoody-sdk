@@ -67,7 +67,7 @@ describe('Buy a plan: the term row in the drawer', () => {
     await within(dialog).findByLabelText(strings['co.summary'], undefined, { timeout: 20000 });
     const terms = within(dialog).getByRole('radiogroup', { name: strings['buy.termLabel'] });
     const summary = within(dialog).getByLabelText(strings['co.summary']);
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
     expect(terms.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(terms).getByRole('radio', { name: strings['term.yearly'] })).toHaveAttribute('aria-checked', 'true');
@@ -94,14 +94,16 @@ describe('Buy a plan: the term row in the drawer', () => {
   }, 60000);
 });
 
-describe('Upgrade: what to know before paying is one warn notice', () => {
-  it('the fall back, the downtime and the one-way warning sit in one notice, as a short list', async () => {
+describe('Upgrade: what to know before paying sits inside the summary card', () => {
+  it('the fall back, the downtime and the one-way warning sit inside the upgrade summary card', async () => {
     resetUnknownCheckouts();
-    await renderPage(page, { state: 'checkout-upgrade-fallback', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-max' });
+    await renderPage(page, { state: 'checkout-upgrade-fallback', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: strings['up.confirm'] }, { timeout: 20000 });
-    const notices = dialog.querySelectorAll('[data-notice="warn"]');
-    expect(notices).toHaveLength(1);
-    expect(notices[0]!.querySelectorAll('li').length).toBeGreaterThanOrEqual(3);
+    const card = within(dialog).getByRole('group', { name: strings['up.to'] });
+    expect(card.textContent).toContain(strings['up.downtime'].replace('{{server}}', 'n12'));
+    expect(card.textContent).toContain(strings['up.oneWay'].replace('{{server}}', 'n12'));
+    expect(card.textContent).toMatch(/monthly/i);
+    expect(dialog.querySelectorAll('[data-notice="warn"]')).toHaveLength(0);
   });
 });

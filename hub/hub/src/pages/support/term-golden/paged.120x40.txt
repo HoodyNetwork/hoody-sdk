@@ -3,19 +3,26 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Board                 │  3 loaded, more to load  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │    Subject                                      Status                   Last message
-                       │  ▌ • Computer will not start after resize       ! Waiting for you        9 days ago
-On atlas ▾             │      Invoice shows the wrong country            ◷ Waiting for support    9 days ago
- Programs              │    • Refund for the October charge              · Closed                 9 days ago
- Schedules             │                                                                                   [Load more]
- Scripts               │
- Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What should I never put in a ticket?
- AI                    │  ▸ Why does my message look plain?
- VMs                   │  ▸ Why is there a limit on tickets?
+ Email               3 │  3 loaded, more to load  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │    Subject                                          Last message  Status
+ Demo                  │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
+ Vault                 │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
+                       │    • Refund for the October charge                    9 days ago  · Closed
+On atlas ▾             │                                                                                    [Load more]
+ Programs              │
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What should I never put in a ticket?
+ Tunnels               │  ▸ Why does my message look plain?
+ Notes                 │  ▸ Why is there a limit on tickets?
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
+▌Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

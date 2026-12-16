@@ -260,10 +260,10 @@ describe('every save path, with an edit still in the form while its save runs', 
     registerTargets([{ id: 'c1', project_id: 'p1', server_name: 'sv1' }]);
     held = true;
     await host(botAt(), undefined, 'workers');
-    await userEvent.click(screen.getByRole('switch', { name: /^Claude Code/ }));
+    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }));
     await saveNow();
     expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm', 'acp'], worker_delegated_agent: 'claude' });
-    await userEvent.click(await screen.findByRole('radio', { name: strings['workers.default.acp'] }));   // an edit kept while it runs
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(`^${strings['routing.mode.suggest']}`) }));   // an edit kept while it runs
     const saved: Workers = { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '' };
     await act(async () => setBot(botAt({ workers: saved, guardrailRevision: 7 })));
     await flush();
@@ -271,8 +271,8 @@ describe('every save path, with an edit still in the form while its save runs', 
     await act(async () => release(7));
     await flush();
     expect(band()).toBeNull();
-    expect((screen.getByRole('switch', { name: /^Claude Code/ }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole('radio', { name: strings['workers.default.acp'] })).toBeChecked();
+    expect((screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('radio', { name: new RegExp(`^${strings['routing.mode.suggest']}`) })).toBeChecked();
     await act(async () => setBot(botAt({ workers: { ...saved, model: 'claude-sonnet-5-5' }, guardrailRevision: 8 })));
     await flush();
     expect(band()).not.toBeNull();
@@ -334,8 +334,8 @@ describe('stored guardrails with padded or blank lines', () => {
   // Set through the API: the agent trims each line and drops blank ones when it uses them, and so does a save of this form.
   const padded = ['  No deletes. ', '', 'Ask first.  ', '   '];
   const saveOff = () => {
-    const b = screen.getByRole('button', { name: /^Save/ });
-    return b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
+    const b = screen.queryByRole('button', { name: /^Save/ });
+    return b === null || b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
   };
 
   it('the form opens clean: nothing to save, nothing to discard', async () => {
@@ -652,6 +652,9 @@ describe('a refusal belongs to the save that answered it', () => {
     expect(failedSave()).toBeNull();
     if (code === 'bot_changed') {
       expect(gone()).not.toBeNull();
+      expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+      // Even if the user types again, Save stays disabled because the Bot is gone.
+      await userEvent.type(sec === 'behaviour' ? instructions() : rulesBox(), ' More.');
       expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
     } else {
       expect(band()).not.toBeNull();

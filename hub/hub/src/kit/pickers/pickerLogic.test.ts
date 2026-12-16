@@ -1,3 +1,5 @@
+// Picker ordering and incremental grouping preserve the input and the selected order.
+import { memoGroups } from '../listMemo';
 import { describe, expect, it } from 'vitest';
 import { arrange, filterItems, groupItems, orderItems, type PickerItem, toggled } from './pickerLogic';
 
@@ -7,6 +9,22 @@ const ITEMS: PickerItem[] = [
   { id: 'c3', label: 'Plain', group: 'Shared', description: 'north south' },
   { id: 'd4', label: 'Last', group: 'Mine' },
 ];
+
+it('reuses unchanged sections, keeps the old snapshot and regroups when a row moves', () => {
+  const group = memoGroups<PickerItem>(groupItems, (a, b) => a.id === b.id && a.group === b.group);
+  const first = group(ITEMS);
+  expect(group(ITEMS.slice())).toBe(first);
+  const changed = ITEMS.slice();
+  changed[1] = { ...changed[1]!, label: 'Updated' };
+  const second = group(changed);
+  expect(second[0]).toBe(first[0]);
+  expect(second[2]).toBe(first[2]);
+  expect(first[1]!.rows[0]!.label).toBe('Ünits');
+  expect(second[1]!.rows[0]!.label).toBe('Updated');
+  const moved = changed.map(item => item.id === 'b2' ? { ...item, group: 'Mine' } : item);
+  expect(group(moved)).toEqual(groupItems(moved));
+  expect(group(ITEMS)).toEqual(first);
+});
 
 describe('filterItems', () => {
   it('leaves everything for a blank query', () => {

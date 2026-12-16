@@ -1,8 +1,7 @@
 // Vitest: the Bare metal inspectors are built from kit structure. The listing's order is a kit Ledger with its total,
 // its delivery and what happens after the term are facts, "Good to know" lists its sentences in the open, and the
 // footer says what the balance means in a line above its buttons, in the kit's warn look only when the balance falls
-// short. The reservation's
-// money is a Ledger and "View computers on this server" sits in the inspector's footer. The order footer stays a
+// short. A reservation has a timeline, a Ledger and a footer link for its server. The order footer stays a
 // door to the checkout only: its button is never drawn where nothing can be bought.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -70,13 +69,13 @@ describe('the listing inspector', () => {
 });
 
 describe('the order footer', () => {
-  it('a short balance: the reason is a warn line above the buttons, and Rent still opens the checkout', async () => {
+  it('a short balance: the reason is a warn notice in the footer, and Rent still opens the checkout', async () => {
     resetUnknownCheckouts();
     const { router } = await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-balance-short' });
     const reason = await screen.findByText(/short$/, {}, WAIT);
     expect(reason.closest('[class*="footerNotice"]'), 'the reason is the footer notice').not.toBeNull();
     expect(reason.closest('[class*="pill"]'), 'a sentence is not a status pill').toBeNull();
-    expect(reason.closest('[data-notice="warn"]'), 'a shortfall takes the kit warn look').not.toBeNull();
+    expect(reason.closest('[data-notice="warn"]'), 'a shortfall takes the kit warn notice').not.toBeNull();
     expect(pageClasses(reason), 'no page colour').toEqual([]);
     const rent = within(footer()!).getByRole('button', { name: strings['buy.rent'] });
     expect(rent).toBeEnabled();
@@ -128,6 +127,19 @@ describe('the reservation inspector', () => {
     const total = list.querySelector<HTMLElement>('[data-ledger-total]')!;
     expect(total).toHaveTextContent(strings['col.res.paid']);
     expect(total).toHaveTextContent(money(17800));
+    expect(total).toBeVisible();
+    const progress = screen.getByRole('list', { name: strings['res.timeline'] });
+    expect([...progress.querySelectorAll('li')].map((step) => step.dataset.step)).toEqual(['ordered', 'paid', 'delivery']);
+    expect(progress.querySelector('[data-step="ordered"] time')).toHaveAttribute('datetime');
+    // The amount is said once, as the ledger's total: the timeline's Paid step only marks the step.
+    expect(progress.querySelector('[data-step="paid"]')).not.toHaveTextContent('$');
+    let inspector: HTMLElement = progress;
+    while (!inspector.contains(list)) inspector = inspector.parentElement!;
+    expect(inspector.textContent?.split(money(17800)).length, 'the inspector says the paid amount once').toBe(2);
+    expect(progress.querySelector('[data-step="delivery"]')).toHaveAttribute('data-state', 'wait');
+    const deadline = progress.querySelector('[data-step="delivery"] time');
+    expect(deadline).toHaveTextContent(/^Arrives in 3 days \(.*\d:\d\d/);
+    expect(deadline).toHaveAttribute('datetime');
   }, SLOW);
 
   it('the hold quoted with the order is a fact of its terms', async () => {
@@ -140,11 +152,40 @@ describe('the reservation inspector', () => {
   it('a delivered reservation: View computers on this server is the footer action', async () => {
     const { router } = await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r03' });
     await screen.findByText(strings['res.detail.delivered'], {}, WAIT);
+    const progress = screen.getByRole('list', { name: strings['res.timeline'] });
+    expect(progress.querySelector('[data-step="target"] time')).toHaveTextContent(/^Promised by /);
+    expect(progress.querySelector('[data-step="outcome"]')).toHaveTextContent(strings['res.delivered']);
+    expect(progress.querySelector('[data-step="outcome"] time')).toBeNull();
     const view = within(footer()!).getByRole('button', { name: strings['res.viewServer'] });
     expect(screen.getAllByRole('button', { name: strings['res.viewServer'] })).toHaveLength(1);
     await userEvent.click(view);
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     expect(router.state.location.search).toMatchObject({ server: '64b0c0ffee0000000000a003' });
+  }, SLOW);
+
+  it('an order whose amounts the API leaves out (a reader without financials) says "Not shown", not a missing receipt', async () => {
+    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r05' });
+    const progress = await screen.findByRole('list', { name: strings['res.timeline'] }, WAIT);
+    expect(progress.querySelector('[data-step="paid"]')).toBeNull();
+    const terms = document.querySelector<HTMLElement>(`dl[aria-label="${strings['res.detail.terms']}"]`)!;
+    let inspector: HTMLElement = progress;
+    while (!inspector.contains(terms)) inspector = inspector.parentElement!;
+    expect(within(inspector).getByText(strings['res.detail.paid'])).toBeVisible();
+    expect(within(inspector).getByText(strings['res.notShown'])).toBeVisible();
+    expect(inspector.querySelector('[data-ledger-total]')).toBeNull();
+    // The term is always in the API's answer, so a missing one is a plain dash, not a hidden amount.
+    expect(within(terms).getByText(strings['col.res.term']).closest('div')).toHaveTextContent(strings['res.dash']);
+    expect(document.body).not.toHaveTextContent(/Not recorded/);
+  }, SLOW);
+
+  it('a refund keeps the original receipt, without a delivery date or a link to a machine', async () => {
+    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r04' });
+    const progress = await screen.findByRole('list', { name: strings['res.timeline'] }, WAIT);
+    expect(progress.querySelector('[data-step="outcome"]')).toHaveTextContent(strings['res.returned']);
+    expect(progress.querySelector('[data-step="target"]')).toBeNull();
+    expect(screen.getByText(strings['res.returnHint'])).toBeVisible();
+    expect(document.querySelector('[data-ledger-total]')).toHaveTextContent(money(41900));
+    expect(footer()).toBeNull();
   }, SLOW);
 
   it('a reservation not delivered yet has no footer', async () => {

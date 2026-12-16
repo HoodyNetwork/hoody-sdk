@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New mailbox                                                                          [× Close]
+ Computers             │ A new inbox with its own address.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+▌Email               3 │ Name
+ Domains               │ ┃                                                                                 @hoody.email
+ Board                 │
+ Demo                  │ Domain
+ Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+                       │ │ (•) @hoody.email                           │ │ ( ) @hoodymail.test                        │
+On atlas ▾             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │ Your own domains are offered in All realms. [Show all realms]
+ Scripts               │
+ Logs                  │ Display name
+ Tunnels               │ │ ____________________________________________________________________________________________
+ Notes                 │ The name people see next to your address.
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Type a name.                                                                [Cancel]   Create
+ Typing · Esc leaves the field · Ctrl+K commands

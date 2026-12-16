@@ -37,6 +37,7 @@ export interface SshKeyHelpProps {
   computer?: string;
   /** The system shown first (defaults to the browser's). */
   os?: KeyOs;
+  /** Start expanded when uncontrolled. */
   defaultExpanded?: boolean;
   /** Puts a key made here into the form's field ("Use this key"), with the file it was downloaded as. Without it,
    *  the public line is shown to copy. It answers whether the key was taken: true (or a promise of true) folds this
@@ -80,7 +81,9 @@ const sameKey = (a: string, b: string): boolean => a.trim().split(/\s+/).slice(0
 export interface SshKeyFinishProps {
   /** The key file's name as it was downloaded (sshKeyFileName). */
   file: string;
+  /** Host to use in the example connection command. */
   host?: string;
+  /** Operating system to show instructions for. */
   os?: KeyOs;
 }
 
@@ -96,6 +99,7 @@ export function SshKeyFinish({ file, host, os }: SshKeyFinishProps) {
   );
 }
 
+/** Show the available instructions for providing a public key. */
 export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, useSets, sentKeys, isDisabled }: SshKeyHelpProps) {
   const t = useStrings(strings);
   const [shown, setShown] = useState<KeyOs>(() => os ?? guessKeyOs());

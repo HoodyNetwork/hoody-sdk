@@ -1,0 +1,66 @@
+// An ItemList row that opens something shows a chevron after its title at rest, inside the
+// control, so it takes the title's own press; a plain row shows none. And an ActionBar names its size, and its ⋯ is the
+// Button's marked three-dot button (the hooks the ⋯'s height rule reads).
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { act, render, screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ActionBar } from './ActionBar';
+import { ItemList } from './ItemList';
+
+async function show(ui: () => ReactElement) {
+  const history = createMemoryHistory({ initialEntries: ['/'] });
+  const router = createRouter({ routeTree: createRootRoute({ component: ui }), history });
+  await act(async () => {
+    render(<RouterProvider router={router} />);
+    await router.load();
+  });
+}
+afterEach(() => vi.restoreAllMocks());
+
+describe('ItemList: an open row shows that it opens', () => {
+  it('a button row and a link row carry the chevron inside the control; a plain row carries none', async () => {
+    await show(() => (
+      <ItemList
+        label="Rules"
+        items={[
+          { id: 'a', title: 'After delivery', onOpen: () => undefined },
+          { id: 'b', title: 'Docs', href: '/guide' },
+          { id: 'c', title: 'Plain row' },
+        ]}
+      />
+    ));
+    const rows = within(screen.getByRole('list', { name: 'Rules' })).getAllByRole('listitem');
+    const button = within(rows[0]!).getByRole('button', { name: /After delivery/ });
+    expect(button.querySelector('svg')).not.toBeNull();
+    expect(within(rows[1]!).getByRole('link', { name: /Docs/ }).querySelector('svg')).not.toBeNull();
+    expect(rows[2]!.querySelector('svg')).toBeNull();
+    // The chevron follows the title's words in the control.
+    expect(button.textContent).toBe('After delivery');
+    expect(button.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+  });
+});
+
+describe('ActionBar: the hooks the ⋯ height rule reads', () => {
+  it('names its size, and marks its ⋯ as the three-dot button', async () => {
+    await show(() => (
+      <ActionBar
+        label="Subdomain"
+        primary={{ id: 'change', label: 'Change name', onPress: () => undefined }}
+        menu={[{ id: 'copy', label: 'Copy', onAction: () => undefined }]}
+      />
+    ));
+    const bar = screen.getByRole('group', { name: 'Subdomain' });
+    expect(bar).toHaveAttribute('data-size', 'md');
+    const more = bar.querySelector('[data-more]');
+    expect(more).not.toBeNull();
+    expect(more?.tagName.toLowerCase()).toBe('button');
+  });
+
+  it('a small bar says so', async () => {
+    await show(() => (
+      <ActionBar label="Small" size="sm" primary={{ id: 'go', label: 'Go', onPress: () => undefined }} menu={[{ id: 'copy', label: 'Copy', onAction: () => undefined }]} />
+    ));
+    expect(screen.getByRole('group', { name: 'Small' })).toHaveAttribute('data-size', 'sm');
+  });
+});

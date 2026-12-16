@@ -18,13 +18,14 @@ export function AttachList({ label, big, children }: { label: string; big?: bool
   return <ul className={s.attList} aria-label={label} {...(big ? { 'data-big': '' } : {})}>{children}</ul>;
 }
 
-/** An image shows its thumbnail when it has one (else the display glyph); a text file shows the files glyph. `onBroken`: the
- *  browser could not draw the image (the host then stops showing it as one). */
+/** An image shows its thumbnail when it has one (else the display glyph); any other file shows the document glyph (`file`,
+ *  never the folder of `files`). `onBroken`: the browser could not draw the image (the host then stops showing it as one). */
 export function AttachThumb({ kind, url, onBroken }: { kind: 'image' | 'text'; url?: string | null; onBroken?: () => void }) {
-  if (kind === 'text') return <Icon name="files" />;
+  if (kind === 'text') return <Icon name="file" />;
   return url ? <AttachPicture look="thumb" url={url} alt="" onBroken={onBroken} /> : <Icon name="display" />;
 }
 
+/** Identify one attachment and expose its removal action. */
 export function AttachChip({ kind, url, name, meta, action, onBroken, itemRef, title }: {
   kind: 'image' | 'text'; url?: string | null; name: string; meta?: string; action?: ReactNode;
   /** More about the file than its name (where it was saved), shown on hover. */

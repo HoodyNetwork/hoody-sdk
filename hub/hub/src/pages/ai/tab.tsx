@@ -31,7 +31,8 @@ const LoopsList = lazy(() => import('./auto/loops/List').then((m) => ({ default:
 const TodosList = lazy(() => import('./auto/todos/List').then((m) => ({ default: m.TodosList })));
 const Workflows = lazy(() => import('./auto/workflows/List').then((m) => ({ default: m.Workflows })));
 const SkillsView = lazy(() => import('./knowledge/skills/List'));
-const InstructionsView = lazy(() => import('./knowledge/instructions/InstructionsView'));
+// On the web in a Stack (the editor's content height on a phone); in the terminal alone, so its page scrolls in the screen.
+const InstructionsRoute = lazy(() => import('./knowledge/instructions/InstructionsRoute'));
 const MemoryView = lazy(() => import('./knowledge/memory/Memory'));
 const SafetyView = lazy(() => import('./safety').then((m) => ({ default: m.SafetyView })));
 const GitHubAccounts = lazy(() => import('./settings/connections/Accounts'));
@@ -186,7 +187,7 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
     case 'skills':
       return <SkillsView computer={computer} />;
     case 'instructions':
-      return <InstructionsView />;
+      return <InstructionsRoute />;
     case 'memory':
       return <MemoryView computer={computer.name} />;
     case 'workflows':

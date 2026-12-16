@@ -23,7 +23,7 @@ interface Row {
   state: 'running' | 'unknown' | 'done';
 }
 
-const MB = 1024 * 1024;
+const MB = 1000 * 1000; // file sizes count in thousands (kit/format.ts formatBytes), so these read "38 MB of 50 MB" and "1.2 GB"
 const ROWS: Row[] = [
   { id: 'photos', item: 'row.photos', progress: { done: 38 * MB, total: 50 * MB }, state: 'running' },
   { id: 'video', item: 'row.video', progress: { done: 1200 * MB, total: null }, state: 'running' },

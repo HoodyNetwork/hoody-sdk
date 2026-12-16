@@ -1,11 +1,13 @@
 // The writes' outcomes at the top of the page. A held change is core's: one pending banner per send core
 // holds (from this page, an earlier visit, a reload or another tab) with Check again (a fresh `me`; only a proof frees
 // it) and the kit's warned Stop watching. It never says failed and never offers to send again. A definite refusal is
-// a note with its words; banned, forbidden and anything unmapped take the kit's own words.
+// a note with its words; banned, forbidden and anything unmapped take the kit's own words; a refusal of the code itself
+// says only to change the code, since its words are at the field.
 import { OutcomeBanner } from '@kit';
 import type { HeldRow } from '@core';
 import type { Said, Write } from '../data';
 import type { T } from './types';
+import { FIELD_REFUSALS } from './useCodeForm';
 
 const codeOf = (row: HeldRow): string => {
   const c = (row.identity as { code?: unknown } | null)?.code;
@@ -40,6 +42,9 @@ export function NoteBanner({ t, said, onClose }: { t: T; said: Said | null; onCl
   const note = said?.note;
   if (!said || !note || note.kind === 'held') return null;
   if (note.kind === 'kit') return <OutcomeBanner kind={note.outcome} error={said.error} attempt={said} onDismiss={onClose} />;
+  // A refusal of the code itself (taken, invalid, reserved): its words are the field's, so the line says it did not go
+  // through and to change the code, with the refusal's Details.
+  if (FIELD_REFUSALS.has(note.k)) return <OutcomeBanner kind="failed" body={t('create.refused')} error={said.error} attempt={said} onDismiss={onClose} />;
   // Another change of the code may have gone through: nothing was sent.
   return <OutcomeBanner kind={note.k === 'change.checkFirst' ? 'not_sent' : 'failed'} body={note.v ? t(note.k, note.v) : t(note.k)} error={said.error} attempt={said} onDismiss={onClose} />;
 }

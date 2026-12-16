@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                              ┌─ atlas is in 30 realms ─────────────────────────────┐
-▌Computers             │                                         │ ┃ /  Search realms                                  │
- Files                 │   Computers   Servers   Projects        │                                                     │
- Bots                  │  ━━━━━━━━━━━────────────────────────────│ █   Personal                            f1f1…f1f1 ⧉ │
- Board                 │                                         │ █   Acme client                         f2f2…f2f2 ⧉ │
- Demo                  │  ‹ Computers  Esc                       │ █   Lab                                 f3f3…f3f3 ⧉ │
- Vault                 │  atlas  ● Running                       │ █   Unnamed realm                       1010…1010 ⧉ │
-                       │  SG n12 · Home base · █  Personal █  Acm│ █   Unnamed realm                       1111…1111 ⧉ │
-On atlas ▾             │                                         │ █   Unnamed realm                       1212…1212 ⧉ │
- Programs              │   Overview   Connect   Permissions   Por│ █   Unnamed realm                       1313…1313 ⧉ │
- Schedules             │  ━━━━━━━━━━─────────────────────────────│ █   Unnamed realm                       1414…1414 ⧉ │
- Scripts               │  SSH address  atlas.ssh.cloud.example  ⧉│ █   Unnamed realm                       1515…1515 ⧉ │
- Logs                  │  [□ off] Show usage                     │ █   Unnamed realm                       1616…1616 ⧉ │
- Tunnels               │  i Off. Turn it on to read CPU, memory a│ █   Unnamed realm                       1717…1717 ⧉ │
- Notes                 │                                         │ █   Unnamed realm                       1818…1818 ⧉ │
- AI                    │  ── On atlas ───────────────────────────│ █   Unnamed realm                       1919…1919 ⧉ │
- VMs                   │  Programs   1 of 3 running ›            │ █   Unnamed realm                       1a1a…1a1a ⧉ │
-                       │  Backups    See the list ›              │ █   Unnamed realm                       1b1b…1b1b ⧉ │
-Account                │  Addresses  1 of your own ›             │ █   Unnamed realm                       1c1c…1c1c ⧉ │
- Plans & Billing       │  Files      Open in Files ›             │ █   Unnamed realm                       1d1d…1d1d ⧉ │
- Referrals             │  Schedules  Commands on a timer ›       │ █   Unnamed realm                       1e1e…1e1e ⧉ │
- Keys and tokens       │                                         │ █   Unnamed realm                       1f1f…1f1f ⧉ │
- API                   │                                         │ █   Unnamed realm                       2020…2020 ⧉ │
- Notifications      26 │                                         │ █   Unnamed realm                       2121…2121 ⧉ │
- Account               │  ── Access ─────────────────────────────│ █   Unnamed realm                       2222…2222 ⧉ │
-                       │  SSH key                 SHA256:Xq0hF1x…│ █   Unnamed realm                       2323…2323 ⧉ │
- + Rent servers        │                          Replace on Conn│ █   Unnamed realm                       2424…2424 ⧉ │
- Guide                 │                                         │ █   Unnamed realm                       2525…2525 ⧉ │
- Support               │  Who can open its        [Access of atla│ █   Unnamed realm                       2626…2626 ⧉ │
-                       │  programs                               │ █   Unnamed realm                       2727…2727 ⧉ │
-                       │                                         │ █   Unnamed realm                       2828…2828 ⧉ │
-                       │  ── Where it runs ──────────────────────│ █   Unnamed realm                       2929…2929 ⧉ │
-                       │  Server      SG n12 ⧉ copy              │ █   Unnamed realm                       2a2a…2a2a ⧉ │
-                       │  Kind        A whole machine of your own│                                                     │
-                       │  Location    SG Singapore               │                                                     │
-                       │  Datacenter  SIN-DC1                    │                                     [Manage realms] │
-                       │                                         └─────────────────────────────────────────────────────┘
-                       │  Realms      █  Personal █  Acme client █  Lab +27 more · Manage
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects        ┌─ atlas is in 30 realms ─────────────────────────────┐
+▌Computers             │  ━━━━━━━━━━━────────────────────────────│ ┃ /  Search realms                                  │
+ Files                 │                                         │                                                     │
+ Bots                  │  ‹ Computers  Esc                       │ █   Personal                            f1f1…f1f1 ⧉ │
+ Email               3 │  atlas  ● Running  Current computer     │ █   Acme client                         f2f2…f2f2 ⧉ │
+ Domains               │  SG n12 · Singapore · Home base · █  Per│ █   Lab                                 f3f3…f3f3 ⧉ │
+ Board                 │                                         │ █   Unnamed realm                       1010…1010 ⧉ │
+ Demo                  │   Overview   Connect   Permissions   Por│ █   Unnamed realm                       1111…1111 ⧉ │
+ Vault                 │  ━━━━━━━━━━─────────────────────────────│ █   Unnamed realm                       1212…1212 ⧉ │
+                       │                                         │ █   Unnamed realm                       1313…1313 ⧉ │
+On atlas ▾             │                                         │ █   Unnamed realm                       1414…1414 ⧉ │
+ Programs              │  ── On atlas ───────────────────────────│ █   Unnamed realm                       1515…1515 ⧉ │
+ Schedules             │   Programs                    1 of 3 run│ █   Unnamed realm                       1616…1616 ⧉ │
+ Scripts               │  ◷ Backups                      See the │ █   Unnamed realm                       1717…1717 ⧉ │
+ Logs                  │   Addresses                    1 of your│ █   Unnamed realm                       1818…1818 ⧉ │
+ Tunnels               │   Files                        Open in F│ █   Unnamed realm                       1919…1919 ⧉ │
+ Notes                 │   Schedules              Commands on a t│ █   Unnamed realm                       1a1a…1a1a ⧉ │
+ AI                    │   Logs                        What it lo│ █   Unnamed realm                       1b1b…1b1b ⧉ │
+ VMs                   │   Bots                     Bots working │ █   Unnamed realm                       1c1c…1c1c ⧉ │
+                       │   Board                    Pin it to a b│ █   Unnamed realm                       1d1d…1d1d ⧉ │
+                       │   SSH keys                 All your SSH │ █   Unnamed realm                       1e1e…1e1e ⧉ │
+                       │                                         │ █   Unnamed realm                       1f1f…1f1f ⧉ │
+                       │                                         │ █   Unnamed realm                       2020…2020 ⧉ │
+                       │  ── Features ───────────────────────────│ █   Unnamed realm                       2121…2121 ⧉ │
+                       │  What this computer has, on or off. Some│ █   Unnamed realm                       2222…2222 ⧉ │
+Account                │  be changed here.                       │ █   Unnamed realm                       2323…2323 ⧉ │
+ Plans & Billing       │  ── Software ───────────────────────────│ █   Unnamed realm                       2424…2424 ⧉ │
+ Referrals             │                                         │ █   Unnamed realm                       2525…2525 ⧉ │
+ Keys and tokens       │  Hoody Kit                              │ █   Unnamed realm                       2626…2626 ⧉ │
+ API                   │  Terminal, files, desktop, browser, edit│ █   Unnamed realm                       2727…2727 ⧉ │
+ Notifications      26 │  the Hoody agent. Chosen when the comput│ █   Unnamed realm                       2828…2828 ⧉ │
+ Account               │  made; it can't be changed after.       │ █   Unnamed realm                       2929…2929 ⧉ │
+                       │  ● On                                   │ █   Unnamed realm                       2a2a…2a2a ⧉ │
+ + Rent servers        │                                         │                                                     │
+ Guide                 │  Developer kit                          │                                                     │
+ Support             2 │  Node.js, Bun, Rust, Go, TypeScript and │                                     [Manage realms] │
+                       │  linters. Chosen when the computer was m└─────────────────────────────────────────────────────┘
+hub.example.test       │  it can't be changed after.                             +27 more · Manage
  Typing · Esc leaves the field · Ctrl+K commands

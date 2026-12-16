@@ -5,9 +5,13 @@
 // The same view serves the AI tab, the dock and tiles; the size class sets the column width.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button, LinkButton, cx } from '../controls/Button';
-import { TextButton } from '../controls/Link';
-import { formatRelative } from '../format';
+import { Link, TextButton } from '../controls/Link';
+import { Disclosure } from '../controls/Disclosure';
+import { SR_ONLY } from '../controls/SrOnly';
+import { formatDateTime } from '../format';
 import { Icon } from '../icons';
+import { Heading } from '../layouts/anatomy/Heading';
+import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
 import { HoodyLoader } from '../states/HoodyLoader';
 import { Skeleton } from '../states/States';
@@ -22,11 +26,14 @@ import { NeedsBar } from './NeedsBar';
 import { Prose, ReplyBox, ReplyFooter } from './Reply';
 import { Author, SentText, useAgentName } from './SentMessage';
 import { ResultRow } from './ResultRow';
+import { RetryDialog } from './RetryDialog';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
-import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type GateEntry, type RowAction } from './source';
+import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type CreditLinks, type SendOutcome, type GateEntry, type RowAction } from './source';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
+import { useElapsedWords } from './elapsed';
+import { ReviewStrip } from './ReviewStrip';
 import type { SizeClass } from './useSizeClass';
 import strings from './SessionView.strings.en.json';
 import s from './SessionView.module.css';
@@ -62,6 +69,7 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
   const t = useStrings(strings);
   const why = useWhy();
   const [full, setFull] = useState(false);
+  const [retry, setRetry] = useState<{ source: ConversationSource; key: string; confirm: () => Promise<SendOutcome> } | null>(null);
   const src = row.source;
   if (!isActive(src) || !b.req) return null;
   const req = b.req;
@@ -69,7 +77,7 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
     // Checked again where the action is taken: the facts may have changed since the button was drawn.
     if (!src.can(METHOD[a]).ok) return;
     if (a === 'resend') void src.resend?.(req);
-    else if (a === 'retry') void src.retry?.(req);
+    else if (a === 'retry') void src.retry?.(req, confirm => setRetry({ source: src, key: req.key, confirm }));
     else if (a === 'withdraw') void src.withdraw?.(req, 'remove');
     else if (a === 'check') void src.check(req);
     else if (a === 'editQueued') {
@@ -83,6 +91,8 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
       if (r && r.k === 'text') row.onTakeBack?.(r.text);
     }
   };
+  const confirm = retry?.source === src && retry.key === req.key && on.includes('retry') && src.can('retry').ok
+    ? retry.confirm : null;
   const blocked = on.map((a) => src.can(METHOD[a])).find((c) => !c.ok);
   return (
     <>
@@ -91,24 +101,26 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
         {on.map((a, i) => (
           <span key={a} className={s.rowAction}>
             {i > 0 && <span aria-hidden="true">·</span>}
-            <TextButton isDisabled={!src.can(METHOD[a]).ok} onPress={() => press(a)}>{t(LABEL[a])}</TextButton>
+            <TextButton isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : LABEL[a])}</TextButton>
           </span>
         ))}
       </span>
       {blocked && !blocked.ok && <span>{why(blocked)}</span>}
       {full && <span role="status">{t('sv.editFull')}</span>}
+      {confirm && <RetryDialog confirm={confirm} close={() => setRetry(null)} />}
     </>
   );
 }
 
-function Block({ b, turnMenu, row, onReview, ownTime }: { b: ConvBlock; turnMenu?: TurnMenu; row?: RowCtx; onReview?: () => void; ownTime?: boolean }): ReactNode {
+function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, upgradeHref }: { b: ConvBlock; turnMenu?: TurnMenu; row?: RowCtx; onReview?: () => void; ownTime?: boolean; moveRetry?: boolean; onSwitchModel?: () => void; upgradeHref?: string }): ReactNode {
   const t = useStrings(strings);
   switch (b.k) {
     case 'user': {
-      const on = row ? rowActionsOn(b, row) : [];
+      const actions = row ? rowActionsOn(b, row) : [];
+      const on = moveRetry ? actions.filter(a => a !== 'retry') : actions;
       return (
         <div className={s.userWrap}>
-          <Author who="you" at={b.at} />
+          <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
           <div className={s.user}>
             <SentText text={b.text} />
             {b.files && b.files.length > 0 && (
@@ -131,27 +143,81 @@ function Block({ b, turnMenu, row, onReview, ownTime }: { b: ConvBlock; turnMenu
       if (!b.text) return null;
       return (
         <ReplyBox>
-          <Prose text={b.text} caret={b.streaming} marks />
+          {/* The turn's own review runs: this answer may still be replaced (one answer at a time, never two side by side). */}
+          {b.underReview && <p className={cx(s.line, s.outcome)} data-under-review=""><Icon name="info" size="sm" className={s.outcomeMark} />{t('sv.underReview')}</p>}
+          {b.explanation && !b.streaming ? (
+            <>
+              <p className={s.line}>
+                {b.explanation.text}
+                {b.explanation.link && <> <Link href={b.explanation.link.href} variant="inline">{b.explanation.link.label}</Link></>}
+              </p>
+              <Disclosure heading={false} title={t('sv.original')}>
+                <Prose text={b.text} marks />
+              </Disclosure>
+            </>
+          ) : <Prose text={b.text} caret={b.streaming} marks />}
           {b.cut && <p className={s.muted}>{b.cut}</p>}
           {b.final && !b.streaming && <ResultRow text={b.text} files={b.files} onReview={onReview} />}
           {/* When the answer was finished is in the Agent's header row over the turn (answeredAt), as "You" and its time are over a
               sent message: the foot keeps the actions and the cost. An earlier finished reply of the same turn keeps its own
               time in its foot (ownTime), so no time the data carries is lost. */}
-          {b.final && !b.streaming && <ReplyFooter text={b.text} cost={b.cost} at={ownTime ? b.at : null} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn }) : undefined} />}
+          {b.final && !b.streaming && <ReplyFooter text={b.text} cost={b.cost} at={ownTime ? b.at : null} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} />}
         </ReplyBox>
       );
     case 'decided': return <div className={s.ledger}><DecidedLine d={b.d} /></div>;
+    // The automatic review of the turn's work (or of the last work, asked for): its strip, with its own Stop when asked for.
+    case 'review': return <ReviewStrip b={b} source={row?.source} />;
     // An outcome of the turn (stopped, failed, may have gone through): its mark, then the host's words, unchanged.
     case 'line': {
-      const line = <p className={cx(s.line, s.outcome, b.tone === 'bad' && s.bad, b.tone === 'muted' && s.muted)} role={b.tone === 'info' ? undefined : 'note'}><Icon name={b.tone === 'bad' ? 'error' : 'info'} size="sm" className={s.outcomeMark} />{b.text}</p>;
+      if (b.credit) return <CreditCard text={b.text} links={b.credit} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />;
+      if (b.retryRefused) return <p className={cx(s.line, s.failureFrame)} role="note">{b.text}</p>;
+      if (b.heading) return <div className={s.section}><Heading>{b.text}</Heading></div>;
+      if (b.key.startsWith('ask.visit')) return <p className={s.line}>{b.text}</p>;
       // A turn whose outcome is not known: Check again reads the chat again (never sends), on an active source that can.
       const src = row?.source;
+      const held = b.trimHold;
+      if (held && src?.stopTrackingTrim && src.refreshHistory) return <HeldBand
+        text={b.text} readOnly={false} attempt={held} overlayId="chat-trim-stop"
+        onCheck={src.refreshHistory} onDismiss={() => src.stopTrackingTrim?.(held)}
+      />;
       const recheck = b.recheck && src && isActive(src) ? src.recheckOutcome : undefined;
-      if (recheck) return <div className={s.recheck}>{line}<RecheckButton onPress={recheck} /></div>;
       const go = b.link;
-      return go ? <div className={s.recheck}>{line}<LinkButton href={go.href} variant="secondary" size="sm" literal>{go.label}</LinkButton></div> : line;
+      const action = recheck ? <RecheckButton onPress={recheck} /> : go ? <LinkButton href={go.href} variant="secondary" size="sm" literal>{go.label}</LinkButton> : null;
+      if (b.tone === 'bad') {
+        return (
+          <div role="note">
+            <Band tone="danger" size="table" live="off" actions={action} /* noDetails: the transcript carries a recorded outcome, without a request error */>
+              {b.text}
+            </Band>
+          </div>
+        );
+      }
+      const line = <p className={cx(s.line, s.outcome)} role={b.tone === 'info' ? undefined : 'note'}><Icon name="info" size="sm" className={s.outcomeMark} />{b.text}</p>;
+      return action ? <div className={s.recheck}>{line}{action}</div> : line;
     }
   }
+}
+
+// noDetails: the payment result has recovery actions and the source exposes no provider response body.
+function CreditCard({ text, links, onSwitchModel, upgradeHref }: {
+  text: string; links: CreditLinks; onSwitchModel?: () => void; upgradeHref?: string;
+}) {
+  const t = useStrings(strings);
+  return (
+    <Band tone="neutral" className={s.creditCard}>
+      <div className={s.failureFrame}>
+        <div>{text}</div>
+        <div className={s.failureActions}>
+          {onSwitchModel
+            ? <Button variant="secondary" size="sm" onPress={onSwitchModel}>{t('sv.switchModel')}</Button>
+            : <LinkButton variant="secondary" size="sm" href={links.switchHref}>{t('sv.switchModel')}</LinkButton>}
+          {'upgradeHref' in links
+            ? <LinkButton variant="secondary" size="sm" href={upgradeHref ?? links.upgradeHref}>{t('sv.upgrade')}</LinkButton>
+            : <LinkButton variant="secondary" size="sm" href={links.modelsHref}>{t('sv.modelsAndKeys')}</LinkButton>}
+        </div>
+      </div>
+    </Band>
+  );
 }
 
 function RecheckButton({ onPress }: { onPress: () => void }) {
@@ -160,10 +226,16 @@ function RecheckButton({ onPress }: { onPress: () => void }) {
 }
 
 /** The host's menu for one finished turn: called only for a final reply that has its turn index; what it returns draws last in that reply's footer. */
-export type TurnMenu = (t: { key: string; turn: number }) => ReactNode;
+export type TurnMenu = (t: { key: string; turn: number; version?: object; reply?: string }) => ReactNode;
 
 export interface SessionViewProps {
+  /** Request another model for this chat. */
+  onSwitchModel?: () => void;
+  /** Destination for changing the current plan. */
+  upgradeHref?: string;
+  /** Conversation state and the operations available on it. */
   source: ConversationSource;
+  /** Choose the component size for the available space. */
   size: SizeClass;
   /** The person is typing in a composer: a gate card does not take focus. */
   typing?: boolean;
@@ -190,10 +262,12 @@ export interface ConvStop { busy: boolean; unknown?: boolean; onPress: () => voi
 const PHASE_WORD = {
   sending: 'sv.work.sending', working: 'sv.work.working', waiting: 'sv.work.waiting', stopping: 'sv.work.stopping', reconnecting: 'sv.work.reconnecting', catching_up: 'sv.work.catchingUp', lost: 'sv.work.lost',
 } as const satisfies Record<Exclude<TurnPhase['k'], 'idle'>, keyof typeof strings>;
+/** The working bar's word keys (the strings file also holds plural families, which `t` takes by their base). */
+export type WorkWordKey = Extract<keyof typeof strings, `sv.work.${string}`>;
 
 /** The working bar's words: what the turn waits on when that is known (compacting, a step, the reply being written, the model
  *  thinking), else the phase's own line ("Working…" for a turn that says nothing more). */
-export function workWord(phase: Exclude<TurnPhase, { k: 'idle' }>): keyof typeof strings {
+export function workWord(phase: Exclude<TurnPhase, { k: 'idle' }>): WorkWordKey {
   if (phase.k !== 'working') return PHASE_WORD[phase.k];
   if (phase.doing === 'compacting') return 'sv.work.compacting';
   if (phase.step) return 'sv.work.step';
@@ -205,7 +279,7 @@ export function workWord(phase: Exclude<TurnPhase, { k: 'idle' }>): keyof typeof
 /** The host's Stop as the working bar and the Needs-you bar draw it: the pressed Stop keeps focus and refuses a second press. */
 function StopButton({ stop }: { stop: ConvStop }) {
   const t = useStrings(strings);
-  return <Button variant="secondary" size="sm" icon="stop" busy={stop.busy} onPress={stop.onPress}>{t('sv.work.stop')}</Button>;
+  return <Button variant="secondary" size="sm" chip={false} icon="stop" busy={stop.busy} onPress={stop.onPress}>{t('sv.work.stop')}</Button>;
 }
 
 /** How long a running turn may plausibly be: a longer time, or one from a clock ahead of this one, is not the turn's and is not drawn. */
@@ -228,55 +302,38 @@ function turnClock(blocks: readonly ConvBlock[]): { since: number | undefined; s
   return { since: undefined, steps };
 }
 
-/** A running time as the step rows write theirs: seconds, then minutes and seconds, then hours and minutes. */
-function useElapsedWords(): (ms: number) => string {
-  const t = useStrings(strings);
-  return (ms) => {
-    const sec = Math.max(0, Math.floor(ms / 1000));
-    if (sec < 60) return t('sv.work.secs', { n: sec });
-    const m = Math.floor(sec / 60);
-    return m < 60 ? t('sv.work.mins', { m, s: sec % 60 }) : t('sv.work.hours', { h: Math.floor(m / 60), m: m % 60 });
-  };
-}
 
-/** The working bar: what the newest turn is doing now, pinned under the transcript so it never scrolls away, with the host's Stop.
- *  Its words are a status (announced when they change); the step beside them is not (it changes with every tool call), and neither
- *  is the meta at the end: how many steps the turn has taken, how long it has run (from when its message was sent) and, when
- *  nothing changed on this page for a while, for how long. `mark` is the snapshot: a new one is a change. */
-function WorkBar({ phase, stop, since, steps, mark }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null; since?: number; steps: number; mark: unknown }) {
+/** The pinned phase status and Stop. Timing and step counts stay outside the live region. A new snapshot
+ *  resets the time since the last update. */
+function WorkBar({ phase, stop, since, steps, mark, quietWords }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null; since?: number; steps: number; mark: unknown; quietWords: boolean }) {
   const t = useStrings(strings);
   const time = useElapsedWords();
   const now = useNow(true);
   // When this page last saw the conversation change.
   const [seen, setSeen] = useState(() => ({ mark, at: Date.now() }));
   if (seen.mark !== mark) setSeen({ mark, at: Date.now() });
-  const step = phase.k === 'working' ? phase.step : undefined;
   const words = t(workWord(phase));
   const ran = since === undefined ? -1 : now - since;
   const elapsed = phase.k !== 'lost' && phase.k !== 'catching_up' && ran >= 0 && ran < TURN_MAX_MS ? time(ran) : null;
   const still = seen.mark === mark ? now - seen.at : 0;
   const quiet = EXPECTS_UPDATES.has(phase.k) && still >= QUIET_AFTER_MS ? t('sv.work.quiet', { time: time(still) }) : null;
   const count = phase.k === 'working' && steps > 0 ? t('sv.work.stepN', { n: steps }) : null;
+  if (quietWords && !elapsed && !count && !quiet && !stop) return <span className={SR_ONLY} role="status">{words}</span>;
   return (
     <div className={s.work} data-work-bar data-phase={phase.k}>
-      <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <HoodyLoader />}</span>
-      <span className={s.workWords} role="status">{words}</span>
-      {step && (
-        <span className={s.workStep}>
-          <span className={s.stepTool}>{step.verb}</span>
-          {step.summary && <span className={s.stepSum} translate="no">{step.summary}</span>}
-        </span>
-      )}
-      {phase.k === 'catching_up' && <span className={s.workStep}>{t('sv.work.catchingUpWhy')}</span>}
-      {phase.k === 'working' && phase.doing === 'compacting' && <span className={s.workStep}>{t('sv.work.compactingWhy')}</span>}
-      {/* Not a live region: it changes every second. A screen reader reads it on demand; the words before it announce the state. */}
-      {(elapsed || count || quiet) && (
-        <span className={s.workMeta} data-work-meta="">
-          {quiet && <span className={s.workQuiet} data-work-quiet="">{quiet}</span>}
-          {count && <span data-work-steps="">{count}</span>}
-          {elapsed && <span className={s.workTime} data-work-elapsed="" title={t('sv.work.elapsed', { time: elapsed })}>{elapsed}</span>}
-        </span>
-      )}
+      <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <HoodyLoader size="md" />}</span>
+      <div className={s.workBody}>
+        <span className={quietWords ? SR_ONLY : s.workWords} role="status">{words}</span>
+        {phase.k === 'catching_up' && <span className={s.workStep}>{t('sv.work.catchingUpWhy')}</span>}
+        {phase.k === 'working' && phase.doing === 'compacting' && <span className={s.workStep}>{t('sv.work.compactingWhy')}</span>}
+        {(elapsed || count || quiet) && (
+          <span className={s.workMeta} data-work-meta="">
+            {count && <span data-work-steps="">{count}</span>}
+            {elapsed && <span className={s.workTime} data-work-elapsed="" title={t('sv.work.elapsed', { time: elapsed })}>{elapsed}</span>}
+            {quiet && <span className={s.workQuiet} data-work-quiet="">{quiet}</span>}
+          </span>
+        )}
+      </div>
       {stop && <span className={s.workEnd}><StopButton stop={stop} /></span>}
     </div>
   );
@@ -299,7 +356,9 @@ function queuedAfterCards(blocks: readonly ConvBlock[], cardWaits: boolean): { b
 function turnsOf(blocks: readonly ConvBlock[]): ConvBlock[][] {
   const out: ConvBlock[][] = [];
   for (const b of blocks) {
-    if (b.k === 'user' || b.k === 'summary' || out.length === 0 || (out[out.length - 1] as ConvBlock[])[0]?.k === 'summary') out.push([]);
+    const prev = out.at(-1)?.at(-1);
+    if (b.k === 'user' || b.k === 'summary' || b.k === 'line' && b.heading ||
+        b.operation && b.operation !== prev?.operation || prev?.k === 'line' && prev.heading && b.k !== 'line' || out.length === 0 || (out[out.length - 1] as ConvBlock[])[0]?.k === 'summary') out.push([]);
     (out[out.length - 1] as ConvBlock[]).push(b);
   }
   return out;
@@ -314,10 +373,14 @@ function answeredAt(turn: readonly ConvBlock[]): number | undefined {
   return undefined;
 }
 
-/** The turn's last block is a finished reply, so the turn ends with that reply's foot. */
-function endsWithFoot(turn: readonly ConvBlock[]): boolean {
-  const b = turn[turn.length - 1] as ConvBlock;
-  return b.k === 'reply' && !!b.text && b.final && !b.streaming;
+/** Place Retry with its outcome only when this turn supplies one matching message and one failure. */
+function retryPlacement(turn: readonly ConvBlock[], row: RowCtx) {
+  const messages = turn.filter(b => b.k === 'user' && b.operation && rowActionsOn(b, row).includes('retry'));
+  const [message] = messages;
+  if (messages.length !== 1 || message?.k !== 'user') return undefined;
+  const failures = turn.filter(b => b.k === 'line' && !b.heading && b.tone === 'bad' && b.operation === message.operation);
+  const [failure] = failures;
+  return failures.length === 1 && failure ? { message, failure } : undefined;
 }
 
 /** How near the end counts as the end: about one line of text. */
@@ -355,7 +418,8 @@ const wasAtEnd = (seen: { current: Seen }, el: HTMLElement) => {
   return (Math.abs(el.scrollTop - s.top) < 1 && s.sh - s.ch - el.scrollTop <= FOLLOW_LINE) || clamped(seen, el);
 };
 
-export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) {
+/** Render saved history, current work and outstanding decisions. */
+export function SessionView({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref }: SessionViewProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const agentName = useAgentName();
@@ -369,6 +433,12 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   // resized field); once they have scrolled up, never, and "Jump to newest" brings them back. Changes come from a new
   // snapshot, from DOM changes below it, and from size changes of the column and of every block in it.
   const [behind, setBehind] = useState(false);
+  const previousHistory = useRef(snap.historyVersion);
+  const [above, setAbove] = useState(false);
+  const latestSaved = useCallback(() => {
+    const saved = scroller.current?.querySelectorAll<HTMLElement>('[data-saved-message]');
+    return saved?.[saved.length - 1];
+  }, []);
   // Whether the first waiting gate's card is fully inside the visible log (the Needs-you bar shows when it is not), and
   // whether it can be: a card taller than the log never is, so Show cannot bring the log to its end.
   const [firstSeen, setFirstSeen] = useState(true);
@@ -389,6 +459,13 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     measureGate();
   }, [measureGate]);
   useLayoutEffect(follow, [snap, follow]);
+  useLayoutEffect(() => {
+    const version = previousHistory.current;
+    previousHistory.current = snap.historyVersion;
+    if (!version || version === snap.historyVersion) return;
+    const el = scroller.current, last = latestSaved();
+    setAbove(!!last && !!el && last.getBoundingClientRect().bottom <= el.getBoundingClientRect().top);
+  }, [snap.historyVersion, latestSaved]);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return undefined;
@@ -411,6 +488,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     const el = scroller.current;
     if (!el) return;
     if (el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_LINE) setBehind(false);
+    if (above && (latestSaved()?.getBoundingClientRect().bottom ?? Infinity) > el.getBoundingClientRect().top) setAbove(false);
     // A move of the position is noted with the layout it found; the late event of our own move (position unchanged) is not,
     // and a clamp is followed to the end, not noted as a move away from it.
     if (Math.abs(el.scrollTop - seen.current.top) >= 1) {
@@ -443,6 +521,8 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   // The host hands a Stop only while a turn can be stopped: with it the bar is never away, whatever else the snapshot says.
   const read = turnPhase(snap, { stopping: !!stop?.busy && !stop.unknown });
   const phase: TurnPhase = read.k === 'idle' && stop ? { k: 'working' } : read;
+  const writing = phase.k === 'working' && phase.writing && snap.blocks.some(b => b.k === 'reply' && b.streaming && !!b.text);
+  const row: RowCtx = { source, onTakeBack, takeBackFiles };
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const drawn = queuedAfterCards(snap.blocks, snap.gates.length > 0);
   // A message queued while a card waits is drawn after the card, which on a small screen can be below the visible log (the card
@@ -476,6 +556,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     return (
       <GateCard
         gate={g.gate}
+        declineRefused={g.declineRefused}
         pending={g.decision === 'sending'}
         unknown={g.decision === 'unknown'}
         gone={g.decision === 'unknown' && !!g.gone}
@@ -487,6 +568,9 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
         typing={typing}
         onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
         onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
+        onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
+          ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
+          : undefined}
         onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
         checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
         onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
@@ -497,25 +581,35 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   return (
     <div className={s.root} data-size={size}>
       {top}
+      {above && <TextButton onPress={() => { latestSaved()?.scrollIntoView({ block: 'center' }); setAbove(false); }}>{t('sv.above')}</TextButton>}
+      {snap.saved && <Band size="table" tone="neutral" className={s.savedPreview}>{t('sv.saved', { when: formatDateTime(snap.saved.at) })}</Band>}
       {/* The log scrolls at the pane's edge; the thread inside it is the column (capped and centred, as the rows pinned under it). */}
-      <div ref={scroller} className={s.column} role="log" tabIndex={-1} aria-label={t('sv.log')} onScroll={onScroll}>
+      <div ref={scroller} className={s.column} role="log" tabIndex={-1} aria-label={t('sv.log')} onScroll={onScroll}
+        onFocus={e => {
+          // Keep the whole keyboard outline inside the log's scroll padding.
+          if (e.target !== e.currentTarget && e.target.matches(':focus-visible'))
+            e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        }}>
         <div className={s.thread} data-thread="">
-        {/* This browser's saved copy, shown while the computer is read: said once, in the kit's band (nothing in it acts). */}
-        {snap.saved && <Band size="table" tone="neutral" className={s.saved}>{t('sv.saved', { when: formatRelative(snap.saved.at) })}</Band>}
+        {snap.older?.length ? <details className={s.saved}>
+          <summary>{t('sv.older')}</summary>
+          {snap.older.map(b => <div className={s.blk} key={b.key}><Block b={b} row={{ source }} ownTime={false} /></div>)}
+        </details> : null}
         {snap.gapTop && <p className={s.line}>{t('sv.gap')}</p>}
-        {reading ? <div className={s.reading}><p className={s.line}>{t('sv.reading')}</p><Skeleton variant="text" rows={4} /></div> : nothing ? empty : turnsOf(drawn.before).map((turn, n, all) => (
-          // The newest turn keeps its reply's actions in sight (Conversation.module.css); older ones show them on hover or focus.
-          // A turn that ends with its reply's foot (the actions' row, drawn or kept empty) says so: the rule under it comes closer.
-          <section key={(turn[0] as ConvBlock).key} className={s.turn} data-turn {...(n === all.length - 1 && !drawn.after.length ? { 'data-latest': '' } : {})} {...(endsWithFoot(turn) ? { 'data-foot': '' } : {})}>
+        {reading ? <div className={s.reading}><p className={s.line}>{t('sv.reading')}</p><Skeleton variant="text" rows={4} /></div> : nothing ? empty : turnsOf(drawn.before).map((turn, n, all) => {
+          const first = turn[0] as ConvBlock;
+          const recovery = retryPlacement(turn, row);
+          return <section key={first.key} className={s.turn} data-turn data-latest={n === all.length - 1 && !drawn.after.length ? '' : undefined} data-section={first.k === 'line' && first.heading ? '' : undefined}>
             {turn.map((b, i) => (
               <Fragment key={b.key}>
                 {/* Who answers: once per turn, above the Agent's first block (its steps, its reply, an outcome line). */}
-                {b.k !== 'user' && b.k !== 'summary' && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user') && <div className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} /></div>}
-                <div className={s.blk} data-k={b.k} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles }} onReview={onReview} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} /></div>
+                {b.k !== 'user' && b.k !== 'summary' && b.k !== 'review' && !(b.k === 'line' && (b.heading || b.key.startsWith('ask.visit'))) && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user') && <div className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} fallbackTime={b.area === 'recent' && !i ? t('sv.earlier') : undefined} /></div>}
+                <div className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>
+                {recovery && b === recovery.failure && <div className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div>}
               </Fragment>
             ))}
-          </section>
-        ))}
+          </section>;
+        })}
         {snap.gates.map((g) => <div key={gateIdOf(g)} className={s.gate} data-gate-key={gateIdOf(g)} {...(g === waiting[0] ? { 'data-gate-wrap': '' } : {})}>{gateCard(g)}</div>)}
         {/* Messages queued while a card waits come after it: the agent reads them once the card is answered. */}
         {!reading && drawn.after.map((b, n) => (
@@ -531,7 +625,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
       {behind && !(needsBar && showIsNewest) && <JumpToNewest onPress={toNewest} />}
       {needsBar
         ? <NeedsBar gates={waiting} onShow={showGate} end={stop ? <StopButton stop={stop} /> : undefined} />
-        : phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) && <WorkBar phase={phase} stop={stop} {...turnClock(snap.blocks)} mark={snap} />}
+        : phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) && <WorkBar phase={phase} stop={stop} {...turnClock(snap.blocks)} mark={snap} quietWords={!!writing} />}
     </div>
   );
 }

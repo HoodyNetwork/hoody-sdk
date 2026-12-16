@@ -43,6 +43,7 @@ function unprovenTurn(c: C.Conv): boolean {
   return !!t && C.running(t) && !t.s.turnId;
 }
 
+/** Chooses the chat loading state from the current session view. */
 export function loadPhase(s: LoadView): LoadPhase {
   // A band (stopped, starting, being set up, can't reach, connection lost) or a blocked or ended engine says what is waited on.
   if (s.band && s.band.k !== 'busy') return 'idle';

@@ -26,7 +26,7 @@ describe('Link', () => {
   const colourOf = (el: HTMLElement): string[] =>
     [...el.classList].flatMap((c) => [...linkCss.matchAll(new RegExp(`(?:^|\\s|,)\\.${c}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => /(?:^|;|\s)color:\s*([^;]+);/.exec(m[1] ?? '')?.[1]?.trim()).filter((x): x is string => Boolean(x)));
 
-  // "Blue go": a link that goes somewhere is blue whether it is running text (inline) or a page link
+  // A link that goes somewhere is blue whether it is running text (inline) or a page link
   // (nav, once grey); plain wraps a tile or tag and keeps its own colour.
   it('inline (default) and nav are link-coloured; plain never is', () => {
     render(

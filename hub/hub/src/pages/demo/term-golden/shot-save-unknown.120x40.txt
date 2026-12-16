@@ -1,12 +1,14 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Demo                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Edit item                                                                            [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ Name (unavailable)
- Board                 │ │ atlas-2
+ Computers             │ The new name will appear in the list and in item details.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Name (unavailable)
+ Domains               │ │ atlas-2
+ Board                 │
 ▌Demo                  │
- Vault                 │
-                       │ [Stop tracking this save]
+ Vault                 │ [Stop tracking this save]
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ◷ May have gone through                                                  [Close]  Check again
+hub.example.test       │ ◷ May have gone through                                                  [Close]  Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

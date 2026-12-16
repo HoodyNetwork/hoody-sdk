@@ -35,6 +35,12 @@ const fieldOf = (container: HTMLElement, text: string) =>
   [...container.querySelectorAll<HTMLElement>('[class*="listItem"]')].find((f) => f.textContent?.includes(text));
 
 describe('DataTable column meta listWraps', () => {
+  it.each([true, false])('a lead opts into spanning both lines with listWraps=%s', (listWraps) => {
+    const lead = col.accessor('size', { header: 'Size', meta: { list: 'lead', listWraps } });
+    const { container } = render(<DataTable label="Things" data={ROWS} columns={[lead, ...COLUMNS.slice(0, 2)]} getRowId={(r) => r.id} presentation="list" />);
+    expect(container.querySelector('[class*="listLeadCol"]')?.hasAttribute('data-meta-wraps')).toBe(listWraps);
+  });
+
   it('marks only its own list field as wrapping', () => {
     const { container } = render(<DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation="list" />);
     const wraps = fieldOf(container, 'Open port 8002');

@@ -1,15 +1,15 @@
  Buy a plan                                                           [× Close]
- Small
+ Plus
  ──────────────────────────────────────────────────────────────────────────────
 
-    ✓
+   ✓ Order summary
+   Plus is yours
+   Charged $10.00 to your wallet on Nov 11, 2026.
+   Paid until Dec 11, 2026. Your new server is in Frankfurt, Germany.
 
- Small is yours
 
- Charged $12.00 to your wallet on Nov 11, 2026.
 
- Paid until Dec 11, 2026. Your new server is in
- Frankfurt, Germany.
+
 
 
 

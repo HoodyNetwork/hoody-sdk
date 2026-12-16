@@ -123,7 +123,7 @@
   "folder.label": "Pasta ({{name}})",
   "folder.line": "{{path}} · {{computer}}",
   "folder.tabs": "Pasta",
-  "folder.tab.chats": "Chats",
+  "folder.tab.chats": "Conversas",
   "folder.tab.repository": "Repositório",
   "folder.tab.memory": "Memória",
   "folder.tab.automations": "Automações",

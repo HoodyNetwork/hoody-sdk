@@ -4,21 +4,21 @@
  schedule.
  / Search               Filters ▾                                             █
  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾              █
-     Script ↑                    Status           Address                     █
  ▾ atlas · 7                                                                  █
- ▌   Daily digest  Idea          ● Working        /daily-digest              ⋯█
-     Health check              ┌─────────────────────────────────────────────┐█
-     Notify me  Idea           │▌ →  Open                                    │█
-     Old report                │  ▷  Test                                    │█
-     Order status              │     Copy address                            │█
-     Stripe webhook            │─────────────────────────────────────────────│
-     Weather lookup            │     Delete…                                 │
- ▾ borealis · 3                └─────────────────────────────────────────────┘
-     i Runs an older Scripts program. You can read and test its scripts. To
-       change them, update the computer.
-     ─────────────────────────────────────────────────────────────────────────
-     Daily digest  Read-only     —                /daily-digest              ⋯
-     Order status  Read-only     —                /orders/:id                ⋯
-     Weather lookup  Read-only   —                /weather                   ⋯
- ▾ cedar · 0
+ ▌   Daily digest  Idea …                                ● Working…          ⋯█
+     /daily-digest · 30 calls t┌─────────────────────────────────────────────┐█
+     Health check…             │▌ →  Open                                    │█
+     /health · 5120 calls today│  ▷  Test                                    │█
+     Notify me  Idea …         │     Copy address                            │█
+     /notify · 9 calls today · │─────────────────────────────────────────────│█
+     Old report…               │     Delete…                                 │
+     /old-report · — · Open    └─────────────────────────────────────────────┘
+     Order status…                                          ✗ Failing…       ⋯
+     /orders/:id · 1290 calls today · 61 failed · Key
+     Stripe webhook…                                     ● Working…          ⋯
+     /webhooks/stripe · 88 calls today · 2 failed · Key
+     Weather lookup…                                     ● Working…          ⋯
+     /weather · 412 calls today · 3 failed · Open
+ ▾ borealis · 3 Runs an older Scripts program. You can read and test its scri…
+     Daily digest  Read-only …                                             — ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

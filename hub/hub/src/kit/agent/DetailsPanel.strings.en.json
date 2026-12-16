@@ -16,6 +16,7 @@
   "det.agent": "Agent",
   "det.model": "Model",
   "det.safety": "Anyone who can reach this computer's agent address can run code on {{computer}} as you. Treat that address like a key.",
+  "det.files": "File changes",
   "det.editsNote": "Edits made with the edit tools in this chat, read from the tools' own inputs. Commands and helpers may have changed other files: see the folder's Repository.",
   "det.editsNone": "No edits made with the edit tools yet.",
   "det.editsMore": "And {{n}} more not listed",
@@ -43,5 +44,13 @@
   "det.lost": "Your answer may be lost (no longer waiting): {{what}}",
   "det.helper": "asked by helper \"{{name}}\"",
   "det.helperAnon": "asked by a helper",
-  "det.show": "Show"
+  "det.show": "Show",
+  "det.tab.reviews": "Reviews",
+  "det.reviews.reading": "Reading this chat's reviews…",
+  "det.reviews.failed": "Couldn't read this chat's reviews",
+  "det.reviews.none": "No reviews yet",
+  "det.reviews.kept": "The computer keeps the reports of this chat's last 16 reviews.",
+  "det.reviews.asked": "You asked for this review · ended {{when}}",
+  "det.reviews.auto": "Automatic review · ended {{when}}",
+  "det.reviews.again": "Read again"
 }

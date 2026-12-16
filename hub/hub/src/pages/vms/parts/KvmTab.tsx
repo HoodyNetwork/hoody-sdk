@@ -28,6 +28,15 @@ const WORD_TONE: Record<Exclude<KvmWord, null>, Tone> = { on: 'ok', off: 'neutra
 const stateOf = (status: string): 'running' | 'stopped' | 'paused' | 'starting' | 'other' =>
   status === 'running' || status === 'stopped' || status === 'paused' ? status : /^(starting|creating|provisioning|restarting|pending)$/.test(status) ? 'starting' : 'other';
 
+const STATE_TONE: Record<'running' | 'stopped' | 'paused' | 'starting' | 'other', Tone> = {
+  running: 'ok',
+  starting: 'info',
+  stopped: 'neutral',
+  paused: 'neutral',
+  other: 'neutral',
+};
+
+/** The "KVM on computers" view: every computer of the shown realm with its server kind, KVM status and actions. */
 export function KvmTab() {
   const t = useStrings(strings);
   const go = useGo();
@@ -65,7 +74,8 @@ export function KvmTab() {
           const { target, action } = c.row.original;
           const w = wordOf(target.facts, action);
           if (!w) return null;
-          // Not possible says why in the cell itself: a shared server, a server that allows no VMs, an expired computer.
+          // Server column already says Shared; avoid repeating "No: shared server" on every shared row.
+          if (action.kind === 'blocked' && action.reason === 'shared') return '—';
           return <StatusPill tone={WORD_TONE[w]} dot>{action.kind === 'blocked' ? t(`kvm.pill.no.${action.reason}`) : t(`kvm.pill.${w}`)}</StatusPill>;
         },
       }),
@@ -73,7 +83,10 @@ export function KvmTab() {
         id: 'state',
         header: t('kvm.col.state'),
         meta: { width: '130px', priority: 3, list: false },
-        cell: (c) => t(`kvm.status.${stateOf(c.row.original.target.facts.status)}`),
+        cell: (c) => {
+          const st = stateOf(c.row.original.target.facts.status);
+          return <StatusPill tone={STATE_TONE[st]} dot>{t(`kvm.status.${st}`)}</StatusPill>;
+        },
       }),
     ],
     [t],
@@ -85,14 +98,14 @@ export function KvmTab() {
     const busy = flow.sending(target.id) || flow.held(target.id) !== null;
     const off = framed ? t('kvm.why.framed') : busy ? t('kvm.why.busy') : action.kind === 'turn' && action.step === 'wait' ? t('kvm.why.wait') : undefined;
     const out: RowActionEntry[] = [];
-    if (flow.startOffered(target)) out.push({ id: 'start', label: t('kvm.tab.startFor', { name }), short: t('kvm.start'), inline: true, isDisabled: framed, ...(framed ? { disabledReason: t('kvm.why.framed') } : {}), onAction: () => flow.start(target) });
+    if (flow.startOffered(target)) out.push({ id: 'start', label: t('kvm.tab.startFor', { name }), short: t('kvm.start'), isDisabled: framed, ...(framed ? { disabledReason: t('kvm.why.framed') } : {}), onAction: () => flow.start(target) });
     if (action.kind !== 'turn') return out;
     if (action.want) {
-      out.push({ id: 'on', label: t('kvm.tab.onFor', { name }), short: t('kvm.tab.on'), inline: true, isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
+      out.push({ id: 'on', label: t('kvm.tab.onFor', { name }), short: t('kvm.tab.on'), isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
       return out;
     }
     out.push({
-      id: 'open', label: t('kvm.tab.openFor', { name }), short: t('kvm.tab.open'), inline: true,
+      id: 'open', label: t('kvm.tab.openFor', { name }), short: t('kvm.tab.open'),
       onAction: () => { chooseComputer(r.row as Parameters<typeof chooseComputer>[0]); go(links.list); },
     });
     out.push({ id: 'off', label: t('kvm.tab.offFor', { name }), opens: true, isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
@@ -120,7 +133,7 @@ export function KvmTab() {
     return flow.held(r.target.id) === null && res?.outcome === 'done' && res.what === 'stop' && r.target.facts.status === 'stopped' && r.target.facts.kvm !== res.want;
   });
   return (
-    <AnatomySection id="vms-kvm" title={t('kvm.tab.title')} state={state} flush>
+    <AnatomySection id="vms-kvm" title={t('kvm.tab.title')} headless state={state} flush>
       {helds.map((r) => {
         const h = flow.held(r.target.id)!;
         return (
@@ -145,6 +158,7 @@ export function KvmTab() {
       })}
       {refused.map((r) => <KvmOutcome key={r.target.id} flow={flow} id={r.target.id} name={r.target.name} />)}
       <DataTable
+        density="compact"
         label={t('kvm.tab.label')}
         columns={columns}
         view={view}

@@ -75,5 +75,7 @@
   "f.run.primary": "명령어 복사",
   "t.steps.label": "개인정보 보호 모드를 끄는 방법",
   "t.steps.restart": "이 앱 다시 시작",
-  "t.steps.restart.note": "앱이 시작되면 에이전트가 설정을 읽어요."
+  "t.steps.restart.note": "앱이 시작되면 에이전트가 설정을 읽어요.",
+  "thread.you": "나",
+  "thread.support": "지원"
 }

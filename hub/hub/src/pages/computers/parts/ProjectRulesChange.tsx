@@ -19,7 +19,7 @@
 // confirm names every address, the ones no longer allowed, and the caller's own address when the list leaves it out
 // (read at the press; a read that fails says it can't tell and still asks: the list may be for another place).
 import { heldChanges } from '@core';
-import { Band, Button, ConfirmDialog, ErrorState, RadioGroup, SettingGroup, SettingRow, Stack, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Row, RowNote, Stack, Tag, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { readProjectComputers, rulesVarsOf, useClearProjectRules, useMyIp, useProjectRules, useSetProjectRules } from '../data';
 import strings from '../strings.en.json';
@@ -29,6 +29,7 @@ import accStrings from './AccessDrawer.strings.en.json';
 import { IpsList, MyIp } from './AccessDrawer';
 import { type ConfirmLine, counts, type IpsConfirm, projectBodyFor, projectMode, type ProjectWant, rulesConfirmLines } from './projectPerms.logic';
 import { refusal, type RefusalFacts, type RunnerResult, useRunner, useShownRealm } from './runner';
+import { SaveRow } from './TabA';
 
 type Kind = ProjectWant['kind'];
 const PRECONDITION = 412;
@@ -227,48 +228,80 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
   // Nothing to offer and nothing to track: no empty block in the tab.
   if (!editable && !held && !stale && !notSaved && !shown) return null;
   const line = (l: ConfirmLine) => t(l.key as never, { ...l.vars, ...(l.effect ? { effect: t(l.effect.key as never, l.effect.vars) } : {}) } as never);
+  const listEdited = !sameRanges(typedList.ranges, held0) || typedList.errors.length > 0 || typedList.tooMany;
+  const edited = editable && choice !== null && (choice !== current || (choice === 'ips' && listEdited));
+  const ipElsewhere = editable && !edited && want?.kind === 'myIp';
+  const showSave = editable && held === null && (edited || ipElsewhere || busy || notSaved);
+  const fix = !edited || writable || busy ? undefined
+    : choice === 'ips' ? (listOk ? undefined : tt('acc.fix.ips'))
+    : choice === 'myIp' && (ipFailed || (me.data != null && me.data.version !== 4)) ? tt('acc.fix.myIp') : undefined;
+  // Why Save… is not offered yet, or what pressing it would also change, said beside it.
+  const saveWhy = ipElsewhere ? tt('acc.ipNew') : fix;
+  const discard = () => {
+    step.current++;
+    attempt.current++;
+    setReading(false);
+    setAsking(null);
+    setTyped(null);
+    setNote(null);
+    setLocal(null);
+    setEnded(false);
+    setPicked(false);
+    setChoice(current);
+  };
+  const flag = (k: Kind) => (current === k && choice !== null && choice !== k ? <Tag>{tt('acc.current')}</Tag> : undefined);
   return (
     <Stack gap={3}>
       {editable ? (<>
-      {/* One setting row: its label names the choices (the radio group carries no label of its own), Save… at its end.
-          Only my IP's address and its warnings sit under that choice while it is picked. */}
-      <SettingGroup variant="field">
-        <SettingRow
-          label={t('pp.rules.choice')}
-          actions={<Button size="sm" variant="secondary" isDisabled={!writable || held !== null || busy} onPress={() => void press()}>{t('pp.rules.save')}</Button>}
-        >
-          {(ids) => (
-            <RadioGroup<Kind>
-              aria-labelledby={ids.nameId}
-              value={choice ?? undefined}
-              onChange={(v) => { setChoice(v); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
-              isDisabled={held !== null || busy}
-              options={[
-                { value: 'none', label: t('pp.rules.c.none'), description: t('pp.rules.c.noneHelp') },
-                {
-                  value: 'myIp',
-                  label: t('pp.rules.c.myIp'),
-                  description: t('pp.rules.c.myIpHelp'),
-                  reveal: ipFailed && me.data ? <ErrorState size="compact" error={me.error} title={tt('acc.ipError')} onRetry={() => void me.refetch()} /> : <MyIp q={me} />,
-                },
-                {
-                  value: 'ips',
-                  label: t('pp.rules.c.ips'),
-                  description: t('pp.rules.c.ipsHelp'),
-                  reveal: (
-                    <IpsList
-                      value={listText}
-                      isDisabled={held !== null || busy}
-                      onChange={(up) => { setTyped((cur) => up(cur ?? ipsText(held0))); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
-                    />
-                  ),
-                },
-                { value: 'private', label: t('pp.rules.c.private'), description: t('pp.rules.c.privateHelp') },
-              ]}
-            />
-          )}
-        </SettingRow>
-      </SettingGroup>
+      <ChoiceCards<Kind>
+        label={t('pp.rules.choice')}
+        value={choice ?? undefined}
+        onChange={(v) => { setChoice(v); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
+        isDisabled={held !== null || busy}
+        options={[
+          { value: 'none', icon: 'globe', name: t('pp.rules.c.none'), line: t('pp.rules.c.noneHelp'), flag: flag('none') },
+          {
+            value: 'myIp',
+            icon: 'ip',
+            name: t('pp.rules.c.myIp'),
+            line: t('pp.rules.c.myIpHelp'),
+            flag: flag('myIp'),
+            detail: ipFailed && me.data ? <ErrorState size="compact" error={me.error} title={tt('acc.ipError')} onRetry={() => void me.refetch()} /> : <MyIp q={me} />,
+          },
+          {
+            value: 'ips',
+            icon: 'filter',
+            name: t('pp.rules.c.ips'),
+            line: t('pp.rules.c.ipsHelp'),
+            flag: flag('ips'),
+            detail: (
+              <IpsList
+                value={listText}
+                isDisabled={held !== null || busy}
+                onChange={(up) => { setTyped((cur) => up(cur ?? ipsText(held0))); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
+              />
+            ),
+          },
+          { value: 'private', icon: 'lock', name: t('pp.rules.c.private'), line: t('pp.rules.c.privateHelp'), flag: flag('private') },
+        ]}
+      />
+      {showSave ? (
+        <SaveRow>
+          {/* The rule edits' own row inside the project drawer: Discard drops the edits, Save… asks first. No Cancel here
+              (a footer's Cancel would close the whole drawer). */}
+          <Row gap={2} align="center" justify="end" wrap>
+            {saveWhy ? <RowNote>{saveWhy}</RowNote> : null}
+            {edited || notSaved ? (
+              <Button size="sm" variant="ghost" isDisabled={set.busy || clear.busy} onPress={discard}>
+                {t('pp.rules.discard')}
+              </Button>
+            ) : null}
+            <Button size="sm" variant="primary" busy={set.busy || clear.busy} isDisabled={!writable || held !== null || busy} onPress={() => void press()}>
+              {t('pp.rules.save')}
+            </Button>
+          </Row>
+        </SaveRow>
+      ) : null}
       {note ? <Band tone="warn" size="table" /* noDetails: why nothing was asked, not a rejection */>{t(`pp.rules.${note}`)}</Band> : null}
       </>) : null}
       {held && heldRunner ? (
@@ -302,6 +335,7 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
             {asking.lines.map((l) => <p key={l.key}>{line(l)}</p>)}
           </Stack>
         ) : ''}
+        confirmIcon="lock"
         confirmLabel={t('pp.rules.go')}
         onConfirm={() => { if (asking) void send(asking); }}
       />
@@ -310,6 +344,7 @@ export function ProjectRulesChange({ project, doc, editable, owner }: {
         onOpenChange={(o) => !o && setDismissing(null)}
         title={tt('acc.held.dismissTitle')}
         body={tt('acc.held.dismissBody')}
+        confirmIcon="x"
         confirmLabel={tt('acc.held.dismissGo')}
         onConfirm={() => {
           const d = dismissFor;

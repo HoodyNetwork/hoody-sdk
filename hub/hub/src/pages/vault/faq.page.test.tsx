@@ -55,13 +55,11 @@ describe('vault questions', () => {
     expect(within(await peekOf()).getByText(a('metadata'))).toBeInTheDocument();
   });
 
-  it('Replace says on the value field what happens to the old value', async () => {
+  it('Replace folds what happens to the old value into the drawer subtitle', async () => {
     await renderPage(page, { path: '/vault?edit=replace:github-token' });
     const dlg = await screen.findByRole('dialog');
-    const field = await within(dlg).findByLabelText(strings['edit.value']);
-    const said = (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-    expect(said).toContain(strings['edit.promiseReplaces']);
-    expect(said).toContain(strings['edit.promiseOldHidden']);
+    expect(dlg.textContent).toContain(strings['edit.promiseReplaces']);
+    expect(dlg.textContent).toContain(strings['edit.promiseOldHidden']);
   });
 
   it('an entry panel before the value is read: the value section ends in one closed Why whose links peek over the page', async () => {

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │ ┌────────────────────────────────────────────────────────────────────┐                       █
-On atlas ▾             │ │ Change billing term                                          Esc × │                       █
- Programs              │ │ ────────────────────────────────────────────────────────────────── │                       █
- Schedules             │ │ Server                                                         n12 │                       █
- Scripts               │ │ ────────────────────────────────────────────────────────────────── │                       █
- Logs                  │ │ Plan                                                         Small │                       █
- Tunnels               │ │ ────────────────────────────────────────────────────────────────── │                       █
- Notes                 │ │ Current term                                                Yearly │                       █
- AI                    │ │ ────────────────────────────────────────────────────────────────── │                       █
- VMs                   │ │ Paid until                                            Nov 22, 2026 │                       █
-                       │ │ ────────────────────────────────────────────────────────────────── │                       █
-Account                │ │                                                                    │                       █
-▌Plans & Billing       │ │ Billing term                                                       │                       ▀
- Referrals             │ │ │ Yearly ▾                                                         │en auto-renew is off
- Keys and tokens       │ │                                                                    │
- API                   │ │ This is your current billing term.                                 │ 4 servers  [↻ Refresh]
- Notifications      26 │ │                                                                    │
- Account               │ │                                         [Close]   Schedule switch  │    Price
-                       │ └────────────────────────────────────────────────────────────────────┘$29.00/mo     [Pay now]
- + Rent servers        │                     Frankfurt, Germany
- Guide                 │    Medium           SG Singapore M     ● Active              $290.00/yr           [Upgrade] ⋯
- Support               │                     Singapore                                 Switch scheduled
-                       │    Small            #10111216          ● Setting up                   $12.00/mo             ⋯
-                       │    Small            SG n12             ● Active                      $120.00/yr   [Upgrade] ⋯
-                       │                     Singapore
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
+ Vault                 │ │ Change billing term                                          Esc × │                      │█
+                       │ │ ────────────────────────────────────────────────────────────────── │                      │█
+On atlas ▾             │ │                                                                    │                      │█
+ Programs              │ │   Server                                                    Plan   │ov 22, 2026 ($100.00) │█
+ Schedules             │ │   n12                                                       Plus   │                      │█
+ Scripts               │ │   Nothing is charged today. Your choice applies at renewal.        │                      │█
+ Logs                  │ │   Paid until: Nov 22, 2026                                         │billing ($250.00) on  │█
+ Tunnels               │ │                                                                    │                      │█
+ Notes                 │ │                                                                    │                      │█
+ AI                    │ │ Billing term                                                       │ (1)                  │
+ VMs                   │ │ │ Yearly ▾                                                         │                      │
+                       │ │                                                                    │o-renew on 3          │
+                       │ │                                         [Close]   Schedule switch  │                      │
+                       │ └────────────────────────────────────────────────────────────────────┘                      │
+                       │                                                 └───────────────────────────────────────────┘
                        │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+Account                │  │  GitHub bonus                                                                            │
+▌Plans & Billing       │  │ Claim $10.00 in wallet credit.                                                           │
+ Referrals             │  │ [Claim bonus] GitHub account: @octocat                                                   │
+ Keys and tokens       │  │ One bonus per Hoody account and per GitHub account.                                      │
+ API                   │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Notifications      26 │
+ Account               │
+                       │  Server subscriptions
+ + Rent servers        │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
+ Guide                 │
+ Support             2 │  / Search                   State ▾                                    4 servers  [↻ Refresh]
                        │
-                       │  AI usage & limits
-                       │  Each server you own has its own free AI allowance, shared by every computer on it.
-                       │  Where the allowance comes from
-                       │
+hub.example.test       │    Server              State                              Price  Auto-renew
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

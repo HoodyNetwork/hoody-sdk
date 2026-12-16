@@ -58,7 +58,7 @@ describe("keys: the warned Dismiss of an older build's held pause", () => {
     await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
     await userEvent.click(row());
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
-    await within(row()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     const held = raw().filter((r) => r.pending);
     expect(held).toHaveLength(1);
     // The tab reloads its holds from a store an older build wrote: the row's hold names no outcome.
@@ -66,11 +66,13 @@ describe("keys: the warned Dismiss of an older build's held pause", () => {
     await reopen("readSlow", raw());
     expect(raw().filter((r) => r.pending)).toHaveLength(1);
     await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
-    await within(row()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
-    await userEvent.click(within(row()).getByRole("button", { name: strings["dismiss.act"] }));
+    await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(row()).getByRole("button", { name: kitStrings["table.rowActions"] }));
+    const menu = await screen.findByRole("menu");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
     const ask = await screen.findByRole("alertdialog");
     await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(0);
     expect(screen.queryByText(strings["op.notSettledOf"].split("{{")[0]!, { exact: false })).toBeNull();
   }, 40000);
@@ -86,13 +88,13 @@ describe("keys: a held change no key row can show (an older writer's, converted 
     await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
     await userEvent.click(row());
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
-    await within(row()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     asOldestBuild();
     await act(async () => { reloadChangesForTests(); });
     // Converted: it names no key, so no row shows it; the band does.
     const band = await screen.findByText(strings["held.unshown"], { exact: false }, { timeout: 8000 });
     expect(band).toBeInTheDocument();
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(1);
     // A row's Stop tracking that names no hold frees nothing while that hold holds pauses back: never "freed".
     let said: unknown;
@@ -138,13 +140,13 @@ describe("keys: a held pause that records no sender and names no key (an older w
     await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
     await userEvent.click(row());
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
-    await within(row()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(2);
     asMetalessBuild(ID);
     await act(async () => { reloadChangesForTests(); });
     // No sender is recorded, so no page's own list holds it: the band lists it all the same.
     await screen.findByText(strings["held.unshown"], { exact: false }, { timeout: 8000 });
-    await waitFor(() => expect(within(row()).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(2);
     // A row's Stop tracking that names no hold frees nothing while it holds pauses back: never "freed".
     let said: unknown;
@@ -163,7 +165,7 @@ describe("keys: a held pause that records no sender and names no key (an older w
   }, 40000);
 });
 
-const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 a@b";
+const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b";
 const saveSsh = async () => {
   await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }, { timeout: 8000 }));
   await userEvent.click(screen.getByLabelText(strings["ssh.field"]));

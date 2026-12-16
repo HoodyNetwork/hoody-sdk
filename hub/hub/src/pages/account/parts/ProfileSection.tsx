@@ -7,11 +7,12 @@
 // not verified yet offers its verification mail again (once: the row then says where to look, and a refusal says its
 // wait), and Change email waits for it with its reason, since the server refuses a change until then. A profile that
 // could not be read says why. A value that is not set is drawn muted, never like a real name.
-import { Button, ConfirmDialog, ErrorState, IdChip, RowNote, Skeleton, StatusPill, formatDate, useStrings, SettingRow } from '@kit';
-import { useEffect, useState } from 'react';
-import { keepsChanges, onBump, type HeldRow } from '@core';
+import { Button, ConfirmDialog, ErrorState, Monogram, RowNote, Skeleton, StatusPill, formatDate, useStrings, SettingGroup, SettingRow } from '@kit';
+import { useEffect, useState, type ReactNode } from 'react';
+import { hostEnv, keepsChanges, onBump, type HeldRow } from '@core';
 import { cancelFromIn, emailCancelProves, emailKey, pressContext, useArmedHolds, useEmailCancel, useEmailStart, useProfile, useRename } from '../data';
 import { DismissNote } from './DismissNote';
+import { ProfileFacts, ProfileUsername } from './ProfileFacts';
 import strings from '../strings.en.json';
 import { locks, releaseOp, stillOut, useOpLock } from './locks';
 import { useMailAsk } from './mailAsk';
@@ -32,6 +33,7 @@ onBump((reason) => {
   if (!keepsChanges(reason)) cancelFrom = null;
 });
 
+/** Account profile facts and actions in one uniform setting group. */
 export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps) {
   const t = useStrings(strings);
   const profile = useProfile();
@@ -127,122 +129,130 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
       if (releaseOp('emailCancel', v) || locks.snapshot().get('emailCancel') === undefined) setUnsure(false);
     });
   };
+  // Both web and terminal keep every profile fact in one uniform rhythm; web frames them in a SettingGroup.
+  const web = hostEnv().browserPage === true;
+  const wrap = (rows: ReactNode) => (web ? <SettingGroup label={t('p.title')}>{rows}</SettingGroup> : rows);
+  const aliasRow = (
+    <SettingRow
+      label={t('p.alias')}
+      actions={held ? <Button onPress={onRename}>{t('check.again')}</Button> : <Button onPress={onRename}>{t('p.rename')}</Button>}
+    >
+      {!me.alias ? none : <span className={m.line}>{web && <Monogram name={me.alias} size="md" tint="teal" />}<bdi>{me.alias}</bdi></span>}
+    </SettingRow>
+  );
+  const emailHelp = unverified
+    ? verify.sentTo !== null
+      ? t('mail.sentVerify', { email: verify.sentTo })
+      : verify.unsure
+        ? t('mail.unsure')
+        : t('p.unverifiedHelp')
+    : undoOpen
+      ? t('e.undoOpen', { date: formatDate(me.undoUntil as string) })
+      : undefined;
+  const emailRow = (
+    <SettingRow
+      label={t('p.email')}
+      // The row's one sentence while unverified or inside the email-change undo window.
+      help={emailHelp}
+      outcome={unverified && verify.refused ? { kind: 'failed' } : undefined}
+      // noDetails: the ask answers with a typed outcome only (too many asks, a fault); there is no rejection to show.
+      detail={unverified ? (verify.refused ?? undefined) : undefined}
+      actions={
+        emailHeld ? (
+          <Button onPress={onEmail}>
+            {t('check.again')}
+          </Button>
+        ) : unverified ? (
+          verify.canSend ? (
+            <Button busy={verify.busy} onPress={() => verify.send(me.email)}>
+              {t('p.resend')}
+            </Button>
+          ) : undefined
+        ) : (
+          <Button onPress={onEmail} isDisabled={undoOpen}>
+            {t('e.change')}
+          </Button>
+        )
+      }
+    >
+      {me.email ? (
+        <span className={m.line}>
+          <bdi>{me.email}</bdi>
+          <StatusPill tone={me.emailVerified ? 'ok' : 'warn'}>{t(me.emailVerified ? 'p.verified' : 'p.unverified')}</StatusPill>
+        </span>
+      ) : (
+        none
+      )}
+    </SettingRow>
+  );
+  const pendingEmailRow = cancelHeld ? (
+    <SettingRow
+      label={t('e.title')}
+      actions={
+        <>
+          <Button busy={checking} onPress={() => void checkCancel()}>
+            {t('check.again')}
+          </Button>
+          {unsure && (
+            <Button
+              onPress={() => {
+                const token = armed.token();
+                if (token) setAsking({ token, v: armed.version() });
+              }}
+            >
+              {t('check.startOver')}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {unsure ? `${t('e.cancelUnknown')} ${t('check.dismissWarn')}` : t('e.cancelUnknown')}
+      <DismissNote show={nothing} />
+      <ConfirmDialog
+        overlayId="account-email-cancel-stop"
+        isOpen={asking !== null && unsure && Object.is(asking.token, armed.token())}
+        onOpenChange={(o) => !o && setAsking(null)}
+        tone="danger"
+        title={t('mail.stopTitle')}
+        body={t('check.dismissWarn')}
+        confirmLabel={t('check.startOver')}
+        onConfirm={() => {
+          const go = asking !== null && unsure && Object.is(asking.token, armed.token()) ? asking : null;
+          setAsking(null);
+          if (go) startOver(go.token, go.v);
+        }}
+      />
+    </SettingRow>
+  ) : (
+    typeof me.pendingEmail === 'string' && (
+      <SettingRow
+        label={t('e.title')}
+        // What Change email (still offered on the row above) does while this one waits.
+        help={t('e.waitingHelp')}
+        actions={
+          <Button chip={false} busy={cancel.running} onPress={() => void runCancel()}>
+            {t('e.cancel')}
+          </Button>
+        }
+      >
+        <span className={m.line}>
+          <StatusPill tone="warn" icon="clock">{t('e.waitingPill')}</StatusPill>
+          <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
+        </span>
+      </SettingRow>
+    )
+  );
   return (
     <>
-      <SettingRow
-        label={t('p.alias')}
-        actions={
-          held ? (
-            <Button onPress={onRename}>
-              {t('check.again')}
-            </Button>
-          ) : (
-            <Button onPress={onRename}>{t('p.rename')}</Button>
-          )
-        }
-      >
-        {me.alias ? <bdi>{me.alias}</bdi> : none}
-      </SettingRow>
-      <SettingRow label={t('p.username')}>{me.username ? <bdi>{me.username}</bdi> : none}</SettingRow>
-      <SettingRow
-        label={t('p.email')}
-        // The row's one sentence while the address is not verified: what to do, then (once asked) where to look.
-        help={!unverified ? undefined : verify.sentTo !== null ? t('mail.sentVerify', { email: verify.sentTo }) : verify.unsure ? t('mail.unsure') : t('p.unverifiedHelp')}
-        outcome={unverified && verify.refused ? { kind: 'failed' } : undefined}
-        // noDetails: the ask answers with a typed outcome only (too many asks, a fault); there is no rejection to show.
-        detail={unverified ? (verify.refused ?? undefined) : undefined}
-        actions={
-          emailHeld ? (
-            <Button onPress={onEmail}>
-              {t('check.again')}
-            </Button>
-          ) : (
-            // One action at a time (two do not fit a phone's row): the verification mail while it can be asked for,
-            // else Change email, which waits with its reason until the address is verified.
-            unverified && verify.canSend ? (
-              <Button busy={verify.busy} onPress={() => verify.send(me.email)}>
-                {t('p.resend')}
-              </Button>
-            ) : (
-              <Button onPress={onEmail} isDisabled={undoOpen || unverified} disabledReason={unverified ? t('e.verifyFirst') : undefined}>
-                {t('e.change')}
-              </Button>
-            )
-          )
-        }
-      >
-        {me.email ? (
-          <span className={m.line}>
-            <bdi>{me.email}</bdi>
-            <StatusPill tone={me.emailVerified ? 'ok' : 'warn'}>{t(me.emailVerified ? 'p.verified' : 'p.unverified')}</StatusPill>
-          </span>
-        ) : (
-          none
-        )}
-      </SettingRow>
-      {cancelHeld ? (
-        <SettingRow
-          label={t('e.title')}
-          actions={
-            <>
-              <Button busy={checking} onPress={() => void checkCancel()}>
-                {t('check.again')}
-              </Button>
-              {unsure && (
-                <Button
-                  onPress={() => {
-                    const token = armed.token();
-                    if (token) setAsking({ token, v: armed.version() });
-                  }}
-                >
-                  {t('check.startOver')}
-                </Button>
-              )}
-            </>
-          }
-        >
-          {unsure ? `${t('e.cancelUnknown')} ${t('check.dismissWarn')}` : t('e.cancelUnknown')}
-          <DismissNote show={nothing} />
-          <ConfirmDialog
-            overlayId="account-email-cancel-stop"
-            isOpen={asking !== null && unsure && Object.is(asking.token, armed.token())}
-            onOpenChange={(o) => !o && setAsking(null)}
-            tone="danger"
-            title={t('mail.stopTitle')}
-            body={t('check.dismissWarn')}
-            confirmLabel={t('check.startOver')}
-            onConfirm={() => {
-              const go = asking !== null && unsure && Object.is(asking.token, armed.token()) ? asking : null;
-              setAsking(null);
-              if (go) startOver(go.token, go.v);
-            }}
-          />
-        </SettingRow>
-      ) : (
-        typeof me.pendingEmail === 'string' && (
-          <SettingRow
-            label={t('e.title')}
-            // What Change email (still offered on the row above) does while this one waits.
-            help={t('e.waitingHelp')}
-            actions={
-              <Button chip={false} busy={cancel.running} onPress={() => void runCancel()}>
-                {t('e.cancel')}
-              </Button>
-            }
-          >
-            <span className={m.line}>
-              <StatusPill tone="warn" icon="clock">{t('e.waitingPill')}</StatusPill>
-              <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
-            </span>
-          </SettingRow>
-        )
+      {wrap(
+        <>
+          {aliasRow}
+          <ProfileUsername me={me} none={none} />
+          {emailRow}
+          {pendingEmailRow}
+        </>,
       )}
-      {undoOpen && <p className={m.help}>{t('e.undoOpen', { date: formatDate(me.undoUntil as string) })}</p>}
-      <SettingRow label={t('p.since')}>{me.since ? formatDate(me.since) : none}</SettingRow>
-      <SettingRow label={t('p.id')}>
-        <IdChip id={me.id} />
-      </SettingRow>
-      <p className={m.help}>{t('p.supportNote')}</p>
+      <ProfileFacts me={me} none={none} />
     </>
   );
 }

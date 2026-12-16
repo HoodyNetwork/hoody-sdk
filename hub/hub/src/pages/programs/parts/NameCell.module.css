@@ -1,0 +1,12 @@
+.identity {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.words {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

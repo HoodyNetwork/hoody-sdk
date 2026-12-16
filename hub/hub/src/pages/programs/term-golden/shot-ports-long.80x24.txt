@@ -1,18 +1,18 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
+ Programs                                                 [Use with your agent]
  Open ports and aliases on atlas
   Running programs   Apps   Ports & aliases
  ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
  ── Open ports ───────────────────────────────────────────────────────────────█
  Every port a program listens on. Web ports get an address you can open       █
  or share.                                                                    █
-   Port              Program          Address                                 █
- ▌ 3000              node             Open port 3000          [Create alias] ⋯█
-   4100              hoody-notes      Open port 4100                         ⋯█
+   Port              Program          Kind          Address                   █
+ ▌ 3000              node              Web          Open port 3000           ⋯█
+   4100              hoody-notes       Web          Open port 4100           ⋯█
                       Hoody kit                                               █
-   5432              postgres         No web address
-   8001              node             Open port 8001          [Create alias] ⋯
-   9229              node             Only inside atlas
+   5432              postgres          Other        No web address
+   8001              node              Web          Open port 8001           ⋯
+   9229              node              Local only   Only inside atlas
  2 ports Hoody uses itself are not shown.
  ── Aliases and domains ───────────────────────────────────── [Create alias] ─
  Short addresses that point to a web port or a program. Each one can also

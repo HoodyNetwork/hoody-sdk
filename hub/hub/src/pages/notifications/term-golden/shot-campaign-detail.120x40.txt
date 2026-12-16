@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox 3   Notices   Get notified
+ Computers             │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  Hoody is on X
+ Domains               │  From Hoody 6 minutes ago Read
+ Board                 │
+ Demo                  │  Picture: Hoody is on X: follow @Hoody_AI for new releases and server stock
+ Vault                 │
+                       │  Follow @Hoody_AI for new releases, fresh server stock and soft-launch deals: https://x.com/
+On atlas ▾             │  Hoody_AI.
+ Programs              │
+ Schedules             │  Prefer chat? Our Telegram has the same news (https://t.me/hoody).
+ Scripts               │  Hoody on X
+ Logs                  │  Hoody on Telegram
+ Tunnels               │
+ Notes                 │  [Join us on Telegram]  Follow @Hoody_AI
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications       3 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

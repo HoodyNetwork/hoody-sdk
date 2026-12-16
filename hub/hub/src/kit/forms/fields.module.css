@@ -1,16 +1,24 @@
 /* TextField, SearchField, Switch and Checkbox, and the label, description and error text every kit field shares
    (other field modules import .label, .description and .error from here). The box itself is fieldBox.module.css. */
 .field {
+  --group-control-h: initial;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--gap-dot);
   min-width: 0;
 }
 
 .label {
   color: var(--hx-ink);
   font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-box-small);
+}
+
+/* An off field's label takes the off ink every other off control's label does (a Switch's, a Checkbox's), so half of a locked
+   card does not read as live. A read-only field keeps full ink: it is read. */
+.field[data-disabled] > .label {
+  color: var(--field-off-ink);
 }
 
 .control {
@@ -169,6 +177,24 @@
   padding-inline: var(--sp-1);
 }
 
+/* A read-only or off text area shows words to read: no handle to resize it as if it took typing. */
+.textarea:is([readonly], :disabled, [data-disabled]) {
+  resize: none;
+}
+
+/* A read-only text area that asks for one or two rows (a signature the message only carries; fields.tsx adds the class) is that
+   tall: the editing floor (--field-textarea-min-h, three rows) is for text a person types, so `rows` alone had no effect below it.
+   Any other read-only text area (a reply while it sends) keeps its floor, so it does not jump. After .textarea, same weight. */
+.readCompact {
+  min-height: 0;
+}
+
+/* A words suffix ("@hoody.email") keeps the box's own inset at its end, as the text at the start does; a control there
+   (a re-roll button, a date picker) brings its own room. */
+.suffix:not(:has(button)) {
+  padding-inline-end: var(--sp-3);
+}
+
 /* The control wrapper without slots: the input carries the border. */
 .control > .suffix {
   padding-inline: var(--sp-2) 0;
@@ -207,6 +233,7 @@
   height: 10px;
   margin-inline: var(--sp-half);
   border: var(--bw) solid var(--ctl-line-field);
+  border-radius: var(--r-round);
 }
 
 .description {
@@ -215,6 +242,7 @@
 
   /* A line break written in the text shows; plain text wraps (pinned by states/preline.test.tsx). */
   white-space: pre-line;
+  line-height: var(--lh-box-small);
 }
 
 .error {
@@ -247,7 +275,8 @@
 
 .searchInput {
   width: 100%;
-  padding: 0 var(--sp-7) 0 var(--sp-7);
+  padding-block: 0;
+  padding-inline: var(--sp-7);
 }
 
 /* size="toolbar": a toolbar control's height, as Button; the look stays the field's (the toolbar look is the field look). */
@@ -255,7 +284,12 @@
   height: var(--tb-ctl-h);
 }
 
+.search[data-empty] .searchInput {
+  padding-inline-end: var(--sp-2);
+}
+
 .searchInput::placeholder {
+  text-overflow: ellipsis;
   color: var(--hx-faint);
 }
 
@@ -265,18 +299,27 @@
 
 /* The clear button is the kit's IconButton xs; the field only places it. 0,2,0 outweighs the kit's .xs position. */
 .search > .searchClear {
+  /* An embedded clear affordance keeps its own hit box inside the search. */
+  --group-control-h: initial;
   position: absolute;
   inset-inline-end: var(--sp-1);
+}
+
+/* Keep the small glyph centred in a hit area as tall as the field, including beside toolbar actions. */
+.search > button.searchClear {
+  block-size: 100%;
+}
+
+/* The press then reaches --touch-min from that box (0 past it once the box is the field). */
+.search > .searchClear::after {
+  inset-block: min(0px, calc((100% - var(--touch-min)) / 2));
 }
 
 .search[data-empty] .searchClear {
   display: none;
 }
 
-/* Switch, "Square grey, yellow on": a square 34 x 20 track, grey with a grey frame when off and
-   the yellow with a dark frame when on; a square white 14 px thumb framed in the track's line colour. The thumb's side
-   (start = off, end = on) and the label say the state as well, never the colour alone; the frames carry the 3:1 edge
-   (tokens.css --hx-switch-*). */
+/* The thumb moves to the end on selection. Its ink inverts with the track. */
 .switchRow {
   display: flex;
   min-width: 0;
@@ -302,7 +345,7 @@
   width: var(--switch-w);
   height: var(--switch-h);
   border: var(--bw) solid var(--hx-switch-line);
-  border-radius: 0;
+  border-radius: var(--r-1);
   background: var(--hx-switch-off);
   transition:
     background-color var(--dur-press) var(--ease-out),
@@ -317,11 +360,12 @@
   width: var(--switch-thumb);
   height: var(--switch-thumb);
   border: var(--bw) solid var(--hx-switch-line);
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: var(--hx-switch-thumb);
   transition:
     transform var(--dur-press) var(--ease-out),
     border-color var(--dur-press) var(--ease-out);
+  box-shadow: var(--sh-control);
 }
 
 .switch[data-selected] .track {
@@ -332,6 +376,7 @@
 .switch[data-selected] .thumb {
   border-color: var(--hx-switch-on-line);
   transform: translateX(calc(var(--switch-w) - var(--switch-h)));
+  background: var(--hx-on-ink);
 }
 
 :dir(rtl) .switch[data-selected] .thumb {
@@ -344,7 +389,15 @@
 
 .switch[data-disabled] {
   cursor: not-allowed;
+}
+
+/* Off: the track fades; the label keeps the off ink of every other field, never fainter than the caption under it. */
+.switch[data-disabled] .track {
   opacity: var(--ctl-off-opacity);
+}
+
+.switch[data-disabled] .switchLabel {
+  color: var(--field-off-ink);
 }
 
 /* Never cut: a long label wraps beside its track. A DataTable toolbar keeps it on one line and
@@ -378,8 +431,10 @@
   border: 0;
 }
 
+/* A rendered legend is not a flex item: the fieldset's gap never reaches it, so its own margin is the whole space
+   between the label and the controls (a field label's --sp-1, as for every other field). */
 .legend {
-  margin-block-end: calc(var(--sp-1) - var(--sp-2));
+  margin-block-end: var(--sp-1);
   padding: 0;
 }
 
@@ -397,6 +452,59 @@
   column-gap: var(--sp-5);
 }
 
+.checkCards {
+  gap: var(--sp-2);
+}
+
+.checkCards .checkbox {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  inline-size: 100%;
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+.checkCards .checkbox[data-hovered] {
+  border-color: var(--hx-ink);
+}
+
+.checkCards .checkbox[data-selected] {
+  border-color: var(--hx-selected-bar);
+  background: var(--hx-selected);
+}
+
+.checkCards .checkbox[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+.checkCards .checkbox[data-focus-visible] .box {
+  box-shadow: none;
+}
+
+.checkCards .checkText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkCards .checkText > :first-child {
+  font-weight: var(--fw-semibold);
+}
+
+.checkReason {
+  font: var(--t-small);
+  color: var(--hx-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .checkCards .checkbox[data-focus-visible] {
+    outline: var(--bw-2) solid Highlight;
+  }
+}
+
 .checkbox {
   display: inline-flex;
   align-items: flex-start;
@@ -412,7 +520,7 @@
   height: var(--toggle-box);
   margin-block-start: var(--sp-half);
   border: var(--bw) solid var(--ctl-line-toggle);
-  border-radius: var(--r-1);
+  border-radius: var(--r-swatch);
   background: var(--hx-card);
   color: var(--hx-on-check);
 }
@@ -433,7 +541,14 @@
 
 .checkbox[data-disabled] {
   cursor: not-allowed;
+}
+
+.checkbox[data-disabled] .box {
   opacity: var(--ctl-off-opacity);
+}
+
+.checkbox[data-disabled] .checkText {
+  color: var(--field-off-ink);
 }
 
 /* Touch: on a coarse pointer a Switch or Checkbox is at least --touch-min tall, as its own box, so a
@@ -503,6 +618,24 @@
   max-inline-size: none;
 }
 
+/* Growing widths, for a field that shares a wrapping row (a bar's search, a name beside its button): from the sm width
+   it takes the row's free room, down to the xs width (or the line) before the row wraps. fill stops at the md width
+   (a search that should not run the whole bar); grow takes all the room. */
+.w_fill,
+.w_grow {
+  flex: 1 1 var(--field-w-sm);
+  inline-size: auto;
+  min-inline-size: min(var(--field-w-xs), 100%);
+}
+
+.w_fill {
+  max-inline-size: var(--field-w-md);
+}
+
+.w_grow {
+  max-inline-size: none;
+}
+
 /* Forced colours do not paint box-shadow, so the focus ring above gets a solid system outline (the same rule as
    Button's; measured by kit/focus.forced.spec.ts). */
 @media (forced-colors: active) {
@@ -537,4 +670,10 @@
   .line:has(> .label):not(.withAction) > :not(.label, .control) {
     grid-column: 2;
   }
+}
+
+/* The checklist follows the password directly. Its own gap already makes
+   room for the empty state, while an actual error still gets its line. */
+.field:has(+ .rules) > .errorLine:empty {
+  display: none;
 }

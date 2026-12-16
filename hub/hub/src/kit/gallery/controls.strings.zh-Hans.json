@@ -34,5 +34,13 @@
   "label.radio": "方案",
   "label.tabs": "区块",
   "sec.tabsRow": "与工具栏控件同排的标签页",
-  "sec.tabsRowDesc": "toolbarRow：标签页位于基线上，前后的控件比基线高 8 px，当前标签页的文字与这些控件在同一水平线上。"
+  "sec.tabsRowDesc": "toolbarRow：标签页位于基线上，前后的控件比基线高 8 px，当前标签页的文字与这些控件在同一水平线上。",
+  "frame.title": "控件大小",
+  "frame.meta": "更改整行的大小。两种大小都保留完整的触控区域。",
+  "frame.regular": "常规",
+  "frame.compact": "紧凑",
+  "frame.reset": "重置示例",
+  "filter.label": "控件",
+  "filter.all": "所有控件",
+  "filter.empty": "没有匹配的控件。请选择其他控件或清空搜索。"
 }

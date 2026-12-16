@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ▌2 Where it answers   3 Write it   4 Check it   5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ▸ Your script so far
- Demo                  │  ── Where does it answer? ────────────────────────────────────────────────────────────────────
- Vault                 │  People and programs call your script at its address.
-                       │  │ ● atlas ▾
-On atlas ▾             │  Address
- Programs              │  ┃ rs/archive/2026/customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free
- Schedules             │  https://atlas-exec-1.cloud.example.test/orders/archive/2026/customers/with-a-very-     ⧉ copy
-▌Scripts               │  long-name/invoices/and-receipts-for-the-year
- Logs                  │  The exec-1 part is this computer's script program, where the script runs.
- Tunnels               │  When it runs
- Notes                 │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
- AI                    │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
- VMs                   │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
-                       │  │     calls its address.                     │ │     you set, and still answers its         │
-Account                │  │                                            │ │     address.                               │
- Plans & Billing       │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Referrals             │  [□ off] Also make a public link
- Keys and tokens       │          Once the script is live, make a link anyone can open. Off by default.
- API                   │
- Notifications      26 │
- Account               │  Questions
-                       │  ▸ What is a script?
- + Rent servers        │  ▸ Do I need to know how to code?
- Guide                 │  ▸ What can a script do?
- Support               │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-                       │  ▸ What is a public link, and how is its name chosen?
-                       │  ▸ How does a script key work?
+ Email               3 │  ▸ Your script so far
+ Domains               │  ── Where does it answer? ────────────────────────────────────────────────────────────────────
+ Board                 │  People and programs call your script at its address.
+ Demo                  │  Computer
+ Vault                 │  │ ● atlas ▾
+                       │  Address
+On atlas ▾             │  ┃ rs/archive/2026/customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free
+ Programs              │  https://atlas-exec-1.cloud.example.test/orders/archive/2026/customers/with-a-very-   ⧉ copy ⓘ
+ Schedules             │  long-name/invoices/and-receipts-for-the-year
+▌Scripts               │  When it runs
+ Logs                  │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Tunnels               │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
+ Notes                 │  │     It runs each time someone or a program │ │     It also runs by itself at the times    │
+ AI                    │  │     calls its address.                     │ │     you set, and still answers its         │
+ VMs                   │  │                                            │ │     address.                               │
+                       │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+                       │  [□ off] Also make a public link
+                       │          Once the script is live, make a link anyone can open. Off by default.
+                       │
+                       │
+                       │  Questions
+Account                │  ▸ What is a script?
+ Plans & Billing       │  ▸ Do I need to know how to code?
+ Referrals             │  ▸ What can a script do?
+ Keys and tokens       │  ▸ How does the assistant write a script?
+ API                   │  ▸ How do I make a script run on a schedule?
+ Notifications      26 │  ▸ What is a public link, and how is its name chosen?
+ Account               │  ▸ How does a script key work?
                        │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  ▸ What are magic comments, and what do the settings do?
+ Guide                 │  ▸ Can I undo a change or bring back a deleted script?
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Nothing is live yet. You check the code before it goes live.
-                       │  [Back]                                                                   [Cancel]   Continue
+hub.example.test       │  [Back]                                                                   [Cancel]   Continue
  Typing · Esc leaves the field · Ctrl+K commands

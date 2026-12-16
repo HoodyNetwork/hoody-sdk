@@ -33,8 +33,12 @@ const open = async (state: string | undefined, app = 'ch-tg') => {
   await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
 };
 
-// The People table's body rows (the header row is left out), and Remove, which sits in a row's menu (Edit is the row's inline button).
+// The People table's body rows (the header row is left out); Edit and Remove sit in each row's menu.
 const personRows = (): HTMLElement[] => within(screen.getByRole('table', { name: /People paired with/ })).getAllByRole('row').slice(1);
+async function editAt(i: number): Promise<void> {
+  await userEvent.click(within(personRows()[i] as HTMLElement).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.person.edit']}`) }));
+}
 async function removeAt(i: number): Promise<void> {
   await userEvent.click(within(personRows()[i] as HTMLElement).getByRole('button', { name: 'Row actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.person.remove']}`) }));
@@ -242,17 +246,27 @@ describe('the People section', () => {
     await open(undefined);
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.person.add'] }));
     const go = await screen.findByRole('button', { name: strings['chan.person.addGo'] });
-    expect(go).toHaveAttribute('aria-disabled', 'true');
-    expect(go).toHaveAccessibleDescription(strings['chan.person.needUserId']);
     const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
-    // The one field Add waits for is marked as needed.
-    expect(dlg.getByRole('textbox', { name: /User ID in Telegram/ })).toBeRequired();
+    // The one field Add waits for is marked as needed. Add validates on press: with the field empty it sends nothing, the
+    // dialog stays, and the field itself says why (invalid, the reason in its accessible description).
+    const idField = dlg.getByRole('textbox', { name: /User ID in Telegram/ });
+    expect(idField).toBeRequired();
+    expect(idField).not.toHaveAttribute('aria-invalid', 'true');
+    await userEvent.click(go);
+    expect(await dlg.findByText(strings['chan.person.needUserId'])).toBeInTheDocument();
+    expect(idField).toHaveAttribute('aria-invalid', 'true');
+    expect(idField).toHaveAccessibleDescription(expect.stringContaining(strings['chan.person.needUserId']));
+    expect(screen.getByRole('dialog', { name: /Add a person to/ })).toBeInTheDocument();
+    expect(personRows()).toHaveLength(3);
     await userEvent.type(dlg.getByRole('textbox', { name: /User ID in Telegram/ }), '777');
     expect(go).toBeEnabled();
+    await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.roleSteer']}`) }));
     await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.chat'] }));
+    await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.control'] }));
+    await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.gates'] }));
     expect(go).toHaveAttribute('aria-disabled', 'true');
     expect(go).toHaveAccessibleDescription(strings['chan.person.needRight']);
-    await userEvent.click(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] }));
+    await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) }));
     expect(dlg.queryByRole('checkbox', { name: strings['chan.right.chat'] })).toBeNull();
     expect(dlg.getByText(strings['chan.person.ownerHelp'])).toBeInTheDocument();
     expect(go).toBeEnabled();
@@ -260,8 +274,8 @@ describe('the People section', () => {
 
   it('edit offers Save only once something changed', async () => {
     await open(undefined);
-    const ben = (await screen.findAllByRole('button', { name: strings['chan.person.edit'] }))[1] as HTMLElement;
-    await userEvent.click(ben);
+    await screen.findByRole('table', { name: /People paired with/ });
+    await editAt(1);
     const save = await screen.findByRole('button', { name: strings['chan.person.save'] });
     expect(save).toBeDisabled();
     await userEvent.click(within(screen.getByRole('dialog', { name: /Edit Ben/ })).getByRole('button', { name: /Language/ }));
@@ -324,12 +338,13 @@ describe('the People section', () => {
     expect(screen.getAllByText(strings['chan.invite.needRight']).length).toBeGreaterThan(0);
   }, 60_000);
 
-  it('an invite waits for the pairing policy: with direct messages owner-only it says so and offers Settings', async () => {
+  it('an invite waits for the pairing policy: with direct messages owner-only it shows an EmptyState and offers Settings', async () => {
     await open(undefined);
-    expect(await screen.findByText(strings['chan.invite.needsPolicy'])).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['chan.invite.go'] })).toBeDisabled();
+    expect(await screen.findByText(strings['chan.invite.blockedTitle'])).toBeInTheDocument();
+    expect(screen.getByText(strings['chan.invite.needsPolicy'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['chan.invite.go'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['chan.invite.openSettings'] }));
-    expect(await screen.findByRole('button', { name: strings['chan.name.save'] })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: strings['chan.name.label'] })).toBeInTheDocument();
   }, 60_000);
 
   it('an invite under the pairing policy has no policy note', async () => {
@@ -353,7 +368,7 @@ describe('the People section', () => {
     await removeAt(1);
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.person.removeGo'] }));
     expect(await screen.findAllByText(strings['chan.maybe'])).not.toHaveLength(0);
-    await waitFor(() => expect(screen.getByRole('button', { name: strings['chan.invite.go'] })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['chan.person.add'] })).toHaveAttribute('aria-disabled', 'true'));
   }, 60_000);
 });
 
@@ -376,7 +391,7 @@ describe('the language of a person', () => {
   it('is picked among the agent languages, and the chat app language puts it back as null', async () => {
     const { calls, change } = stub();
     await mount(<PeopleSection channel={bare([person({ lang: 'en' })])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     const dlg = within(await screen.findByRole('dialog', { name: /Edit Ana/ }));
     await userEvent.click(dlg.getByRole('button', { name: /Language/ }));
     const names = (await screen.findAllByRole('option')).map((o) => o.textContent);
@@ -390,7 +405,7 @@ describe('the language of a person', () => {
   it('a stored language the agent does not list stays visible so it can be replaced', async () => {
     const { change } = stub();
     await mount(<PeopleSection channel={bare([person({ lang: 'xx' })])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     const dlg = within(await screen.findByRole('dialog', { name: /Edit Ana/ }));
     await userEvent.click(dlg.getByRole('button', { name: /Language/ }));
     expect(await screen.findByRole('option', { name: 'xx' })).toBeInTheDocument();
@@ -404,7 +419,7 @@ describe('adding an owner', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['chan.person.add'] }));
     const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
     await userEvent.type(dlg.getByRole('textbox', { name: /User ID in Telegram/ }), '777');
-    await userEvent.click(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] }));
+    await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) }));
     await userEvent.click(dlg.getByRole('button', { name: strings['chan.person.addGo'] }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.person).toEqual({ platformUser: '777', name: undefined, owner: true });
@@ -438,7 +453,7 @@ describe('people steps', () => {
     const list = screen.getByRole('group', { name: strings['flow.invite.steps'] });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveTextContent(`01${strings['flow.invite.s1']}`);
+    expect(rows[0]).toHaveTextContent(`1${strings['flow.invite.s1']}`);
     expect(within(list).getByText(strings['flow.invite.where.them'])).toBeInTheDocument();
     // What holds for the code whatever the step is a fact list after the steps, not a note in a row.
     expect(within(list).queryByText(/Works once/)).toBeNull();
@@ -449,16 +464,20 @@ describe('people steps', () => {
     expect(within(send).getByText(strings['chan.invite.codeNote'])).toBeInTheDocument();
   });
 
-  it('no owner yet: the line and Open Setup are a Band attached to the Owner switch', async () => {
+  it('no owner yet: the Owner choice is off and says why, and Open Setup is a status band under it', async () => {
     const { change } = stub();
     await mount(<PeopleSection channel={bare([])} change={change} botUid="u1" onSetup={() => undefined} />);
     await userEvent.click(screen.getByRole('button', { name: strings['chan.person.add'] }));
     const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
-    const sw = dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] });
-    const band = dlg.getByText(strings['chan.person.ownerNeedsPairing']).closest('[role="status"]') as HTMLElement;
+    const owner = dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) });
+    expect(owner).toBeDisabled();
+    // The reason the choice is off is the Owner control's own description (what a screen reader says with it).
+    expect(owner).toHaveAccessibleDescription(strings['chan.person.ownerNeedsPairing']);
+    const band = dlg.getByRole('button', { name: strings['chan.person.ownerOpenSetup'] }).closest('[role="status"]') as HTMLElement;
     expect(band).not.toBeNull();
-    expect(sw.getAttribute('aria-describedby')?.split(' ')).toContain(band.id);
-    expect(within(band).getByRole('button', { name: strings['chan.person.ownerOpenSetup'] })).toBeInTheDocument();
+    expect(within(band).getByText(strings['flow.owner.row.get'])).toBeInTheDocument();
+    // The band sits right under the choices it is about.
+    expect(dlg.getByRole('radiogroup', { name: strings['chan.person.rights'] }).compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('ownership moved under an edit: a warn Band attached to the Owner switch', async () => {
@@ -466,7 +485,7 @@ describe('people steps', () => {
     const ben = person({ id: 'pr-b', platformUser: '1002', name: 'Ben', owner: false });
     const { change } = stub();
     const r = await mount(<PeopleSection channel={bare([ann, ben])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getAllByRole('button', { name: strings['chan.person.edit'] })[1] as HTMLElement);
+    await editAt(1);
     const dlg = () => within(screen.getByRole('dialog', { name: /Edit Ben/ }));
     await userEvent.click(dlg().getByRole('switch', { name: strings['chan.person.ownerSwitch'] }));
     const cy = person({ id: 'pr-c', platformUser: '1003', name: 'Cy', owner: true });
@@ -537,9 +556,9 @@ describe('who may be added', () => {
     return { calls, dlg: within(await screen.findByRole('dialog', { name: /Add a person to/ })) };
   };
 
-  it('nobody is offered the owner switch while the app has no owner: the first owner pairs with an owner code', async () => {
+  it('nobody is offered the owner choice while the app has no owner: the first owner pairs with an owner code', async () => {
     const { dlg } = await addDialog(bare([]));
-    expect(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] })).toBeDisabled();
+    expect(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) })).toBeDisabled();
     expect(dlg.getByText(strings['chan.person.ownerNeedsPairing'])).toBeInTheDocument();
   });
 
@@ -555,16 +574,16 @@ describe('who may be added', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Add a person to/ })).toBeNull());
   });
 
-  it('with an owner the switch is there', async () => {
+  it('with an owner the owner choice is enabled', async () => {
     const { dlg } = await addDialog(bare([person({ owner: true })]));
-    expect(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] })).toBeEnabled();
+    expect(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) })).toBeEnabled();
     expect(dlg.queryByText(strings['chan.person.ownerNeedsPairing'])).toBeNull();
   });
 
   it('editing a person of an app with no owner cannot make them the first owner either', async () => {
     const { change } = stub();
     await mount(<PeopleSection channel={bare([person()])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     const dlg = within(await screen.findByRole('dialog', { name: /Edit Ana/ }));
     expect(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] })).toBeDisabled();
     expect(dlg.getByText(strings['chan.person.ownerNeedsPairing'])).toBeInTheDocument();
@@ -618,7 +637,7 @@ describe('who may be added', () => {
   it('editing a person to a name over 64 characters keeps Save off', async () => {
     const { change } = stub();
     await mount(<PeopleSection channel={bare([person({ owner: true })])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     const dlg = within(await screen.findByRole('dialog', { name: /Edit Ana/ }));
     const name = dlg.getByRole('textbox', { name: strings['chan.person.name'] });
     await userEvent.click(name);
@@ -696,20 +715,26 @@ describe('a code press', () => {
     expect(screen.queryByText('OWN-1')).toBeNull();
   });
 
-  it('a lost answer holds the row buttons too: Edit is off and so is Remove in the row menu', async () => {
+  it('a lost answer holds the row menu items too: Edit and Remove are disabled with check-first reason', async () => {
     const calls: ChannelVars[] = [];
     await mount(<LostHost channel={bare([person({ owner: true }), person({ id: 'pr-2', name: 'Ben' })])} calls={calls} />);
-    expect(within(personRows()[0] as HTMLElement).getByRole('button', { name: strings['chan.person.edit'] })).toBeEnabled();
+    await userEvent.click(within(personRows()[0] as HTMLElement).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.person.edit']}`) })).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: strings['chan.invite.go'] }));
     expect(await screen.findByText(strings['chan.code.mayHaveChanged'])).toBeInTheDocument();
-    for (const row of personRows()) expect(within(row).getByRole('button', { name: strings['chan.person.edit'] })).toBeDisabled();
     await userEvent.click(within(personRows()[1] as HTMLElement).getByRole('button', { name: 'Row actions' }));
     const items = await screen.findAllByRole('menuitem');
-    expect(items.map((it) => it.textContent)).toEqual([expect.stringMatching(new RegExp(`^${strings['chan.person.remove']}`))]);
-    expect(items[0]).toHaveAttribute('aria-disabled', 'true');
-    // The answer was lost, nothing is saving: Remove says to check first, never to wait for a save.
-    expect(items[0]).toHaveAccessibleDescription(expect.stringContaining(strings['chan.pause.maybeBody']));
-    expect(items[0]).not.toHaveAccessibleDescription(expect.stringContaining(strings['model.wait']));
+    expect(items.map((it) => it.textContent)).toEqual([
+      expect.stringMatching(new RegExp(`^${strings['chan.person.edit']}`)),
+      expect.stringMatching(new RegExp(`^${strings['chan.person.remove']}`)),
+    ]);
+    for (const item of items) {
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      // The answer was lost, nothing is saving: each item says to check first, never to wait for a save.
+      expect(item).toHaveAccessibleDescription(expect.stringContaining(strings['chan.pause.maybeBody']));
+      expect(item).not.toHaveAccessibleDescription(expect.stringContaining(strings['model.wait']));
+    }
   });
 
   it('a cancel pressed on a shown invite drops it at once, and a lost answer never brings it back', async () => {
@@ -836,7 +861,7 @@ describe('a code press', () => {
   });
 });
 
-describe('the Owner switch when the owner goes away', () => {
+describe('the Owner choice when the owner goes away', () => {
   it('is cleared when the app loses its owner while Add is open, and what is sent carries no owner flag', async () => {
     const { calls, change } = stub();
     const withOwner = bare([person({ id: 'pr-o', owner: true })]);
@@ -844,23 +869,23 @@ describe('the Owner switch when the owner goes away', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['chan.person.add'] }));
     const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
     await userEvent.type(dlg.getByRole('textbox', { name: /user ID/i }), '777');
-    await userEvent.click(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] }));
-    expect(dlg.getByRole('switch', { name: strings['chan.person.ownerSwitch'] })).toBeChecked();
+    const ownerRadio = () => within(screen.getByRole('dialog', { name: /Add a person to/ })).getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) });
+    await userEvent.click(ownerRadio());
+    expect(ownerRadio()).toBeChecked();
     // a refresh: the owner is gone
     await rerender(<PeopleSection channel={bare([])} change={change} botUid="u1" />);
-    const sw = within(screen.getByRole('dialog', { name: /Add a person to/ })).getByRole('switch', { name: strings['chan.person.ownerSwitch'] });
-    expect(sw).toBeDisabled();
-    expect(sw).not.toBeChecked();
+    expect(ownerRadio()).toBeDisabled();
+    expect(ownerRadio()).not.toBeChecked();
     await userEvent.click(within(screen.getByRole('dialog', { name: /Add a person to/ })).getByRole('button', { name: strings['chan.person.addGo'] }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.person).toEqual({ platformUser: '777', rights: ['chat'] });
   });
 
-  it('does not come back when an owner appears again: the person turns it on again', async () => {
+  it('does not come back when an owner appears again: the person picks Owner again', async () => {
     const { change } = stub();
     const { rerender } = await mount(<PeopleSection channel={bare([person({ owner: true })])} change={change} botUid="u1" />);
     await userEvent.click(screen.getByRole('button', { name: strings['chan.person.add'] }));
-    const get = () => within(screen.getByRole('dialog', { name: /Add a person to/ })).getByRole('switch', { name: strings['chan.person.ownerSwitch'] });
+    const get = () => within(screen.getByRole('dialog', { name: /Add a person to/ })).getByRole('radio', { name: new RegExp(`^${strings['chan.person.owner']}`) });
     await userEvent.click(get());
     await rerender(<PeopleSection channel={bare([])} change={change} botUid="u1" />);
     await rerender(<PeopleSection channel={bare([person({ owner: true })])} change={change} botUid="u1" />);
@@ -872,7 +897,7 @@ describe('the Owner switch when the owner goes away', () => {
     const { calls, change } = stub();
     const ben = person({ id: 'pr-b', name: 'Ben' });
     const { rerender } = await mount(<PeopleSection channel={bare([person({ id: 'pr-o', name: 'Owen', owner: true }), ben])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getAllByRole('button', { name: strings['chan.person.edit'] })[1] as HTMLElement);
+    await editAt(1);
     const dlg = () => within(screen.getByRole('dialog', { name: /Edit Ben/ }));
     await userEvent.click(dlg().getByRole('switch', { name: strings['chan.person.ownerSwitch'] }));
     await rerender(<PeopleSection channel={bare([ben])} change={change} botUid="u1" />);
@@ -885,7 +910,7 @@ describe('the Owner switch when the owner goes away', () => {
   it('Edit with every right unticked keeps Save off, says why, and sends nothing', async () => {
     const { calls, change } = stub();
     await mount(<PeopleSection channel={bare([person({ id: 'pr-o', name: 'Owen', owner: true }), person({ id: 'pr-b', name: 'Ben' })])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getAllByRole('button', { name: strings['chan.person.edit'] })[1] as HTMLElement);
+    await editAt(1);
     const dlg = within(screen.getByRole('dialog', { name: /Edit Ben/ }));
     await userEvent.click(dlg.getByRole('checkbox', { name: strings['chan.right.chat'] }));
     const save = dlg.getByRole('button', { name: strings['chan.person.save'] });
@@ -910,7 +935,7 @@ describe('owner code policy in People', () => {
     const { calls, change } = stub();
     const owen = person({ id: 'pr-o', name: 'Owen', owner: true });
     const { rerender } = await mount(<PeopleSection channel={bare([owen])} change={change} botUid="u1" />);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     const dlg = () => within(screen.getByRole('dialog', { name: /Edit Owen/ }));
     await rerender(<PeopleSection channel={bare([{ ...owen, owner: false }])} change={change} botUid="u1" />);
     expect(dlg().getByRole('button', { name: strings['chan.person.save'] })).toBeDisabled();
@@ -924,7 +949,7 @@ describe('an edit after a refresh', () => {
   const editOpen = async (channel: Channel, name: RegExp, row = 0) => {
     const { calls, change } = stub();
     const r = await mount(<PeopleSection channel={channel} change={change} botUid="u1" />);
-    await userEvent.click(screen.getAllByRole('button', { name: strings['chan.person.edit'] })[row] as HTMLElement);
+    await editAt(row);
     const dlg = () => within(screen.getByRole('dialog', { name }));
     return { calls, change, dlg, rerender: (c: Channel) => r.rerender(<PeopleSection channel={c} change={change} botUid="u1" />) };
   };
@@ -1093,7 +1118,7 @@ describe('an edit after a refresh', () => {
     await userEvent.type(dlg().getByRole('textbox', { name: strings['chan.person.name'] }), 'x');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Edit Ana/ })).toBeNull());
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.edit'] }));
+    await editAt(0);
     await rerender(bare([{ ...ana, name: 'Anabel' }]));
     expect(screen.getByRole('textbox', { name: strings['chan.person.name'] })).toHaveValue('Anabel');
     expect(calls).toHaveLength(0);
@@ -1202,8 +1227,8 @@ describe('a press that was not sent', () => {
   });
 });
 
-describe('the People table cells (kit CellLines)', () => {
-  it('a person with a language has its note under the name in the same cell; a person without one has none', async () => {
+describe('the People table cells (presentation="list")', () => {
+  it('a person with a language says it in the row meta line (the language note); a person without one has none', async () => {
     await open(undefined);
     const cellOf = (name: string): HTMLElement => {
       const row = personRows().find((r) => within(r).queryByText(name, { exact: true }));
@@ -1212,6 +1237,9 @@ describe('the People table cells (kit CellLines)', () => {
     };
     const note = strings['chan.person.langIs'].replace('{{lang}}', strings['set.v.lang.en']);
     expect(within(cellOf('Ana')).getByText(note, { exact: true })).toBeInTheDocument();
-    expect(cellOf('Ben').textContent).toBe('Ben');
+    // Ben has no language: his name stands alone, and his meta line is exactly his rights, with no language note in it.
+    expect(within(cellOf('Ben')).getByText('Ben', { exact: true }).textContent).toBe('Ben');
+    const benMeta = cellOf('Ben').textContent?.slice('Ben'.length);
+    expect(benMeta).toBe(`${strings['chan.right.chat']}, ${strings['chan.right.control']}`);
   });
 });

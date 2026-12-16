@@ -70,7 +70,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   const wanted = useMemo(() => (agent.model ? [agent.model] : []), [agent.model]);
   const cat = useModelCatalogue(open && at ? at.target : null, { wanted });
   // Claude Code on this computer in the agents' realm, read with the chooser: Anthropic's setup then names the Claude plan too.
-  const claudePlan = useClaudePlan(open && at ? at.target : null, at ? at.realm : null);
+  const accounts = useClaudePlan(open && at ? at.target : null, at ? at.realm : null, { accounts: true });
   const rules = useMemo(() => rulesOf(agent.model), [agent.model]);
   const computerName = at ? (shell.computers.find((c) => c.id === at.target.container.id)?.name ?? '') : '';
   // The chooser's computer, built only while it is open (the chooser alone reads it).
@@ -139,6 +139,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
     <>
       <SettingRow
         label={t('ov.model')}
+        help={t(agent.model ? 'model.ownHelp' : 'model.inheritHelp')}
         outcome={shown ? heldOut : ui?.out}
         // noDetails: the flow's answer is already in words (failedUi, pendingUi or the page's own sentence); no rejection is kept.
         detail={shown ? heldWords : (ui?.detail ?? ui?.out.message)}
@@ -165,6 +166,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
         {open && (
           <ModelChooser
             id="ai-agent-model"
+            header={{ valueLabel: agent.model ? idText(agent.model) : t('ov.modelInherits') }}
             label={t('model.pick', { name: agent.name })}
             catalogue={at ? cat : null}
             computer={chooserComputer}
@@ -172,7 +174,16 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
             rules={rules}
             purpose="default"
             offer={{ endpoint: false, claude: false }}
-            hasClaudePlan={claudePlan}
+            accounts={{
+              ...accounts,
+              // The agent pin accepts only { model }. Account-backed replies belong to a chat with this agent.
+              mode: 'chat',
+              onChoose: (id) => {
+                setOpen(false);
+                go(accounts[id] === 'signedIn' ? links.newChatWith(agent.name) + '&membership=' + id : links.section(id));
+              },
+              onSetup: (id) => { setOpen(false); go(links.section(id)); },
+            }}
             // This drawer is on the AI page: a provider's setup (the Claude plan's too) is Models & keys, one tab away. The
             // drawer closes and the page goes there (the connect drawer at that provider, or Claude Code's section); no trip.
             away={(dest, provider) => {

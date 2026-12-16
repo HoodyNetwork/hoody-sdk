@@ -1,9 +1,9 @@
 // Fake agent answers for the AI tab's screens, for hub:dev, the shots and the specs: the Automations
 // lists (workflows, loops with their changes (each answered ok, a new loop made), TODOs with
-// their actions, each answered ok; `many` adds rows past one page of 50), Agents (read only, with the tool
+// their actions, each answered ok; `many` adds rows past one page of 50), Agents (create and list, with the tool
 // catalogue its tools editor reads) and Rules & safety (one pause per computer that a PUT changes, and a one-page
 // stop). Names from the fixture world (atlas, Ada).
-import { agent, answers, reply, versionRoute, type FixtureRequest, type FixtureRule } from '@core';
+import { agent, answers, isRecord, reply, versionRoute, type FixtureRequest, type FixtureRule } from '@core';
 import { loopRoutes } from './auto/loops/data';
 import { editRoutes } from './auto/loops/edit';
 import { routes } from './routes';
@@ -13,6 +13,7 @@ import { workflowRoutes } from './auto/workflows/data';
 import { WF_HIDDEN_CAP } from './auto/workflows/logic';
 import { actionRoutes as runActionRoutes } from './auto/workflows/runActions';
 import { runRoutes } from './auto/workflows/runsData';
+import { agentCreateRoute, agentNameValid } from './agents/create';
 import { toolsRoutes } from './agents/toolsApi';
 import { TOOL_CATALOGUE } from './agents/toolsFixtures';
 
@@ -214,9 +215,30 @@ export const agentSeed = () => [
 ];
 
 /** The agents list, and the agent's tool catalogue (GET /tools) the agent page's tools editor groups. */
-export function agentRules(): FixtureRule[] {
+export function agentRules({ empty = false, createUnavailable = false } = {}): FixtureRule[] {
+  const created = new Map<string, Record<string, unknown>[]>();
+  const list = (r: FixtureRequest) => {
+    const key = `${r.target?.container.id ?? ''}:${r.query.realm ?? ''}`;
+    let rows = created.get(key);
+    if (!rows) {
+      rows = empty ? [] : agentSeed();
+      created.set(key, rows);
+    }
+    return rows;
+  };
   return [
-    reply(routes.agents, () => answers.ok({ items: agentSeed() })),
+    reply(routes.agents, (r) => answers.ok({ items: [...list(r)] })),
+    reply(agentCreateRoute, (r) => {
+      const body = isRecord(r.body) ? r.body : {};
+      if (createUnavailable) return answers.refused(404, 'not_found');
+      const { name, frontmatter } = body;
+      if (typeof name !== 'string' || !agentNameValid(name)) return answers.refused(400, 'bad_request');
+      const rows = list(r);
+      if (rows.some((row) => row.name === name) || name === 'bot') return answers.refused(400, 'bad_request');
+      const path = `/home/ada/.hoody/agents/${name}.md`;
+      rows.push({ ...(isRecord(frontmatter) ? frontmatter : {}), name, provenance: 'user', path });
+      return answers.ok({ status: 'ok', path });
+    }),
     reply(toolsRoutes.catalogue, () => answers.ok({ items: TOOL_CATALOGUE, meta: { total: TOOL_CATALOGUE.length } })),
   ];
 }

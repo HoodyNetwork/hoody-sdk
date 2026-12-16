@@ -1,24 +1,13 @@
  Find in atlas                                                        [× Close]
+ The top of a computer can't be searched in one go. Pick one of its
+ folders to find in.
  ──────────────────────────────────────────────────────────────────────────────
- The top of a computer can't be searched in one go. Pick one of its folders to█
- find in.                                                                     █
-                                                                              █
-                                                                              █
- bin                                                                    [Find]█
- Folder                                                                       █
-                                                                              █
-                                                                              █
- copy                                                                   [Find]█
- Can't open here yet                                                          █
-                                                                              █
-                                                                              █
- etc                                                                    [Find]
- Folder
-
-
- home                                                                   [Find]
- Folder
-
-
- root                                                                   [Find]
- Folder
+ bin
+ copy · Can't open here yet
+ etc
+ home
+ root
+ srv
+ tmp
+ usr
+ var

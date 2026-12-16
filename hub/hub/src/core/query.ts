@@ -54,6 +54,10 @@ export function CoreQueryProvider({ children }: { children?: ReactNode }) {
 /** The one QueryClient (the app provides it with QueryClientProvider). */
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // A reader that mounts while its read has failed sends it again (retryOnMount's default): a page that draws its
+    // loading state while the read is pending and a child reading the same query once it failed would go loading,
+    // failed, loading without end. A read whose error the page shows says so with `keepFailed` (defineQuery, a source's
+    // read) and is not sent again by a mount.
     queries: { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, staleTime: 15000 },
     // gcTime 0: a finished mutation leaves the MutationCache once no hook observes it. What the cache holds is
     // what core's hooks hand TanStack: defineMutation hands a number; coreSource hands {n} for a lockKey
@@ -119,6 +123,10 @@ interface QueryOpts<R, P, S> {
    *  list): refresh(), refreshState() and a change's read-back re-read and judge only this read's own instances, so another
    *  read's instance that fails never fails this read-back. invalidate() still drops every instance of the route. */
   readBack?: 'own';
+  /** true, for a read whose failure the page shows (with its own Retry): a reader mounting while it has failed does not
+   *  send it again, so a screen that swaps between its loading state and a child reading the same read settles on the
+   *  failed state. The failed read is sent again by a refetch (Retry), a change's read-back, or a new key. */
+  keepFailed?: true;
 }
 
 function targetKey(route: Route, input: CallInput, s: CoreSnapshot): readonly string[] {
@@ -127,6 +135,7 @@ function targetKey(route: Route, input: CallInput, s: CoreSnapshot): readonly st
   return t ? [t.project.id, t.container.id] : ['-'];
 }
 
+/** Declares a cacheable read with its key and refresh policy. */
 export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: QueryOpts<R, P, S> = {}): QueryDef<P, S> {
   const r = route as Route;
   if (r.method !== 'GET' && r.method !== 'HEAD') throw new Error('defineQuery needs a GET route: ' + r.id);
@@ -152,6 +161,7 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
     queryFn: ({ signal }) => run(p, s.gen, signal, r.scope === 'agent' || r.scope === 'kit' ? s.target : null),
     select: o.select as ((d: unknown) => S) | undefined,
     staleTime: o.staleTime,
+    ...(o.keepFailed ? { retryOnMount: false } : {}),
   });
   const def: QueryDef<P, S> = {
     route: r,
@@ -688,6 +698,7 @@ export async function proveByVerdict(scope: string, digest: string, captured: st
 }
 
 const definitions = new Map<string, number>();
+/** Declares a change and its effects on cached reads. */
 export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, o: MutationOpts<V> = {}): MutationDef<V, R> {
   const r = route as Route;
   if (r.method === 'GET' || r.method === 'HEAD') throw new Error('defineMutation needs a change route: ' + r.id);
@@ -814,7 +825,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
     }
     /** The pending changes of these variables in a realm the current reads read, on their computer (with `kept`,
      *  also released ones keeping their key, for complete()): settle() and complete() act on the change in the
-     *  realm it was SENT in (its scope), never on a same-variables change of the realm shown now. */
+     *  realm that sent it (its scope), even when another realm has a change with identical variables. */
     async function sentLocks(vars: V, kept = false): Promise<Array<{ scope: string; digest: string; by?: string }>> {
       const p = press(vars);
       // The realm and account shown at the call, before the await: a switch meanwhile never widens what is named.
@@ -925,7 +936,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
     function heldAnyOf(): readonly HeldRow[] {
       let account: string;
       try { account = changeOwner(); } catch { return []; }
-      return heldOfBase(base).filter((h) => h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: heldRowBy(h, sender) }));
+      return heldOfBase(base).filter((h) => h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, key: h.key, at: h.at, identity: h.identity, target: h.target, account, by: heldRowBy(h, sender) }));
     }
     interface Sent { readonly p: Press; readonly d: string }
     // What TanStack holds for a send: a number, never the press (its variables and input may hold a secret,
@@ -1067,7 +1078,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
       const held = (): readonly HeldRow[] => {
         let account: string;
         try { account = changeOwner(); } catch { return []; }
-        return heldOfBase(base).filter((h) => h.by === sender && h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
+        return heldOfBase(base).filter((h) => h.by === sender && h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, key: h.key, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
       };
       // By token: found now, under the row's account, only this definition's send (or, for the warned Dismiss, a hold
       // recording no sender), then judged and stored in one store-lock turn under the account and context of the call.
@@ -1142,6 +1153,7 @@ export function needsLockKey(r: Route, lockKey: unknown): void {
  *  Digests resolve in call order (one chain): Web Crypto may finish them out of order, and the press that
  *  came first must be the one that reaches its lock first (a second press of the same change is BUSY). */
 let digestChain: Promise<unknown> = Promise.resolve();
+/** Derives a stable identity from operation variables. */
 export function varsDigest(v: unknown): Promise<string> { return jsonDigest(stableJson(v)); }
 function jsonDigest(json: string): Promise<string> {
   const p = digestChain.then(() => digestOf(json));

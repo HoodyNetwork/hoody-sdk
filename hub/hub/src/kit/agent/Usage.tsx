@@ -4,7 +4,7 @@
 // A usage `turn_id` is a model request, not a chat turn: requests are placed under turns only where a response's counts
 // match one; the rest is "Other spend". Words are fixed; the server's text is never shown.
 import { useEffect, useMemo } from 'react';
-import { Band, EmptyState, ErrorState, Facts, InlineActions, Skeleton, StatusPill, SubSection, TextButton, useStrings } from '@kit';
+import { Band, EmptyState, ErrorState, Facts, InlineActions, ScrollRegion, Skeleton, StatusPill, SubSection, TextButton, useStrings } from '@kit';
 import { byModel, groupTurns, sideOf, speechOf, type UsageRequest, type TurnResponses } from './usage';
 import { useUsageFollow, useUsageView, type UsageStore } from './useUsage';
 import { errWord, int, money, usageFacts, type UsageWords } from './Usage.pure';
@@ -17,7 +17,9 @@ export interface UsageTurn extends TurnResponses {
 }
 
 export interface UsageTabProps {
+  /** Source of updates and available actions. */
   store: UsageStore;
+  /** Conversation turns covered by this usage summary. */
   turns: readonly UsageTurn[];
   /** The chat's finished-response count (ConvSnapshot.usageRev): it moves for a response that adds no turn row too. */
   rev?: number;
@@ -25,6 +27,7 @@ export interface UsageTabProps {
 
 type T = UsageWords;
 
+/** Summarise requests, token counts and costs for this chat. */
 export function UsageTab({ store, turns, rev }: UsageTabProps) {
   const t = useStrings(strings);
   const v = useUsageView(store);
@@ -58,7 +61,7 @@ export function UsageTab({ store, turns, rev }: UsageTabProps) {
           it into More below 600 px of content, and Details is often narrower than that. */}
       <SubSection title={t('title')}>
         {v.stale && <Band tone="warn" size="table" /* noDetails: the update did not come through; Update tries again */ actions={<TextButton onPress={() => void store.refresh()} isDisabled={v.reading}>{t('retry')}</TextButton>}>{t('stale')}</Band>}
-        {facts.length > 0 && <Facts items={facts} columns={2} />}
+        {facts.length > 0 && <Facts items={facts} layout="spec" featured={3} />}
         <InlineActions size="sm" actions={[{ id: 'usage-update', label: v.reading ? t('updating') : t('update'), onPress: () => void store.refresh(), busy: v.reading }]} />
         {speechCalls > 0 && <p className={s.note}>{t('speech', { count: speechCalls, cost: money(speechCost) })}</p>}
         {side.calls > 0 && <p className={s.note}>{t('side', { count: side.calls, cost: money(side.cost) })}</p>}
@@ -68,35 +71,37 @@ export function UsageTab({ store, turns, rev }: UsageTabProps) {
       {v.requests.length > 0 && (
         <>
           <SubSection title={t('model.title')}>
-            <table className={s.table}>
-              <thead>
-                <tr>
-                  <th scope="col">{t('model.col.model')}</th>
-                  <th scope="col" className={s.num}>{t('model.col.requests')}</th>
-                  <th scope="col" className={s.num}>{t('model.col.tokens')}</th>
-                  <th scope="col" className={s.num}>{t('model.col.cost')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {models.map((m) => (
-                  <tr key={`${m.provider}/${m.model}`}>
-                    <th scope="row" className={s.name}>
-                      {m.model}
-                      {m.failed > 0 && <span className={s.bad}> · {t('model.failed', { n: String(m.failed) })}</span>}
-                      {m.open > 0 && <span className={s.warn}> · {t('model.open', { n: String(m.open) })}</span>}
-                    </th>
-                    <td className={s.num}>{int.format(m.requests)}</td>
-                    <td className={s.num}>
-                      {int.format(m.input + m.cacheRead + m.cacheWrite)} / {int.format(m.output)}
-                      {/* Of the tokens in: how many the provider served from its cache (the figure a request row calls cached),
-                          said only when there are some, as a request row does. */}
-                      {m.cacheRead > 0 && <span className={s.sub}>{t('req.cached', { n: int.format(m.cacheRead) })}</span>}
-                    </td>
-                    <td className={s.num}>{money(m.cost)}</td>
+            <ScrollRegion axis="inline" label={t('model.table')}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('model.col.model')}</th>
+                    <th scope="col" className={s.num}>{t('model.col.requests')}</th>
+                    <th scope="col" className={s.num}>{t('model.col.tokens')}</th>
+                    <th scope="col" className={s.num}>{t('model.col.cost')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {models.map((m) => (
+                    <tr key={`${m.provider}/${m.model}`}>
+                      <th scope="row" className={s.name}>
+                        {m.model}
+                        {m.failed > 0 && <span className={s.bad}> · {t('model.failed', { n: String(m.failed) })}</span>}
+                        {m.open > 0 && <span className={s.warn}> · {t('model.open', { n: String(m.open) })}</span>}
+                      </th>
+                      <td className={s.num}>{int.format(m.requests)}</td>
+                      <td className={s.num}>
+                        {int.format(m.input + m.cacheRead + m.cacheWrite)} / {int.format(m.output)}
+                        {/* Of the tokens in: how many the provider served from its cache (the figure a request row calls cached),
+                            said only when there are some, as a request row does. */}
+                        {m.cacheRead > 0 && <span className={s.sub}>{t('req.cached', { n: int.format(m.cacheRead) })}</span>}
+                      </td>
+                      <td className={s.num}>{money(m.cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
           </SubSection>
           {grouped.turns.length > 0 && (
             <SubSection title={t('turns.title')} description={t('turns.note')}>

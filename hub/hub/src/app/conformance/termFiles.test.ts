@@ -53,7 +53,7 @@ describe('terminal files', () => {
     for (const s of support) expect(ALL.some((f) => isScenarioFile(f) && new RegExp(`/${s}['"]`).test(readFileSync(join(SRC, f), 'utf8'))), s).toBe(true);
   });
   it('the terminal Button draws no chip (the chip-on-Cancel skip holds only while this is true)', () => {
-    // The chip is the web Button's pixel icon (G6, Button.tsx PxIcon / PX_FROM_ICON). The terminal Button draws its label
+    // The chip is the web Button's pixel icon (Button.tsx PxIcon / PX_FROM_ICON). The terminal Button draws its label
     // only; it re-exports chipFor for type parity but never calls it or draws a pixel icon.
     const text = readFileSync(join(SRC, 'kit/controls/Button.term.tsx'), 'utf8');
     expect(text).not.toMatch(/PxIcon|PX_FROM_ICON|chipFor\(/);

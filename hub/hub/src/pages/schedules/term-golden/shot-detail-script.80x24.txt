@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- 15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
+ ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- queue-drain  ✗ Failed                                           [Run now] [⋯]█
-  Script                                                                      █
+ queue-drain  ✗ Failed                                                     [⋯]█
+ Script · Change in Scripts                                                   █
                                                                               █
- i Run now runs the same way as its timer. To change it, open it in Scripts.  █
+ ✗ Failed 19 days ago See output                                              █
+ queue-drain: lock held by pid 4411                                           █
                                                                               █
- Schedule     Every 10 minutes                                                █
- Next run     in 4 minutes · 09:04                                            █
- Last result  Failed                                                          █
-              queue-drain: lock held by pid 4411                              █
-              See output                                                      ▀
+ Schedule                                                     Every 10 minutes█
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
 
  Next run
  Times are in UTC.
- in 4 minutes · 09:04
+ in 4 minutes                                                            09:04
+ ─────────────────────────────────────────────────────────────────────────────
+
 
  History
  Times are in UTC.
      Started                 Result                                    Took
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                      [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

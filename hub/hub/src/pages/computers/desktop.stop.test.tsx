@@ -260,7 +260,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await act(async () => {
       resetDesktopSlotsForTests();
     });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['desktop.pick']) }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 }));
     await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
     expect(await screen.findByTitle('atlas, desktop 3')).toBeInTheDocument();
     expect(screen.queryByText(w('desktop.unknown', 3))).toBeNull();
@@ -471,20 +471,20 @@ describe('computers: Stop desktop, leaving and coming back', () => {
 
   it('stopping desktop 3 keeps the switcher: desktop 1 can still be shown', async () => {
     await open();
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['desktop.pick']) }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 }));
     await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
     await screen.findByTitle('atlas, desktop 3');
     await stop3();
     await screen.findByText(w('desktop.off', 3), undefined, { timeout: 8000 });
     await settle();
     expect(sends()).toEqual([{ method: 'POST', path: '/api/v1/system/displays/1603/stop' }, { method: 'DELETE', path: '/api/v1/terminal/1603' }]);
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['desktop.pick']) }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }));
     const list = await screen.findByRole('listbox');
     expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Desktop 1', 'Desktop 3']);
     await userEvent.click(within(list).getByRole('option', { name: 'Desktop 1' }));
     expect(await screen.findByTitle('atlas, desktop 1')).toBeInTheDocument();
     // Back to desktop 3: still offered, still stopped, Start reachable.
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['desktop.pick']) }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }));
     await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
     expect(await screen.findByText(w('desktop.off', 3))).toBeInTheDocument();
     // Leaving the tab and coming back shows the same desktop, still stopped.

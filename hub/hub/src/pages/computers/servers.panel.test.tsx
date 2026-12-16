@@ -22,23 +22,22 @@ describe('computers: Servers rows open the server panel', () => {
 
   // The rental's Status fact, as read in the panel.
   const statusOf = (d: HTMLElement) => [...d.querySelectorAll('dt')].find((x) => x.textContent === sd['sd.status'])?.nextElementSibling?.textContent;
-  it('with rental history, each row opens its own rental, not the first one of that server', async () => {
+  it('with rental history, each rental opens its own panel, not always the active one', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'rentalHistory' });
-    const rows = async () => (await screen.findAllByText(SERVER.name, { selector: 'strong' }, { timeout: 8000 })).map((n) => n.closest('[data-row-id]') as HTMLElement);
-    const [older, newer] = await rows();
-    expect(older?.getAttribute('data-row-id')).not.toBe(newer?.getAttribute('data-row-id'));
-    await userEvent.click(newer!);
+    const row = await rowOf(SERVER.name);
+    await userEvent.click(row);
     expect(statusOf(await screen.findByRole('dialog', { name: SERVER.name }))).toBe(sd['sd.status.active']);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await userEvent.click((await rows())[0]!);
+    await userEvent.click(within(row).getByRole('button', { name: /Rental history/i }));
+    await userEvent.click(within(row).getByRole('button', { name: /Rental 1/i }));
     const d = await screen.findByRole('dialog', { name: SERVER.name });
     expect(statusOf(d)).toBe(sd['sd.status.expired']);
   });
 
   it('the computers link in the row goes to the list instead of opening the panel', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    const link = within(await rowOf(SERVER.name)).getByRole('link');
+    const link = within(await rowOf(SERVER.name)).getByRole('link', { name: /computers?\b/i });
     expect(link.getAttribute('href')).toContain(`server=${SERVER.id}`);
     await userEvent.click(link);
     await new Promise((r) => setTimeout(r, 200));

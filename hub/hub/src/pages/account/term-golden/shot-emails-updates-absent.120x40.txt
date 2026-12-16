@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
- Board                 │  ───────────────────────────────────━━━━━━━━──────────────────────────────────────────────────
- Demo                  │  ── Emails ───────────────────────────────────────────────────────────────────────────────
- Vault                 │  What Hoody also sends to your email address.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  Support replies                 [■ on ]
- Schedules             │  Email me when support replies
- Scripts               │  to one of my tickets. The
- Logs                  │  email names no ticket and
- Tunnels               │  shows none of its text.
+ Email               3 │  ───────────────────────────────────━━━━━━━━──────────────────────────────────────────────────
+ Domains               │  ── Emails ───────────────────────────────────────────────────────────────────────────────
+ Board                 │  What Hoody also sends to your email address.
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  Support replies                 [■ on ]
+On atlas ▾             │  Email me when support replies
+ Programs              │  to one of my tickets. The
+ Schedules             │  email names no ticket and
+ Scripts               │  shows none of its text.
+ Logs                  │
+ Tunnels               │
  Notes                 │
- AI                    │
- VMs                   │
-                       │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-Account                │  Other places that act on your account.
- Plans & Billing       │
- Referrals             │  API keys                        [Open]
- Keys and tokens       │  Make, rename and remove the
- API                   │  keys your tools sign in with.
- Notifications      26 │
-▌Account               │  Billing                         [Open]
-                       │  Your plan, balance and
- + Rent servers        │  payments.                                                                                █
- Guide                 │                                                                                           █
- Support               │  Referrals                       [Open]                                                   █
-                       │  Your link, codes and Referral                                                            █
-                       │  credit.                                                                                  █
+ AI                    │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+ VMs                   │  Other places that act on your account.
+                       │  API keys
+                       │    Make, rename and remove the keys your tools sign in with.
+                       │  Billing
+                       │    Your plan, balance and payments.
+                       │  Referrals
+                       │    Your link, codes and Referral credit.
+Account                │  Notifications
+ Plans & Billing       │    Choose what the Hub tells you and where.
+ Referrals             │                                                                                           █
+ Keys and tokens       │                                                                                           █
+ API                   │  ── This device ──────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  What the Hub keeps on this device. Nothing here changes your account or                  █
+▌Account               │  your computers.                                                                          █
                        │                                                                                           █
-                       │  Notifications                   [Open]
-                       │  Choose what the Hub tells you
-                       │  and where.
-                       │
-                       │
-                       │  ── This device ──────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Language                        [English ▾]
+ Guide                 │  The language the Hub is
+ Support             2 │  written in.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -11,7 +11,7 @@
 // computer after a realm switch).
 import { AnatomySection, Band, createColumnHelper, DataTable, Facts, Meter, Stack, StatusPill, TextButton, hubLocale, useSearch, useStrings, type Fact, type SectionState } from '@kit';
 import { sendingChanges, useAttemptsVersion, useChangesVersion } from '@core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { HeldBand } from '../changes';
 import { FILES_LOCK, stateOf, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
 import { paneComputer, panesOf } from '../logic';
@@ -70,6 +70,7 @@ interface ComputerState {
 }
 
 const COL = createColumnHelper<TransferRow>();
+const itemText = (r: TransferRow) => (r.to === null ? r.item : `${r.item} → ${r.to}`);
 
 export function Transfers({ computers, single }: { computers: FilesComputers; single: boolean }) {
   const t = useStrings(strings);
@@ -82,23 +83,7 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
   useChangesVersion();
   // A change core cannot attribute is on no computer: its notice says so, and it still counts as moving.
   const unattributed = sendingChanges(FILES_LOCK).filter((x) => !x.attributed).length;
-  if (list.length === 0 && unattributed === 0) return <AnatomySection id="files-transfers-none" title={t('empty.title')} description={t('empty.body')} />;
-
-  const reading = states.filter((x) => x.reading);
-  const failed = states.filter((x) => x.failed);
-  // Each quiet computer still says it is quiet beside an unattributed change.
-  const busy = states.some((x) => x.busy);
-  const quiet = rows.length === 0 && !busy && reading.length === 0 && failed.length === 0 && states.length === list.length;
-  const quietOn = list.filter((c) => shown.has(c.id));
-  // With no row yet and one computer, its failed read is the table's own state; otherwise every failed read is a notice
-  // that names its computer, each with its own Check again.
-  const ownFailed = rows.length === 0 && list.length === 1 ? failed[0] : undefined;
-  const state: SectionState = rows.length > 0 ? { kind: 'ready' }
-    : ownFailed ? { kind: 'failed', error: ownFailed.error, onRetry: () => void ownFailed.retry() }
-      : reading.length > 0 ? { kind: 'loading', variant: 'table', rows: 1 }
-        : { kind: 'ready' };
-  const itemText = (r: TransferRow) => (r.to === null ? r.item : `${r.item} → ${r.to}`);
-  const columns = [
+  const columns = useMemo(() => [
     // A list row's line 2 holds three fields: "computer · what", the progress and the details (never cut off).
     COL.display({ id: 'onWhat', header: t('col.computer'), meta: { list: 'meta', table: false, label: t('col.computer') }, cell: (x) => t('list.onWhat', { computer: x.row.original.computer, what: t(`what.${x.row.original.what}`) }) }),
     COL.display({ id: 'on', header: t('col.computer'), meta: { list: false, label: t('col.computer'), priority: 2, size: 'fit', fitText: (r) => r.computer, maxWidth: 200 }, cell: (x) => x.row.original.computer }),
@@ -119,12 +104,39 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
       id: 'state',
       header: t('col.state'),
       meta: { list: 'status', label: t('col.state'), size: 'fit', fitText: (r) => t(`state.${r.state}`), fitPad: 24 },
-      cell: (x) => <StatusPill tone={STATE_TONE[x.row.original.state]}>{t(`state.${x.row.original.state}`)}</StatusPill>,
+      cell: (x) => <StatusPill tone={STATE_TONE[x.row.original.state]} fullWidth>{t(`state.${x.row.original.state}`)}</StatusPill>,
     }),
     // What the state alone does not say (a failed Cancel, what Check again found, a row that may have finished): cut with
     // its tooltip when the row is narrow, kept at every table width (priority 1, as State) and on a list row's line 2.
     COL.display({ id: 'detail', header: t('col.detail'), meta: { list: 'meta', label: t('col.detail'), priority: 1, size: 'fill' }, cell: (x) => x.row.original.detail }),
-  ];
+  ], [t]);
+
+  if (list.length === 0 && unattributed === 0) {
+    return (
+      <AnatomySection
+        id="files-transfers-none"
+        title={t('title')}
+        headless
+        state={{ kind: 'notHere', icon: 'download', title: t('empty.title'), body: t('empty.body') }}
+      />
+    );
+  }
+
+  const reading = states.filter((x) => x.reading);
+  const failed = states.filter((x) => x.failed);
+  // Each quiet computer still says it is quiet beside an unattributed change.
+  const busy = states.some((x) => x.busy);
+  const quiet = rows.length === 0 && !busy && reading.length === 0 && failed.length === 0 && states.length === list.length;
+  const quietOn = list.filter((c) => shown.has(c.id));
+  // With no row yet and one computer, its failed read is the table's own state; otherwise every failed read is a notice
+  // that names its computer, each with its own Check again.
+  const ownFailed = rows.length === 0 && list.length === 1 ? failed[0] : undefined;
+  const state: SectionState = rows.length > 0 ? { kind: 'ready' }
+    : ownFailed ? { kind: 'failed', error: ownFailed.error, onRetry: () => void ownFailed.retry() }
+      : reading.length > 0 ? { kind: 'loading', variant: 'table', rows: 1 }
+        : quiet && unattributed === 0
+          ? { kind: 'notHere', icon: 'download', title: t('empty.title'), body: quietOn.length === 1 ? t('quiet', { computer: quietOn[0]!.name }) : t('empty.body') }
+          : { kind: 'ready' };
 
   // Every notice of the table: a change on no computer, a failed read beside rows, then each computer's held Files
   // changes and uploads (changes.tsx HeldBand, the lines Browse shows above the folder).
@@ -147,9 +159,10 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
       <AnatomySection
         id="files-transfers"
         title={t('title')}
-        description={t('lede')}
+        description={quiet && unattributed === 0 ? undefined : t('lede')}
+        headless={quiet && unattributed === 0}
         state={state}
-        note={reading[0] ? t('running.reading', { computer: reading[0].name }) : rows.length > 0 || failed.length > 0 ? undefined : !quiet ? t('empty.others') : quietOn.length === 1 ? t('quiet', { computer: quietOn[0]!.name }) : t('empty.title')}
+        note={reading[0] ? t('running.reading', { computer: reading[0].name }) : rows.length > 0 || failed.length > 0 || (quiet && unattributed === 0) ? undefined : !quiet ? t('empty.others') : quietOn.length === 1 ? t('quiet', { computer: quietOn[0]!.name }) : t('empty.title')}
         notices={notices}
         flush
       >
@@ -179,12 +192,15 @@ function Glance({ t, rows, states, unattributed }: { t: T; rows: readonly Transf
   // A row from an answer a failed read could not renew may have finished: it is not counted (its read is open).
   const count = (k: 'moving' | 'unknown' | 'failed') => rows.filter((r) => GLANCE_OF[r.state] === k && !r.stale).length;
   const moving = count('moving') + unattributed + states.reduce((n, x) => n + x.moving, 0);
+  const unknown = count('unknown') + states.reduce((n, x) => n + x.unknown, 0);
+  const failed = count('failed');
   const stale = rows.some((r) => r.stale);
   const open = stale || states.some((x) => x.reading || x.failed);
+  if (moving === 0 && unknown === 0 && failed === 0 && !open) return null;
   const items: Fact[] = [
     { label: t('glance.moving'), value: !open ? String(moving) : moving > 0 ? t('glance.atLeast', { count: moving }) : stale || states.some((x) => x.failed) ? t('glance.cantTell') : t('glance.reading') },
-    { label: t('glance.unknown'), value: String(count('unknown') + states.reduce((n, x) => n + x.unknown, 0)) },
-    { label: t('glance.failed'), value: String(count('failed')) },
+    { label: t('glance.unknown'), value: String(unknown) },
+    { label: t('glance.failed'), value: String(failed) },
   ];
   return (
     <AnatomySection id="files-transfers-glance" title={t('glance.title')} state={{ kind: 'ready' }}>

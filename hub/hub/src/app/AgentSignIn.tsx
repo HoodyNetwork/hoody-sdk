@@ -1,12 +1,6 @@
-// The agent sign-in where the person is: one
-// hook and one box for every place that needs a computer's agent signed in (New script, the Ask drawer, Schedules). The sign-in
-// itself is core's (signInAgent: one sign-in, proven by the agent's own status); the Ask dock calls the same core path.
-// Two shapes: 'writer' (a box with a checkbox, on by default and never remembered, says the place's own press signs the agent in
-// first; the ask goes only once the page shows the assistant ready) and 'own' (the box has its own Sign the agent in button; the
-// press is the consent, and nothing else is sent). "signed in" only after a status read says so; "could not" only from a
-// refusal; anything else is "may have been signed in", with Check again, which only reads. Never a second sign-in in a view after
-// an unknown outcome or a proof; the ask is never sent before the proof, and never twice.
-import { Band, Button, Checkbox, useStrings, type Translate } from '@kit';
+// Agent sign-in for writers and standalone actions. A writer asks for consent before its next action.
+// Only a checked status allows writing. An uncertain outcome offers a read-only check.
+import { Band, Button, Checkbox, Outcome, PanelNote, Row, SettingRow, SR_ONLY, Stack, StatusPill, useStrings, type Translate } from '@kit';
 export { useAgentSignIn } from './AgentSignIn.pure';
 export type { SignInComp, Reread, SignInShown, AgentSignInState } from './AgentSignIn.pure';
 import type { SignInComp, SignInShown, AgentSignInState } from './AgentSignIn.pure';
@@ -32,6 +26,7 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
 }) {
   const t = useStrings(strings);
   const whyId = useId();
+  const contextId = useId();
   if (!comp) return null;
   const own = place === 'own';
   const computer = comp.name;
@@ -49,6 +44,8 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
   // What a replace press found is newer than that note, so it shows.
   const r = pageBlocks && !state.replaced && (state.shown?.kind === 'signedIn' || state.shown?.kind === 'unknown') ? null : state.shown;
 
+  const showBox = !!state.box && r?.kind !== 'unknown' && r?.kind !== 'notAllowed' && r?.kind !== 'signedIn';
+  const writer = showBox && !own;
   let result: ReactNode = null;
   if (state.pressing && !r) result = <p className={s.hint} role="status">{t('signin.busy')}</p>; // reason: one-line busy hint while the press runs
   // The box's own button: "signed in" only while the page's own read shows it (any later read that does not takes it back);
@@ -60,7 +57,18 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
   // A replace the agent could not check: the other-account words with Try again (the page's own note carries them when it shows).
   else if (r?.kind === 'refused' && r.reason === 'notChecked') result = why === 'account' ? null : <Band tone="warn" actions={replaceBtn} /* noDetails: replaceAgentLogin resolves a fixed result, never a rejection */>{otherWords}</Band>;
   else if (r?.kind === 'refused' && r.reason === 'cancelled') result = <p className={s.hint} role="status">{t('signin.cancelled')}</p>; // reason: one-line quiet hint, nothing changed
-  else if (r?.kind === 'refused') result = <Band tone="danger" /* noDetails: signInAgent resolves a fixed result, never a rejection (the sign-in route is secret: no detail to show) */ actions={r.reason === 'ownerUnread' ? (state.replaced ? (why === 'account' ? undefined : replaceBtn) : retryBtn) : r.reason === 'key' || r.reason === 'refused' ? retryBtn : undefined}>{failWords(t, r, computer, own)}</Band>;
+  else if (r?.kind === 'refused') {
+    const action = r.reason === 'ownerUnread' ? (state.replaced ? (why === 'account' ? undefined : replaceBtn) : retryBtn)
+      : r.reason === 'key' || r.reason === 'refused' ? retryBtn : undefined;
+    const message = failWords(t, r, computer, own);
+    // noDetails: the sign-in result has fixed words and carries no public rejection details.
+    result = writer ? (
+      <Row>
+        <Outcome outcome="failed" title={message} wrap />
+        {action}
+      </Row>
+    ) : <Band tone="danger" actions={action} /* noDetails: only a fixed refusal reason is available */>{message}</Band>;
+  }
   // Another account, found by a press: the page's own note says it when the page already shows that (one note, one action).
   else if (r?.kind === 'notAllowed' && r.reason === 'otherAccount') result = why === 'account' ? null : <Band tone="warn" actions={replaceBtn} /* noDetails: signInAgent resolves a fixed result, never a rejection (the sign-in route is secret: no detail to show) */>{otherWords}</Band>;
   else if (r?.kind === 'notAllowed') result = <Band tone="warn" /* noDetails: signInAgent resolves a fixed result, never a rejection (the sign-in route is secret: no detail to show) */>{t(r.reason === 'shared' ? (!own && myself ? 'signin.sharedMyself' : 'signin.shared') : r.reason === 'notOwner' ? (state.replaced ? 'signin.notOwner' : 'signin.notOwner.signIn') : 'signin.admin', { computer })}</Band>;
@@ -78,23 +86,36 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
   // Signed out with no realm chosen where the place needs one: the box stays, and this says why the press cannot go yet.
   else if (state.box && comp.agentRealm === null) note = <p className={s.hint}>{t(own ? 'signin.pickRealm.own' : 'signin.pickRealm')}</p>;
 
-  // The box asks for consent to a sign-in: not while a result says it may have happened, is not allowed, or is proven.
-  const showBox = !!state.box && r?.kind !== 'unknown' && r?.kind !== 'notAllowed' && r?.kind !== 'signedIn';
+  // Keep consent outside any live region. Its description follows the selected action.
+  const renew = state.box === 'renew';
   if (!showBox && !note && !result) return null;
   return (
     <div className={s.signIn} data-testid="agent-signin">
       {showBox && own ? (
-        <div className={s.signInBox}>
-          <p className={s.signInText}>{need ?? t('signin.need.own', { computer })}</p>
-          <Button size="sm" busy={state.pressing} isDisabled={!state.canPress || state.busy} onPress={() => void state.press()}>{t('signin.press')}</Button>
-          <p className={s.hint}>{t('signin.hint.own')}</p>
-        </div>
-      ) : showBox ? (
-        <div className={s.signInBox}>
-          <p className={s.signInText}>{t(state.box === 'renew' ? 'signin.needAgain' : 'signin.need', { computer })}</p>
-          <Checkbox isSelected={state.checked} onChange={state.setChecked} isDisabled={state.busy} label={t(state.box === 'renew' ? 'signin.tickAgain' : 'signin.tick')} description={t('signin.hint', { button })} />
-          {!state.checked ? <p className={s.hint} role="status">{t(myself ? 'signin.offMyself' : 'signin.off')}</p> : null} {/* reason: one-line hint when the box is unticked */}
-        </div>
+        <PanelNote icon="agent">
+          <Stack gap={3} align="start">
+            <p className={s.signInText}>{need ?? t('signin.need.own', { computer })}</p>
+            <Button size="sm" busy={state.pressing} isDisabled={!state.canPress || state.busy} onPress={() => void state.press()}>{t('signin.press')}</Button>
+            <p className={s.hint}>{t('signin.hint.own')}</p>
+          </Stack>
+        </PanelNote>
+      ) : null}
+      {writer ? <span id={contextId} className={SR_ONLY}>{t(renew ? 'signin.needAgain' : 'signin.need', { computer })}</span> : null}
+      {writer ? (
+        <SettingRow
+          wide
+          label={t('signin.agent', { computer })}
+          help={<StatusPill tone="neutral" dot>{t(renew ? 'signin.signedOut' : 'signin.notSignedIn')}</StatusPill>}
+        >
+          <Checkbox
+            isSelected={state.checked}
+            onChange={state.setChecked}
+            isDisabled={state.busy}
+            aria-describedby={contextId}
+            label={t(renew ? 'signin.tickAgain' : 'signin.tick')}
+            description={<span aria-live="polite">{state.checked ? t('signin.hint', { button }) : t(myself ? 'signin.offMyself' : 'signin.off')}</span>}
+          />
+        </SettingRow>
       ) : null}
       {note}
       {result}

@@ -132,7 +132,7 @@ describe('the feed', () => {
     await feed();
     const pane = await open(FEED.token);
     expect(within(pane).getByText(strings['kind.security'])).toBeInTheDocument();
-    expect(within(pane).getByText(fill(strings['fold.more'], { n: 3 }))).toBeInTheDocument();
+    expect(within(pane).getByText(fill(strings['fold.metaMore'], { n: 3 }))).toBeInTheDocument();
     expect(within(pane).getByRole('link', { name: strings['action.keys'] })).toHaveAttribute('href', expect.stringContaining('keys'));
     // "Not you? Revoke it" opens the tokens searched for the one the notice names: the person revokes it there.
     const first = fixtureWorld.keys[0]?.alias as string;
@@ -143,9 +143,9 @@ describe('the feed', () => {
     await waitFor(() => expect(doneAckSends()).toContain(FEED.token), T);
     await waitFor(() => expect(titles().filter((t) => t === 'API token created')).toHaveLength(3));
     expect(within(screen.getByRole('table')).queryByText(fill(strings['fold.count'], { n: 3 }))).toBeNull();
-    expect(within(await detail()).queryByText(fill(strings['fold.more'], { n: 3 }))).toBeNull();
-    // The press is answered where it was made: the band says what happened, and its button folds them again.
-    expect(within(await detail()).getByText(fill(strings['fold.each'], { n: 3 }))).toBeInTheDocument();
+    expect(within(await detail()).queryByText(fill(strings['fold.metaMore'], { n: 3 }))).toBeNull();
+    // The press is answered where it was made: the meta line says what happened, and its button folds them again.
+    expect(within(await detail()).getByText(fill(strings['fold.metaEach'], { n: 3 }))).toBeInTheDocument();
     expect(within(await detail()).getByRole('button', { name: strings['fold.showOne'] })).toBeInTheDocument();
     // Each one has its own Mark read again (the one opened is read by now).
     const others = rowsNow().filter((r) => r.querySelector('bdi')?.textContent === 'API token created' && r.getAttribute('data-row-id') !== FEED.token);
@@ -193,11 +193,11 @@ describe('the feed', () => {
     expect(within(pane).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
 
-  it('the archive files everything by age: nothing waits there', async () => {
+  it('the archive files everything by age: nothing waits there and single-group lists omit the group band', async () => {
     await feed('/notifications?box=archive');
     expect(titles()).toEqual(['Server rental confirmed', 'Hoody SDK and CLI 1.0.1', 'Password changed', 'Computer failed']);
     expect(heads().some((h) => h.startsWith(strings['period.needs']))).toBe(false);
-    expect(heads().some((h) => h.startsWith(strings['period.earlier']))).toBe(true);
+    expect(heads()).toEqual([]);
   });
 });
 
@@ -225,12 +225,12 @@ describe('the cards above the feed', () => {
   });
   const cards = () => screen.findByRole('list', { name: strings['cards.label'] }, T);
 
-  it('say what waits and what is unread by kind, the latest news and where notices reach the person', async () => {
+  it('say what waits (counting only needs-you notices), the latest news and where notices reach the person', async () => {
     await feed();
     const list = await cards();
     expect(within(list).getAllByRole('listitem')).toHaveLength(3);
     expect(within(list).getByRole('heading', { name: fill(strings['cards.needs'], { n: 2 }) })).toBeInTheDocument();
-    expect(within(list).getByText('Computers 2, Servers 1, Billing 2, Security and keys 4, Support 1, Projects 1, From Hoody 1')).toBeInTheDocument();
+    expect(within(list).getByText('Computers 1, Servers 1')).toBeInTheDocument();
     expect(within(list).getByRole('heading', { name: strings['kind.news'] })).toBeInTheDocument();
     expect(within(list).getByText('Hoody SDK and CLI 1.0.2')).toBeInTheDocument();
     expect(within(list).getByRole('heading', { name: strings['cards.where'] })).toBeInTheDocument();
@@ -328,11 +328,11 @@ describe('the cards above the feed', () => {
     expect(screen.getByText(/of 312 unread/)).toBeInTheDocument();
   });
 
-  it('with nothing unread the first card says so, and offers nothing to narrow', async () => {
+  it('with nothing unread the empty state says so and no redundant Unread: 0 card is shown', async () => {
     await renderPage(page, { state: 'caught-up' });
     const list = await cards();
-    expect(within(list).getByRole('heading', { name: fill(strings['cards.unread'], { n: 0 }) })).toBeInTheDocument();
-    expect(within(list).getByText(strings['cards.none'])).toBeInTheDocument();
+    expect(await screen.findByText(strings.noneUnread)).toBeInTheDocument();
+    expect(within(list).queryByRole('heading', { name: fill(strings['cards.unread'], { n: 0 }) })).toBeNull();
     expect(within(list).queryByRole('button', { name: strings['cards.showNeeds'] })).toBeNull();
   });
 
@@ -370,7 +370,8 @@ describe('a notice for every account that the platform marked', () => {
     expect(within(row).getByText(strings['sev.ERROR'])).toBeInTheDocument();
     expect(within(row).getByText(strings['kind.news'])).toBeInTheDocument();
     expect(heads().some((h) => h.startsWith(strings['period.needs']))).toBe(false);
-    expect(heads().some((h) => h.startsWith(strings['period.today']))).toBe(true);
+    // Single-group list omits the group band (never filed under Needs you).
+    expect(heads()).toEqual([]);
     const pane = await open(INCIDENT);
     expect(within(pane).getByText(strings['sev.ERROR'])).toBeInTheDocument();
   });

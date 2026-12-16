@@ -19,6 +19,7 @@
   "status.pending": "{{key}}... (lalu huruf halaman)",
   "status.again": "Tekan Ctrl+C lagi untuk keluar",
   "status.noSearch": "Halaman ini tidak punya kolom pencarian",
+  "status.stray": "Di sini tidak ada yang bisa diketik. Tab berpindah ke kolom.",
   "status.noComputers": "Tidak ada komputer untuk dipilih",
   "status.noRealms": "Tidak ada ranah untuk dipilih",
   "rename.go": "Ubah nama",

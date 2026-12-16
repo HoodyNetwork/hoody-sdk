@@ -26,6 +26,7 @@ export function useForkFaq(): FaqItem {
   return useMemo(() => pageFaq(t).byId.forkUnconfirmed, [t]);
 }
 
+/** Shows pending fork recovery and the actions available to the user. */
 export function ForkBand({ eng }: { eng: AskEngine }) {
   const open = useOpenChat();
   const [, bump] = useReducer((n: number) => n + 1, 0);

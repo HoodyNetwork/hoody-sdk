@@ -3,38 +3,38 @@
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can write scripts on
  Files                 │ your computer. Each .ts or .js file in the scripts folder answers at its
  Bots                  │ own HTTP address.
- Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │                                                                                              █
- Vault                 │  Prompts   Set up   Access   Can do                                                          █
-                       │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ Acts on                                                                                      █
-▌Scripts               │ Computer  atlas c0a7…00a1                       Realm     ■ Personal f1f1…f1f1               █
- Logs                  │ Names the computer and its realm so your agent acts on the right one.                        █
- Tunnels               │                                                                                              █
- Notes                 │ Start here                                                                                   █
- AI                    │ Write a script with me                                                                       █
- VMs                   │ Your agent asks you what you want before it does anything.                                   █
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │                                                                                              █
+ Board                 │  Prompts   Set up   Access   Can do                                                          █
+ Demo                  │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │                                                                                              █
                        │                                                                                              █
-Account                │  ✦ Ask Hoody Agent   ⧉ Copy for your agent                                                   ▀
- Plans & Billing       │
- Referrals             │ Two ways to use it
- Keys and tokens       │ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's message box; it
- API                   │                 waits there until you press Send.
- Notifications      26 │ Your own agent  Copy the prompt and paste it in. Set your agent up once in Set up.
- Account               │
-                       │  Use the Hoody skill.
- + Rent servers        │
- Guide                 │  Target
- Support               │  - Computer: "atlas" (id c0a7150000000000000000a1)
-                       │  - Realm: "Personal" (id f1f1f1f1f1f1f1f1f1f1f1f1)
-                       │  If you cannot find this computer in this realm, stop and ask me.
-                       │
-                       │  Steps
-                       │  1. Ask me what the script should do: what it takes, what it returns, and what to call it.
-                       │  Do nothing else until I answer.
-                       │  2. Tell me your plan in one line and wait for my OK.
+On atlas ▾             │ (•) Hoody Agent                                                                              █
+ Programs              │     Opens a draft in chat. Press Send when ready.                                            █
+ Schedules             │ ( ) Your own agent                                                                           █
+▌Scripts               │     Connect once in Set up, then copy and paste.                                             █
+ Logs                  │                                                                                              █
+ Tunnels               │ Acts on                                                                                      █
+ Notes                 │ Computer  atlas c0a7…00a1 ⧉                     Realm     ■ Personal f1f1…f1f1 ⧉             █
+ AI                    │                                                                                              █
+ VMs                   │ Choose a task                                                                                █
+                       │                                                                                              █
+                       │ Write a script with me                                                                       █
+                       │ Your agent asks you what you want before it does anything.                                   █
+                       │  ✦ Ask Hoody Agent   [Copy]                                                                  █
+                       │ ▸ Show prompt                                                                                █
+                       │                                                                                              █
+Account                │ Receive a webhook                                                                            █
+ Plans & Billing       │ Verify the signature and return the payload.                                                 █
+ Referrals             │ [✦ Ask Hoody Agent]  [Copy]                                                                  █
+ Keys and tokens       │ ▸ Show prompt                                                                                █
+ API                   │                                                                                              █
+ Notifications      26 │ Watch a website every hour                                                                   █
+ Account               │ Check the site and log each result.                                                          ▀
+                       │ [✦ Ask Hoody Agent]  [Copy]
+ + Rent servers        │ ▸ Show prompt
+ Guide                 │
+ Support             2 │ Find failing scripts
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Skills in the Guide                                                          Hide on this page
+hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

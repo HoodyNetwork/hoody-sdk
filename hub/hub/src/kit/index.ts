@@ -27,6 +27,7 @@ export { useRenameRealms, type OpenRenameRealms } from './realmRename';
 
 export { Skeleton, EmptyState, ErrorState, OutcomeBanner, Spinner } from './states/States';
 export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
+export { lazyPanel, type LazyPanelOptions } from './lazyPanel';
 export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState, type LoadTopic, type LoadTourProps, type TourAction, type TourChip, type TourPlay, type TourTile } from './states/LoadScreen';
 export { ActionCards, type ActionCard, type ActionCardsProps } from './data/ActionCards';
 export { StaticTable, type StaticTableColumn, type StaticTableProps, type StaticTableRow } from './data/StaticTable';
@@ -38,15 +39,17 @@ export { ContentRegion } from './layouts/ContentRegion';
 export type { PageHeaderProps, Crumb, ToolbarSize } from './layouts/PageHeader';
 export { HeaderReadout } from './layouts/HeaderReadout';
 export type { HeaderReadoutProps } from './layouts/HeaderReadout';
-export { Stack, Row } from './layouts/Stack';
+export { Stack, Row, FieldRow } from './layouts/Stack';
 export { PageBlock } from './layouts/PageBlock';
-export type { StackProps, RowProps } from './layouts/Stack';
+export type { StackProps, RowProps, FieldRowProps } from './layouts/Stack';
 export { PaneSeparator, useElementWidth, usePaneWidth, type PaneRange } from './layouts/PaneSeparator';
 export { RailFoot, RailFrame, RailNav, RailPane, RailSubnav, type RailFootProps, type RailFrameProps, type RailNavItem, type RailPaneProps, type RailSubnavItem } from './layouts/RailPane';
+export { PanelSections, type PanelSection } from './layouts/PanelSections';
+export { PanelFrame, type PanelFrameProps } from './layouts/PanelFrame';
 export { SectionMenuItem, SectionMenuList, type SectionMenuItemProps } from './layouts/SectionMenu';
 export { CutFrame, cutFramePath, type CutFrameProps } from './layouts/CutFrame';
 export { CARD_CUT, CardEdge, CardScope, cutRingPath, useCardCut } from './layouts/CardEdge';
-export { ListDetailPage, useSelection } from './layouts/ListDetailPage';
+export { ListDetailPage, STACK_MAX_PX, useSelection } from './layouts/ListDetailPage';
 export { ScrollRegion, type ScrollRegionProps } from './layouts/ScrollRegion';
 export type { ListDetailPageProps } from './layouts/ListDetailPage';
 export type { PageView, PageViews } from './layouts/views';
@@ -55,10 +58,11 @@ export type { DetailTab, SettingsSection, WizardStep } from './layouts/Layouts';
 
 export { DataTable } from './data/DataTable';
 export type { DataTableMarkTone, DataTableProps } from './data/DataTable';
+export { Picture, type PictureProps } from './data/Picture';
 export { GroupNotes, type GroupNote, type GroupNoteAction, type GroupNotesProps } from './data/GroupNotes';
 export { FilterChips } from './data/FilterChips';
 export type { FilterChip, FilterOption } from './data/FilterChips';
-export { StatusPill, StatusToggle, RowNote, Facts, StatTile, StatStrip } from './data/Display';
+export { ThreadItem, type ThreadItemProps, StatusPill, StatusToggle, RowNote, Facts, StatTile, StatStrip } from './data/Display';
 export { StatusLine, type StatusLineProps } from './states/StatusLine';
 export { Handoff, type HandoffProps } from './states/Handoff';
 export { openOutside } from './states/openOutside';
@@ -70,6 +74,7 @@ export type { ColumnDef, SortingState } from '@tanstack/react-table';
 export { TextField, SearchField, Switch, Checkbox, CheckboxGroup, Fieldset } from './forms/fields';
 export type { CheckboxGroupProps, FieldsetProps } from './forms/fields';
 export { DOCKED_SCROLLS, FormSection } from './forms/FormSection';
+export { AddressListField, isMailAddress, splitAddresses, type AddressListFieldProps } from './forms/AddressListField';
 export type { FormSectionProps } from './forms/FormSection';
 export { Lead, type LeadProps } from './layouts/Lead';
 
@@ -85,6 +90,7 @@ export { AddressField, AddressList, AddressRow, AddressText, webAddress, type Ad
 export { SystemSteps, ExamplePicker, systemOfAgent, SYSTEM_IDS, type SystemId, type SystemStep, type SystemStepsProps, type StepCode, type Example, type ExamplePickerProps } from './data/Steps';
 export { IpInfo, ipDetailsFrom, type IpDetails, type IpInfoProps } from './data/IpInfo';
 export { MarkdownViewer, type MarkdownViewerProps } from './data/MarkdownViewer';
+export { MailFrame, type MailFrameProps, type MailFramePhase } from './data/MailFrame';
 export { NumberField, Select, Combobox, EntityPicker, RadioGroup, SecretField, SecretInput, Form, FormFooter } from './forms/more';
 export type { Option, NumberFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, SecretFieldProps, SecretInputProps, FormProps, FormFooterProps } from './forms/more';
 export { Toaster, showToast } from './states/Toast';
@@ -109,7 +115,7 @@ export { CountryFlag } from './controls/CountryFlag';
 export type { CountryFlagProps } from './controls/CountryFlag';
 // CodeLine is exported once and carries both meanings: the inline component (JSX, a value) and
 // CodeBlock's line record (a type). See their doc comments in kit/data/Ids.tsx.
-export { CopyButton, codeLineText, CodeLine } from './data/Ids';
+export { CopyButton, codeLineText, Code, CodeLine } from './data/Ids';
 export type { CodePart, CodePlaceholder, CodeLineProps } from './data/Ids';
 // The highlighter's languages (CodeBlock / CodeEditor `lang`), so a page names them by type instead of by hand.
 export type { HlLang } from './data/highlight';
@@ -118,6 +124,9 @@ export type { StepListProps, StepListGroup, StepListItem } from './data/StepList
 // A page picks its open step in its own flow file.
 export { Track, TrackStep } from './data/Track';
 export type { TrackProps, TrackStepProps, TrackStepFoot, TrackState } from './data/Track';
+export { PanelSummary, PanelNote, PanelHint, type PanelSummaryProps } from './states/PanelSummary';
+export { ChoiceCards, type ChoiceCard, type ChoiceCardsProps } from './forms/ChoiceCards';
+export { FeaturePlate, PlateSentence, type FeaturePlateProps, type PlateStat } from './states/FeaturePlate';
 export { Verdict, VerdictMark } from './states/Verdict';
 export type { VerdictProps, VerdictMarkProps, VerdictSegment } from './states/Verdict';
 export type { SkeletonProps, EmptyStateProps, ErrorStateProps, OutcomeBannerProps } from './states/States';
@@ -147,7 +156,7 @@ export { Faq, FaqLink } from './layouts/Faq';
 export type { FaqItem, FaqSpec, FaqProps, FaqLinkProps } from './layouts/Faq';
 export { Why } from './layouts/Why';
 export type { WhyProps } from './layouts/Why';
-export { type RowNeed, useContainerNarrow, useMedia, useReloadOnReturn, useRowFit, useShortScreen } from './media';
+export { type DocumentTheme, type RowNeed, useContainerNarrow, useDocumentTheme, useMedia, useReloadOnReturn, useRowFit, useShortScreen } from './media';
 // Giving the focus to the first control inside a box that just opened (a chooser under its Change button).
 export { useFocusInto } from './focusInto';
 export { motionOff, perfOn, usePerf } from './perf';
@@ -165,12 +174,12 @@ export type { SideTabItem, SideTabsProps } from './controls/SideTabs';
 export { StripMore, Tabs, useStripEdges } from './controls/Tabs';
 export type { TabsEdit, TabsEditHandle, TabsProps, TabItem } from './controls/Tabs';
 export { QrButton, QrPanel, QrCode, QrImage, QrSecret, useQrSecretNote } from './qr/Qr';
-export type { QrButtonProps, QrCodeProps, QrImageProps, QrLogoKind, QrPanelProps, QrReach, QrReachKind, QrSecretProps } from './qr/Qr';
+export type { QrButtonProps, QrCodeProps, QrImageProps, QrLogoKind, QrPanelProps, QrReach, QrReachKind, QrSecretProps, QrSize } from './qr/Qr';
 export { canQr, qrMatrix, qrReachOf, qrTextMatrix, standInMatrix } from './qr/qr';
 export { WidgetTitle, WidgetList, WidgetRow, WidgetStat, WidgetProgress, WidgetActions, Sparkline } from './widgets/Widgets';
 export { Meter, ScaleBar, type MeterProps, type ScaleBarProps } from './widgets/Widgets';
 export { NodeLink, type NodeLinkEdge, type NodeLinkNode, type NodeLinkProps } from './widgets/NodeLink';
-export { PlanCard, PlanGrid, type PlanCardProps, type PlanGridProps, type PlanCardRegion, type PlanCardRegions } from './widgets/PlanCard';
+export { PlanCard, PlanGrid, type PlanCardRow, type PlanCardProps, type PlanGridProps, type PlanCardRegion, type PlanCardRegions } from './widgets/PlanCard';
 export { isFresh, useFresh, PropagatingNote, PROPAGATION_MS, type PropagatingNoteProps } from './widgets/Propagating';
 export { CHAT_SLOTS, ChatNames, markChatApps } from './widgets/ChatNames';
 export { IntroPanel, type IntroPanelComputer, type IntroPanelProps } from './widgets/IntroPanel';
@@ -180,6 +189,7 @@ export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps
 export { ContextLine } from './data/Display';
 export type { ContextLineProps, RealmColor, StatusPillProps, StatusToggleProps, RowNoteProps, FactsProps, StatTileProps } from './data/Display';
 export { SrOnly, Tag, Monogram } from './data/Display';
+export { IconMark, UnreadMark, type IconMarkProps, type UnreadMarkProps } from './data/Marks';
 export type { TagProps, TagTone, MonogramProps } from './data/Display';
 export { ComputerMark, type ComputerMarkProps } from './data/ComputerMark';
 export { BrandMark, type BrandMarkProps } from './data/BrandMark';
@@ -206,6 +216,7 @@ export { useShellData, useContributions, NotifyHint, notifyAlert, useShortcuts, 
 export { Dialog, DrawerCancel, useDrawer, Sheet, useIsPhone, runMenuAction, COPIED_MS } from './overlays/Overlays';
 export { MenuFooter, menuFooterClass, menuFooterSectionClass, menuSearchClass, type FooterAction, type FooterActions, type MenuFooterProps } from './overlays/Overlays';
 export type { DialogProps, DrawerSize, PopoverWidth, SheetProps } from './overlays/Overlays';
+export { PopoverBody, PopoverFooter, type PopoverBodyProps } from './overlays/PopoverParts';
 
 // Forms (Outcome line, form lock, secrets, OTP, time)
 export { Outcome, OutcomeSlot, useOutcome, usePendingToast } from './forms/Outcome';
@@ -229,7 +240,7 @@ export { SshKeyHelp, SshKeyFinish, guessKeyOs, sshKeyCommands, type KeyOs, type 
 export { IpAllowlistField, readIpFrom, type IpAllowlistFieldProps } from './forms/IpAllowlistField';
 export type { TimeFieldProps, SecretConfirm, CopyAttempt } from './forms/more';
 export type { SettingRowProps } from './forms/SettingRow';
-export { SettingGroup, SettingSwitch, useSettingGroup } from './forms/SettingGroup';
+export { SettingGroup, SettingGroupFilter, type SettingGroupFilterProps, SettingSwitch, useSettingGroup } from './forms/SettingGroup';
 export type { SettingGroupProps, SettingGroupVariant, SettingSwitchProps, SettingIds, SettingReveal, SettingReset } from './forms/SettingGroup';
 export { RuleChecklist } from './forms/fields';
 export type { FieldRule } from './forms/fields';
@@ -240,11 +251,11 @@ export { useDataView } from './data/DataTableView';
 export { useBusyMark } from './data/busy';
 export type { DataView, DataViewOptions, DataViewServer, DataQuery, ViewFilter } from './data/DataTableView';
 export type { RowAction, RowActionEntry, TableGroup, ToolbarAction } from './data/DataTable';
-export { EDGE_PAD, fitWidth, textWidth, type TextMetrics } from './data/DataTableLayout';
+export { EDGE_PAD, cellMetrics, fitWidth, textWidth, type CellType, type TextMetrics } from './data/DataTableLayout';
 export { clearClipTitle, clipTitle, hoverPointer } from './data/clipTitle';
 export { useFontsReady } from './data/fontsReady';
 export { useButtonLabelsWidth, type ButtonLabel, type ButtonLabelSpec, type ButtonLabelsOptions, type ButtonLabelsWidth } from './controls/buttonMetrics';
-export { statusPillMetrics } from './data/pillMetrics';
+export { statusPillMetrics, tagMetrics } from './data/pillMetrics';
 export { copyKeyName, DropArea, useRefuseStrayFiles } from './data/drag';
 export { PRESS_HOLD_MS, pressClasses, type PressState } from './controls/pressFeedback';
 export type { DragInfo, DropData, DropTarget, RowDrag, RowTarget } from './data/drag';
@@ -268,20 +279,16 @@ export { useComputerChoice, type ComputerChoiceRow } from './pickers/computerCho
 // The one dialog for choosing files or a folder on a computer (PathField's Browse is it too); the host reads. See kit/pickers/FileChooser.tsx.
 export { FileChooser, type FileChooserProps, type ChooserEntry, type ChooserFileRef, type ChooserFind, type ChooserFindAsk, type ChooserFolder, type ChooserFound, type ChooserPlace, type ChooserPlaceLink, type ChooserPreview, type ChooserPreviewState, type ChooserReads, type ChooserResult } from './pickers/FileChooser';
 export { acceptExtensions, fileOriginText, fileReferenceText } from './pickers/fileChooser';
-import type * as Catalogue7k from './pickers/fixtures/catalogue7k';
-/**
- * Fixture builds only (hub:dev, shots, tests): the real chat catalogue, 206 providers and 7,078 models, with the
- * model picker's scenarios. Loaded on demand so the 348 KB fixture never enters a page's chunk; production builds
- * fold the import away (__HUB_FIXTURES__ is false there).
- */
-export const loadCatalogue7k = (): Promise<typeof Catalogue7k> =>
-  __HUB_FIXTURES__ ? import('./pickers/fixtures/catalogue7k') : Promise.reject(new Error('fixture builds only'));
+// Fixture builds only: the real chat catalogue, loaded on demand (its own module: the barrel holds re-exports only).
+export { loadCatalogue7k } from './pickers/loadCatalogue7k';
 export { ModelPicker, type ModelChoice, type ModelPickerProps, type ModelReady } from './pickers/ModelPicker'; export { ProviderSetup, type Connected as ProviderConnected, type ProviderSetupProps } from './pickers/ProviderSetup';
 export { OpenRouterSetup, type OpenRouterSetupProps } from './pickers/OpenRouterSetup';
 export { EndpointRevNote, useEndpointRev, type EndpointRev, type EndpointRevState } from './pickers/endpointRev';
 export { scopeKey, settleAttempt, useModelCatalogue, type Attempt, type AttemptInput, type AttemptIntent, type AttemptResult, type AttemptView, type CatalogueOptions, type CatalogueReads, type ModelCatalogue } from './pickers/useModelCatalogue';
 export { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequest } from './pickers/ModelBrowser';
 export { ModelChooser, type ChooserLeave, type ModelChooserProps } from './pickers/ModelChooser';
+// The Hoody AI catalogue's models for a feature the account pays for (no computer, no setup step, nothing preselected).
+export { AccountModelSelect, type AccountModel, type AccountModelSelectProps } from './pickers/AccountModelSelect';
 // The Claude plan beside Anthropic's API key in a model chooser: the rule over GET /acp/agents and a read for callers without one. See kit/pickers/claudePlan.ts.
 export { planOffered, useClaudePlan, type PlanRead } from './pickers/claudePlan';
 export { ModelPickChip, ModelPickField, ModelPickPanel, type ModelPickChipProps, type ModelPickFieldProps, type ModelPickPanelProps, type PickDraft, type PickOutcome, type ThinkingStep } from './pickers/ModelPick';
@@ -345,6 +352,7 @@ export { useConversation, useConversationHold, useConversationList, provideConve
 export { useBotSource, type BotSource, type BotFeed, type BotHome, type BotTail } from './agent/source.bot';
 export { useActiveConversation, useActiveConversationHold, provideActiveConversations, useStarter, type ActiveConversationProvider, type HeldActive, type StartAt, type StartAuto, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter } from './agent/conversationsActive';
 export { UsageTab, type UsageTabProps, type UsageTurn } from './agent/Usage';
+export { ReviewReports } from './agent/ReviewReports';
 export { createUsageStore, useUsageView, USAGE_PAGE, USAGE_MAX_PAGES, type UsageStore, type UsageView } from './agent/useUsage';
 export { usagePageOf, requestsOf, groupTurns, byModel, sideOf, speechOf, cachePct, mergeRows, rollupOf, type UsageKind, type UsageRow, type UsageTotals, type UsagePage, type UsageRequest, type TurnResponses, type TurnUsage, type GroupedUsage, type ModelUsage, type Rollup } from './agent/usage';
 export { TalkBar, useTalkShortcuts, type TalkActivity, type TalkDevice, type TalkBarHandlers, type TalkBarProps, type TalkShortcuts } from './voice/TalkBar';

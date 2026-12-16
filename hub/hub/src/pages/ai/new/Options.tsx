@@ -1,7 +1,7 @@
-// New chat's Options: Folder, Approvals and Runs with, each row saying what its choice really does, in a panel the
-// composer's Options chip opens. A change applies at once (approvals and runs with are remembered by the page); nothing
+// New chat's Options: Folder, Approvals and Automatic review, each row saying what its choice really does, in a panel the
+// composer's Options chip opens. A change applies at once (approvals are remembered by the page); nothing
 // here sends. And "Work in a folder": the folder picker, then the folder's page.
-import { Band, Button, Dialog, Drawer, Link, PathField, SegmentedControl, Select, SettingGroup, SettingRow, StatusLine, TextButton, Why, useStrings, type Option } from '@kit';
+import { Band, Button, Dialog, Drawer, PathField, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, StatusLine, TextButton, Why, useStrings, type Option } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pageFaq } from '../faq';
 import aiStrings from '../strings.en.json';
@@ -9,7 +9,7 @@ import { folderLink } from '../links';
 import { NO_PATH_READS, usePathReads } from '../parts/mentionFiles';
 import type { ClaudeRead, FoldersRead } from './data';
 import approvalModes from '@kit/agent/ApprovalMode.strings.en.json';
-import { claudeView, folderChoices, folderOk, typedFolder, type Approvals, type ApprovalsStart, type Choices, type RunsWith } from './logic';
+import { folderChoices, folderOk, typedFolder, type Approvals, type ApprovalsStart, type Choices, type RunsWith } from './logic';
 import strings from './NewChat.strings.en.json';
 import s from './NewChat.module.css';
 
@@ -23,7 +23,7 @@ export interface OptionsDrawerProps {
   /** The computer the choices are for: the folder field is that computer's (a typed path and its pending choice are never
    *  re-chosen on another computer, whose home folder may read it otherwise). */
   computerId: string;
-  choices: Pick<Choices, 'folder' | 'approvals' | 'runsWith'>;
+  choices: Pick<Choices, 'folder' | 'approvals' | 'runsWith' | 'autoReview'>;
   /** No approvals choice is in force yet (the saved one still opens, or does not open on this browser, and none was picked
    *  here): the Approvals control shows no segment, so pressing Default is a pick (shown as chosen, it could not be pressed). */
   approvalsUnset?: boolean;
@@ -35,9 +35,13 @@ export interface OptionsDrawerProps {
   claudeReadable: boolean;
   onFolder: (path: string | null) => void;
   onApprovals: (a: Approvals) => void;
+  /** Automatic review on or off for this start (absent: the row is not offered). */
+  onAutoReview?: (on: boolean) => void;
   onRunsWith: (r: RunsWith) => void;
   /** Models & keys → Claude Code. */
   setUpClaude: string;
+  /** Models & keys → Antigravity. */
+  setUpAgy?: string;
 }
 
 export function OptionsDrawer(p: OptionsDrawerProps) {
@@ -50,18 +54,6 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
   const approvalsLine = p.approvalsStart === 'strict' ? t('approvals.strictShort')
     : p.approvalsStart === 'everything' ? t('approvals.defaultOn', { mode: tm('am.state.everything') })
       : p.approvalsStart === 'asks' ? t('approvals.defaultLine') : t('approvals.defaultUnknown', { computer });
-  const cv = claudeView(p.claude.claude, p.claude.failed);
-  // Claude Code is offered only when it is proven ready; its row says what stands in the way.
-  const runs = (
-    <SegmentedControl<RunsWith>
-      label={t('runs.legend')}
-      value={choices.runsWith}
-      onChange={p.onRunsWith}
-      items={[{ id: 'hoody', label: t('runs.hoody') }, { id: 'claude', label: t('runs.claude'), isDisabled: cv !== 'ready' }]}
-    />
-  );
-  const runsLine = t(choices.runsWith === 'claude' ? 'runs.claudeLine' : 'runs.hoodyLine', { computer });
-  const claudeLine = cv === 'checking' ? t('runs.claudeChecking', { computer }) : cv === 'notReady' ? t('runs.claudeNotReady', { computer }) : '';
   return (
     <Drawer
       resizeKey="ai-new-chat-options"
@@ -69,8 +61,9 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
       isOpen={p.isOpen}
       onOpenChange={p.onOpenChange}
       title={t('options.title')}
-      subtitle={t('options.subtitle', { computer })}
+      subtitle={t('model.optionsSubtitle', { computer })}
       size="md"
+      height="fit"
       primary={<Button variant="primary" onPress={() => p.onOpenChange(false)}>{t('options.done')}</Button>}
       cancel={false}
     >
@@ -90,19 +83,15 @@ export function OptionsDrawer(p: OptionsDrawerProps) {
             />
           )}
         </SettingRow>
-        <SettingRow
-          label={t('runs.legend')}
-          help={claudeLine ? `${runsLine} ${claudeLine}` : runsLine}
-          {...(cv === 'notReady' ? { actions: <Link href={p.setUpClaude}>{t('runs.claudeSetup')}</Link> } : {})}
-        >
-          {cv === 'unknown' ? (
-            <Band tone="warn" attach={runs} /* noDetails: a check that did not answer; Check again asks again */ {...(p.claudeReadable ? { actions: <TextButton onPress={p.claude.retry}>{t('runs.claudeRetry')}</TextButton> } : {})}>
-              {t('runs.claudeUnknown', { computer })}
-            </Band>
-          ) : runs}
-        </SettingRow>
+        {p.onAutoReview && (
+          <SettingSwitch
+            label={t('autoReview.legend')}
+            help={choices.autoReview ? t('autoReview.on') : t('autoReview.off')}
+            isSelected={choices.autoReview === true}
+            onChange={p.onAutoReview}
+          />
+        )}
       </SettingGroup>
-      {/* Strict is one sentence on its row; what never asks is the Why, and the whole list is the tab's question. */}
       <Why question={t('approvals.why.q')} faq={{ item: byId.strictApprovals, label: t('approvals.why.more') }}>
         {t('approvals.why.a')}
       </Why>
@@ -132,9 +121,11 @@ interface FolderFieldProps {
 }
 
 /** The folder choice: the home folder, the folders chats ran in, or another folder, typed or browsed (PathField):
- *  relative to the agent's home folder (listed as it is typed, with the "@" picker's reads and fence), or an absolute path as
- *  typed (never listed). Browse shows the whole computer from "/" (opening on the home folder) and writes the folder chosen
- *  as its absolute path: the value is always an absolute folder (typedFolder), wherever it is. Also New TODO's (AI > TODOs). */
+ *  relative to the agent's home folder, or an absolute path, each listed as it is typed with the "@" picker's reads and fence
+ *  (an absolute one from the computer's top folder). Browse shows the whole computer from "/" (opening on the home folder when
+ *  the agent reports it) and writes the folder chosen as its absolute path: the value is always an absolute folder
+ *  (typedFolder), wherever it is. Only a computer that cannot be read (none, or stopped) leaves a plain typed path, and the
+ *  field says so. Also New TODO's (AI > TODOs) and the folder rules' (AI > Settings > Rules). */
 export function FolderField({ computer, folders, value, onChange, description, noHome = false, errorMessage, isDisabled, commitTyped = false, bare = false }: FolderFieldProps) {
   const t = useStrings(strings);
   // Where a path is needed, the home folder is offered by its own path, and only when the agent reports it (an unknown home is
@@ -144,8 +135,9 @@ export function FolderField({ computer, folders, value, onChange, description, n
   // The typed path's root: the home folder the agent reports (unknown: only an absolute path names a folder).
   const root = folders.home;
   const reads = usePathReads(folders.target && root ? { target: folders.target, folder: root } : null) ?? NO_PATH_READS;
-  // Browse's reads: the same reads and fence, from the computer's top folder; the home folder is where it opens.
-  const whole = usePathReads(folders.target && root ? { target: folders.target, folder: '/' } : null);
+  // The whole computer's reads (Browse, and a typed absolute path): the same reads and fence, from the computer's top folder,
+  // whether or not the home folder is known (Browse opens on it when it is, else on "/").
+  const whole = usePathReads(folders.target ? { target: folders.target, folder: '/' } : null);
   const [typing, setTyping] = useState(() => value === null || (value !== '' && value !== home && !known.includes(value)));
   // A folder already chosen shows as its absolute path (as typed): it keeps naming that folder whatever the root does.
   const [typed, setTyped] = useState(typing ? (value ?? '') : '');
@@ -240,7 +232,7 @@ export function FolderField({ computer, folders, value, onChange, description, n
           computerName={computer}
           value={typed}
           {...(commitTyped ? { onCommit: commit } : {})}
-          description={root ? t('folder.pathHelpHome', { home: root }) : t('folder.pathHelp', { computer })}
+          description={root ? t('folder.pathHelpHome', { home: root }) : whole ? t('folder.pathHelp', { computer }) : t('folder.pathHelpOff', { computer })}
           {...(bad ? { errorMessage: root ? t('folder.pathBadHome', { home: root }) : t('folder.pathBad') } : errorMessage ? { errorMessage } : {})}
           {...(isDisabled ? { isDisabled } : {})}
           onChange={(v, how) => {

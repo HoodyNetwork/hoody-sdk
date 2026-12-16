@@ -19,7 +19,7 @@ import { useInButtonStrip } from './ButtonStrip';
 import { buttonLook, softDisabled } from './Button.pure';
 import { PRESS, SoftPress, useButtonWrap } from './termPress';
 import { openOnWeb, openOutside } from '../states/openOutside';
-import { maskedLabel, secretHref } from './Link.pure';
+import { maskedLabel, outsideLink, secretHref } from './Link.pure';
 import { textOf } from '../../term/prim/semantics';
 import { ICON_GLYPHS, iconText } from '../icons.glyphs';
 import type { IconName } from '../icons';
@@ -74,10 +74,12 @@ interface FaceProps {
   strip?: boolean;
   /** Wrap the words over several lines (ButtonWrap) instead of one line cut with "…". */
   wrap?: boolean;
+  /** An outside address: the face is a terminal hyperlink to it (LinkButton). */
+  href?: string;
 }
 
 /** One button as drawn: the shared face. `size` changes nothing here (a terminal has one text size). */
-function Face({ label, look, focused, hovered, disabled, busy, shortcut, pressed, strip, icon, iconEnd, wrap }: FaceProps): ReactNode {
+function Face({ label, look, focused, hovered, disabled, busy, shortcut, pressed, strip, icon, iconEnd, wrap, href }: FaceProps): ReactNode {
   // Off and focused (it turned off under the focus and keeps it): the disabled look, and the focus on its brackets
   // (FocusInk heldFocusMark), drawn also where an enabled solid button has none.
   if (disabled && focused) {
@@ -97,10 +99,11 @@ function Face({ label, look, focused, hovered, disabled, busy, shortcut, pressed
   }
   return (
     <PressFace label={label} kind={look === 'primary' || look === 'danger' || look === 'dangerSolid' ? look : 'secondary'} focused={focused} hovered={hovered} off={disabled} busy={busy}
-      done={pressed === true} flat={strip} icon={icon || undefined} iconEnd={iconEnd || undefined} shortcut={shortcut ? formatShortcut(shortcut) : undefined} wrap={wrap} />
+      done={pressed === true} flat={strip} icon={icon || undefined} iconEnd={iconEnd || undefined} shortcut={shortcut ? formatShortcut(shortcut) : undefined} wrap={wrap} href={href} />
   );
 }
 
+/** Terminal Button — run a labelled action with shared focus, busy and disabled behaviour. */
 export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 'md', busy, isDisabled, disabledReason, onPress, children, autoFocus, shortcut, fullWidth, icon, iconEnd, shrink, pressed, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, type, form, id, onKeyDown }) => {
   const strip = useInButtonStrip();
   const wrap = useButtonWrap();
@@ -120,7 +123,7 @@ export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 
 
 /** A button that goes somewhere: a Hub path through the router. An absolute web address cannot be opened from here; the
  *  press does nothing more than the caller's own onPress (ExtLink shows such an address as a terminal link). */
-export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
+export const LinkButton: typeof Web.LinkButton = ({ href, secret, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
   const go = useGoTerm();
   // An absolute http(s) address is the web's new tab: here the one way out of the Hub (openOutside: the host's
   // browser, else the address copied and shown, never nothing). A Hub route navigates; outside a router (a bare
@@ -128,10 +131,14 @@ export const LinkButton: typeof Web.LinkButton = ({ href, variant = 'secondary',
   const routed = Boolean(useRouter({ warn: false }));
   const wrap = useButtonWrap();
   const soft = softDisabled(disabledReason, isDisabled);
+  // An outside address that grants nothing is also a terminal hyperlink (OSC 8) to the whole address, so a terminal over
+  // SSH (no browser to open here) still opens it in one click. One that could grant access is never linked
+  // (outsideLink: marked secret, an id, a credential in its query, a name before its host).
+  const outside = outsideLink(href, secret);
   return (
-    <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => { onPress?.(PRESS); if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) ? { shownAs: maskedLabel(href) } : {}); else if (href.startsWith('/auth/')) openOnWeb(href); else if (routed) go(href); }}
+    <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => { onPress?.(PRESS); if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) || !outside ? { shownAs: maskedLabel(href) } : {}); else if (href.startsWith('/auth/')) openOnWeb(href); else if (routed) go(href); }}
       sem={{ role: 'link', name: textOf(children), describedBy }}>
-      {({ focused, hovered }) => <Face hovered={hovered} label={children} look={buttonLook(variant, tone)} size={size} focused={focused} disabled={isDisabled === true} busy={false} wrap={wrap} />}
+      {({ focused, hovered }) => <Face hovered={hovered} label={children} look={buttonLook(variant, tone)} size={size} focused={focused} disabled={isDisabled === true} busy={false} wrap={wrap} href={outside} />}
     </SoftPress>
   );
 };
@@ -159,6 +166,7 @@ function InfoMark({ label, description, describedBy, autoFocus }: { label: strin
   );
 }
 
+/** Terminal IconButton — run an action from an icon with an accessible label. */
 export const IconButton: typeof Web.IconButton = ({ icon, label, tooltip, variant = 'ghost', tone, size = 'md', isDisabled, disabledReason, description, busy, pressed, onPress, autoFocus, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, type, form }) => {
   const strip = useInButtonStrip();
   const submit = useSubmitTarget(type, form, () => isDisabled === true || busy === true);

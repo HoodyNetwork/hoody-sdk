@@ -84,5 +84,8 @@
   "problems.labelPlain": "Problemas, solo lectura",
   "problems.notDefined": "“fetch” no está definido",
   "problems.unused": "Variable x sin usar",
-  "problems.noExport": "El archivo no tiene exportación predeterminada"
+  "problems.noExport": "El archivo no tiene exportación predeterminada",
+  "picture.title": "Imagen",
+  "picture.alt": "Un banner ancho con una línea amarilla sobre su texto",
+  "picture.caption": "Imagen: {{alt}}"
 }

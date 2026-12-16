@@ -118,7 +118,7 @@ describe('size tokens (the same pixels)', () => {
     expect(decls('forms/ColorPicker.module.css', '.dot')).toMatch(/width:\s*var\(--swatch\);\s*height:\s*var\(--swatch\)/);
     expect(decls('forms/ColorPicker.module.css', '.any')).toMatch(/width:\s*var\(--swatch\);\s*height:\s*var\(--swatch\)/);
     expect(decls('controls/Tabs.module.css', '.more')).toMatch(/width:\s*var\(--strip-more-w\)/);
-    expect(decls('pickers/ModelChooser.module.css', '.option')).toMatch(/min-height:\s*var\(--option-row-h\)/);
+    expect(decls('pickers/ModelChooser.module.css', '.option')).toMatch(/min-block-size:\s*max\(var\(--ctl-h\), var\(--touch-min\)\)/);
   });
 });
 

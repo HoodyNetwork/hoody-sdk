@@ -1,5 +1,5 @@
  Buy a plan                                                           [× Close]
- Small
+ Plus
  ──────────────────────────────────────────────────────────────────────────────
  ✗ Couldn't check the price.
    [Try again]

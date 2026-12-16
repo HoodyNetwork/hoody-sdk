@@ -234,3 +234,23 @@ test('at 390 a selected notice takes the whole width; the table is not squeezed 
   await expect(pane).toBeHidden();
   await expect(search).toBeVisible();
 });
+
+test("a campaign notice: from its words, Tab reaches the quieter button, then the first link's", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoHub(page, '/notifications?sel=5e0400000000000000000000', { state: 'campaign' });
+  const pane = detailPane(page);
+  await expect(pane.getByRole('link', { name: 'Join us on Telegram', exact: true })).toBeVisible();
+  // One focus to start: the last address in the notice's words. Every stop after it is a Tab.
+  await pane.getByRole('link', { name: 'https://t.me/hoody', exact: true }).focus();
+  const focused = () => page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    return el ? `${el.textContent?.trim()} | ${el.getAttribute('href')}` : '';
+  });
+  await page.keyboard.press('Tab');
+  await expect.poll(focused).toBe('Join us on Telegram | https://t.me/hoody');
+  await expect(pane.getByRole('link', { name: 'Join us on Telegram', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect.poll(focused).toBe('Follow @Hoody_AI | https://x.com/Hoody_AI');
+  await expect(pane.getByRole('link', { name: 'Follow @Hoody_AI', exact: true })).toBeFocused();
+});
+

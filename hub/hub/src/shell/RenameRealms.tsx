@@ -18,6 +18,7 @@ import type { RealmColor } from '@core';
 import { REALM_PALETTE, realmShortId } from '@core/shell';
 import { Button, cx, IconButton } from '@kit/controls/Button';
 import { TextButton } from '@kit/controls/Link';
+import { RowNote } from '@kit/data/Display';
 import { TextField } from '@kit/forms/fields';
 import { Dialog } from '@kit/overlays/Dialog';
 import { RenameRealmsContext } from '@kit/realmRename';
@@ -28,6 +29,7 @@ import s from './RenameRealms.module.css';
 // Pages read the opener through @kit (they never import the shell); the shell's own switchers read it here.
 export { useRenameRealms } from '@kit/realmRename';
 
+/** Shares one rename dialog across the realm switchers. */
 export function RenameRealmsProvider({ children }: { children?: ReactNode }) {
   // The hold, its Check again and leaving it live in the provider (RenameRealms.hooks.ts, shared with the terminal).
   const { open, setOpen, first, seq, holds, can, openFn } = useRenameProvider();
@@ -147,7 +149,7 @@ function RenameRealmsDialog({ isOpen, onOpenChange, first, holds }: DialogProps)
                         <Radio key={c} value={c} aria-label={t(COLOR_KEY[c])} className={cx(s.swatch, `rc-${c}`)} />
                       ))}
                     </div>
-                    <span className={s.hint}>{t('rename.colorHint')}</span>
+                    <RowNote>{t('rename.colorHint')}</RowNote>
                   </RadioGroup>
                   <div className={s.actions}>
                     <Button variant="primary" size="sm" className={s.action} busy={sending} onPress={save}>

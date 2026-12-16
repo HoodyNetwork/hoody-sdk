@@ -1,4 +1,4 @@
-// The working bar's words say what the turn waits on: compacting the conversation, a step (named beside), the reply being written,
+// The working bar's words say what the turn waits on: compacting the conversation, a step (named in the trail), the reply being written,
 // the model thinking. A host that says nothing more keeps the generic line.
 import { render, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -30,16 +30,19 @@ describe('SessionView working bar words', () => {
   it('waiting on the model: Thinking', () => {
     render(<SessionView source={source(snap({ work: 'thinking' }))} size="l" />);
     expect(words()).toBe(strings['sv.work.thinking']);
+    expect(within(bar()).getByRole('status')).toBeVisible();
   });
-  it('a step runs: says a step runs and names it, whatever the host says of the model', () => {
+  it('a step runs: names the step in the trail and announces the phase in the bar', () => {
     render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, running] }))} size="l" />);
     expect(words()).toBe(strings['sv.work.step']);
-    expect(within(bar()).getByText('Run')).toBeTruthy();
-    expect(within(bar()).getByText('npm test')).toBeTruthy();
+    const log = within(document.querySelector<HTMLElement>('[role="log"]')!);
+    expect(log.getByText('Run')).toBeTruthy();
+    expect(log.getByText('npm test')).toBeTruthy();
+    expect(within(bar()).queryByText('npm test')).toBeNull();
   });
   it('the reply streams: Writing the reply', () => {
     render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, streaming] }))} size="l" />);
-    expect(words()).toBe(strings['sv.work.writing']);
+    expect(document.querySelector('[role=status]')?.textContent).toBe(strings['sv.work.writing']);
   });
   it('a host that says nothing more keeps the generic line', () => {
     render(<SessionView source={source(snap())} size="l" />);
@@ -49,7 +52,7 @@ describe('SessionView working bar words', () => {
 
 describe('SessionView working bar mark', () => {
   it('a running turn shows the Hoody loader, decorative (the words beside it are the status)', () => {
-    render(<SessionView source={source(snap({ work: 'thinking' }))} size="l" />);
+    render(<SessionView source={source(snap())} size="l" />);
     const mark = bar().querySelector('[data-hoody-loader]');
     expect(mark).not.toBeNull();
     expect(mark!.getAttribute('aria-hidden')).toBe('true');

@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     [Use with your agent]  [+ New note]
+ Home                  │  Notes                                                     [Use with your agent]   + New note
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                             [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │
-                       │  ✗ Notes
-On this computer       │    atlas, borealis, granite and 1 more gave no full list of notes. cedar,
- Programs              │    dune, ember and 1 more aren't running.
- Schedules             │    [Try again]
- Scripts               │    ▸ Details
+ Email                 │  / Search                   Computer ▾                             [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │
+ Demo                  │  ✗ Notes
+ Vault                 │    Notes couldn't be read on 8 computers.
+                       │    ▸ Status by computer
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

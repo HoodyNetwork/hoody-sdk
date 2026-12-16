@@ -1,3 +1,4 @@
+/* The lead slot aligns a mark with a title and supporting text. */
 .lead {
   margin: 0;
   color: var(--hx-ink);

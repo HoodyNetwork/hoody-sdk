@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
- 19 programs on atlas · 11 running · 4 need a look
+ ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- docs-preview  ● Stopped                                          [▷ Start] [⋯]
+ docs-preview  ● Stopped                                   + Launch an app  [⋯]
 
  │ ✗ This didn't go through                                                   █
  │   docs-preview could not start. Its log usually says why.                  █
  │   [Hide this note]                                                         █
                                                                               █
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind       Your program                                                      █
- State      Stopped                                                           █
- Restarts   Stays stopped when it ends                                        █
- Startup    [□ off] Start with the computer                                   █
- Last stop  Stopped yesterday · exit 0                                        █
-                                                                              █
- ── Sandbox ────────────────────────────────────────────────── [Add sandbox] ─█
- Limits what this program can reach: files, network and resources.            █
- Saved policy          None                                                   ▀
- Used at next start    Nothing
- Inbound firewall now  Rules of an earlier run stay until that run stops
- Running program       Not reported. The computer does not say whether the
+ Kind                                                             Your program█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Restarts                                           Stays stopped when it ends█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Last stop                                          Stopped yesterday · exit 0▀
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Startup                         [□ off] Start with the computer
+
+ ── Sandbox ────────────────────────────────────────────────── [Add sandbox] ─
+ Limits what this program can reach: files, network and resources.
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                      [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

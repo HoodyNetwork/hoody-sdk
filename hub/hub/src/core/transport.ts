@@ -41,6 +41,8 @@ export interface CallMeta {
   readonly ifMatch?: string;
   /** Fixture legs: If-None-Match: * was sent (an etagMatch route's create-only write). */
   readonly ifNoneMatch?: '*';
+  /** Hoody API legs on an idem route: the Idempotency-Key value sent. */
+  readonly idem?: string;
   /** The caller's `bind` (CallInput), handed to this one call only. */
   readonly bind?: object;
 }
@@ -98,6 +100,7 @@ const realTransport: Transport = {
 
 let current: Transport = realTransport;
 
+/** Sends a declared request using the active transport. */
 export function transport(): Transport {
   return current;
 }
@@ -127,7 +130,8 @@ export interface FixtureAnswer<R = unknown> {
   network?: boolean;
   /** The context moves on (a realm generation bump) right before the answer arrives. */
   late?: boolean;
-  /** `body` is sent as it is, not as JSON: a file's text (a string) or its bytes (a Uint8Array, kit and agent routes only). */
+  /** `body` is sent as it is, not as JSON: a file's text (a string) or its bytes (a Uint8Array: kit and agent routes, and
+   *  a Hoody API bytes route, whose answer's media type and file name come from `content-type` and `content-disposition`). */
   raw?: boolean;
 }
 
@@ -143,6 +147,8 @@ export interface FixtureRequest {
   readonly ifMatch?: string;
   /** '*' when the call sent If-None-Match: * (create only; absent otherwise). */
   readonly ifNoneMatch?: '*';
+  /** The Idempotency-Key a Hoody API idem route sent (absent otherwise). */
+  readonly idem?: string;
   /** Which attempt of this rule this is, from 1. */
   readonly n: number;
   /** The request's abort signal, when its call has one (fixture fetch only), so a rule can see a cancelled request. */
@@ -198,6 +204,7 @@ export interface Fixtures<S extends string = string> {
   readonly states: Readonly<Record<S, readonly FixtureRule[]>>;
 }
 
+/** Defines the responses offered by a fixture. */
 export function defineFixtures<const T extends Record<string, readonly FixtureRule[]>>(f: { default: keyof T & string; states: T }): { readonly default: keyof T & string; readonly states: Readonly<T> } {
   if (!Object.hasOwn(f.states, f.default)) throw new Error('defineFixtures: default "' + f.default + '" is not a state');
   return Object.freeze({ default: f.default, states: Object.freeze({ ...f.states }) });
@@ -256,7 +263,7 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
     for (const r of rules) {
       if (r.route !== meta.route || r.socket) continue;
       const n = (used.get(r) || 0) + 1;
-      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), ...(meta.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), n, ...(signal ? { signal } : {}) };
+      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), ...(meta.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(meta.idem !== undefined ? { idem: meta.idem } : {}), n, ...(signal ? { signal } : {}) };
       if (r.when && !r.when(req)) continue;
       if (r.times !== undefined && n > r.times) continue;
       used.set(r, n);
@@ -275,12 +282,22 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
     async hoody(method, _url, body, opts, meta) {
       // apiCall's order: the cancel check, onSend, then the request.
       if (typeof opts.alive === 'function' && !opts.alive()) throw { status: 0, code: 'CANCELLED', cancelled: true } as HubErrorBase;
-      // The body actually sent (a 2FA retry adds otp_code to it), not the one the call was built with.
-      const a = await answerFor({ ...meta, method, body: body === undefined ? meta.body : body, ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}) });
+      // The body actually sent (a 2FA retry adds otp_code to it; an upload's bytes), not the one the call was built with.
+      const sentBody = opts.rawBody !== undefined ? opts.rawBody : body === undefined ? meta.body : body;
+      const a = await answerFor({ ...meta, method, body: sentBody, ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(opts.idempotencyKey !== undefined ? { idem: opts.idempotencyKey } : {}) });
       if (typeof opts.onSend === 'function') opts.onSend();
       await settle(a);
       if (a.network) throw new TypeError('Failed to fetch');
       const status = a.status ?? 200;
+      // A byte read (apiCall's binary): a 2xx answer's bytes, its media type and file name, bounded as apiCall bounds them.
+      if (opts.binary && status >= 200 && status < 300) {
+        const h = a.headers || {};
+        const bytes = a.body instanceof Uint8Array ? a.body.slice() : new TextEncoder().encode(a.body === undefined ? '' : a.raw ? String(a.body) : JSON.stringify(a.body));
+        if (bytes.length > opts.binary.maxBytes) throw { status, code: 'TOO_LARGE' } as HubErrorBase;
+        if (typeof opts.onEtag === 'function') opts.onEtag(h['etag'] ?? null);
+        const name = /filename="([^"]{1,255})"/.exec(h['content-disposition'] || '');
+        return Object.freeze({ bytes, type: (h['content-type'] || '').split(';')[0]!.trim().toLowerCase(), name: name ? name[1]! : null });
+      }
       // A copy per answer, as off the wire: a scrub that nulls a secret in its answer never changes the rule's own
       // body, so the next call of the rule answers the same (a secret route's read, e.g. the realm aliases).
       const data = (a.body === undefined ? {} : JSON.parse(JSON.stringify(a.body))) as Record<string, unknown>;
@@ -401,10 +418,12 @@ export function fixturesAllowed(): boolean {
   const g = globalThis as { storedSession?: unknown; apiCall?: unknown };
   return typeof g.storedSession !== 'function' && typeof g.apiCall !== 'function';
 }
+/** Checks whether this environment permits fixtures. */
 export function assertFixturesAllowed(): void {
   if (!fixturesAllowed()) throw new Error('FIXTURES_REFUSED: fixture mode on a live page');
 }
 
+/** Returns the shared fixture state. */
 export function fixtureShared(o: { uid?: string; framed?: boolean; realmDomain?: string; token?: { realm: string } } = {}): Shared {
   assertFixturesAllowed();
   const uid = o.uid || FIXTURE_UID;
@@ -474,6 +493,7 @@ export const FIXTURE_TARGET: Target = __HUB_FIXTURES__
   })
   : Object.freeze({ project: Object.freeze({ id: '' }), container: Object.freeze({ id: '', server_name: '' }) });
 
+/** Starts the transport in fixture mode. */
 export function startFixtureMode(rules: readonly FixtureRule[] = [], o: FixtureOptions & { uid?: string; framed?: boolean; realm?: string; target?: Target | null; token?: { realm: string } } = {}): FixtureTransport {
   assertFixturesAllowed();
   installShared(fixtureShared({ uid: o.uid, framed: o.framed, token: o.token }));

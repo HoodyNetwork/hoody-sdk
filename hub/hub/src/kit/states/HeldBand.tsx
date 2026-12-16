@@ -28,7 +28,9 @@ export interface HeldBandProps {
   overlayId: string;
   /** The question's words, where a page has its own (each defaults to the kit's). */
   dismissTitle?: string;
+  /** Explanation shown before tracking stops. */
   dismissBody?: string;
+  /** Wording of the action to stop tracking. */
   dismissGo?: string;
   /** The read-only sentence (defaults to the kit's); null: none, the text says it all. */
   elsewhere?: string | null;
@@ -48,6 +50,7 @@ export interface HeldBandProps {
   dismissOnly?: boolean;
 }
 
+/** Offer safe recovery while a change’s outcome is unknown. */
 export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false, attempt, dismissOnly = false }: HeldBandProps) {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
@@ -64,10 +67,11 @@ export function HeldBand({ text, readOnly, onCheck, onDismiss, overlayId, dismis
         tone="warn"
         size="table"
         held
+        className={bs.held}
         /* noDetails: a held send has no answer, so no rejection to show; the text names the change */
         actions={
           <>
-            {dismissOnly && !readOnly ? null : <Button size="sm" busy={checking} {...wait} onPress={() => { setChecking(true); runCheck(onCheck, () => setChecking(false)); }}>{t('outcome.pending.check')}</Button>}
+            {dismissOnly && !readOnly ? null : <Button size="sm" variant="ghost" busy={checking} {...wait} onPress={() => { setChecking(true); runCheck(onCheck, () => setChecking(false)); }}>{t('outcome.pending.check')}</Button>}
             {readOnly ? null : <Button size="sm" variant="ghost" {...wait} onPress={() => question.ask(onDismiss)}>{t('held.dismiss')}</Button>}
           </>
         }

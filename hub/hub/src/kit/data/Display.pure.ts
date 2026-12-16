@@ -20,9 +20,12 @@ export interface Fact {
   id?: string;
   /** Spans the whole width under the grid (a long description, a path). */
   wide?: boolean;
-  /** The value is a use of a limit ("3 of 16"): its percent, drawn as a Meter under the value; `label` names it whole
-   *  ("3 of 16 VMs running"). Only for a value that reads "n of m". The spec layout does not draw it. */
+  /** The value is a use of a limit ("3 of 16"): its percent, drawn as a Meter under the value (in the grid) or after it
+   *  (the spec and plain rows); `label` names it whole ("3 of 16 VMs running"). Only for a value that reads "n of m". */
   meter?: { value: number; label: string };
+  /** The label names the thing (a person, a program), not a property: the spec and plain rows draw it in ink at the
+   *  strong weight, as a list row's title. The grid's small-capitals labels are unchanged. */
+  name?: boolean;
 }
 
 /** How a Facts grid lays its cells: how many to a row on a wide container, how many the last row holds, and whether a

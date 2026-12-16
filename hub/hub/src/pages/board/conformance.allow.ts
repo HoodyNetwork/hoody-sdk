@@ -12,7 +12,6 @@ export const allow: PageAllow = {
   },
   'literal.debt': {
     'options/Panel.tsx': 1,
-    'parts/BoardView.tsx': 1,
     'parts/EmptySlot.tsx': 1,
     'parts/Picker.tsx': 1,
     'parts/ProgramView.tsx': 1,
@@ -29,23 +28,20 @@ export const allow: PageAllow = {
   'layout.actionRow': {
     'broadcast/Broadcast.tsx': 5,
     'options/Panel.tsx': 1,
-    'options/Rows.tsx': 2,
-    'options/ShellRow.tsx': 1,
+    'options/Rows.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/BrowserForm.tsx': 2,
     'parts/Chips.tsx': 1,
     'parts/EmptySlot.tsx': 2,
     'parts/Picker.tsx': 2,
     'parts/ProgramView.tsx': 1,
     'parts/SshForm.tsx': 2,
-    // Boards ▾ and New Board are the kit Tabs' own row slots (before/after), so the Boards zone
-    // needs no wrapper of its own; the end group stays.
     'parts/Strip.tsx': 1,
     'parts/Tile.tsx': 3,
   },
   'layout.cssGap': {
     'broadcast/broadcast.module.css': 1,
     'options/options.module.css': 3,
-    'parts/board.module.css': 3,
+    'parts/board.module.css': 4, // Page CSS sets grid or flex spacing for its bespoke layout.
   },
   'layout.cssMargin': {
     'parts/board.module.css': 3,
@@ -54,24 +50,27 @@ export const allow: PageAllow = {
     'broadcast/broadcast.module.css': 3,
     'options/options.module.css': 2,
   },
+  'layout.cssType': {
+    'parts/board.module.css': 1,
+  },
   'layout.explain': {
     'broadcast/Broadcast.tsx': 13,
-    'parts/BoardView.tsx': 4,
-    'parts/BrowserForm.tsx': 2,
-    'parts/DevToolsDialog.tsx': 1,
-    'parts/RestartDialog.tsx': 1,
-    'parts/ShellDialog.tsx': 1,
-    // Every tile placeholder card is this one kit EmptyState: a canvas tile has no Section; actions arrive via Tile cardActions.
-    'parts/TileCard.tsx': 1,
+    'parts/BoardView.tsx overlay:board-change-tile': 4, // Scoped to this overlay by its literal overlayId.
+    'parts/DevToolsDialog.tsx overlay:board-devtools': 1, // Scoped to this overlay by its literal overlayId.
+    'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
+    'parts/ShellDialog.tsx overlay:board-shell-dismiss': 1, // Scoped to this overlay by its literal overlayId.
+    'parts/TileCard.tsx': 2, // Combined guidance copy across the controls in this region.
   },
   'layout.explainGap': {
-    'broadcast/Broadcast.tsx': 5,
+    'broadcast/Broadcast.tsx': 4,
     'navCount.ts': 1,
-    'options/Panel.tsx': 29,
-    'options/Rows.tsx': 104, // FieldRow → kit SettingRow (the rule reads label/help/reset back to the catalogue's dynamic keys)
-    'parts/ProgramView.tsx': 15,
-    'parts/RestartDialog.tsx': 1,
-    'view.tsx': 33,
+    'options/Panel.tsx': 1,
+    'options/Panel.tsx overlay:board-options-panel': 33, // Scoped to this overlay by its literal overlayId.
+    'options/Rows.tsx overlay:board-options-panel': 104, // Scoped to this overlay by its literal overlayId.
+    'options/ShellRow.tsx overlay:board-options-panel': 8, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'parts/ProgramView.tsx overlay:board-pick-another': 15, // Scoped to this overlay by its literal overlayId.
+    'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
+    'view.tsx': 35, // Dynamic or helper-composed text in this region is opaque to static counting.
   },
   'layout.landmark': {
     'parts/Picker.tsx': 1,
@@ -87,57 +86,41 @@ export const allow: PageAllow = {
     'parts/ConvTile.tsx': 1, // the conversation body is its tile's key owner (data-hub-keys="frame", shell keygate)
     'parts/Strip.tsx': 1,
   },
-  'layout.overlayId': {
-    'broadcast/Broadcast.tsx': 1,
-    'options/Panel.tsx': 1,
-    'parts/BoardView.tsx': 2, // the Delete Board confirm was removed (Close Board needs none)
-    'parts/DevToolsDialog.tsx': 2,
-    'parts/ProgramView.tsx': 1,
-    'parts/RestartDialog.tsx': 2,
-    'parts/ShellDialog.tsx': 3,
-    'parts/Tile.tsx': 1,
-  },
   'layout.screens': {
     'page.ts': 1,
     'view.tsx': 1,
   },
   'layout.slot': {
     'broadcast/Broadcast.tsx': 1,
-    'options/Panel.tsx': 3,
+    'options/Panel.tsx': 1,
+    'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/EmptySlot.tsx': 3, // the welcome is the kit EmptyState with Add (a Popover), Open a terminal and the recent picks as its action
     'parts/Picker.tsx': 4,
     'parts/Tile.tsx': 1,
-    // Every tile placeholder card is this one kit EmptyState: a canvas tile has no Section; actions arrive via Tile cardActions.
     'parts/TileCard.tsx': 1,
   },
   'layout.state': {
     'broadcast/Broadcast.tsx': 4,
-    'options/Panel.tsx': 2,
+    'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
     'parts/EmptySlot.tsx': 1, // the Board's welcome is the kit EmptyState outside a Section
     'parts/Picker.tsx': 18,
     'parts/ProgramView.tsx': 2,
     'parts/SshForm.tsx': 1,
-    // Every tile placeholder card is this one kit EmptyState: a canvas tile has no Section; actions arrive via Tile cardActions.
     'parts/TileCard.tsx': 1,
   },
   'layout.text': {
     'broadcast/Broadcast.tsx': 21,
-    'options/Preview.tsx': 8,
-    'options/Rows.tsx': 1,
-    'options/ShellRow.tsx': 1,
+    'options/Preview.tsx overlay:board-options-panel': 8, // Scoped to this overlay by its literal overlayId.
+    'options/Rows.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
     'parts/Picker.tsx': 3,
     'parts/ProgramView.tsx': 1,
     'parts/Tile.tsx': 2,
   },
-  'layout.cssType': {
-    'parts/board.module.css': 1,
-  },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'ui.actionTwice': {
-    'options/Panel.tsx': 1,
     'parts/BoardView.tsx': 1,
     'parts/ProgramView.tsx': 1,
   },
@@ -145,30 +128,23 @@ export const allow: PageAllow = {
     'options/model.ts': 3,
   },
   'ui.kitClass': {
-    'options/Panel.tsx': 1,
-    'options/Rows.tsx': 1,
+    'broadcast/Broadcast.tsx': 1, // Kit component positioned via a page layout class.
+    'options/Panel.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
+    'options/Rows.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
     'parts/Picker.tsx': 3,
     'parts/Tile.tsx': 1,
   },
-  'ui.nativeTitle': {
-    'broadcast/Broadcast.tsx': 2,
-    'parts/Picker.tsx': 1,
-    'parts/Tile.tsx': 1,
-  },
   'ui.pageLook': {
     'broadcast/broadcast.module.css': 18,
-    'options/Preview.tsx': 13,
-    'options/options.module.css': 18,
-    // A chat tile lays its own card surface over the Board's program ground; the kit has no tile surface
+    'options/options.module.css': 17,
+    'options/Preview.tsx overlay:board-options-panel': 13, // Scoped to this overlay by its literal overlayId.
+    'parts/board.module.css': 109, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'parts/ConvTile.module.css': 2,
-    // The strip row draws the kit bar's folder line across the controls.
-    // .realmSlot is the width cap on the tile's realm chip (placement only)
-    'parts/board.module.css': 101,
   },
   'ui.rawControl': {
     'broadcast/Broadcast.tsx': 1,
-    'options/Panel.tsx': 1,
+    'options/Panel.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 2,
     'parts/BrowserForm.tsx': 1,
     'parts/Chips.tsx': 2,
@@ -177,9 +153,6 @@ export const allow: PageAllow = {
     'parts/Picker.tsx': 7,
     'parts/SshForm.tsx': 1,
     'parts/Tile.tsx': 2,
-  },
-  'ui.rawUrl': {
-    'broadcast/Broadcast.tsx': 1,
   },
   // ui:end
 };

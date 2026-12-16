@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ada.dev
+ Computers             │  ada.dev  ● Active
+ Files                 │  Auto-renews Nov 25, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
+ Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
+ Demo                  │  Computer                              atlas ›   State                                ● Active
+ Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  Web address       https://www.ada.dev  ⧉ copy   The domain itself                    www only
+On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Programs              │  Port                                     3000
+ Schedules             │  ─────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  ── Change where it points ───────────────────────────────────────────────────────────────────
+ Tunnels               │  For now, only www.ada.dev opens your computer. ada.dev itself isn't
+ Notes                 │  served yet.
+ AI                    │  Computer
+ VMs                   │  │ ● atlas ▾
+                       │
+                       │  Port
+                       │  │ [−] 3000                                                                                [+]
+                       │  .dev uses HTTPS only.
+                       │  No changes yet.                                                              [Discard]  Save
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

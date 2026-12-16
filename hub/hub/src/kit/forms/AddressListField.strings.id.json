@@ -1,0 +1,9 @@
+{
+  "placeholder": "nama@example.com",
+  "remove": "Hapus {{address}}",
+  "invalidChip": "Bukan alamat email yang valid",
+  "markedChip": "Ditandai: alasannya ada di bawah kolom ini",
+  "invalid_other": "{{count}} alamat bukan alamat email yang valid. Hapus alamat tersebut, lalu ketik lagi.",
+  "left_other": "{{count}} alamat tidak dimasukkan: maksimal {{max}} alamat.",
+  "full": "Maksimal {{max}} alamat."
+}

@@ -3,8 +3,8 @@
  atlas · Personal  /home/ada/projects/shop
  [Hoody Free]
 ────────────────────────────────────────────────────────────────────────────────
- ▸ 1 step ✓ Done
 
+ ✦ Agent on atlas
  ▸ 1 step ◌ Running
                                                                                ▄
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐ █

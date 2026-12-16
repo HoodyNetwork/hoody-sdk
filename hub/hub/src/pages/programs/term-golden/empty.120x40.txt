@@ -3,10 +3,12 @@
  Computers             │  The programs that run on your computers.
  Files                 │
  Bots                  │
- Board                 │  · No computers in this realm
- Demo                  │    Show all realms to see every computer on this account, or to get one.
+ Email                 │  · No computers in this realm
+ Domains               │    Show all realms to see every computer on this account, or to get one.
+ Board                 │
+ Demo                  │     Show all realms
  Vault                 │
-                       │     Show all realms
+                       │
 On this computer       │
 ▌Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -43,5 +43,6 @@
   "det.lost": "回答が失われた可能性があります（回答待ちは終了）：{{what}}",
   "det.helper": "補助エージェント「{{name}}」から",
   "det.helperAnon": "補助エージェントから",
-  "det.show": "表示"
+  "det.show": "表示",
+  "det.files": "ファイルの変更"
 }

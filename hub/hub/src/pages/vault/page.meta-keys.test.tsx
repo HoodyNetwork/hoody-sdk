@@ -207,7 +207,7 @@ describe('Replace with the box off sends the fresh metadata', () => {
 
 describe('the lock marker follows the value', () => {
   const encrypt = async () => {
-    await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
     await userEvent.type(screen.getByLabelText(strings['edit.password']), 'pw-1');
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'pw-1');
   };

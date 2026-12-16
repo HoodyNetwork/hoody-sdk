@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains                                                         Find a domain
+ Manage where your domains point and when they renew.
+  Your domains   Find a domain   Prices   Contacts
+ ━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
+ ── Your domains ──────────────────────────────────────────────────────────────
+ / zzzz                 Filters ▾
+ 0 domains  [Sort by]  [↻ Refresh]  View options ▾
+
+ · Nothing matches
+   [Clear filters]
+
+
+ Questions
+ ▸ Who registers my domain?
+ ▸ Is the domain mine, and can I move it elsewhere?
+ ▸ How long does registering take, and why is a name unavailable?
+ ▸ Will my contact details be public?
+ ▸ Does my domain renew by itself?
+ ▸ What happens if my domain expires?
+ ▸ Can I use my domain with my Hoody computers?
+ ▸ How long does pointing a domain take?
+ ▸ My domain uses my own nameservers. What changes?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -43,6 +43,7 @@ const bump = (m: Map<string, number>, k: string): void => { m.set(k, (m.get(k) ?
 export interface StyleLedger { partial: string[]; untranslatable: string[]; unknownColours: string[]; unknownClasses: string[]; unconsumed: string[]; /** `<selector>` of ::before / ::after boxes that applied and were not drawn (absolutely positioned, or empty with no size). */ pseudoSkipped: string[] }
 /** Class ids used so far whose style is approximate or missing, and colour tokens with no terminal role. */
 export const styleLedger = (): StyleLedger => ({ partial: [...used.partial.keys()].sort(), untranslatable: [...used.untranslatable.keys()].sort(), unknownColours: [...used.unknownColours.keys()].sort(), unknownClasses: [...used.unknownClasses.keys()].sort(), unconsumed: [...used.unconsumed.keys()].sort(), pseudoSkipped: [...used.pseudoSkipped.keys()].sort() });
+/** Clears the recorded style usage for the next render. */
 export function clearStyleLedger(): void { for (const m of Object.values(used)) m.clear(); }
 
 function colourOf(c: string | undefined): Colour | undefined {
@@ -233,6 +234,7 @@ function gridOf(g: GridPlan): GridLayout | undefined {
   return { tracks: g.tracks, axis: g.axis, childStyles: g.childStyles as Readonly<Record<string, unknown>>[], fallback: g.fallback };
 }
 
+/** Finds the style resolver for a CSS module. */
 export function resolverFor(table: Table): StyleResolver {
   const srcOrder = new Map<string, number>(Object.keys(table.classes).map((id, i) => [id, i]));
   return (el, chain) => {

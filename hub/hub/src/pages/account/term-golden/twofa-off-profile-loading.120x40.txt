@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
- Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Security                                                                              │█
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ◷ Loading…                                                                            │█
+ Vault                 │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
                        │  │ ◷ Loading…                                                                            │█
 On atlas ▾             │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
- Programs              │  │ ◷ Loading…                                                                            │█
- Schedules             │  │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                 │█
- Scripts               │  │ i 11 other browsers or devices are signed in.                                [Review] │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │
- Notes                 │  ── Profile ──────────────────────────────────────────────────────────────────────────────
- AI                    │  ◷ Loading…
- VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-Account                │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Plans & Billing       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Referrals             │
+ Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │
+ Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │
+ Logs                  │  ── Profile ──────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  ◷ Loading…
+ Notes                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ AI                    │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ VMs                   │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │
+                       │
+                       │  ── Password ─────────────────────────────────────────────────────────────────────────────
+                       │
+                       │  Password                        …
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
  Keys and tokens       │
- API                   │  ── Password ─────────────────────────────────────────────────────────────────────────────
- Notifications      26 │
-▌Account               │  Password                        …
-                       │
- + Rent servers        │
- Guide                 │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
- Support               │
-                       │  Two-step sign-in                · Off                                            Turn on
-                       │  Add a code from an
-                       │  authenticator app to every
+ API                   │  Two-step sign-in                · Off                                            Turn on
+ Notifications      26 │  Add a code from an
+▌Account               │  authenticator app to every
                        │  sign-in, so a password alone
-                       │  is not enough.
-                       │  ▸ What changes when two-step sign-in is on?
+ + Rent servers        │  is not enough.
+ Guide                 │  ▸ What changes when two-step sign-in is on?
+ Support             2 │
                        │
-                       │
-                       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
+hub.example.test       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

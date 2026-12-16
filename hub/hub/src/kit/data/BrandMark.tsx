@@ -61,6 +61,7 @@ export interface BrandMarkProps {
   hub?: boolean;
   /** Off: the mark alone (a collapsed rail), no text. */
   words?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 

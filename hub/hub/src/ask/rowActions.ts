@@ -26,7 +26,7 @@ export const fileCount = (u: C.UserMsg): number => (u.imgs?.length ?? 0) + (u.fi
 export const canWithdraw = (u: C.UserMsg): boolean => u.state === 'queued' && u.via === 'command' && !!u.commandId && u.wd === undefined;
 
 /** Send again: a message the agent definitely refused (Not sent), with its text, unless the refusal is one sending again cannot help (NO_RESEND). */
-export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !NO_RESEND.has(u.reason);
+export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u.text && !u.decline && !NO_RESEND.has(u.reason);
 
 /** Refusals that sending the same message again cannot help: its files (Edit fixes them), an auto-approve pick on a Strict chat, and a
  *  message taken back (its key keeps answering the withdrawn receipt: a changed message goes under a new key, through Edit). */
@@ -38,7 +38,7 @@ export const canEdit = (u: C.UserMsg): boolean =>
   u.state === 'notSent' && !!u.text && (fileCount(u) > 0 || u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.withdrawn');
 
 /** A failure after which the same prompt must not go again (it runs out of room, has no model, or the policy changed). */
-export const RETRY_NEVER: ReadonlySet<string> = new Set(['ask.noModel', 'ask.policyChanged', 'ask.tooLong']);
+export const RETRY_NEVER: ReadonlySet<string> = new Set(['ask.noModel', 'ask.policyChanged', 'ask.tooLong', 'ask.creditNeeded']);
 
 type Outcome = Extract<C.Block, { k: 'outcome' }>;
 
@@ -47,6 +47,16 @@ type Outcome = Extract<C.Block, { k: 'outcome' }>;
 export function retryFor(b: Outcome, last: boolean): string | null {
   if (!last || b.state !== 'failed' || !b.retry) return null;
   return RETRY_NEVER.has(failureKey(b.code)) ? null : b.retry;
+}
+
+/** Finds the outcome that can supply a retry action. */
+export function retryOutcome(blocks: readonly C.Block[]): Outcome | undefined {
+  if (blocks.some(b => b.area === 'current' || b.area === 'pending')) return;
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i]!;
+    if (b.k === 'outcome' && b.retry && (b.area === 'recent' || i === blocks.length - 1)) return b;
+  }
+  return;
 }
 
 /** A rate-limited failure whose retry time has not come: the dock shows a countdown, the kit offers no Retry yet. */
@@ -73,15 +83,15 @@ export function actionsOf(u: C.UserMsg, retryUid: string | null): RowAction[] {
 }
 
 /** The one line a queued row shows: what taking it back came to while that matters, else when the agent reads it: at its next step,
- *  or (`gate`: an approval or a question waits now) once the person has answered, since a message never declines a waiting request. */
-export function queuedWords(u: C.UserMsg, gate = false): 'ask.queued' | 'ask.queuedGate' | 'ask.withdrawing' | 'ask.withdrawUnknown' | 'ask.withdrawTaken' | 'ask.withdrawOff' | 'ask.withdrawClosed' | 'ask.withdrawFailed' {
+ *  or once the person answers a waiting request that this message leaves open. */
+export function queuedWords(u: C.UserMsg, gate = false): 'ask.queued' | 'ask.queuedTurnEnd' | 'ask.queuedGate' | 'ask.withdrawing' | 'ask.withdrawUnknown' | 'ask.withdrawTaken' | 'ask.withdrawOff' | 'ask.withdrawClosed' | 'ask.withdrawFailed' {
   switch (u.wd) {
     case 'sending': return 'ask.withdrawing';
     case 'unknown': return 'ask.withdrawUnknown';
     case 'taken': return 'ask.withdrawTaken';
     case 'off': return 'ask.withdrawOff';
     case 'closed': return 'ask.withdrawClosed';
-    default: return u.reason === 'ask.withdrawFailed' ? 'ask.withdrawFailed' : gate ? 'ask.queuedGate' : 'ask.queued';
+    default: return u.reason === 'ask.withdrawFailed' ? 'ask.withdrawFailed' : gate && !u.skipQuestion ? 'ask.queuedGate' : u.turnEnd ? 'ask.queuedTurnEnd' : 'ask.queued';
   }
 }
 

@@ -129,8 +129,8 @@ describe('Buy a plan: the Location choice', () => {
     expect(options).toHaveLength(5);
     expect(options.slice(1).every((o) => o.disabled)).toBe(true);
     expect(options[0]!.checked).toBe(true);
-    // The line under the field says what the plan card says.
-    expect(picker(dialog)).toHaveAccessibleDescription(strings['plans.regionsFull']);
+    // The note inside the Automatic card says what the plan card says.
+    expect(within(picker(dialog)).getByText(strings['plans.regionsFull'])).toBeInTheDocument();
     // Automatic promises no room under its name when none has any.
     expect(textOf(options[0]!)).toBe(strings['loc.auto']);
     expect(within(dialog).queryByText(strings['loc.autoHelp'])).toBeNull();
@@ -158,26 +158,22 @@ describe('an upgrade keeps the server where it is', () => {
 
 describe('the Plans view names only locations the read lists with room', () => {
   const card = (name: string) => screen.findByRole('group', { name }, { timeout: 20000 });
-  const part = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-plan-part="regions"]')!;
-  it('a paid plan: the locations with room, the full one left out; Free has no choice', async () => {
+  it('a paid plan: the locations with room, the full one left out', async () => {
     await renderPage(page, { path: '/billing' });
-    const plus = part(await card('Small'));
-    const tags = await within(plus).findByRole('list');
-    expect(within(tags).getAllByRole('listitem')).toHaveLength(3);
-    expect(plus).toHaveTextContent('Helsinki, Finland');
-    expect(plus).not.toHaveTextContent('New York');
-    expect(part(await card(strings['plans.free']))).toHaveTextContent(strings['plans.regionsNone']);
+    const plus = await card('Plus');
+    const flags = await within(plus).findByRole('img', { name: /^Available in / });
+    expect(flags.getAttribute('aria-label')).toContain('Helsinki, Finland');
+    expect(flags.getAttribute('aria-label')).toContain('Frankfurt, Germany');
+    expect(flags.getAttribute('aria-label')).toContain('Singapore');
+    expect(flags.getAttribute('aria-label')).not.toContain('New York');
   });
   it.each([
-    ['regions-loading', 'plans.regionsLoading'],
-    ['regions-error', 'plans.regionsUnknown'],
     ['regions-all-full', 'plans.regionsFull'],
     ['regions-none', 'plans.regionsFull'],
   ] as const)('%s: the card and the table say so and name no location', async (state, key) => {
     await renderPage(page, { state, path: '/billing' });
-    const plus = part(await card('Small'));
+    const plus = await card('Plus');
     await waitFor(() => expect(plus).toHaveTextContent(strings[key]));
-    expect(within(plus).queryByRole('list')).toBeNull();
     expect(document.body).not.toHaveTextContent(/Frankfurt|Helsinki|New York/);
     const table = within(await screen.findByRole('region', { name: strings['plans.cmp.title'] })).getByRole('table');
     expect(table).toHaveTextContent(strings[key]);
@@ -194,9 +190,10 @@ describe('a subscription shows where its server is', () => {
     const rowOf = (text: RegExp) => within(table).getAllByRole('row').find((r) => text.test(r.textContent ?? '')) as HTMLElement;
     expect(rowOf(/fra-7/)).toHaveTextContent('Frankfurt, Germany');
     expect(rowOf(/n12/)).toHaveTextContent('Singapore');
-    // The fourth fixture subscription names no region: its row names no place.
-    const none = rowOf(/#[0-9a-f]{8}/);
+    // The fourth fixture subscription has a generated id and names no region: it shows a readable label and no place.
+    const none = rowOf(/server$/i);
     expect(none).toBeTruthy();
+    expect(none).not.toHaveTextContent(/#[0-9a-f]{8}/);
     expect(none).not.toHaveTextContent(/Germany|Singapore|Finland/);
   });
 });

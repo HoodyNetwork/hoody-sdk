@@ -15,7 +15,7 @@
 // - made live (consumed, or live_cleanup while its attempts are closed): "It's live".
 // A refusal before anything was sent (the check no longer holds, another computer, no clock) says what fixes it and leaves
 // Make it live pressable. The script, its public link and an idea's key are three separate outcomes.
-import { AnatomySection, Band, ComputerLink, ConfirmDialog, CopyField, Facts, InlineActions, OutcomeBanner, PropagatingNote, SecretField, SubSection, Verdict, VerdictMark, Why, useStrings, webAddress, type AnyAction, type FaqItem } from '@kit';
+import { AnatomySection, Band, ComputerLink, ConfirmDialog, CopyField, Facts, InlineActions, OutcomeBanner, PropagatingNote, SecretField, Stack, SubSection, Verdict, VerdictMark, Why, useStrings, webAddress, type AnyAction, type FaqItem } from '@kit';
 import { buildPortUrl } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { compIdOf, useAliasCreate, useBoundSends, type Binding, type NoAnswer } from '../data';
@@ -346,6 +346,8 @@ export interface StepLiveProps {
   onAction: (a: LiveAction) => void;
   onTry: () => void;
   onOpen: () => void;
+  /** Leave the flow once the script is live (shown in the receipt's own action row, no separate empty footer). */
+  onDone?: () => void;
   onAnother: () => void;
   /** The draft was discarded: leave the flow. */
   onDiscarded: () => void;
@@ -374,7 +376,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
         {/* The confirm's plate turned receipt. The address as Where it answers shows it (ScriptAddress: the route and exec-1
             readable, the middle of each id hidden, Copy whole), of the path the deploy made: a reservation sent again keeps
             its own route. */}
-        <Verdict label={t('flow.live.isLive')}>
+        <Verdict framed={false} label={t('flow.live.isLive')}>
           {/* On or off is said only of bytes this tab sent; a record made live elsewhere says where, nothing more. */}
           {live.own ? (
             <>
@@ -408,12 +410,13 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
         <InlineActions
           size="md"
           label={t('flow.live.doneActions')}
-          // One primary per screen: the wizard's foot holds Finish, so Try it is an ordinary action here.
+          // One primary per screen: Done sits right with the receipt actions (at most 3 inline; Make another in More).
+          primary={p.onDone ? { id: 'done', label: t('flow.live.finish'), onPress: p.onDone } : undefined}
           actions={[
             { id: 'try', label: t('flow.live.try'), onPress: p.onTry },
             { id: 'open', label: t('flow.live.open'), onPress: p.onOpen },
-            { id: 'another', label: t('flow.live.another'), onPress: p.onAnother },
           ]}
+          more={[{ id: 'another', label: t('flow.live.another'), onAction: p.onAnother }]}
         />
       </AnatomySection>
     );
@@ -430,7 +433,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
   if (live.k === 'refused') {
     const e = refusalOf(live.e);
     band = (
-      <div className={f.band}>
+      <Stack gap={3}>
         {e.banner}
         <InlineActions
           size="md"
@@ -438,7 +441,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
           actions={e.actions.slice(1).map(liveAct)}
           primary={e.actions.length > 0 ? liveAct(e.actions[0] as LiveAction) : undefined}
         />
-      </div>
+      </Stack>
     );
   } else if (live.k === 'didnt') {
     // A Try again this tab could not send (after a reload: no checked code) says why and what fixes it; the reservation's own
@@ -458,7 +461,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
     const didntShown = four ? others : [...others, discard];
     const didntMore = four ? [{ id: 'discard', label: t('flow.live.discard'), opens: true, onAction: () => setWarn('didnt') }] : [];
     band = (
-      <div className={f.band}>
+      <Stack gap={3}>
         {e ? e.banner : absent ? (
           absent.removed ? (
             <OutcomeBanner kind="not_sent" title={t('flow.live.removed.title')} body={t('flow.live.removed.body', { computer: p.computer, route: absent.route })} /* noDetails: the Check found no script at the path, and hoody-exec's journal says this deploy made it; worded here */ />
@@ -467,11 +470,11 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
           )
         ) : <OutcomeBanner kind="not_sent" title={t('flow.live.didnt.title')} body={t('flow.live.didnt.body')} /* noDetails: read from the stored record (phase didnt), not from a rejection */ />}
         <InlineActions size="md" label={t('flow.live.bandActions')} actions={didntShown} primary={didntLead} more={didntMore} />
-      </div>
+      </Stack>
     );
   } else if (live.k === 'held') {
     band = (
-      <div className={f.band}>
+      <Stack gap={3}>
         {/* The agent turned this request down, said as such without saying what happened to the deploy (it is held). */}
         {live.refusal ? <p className={f.fact}>{t('flow.live.held.refused', { computer: p.computer })}</p> : null}
         <OutcomeBanner kind="pending" title={t(live.refusal ? 'flow.live.held.titleRefused' : 'flow.live.held.title')} body={t('flow.live.held.body')} /* noDetails: an unknown outcome read from the stored record, not a rejection */ />
@@ -490,30 +493,31 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
           ]}
           primary={{ id: 'checkAgain', label: t('flow.live.act.checkAgain'), busy: live.check === 'checking', onPress: () => void p.api.checkAgain() }}
         />
-      </div>
+      </Stack>
     );
   } else if (live.k === 'elsewhere') {
     band = <p className={f.fact} role="status">{t('flow.live.elsewhere')}{/* one-line live hint: another tab is sending this draft */}</p>;
   } else if (live.k === 'discarded') {
     band = (
-      <div className={f.band}>
+      <Stack gap={3}>
         <p className={f.fact}>{t('flow.live.discarded')}</p>
         <InlineActions size="md" actions={[]} primary={{ id: 'another', label: t('flow.live.another'), onPress: p.onAnother }} />
-      </div>
+      </Stack>
     );
   }
 
   return (
     // The step's heading takes focus on arrival (the wizard's first heading: the step has no field).
     <AnatomySection id="new-live" title={t('flow.live.title')}>
-      {/* One plate: what answers where once it is live, what happens then, and the facts that go live with it. */}
+      {/* One frameless verdict: what answers where once it is live, what happens then, and the facts that go live with it. */}
       <Verdict
+        framed={false}
         label={t('flow.live.goesLive')}
         next={t(p.off ? 'flow.live.startsOff' : 'flow.live.starts')}
         facts={(
           // Values sit next to their labels, as on Check it.
           <Facts
-            columns={2}
+            columns={1}
             items={[
               // Values as nodes: Facts would autolink a string; the route and the computer's name are shown as written.
               { label: t('flow.rail.at'), value: <>{p.route}</>, mono: true },
@@ -531,7 +535,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
       {/* a made script returned above; a discarded draft has nothing to sign in for */}
       {live.k !== 'discarded' ? p.signIn : null}
       {p.api.discardNote ? <Band tone="danger" size="table" /* noDetails: the page's own read-back, the discard did not happen */>{t('flow.live.discardRefused')}</Band> : null}
-      <ConfirmDialog
+      <ConfirmDialog confirmIcon="trash"
         overlayId="scripts-new-live-discard"
         isOpen={warn !== null}
         onOpenChange={(open) => { if (!open) setWarn(null); }}

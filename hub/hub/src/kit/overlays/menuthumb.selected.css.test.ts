@@ -23,7 +23,7 @@ describe('Menu: the current thumb takes the selected fill', () => {
 
   it('the current thumb is filled with it and keeps the selected bar as its edge', () => {
     expect(body('.current .thumb')).toMatch(/fill:\s*var\(--hx-selected-fill\);/);
-    expect(body('.current .thumb')).toMatch(/stroke:\s*var\(--hx-selected-bar\);/);
+    expect(body('.current .thumb')).toMatch(/stroke:\s*var\(--hx-ink\);/);
   });
 
   it('the menu CSS reads no blue tint', () => {

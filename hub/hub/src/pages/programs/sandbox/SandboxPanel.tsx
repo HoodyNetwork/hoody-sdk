@@ -1,14 +1,12 @@
-// The program's Sandbox panel: three honest rows (the saved policy, what the next start uses, the inbound
-// firewall read back) and a fourth that says the running program is not reported. Every problem the computer
-// reports is shown in its own words; the UNCONFINED line leads, prominently. System programs are view only;
-// temporary programs have no sandbox, so no panel.
+// The sandbox shows the saved policy above the runtime checks.
+// Unconfined warnings lead. System programs are read-only and temporary programs have no panel.
 //
 // Saves (data.ts) settle here once they reached the computer, or may have: a core-held save (5xx, timeout,
 // network) and an unclear refusal (a 400 with no readable text, which core has already let go of: this panel
 // keeps it, for this tab, until a status read shows the sent block or the person lets it go) both block every
 // further send for the program until settled.
 import { useChangesVersion, useCurrentComputer } from '@core';
-import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Stack, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, ItemList, OutcomeBanner, Row, Stack, StatusPill, SubSection, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { stateTest, type Row as ProgramRow } from '../logic';
 import { opsStore, useOps } from '../parts/ops';
@@ -18,10 +16,9 @@ import { fingerprint, owesInbound, restricts, type HostSupport } from './block';
 import { lifecycleBusy, opKey } from './busy';
 import { Line } from './Line';
 import { checkHold, dismissHold, proofOf, readStatusFresh, refreshStatus, sandboxHold, save, useHost, usePart, useStatus, type SaveOutcome } from './data';
-import { isUnconfinedLine, missingFor, type SandboxStatus } from './model';
+import { isDriftLine, isUnconfinedLine, missingFor, type SandboxStatus } from './model';
 import { getNote, noteSession, putNote, swapNote, useNotesVersion, type Shown } from './notes';
 import { SandboxEditor, type SentOutcome } from './SandboxEditor';
-import css from './SandboxPanel.module.css';
 import strings from './strings.en.json';
 import { blockLines, partsText } from './words';
 
@@ -229,7 +226,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
             <StatusBody status={st} row={row} host={host.data ?? null} />
           </>
         )}
-        <ConfirmDialog overlayId="programs-sandbox-dismiss"
+        <ConfirmDialog overlayId="programs-sandbox-dismiss" confirmIcon="x"
           isOpen={stop.open}
           onOpenChange={(o) => !o && stop.close()}
           title={t('sb.out.dismissT')}
@@ -240,7 +237,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
         />
         {/* Restart now always asks first (a restart interrupts what the program is doing), and sends only while its
             actions are free, as the header's Restart. */}
-        <ConfirmDialog overlayId="programs-sandbox-restart"
+        <ConfirmDialog overlayId="programs-sandbox-restart" confirmIcon="reload"
           isOpen={askRestart && canRestartNow}
           onOpenChange={(o) => !o && setAskRestart(false)}
           title={t('sb.restartAskT', { name })}
@@ -283,6 +280,11 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
   const c = status.configured;
   const unconfined = status.problems.filter(isUnconfinedLine);
   const others = status.problems.filter((p) => !isUnconfinedLine(p));
+  // The live firewall table no longer matching the saved policy's fingerprint has a plain sentence of its own; every
+  // other line (a policy that does not validate, an unreadable state, a pending retirement) is shown as the computer
+  // says it, under a neutral heading.
+  const drift = others.filter(isDriftLine);
+  const reported = others.filter((p) => !isDriftLine(p));
   const missing = row.enabled ? missingFor(status, host) : [];
   const inboundWeak = host?.firewall === 'degraded' && owesInbound(c);
   // Each applies on its own: a turned-off system program with a policy says both.
@@ -294,11 +296,7 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
   ) : status.rev === null && !restricts(c) ? (
     t('sb.configured.inactive')
   ) : (
-    <ul className={css.lines} aria-label={t('sb.row.configured')}>
-      {blockLines(t, c).map((l) => (
-        <li key={l}>{l}</li>
-      ))}
-    </ul>
+    <ItemList label={t('sb.row.configured')} items={blockLines(t, c).map((line) => ({ id: line, title: line }))} />
   );
   // The policy's id is a value to copy, never read out whole: the kit id chip, masked, with its copy button.
   const effective = status.rev !== null ? <IdChip id={String(status.rev)} label={t('sb.effective.revLabel')} /> : c && restricts(c) ? t('sb.effective.notValid') : t('sb.effective.none');
@@ -323,32 +321,48 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
           {system && off ? t('sb.systemOff') : system ? t('sb.system') : off ? t('sb.disabled') : null}
         </Verdict>
       )}
-      {/* One Band for what is broken or reported: an earlier copy running unconfined, parts the computer lacks, then the
-          computer's own lines. */}
-      {(unconfined.length > 0 || missing.length > 0 || others.length > 0) && (
-        <Band tone={unconfined.length > 0 || missing.length > 0 ? 'danger' : 'warn'} icon="warn">
+      {/* Critical warnings (unconfined copy or missing runtime parts) stay prominent as a danger band. */}
+      {(unconfined.length > 0 || missing.length > 0) && (
+        <Band tone="danger" icon="warn" /* noDetails: daemon safety report shown directly */>
           <Stack gap={1}>
             {unconfined.length > 0 && <Line>{t('sb.unconfined')}</Line>}
             {unconfined.map((u) => (
-              <span key={u} data-sb-problem>
-                {u}
-              </span>
+              <Line key={u} problem>{u}</Line>
             ))}
             {missing.length > 0 && <Line>{t('sb.missing', { parts: partsText(t, missing) })}</Line>}
-            {others.length > 0 && <Line>{t('sb.problems')}</Line>}
-            {others.map((p) => (
-              <span key={p} data-sb-problem>
-                {p}
-              </span>
+          </Stack>
+        </Band>
+      )}
+      {/* The computer's own lines, each in view, under a neutral heading. */}
+      {reported.length > 0 && (
+        <Band tone="warn" icon="warn" /* noDetails: the computer's report, shown line by line */>
+          <Stack gap={1}>
+            <Line>{t('sb.problems')}</Line>
+            {reported.map((p) => (
+              <Line key={p} problem>{p}</Line>
             ))}
           </Stack>
         </Band>
       )}
+      {/* The live table changed outside the Hub: the plain sentence, with the computer's words behind Details. */}
+      {drift.length > 0 && (
+        <Stack gap={2}>
+          <StatusPill tone="warn" dot>{t('sb.problemsPlain')}</StatusPill>
+          <Disclosure title={t('sb.problemsDetails')}>
+            <Stack gap={1}>
+              {drift.map((p) => (
+                <Line key={p} problem>{p}</Line>
+              ))}
+            </Stack>
+          </Disclosure>
+        </Stack>
+      )}
+      <SubSection title={t('sb.row.configured')}>{configured}</SubSection>
       <Facts
+        layout="spec"
         columns={1}
         label={t('sb.title')}
         items={[
-          { label: t('sb.row.configured'), value: configured },
           { label: t('sb.row.effective'), value: effective },
           { label: t('sb.row.live'), value: live },
           { label: t('sb.row.process'), value: t('sb.process.unconfirmed') },
@@ -424,11 +438,11 @@ function SaveNote({ shown, hold, checking, busy, onCheck, onDismiss, onClear, on
       <Stack gap={2}>
         <OutcomeBanner kind="done" body={t('sb.out.savedRunning', { name })} onDismiss={onClear} />
         {onRestart && (
-          <div>
+          <Row>
             <Button variant="secondary" onPress={onRestart} isDisabled={restartHeld}>
               {t('sb.restartNow')}
             </Button>
-          </div>
+          </Row>
         )}
       </Stack>
     );
@@ -445,11 +459,11 @@ function SaveNote({ shown, hold, checking, busy, onCheck, onDismiss, onClear, on
         )}
         {shown.reapplyReadFailed && <OutcomeBanner kind="not_sent" body={t('sb.out.reapplyReadFailed')} />}
         {onReapply && (
-          <div>
+          <Row>
             <Button variant="secondary" onPress={onReapply} isDisabled={busy}>
               {t('sb.reapply')}
             </Button>
-          </div>
+          </Row>
         )}
       </Stack>
     );

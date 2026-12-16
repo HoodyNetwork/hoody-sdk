@@ -3,4 +3,5 @@
 import type * as Web from './WorldArt';
 export type { WorldArtProps } from './WorldArt';
 
+/** Terminal WorldArt — place an illustration beside its explanatory content. */
 export const WorldArt: typeof Web.WorldArt = ({ children }) => <>{children}</>;

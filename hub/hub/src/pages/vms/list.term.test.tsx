@@ -6,7 +6,7 @@
 //  4. The VM list: each VM's state, the one action its state calls for, and why an action cannot be sent now.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { act, focusedNode, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
+import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import { requestLog } from './fixtures';
 import { kvmLog, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
 import { changeLog, resetPowerFixtures } from './fixtures.power';
@@ -87,14 +87,11 @@ test('KVM off: the switch is off and its row says no VM can start', async () => 
   expect(says(strings['host.note.kvmOff'])).toBe(true);
 }, 120_000);
 
-test('a shared server: the switch is off, cannot be pressed, and says shared servers cannot run VMs', async () => {
-  const frame = await open({ fx: 'shared' });
+test('a shared server: read-only KVM row says shared servers cannot run VMs with no disabled switch', async () => {
+  await open({ fx: 'shared' });
   clean();
-  const sw = all('switch', SWITCH)[0]!;
-  expect(sw.states.checked).toBe(false);
-  expect(sw.states.disabled).toBe(true);
+  expect(all('switch', SWITCH).length).toBe(0);
   expect(says(strings['kvm.why.shared'])).toBe(true);
-  expect(serverRow()).toBe(strings['host.server.shared']);
 }, 120_000);
 
 // ── 2. The KVM switch ────────────────────────────────────────────────────────────────
@@ -153,21 +150,20 @@ test('a refusal says why in the page\'s words and leaves the switch off', async 
 
 // ── 3. Blocked ───────────────────────────────────────────────────────────────────────
 const BLOCKED = [
-  { fx: 'unreachable', notice: 'st.unreachable', title: 'blocked.unreachable.title', body: 'blocked.unreachable.body', action: ['button', strings['blocked.check.name']] },
-  { fx: 'computer-stopped', notice: 'st.stopped', title: 'blocked.stopped.title', body: 'blocked.stopped.body', action: ['link', strings['st.openComputers']] },
-  { fx: 'computer-expired', notice: 'st.expired', title: 'blocked.expired.title', body: 'blocked.expired.body', action: ['link', strings['st.openComputers']] },
-  { fx: 'shared', notice: 'st.shared', title: 'blocked.shared.title', body: 'blocked.shared.body', action: ['link', strings['st.shared.action']] },
+  { fx: 'unreachable', title: 'blocked.unreachable.title', body: 'blocked.unreachable.body', action: ['button', strings['blocked.check.name']], hasSwitch: true },
+  { fx: 'computer-stopped', title: 'blocked.stopped.title', body: 'blocked.stopped.body', action: ['link', strings['st.openComputers']], hasSwitch: true },
+  { fx: 'computer-expired', title: 'blocked.expired.title', body: 'blocked.expired.body', action: ['link', strings['st.openComputers']], hasSwitch: true },
+  { fx: 'shared', title: 'blocked.shared.title', body: 'blocked.shared.body', action: ['link', strings['st.shared.action']], hasSwitch: false },
 ] as const;
 for (const b of BLOCKED) {
   for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
-    test(`${b.fx} ${cols}x${rows}: the notice says why, "This computer" stays, and the list's place gives the next step`, async () => {
+    test(`${b.fx} ${cols}x${rows}: "This computer" stays, and the list's place gives the reason and next step once`, async () => {
       // Tall enough at 80 columns to hold the whole page: the frame is read, not scrolled.
       await open({ fx: b.fx, cols, rows: rows === 24 ? 60 : rows });
       const frame = s!.frame;
       clean();
-      expect(says(say(b.notice, ATLAS))).toBe(true);
       expect(frame).toContain(strings['host.title']);
-      expect(all('switch', SWITCH).length).toBe(1);
+      expect(all('switch', SWITCH).length).toBe(b.hasSwitch ? 1 : 0);
       expect(says(say(b.title, ATLAS))).toBe(true);
       expect(says(say(b.body, ATLAS))).toBe(true);
       // No table, and no claim that the list is empty.
@@ -194,45 +190,47 @@ test('unreachable: Check again in the list\'s place asks the VM service again', 
 }, 180_000);
 
 // ── 4. The VM list ───────────────────────────────────────────────────────────────────
-test('the list shows each VM with its state and the one action its state calls for', async () => {
+async function openRowMenu(vm: string): Promise<SemNode[]> {
+  const more = inRow(vm, 'button', 'Row actions');
+  expect(more).toBeDefined();
+  act(more!, 'click');
+  await s!.settle();
+  return queryAllByRole(tree(), 'menuitem');
+}
+
+test('the list shows each VM with its state and offers its actions inside the row menu', async () => {
   await open({ cols: 120, rows: 60 });
   clean();
   expect(all('table', say('list.label', ATLAS)).length).toBe(1);
-  const want: Array<[vm: string, state: string, action: string | null]> = [
-    ['batch', strings['state.runFailed'], strings['power.start']],
-    ['import-1', strings['state.createFailed'], strings['delete.remove.go']],
-    ['ghost', strings['state.orphaned'], null],
-    ['build', strings['state.creating'], null],
-    ['cache', strings['state.starting'], null],
-    ['old-api', strings['state.stopping'], null],
-    ['web-1', strings['state.running'], strings['power.stop']],
-    ['stuck', strings['state.stalled'], strings['power.forceStop']],
-    ['db-1', strings['state.paused'], strings['power.resume']],
-    ['win11', strings['state.stopped'], strings['power.start']],
+  const want: Array<[vm: string, state: string, hasMenu: boolean]> = [
+    ['batch', strings['state.runFailed'], true],
+    ['import-1', strings['state.createFailed'], true],
+    ['ghost', strings['state.orphaned'], false],
+    ['build', strings['state.creating'], false],
+    ['cache', strings['state.starting'], true],
+    ['old-api', strings['state.stopping'], true],
+    ['web-1', strings['state.running'], true],
+    ['stuck', strings['state.stalled'], true],
+    ['db-1', strings['state.paused'], true],
+    ['win11', strings['state.stopped'], true],
   ];
-  for (const [vm, state, action] of want) {
+  for (const [vm, state, hasMenu] of want) {
     const row = rowOf(vm);
     // A VM that stopped answering carries the warn mark, a failed one the failure mark, every other the steady dot.
     expect(row.name).toContain(`${vm} ${vm === 'stuck' ? '!' : vm === 'batch' || vm === 'import-1' ? '✗' : '●'} ${state}`);
-    const buttons = flat(row.children).filter((n) => n.role === 'button' && n.name !== 'Row actions');
-    expect(buttons.map((b) => b.name)).toEqual(action ? [action] : []);
+    expect(inRow(vm, 'button', 'Row actions') !== undefined).toBe(hasMenu);
   }
   expect(s!.frame).toContain(say('list.count_other', { count: '17' }));
 }, 120_000);
 
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
-  test(`${cols}x${rows}: with KVM off every Start stays in view, cannot be sent, and says to turn on KVM first`, async () => {
+  test(`${cols}x${rows}: with KVM off Start stays disabled in the row menu and says to turn on KVM first`, async () => {
     await open({ fx: 'kvm-off', cols, rows: 60 });
     clean();
-    const start = inRow('win11', 'button', strings['power.start']);
+    const items = await openRowMenu('win11');
+    const start = items.find((i) => i.name === say('power.named.start', { vm: 'win11' }));
     expect(start).toBeDefined();
     expect(start!.states.disabled).toBe(true);
-    const why = `${say('power.named.start', { vm: 'win11' })}. ${strings['power.why.kvmOff']}`;
-    expect(start!.description).toBe(why);
-    // The reason is on screen while the action has the focus, and a press sends nothing.
-    act(start!, 'focus');
-    const frame = await s!.settle();
-    expect(focusedNode(tree())?.name).toBe(strings['power.start']);
     expect(says(strings['power.why.kvmOff'])).toBe(true);
     act(start!, 'press', undefined, { force: true });
     await s!.settle();
@@ -240,15 +238,11 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   }, 120_000);
 }
 
-test('a running VM\'s menu offers Pause, Reset and Power off, and Delete says to shut the VM down first', async () => {
+test('a running VM\'s menu offers Shut down, Pause, Reset and Power off, and Delete says to shut the VM down first', async () => {
   await open({ path: '/vms?q=web-1' });
-  const more = inRow('web-1', 'button', 'Row actions');
-  expect(more).toBeDefined();
-  act(more!, 'click');
-  const frame = await s!.settle();
-  const items = queryAllByRole(tree(), 'menuitem');
+  const items = await openRowMenu('web-1');
   // The three that ask first end with the mark of an action that opens a question.
-  expect(items.map((i) => i.name)).toEqual([['pause', ''], ['reset', '…'], ['forceStop', '…'], ['delete', '…']].map(([op, asks]) => say(`power.named.${op}` as keyof typeof strings, { vm: 'web-1' }) + asks));
+  expect(items.map((i) => i.name)).toEqual([['stop', ''], ['pause', ''], ['reset', '…'], ['forceStop', '…'], ['delete', '…']].map(([op, asks]) => say(`power.named.${op}` as keyof typeof strings, { vm: 'web-1' }) + asks));
   const del = items[items.length - 1]!;
   expect(del.states.disabled).toBe(true);
   expect(says(strings['power.why.running'])).toBe(true);
@@ -258,7 +252,8 @@ test('a running VM\'s menu offers Pause, Reset and Power off, and Delete says to
 
 test('a refused start shows as the section notice, naming the VM and the reason', async () => {
   await open({ fx: 'power-refused', path: '/vms?q=win11' });
-  const start = inRow('win11', 'button', strings['power.start']);
+  const items = await openRowMenu('win11');
+  const start = items.find((i) => i.name === say('power.named.start', { vm: 'win11' }));
   expect(start).toBeDefined();
   act(start!, 'press');
   await s!.settle();
@@ -270,17 +265,19 @@ test('a refused start shows as the section notice, naming the VM and the reason'
 
 test('a shut-down whose answer is lost is held: the band names it, the row\'s action waits for the check, nothing is sent twice', async () => {
   await open({ fx: 'power-lost', path: '/vms?q=web-1' });
-  const stop = inRow('web-1', 'button', strings['power.stop']);
+  const items = await openRowMenu('web-1');
+  const stop = items.find((i) => i.name === say('power.named.stop', { vm: 'web-1' }));
   expect(stop).toBeDefined();
   act(stop!, 'press');
   await s!.releaseHeld();
   await s!.settle();
   expect(changeLog).toEqual([{ op: 'stop', name: 'web-1' }]);
   expect(says(say('power.held.stop', { vm: 'web-1' }))).toBe(true);
-  const again = inRow('web-1', 'button', strings['power.stop']);
+  const after = await openRowMenu('web-1');
+  const again = after.find((i) => i.name === say('power.named.stop', { vm: 'web-1' }));
   expect(again).toBeDefined();
   expect(again!.states.disabled).toBe(true);
-  expect(again!.description).toContain(strings['power.why.held']);
+  expect(says(strings['power.why.held'])).toBe(true);
   act(again!, 'press', undefined, { force: true });
   await s!.settle();
   expect(changeLog.length).toBe(1);
@@ -289,7 +286,8 @@ test('a shut-down whose answer is lost is held: the band names it, the row\'s ac
 
 test('Power off is asked first; Cancel sends nothing', async () => {
   await open({ fx: 'power-ok', path: '/vms?q=stuck' });
-  const off = inRow('stuck', 'button', strings['power.forceStop']);
+  const items = await openRowMenu('stuck');
+  const off = items.find((i) => i.name === `${say('power.named.forceStop', { vm: 'stuck' })}…`);
   expect(off).toBeDefined();
   act(off!, 'press');
   await s!.settle();

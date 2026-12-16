@@ -3,12 +3,14 @@
  Computers             │  │ ⇗ The Board shows live programs and web pages side by side in browser frames, which a     │
  Files                 │  │ terminal cannot draw.                                                                     │
  Bots                  │  │ Open the Board on the web:                                                                │
-▌Board                 │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/board                                 │
- Demo                  │  │ [c Copy link] [r QR code]                                                                 │
- Vault                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-On this computer       │  Your Boards are saved in each web browser where you made them, so this terminal has none to
- Programs              │  show.
+ Email               3 │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/board                                 │
+ Domains               │  │ [c Copy link] [r QR code]                                                                 │
+▌Board                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │  Your Boards are saved in each web browser where you made them, so this terminal has none to
+                       │  show.
+On this computer       │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer       │  Your Boards are saved in each web browser where you 
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

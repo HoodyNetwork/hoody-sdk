@@ -12,6 +12,7 @@ export interface StatusLineProps {
 
 const nothing = (c: ReactNode): boolean => c === null || c === undefined || c === false || c === '' || (Array.isArray(c) && c.every(nothing));
 
+/** Keep a polite live region mounted while its status changes. */
 export function StatusLine({ children }: StatusLineProps) {
   const empty = nothing(children);
   return (

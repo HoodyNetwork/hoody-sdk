@@ -85,19 +85,56 @@ export function fixtureClock(): void {
 }
 
 // Seeded randomness for golden frames: a generated name ("gentle-amber-gecko"), a picked colour or a random id must
-// draw the same in every run. Math.random, crypto.getRandomValues and crypto.randomUUID answer from a PRNG reseeded at
+// draw the same in every run. Math.random, crypto.getRandomValues and crypto.randomUUID answer from PRNGs reseeded at
 // the start of each case (reseedRandom, called by render.ts), so a case's frames do not depend on the cases before it.
+// Separate streams, so one consumer's draws never move another's values:
+//   - Math.random: one stream of its own. Board's count reader making a first board (16 draws), the router and the
+//     style sheets draw here, never from the crypto streams a suggested name comes from.
+//   - crypto: one stream per file that asks (the first stack frame outside this file, keyed relative to the hub or
+//     node_modules, so every checkout draws the same). A suggested name (core suggestName, suggestAliasName) then
+//     depends only on how often its own file drew in the case, never on the vault opening (its key id and base key,
+//     however late it opens), on a change's key drawn per render, or on the order parts mount in.
 // Golden runs only (fixture data): never installed in a shipped process.
 let seeded = false;
-let state = 0;
 const SEED = 0x9e3779b9;
-const next32 = (): number => {
+type Stream = { state: number };
+const mathStream: Stream = { state: SEED };
+const cryptoStreams = new Map<string, Stream>();
+const next32 = (s: Stream): number => {
   // xorshift32
-  state ^= state << 13; state >>>= 0;
-  state ^= state >>> 17;
-  state ^= state << 5; state >>>= 0;
-  return state;
+  let x = s.state;
+  x ^= x << 13; x >>>= 0;
+  x ^= x >>> 17;
+  x ^= x << 5; x >>>= 0;
+  s.state = x;
+  return x;
 };
+const HUB_ROOT = import.meta.dir.replace(/\\/g, '/').replace(/\/scripts\/term$/, '/');
+const THIS_FILE = /\/scripts\/term\/clock\.ts$/;
+/** The file that drew (the first stack frame outside this file): node_modules/<pkg path>, or its path in the hub. */
+export function drawnFrom(stack: string): string {
+  for (const line of stack.split('\n').slice(1)) {
+    const m = /(?:\(|at )((?:file:\/\/)?\/[^()]*?):\d+(?::\d+)?\)?\s*$/.exec(line.trim());
+    const f = m?.[1]?.replace(/^file:\/\//, '').replace(/\\/g, '/');
+    if (!f || THIS_FILE.test(f)) continue;
+    const nm = f.lastIndexOf('/node_modules/');
+    if (nm >= 0) return f.slice(nm + 1);
+    return f.startsWith(HUB_ROOT) ? f.slice(HUB_ROOT.length) : f;
+  }
+  return '';
+}
+function cryptoStream(): Stream {
+  const key = drawnFrom(new Error().stack ?? '');
+  let s = cryptoStreams.get(key);
+  if (!s) {
+    // FNV-1a of the key, mixed into SEED (never 0: xorshift would stay 0).
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+    s = { state: (SEED ^ h) >>> 0 || SEED };
+    cryptoStreams.set(key, s);
+  }
+  return s;
+}
 const realRandom = Math.random;
 const realCrypto: [string, PropertyDescriptor | undefined][] = ['getRandomValues', 'randomUUID'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis.crypto, k)]);
 export function seedRandom(): void {
@@ -107,23 +144,24 @@ export function seedRandom(): void {
 function installRandom(): void {
   if (seeded) return;
   seeded = true;
-  state = SEED;
-  Math.random = () => next32() / 0x100000000;
+  mathStream.state = SEED;
+  cryptoStreams.clear();
+  Math.random = () => next32(mathStream) / 0x100000000;
   const c = globalThis.crypto as Crypto;
-  const fill = <T extends ArrayBufferView | null>(a: T): T => {
-    if (a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = next32() & 0xff; }
+  const fill = <T extends ArrayBufferView | null>(a: T, from: Stream): T => {
+    if (a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = next32(from) & 0xff; }
     return a;
   };
-  Object.defineProperty(c, 'getRandomValues', { value: fill, configurable: true, writable: true });
+  Object.defineProperty(c, 'getRandomValues', { value: <T extends ArrayBufferView | null>(a: T): T => fill(a, cryptoStream()), configurable: true, writable: true });
   Object.defineProperty(c, 'randomUUID', {
     configurable: true, writable: true,
     value: () => {
-      const b = fill(new Uint8Array(16));
+      const b = fill(new Uint8Array(16), cryptoStream());
       b[6] = (b[6]! & 0x0f) | 0x40; b[8] = (b[8]! & 0x3f) | 0x80;
       const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
       return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
     },
   });
 }
-/** Restarts the sequence (each case). A no-op unless seedRandom ran. */
-export function reseedRandom(): void { if (seeded) state = SEED; }
+/** Restarts every sequence (each case). A no-op unless seeded randomness is installed. */
+export function reseedRandom(): void { if (seeded) { mathStream.state = SEED; cryptoStreams.clear(); } }

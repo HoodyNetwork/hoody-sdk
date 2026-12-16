@@ -2,8 +2,7 @@
 // door's commands as one block of captioned steps on the right. Arrow keys, Home and End move
 // between doors (SideTabs). Commands come from the verbatim door table with facts filled in; a fact that is
 // not known yet shows as a placeholder inside the real command.
-import { CodeBlock, Link, PageLinkTo, Select, SideTabs, useStrings, type CodeBlockProps, type CodeLine } from '@kit';
-import { currentPlatformHosts } from '@kit';
+import { CodeBlock, CodeLine, Link, PageLinkTo, Row, RowNote, Select, SideTabs, Stack, currentPlatformHosts, useStrings, type CodeBlockProps, type CodeLine as CodeBlockLine } from '@kit';
 import { links as keys } from '../../keys/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
@@ -28,13 +27,15 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
   const resolved = resolveDoor(door, facts);
   const commands = resolved.filter((l) => l.kind === 'command');
   const needs = new Set(commands.flatMap((l) => l.needs));
-  // Long ids are drawn masked; Copy gives the whole command (kit CodeLine.copy).
-  const lines: CodeLine[] = commands.map((l) => ({
+  // The screen shows the real command (the host, the ids), with long ids shortened in the middle; Copy gives it whole
+  // (kit CodeLine.copy). It never swaps in the computer's name, which would read complete but fail if typed.
+  const lines: CodeBlockLine[] = commands.map((l) => ({
     caption: l.cap ? t(`cap.${l.cap}`) : undefined,
     code: l.parts.map((p) => (typeof p === 'string' ? maskAddress(p, ids) : { placeholder: t(`ph.${p.placeholder}`) })),
     copy: l.text || undefined,
     lang: l.lang,
   }));
+  const noSsh = selected === 'ssh' && Boolean(c) && !commands.some((l) => l.cap === 'sshComputer');
   const hasPath = resolved.some((l) => l.kind === 'path');
   const docs = door.docs && facts ? docsUrl(facts.docsBase, door.docs.path) : '';
   // The installer or SDK host of the platform the Hub runs on (hoody.com while there are no facts yet).
@@ -42,13 +43,13 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
 
   const hasFooter = Boolean(door.host || (docs && door.docs) || door.key || needs.size > 0);
   const footer = !hasFooter ? undefined : (
-    <span className={s.footerLinks}>
+    <Row gap={4} wrap>
       {door.host && <Link href={`https://${host}`} variant="nav">{host}</Link>}
       {docs && door.docs && <Link href={docs} variant="nav">{t(door.docs.label)}</Link>}
       {door.key && <PageLinkTo href={keys.list}>{t('link.keys')}</PageLinkTo>}
       {needs.has('computer') && <PageLinkTo href={computers.list}>{t('door.pickComputer')}</PageLinkTo>}
       {needs.has('bot') && <PageLinkTo href={bots.list}>{t('door.pickBot')}</PageLinkTo>}
-    </span>
+    </Row>
   );
 
   return (
@@ -69,12 +70,15 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
         onChange={onSelect}
       />
       <div className={s.panel} role="region" aria-label={t(`door.${selected}`)}>
-        {noteKey(selected) && <p className={s.note}>{t(noteKey(selected) as 'door.ai.note')}</p>}
-        {lines.length > 0 && (
-          <CodeBlock // reason: the AI, MCP, bot and browser doors show addresses and prompts; http and models hold addresses, their commands name their own lang
-            label={t(`door.${selected}`)} lines={lines} lang={LANG[selected]} placeholderReason={t(needs.has('computer') ? 'door.reasonComputer' : 'door.reasonBot')} footer={footer} />
-        )}
-        {hasPath && <p className={s.pathLine}>{t('door.chat.path')}</p>}
+        <Stack gap={3}>
+          {noteKey(selected) && <RowNote>{t(noteKey(selected) as 'door.ai.note')}</RowNote>}
+          {lines.length > 0 && (
+            <CodeBlock // reason: the AI, MCP, bot and browser doors show addresses and prompts; http and models hold addresses, their commands name their own lang
+              label={t(`door.${selected}`)} lines={lines} lang={LANG[selected]} placeholderReason={t(needs.has('computer') ? 'door.reasonComputer' : 'door.reasonBot')} footer={footer} />
+          )}
+          {noSsh && <RowNote>{t('door.ssh.noAddress')}</RowNote>}
+          {hasPath && <CodeLine>{t('door.chat.path')}</CodeLine>}
+        </Stack>
       </div>
     </div>
   );

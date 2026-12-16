@@ -13,6 +13,11 @@ export interface FormState {
   busy: boolean;
   outcome: OutcomeLike | null;
   onCheck?: CheckFn;
+  /**
+   * The Form's own lock does not disable its fields (`<Form lockFields={false}>`): the form still refuses to submit,
+   * and the page keeps its own field locks. A SettingRow or SettingGroup with its own unknown outcome clears it.
+   */
+  fieldsFree?: boolean;
 }
 
 const NONE: FormState = { locked: false, busy: false, outcome: null };
@@ -30,7 +35,8 @@ export function useFormState(): FormState {
 
 /** A field's effective disabled flag: its own, or the enclosing lock. */
 export function useFieldLock(isDisabled?: boolean): boolean {
-  return useContext(FormStateContext).locked || Boolean(isDisabled);
+  const state = useContext(FormStateContext);
+  return (state.locked && !state.fieldsFree) || Boolean(isDisabled);
 }
 
 /** What a FormFooter reports to its enclosing Form: its effective busy and pending. */

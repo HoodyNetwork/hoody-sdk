@@ -1,16 +1,16 @@
  Copyright complaint about content on your server                     [× Close]
  About ash-3
  ──────────────────────────────────────────────────────────────────────────────
- ── The notice ────────────────────────────────────────────────────────────────
- Status             ✓ Resolved
+
+ The notice
+ Status             · Resolved No more replies
  Sent               Oct 20, 2026, 3:00 AM
  Resolved           Oct 22, 2026, 11:16 PM
  Linked suspension  · Lifted
  Hoody · Oct 20, 2026, 3:00 AM
    We received a report about ash-3. Please check what runs on it and reply
    here with what you found and what you changed.
- ── Reply ─────────────────────────────────────────────────────────────────────
- This notice is resolved, so it takes no more replies.
+
 
 
 

@@ -31,7 +31,7 @@ function mount(c: CompScripts, onRestored: () => unknown = () => undefined) {
 }
 const rowOf = (path: string): HTMLElement => {
   const name = addressText(path);
-  const li = [...document.querySelectorAll('li')].find((x) => x.querySelector('span span')?.textContent === name);
+  const li = [...document.querySelectorAll('li')].find((x) => x.querySelector('code')?.textContent === name);
   if (!li) throw new Error(`no row ${path}`);
   return li;
 };

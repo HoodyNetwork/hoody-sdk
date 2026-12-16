@@ -3,12 +3,14 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │
- Demo                  │  · No notes yet
- Vault                 │    Notes are saved on each of your computers, and none of them has a note
-                       │    yet.
+ Email               3 │
+ Domains               │  · No notes yet
+ Board                 │    Notes are saved on each of your computers, and none of them has a note
+ Demo                  │    yet.
+ Vault                 │
+                       │     + New note   [Open Notes on atlas]
 On atlas ▾             │
- Programs              │     + New note   [Open Notes on atlas]
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

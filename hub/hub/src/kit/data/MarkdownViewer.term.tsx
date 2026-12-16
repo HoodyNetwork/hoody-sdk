@@ -29,6 +29,7 @@ function regionRows(height: 'sm' | 'md' | 'lg', paneRows: number): number {
   return Math.min(height === 'sm' ? 15 : height === 'md' ? 30 : most, most);
 }
 
+/** Terminal MarkdownViewer — render formatted text with the kit’s links and code blocks. */
 export const MarkdownViewer: typeof Web.MarkdownViewer = ({ label, source, loading, fileName, height = 'md', frontmatter, error, onRetry }) => {
   const t = useStrings(strings);
   const pane = usePaneSize();

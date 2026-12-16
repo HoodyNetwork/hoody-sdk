@@ -19,6 +19,7 @@
   "status.pending": "{{key}}… (ardından sayfanın harfi)",
   "status.again": "Çıkmak için tekrar Ctrl+C tuşuna basın",
   "status.noSearch": "Bu sayfada arama alanı yok",
+  "status.stray": "Burada yazı yazılabilecek bir yer yok. Tab bir alana geçer.",
   "status.noComputers": "Seçilecek bilgisayar yok",
   "status.noRealms": "Seçilecek grup yok",
   "rename.go": "Yeniden adlandır",

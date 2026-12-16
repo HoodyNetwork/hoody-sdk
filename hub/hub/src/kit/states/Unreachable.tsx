@@ -9,11 +9,13 @@ import { formatRelative } from '../format';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { ErrorDetails, useErrorInfo } from './ErrorDetails';
-import { EmptyState } from './States';
+import { EmptyState, type EmptyPlaceKind } from './States';
 import stateStrings from './strings.en.json';
 import s from './States.module.css';
 
 export interface UnreachableStateProps {
+  /** Select a centred card or fill the space reserved for a list. */
+  place?: EmptyPlaceKind;
   /** The computer's shown name; without one the words say "This computer". */
   computer?: string;
   /** When this page last had an answer from the computer (ms since the epoch, e.g. a read's dataUpdatedAt). Shown
@@ -21,6 +23,7 @@ export interface UnreachableStateProps {
   lastSeen?: number;
   /** Reads again (a kit Button: pointer, touch and keyboard). */
   onRetry: () => void;
+  /** A retry is already in progress. */
   retrying?: boolean;
   /** One more way out the page knows ("Open Computers"), beside Try again. */
   secondary?: ReactNode;
@@ -30,10 +33,12 @@ export interface UnreachableStateProps {
   size?: 'sm' | 'md' | 'compact';
   /** The clock "last answered" is measured against (tests); defaults to now. */
   now?: number;
+  /** Extra class for the component root. */
   className?: string;
 }
 
-export function UnreachableState({ computer, lastSeen, onRetry, retrying, secondary, error, size = 'md', now, className }: UnreachableStateProps) {
+/** Explain an unreachable computer and offer the available next action. */
+export function UnreachableState({ computer, lastSeen, onRetry, retrying, secondary, error, size = 'md', place, now, className }: UnreachableStateProps) {
   const t = useStrings(stateStrings);
   const info = useErrorInfo(error);
   const at = now ?? Date.now();
@@ -61,6 +66,7 @@ export function UnreachableState({ computer, lastSeen, onRetry, retrying, second
       <EmptyState
         icon="warn"
         size={size}
+        place={place}
         title={title}
         body={body}
         action={

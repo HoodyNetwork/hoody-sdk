@@ -37,10 +37,9 @@ describe('the AI column step trail names what it shows', () => {
     const btn = trailButton();
     expect(btn.hasAttribute('aria-label')).toBe(false);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
-    // The whole computed name: the visible label (how many steps · how long so far), then the outcome word. The running step is
-    // beside it by its kind alone, outside the name.
-    const full = new RegExp(`^1 step · \\S.* ${strings['ask.mark.running']}$`);
-    expect(btn.parentElement!.querySelector('[data-trail-peek]')!.textContent).toBe(strings['ask.tool.run']);
+    // The running duration belongs to the working bar. The trail names the count and previews the current command.
+    const full = `1 step ${strings['ask.mark.running']}`;
+    expect(btn.parentElement!.querySelector('[data-trail-peek]')!.textContent).toBe(`${strings['ask.tool.run']}$ make a`);
     expect(screen.getByRole('button', { expanded: false, name: full })).toBe(btn);
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
@@ -56,8 +55,8 @@ describe('the AI column step trail names what it shows', () => {
     c = C.onTurn(c, { type: 'receipt', body: { turn_id: 'T1', state: 'completed' } }, 5000);
     draw(c);
     const btn = trailButton();
-    // A trail with a failed step reads as failed (the trail's own mark), after its visible label.
-    expect(btn.textContent?.endsWith(strings['ask.mark.failed'])).toBe(true);
+    expect(btn.textContent).toContain(strings['ask.mark.failed']);
+    expect(btn.textContent).toContain(strings['ask.mark.unknown']);
     fireEvent.click(btn);
     // Each row's first word is its outcome, and assistive technology reads it (not aria-hidden, hidden, display:none or visibility:hidden, itself or any ancestor).
     const rows = [...btn.parentElement!.parentElement!.querySelectorAll('li')];

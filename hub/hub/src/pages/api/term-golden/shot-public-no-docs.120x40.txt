@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     [Use with your agent]
- Computers             │
- Files                 │   Endpoints   Overview
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ‹ API  Esc
- Vault                 │  POST /api/v1/waitlist
-                       │  Join the Hoody waitlist
-On atlas ▾             │
- Programs              │  ── Authorisation ────────────────────────────────────────────────────────────────────────────
- Schedules             │  Needs no token.
- Scripts               │
- Logs                  │  ── How to call it ───────────────────────────────────────────────────────────────────────────
- Tunnels               │  (•) cURL  ( ) fetch  ( ) Python (requests)  ( ) CLI
- Notes                 │  cURL example                                                                       ⧉ Copy all
- AI                    │   curl -X POST 'https://api.hoody.com/api/v1/waitlist' \                               ⧉ copy
- VMs                   │     -H 'Content-Type: application/json' \
+ ▐━┓ HOODY HUB            Connect agents and tools               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Connect agents and tools  Esc
+ Computers             │  POST /api/v1/waitlist
+ Files                 │  Join the Hoody waitlist
+ Bots                  │
+ Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
+ Domains               │  (•) cURL  ( ) fetch  ( ) Python (requests)  ( ) CLI
+ Board                 │   cURL example                                                                         ⧉ copy
+ Demo                  │   curl -X POST 'https://api.hoody.com/api/v1/waitlist' \
+ Vault                 │     -H 'Content-Type: application/json' \
                        │     -d '{"email":"<email>"}'
+On atlas ▾             │
+ Programs              │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
+ Schedules             │  Operation ID                                                         api_waitlistJoin  ⧉ copy
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Service                                                                           Account API
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Docs                                            No docs page (not part of the documented API)
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │
+                       │  Authorisation                                                                 Needs no token.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
 Account                │
- Plans & Billing       │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Referrals             │  Operation ID  api_waitlistJoin  ⧉ copy
- Keys and tokens       │  Service       Account API
-▌API                   │  Docs          No docs page (not part of the documented API)
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+▌API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

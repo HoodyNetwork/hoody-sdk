@@ -97,6 +97,26 @@ describe('rows', () => {
     expect(screen.getByRole('checkbox', { name: 'Delta' }).querySelector('svg')).not.toBeNull();
   });
 
+  it('separates the note and each figure in the spoken row', () => {
+    render(<Panel items={[{ id: 'x', label: 'web-1', note: 'Running', figures: ['4 vCPU', '8 GB'] }]} />);
+    expect(rowNames()).toEqual(['web-1 Running 4 vCPU 8 GB']);
+    expect(screen.getByRole('checkbox', { name: 'web-1 Running 4 vCPU 8 GB' })).toBeVisible();
+  });
+
+  it('updates a single row, keeps its neighbours and calls the latest handler', async () => {
+    const onChange = vi.fn();
+    const next = vi.fn();
+    const items = REALMS.map(row => ({ ...row, group: 'Places' }));
+    const { rerender } = render(<Panel items={items} onChange={onChange} />);
+    const first = screen.getByRole('checkbox', { name: /Atlas/ });
+    rerender(<Panel items={[items[0]!, { ...items[1]!, label: 'River' }, items[2]!]} onChange={next} />);
+    expect(screen.getByRole('checkbox', { name: /River/ })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: /Atlas/ })).toBe(first);
+    await userEvent.click(first);
+    expect(next).toHaveBeenCalledWith(['r1']);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('shows facts and descriptions in the row name', () => {
     render(<Panel />);
     expect(screen.getByRole('checkbox', { name: /Atlas.*3 computers/ })).toBeInTheDocument();

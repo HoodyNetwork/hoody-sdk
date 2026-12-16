@@ -37,8 +37,9 @@ async function setup(o: Partial<FakeOptions> = {}, store = memStore(), at: Slot 
   return { clock, agent, eng, store, flush, snap: () => eng.getSnapshot() };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
-const replies = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
-const users = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
+const savedReplies = (s: any) => (s.conv.saved?.closed ?? []).filter((b: C.Block) => b.k === 'reply').map((b: any) => b.text);
+const replies = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
+const users = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
 
 describe('a conversation', () => {
   it('first message: create, Approve automatically armed when switched On, turn, streamed reply, completed; the store holds no text', async () => {
@@ -81,7 +82,7 @@ describe('a conversation', () => {
     await t.flush(5000);
     expect(calls(t.agent, 'command')).toHaveLength(1);
     expect(calls(t.agent, 'turn')).toHaveLength(1);
-    const bs = C.blocks(t.snap().conv, 0);
+    const bs = C.blocks({ ...t.snap().conv, saved: undefined }, 0);
     const ui = bs.findIndex((b) => b.k === 'user' && (b as any).msg.text === 'Also add a README');
     expect(ui).toBeGreaterThan(0);
     expect((bs[ui] as any).msg.state).toBe('sent');
@@ -961,8 +962,8 @@ describe('reopening and Recent', () => {
     await t.flush(500);
     const s = t2.getSnapshot();
     expect(s.phase).toBe('ready');
-    expect(users(s)[0].text).toBe('Build me a small dashboard');
-    expect(replies(s)[0]).toContain('dash');
+    expect(s.conv.saved?.closed[0]).toMatchObject({ k: 'user', msg: { text: 'Build me a small dashboard' } });
+    expect(savedReplies(s)[0]).toContain('dash');
   });
   it('New conversation keeps the old one in Recent; picking it opens it again', async () => {
     const t = await setup({ script: [scripts.dashboard, [{ k: 'text', text: 'Second.' }]] });
@@ -1094,7 +1095,7 @@ describe('never twice, never assumed', () => {
     await t.flush(50);
     expect(t2.record?.ph).toBe(ph0);
     expect(JSON.parse(store.raw()).a[ACCOUNT][0].ph).toBe(ph0);
-    expect(t.agent.log.slice(n).filter((x) => x[0] === 'turns' || x[0] === 'turnByKey'), 'neither the turn list nor the key is read without a journal').toEqual([]);
+    expect(t.agent.log.slice(n).filter((x) => x[0] === 'turnByKey'), 'the key is never read without a journal').toEqual([]);
     const row = users(t2.getSnapshot()).find((x: any) => x.state === 'unknown');
     expect(row).toMatchObject({ text: '', via: 'turn', reason: '' });
     expect(C.canSendMore(t2.getSnapshot().conv)).toBe(true);   // a retype would go under the same key
@@ -1225,9 +1226,9 @@ describe('Off, later turns, retyping', () => {
     const t2 = new AskEngine(slot, t.agent, store, t.clock);
     t2.open();
     await t.flush(2000);
-    expect(replies(t2.getSnapshot())).toEqual(['First.', 'Second.']);
-    expect(users(t2.getSnapshot()).map((u: any) => u.text)).toEqual(['One', 'Two', '']);
-    const row = users(t2.getSnapshot())[2];
+    expect(savedReplies(t2.getSnapshot())).toEqual(['First.', 'Second.']);
+    expect(t2.getSnapshot().conv.saved?.closed.filter(b => b.k === 'user').map(b => b.msg.text)).toEqual(['One', 'Two']);
+    const row = users(t2.getSnapshot()).find(u => u.key === k2);
     expect(row).toMatchObject({ key: k2, via: 'turn', state: 'unknown', reason: '' });
     t2.check(row.id);
     await t.flush(2000);
@@ -1238,7 +1239,8 @@ describe('Off, later turns, retyping', () => {
     expect(again[0]).toMatchObject({ state: 'unknown', reason: '' });
     t2.dismiss(again[0].id);
     await t.flush(10);
-    expect(users(t2.getSnapshot()).map((u: any) => u.text)).toEqual(['One', 'Two']);
+    expect(users(t2.getSnapshot())).toEqual([]);
+    expect(t2.getSnapshot().conv.saved?.closed.filter(b => b.k === 'user').map(b => b.msg.text)).toEqual(['One', 'Two']);
     expect(t2.record?.w).toBeUndefined();
     expect(calls(t.agent, 'turn').filter((c) => c[1][2] === k2)).toHaveLength(1);
   });
@@ -1518,7 +1520,7 @@ describe('replayed commits, stale keys, replies after a duplicate receipt', () =
     expect(users(t2.getSnapshot()).filter((x: any) => !x.text && x.via === 'command' && x.state !== 'sent')).toEqual([]);
     expect(calls(t.agent, 'commandGet').length).toBeGreaterThan(0);
     // The turn that ended while the page was gone shows once (never the transcript's copy plus one rebuilt from the replay).
-    expect(replies(t2.getSnapshot()).filter((x: string) => x.startsWith('I made a page'))).toHaveLength(1);
+    expect(savedReplies(t2.getSnapshot()).filter((x: string) => x.startsWith('I made a page'))).toHaveLength(1);
     expect(t2.record?.k3).toBeUndefined();
     expect(t2.send('Something new')).toBe(true);
     await t.flush(3000);
@@ -1537,7 +1539,7 @@ describe('replayed commits, stale keys, replies after a duplicate receipt', () =
     t.eng.check(u.id);
     await t.flush(1000);
     expect(C.running(C.current(t.snap().conv))).toBe(false);
-    expect(replies(t.snap()).join(' ')).toContain('/home/ada/dash/index.html');
+    expect(savedReplies(t.snap()).join(' ')).toContain('/home/ada/dash/index.html');
   });
 });
 

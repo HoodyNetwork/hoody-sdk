@@ -1,50 +1,50 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                                                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
+ Home                  │  Programs                                                                                                                               [Use with your agent]   + New program
+ Computers             │  19 programs on atlas · 11 running · ✗ 4 need a look
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  / Search programs               (•) Any  ( ) Running 11  ( ) Stopped 4  ( ) Problems 4                                                               19 programs  [↻ Refresh]
  Board                 │
- Demo                  │  / Search programs               (•) Any  ( ) Running 11  ( ) Stopped 4  ( ) Problems 4                                                               19 programs  [↻ Refresh]
- Vault                 │
-                       │      Name                                         State                       Ports                    Sandbox                    Restarts         At boot
-On atlas ▾             │  ▌   ! nightly-sync                               ✗ Ended (code 2)            —                        · No policy                Never            Off               [Start] ⋯
-▌Programs              │      ! worker                                     ✗ Not working               —                        ✗ Problem                  Always           On                [Start] ⋯
- Schedules             │      ! mystery                                    ● Can't tell                —                        · No policy                —                —                         ⋯
- Scripts               │        api                                        ● Running                   8000-8003 · 2/4 up       ● Policy set               After a failure  Off             [Restart] ⋯
- Logs                  │        web                                        ● Running · 3 days          3000                     ● Policy set               Always           On              [Restart] ⋯
- Tunnels               │        backup                                     ● Finished                  —                        · No policy                Never            Off               [Start] ⋯
- Notes                 │        docs-preview                               ● Stopped                   —                        ! Old rules draining       Never            Off               [Start] ⋯
- AI                    │        legacy-cron                                ● Turned off                —                        · Policy set, turned off   —                Off                       ⋯
- VMs                   │        report-builder                             ● Starts when used          —                        ! Restricts nothing        —                —                 [Start] ⋯
+ Demo                  │      Name                                          State                         Ports                      Sandbox                      Restarts           At boot
+ Vault                 │  ▌   ! nightly-sync                                ✗ Ended with an error         —                          · No policy                  Never              Off              ⋯
+                       │      ! worker                                      ✗ Not working                 —                          ✗ Problem                    Always             On               ⋯
+On atlas ▾             │      ! mystery                                     ● Can't tell                  —                          · No policy                  —                  —                ⋯
+▌Programs              │        api                                         ● Running                     8000-8003 · 2/4 up         ● Policy set                 After a failure    Off              ⋯
+ Schedules             │        web                                         ● Running · 3 days            3000                       ● Policy set                 Always             On               ⋯
+ Scripts               │        backup                                      ● Finished                    —                          · No policy                  Never              Off              ⋯
+ Logs                  │        docs-preview                                ● Stopped                     —                          ! Old rules draining         Never              Off              ⋯
+ Tunnels               │        legacy-cron                                 ● Turned off                  —                          · Policy set, turned off     —                  Off              ⋯
+ Notes                 │        report-builder                              ● Starts when used            —                          ! Restricts nothing          —                  —                ⋯
+ AI                    │
+ VMs                   │  ▾ Temporary programs · 1
+                       │        http-server                                 ● Running · Ends 09:40 AM     —                          —                            —                  —                ⋯
                        │
-Account                │  ▾ Temporary programs · 1
- Plans & Billing       │        http-server                                ● Running · Ends 09:40 AM   —                        —                          —                —                         ⋯
- Referrals             │
- Keys and tokens       │  ▸ System programs · 9 ✗ 1 problem
- API                   │
- Notifications      26 │
- Account               │  Questions
+                       │  ▸ System programs · 9 ✗ 1 problem
+                       │
+                       │
+                       │  Questions
                        │  ▸ What is a program, and what are Running programs and Apps?
- + Rent servers        │  ▸ What are the system programs, and is it safe to stop one?
- Guide                 │  ▸ What is the difference between Keep it and Run once?
- Support               │  ▸ When does a start count as done, and what happens when a program stops?
+                       │  ▸ What are the system programs, and is it safe to stop one?
+                       │  ▸ What is the difference between Keep it and Run once?
+                       │  ▸ When does a start count as done, and what happens when a program stops?
                        │  ▸ What does a sandbox limit, and what do the starting points do?
                        │  ▸ What do the network choices and allowed ranges do?
                        │  ▸ When do new sandbox limits take effect, and what does removing them do?
                        │  ▸ What if a change may have gone through?
                        │  ▸ Which open ports get a web address?
                        │  ▸ Why are some ports counted but not shown?
-                       │  ▸ What is the difference between a port's address and an alias?
-                       │  ▸ How do I create an alias?
-                       │  ▸ What happens to an alias when its program stops?
-                       │  ▸ Who can open a port's address or an alias?
-                       │  ▸ How do I open an alias at my own domain?
-                       │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+Account                │  ▸ What is the difference between a port's address and an alias?
+ Plans & Billing       │  ▸ How do I create an alias?
+ Referrals             │  ▸ What happens to an alias when its program stops?
+ Keys and tokens       │  ▸ Who can open a port's address or an alias?
+ API                   │  ▸ How do I open an alias at my own domain?
+ Notifications      26 │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

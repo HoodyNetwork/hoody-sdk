@@ -3,7 +3,7 @@
 // It shows in the open sidebar, as an icon with a tooltip on the collapsed rail, and at the same
 // spot in the phone menu sheet; the keyboard reaches and opens it.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,19 +13,19 @@ import { PagesProvider } from './pageLinks';
 import { Sidebar } from './Sidebar';
 
 const pg = (id: string, group?: string) =>
-  ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready', ...(group ? { nav: { group, order: 1, label: id } } : {}) }) as unknown as PageManifest;
+  ({ id, path: `/${id}`, title: id, strings: { [id]: id }, load: async () => ({ default: () => null }), status: 'ready', ...(group ? { nav: { group, order: 1, label: id } } : {}) }) as unknown as PageManifest;
 const HELP = pg('guide', 'help');
 
-async function mount(pages: PageManifest[], o: { collapsed?: boolean; drawer?: boolean } = {}) {
+async function mount(pages: PageManifest[], o: { collapsed?: boolean; drawer?: boolean; offerUpgrade?: boolean; start?: string } = {}) {
   const onNavigate = vi.fn();
   const Component = () => (
     <PagesProvider pages={pages}>
       <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], account: { name: 'Ada' } }}>
-        <Sidebar pages={pages} collapsed={o.collapsed ?? false} onToggleCollapsed={() => {}} onNavigate={onNavigate} drawer={o.drawer} />
+        <Sidebar pages={pages} collapsed={o.collapsed ?? false} onToggleCollapsed={() => {}} onNavigate={onNavigate} drawer={o.drawer} offerUpgrade={o.offerUpgrade} />
       </ShellDataProvider>
     </PagesProvider>
   );
-  const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
+  const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: [o.start ?? '/home'] }) });
   // React Aria links route through the app's router (app/router.tsx wires the same provider).
   await act(async () => {
     render(
@@ -51,7 +51,67 @@ function expectHostIcon(link: HTMLElement) {
   expect(paths[0]).toHaveAttribute('fill-rule', 'evenodd');
 }
 
+describe('Sidebar press feedback', () => {
+  const pages = [pg('home', 'main'), pg('files', 'main'), pg('logs', 'build'), pg('billing', 'account'), pg('market'), HELP];
+  const at = (href: string) => screen.getAllByRole('link').find((a) => a.getAttribute('href') === href)!;
+  const current = () => screen.getAllByRole('link', { current: 'page' }).map((a) => a.getAttribute('href'));
+
+  it.each([
+    { target: '/files' },
+    { target: '/logs', collapsed: true },
+    { target: '/billing', drawer: true },
+    { target: '/guide' },
+    { target: '/market' },
+    { target: '/billing?view=plans#plans', offerUpgrade: true },
+  ])('selects $target during the press and restores the original row when blocked', async ({ target, ...layout }) => {
+    const start = target === '/files' ? '/home' : '/files';
+    const { router, onNavigate } = await mount(pages, { ...layout, start });
+    const block = vi.fn(() => true);
+    const unblock = router.history.block({ blockerFn: block });
+    const seen: ReturnType<typeof current>[] = [];
+    onNavigate.mockImplementation(() => { seen.push(current()); });
+    try {
+      fireEvent.click(at(target));
+      expect(seen).toEqual([[target]]);
+      expect(block).toHaveBeenCalledOnce();
+      await waitFor(() => expect(current()).toEqual([start]));
+      expect(router.history.location.pathname).toBe(start);
+    } finally {
+      unblock();
+    }
+  });
+
+  it('hands selection back to the router, including a same-page press followed by Back', async () => {
+    const { router } = await mount(pages);
+    fireEvent.click(at('/logs'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/logs'));
+    expect(current()).toEqual(['/logs']);
+    fireEvent.click(at('/logs'));
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(current()).toEqual(['/home']));
+  });
+});
+
 describe('Sidebar "Rent servers"', () => {
+  it.each([{}, { collapsed: true }, { drawer: true }])('replaces the rental link with a direct Plans link when eligible %o', async (layout) => {
+    const { router } = await mount([pg('home', 'main'), pg('market'), pg('billing', 'account'), HELP], { ...layout, offerUpgrade: true });
+    const upgrade = screen.getByRole('link', { name: 'Upgrade' });
+    expect(screen.queryByRole('link', { name: 'Rent servers' })).toBeNull();
+    expect(upgrade).toHaveAttribute('href', '/billing?view=plans#plans');
+    expect(upgrade.querySelector('svg path')).not.toHaveAttribute('d', HOST_PATH);
+    await userEvent.click(upgrade);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/billing'));
+    expect(router.state.location.search).toMatchObject({ view: 'plans' });
+    expect(screen.getByRole('link', { current: 'page' })).toBe(upgrade);
+    await act(async () => { await router.navigate({ href: '/billing' } as never); });
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/billing');
+  });
+
+  it('keeps the rental link if Billing is unavailable', async () => {
+    const { link } = await mount([pg('market'), HELP], { offerUpgrade: true });
+    expect(link()).toHaveAttribute('href', '/market');
+  });
+
   it('links to the market page inside the Hub when it is served', async () => {
     const { link } = await mount([pg('home', 'main'), pg('market'), HELP]);
     expect(link()).toHaveAttribute('href', '/market');

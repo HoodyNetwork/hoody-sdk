@@ -38,75 +38,75 @@ const wrap = (p: DetailProps): ReactElement => (
     <Detail {...p} />
   </QueryClientProvider>
 );
-const restart = () => screen.getByRole('button', { name: 'Restart port 8000 of api' });
-const rowOfPort = (port: number) => within(screen.getByRole('table', { name: 'Ports of api' })).getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === String(port)) as HTMLElement;
+const rowOfPort = (port: number) => within(screen.getByRole('list', { name: 'Ports of api' })).getAllByRole('listitem').find((r) => r.getAttribute('data-hub-item') === String(port)) as HTMLElement;
+const portTrigger = (port = 8000) => within(rowOfPort(port)).getByRole('button', { name: 'More actions' });
 /** A port row's ⋯ menu items, opened here. */
 async function menuOf(port: number): Promise<HTMLElement> {
-  await userEvent.click(within(rowOfPort(port)).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(portTrigger(port));
   return screen.findByRole('menu');
 }
 
-describe('the Ports table keeps its per-port buttons across a render of the page', () => {
-  it('new press and Logs handlers with the same row: the same Restart button, still focused, pressing reaches the new handler', () => {
+describe('the Ports list keeps its per-port controls across a render of the page', () => {
+  it('new press and Logs handlers with the same row: the same port menu button, still focused, pressing reaches the new handler', async () => {
     bootFixtureCore();
     queryClient.clear();
     const first = props();
     const { rerender } = render(wrap(first));
-    const before = restart();
+    const before = portTrigger(8000);
     before.focus();
     expect(before).toHaveFocus();
     const next = props();
     rerender(wrap(next));
-    expect(restart()).toBe(before);
-    expect(restart()).toHaveFocus();
-    restart().click();
+    expect(portTrigger(8000)).toBe(before);
+    expect(portTrigger(8000)).toHaveFocus();
+    await userEvent.click(within(await menuOf(8000)).getByRole('menuitem', { name: 'Restart port 8000 of api' }));
     expect(next.onAct).toHaveBeenCalledTimes(1);
     expect(next.onAct).toHaveBeenCalledWith(row, 'restart', { port: 8000, range: false });
     expect(first.onAct).not.toHaveBeenCalled();
   });
 
-  // A held press turns them off with the reason: the kit draws a soft-disabled inline row action (aria-disabled,
-  // described by its reason) as a new element, so this checks the state by name, not the element (the kit's choice;
-  // the inline action remounts as it gains a reason).
-  it('a held press: the buttons turn off with the reason, and back on when it ends', () => {
+  it('a held press: the port menu actions turn off with the reason, and back on when it ends', async () => {
     bootFixtureCore();
     queryClient.clear();
-    // The same handlers throughout: only the hold changes, so nothing else can carry it to the buttons.
+    // The same handlers throughout: only the hold changes, so nothing else can carry it to the actions.
     const base = props();
     const { rerender } = render(wrap(base));
-    const before = restart();
-    expect(before).toBeEnabled();
+    const menuBefore = await menuOf(8000);
+    expect(within(menuBefore).getByRole('menuitem', { name: 'Restart port 8000 of api' })).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
     rerender(wrap({ ...base, op: held }));
-    expect(restart()).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Restart port 8001 of api' })).toHaveAttribute('aria-disabled', 'true');
-    // Each says why: the held press's reason is its description.
-    expect(restart()).toHaveAccessibleDescription(expect.stringContaining(strings['ports.held']));
-    expect(screen.getByRole('button', { name: 'Restart port 8001 of api' })).toHaveAccessibleDescription(expect.stringContaining(strings['ports.held']));
-    restart().click();
+    const menuHeld = await menuOf(8000);
+    const restartItem = within(menuHeld).getByRole('menuitem', { name: 'Restart port 8000 of api' });
+    expect(restartItem).toHaveAttribute('aria-disabled', 'true');
+    expect(restartItem).toHaveAccessibleDescription(expect.stringContaining(strings['ports.held']));
+    await userEvent.click(restartItem).catch(() => undefined);
     expect(base.onAct).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
     rerender(wrap(base));
-    expect(restart()).toBeEnabled();
-    expect(restart()).not.toHaveAttribute('aria-disabled');
-    restart().click();
+    const menuAfter = await menuOf(8000);
+    const restartAfter = within(menuAfter).getByRole('menuitem', { name: 'Restart port 8000 of api' });
+    expect(restartAfter).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(restartAfter);
     expect(base.onAct).toHaveBeenCalledWith(row, 'restart', { port: 8000, range: false });
   });
 
-  it('a refetch that builds a new row and parts with only an uptime changed keeps the same button, and a press carries the new row', () => {
+  it('a refetch that builds a new row and parts with only an uptime changed keeps the same menu button, and a press carries the new row', async () => {
     bootFixtureCore();
     queryClient.clear();
     const first = props();
     const { rerender } = render(wrap(first));
-    const before = restart();
+    const before = portTrigger(8000);
     const refetched: ProgramRow = { ...row, up: 120, parts: row.parts.map((p) => ({ ...p, up: 120, can: { ...p.can } })), can: { ...row.can } };
     expect(refetched.parts[0]).not.toBe(row.parts[0]);
     rerender(wrap({ ...first, row: refetched }));
-    expect(restart()).toBe(before);
-    restart().click();
+    expect(portTrigger(8000)).toBe(before);
+    await userEvent.click(within(await menuOf(8000)).getByRole('menuitem', { name: 'Restart port 8000 of api' }));
     expect(first.onAct).toHaveBeenCalledWith(refetched, 'restart', { port: 8000, range: false });
-    // What a port can do is shown: a part that can only start now offers Start on its row, and no Restart.
+    // What a port can do is shown: a part that can only start now offers Start in its menu, and no Restart.
     rerender(wrap({ ...first, row: { ...refetched, parts: [{ ...refetched.parts[0]!, state: 'stopped', can: { start: true, stop: false, restart: false } }, refetched.parts[1]!] } }));
-    expect(screen.queryByRole('button', { name: 'Restart port 8000 of api' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start port 8000 of api' })).toBeEnabled();
+    const stoppedMenu = await menuOf(8000);
+    expect(within(stoppedMenu).queryByRole('menuitem', { name: 'Restart port 8000 of api' })).toBeNull();
+    expect(within(stoppedMenu).getByRole('menuitem', { name: 'Start port 8000 of api' })).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('Stop and Logs in a port row menu reach the current handlers with the current row, one port only', async () => {

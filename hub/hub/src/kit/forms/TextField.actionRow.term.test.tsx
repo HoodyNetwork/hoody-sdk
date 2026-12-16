@@ -67,6 +67,16 @@ async function opened(secret: boolean, how: 'key' | 'mouse'): Promise<string[]> 
   return (await term.settle()).split('\n');
 }
 
+/** The field's row (the one `isField` picks) holds Send code inside the 77 cells, and the row under it does not. */
+function beside(rows: string[], isField: (row: string) => boolean): void {
+  const frame = rows.join('\n');
+  const field = rows.findIndex(isField);
+  expect(field, frame).toBeGreaterThan(-1);
+  expect(rows[field], frame).toContain(SEND);
+  expect(rows[field]!.indexOf(SEND) + SEND.length, frame).toBeLessThanOrEqual(77);
+  expect(rows[field + 1], frame).not.toContain(SEND);
+}
+
 for (const secret of [true, false]) {
   for (const how of ['key', 'mouse'] as const) {
     test(`${secret ? 'masked' : 'plain (control)'} field, ${how} press: Send code stays beside the field in 77 columns`, async () => {
@@ -75,12 +85,14 @@ for (const secret of [true, false]) {
       // The step is open and overflows: the scrollbar is drawn in the drawer's last column, the step's rows are 77 wide.
       expect(frame).not.toContain(OPEN);
       expect(frame).toContain('Step line 1');
-      const field = rows.findIndex((r) => r.startsWith('│ ') && r.includes('___'));
-      expect(field, frame).toBeGreaterThan(-1);
-      // Beside the field, on its row and inside the 77 cells: never on the row under it.
-      expect(rows[field], frame).toContain(SEND);
-      expect(rows[field]!.indexOf(SEND) + SEND.length, frame).toBeLessThanOrEqual(77);
-      expect(rows[field + 1], frame).not.toContain(SEND);
+      // The press removed the button that held the focus, so the focus was handed on to the step's first stop, the
+      // field: it is drawn focused (the heavy rail, a caret, no fill). The button is beside it all the same.
+      beside(rows, (r) => r.startsWith('┃'));
+      // Tab leaves the field for its button: idle again, the field draws its fill (a run that must not claim the row's
+      // whole width) on a row that is 77 wide by now, and the button is still beside it.
+      term!.mockInput.pressTab();
+      const idle = (await term!.settle()).split('\n');
+      beside(idle, (r) => r.startsWith('│ ') && r.includes('___'));
     }, 60_000);
   }
 }

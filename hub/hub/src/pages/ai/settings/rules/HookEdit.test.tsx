@@ -210,7 +210,7 @@ describe('hook editor: editing in place', () => {
     await show();
     const dlg = await edit('Guard shell');
     expect(box(dlg, 'field.command').value).toBe('./guard.sh');
-    // forms-required: an edit in place needs its command only; the name and description may stay as they are.
+    // an edit in place needs its command only; the name and description may stay as they are.
     expect(box(dlg, 'field.command')).toBeRequired();
     expect(box(dlg, 'field.name')).not.toBeRequired();
     expect(box(dlg, 'field.description')).not.toBeRequired();
@@ -258,7 +258,7 @@ describe('hook editor: adding a hook', () => {
     await show();
     await screen.findByText('Guard shell');
     const dlg = await add();
-    // forms-required: before anything is typed, the three fields a new hook needs are marked as needed; the others are not.
+    // before anything is typed, the three fields a new hook needs are marked as needed; the others are not.
     for (const k of ['field.command', 'field.name', 'field.description']) expect(box(dlg, k), k).toBeRequired();
     for (const k of ['field.matcher', 'field.timeout']) expect(box(dlg, k), k).not.toBeRequired();
     await setBox(dlg, 'field.command', './fmt.sh');

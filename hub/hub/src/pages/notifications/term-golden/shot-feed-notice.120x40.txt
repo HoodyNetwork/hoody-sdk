@@ -1,13 +1,15 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ‹ Notifications  Esc
- Bots                  │  Computer failed  ✗ Error
- Board                 │  Computers Nov 11, 2026, 8:46 AM Read
- Demo                  │
- Vault                 │  ember on fra-7 entered FAILED state (host reported error). Try restarting it from Computers
-                       │  in the Hub.
-On atlas ▾             │
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox 11   Notices   Get notified
+ Computers             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  Computer failed  ✗ Error
+ Domains               │  Computers 14 minutes ago Read
+ Board                 │
+ Demo                  │  ember on fra-7 entered FAILED state (host reported error). Try restarting it from Computers
+ Vault                 │  in the Hub.
+                       │
+On atlas ▾             │   Open Computers
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                Open Computers
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

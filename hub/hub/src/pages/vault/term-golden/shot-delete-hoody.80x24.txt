@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                [Use with your agent]   + New entry   [⋯]
+ ≡  ▐━┓ HOODY  Vault                     ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
- hoody.realm-aliases                                                 ⧉ copy [⋯]
-          ┌──────────────────────────────────────────────────────────┐
- │ i Hoody│ ! This entry belongs to Hoody                      Esc × │ but not
- │   repla│ ──────────────────────────────────────────────────────── │
- ── About │ This entry holds your realm nicknames. Deleting it loses │─────────
- Belongs t│ them: realms show their short ids again.                 │
- Encryptio│                                                          │
- Size     │                                [Cancel]  [Delete anyway] │
- Updated  └──────────────────────────────────────────────────────────┘
- Created        Oct 20, 2026, 9:15 AM
- Other details  None
+ hoody.realm-aliases   Used by Hoody · read-only                     ⧉ copy [⋯]
 
- ── Value ─────────────────────────────────────────────────────────────────────
+          ┌──────────────────────────────────────────────────────────┐
+ About thi│ ! This entry belongs to Hoody                      Esc × │
+ Belongs t│ ──────────────────────────────────────────────────────── │ days ago
+ ─────────│ This entry holds your realm nicknames. Deleting it loses │─────────
+ Size     │ them: realms show their short ids again.                 │ days ago
+ ─────────│                                                          │─────────
+          │                                [Cancel]  [Delete anyway] │
+ Encryptio└──────────────────────────────────────────────────────────┘
+
  Value
  │ •••••••••••• (Not read yet) [Show value] [Copy value]
- ⚿ Read only on Show value or Copy; hiding it removes it from this page.
-
  ▸ How is the value read, and what about encrypted values?
+
+
+
+
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -12,9 +12,10 @@ import { AccessPanel, listedWord } from './AccessDrawer';
 import strings from './AccessDrawer.strings.en.json';
 import { DOCS_PERMISSIONS } from './Bits.pure';
 import { PermissionsFirewall } from './PermissionsFirewall';
-import { PartStack } from './PartBits';
 import { PermissionsProject } from './PermissionsProject';
+import { TabColumn } from './TabA';
 
+/** Group program access, firewall access and project membership for this computer. */
 export function Permissions({ c, projects, onRealms }: {
   c: Computer;
   projects: Project[] | undefined;
@@ -28,22 +29,24 @@ export function Permissions({ c, projects, onRealms }: {
   const canAccess = useCan('resources.proxy_aliases');
   // Both traffic gates first (who may open the addresses, then the firewall), then who manages the computer.
   return (
-    <PartStack>
+    <TabColumn>
       {canAccess ? (
         <AccessPanel key={c.id} c={c} />
       ) : (
         <>
-          <Verdict label={t('acc.verdict')} next={t('perm.why.listed')}>
+          <Verdict tone="state" label={t('acc.verdict')} next={t('perm.why.listed')}>
             {listedWord(accessOf(c).state, tp, t)}
           </Verdict>
-          <AnatomySection id="perm-who" title={t('perm.who.title')} description={t('acc.lede')} notices={<Band size="table" /* noDetails: what this sign-in may do, not a rejection */>{t('perm.cant')}</Band>} state={{ kind: 'ready' }} />
+          <AnatomySection headingStyle="group" id="perm-who" title={t('perm.who.title')} description={t('acc.lede')} notices={<Band size="table" /* noDetails: what this sign-in may do, not a rejection */>{t('perm.cant')}</Band>} state={{ kind: 'ready' }} />
         </>
       )}
+      {/* The two things read here and changed elsewhere: the other traffic gate, then who manages the computer. Each is
+          a group of ruled facts (two columns while the tab is wide) with its one step in the heading. */}
       <PermissionsFirewall c={c} />
       <PermissionsProject key={`p:${c.id}`} c={c} projects={projects} onRealms={onRealms} />
       <Why question={t('perm.how.title')} faq={{ item: pageFaq(tp).byId.whoCanOpen, label: t('acc.adv.more') }}>
         {t('perm.how.short')} <Link href={DOCS_PERMISSIONS}>{t('perm.how.docs')}</Link>
       </Why>
-    </PartStack>
+    </TabColumn>
   );
 }

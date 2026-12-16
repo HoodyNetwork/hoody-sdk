@@ -8,7 +8,8 @@ import { AnatomySection, SubSection } from './Section';
 const section = scenarios('AnatomySection', loose(AnatomySection), {
   ignored: {
     id: 'read: the section anchor (deep links, focusSection); an anchor id is neither drawn nor spoken, so no case can observe it',
-    headingStyle: 'look only: the web feature heading type and head band; the terminal draws the same title and description',
+    headingStyle: 'look only: the web feature or group heading type and head band; the terminal draws the same title and description',
+    headless: 'look only: the web hides the title the page already names (it stays the heading for assistive technology); the terminal draws the same title',
     notePlacement: 'look only: the web reads the note in the head band; the terminal draws the same note after the body (80x24)',
   },
   unsupported: {},

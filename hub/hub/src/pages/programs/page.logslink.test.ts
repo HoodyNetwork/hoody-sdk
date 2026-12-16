@@ -25,16 +25,17 @@ vi.mock('@kit', async (orig) => {
   };
 });
 
-/** The inspector's Logs, an item of its header's ⋯ menu (the list row shows a Logs button too). */
+/** The inspector's Logs, an item of its header's ⋯ menu (the list row shows a Logs item in its menu too). */
+const inspectorHeader = async () => (await screen.findByRole('region', { name: kitStrings['listDetail.detail'] })).querySelector('header') as HTMLElement;
 const inspectorLogs = async () => {
-  await userEvent.click(await within(await screen.findByRole('region', { name: kitStrings['listDetail.detail'] })).findByRole('button', { name: 'More actions' }));
+  await userEvent.click(within(await inspectorHeader()).getByRole('button', { name: 'More actions' }));
   return within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Logs of web' });
 };
 /** No Logs anywhere: no button, and the inspector header's ⋯ menu (web is a program the person added, so the menu
  *  still holds Edit and Remove) has no Logs item. */
 const expectNoLogs = async () => {
   expect(screen.queryByRole('button', { name: 'Logs of web' })).toBeNull();
-  await userEvent.click(within(screen.getByRole('region', { name: kitStrings['listDetail.detail'] })).getByRole('button', { name: 'More actions' }));
+  await userEvent.click(within(await inspectorHeader()).getByRole('button', { name: 'More actions' }));
   const menu = await screen.findByRole('menu');
   expect(within(menu).queryByRole('menuitem', { name: 'Logs of web' })).toBeNull();
   expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit web…', 'Remove web…']);

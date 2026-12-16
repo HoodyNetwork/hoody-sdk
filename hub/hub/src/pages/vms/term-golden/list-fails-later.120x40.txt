@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
-                       │  / Search                   State ▾                          1 VM  [↻ Refresh]  View options ▾
-On atlas ▾             │
- Programs              │    Name                    State ↑                     Memory        CPUs            Disk
- Schedules             │    cache                   ● Starting                    1 GB           1           20 GB    ⋯
- Scripts               │
- Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
- Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
- Notes                 │
- AI                    │  KVM
-▌VMs                   │  ──────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  / Search                   State ▾                          1 VM  [↻ Refresh]  View options ▾
+ Vault                 │
+                       │    Name                    State ↑                     Memory        CPUs            Disk
+On atlas ▾             │      cache                 ● Starting                    1 GB           1           20 GB    ⋯
+ Programs              │
+ Schedules             │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │
+ Notes                 │  Run VMs on this computer        [■ on ]
+ AI                    │  KVM is on for this computer.
+▌VMs                   │
                        │
-Account                │  Run VMs on this computer        [■ on ]
- Plans & Billing       │  KVM is on for this computer.
- Referrals             │
- Keys and tokens       │
- API                   │  Room for VMs
- Notifications      26 │  Server               Bare metal                 Running VMs          ██░░░░░░░░ 3 of 16
- Account               │  Memory for VMs       7.8 GB of 16 GB in use     VM CPUs in use       ██░░░░░░░░ 8 of 64
+                       │  Room for VMs
+                       │  Server               Bare metal                 Running VMs          ██░░░░░░░░ 3 of 16
+                       │  Memory for VMs       7.8 GB of 16 GB in use     VM CPUs in use       ██░░░░░░░░ 8 of 64
                        │  Largest VM to start  8 GB                       Free disk            410 GB
- + Rent servers        │
- Guide                 │
- Support               │
-                       │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
                        │
+Account                │
+ Plans & Billing       │
+ Referrals             │  Questions
+ Keys and tokens       │  ▸ What is a VM?
+ API                   │  ▸ Why can't my computer run VMs?
+ Notifications      26 │  ▸ How do I see a VM's screen?
+ Account               │  ▸ How do I install Windows?
+                       │  ▸ How do I reach a website that runs in a VM?
+ + Rent servers        │  ▸ Why did my VM stop or not start?
+ Guide                 │  ▸ Is the console line a terminal?
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

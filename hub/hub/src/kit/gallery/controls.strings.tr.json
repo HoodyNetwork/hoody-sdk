@@ -34,5 +34,13 @@
   "label.radio": "Plan",
   "label.tabs": "Bölümler",
   "sec.tabsRow": "Araç çubuğu denetimleriyle aynı satırdaki sekmeler",
-  "sec.tabsRowDesc": "toolbarRow: sekmeler çizgiye oturur. Önceki ve sonraki denetimler çizginin 8 px üstündedir. Açık sekmenin etiketi denetimlerle hizalanır."
+  "sec.tabsRowDesc": "toolbarRow: sekmeler çizgiye oturur. Önceki ve sonraki denetimler çizginin 8 px üstündedir. Açık sekmenin etiketi denetimlerle hizalanır.",
+  "frame.title": "Denetim boyutları",
+  "frame.meta": "Tüm satırın boyutunu değiştirin. Her iki boyutta da dokunma alanı korunur.",
+  "frame.regular": "Normal",
+  "frame.compact": "Kompakt",
+  "frame.reset": "Örneği sıfırla",
+  "filter.label": "Denetim",
+  "filter.all": "Tüm denetimler",
+  "filter.empty": "Eşleşen denetim yok. Denetimi değiştirin veya aramayı temizleyin."
 }

@@ -42,6 +42,7 @@ export interface UsageStore {
 
 const EMPTY: UsageView = { phase: 'idle', error: null, rows: [], requests: [], totals: null, more: false, heldPast: false, stale: false, reading: false };
 
+/** Share usage readings for a conversation. */
 export function createUsageStore(deps: { api: Pick<agent.UsageApi, 'session'>; id: string; realm?: string }): UsageStore {
   const subs = new Set<() => void>();
   let v: UsageView = EMPTY;
@@ -131,6 +132,7 @@ export function createUsageStore(deps: { api: Pick<agent.UsageApi, 'session'>; i
   };
 }
 
+/** Subscribe to the usage totals for the active conversation. */
 export function useUsageView(store: UsageStore): UsageView {
   return useSyncExternalStore(store.subscribe, store.view, store.view);
 }

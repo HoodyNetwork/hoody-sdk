@@ -27,7 +27,7 @@ function phoneBlocks(css: string): string {
 /** The declarations of `selector { ... }` (exact selector text) in a block of CSS. */
 function rule(css: string, selector: string): string {
   const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?:^|[}\\s])${esc}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  return new RegExp(`(?:^|[}\\n])\\s*${esc}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 }
 
 describe('ListDetailPage detail header at phone width', () => {
@@ -43,8 +43,10 @@ describe('ListDetailPage detail header at phone width', () => {
     expect(rule(phone, '.detailTitle')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
-  it('a long name pushes its status under it instead of squeezing it', () => {
-    expect(rule(phone, '.detailTitleLine')).toMatch(/flex-wrap:\s*wrap/);
+  it('the name wraps beside the mark while the status moves to the meta line', () => {
+    expect(rule(phone, '.detailTitleLine')).toMatch(/flex-wrap:\s*nowrap/);
+    expect(rule(phone, '.detailLeading + .detailTitle')).toMatch(/min-inline-size:\s*0/);
+    expect(read('ListDetailPage.tsx')).toContain('narrow && status && <span className={s.detailStatus}>');
   });
 
   it('the actions wrap onto a row of their own', () => {

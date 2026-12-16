@@ -2,6 +2,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
+/** Provides navigation through the terminal router. */
 export function useGoTerm(): (href: string) => void {
   const router = useRouter();
   return useCallback((href: string) => {

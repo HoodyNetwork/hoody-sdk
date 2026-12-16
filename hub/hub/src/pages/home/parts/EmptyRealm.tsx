@@ -15,6 +15,7 @@ export function EmptyRealm({ realm }: { realm: Overview['realm'] }) {
   return (
     <section className={s.canvas}>
       <EmptyState
+        size="sm"
         icon="computer"
         title={realm.all ? t('empty.titleAll') : t('empty.title', { realm: realm.name })}
         body={realm.all ? t('empty.bodyAll') : t('empty.body')}

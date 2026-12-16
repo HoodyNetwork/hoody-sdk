@@ -11,7 +11,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Column } from './Column';
 import * as C from './conv';
-import { tailFailed, type AskEngine, type Snapshot } from './engine';
+import type { AskEngine, Snapshot } from './engine';
 import * as L from './logic';
 import strings from './strings.en.json';
 
@@ -226,15 +226,19 @@ describe('a failed step in the column', () => {
     expect(screen.getByText(strings['ask.stepHeld'])).toBeTruthy();
     expect(screen.queryByText(/Don't retry/)).toBeNull();
   });
-  it('unknown outcome: may have run, an info mark, never "failed"; the ended trail is not marked failed and shows the info mark', () => {
+  it('marks the trail and step as uncertain when a result never comes back', () => {
     const c = ended(withStep({ is_error: true, error_code: 'outcome_unknown', output: 'Error: no result' }), 'completed');
     expect(trailOf(c)).toMatchObject({ failed: false, unknown: true, done: true });
     const { container } = draw(c);
-    expect(screen.getByText(strings['ask.stepUnknown'])).toBeTruthy();
+    const trail = container.querySelector('button[aria-expanded="true"]');
+    const step = container.querySelector('[data-step="unknown"]');
+    for (const row of [trail, step]) {
+      expect(row?.querySelector('[data-state="unknown"][aria-hidden="true"]')).toBeInTheDocument();
+      expect(row).toHaveTextContent(strings['ask.mark.unknown']);
+    }
+    expect(step).toHaveTextContent(strings['ask.stepUnknown']);
     expect(container.textContent).not.toMatch(/failed/i);
-    // One info mark on the trail row, one on the step; no failure mark anywhere.
-    expect(container.querySelectorAll('svg[class*="infoMark"]')).toHaveLength(2);
-    expect(container.querySelector('svg[class*="bad"]')).toBeNull();
+    expect(container.querySelector('[data-step="failed"], [data-state="failed"]')).toBeNull();
   });
   it('from the transcript: the same facts, with or without the code', () => {
     const h = C.historyFrom({
@@ -279,35 +283,14 @@ describe('a conversation too long for the model', () => {
     expect(screen.getByText(strings['ask.tooLong'])).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings['ask.new'] })).toBeNull();
   });
-  it('live: the close marker is hidden on the failed turn, from the reply and from what a screen reader hears', () => {
-    let c = C.onTurn(started(), frame(env('event.stream_chunk', { text: 'Partial answer.' })));
-    c = C.onTurn(c, frame(env('event.error', { code: 'context_overflow' })));
-    c = C.onTurn(c, frame(env('event.stream_chunk', { text: '\n\n[response failed: context_overflow]' })));
-    c = ended(c, 'failed', 'context_overflow');
+  it('preserves marker text even on a live failure', () => {
+    const text = 'Partial answer.\n\n[response failed: context_overflow]';
+    const c = ended(C.onTurn(started(), frame(env('event.stream_chunk', { text }))), 'failed', 'context_overflow');
     const { container } = draw(c);
-    expect(container.textContent).not.toContain('[response failed');
-    expect(container.querySelector('[class*="reply"]')?.textContent).toContain('Partial answer.');
-    expect((container.querySelector('[aria-live="polite"]') as HTMLElement).textContent).toBe('Partial answer.');
+    expect(container.textContent).toContain('[response failed');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(text);
   });
-  it('reopened from the transcript: the failed outcome comes back (words and New conversation, no Retry), marker hidden', () => {
-    const h = C.historyFrom({
-      turn_boundaries: [1],
-      messages: [
-        { role: 'user', blocks: [{ kind: 'text', text: 'Unzip the site' }] },
-        { role: 'assistant', blocks: [{ kind: 'text', text: 'Looking.' }, { kind: 'text', text: '\n\n[response failed: context_overflow]' }] },
-      ],
-    }, { liveTail: false, idOf: (i) => 'h' + i, at: 0, lastFailed: true });
-    const c: C.Conv = { ...C.emptyConv('s1'), users: Object.fromEntries(h.users.map((u) => [u.id, u])), turns: h.turns };
-    const bs = C.blocks(c, 0);
-    expect(bs.find((b) => b.k === 'outcome')).toMatchObject({ state: 'failed', code: 'context_overflow', retry: null });
-    expect(bs.find((b) => b.k === 'reply')).toMatchObject({ text: 'Looking.' });
-    const { container } = draw(c);
-    expect(screen.getByText(strings['ask.tooLong'])).toBeTruthy();
-    expect(screen.getByRole('button', { name: strings['ask.new'] })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings['ask.retry'] })).toBeNull();
-    expect(container.textContent).not.toContain('[response failed');
-  });
-  it('reopened: a reply that only ends in marker text keeps its text unless the record says the last turn failed', () => {
+  it('reopened replies keep their literal text without inferring a failure', () => {
     const body = {
       turn_boundaries: [1, 3],
       messages: [
@@ -317,31 +300,16 @@ describe('a conversation too long for the model', () => {
         { role: 'assistant', blocks: [{ kind: 'text', text: 'Here:\n\n[response failed: context_overflow]' }] },
       ],
     };
-    const read = (lastFailed: boolean) => {
-      const h = C.historyFrom(body, { liveTail: false, idOf: (i) => 'h' + i, at: 0, lastFailed });
+    const read = () => {
+      const h = C.historyFrom(body, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
       const c: C.Conv = { ...C.emptyConv('s1'), users: Object.fromEntries(h.users.map((u) => [u.id, u])), turns: h.turns };
       return C.blocks(c, 0);
     };
-    const ok = read(false);
+    const ok = read();
     expect(ok.filter((b) => b.k === 'reply').map((b) => (b as { text: string }).text)).toEqual(['[response failed: context_overflow]', 'Here:\n\n[response failed: context_overflow]']);
     expect(ok.some((b) => b.k === 'outcome' && (b as { state: string }).state === 'failed')).toBe(false);
-    // Known failed: only the last turn reads as failed; the earlier successful reply keeps every character.
-    const bad = read(true);
-    expect(bad.filter((b) => b.k === 'reply').map((b) => (b as { text: string }).text)).toEqual(['[response failed: context_overflow]', 'Here:']);
-    expect(bad.filter((b) => b.k === 'outcome' && (b as { state: string }).state === 'failed')).toHaveLength(1);
   });
-  it('the record\'s failed turn counts only while the agent still names it the newest turn', () => {
-    expect(tailFailed('T1', { id: 'T1', state: 'failed' })).toBe(true);
-    expect(tailFailed('T1', { id: 'T2', state: 'completed' })).toBe(false);
-    expect(tailFailed('T1', { id: 'T2', state: 'failed' })).toBe(false);
-    expect(tailFailed('T1', { id: 'T1', state: 'completed' })).toBe(false);
-    expect(tailFailed('T1', null)).toBe(false);
-    expect(tailFailed('T1', 'bad')).toBe(false);
-  });
-  it('a marker the daemon did not write as a close stays: in a completed turn, or inside a line', () => {
-    expect(C.failedClose('The exact marker is [response failed: context_overflow]')).toEqual({ text: 'The exact marker is [response failed: context_overflow]', code: '' });
-    expect(C.failedClose('Partial.\n\n[response failed: refusal]')).toEqual({ text: 'Partial.', code: 'refusal' });
-    expect(C.failedClose('[response failed: context_overflow]')).toEqual({ text: '', code: 'context_overflow' });
+  it('keeps literal marker text in completed turns', () => {
     let c = C.onTurn(started(), frame(env('event.stream_chunk', { text: '[response failed: context_overflow]' })));
     c = ended(c, 'completed');
     expect(C.blocks(c, 0).find((b) => b.k === 'reply')).toMatchObject({ text: '[response failed: context_overflow]' });

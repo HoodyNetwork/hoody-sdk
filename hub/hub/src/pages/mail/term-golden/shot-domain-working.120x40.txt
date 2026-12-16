@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Domains
+ Computers             │     Mail                │ ada.example.test  ● Working                       [⋯]  [↻ Check now]
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │
+▌Email               3 │     Forwarding          │ ┌──────────────────────────────────────────────────────────────────┐
+ Domains               │     Webhooks            │ │ SETUP                      3 OF 3 DONE · LAST CHECK: 19 DAYS AGO │
+ Board                 │     Senders             │ │ Working: every record is in place.                               │
+ Demo                  │     Usage               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ │
+ Vault                 │                         │ └──────────────────────────────────────────────────────────────────┘
+                       │   Inboxes               │  ✓  Prove it's yours                                           Found
+On atlas ▾             │   Aada@hoody.email2     │  ✓  Sign email                                               2 found
+ Programs              │   Awork@ada.hoody.ema…  │  ✓  Receive email                                            2 found
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │ Help with these records
+ Logs                  │                         │ ▸ Can I remove the records later?
+ Tunnels               │                         │ │ i Removing this domain is offered in All        [Show all realms]
+ Notes                 │                         │ │   realms, as its mailboxes can be in any realm.
+ AI                    │                         │
+ VMs                   │                         │ Catch-all
+                       │                         │ Email to a name on this domain that has no address of its own goes
+                       │                         │ to one mailbox you choose.
+                       │                         │
+                       │                         │ ────────────────────────────────────────────────────────────────────
+                       │                         │
+                       │                         │ Deliver to                      │ ada@hoody.email ▾
+Account                │                         │ Receives mail for names
+ Plans & Billing       │                         │ without their own address.
+ Referrals             │                         │
+ Keys and tokens       │                         │ Accept any name on this domain  [□ off]
+ API                   │                         │ Deliver mail for those names
+ Notifications      26 │                         │ to the selected mailbox.
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

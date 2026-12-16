@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  ! Your server was reinstalled
-                       │    The computers on it lost their files. Delete them in Projects, then
-On this computer       │    create a new computer.
+ Email               3 │
+ Domains               │
+ Board                 │  ! Your server was reinstalled
+ Demo                  │    The computers on it lost their files. Delete them in Projects, then
+ Vault                 │    create a new computer.
+                       │
+On this computer       │     Open Projects   [+ Get a computer]  [Rent a server]
  Programs              │
- Schedules             │     Open Projects   [+ Get a computer]  [Rent a server]
- Scripts               │
- Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What does a new computer come with?
- AI                    │  ▸ What are realms and projects?
- VMs                   │  ▸ Who can open my computer's programs?
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What does a new computer come with?
+ Tunnels               │  ▸ What are realms and projects?
+ Notes                 │  ▸ What does First project mean?
+ AI                    │  ▸ How do People and Access rules work together?
+ VMs                   │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
                        │  ▸ How does the firewall work, and what does No internet block?
-Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
- Plans & Billing       │  ▸ How do I use my own domain for a web address?
- Referrals             │  ▸ How do I get a shell on my computer?
- Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+                       │  ▸ How do I use my own domain for a web address?
+                       │  ▸ How do I get a shell on my computer?
+Account                │  ▸ What is the difference between a snapshot and a zip backup?
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

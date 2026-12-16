@@ -3,6 +3,7 @@
 // the package commands.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { act, getByRef, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -12,7 +13,15 @@ const GITHUB = ['https://github.com/HoodyNetwork/hoody-sdk/blob/main/generated/o
 const RAW = ['https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.json', 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.yaml'];
 
 test('Overview: the GitHub pages show their address, the raw addresses are drawn whole, then the package commands', async () => {
-  s = await renderPage({ page: 'api', path: '/api?view=overview', cols: 200, rows: 70 });
+  s = await renderPage({ page: 'api', path: '/api?view=overview', cols: 200, rows: 100 });
+  const start = await s.settle();
+  expect(start).toContain(strings['agent.title']);
+  const renderer = s.renderer as unknown as { root: never; stdin: never };
+  const tree = semanticsOf({ root: renderer.root, stdin: renderer.stdin });
+  const flat = (nodes: SemNode[]): SemNode[] => nodes.flatMap((n) => [n, ...flat(n.children)]);
+  const toggle = flat(tree).find((n) => n.name === strings['spec.title']);
+  expect(toggle).toBeDefined();
+  act(getByRef(tree, toggle!.ref), 'press');
   const frame = await s.settle();
   const rows = frame.split('\n');
   const at = (text: string): number => rows.findIndex((r) => r.includes(text));

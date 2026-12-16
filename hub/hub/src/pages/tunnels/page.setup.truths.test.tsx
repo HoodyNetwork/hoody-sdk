@@ -8,7 +8,7 @@ import strings from './strings.en.json';
 
 const open = async () => {
   await userEvent.click(await screen.findByRole('button', { name: strings['setup.open'] }));
-  return screen.findByRole('dialog', { name: 'Connect a laptop to atlas' });
+  return screen.findByRole('dialog', { name: 'Connect a device to atlas' });
 };
 const advanced = (dlg: HTMLElement) => within(dlg).getByRole('button', { name: new RegExp(`^${strings['setup.advanced']}`) });
 const pickPull = (dlg: HTMLElement) => userEvent.click(within(dlg).getByRole('radio', { name: new RegExp(strings['setup.pull']) }));
@@ -17,11 +17,11 @@ describe('tunnels setup: true for the choice made', () => {
   it('bringing a service in: the outcome says no public address, and no longer promises to put an app online', async () => {
     await renderPage(page);
     const dlg = await open();
-    expect(dlg.textContent).toMatch(/put a laptop app online straight from atlas/);
+    expect(dlg.textContent).toMatch(/share an app through atlas/);
     await pickPull(dlg);
-    expect(await within(dlg).findByText('Bring a laptop service into atlas: programs on atlas reach it, and it gets no public address.')).toBeInTheDocument();
+    expect(await within(dlg).findByText(strings['setup.intro.pull'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
     expect(dlg.textContent).toMatch(/no public address/);
-    expect(dlg.textContent).not.toMatch(/put a laptop app online straight from/);
+    expect(dlg.textContent).not.toMatch(/share an app through/);
   });
 
   it('another machine as the host: online when put online, reachable from the computer when brought in', async () => {
@@ -73,8 +73,8 @@ describe('tunnels: notes that hold in every layout and state', () => {
   it('a failed read does not claim there was no answer (an unreadable answer fails the same way)', () => {
     expect(strings['st.failed']).not.toMatch(/did not answer/);
   });
-  it('a session that shares nothing says how to share: the Connect a laptop action, by its name', () => {
-    expect(strings['idle.line']).toContain(`press ${strings['setup.open']}`);
+  it('a session that shares nothing says how to share: the Connect a device action, by its name', () => {
+    expect(strings['idle.line']).toContain(`“${strings['setup.open']}”`);
   });
   it('a cut-off session list is counted as "or more"', () => {
     expect(strings['summary.more_other']).toBe('{{count}} or more sessions connected to {{name}}');

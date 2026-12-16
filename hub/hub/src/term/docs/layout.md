@@ -116,7 +116,7 @@ The constants are in `src/kit/layouts/termBreaks.ts`. They are columns of the bo
 | `ASIDE_COLS` | 138 | A summary or facts rail sits beside the main column from here. |
 | `ASIDE_W` | 44 | Width of that rail. |
 | `WIZARD_STEPS_COLS` | 100 | A wizard's step list sits beside its body from here. |
-| `DASH_CARD_MIN` | 38 | A dashboard card's least width. `dashTracks(cols)` gives the number of tracks. |
+| `DASH_CARD_MIN` | 38 | A dashboard card's least width. `dashTracks(cols)` gives the number of tracks. A page that needs wider cards passes DashboardPage `cardMin` (Email's Usage: 44, so a whole mailbox address fits); the web ignores it. |
 | `DASH_TRACKS_MAX` | 4 | Most dashboard tracks. |
 
 What that gives per terminal width:

@@ -12,6 +12,7 @@ export type { WhyProps } from './Why';
 /** The answer's measure (Why.module.css: 64ch). */
 const ANSWER_COLS = 64;
 
+/** Terminal Why — reveal an explanation and optional help link on demand. */
 export const Why: typeof Web.Why = ({ question, children, faq, level }) => (
   <Box dir="column" shrink={0} minWidth={0}>
     <Disclosure title={question} {...(level ? { level } : {})}>

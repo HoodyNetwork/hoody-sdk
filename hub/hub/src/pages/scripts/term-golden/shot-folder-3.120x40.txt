@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                      Folder 3   [Use with your agent]   + New script
+ Home                  │  Scripts                                                 [Use with your agent]   + New script
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
- Bots                  │
- Board                 │  / Search                   Status ▾  Computer ▾                                             █
- Demo                  │  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                              █
- Vault                 │                                                                                              █
-                       │      Script ↑             Status           Address                           Calls, 24 h     █
-On atlas ▾             │  ▾ atlas · 2                                                                                 █
- Programs              │  ▌   Inventory count      ● Working        /inventory                                 57    ⋯█
- Schedules             │      Weekly report        ● Working        /reports/weekly                             4    ⋯█
-▌Scripts               │                                                                                              █
- Logs                  │  ▾ borealis · 0                                                                              █
- Tunnels               │      i Runs an older Scripts program. You can read and test its scripts. To change them,     █
- Notes                 │        update the computer.                                                                  █
- AI                    │      ────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              █
-                       │  ▾ cedar · 0                                                                                 █
-Account                │      i Turned off. Start it to see its scripts.                                              █
- Plans & Billing       │      ────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │                                                                                              █
- Keys and tokens       │  ▾ harbor · 0                                                                                █
- API                   │      i Keeps its scripts private from the Hub. Allow access in the computer's settings to see█
- Notifications      26 │        them.                                                                                 █
- Account               │      ────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
- + Rent servers        │  ▸ Advanced                                                                                  █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │  Questions                                                                                   █
-                       │  ▸ What is a script?                                                                         █
-                       │  ▸ Do I need to know how to code?                                                            █
-                       │  ▸ What can a script do?                                                                     █
-                       │  ▸ How does the assistant write a script?                                                    █
-                       │  ▸ How do I make a script run on a schedule?                                                 █
-                       │  ▸ What is a public link, and how is its name chosen?                                        █
-                       │  ▸ How does a script key work?
+ Bots                  │  Folder 3 Back to folder 1
+ Email               3 │
+ Domains               │  / Search                   Status ▾  Computer ▾
+ Board                 │  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │      Script ↑                                  Status               Address
+                       │  ▾ atlas · 2
+On atlas ▾             │  ▌   Inventory count                           ● Working            /inventory               ⋯
+ Programs              │      Counts what is left in the shop.          Last run succeeded
+ Schedules             │      Weekly report                             ● Working            /reports/weekly          ⋯
+▌Scripts               │      A short report every Monday.              Last run succeeded
+ Logs                  │
+ Tunnels               │    borealis Runs an older Scripts program. You can read and test its scripts. To change them,…
+ Notes                 │
+ AI                    │    cedar Turned off. Start it to see its scripts.
+ VMs                   │
+                       │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…
+                       │
+                       │  ▸ Advanced
+                       │
+                       │
+                       │  Questions
+Account                │  ▸ What is a script?
+ Plans & Billing       │  ▸ Do I need to know how to code?
+ Referrals             │  ▸ What can a script do?
+ Keys and tokens       │  ▸ How does the assistant write a script?
+ API                   │  ▸ How do I make a script run on a schedule?
+ Notifications      26 │  ▸ What is a public link, and how is its name chosen?
+ Account               │  ▸ How does a script key work?
                        │  ▸ Where do I keep secrets such as passwords or API keys?
+ + Rent servers        │  ▸ What are magic comments, and what do the settings do?
+ Guide                 │  ▸ Can I undo a change or bring back a deleted script?
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

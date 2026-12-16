@@ -1,42 +1,37 @@
 // Copy / Move to the other side, both sides on ONE computer.
 //
 // The dialog shows From and To in full (computer and whole path) and sends one change through data.ts
-// useFilesChange (core's unknown-outcome lock, one change at a time on the computer): never twice, a lost answer is "may have gone through" with
-// Check again, which only reads. A name taken when Files checked is never the target: the item goes under the
-// Keep-both name, shown in full before the press, and Cancel is Skip; there is no Replace.
-// The send is create-only; a copy takes its name atomically, a move is the program's
-// check then rename.
+// useFilesChange (core's unknown-outcome lock, one change at a time on the computer): never twice, a lost answer is
+// "may have gone through" with Check again, which only reads. A name taken when Files checked is never the target: the
+// item goes under the Keep-both name, shown in full before the press, and Cancel is Skip; there is no Replace.
+// The send is create-only; a copy takes its name atomically, a move is the program's check then rename.
 //
 // A move is refused before it is sent when the two folders are on different places (a storage, a shared folder,
-// this computer's own disk), with plain words and Copy instead; the files program's own 409
-// FILE_MOVE_CROSSES_DEVICES gets the same offer. A system path (either end) is moved only after its name is typed,
-// and a folder holding an open storage is never moved; both are judged where the paths resolve, read fresh.
+// this computer's own disk), with the reason under the title and Copy instead as the footer primary; the files
+// program's own 409 FILE_MOVE_CROSSES_DEVICES gets the same footer primary. A system path (either end) is moved only
+// after its name is typed, and a folder holding an open storage is never moved; both are judged where the paths
+// resolve, read fresh.
 //
 // One press sends once: it freezes the destination, and from then on the dialog shows only that and its outcome.
 // A lost answer settled by a read says what this tab's read proved for this very send: done closes; not copied,
 // another item at the name, or not moved stays shown (verdictWords); settled elsewhere (another tab's Check again)
 // says only that, never done. A file that became a folder before the copy reached it is copied whole by the files
-// program: a done answer that left items out lists them (fixed words) and stays shown.
+// program: a done answer that left items out groups them by reason in folded lists and stays shown.
 //
 // A folder copy first walks the folder, read fresh (data.ts useTreeWalk, tree.ts): the press is armed
 // only once the whole tree is read and fits what the Hub can check (at most 2,000 items, 200 folders,
 // names it can read back, a files program that lists each entry's type). It says how many items go and which it
 // cannot copy (pipes, sockets, devices). A lost answer, or the program's 409 COPY_INCOMPLETE, is "may have gone
-// through"; the held band compares both trees, read now: equal, done; missing or different items, still held
-// (the copy may still be running) with their count when last checked. A done answer that left items out lists them.
+// through"; its pending outcome shows the partial count in one body-font line alongside Check again.
 //
 // One change at a time on a computer (data.ts FILES_LOCK): while any change there may have gone through, the dialog
 // says so before the press.
-//
-// Layout, all kit: From and To as one spec sheet (Facts); a taken name's new name is the dialog's body (the consequence);
-// one Verdict plate for what is known now (checking, the folder copy's plan, a held copy found part made, settled
-// elsewhere); what a copy leaves out as a "Left out" SubSection with its paths in an ItemList; a refusal as the one Band.
 import { newKey } from '@core';
-import { Band, Dialog, Disclosure, Facts, ItemList, SubSection, TextButton, TextField, useStrings, Verdict, type ItemProps } from '@kit';
-import { useEffect, useRef, useState } from 'react';
+import { Band, Dialog, Disclosure, Facts, ItemList, RowNote, SubSection, TextField, useStrings, type ItemProps } from '@kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { shownOutcome } from './changes';
-import { SKIP_LIST_MAX, skippedOf, reasonKey, verdictWords, partWords, walkRefusal } from './Transfer.pure';
-import type { Result, Skipped } from './Transfer.pure';
+import { SKIP_LIST_MAX, skippedOf, reasonKind, verdictWords, partWords, walkRefusal } from './Transfer.pure';
+import type { Result, Skipped, SkipReasonKind } from './Transfer.pure';
 export { SKIP_LIST_MAX, skippedOf, verdictWords, partWords, useTransferCheck } from './Transfer.pure';
 export type { TransferKind } from './Transfer.pure';
 import type { TransferKind } from './Transfer.pure';
@@ -58,6 +53,7 @@ export interface TransferProps {
   readonly onClose: () => void;
 }
 
+/** Modal dialog for copying or moving one item to the other pane on the same computer. */
 export function TransferDialog(p: TransferProps) {
   const t = useStrings(strings);
   const tf = useStrings(fileStrings);
@@ -78,7 +74,7 @@ export function TransferDialog(p: TransferProps) {
   const target = newName !== null && !nameBad ? joinPath(destFolder, newName) : null;
 
   // A move: where both ends resolve and which storages are open, read fresh.
-  const realPaths = kind === 'move' ? (destFolder === '/' ? [src] : [src, destFolder]) : [];
+  const realPaths = useMemo(() => (kind === 'move' ? (destFolder === '/' ? [src] : [src, destFolder]) : []), [kind, destFolder, src]);
   const plan = usePlanReads(c, realPaths, kind === 'move');
   const realSrc = plan.real?.get(src);
   const realDest = destFolder === '/' ? '/' : plan.real?.get(destFolder);
@@ -153,59 +149,80 @@ export function TransferDialog(p: TransferProps) {
 
   const shownName = sent?.name ?? newName ?? entry.name;
   const shownDest = sent?.dest ?? target ?? joinPath(destFolder, entry.name);
-  // Stays open with only Close: proved not made, settled elsewhere, or copied with items left out.
-  const stays = notMade || !!result?.skipped;
+  const pending = !!sent && result?.kind === 'pending' && !settled;
+  // Stays open with only Close (no greyed Copy/Move button): pending, proved not made, settled elsewhere, or left items out.
+  const stays = notMade || !!result?.skipped || pending;
   const outcome = result?.skipped ? undefined : notMade && sentId && verdict ? { kind: 'failed' as const, message: verdictWords(t, sentId, verdict) }
     : notMade ? undefined
     : result ? shownOutcome(result.kind, result.code, tf) : undefined;
   const failedWords = result?.kind === 'failed' && result.code === 'DESTINATION_EXISTS' ? t('exists', { name: displayName(shownName), folder: displayName(destFolder) })
     : result?.kind === 'failed' && result.code === 'FILE_MOVE_CROSSES_DEVICES' ? t('move.crosses') : null;
   const finished = (!!result && result.kind !== 'pending') || notMade;
+  // Fold partial-copy status into the pending outcome line instead of stacking a second box above it.
+  const pendingDetail = pending && partial !== undefined ? partWords(t, sent.dest, partial) : undefined;
 
   const renamed = !sent && !!taken && newName !== null && newName !== entry.name && !nameBad;
   const walkShown = !sent && folderCopy && !refusal && !!target && walk.state === 'done' ? walk : null;
   const opaque = !!walkShown && walkShown.opaque.length > 0;
-  // What is known now, one sentence: before the press, the check of a move's two ends or the folder copy's walk; after it,
-  // a held folder copy found part made, or a send settled in another tab or window.
-  const known = sent
-    ? result?.kind === 'pending' && !settled && partial !== undefined ? partWords(t, sent.dest, partial)
-      : notMade && !verdict ? t('verdict.elsewhere', { folder: displayName(parentOf(sent.dest)) }) : null
-    : refusal ? null
-      : kind === 'move' && realSrc === undefined && !plan.failed ? t('move.checking')
-        : folderCopy && target && walk.state === 'reading' ? t('walk.reading', { name: displayName(entry.name) })
-          : walkShown ? planWords(t, walkShown, entry.name) : null;
+  const takenBody = renamed && newName !== null ? t(kind === 'copy' ? 'copy.taken' : 'move.taken', { name: displayName(entry.name), folder: displayName(destFolder), newName: displayName(newName) }) : null;
+  // One body-font status line under the title: move-across-places reason, checking, folder plan, or settled elsewhere.
+  const statusLine = sent
+    ? (notMade && !verdict ? t('verdict.elsewhere', { folder: displayName(parentOf(sent.dest)) }) : null)
+    : offerCopy && refusal ? refusal
+      : refusal ? null
+        : kind === 'move' && realSrc === undefined && !plan.failed ? t('move.checking')
+          : folderCopy && target && walk.state === 'reading' ? t('walk.reading', { name: displayName(entry.name) })
+            : walkShown ? planWords(t, walkShown, entry.name) : null;
+  const dialogBody = takenBody ?? statusLine ?? undefined;
+  const extraStatus = takenBody && statusLine ? statusLine : null;
+  // Move across places shows the reason under the title and offers Cancel · Copy instead in the footer.
+  const bandRefusal = refusal && !offerCopy ? refusal : null;
+  const footerProps = offerCopy
+    ? {
+        primaryIcon: 'copy' as const,
+        primaryLabel: t('copyInstead'),
+        onPrimary: toCopy,
+        primaryDisabled: false,
+        cancelLabel: finished ? t('close') : undefined,
+      }
+    : stays
+      ? { cancelLabel: t('close') }
+      : {
+          primaryIcon: (kind === 'copy' ? 'copy' : 'arrow-right') as 'copy' | 'arrow-right',
+          primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'),
+          onPrimary: () => void send(),
+          primaryDisabled: !ready || busy,
+          cancelLabel: finished ? t('close') : undefined,
+        };
 
   return (
-    <Dialog
+    <Dialog overlayId="files-transfer"
+      centered
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t(kind === 'copy' ? 'copy.title' : 'move.title', { name: displayName(entry.name) })}
       size="lg"
-      {...(renamed && newName !== null ? { body: t(kind === 'copy' ? 'copy.taken' : 'move.taken', { name: displayName(entry.name), folder: displayName(destFolder), newName: displayName(newName) }) } : {})}
-      {...(stays ? { cancelLabel: t('close') } : { primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy })}
+      {...(dialogBody ? { body: dialogBody } : {})}
+      {...footerProps}
       busy={busy}
       // The page's own words replace the code's (the kit would map a code before a message).
       outcome={outcome ? (failedWords ? { kind: outcome.kind, message: failedWords } : outcome) : undefined}
+      {...(pendingDetail ? { outcomeDetail: pendingDetail } : {})}
       // Check again only reads; what it proved decides (the settled effect closes a proved change, a not-made one stays).
       onCheck={() => readBackShown(change.readBack, heldRow ? [heldRow.hold] : [])}
-      {...(finished && !stays ? { cancelLabel: t('close') } : {})}
     >
       <Facts layout="spec" columns={1} label={t('ends')} items={[
         { label: t('from'), value: t('where', { computer: c.name, path: displayName(src) }), mono: true },
         { label: t('to'), value: t('where', { computer: c.name, path: displayName(shownDest) }), mono: true },
       ]} />
-      {known ? (
-        // With links it cannot compare, a lost answer cannot be checked: the plan says so on its next line (walk.opaque).
-        <Verdict label={t((sent?.kind ?? kind) === 'copy' ? 'plate.copy' : 'plate.move')} next={opaque ? t('walk.opaque') : undefined}>
-          {known}
-        </Verdict>
-      ) : null}
+      {extraStatus ? <RowNote>{extraStatus}</RowNote> : null}
+      {/* With links it cannot compare, a lost answer cannot be checked: one quiet line below the paths. */}
+      {opaque ? <RowNote>{t('walk.opaque')}</RowNote> : null}
       {/* Why links stay links is detail; what the copy leaves out stays in view (it can decide the press). */}
       {walkShown && walkShown.links.length + walkShown.opaque.length ? <Disclosure title={t('walk.linksMore')}>{t('walk.links')}</Disclosure> : null}
       {walkShown && walkShown.left.length ? <WalkLeft left={walkShown.left} /> : null}
-      {refusal ? <Band tone="warn" size="table" /* noDetails: a refusal the page decided (no rejection to show); the dialog's fields fix it */>{refusal}</Band> : null}
+      {bandRefusal ? <Band tone="warn" size="table" /* noDetails: a refusal the page decided (no rejection to show); the dialog's fields fix it */>{bandRefusal}</Band> : null}
       {result?.skipped && sent ? <SkippedList skipped={result.skipped} name={sent.name} folder={parentOf(sent.dest)} wasFolder={entry.dir} /> : null}
-      {offerCopy ? <TextButton onPress={toCopy}>{t('copyInstead')}</TextButton> : null}
       {mustType && !sent ? (
         <TextField label={t('move.typeName', { name: entry.name })} description={t('move.protected')} value={typed} onChange={setTyped} mono autoComplete="off" />
       ) : null}
@@ -224,17 +241,36 @@ function planWords(t: ReturnType<typeof useStrings<typeof strings>>, walk: Walk 
  *  than it left out). */
 const moreOf = (all: readonly ItemProps[], total = 0) => Math.max(total, all.length) - Math.min(all.length, SKIP_LIST_MAX);
 
-/** A copy that left items out: a folder copy's pipes, sockets or devices, or a file that had become a folder. */
+/** A copy that left items out: grouped by reason in folded lists so the dialog stays short. */
 function SkippedList({ skipped, name, folder, wasFolder }: { skipped: Skipped; name: string; folder: string; wasFolder: boolean }) {
   const t = useStrings(strings);
   const words = { name: displayName(name), folder: displayName(folder), count: String(skipped.count) };
-  const rows = skipped.list.map((x) => ({ id: x.path, title: t(reasonKey(x.reason), { path: displayName(x.path) }) }));
-  const more = moreOf(rows, skipped.count);
+  const groups: { kind: SkipReasonKind; paths: string[] }[] = [];
+  for (const x of skipped.list) {
+    const k = reasonKind(x.reason);
+    let g = groups.find((entry) => entry.kind === k);
+    if (!g) {
+      g = { kind: k, paths: [] };
+      groups.push(g);
+    }
+    g.paths.push(x.path);
+  }
+  const unlisted = Math.max(0, skipped.count - skipped.list.length);
   return (
     <SubSection title={t('left.title')} state={{ kind: 'ready' }}
       description={wasFolder ? t(skipped.count === 1 ? 'skipped.folderOne' : 'skipped.folderTitle', words) : t(skipped.count === 1 ? 'skipped.one' : 'skipped.title', words)}>
-      <ItemList label={t('left.title')} items={rows.slice(0, SKIP_LIST_MAX)} />
-      {more > 0 ? t('skipped.more', { count: String(more) }) : null}
+      {groups.map((g) => {
+        const title = t(`skipped.group.${g.kind}`, { count: g.paths.length });
+        const rows: ItemProps[] = g.paths.slice(0, SKIP_LIST_MAX).map((path) => ({ id: path, title: displayName(path), mono: true }));
+        const extra = g.paths.length - rows.length;
+        return (
+          <Disclosure key={g.kind} title={title}>
+            <ItemList label={title} items={rows} />
+            {extra > 0 ? <RowNote>{t('skipped.more', { count: String(extra) })}</RowNote> : null}
+          </Disclosure>
+        );
+      })}
+      {unlisted > 0 ? <RowNote>{t('skipped.more', { count: String(unlisted) })}</RowNote> : null}
     </SubSection>
   );
 }
@@ -247,7 +283,7 @@ function WalkLeft({ left }: { left: readonly string[] }) {
   return (
     <SubSection title={t('left.title')} state={{ kind: 'ready' }} description={t('walk.left')}>
       <ItemList label={t('left.title')} items={rows.slice(0, SKIP_LIST_MAX)} />
-      {more > 0 ? t('skipped.more', { count: String(more) }) : null}
+      {more > 0 ? <RowNote>{t('skipped.more', { count: String(more) })}</RowNote> : null}
     </SubSection>
   );
 }

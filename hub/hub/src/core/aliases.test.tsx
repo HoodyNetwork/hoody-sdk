@@ -13,7 +13,7 @@ describe('proxy aliases', () => {
   it('one route per alias endpoint, under one name each: edit is the only PATCH of an alias', () => {
     const ends = Object.values(aliasRoutes).map((r) => `${r.method} ${r.path}`);
     expect(new Set(ends).size).toBe(ends.length);
-    expect(Object.keys(aliasRoutes).sort()).toEqual(['create', 'edit', 'list', 'remove', 'state']);
+    expect(Object.keys(aliasRoutes).sort()).toEqual(['create', 'customDomainCheck', 'customDomains', 'edit', 'list', 'remove', 'state']);
     expect(`${aliasRoutes.edit.method} ${aliasRoutes.edit.path}`).toBe('PATCH /proxy/aliases/:id');
   });
   it('an edit sends only the keys its caller changes (alias, port, expires_at); any other key is refused unsent', () => {

@@ -6,7 +6,7 @@ import { EDIT_ROWS, EDITS_KEEP, EDITS_PENDING, TEXT_MAX, addEdit, editOf, editRo
 import * as L from './logic';
 import type { Snapshot } from './engine';
 import { convSnapshot, type Host } from './source';
-import { cacheBlocks } from './transcriptCache';
+import { previewOf } from './saved';
 
 let SEQ = 0;
 const env = (type: string, data: any) => ({ seq: ++SEQ, incarnation: 'i1', turn_id: 'T1', event: { type, data } });
@@ -359,11 +359,14 @@ describe('memory only', () => {
       expect(JSON.stringify(c.turns.map((t) => t.s.steps))).not.toContain('let x = 2');
     }
   });
-  it('the local chat copy (cacheBlocks of the view) holds no edit: no diff, no write content, no count', () => {
-    for (const c of [live(CALLS), history(CALLS)]) {
-      const kept = JSON.stringify(cacheBlocks(convSnapshot(snap(c), HOST, 0, 'atlas.9f9f').blocks));
-      for (const t of [SECRET, 'let x = 1', 'let x = 2', 'color-crimson', 'color-azure', '"files"']) expect(kept).not.toContain(t);
-    }
+  it('the local chat copy keeps no edit arguments, output or write content', () => {
+    const kept = JSON.stringify(previewOf({ session_id: 'one', after_turn: 0, turns_total: 1,
+      turns_returned: 1, turn_boundaries: [0], messages: [{ role: 'assistant', blocks: [
+        { kind: 'tool_use', tool_id: 'w', tool_name: 'write_file', input: { content: SECRET } },
+        { kind: 'tool_result', tool_id: 'w', output: 'let x = 2' },
+      ] }] }));
+    expect(kept).toContain('write_file');
+    for (const t of [SECRET, 'let x = 2', '"files"']) expect(kept).not.toContain(t);
   });
   it('a write held before its turn is known keeps its length only, never its content', () => {
     let s = L.initial({});

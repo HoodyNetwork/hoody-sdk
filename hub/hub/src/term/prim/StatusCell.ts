@@ -32,6 +32,7 @@ export const statusMark = (tone: Tone, dot?: boolean, moving?: boolean, down?: b
 /** Cells a status takes: its mark, a space and its word. */
 export const statusCells = (word: string): number => 2 + cellWidth(word);
 
+/** Aligns a status mark and its word in a table or list. */
 export function StatusCell({ tone, word, dot, down, moving, width }: StatusCellProps): ReactElement {
   const text = `${statusMark(tone, dot, moving, down)} ${word}`;
   const pad = width !== undefined ? Math.max(0, width - cellWidth(text)) : 0;

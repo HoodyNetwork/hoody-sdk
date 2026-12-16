@@ -1,46 +1,91 @@
-// The wallet band: ONE card holding the balance (and why it is there) and the GitHub bonus as a second line under it.
-// The balance is the wallet's USD string; a failed read says so and offers Try again, it never shows a guess. The band
-// is the page's first card, above the sections, at every width. Add funds is never in the band: the page header has it at every width (the floating button on a phone),
-// so the page shows it once.
-import { Band, Button, ErrorState, Skeleton, StatusPill } from '@kit';
+// The wallet overview cards (balance, next renewals, active GitHub bonus offer), quiet bonus status line when already
+// settled, and bounded visit receipts disclosure when charges were confirmed during this visit.
+import { Band, Button, CutFrame, Disclosure, ErrorState, Icon, Ledger, Link, Row, RowNote, Skeleton, Stack, StatusPill } from '@kit';
 import { useEffect, useState } from 'react';
 import { type Balance, useBalance, useBonus, useBonusCooling, useClaimBonus } from '../data';
 import { marketBalanceChanged } from '../servers/data';
-import { bonusCoolMs, bonusView, usd } from '../logic';
-import type { BonusResult, RawBonus } from '../types';
+import { bonusCoolMs, bonusView, paidServers, usd } from '../logic';
+import type { BonusResult, RawBonus, RawSub } from '../types';
 import { type T, say } from './Bits';
+import { links } from '../links';
+import type { Receipt } from './Receipt';
+import { AccountSummary } from './AccountSummary';
 import { HoldDismiss } from './HoldDismiss';
 import { ReferralLines } from './ReferralLines';
 import s from './parts.module.css';
 
-/** The wallet: one card, the balance on top, the bonus (when the account has an offer) under it. */
-export function WalletBand({ t }: { t: T }) {
+/** The wallet and renewals remain independent when only one read succeeds. */
+export function WalletBand({ t, servers, receipts = [] }: { receipts?: readonly Receipt[]; t: T; servers?: readonly RawSub[] }) {
+  const paid = paidServers(servers);
+  const bonus = useBonusState();
   return (
-    <section className={`${s.card} ${s.walletBand}`} aria-labelledby="bill-wallet" data-card="wallet">
-      <WalletTop t={t} />
-      <BonusLine t={t} />
-    </section>
+    <Stack gap={3}>
+      <div className={s.walletOverview}>
+        <CutFrame as="section" aria-labelledby="bill-wallet" data-card="wallet" innerClassName={s.walletBand}>
+          <WalletTop t={t} />
+          <div className={s.walletLinks}>
+            <Row gap={3} wrap>
+              <Link variant="nav" href={links.usage}>{t('story.aiLink')}</Link>
+              <Link variant="nav" href={links.servers({ tab: 'reservations' })}>{t('overview.reservations')}</Link>
+            </Row>
+          </div>
+        </CutFrame>
+        {!!paid.length && <CutFrame innerClassName={s.walletStats}><AccountSummary t={t} paid={paid} /></CutFrame>}
+        {bonus?.v.claim && <BonusCard t={t} state={bonus} />}
+      </div>
+      {bonus && !bonus.v.claim && (
+        <div role="group" aria-labelledby="bill-bonus" data-card="bonus">
+          <Row gap={2} wrap align="center">
+            <Icon name="github" size="sm" />
+            <bdi id="bill-bonus" className={s.name}>{t('bonus.ghBonusTitle')}</bdi>
+            {bonus.v.badge && <StatusPill plain dot tone={bonus.v.badge.tone}>{say(t, bonus.v.badge.word)}</StatusPill>}
+            {bonus.v.lines.map((w) => (
+              <RowNote key={w.k}>{say(t, w)}</RowNote>
+            ))}
+          </Row>
+        </div>
+      )}
+      {receipts.length > 0 && (
+        <div className={s.receiptList}>
+          <Disclosure key={receipts.length} title={t('story.receipts')} level={2} defaultExpanded>
+            <Stack gap={2}>
+              <RowNote>{t('story.recentHint')}</RowNote>
+              <Ledger
+                label={t('story.receipts')}
+                rows={receipts.map((receipt, i) => ({
+                  id: String(receipts.length - i),
+                  label: receipt.detail,
+                  amount: receipt.amount,
+                }))}
+              />
+            </Stack>
+          </Disclosure>
+        </div>
+      )}
+    </Stack>
   );
 }
 
 function WalletTop({ t }: { t: T }) {
   const balance = useBalance();
   return (
-    <div className={s.walletTop}>
-      <div className={s.walletMain}>
-        <h2 id="bill-wallet" className={`${s.cardLabel} ${s.walletLabel}`}>
-          {t('wallet')}
+    <div className={s.walletMain}>
+      <div className={s.walletFace}>
+        <h2 id="bill-wallet" className={s.cardLabel}>
+          <Icon name="wallet" size="sm" /> {t('story.wallet')}
         </h2>
+        {!balance.isPending && !balance.isError && (
+          <p className={s.balance} data-balance="">{usd((balance.data as Balance).general)}</p>
+        )}
+      </div>
+      <div className={s.walletBody}>
         {balance.isPending ? (
           <Skeleton rows={2} variant="text" />
         ) : balance.isError ? (
-          <ErrorState size="compact" title={t('balanceErr')} onRetry={() => void balance.refetch()} />
+          <ErrorState size="sm" title={t('balanceErr')} error={balance.error} onRetry={() => void balance.refetch()} />
         ) : (
           <>
-            <p className={s.balance} data-balance="">
-              {usd((balance.data as Balance).general)}
-            </p>
-            <p className={s.cardNote}>{t('generalNote')}</p>
+            <RowNote>{t('generalNote')}</RowNote>
             <ReferralLines t={t} balance={balance.data as Balance} />
           </>
         )}
@@ -50,7 +95,7 @@ function WalletTop({ t }: { t: T }) {
 }
 
 /** Nothing at all unless the account can take part: an offer that can only be refused is noise. */
-function BonusLine({ t }: { t: T }) {
+function useBonusState() {
   const bonus = useBonus();
   const claim = useClaimBonus();
   // A rate-limited claim cools until its deadline (the server's whole wait, kept per account outside this card, so a
@@ -115,58 +160,59 @@ function BonusLine({ t }: { t: T }) {
       else setRes({ result: 'error' });
     });
   };
+  return { v, claim, bonus, setRes, onClaim };
+}
+
+function BonusCard({ t, state }: { t: T; state: NonNullable<ReturnType<typeof useBonusState>> }) {
+  const { v, claim, bonus, setRes, onClaim } = state;
   return (
-    <div className={s.walletBonus} role="group" aria-labelledby="bill-bonus" data-card="bonus">
+    <CutFrame innerClassName={s.walletBonus} role="group" aria-labelledby="bill-bonus" data-card="bonus">
       <div className={s.cardHead}>
-        <h2 id="bill-bonus" className={`${s.cardLabel} ${s.walletLabel}`}>
-          {t('bonus.ghBonusTitle')}
+        <h2 id="bill-bonus" className={s.cardLabel}>
+          <Icon name="github" size="sm" /> {t('bonus.ghBonusTitle')}
         </h2>
-        {v.badge && <StatusPill tone={v.badge.tone}>{say(t, v.badge.word)}</StatusPill>}
+        {v.badge && <StatusPill plain dot tone={v.badge.tone}>{say(t, v.badge.word)}</StatusPill>}
       </div>
       {v.lines.map((w) => (
         <p key={w.k} className={s.bonusAmount}>
           {say(t, w)}
         </p>
       ))}
-      {v.claim && (
-        <>
-          {v.note && (
-            <Band tone="warn" size="table">
-              {say(t, v.note)}
-            </Band>
-          )}
-          <div className={s.cardActions}>
-            <Button variant="secondary" busy={claim.running} isDisabled={v.cooling} onPress={onClaim}>
-              {claim.running
-                ? t('bonus.ghBonusClaiming')
-                : v.unknown
-                  ? t('bonus.ghBonusCheck')
-                  : v.retry
-                    ? t('bonus.ghBonusTryAgain')
-                    : t('bonus.ghBonusClaim')}
-            </Button>
-            {v.unknown && claim.pending && !claim.running && (
-              <HoldDismiss
-                t={t}
-                find={claim.holds}
-                onDismiss={(h) =>
-                  void claim.dismissHeld(h).then((freed) => {
-                    // A hold that moved on frees nothing: the offer stays unknown and is read again.
-                    if (freed) setRes(null);
-                    void bonus.refetch();
-                  })
-                }
-              />
-            )}
-            {v.user && (
-              <span className={s.bonusUser}>
-                {t('bonus.ghBonusAccountLabel')} <bdi>{t('bonus.handle', { user: v.user })}</bdi>
-              </span>
-            )}
-          </div>
-          <p className={s.cardNote}>{t('bonus.ghBonusTerms')}</p>
-        </>
+      {v.note && (
+        <Band tone="warn" size="table">
+          {say(t, v.note)}
+        </Band>
       )}
-    </div>
+      <Row gap={2} wrap align="center">
+        <Button variant="secondary" busy={claim.running} isDisabled={v.cooling} onPress={onClaim}>
+          {claim.running
+            ? t('bonus.ghBonusClaiming')
+            : v.unknown
+              ? t('bonus.ghBonusCheck')
+              : v.retry
+                ? t('bonus.ghBonusTryAgain')
+                : t('bonus.ghBonusClaim')}
+        </Button>
+        {v.unknown && claim.pending && !claim.running && (
+          <HoldDismiss
+            t={t}
+            find={claim.holds}
+            onDismiss={(h) =>
+              void claim.dismissHeld(h).then((freed) => {
+                // A hold that moved on frees nothing: the offer stays unknown and is read again.
+                if (freed) setRes(null);
+                void bonus.refetch();
+              })
+            }
+          />
+        )}
+        {v.user && (
+          <RowNote>
+            {t('bonus.ghBonusAccountLabel')} <bdi>{t('bonus.handle', { user: v.user })}</bdi>
+          </RowNote>
+        )}
+      </Row>
+      <RowNote>{t('bonus.ghBonusTerms')}</RowNote>
+    </CutFrame>
   );
 }

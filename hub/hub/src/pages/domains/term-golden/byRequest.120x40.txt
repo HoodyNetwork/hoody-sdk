@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › acme-storefront.com
+ Computers             │  acme-storefront.com  ● Active
+ Files                 │  Auto-renews Dec 4, 2026
+ Bots                  │
+ Email               3 │  │ @ Confirm the owner email by Nov 20, 2026 (9 days left), or Send it again  Contact support
+▌Domains               │  │   the domain stops working until you do. Open the link we
+ Board                 │  │   sent to o**@example.com.
+ Demo                  │
+ Vault                 │   Overview   DNS   Point at a computer   Orders   Transfer
+                       │  ────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────
+On atlas ▾             │  ── Transfer · acme-storefront.com ───────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  Transfer lock
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Transfer lock                   ● Managed by Hoody
+ Notes                 │  Hoody keeps this domain locked
+ AI                    │  and unlocks it for you when
+ VMs                   │  you move it away.
+                       │
+                       │
+                       │  Move to another provider                                                   [× Cancel request]
+                       │  Hoody charges nothing for leaving.
+                       │
+                       │  Your request  Requested on Nov 9, 2026. We'll email the code to the owner's address
+Account                │                o***@example.com by Nov 14, 2026.
+ Plans & Billing       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │   ✓  Request the transfer code                                                       Requested
+ Keys and tokens       │   2  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ API                   │      │ Owner's email                                                                         │
+ Notifications      26 │      │ Emailed within 5 days.                                                                │
+ Account               │      │ ───────────────────────────────────────────────────────────────────────────────────── │
+                       │      │ Hoody's DNS stops serving this domain when the transfer                [→ Export DNS] │
+ + Rent servers        │      │ completes. Export your records and move your nameservers first.                       │
+ Guide                 │      └───────────────────────────────────────────────────────────────────────────────────────┘
+ Support             2 │   3  Start the transfer at your new provider
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

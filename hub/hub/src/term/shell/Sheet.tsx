@@ -38,6 +38,7 @@ function rowLines(keys: string, label: string, keysW: number, labelW: number): L
 const SHEET_WIDTH = 78;
 const KEYS_MAX = 18;
 
+/** Hosts a sheet over the terminal page. */
 export function Sheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useStrings(shellStrings);
   const tt = useStrings(strings);

@@ -27,7 +27,7 @@
   "value.tb": "{{n}}TB",
   "value.unlimited": "트래픽 한도 미적용",
   "value.mhz": "{{n}}MHz",
-  "value.whole": "서버 한 대 단독 사용",
+  "value.whole": "Hoody와 함께하는 서버 한 대 단독 사용",
   "value.vm": "가상 머신",
   "value.category.compute": "연산량이 많은 작업",
   "value.category.memory": "메모리가 많이 필요한 작업",

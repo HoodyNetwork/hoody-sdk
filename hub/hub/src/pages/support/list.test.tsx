@@ -27,19 +27,17 @@ const loadMore = () => userEvent.click(screen.getByRole('button', { name: string
 /** The left-out note of the `dropped` state: one ticket the page could not read. */
 const DROPPED = strings['list.dropped_one'].replace('{{count}}', '1');
 
-describe("the list's notes sit in the list", () => {
-  // Above the list, as the list's own notices (ListDetailPage toolbar), not loose lines over both panes.
-  const listPane = () => screen.getByRole('region', { name: strings.title });
-  it('a ticket left out is said in the list pane, as a notice', async () => {
+describe("the list's notes sit in the page banner above the list", () => {
+  it('a ticket left out is shown as a warning notice above the list', async () => {
     await renderPage(page, { state: 'dropped' });
     const note = await screen.findByText(DROPPED, undefined, { timeout: 10000 });
-    expect(listPane()).toContainElement(note);
+    expect(table().contains(note)).toBe(false);
     expect(note.closest('[role="status"],[role="alert"]')).not.toBeNull();
   });
-  it('the unchecked replies note is said in the list pane, as a notice', async () => {
+  it('the unchecked replies note is shown as a status notice above the list', async () => {
     await renderPage(page, { state: 'badgePartial' });
     const note = await screen.findByText(strings['list.badgePartial'], undefined, { timeout: 10000 });
-    expect(listPane()).toContainElement(note);
+    expect(table().contains(note)).toBe(false);
     expect(note.closest('[role="status"]')).not.toBeNull();
   });
   // The notes are absent when nothing calls for them.
@@ -71,11 +69,23 @@ describe("the list's notes sit in the list", () => {
     expect(screen.queryByText(DROPPED)).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: strings['filter.waitingSupport'] }));
     const note = await screen.findByText(DROPPED, undefined, { timeout: 10000 });
-    expect(listPane()).toContainElement(note);
+    expect(note.closest('[role="status"],[role="alert"]')).not.toBeNull();
   });
 });
 
 describe('the list is the API order, paged by cursor', () => {
+  it('expands a complete list in place with no further request, preserving ticket order', async () => {
+    await renderPage(page);
+    const more = await screen.findByRole('button', { name: 'Show more' }, { timeout: 10000 });
+    const first = shownSubjects();
+    expect(first).toHaveLength(6);
+    const reads = listReads().length;
+    await userEvent.click(more);
+    expect(shownSubjects()).toEqual([...first, String(T_LONG.subject)]);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+    expect(listReads()).toHaveLength(reads);
+  });
+
   it('keeps the API order on page one and appends page two after it, never re-sorted', async () => {
     await renderPage(page, { state: 'apiOrder' });
     await screen.findByText(API_ORDER[0]!, undefined, { timeout: 10000 });
@@ -164,8 +174,8 @@ describe('reads that follow a thread', () => {
   it('opening an unread ticket reads the list again: its unread mark goes', async () => {
     await renderPage(page);
     await screen.findByText(String(T_WAITING.subject), undefined, { timeout: 10000 });
-    // Rows with a mark: beside a ticket the rail draws it in the lead column, and the name cell's copy stays in the DOM, hidden by CSS.
-    const marks = () => new Set(screen.queryAllByRole('img', { name: strings.unread }).map((el) => el.closest('tr, [role="row"]'))).size;
+    // Rows with a kit UnreadMark: count unique table rows carrying the screen-reader unread label.
+    const marks = () => new Set(screen.queryAllByText(strings.unread).map((el) => el.closest('tr, [role="row"]'))).size;
     const unreadBefore = marks();
     await userEvent.click(screen.getByText(String(T_WAITING.subject)));
     await screen.findByText(/We restarted the host/, undefined, { timeout: 10000 });

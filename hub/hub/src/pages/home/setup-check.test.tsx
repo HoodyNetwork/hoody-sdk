@@ -77,9 +77,10 @@ describe('home: the free-server check', () => {
     }
     expect(within(panel).queryByRole('button', { name: strings['setup.check.noPhone'] }) !== null).toBe(kind === 'checkPhone');
     expect(accents()).toBeLessThanOrEqual(1);
-    // Its content sits at the top beside the picture, so what opens in it grows downward and nothing above moves.
-    const row = panel.closest('[class*="rowStart"]');
-    expect(row !== null).toBe(kind !== 'checkRefused');
+    // Every check state draws arrival scene artwork (muted still art when refused).
+    const art = panel.querySelector('[data-art]');
+    expect(art).not.toBeNull();
+    if (kind === 'checkRefused') expect(art?.getAttribute('data-art')).toBe('muted');
     // The page's one card: all of it shows, nothing scrolls inside it.
     expect(panel.closest('section')!.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
     // Reading the state sends nothing.
@@ -96,7 +97,8 @@ describe('home: the free-server check', () => {
     await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting() });
     const start = await screen.findByRole('button', { name: strings['setup.check.start'] });
     start.click();
-    expect(await screen.findByText(strings['setup.check.running'].replace('{{code}}', 'K7Q2'))).toBeInTheDocument();
+    expect(await screen.findByText(strings['setup.check.runningPlain'])).toBeInTheDocument();
+    expect(screen.getByText('K7Q2')).toBeInTheDocument();
     expect(sent.start).toBe(1);
     expect(opened).toHaveLength(1);
     expect(opened[0]).toMatch(new RegExp(`/auth/challenge#${TOKEN}\\.${BROWSER}$`));
@@ -146,7 +148,8 @@ describe('home: the free-server check', () => {
     expect(await screen.findByText(strings['setup.check.failed'])).toBeInTheDocument();
     screen.getByRole('button', { name: strings['setup.check.tryAgain'] }).click();
     await waitFor(() => expect(sent.start).toBe(2));
-    expect(await screen.findByText(strings['setup.check.running'].replace('{{code}}', 'K7Q2'))).toBeInTheDocument();
+    expect(await screen.findByText(strings['setup.check.runningPlain'])).toBeInTheDocument();
+    expect(screen.getByText('K7Q2')).toBeInTheDocument();
   });
 
   it('the poll: an expired check says so and offers Start the check', async () => {
@@ -160,7 +163,8 @@ describe('home: the free-server check', () => {
     await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting({ poll: () => ({ status: 202, body: { statusCode: 202, error: 'CLAIM_CHECK_PENDING', data: { state: 'issued', expires_in: 800, interval: 2, phone_required: true } } }) }) });
     (await screen.findByRole('button', { name: strings['setup.check.start'] })).click();
     expect(await screen.findByText(strings['setup.checkPhone.body'])).toBeInTheDocument();
-    expect(screen.getByText(strings['setup.check.running'].replace('{{code}}', 'K7Q2'))).toBeInTheDocument();
+    expect(screen.getByText(strings['setup.check.runningPlain'])).toBeInTheDocument();
+    expect(screen.getByText('K7Q2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['setup.check.openAgain'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['setup.check.noPhone'] })).toBeInTheDocument();
   });
@@ -175,8 +179,8 @@ describe('home: the free-server check', () => {
     expect(within(panel).getByText(strings['setup.check.whyPhone.short'])).toBeInTheDocument();
     // The panel shows all of itself, the open answer too: nothing scrolls inside it.
     expect(panel.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
-    // The whole answer is the page's one question, "Why a phone?", linked from the short one; both paragraphs.
-    expect(within(panel).getByRole('link', { name: strings['faq.whyPhone.q'] })).toBeInTheDocument();
+    // The whole answer is the page's one question, "Why a phone?", linked inline from the short one; both paragraphs.
+    expect(within(panel).getByRole('link', { name: strings['setup.check.learnMore'] })).toBeInTheDocument();
     const [first, second] = strings['faq.whyPhone.a'].split('\n\n');
     const q = screen.getAllByRole('button', { name: strings['faq.whyPhone.q'] }).find((b) => !panel.contains(b))!;
     if (q.getAttribute('aria-expanded') !== 'true') await userEvent.click(q);
@@ -207,7 +211,7 @@ describe('home: the free-server check', () => {
     expect(sent.start).toBe(0);
   });
 
-  it('refused: the message written for the person as plain text, Open Support, no picture', async () => {
+  it('refused: the message written for the person as plain text, Open Support, muted picture', async () => {
     await renderPage(page, { state: 'checkRefusedMessage', realm: 'all', rules: counting() });
     expect(await screen.findByText(strings['setup.checkRefused.body'])).toBeInTheDocument();
     const msg = screen.getByText('Only one free server per person. Your other account already has one.');
@@ -216,7 +220,8 @@ describe('home: the free-server check', () => {
     expect(support).not.toBeNull();
     expect(support!.getAttribute('href')).toContain('/support');
     const card = panelOf('checkRefused')!.closest('section') as HTMLElement;
-    expect(card.querySelector('[data-world-art]')).toBeNull();
+    expect(card.querySelector('[data-art]')?.getAttribute('data-art')).toBe('muted');
+    expect(card.querySelector('[data-wait-art], [data-world-art]')).toBeNull();
   });
 
   it.each(['checkPassed', 'checkReview'] as const)('%s offers no press and says no time', async (kind) => {
@@ -224,7 +229,9 @@ describe('home: the free-server check', () => {
     await screen.findByText(strings[`setup.${kind}.title`]);
     const panel = panelOf(kind)!;
     expect(within(panel).queryAllByRole('button')).toHaveLength(0);
-    expect(panel.textContent).not.toMatch(/\d/);
+    const plansPrefix = strings['setup.waiting.plansFrom'].split('{{price}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const withoutPrice = (panel.textContent ?? '').replace(new RegExp(`${plansPrefix}[^/]+/mo`, 'g'), '');
+    expect(withoutPrice).not.toMatch(/\d/);
   });
 
   it('a claim refused because the check is now needed: one send, then the check card, no failure line', async () => {

@@ -21,7 +21,7 @@ test('the button opens its confirm, and the confirm starts the new purchase with
   const open = await t.settle();
   // The danger confirm is up: its title, and what a second purchase can do.
   expect(open).toContain('Start a new purchase?');
-  expect(open.replace(/\s+/g, ' ')).toContain('charge you twice');
+  expect(open.replace(/\s+/g, ' ')).toContain('pay twice');
   expect(started).toEqual([]);
   t.renderer.destroy();
 });

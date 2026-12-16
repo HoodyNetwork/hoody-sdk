@@ -5,6 +5,7 @@
 .reply { min-width: 0; }
 
 .prose {
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -28,40 +29,56 @@
   list-style: disc outside;
 }
 
-.olist { list-style-type: decimal; }
+.olist { padding-inline-start: var(--sp-6); list-style-type: decimal; }
 .list > li + li { margin-block-start: var(--sp-1); }
-.list > li::marker { color: var(--hx-muted); }
+.list > li::marker { color: var(--hx-muted); font-weight: var(--fw-semibold); }
+.list > li { padding-inline-start: var(--sp-1); }
 
 .quote {
   margin: 0;
   padding-inline-start: var(--sp-3);
-  border-inline-start: var(--bw-2) solid var(--hx-line-2);
+  border-inline-start: var(--bw-notice) solid var(--hx-line-strong);
   color: var(--hx-muted);
 }
 
 .quote > * + * { margin-block-start: var(--sp-2); }
 
-.tableWrap { overflow-x: auto; }
+.tableWrap { min-inline-size: 0; max-inline-size: 100%; }
 
 .table {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
   border-collapse: collapse;
+  background: var(--hx-card);
   font: var(--t-body);
 }
 
 .table th,
 .table td {
-  padding: var(--pad-row-y) var(--pad-row-x);
+  padding: var(--sp-2);
   border: var(--bw) solid var(--hx-line);
   text-align: start;
   vertical-align: top;
 }
 
-.table th { background: var(--hx-fill); font-weight: var(--fw-semibold); }
+.table tbody tr:nth-child(even) { background: var(--hx-table-head-bg); }
+.table th { background: var(--hx-fill); font-weight: var(--fw-semibold); white-space: nowrap; }
+
+.cellContent {
+  display: block;
+  inline-size: max-content;
+  max-inline-size: 32ch;
+  overflow-wrap: anywhere;
+}
+
+.table th > .cellContent { max-inline-size: none; }
 
 .icode {
   padding: 0 var(--sp-1);
   border-radius: var(--r-1);
-  background: var(--hx-fill);
+  background: var(--hx-selected);
   font: var(--fw-regular) 12.5px/20px var(--font-mono);
 }
 
@@ -73,72 +90,61 @@
   min-width: 0;
 }
 
-.codeWrap > figure { width: 100%; font: var(--fw-regular) 12.5px/20px var(--font-mono); }
+.codeWrap > figure {
+  inline-size: 100%;
+  font: var(--fw-regular) var(--fs-md)/var(--lh-box-body) var(--font-mono);
+}
 
-.codeLang {
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+.prose .codeWrap {
+  padding: var(--sp-2);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
 }
 
 .caret {
   display: inline-block;
-  width: var(--bw-2);
-  height: 1.1em;
+  inline-size: var(--gap-dot);
+  block-size: 1em;
   margin-inline-start: var(--sp-half);
   background: var(--hx-ink);
   vertical-align: text-bottom;
-  animation: caretBlink var(--dur-blink) steps(1) infinite;
+  animation: caretBlink var(--dur-blink) var(--ease-in-out) infinite;
 }
 
 /* Reply rhythm, from the kit spacing tokens: --sp-3 between blocks; a heading leaves
-   --gap-section above it (none first) and --sp-2 to its content; a rule leaves --sp-4 on both sides. */
+   --sp-4 above it (none first) and --sp-2 to its content; a rule leaves --sp-4 on both sides. */
 .prose > * + * { margin-block-start: var(--sp-3); }
 .prose > .h + * { margin-block-start: var(--sp-2); }
-.prose > * + .h { margin-block-start: var(--gap-section); }
+.prose > * + .h { margin-block-start: var(--sp-4); }
 .prose > .hr { margin-block: var(--sp-4); }   /* below it too: collapses with the next block's --sp-3, and holds when last */
 .prose > .hr:first-child { margin-block-start: 0; }
 .prose > .caret { margin-block-start: 0; }
 
 @keyframes caretBlink {
-  50% { opacity: 0; }
+  50% { opacity: 0.2; }
 }
 
 /* The turn's foot: its actions at the start, under the text they act on (Copy, the host's turn menu: frameless icons), then
-   cost and time, quiet text, at the end. One row as tall as an icon's press area. */
+   cost and time in quiet text. One row as tall as an icon's press area. */
 .replyFoot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
-  min-height: var(--icon-hit);
+  min-block-size: var(--icon-hit);
   margin-block-start: var(--sp-1);
-
-  /* The first icon's glyph lines up with the text above it: the foot starts half an icon button's padding early (the button
-     is max(--btn-h-sm, --icon-hit) wide around an --icon-md glyph, so this holds on a coarse pointer too). Never so early
-     that the focus ring (2 * --bw-2) leaves the log's side inset (--conv-inset, SessionView; the Ask column's is --sp-4):
-     on a phone's touch-sized button the glyph then sits a little in, and the ring is never cut. */
-  margin-inline-start: max(
-    calc((var(--icon-md) - max(var(--btn-h-sm), var(--icon-hit))) / 2),
-    calc(2 * var(--bw-2) - var(--conv-inset, var(--sp-4)))
-  );
-  color: var(--hx-muted);
+  color: var(--hx-muted-text);
   font: var(--t-small);
 }
 
-/* The actions are quiet: a row of them under every reply is too much to see at once. With a mouse they show while the pointer
-   is on the reply or focus is inside it (Tab still reaches them, and they show on focus), on the newest turn (SessionView marks
-   it data-latest), and while the turn menu is open; without hover (touch) they always show. Only opacity changes: their room is
-   always kept, so nothing moves. Code blocks keep their own Copy. */
-.replyFoot > button { transition: opacity var(--dur-hover) var(--ease-out); }
-
-@media (hover: hover) {
-  .reply:not(:hover, :focus-within, [data-latest] *) .replyFoot:not([data-menu-open]) > button { opacity: 0; }
+/* Keep actions visible on touch and while their menu is open. Tab focus reveals them on a fine pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .reply:not(:hover, :focus-within) .replyFoot:not([data-menu-open]) > button {
+    opacity: 0;
+  }
 }
 
-/* Pushes cost and time to the end of the foot. */
-.replyGap { flex: 1 1 0; min-width: 0; }
 .replyMeta { font-variant-numeric: tabular-nums; }
 
 /* ---- cards ---- */
@@ -146,39 +152,51 @@
 /* A card that waits for the person: the notice shape (a frame and a bar at the start), in the accent. The bar is a real border, so
    it shows in forced colours. */
 .card {
+  container: decision / inline-size;
+  min-inline-size: 0;
   position: relative;
   padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
+  border: var(--bw) solid var(--hx-panel-line);
   border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);
-  border-radius: var(--r-2);
-  background: var(--hx-raised);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
   animation: cardRise var(--dur-enter) var(--ease-out);
 }
 
 @keyframes cardRise {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(var(--sp-1)); }
 }
 
 .needsYou {
-  display: block;
-  margin-block-end: var(--sp-1);
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  margin-block-end: var(--sp-2);
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
+}
+
+.needsYou::before {
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: 50%;
+  background: var(--hx-warn);
+  content: '';
 }
 
 .cardHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
 }
 
 .cardTitle {
-  flex: 1 0 auto;
+  flex: 1 1 100%;
+  min-inline-size: 0;
   margin: 0;
-  font: var(--t-body-strong);
+  font: var(--t-group);
+  overflow-wrap: anywhere;
 }
 
 .cardAct {
@@ -240,10 +258,14 @@
 }
 
 .pathChip {
+  box-sizing: border-box;
+  max-inline-size: 100%;
   padding: 0 var(--sp-2);
   border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   font: var(--t-mono);
+  overflow-wrap: anywhere;
+  direction: ltr;
 }
 
 /* A narrow conversation (SessionView's xs size class) stacks the actions full width; the kit Button keeps its own 44 px coarse floor. */
@@ -251,8 +273,79 @@
   display: flex;
   flex-direction: var(--conv-card-actions-dir, row);
   flex-wrap: wrap;
-  align-items: var(--conv-card-actions-align, center);
+  align-items: var(--conv-card-actions-align, flex-end);
   gap: var(--sp-2);
+  min-inline-size: 0;
+
+  /* The secondary text actions follow the explanation's type scale. */
+  font: var(--t-small);
+}
+
+.cardActions [data-text-button] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.scope {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.denyGroup,
+.sessionAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.sessionAction { max-inline-size: min(100%, 34ch); }
+
+@container decision (width < 600px) {
+  .cardActions { flex-direction: column; align-items: stretch; }
+  .denyGroup, .sessionAction { align-items: stretch; }
+  .sessionAction { max-inline-size: 100%; }
+  .denyGroup > a, .denyGroup > button:not(:first-child) { align-self: flex-start; }
+}
+
+@container decision (width >= 600px) {
+  .approvalActions {
+    display: grid;
+    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .sessionAction, .denyGroup { display: contents; }
+
+  .sessionAction > .scope { grid-area: 1 / 1 / auto / -1; }
+
+  .approvalActions > button:first-child,
+  .sessionAction > button,
+  .denyGroup > button:first-child { grid-row: 2; }
+
+  .denyGroup > :nth-child(2) { grid-area: 3 / 1 / auto / -1; }
+  .denyGroup > button:nth-child(2) {
+    grid-area: 2 / -2;
+    place-self: center start;
+  }
+  .approvalActions:not(:has(.sessionAction)) .denyGroup > button:nth-child(2) {
+    grid-column: 3 / -1;
+  }
+  .allowAll { justify-self: start; }
+  .allowAll { grid-area: 4 / 1 / auto / -1; }
+}
+
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  background: var(--hx-fill);
+  font: var(--t-small);
 }
 
 .cardUnknown {
@@ -265,42 +358,38 @@
   font: var(--t-small);
 }
 
-.qGroup { display: flex; flex-direction: column; gap: var(--sp-2); }
+.qGroup { display: flex; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; }
+.qGroup + .qGroup { padding-block-start: var(--sp-3); border-block-start: var(--bw) solid var(--hx-line); }
 .qRadios > :first-child { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
 
 /* A decided approval or answer: one row of the activity ledger (mark, what was decided, about what). */
 .decided {
   display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: var(--icon-hit);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  min-block-size: var(--icon-hit);
   margin: 0;
-  color: var(--hx-muted);
+  color: var(--hx-muted-text);
   font: var(--t-small);
 }
 
-.decided > span { flex: none; white-space: nowrap; }
-.decided > svg { flex: none; color: var(--hx-ok); }
-.decidedNo > svg { color: var(--hx-danger); }
-.decidedWhat { flex: none; color: var(--hx-ink); }
-
-.decided > .decidedText {
-  flex: 0 1 auto;
-  overflow: hidden;
-  min-width: 0;
-  font-family: var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.decided > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.decided > svg { flex: none; align-self: center; color: var(--hx-muted-text); }
+.decided:is([data-decision=once], [data-decision=session]) > svg { color: var(--hx-ok); }
+.decided[data-decision=deny] > svg { color: var(--hx-danger-text); }
+.decidedWhat { color: var(--hx-ink); }
+.decided > .decidedText { flex: 0 1 auto; font-family: var(--font-mono); }
 
 /* ---- composer ---- */
 .composerWrap {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   padding: 0 var(--sp-3) var(--sp-3);
   padding-block-end: max(var(--sp-3), env(safe-area-inset-bottom));
+  container: draft / inline-size;
 }
 
 /* Composer `flush`: the host's column is the inset (the AI page's New chat). */
@@ -317,13 +406,13 @@
   justify-content: space-between;
   gap: var(--sp-1) var(--sp-2);
   margin: 0;
-  padding: 0 var(--sp-1);
-  color: var(--hx-muted);
+  padding: 0;
+  color: var(--hx-muted-text);
   font: var(--t-small);
 }
 
 /* A note that waits on something shows the kit spinner before its words. */
-.composerNoteBusy {
+.composerNoteLead {
   justify-content: flex-start;
 }
 
@@ -339,56 +428,117 @@
 .warnText { color: var(--hx-warn); }
 
 .composer {
-  /* The "/" menu (SlashMenu.module.css) is drawn above the box, from its edges. */
+  /* Anchor the completion list to the draft. */
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding-block: var(--sp-2);
-  padding-inline: var(--sp-3) var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) 0;
 
   /* The page's main control, drawn as every kit field box is (forms/fieldBox.module.css): the field line (3:1 beside the card)
      on the field ground, so it reads as where to type, not as a slab or as one more message. */
   border: var(--bw) solid var(--ctl-line-field);
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
   background: var(--field-bg);
-  transition: background-color 600ms var(--ease-out);
+  transition: background-color var(--dur-enter) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
 }
 
-/* Text entry shows the kit focus ring while anything in the box has focus (the field box recipe, forms/fieldBox.module.css). */
-.composer:focus-within { box-shadow: var(--focus-ring); }
+/* The field owns the ring while typing. Tab to a control and only that control shows focus. */
+.composer:has(> .input:focus) {
+  border-color: transparent;
+  box-shadow: var(--focus-ring);
+}
+.composer:hover:not(:focus-within) { border-color: var(--field-line-hover); }
 
 /* Forced colours drop box-shadow: a solid Highlight outline instead, as on every kit field. */
 @media (forced-colors: active) {
-  .composer:focus-within {
+  .composer:has(> .input:focus) {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
   }
 }
 
-/* The plate (the AI start page): framed on three sides in the panel line; the host's strip under it draws the fourth. After
-   `.composer` so its frame wins; the focus rule above still rings it. */
-.plate {
-  border-color: var(--hx-panel-line);
-  border-block-end-width: 0;
-  border-radius: 0;
+/* The larger starting field still grows and scrolls under the same rule as the transcript's draft. */
+.plate .input { min-block-size: calc(3 * var(--lh-box-heading)); }
+
+/* The starting draft has the suggestion area below it, and little space above the heading. */
+.plate > [data-slash-menu] {
+  inset-block-start: calc(100% + var(--sp-2));
+  inset-block-end: auto;
 }
 .flash { background: var(--hx-acc-soft); transition: none; }
 
 .input {
   overflow-y: auto;
-  min-height: 22px;
+  min-block-size: calc(2 * var(--lh-box-heading));
   max-height: min(176px, 40cqb);
   padding: 0;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--hx-ink);
-  font: var(--fw-regular) 14px/22px var(--font-text);
+  font: var(--fw-regular) var(--fs-lg)/var(--lh-box-heading) var(--font-text);
   resize: none;
 }
 
 .input::placeholder { color: var(--hx-faint); }
+
+/* Composer `inline`: one row, the draft beside its end controls (Talk, Send), no strip under it. Empty it is one line, as
+   tall as the controls; it grows with the text to the same cap, the controls staying at its bottom end. The controls'
+   own height sets the line's padding, so a coarse pointer's taller controls keep the text centred beside them. */
+.composer.inline {
+  --inline-ctl: var(--ctl-h);
+
+  flex-flow: row wrap;
+  align-items: flex-end;
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-1);
+  padding-inline-start: var(--sp-3);
+}
+
+.inline > .input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  min-block-size: var(--inline-ctl);
+  padding-block: calc((var(--inline-ctl) - var(--lh-box-heading)) / 2);
+}
+
+/* Everything else in the box (an attached note, file chips, the host's panel) takes a whole line of its own. */
+.inline > :not(.input, .actionRow) { flex-basis: 100%; }
+
+.inline > .actionRow {
+  flex: none;
+  flex-wrap: nowrap;
+  min-block-size: 0;
+  margin-block: 0;
+  margin-inline: auto 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.inline .actionStart:empty { display: none; }
+
+/* Talk on: its bar is a slim line under the draft, as wide as the box (no grey strip). */
+.inline > .actionLive {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  padding-block-end: var(--sp-1);
+}
+
+@media (pointer: coarse) {
+  .composer.inline { --inline-ctl: max(var(--ctl-h), var(--touch-min)); }
+}
+
+/* An attached note (`attached`): the box's own first line, quiet, a small warning mark before a warning's words. */
+.composerNote.noteAttached {
+  justify-content: flex-start;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0 0;
+  color: var(--hx-muted);
+}
+
+.noteMark { flex: none; }
 
 .actionRow {
   display: flex;
@@ -396,7 +546,55 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
-  min-height: 32px;
+  min-block-size: var(--ctl-h-sm);
+  padding: var(--sp-2);
+  margin-inline: calc(-1 * var(--sp-3));
+  border-block-start: var(--bw) solid var(--hx-line);
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+  background: var(--hx-table-head-bg);
+}
+
+.actionStart button:not([data-hovered], [data-pressed], [data-focus-visible], [data-open]) {
+  background: var(--hx-card);
+  border-color: var(--hx-panel-line);
+}
+
+.actionEnd .sendHint { color: var(--hx-muted); }
+
+@container draft (width < 600px) {
+  .input { min-block-size: var(--ctl-h-sm); }
+  .actionEnd .sendHint { display: none; }
+}
+
+/* On a phone the two shortcuts sit next to the new draft. Pickers get the whole bottom line beside Send.
+   DOM and keyboard order stay draft, add, commands, agent, model, options, Send. */
+@container draft (width < 480px) {
+  .plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--sp-2) var(--sp-1);
+    padding: var(--sp-2);
+  }
+
+  .plate .actionRow,
+  .plate .actionStart { display: contents; }
+  .plate .input { min-block-size: var(--sp-10); padding-block-start: var(--sp-1); }
+  .plate .attList { grid-column: 1 / -1; }
+  .plate .actionFit > :last-child { grid-column: 1 / 3; }
+  .plate .actionFit > :last-child > button { padding-inline: var(--sp-1); }
+  .plate .actionEnd { grid-column: 3; }
+  .plate .actionRow:has(.counter) .actionEnd { grid-column: 1 / -1; }
+}
+
+@media (pointer: coarse) {
+  .input { font-size: calc(var(--fs-lg) + var(--sp-px)); }
+  .actionEnd .sendHint { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .attChip { animation: cardRise var(--dur-enter) var(--ease-out); }
+  .actionEnd > button[data-pressed] { transform: scale(0.96); }
 }
 
 .autoChip { min-width: 0; font: var(--t-small); }
@@ -437,11 +635,24 @@
    (counter, Send) leaves, never more, and its chips shrink, their labels ending in an ellipsis. */
 .actionFit { flex: 1 1 0; }
 
+/* Keep the mode whole beside Send. A longer translation or the counter moves Send to the next line. */
+.actionFit:has([data-approval-mode]) {
+  flex-basis: auto;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+
+@container draft (width < 480px) {
+  .composer .actionFit button[data-approval-mode] { padding-inline: var(--sp-1); }
+}
+
 /* Images and text files with a message: in the composer, and on the sent message. */
 .attList {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-1);
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -451,19 +662,21 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  max-width: 100%;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: var(--sp-1);
   padding-inline: var(--sp-2) var(--sp-1);
-  border: var(--bw) solid var(--hx-line);
+  border: var(--bw) solid var(--hx-panel-line);
   border-radius: var(--r-1);
-  background: var(--hx-fill);
+  background: var(--hx-table-head-bg);
   white-space: normal;
 }
 
 .attThumb {
   flex: none;
-  width: 32px;
-  height: 32px;
+  inline-size: var(--sp-7);
+  block-size: var(--sp-7);
   border-radius: var(--r-1);
   object-fit: cover;
 }
@@ -486,8 +699,8 @@
 }
 
 .attList[data-big] .attThumb {
-  width: 64px;
-  height: 64px;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
 }
 
 .attFull {
@@ -517,15 +730,14 @@
 .attText {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .attName {
-  overflow: hidden;
-  max-width: 180px;
-  font: var(--t-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-inline-size: 100%;
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .attMeta {

@@ -7,6 +7,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flagged } from '@kit/format';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
@@ -65,14 +66,14 @@ describe('switcher triggers: shown words, then what they are for', () => {
 
   it('phone chip while switching: the shown name, then where it is going', () => {
     mount(<PhoneContext />, { switchingTo: OTHER });
-    expect(trigger('context')).toHaveAccessibleName('box-one Realm and computer, switching to Home');
+    expect(trigger('context')).toHaveAccessibleName('box-one Running Realm and computer, switching to Home');
   });
 
-  it('computer: "box-one Computer"; its description tells the facts without the name again', () => {
+  it('computer: "box-one Running Computer"; its description tells the facts without the name again', () => {
     mount(<ComputerSwitcher />);
     const el = trigger('computer');
-    expect(el).toHaveAccessibleName('box-one Computer');
-    expect(el).toHaveAccessibleDescription('Lab, 🇸🇬 Singapore, Running');
+    expect(el).toHaveAccessibleName('box-one Running Computer');
+    expect(el).toHaveAccessibleDescription(`Lab, ${flagged('🇸🇬', 'Singapore')}`);
   });
 
   it('computer, list loading: the loading words, then "Computer", and no description', () => {
@@ -82,9 +83,9 @@ describe('switcher triggers: shown words, then what they are for', () => {
     expect(el).not.toHaveAttribute('aria-describedby');
   });
 
-  it('phone context chip: "box-one Realm and computer"', () => {
+  it('phone context chip: "box-one Running Realm and computer"', () => {
     mount(<PhoneContext />);
-    expect(trigger('context')).toHaveAccessibleName('box-one Realm and computer');
+    expect(trigger('context')).toHaveAccessibleName('box-one Running Realm and computer');
   });
 
   it('phone context chip, no computer: the realm, then "Realm and computer"', () => {

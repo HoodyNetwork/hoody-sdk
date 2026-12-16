@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootFixtureCore, queryClient } from '@core';
 import { resetChanges } from '@core/changes';
-import { render, screen } from '@app/testing';
+import { render } from '@app/testing';
 // eslint-disable-next-line no-restricted-imports -- a test harness
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { Row as ProgramRow } from './logic';
@@ -34,7 +34,11 @@ const tree = (p: P) => (
     <Detail {...p} />
   </QueryClientProvider>
 );
-const stop = () => screen.getAllByRole('button', { name: /^Restart port 8000/ })[0] as HTMLElement;
+const stop = () => {
+  const item = document.querySelector('[data-hub-item="8000"]') as HTMLElement | null;
+  if (!item) throw new Error('no port 8000 item');
+  return item.querySelector('button[aria-label="More actions"]') as HTMLElement;
+};
 
 beforeEach(() => {
   resetChanges();

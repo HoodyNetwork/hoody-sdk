@@ -76,4 +76,5 @@ export function useReportPageHeader(node: RefObject<unknown>): void {
   }, [node]);
 }
 
+/** Follows the visibility of the current page header. */
 export const usePageHeaderShown = (): boolean => useSyncExternalStore(subscribe, read, read);

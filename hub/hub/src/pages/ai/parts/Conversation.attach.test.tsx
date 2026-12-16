@@ -49,10 +49,10 @@ const bigPng = (name: string, n: number) => { const b = new Uint8Array(n); b.set
 const txt = (name: string, body: string) => new File([body], name, { type: 'text/plain' });
 
 interface Fake { p: ActiveConversationProvider; send: ReturnType<typeof vi.fn>; setFacts(f: CapFacts, confirmed?: boolean): void }
-function fake(answer: (d: Draft) => Promise<SendOutcome>, facts: CapFacts = IDLE): Fake {
+function fake(answer: (d: Draft) => Promise<SendOutcome>, facts: CapFacts = IDLE, gates: ConvSnapshot['gates'] = []): Fake {
   let f = facts;
   const subs = new Set<() => void>();
-  let snap: ConvSnapshot = { facts: f, title: 'Fix the cart total', gates: [], meta: { computer: HANDLE, realm: PERSONAL, status: 'idle' }, blocks: [], turnConfirmed: true };
+  let snap: ConvSnapshot = { facts: f, title: 'Fix the cart total', gates, meta: { computer: HANDLE, realm: PERSONAL, status: 'idle' }, blocks: [], turnConfirmed: true };
   const send = vi.fn((d: Draft) => answer(d));
   const p: ActiveConversationProvider = {
     open(_account, ref) {
@@ -554,7 +554,81 @@ describe('images and text files in the AI tab composer', () => {
       expect(lastDraft(h).text).toBe('use the staging database');
     });
 
-    it('a typed message while a QUESTION waits says it is read after the answer, and never names Deny (a question card has none)', async () => {
+    const question = {
+      key: 'day', ref: { id: 'day', generation: 1 }, helper: false, addressing: false, held: null, decision: null,
+      gate: { kind: 'question' as const, question: 'Which day?', risk: '', options: ['Saturday', 'Sunday'] },
+    };
+    it('explains the question before typing and preserves queue, decline, and send decisions', async () => {
+      const waiting: CapFacts = { ...RUNNING, gate: 'question', skipQuestion: 'next_step' };
+      const h = fake(async () => ({ k: 'done' }), waiting, [question]);
+      await open(h);
+      expect(box()).toHaveAccessibleDescription(strings['conv.gate.skipQuestion']);
+      expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeDisabled();
+
+      await add(png('report.png'));
+      await type('Send this after the turn');
+      await pressSend();
+      expect(screen.getByText(strings['conv.queued.onGate'])).toBeTruthy();
+      expect(h.send).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByText(question.gate.question)).toBeVisible();
+      fireEvent.click(screen.getByRole('button', { name: kc['agent.decline'] }));
+      await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+      expect(lastDraft(h)).toEqual({ text: kc['agent.declineMessage'], decline: question.ref });
+      expect(box()).toHaveValue('Send this after the turn');
+
+      h.setFacts(IDLE);
+      await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
+      expect(lastDraft(h)).toMatchObject({ text: 'Send this after the turn', images: [{ name: 'report.png' }] });
+      h.setFacts(IDLE);
+      expect(h.send).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['Show the last report.', '/home/ada/reports/weekly.csv'])('warns that sending %s skips the question without a radio selection', async (draft) => {
+      const h = fake(async () => ({ k: 'done' }), { ...RUNNING, gate: 'question', skipQuestion: 'next_step' }, [question]);
+      await open(h);
+      await type(draft);
+      expect(box()).toHaveAccessibleDescription(strings['conv.gate.skipQuestion']);
+      await pressSend();
+      await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+      expect(lastDraft(h).text).toBe(draft);
+    });
+
+    it('Cancel belongs to the question, leaving a typed message in the composer', async () => {
+      const h = fake(async () => ({ k: 'done' }), { ...RUNNING, gate: 'question', skipQuestion: 'next_step' }, [question]);
+      await open(h);
+      await type('Keep this draft');
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: kc['agent.decline'] }));
+      await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+      expect(lastDraft(h)).toEqual({ text: kc['agent.declineMessage'], decline: question.ref });
+      expect(box()).toHaveValue('Keep this draft');
+    });
+
+    it('a turn that cannot skip a question keeps the wait note and offers no Cancel', async () => {
+      const h = fake(async () => ({ k: 'done' }), { ...RUNNING, gate: 'question' }, [question]);
+      await open(h);
+      await type('Keep working');
+      expect(box()).toHaveAccessibleDescription(strings['conv.gate.waitsQuestion']);
+      expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    });
+
+    it('a refused decline keeps the comment and explains the refusal on the card', async () => {
+      const h = fake(async () => ({ k: 'refused', code: 'not_sent' }), { ...RUNNING, gate: 'question', skipQuestion: 'turn_end' }, [question]);
+      await open(h);
+      await type('Keep this draft');
+      expect(box()).toHaveAccessibleDescription(strings['conv.gate.skipTurnEnd']);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      const comment = screen.getByRole('textbox', { name: kc['agent.comment'] });
+      fireEvent.change(comment, { target: { value: 'Later' } });
+      fireEvent.click(screen.getByRole('button', { name: kc['agent.decline'] }));
+      expect(await screen.findByText(kc['agent.declineRefused'])).toBeTruthy();
+      expect(comment).toHaveValue('Later');
+      expect(box()).toHaveValue('Keep this draft');
+    });
+
+    it('a question without an actionable card makes no promise to skip it', async () => {
       const h = fake(async () => ({ k: 'done' }), { ...RUNNING, gate: 'question' });
       await open(h);
       await type('the second option');

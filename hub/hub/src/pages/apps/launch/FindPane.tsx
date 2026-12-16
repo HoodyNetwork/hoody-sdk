@@ -1,15 +1,15 @@
 // Launch an app, shared by Programs' drawer (variant 'table'), the Board's Add a program panel
-// (variant 'list') and Files' Launch an app here (the Board panel with `cwd`). One subtitle says which computer and how
-// a program opens; the mode is Find an app | From GitHub (From GitHub is the GitHubPane, unchanged). Find an app has one
-// search and one Category filter (kit FilterChips). Below FIND_MIN letters it shows sections: what was opened recently on
+// (variant 'list') and Files' Launch an app here (the Board panel with `cwd`). The subtitle names the computer.
+// The embedded launcher switches between Find an app and From GitHub (GitHubPane). Find an app has one
+// search and one Category menu. Below FIND_MIN letters it shows sections: what was opened recently on
 // this computer, the coding agents, the ready-to-install apps by category, Install from GitHub, and where else a typed name is
 // looked for. From FIND_MIN letters every source is searched and the results are grouped by where they come from.
 // Each row has Open as its one inline action and Options in its ⋯ menu (std row actions); Open goes
 // through the launcher's one send (useApps). As Programs' picker (`pick`, the drawer) the mode leaves the body for the
-// drawer (From GitHub is a step with the drawer's Back): a press on a row picks it (a radio per row, one
+// drawer (From GitHub is a step with the drawer's Back): a press on a row picks it (one
 // pick across the lists), the drawer's one primary opens it, and Enter or a double click on a row opens it at once; no
-// row draws Open, Options stays in its ⋯ menu. One filter row (Category, then the search sources folded into one
-// button), and the ways out (Show hidden, From GitHub) as quiet buttons under the list. The words typed are this pane's
+// row draws Open, Options stays in its ⋯ menu. Category sits beside search. The results have Search sources and
+// Refresh results above the list, Show hidden and From GitHub below it. The words typed are this pane's
 // own (not the URL): the pane lives in places whose URLs it must not touch. The search (its pause after typing, the
 // catalogue, the sources and their warming retries) is mounted only in Find an app; the words stay here, so the way
 // back from From GitHub finds them.
@@ -25,10 +25,12 @@ import {
   PickCard,
   Popover,
   ComputerMark,
-  DataTable,
+  CardScope,
+  Dialog,
+  Facts,
   EmptyState,
   ErrorState,
-  FilterChips,
+  IconButton,
   SearchField,
   Switch,
   SectionGroup,
@@ -42,6 +44,7 @@ import {
   createColumnHelper,
   matchesSearch,
   openOutside,
+  useContainerNarrow,
   useDataView,
   useStrings,
   type RowActionEntry,
@@ -61,6 +64,7 @@ import { PlainMarks } from '../github/marks';
 import { AgentsPane } from './AgentsPane';
 import { findOutcome } from './findOutcome';
 import { type LaunchPick, type PickHost, itemKey, openable, useDrawn } from './pick';
+import { AppMark, LaunchEnd, LaunchList } from './LaunchList';
 import { RecentSection } from './RecentSection';
 import { LINK_ACTIONS, cellActionOf, hrefFor } from './RowPrimary';
 import type { Apps } from './useApps';
@@ -107,7 +111,7 @@ export interface FindPaneProps {
 /** The pane's mode: find an app (search, sections, results), or install a GitHub repository. */
 export type FindView = 'find' | 'github';
 
-/** Where a row was found, for its chip ("Ready to install" for a starter). */
+/** Source for Details and for compact search results without group headings. */
 const whereOf = (t: T, i: Item): string => (i.type === 'starter' ? t('src.catalogue') : sourceWord(t, i.provider));
 
 export { openable };
@@ -154,10 +158,14 @@ export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery,
   const [category, setCategory] = useState<CategoryOption>('all');
   const computer = useLaunchComputer(target).data ?? null;
   const name = computer?.name || t('launch.thisComputer');
+  // A host with its own field supplies the current words directly, so ReadyFind can reject stale results.
+  const find = (
+    <ReadyFind a={a} target={target} variant={variant} search={search} q={search ? q : initialQ} setQ={setQ} optionsFirst={optionsFirst} onOptionsFirst={onOptionsFirst} category={category} setCategory={setCategory} computer={name} onGitHub={() => (cards?.toGitHub ? cards.toGitHub() : setShown('github'))} cards={cards} pick={cards ? undefined : pick} />
+  );
 
   return (
     <div className={cards ? (shown === 'github' ? l.hosted : l.bare) : variant === 'list' ? `${l.find} ${l.findList}` : l.find}>
-      {cards ? null : <p className={l.subtitle}>
+      {cards || pick ? null : <p className={l.subtitle}>
         <ComputerMark color={computer?.color} />
         <span>
           {t('launch.subtitle', { computer: name })}
@@ -176,9 +184,7 @@ export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery,
           <GitHubPane a={a} target={target} {...(onGh ? { ready: gh, onReady: onGh } : {})} compact={!!cards} {...(cards?.onGhText ? { text: cards.ghText ?? '', onText: cards.onGhText, onLibraryCount: cards.onLibraryCount } : {})} />
         </PlainMarks.Provider>
       ) : (
-        // A host that draws the field gives its words as they are now (never a render late): results are judged
-        // against them (ReadyFind's `fresh`).
-        <ReadyFind a={a} target={target} variant={variant} search={search} q={search ? q : initialQ} setQ={setQ} optionsFirst={optionsFirst} onOptionsFirst={onOptionsFirst} category={category} setCategory={setCategory} computer={name} onGitHub={() => (cards?.toGitHub ? cards.toGitHub() : setShown('github'))} cards={cards} pick={cards ? undefined : pick} />
+        cards ? find : <CardScope panelSections>{find}</CardScope>
       )}
     </div>
   );
@@ -203,9 +209,17 @@ interface ReadyFindProps {
   pick?: PickHost | undefined;
 }
 
-/** Find an app: the search, the Category filter, then the sections (below FIND_MIN letters) or the grouped results. A
- *  row carries no "ready" chip: a Hoody app is listed, not installed, and its Found in chip already says where it comes
- *  from. */
+/** Search and catalogue headings already identify available starters and installed programs.
+ *  Keep exceptions on the row: real states keep a status dot, qualifiers stay plain text, and source names live in meta. */
+function rowSignal(t: T, i: Item, installed: ReadonlySet<string>): { text: string; dot: boolean } | null {
+  if (!i.runnable) return { text: t('row.notApp'), dot: false };
+  if (i.unsure) return { text: t('row.maybe'), dot: false };
+  if (i.type !== 'starter') return null;
+  if (!i.ready) return { text: t('row.unavailable'), dot: true };
+  const onComputer = i.installed || installed.has(i.id.toLowerCase()) || installed.has(i.name.toLowerCase());
+  return onComputer ? { text: t('avail.installed'), dot: true } : null;
+}
+
 function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCategory, computer, onGitHub, cards, optionsFirst, onOptionsFirst, pick }: ReadyFindProps) {
   const t = useStrings(strings);
   const [showAll, setShowAll] = useState(false);
@@ -264,7 +278,11 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
   const drawsFound = !!pick && variant === 'table' && (long
     ? category !== 'agents' && !(catalog.error && !find) && !(catalog.isPending && !find)
     : category !== 'installed' && category !== 'agents' && !catalog.error && !catalog.isPending);
-  const drawnList = drawsFound ? list : NONE;
+  const [folded, setFolded] = useState<string[]>([]);
+  const groupOf = long ? resultGroupOf : (i: Item) => categoryOf(i.id);
+  const drawnList = useMemo(() => drawsFound
+    ? list.filter((i) => !folded.includes(long ? resultGroupOf(i) : categoryOf(i.id)))
+    : NONE, [drawsFound, list, folded, long]);
   listNow.current = drawnList;
   useDrawn(pick, 'find', useMemo(() => drawnList.map(itemKey), [drawnList]));
   const note = find ? findNote(fv) : null;
@@ -280,6 +298,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
   const onPick = useRef(pick?.onPick);
   onPick.current = pick?.onPick;
   useEffect(() => {
+    setFolded([]);
     onPick.current?.(null);
   }, [q, category, showAll]);
   // A found app's pick follows its row: a row that changed is picked as it is now (on the computer it was picked on). One
@@ -290,69 +309,74 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
     const now = drawnList.find((x) => itemKey(x) === chosen.key);
     if (now && now !== chosen.item) onPick.current?.({ ...chosen, item: now });
   }, [drawnList, chosen]);
-  /** A found app's table as a picker: a press picks the row, Enter or a double click opens it. Without the picker a row
-   *  press opens it. */
-  const itemRows = (rows: readonly Item[]) =>
-    pick
-      ? {
-          selectable: 'pickOne' as const,
-          selectedIds: new Set(pick.picked ? [pick.picked] : []),
-          onSelectionChange: (ids: Set<string>) => {
-            const i = rows.find((x) => ids.has(itemKey(x)));
-            if (i) pick.onPick({ kind: 'item', key: itemKey(i), item: i });
-          },
-          onPickConfirm: (i: Item) => {
-            const p: LaunchPick = { kind: 'item', key: itemKey(i), item: i };
-            pick.onPick(p);
-            runPick(p);
-          },
-          presentation: 'list' as const,
-          groupHeader: 'inline' as const,
-        }
-      : { onRowAction: (i: Item) => (openable(i) ? a.latest.current.open(i) : undefined) };
+  const [detailKey, setDetailKey] = useState<string>();
+  const detail = detailKey ? drawnList.find((i) => itemKey(i) === detailKey) : undefined;
+  const picker = !!pick;
+  const latest = a.latest;
+  // findView folds an installed program into a matching catalogue entry. Only the system
+  // search for these words can confirm that exception to "Ready to install".
+  const system = find?.system;
+  const installed = useMemo(() => new Set(
+    system?.state === 'done' ? system.rows
+      .filter((r) => r.provider === 'system' && r.runnable === true)
+      .map((r) => r.title.toLowerCase()) : [],
+  ), [system]);
+  const itemRows = {
+    pick,
+    choice: (item: Item): LaunchPick => ({ kind: 'item', key: itemKey(item), item }),
+    confirm: (_: Item, p: LaunchPick) => runPick(p),
+    ...(pick ? { collapsedGroups: folded, onCollapsedGroupsChange: setFolded }
+      : { onRowAction: (i: Item) => { if (openable(i)) a.latest.current.open(i); } }),
+  };
 
   const columns = useMemo(
     () => [
+      findCol.display({
+        id: 'lead',
+        header: t('col.name'),
+        meta: { list: 'lead', table: false },
+        cell: ({ row }) => <AppMark name={row.original.name} agent={row.original.agent} />,
+      }),
       findCol.accessor((i) => i.name, {
         id: 'name',
         header: t('col.name'),
         meta: { pinned: true, list: 'primary' },
-        cell: (c) => {
-          const i = c.row.original;
-          return (
-            <span className={s.findName} title={[i.detail, i.also.length > 0 ? t('row.also', { source: i.also.map((k) => sourceWord(t, k as 'nix')).join(', ') }) : ''].filter(Boolean).join(' · ') || undefined}>
-              <span className={s.findTitle}>{i.name}</span>
-              {i.shares ? (
-                <span title={t('chip.sharesTip')}>
-                  <StatusPill tone="warn">{t('chip.shares')}</StatusPill>
-                </span>
-              ) : null}
-              {i.description ? <span className={s.findDesc}>{i.description}</span> : null}
-            </span>
-          );
-        },
+        cell: ({ row }) => <bdi>{row.original.name}</bdi>,
       }),
-      // Where each row was found, as a chip: its own column, so a phone row shows it on line 2 beside how it opens.
       findCol.accessor((i) => whereOf(t, i), {
         id: 'source',
         header: t('col.source'),
-        meta: { width: '150px', priority: 2, list: 'meta' },
-        cell: (c) => <StatusPill>{c.getValue()}</StatusPill>,
+        meta: { width: '150px', priority: 2, list: 'status' },
+        cell: ({ row }) => {
+          const i = row.original;
+          const state = rowSignal(t, i, installed);
+          const signal = state ? <StatusPill dot={state.dot} plain>{state.text}</StatusPill> : null;
+          return picker ? (
+            <LaunchEnd name={i.name} items={[
+              ...findActions(t, latest, i, true),
+              { id: 'details', label: t('act.details'), icon: 'info', opens: true, onAction: () => setDetailKey(itemKey(i)) },
+            ]}>
+              {signal}
+            </LaunchEnd>
+          ) : signal;
+        },
       }),
       findCol.accessor((i) => i.opensIn, {
         id: 'opens',
         header: t('col.opens'),
-        meta: { width: '140px', priority: 2, list: 'meta' },
-        cell: (c) => {
-          const i = c.row.original;
-          // A starter this Hub cannot launch says so here: the row has no actions to show it (std row actions).
-          if (i.type === 'starter' && i.runnable && !i.unsure && !i.ready) return <RowNote>{t('row.unavailable')}</RowNote>;
-          return !i.runnable ? <RowNote>{t('row.notApp')}</RowNote> : i.unsure ? <RowNote>{t('row.maybe')}</RowNote> : opensWord(t, i.opensIn);
+        meta: { priority: 2, list: 'meta', listFill: picker },
+        cell: ({ row }) => {
+          const i = row.original;
+          const summary = [
+            resultGroupOf(i) === 'other' ? whereOf(t, i) : '',
+            opensWord(t, i.opensIn),
+            i.shares ? t('chip.shares') : i.description,
+          ].filter(Boolean).join(' · ');
+          return picker ? <bdi className={l.summary}>{summary}</bdi> : summary;
         },
       }),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- actions go through a.latest
-    [t],
+    [t, latest, picker, installed],
   );
 
   // The Find list is local (client mode), so the header sorts it. Its rows already answer `q` (the
@@ -413,7 +437,8 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
             <span className={l.rowText}>
               <span className={l.rowName}>{i.name}</span>
               <span className={l.rowMeta}>
-                <StatusPill>{whereOf(t, i)}</StatusPill>
+                {long ? <StatusPill>{whereOf(t, i)}</StatusPill> : null}
+                {i.shares ? <StatusPill plain tip={t('chip.sharesTip')}>{t('chip.shares')}</StatusPill> : null}
                 {!i.runnable ? t('row.notApp') : i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}
               </span>
             </span>
@@ -430,14 +455,25 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
     </div>
   );
 
-  const chip = {
-    id: 'category',
-    label: t('cat.label'),
-    required: true,
-    value: category,
-    onChange: (v: string | undefined) => setCategory((CATEGORY_OPTIONS as readonly string[]).includes(v ?? '') ? (v as CategoryOption) : 'all'),
-    options: CATEGORY_OPTIONS.map((c) => ({ value: c, label: t(`cat.${c}`), description: t(`cat.${c}.desc`) })),
-  };
+  const tools = useRef<HTMLDivElement>(null);
+  const narrow = useContainerNarrow(510, tools);
+  const categoryName = category === 'all' ? t('cat.any') : t(`cat.${category}`);
+  const categoryMenu = (
+    <ActionMenu
+      label={t('cat.label')}
+      trigger={
+        <Button literal iconEnd="chevron-down" chip={false} aria-label={t('cat.current', { name: categoryName })}>
+          {categoryName}
+        </Button>
+      }
+      items={[{
+        id: 'category', name: t('cat.label'), select: 'one', current: category,
+        items: CATEGORY_OPTIONS.map((c) => ({
+          id: c, label: t(`cat.${c}`), description: t(`cat.${c}.desc`), onAction: () => setCategory(c),
+        })),
+      }]}
+    />
+  );
 
   // The apps ready to install (the catalogue's starters the words and the category keep), by category.
   const starterGroups = useMemo<TableGroup[]>(() => CATEGORIES.map((c) => ({ id: c, label: t(`cat.${c}`) })), [t]);
@@ -451,7 +487,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
       // The compact list keeps the category order; its group headings come with the list presentation.
       compact(byCategory)
     ) : (
-      <DataTable
+      <LaunchList
         label={t('tab.find')}
         // The same view as the results table, so the header sort (kept in the URL) orders the rows inside each group.
         view={view}
@@ -461,17 +497,17 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         bare
         fill={false}
         onRefresh={() => void catalog.refetch()}
-        groupBy={(i) => categoryOf(i.id)}
+        groupBy={groupOf}
         groups={starterGroups}
-        {...itemRows(list)}
-        actions={(i) => findActions(t, a, i, !!pick)}
+        {...itemRows}
+        actions={(i) => findActions(t, latest, i, picker)}
       />
     );
 
   const agentsFor = long ? agentsNamed(q) : undefined;
   const showAgents = (category === 'all' || category === 'agents' || category === 'installed') && (agentsFor === undefined || agentsFor.length > 0);
   const agents = showAgents ? (
-    <AnatomySection id="launch-agents" title={t('agents.tab')} info={t('agents.intro')}>
+    <AnatomySection id="launch-agents" title={t('agents.tab')} info={t('agents.intro')} flush>
       <AgentsPane a={a} target={target} {...(agentsFor ? { only: agentsFor } : {})} {...(category === 'installed' ? { installedOnly: true } : {})} {...(pick ? { pick, openRef: agentOpen } : {})} />
     </AnatomySection>
   ) : null;
@@ -492,7 +528,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
       <PickCard
         title={i.name}
         mark={cards.letter(i.name)}
-        end={!i.runnable ? undefined : <StatusPill>{i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}</StatusPill>}
+        end={!i.runnable ? undefined : <StatusPill><bdi className={s.appState}>{i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}</bdi></StatusPill>}
         note={i.description || whereOf(t, i)}
       />
     );
@@ -542,8 +578,10 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
 
   return (
     <>
-      {search ? <SearchField label={t('launch.search')} placeholder={t('launch.search')} value={q} onChange={setQ} /> : null}
-      <FilterChips filters={[chip]} />
+      <div ref={tools} className={l.tools}>
+        {search ? <SearchField className={l.search} label={t('launch.search')} placeholder={t(narrow ? 'launch.searchShort' : 'launch.search')} value={q} onChange={setQ} /> : null}
+        {categoryMenu}
+      </div>
       {!long ? (
         // GitHub never reports empty, so the group's first-use card is only its required fallback.
         <SectionGroup firstUse={{ title: t('launch.firstUse'), body: t('launch.footer'), action: 'none' }}>
@@ -552,6 +590,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
           {category !== 'installed' && category !== 'agents' ? (
             <AnatomySection
               id="launch-hoody"
+              flush
               title={t('launch.hoody')}
               info={t('avail.ready.tip')}
               // While the catalogue is read the section's own loading state shows; a failure keeps its worded state below.
@@ -599,25 +638,35 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
                 </p>
               ) : null}
               {variant === 'table' ? (
-                <DataTable
-                  label={t('tab.find')}
-                  view={view}
-                  // The words go to the sources through the field above; the table adds no second search.
-                  search={false}
-                  columns={columns}
-                  onRetry={() => void catalog.refetch()}
-                  onRefresh={() => (find ? retry() : void catalog.refetch())}
-                  countLabel={(count) => t('count', { count })}
-                  {...itemRows(list)}
-                  actions={(i) => findActions(t, a, i, !!pick)}
-                  groupBy={resultGroupOf}
-                  groups={resultGroups}
-                  noViewMenu
-                  empty={empty}
-                  // The picker: where the words were looked for, folded into one button beside the count (the filter row
-                  // above keeps Category alone, so it never wraps).
-                  {...(pick && find ? { toolbarEnd: <SourcesButton view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /> } : {})}
-                />
+                <>
+                  {pick && list.length > 0 ? (
+                    <Row justify="between" wrap>
+                      <RowNote>{t('count', { count: list.length })}</RowNote>
+                      <Row>
+                        {find ? <SourcesButton view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /> : null}
+                        <IconButton icon="reload" label={t('launch.refresh')} onPress={() => (find ? retry() : void catalog.refetch())} />
+                      </Row>
+                    </Row>
+                  ) : null}
+                  <LaunchList
+                    bare={!!pick}
+                    fill={false}
+                    label={t('tab.find')}
+                    view={view}
+                    // The words go to the sources through the field above; the table adds no second search.
+                    search={false}
+                    columns={columns}
+                    onRetry={() => void catalog.refetch()}
+                    onRefresh={() => (find ? retry() : void catalog.refetch())}
+                    countLabel={(count) => t('count', { count })}
+                    {...itemRows}
+                    actions={(i) => findActions(t, latest, i, picker)}
+                    groupBy={groupOf}
+                    groups={resultGroups}
+                    noViewMenu
+                    empty={empty}
+                  />
+                </>
               ) : catalog.isPending && !find ? (
                 <Skeleton rows={4} />
               ) : list.length === 0 ? (
@@ -636,6 +685,19 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
           ) : null}
         </>
       )}
+      {detail ? (
+        <Dialog overlayId="apps-launch-details" title={detail.name} isOpen onOpenChange={() => setDetailKey(undefined)}
+          body={detail.description || undefined} cancelLabel={t('launch.close')}>
+          <Facts layout="spec" items={[
+            { label: t('col.source'), value: whereOf(t, detail) },
+            { label: t('col.opens'), value: opensWord(t, detail.opensIn) },
+            ...(detail.detail ? [{ label: t('act.details'), value: detail.detail }] : []),
+            ...(detail.also.length ? [{ label: t('launch.also'), value: detail.also.map((k) => sourceWord(t, k as 'nix')).join(', ') }] : []),
+          ]} />
+          {detail.shares ? <RowNote>{t('chip.sharesTip')}</RowNote> : null}
+          {detail.type === 'starter' && !detail.ready ? <RowNote>{t('avail.unavailable.tip')}</RowNote> : null}
+        </Dialog>
+      ) : null}
       {below ? <span className={l.fade} data-more-below aria-hidden /> : null}
     </>
   );
@@ -702,11 +764,11 @@ function heldWhileStale(latest: Apps['latest'], asked: { readonly current: boole
 
 /** A Find row's actions (std row actions): Open inline, Options in the row's ⋯ menu; none for what cannot be opened
  *  from here (its Opens cell says why). In the picker the row has no Open: a press picks it and the footer opens it. */
-function findActions(t: ReturnType<typeof useStrings<typeof strings>>, a: Apps, i: Item, picker = false): RowActionEntry[] {
+function findActions(t: ReturnType<typeof useStrings<typeof strings>>, latest: Apps['latest'], i: Item, picker = false): RowActionEntry[] {
   if (!openable(i)) return [];
   return [
-    ...(picker ? [] : [{ id: 'open', label: t('act.open'), inline: true, onAction: () => a.latest.current.open(i) }]),
-    { id: 'options', label: t('act.options'), opens: true, onAction: () => a.latest.current.setOptions(i) },
+    ...(picker ? [] : [{ id: 'open', label: t('act.open'), inline: true, onAction: () => latest.current.open(i) }]),
+    { id: 'options', label: t('act.options'), opens: true, onAction: () => latest.current.setOptions(i) },
   ];
 }
 

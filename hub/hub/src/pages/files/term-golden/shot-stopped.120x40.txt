@@ -3,22 +3,29 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  [Up one folder] │ ○ SG cedar · █ Personal ▾ /
  Board                 │
- Demo                  │  [Up one folder] │ ○ SG cedar · █ Personal ▾ /                         [+ New folder] [Upload]
- Vault                 │
-                       │  · Start cedar to see its files.
-On atlas ▾             │    Open in Computers
- Programs              │
- Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ How do I open a computer's files on my own device?
- Tunnels               │  ▸ How do I mount the files on Linux without a desktop?
- Notes                 │  ▸ Can I mount from the command line or from my code?
- AI                    │  ▸ What do I need to use a computer's files from my PC?
- VMs                   │  ▸ How do I put a folder from my PC into a computer?
-                       │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
-Account                │  ▸ What happens to files I write into a storage folder?
- Plans & Billing       │  ▸ How much can I upload, copy or download at once?
+ Demo                  │  · Start cedar to see its files.
+ Vault                 │    Open in Computers
+                       │
+On atlas ▾             │
+ Programs              │  Questions
+ Schedules             │  ▸ How do I open a computer's files on my own device?
+ Scripts               │  ▸ How do I mount the files on Linux without a desktop?
+ Logs                  │  ▸ Can I mount from the command line or from my code?
+ Tunnels               │  ▸ What do I need to use a computer's files from my PC?
+ Notes                 │  ▸ How do I put a folder from my PC into a computer?
+ AI                    │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ VMs                   │  ▸ What happens to files I write into a storage folder?
+                       │  ▸ How much can I upload, copy or download at once?
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -27,14 +34,7 @@ Account                │  ▸ What happens to files I write into a storage fol
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

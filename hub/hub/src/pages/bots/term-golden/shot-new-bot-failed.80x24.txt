@@ -1,24 +1,24 @@
  New Bot                                                              [× Close]
+ A Bot is an assistant on one of your computers.
  ──────────────────────────────────────────────────────────────────────────────
+ Computer                               Name                                  █
+ │ ● SG atlas ▾                         ┃ plucky-ruby-… [Suggest another name]█
+ This Bot will belong only to the       ✗ A Bot with this identifier already  █
+ Personal realm.                          exists on this computer.            █
  ─────────────────────────────────────────────────────────────────────────────█
- ── The Bot ──────────────────────────────────────────────────────────────────█
+ Permissions and access                                                       █
                                                                               █
- Computer                        │ ● SG atlas · Acme client ▾                 █
- The Bot runs here and starts                                                 █
- its tasks here.                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Name                            │ calm-olive-panda   [Suggest another name]  █
+ Allow everything                [■ on ]                                      █
+ Runs commands and edits files                                                █
+ without asking. Change later                                                 █
+ in Settings → Behaviour.                                                     █
                                                                               █
- Model                           Hoody Free  Included                 [Change]▀
- The model that answers you.
- You can change it later in the
- Bot's Settings, under Model.
+ Public link                     [□ off]                                      █
+ Chat in the Hub. Add a link                                                  █
+ later under Link and keys.
 
- Runs on                         (•) Hoody AI models  ( ) Claude Code
- The Bot thinks with its model
- from Settings, under Model.
-
+ Model
  ──────────────────────────────────────────────────────────────────────────────
- │ ✗ The Bot wasn't made
- │   A Bot with this identifier already exists on this computer.
                                                           [Cancel]  Create Bot

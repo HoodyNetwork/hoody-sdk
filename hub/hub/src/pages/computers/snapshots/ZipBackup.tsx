@@ -6,19 +6,19 @@
 // is a plain link to the computer's own files-program address (programUrl, no token in it): the browser streams it to
 // disk and shows the progress. The Hub never holds the archive and never claims a download finished, since it cannot
 // see that. Add folder (the card head) opens a drawer with the typed path and the folder picker.
-import { AnatomySection, Band, Button, CodeLine, DataTable, Disclosure, Drawer, InlineActions, ItemList, LinkButton, Notice, TextField, createColumnHelper, formatDateTime, useStrings, type ActionSpec, type RowActionEntry } from '@kit';
+import { AnatomySection, Band, Button, CodeLine, DataTable, Disclosure, Drawer, IconMark, InlineActions, ItemList, LinkButton, Notice, PathField, Stack, createColumnHelper, formatDateTime, useStrings, type ActionSpec, type RowActionEntry } from '@kit';
 import { useCallback, useEffect, useState } from 'react';
 import type { Computer } from '../types';
 import { programUrl } from '../urls';
-import { MAX_DEPTH, useFolderCount, useSubfolders, type FolderCount } from './files';
+import { MAX_DEPTH, useFolderCount, useFolderPathReads, useSubfolders, type FolderCount } from './files';
 import { BROWSE_START, MAX_FOLDERS, START_FOLDERS, zipName, zipPath, zipUrl } from './zip';
 import strings from './strings.en.json';
-import s from './snapshots.module.css';
 
 const col = createColumnHelper<string>();
 /** A path reads left to right in a right-to-left page too (Unicode isolates: text only). */
 const ltr = (path: string): string => `\u2066${path}\u2069`;
 
+/** Pick folders and download each one as a zip archive. */
 export function ZipBackup({ computer: c }: { computer: Computer }) {
   const t = useStrings(strings);
   const [folders, setFolders] = useState<string[]>([...START_FOLDERS]);
@@ -45,6 +45,8 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
   const running = c.status === 'running';
   const live = running && !!base;
   const clean = zipPath(typed);
+  // The Folder field's reads (one folder at a time, while its list or Browse asks).
+  const reads = useFolderPathReads(c);
   const full = folders.length >= MAX_FOLDERS;
   const addFolder = (p: string) => {
     if (full || folders.includes(p)) return;
@@ -62,12 +64,15 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
   // Not running, or no address yet: the list stays (each Download off), and the card says why in its notices.
   const notice = !running ? t('zip.notRunning') : !base ? t('zip.noAddress') : null;
 
+  // One row per folder, in the Hub's row system: a folder mark, its path (semibold), what its size check found on the
+  // second line, Download as the row's one action and the rest in its ⋯.
   const columns = [
-    col.display({ id: 'folder', header: t('zip.col.folder'), meta: { pinned: true, mono: true, list: 'primary', label: t('zip.col.folder') }, cell: (x) => ltr(x.row.original) }),
+    col.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: () => <IconMark icon="files" /> }),
+    col.display({ id: 'folder', header: t('zip.col.folder'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('zip.col.folder') }, cell: (x) => ltr(x.row.original) }),
     col.display({
       id: 'size',
       header: t('zip.col.size'),
-      meta: { list: 'meta', label: t('zip.col.size'), grow: 2 },
+      meta: { list: 'meta', listWraps: true, label: t('zip.col.size'), grow: 2 },
       cell: (x) => <ZipNote c={c} path={x.row.original} live={live} at={started[x.row.original]} onCount={onCount} />,
     }),
     col.display({
@@ -84,7 +89,7 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
 
   return (
     <>
-      <AnatomySection id="zip" title={t('zip.title')} description={t('zip.lede', { name: c.name })} actions={{ primary: addAction }} notices={notice ? <Band size="table">{notice}</Band> : undefined} state={{ kind: 'ready' }} flush>
+      <AnatomySection headingStyle="group" id="zip" title={t('zip.title')} description={t('zip.lede', { name: c.name })} actions={{ secondary: [addAction] }} notices={notice ? <Band size="table">{notice}</Band> : undefined} state={{ kind: 'ready' }} flush>
         <DataTable
           label={t('zip.list')}
           data={folders}
@@ -93,6 +98,10 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
           fill={false}
           bare
           noViewMenu
+          presentation="list"
+          density="compact"
+          railLayout={{ standalone: true }}
+          railTextWord
           sortParam={false}
           onRowAction={false}
           countLabel={(n) => t('zip.countRows', { count: n })}
@@ -113,13 +122,19 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
           </Button>
         }
       >
-        <div className={s.stack}>
-          <TextField
+        <Stack>
+          {/* Typed or browsed (kit PathField) from the computer's top folder while its files program can be read: the field
+              shows the "/" and holds the rest; the path kept is absolute. Otherwise a plain typed path (the band says why). */}
+          <PathField
             label={t('zip.field')}
-            value={typed}
-            onChange={setTyped}
+            mode="folder"
+            rootLabel={live ? '/' : null}
+            read={reads}
+            computerName={c.name}
+            value={live ? typed.replace(/^\/+/u, '') : typed}
+            onChange={(v) => setTyped(live && v !== '' ? `/${v.replace(/^\/+/u, '')}` : v)}
             description={full ? t('zip.full', { max: MAX_FOLDERS }) : t('zip.fieldHelp')}
-            errorMessage={typed.trim() && !clean ? t('zip.fieldHelp') : undefined}
+            {...(typed.trim() && !clean ? { errorMessage: t('zip.fieldHelp') } : {})}
           />
           {live ? (
             <Disclosure title={t('pick.open')} isExpanded={browsing !== null} onExpandedChange={(o) => setBrowsing(o ? (browsing ?? BROWSE_START) : null)}>
@@ -128,7 +143,7 @@ export function ZipBackup({ computer: c }: { computer: Computer }) {
           ) : (
             <Band size="table">{browseWhy}</Band>
           )}
-        </div>
+        </Stack>
       </Drawer>
     </>
   );
@@ -155,11 +170,11 @@ function ZipLink({ c, path, url, at, onStart }: { c: Computer; path: string; url
   const { count } = useFolderCount(c, path, url !== '');
   const name = t('zip.goName', { path });
   return url !== '' && count !== undefined ? (
-    <LinkButton size="sm" href={url} icon="download" onPress={onStart} aria-label={at ? t('zip.againName', { path }) : name}>
+    <LinkButton size="xs" variant="ghost" href={url} icon="download" onPress={onStart} aria-label={at ? t('zip.againName', { path }) : name}>
       {at ? t('zip.again') : t('zip.go')}
     </LinkButton>
   ) : (
-    <Button size="sm" icon="download" isDisabled aria-label={name}>
+    <Button size="xs" variant="ghost" icon="download" isDisabled aria-label={name}>
       {t('zip.go')}
     </Button>
   );
@@ -181,46 +196,48 @@ function Picker({ c, path, onGo, onAdd, full, listed }: { c: Computer; path: str
   const listedHere = listed.includes(path);
   const addWhy = top ? t('pick.topWhy') : full ? t('zip.full', { max: MAX_FOLDERS }) : listedHere ? t('pick.added') : undefined;
   return (
-    <section className={s.stack} aria-label={t('pick.title')}>
-      <InlineActions
-        label={t('pick.starts')}
-        actions={QUICK.slice(0, 3).map((f) => ({ id: `start-${f}`, label: t(START_LABEL[f]), onPress: () => onGo(f) }))}
-        more={QUICK.slice(3).map((f) => ({ id: `start-${f}`, label: t(START_LABEL[f]), onAction: () => onGo(f) }))}
-      />
-      <CodeLine value={path} />
-      <InlineActions
-        label={t('pick.here')}
-        actions={[
-          ...(up ? [{ id: 'up', label: t('pick.up'), icon: 'arrow-up' as const, onPress: () => onGo(up) }] : []),
-          { id: 'add', label: listedHere ? t('pick.added') : t('pick.add'), onPress: () => onAdd(path), ...(addWhy ? { disabledReason: addWhy } : {}) },
-        ]}
-      />
-      {top ? <Notice>{t('pick.top')}</Notice> : null}
-      {subs.isError || subs.data === null ? (
-        <Notice level="warn">{t('pick.error')}</Notice>
-      ) : subs.data === undefined ? (
-        <Notice>{t('pick.loading')}</Notice>
-      ) : subs.data.length === 0 ? (
-        <Notice>{t('pick.none')}</Notice>
-      ) : deep ? (
-        <Notice>{t('pick.deep')}</Notice>
-      ) : (
-        <ItemList
-          label={t('pick.list', { path })}
-          items={subs.data.map((name) => {
-            const child = (path === '/' ? '' : path) + '/' + name;
-            const why = full ? t('zip.full', { max: MAX_FOLDERS }) : listed.includes(child) ? t('pick.added') : undefined;
-            return {
-              id: child,
-              title: name,
-              name: t('pick.open.one', { name }),
-              mono: true,
-              onOpen: () => onGo(child),
-              actions: { inline: [{ id: `add-${child}`, label: t('pick.addShort'), name: t('pick.add.one', { name }), icon: 'plus' as const, onPress: () => onAdd(child), ...(why ? { disabledReason: why } : {}) }] as const },
-            };
-          })}
+    <section aria-label={t('pick.title')}>
+      <Stack>
+        <InlineActions
+          label={t('pick.starts')}
+          actions={QUICK.slice(0, 3).map((f) => ({ id: `start-${f}`, label: t(START_LABEL[f]), onPress: () => onGo(f) }))}
+          more={QUICK.slice(3).map((f) => ({ id: `start-${f}`, label: t(START_LABEL[f]), onAction: () => onGo(f) }))}
         />
-      )}
+        <CodeLine value={path} />
+        <InlineActions
+          label={t('pick.here')}
+          actions={[
+            ...(up ? [{ id: 'up', label: t('pick.up'), icon: 'arrow-up' as const, onPress: () => onGo(up) }] : []),
+            { id: 'add', label: listedHere ? t('pick.added') : t('pick.add'), onPress: () => onAdd(path), ...(addWhy ? { disabledReason: addWhy } : {}) },
+          ]}
+        />
+        {top ? <Notice>{t('pick.top')}</Notice> : null}
+        {subs.isError || subs.data === null ? (
+          <Notice level="warn">{t('pick.error')}</Notice>
+        ) : subs.data === undefined ? (
+          <Notice>{t('pick.loading')}</Notice>
+        ) : subs.data.length === 0 ? (
+          <Notice>{t('pick.none')}</Notice>
+        ) : deep ? (
+          <Notice>{t('pick.deep')}</Notice>
+        ) : (
+          <ItemList
+            label={t('pick.list', { path })}
+            items={subs.data.map((name) => {
+              const child = (path === '/' ? '' : path) + '/' + name;
+              const why = full ? t('zip.full', { max: MAX_FOLDERS }) : listed.includes(child) ? t('pick.added') : undefined;
+              return {
+                id: child,
+                title: name,
+                name: t('pick.open.one', { name }),
+                mono: true,
+                onOpen: () => onGo(child),
+                actions: { inline: [{ id: `add-${child}`, label: t('pick.addShort'), name: t('pick.add.one', { name }), icon: 'plus' as const, onPress: () => onAdd(child), ...(why ? { disabledReason: why } : {}) }] as const },
+              };
+            })}
+          />
+        )}
+      </Stack>
     </section>
   );
 }

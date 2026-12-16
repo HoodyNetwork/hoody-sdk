@@ -11,6 +11,7 @@ import { CHAT_NAME_KEY, chatParts, isChatApp } from './ChatNames.pure';
 
 export { CHAT_SLOTS, markChatApps } from './ChatNames.pure';
 
+/** Terminal ChatNames — present the names associated with a chat. */
 export const ChatNames: typeof Web.ChatNames = ({ text, marksInRail: _rail }) => {
   const t = useStrings(strings);
   const inText = useInText();

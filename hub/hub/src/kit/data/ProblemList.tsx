@@ -22,6 +22,7 @@ export interface Problem {
 export interface ProblemListProps {
   /** The list's accessible name ("Problems"). */
   label: string;
+  /** Problems to explain in order. */
   problems: readonly Problem[];
   /** Moves the editor to the line: makes every row that has a line a press. */
   onJump?: (line: number) => void;

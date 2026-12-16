@@ -277,10 +277,16 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   const bandText = refusal ?? (!frozen && !canChange ? tf('changes.off') : releaseFailed && !frozen ? t('rest.releaseFailed') : null);
 
   return (
-    <Dialog
+    <Dialog overlayId="files-several"
+      centered
+      primaryIcon={kind === 'copy' ? 'copy' : 'arrow-right'}
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
-      title={rest ? t('rest.title', { name: displayName(rest.held.path.split('/').at(-1) ?? '') }) : t(kind === 'copy' ? 'several.copyTitle' : 'several.moveTitle', { count: String(items.length) })}
+      title={rest
+        ? t('rest.title', { name: displayName(rest.held.path.split('/').at(-1) ?? '') })
+        : items.length === 1
+          ? t(kind === 'copy' ? 'several.copyOne' : 'several.moveOne')
+          : t(kind === 'copy' ? 'several.copyTitle' : 'several.moveTitle', { count: String(items.length) })}
       size="lg"
       {...(frozen && !running && rest?.again ? { cancelLabel: t('close'), primaryLabel: t('rest.action'), onPrimary: rest.again }
         : frozen || rest?.final ? { cancelLabel: t('close') } : { primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'), onPrimary: () => void send(), primaryDisabled: !ready })}
@@ -293,7 +299,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
         { label: t('to'), value: t('where', { computer: c.name, path: displayName(destFolder) }), mono: true },
       ]} />
       {!frozen && anyTaken ? (
-        <RadioGroup
+        <RadioGroup variant="cards" columns={2} orientation="vertical"
           label={t('several.takenLabel', { folder: displayName(destFolder) })}
           options={[{ value: 'keep', label: t('several.keepBoth') }, { value: 'skip', label: t('several.skip') }]}
           value={onTaken}

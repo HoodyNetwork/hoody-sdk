@@ -12,14 +12,15 @@ vi.mock('@kit', async (orig) => {
 });
 
 describe('home: the invite code', () => {
-  it('Redeem with an empty field cannot act and says why; typed, it can', async () => {
+  it('Redeem with an empty field sends nothing and shows an inline field error; typing clears it', async () => {
     await renderPage(page, { state: 'invite', realm: 'all' });
     const box = await screen.findByLabelText(strings['setup.invite.field']);
     const redeem = () => screen.getByRole('button', { name: strings['setup.invite.redeem'] });
-    expect(redeem().getAttribute('aria-disabled')).toBe('true');
-    expect(redeem()).toHaveAccessibleDescription(strings['setup.invite.typeFirst']);
+    expect(redeem()).toBeEnabled();
+    await userEvent.click(redeem());
+    expect(await screen.findByText(strings['setup.invite.typeFirst'])).toBeInTheDocument();
     await userEvent.type(box, 'abc123');
-    expect(redeem().getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByText(strings['setup.invite.typeFirst'])).toBeNull();
     expect(redeem()).toBeEnabled();
   });
 });

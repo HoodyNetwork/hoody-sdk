@@ -5,6 +5,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role } from '../../term/prim/semantics';
+import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -20,7 +21,7 @@ test('row menu: Open note opens the note\'s own address whole', async () => {
   await s.settle();
   act(all('button', 'Row actions')[0]!, 'press');
   await s.settle();
-  const [item] = all('menuitem' as Role, 'Open note');
+  const [item] = all('menuitem' as Role, strings['action.openNote']);
   expect(item).toBeDefined();
   act(item!, 'press');
   await s.settle();

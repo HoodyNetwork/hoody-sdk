@@ -1,6 +1,6 @@
 // The top bar's action row, read from the sources as bellCount.test.ts reads the count: one gap between every two actions, the
-// row ending where the page's content ends, the bell and the icon-only AI as framed plates, and the Free badge on the
-// accent's soft plate through the kit plate's own properties.
+// row ending where the page's content ends, the bell and the icon-only AI as framed plates, and the Free badge on its
+// neutral plate through the kit plate's own properties.
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -36,37 +36,38 @@ describe('the top bar action row: one rhythm', () => {
     expect(rule(css, '.part')).toMatch(/display:\s*contents/);
   });
 
-  it('the row ends where the page content ends: the page padding of each content class less the avatar box\'s own 6 px', () => {
-    expect(rule(css, '.bar')).toMatch(/container:\s*topbar \/ inline-size;/);
-    expect(rule(css, '.bar')).toMatch(/padding-inline:\s*var\(--sp-4\) 0;/);
-    // 24, 20 and 16 (--pad-page, AppShell.module.css) less 6: 18, 14 and 10.
-    expect(rule(css, '.end')).toMatch(/margin-inline-end:\s*calc\(var\(--sp-5\) - var\(--sp-half\)\);/);
-    expect(rule(block(css, '@container topbar (width < 1180px)'), '.end')).toMatch(/margin-inline-end:\s*calc\(var\(--sp-4\) - var\(--sp-half\)\);/);
-    expect(rule(block(css, '@container topbar (width < 840px)'), '.end')).toMatch(/margin-inline-end:\s*calc\(var\(--sp-3\) - var\(--sp-half\)\);/);
+  it('the row ends at the page gutter including the framed avatar', () => {
+    expect(rule(css, '.bar')).toContain('container: topbar / inline-size;');
+    expect(rule(css, '.end')).toContain('margin-inline-end: var(--pad-page);');
+    expect(rule(block(css, '@container topbar (width < 1180px)'), '.bar > *')).toContain('--pad-page: var(--sp-5);');
+    expect(rule(block(css, '@container topbar (width < 840px)'), '.bar > *')).toContain('--pad-page: var(--sp-4);');
     // The same classes as the content's own padding, so the two cannot drift apart unseen.
     const shell = read('AppShell.module.css');
     expect(shell).toMatch(/@container content \(width < 1180px\) \{\s*\.main > \* \{\s*--pad-page: 20px;/);
     expect(shell).toMatch(/@container content \(width < 840px\) \{\s*\.main > \* \{\s*--pad-page: 16px;/);
   });
 
-  it('search gives way before the pickers: its shrink outweighs theirs, so the names stay whole', () => {
-    expect(rule(css, '.search')).toMatch(/flex:\s*0 1000 260px;/);
+  it('search yields before a picker loses even a fraction of a pixel', () => {
+    const search = rule(css, '.search');
+    expect(search).toMatch(/flex-basis:\s*260px;/);
+    expect(search).toMatch(/flex-shrink:\s*1000000;/);
+    expect(search).toContain('min-inline-size: var(--ctl-h);');
+    const wide = rule(block(css, '@container topbar (width >= 1150px)'), '.search');
+    expect(wide).toContain('min-inline-size: 160px;');
     expect(rule(css, '.context')).toMatch(/flex:\s*0 1 auto;/);
   });
 
-  it('on a coarse pointer the count stays inside the bar: on the 44 px plate\'s top edge, not 5 px above it', () => {
-    expect(rule(block(css, '@media (pointer: coarse)'), '.bellCount')).toMatch(/^\s*inset-block-start:\s*0;\s*$/);
-    // After the base rule (which it corrects) and before the phone's (which places the count on the frameless bell).
-    expect(css.indexOf('@media (pointer: coarse)')).toBeGreaterThan(css.indexOf('.bellCount {'));
-    expect(css.indexOf('@media (pointer: coarse)')).toBeLessThan(css.lastIndexOf('@media (width < 768px)'));
+  it('on touch screens the counts and waiting dot stay inside the top edge', () => {
+    const touch = block(css, '@media (pointer: coarse)');
+    expect(touch).toMatch(/\.count,\s*\.bellCount,\s*\.askDot\s*\{\s*inset-block-start:\s*0;/);
   });
 
-  it('the phone keeps 8 px after the bell, and its count sits on the frameless bell itself', () => {
+  it('the phone leaves the page gutter and positions the count above the frameless bell glyph', () => {
     const phone = css.slice(css.lastIndexOf('@media (width < 768px)'));
-    expect(rule(phone, '.end')).toMatch(/margin-inline-end:\s*var\(--sp-2\);/);
-    const count = rule(phone, '.bellCount');
-    expect(count).toMatch(/inset-block-start:\s*calc\(\(var\(--ctl-h\) - var\(--icon-md\)\) \/ 2 - var\(--sp-2\)\);/);
-    expect(count).toMatch(/inset-inline-end:\s*calc\(\(var\(--ctl-h\) - var\(--icon-md\)\) \/ 2 - var\(--sp-2\)\);/);
+    expect(rule(phone, '.end')).toContain('margin-inline-end: var(--sp-2);');
+    const count = rule(phone, '.bell .bellCount');
+    expect(count).toContain('inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm));');
+    expect(count).toContain('inset-inline-end: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--sp-3));');
   });
 
   it('the bell is a framed kit icon button beside the worded plates, frameless only on the phone; the icon-only AI is framed too', () => {
@@ -77,9 +78,9 @@ describe('the top bar action row: one rhythm', () => {
 });
 
 describe('the Free badge plate (billing:free)', () => {
-  it('sits on the accent\'s soft ground inside the accent\'s edge, through the kit plate\'s properties and nothing else', () => {
+  it('uses the neutral toolbar ground and edge, through the kit plate\'s properties and nothing else', () => {
     const rest = rule(css, FREE);
-    expect(rest.split(';').map((d) => d.trim()).filter(Boolean).sort()).toEqual(['--plate-line: var(--hx-acc-edge)', '--plate: var(--hx-acc-soft)']);
+    expect(rest.split(';').map((d) => d.trim()).filter(Boolean).sort()).toEqual(['--plate-line: var(--hx-line-strong)', '--plate: var(--hx-card)']);
   });
 
   it('under the pointer, pressed or open it keeps its ground and takes the full-ink frame', () => {

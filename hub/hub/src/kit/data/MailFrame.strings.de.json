@@ -1,0 +1,16 @@
+{
+  "loading": "E-Mail wird geladen …",
+  "slow": "Das Laden dieser E-Mail dauert länger als üblich.",
+  "failed": "Diese E-Mail ließ sich nicht anzeigen",
+  "tryAgain": "Erneut versuchen",
+  "openTab": "In neuem Tab öffnen",
+  "openFormatted": "Formatierte Ansicht in neuem Tab öffnen",
+  "openFailed": "Diese E-Mail ließ sich nicht in einem neuen Tab öffnen",
+  "blocked": "Dein Browser hat keinen neuen Tab geöffnet. Erlaube Pop-ups für diese Seite und versuche es dann erneut.",
+  "fileNote": "Diese Hub-Datei zeigt den reinen Text dieser E-Mail. Ihre formatierte Ansicht öffnet sich in einem neuen Tab.",
+  "noText": "Diese E-Mail hat keine Nur-Text-Version.",
+  "termReason": "Die formatierte Ansicht einer E-Mail braucht einen Browser.",
+  "termWhat": "formatierte Ansicht",
+  "openReady": "Die E-Mail kann jetzt geöffnet werden.",
+  "openNow": "Öffnen"
+}

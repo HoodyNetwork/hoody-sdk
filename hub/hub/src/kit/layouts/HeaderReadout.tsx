@@ -2,7 +2,7 @@
 // PageHeader's `actions` directly before the header's primary button ("Balance  $44.00" beside "Add funds"). It reads as
 // a figure, never as a control: a square plate on the field surface with a hairline, no accent fill, and nothing to
 // focus unless a failed read offers its retry.
-// - `tone`: `warn` draws the kit's hazard stripe at the plate's start edge, `pending` a calm neutral bar there (the
+// - `tone`: `warn` marks the note with a dot or the plate with a stripe, `pending` a calm neutral bar there (the
 //   edge recipe of Band and the Outcome block). The words carry the meaning; the edge only marks it.
 // - `note`: one line under the plate. The header's actions keep to the plate's top, so the primary beside it never moves
 //   down; on a narrow header the note takes the whole line under the plate and the primary (PageHeader.module.css).
@@ -24,7 +24,7 @@ export interface HeaderReadoutProps {
   label: string;
   /** The formatted value ("$44.00"). The caller formats it; it is drawn as one left-to-right run. */
   value?: ReactNode;
-  /** neutral (default); warn: the kit's warning stripe at the plate's start edge; pending: a calm neutral bar there. */
+  /** neutral (default); warn: a dot beside the note or a stripe without one; pending: a calm neutral bar there. */
   tone?: 'neutral' | 'warn' | 'pending';
   /** One line under the plate ("Low · Next renewal $12.00 on Dec 9", "Top-up pending"). */
   note?: ReactNode;
@@ -44,6 +44,7 @@ export interface HeaderReadoutProps {
   'aria-label'?: string;
 }
 
+/** Show a short reading and optional note in the page header. */
 export function HeaderReadout({ label, value, tone = 'neutral', note, loading = false, loadingLabel, error, onRetry, retryLabel, retrying = false, 'aria-label': ariaLabel }: HeaderReadoutProps) {
   const t = useStrings(kitStrings);
   const failed = error !== undefined && error !== '';
@@ -96,7 +97,7 @@ export function HeaderReadout({ label, value, tone = 'neutral', note, loading = 
         )}
       </div>
       {hasNote && (
-        <span className={s.note} data-readout-note="">
+        <span className={s.note} data-readout-note="" title={typeof note === 'string' ? note : undefined}>
           {note}
         </span>
       )}

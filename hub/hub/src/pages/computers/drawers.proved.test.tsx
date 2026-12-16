@@ -1,7 +1,7 @@
 // A drawer whose change may have gone through shows the held band with Check again. When that read proves the change
 // was applied, the drawer closes, as Create does: it never goes back to a live form that could send the same change
 // a second time. A read that proves nothing keeps the drawer and its band open.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
 import type * as dataModule from './data';
@@ -18,16 +18,21 @@ vi.mock('./data', async (orig) => {
   return { ...real, useSetSshKey: () => proving(real.useSetSshKey()), useCopy: () => proving(real.useCopy()) };
 });
 
-const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHfixturefixturefixturefixturefixturefixtur ada@laptop';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0fixturefixturefixturefixturefixturefixtur ada@laptop';
 const sshTitle = interpolate(strings['sshd.title'], { name: 'atlas' });
 
+// The page's view is loaded once here, under its own limit. Loaded inside the first case it took about half of that
+// case's time on a quiet machine and most of its limit on a busy one, and none of it is what the case proves.
+beforeAll(async () => { await page.load(); }, 60000);
 beforeEach(() => { h.proves = true; h.checks = 0; });
 
 async function heldSsh() {
   await renderPage(page, { state: 'pendingOps', path: '/computers?sel=atlas.00a1&tab=connect' });
   await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 30000 }));
   const d = await screen.findByRole('dialog', { name: sshTitle });
-  await userEvent.type(within(d).getByRole('textbox', { name: strings['sshd.field'] }), KEY);
+  // The key is pasted, as a person brings one in: typed, each of its 98 characters draws the whole page again.
+  await userEvent.click(within(d).getByRole('textbox', { name: strings['sshd.field'] }));
+  await userEvent.paste(KEY);
   await userEvent.click(within(d).getByRole('button', { name: /^(Replace key|Save key)$/ }));
   const check = await within(d).findAllByRole('button', { name: strings['held.check'] }, { timeout: 8000 });
   return { d, check: check[0]! };

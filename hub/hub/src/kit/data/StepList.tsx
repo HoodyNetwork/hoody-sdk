@@ -5,7 +5,7 @@
 import { useId, type ReactNode } from 'react';
 import { ExtLink } from '../controls/Link';
 import { cx } from '../controls/Button';
-import { stepNumber, useStepTextWarning } from './StepList.pure';
+import { useStepTextWarning } from './StepList.pure';
 import s from './StepList.module.css';
 
 export interface StepListItem {
@@ -20,7 +20,7 @@ export interface StepListItem {
 }
 
 export interface StepListGroup {
-  /** Where the rows happen, shown in mono caps ("In Telegram", "Back here"). Leave it out for a list with one place. */
+  /** Where the rows happen, shown in the group heading ("In Telegram", "Back here"). Leave it out for a list with one place. */
   where?: string;
   /** The place, when it can be opened: its link sits at the end of the label rule ("Open @BotFather"). */
   open?: { label: string; url: string };
@@ -30,17 +30,15 @@ export interface StepListGroup {
 export interface StepListProps {
   /** The list's accessible name ("How to turn privacy off"). */
   label: string;
+  /** Related entries collected under a common heading. */
   groups: readonly StepListGroup[];
+  /** Extra class for the component root. */
   className?: string;
 }
 
 export { readableText, stepNumber, STEP_TEXT_MAX } from './StepList.pure';
 
-/** Numbered one-line actions, verb first, in groups under a mono-caps label naming where they happen ("In Telegram",
- * "Back here"); the numbers run on across groups (01, 02 | 03). A row may carry a second, muted line for its
- * consequence and a control at its end (under 600 px of the list's own width the control drops under the text); a
- * group's place, when it can be opened, has its link at the end of the label rule. Use Track instead when the steps
- * have states and one is open at a time, SystemSteps when the step differs per system. */
+/** Number actions continuously across places and keep optional notes and controls with their step. */
 export function StepList({ label, groups, className }: StepListProps) {
   const base = useId();
   useStepTextWarning(label, groups);
@@ -60,7 +58,6 @@ export function StepList({ label, groups, className }: StepListProps) {
                     {g.where}
                   </span>
                 )}
-                <span className={s.rule} aria-hidden="true" />
                 {g.open && (
                   <ExtLink url={g.open.url} look="nav" className={s.open}>
                     {g.open.label}
@@ -72,7 +69,7 @@ export function StepList({ label, groups, className }: StepListProps) {
             <ol className={s.items} start={first} {...(g.where ? { 'aria-labelledby': whereId } : {})}>
               {g.items.map((it, i) => (
                 <li key={it.id ?? i} className={cx(s.item, it.act != null && s.withAct)}>
-                  <span className={s.num}>{stepNumber(first + i)}</span>
+                  <span className={s.num}>{first + i}</span>
                   <span className={s.body}>
                     <span className={s.text}>{it.text}</span>
                     {it.note != null && <span className={s.note}>{it.note}</span>}

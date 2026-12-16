@@ -20,6 +20,7 @@ export { shownShellJobs };
 const MARK = { running: '●', unknown: '?', ended: '·', gone: '·' } as const;
 const MARK_COLOUR: Record<keyof typeof MARK, Colour> = { running: 'blueText', unknown: 'warn', ended: 'muted', gone: 'muted' };
 
+/** Terminal ShellJobRows — list active jobs and their available controls. */
 export const ShellJobRows: typeof Web.ShellJobRows = ({ stops, now }) => {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(stops.subscribe, stops.snapshot, stops.snapshot);

@@ -110,7 +110,9 @@ describe('the add drawer', () => {
       const radio = await screen.findByRole('radio', { name: new RegExp(NAME[k]) });
       const option = radio.closest('label') as HTMLElement;
       expect([k, markIn(option)]).toEqual([k, k]);
-      expect(markBefore(option.querySelector('svg'))).toBe(NAME[k]);
+      const svg = option.querySelector('svg') as Element;
+      const nameEl = within(option).getByText(NAME[k]);
+      expect(svg.compareDocumentPosition(nameEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
   });
 

@@ -10,15 +10,15 @@
    [See bare-metal servers]                                                   █
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
-                                                                              █
- KVM                                                                          █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Run VMs on this computer        [□ off]
- This server does not allow
- VMs, so KVM cannot be turned
+ Run VMs on this computer        Off                                          █
+ This server does not allow                                                   █
+ VMs, so KVM cannot be turned                                                 █
  on.
 
 
  Room for VMs
+ Server          Bare metal              Free disk       410 GB
+ Memory for VMs  0 B of 16 GB in use
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

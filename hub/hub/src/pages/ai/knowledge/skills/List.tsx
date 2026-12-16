@@ -5,7 +5,7 @@
 // skill live in the URL (useDataView). Mounted by the /ai routes; it reads the top bar's computer and realm, and the
 // tab passes the shown computer's record (name, handle, running) for the skill's files (Files.tsx).
 import {
-  Button, ComputerRequired, ConfirmDialog, DataTable, DetailPage, EmptyState, FaqLink, Facts, ListDetailPage, Outcome, Section, StatusPill, Switch,
+  Button, ComputerRequired, ConfirmDialog, DataTable, DetailPage, EmptyState, FaqLink, Facts, ListDetailPage, Outcome, Section, Stack, StatusPill, Switch,
   createColumnHelper, useDataView, useStrings, type Fact, type RowActionEntry, type Tone,
 } from '@kit';
 import { refusal, useCurrentComputer } from '@core';
@@ -60,9 +60,9 @@ function SkillsList({ at, computer }: { at: SkillsAt; computer: ShownComputer | 
         id: 'trust',
         header: t('col.trust'),
         meta: { width: '200px', priority: 2 },
-        cell: (c) => <StatusPill tone={TRUST_TONE[c.row.original.trust]}>{t(`trust.${c.row.original.trust}`)}</StatusPill>,
+        cell: (c) => <StatusPill tone={TRUST_TONE[c.row.original.trust]} dot>{t(`trust.${c.row.original.trust}`)}</StatusPill>,
       }),
-      col.accessor((r) => t(`where.${r.root}`), { id: 'where', header: t('col.where'), meta: { width: '160px', priority: 3 } }),
+      col.accessor((r) => t(`where.${r.root}`), { id: 'where', header: t('col.where'), meta: { width: '160px', priority: 3, list: false } }),
       col.accessor('description', { header: t('col.description'), meta: { priority: 4 } }),
     ],
     [t],
@@ -96,12 +96,13 @@ function SkillsList({ at, computer }: { at: SkillsAt; computer: ShownComputer | 
         actions: (
           <>
             <Button variant="secondary" icon="download" onPress={() => setAdding('import')}>{t('list.import')}</Button>
-            <Button variant="secondary" icon="market" onPress={() => setAdding('hub')}>{t('list.hub')}</Button>
+            <Button variant="primary" icon="market" onPress={() => setAdding('hub')}>{t('list.hub')}</Button>
           </>
         ),
       }}
       list={
         <DataTable
+          railLayout={{ mark: 'sparkle' }}
           label={t('title')}
           columns={columns}
           view={view}
@@ -139,12 +140,14 @@ function SkillDetail({ row, rows, at, computer }: { row: SkillRow; rows: readonl
         subtitle: row.description || undefined,
       }}
     >
-      <Use row={row} rows={rows} at={at} t={t} />
-      <SkillTrust row={row} at={at} />
-      <SkillFiles row={row} at={at} computer={computer} />
-      <Section title={t('facts.title')}>
-        <Facts items={factsOf(row, t)} columns={1} />
-      </Section>
+      <Stack gap={4}>
+        <Use row={row} rows={rows} at={at} t={t} />
+        <SkillTrust row={row} at={at} />
+        <SkillFiles row={row} at={at} computer={computer} />
+        <Section title={t('facts.title')}>
+          <Facts items={factsOf(row, t)} layout="spec" featured={0} />
+        </Section>
+      </Stack>
     </DetailPage>
   );
 }
@@ -153,7 +156,7 @@ function factsOf(row: SkillRow, t: T): Fact[] {
   const list = (xs: readonly string[]) => (xs.length ? xs.join(', ') : t('none'));
   const out: Fact[] = [];
   if (row.from) out.push({ label: t('fact.from'), value: row.from });
-  out.push({ label: t('fact.where'), value: t(`where.${row.root}`) }, { label: t('fact.folder'), value: row.id, mono: true, copy: row.id, wide: true });
+  out.push({ label: t('fact.where'), value: t(`where.${row.root}`) }, { label: t('fact.folder'), value: row.id, copy: row.id, wide: true });
   // The parser's own text is never shown (Errors rule): a fixed sentence says it could not be read.
   if (row.parseErr) out.push({ label: t('fact.error'), value: t('fact.errorValue'), wide: true });
   else {
@@ -201,6 +204,7 @@ function Use({ row, rows, at, t }: { row: SkillRow; rows: readonly SkillRow[]; a
         <Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('use.dismiss')}</Button>
       )}
       <ConfirmDialog
+        overlayId="ai-skill-toggle-stop"
         isOpen={asked}
         onOpenChange={setAsked}
         title={t('use.dismissTitle')}

@@ -43,5 +43,6 @@
   "det.lost": "Votre réponse a peut-être été perdue (elle n’est plus attendue) : {{what}}",
   "det.helper": "demande de l’agent auxiliaire « {{name}} »",
   "det.helperAnon": "demande d’un agent auxiliaire",
-  "det.show": "Afficher"
+  "det.show": "Afficher",
+  "det.files": "Fichiers modifiés"
 }

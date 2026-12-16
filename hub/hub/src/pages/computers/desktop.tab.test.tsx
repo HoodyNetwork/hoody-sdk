@@ -142,7 +142,7 @@ describe('computers: Desktop tab', () => {
   it('offers the desktops the terminal program lists, and switching frames that desktop', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop' });
     await frameOf();
-    const pick = await screen.findByRole('button', { name: new RegExp(strings['desktop.pick']) }, { timeout: 8000 });
+    const pick = await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 });
     await userEvent.click(pick);
     const list = await screen.findByRole('listbox');
     expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Desktop 1', 'Desktop 3']);
@@ -156,14 +156,14 @@ describe('computers: Desktop tab', () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', state: 'desktopsDown' });
     await frameOf();
     await new Promise((r) => setTimeout(r, 300));
-    expect(screen.queryByRole('button', { name: new RegExp(strings['desktop.pick']) })).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) })).toBeNull();
   }, 30000);
 
   it('puts the display the desktop opens (1600 + N) on the Board', async () => {
     const r = await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop' });
     await frameOf();
     const panel = screen.getByRole('tabpanel');
-    await userEvent.click(within(panel).getByRole('button', { name: 'Put on Board' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Put Desktop 1 on Board' }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/board'));
     const q = new URLSearchParams(r.router.state.location.searchStr);
     expect(q.get('add')).toBe('display-1601');

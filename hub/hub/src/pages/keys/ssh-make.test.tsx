@@ -73,7 +73,7 @@ describe('keys: a key made here ends in using it', () => {
     const title = interpolate(strings['ssh.made.title'], { name: 'atlas' });
     expect(await screen.findByText(title)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.replace'] }));
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000002 a@b');
+    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000002 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.saveReplace'] }));
     await waitFor(() => expect(sshSetBodies).toHaveLength(2));
     await waitFor(() => expect(screen.queryByText(title)).toBeNull());
@@ -121,7 +121,7 @@ describe('keys: a key made here ends in using it', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['dismiss.go'] }));
     await waitFor(() => expect(screen.queryByText(strings['ssh.pendingTitle'])).toBeNull());
     await userEvent.clear(field);
-    await pasteInto(field, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000004 a@b');
+    await pasteInto(field, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000004 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
     expect(screen.queryByText(notYet)).toBeNull();
@@ -130,7 +130,7 @@ describe('keys: a key made here ends in using it', () => {
   it('another key saved by hand leaves the made key\'s line: that key was not sent', async () => {
     await openMade('sshNonePending');
     const notYet = interpolate(kitSsh['sshhelp.saved.notYetOn'], { computer: 'atlas' });
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000003 a@b');
+    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000003 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(strings['ssh.pendingTitle'])).toBeInTheDocument();
     expect(screen.getByText(notYet)).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('keys: a key made here ends in using it', () => {
     await renderPage(page, { state: 'sshMakeUse' });
     await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
     await userEvent.click(await screen.findByRole('button', { name: strings['ssh.set'] }));
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000001 a@b');
+    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000001 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     // Saved: the editor closes and the current key row shows the pasted key.
     expect(await screen.findByRole('button', { name: strings['ssh.replace'] })).toBeInTheDocument();

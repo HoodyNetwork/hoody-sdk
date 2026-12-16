@@ -3,3 +3,67 @@
 .part {
   white-space: nowrap;
 }
+
+.moment,
+.job,
+.inlineTime {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.inlineTime {
+  gap: var(--sp-1);
+}
+
+.lines {
+  display: grid;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.moment {
+  position: relative;
+  inline-size: calc(3 * var(--sp-10));
+  max-inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A timeline row's schedule (line 2) starts under the job's name, past the name cell's kind icon and its gap: the kit
+   already starts line 2 past the row's lead (the next-run column). */
+.inset {
+  padding-inline-start: calc(var(--icon-md) + var(--sp-2));
+}
+
+/* Fixed right-column switch slot on timeline rows so switches line up even on rows without one. */
+.tailSlot {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  inline-size: var(--sp-10);
+  flex: none;
+}
+
+.lastInline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+
+.track {
+  display: grid;
+  flex: none;
+  position: relative;
+  inline-size: var(--sp-4);
+  align-self: stretch;
+}
+
+.track svg {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--sp-10));
+  block-size: calc(100% + 2 * var(--sp-10));
+  pointer-events: none;
+}

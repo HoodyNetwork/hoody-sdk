@@ -29,9 +29,9 @@ export interface TrimNow {
 
 export interface TrimHost {
   now(): TrimNow;
-  /** A read or the daemon's own result proved the history cut after `turn`. The full identity the trim was made for: reload that
+  /** The daemon confirmed the history cut after `turn`. The full identity the trim was made for: reload that
    *  chat only if it is still the one on screen. Fired once per attempt. */
-  onTrimmed(chat: ChatId, turn: number): void;
+  onTrimmed(chat: ChatId, turn: number, version?: object): void;
   /** Tests: the attempt records (default: the tab's). */
   attempts?: TrimAttempts;
   /** Tests: the other attempt stores that block a trim (default: the tab's rename, close and delete records). */
@@ -72,7 +72,10 @@ export function trimItems({ faqItem, faqLabel, ...host }: TrimHost): TurnItemsHo
       opens: true,
       isDisabled: unavailable !== '',
       ...(unavailable !== '' ? { disabledReason: unavailable } : {}),
-      onAction: () => setOpen(true),
+      onAction: () => {
+        if (target.version && target.version !== source.snapshot().historyVersion) return;
+        setOpen(true);
+      },
     };
     return {
       items: [item],
@@ -82,12 +85,14 @@ export function trimItems({ faqItem, faqLabel, ...host }: TrimHost): TurnItemsHo
           onClose={() => setOpen(false)}
           chat={chat}
           turn={target.turn}
+          version={target.version}
+          reply={target.reply}
           calls={calls}
           source={source}
           unavailable={unavailable}
           attempts={attempts}
           blockers={blockers}
-          onTrimmed={(c, turn) => { showToast({ title: t('trim.done', { n: String(turn + 1) }), tone: 'ok' }); onTrimmed.current(c, turn); }}
+          onTrimmed={(c, turn, version) => { showToast({ title: t('trim.done', { n: String(turn + 1) }), tone: 'ok' }); onTrimmed.current(c, turn, version); }}
           returnFocus={() => null}
           faqItem={faqItem}
           faqLabel={faqLabel}

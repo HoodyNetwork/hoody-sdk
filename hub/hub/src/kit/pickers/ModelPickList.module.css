@@ -2,7 +2,7 @@
    --mp-row-h (set by the list from its rowHeight prop), a heading its inline height. */
 .list {
   /* The sticky heading's ground: the card's, unless a host on another ground (a popover) sets it. */
-  --mp-head-bg: var(--hx-card);
+  --mp-head-bg: var(--hx-table-head-bg);
 
   position: relative;
   min-width: 0;
@@ -19,7 +19,7 @@
    module (kitpure.conformance: ModelChooser.module.css has quoted attribute selectors). */
 .head {
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: var(--z-raised);
   display: flex;
   flex-wrap: nowrap;
@@ -28,19 +28,18 @@
   box-sizing: border-box;
   min-width: 0;
   overflow: hidden;
-  padding: var(--sp-1) var(--pad-row-x) 0;
-  padding-block: 0;
+  padding-inline: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
   background: var(--mp-head-bg);
   color: var(--hx-ink);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font: var(--t-body-strong);
 }
 
 .row {
   box-sizing: border-box;
-  height: var(--mp-row-h);
-  min-height: 0;
-  flex-wrap: nowrap;
+  block-size: var(--mp-row-h);
+  min-block-size: 0;
+  padding-block: 0;
   overflow: hidden;
 }
 

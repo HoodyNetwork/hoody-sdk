@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Stopped  Current computer                                            [Go to n12] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Stopped                                                              [Go to n12] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Scripts               │  │ ! atlas expired on Nov 2, 2026: its server ended or was reinstalled. Nothing can start it █
- Logs                  │  │   again.                                                                                  █
- Tunnels               │                                                                                              █
- Notes                 │                                                                                              █
- AI                    │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              ▀
-                       │    Terminal                                       Desktop
-Account                │    Expired                                        Expired
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │    Files                                          Browser
- Notifications      26 │    Expired                                        Expired
- Account               │
+ Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  │ ! atlas expired on Nov 2, 2026: its server ended or was reinstalled. Nothing can start it █
+On atlas ▾             │  │   again.                                                                                  █
+ Programs              │                                                                                              █
+ Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Scripts               │  │ Status and usage                                                                         │█
+ Logs                  │  │ [□ off] Show usage                                                                       │█
+ Tunnels               │  │ ·State Stopped                                                                           │█
+ Notes                 │  │ CPU 4 dedicated cores                                                                    │█
+ AI                    │  │ Memory 8 GB                                                                              │█
+ VMs                   │  │ Disk 200 GB                                                                              │█
+                       │  │ Turn on Show usage to read CPU, memory and disk.                                         │
+                       │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │
+                       │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │
+                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
- + Rent servers        │
- Guide                 │    Agent                                          Website
- Support               │    Expired                                        Expired
-                       │
-                       │
-                       │
-                       │    SSH
-                       │    Connect ›
-                       │
-                       │
-                       │
-                       │
+Account                │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │          Terminal                                       Desktop
+ Referrals             │          Expired                                        Expired
+ Keys and tokens       │          Files                                          Browser
+ API                   │          Expired                                        Expired
+ Notifications      26 │          Agent                                          Website
+ Account               │          Expired                                        Expired
+                       │          SSH
+ + Rent servers        │          Connect ›
+ Guide                 │
+ Support             2 │
+                       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+hub.example.test       │   Programs              None: it has expired ›  [Access of atlas: Has access rules]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

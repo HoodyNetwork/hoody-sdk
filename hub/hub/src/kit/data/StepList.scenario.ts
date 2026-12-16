@@ -1,5 +1,6 @@
 // Behaviour contract of StepList (web and terminal): a named group of numbered rows, the numbers running on across the
-// groups; a group's place names its list and may carry the place's link; a row's control presses itself.
+// groups; a group's place names its list and may carry the place's link; a row's control presses itself. The web list
+// writes a number plainly ("1") and the terminal as two digits ("01"), so a number is matched either way.
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { Button } from '../controls/Button';
@@ -24,8 +25,8 @@ export default scenarios('StepList', StepList, {
           { target: { role: 'group', name: 'How to turn privacy off' } },
           { target: { role: 'list', name: 'In Telegram' } },
           { target: { role: 'list', name: 'Back here' } },
-          { target: { text: '01' } },
-          { target: { text: '03' } },
+          { target: { text: /^0?1$/ } },
+          { target: { text: /^0?3$/ } },
           { target: { text: 'Your bot then reads every message' } },
           { target: { text: 'Add the bot again' } },
         ],
@@ -41,7 +42,7 @@ export default scenarios('StepList', StepList, {
       name: 'a row\'s control is whole and presses itself, once',
       props: (s) => ({ label: 'Steps', groups: [{ items: [{ text: 'Check that the bot reads the group', act: h(Button, { onPress: s.fn('check') }, 'Check now') }] }] }),
       steps: [{ press: { role: 'button', name: 'Check now' } }],
-      expect: { calls: { check: 1 }, nodes: [{ target: { text: '01' } }] },
+      expect: { calls: { check: 1 }, nodes: [{ target: { text: /^0?1$/ } }] },
     },
   ],
 });

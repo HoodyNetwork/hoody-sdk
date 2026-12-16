@@ -422,6 +422,11 @@ export function toItems(computers: readonly CompScripts[], exec: number = EXEC_D
     for (const row of scriptRows(c.rows, exec)) {
       const mc = row.magicComments ?? {};
       const sum = c.summary[row.path];
+      // Summary coverage is per script. Its aggregate failure rate cannot tell us how the last call ended.
+      const reported = c.caps?.executions && sum?.scriptPath === row.path && (sum.truncated === undefined || sum.truncated === false)
+        && Number.isSafeInteger(sum.calls) && sum.calls > 0 && Number.isSafeInteger(sum.failed) && sum.failed >= 0 && sum.failed <= sum.calls;
+      const lastRun = reported && sum.lastOutcome === 'ok' && sum.failed < sum.calls ? 'ok'
+        : reported && sum.failed > 0 && FAILED.includes(str(sum.lastOutcome)) ? 'failed' : null;
       const info = describeFile(inFolder(row.path));
       const inst: Instance | undefined = c.instances ? c.instances[row.path] : undefined;
       out.push({
@@ -438,6 +443,7 @@ export function toItems(computers: readonly CompScripts[], exec: number = EXEC_D
         routeTip: info ? routeTip(info, row.path) : fmt('route.tip.none', { file: inFolder(row.path) ?? row.path }),
         description: str(mc.description).slice(0, 160),
         status: statusOf(row, sum, !!c.caps?.executions),
+        ...(lastRun ? { lastRun } : {}),
         schedule: mc.schedule ? str(mc.schedule) : null,
         keyed: hasKey(mc),
         calls: sum && sum.truncated !== true && c.caps?.executions ? sum.calls : null,

@@ -36,6 +36,7 @@ export interface UseRunOpenOptions {
 const named = (t: Target | null): t is Target => !!t && typeof t.project?.id === 'string' && t.project.id !== '' && typeof t.container?.id === 'string' && t.container.id !== '';
 const targetKey = (t: Target | null): string => (named(t) ? `${t.project.id}\n${t.container.id}\n${t.container.server_name ?? ''}` : '');
 
+/** Connects a page to the run opener. */
 export function useRunOpen(o: UseRunOpenOptions = {}): RunOpen | null {
   const current = useCurrentComputer();
   const target = o.target === undefined ? current : o.target;

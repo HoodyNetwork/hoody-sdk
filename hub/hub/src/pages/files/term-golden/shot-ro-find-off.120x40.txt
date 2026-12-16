@@ -1,8 +1,10 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Find in /srv                                                                         [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Files                 │
- Bots                  │ │ / app                                     ×  Find
+ Computers             │ Type part of a name and press Enter. Everything below this folder is
+▌Files                 │ searched.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ │ / app                                     ×  Find
  Board                 │
  Demo                  │ ! Search is turned off for this computer's files program.
  Vault                 │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

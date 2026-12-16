@@ -71,8 +71,10 @@ function neverFailed(): void {
 
 test('a lost redeem is held: it may have gone through, no read can tell, and a second code is never sent', async () => {
   await open('inviteRedeemLost');
-  // Nothing typed: nothing to send.
-  expect(redeemButton()?.states.disabled).toBe(true);
+  // Nothing typed: pressing Redeem sends nothing and asks for a code inline.
+  await press(redeemButton());
+  expect(sent.redeem).toBe(0);
+  expect(says(strings['setup.invite.typeFirst'])).toBe(true);
   await type('abc123');
   expect(redeemButton()?.states.disabled).toBeUndefined();
   await press(redeemButton());

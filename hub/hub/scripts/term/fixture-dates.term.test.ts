@@ -11,6 +11,8 @@ import { GOLDEN_NOW } from './clock';
 const SRC = path.join(import.meta.dir, '..', '..', 'src');
 /** Deliberate future dates: `<file under src>|<literal>` -> why. */
 const FUTURE_OK: Record<string, string> = {
+  'pages/home/fixtures.ts|2099-01-01T00:00:00.000Z': 'paid_through: a paid plan whose period has not ended, under the frozen clock and under a real one (setup reads "still paid" from it)',
+  'pages/onboarding/fixtures.ts|2099-01-01T00:00:00.000Z': 'paid_through: the same running paid plan, as the first-run tour reads it',
   'pages/referrals/fixtures.ts|2026-12-03T00:00:00.000Z': 'next_release_at: the next day-batched Referral credit release, after the hold (always in the future)',
   'pages/scripts/fixtures.ts|2026-11-18T14:25:00Z': 'retainedUntil: an old script version kept until a future date',
 };

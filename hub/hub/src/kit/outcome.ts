@@ -64,8 +64,11 @@ export interface MutationLike {
 }
 
 export interface OutcomeProps {
+  /** Result of the latest operation. */
   outcome: OutcomeLike | null;
+  /** An operation is already in progress. */
   busy: boolean;
+  /** Read the latest result of the outstanding operation. */
   onCheck?: () => Promise<void> | void;
 }
 

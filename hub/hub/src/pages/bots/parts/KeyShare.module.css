@@ -1,10 +1,10 @@
-/* KeyShare: the two codes side by side, the address only and the address with its key; one above the
-   other when the pane is too narrow for both. */
+/* KeyShare: two QR codes side by side (address only and address with key), stacking when narrow. */
 .pair {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-4);
+  gap: var(--sp-5);
   justify-content: center;
+  align-items: flex-start;
 }
 
 .code {
@@ -17,11 +17,9 @@
 
 .caption {
   color: var(--hx-ink);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
+  font: var(--t-body-strong);
 }
 
-/* The plain code's box: the same 200 px as the keyed one. */
 .box {
   display: flex;
 }

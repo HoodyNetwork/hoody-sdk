@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › mail.example.test
+ mail.example.test  ● Setup incomplete                       [⋯]   ↻ Check now
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ SETUP                               2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ Ownership is verified. Email won't arrive until you add the               │█
+ │ records below.                                                            │█
+ │ Next: step 3, Receive email.                                              │█
+ │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ─────────────────────── │█
+ └───────────────────────────────────────────────────────────────────────────┘▀
+  ✓  Prove it's yours                                                    Found
+  ✓  Sign email                                                        2 found
+  3  ┌───────────────────────────────────────────────────────────────────────┐
+     │ Receive email                                                         │
+     │ Point your MX records at Hoody.                                       │
+     │                                                                       │
+     │ They bring email for mail.example.test to Hoody. Remove any other MX  │
+     │ record for this name.                                                 │
+     │                                                                       │
+     │ ● MX not found yet                                                    │
+     │ Type                                                               MX │
+     │ ───────────────────────────────────────────────────────────────────── │
+     │ Priority                                                           10 │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

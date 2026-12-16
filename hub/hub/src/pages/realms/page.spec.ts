@@ -67,19 +67,13 @@ test('a lost name answer: Check again reads, then Try again sends it once more a
   await expect(page.getByRole('button', { name: /try again/i })).toHaveCount(0);
 });
 
-// Every picked computer by name in the rail, at 390 too (there the rail is the folded "Your choices"); a long list
-// scrolls inside the rail (a keyboard stop) and the page never scrolls sideways. Checked on the last step (review),
-// the list reached with Tab, End bringing the last name into view.
-test('at 390 wide the rail names all 24 picked computers and scrolls inside itself', async ({ page }) => {
+// The folded phone summary expands in the page. Tab reaches its control and every selected name stays accessible.
+test('at 390 wide the summary expands from eight to all 24 picked computers without an inner scrollbar', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await gotoHub(page, '/realms/new', { state: 'many' });
   await toComputers(page);
-  // Below the table's width the rows become a list without a select-all; the picks stay when the width changes.
-  // Pressed where a person presses it, on the box drawn in its label: the native input is drawn under that box and a
-  // forced click on the input lands wherever its own scroll-into-view leaves it (on the toolbar above).
-  const selectAll = page.getByRole('checkbox', { name: 'Select all rows' });
-  await page.locator('label', { has: selectAll }).click();
-  await expect(selectAll).toBeChecked();
+  await page.getByRole('button', { name: strings['pick.selectAll'], exact: true }).click();
+  await expect(page.getByRole('button', { name: strings['pick.clearAll'], exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: strings.next }).click();
   await expect(page).toHaveURL(/[?&]step=review/);
@@ -91,27 +85,32 @@ test('at 390 wide the rail names all 24 picked computers and scrolls inside itse
   const list = page.getByRole('list', { name: strings['summary.picked'] });
   await list.scrollIntoViewIfNeeded();
   await expect(list).toBeVisible();
-  await expect(list.getByRole('listitem')).toHaveCount(24);
-  await expect(list).toHaveAttribute('tabindex', '0');
-  const box = await list.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-  expect(box.scroll).toBeGreaterThan(box.client);
+  const names = list.getByRole('listitem');
+  await expect(names).toHaveCount(8);
+  const more = page.getByRole('button', { name: strings['summary.more'], exact: true });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(more).toHaveAttribute('aria-controls', await list.getAttribute('id') ?? '');
   // Reached with Tab from the top of the page (a bounded walk), never by a script focus.
   await page.locator('body').click({ position: { x: 1, y: 1 } });
   let reached = false;
   for (let i = 0; i < 80 && !reached; i++) {
     await page.keyboard.press('Tab');
-    reached = await list.evaluate((el) => el === document.activeElement);
+    reached = await more.evaluate((el) => el === document.activeElement);
   }
   expect(reached).toBe(true);
-  await expect(list).toBeFocused();
-  await page.keyboard.press('End');
-  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  // The last name is inside the list's visible box after End.
-  await expect.poll(() => list.evaluate((el) => {
-    const last = el.querySelector('li:last-of-type');
-    if (!last) return false;
-    const a = el.getBoundingClientRect(), b = last.getBoundingClientRect();
-    return b.top >= a.top - 1 && b.bottom <= a.bottom + 1;
-  })).toBe(true);
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Enter');
+  const less = page.getByRole('button', { name: strings['summary.less'], exact: true });
+  await expect(less).toBeFocused();
+  await expect(less).toHaveAttribute('aria-expanded', 'true');
+  await expect(names).toHaveCount(24);
+  const box = await list.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+  expect(box.scroll).toBeLessThanOrEqual(box.client + 1);
+  await names.last().scrollIntoViewIfNeeded();
+  await expect(names.last()).toBeInViewport({ ratio: 1 });
+  await noSideScroll(page);
+  await page.keyboard.press('Space');
+  await expect(more).toBeFocused();
+  await expect(names).toHaveCount(8);
   await noSideScroll(page);
 });

@@ -1,9 +1,10 @@
 // Small pieces of the notifications page's markup, as render functions (the page's anatomy reads them where they are
 // written). Their .term sibling draws the same text in the terminal.
 import { Fragment, type ReactNode } from 'react';
-import { noticeTextLink } from '@core';
-import { Facts, Icon, ItemList, WorldArt, type Fact, type IconName } from '@kit';
+import { noticeTextLink, type NotificationImage } from '@core';
+import { Facts, Icon, Row, RowNote, Stack, When, WorldArt, type Fact, type IconName } from '@kit';
 import { noticeBlocks, type Segment } from '../logic';
+import { NoticePicture } from './NoticePicture';
 import s from './Inbox.module.css';
 
 /** Plain text as typed: each line break kept, nothing read as markup, its direction its own (an isolate). */
@@ -69,22 +70,37 @@ export function AckGroup({ children }: { children: ReactNode }): ReactNode {
   return <>{children}</>;
 }
 
-/** A server notice's facts: a spec sheet, one fact to a row. */
+/** A server notice's facts: plain body-weight key/value pairs, two columns where space allows. */
 export function NoticeFacts({ items, label }: { items: readonly Fact[]; label: string }): ReactNode {
-  return <Facts items={items} layout="spec" columns={1} label={label} />;
+  return <Facts items={items} layout="plain" columns={2} label={label} />;
 }
 
 /** One message of a server notice's thread: who wrote it, when, and its words as typed. */
 export interface ThreadMessage {
   id: string;
   author: string;
+  own?: boolean;
+  /** Raw ISO timestamp when known (for exact hover time on <When>). */
+  at?: string | null;
   when: string;
   text: string;
 }
 
-/** A server notice's thread, oldest first: each message under its author and time. `textLabel` names the words. */
-export function NoticeThread({ label, textLabel, messages }: { label: string; textLabel: string; messages: readonly ThreadMessage[] }): ReactNode {
-  return <ItemList label={label} items={messages.map((m) => ({ id: m.id, title: m.author, meta: [m.when], details: [{ label: textLabel, value: plainLines(m.text) }] }))} />;
+/** A server notice's thread, oldest first: unframed row list with author, relative time and indented own replies. */
+export function NoticeThread({ label, messages }: { label: string; textLabel?: string; messages: readonly ThreadMessage[] }): ReactNode {
+  return (
+    <ul aria-label={label} className={s.thread}>
+      {messages.map((m) => (
+        <li key={m.id} aria-label={m.author} className={m.own ? `${s.turn} ${s.turnOwn}` : s.turn}>
+          <Row gap={2} wrap>
+            <strong>{m.author}</strong>
+            <RowNote>{m.at ? <When at={m.at} text={m.when} /> : m.when}</RowNote>
+          </Row>
+          <p className={s.message}>{plainLines(m.text)}</p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** One block's words: **bold** and bare https links drawn, the rest as written. */
@@ -127,11 +143,19 @@ export function noticeMessage(message: string): ReactNode {
   );
 }
 
-/** A notice's body in the inspector. News from Hoody opens under the Hub's own drawn banner (the kit's dotted world
- *  with the Hoody mark: a drawing, never a picture file), a band above the words; every other notice is its words
- *  alone. */
-export function noticeBody(message: string, news: boolean): ReactNode {
+/** A notice's body in the inspector. A notice with a picture shows it above its words (NoticePicture: the one place a
+ *  picture is drawn). Else news from Hoody opens under the Hub's own drawn banner (the kit's dotted world with the Hoody
+ *  mark: a drawing, never a picture file), a band above the words; every other notice is its words alone. */
+export function noticeBody(message: string, news: boolean, picture?: NotificationImage): ReactNode {
   const words = noticeMessage(message);
+  if (picture) {
+    return (
+      <Stack gap={4}>
+        <NoticePicture picture={picture} />
+        {words}
+      </Stack>
+    );
+  }
   return news ? (
     <WorldArt variant="mark" align="start" place="above">
       {words}

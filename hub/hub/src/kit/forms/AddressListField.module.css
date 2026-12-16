@@ -1,0 +1,88 @@
+/* AddressListField: chips and the entry box share one wrapping row inside the field box, which grows a line at a time. */
+.box.box {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  height: auto;
+  min-height: var(--ctl-h-md);
+  padding: var(--sp-1);
+}
+
+.chips {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+
+  /* One height for every chip: an editable chip is as tall as its Remove button (--ctl-h-xs) inside the chip's own frame, so
+     a fixed (read-only) chip, which has none, keeps that height and the descenders their room. */
+  min-block-size: calc(var(--ctl-h-xs) + 2 * var(--bw));
+  padding-inline: var(--sp-2) var(--sp-half);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  color: var(--hx-ink);
+  font-size: var(--fs-sm);
+}
+
+.chip.invalid {
+  border-color: var(--hx-danger-fill);
+}
+
+.chip.warn {
+  border-color: var(--hx-warn-fill);
+}
+
+/* A fixed list (isReadOnly): no Remove button, so the chip's padding is even on both sides. */
+.chip.fixed {
+  padding-inline: var(--sp-2);
+}
+
+/* An off field: its chips' words step down with the box's own (the chip's ink would outweigh it). */
+.box[data-disabled] .chip {
+  color: var(--field-off-ink);
+}
+
+/* In a read-only or an off box (which already takes the off fill and the faint line) a chip is a step apart: the page's
+   card surface and the tag's own edge, so it does not melt into the box it sits in. */
+.box[data-readonly] .chip,
+.box[data-disabled] .chip {
+  border-color: var(--hx-tag-edge-soft);
+  background: var(--hx-card);
+}
+
+.address {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  flex: none;
+}
+
+.input.input {
+  flex: 1 1 12ch;
+  min-inline-size: 12ch;
+  min-height: var(--ctl-h-xs);
+
+  /* With the box's own 4 px, the typed text starts where a text field's does (--field-pad-x). */
+  padding-inline: var(--sp-2);
+}
+
+.line {
+  margin: 0;
+}
+
+.mark {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}

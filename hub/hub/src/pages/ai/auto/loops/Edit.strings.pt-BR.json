@@ -1,4 +1,6 @@
 {
+  "f.limits": "Quando parar",
+  "f.schedule": "Agendamento",
   "a.pause": "Pausar",
   "a.resume": "Retomar",
   "a.runNow": "Executar agora",
@@ -37,7 +39,7 @@
   "replace.confirm": "Substituir loop",
   "new.title": "Novo loop",
   "new.subtitle": "Repete um comando em um chat em {{computer}}.",
-  "new.chat": "Chat",
+  "new.chat": "Conversa",
   "new.chatPick": "Escolher chat",
   "new.chatsLoading": "Lendo seus chats…",
   "new.chatsFailed": "Não foi possível ler seus chats. Tente de novo.",

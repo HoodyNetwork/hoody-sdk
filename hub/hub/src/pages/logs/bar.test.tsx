@@ -56,16 +56,18 @@ describe('Logs bar', () => {
     expect(names.some((n) => n.startsWith(table['v.save'] as string))).toBe(true);
   });
 
-  it('shows Clear all under the bar only off the defaults, and it brings the view back', async () => {
+  it('shows Clear all under the bar only alongside filter chips, and offers it in ⋯ when filters are off defaults', async () => {
     const { router } = await renderPage(page, { path: '/logs?src=visits&sev=failed&win=24h' });
     await screen.findByRole('switch', { name: table['act.live'] });
-    const clear = screen.getByRole('button', { name: table['act.reset'] });
-    expect(bar().contains(clear)).toBe(false);
+    // No chip row exists here, so Clear all does not float alone on an empty row; it lives in ⋯.
+    expect(screen.queryByRole('button', { name: table['act.reset'] })).toBeNull();
     await act(async () => {
-      await userEvent.setup().click(clear);
+      await userEvent.setup().click(within(bar()).getByRole('button', { name: table['act.barMore'] }));
+    });
+    await act(async () => {
+      await userEvent.setup().click(screen.getByRole('menuitem', { name: table['act.reset'] }));
     });
     for (const key of ['src', 'sev', 'win']) expect(router.state.location.search).not.toHaveProperty(key);
-    expect(screen.queryByRole('button', { name: table['act.reset'] })).toBeNull();
   });
 
   it('See what failed steps back while the Around a moment form is open: the button of that form is the accent then', async () => {
@@ -97,7 +99,8 @@ describe('Logs bar', () => {
     await renderPage(page, { path: '/logs?sev=failed' });
     await screen.findByRole('switch', { name: table['act.live'] });
     expect(within(bar()).queryByRole('button', { name: table['f.severity'] })).toBeNull();
-    const filters = within(bar()).getByRole('button', { name: kitStrings['table.filtersButtonCount'].replace('{{count}}', '1') });
+    // The button names the required When filter's value after its count ("Filters (1) · 1 hour").
+    const filters = within(bar()).getByRole('button', { name: new RegExp(`^${kitStrings['table.filtersButtonCount'].replace('{{count}}', '1').replace(/[()]/g, '\\$&')} · `) });
     await act(async () => {
       await userEvent.setup().click(filters);
     });

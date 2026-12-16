@@ -10,7 +10,7 @@ import kit from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../api';
-import { CLAUDE_HOLD_BY, claudeLock, sendClaude } from '../claudeHold';
+import { CLAUDE_HOLD_BY, claudeLock, heldClaudeNow, sendClaude } from '../claudeHold';
 import { claudeOf, COMMANDS } from '../logic';
 import strings from '../strings.en.json';
 import { ClaudeSection } from './Claude';
@@ -97,6 +97,14 @@ describe('Claude Code: an unknown change is held by core', () => {
     expect(put).toHaveBeenCalledTimes(1);
   });
 
+  it('the synchronous read of a hold (asked right before a sign-out is sent) sees it at once, only for its own computer and realm', async () => {
+    expect(heldClaudeNow(AT)).toBe(false);
+    expect((await sendClaude(api, AT, { kind: 'backend', v: 'claude' })).state).toBe('not_confirmed');
+    expect(heldClaudeNow(AT)).toBe(true);
+    expect(heldClaudeNow({ ...AT, computer: 'c2' })).toBe(false);
+    expect(heldClaudeNow({ ...AT, realm: R2 })).toBe(false);
+    expect(heldClaudeNow(null)).toBe(false);
+  });
   it('another computer or realm shows its own state; back here the change is still held', async () => {
     const view = render(draw());
     await userEvent.click(useIt());

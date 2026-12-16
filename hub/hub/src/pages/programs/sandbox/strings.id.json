@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Kebijakan restart",
+  "np.behaviorGroup": "Port dan restart",
+  "np.commandGroup": "Yang dijalankan",
   "sb.col": "Sandbox",
   "sb.chip.none": "Tanpa kebijakan",
   "sb.chip.set": "Kebijakan disetel",
@@ -29,6 +32,8 @@
   "sb.live.degraded": "Tidak sesuai (lihat di bawah)",
   "sb.unconfined": "Salinan program ini dari eksekusi sebelumnya mungkin masih berjalan TANPA PEMBATASAN, di luar sandbox. Aturan firewall dan port salinan itu tetap dicadangkan sampai salinan berhenti.",
   "sb.problems": "Laporan komputer",
+  "sb.problemsPlain": "Sandbox di komputer berubah di luar Hub. Terapkan kembali.",
+  "sb.problemsDetails": "Detail",
   "sb.missing": "Komputer ini tidak memiliki {{parts}} yang diperlukan kebijakan ini. Program tidak akan mulai sampai komponen tersebut dipasang atau kebijakan diubah.",
   "sb.part.bwrap": "runtime sandbox",
   "sb.part.systemd_run": "peluncur yang menerapkan batas proses",
@@ -241,7 +246,7 @@
   "np.command.d": "Baris perintah lengkap, seperti node server.js. Gunakan untuk kode Anda sendiri. Layanan sistem dikelola di tempat lain.",
   "np.user": "Jalankan sebagai",
   "np.user.d": "Akun Linux yang menjalankan program.",
-  "np.ports": "Port",
+  "np.ports": "Port untuk koneksi masuk",
   "np.ports.none": "Tanpa port",
   "np.ports.one": "Satu port",
   "np.ports.range": "Rentang: satu salinan per port",
@@ -358,5 +363,6 @@
   "np.mode.why": "Pilih Simpan untuk program yang akan Anda jalankan lagi, seperti server. Pilih Jalankan sekali untuk satu tugas.",
   "np.mode.more": "Tentang Simpan dan Jalankan sekali",
   "sb.effective.revLabel": "Kebijakan",
-  "sb.editOff": "Sandbox tidak dapat diubah sampai statusnya dibaca dan perubahan sebelumnya, jika ada, dikonfirmasi."
+  "sb.editOff": "Sandbox tidak dapat diubah sampai statusnya dibaca dan perubahan sebelumnya, jika ada, dikonfirmasi.",
+  "np.ports.help": "Port adalah nomor untuk menerima koneksi. Tambahkan port yang digunakan aplikasi, misalnya 8080. Biarkan “{{none}}” dipilih untuk program yang tidak menerima koneksi."
 }

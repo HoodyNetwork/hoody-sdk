@@ -3,7 +3,7 @@
 // (sel, days), the reservations (tab=reservations, rsel), and the lists' search, sort, page and filters: the Bare metal
 // view's own keys and nothing else. An old hand-off to the plans (#plans or ?plan=) opens the Plans view with its plan,
 // why and sub. A Billing this load does not serve: its own link.
-import { DetailPage, followPageLink, useGo, useLocationHash, usePageLink, useSearch, useStrings } from '@kit';
+import { DetailPage, Icon, followPageLink, useGo, useLocationHash, usePageLink, useSearch, useStrings } from '@kit';
 import { useEffect, useRef } from 'react';
 import { plansKeys, serversKeys } from '../billing/links';
 import strings from './strings.en.json';
@@ -23,6 +23,7 @@ export function redirectFor(search: Readonly<Record<string, unknown>>, hash: str
   return `/billing?${q.toString()}`;
 }
 
+/** Legacy /market route that redirects once to Plans & billing (Bare metal or Plans). */
 export default function MarketRedirect() {
   const t = useStrings(strings);
   const go = useGo();
@@ -42,5 +43,5 @@ export default function MarketRedirect() {
   }, [go, to, link]);
   // Shown only until the move: the page's name and where it goes. A load that serves no Plans & billing moves nowhere,
   // so it says that instead of promising an opening.
-  return <DetailPage header={{ title: t('title'), subtitle: link ? t('opening') : t('unavailable') }} />;
+  return <DetailPage header={{ title: t('title'), leading: <Icon name={link ? 'arrow-right' : 'market'} />, subtitle: link ? t('opening') : t('unavailable') }} />;
 }

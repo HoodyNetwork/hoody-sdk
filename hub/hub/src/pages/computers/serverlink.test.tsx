@@ -1,5 +1,6 @@
 // The Server line of a computer's Where it runs goes to that server's panel in Servers
-// (links.server, `?server=<name>`), the id chip beside it keeps its own copy, and no server id stays in the URL.
+// (links.server, `?server=<server id>`; by name only for a row with no id), the id chip beside it keeps its own copy,
+// and no server id stays in the URL once the panel has read it.
 import { describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -23,11 +24,10 @@ const serverLine = async () => {
 };
 
 describe('computers: the Server line goes to the server', () => {
-  it('is a link to that server\'s panel by name; the id chip stays its own control', async () => {
+  it('is a link to that server\'s panel by its id, named by its name; the id chip stays its own control', async () => {
     await renderPage(page, { path: SEL });
     const link = await serverLine();
-    expect(link.getAttribute('href')).toContain(links.server(NAME));
-    expect(link.getAttribute('href')).not.toContain(SERVER.id);
+    expect(link.getAttribute('href')).toContain(links.server(SERVER.id));
     // The chip is not inside the link: copying the id never navigates.
     const chip = link.parentElement as HTMLElement;
     expect(within(link).queryByRole('button')).toBeNull();
@@ -92,9 +92,9 @@ describe('computers: the Server line goes to the server', () => {
     expect(within(link.parentElement as HTMLElement).queryByRole('button')).toBeNull();
   });
 
-  it('with no server known the line is plain text, no link', async () => {
+  it('a row that names no server but gives its id: the server the servers list has for that id, named and linked', async () => {
     await renderPage(page, { path: SEL, state: 'noServer' });
-    const h = await screen.findByRole('heading', { name: strings['ov.where'] }, { timeout: 20000 });
-    expect(within(h.closest('section') as HTMLElement).queryByRole('link', { name: new RegExp(NAME) })).toBeNull();
+    const link = await serverLine();
+    expect(link.getAttribute('href')).toContain(links.server(SERVER.id));
   });
 });

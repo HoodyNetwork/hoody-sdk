@@ -28,6 +28,9 @@ export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: str
   return (row, extra) => {
     const state = computerState(row.status);
     const place = [row.city, row.server_label ?? row.server_name].filter(Boolean).join(' · ');
+    // Some lists combine a short node code and city in one field. Keep the
+    // complete field for search and hover when there is no distinct city.
+    const city = row.city || (/^[a-z]\d+ (.+)$/.exec(place)?.[1]);
     const flag = countryFlag(row.country);
     return {
       id: extra?.id ?? row.id,
@@ -36,6 +39,7 @@ export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: str
       state: t(`state.${state}`),
       stateKind: state,
       ...(place ? { place } : {}),
+      ...(city ? { city } : {}),
       ...(flag ? { flag } : {}),
       ...(typeof row.color === 'string' ? { color: row.color } : {}),
       ...(extra?.realm ? { realm: extra.realm } : {}),

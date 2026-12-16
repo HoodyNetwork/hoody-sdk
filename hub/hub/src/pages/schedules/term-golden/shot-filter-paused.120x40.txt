@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
  Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
- Bots                  │
- Board                 │  / Search schedules
- Demo                  │  (•) Any  ( ) Commands 1  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status: Paused ×
- Vault                 │  2 schedules  [↻ Refresh]  View options ▾
-                       │
-On atlas ▾             │    Name                           Next run ↑                Last result                On
- Programs              │  ▌ ! Unnamed loop   Agent loop    Paused after failed runs  ✗ Failed             [□ off]     ⋯
-▌Schedules             │      old-report   Command         Paused                    ✓ Worked             [□ off]     ⋯
+ Files                 │
+ Bots                  │  / Search schedules
+ Email               3 │  (•) Any  ( ) Commands 1  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status: Paused ×
+ Domains               │  2 schedules  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Next run ↑                 Name                          Last result                On
+ Vault                 │  ▌ Paused after failed runs   ! Unnamed loop   Agent loop   ✗ Failed             [□ off]     ⋯
+                       │    Paused                       old-report   Command        ✓ Worked             [□ off]     ⋯
+On atlas ▾             │
+ Programs              │
+▌Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

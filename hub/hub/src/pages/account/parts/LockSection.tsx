@@ -4,12 +4,11 @@
 import { IDLE_LABEL } from './LockSection.pure';
 export { IDLE_LABEL } from './LockSection.pure';
 import { hostEnv, lockNow, lockSettings, lockSupport, lockView, useLockVersion } from '@core';
-import { Button, FaqLink, SettingRow, useStrings } from '@kit';
-import { useEffect, useState } from 'react';
+import { ActionMenu, Button, SettingGroup, SettingRow, Why, useStrings } from '@kit';
+import { useEffect, useState, type ReactNode } from 'react';
 import { pageFaq } from '../faq';
 import type { LockSheetMode } from '../logic';
 import strings from '../strings.en.json';
-import l from './Lock.module.css';
 
 /** Re-render when another tab sets, changes or removes a passcode: on every storage event, since the record's key
  *  belongs to the engine alone; lockSettings() re-reads it. */
@@ -22,20 +21,23 @@ function useRecordVersion(): number {
   return v;
 }
 
+/** Passcode lock setting row: off offers Set a passcode; on offers Lock now and a menu for Change and Remove. */
 export function LockSection({ onOpen }: { onOpen: (mode: LockSheetMode) => void }) {
   const t = useStrings(strings);
   useLockVersion();
   useRecordVersion();
+  const web = hostEnv().browserPage === true;
+  const wrap = (row: ReactNode) => (web ? <SettingGroup>{row}</SettingGroup> : row);
   const supported = lockSupport();
   const on = lockSettings();
   if (!on && lockView().record === 'malformed') {
     // A record this browser cannot read: no verifier, so nothing here can change or remove it (only Forget).
-    return (
-      <SettingRow label={t('lock.on')} help={t('lock.err.noVerifier')} actions={<Button onPress={() => void lockNow()}>{t('lock.now')}</Button>} />
+    return wrap(
+      <SettingRow label={t('lock.on')} help={t('lock.err.noVerifier')} actions={<Button onPress={() => void lockNow()}>{t('lock.now')}</Button>} />,
     );
   }
   if (!on) {
-    return (
+    return wrap(
       <SettingRow
         label={t('lock.off')}
         help={supported ? t('lock.offBody') : t('lock.err.unsupported')}
@@ -44,27 +46,35 @@ export function LockSection({ onOpen }: { onOpen: (mode: LockSheetMode) => void 
             {t('lock.set')}
           </Button>
         }
-      />
+      />,
     );
   }
   const time = t(IDLE_LABEL[on.idleMin]).toLowerCase();
   return (
     <>
-      <SettingRow
-        label={t('lock.on')}
-        help={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
-        actions={
-          <>
-            <Button onPress={() => void lockNow()}>{t('lock.now')}</Button>
-            <Button onPress={() => onOpen('lock-change')}>{t('lock.change')}</Button>
-            <Button onPress={() => onOpen('lock-remove')}>{t('lock.remove')}</Button>
-          </>
-        }
-      />
-      {/* The lock's one stated limit stays on the row; the whole explanation is the page FAQ's answer. */}
-      <p className={l.help}>
-        {t('lock.limit')} <FaqLink item={pageFaq(t).byId.lockProtects}>{t('lock.protects')}</FaqLink>
-      </p>
+      {wrap(
+        <SettingRow
+          label={t('lock.on')}
+          help={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
+          actions={
+            <>
+              <Button onPress={() => void lockNow()}>{t('lock.now')}</Button>
+              <ActionMenu
+                plain
+                size="sm"
+                label={t('lock.moreActions')}
+                items={[
+                  { id: 'change', label: t('lock.change'), onAction: () => onOpen('lock-change') },
+                  { id: 'remove', label: t('lock.remove'), tone: 'danger', onAction: () => onOpen('lock-remove') },
+                ]}
+              />
+            </>
+          }
+        />,
+      )}
+      <Why question={t('lock.protects')} faq={{ item: pageFaq(t).byId.lockProtects, label: t('lock.more') }}>
+        {t('lock.limit')}
+      </Why>
     </>
   );
 }

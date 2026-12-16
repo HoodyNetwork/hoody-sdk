@@ -27,15 +27,26 @@ describe('schedules: adding one', () => {
     // Nothing found so far: the count line drops the number ("At least 0" read broken).
     expect(screen.getByText(/No schedules found so far on atlas/)).toBeTruthy();
     expect(screen.queryByText(/At least 0/)).toBeNull();
-    // The empty state's own button and the header's.
-    expect(newButtons().length).toBeGreaterThanOrEqual(2);
+    expect(newButtons()).toHaveLength(1);
+    await userEvent.click(newButtons()[0]!);
+    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
   });
 
-  it('keeps New schedule in the header when the list is empty', async () => {
+  it('opens the chooser from the only New schedule action when the list is empty', async () => {
     await renderPage(page, { state: 'empty' });
     await screen.findByText('No schedules on atlas yet');
-    // The empty state's own button and the header's.
-    expect(newButtons().length).toBeGreaterThanOrEqual(2);
+    expect(newButtons()).toHaveLength(1);
+    await userEvent.click(newButtons()[0]!);
+    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
+  });
+
+  it('keeps New schedule in the header when a filter replaces the empty card', async () => {
+    await renderPage(page, { state: 'empty', path: '/schedules?status=attention' });
+    await screen.findByText('Nothing matches these filters');
+    expect(newButtons()).toHaveLength(1);
+    expect(newButtons()[0]!.closest('header')).not.toBeNull();
+    await userEvent.click(newButtons()[0]!);
+    expect(await screen.findByText(strings['new.pick'])).toBeInTheDocument();
   });
 
   // The Ask-off fallback: only reachable in a build whose switch is off. ASK_ENABLED is on by default, and

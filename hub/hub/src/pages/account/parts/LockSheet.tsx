@@ -17,11 +17,12 @@ import {
   type RemoveResult,
   type SetResult,
 } from '@core';
-import { Button, Checkbox, Drawer, DrawerCancel, OutcomeBanner, SecretInput, SegmentedControl, SubSection, Switch, Why, useNow, useStrings, useWipeOn, type Translate } from '@kit';
+import { Band, Button, Checkbox, Drawer, DrawerCancel, OutcomeBanner, SecretInput, SegmentedControl, SettingSwitch, SubSection, Why, useNow, useStrings, useWipeOn, type Translate } from '@kit';
 import { useRef, useState } from 'react';
 import { pageFaq } from '../faq';
 import type { LockSheetMode } from '../logic';
 import strings from '../strings.en.json';
+import { BannerSlot } from './BannerSlot';
 import { IDLE_LABEL } from './LockSection';
 import s from './Rules.module.css';
 
@@ -70,17 +71,18 @@ export interface Words {
 const said = (title: string): Words => ({ title });
 
 /** The words for an engine answer that did not save, as they read at `now`: null when nothing is said (cancelled; the
- *  engine's own exit; a wait that has ended). The sheet reads them again every second while a wait runs. */
-export function refusedWords(t: T, r: ChangeResult | RemoveResult, op: 'change' | 'remove', now = Date.now()): Words | null {
+ *  engine's own exit; a wait that has ended). The sheet reads them again every second while a wait runs. A wait's time
+ *  left is counted from `shownAt` (default `now`): the sheet passes the last whole second since the answer arrived. */
+export function refusedWords(t: T, r: ChangeResult | RemoveResult, op: 'change' | 'remove', now = Date.now(), shownAt = now): Words | null {
   switch (r.k) {
     case 'wrong': {
       // From the 5th wrong try on, a wait follows every one: it is said under the try count, never instead of it.
       const left = MAX_TRIES - r.n;
       const title = left <= 3 ? t('lock.err.wrongLeft', { count: left }) : t('lock.err.wrong');
-      return r.until > now ? { title, body: t('lock.err.wait', { time: countdown(r.until, now) }) } : said(title);
+      return r.until > now ? { title, body: t('lock.err.wait', { time: countdown(r.until, shownAt) }) } : said(title);
     }
     case 'wait':
-      return r.until > now ? said(t('lock.err.wait', { time: countdown(r.until, now) })) : null;
+      return r.until > now ? said(t('lock.err.wait', { time: countdown(r.until, shownAt) })) : null;
     case 'removed':
       return said(t('lock.err.removedElsewhere'));
     case 'noVerifier':
@@ -127,7 +129,8 @@ export function setWords(t: T, r: SetResult): Words | null {
 
 // The banner: a set's words, or an engine refusal kept with its operation, so the words of a wait are read again as it
 // runs down (the answer carries a kind and a deadline, never a passcode).
-type Banner = { k: 'words'; w: Words } | { k: 'refused'; r: ChangeResult | RemoveResult; op: 'change' | 'remove' };
+// `at` is when the answer arrived: the wait's seconds are counted from it.
+type Banner = { k: 'words'; w: Words } | { k: 'refused'; r: ChangeResult | RemoveResult; op: 'change' | 'remove'; at: number };
 
 export interface LockSheetProps {
   mode: LockSheetMode;
@@ -136,6 +139,7 @@ export interface LockSheetProps {
   onDone: (text: string) => void;
 }
 
+/** Drawer to set, change or remove this browser's passcode lock. */
 export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
   const t = useStrings(strings);
   // The record as the sheet opened (change prefills from it); a set sheet starts from the device's defaults.
@@ -175,7 +179,15 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
   const waitUntil = banner?.k === 'refused' && (banner.r.k === 'wrong' || banner.r.k === 'wait') ? banner.r.until : 0;
   useNow(waitUntil > Date.now());
   const at = Date.now();
-  const shown = banner === null ? null : banner.k === 'words' ? banner.w : refusedWords(t, banner.r, banner.op, at);
+  // The time left steps down one whole second per second since the answer arrived (the clock's ticks fall just after
+  // those steps), so a render that comes late on a busy page never skips a second; whether the wait still runs is read
+  // at the render time itself. A clock that went back counts as no time passed.
+  const shownAt = banner?.k === 'refused' ? banner.at + Math.max(0, Math.floor((at - banner.at) / 1000)) * 1000 : at;
+  const shown = banner === null ? null : banner.k === 'words' ? banner.w : refusedWords(t, banner.r, banner.op, at, shownAt);
+  // A wrong current passcode is shown directly under the current-passcode field; any active cooldown wait or other
+  // engine refusal stays in the top banner.
+  const wrongRefusal = banner?.k === 'refused' && banner.r.k === 'wrong' ? shown : null;
+  const topBanner: Words | null = wrongRefusal ? (wrongRefusal.body ? { title: wrongRefusal.body } : null) : shown;
 
   const needsNew = mode === 'lock-set' || pass !== '' || replacing;
   const localErrors = (): typeof errors => {
@@ -231,7 +243,7 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
           onDone(t('lock.done.changed'));
           close();
         } else if (r.k === 'terminal' || r.k === 'noSession') close();
-        else setBanner({ k: 'refused', r, op: 'change' });
+        else setBanner({ k: 'refused', r, op: 'change', at: Date.now() });
       } else {
         const r = await removePasscode(current);
         wipe();
@@ -240,7 +252,7 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
           onDone(t('lock.done.removed'));
           close();
         } else if (r.k === 'terminal' || r.k === 'noSession') close();
-        else setBanner({ k: 'refused', r, op: 'remove' });
+        else setBanner({ k: 'refused', r, op: 'remove', at: Date.now() });
       }
     } finally {
       setRunning(false);
@@ -259,8 +271,10 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
       onChange={(v) => {
         setCurrent(v);
         setErrors((e) => ({ ...e, current: undefined }));
+        if (banner?.k === 'refused' && banner.r.k === 'wrong' && !(banner.r.until > Date.now())) setBanner(null);
       }}
-      errorMessage={errors.current}
+      errorMessage={errors.current ?? wrongRefusal?.title}
+      focusOnError
     />
   );
   const title = t(mode === 'lock-set' ? 'lock.setTitle' : mode === 'lock-change' ? 'lock.changeTitle' : 'lock.removeTitle');
@@ -274,9 +288,9 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
         if (!o) close();
       }}
       title={title}
-      // What removing does is the drawer's subtitle, not a body paragraph.
-      subtitle={mode === 'lock-remove' ? t('lock.removeBody') : undefined}
-      size="sm" height="fit"
+      subtitle={t(mode === 'lock-remove' ? 'lock.removeBody' : 'lock.offBody')}
+      size="sm"
+      height="fit"
       dirty={Boolean(current || pass || again)}
       busy={running}
       footer={
@@ -288,7 +302,22 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
         </>
       }
     >
-      {shown && <div className={s.banner}><OutcomeBanner kind="failed" title={shown.title} body={shown.body} /* noDetails: the engine answers with a kind, never an error */ /></div>}
+      {topBanner && <div className={s.banner}><OutcomeBanner kind="failed" title={topBanner.title} body={topBanner.body} /* noDetails: the engine answers with a kind, never an error */ /></div>}
+      {replacing && (
+        <BannerSlot>
+          <Band
+            tone="neutral"
+            size="table"
+            actions={
+              <Button variant="secondary" size="sm" isDisabled={running} onPress={keepCurrent}>
+                {t('lock.keepCurrent')}
+              </Button>
+            }
+          >
+            {t('lock.newAgainHelp')}
+          </Band>
+        </BannerSlot>
+      )}
       <form
         id={FORM}
         className={s.form}
@@ -301,56 +330,45 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
           currentField
         ) : (
           <>
-            {/* Two groups, the passcode and when it locks; the scope answer is a Why below them. The "don't reuse"
-                line is the Passcode group's own description (the kit's small help text). */}
-            <SubSection title={t('lock.group.passcode')} description={t('lock.reuse')}>
-              <div className={s.form}>
-                {mode === 'lock-change' && currentField}
-                <SecretInput
-                  label={t(mode === 'lock-set' ? 'lock.field' : replacing ? 'lock.newFieldAgain' : 'lock.newField')}
-                  description={mode === 'lock-change' ? t(replacing ? 'lock.newAgainHelp' : 'lock.newHelp') : undefined}
-                  // eslint-disable-next-line jsx-a11y/no-autofocus
-                  autoFocus={mode === 'lock-set'}
-                  reveal={false}
-                  inputMode={digits ? 'numeric' : undefined}
-                  isDisabled={running}
-                  value={pass}
-                  onChange={(v) => {
-                    setPass(v);
-                    setErrors((e) => ({ ...e, pass: undefined, again: undefined }));
-                  }}
-                  errorMessage={errors.pass}
-                />
-                {replacing && (
-                  <Button variant="secondary" size="sm" isDisabled={running} onPress={keepCurrent}>
-                    {t('lock.keepCurrent')}
-                  </Button>
-                )}
-                {needsNew && (
-                  <SecretInput
-                    label={t('lock.again')}
-                    reveal={false}
-                    inputMode={digits ? 'numeric' : undefined}
-                    isDisabled={running}
-                    value={again}
-                    onChange={(v) => {
-                      setAgain(v);
-                      setErrors((e) => ({ ...e, again: undefined }));
-                    }}
-                    errorMessage={errors.again}
-                  />
-                )}
-                <Checkbox
-                  isSelected={digits}
-                  isDisabled={running}
-                  onChange={(v) => {
-                    setDigits(v);
-                    setErrors((e) => ({ ...e, pass: undefined }));
-                  }}
-                  label={t('lock.digits')}
-                />
-              </div>
-            </SubSection>
+            {mode === 'lock-change' && currentField}
+            <Checkbox
+              isSelected={digits}
+              isDisabled={running}
+              onChange={(v) => {
+                setDigits(v);
+                setErrors((e) => ({ ...e, pass: undefined }));
+              }}
+              label={t('lock.digits')}
+            />
+            <SecretInput
+              label={t(mode === 'lock-set' ? 'lock.field' : replacing ? 'lock.newFieldAgain' : 'lock.newField')}
+              description={mode === 'lock-set' ? t('lock.reuse') : replacing ? undefined : t('lock.newHelp')}
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus={mode === 'lock-set'}
+              reveal={false}
+              inputMode={digits ? 'numeric' : undefined}
+              isDisabled={running}
+              value={pass}
+              onChange={(v) => {
+                setPass(v);
+                setErrors((e) => ({ ...e, pass: undefined, again: undefined }));
+              }}
+              errorMessage={errors.pass}
+            />
+            {needsNew && (
+              <SecretInput
+                label={t('lock.again')}
+                reveal={false}
+                inputMode={digits ? 'numeric' : undefined}
+                isDisabled={running}
+                value={again}
+                onChange={(v) => {
+                  setAgain(v);
+                  setErrors((e) => ({ ...e, again: undefined }));
+                }}
+                errorMessage={errors.again}
+              />
+            )}
             <SubSection title={t('lock.group.auto')}>
               <div className={s.form}>
                 <SegmentedControl<string>
@@ -361,7 +379,7 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
                   value={String(idleMin)}
                   onChange={(v) => setIdleMin(Number(v) as IdleMin)}
                 />
-                <Switch label={t('lock.leave')} isSelected={onLeave} isDisabled={running} onChange={setOnLeave} />
+                <SettingSwitch label={t('lock.leave')} help={t('lock.leaveHelp')} isSelected={onLeave} isDisabled={running} onChange={setOnLeave} />
               </div>
             </SubSection>
             <Why question={t('lock.why.q')} faq={{ item: pageFaq(t).byId.lockScope, label: t('lock.more') }}>

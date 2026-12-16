@@ -8,5 +8,6 @@
   "path.noMatch": "Sin coincidencias.",
   "path.hidden": "Escribe un punto para ver los nombres ocultos.",
   "path.inside": "Las rutas están dentro de {{root}}.",
-  "path.outside": "Solo se muestran las rutas dentro de {{root}}."
+  "path.outside": "Solo se muestran las rutas dentro de {{root}}.",
+  "path.typeSlash": "Empieza con / para ver las carpetas o pulsa Explorar."
 }

@@ -50,6 +50,7 @@ export function buttonLook(variant: ButtonVariant, tone: ButtonTone | undefined)
 /** Every kit tooltip opens after the same pause: the kit Tooltip, IconButton, Qr and the id chips. */
 export const TOOLTIP_DELAY_MS = 400;
 
+/** Join the class names enabled for this render. */
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }

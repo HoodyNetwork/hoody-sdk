@@ -11,6 +11,7 @@ export type { ReasonButtonProps } from './ReasonButton';
 
 export const REASON_HOVER_GRACE_MS: typeof Web.REASON_HOVER_GRACE_MS = 300;
 
+/** Terminal ReasonButton — expose the reason an action is unavailable. */
 export const ReasonButton: typeof Web.ReasonButton = ({ reason, children, name, variant = 'secondary', size = 'md', onPress }) => (
   <SoftPressNotice.Provider value={onPress}>
     <Button variant={variant} size={size} isDisabled disabledReason={reason} {...(name ? { 'aria-label': name } : {})}>

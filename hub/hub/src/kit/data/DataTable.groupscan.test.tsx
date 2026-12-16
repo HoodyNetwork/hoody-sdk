@@ -1,6 +1,6 @@
 // Vitest: a grouped table reads as heading, children and callout. A group's count can be
-// drawn in words (TableGroup.countLabel, "1 Bot"), which stay part of the header button's name; every grouped row is
-// indented, stacked or not; and the CSS rules the browser spec (groupscan.spec.ts) measures are pinned here by name.
+// drawn in words (TableGroup.countLabel, "1 Bot"), which stay part of the header button's name; nested rail rows are
+// indented from the parent row; and the CSS rules the browser spec (groupscan.spec.ts) measures are pinned here by name.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createColumnHelper } from '@tanstack/react-table';
@@ -90,15 +90,17 @@ describe('the rules groupscan.spec.ts measures', () => {
     expect(rule('.table')).toMatch(/--group-note-indent: calc\(var\(--group-indent\) \/ 2\);/);
     expect(rule('.groupBtn')).toMatch(/gap: var\(--rail-gap\);/);
     expect(rule('.groupBtn > svg')).toMatch(/inline-size: var\(--rail-lead\);/);
-    expect(rule('.rail .tr > .listCell.listCell.groupIndent')).toMatch(/padding-inline-start: calc\(var\(--rail-pad\) \+ var\(--group-indent\)\);/);
-    expect(rule('.groupNoteRow > td')).toMatch(/calc\(var\(--sp-4\) \+ var\(--group-note-indent\)\)/);
+    expect(rule('.rail .tr > .listCell.listCell.groupIndent')).toMatch(/padding-inline-start: var\(--rail-pad\);/);
+    expect(rule('.rail .tr > .listCell.listCell.groupIndent.groupIndent2')).toMatch(/padding-inline-start: calc\(var\(--rail-pad\) \+ var\(--group-indent\)\);/);
+    expect(rule('.groupNoteRow > td')).toMatch(/calc\(var\(--dt-first-inset, var\(--sp-4\)\) \+ var\(--group-note-indent\)\)/);
     expect(rule('.rail .groupNoteRow > td')).toMatch(/calc\(var\(--rail-pad\) \+ var\(--group-note-indent\)\)/);
   });
 
-  it('the note is a boxed callout, a flush Band included', () => {
+  it('a warning keeps its callout and group metadata uses plain text', () => {
     expect(rule('.groupNote > [data-band-flush]')).toMatch(/border: var\(--bw\) solid var\(--nt-line\);/);
     // Only a direct flush Band is a callout of its own: a Band nested in plain content keeps the plain box around all of it.
-    expect(rule('.groupNote:not(:has(> [data-band-flush]))')).toMatch(/border: var\(--bw\) solid var\(--hx-notice-line\);/);
+    expect(rule('.groupNote > [data-group-meta]')).toContain('color: var(--hx-muted)');
+    expect(rule('.groupNote:not(:has(> [data-band-flush], > [data-group-meta]))')).toMatch(/border: var\(--bw\) solid var\(--hx-notice-line\);/);
     expect(rule('.groupNoteRow > td')).toMatch(/border-block-end: 0;/);
   });
 

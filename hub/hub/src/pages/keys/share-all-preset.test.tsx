@@ -83,10 +83,12 @@ describe("All permissions: the drawer", () => {
   it("picking it shows its card, which names what it can do, the money rights and what it leaves out", async () => {
     const d = await open();
     expect(within(d).queryByText(strings["share.start.allH"])).toBeNull();
-    const all = await within(d).findByRole("radio", { name: strings["share.start.all"] });
+    const all = await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.all"]}`) });
     await waitFor(() => expect(all).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(all);
     expect(all).toBeChecked();
+    expect(within(d).getByText(strings["share.allRisk"])).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole("button", { name: new RegExp(`^${strings["share.allDetails"]}`) }));
     const card = within(d).getByText(strings["share.start.allH"]);
     const text = card.textContent ?? "";
     const [does, leavesOut] = text.split("It still leaves out");
@@ -109,25 +111,27 @@ describe("All permissions: the drawer", () => {
     catalogueFixture.dropNow = true;
     const d = await open("catalogueMoves");
     const na = strings["share.startNA"].replace("{{start}}", strings["share.start.all"]);
-    await waitFor(() => expect(within(d).getByRole("radio", { name: strings["share.start.work"] })).toBeEnabled(), { timeout: 8000 });
-    expect(within(d).getByRole("radio", { name: na })).toBeDisabled();
+    await waitFor(() => expect(within(d).getByRole("radio", { name: new RegExp(`^${strings["share.start.work"]}`) })).toBeEnabled(), { timeout: 8000 });
+    expect(within(d).getByRole("radio", { name: new RegExp(`^${na.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeDisabled();
   });
 
   it("picked, then the catalogue shrinks: the pick becomes Custom, its card goes, and All is greyed out", async () => {
     catalogueFixture.dropAfterRefusal = ["computers.features.kvm"];
     const view = await renderPage(page, { state: "catalogueMoves", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
-    const all = await within(d).findByRole("radio", { name: strings["share.start.all"] });
+    const all = await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.all"]}`) });
     await waitFor(() => expect(all).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(all);
-    expect(within(d).getByText(strings["share.start.allH"])).toBeInTheDocument();
+    expect(within(d).getByText(strings["share.allRisk"])).toBeInTheDocument();
     const reads = catalogueFixture.reads;
     catalogueFixture.dropNow = true;
     await view.queryClient.invalidateQueries();
     await waitFor(() => expect(catalogueFixture.reads).toBeGreaterThan(reads));
     const na = strings["share.startNA"].replace("{{start}}", strings["share.start.all"]);
-    await waitFor(() => expect(within(d).getByRole("radio", { name: strings["share.start.custom"] })).toBeChecked(), { timeout: 8000 });
-    expect(within(d).getByRole("radio", { name: na })).toBeDisabled();
+    const presets = within(within(d).getByRole("radiogroup", { name: strings["share.can"] }));
+    await waitFor(() => expect(presets.getByRole("radio", { name: new RegExp(`^${strings["share.start.custom"]}`) })).toBeChecked(), { timeout: 8000 });
+    expect(within(d).getByRole("radio", { name: new RegExp(`^${na.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeDisabled();
+    expect(within(d).queryByText(strings["share.allRisk"])).toBeNull();
     expect(within(d).queryByText(strings["share.start.allH"])).toBeNull();
   }, 30000);
 
@@ -135,6 +139,6 @@ describe("All permissions: the drawer", () => {
     const d = await open("noCatalogue");
     expect(await within(d).findByText(strings["share.catFailed"], {}, { timeout: 8000 })).toBeInTheDocument();
     const na = strings["share.startNA"].replace("{{start}}", strings["share.start.all"]);
-    expect(within(d).getByRole("radio", { name: na })).toBeDisabled();
+    expect(within(d).getByRole("radio", { name: new RegExp(`^${na.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeDisabled();
   });
 });

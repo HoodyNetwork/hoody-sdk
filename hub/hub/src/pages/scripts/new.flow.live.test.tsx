@@ -208,10 +208,9 @@ describe('New script flow: Make it live', () => {
     const { r, user } = await toLive();
     await user.click(btn('flow.live.go'));
     const tryIt = await screen.findByRole('button', { name: strings['flow.live.try'] }, SLOW);
-    // Try it, Open and Another: one kit inline row that never folds; one primary per
-    // screen, the wizard foot's Finish; Try it is an ordinary action.
+    // Try it, Open and Done inline (Make another in More): one primary per screen (Done).
     const row = screen.getByRole('group', { name: strings['flow.live.doneActions'] });
-    expect([...row.querySelectorAll('[data-action-id]')].map((b) => b.getAttribute('data-action-id'))).toEqual(['try', 'open', 'another']);
+    expect([...row.querySelectorAll('[data-action-id]')].map((b) => b.getAttribute('data-action-id'))).toEqual(['try', 'open', 'done']);
     expect(tryIt).not.toHaveAttribute('data-variant', 'primary');
     expect(screen.getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary').map((b) => b.textContent)).toEqual([strings['flow.live.finish']]);
     await user.click(tryIt);

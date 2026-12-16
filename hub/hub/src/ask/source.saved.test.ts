@@ -1,6 +1,4 @@
-// source.saved.test.ts: the read source shows this browser's saved copy only while the computer has not
-// answered and nothing else is shown, drops it for good once it answers (never merged), and keeps a copy only of a settled
-// chat: no turn running, no gate open, nothing unsure.
+// Only a transcript preview can stand in while waiting for the computer. Painting never publishes it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConvBlock } from '@kit/agent/source';
 import * as C from './conv';
@@ -13,6 +11,12 @@ vi.mock('./transcriptCache', () => ({ readCached: cache.read, writeCached: cache
 const HOST: Host = { computer: 'atlas', realm: 'Personal' };
 const REF = { computer: 'atlas.a1b2', realm: 'global', sid: 's1' };
 const SAVED: ConvBlock[] = [{ k: 'user', key: 'u1', text: 'Fix the checkout tests', at: 1 }, { k: 'reply', key: 'r1', text: 'All green.', streaming: false, final: true, cost: null, at: 2 }];
+
+const PREVIEW = { blocks: [], at: 1234, transcript: {
+  session_id: REF.sid, after_turn: 0, turns_total: 1, turns_returned: 1, turn_boundaries: [1],
+  messages: [{ role: 'user', blocks: [{ kind: 'text', text: 'Fix the checkout tests' }] },
+    { role: 'assistant', blocks: [{ kind: 'text', text: 'All green.' }] }],
+} };
 
 function snap(over: Partial<Snapshot> = {}): Snapshot {
   return {
@@ -37,8 +41,21 @@ beforeEach(() => { cache.read.mockReset(); cache.write.mockReset(); cache.write.
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the saved copy while the computer is read', () => {
-  it('shows the copy with its time while checking and nothing else is shown; nothing in it can be acted on', async () => {
+  it('keeps earlier browser-only material separate even before the computer answers', async () => {
     cache.read.mockResolvedValue({ blocks: SAVED, at: 1234 });
+    const eng = engineOf(snap({ phase: 'checking' }));
+    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
+    src.subscribe(() => {});
+    await settle();
+    expect(src.snapshot().blocks).toEqual([]);
+    expect(src.snapshot().saved).toBeUndefined();
+    expect(src.snapshot().older).toEqual(SAVED);
+    eng.put(snap({ phase: 'ready' }));
+    expect(src.snapshot().older).toEqual(SAVED);
+  });
+
+  it('shows the copy with its time while checking and nothing else is shown; nothing in it can be acted on', async () => {
+    cache.read.mockResolvedValue(PREVIEW);
     const eng = engineOf(snap({ phase: 'checking' }));
     const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
     const fn = vi.fn();
@@ -48,13 +65,13 @@ describe('the saved copy while the computer is read', () => {
     expect(fn).toHaveBeenCalled();
     const s = src.snapshot();
     expect(s.saved).toEqual({ at: 1234 });
-    expect(s.blocks.map((b) => b.key)).toEqual(['u1', 'r1']);
+    expect(s.blocks.map((b) => b.k)).toEqual(['user', 'reply']);
     expect(s.facts.state).toBe('loading');
     expect(src.can('send').ok).toBe(false);
   });
 
   it('the computer\'s answer replaces it whole and for good, even an empty one; a late copy is never shown', async () => {
-    cache.read.mockResolvedValue({ blocks: SAVED, at: 1234 });
+    cache.read.mockResolvedValue(PREVIEW);
     const eng = engineOf(snap({ phase: 'checking' }));
     const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
     src.subscribe(() => {});
@@ -73,95 +90,32 @@ describe('the saved copy while the computer is read', () => {
     src2.snapshot();
     eng2.put(snap({ phase: 'ready' }));
     src2.snapshot();
-    late({ blocks: SAVED, at: 1 });
+    late(PREVIEW);
     await settle();
     expect(src2.snapshot().saved).toBeUndefined();
   });
 
-  it('a reason line (cannot reach) is shown instead of the copy, never beside it', async () => {
-    cache.read.mockResolvedValue({ blocks: SAVED, at: 1234 });
+  it('an unreachable computer leaves the labelled preview readable', async () => {
+    cache.read.mockResolvedValue(PREVIEW);
     const eng = engineOf(snap({ phase: 'checking', band: { k: 'unreachable' } as Snapshot['band'] }));
     const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
     src.subscribe(() => {});
     await settle();
-    expect(src.snapshot().saved).toBeUndefined();
-    expect(src.snapshot().blocks.map((b) => b.key)).toEqual(['reach']);
+    expect(src.snapshot().saved).toBeDefined();
+    expect(src.snapshot().blocks.slice(1).map(b => b.k)).toEqual(['user', 'reply']);
   });
 });
 
 describe('what is kept', () => {
-  it('a settled chat is kept once, after the wait; an unchanged view is not kept again', async () => {
+  it('painting a settled chat never publishes the rendered view', async () => {
     vi.useFakeTimers();
     cache.read.mockResolvedValue(null);
     const eng = engineOf(snap({ dormant: true }));
     const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
     src.snapshot();
+    await vi.advanceTimersByTimeAsync(2000);
     expect(cache.write).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
-    expect(cache.write.mock.calls[0]![0]).toEqual(REF);
-    eng.put(snap({ dormant: true }));
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
   });
-  it('the write carries the time the view was seen and the generations of that moment, never those of the end of the wait', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(10_000);
-    cache.read.mockResolvedValue(null);
-    cache.gen.n = 1;
-    const eng = engineOf(snap({ dormant: true }));
-    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
-    src.snapshot();
-    // A purge or the chat's delete during the wait moves the generations; the write is still bound to the accepted view's.
-    cache.gen.n = 2;
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
-    const [, , at, uid, stamp] = cache.write.mock.calls[0]!;
-    expect(at, 'stamped when the timer fired, not when the view was seen').toBe(10_000);
-    expect(uid).toBe('uid-a');
-    expect(stamp, 'the generations of the end of the wait').toEqual({ pg: 1, fg: 0 });
-    cache.gen.n = 0;
-  });
-  it('a view written while another is still being written is written again when the chat returns to it', async () => {
-    vi.useFakeTimers();
-    cache.read.mockResolvedValue(null);
-    let finishB!: (v: boolean) => void;
-    const A = snap({ dormant: true });
-    const eng = engineOf(A);
-    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
-    cache.write.mockImplementationOnce(() => new Promise<boolean>((r) => { finishB = r; }));
-    const u = { id: 'u1', text: 'Fix the tests', at: 1, key: '', via: 'turn' as const, state: 'sent' as const, turnId: null, commandId: null, reason: '' };
-    const c = C.addTurn(C.addUser(C.emptyConv('s1'), u), { user: 'u1', now: 1 });
-    eng.put(snap({ dormant: true, conv: { ...c, loose: [], turns: c.turns.map((t) => ({ ...t, history: true, endedAt: 2 })) } }));
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(2);
-    eng.put(snap({ dormant: true }));
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    finishB(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(cache.write, 'A again, after B').toHaveBeenCalledTimes(3);
-  });
-  it('a refused write (the account still opening) is tried again by the next settled view, even an unchanged one', async () => {
-    vi.useFakeTimers();
-    cache.read.mockResolvedValue(null);
-    cache.write.mockResolvedValueOnce(false);
-    const eng = engineOf(snap({ dormant: true }));
-    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
-    eng.put(snap({ dormant: true }));
-    src.snapshot();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(cache.write).toHaveBeenCalledTimes(2);
-  });
-
   const notKept: Array<[string, Partial<Snapshot>]> = [
     ['a turn running', { status: 'working' }],
     ['an open gate card', { gates: [{ key: 'c1', gate: { kind: 'confirm', id: 'g1', generation: 2, cause: '', risk: 'low', leaseRequired: false, dnum: null, tool: 'bash' }, helper: false, addressing: false, decision: null, held: null, decidable: true } as CardView] }],
@@ -183,17 +137,6 @@ describe('what is kept', () => {
     });
   }
 
-  it('the copy is written for the account shown when the view settled, never the one shown when the wait ends', () => {
-    vi.useFakeTimers();
-    cache.read.mockResolvedValue(null);
-    const eng = engineOf(snap({ dormant: true }));
-    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
-    src.snapshot();
-    cache.account.mockReturnValue('uid-b');
-    vi.advanceTimersByTime(1000);
-    expect(cache.write).toHaveBeenCalledTimes(1);
-    expect(cache.write.mock.calls[0]![3], 'bound to the settling account (writeCached keeps nothing for another)').toBe('uid-a');
-  });
   it('signed out when the view settles: nothing is scheduled', () => {
     vi.useFakeTimers();
     cache.read.mockResolvedValue(null);

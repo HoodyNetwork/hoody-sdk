@@ -1,58 +1,77 @@
 /* DetailsPanel: the conversation's Details, a column of its own (never over the conversation). Kit tokens only. */
+
+/* The same inset contract as the kit inspector. DetailHeader and the tab strip and
+   panels all consume it. SplitLayout still owns the column / full-width switch. */
 .root {
+  --pane-inset: var(--pad-drawer);
+
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--hx-card);
 }
 
-.head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-  border-block-end: var(--bw) solid var(--hx-line);
+/* A phone still has a separate sheet, so keep the kit close action beside the
+   title when a ListDetail page would drop its frame and stack the page actions. */
+@container content (width < 600px) {
+  .root .inspector {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: var(--pane-inset);
+    background: var(--hx-card);
+  }
 }
 
-.title { margin: 0; font: var(--t-heading); }
-
-/* The Tabs root and its panel carry the height down to .body, which is the one scroller. */
-.tabs {
+.tabs,
+.body {
   flex: 1;
-  min-height: 0;
-}
-
-.panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  min-block-size: 0;
 }
 
 .body {
-  flex: 1;
-  min-height: 0;
-  padding: var(--sp-4);
+  padding-block-end: var(--pane-inset);
   overflow: hidden auto;
 }
-
-.section + .section { margin-block-start: var(--sp-5); }
 
 /* A tab's sub-sections (kit SubSection) stand apart: one's last line never runs into the next heading. */
 /* stylelint-disable-next-line selector-attribute-quotes -- DetailsPanel.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 .body [data-hub-section=sub] + [data-hub-section=sub] { margin-block-start: var(--sp-4); }
 
-.p { margin: 0 0 var(--sp-2); font: var(--t-body); overflow-wrap: anywhere; }
-.muted { color: var(--hx-muted); font: var(--t-small); }
+.gate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3);
+  border-inline-start: var(--bw-notice) solid var(--hx-line-strong);
+  background: var(--hx-table-head-bg);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.gate + .gate { margin-block-start: var(--sp-2); }
+.gate > span { grid-column: 1; }
+.gate > button { grid-area: 1 / 2 / 3; }
+.muted { margin: 0; color: var(--hx-muted); font: var(--t-small); }
 
 .list { margin: 0; padding: 0; list-style: none; }
-.row { display: flex; gap: var(--sp-2); padding-block: var(--sp-1); font: var(--t-body); }
-.verb { flex: none; color: var(--hx-muted); }
-.path { min-width: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
-.meta { flex: none; margin-inline-start: auto; color: var(--hx-muted); font: var(--t-small); }
-.edit { padding-block: var(--sp-1); }
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1) var(--sp-2);
+  font: var(--t-body);
+}
+.verb { color: var(--hx-muted); font: var(--t-small); }
+.path { grid-column: 1 / -1; min-inline-size: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.meta { grid-area: 1 / 2; overflow-wrap: anywhere; color: var(--hx-muted); font: var(--t-small); font-variant-numeric: tabular-nums; }
+.edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding-block: var(--sp-3); }
+.edit + .edit { border-block-start: var(--bw) solid var(--hx-line); }
 .editActions { display: flex; flex-wrap: wrap; column-gap: var(--sp-3); align-items: center; }
 .diff { display: grid; gap: var(--sp-1); margin-block-start: var(--sp-1); }
+
+/* Reviews: the session's review reports, one per row, each under the line that says when it ended. */
+.reviews { display: flex; flex-direction: column; gap: var(--sp-3); }
+.review { display: flex; flex-direction: column; gap: var(--sp-1); }
+.review + .review { margin-block-start: var(--sp-3); }

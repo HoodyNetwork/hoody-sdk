@@ -34,7 +34,7 @@
   padding-inline: calc(var(--sp-3) + var(--bw) - var(--rd-start)) var(--sp-3);
   border: var(--bw) solid var(--rd-line);
   border-inline-start: var(--rd-start) solid var(--rd-bar);
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: var(--rd-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--rd-fill);
   color: var(--hx-ink);
   white-space: nowrap;
@@ -69,25 +69,53 @@
   gap: var(--gap-dot);
 }
 
-/* The label: the kit's mono capitals, muted. It gives way first (an ellipsis) so the value is never cut. */
+/* Keep the warning and its reading in one frame. The note supplies the words. */
+.tone_warn:not(.failed):has(.note) {
+  gap: 0;
+  background: var(--hx-field-bg);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-panel-line);
+}
+
+.tone_warn:not(.failed):has(.note) .plate {
+  background: none;
+  border-color: transparent;
+}
+
+.tone_warn:not(.failed) .note {
+  padding-inline: var(--sp-3);
+  padding-block-end: var(--sp-2);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+.tone_warn:not(.failed) .note::before {
+  content: '';
+  display: inline-block;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: var(--gap-dot);
+  border-radius: var(--r-round);
+  vertical-align: middle;
+  background: var(--hx-tag-warn-dot);
+}
+
+/* The label gives way first so the value stays readable. */
 .label {
   flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
+  font: var(--t-small);
   text-overflow: ellipsis;
-  text-transform: var(--case-caps);
 }
 
-/* The value: the body face, semibold, figures of one width so a changing amount does not shift. */
+/* The value: Oxanium 650 tabular figures, matching StatStrip and Billing readouts. */
 .value {
   flex: none;
   color: var(--hx-ink);
-  font-family: var(--font-text);
+  font-family: var(--font-head);
   font-size: var(--fs-lg);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-head);
   font-variant-numeric: tabular-nums;
   line-height: var(--lh-box-body);
 }

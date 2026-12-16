@@ -8,20 +8,19 @@
 //   catalogue that cannot be read says "Not read" with Try again, never a guess.
 // - One list of rows that fits the panel (no columns cut): a press on a row selects it (a radio, heard as selected), and
 //   the footer's one primary, Use agent, confirms it (Enter or a double click on a row does both); the page then closes the panel and remembers the pick. Nothing is
-//   sent. The pick that is already this chat's leaves the primary off with why. Manage agents is a way out under the
-//   list, not an action on the pick.
-import { Band, Button, DataTable, Drawer, LinkButton, Row, Stack, Tag, TextButton, createColumnHelper, useDataView, useStrings, type ViewFilter } from '@kit';
-import { useCallback, useMemo, useState } from 'react';
+//   sent. The pick that is already this chat's leaves the primary off with why. Manage agents stays with the introduction.
+import { Band, CardScope, DataTable, FormFooter, Link, Popover, PopoverBody, PopoverFooter, Stack, TextButton, createColumnHelper, useDataView, useStrings, type ViewFilter } from '@kit';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import type { AgentsRead } from '../agents/data';
 import type { CatalogTool } from '../agents/tools';
-import toolsStrings from '../agents/Tools.strings.en.json';
 import { links } from '../links';
+import { Block } from '../parts/raw';
 import { PICK_GROUPS, agentName, pickFilterValues, pickRows, type AgentPick, type PickRow } from './logic';
 import strings from './NewChat.strings.en.json';
+import s from './NewChat.module.css';
 
 export interface AgentPickerProps {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
+  trigger: ReactElement;
   computer: string;
   agents: AgentsRead;
   /** The tool catalogue: undefined while it is read, null for an answer that is not the whole catalogue. */
@@ -39,50 +38,54 @@ const col = createColumnHelper<PickRow>();
 
 export function AgentPicker(p: AgentPickerProps) {
   const t = useStrings(strings);
+  return (
+    <Popover trigger={p.trigger} label={t('pick.title')} title={t('pick.title')} width="wide" phone="sheet" className={s.picker}>
+      {(close) => <PickerBody {...p} close={close} />}
+    </Popover>
+  );
+}
+
+function PickerBody(p: AgentPickerProps & { close: () => void }) {
+  const t = useStrings(strings);
   // The row selected in the list; none yet means the chat's own agent. Forgotten when the panel closes.
   const [sel, setSel] = useState<AgentPick | null>(null);
   const chosen = sel ?? p.current;
   const same = agentName(chosen) === agentName(p.current);
-  const shown = chosen.kind === 'general' ? t('agent.general') : chosen.kind === 'chat' ? t('agent.chat') : agentName(chosen);
+  const displayName = (a: AgentPick) => a.kind === 'general' ? t('agent.general') : a.kind === 'chat' ? t('agent.chat') : agentName(a);
+  const shown = displayName(chosen);
   // The one way to use a pick (the footer, Enter or a double click on a row): the agent already this chat's is only picked,
-  // never remembered, and the drawer and a link's ?agent= stay, as the primary that is off for it says.
+  // never remembered, and the picker and a link's ?agent= stay, as the primary that is off for it says.
   const confirm = (a: AgentPick) => {
     setSel(null);
-    if (agentName(a) !== agentName(p.current)) p.onPick(a);
+    if (agentName(a) !== agentName(p.current)) {
+      p.onPick(a);
+      p.close();
+    }
   };
   return (
-    <Drawer
-      resizeKey="ai-new-agent-pick"
-      overlayId="ai.new.agent"
-      isOpen={p.isOpen}
-      onOpenChange={(o) => {
-        if (!o) setSel(null);
-        p.onOpenChange(o);
-      }}
-      title={t('pick.title')}
-      subtitle={t('pick.subtitle', { computer: p.computer })}
-      size="sm"
-      reason={same ? t('pick.already') : t('pick.picked', { name: shown })}
-      primary={
-        <Button variant="primary" isDisabled={same} disabledReason={same ? t('pick.already') : undefined} onPress={() => confirm(chosen)}>
-          {t('pick.useAgent')}
-        </Button>
-      }
-    >
-      {p.isOpen && (
-        <Stack gap={3}>
-          <PickTable
-            {...p}
-            selected={agentName(chosen)}
-            onSelect={setSel}
-            onConfirm={confirm}
-          />
-          <Row>
-            <LinkButton href={links.agents}>{t('pick.manage')}</LinkButton>
-          </Row>
+    <>
+      <PopoverBody label={t('pick.table')}>
+        <Stack gap={2}>
+          <Block className={s.pickNote}>
+            {t('pick.subtitle', { computer: p.computer })}{' '}
+            <Link variant="nav" className={s.manage} href={links.agents}>{t('pick.manage')}</Link>
+          </Block>
+          <CardScope>
+            <PickTable {...p} selected={agentName(chosen)} onSelect={setSel} onConfirm={confirm} />
+          </CardScope>
         </Stack>
-      )}
-    </Drawer>
+      </PopoverBody>
+      <PopoverFooter>
+        <FormFooter
+          dirty={!same}
+          explain
+          reason={same ? t('pick.already') : t('pick.picked', { name: shown })}
+          submitLabel={t('pick.useAgent')}
+          onSubmit={() => confirm(chosen)}
+          onCancel={p.close}
+        />
+      </PopoverFooter>
+    </>
   );
 }
 
@@ -96,7 +99,6 @@ interface PickTableProps extends AgentPickerProps {
 
 function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, current, selected, onSelect, onConfirm }: PickTableProps) {
   const t = useStrings(strings);
-  const tt = useStrings(toolsStrings);
   const currentName = agentName(current);
   const reachRead = catalogueFailed ? 'unread' : catalogue ? 'ok' : 'loading';
   const rows = useMemo(() => (agents.rows ? pickRows(agents.rows, catalogueFailed ? null : catalogue) : undefined), [agents.rows, catalogue, catalogueFailed]);
@@ -107,36 +109,22 @@ function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, c
       col.accessor(nameOf, {
         id: 'name',
         header: t('pick.col.name'),
-        // The name and its tags wrap whole in the narrow list, never cut (Current must stay readable).
         meta: { pinned: true, list: 'primary', listWraps: true },
-        cell: (c) => {
-          const r = c.row.original;
-          return (
-            <>
-              {c.getValue()}
-              {/* Each tag keeps a key of its own: the terminal's list row opens these fragments into one row, where two
-                  unkeyed tags would both be ".1". */}
-              {r.isDefault ? <> <Tag key="default">{t('pick.default')}</Tag></> : null}
-              {r.name === currentName ? <> <Tag key="current" tone="accent">{t('pick.current')}</Tag></> : null}
-              {/* The list has no Model column: a model of its own (not the chat's) shows beside the name. */}
-              {r.model ? <> <Tag key="model">{r.model}</Tag></> : null}
-            </>
-          );
-        },
+        cell: (c) => c.getValue(),
       }),
       col.display({
         id: 'can',
         header: t('pick.col.can'),
-        meta: { width: '170px', priority: 1, list: 'status' },
+        meta: { width: '170px', priority: 1, list: 'meta' },
         cell: (c) => {
           const r = c.row.original;
-          if (r.reach === null) return t(reachRead === 'loading' ? 'pick.reach.loading' : 'pick.reach.unread');
-          return (
-            <>
-              <Tag tip={tt(`reach.${r.reach}`, { computer })}>{t(`pick.reach.${r.reach}`)}</Tag>
-              {r.changed ? <> <Tag tone="warn" tip={tt('chat.changed')}>{t('pick.changed')}</Tag></> : null}
-            </>
-          );
+          const parts: string[] = [];
+          if (r.isDefault) parts.push(t('pick.default'));
+          if (r.name === currentName) parts.push(t('pick.current'));
+          if (r.model) parts.push(r.model);
+          parts.push(r.reach === null ? t(reachRead === 'loading' ? 'pick.reach.loading' : 'pick.reach.unread') : t(`pick.reach.${r.reach}`));
+          if (r.changed) parts.push(t('pick.changed'));
+          return parts.join(' · ');
         },
       }),
       col.accessor('description', { header: t('pick.col.what'), enableSorting: false, meta: { priority: 2, list: 'meta' } }),
@@ -146,7 +134,7 @@ function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, c
         cell: (c) => c.getValue() || t('pick.sameModel'),
       }),
     ],
-    [t, tt, nameOf, computer, currentName, reachRead],
+    [t, nameOf, currentName, reachRead],
   );
   const filters = useMemo<ViewFilter<PickRow>[]>(() => [
     {
@@ -178,6 +166,8 @@ function PickTable({ computer, agents, catalogue, catalogueFailed, retryReads, c
   const table = (
     <DataTable
       label={t('pick.table')}
+      density="compact"
+      fill={false}
       view={view}
       columns={columns}
       search={t('pick.search')}

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ orders@hoodymail.test
+ Files                 │  ▌@ Addresses           │ ‹ 3   Sharing   Storage and data   PGP keys   Mail rules
+ Bots                  │     Domains             │ ─────━━━━━━━━━──────────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ ── Sharing ────────────────────────────────────────────────────────
+ Domains               │     Webhooks            │
+ Board                 │     Senders             │ Realms
+ Demo                  │     Usage               │ ───────────────────────────────────────────────────────────────────
+ Vault                 │                         │
+                       │   Inboxes               │ Personal                        [■ on ]
+On atlas ▾             │   Aada@hoody.email2     │
+ Programs              │   Awork@ada.hoody.ema…  │ Acme client                     [□ off]
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │ Lab                             [□ off]
+ Logs                  │                         │
+ Tunnels               │                         │ Where this mailbox shows. With none ticked, it shows only when you
+ Notes                 │                         │ use your whole account.
+ AI                    │                         │
+ VMs                   │                         │ Project                                       [› Manage people] [⋯]
+                       │                         │ Shared with                                         Acme storefront
+                       │                         │ ───────────────────────────────────────────────────────────────────
+                       │                         │
+                       │                         │
+                       │                         │ People with access
+                       │                         │ golden-gazelle                                       ● Full control█
+Account                │                         │ ───────────────────────────────────────────────────────────────────█
+ Plans & Billing       │                         │ rapid-raven                                               ● Work on█
+ Referrals             │                         │ ───────────────────────────────────────────────────────────────────█
+ Keys and tokens       │                         │ proud-koala                                                   ● See█
+ API                   │                         │ ───────────────────────────────────────────────────────────────────█
+ Notifications      26 │                         │                                                                    █
+ Account               │                         │                                                                    █
+                       │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─▀
+ + Rent servers        │                         │ Storage                                              174 MB of 2 GB
+ Guide                 │                         │ ───────────────────────────────────────────────────────────────────
+ Support             2 │                         │ Keep email for
+                       │                         │ │ No limit ▾
+hub.example.test       │                         │ Trash is emptied after
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -29,11 +29,14 @@ for (const [cols, rows] of [[80, 24], [88, 30], [100, 30], [102, 30], [112, 40],
   }, 120_000);
 }
 
-test('80x24 and 120x40 keep their columns: the processor names the row, Memory beside the price, Cores / threads from 120', async () => {
+test('the columns by width: the processor names the row and is never cut, Memory beside the price, Cores / threads right after the processor once all fit', async () => {
   const head = (lines: string[]) => (lines.find((l) => /\bProcessor\b.*\bLocation\b/.test(l)) ?? '').replace(/\s+/g, ' ');
   expect(head(await list(80, 24))).toMatch(new RegExp('Processor Location RAM From'));
-  const wide = await list(120, 40);
-  expect(head(wide)).toMatch(new RegExp('Processor Location Cores / threads RAM From'));
-  // The longest model of the fixtures is whole, and its threads are beside its cores.
-  expect(wide.find((l) => l.includes('Intel Xeon Gold 6226R'))).toMatch(/Intel Xeon Gold 6226R\s+US Ashburn\s+12 \/ 24\s/);
-}, 120_000);
+  // At 120 columns (and wider) all five columns fit whole, with the longest model uncut beside its threads.
+  for (const [cols, rows] of [[120, 40], [120, 80], [122, 40]] as const) {
+    const wide = await list(cols, rows);
+    expect(head(wide)).toMatch(new RegExp('Processor Cores / threads Location RAM From'));
+    expect(wide.find((l) => l.includes('Intel Xeon Gold 6226R'))).toMatch(/Intel Xeon Gold 6226R\s+12 \/ 24\s+US Ashburn\s/);
+    expect(wide.some((l) => /Intel Xeon Gold 622…/.test(l))).toBe(false);
+  }
+}, 180_000);

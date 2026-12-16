@@ -2,5 +2,10 @@
  Deleted scripts are kept for a while. Restore brings one back at its
  old address.
  ──────────────────────────────────────────────────────────────────────────────
-   /scratch  atlas  · Kept until Nov 18, 2026, 2:25 PM              [Restore]
-   /legacy/report  atlas  · Kept until Nov 2, 2026, 7:40 AM         [Restore]
+
+ Scratch                                                            [↻ Restore]
+ /scratch atlas Kept until in 7 days
+
+
+ Report                                                             [↻ Restore]
+ /legacy/report atlas Kept until 9 days ago

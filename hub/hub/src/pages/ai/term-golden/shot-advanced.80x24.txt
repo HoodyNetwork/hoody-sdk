@@ -4,10 +4,10 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  ───────────────────────────────────────────────────━━━━━━━━━━─────────────────
  ── Advanced ─────────────────────────────────────────────────────────────────
- ▾ Show advanced
+ ▾ Hide advanced
    ───────────────────────────────────────────────────────────────────────────
 
    Helper model                    Follows the default

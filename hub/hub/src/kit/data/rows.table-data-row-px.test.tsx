@@ -72,19 +72,19 @@ describe('rows', () => {
 });
 
 describe('three-dot look (the small grey plate)', () => {
-  it('light: the plate #e3e3e3 in a #7a7a7a frame, hover #d6d6d6 in a full-ink frame, pressed #cacaca', () => {
-    expect(root?.get('--hx-btn-plate')).toBe('#e3e3e3');
-    expect(root?.get('--hx-btn-line')).toBe('#7a7a7a');
-    expect(root?.get('--hx-btn-plate-hover')).toBe('#d6d6d6');
+  it('light: the plate #fff in a #878383 frame, hover #f4f3f3 in a full-ink frame, pressed #e9e8e8', () => {
+    expect(root?.get('--hx-btn-plate')).toBe('#fff');
+    expect(root?.get('--hx-btn-line')).toBe('#878383');
+    expect(root?.get('--hx-btn-plate-hover')).toBe('#f4f3f3');
     expect(root?.get('--hx-btn-line-hover')).toBe('#101010');
-    expect(root?.get('--hx-btn-plate-press')).toBe('#cacaca');
+    expect(root?.get('--hx-btn-plate-press')).toBe('#e9e8e8');
   });
   it('dark: the plate, its frame and its steps have their own values', () => {
-    expect(dark('--hx-btn-plate')).toBe('#222225');
-    expect(dark('--hx-btn-line')).toBe('#6d6d70');
-    expect(dark('--hx-btn-plate-hover')).toBe('#2d2d31');
-    expect(dark('--hx-btn-plate-press')).toBe('#38383d');
-    expect(dark('--hx-btn-line-hover')).toBe('#ededed');
+    expect(dark('--hx-btn-plate')).toBe('#383434');
+    expect(dark('--hx-btn-line')).toBe('#868080');
+    expect(dark('--hx-btn-plate-hover')).toBe('#433e3e');
+    expect(dark('--hx-btn-plate-press')).toBe('#4b4545');
+    expect(dark('--hx-btn-line-hover')).toBe('#b7b1b1');
   });
   it('the look: every plate paints through --plate and --plate-line, with one hover and one pressed step; a three-dot is the small plate', () => {
     const base = rule('controls/Button.module.css', '.button');
@@ -94,9 +94,10 @@ describe('three-dot look (the small grey plate)', () => {
     expect(rule('controls/Button.module.css', '.button[data-hovered]')?.get('--plate-line')).toBe('var(--hx-btn-line-hover)');
     expect(rule('controls/Button.module.css', '.button[data-pressed]')?.get('--plate')).toBe('var(--hx-btn-plate-press)');
     const more = rule('controls/Button.module.css', '.iconOnly.more:not(.toolbar, .inStrip)');
-    expect(more?.get('--plate-h')).toBe('var(--btn-h-sm)');
+    expect(more?.get('--plate-h')).toBe('var(--group-control-h, var(--btn-h-sm))');
     expect(more?.get('--plate-cut')).toBe('var(--btn-cut-sm)');
-    expect(root?.get('--btn-h-sm')).toBe('28px');
+    expect(root?.get('--btn-h-sm')).toBe('var(--ctl-h-compact)');
+    expect(root?.get('--ctl-h-compact')).toBe('32px');
     // No rule gives a three-dot a fill or a line of its own: it is the plate.
     expect(read('controls/Button.module.css')).not.toMatch(/\.more[^{]*\{[^}]*\b(background|border-color)\s*:/);
   });
@@ -119,7 +120,7 @@ describe('which buttons carry the look', () => {
       />,
     );
     const b = screen.getAllByRole('button', { name: kitStrings['table.rowActions'] })[0];
-    expect(b?.className).toMatch(/\bmore\b/);
+    expect(b?.className).toMatch(/\bghost\b/);
     expect(b?.className).toMatch(/\browMore\b/);
     expect(b?.className).toMatch(/\bsm\b/);
   });

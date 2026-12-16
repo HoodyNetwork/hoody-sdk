@@ -209,19 +209,26 @@ describe('Delete Bot, the confirm', () => {
   it('says the link and its keys go with a Bot that has one', async () => {
     await open('idle');
     const dialog = await screen.findByRole('alertdialog', { name: /Delete Chief/ });
-    expect(await within(dialog).findByText(strings['danger.delete.whatLink'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['delete.loss'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.link'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.tasks'])).toBeInTheDocument();
   });
 
   it('says nothing of a link for a Bot the read shows has none', async () => {
     await open('noLink');
     const dialog = await screen.findByRole('alertdialog', { name: /Delete Chief/ });
-    expect(await within(dialog).findByText(strings['danger.delete.what'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['delete.loss'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.tasks'])).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['delete.link'])).toBeNull();
+    expect(within(dialog).queryByText(strings['delete.maybeLink'])).toBeNull();
   });
 
-  it('says "if it has a link" while the links are not read', async () => {
+  it('says "Any link and keys it has" while the links are not read', async () => {
     await open('linkReadFailed');
     const dialog = await screen.findByRole('alertdialog', { name: /Delete Chief/ });
-    expect(await within(dialog).findByText(strings['danger.delete.whatLinkMaybe'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['delete.loss'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.maybeLink'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['delete.tasks'])).toBeInTheDocument();
   });
 
   it('a delete stopped at the link says why, keeps the dialog and the Bot', async () => {

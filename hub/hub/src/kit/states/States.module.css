@@ -47,14 +47,70 @@
   flex: 2;
 }
 
-.sk_table {
-  gap: 0;
-  padding-block: 0;
+.sk_list .skRow {
+  min-block-size: var(--touch-min);
 }
 
+.sk_cards {
+  display: grid;
+
+  /* auto-fill: reserve the same empty tracks as the loaded cards. */
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--pad-card) var(--pad-card);
+  background: var(--hx-bg);
+}
+
+.sk_cards .skRow {
+  min-block-size: 112px;
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-raised);
+  padding: var(--sp-4);
+}
+
+.sk_list .skMark,
+.sk_cards .skMark {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+}
+
+.skLines {
+  flex: 1;
+  display: grid;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.sk_table {
+  gap: 0;
+  padding: 0;
+}
+
+/* A table's loading rows: the rule under each runs edge to edge like the table's own, the lines keep the cell inset (a flush section's, as the table's own cells). */
 .sk_table .skRow {
   height: var(--table-row-h);
+  padding-inline: var(--dt-first-inset, var(--sp-4)) var(--dt-actions-end, var(--sp-4));
   border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* On a phone a table shows two-line rows, so its loading rows are two lines too: the first column, then the second
+   under it. */
+@container content (width < 600px) {
+  .sk_table .skRow {
+    flex-wrap: wrap;
+    align-content: center;
+    height: var(--row-h-2line);
+    row-gap: var(--sp-2);
+  }
+
+  .sk_table .skCell,
+  .sk_table .skCell:first-child {
+    flex: 0 0 100%;
+  }
+
+  .sk_table .skCell:nth-child(n + 3) {
+    display: none;
+  }
 }
 
 .sk_widget {
@@ -69,7 +125,10 @@
 .bar {
   height: 8px;
   border-radius: var(--r-1);
-  background-color: var(--hx-fill);
+
+  /* A share of the ink over whatever ground the line sits on (page, card or table): --hx-fill is two shades from the
+     page ground, too faint to read as a line there. */
+  background-color: color-mix(in srgb, var(--hx-ink) 8%, transparent);
   background-image: linear-gradient(90deg, transparent 0%, var(--skeleton-hi) 50%, transparent 100%);
   background-repeat: no-repeat;
   background-size: 50% 100%;
@@ -140,15 +199,16 @@
   width: 48px;
   height: 48px;
   margin-block-end: var(--sp-2);
-  border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-1);
-  color: var(--hx-ink);
+  border: var(--bw) solid var(--hx-verdict-edge);
+  border-radius: var(--r-0);
+  color: var(--hx-acc);
+  background: var(--hx-verdict-bg);
 }
 
 .emptyIcon::after {
   position: absolute;
-  inset-block-start: -1px;
-  inset-inline-end: -1px;
+  inset-block-start: calc(-1 * var(--bw));
+  inset-inline-end: calc(-1 * var(--bw));
   width: 8px;
   height: 8px;
   border-block-start: var(--bw-2) solid var(--hx-acc);
@@ -162,7 +222,8 @@
 }
 
 .errorIcon {
-  border-color: color-mix(in srgb, var(--hx-danger-fill) 45%, transparent);
+  border-color: var(--hx-notice-danger-line);
+  background: var(--hx-danger-t);
   color: var(--hx-danger);
 }
 
@@ -171,12 +232,15 @@
 }
 
 .emptyTitle {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   margin: 0;
   color: var(--hx-ink);
   font-family: var(--font-head);
   font-size: var(--fs-xl);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-box-heading);
+  letter-spacing: var(--tracking-title);
 }
 
 .sm .emptyTitle {
@@ -185,7 +249,9 @@
 }
 
 .emptyBody {
-  max-width: 48ch;
+  max-inline-size: min(48ch, 100%);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   margin: 0;
   font-size: var(--fs-md);
   line-height: var(--lh-box-body);
@@ -201,6 +267,7 @@
 }
 
 .emptyActions {
+  max-inline-size: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -210,6 +277,7 @@
 }
 
 .emptyHint {
+  overflow-wrap: anywhere;
   margin: var(--sp-1) 0 0;
   color: var(--hx-faint);
   font-size: var(--fs-sm);
@@ -225,6 +293,8 @@
   padding: var(--sp-9) var(--sp-7);
   border: var(--bw) solid var(--hx-panel-line);
   background: var(--hx-card);
+  border-radius: var(--r-0);
+  box-shadow: var(--sh-surface);
 }
 
 .card .emptyIcon {
@@ -289,7 +359,7 @@
   padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--nt-line);
   border-inline-start: var(--bw-notice) solid var(--nt-bar);
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--nt-fill);
   color: var(--hx-notice-text);
 }
@@ -411,6 +481,17 @@
   max-width: 480px;
   margin: var(--sp-3) auto 0;
   text-align: start;
+}
+
+/* On phones a detailed error keeps the card's side inset above and below the content. */
+@container content (width < 600px) {
+  .card:not(.frame):has(> .errorDetails) {
+    padding-block: var(--sp-7);
+  }
+
+  .sm:has(> .errorDetails) {
+    padding-block: var(--pad-card);
+  }
 }
 
 .outcomeDetails {

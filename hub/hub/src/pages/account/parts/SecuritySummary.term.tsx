@@ -60,6 +60,7 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
   const verified = me?.emailVerified === true;
   const tf = twofa.error ? null : twofa.data;
   const twofaUnread = tf === null || tf === undefined;
+  const lowCodes = !twofaUnread && tf.enabled && tf.codesLeft !== null && tf.codesLeft <= 2;
   const noPassword = me?.hasPassword === false;
   // Off (not unfinished) is worded by whether the account has a password: that line waits for the profile.
   const offNeedsProfile = !twofaUnread && !tf.enabled && !tf.setupUnfinished;
@@ -124,15 +125,34 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
           {!profile.isPending && pendingTo !== null && <Line mark={<Icon name="clock" tone="warn" />} text={t('sum.emailPending', { email: pendingTo })} />}
           {twofa.isPending || (profile.isPending && offNeedsProfile) ? waiting : (
             <Line
-              mark={<Icon name={tf?.enabled ? 'check-circle' : 'warn'} tone={tf?.enabled ? 'ok' : 'warn'} />}
-              // A setup that was started and not finished says so. An account with no password has none that signs in:
-              // the line then says only that it is off (as the web's), and offers no Turn on (turning it on asks for
-              // the password; the Password row sets one first).
-              text={t(twofaUnread ? 'sum.twofaUnknown' : tf.enabled ? 'sum.twofaOn' : tf.setupUnfinished ? 'sum.twofaUnfinished' : noPassword ? 'sum.twofaOffNoPassword' : 'sum.twofaOff')}
-              actionLabel={twofaUnread ? t('sum.tryAgain') : tf.enabled ? undefined : tf.setupUnfinished ? (restartable ? t('2fa.restart') : undefined) : noPassword ? undefined : t('2fa.turnOn')}
+              mark={<Icon name={tf?.enabled && !lowCodes ? 'check-circle' : 'warn'} tone={tf?.enabled && !lowCodes ? 'ok' : 'warn'} />}
+              // A setup that was started and not finished says so. Low backup codes prompt a review on Two-step sign-in.
+              // An account with no password has none that signs in: the line says only that it is off and offers no Turn on.
+              text={
+                twofaUnread
+                  ? t('sum.twofaUnknown')
+                  : lowCodes
+                    ? t('sum.twofaLowCodes', { count: tf.codesLeft ?? 0 })
+                    : t(tf.enabled ? 'sum.twofaOn' : tf.setupUnfinished ? 'sum.twofaUnfinished' : noPassword ? 'sum.twofaOffNoPassword' : 'sum.twofaOff')
+              }
+              actionLabel={
+                twofaUnread
+                  ? t('sum.tryAgain')
+                  : lowCodes
+                    ? t('sum.review')
+                    : tf.enabled
+                      ? undefined
+                      : tf.setupUnfinished
+                        ? (restartable ? t('2fa.restart') : undefined)
+                        : noPassword
+                          ? undefined
+                          : t('2fa.turnOn')
+              }
               action={
                 twofaUnread ? (
                   <Button size="sm" onPress={() => void twofa.refetch()}>{t('sum.tryAgain')}</Button>
+                ) : lowCodes ? (
+                  <Button size="sm" onPress={() => { setSection('two-step', { replace: true }); revealAnchor('hub-set-two-step'); }}>{t('sum.review')}</Button>
                 ) : tf.enabled ? undefined : tf.setupUnfinished ? (
                   restartable ? <Button size="sm" onPress={() => onOpen('setup')}>{t('2fa.restart')}</Button> : undefined
                 ) : noPassword ? undefined : (
@@ -162,3 +182,6 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
     </Box>
   );
 };
+
+/** The web's Security section (verdict beside the checklist) is web only: the terminal shows the checklist in its summary rail. */
+export const SecurityChecks: typeof Web.SecurityChecks = SecuritySummary;

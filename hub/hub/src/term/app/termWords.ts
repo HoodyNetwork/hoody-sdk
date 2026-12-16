@@ -26,6 +26,7 @@ import aiSettingsRules from '../../pages/ai/settings/rules/strings.en.json';
 import ai from '../../pages/ai/strings.en.json';
 import billing from '../../pages/billing/strings.en.json';
 import bots from '../../pages/bots/strings.en.json';
+import botsPartsPeers from '../../pages/bots/parts/Peers.strings.en.json';
 import computers from '../../pages/computers/strings.en.json';
 import computersPartsAccessDrawer from '../../pages/computers/parts/AccessDrawer.strings.en.json';
 import computersPartsFirewall from '../../pages/computers/parts/Firewall.strings.en.json';
@@ -91,6 +92,7 @@ export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> 
   'pages/ai/strings.en.json': ai,
   'pages/billing/strings.en.json': billing,
   'pages/bots/strings.en.json': bots,
+  'pages/bots/parts/Peers.strings.en.json': botsPartsPeers,
   'pages/computers/strings.en.json': computers,
   'pages/computers/parts/AccessDrawer.strings.en.json': computersPartsAccessDrawer,
   'pages/computers/parts/Firewall.strings.en.json': computersPartsFirewall,

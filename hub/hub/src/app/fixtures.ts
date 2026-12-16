@@ -55,8 +55,12 @@ export interface StateOpen {
   readonly realm?: string;
   /** false: no current computer. */
   readonly computer?: false;
+  /** Text the state's screen shows once drawn, waited for as a shot's `waitForText`: for a screen behind a page's own
+   *  lazy view, whose loading fallback the gate's settle does not see. */
+  readonly waitForText?: string;
 }
 
+/** Declares the fixture responses for a page. */
 export function defineFixtures<const S extends Readonly<Record<string, FixtureState>>>(fixtures: Fixtures<S>): Fixtures<S> {
   if (!(fixtures.default in fixtures.states)) throw new Error(`defineFixtures: default "${fixtures.default}" is not a state`);
   return fixtures;
@@ -105,6 +109,7 @@ export const fixtureStore = {
   },
 };
 
+/** Reads the selected fixture state in a preview. */
 export function useFixtureState(): FxState {
   return useSyncExternalStore(fixtureStore.subscribe, fixtureStore.get, fixtureStore.get);
 }
@@ -119,6 +124,7 @@ const loaders: Record<string, () => Promise<{ default: Fixtures }>> = __HUB_FIXT
  *  loader. A load that fails is not kept, so the next call tries again. */
 const loaded = new Map<string, Promise<Fixtures | null>>();
 
+/** Loads the requested fixture modules for the app. */
 export async function loadFixtures(pageId: string): Promise<Fixtures | null> {
   let fx = loaded.get(pageId);
   if (!fx) {

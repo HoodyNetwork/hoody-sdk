@@ -26,6 +26,7 @@ export interface HtmlText {
   readonly empty: string;
   readonly cardHub: string;
   readonly cardNoAddress: string;
+  readonly frameHelp?: string;
 }
 
 export interface HtmlTile {
@@ -39,6 +40,7 @@ export interface HtmlTile {
 
 export interface HtmlInput {
   readonly board: string;
+  readonly language?: string;
   /** The realm's name, or null in All realms. */
   readonly realm: string | null;
   /** The served Hub's Board page, or '' for no link. */
@@ -113,7 +115,7 @@ async function sha256(s: string): Promise<string> {
 
 /** The whole file. */
 export async function boardHtml(input: HtmlInput): Promise<string> {
-  const { text } = input;
+  const { text, language = 'en' } = input;
   const origins = new Set<string>();
   const grows: string[] = [];
   const link = (url: string, label: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
@@ -144,7 +146,7 @@ export async function boardHtml(input: HtmlInput): Promise<string> {
   const csp = `default-src 'none'; frame-src ${origins.size ? [...origins].sort().join(' ') : "'none'"}; style-src 'sha256-${await sha256(style)}'; base-uri 'none'; form-action 'none'`;
   return [
     '<!doctype html>',
-    '<html lang="en">',
+    `<html lang="${esc(language)}"${language === 'ar' ? ' dir="rtl"' : ''}>`,
     '<head>',
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${esc(csp)}">`,
@@ -154,7 +156,7 @@ export async function boardHtml(input: HtmlInput): Promise<string> {
     `<style>${style}</style>`,
     '</head>',
     '<body>',
-    `<header><h1>${esc(input.board)}</h1><p>${esc(text.saved)} · ${esc(text.notSynced)}</p>${hub ? link(hub, text.openHub) : ''}</header>`,
+    `<header><h1>${esc(input.board)}</h1><p>${esc(text.saved)} · ${esc(text.notSynced)}</p>${hub ? link(hub, text.openHub) : ''}${origins.size && text.frameHelp ? `<p>${esc(text.frameHelp)}</p>` : ''}</header>`,
     `<main>${body}</main>`,
     '</body>',
     '</html>',

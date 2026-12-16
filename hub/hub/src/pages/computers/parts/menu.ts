@@ -9,6 +9,7 @@ import { programUrl } from '../urls';
 export type ComputerAction =
   | Op
   | 'makeCurrent'
+  | 'makeDefault'
   | 'rename'
   | 'realms'
   | 'ssh'
@@ -20,6 +21,12 @@ export type ComputerAction =
   | 'logs';
 
 type T = Translate<typeof strings>;
+
+/** What the default computer adds to one computer's menu: its entry (Make default…, or the note), and why Delete is off. */
+export interface DefaultMenu {
+  entry?: MenuEntry;
+  deleteOff?: string;
+}
 
 /** Why an action that needs a running computer is off: the next step for the computer's status. */
 export function notRunningReason(status: string | undefined, tt: T): string {
@@ -49,7 +56,7 @@ export function computerMenu(
   current: boolean,
   tt: T,
   onAction: (c: Computer, a: ComputerAction) => void,
-  opts: { terminal: boolean; logs: boolean; lifecycleOff?: string } = { terminal: true, logs: true },
+  opts: { terminal: boolean; logs: boolean; lifecycleOff?: string; defaults?: DefaultMenu } = { terminal: true, logs: true },
 ): MenuEntry[] {
   const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'copy' | 'trash' | 'terminal' | 'check' | 'logs' | 'clock'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
     id,
@@ -71,6 +78,9 @@ export function computerMenu(
   // See logs only where this load serves Logs (opts.logs: useOut().has.logs); else the entry would do nothing.
   if (opts.logs && c.status && /fail|error/i.test(c.status)) out.push(item('logs', tt('menu.logs'), { icon: 'logs' }));
   out.push('-');
+  // The account's default (DefaultSwitch.tsx useDefaultMenu): "Make default…" (off with why when it can't be), or in a
+  // key session or a realm view a static note in its place.
+  if (opts.defaults?.entry) out.push(opts.defaults.entry);
   if (allows(caps, 'rename')) out.push(item('rename', tt('menu.rename'), { icon: 'pen' }));
   if (allows(caps, 'realms')) out.push(item('realms', tt('menu.realms'), { icon: 'realm' }));
   if (allows(caps, 'sshKey')) out.push(item('ssh', tt('menu.ssh'), { icon: 'key' }));
@@ -88,7 +98,10 @@ export function computerMenu(
   out.push(u ? { ...term, copy: u } : { ...term, isDisabled: true, disabledReason: tt('menu.noTerminal') });
   if (allows(caps, 'delete')) {
     out.push('-');
-    out.push(item('delete', tt('menu.delete'), { icon: 'trash', tone: 'danger' }));
+    const del = item('delete', tt('menu.delete'), { icon: 'trash', tone: 'danger' }) as Exclude<MenuEntry, '-'>;
+    // The live default is deleted only through the guided delete, from All realms in a sign-in session; elsewhere the
+    // entry stays, off with where to go (nothing is sent).
+    out.push(opts.defaults?.deleteOff ? { ...del, isDisabled: true, disabledReason: opts.defaults.deleteOff } : del);
   }
   return out;
 }

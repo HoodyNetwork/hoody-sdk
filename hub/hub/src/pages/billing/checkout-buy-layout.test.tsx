@@ -117,17 +117,20 @@ describe('Buy a plan drawer', () => {
     expect(footLine(dialog)).toBeNull();
     // Confirm still says it to a screen reader, with its name.
     expect(described(dialog)).toContain(strings['buy.noRoom']);
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
     expect(band!.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('short: the shortfall line beside Add funds says it once, the footer does not repeat it', async () => {
+  it('short: the shortfall row beside Add funds says it once, the footer does not repeat it', async () => {
     const { dialog } = await openBuy('wallet-short');
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
-    const short = strings['buy.short'].replace('{{amount}}', cents(320));
-    expect(shownText(dialog, short)).toHaveLength(1);
-    expect(shownText(dialog, short)[0]!.closest('footer')).toBeNull();
+    const short = strings['buy.short'].replace('{{amount}}', cents(120));
+    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
+    expect(warn).not.toBeNull();
+    expect(warn.closest('footer')).toBeNull();
+    expect(warn).toHaveTextContent(strings['buy.shortBy']);
+    expect(warn).toHaveTextContent(cents(120));
     expect(footText(dialog)).not.toContain(short);
     expect(footLine(dialog)).toBeNull();
     expect(described(dialog)).toContain(short);
@@ -139,9 +142,10 @@ describe('Buy a plan drawer', () => {
     expect(shownText(dialog, strings['buy.noRoom'])).toHaveLength(1);
     expect(shownText(dialog, strings['buy.noRoom'])[0]!.closest('footer')).toBeNull();
     expect(footText(dialog)).not.toContain(strings['buy.noRoom']);
-    const short = strings['buy.short'].replace('{{amount}}', cents(320));
-    expect(shownText(dialog, short)).toHaveLength(1);
-    expect(shownText(dialog, short)[0]!.closest('footer')).toBeNull();
+    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
+    expect(warn).not.toBeNull();
+    expect(warn.closest('footer')).toBeNull();
+    expect(warn).toHaveTextContent(cents(120));
     expect(within(dialog).getAllByRole('button', { name: strings.addFunds }).length).toBeGreaterThan(0);
   });
 });

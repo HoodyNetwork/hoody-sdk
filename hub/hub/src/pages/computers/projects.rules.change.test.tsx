@@ -74,6 +74,18 @@ beforeEach(() => {
 });
 
 describe('Projects: changing the project rules', () => {
+  it('the save row discards the rule edits only: no Cancel there, Discard keeps the project drawer open on the stored rules', async () => {
+    const d = await openRules('rulesChange');
+    const stored = within(await choices(d)).getAllByRole('radio').find((r) => (r as HTMLInputElement).checked)!;
+    const other = within(await choices(d)).getAllByRole('radio').find((r) => r !== stored && !(r as HTMLInputElement).disabled)!;
+    await userEvent.click(other);
+    const save = await within(d).findByRole('button', { name: strings['pp.rules.save'] }, SLOW);
+    expect(within(d).queryByRole('button', { name: /^Cancel$/ })).toBeNull();
+    await userEvent.click(within(d).getByRole('button', { name: strings['pp.rules.discard'] }));
+    expect(screen.getByRole('dialog', { name: fill('pp.title', { name: first.name }) })).toBe(d);
+    await waitFor(() => expect(stored).toBeChecked());
+    expect(save).not.toBeInTheDocument();
+  });
   it('owner, Private: the confirm opens with the mode line, then the counts of the computers shown, then others and delay; the PUT names the version read', async () => {
     const d = await openRules('rulesChange');
     expect(within(await choices(d)).getByRole('radio', { name: new RegExp(strings['pp.rules.c.myIp']) })).toBeChecked();
@@ -221,7 +233,7 @@ describe('Projects: changing the project rules', () => {
     await go(await confirm());
     expect(await within(d).findByText(strings['pp.rules.held'], undefined, SLOW)).toBeInTheDocument();
     expect(within(await choices(d)).getByRole('radio', { name: new RegExp(strings['pp.rules.c.none']) })).toBeDisabled();
-    expect(within(d).getByRole('button', { name: strings['pp.rules.save'] })).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: strings['pp.rules.save'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: accStrings['acc.held.check'] }));
     await waitFor(() => expect(within(d).getByText(strings['pp.rules.held'])).toBeInTheDocument(), SLOW);
     expect(projectRulesSends).toHaveLength(1);
@@ -419,7 +431,7 @@ describe('Projects: changing the project rules', () => {
       const still = confirmShown();
       if (still) await go(still);
       expect(c).not.toBeInTheDocument();
-      expect(within(d).getByRole('button', { name: strings['pp.rules.save'] })).toBeDisabled();
+      expect(within(d).queryByRole('button', { name: strings['pp.rules.save'] })).toBeNull();
       expect(projectRulesSends).toHaveLength(replaced ? 2 : 1);
       await dismissElsewhere();
       await waitFor(() => expect(within(d).queryByText(strings['pp.rules.held'])).toBeNull(), SLOW);
@@ -461,7 +473,8 @@ describe('Projects: changing the project rules', () => {
     await go(await confirm());
     expect(await within(d).findByText(strings['pp.rules.notSaved'], undefined, SLOW)).toBeInTheDocument();
     await sendFromOtherTab({ pid: first.id, want: { kind: 'private' }, from: 3, body: { project: first.id, enable_proxy: true, groups: {}, permissions: {}, default: 'deny' } });
-    await within(d).findByText(strings['pp.rules.held'], undefined, SLOW);
+    // Core's automatic read-back on lostApplied may prove the hold before this check runs; either held or already settled must clear the old refusal.
+    await waitFor(() => expect(within(d).queryByText(strings['pp.rules.held']) ?? within(d).queryByText(strings['pp.rules.settled'])).toBeTruthy(), SLOW);
     expect(within(d).queryByText(strings['pp.rules.notSaved'])).toBeNull();
     // The other tab's own read-back may prove it first; otherwise this tab's Check again does.
     const check = within(d).queryByRole('button', { name: accStrings['acc.held.check'] });

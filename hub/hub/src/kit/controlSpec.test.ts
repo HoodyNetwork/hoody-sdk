@@ -291,7 +291,8 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
     },
   },
   EnvRows: { none: 'rows of kit TextFields and IconButtons, measured as those' },
-  IpAllowlistField: { none: 'a kit TextField with an add list of kit buttons, measured as those' },
+  AddressListField: sameFieldBox('AddressListField draws .box and .slotBox, the one field box (fieldBox.module.css, as TextField); its chips remove through kit IconButtons'),
+  IpAllowlistField: { none:'a kit TextField with an add list of kit buttons, measured as those' },
   AmountField: {
     family: 'field',
     cover: {
@@ -305,6 +306,8 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   },
   Outcome: { none: 'a status line' },
   OutcomeSlot: { none: 'a status line slot' },
+  SettingGroupFilter: { none: 'composes the covered Select and SearchField controls' },
+  ChoiceCards: { none: 'native radio inputs in labelled cards with independently focusable detail fields' },
   SettingGroup: { none: 'a layout of setting rows' },
   GroupRow: { none: 'a layout row' },
   SettingSwitch: { none: 'a kit Switch in a setting row, measured as Switch' },

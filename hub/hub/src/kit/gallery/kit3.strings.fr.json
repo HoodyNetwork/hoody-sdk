@@ -84,5 +84,8 @@
   "problems.labelPlain": "Problèmes, lecture seule",
   "problems.notDefined": "« fetch » n’est pas défini",
   "problems.unused": "Variable x inutilisée",
-  "problems.noExport": "Le fichier ne contient aucun export par défaut"
+  "problems.noExport": "Le fichier ne contient aucun export par défaut",
+  "picture.title": "Image",
+  "picture.alt": "Une large bannière avec une ligne jaune au-dessus de son texte",
+  "picture.caption": "Image : {{alt}}"
 }

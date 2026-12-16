@@ -1,12 +1,14 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  Invoice shows the wrong country  ◷ Waiting for support                                    [⋯]
- Board                 │  Billing 0000…a1b4
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  Invoice shows the wrong country                                                           [⋯]
+ Files                 │  Billing ◷ Waiting for support
+ Bots                  │
+ Email               3 │  You · Nov 2, 2026, 12:00 PM
+ Domains               │  The invoice for October lists Germany, but my billing address is in Austria.
+ Board                 │
  Demo                  │
- Vault                 │  You · Nov 2, 2026, 12:00 PM
-                       │  The invoice for October lists Germany, but my billing address is in Austria.
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+▌Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  You've sent the most messages one ticket allows. Open a new ticket to go on.
-                       │   + New ticket about this
+hub.example.test       │                                                                       + New ticket about this
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

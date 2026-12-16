@@ -4,6 +4,7 @@ import { PassThrough, Writable } from 'node:stream';
 import type { HubTermOptions } from '../host-types';
 import type { TermHostServices } from '../env/session';
 
+/** Selects the streams provided by the terminal host. */
 export function streamsOf(io: HubTermOptions['io']): { stdin: NodeJS.ReadStream; stdout: NodeJS.WriteStream; off: () => void } {
   const stdin = new PassThrough() as unknown as NodeJS.ReadStream & PassThrough;
   Object.assign(stdin, { isTTY: true, setRawMode: () => stdin });
@@ -18,6 +19,7 @@ export function streamsOf(io: HubTermOptions['io']): { stdin: NodeJS.ReadStream;
   return { stdin, stdout: out as unknown as NodeJS.WriteStream, off: () => { offInput(); offResize(); stdin.end(); } };
 }
 
+/** Assembles the platform services supplied by the host. */
 export function hostServicesOf(io: HubTermOptions['io']): TermHostServices {
   return {
     ...(io.copy ? { copy: (t: string) => io.copy?.(t) } : {}),

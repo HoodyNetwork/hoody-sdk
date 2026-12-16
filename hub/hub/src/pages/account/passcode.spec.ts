@@ -26,10 +26,11 @@ test('@a11y set, then a refused change: the replacement is asked for again, and 
   await noViolations(page, '[role="dialog"]');
   await set.getByRole('button', { name: strings['lock.setSave'] }).click();
   await expect(page.getByText(strings['lock.done.set'])).toBeVisible();
-  await expect(section.getByRole('button', { name: strings['lock.change'] })).toBeVisible();
+  await expect(section.getByRole('button', { name: strings['lock.moreActions'] })).toBeVisible();
   await noViolations(page, '[data-section="passcode"]');
 
-  await section.getByRole('button', { name: strings['lock.change'] }).click();
+  await section.getByRole('button', { name: strings['lock.moreActions'] }).click();
+  await page.getByRole('menuitem', { name: strings['lock.change'] }).click();
   const change = page.getByRole('dialog', { name: strings['lock.changeTitle'] });
   await change.getByLabel(strings['lock.current']).fill('999999x');
   await change.getByLabel(strings['lock.newField']).fill(NEWPASS);

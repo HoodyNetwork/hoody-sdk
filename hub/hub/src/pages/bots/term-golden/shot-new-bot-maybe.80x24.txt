@@ -1,22 +1,22 @@
  New Bot                                                              [× Close]
+ A Bot is an assistant on one of your computers.
  ──────────────────────────────────────────────────────────────────────────────
   ░  Bot                                                            Can't tell█
                                                                               █
+ Computer                               Name                                  █
+ │ ● SG atlas ▾                         │ plucky-ruby-… [Suggest another name]█
+ This Bot will belong only to the                                             █
+ Personal realm.                                                              █
  ─────────────────────────────────────────────────────────────────────────────█
- ── The Bot ──────────────────────────────────────────────────────────────────█
+ Permissions and access                                                       █
                                                                               █
- Computer                        │ ● SG atlas · Acme client ▾                 █
- The Bot runs here and starts                                                 █
- its tasks here.                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Allow everything                [■ on ]
+ Runs commands and edits files
+ without asking. Change later
+ in Settings → Behaviour.
 
- Name                            │ calm-olive-panda   [Suggest another name]
-
- Model                           Hoody Free  Included                 [Change]
- The model that answers you.
- You can change it later in the
- Bot's Settings, under Model.
-
- Runs on                         (•) Hoody AI models  ( ) Claude Code
  ──────────────────────────────────────────────────────────────────────────────
  │ ◷ The Bot may have been made
  │   Don't create it again. Check the list; if it's there, you're done.

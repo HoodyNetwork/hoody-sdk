@@ -6,14 +6,14 @@
  ─────────────────────────────────────────────────────────────━━━━━━───────────
  ── Logs ──────────────────────────────────────────────────────── [↻ Refresh] ─
  (•) Console  ( ) Machine  ( ) Network
+
+ Console
+ · Nothing in this log yet
+   Nothing in this log yet. It fills once the VM
+   has run with it; refresh then.
  Send a line to the console
- │ _____________________________________________________________________ [Send]
+ │ ____________________________________________________________________________
  Typed as written, then Enter. Not a terminal: refresh to see the answer.
- Nothing in this log yet. It fills once the VM has run with it; refresh then.
-
-
-
-
 
 
 

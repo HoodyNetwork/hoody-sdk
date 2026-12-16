@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                   80 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ atlas · 13  Open Notes ⇗ · New note                                                       █
-On this computer ▾     │  ▌   Backup schedule                        Work                     10 minutes ago         ⋯█
- Programs              │      Release notes                          Personal                 3 hours ago            ⋯█
- Schedules             │      Customer feedback                      Projects                 6 hours ago            ⋯█
- Scripts               │      Launch timeline                        Work                     10 hours ago           ⋯█
- Logs                  │      Open questions                         Personal                 13 hours ago           ⋯█
- Tunnels               │      Schema changes                         Projects                 16 hours ago           ⋯█
-▌Notes                 │      Index review                           Work                     19 hours ago           ⋯█
- AI                    │      Weekly plan                            Personal                 yesterday              ⋯█
- VMs                   │      Deploy checklist                       Projects                 yesterday              ⋯█
-                       │      Reading list                           Work                     yesterday              ⋯█
-Account                │      Meeting notes                          Personal                 yesterday              ⋯█
- Plans & Billing       │      Trip ideas                             Projects                 yesterday              ⋯█
- Referrals             │      Backup schedule                        Work                     2 days ago             ⋯█
- Keys and tokens       │                                                                                              █
- API                   │  ▾ borealis · 13  Open Notes ⇗ · New note                                                    ░
- Notifications      26 │      Launch timeline                        Work                     10 minutes ago         ⋯░
- Account               │      Open questions                         Personal                 3 hours ago            ⋯░
-                       │      Schema changes                         Projects                 6 hours ago            ⋯░
- + Rent servers        │      Index review                           Work                     10 hours ago           ⋯░
- Guide                 │      Weekly plan                            Personal                 13 hours ago           ⋯░
- Support               │      Deploy checklist                       Projects                 16 hours ago           ⋯░
-                       │      Reading list                           Work                     19 hours ago           ⋯░
-                       │      Meeting notes                          Personal                 yesterday              ⋯░
-                       │      Trip ideas                             Projects                 yesterday              ⋯░
-                       │      Backup schedule                        Work                     yesterday              ⋯░
-                       │      Release notes                          Personal                 yesterday              ⋯░
-                       │      Customer feedback                      Projects                 yesterday              ⋯░
-                       │      Launch timeline                        Work                     2 days ago             ⋯░
+ Email               3 │  / Search                   Computer ▾                   80 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ atlas · 13  Open Notes ⇗                                                                  █
+ Vault                 │  ▌   B Backup schedule                      Work                           10 minutes ago   ⋯█
+                       │      R Release notes                        Personal                          3 hours ago   ⋯█
+On this computer ▾     │      C Customer feedback                    Projects                          6 hours ago   ⋯█
+ Programs              │      L Launch timeline                      Work                             10 hours ago   ⋯█
+ Schedules             │      O Open questions                       Personal                         13 hours ago   ⋯█
+ Scripts               │      S Schema changes                       Projects                         16 hours ago   ⋯█
+ Logs                  │      I Index review                         Work                             19 hours ago   ⋯█
+ Tunnels               │      W Weekly plan                          Personal                            yesterday   ⋯█
+▌Notes                 │      D Deploy checklist                     Projects                            yesterday   ⋯█
+ AI                    │      R Reading list                         Work                                yesterday   ⋯█
+ VMs                   │      M Meeting notes                        Personal                            yesterday   ⋯█
+                       │      T Trip ideas                           Projects                            yesterday   ⋯█
+                       │      B Backup schedule                      Work                               2 days ago   ⋯█
+                       │                                                                                              █
+                       │  ▾ borealis · 13  Open Notes ⇗                                                               ░
+                       │      L Launch timeline                      Work                           10 minutes ago   ⋯░
+                       │      O Open questions                       Personal                          3 hours ago   ⋯░
+Account                │      S Schema changes                       Projects                          6 hours ago   ⋯░
+ Plans & Billing       │      I Index review                         Work                             10 hours ago   ⋯░
+ Referrals             │      W Weekly plan                          Personal                         13 hours ago   ⋯░
+ Keys and tokens       │      D Deploy checklist                     Projects                         16 hours ago   ⋯░
+ API                   │      R Reading list                         Work                             19 hours ago   ⋯░
+ Notifications      26 │      M Meeting notes                        Personal                            yesterday   ⋯░
+ Account               │      T Trip ideas                           Projects                            yesterday   ⋯░
+                       │      B Backup schedule                      Work                                yesterday   ⋯░
+ + Rent servers        │      R Release notes                        Personal                            yesterday   ⋯░
+ Guide                 │      C Customer feedback                    Projects                            yesterday   ⋯░
+ Support             2 │      L Launch timeline                      Work                               2 days ago   ⋯░
                        │                                                                                              ░
-                       │  1–50 of 80 ‹ ›
+hub.example.test       │  1–50 of 80 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -32,13 +32,13 @@ const makeUnsure = async (name = 'win11') => {
   await act(async () => { render(<Unsure name={name} />); });
   expect(isVmUnsure(name)).toBe(true);
 };
-const reasonShown = () => expect(screen.getAllByText(strings['power.why.unread']).length).toBeGreaterThan(0);
+const reasonShown = () => expect(screen.getAllByText(strings['power.why.unread'], { exact: false }).length).toBeGreaterThan(0);
 
 beforeAll(async () => { await import('./view'); }, 180000);
 beforeEach(() => { resetChangeFixtures(); });
 
 describe('Ports while the name is unsure', () => {
-  it('the open editor closes, Edit is off with the reason, and a press sends nothing', async () => {
+  it('the open editor closes, Edit is hidden with the reason, and nothing is sent', async () => {
     await renderPage(page, { state: 'ports-saved', path: '/vms/win11?tab=ports' });
     await userEvent.click(await button(strings['ports.open']));
     const d = await drawer(say('ports.drawer.title', { vm: 'win11' }));
@@ -46,12 +46,9 @@ describe('Ports while the name is unsure', () => {
     await typeInto(within(d).getByRole('textbox', { name: say('ports.row.guest', { n: 1 }) }), '8000');
     await makeUnsure();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: say('ports.drawer.title', { vm: 'win11' }) })).toBeNull(), WAIT);
-    const edit = await button(strings['ports.open']);
-    expect(edit).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: strings['ports.open'] })).toBeNull();
     reasonShown();
-    await userEvent.click(edit);
     await pause();
-    expect(screen.queryByRole('dialog', { name: say('ports.drawer.title', { vm: 'win11' }) })).toBeNull();
     expect(changeLog).toEqual([]);
   });
 });
@@ -73,9 +70,9 @@ describe('Settings while the name is unsure', () => {
 describe('Storage while the name is unsure', () => {
   it('an open eject question closes and nothing is sent', async () => {
     await renderPage(page, { state: 'storage-saved', path: '/vms/win11?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
-    const row = within(table).getByText(say('storage.slot', { n: 1 })).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.eject']}`) }, WAIT));
     const title = say('storage.disc.ejectTitle', { n: 1, vm: 'win11' });
     await screen.findByText(title, undefined, WAIT);
@@ -94,6 +91,7 @@ describe('Storage while the name is unsure', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: say('storage.grow.title', { vm: 'win11' }) })).toBeNull(), WAIT);
     const grow = await button(strings['storage.grow']);
     expect(grow).toHaveAttribute('aria-disabled', 'true');
+    expect(grow).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.unread']));
     reasonShown();
     await userEvent.click(grow);
     await pause();

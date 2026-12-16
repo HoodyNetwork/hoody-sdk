@@ -21,7 +21,7 @@ interface Template {
 const TEMPLATES: readonly Template[] = [
   {
     title: (n) => `Computer ${n} stopped`,
-    message: (n, v) => `${n} stopped after running out of memory on ${v}. Start it again from Computers, or open the logs to see what happened.`,
+    message: (n) => `${n} stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.`,
     severity: 'ERROR',
     type: 'STATUS_UPDATE',
   },
@@ -39,7 +39,7 @@ const TEMPLATES: readonly Template[] = [
   },
   {
     title: (n) => `Computer ${n} is running`,
-    message: (n, v) => `${n} finished being created and is running on ${v}.`,
+    message: (n) => `${n} finished being created and is running.`,
     severity: 'SUCCESS',
     type: 'STATUS_UPDATE',
   },
@@ -192,7 +192,7 @@ const incidentUnread = feedRows(
   [
     {
       title: 'Network incident in Frankfurt',
-      message: 'Computers on fra-7 may be unreachable. We are working on it.\n\nFollow it on https://status.hoody.com/incidents or at https://status.hoody.com.example.org/incidents.',
+      message: 'Computers on fra-7 may be unreachable. We are working on it.\n\nFollow it on https://status.hoody.com/incidents (unverified address: https://status.hoody.com.example.org/incidents).',
       severity: 'ERROR',
       type: 'STATUS_UPDATE',
       min: 12,
@@ -220,6 +220,98 @@ const twoLinksUnread = feedRows(
   false,
 );
 export const TWO_LINKS = twoLinksUnread[0]?.id ?? '';
+// Hoody's campaign notices (state `campaign`): a picture with its dark variant and two official links (X, then
+// Telegram); a picture with no dark variant and a link with no words of its own (named "Hoody on GitHub"); a picture
+// that never loads (its words show); and news with no picture (the drawn banner, as before). The picture ids pick the
+// fixture drawings (core noticeImage.ts: `dd` the dark one, `ee` none that loads, any other the light one).
+const pictureId = (lead: string) => lead + '0'.repeat(64 - lead.length);
+export const CAMPAIGN_PICTURES = { light: pictureId('a1'), dark: pictureId('dd1'), other: pictureId('a2'), broken: pictureId('ee1') } as const;
+const CAMPAIGN_ALT = 'Hoody is on X: follow @Hoody_AI for new releases and server stock';
+const campaignUnread = feedRows(
+  [
+    {
+      title: 'Hoody is on X',
+      message: [
+        'Follow **@Hoody_AI** for new releases, fresh server stock and soft-launch deals: https://x.com/Hoody_AI.',
+        '',
+        'Prefer chat? Our Telegram has the same news (https://t.me/hoody).',
+      ].join('\n'),
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 6,
+      extra: {
+        is_global: true,
+        display: 'both',
+        link_url: 'https://x.com/Hoody_AI',
+        link_label: 'Follow @Hoody_AI',
+        secondary_link_url: 'https://t.me/hoody',
+        secondary_link_label: 'Join us on Telegram',
+        image: { id: CAMPAIGN_PICTURES.light, dark_id: CAMPAIGN_PICTURES.dark, alt: CAMPAIGN_ALT, width: 1500, height: 500 },
+      },
+    },
+    {
+      title: 'The Hoody SDK is open source',
+      message: 'The SDK, the **hoody** command and the Hub are open source. Read the code, open an issue or follow what we build next.',
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 30,
+      extra: {
+        is_global: true,
+        display: 'inbox',
+        link_url: 'https://github.com/HoodyNetwork',
+        image: { id: CAMPAIGN_PICTURES.other, dark_id: null, alt: 'The Hoody SDK, CLI and Hub on GitHub', width: 1500, height: 500 },
+      },
+    },
+    {
+      title: 'Server stock update on Telegram',
+      message: 'New servers in Frankfurt and Amsterdam this week. The full list is in our announcement: https://t.me/hoody/5',
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 50,
+      extra: {
+        is_global: true,
+        display: 'inbox',
+        link_url: 'https://t.me/hoody/5',
+        image: { id: CAMPAIGN_PICTURES.broken, dark_id: null, alt: 'A map of the new server locations', width: 1200, height: 600 },
+      },
+    },
+    {
+      title: 'Hoody SDK and CLI 1.0.2',
+      message: NEWS_MESSAGE,
+      severity: 'INFO',
+      type: 'ANNOUNCEMENT',
+      min: 70,
+      extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk/releases', link_label: 'Release notes' },
+    },
+  ],
+  0x400,
+  false,
+);
+/** The campaign notice is also a good-news bar ("both"): the bar keeps one link and never a picture. */
+const CAMPAIGN_BAR = {
+  id: campaignUnread[0]?.id ?? '',
+  bar_kind: 'good_news',
+  display: 'both',
+  title: 'Hoody is on X',
+  bar_text: 'Hoody is on X: follow @Hoody_AI for new releases and server stock.',
+  dismissible: true,
+  auto_close_after_seconds: null,
+  auto_close_after_views: null,
+  link_url: 'https://x.com/Hoody_AI',
+  link_label: 'Follow @Hoody_AI',
+  bar_rev: 1,
+  bar_views: 0,
+  starts_at: null,
+  expires_at: null,
+  created_at: campaignUnread[0]?.at ?? '',
+};
+/** The campaign state's notices by what they show (shots.ts and tests address them). */
+export const CAMPAIGN = {
+  both: campaignUnread[0]?.id ?? '',
+  noDark: campaignUnread[1]?.id ?? '',
+  broken: campaignUnread[2]?.id ?? '',
+  plain: campaignUnread[3]?.id ?? '',
+} as const;
 const feedArchive = feedRows(
   [
     { title: 'Server rental confirmed', message: `${RENTED?.name} (${RENTED?.city}). Rented for 30 days.`, severity: 'SUCCESS', type: 'STATUS_UPDATE', min: 20 * DAY },
@@ -283,8 +375,9 @@ export function resetFixtureServer(): void {
 const wire = (n: Notice, read = n.read) => ({ id: n.id, title: n.title, message: n.message, severity: n.severity, type: n.type, created_at: n.at, is_read: read, ...wireExtra.get(n.id) });
 const isAcked = (n: Notice) => allAcked || acked.has(n.id);
 
-/** The list route over these boxes; `total` overrides the unread count (capped). */
-function list(u: readonly Notice[], a: readonly Notice[], total?: number): FixtureRule[] {
+/** The list route over these boxes; `total` overrides the unread count (capped); `bars` are the summary's live
+ *  announcement bars (none by default). */
+function list(u: readonly Notice[], a: readonly Notice[], total?: number, bars: readonly Record<string, unknown>[] = []): FixtureRule[] {
   const unreadNow = () => u.filter((n) => !isAcked(n));
   const unreadCount = () => (total !== undefined ? total - (u.length - unreadNow().length) : unreadNow().length);
   return [
@@ -303,7 +396,7 @@ function list(u: readonly Notice[], a: readonly Notice[], total?: number): Fixtu
       const n = unreadCount();
       return {
         status: 200,
-        body: { data: { unread_count: Math.min(n, 99), is_capped: n > 99, unread_cap: 99, latest_id: first?.id ?? null, latest_created_at: first?.at ?? null, poll_interval_seconds: 300 } },
+        body: { data: { unread_count: Math.min(n, 99), is_capped: n > 99, unread_cap: 99, latest_id: first?.id ?? null, latest_created_at: first?.at ?? null, poll_interval_seconds: 300, ...(bars.length ? { bars } : {}) } },
       };
     }),
   ];
@@ -523,6 +616,8 @@ export default defineFixtures({
     incident: state([...list(incidentUnread, []), ...acks('done')]),
     // A sentence address and the notice's own link, both on hoody.com.
     'two-links': state([...list(twoLinksUnread, []), ...acks('done')]),
+    // Hoody's campaign notices: pictures (light and dark, light only, one that never loads), official links.
+    campaign: state([...list(campaignUnread, feedArchive, undefined, [CAMPAIGN_BAR]), ...acks('done')]),
     capped: state([...list(unread, archive, 312), ...acks('done')]),
     loading: state([reply(routes.list, answers.slow({ data: [] }, 600_000)), ...acks('done')]),
     error: state([reply(routes.list, answers.refused(500, 'SERVER_ERROR')), ...acks('done')]),

@@ -1,4 +1,5 @@
 {
+  "id": "/auth/home",
   "name": "Hoody Hub",
   "short_name": "Hoody",
   "start_url": "/auth/home",

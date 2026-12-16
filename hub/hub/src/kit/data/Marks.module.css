@@ -1,0 +1,69 @@
+/* IconMark: a tinted square with an icon (24 px in a row, 32 px in a card head). The tone is the ground's; the icon
+   takes the tone's ink. */
+.iconMark {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+  background: var(--hx-fill);
+  color: var(--hx-ink);
+}
+
+.iconMarkMd {
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+}
+
+.tone_ok {
+  background: var(--hx-ok-t);
+  color: var(--hx-ok);
+}
+
+.tone_warn {
+  background: var(--hx-warn-t);
+  color: var(--hx-warn);
+}
+
+.tone_danger {
+  background: var(--hx-danger-t);
+  color: var(--hx-danger);
+}
+
+.tone_verdict {
+  background: var(--hx-verdict-bg);
+  color: var(--hx-verdict-good);
+}
+
+/* The badge sits on the tile's top end corner, over its edge. */
+.badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+}
+
+/* UnreadMark: the slot keeps the dot's width on read rows too, so the list keeps one start line. */
+.unreadSlot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--sp-2);
+  min-inline-size: var(--sp-2);
+}
+
+.unreadDot {
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: var(--r-round);
+  background: var(--hx-ink);
+}
+
+@media (forced-colors: active) {
+  .unreadDot {
+    forced-color-adjust: none;
+    background: canvastext;
+  }
+}

@@ -173,10 +173,10 @@ describe('This computer: the switch', () => {
   it.each([
     ['shared', 'kvm.why.shared'],
     ['server-no', 'kvm.why.notAllowed'],
-  ] as const)('%s: turning on is refused here with the reason, and nothing is sent', async (state, why) => {
+  ] as const)('%s: turning on is refused here with the reason, and no switch is offered', async (state, why) => {
     await renderPage(page, { state });
     expect(await screen.findByText(strings[why], undefined, WAIT)).toBeInTheDocument();
-    expect(await theSwitch()).toBeDisabled();
+    expect(screen.queryByRole('switch', { name: strings['kvm.switch'] })).toBeNull();
   });
 
   it('expired with KVM on: turning off is still offered', async () => {
@@ -193,7 +193,7 @@ describe('This computer: the switch', () => {
 });
 
 describe('KVM on computers', () => {
-  it('lists every computer with what it can do (All realms: every realm\'s computers): on, off, not possible', async () => {
+  it('lists every computer with what it can do (All realms: every realm\'s computers): on, off, shared dash', async () => {
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm', realm: 'all' });
     const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
     const row = (name: string) => within(table).getByText(name).closest('tr') as HTMLElement;
@@ -201,10 +201,16 @@ describe('KVM on computers', () => {
     expect(within(row('atlas')).getByText(strings['kvm.pill.on'])).toBeInTheDocument();
     expect(within(row('granite')).getByText(strings['kvm.pill.on'])).toBeInTheDocument();
     expect(within(row('cedar')).getByText(strings['kvm.pill.off'])).toBeInTheDocument();
-    expect(within(row('cedar')).getByRole('button', { name: say('kvm.tab.onFor', { name: 'cedar' }) })).toBeInTheDocument();
-    expect(within(row('harbor')).getByText(strings['kvm.pill.no.shared'])).toBeInTheDocument();
-    expect(within(row('harbor')).queryByRole('button', { name: say('kvm.tab.onFor', { name: 'harbor' }) })).toBeNull();
-    expect(within(row('atlas')).getByRole('button', { name: say('kvm.tab.openFor', atlas) })).toBeInTheDocument();
+    // Shared row does not repeat "No: shared server" when Server already says Shared, and offers no row actions.
+    expect(within(row('harbor')).getByText('—')).toBeInTheDocument();
+    expect(within(row('harbor')).queryByRole('button', { name: 'Row actions' })).toBeNull();
+    // Actions sit consistently in each row's ⋯ menu.
+    await userEvent.click(within(row('cedar')).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: say('kvm.tab.onFor', { name: 'cedar' }) }, WAIT)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(within(row('atlas')).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: say('kvm.tab.openFor', atlas) }, WAIT)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     // The VMs list is not drawn in this view.
     expect(screen.queryByText(strings['host.title'])).toBeNull();
   });
@@ -212,7 +218,9 @@ describe('KVM on computers', () => {
   it("a row's Turn on KVM runs the flow for that computer: a stopped one changes at once", async () => {
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm' });
     const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
-    await userEvent.click(await within(table).findByRole('button', { name: say('kvm.tab.onFor', { name: 'cedar' }) }, WAIT));
+    const cedarRow = (await within(table).findByText('cedar', undefined, WAIT)).closest('tr') as HTMLElement;
+    await userEvent.click(within(cedarRow).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: say('kvm.tab.onFor', { name: 'cedar' }) }, WAIT));
     const cedar = fixtureWorld.computer('cedar').id;
     await waitFor(() => expect(kvmLog).toEqual([{ id: cedar, kvm: true }]), WAIT);
     await waitFor(() => expect(within(within(table).getByText('cedar').closest('tr') as HTMLElement).getByText(strings['kvm.pill.on'])).toBeInTheDocument(), WAIT);

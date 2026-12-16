@@ -10,7 +10,8 @@
 //   - { param, map }: the leaf depends on that path segment (the lifecycle verb); a value not in the map needs nothing
 //     known here (the server answers for it);
 //   - 'never': no auth token is served (sign-in-session-only routes, the 2FA group, account writes);
-//   - { realmBound: 'never', leaf }: a token limited to realms is refused outright; an unrestricted one needs `leaf`;
+//   - { realmBound: 'never', leaf }: a token limited to realms is refused outright; an unrestricted one needs `leaf`
+//     (several leaves: all of them);
 //   - null: nothing beyond computers.read and projects.read, which every valid session holds.
 // 'resources.vault' and 'resources.events' also need the token's vault_access / event_access flags: token.ts
 // capsOf reads those pairs, as the server does.
@@ -22,7 +23,7 @@ export type RouteNeed =
   | readonly string[]
   | { readonly param: string; readonly map: Readonly<Record<string, string>> }
   | 'never'
-  | { readonly realmBound: 'never'; readonly leaf: string | null }
+  | { readonly realmBound: 'never'; readonly leaf: string | readonly string[] | null }
   | null;
 
 export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
@@ -61,6 +62,9 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'PATCH /proxy/aliases/:id/state': 'resources.proxy_aliases',
   'DELETE /proxy/aliases/:id': 'resources.proxy_aliases',
   'PATCH /proxy/aliases/:id': 'resources.proxy_aliases',
+  // an alias's custom domains and their HTTPS check: the alias routes' own owner check
+  'GET /proxy/aliases/:id/custom-domains': 'resources.proxy_aliases',
+  'POST /proxy/aliases/:id/custom-domains/check': 'resources.proxy_aliases',
   'GET /offers': 'financial.server_rental.view_marketplace',
   'GET /servers/available': 'financial.server_rental.view_marketplace',
   // the owner-or-token guard refuses only HTTP Basic and a session that is not the owner's own sign-in
@@ -129,6 +133,10 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'POST /auth/tokens': 'resources.create_tokens',
   // leaf by :op
   'POST /computers/:id/:op': { param: 'op', map: { 'start': 'computers.actions.start', 'resume': 'computers.actions.start', 'stop': 'computers.actions.stop', 'force-stop': 'computers.actions.stop', 'pause': 'computers.actions.stop', 'restart': 'computers.actions.restart' } },
+  // every auth token refused: only a signed-in session on the base host (no auth token, no Basic sign-in, no realm host)
+  'GET /computers/default-candidates': 'never',
+  // every auth token refused: the same guards as default-candidates
+  'POST /computers/:id/make-default': 'never',
   // computers.read only; ?include_proxy_permissions (not sent) would need resources.proxy_aliases
   'GET /computers/:id': null,
   // computers.read only
@@ -253,6 +261,16 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'DELETE /bot-urls/:id/keys/:keyId': 'resources.bot_urls',
   // owner-only on top (collaborators refused)
   'POST /bot-urls/:id/keys/revoke-all': 'resources.bot_urls',
+  // Bot-to-Bot pairs: the API asks for this token leaf on every route;
+  // it is not implied by bot_urls. Owner-only on top (collaborators refused).
+  'GET /bot-peers': 'resources.bot_peers',
+  'GET /bot-peers/:id': 'resources.bot_peers',
+  'POST /bot-peers': 'resources.bot_peers',
+  'POST /bot-peers/:id/activate': 'resources.bot_peers',
+  'POST /bot-peers/:id/pause': 'resources.bot_peers',
+  'POST /bot-peers/:id/resume': 'resources.bot_peers',
+  'POST /bot-peers/:id/key': 'resources.bot_peers',
+  'DELETE /bot-peers/:id': 'resources.bot_peers',
   // delegation gate; lists only the token\'s own subtree
   'GET /auth/tokens': 'resources.create_tokens',
   // every auth token refused
@@ -334,6 +352,163 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'POST /support/tickets/:id/close': { realmBound: 'never', leaf: 'resources.support' },
   // as above
   'GET /support/limits': { realmBound: 'never', leaf: 'resources.support' },
+  // Hoody AI's model catalogue (core/ai-models.ts): a public read, no gate
+  'GET /ai/models': null,
+  // Email (pages/mail/routes.ts). The mail branch's three leaves: mail.read (reads, read state), mail.manage (moves,
+  // flags, settings, addresses, domains), mail.send (sends, uploads, the send-From check). Account-wide routes (subdomain,
+  // domain writes, hooks, forwarding) refuse a realm-limited token outright. The paths that can send
+  // mail out of the account (hook create and secret rotate, forward destinations and rules) need all three. Checks on a
+  // body value are the server's: a non-null project_id on a mailbox and a hook or rule edit that widens it need all
+  // three; flagged/folder on a message, and a batch's actions other than read/unread, need mail.manage; an outgoing AI
+  // filter needs mail.send.
+  'GET /mail/account': { realmBound: 'never', leaf: 'mail.read' },
+  'POST /mail/account/activate': { realmBound: 'never', leaf: 'mail.manage' },
+  'PUT /mail/account/subdomain': { realmBound: 'never', leaf: 'mail.manage' },
+  'DELETE /mail/account/subdomain': { realmBound: 'never', leaf: 'mail.manage' },
+  'PATCH /mail/account': { realmBound: 'never', leaf: 'mail.manage' },
+  'GET /mail/usage': 'mail.read',
+  // The email limits of each plan (pages/billing/data.ts, the Plans cards): the API asks for mail.read.
+  'GET /mail/plans': 'mail.read',
+  'GET /mail/summary': 'mail.read',
+  'GET /mail/account/subdomain/check': { realmBound: 'never', leaf: 'mail.manage' },
+  'GET /mail/platform-domains': 'mail.read',
+  // a realm host answers the reduced view of the domains carrying its realm
+  'GET /mail/domains': 'mail.read',
+  'POST /mail/domains': { realmBound: 'never', leaf: 'mail.manage' },
+  'GET /mail/domains/:id': 'mail.read',
+  'POST /mail/domains/:id/check': { realmBound: 'never', leaf: 'mail.manage' },
+  'PATCH /mail/domains/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'DELETE /mail/domains/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'GET /mail/mailboxes': 'mail.read',
+  'POST /mail/mailboxes': 'mail.manage',
+  'GET /mail/mailboxes/:id': 'mail.read',
+  // realm_ids and project_id: base host only and refused for realm-limited tokens (api.ts sends neither from a pinned
+  // token session); a non-null project_id also needs mail.read and mail.send
+  'PATCH /mail/mailboxes/:id': 'mail.manage',
+  'DELETE /mail/mailboxes/:id': 'mail.manage',
+  'POST /mail/mailboxes/:id/restore': 'mail.manage',
+  'GET /mail/addresses': 'mail.read',
+  'POST /mail/addresses': 'mail.manage',
+  'PATCH /mail/addresses/:id': 'mail.manage',
+  'DELETE /mail/addresses/:id': 'mail.manage',
+  // the allocation check: mail.manage only
+  'GET /mail/addresses/check': 'mail.manage',
+  'GET /mail/tags': 'mail.read',
+  // the send-From check: mail.send only
+  'GET /mail/mailboxes/:id/from-check': 'mail.send',
+  'GET /mail/requests': 'mail.read',
+  'GET /mail/messages': 'mail.read',
+  'GET /mail/threads': 'mail.read',
+  'GET /mail/mailboxes/:id/threads/:tid': 'mail.read',
+  'GET /mail/mailboxes/:id/messages/:mid': 'mail.read',
+  'POST /mail/mailboxes/:id/messages/:mid/view': 'mail.read',
+  'GET /mail/mailboxes/:id/messages/:mid/raw': 'mail.read',
+  'GET /mail/mailboxes/:id/messages/:mid/attachments/:aid': 'mail.read',
+  // read/unread: mail.read; flagged and folder: also mail.manage (body-conditional)
+  'PATCH /mail/mailboxes/:id/messages/:mid': 'mail.read',
+  // checked per item: read/unread mail.read, every other action mail.manage
+  'POST /mail/messages/batch': 'mail.read',
+  'DELETE /mail/mailboxes/:id/messages/:mid': 'mail.manage',
+  'POST /mail/mailboxes/:id/messages/:mid/restore': 'mail.manage',
+  'POST /mail/mailboxes/:id/trash/empty': 'mail.manage',
+  'POST /mail/mailboxes/:id/messages/:mid/report': 'mail.manage',
+  // exports: the owner's, mail.read
+  'POST /mail/mailboxes/:id/exports': 'mail.read',
+  'GET /mail/mailboxes/:id/exports': 'mail.read',
+  'GET /mail/exports/:id': 'mail.read',
+  'GET /mail/exports/:id/download': 'mail.read',
+  'DELETE /mail/exports/:id': 'mail.manage',
+  'POST /mail/mailboxes/:id/attachments': 'mail.send',
+  'DELETE /mail/mailboxes/:id/attachments/:upload_id': 'mail.send',
+  'POST /mail/mailboxes/:id/send': 'mail.send',
+  'POST /mail/mailboxes/:id/messages/:mid/reply': ['mail.read', 'mail.send'],
+  'POST /mail/mailboxes/:id/messages/:mid/forward': ['mail.read', 'mail.send'],
+  'GET /mail/sends': 'mail.read',
+  'GET /mail/sends/:id': 'mail.read',
+  // a lost send's answer by its key: mail.send only
+  'GET /mail/mailboxes/:id/sends/by-key': 'mail.send',
+  'POST /mail/sends/:id/cancel': 'mail.send',
+  'GET /mail/sender-rules': 'mail.read',
+  'POST /mail/sender-rules': 'mail.manage',
+  'DELETE /mail/sender-rules/:id': 'mail.manage',
+  'GET /mail/mailboxes/:id/optouts': 'mail.read',
+  'POST /mail/mailboxes/:id/optouts': 'mail.manage',
+  'DELETE /mail/mailboxes/:id/optouts/:oid': 'mail.manage',
+  'GET /mail/hooks': { realmBound: 'never', leaf: 'mail.read' },
+  // plus the credential-mint guard (2FA when the account's token gate is on)
+  'POST /mail/hooks': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  'GET /mail/hooks/:id': { realmBound: 'never', leaf: 'mail.read' },
+  // pause, narrow, tune: mail.manage; a new target, resuming or wider mailbox_ids: all three and the guard
+  'PATCH /mail/hooks/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'DELETE /mail/hooks/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'POST /mail/hooks/:id/rotate-secret': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  'POST /mail/hooks/:id/test': { realmBound: 'never', leaf: 'mail.manage' },
+  'GET /mail/hooks/:id/deliveries': { realmBound: 'never', leaf: 'mail.read' },
+  'GET /mail/mailboxes/:id/ai-filter': 'mail.read',
+  // enabled_out also needs mail.send (body-conditional)
+  'PUT /mail/mailboxes/:id/ai-filter': 'mail.manage',
+  'POST /mail/mailboxes/:id/ai-filter/test': ['mail.read', 'mail.manage'],
+  'GET /mail/mailboxes/:id/auto-reply': 'mail.read',
+  'PUT /mail/mailboxes/:id/auto-reply': ['mail.manage', 'mail.send'],
+  'DELETE /mail/mailboxes/:id/auto-reply': 'mail.manage',
+  'GET /mail/pgp-keys': 'mail.read',
+  'POST /mail/pgp-keys': 'mail.manage',
+  'PATCH /mail/pgp-keys/:id': 'mail.manage',
+  'DELETE /mail/pgp-keys/:id': 'mail.manage',
+  'GET /mail/forwarding/destinations': { realmBound: 'never', leaf: 'mail.read' },
+  // plus the credential-mint guard, as are resend and resume
+  'POST /mail/forwarding/destinations': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  'DELETE /mail/forwarding/destinations/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'POST /mail/forwarding/destinations/:id/resend-confirmation': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  'POST /mail/forwarding/destinations/:id/resume': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  'GET /mail/forwarding/rules': { realmBound: 'never', leaf: 'mail.read' },
+  'POST /mail/forwarding/rules': { realmBound: 'never', leaf: ['mail.read', 'mail.manage', 'mail.send'] },
+  // pause or narrow: mail.manage; activating, adding a destination or widening the filter: all three and the guard
+  'PATCH /mail/forwarding/rules/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  'DELETE /mail/forwarding/rules/:id': { realmBound: 'never', leaf: 'mail.manage' },
+  // Domains (pages/domains/routes.ts). Account-level: realm-bound tokens refused outright;
+  // reads need domains.read, changes domains.manage. Contact writes also need resources.read_account (the contact
+  // data fence); point and unpoint also need resources.proxy_aliases (the point makes a proxy alias).
+  'GET /domains': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/:domain': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/limits': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/tlds': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/check': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/quote': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/:domain/dns/records': { realmBound: 'never', leaf: 'domains.read' },
+  'POST /domains/:domain/dns/records': { realmBound: 'never', leaf: 'domains.manage' },
+  'PATCH /domains/:domain/dns/records/:recordId': { realmBound: 'never', leaf: 'domains.manage' },
+  'DELETE /domains/:domain/dns/records/:recordId': { realmBound: 'never', leaf: 'domains.manage' },
+  'PUT /domains/:domain/dns/records': { realmBound: 'never', leaf: 'domains.manage' },
+  'GET /domains/:domain/dns/export': { realmBound: 'never', leaf: 'domains.read' },
+  'POST /domains/:domain/point': { realmBound: 'never', leaf: ['domains.manage', 'resources.proxy_aliases'] },
+  'POST /domains/:domain/unpoint': { realmBound: 'never', leaf: ['domains.manage', 'resources.proxy_aliases'] },
+  'GET /domains/contacts': { realmBound: 'never', leaf: 'domains.read' },
+  'POST /domains/contacts': { realmBound: 'never', leaf: ['domains.manage', 'resources.read_account'] },
+  'PATCH /domains/contacts/:id': { realmBound: 'never', leaf: ['domains.manage', 'resources.read_account'] },
+  'DELETE /domains/contacts/:id': { realmBound: 'never', leaf: ['domains.manage', 'resources.read_account'] },
+  'POST /domains/contacts/:id/make-default': { realmBound: 'never', leaf: ['domains.manage', 'resources.read_account'] },
+  // Buying and renewing (money): domains.purchase, checked first by the API, before anything else; a contact saved at checkout
+  // also needs the contact writes' leaves (canSaveContact), which the page names on the send it makes. Orders are reads.
+  'POST /domains': { realmBound: 'never', leaf: 'domains.purchase' },
+  'POST /domains/:domain/renew': { realmBound: 'never', leaf: 'domains.purchase' },
+  'PUT /domains/:domain/auto-renew': { realmBound: 'never', leaf: 'domains.purchase' },
+  'GET /domains/orders': { realmBound: 'never', leaf: 'domains.read' },
+  'GET /domains/orders/:id': { realmBound: 'never', leaf: 'domains.read' },
+  // The owner, the owner email, moving away. The transfer code needs domains.transfer (the API also asks
+  // the password and the two-step code of a signed-in person). An owner change needs domains.transfer when it changes
+  // the legal owner and domains.manage for the address alone: the row names the lesser, the API checks the body.
+  'GET /domains/:domain/registrant': { realmBound: 'never', leaf: 'domains.read' },
+  'PATCH /domains/:domain/registrant': { realmBound: 'never', leaf: 'domains.manage' },
+  'POST /domains/:domain/verification/send': { realmBound: 'never', leaf: 'domains.manage' },
+  'PUT /domains/:domain/transfer-lock': { realmBound: 'never', leaf: 'domains.manage' },
+  'PUT /domains/:domain/nameservers': { realmBound: 'never', leaf: 'domains.manage' },
+  'POST /domains/:domain/auth-code': { realmBound: 'never', leaf: 'domains.transfer' },
+  // The code emailed on request, and its cancel: domains.transfer.
+  'POST /domains/:domain/transfer-code-request': { realmBound: 'never', leaf: 'domains.transfer' },
+  'DELETE /domains/:domain/transfer-code-request': { realmBound: 'never', leaf: 'domains.transfer' },
+  // WHOIS privacy on or off: domains.manage.
+  'PUT /domains/:domain/whois-privacy': { realmBound: 'never', leaf: 'domains.manage' },
 };
 
 /** What a token lacks for one call: the first leaf it does not hold, 'never' (no token is served), or null (it may
@@ -346,12 +521,24 @@ export function lackOf(method: string, template: string, path: string, holds: (l
   if (need === 'never') return 'never';
   if (typeof need === 'string') return holds(need) ? null : need;
   if (Array.isArray(need)) { for (const l of need as readonly string[]) if (!holds(l)) return l; return null; }
-  if ('realmBound' in need) return realmBound ? 'never' : need.leaf && !holds(need.leaf) ? need.leaf : null;
+  if ('realmBound' in need) {
+    if (realmBound) return 'never';
+    const leaves: readonly string[] = need.leaf === null ? [] : typeof need.leaf === 'string' ? [need.leaf] : need.leaf;
+    for (const l of leaves) if (!holds(l)) return l;
+    return null;
+  }
   const p = need as { param: string; map: Readonly<Record<string, string>> };
   const at = template.split('/').indexOf(':' + p.param);
   const seg = at === -1 ? undefined : path.split('/')[at];
   const leaf = seg !== undefined && Object.hasOwn(p.map, seg) ? p.map[seg] : undefined;
   return leaf && !holds(leaf) ? leaf : null;
+}
+
+/** True when the route is listed as needing nothing known here (null): no leaf, no refusal (api.ts tokenRoute lets such
+ *  a base-only route keep a pinned token session's host). */
+export function needsNoLeaf(method: string, template: string): boolean {
+  const k = method + ' ' + template;
+  return Object.hasOwn(ROUTE_PERMS, k) && ROUTE_PERMS[k] === null;
 }
 
 /** Leaves the server checks on a body value only (not modelled above): named when its 403 says so. */
@@ -422,13 +609,14 @@ export const LACKS_SENTENCES: Readonly<Record<string, string>> = {
   'This token does not have permission to view wallet transactions': 'financial.billing.read',
 };
 
+/** Lists the permission leaves referenced by the route table. */
 export function routeLeaves(): readonly string[] {
   const out = new Set<string>([...BODY_LEAVES, ...Object.values(LACKS_SENTENCES)]);
   for (const need of Object.values(ROUTE_PERMS)) {
     if (need === null || need === 'never') continue;
     if (typeof need === 'string') out.add(need);
     else if (Array.isArray(need)) for (const l of need as readonly string[]) out.add(l);
-    else if ('realmBound' in need) { if (need.leaf) out.add(need.leaf); }
+    else if ('realmBound' in need) { if (typeof need.leaf === 'string') out.add(need.leaf); else if (need.leaf) for (const l of need.leaf) out.add(l); }
     else for (const l of Object.values((need as { map: Record<string, string> }).map)) out.add(l);
   }
   return [...out].sort();

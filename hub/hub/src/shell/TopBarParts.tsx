@@ -1,7 +1,6 @@
 // The parts pages contribute to the top bar through their manifest's `topBar` (for example the Free badge),
 // drawn before the account menu on every page. Each is lazy and boxed on its own: a part that renders nothing takes no
-// space, and one whose load fails or that throws draws nothing and leaves the bar whole. Hidden on the phone with the
-// account menu.
+// space, and one whose load fails or that throws draws nothing and leaves the bar whole. The phone keeps the Guide menu.
 import { useCore } from '@core';
 import { type ComponentType, Component, type ErrorInfo, type ReactNode, Suspense } from 'react';
 import { useTopBarParts } from './contributions';
@@ -33,6 +32,7 @@ class PartBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
+/** Arranges the switchers and actions that share the top bar. */
 export function TopBarParts() {
   const parts = useTopBarParts();
   const core = useCore();

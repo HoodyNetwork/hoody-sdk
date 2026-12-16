@@ -55,9 +55,9 @@ describe('Drawer height', () => {
 
   it('the fit rules live only from 600 px wide, let the body take its own height, and never pass the screen', () => {
     const block = blockOf(css, '@media (width >= 600px)');
-    expect(block).toMatch(/\.fit\s*\{[^}]*inset-block-end:\s*auto[^}]*height:\s*auto/);
-    expect(blockOf(block, '.fit {')).toMatch(/max-block-size:\s*\S/);
-    expect(block).toMatch(/\.fit \.body\s*\{[^}]*flex:\s*0 1 auto/);
+    expect(block).toMatch(/\.fit:not\(:has\(\[data-long-text\]\)\)\s*\{[^}]*inset-block-end:\s*auto[^}]*height:\s*auto/);
+    expect(blockOf(block, '.fit:not(:has([data-long-text])) {')).toMatch(/max-block-size:\s*\S/);
+    expect(block).toMatch(/\.fit:not\(:has\(\[data-long-text\]\)\) \.body\s*\{[^}]*flex:\s*0 1 auto/);
     // Outside that block no rule names .fit: a phone keeps the full screen.
     expect(css.replace(`@media (width >= 600px) {${block}}`, '')).not.toMatch(/\.fit\b/);
   });
@@ -171,6 +171,26 @@ describe('Drawer footer, measured: stacks, recovers, and forgets', () => {
     unmount();
     render(open('t-m-b', 'Download!', 'Note.'));
     expect(narrow()).toBe(true);
+  });
+
+  it('rechecks a height-only font reflow and ignores the height change caused by stacking', () => {
+    let height = 48;
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'FOOTER' ? height + (narrow() ? 40 : 0) : 0;
+    });
+    GEOM = { Cancel: 80, Download: 176 };
+    render(open('reflow', 'Download', 'Note.'));
+    expect(narrow()).toBe(false);
+    GEOM.Download = 185;
+    height = 68;
+    fireRO();
+    expect(narrow()).toBe(true);
+    fireRO();
+    expect(narrow()).toBe(true);
+    GEOM.Download = 170;
+    height = 48;
+    fireRO();
+    expect(narrow()).toBe(false);
   });
 
   it('a footer of buttons only never stacks, however long its buttons', () => {

@@ -8,7 +8,7 @@
 // the new computer) is not its. A program kept may carry Advanced fields and a sandbox (the Sandbox panel's own fields,
 // SandboxFields, judged against the draft); its environment values never appear in a note, a toast or a log.
 import { useAttemptsVersion, type Target } from '@core';
-import { Band, Button, Disclosure, Drawer, EnvRows, HeldBand, Outcome, RadioGroup, Row, SegmentedControl, Stack, Switch, TextField, Why, showToast, useStrings, type EnvRow as KitEnvRow, type FaqItem, type StringKey } from '@kit';
+import { Band, Button, Disclosure, Drawer, EnvRows, FormSection, HeldBand, Outcome, RadioGroup, Row, SegmentedControl, Stack, Switch, TextField, Why, showToast, useStrings, type EnvRow as KitEnvRow, type FaqItem, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { checkHeld, dismissAdd, heldAdds, sendAdd, type AddOutcome, type CheckResult } from './add';
 import { EMPTY_ADD, checkAdd, withMode, type AddField, type AddForm, type AddMode, type PortMode, type Policy } from './addform';
@@ -33,6 +33,8 @@ export interface NewProgramProps {
   /** A link asked for the form (links.newProgram): it opens once a computer is shown, then `onOpenTaken` drops the ask. */
   openAsked?: boolean;
   onOpenTaken?: () => void;
+  /** Render the trigger as the tab's primary creation button (false when another accent is on screen). */
+  primary?: boolean;
 }
 
 // The text fields a problem can mark, in the order the form draws them.
@@ -40,7 +42,7 @@ const FOCUS_ORDER: readonly (AddField | AdvField)[] = ['name', 'command', 'user'
 
 type Shown = Extract<AddOutcome, { kind: 'refused' | 'notSent' | 'stale' }> | null;
 
-export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked = false, onOpenTaken }: NewProgramProps) {
+export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked = false, onOpenTaken, primary = false }: NewProgramProps) {
   const t = useStrings(strings);
   useAttemptsVersion();
   const part = usePart();
@@ -278,7 +280,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
 
   return (
     <>
-      <Button variant="secondary" icon="plus" onPress={() => setOpen(true)} isDisabled={!target}>
+      <Button variant={primary ? 'primary' : 'secondary'} icon="plus" onPress={() => setOpen(true)} isDisabled={!target}>
         {t('np.new')}
       </Button>
       <Drawer overlayId="programs-new-program" resizeKey="programs-new-program"
@@ -294,7 +296,7 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
         busy={busy}
         outcome={footer}
         primary={
-          <Button variant="primary" onPress={() => void send()} isDisabled={busy || !target}>
+          <Button variant="primary" icon={keep ? 'plus' : 'play'} onPress={() => void send()} isDisabled={busy || !target}>
             {busy ? t(keep ? 'np.adding' : 'np.starting') : t(keep ? 'np.add' : 'np.run')}
           </Button>
         }
@@ -336,7 +338,8 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
               }}
               isDisabled={busy}
               variant="cards"
-              options={(['keep', 'once'] as const).map((m) => ({ value: m, label: t(`np.mode.${m}` as Key), description: t(`np.mode.${m}.d` as Key) }))}
+              columns={2}
+              options={(['keep', 'once'] as const).map((m) => ({ value: m, icon: m === 'keep' ? 'programs' as const : 'play' as const, label: t(`np.mode.${m}` as Key), description: t(`np.mode.${m}.d` as Key) }))}
             />
             {keepOrOnce && (
               <Why question={t('np.mode.q')} faq={{ item: keepOrOnce, label: t('np.mode.more') }}>
@@ -344,67 +347,72 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
               </Why>
             )}
           </Stack>
-          <TextField
-            label={t('np.name')}
-            description={t(keep ? 'np.name.d' : 'np.name.dOnce')}
-            mono
-            isRequired={keep}
-            value={form.name}
-            onChange={set('name')}
-            inputRef={inputOf('name')} onKeyDown={onEnter}
-            errorMessage={errOf('name')}
-            isDisabled={busy}
-          />
-          <TextField
-            label={t('np.command')}
-            description={t('np.command.d')}
-            mono
-            isRequired
-            value={form.command}
-            onChange={set('command')}
-            inputRef={inputOf('command')} onKeyDown={onEnter}
-            errorMessage={errOf('command')}
-            isDisabled={busy}
-          />
-          <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} inputRef={inputOf('user')} onKeyDown={onEnter} errorMessage={errOf('user')} isDisabled={busy} />
-          {keep && (
-            <Stack gap={2}>
-              <SegmentedControl<PortMode>
-                label={t('np.ports')}
-                showLabel
-                fullWidth
-                value={form.ports}
-                onChange={(v) => set('ports')(v)}
-                isDisabled={busy}
-                items={(['none', 'one', 'range'] as const).map((m) => ({ id: m, label: t(`np.ports.${m}` as Key) }))}
-              />
-              {form.ports === 'one' && (
-                <TextField label={t('np.port')} description={t('np.port.d')} mono inputMode="numeric" value={form.port} onChange={set('port')} inputRef={inputOf('port')} onKeyDown={onEnter} errorMessage={errOf('port')} isDisabled={busy} />
-              )}
-              {form.ports === 'range' && (
-                <Stack gap={2}>
-                  <Row gap={2} align="start" wrap>
-                    <TextField label={t('np.rangeStart')} description={t('np.range.d')} mono inputMode="numeric" value={form.rangeStart} onChange={set('rangeStart')} inputRef={inputOf('rangeStart')} onKeyDown={onEnter} errorMessage={errOf('rangeStart')} isDisabled={busy} />
-                    <TextField label={t('np.rangeEnd')} mono inputMode="numeric" value={form.rangeEnd} onChange={set('rangeEnd')} inputRef={inputOf('rangeEnd')} onKeyDown={onEnter} errorMessage={errOf('rangeEnd')} isDisabled={busy} />
-                  </Row>
-                  <TextField label={t('np.portParam')} description={t('np.portParam.d')} mono placeholder={t('np.portParam.ph')} value={form.portParam} onChange={set('portParam')} inputRef={inputOf('portParam')} onKeyDown={onEnter} errorMessage={errOf('portParam')} isDisabled={busy} />
-                </Stack>
-              )}
-            </Stack>
-          )}
-          <SegmentedControl<Policy>
-            label={t('np.policy')}
-            showLabel
-            fullWidth
-            value={form.policy}
-            onChange={(v) => {
-              setPolicyTouched(true);
-              set('policy')(v);
-            }}
-            isDisabled={busy}
-            items={(['unexpected', 'true', 'false'] as const).map((p) => ({ id: p, label: t(`np.policy.${p}` as Key) }))}
-          />
-          {keep && <Switch label={t('np.boot')} description={t('np.boot.d')} isSelected={form.boot} onChange={set('boot')} isDisabled={busy} />}
+          <FormSection title={t('np.commandGroup')}>
+            <TextField
+              label={t('np.name')}
+              description={t(keep ? 'np.name.d' : 'np.name.dOnce')}
+              mono
+              isRequired={keep}
+              value={form.name}
+              onChange={set('name')}
+              inputRef={inputOf('name')} onKeyDown={onEnter}
+              errorMessage={errOf('name')}
+              isDisabled={busy}
+            />
+            <TextField
+              label={t('np.command')}
+              description={t('np.command.d')}
+              mono
+              isRequired
+              value={form.command}
+              onChange={set('command')}
+              inputRef={inputOf('command')} onKeyDown={onEnter}
+              errorMessage={errOf('command')}
+              isDisabled={busy}
+            />
+            <TextField label={t('np.user')} description={t('np.user.d')} mono isRequired value={form.user} onChange={set('user')} inputRef={inputOf('user')} onKeyDown={onEnter} errorMessage={errOf('user')} isDisabled={busy} />
+          </FormSection>
+          <FormSection title={t(keep ? 'np.behaviorGroup' : 'np.restartsGroup')}>
+            {keep && (
+              <Stack gap={2}>
+                <SegmentedControl<PortMode>
+                  label={t('np.ports')}
+                  description={t('np.ports.help', { none: t('np.ports.none') })}
+                  showLabel
+                  fullWidth
+                  value={form.ports}
+                  onChange={set('ports')}
+                  isDisabled={busy}
+                  items={(['none', 'one', 'range'] as const).map((m) => ({ id: m, label: t(`np.ports.${m}` as Key) }))}
+                />
+                {form.ports === 'one' && (
+                  <TextField label={t('np.port')} description={t('np.port.d')} mono inputMode="numeric" value={form.port} onChange={set('port')} inputRef={inputOf('port')} onKeyDown={onEnter} errorMessage={errOf('port')} isDisabled={busy} />
+                )}
+                {form.ports === 'range' && (
+                  <Stack gap={2}>
+                    <Row gap={2} align="start" wrap>
+                      <TextField label={t('np.rangeStart')} description={t('np.range.d')} mono inputMode="numeric" value={form.rangeStart} onChange={set('rangeStart')} inputRef={inputOf('rangeStart')} onKeyDown={onEnter} errorMessage={errOf('rangeStart')} isDisabled={busy} />
+                      <TextField label={t('np.rangeEnd')} mono inputMode="numeric" value={form.rangeEnd} onChange={set('rangeEnd')} inputRef={inputOf('rangeEnd')} onKeyDown={onEnter} errorMessage={errOf('rangeEnd')} isDisabled={busy} />
+                    </Row>
+                    <TextField label={t('np.portParam')} description={t('np.portParam.d')} mono placeholder={t('np.portParam.ph')} value={form.portParam} onChange={set('portParam')} inputRef={inputOf('portParam')} onKeyDown={onEnter} errorMessage={errOf('portParam')} isDisabled={busy} />
+                  </Stack>
+                )}
+              </Stack>
+            )}
+            <SegmentedControl<Policy>
+              label={t('np.policy')}
+              showLabel
+              fullWidth
+              value={form.policy}
+              onChange={(v) => {
+                setPolicyTouched(true);
+                set('policy')(v);
+              }}
+              isDisabled={busy}
+              items={(['unexpected', 'true', 'false'] as const).map((p) => ({ id: p, label: t(`np.policy.${p}` as Key) }))}
+            />
+            {keep && <Switch label={t('np.boot')} description={t('np.boot.d')} isSelected={form.boot} onChange={set('boot')} isDisabled={busy} />}
+          </FormSection>
           {keep && (
             <Disclosure title={t('np.adv')} isExpanded={advOpen} onExpandedChange={setAdvOpen}>
               <Stack gap={3}>

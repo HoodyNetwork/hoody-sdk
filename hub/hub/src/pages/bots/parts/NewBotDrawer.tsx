@@ -1,6 +1,6 @@
 // New Bot, read top to bottom: where it runs (a computer, started on the one the top bar shows when it can host a Bot),
-// what it is called (a suggestion you can re-roll), which model answers, what it may do (Auto-approve) and how you reach
-// it (a public link). The steps run in order (Bot, link, first key); an unknown outcome is read back, never re-sent
+// what it is called (a suggestion you can re-roll), what it may do, how you reach it and which model answers.
+// The steps run in order (Bot, link, first key); an unknown outcome is read back, never re-sent
 // blindly, and the step header says exactly where it stopped.
 // The model is one row that names the held model, with Change: Change swaps the drawer's body for the kit chooser on the
 // chosen computer (a sub-flow with Back), and a pick returns to the form. It starts on an explicit Hoody Free, and Create
@@ -10,19 +10,22 @@
 // says what it waits on) and goes on by itself once the read settles, with exactly what was pressed. A read that failed
 // says so at the Model row, with Try again (which waits the same way) and Use it anyway.
 // A trip to the AI page carries the typed draft; its return seeds the fields and reopens the chooser, which takes the trip.
-import { capture, hostEnv, providers, useCore } from '@core';
-import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, IconButton, ModelChooser, Notice, OutcomeBanner, PickerField, PropagatingNote, ReasonButton, Row, SecretField, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, Tag, TextField, Track, TrackStep, Widget, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
+import { capture, hostEnv, providers, realmLabel, suggestName, useCore } from '@core';
+import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, FormSection, IconButton, ModelChooser, OutcomeBanner, PanelHint, PickerField, PropagatingNote, ReasonButton, Row, RowNote, SecretField, SettingGroup, SettingSwitch, Spinner, Stack, StatusPill, TextButton, TextField, Track, TrackStep, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { heldAttempt, newBotRealm, useClaudeOn, useCreateBot, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
+import { heldAttempt, newBotRealm, useClaudeSet, useCreateBot, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
 import { links } from '../links';
-import { DEFAULT_MODEL, botIdFromName, canHostBot, leadRefusalKey, nameProblem, previewUrl, startComputer, suggestName, type LeadForm } from '../logic';
+import { DEFAULT_MODEL, botKey, botIdFromName, formAgentOf, canHostBot, leadRefusalKey, nameProblem, previewUrl, startComputer, type LeadForm } from '../logic';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
 import { instructionsProblem } from '../textRules';
 import strings from '../strings.en.json';
 import { DrawerFooter } from './Bits';
 import { KeyShare, issueKey } from './KeyShare';
-import { RunsOnCapFailed, RunsOnFields, RunsOnNeeds, runsOnProblem } from './RunsOn';
+import { LinkReady } from './LinkReady';
+import { RunsOnCapFailed, RunsOnFields, RunsOnNeeds, botAccounts, selectAccount, runsOnProblem } from './RunsOn';
+import { Preview } from './newbot/Preview';
+import styles from './newbot/newbot.module.css';
 import s from './pane.module.css';
 
 type Choice = providers.Choice;
@@ -34,7 +37,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   computers: readonly Computer[];
-  /** The realms the page knows: a computer's first known realm shows as a chip in the picker. */
+  /** The realms the page knows, used for computer chips and the destination. */
   realms?: readonly RealmInfo[];
   bots: readonly BotRow[];
   models: readonly ModelRow[];
@@ -109,11 +112,14 @@ const nextFrame = (run: () => void): void => {
 export function NewBotDrawer({ open, onClose, computers, realms = [], bots, models, offer, initialComputer, currentComputer, onOpenBot }: Props) {
   const t = useStrings(strings);
   const running = useMemo(() => computers.filter(canHostBot), [computers]);
+  const coreRealm = useCore().realm;
+  const allRealms = coreRealm === 'all';
   // The kit ComputerPicker rows: name, place (city · server, public), realm,
   // state, colour; the page's own flag wins (the list gives it already made).
   const choice = useComputerChoice();
   const pickRows = running.map((c) => {
-    const realm = realms.find((r) => c.realmIds?.includes(r.id));
+    // On a scoped create, don't present an unrelated membership as the Bot's destination.
+    const realm = realms.find((r) => (allRealms || r.id === coreRealm) && c.realmIds?.includes(r.id));
     return { ...choice({ id: c.id, name: c.name, status: 'running', server_name: c.server, ...(c.city ? { city: c.city } : {}), ...(c.color ? { color: c.color } : {}) }, realm ? { realm: { name: realm.name } } : undefined), ...(c.flag ? { flag: c.flag } : {}) };
   });
   const [computer, setComputer] = useState<string | undefined>(undefined);
@@ -136,10 +142,14 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // Said beside the computer, before the send: with All realms selected the new Bot is a Global Bot (createBotFlow). A token
   // session pinned to All realms has no realm menu, so its line names the key instead; it cannot give a Global Bot a link
   // (core refuses that create unsent in any token session), so the link switch is off there and says why.
-  const coreRealm = useCore().realm;
-  const allRealms = coreRealm === 'all';
   const tokenAll = allRealms && capture().page?.kind === 'token';
-  const realmLine = tokenAll ? t('newBot.realmTokenAll') : allRealms ? t('newBot.realmGlobal') : undefined;
+  const realm = realmLabel(coreRealm);
+  const realmName = realm.kind === 'alias' ? realm.text : realms.find((r) => r.id === coreRealm)?.name;
+  const realmLine = tokenAll ? t('newBot.realmTokenAll')
+    : allRealms ? t('newbot.global')
+    : coreRealm === 'global' ? t('newbot.globalSelected')
+    : realmName && realmName !== coreRealm ? t('newbot.realm', { realm: realmName })
+    : t('newbot.selectedRealm');
   // The held model ('' = the Agent's default) and the choice that put it there (null = the starting Hoody Free, not picked).
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [held, setHeld] = useState<Choice | null>(null);
@@ -158,6 +168,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const [instructions, setInstructions] = useState('');
   // Runs on: Hoody AI models unless the person picks Claude Code (offered only where the computer's agent lists bot_backend).
   // Untouched, the create sends the body it always did.
+  const [sidePick, setSidePick] = useState(false);
   const [lead, setLead] = useState<LeadForm>({ backend: 'llm', model: '' });
   // What the Bot's agent would refuse in the instructions (too long, a control or invisible character): said at the field,
   // and Create waits on it. The field sits folded under More options, so a problem keeps that fold open: the words that
@@ -171,13 +182,11 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const typed = instructions !== '' || name !== offered;
   const modelNames = { free: providers.FREE_NAME, any: t('model.anyName') };
   // The realm the new Bot goes in (All realms: Global), for the chooser's Claude Code read.
-  // The Claude Code read (per realm) is the chooser's alone: asked only while the drawer shows the chooser, never while it is
-  // closed (it stays mounted, with the computer of its last opening) or on the form.
-  const mc = useBotChooser(computer, computers, models, model, modelNames, open && picking ? (newBotRealm(coreRealm) ?? coreRealm) : null);
-  // Whether the chosen computer's agent runs a Bot on Claude Code, and Claude Code there (read while Claude Code is chosen, on the form).
-  // Read only while the drawer shows its form (it stays mounted closed, holding the last computer): no /version poll behind a closed drawer.
-  const { cap: leadCap, retry: leadCapRetry } = useLeadCap(open && !picking ? computer : undefined);
-  const claudeQ = useClaudeOn(computer, newBotRealm(coreRealm) ?? coreRealm, open && !picking && lead.backend === 'acp');
+  // The account cards and their models share the Settings read. botScope strips the last key component.
+  const into = newBotRealm(coreRealm) ?? coreRealm;
+  const mc = useBotChooser(computer, computers, models, model, modelNames, null);
+  const { cap: leadCap, retry: leadCapRetry } = useLeadCap(open ? computer : undefined);
+  const claudeQ = useClaudeSet(computer ? botKey(computer, into, 'agents') : undefined, open);
   const claude = claudeQ.isError ? null : claudeQ.data;
   const modelRef = useRef<HTMLDivElement>(null);
   const chooserRef = useRef<HTMLDivElement>(null);
@@ -202,8 +211,13 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // The last name this form suggested itself (never a typed or a trip's name): only that one is swapped when it turns out
   // taken (the Bots list arrived after the drawer opened, or the computer changed).
   const suggested = useRef('');
+  // Core's suggestName (crypto, as the Computers drawer): a few draws for one the computer and realm do not hold yet; none
+  // free (or no secure random source) leaves the field empty for a typed name, never a name the form would refuse.
   const suggest = (c: string | undefined) => {
-    const n = suggestName(Math.random, takenOn(c));
+    const taken = new Set(takenOn(c));
+    let n = suggestName();
+    for (let i = 0; i < 8 && n !== '' && taken.has(botIdFromName(n)); i++) n = suggestName();
+    if (taken.has(botIdFromName(n))) n = '';
     suggested.current = n;
     offerName(n);
   };
@@ -235,6 +249,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setYolo(true);
     setAskYolo(false);
     setInstructions(d ? d.instructions : '');
+    setSidePick(false);
     setLead({ backend: 'llm', model: '' });
     setMoreOpen(false);
     create.reset();
@@ -264,11 +279,13 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setWhy(null);
     // Runs on belongs to the computer too: its agent may not run a Bot on Claude Code, and its Claude models are its own. Back to
     // Hoody AI models, so a choice made for another computer never holds Create on one that cannot take it.
+    setSidePick(false);
     setLead({ backend: 'llm', model: '' });
   };
   // Into the chooser and back: the body is replaced each way, so focus follows it (the chooser; then the Model row,
   // which names what is held now).
-  const openChooser = () => {
+  const openChooser = (small = false) => {
+    setSidePick(small);
     // Changing the model is not the Create that was pressed: a press waiting on the read ends here.
     setWaitFor(null);
     setPicking(true);
@@ -288,6 +305,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     closeChooser();
   };
   const onChoose = (c: Choice) => {
+    if (!sidePick) setLead({ ...lead, backend: 'llm' });
     setHeld(c);
     setModel(specOf(c));
     setWhy(null);
@@ -324,7 +342,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const refusedField = create.outcome === 'failed' && create.code === 'bad_request' ? create.details?.field : undefined;
   const leadField = create.outcome === 'failed' ? create.details?.field : undefined;
   const failedWhy =
-    create.code === 'bot_exists' ? t('newBot.name.taken') : leadField === 'delegated_model' || leadField === 'backend' ? t(leadRefusalKey(create.code, create.details)) : create.code === 'model_unavailable' ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
+    create.code === 'bot_exists' ? t('newBot.name.taken') : leadField === 'delegated_model' || leadField === 'backend' || leadField === 'delegated_agent' ? t(leadRefusalKey(create.code, create.details)) : create.code === 'model_unavailable' ? t('newBot.model.refused') : refusedField === 'id' ? t('newBot.name.reserved') : refusedField === 'instructions' ? t('newBot.refusedInstructions') : undefined;
   const done = create.outcome === 'done' && result;
   const stop = done && result.state !== 'done' ? result.state : null;
   const states = done ? stepStates(result.state, sentLink) : create.outcome === 'pending' ? stepStates('botunknown', sentLink) : (['todo', 'todo', 'todo'] as const);
@@ -333,7 +351,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // What a waiting press goes on with: any change to these after the press ends the wait (nothing is sent; Create again).
   // The computer's address and the read's scope are part of it, and so is the link offer's label (it is sent too).
   const sc = mc.catalogue.scope;
-  const form = JSON.stringify([computer ?? '', sc ? [sc.account, sc.realm, sc.computer, sc.gen, sc.boot] : null, model, held?.kind === 'model' && held.consent, name, instructions, link, yolo, link ? (offer?.suggestedLabel ?? null) : null, lead.backend, lead.backend === 'acp' ? lead.model.trim() : '']);
+  const form = JSON.stringify([computer ?? '', sc ? [sc.account, sc.realm, sc.computer, sc.gen, sc.boot] : null, model, held?.kind === 'model' && held.consent, name, instructions, link, yolo, link ? (offer?.suggestedLabel ?? null) : null, lead.backend, lead.backend === 'acp' ? lead.model.trim() : '', lead.backend === 'acp' ? (lead.agent ?? 'claude') : '']);
   // The form as it was at the press Create last refused: its Try again goes on to create only with that same form.
   const [refusedForm, setRefusedForm] = useState<string | null>(null);
   const waiting = waitFor !== null;
@@ -378,7 +396,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
     setWaitFor(null);
     setSentLink(link);
     setPressed(true);
-    void create.run({ name, computerId: computer, model, instructions, withLink: link, label: offer?.suggestedLabel ?? '', yolo, ...(lead.backend === 'acp' ? { claude: { model: lead.model.trim() } } : {}) }).finally(() => setPressed(false));
+    void create.run({ name, computerId: computer, model, instructions, withLink: link, label: offer?.suggestedLabel ?? '', yolo, ...(lead.backend === 'acp' ? { claude: { model: lead.model.trim() }, ...(lead.agent === 'antigravity' ? { agy: true as const } : {}) } : {}) }).finally(() => setPressed(false));
   };
   const modelName = labelOf(model, models, modelNames);
   const computerName = mc.name;
@@ -390,7 +408,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
           draft: () => ({ kind: 'newBot' as const, name, instructions, link, computer, model: { spec: model, consent: held?.kind === 'model' && held.consent } }),
           blocked: busy ? t('model.wait') : null,
           // Auto-approve is never carried on a trip (a new Bot comes back On): leaving with it Off says so first.
-          unsaved: () => [...(yolo ? [] : [t('newBot.auto')]), ...(lead.backend === 'acp' ? [t('runs.title')] : [])],
+          unsaved: () => [...(yolo ? [] : [t('newBot.auto')]), ...(lead.backend === 'acp' ? [t('model.title')] : [])],
           to: aiLinks.handoff,
         }
       : null;
@@ -441,34 +459,52 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   // failed, with Try again (and the rejection's details when the read kept them), never "checking".
   const readFailed = shownWhy === 'needs_consent' && (ev?.catalogue.state === 'failed' || (ev?.catalogue.state === 'ok' && ev.catalogue.value.ready === 'failed'));
   const readErr = !readFailed || !ev ? undefined : ev.catalogue.state === 'failed' ? ev.catalogue.err : ev.catalogue.state === 'ok' ? ev.catalogue.value.readyErr : undefined;
-  const modelTag =
+  const nameFieldError = problem
+    ? t(`newBot.name.${problem}`)
+    : create.outcome === 'failed' && (create.code === 'bot_exists' || refusedField === 'id')
+      ? failedWhy
+      : undefined;
+  const footerFailedWhy = nameFieldError && create.outcome === 'failed' && (create.code === 'bot_exists' || refusedField === 'id') ? undefined : failedWhy;
+  const modelMeta =
     readiness === null ? null : readiness === 'checking' ? (
-      <Tag>{t('newBot.model.checking')}</Tag>
+      <> · <span className={s.help}>{t('newBot.model.checking')}</span></>
     ) : readiness === 'ready' ? (
-      model === DEFAULT_MODEL ? <Tag>{t('newBot.model.included')}</Tag> : <Tag tone="ok">{t('newBot.model.ready')}</Tag>
+      <> · <span className={s.help}>{t(model === DEFAULT_MODEL ? 'newBot.model.included' : 'newBot.model.ready')}</span></>
     ) : readiness === 'needs_key' ? (
-      <Tag tone="warn">{t('newBot.model.needsSetup')}</Tag>
+      <> · <StatusPill tone="warn" dot>{t('newBot.model.needsSetup')}</StatusPill></>
     ) : readiness === 'gone' ? (
-      <Tag tone="warn">{t('newBot.model.gone')}</Tag>
+      <> · <StatusPill tone="warn" dot>{t('newBot.model.gone')}</StatusPill></>
     ) : (
-      <Tag>{t('newBot.model.cantTell')}</Tag>
+      <> · <span className={s.help}>{t('newBot.model.cantTell')}</span></>
     );
   const hostWhy = computer === undefined ? start.why : null;
-  // What it may do, and how it is reached. Under the group, about the link: why it cannot be given here (Create waits on
-  // it), else the address it will get.
-  const access = (
-    <SettingGroup variant="field" title={t('newBot.g.access')}>
-      <SettingSwitch label={t('newBot.auto')} help={yolo ? t('newBot.autoOn') : t('newBot.autoOff')} isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))} isDisabled={busy} />
-      <SettingSwitch label={t('newBot.link')} help={tokenAll ? t('newBot.linkTokenAll') : link ? t('newBot.linkOn') : t('newBot.linkHelp')} isSelected={link} onChange={setLink} isDisabled={busy || tokenAll} />
-    </SettingGroup>
-  );
-  const address = offer ? previewUrl('', offer.zone, offer.suggestedLabel) : '';
+  const replies = lead.backend === 'llm' ? (model0 ? t('newBot.model.inherit') : modelName)
+    : t(`model.member.${formAgentOf(lead)}`);
+  const member = lead.backend === 'acp' ? formAgentOf(lead) : undefined;
+  // The address the link gets: the label Create sends (the offer's suggestion), so the preview is the address made.
+  const previewSlug = offer?.suggestedLabel ?? '';
+  const address = offer ? previewUrl('', offer.zone, previewSlug) : '';
   const doorShut = link && offer !== undefined && offer.door !== 'ready';
   // The link switch is on and the offer is not read (still loading, or its read failed): Create waits on it, so the line
   // under the switches says so and what to do, as a shut door does.
   const linkUnread = link && offer === undefined;
-  const linkLine =
-    !link ? undefined : !offer ? t('newBot.linkUnread') : offer.door !== 'ready' ? t(`link.door.${offer.door}`) : offer.zoneFrom === 'platform' ? t('link.platformPreview', { url: address }) : address || (offer.suggestedLabel ? t('link.nameOnly', { name: offer.suggestedLabel }) : t('link.noZone'));
+  const linkWarn =
+    !link ? undefined : !offer ? t('newBot.linkUnread') : offer.door !== 'ready' ? t(`link.door.${offer.door}`) : undefined;
+  const linkReadyNote =
+    link && offer && offer.door === 'ready'
+      ? offer.zoneFrom === 'platform'
+        ? t('link.platformPreview', { url: address })
+        : address || (previewSlug ? t('link.nameOnly', { name: previewSlug }) : t('link.noZone'))
+      : undefined;
+  // What it may do, and how it is reached. Under the group, about the link: why it cannot be given here (Create waits on
+  // it). The switch's help says who can use the link (anyone with the key; its secret appears once), and, once the
+  // offer is read, the address it will get on the line above.
+  const access = (
+    <SettingGroup variant="field" label={t('newBot.g.access')}>
+      <SettingSwitch label={t('newBot.auto')} help={yolo ? t('newbot.allow') : t('newbot.ask')} isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))} isDisabled={busy} />
+      <SettingSwitch label={t('newBot.link')} help={tokenAll ? t('newBot.linkTokenAll') : link ? (linkReadyNote ? <><span>{linkReadyNote}</span><br /><span>{t('newbot.shared')}</span></> : t('newbot.shared')) : t('newbot.private')} isSelected={link} onChange={setLink} isDisabled={busy || tokenAll} />
+    </SettingGroup>
+  );
 
   return (
     <Drawer overlayId="bots-new-bot-drawer" resizeKey="bots-new-bot"
@@ -480,6 +516,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
       }}
       size="md"
       title={picking ? t('newBot.model.pick') : t('newBot.title')}
+      subtitle={!picking && !done ? t('newbot.intro') : undefined}
       {...(picking ? { onBack: closeChooser, backLabel: t('newBot.model.back') } : {})}
       dirty={Boolean(result?.secret) || (!done && !picking && typed)}
       discardText={result?.secret ? t('secret.closeAsk') : undefined}
@@ -509,9 +546,10 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
             onSubmit={() => submit()}
             note={
               <>
+                {!computer && !hostWhy && <PanelHint icon="computer">{t('newbot.chooseHost')}</PanelHint>}
                 {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={dismiss} />}
                 {create.outcome === 'not_sent' && <OutcomeBanner kind="failed" title={t('newBot.notSent')} body={t('newBot.notSentBody')} />}
-                {create.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('newBot.failed')} body={failedWhy} />}
+                {create.outcome === 'failed' && (footerFailedWhy !== undefined || !nameFieldError) && <OutcomeBanner kind="failed" title={t('newBot.failed')} body={footerFailedWhy} />}
               </>
             }
           />
@@ -519,19 +557,23 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
       }
     >
       <div className={s.drawerForm}>
-        {(create.running || create.outcome === 'pending' || done) && <StepHeader states={states} withLink={sentLink} running={create.running} />}
+        {(create.running || create.outcome === 'pending' || (done && stop !== null)) && <StepHeader states={states} withLink={sentLink} running={create.running} />}
         {done ? (
           <>
             {stop ? (
-              <OutcomeBanner kind={stop === 'nametaken' || stop === 'exists' || stop === 'keylocked' || stop === 'runsignored' ? 'failed' : 'pending'} title={t(`newBot.stop.${stop}.title`)} body={t(`newBot.stop.${stop}.body`)} />
+              <OutcomeBanner
+                kind={stop === 'nametaken' || stop === 'exists' || stop === 'keylocked' || stop === 'runsignored' ? 'failed' : 'pending'}
+                title={t(`newBot.stop.${stop}.title`)}
+                body={stop === 'runsignored' ? t(lead.agent === 'antigravity' ? 'model.agyIgnored' : 'model.claudeIgnored') : t(`newBot.stop.${stop}.body`)}
+              />
             ) : (
-              <OutcomeBanner kind="done" title={t('newBot.done')} />
+              <OutcomeBanner kind="done" title={t('newBot.done')} body={t('widget.nameOn', { name, computer: computerName })} />
             )}
-            {/* A link just made can take about a minute to start working. */}
-            {!stop && result.link ? <PropagatingNote variant="created" /> : null}
+            {/* A link just made takes a minute or two to start working: the API's check says when it does; when it cannot say, the kit's note. */}
+            {!stop && result.link ? <LinkReady link={result.link} botKey={result.botKey ?? ''} fallback={<PropagatingNote variant="created" />} /> : null}
             {result.secret && (
               <>
-                <SecretField label={t('secret.title', { name: 'default' })} value={result.secret} description={t('secret.note')} onWipe={() => create.reset()} />
+                <SecretField label={t('keyForm.keyLabel')} value={result.secret} description={t('secret.note')} onWipe={() => create.reset()} />
                 <KeyShare key={issueKey(result)} secret={result.secret} url={result.link?.url || undefined} />
               </>
             )}
@@ -544,94 +586,92 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
               label={t('model.title')}
               catalogue={computer ? mc.catalogue : null}
               computer={mc.computer}
-              value={model}
-              choice={held}
+              value={member && !sidePick ? '' : model}
+              choice={member && !sidePick ? null : held}
               onChoose={onChoose}
               rules={mc.rules}
               purpose="bot"
               defaultSpec={DEFAULT_MODEL}
               fallback={mc.fallback}
               offer={{ endpoint: true }}
-              hasClaudePlan={mc.claudePlan}
+              accountRealm={into}
+              accounts={leadCap === true && !sidePick ? botAccounts(claude, member, (id) => {
+                setLead(selectAccount(lead, id));
+                closeChooser();
+              }) : undefined}
               leave={leave}
               restore={trip}
               isDisabled={busy}
             />
           </div>
         ) : (
-          <>
-            <Widget size="l" fit>
-              <SettingGroup variant="field" title={t('newBot.g.bot')}>
-                <SettingRow label={t('picker.computer.label')} help={t('newBot.hostHelp')}>
-                  <PickerField label={t('picker.computer.label')} showLabel={false} {...(hostWhy ? { description: hostWhy.kind === 'none' ? t('newBot.host.none') : t(`newBot.host.${hostWhy.kind}`, { name: hostWhy.name }) } : realmLine ? { description: realmLine } : {})}>
-                    {/* Held while Create runs: its answer (the first key, shown once) is drawn on this computer. */}
-                    <ComputerPicker label={t('picker.computer.label')} computers={pickRows} value={computer} onChange={pickComputer} placeholder={t('picker.computer.placeholder')} isDisabled={sending} />
-                  </PickerField>
-                </SettingRow>
-                {/* The identifier is said only when it differs from the name as typed: the same value twice tells nothing. */}
-                <SettingRow label={t('newBot.name')} help={botIdFromName(name) === name ? undefined : t('newBot.nameHelp', { id: botIdFromName(name) || '—' })}>
-                  {(ids) => (
-                    <TextField
-                      aria-label={t('newBot.name')}
-                      aria-describedby={ids.helpId}
-                      value={name}
-                      onChange={setName}
-                      errorMessage={problem ? t(`newBot.name.${problem}`) : undefined}
-                      suffix={<IconButton icon="reload" size="sm" label={t('newBot.reroll')} onPress={reroll} />}
-                    />
-                  )}
-                </SettingRow>
-                <SettingRow
-                  label={t('model.title')}
-                  help={lead.backend === 'acp' ? t('newBot.model.helpClaude') : t('newBot.model.help')}
-                  actions={
-                    computer === undefined ? (
+          <div className={styles.form}>
+            <FormSection label={t('newBot.g.bot')}>
+              {hostEnv().browserPage === true && <Preview name={name} computer={computer ? computerName : undefined} replies={!member && model0 ? t('newbot.inherited') : replies} link={link} />}
+              <div className={styles.identity}>
+                <PickerField label={t('picker.computer.label')} description={hostWhy ? (hostWhy.kind === 'none' ? t('newBot.host.none') : t(`newBot.host.${hostWhy.kind}`, { name: hostWhy.name })) : realmLine}>
+                  <ComputerPicker label={t('picker.computer.label')} computers={pickRows} value={computer} onChange={pickComputer} placeholder={t('picker.computer.placeholder')} isDisabled={sending} />
+                </PickerField>
+                <TextField
+                  label={t('newBot.name')}
+                  description={botIdFromName(name) === name ? undefined : t('newBot.nameHelp', { id: botIdFromName(name) || '—' })}
+                  value={name}
+                  onChange={setName}
+                  isDisabled={sending}
+                  errorMessage={nameFieldError}
+                  suffix={<IconButton icon="reload" size="sm" label={t('newBot.reroll')} isDisabled={sending} onPress={reroll} />}
+                />
+              </div>
+            </FormSection>
+            <FormSection title={t('newBot.g.access')}>
+              {/* Keep both switches mounted when the link status changes; show a warn band only when a link cannot be made. */}
+              <Band tone="warn" attach={access} /* noDetails: read from the offer (why a link cannot be given here); nothing was sent */>
+                {doorShut || linkUnread ? linkWarn : undefined}
+              </Band>
+            </FormSection>
+            <FormSection label={t('newBot.g.runtime')}>
+              <div className={s.field} ref={modelRef} tabIndex={-1} id="nb-model">
+                <Stack gap={2}>
+                  <Row justify="between">
+                    <PickerField label={t('model.title')} description={member ? t(`model.via.${member}`, { computer: computerName }) : undefined}>
+                      <Row gap={1} wrap>{replies}{!member && modelMeta}</Row>
+                    </PickerField>
+                    {computer === undefined ? (
                       <ReasonButton variant="secondary" size="sm" reason={t('newBot.model.needComputer')} name={t('newBot.model.changeName')}>
                         {t('newBot.model.change')}
                       </ReasonButton>
                     ) : (
-                      <Button variant="secondary" size="sm" aria-label={t('newBot.model.changeName')} isDisabled={busy} onPress={openChooser}>
+                      <Button variant="ghost" size="sm" aria-label={t('newBot.model.changeName')} isDisabled={busy} onPress={() => openChooser()}>
                         {t('newBot.model.change')}
                       </Button>
-                    )
-                  }
-                >
-                  <div className={s.field} ref={modelRef} tabIndex={-1} id="nb-model">
-                    <Stack gap={2}>
-                      <Row>
-                        {model0 ? t('newBot.model.inherit') : modelName}
-                        {modelTag}
+                    )}
+                  </Row>
+                  {member && (
+                    <>
+                      <SettingGroup variant="field" label={replies}>
+                        <RunsOnFields key={member} form={lead} onChange={setLead} disabled={busy} cap={leadCap} claude={claude} computer={computerName} />
+                      </SettingGroup>
+                      <RunsOnNeeds claude={claude} computer={computerName} agy={member === 'antigravity'} />
+                      <Row justify="between">
+                        <PickerField label={t('model.small')} description={t('newbot.smallModel')}>
+                          <Row gap={1} wrap>{model0 ? t('newBot.model.inherit') : modelName}{modelMeta}</Row>
+                        </PickerField>
+                        <Button variant="ghost" size="sm" aria-label={t('model.changeSmall')} isDisabled={busy} onPress={() => openChooser(true)}>
+                          {t('newBot.model.change')}
+                        </Button>
                       </Row>
-                      {waiting ? (
-                        <Band tone="neutral" size="table" /* noDetails: nothing failed; Create waits on the computer's model read */>
-                          <Spinner /> {t('newBot.model.waiting', { computer: computerName })}
-                        </Band>
-                      ) : (
-                        shownWhy && (
-                          <Band
-                            tone="warn"
-                            size="table"
-                            /* noDetails: unless the computer's model read failed (its rejection is `error`), Create judged the held model here and sent nothing, so there is no rejection; the person must act first */
-                            error={readErr}
-                            actions={
-                              shownWhy === 'lost' || readFailed ? (
-                                <>
-                                  <Button variant="secondary" size="sm" busy={mc.catalogue.retrying} onPress={() => waitForRead(true)}>
-                                    {t('action.tryAgain')}
-                                  </Button>
-                                  {shownWhy === 'needs_consent' && (
-                                    <Button variant="secondary" size="sm" onPress={consent}>
-                                      {t('model.useAnyway')}
-                                    </Button>
-                                  )}
-                                </>
-                              ) : shownWhy === 'needs_consent' ? (
-                                <Button variant="secondary" size="sm" onPress={consent}>
-                                  {t('model.useAnyway')}
-                                </Button>
-                              ) : undefined
-                            }
-                          >
+                    </>
+                  )}
+                  {waiting ? (
+                    <Row gap={2} align="center">
+                      <Spinner />
+                      <RowNote>{t('newBot.model.waiting', { computer: computerName })}</RowNote>
+                    </Row>
+                  ) : (
+                    shownWhy && (
+                      <Stack gap={2}>
+                        <Row gap={2} wrap align="center">
+                          <RowNote>
                             {shownWhy === 'lost'
                               ? t('model.why.lost', { computer: computerName })
                               : readFailed && shownWhy === 'needs_consent'
@@ -639,30 +679,29 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
                                 : shownWhy === 'needs_setup'
                                   ? t('newBot.model.setup', { model: modelName, computer: computerName })
                                   : whyText(t, shownWhy, modelName, computerName)}
-                          </Band>
-                        )
-                      )}
-                    </Stack>
-                  </div>
-                </SettingRow>
-                <RunsOnFields form={lead} onChange={setLead} disabled={busy} cap={computer === undefined ? undefined : leadCap} claude={claude} computer={computer === undefined ? '' : computerName} />
-              </SettingGroup>
-            </Widget>
-            {computer !== undefined && <RunsOnCapFailed cap={leadCap} computer={computerName} onRetry={leadCapRetry} />}
-            {lead.backend === 'acp' && <RunsOnNeeds claude={claude} computer={computerName} />}
-            <Widget size="l" fit>
-              {/* One Band, always mounted: the switches never remount (and keep focus) as its line comes and goes. */}
-              <Band tone={doorShut || linkUnread ? 'warn' : 'neutral'} attach={access} /* noDetails: read from the offer (why a link cannot be given here, or its address); nothing was sent */>
-                {linkLine}
-              </Band>
-            </Widget>
-            <Disclosure title={t('newBot.more')} description={t('newBot.moreWhat')} isExpanded={moreOpen || textProblem !== null} onExpandedChange={setMoreOpen}>
-              <div className={s.drawerForm}>
-                <TextField label={t('behaviour.instructions')} description={t('newBot.instructionsHelp')} multiline rows={4} value={instructions} onChange={setInstructions} errorMessage={textProblem ? t(`newBot.instr.${textProblem}`) : undefined} />
-                <Notice>{t('newBot.moreGuard')}</Notice>
+                          </RowNote>
+                          {(shownWhy === 'lost' || readFailed) && (
+                            <TextButton onPress={() => waitForRead(true)}>{t('action.tryAgain')}</TextButton>
+                          )}
+                          {shownWhy === 'needs_consent' && (
+                            <TextButton onPress={consent}>{t('model.useAnyway')}</TextButton>
+                          )}
+                        </Row>
+                        {readErr ? <Band tone="warn" size="table" error={readErr}>{undefined}</Band> : null}
+                      </Stack>
+                    )
+                  )}
+                </Stack>
               </div>
-            </Disclosure>
-          </>
+              {computer !== undefined && <RunsOnCapFailed cap={leadCap} computer={computerName} onRetry={leadCapRetry} />}
+              <Disclosure title={t('newBot.more')} description={moreOpen || textProblem !== null ? undefined : t('newbot.instructions')} isExpanded={moreOpen || textProblem !== null} onExpandedChange={setMoreOpen}>
+                <div className={s.drawerForm}>
+                  <TextField label={t('behaviour.instructions')} description={t('newBot.instructionsHelp')} multiline rows={3} value={instructions} onChange={setInstructions} isDisabled={sending} errorMessage={textProblem ? t(`newBot.instr.${textProblem}`) : undefined} />
+                  <RowNote>{t('newBot.moreGuard')}</RowNote>
+                </div>
+              </Disclosure>
+            </FormSection>
+          </div>
         )}
       </div>
       <ConfirmDialog

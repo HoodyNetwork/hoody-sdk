@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit records as text                                                                 [× Close]
+ Computers             │ Your own records for ada.dev, one per line.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Records
+▌Domains               │ ┃ @ MX 10 mx1.example.net
+ Board                 │   @ MX 20 mx2.example.net
+ Demo                  │   @ TXT "v=spf1 include:example.net -all"
+ Vault                 │   _dmarc 86400 TXT "v=DMARC1; p=quarantine"
+                       │   api A 192.0.2.10
+On atlas ▾             │   api AAAA 2001:db8::10
+ Programs              │   _sip._tcp SRV 10 5 5060 sip.example.net
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │ Name, [TTL], type, value; @ is ada.dev. Removing a line deletes it.
+ VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ To delete                            0 records   Stay as they are                    7 records
+                       │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │ To add                               0 records   Locked (Point at a        1 record, unchanged
+                       │ ──────────────────────────────────────────────   computer, Email)
+                       │ New cache time                       0 records   ─────────────────────────────────────────────
+                       │ ──────────────────────────────────────────────
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                               [Cancel]   Replace your records
+ Typing · Esc leaves the field · Ctrl+K commands

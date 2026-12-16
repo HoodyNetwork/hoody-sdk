@@ -10,6 +10,7 @@ import { scrollStep } from './termScroll';
 
 export type { ScrollRegionProps } from './ScrollRegion';
 
+/** Terminal ScrollRegion — give overflowing content an accessible scroll region. */
 export const ScrollRegion: typeof Web.ScrollRegion = ({ label, children, axis = 'block', framed = false }) => {
   const ref = useRef<ScrollBoxRenderable | null>(null);
   const f = useFocusable({

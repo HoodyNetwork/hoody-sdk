@@ -4,5 +4,5 @@
   "ipf.private": "Adresiniz özel bir IP adresi gibi görünüyor. Bu yüzden burada kullanılamaz. Sunucularınızın gördüğü adresi girin.",
   "ipf.added": "Eklendi",
   "ipf.have": "Zaten listede:",
-  "ipf.v6": "Bu liste yalnızca IPv4 adreslerini kabul eder. Adresiniz IPv6:"
+  "ipf.useV4": "Bir IPv4 adresi kullanın. Elle girin."
 }

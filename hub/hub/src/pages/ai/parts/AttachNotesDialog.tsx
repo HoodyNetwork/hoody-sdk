@@ -3,7 +3,7 @@
 // the composer's own add path as a text file named after the note; the agent gets the text, never a link. A note that proves
 // too long is marked and can no longer be picked. Nothing is attached unless every picked note was read, and nothing is sent.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Band, DataTable, Dialog, Stack, Tag, TextButton, createColumnHelper, formatBytes, formatRelative, useDataView, useStrings } from '@kit';
+import { Band, CardScope, DataTable, Dialog, Row, RowNote, Stack, Tag, TextButton, createColumnHelper, formatBinaryBytes, formatRelative, useDataView, useStrings } from '@kit';
 import { attach as A } from '@ask/io';
 import { notesShownOf, readNoteText, useNotes, useNotesApi, useNotesComputers, type NoteRow, type NoteText, type NotesComputer } from '../../notes/links';
 import strings from './Conversation.strings.en.json';
@@ -43,7 +43,7 @@ export function AttachNotesDialog({ room, onAdd, onClose }: AttachNotesProps) {
   const computers = useNotesComputers();
   const shown = useMemo(() => notesShownOf(computers.data), [computers.data]);
   const notes = useNotes(shown, api);
-  const max = formatBytes(A.TXT_BYTES);
+  const max = formatBinaryBytes(A.TXT_BYTES);
   const untitled = t('conv.add.notes.untitled');
   const [long, setLong] = useState<ReadonlySet<string>>(() => new Set());
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -62,16 +62,16 @@ export function AttachNotesDialog({ room, onAdd, onClose }: AttachNotesProps) {
   const columns = useMemo(() => [
     col.accessor('title', {
       header: t('conv.add.notes.col.title'),
-      meta: { pinned: true, size: 'fill', label: t('conv.add.notes.col.title') },
+      meta: { pinned: true, list: 'primary', listWraps: true, size: 'fill', label: t('conv.add.notes.col.title') },
       cell: (c) => (long.has(c.row.original.id)
         ? <>{c.getValue()} <Tag tone="warn" tip={t('conv.add.notes.tooLongWhy', { max })}>{t('conv.add.notes.tooLong')}</Tag></>
         : c.getValue()),
     }),
-    col.accessor('on', { header: t('conv.add.notes.col.computer'), meta: { width: '160px', size: 'fit', priority: 2, label: t('conv.add.notes.col.computer') } }),
+    col.accessor('on', { header: t('conv.add.notes.col.computer'), meta: { width: '160px', list: 'meta', size: 'fit', priority: 2, label: t('conv.add.notes.col.computer') } }),
     col.accessor((r) => r.at ?? 0, {
       id: 'at',
       header: t('conv.add.notes.col.changed'),
-      meta: { width: '140px', size: 'fit', fitText: (r: Row) => (r.at === null ? '' : formatRelative(r.at)), priority: 1, label: t('conv.add.notes.col.changed') },
+      meta: { width: '140px', list: 'meta', size: 'fit', fitText: (r: Row) => (r.at === null ? '' : formatRelative(r.at)), priority: 1, label: t('conv.add.notes.col.changed') },
       cell: (c) => (c.row.original.at === null ? '' : formatRelative(c.row.original.at)),
     }),
   ], [t, long, max]);
@@ -82,6 +82,8 @@ export function AttachNotesDialog({ room, onAdd, onClose }: AttachNotesProps) {
     search: (r) => [r.title, r.on],
     sort: '-at',
     param: 'att',
+    pageSize: 5,
+    more: true,
     isLoading: computers.isPending || (reading && rows.length === 0),
     error: computers.error,
   });
@@ -122,15 +124,13 @@ export function AttachNotesDialog({ room, onAdd, onClose }: AttachNotesProps) {
     onClose();
   };
 
-  const note = said?.k === 'failed'
+  const actionNote = said?.k === 'failed'
     ? <Band size="table" tone="danger" error={said.error}>{t('conv.add.notes.failed')}</Band>
     : said?.k === 'long'
       ? <Band size="table" tone="warn" /* noDetails: the note was read and is longer than a text file may be, not a rejection */>{t('conv.add.notes.long', { names: said.names, max })}</Band>
       : said?.k === 'over'
         ? <Band size="table" tone="neutral">{t('conv.add.notes.over', { count: room })}</Band>
-        : unread > 0
-          ? <Band size="table" tone="warn" /* noDetails: some computers' Notes gave no list; the Notes page says what each one answered */ actions={<TextButton onPress={() => notes.reloadAll()}>{t('conv.add.notes.retry')}</TextButton>}>{t('conv.add.notes.unread', { count: unread })}</Band>
-          : null;
+        : null;
   // Nothing to list once every read answered: the body says so (the table shows the kit's own empty state).
   const none = !!computers.data && !reading && rows.length === 0;
   return (
@@ -141,29 +141,37 @@ export function AttachNotesDialog({ room, onAdd, onClose }: AttachNotesProps) {
       size="xl"
       title={t('conv.add.notes.title')}
       body={none ? t('conv.add.notes.empty') : t('conv.add.notes.body', { count: room, max })}
+      primaryIcon="paperclip"
       primaryLabel={t('conv.add.attach')}
       onPrimary={() => { void attach(); }}
       primaryDisabled={chosen.length === 0}
       busy={busy}
     >
       <Stack gap={3}>
-        {note}
-        <DataTable
-          label={t('conv.add.notes.table')}
-          view={view}
-          columns={columns}
-          search={t('conv.add.notes.search')}
-          selectable="pick"
-          selectedIds={picked}
-          onSelectionChange={pick}
-          onRefresh={() => notes.reloadAll()}
-          onRetry={() => void computers.refetch()}
-          countLabel={(n) => t('conv.add.notes.count', { count: n })}
-          sortParam={false}
-          noViewMenu
-          fill={false}
-          maxHeight={360}
-        />
+        {actionNote}
+        <CardScope>
+          <DataTable
+            label={t('conv.add.notes.table')}
+            view={view}
+            columns={columns}
+            search={t('conv.add.notes.search')}
+            selectable="pick"
+            selectedIds={picked}
+            onSelectionChange={pick}
+            onRefresh={() => notes.reloadAll()}
+            onRetry={() => void computers.refetch()}
+            countLabel={(n) => t('conv.add.notes.count', { count: n })}
+            sortParam={false}
+            noViewMenu
+            fill={false}
+          />
+        </CardScope>
+        {!actionNote && unread > 0 && (
+          <Row gap={2} wrap align="center">
+            <RowNote>{t('conv.add.notes.unread', { count: unread })}</RowNote>
+            <TextButton onPress={() => notes.reloadAll()}>{t('conv.add.notes.retry')}</TextButton>
+          </Row>
+        )}
       </Stack>
     </Dialog>
   );

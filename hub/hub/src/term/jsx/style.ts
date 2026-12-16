@@ -124,7 +124,9 @@ export function setStylePane(paneCols: number | null): void {
   reselect();
 }
 
+/** Selects the style class for the available width. */
 export const styleWidthClass = (): string => width;
+/** Resolves a shared class into terminal styles. */
 export const styleResolver = (): StyleResolver | null => current;
 const subscribe = (l: () => void): (() => void) => { listeners.add(l); return () => listeners.delete(l); };
 /** The current resolver; the calling component re-renders when the table changes (a width class crossed). */

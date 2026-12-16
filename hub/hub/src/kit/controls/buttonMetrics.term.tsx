@@ -8,4 +8,5 @@ export type { ButtonLabel, ButtonLabelSpec, ButtonLabelsOptions, ButtonLabelsWid
 
 const NOTHING: Web.ButtonLabelsWidth = { width: null, probe: <></> };
 
+/** Terminal useButtonLabelsWidth — measure the width needed by the supplied button labels. */
 export const useButtonLabelsWidth: typeof Web.useButtonLabelsWidth = () => NOTHING;

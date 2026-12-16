@@ -27,7 +27,9 @@ export const menuFooterClass = s.footer ?? '';
 export interface MenuFooterProps {
   /** The group's accessible name ("Picker actions"). */
   label: string;
+  /** Controls associated with this content. */
   actions: FooterActions<FooterAction>;
+  /** Extra class for the component root. */
   className?: string;
 }
 

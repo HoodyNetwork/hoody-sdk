@@ -69,7 +69,7 @@ const putRealms = (r: FixtureRequest) => {
 
 interface Write { answer: FixtureAnswer; applies: boolean; also?: string[]; once?: boolean; then?: FixtureAnswer }
 interface Opts {
-  /** many: the world's computers plus MANY_EXTRA more (node-01...), so a pick can pass the rail's scroll point. */
+  /** many: the world's computers plus MANY_EXTRA more (node-01...), enough to expand the picked list. */
   computers?: 'all' | 'none' | 'error' | 'slow' | 'many';
   /** failAfterPut: only the names read right after each name write fails (the write itself landed). noEtag: the read
    *  answers without an ETag, so no name write is sent. */
@@ -152,7 +152,7 @@ export default defineFixtures({
       [W.computers[1]?.name ?? '']: { answer: lost, applies: false },
       [W.computers[2]?.name ?? '']: { answer: answers.refused(403, 'FORBIDDEN'), applies: false },
     } }),
-    /** More computers than the rail lists without scrolling. */
+    /** More computers than the summary shows at first. */
     many: rules({ computers: 'many', colours: true }),
     /** Computer colours: the Computers step draws each computer's mark; cedar's value is not a hex colour (none). */
     colours: rules({ colours: true }),

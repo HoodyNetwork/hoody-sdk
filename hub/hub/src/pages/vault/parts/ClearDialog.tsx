@@ -46,6 +46,7 @@ export function ClearDialog({ isOpen, onOpenChange, partition, partitionName, ro
       title={t('clear.title', { partition: partitionName })}
       body={partition === GLOBAL ? t('clear.bodyGlobal') : t('clear.bodyRealm', { partition: partitionName })}
       consequences={consequences}
+      consequenceIcons={['trash', ...(hoody ? ['settings' as const] : []), 'realm']}
       confirmText={partitionName}
       confirmLabel={t('clear.confirm')}
       busy={busy}

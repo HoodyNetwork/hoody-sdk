@@ -306,7 +306,7 @@ const spinner = scenarios('ButtonSpinner', ButtonSpinner, {
 });
 
 const face = scenarios('ButtonFace', ButtonFace, {
-  ignored: { chipped: 'look only: the G6 chip is not drawn in the terminal' },
+  ignored: { chipped: 'look only: the chip is not drawn in the terminal' },
   cases: [{ name: 'the label is drawn', props: { chipped: false, children: 'Save' }, steps: [], expect: { nodes: [{ target: { text: 'Save' } }] } }],
 });
 

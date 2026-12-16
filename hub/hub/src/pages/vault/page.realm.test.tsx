@@ -56,18 +56,27 @@ describe('the vault follows the top-bar realm', () => {
     const tb = await table();
     await within(tb).findByRole('row', { name: /stripe-key/ });
     expect(lists().every((r) => r.query.realm_id === REALM_B)).toBe(true);
-    expect(screen.getByText(/These entries belong to/)).toBeInTheDocument();
+    expect(screen.getByText(/Acme client · /)).toBeInTheDocument();
     expect(screen.queryByText(strings['partition.pickHint'])).toBeNull();
   });
 
-  it('"All realms" shows the Global entries, says they are shared, and points at the top bar', async () => {
+  it('"All realms" shows the Global entries with a compact Global header meta line', async () => {
     await renderPage(page, { path: '/vault', realm: 'all' });
     const tb = await table();
     await within(tb).findByRole('row', { name: new RegExp(ALIAS_KEY.replace('.', '\\.')) });
     expect(lists().length).toBeGreaterThan(0);
     expect(lists().every((r) => !('realm_id' in r.query))).toBe(true);
-    expect(screen.getByText(strings['partition.noteGlobal'])).toBeInTheDocument();
-    expect(screen.getByText(strings['partition.pickHint'])).toBeInTheDocument();
+    expect(screen.getByText(/Global · /)).toBeInTheDocument();
+  });
+
+  it('an empty Global vault on "All realms" still says whose entries these are and points at the top bar', async () => {
+    await renderPage(page, { path: '/vault', realm: 'all', state: 'empty' });
+    expect(await screen.findByText(`${strings['partition.noteGlobal']} ${strings['partition.pickHint']}`, {}, { timeout: 10_000 })).toBeInTheDocument();
+  });
+
+  it('an empty realm vault names its realm', async () => {
+    await renderPage(page, { path: '/vault', realm: REALM_B, state: 'empty' });
+    expect(await screen.findByText(/These entries belong to/, {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it('beside an open entry the list keeps one line naming whose entries these are, in place of the longer note', async () => {
@@ -107,7 +116,7 @@ describe('the vault follows the top-bar realm', () => {
     await screen.findByRole('dialog');
     await switchRealm('all');
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('edit'));
-    expect(screen.getByText(strings['partition.pickHint'])).toBeInTheDocument();
+    expect(await screen.findByText(/Global · /)).toBeInTheDocument();
   });
 
   it('a 403 shows no picker and points at the top bar for another realm', async () => {
@@ -128,7 +137,7 @@ describe('a save being prepared when the top-bar realm changes', () => {
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'late-key');
     await userEvent.type(screen.getByLabelText(strings['edit.value']), 'late-value');
     if (password) {
-      await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+      await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
       await userEvent.type(await screen.findByLabelText(strings['edit.password']), password);
       await userEvent.type(screen.getByLabelText(strings['edit.repeat']), password);
     }

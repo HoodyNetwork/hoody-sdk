@@ -98,6 +98,7 @@ let cfg: LifecycleConfig = {
   herePath: () => window.location.pathname + window.location.search,
 };
 
+/** Connects session lifecycle events to the host. */
 export function configureLifecycle(c: Partial<LifecycleConfig>): void {
   cfg = { ...cfg, ...c };
 }
@@ -114,6 +115,7 @@ export type LifecycleEvent =
 /** A listener returns true (exactly) when it showed the event (the shell's toast handler: a token notice it toasted); emit
  *  answers whether any did, so a token refusal is marked said only when it was (token.ts tokenSaid). */
 const listeners = new Set<(e: LifecycleEvent) => unknown>();
+/** Subscribes to changes in session lifecycle state. */
 export function onLifecycle(l: (e: LifecycleEvent) => unknown): () => void {
   listeners.add(l);
   return () => { listeners.delete(l); };
@@ -366,6 +368,7 @@ export function signOutStray(shown: StrayOutgoing | undefined): 'purged' | 'kept
 
 /** Sign out of this browser (see the contract). */
 
+/** Ends the current session and clears its local state. */
 export function logout(o: { minWaitMs?: number; endMs?: number; writesMs?: number; wipe?: (otherSession: () => boolean) => Promise<boolean | 'kept'> } = {}): void {
   if (loggingOut()) { const again = purgeAgain; purgeAgain = null; if (again) again(); return; }
   // The passcode's lock-only broadcast first: every open tab of the account locks, whatever the

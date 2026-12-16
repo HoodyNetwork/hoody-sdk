@@ -9,7 +9,7 @@ import { Tag } from './Display';
 test('ProgressCell: a ten-block meter and the words; words alone without a total', async () => {
   const t = await drawTest(<><ProgressCell name="a.zip" done={38_000_000} total={50_000_000} /><ProgressCell name="b" done={5} /><UnknownCell /><CellLines>{'name'}{null}{'sub'}</CellLines></>, { width: 50, height: 6 });
   const f = await t.settle();
-  expect(f).toMatch(/████████░░ 76% · 36 MB of 48 MB/);
+  expect(f).toMatch(/████████░░ 76% · 38 MB of 50 MB/);
   expect(f).toContain('5 B so far');
   expect(f).toContain('! Outcome unknown');
   expect(f).toMatch(/name *\nsub/);
@@ -27,6 +27,18 @@ test('MarkCell: names start in one column whether or not the row has a mark', as
   const lines = (await t.settle()).split('\n');
   expect(lines[0]!.indexOf('queue-drain')).toBe(lines[1]!.indexOf('ping-api'));
   expect(lines[0]!.startsWith('!')).toBe(true);
+  t.renderer.destroy();
+});
+
+test('MarkCell gutter={false}: no gutter before the text when the cell has no mark', async () => {
+  const t = await drawTest(
+    <Box dir="column">
+      <MarkCell gutter={false}>subject-line</MarkCell>
+      <MarkCell>ping-api</MarkCell>
+    </Box>, { width: 30, height: 3 });
+  const lines = (await t.settle()).split('\n');
+  expect(lines[0]!.indexOf('subject-line')).toBe(0);
+  expect(lines[1]!.indexOf('ping-api')).toBe(2);
   t.renderer.destroy();
 });
 

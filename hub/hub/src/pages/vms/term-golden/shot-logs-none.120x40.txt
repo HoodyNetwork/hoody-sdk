@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
- Vault                 │  ── Logs ─────────────────────────────────────────────────────────────────────── [↻ Refresh] ─
-                       │  (•) Console  ( ) Machine  ( ) Network
-On atlas ▾             │  Send a line to the console
- Programs              │  │ ____________________________________________________________________________________ [Send]
- Schedules             │  Typed as written, then Enter. Not a terminal: refresh to see the answer.
- Scripts               │  Nothing in this log yet. It fills once the VM has run with it; refresh then.
- Logs                  │
- Tunnels               │
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
+ Board                 │  ── Logs ─────────────────────────────────────────────────────────────────────── [↻ Refresh] ─
+ Demo                  │  (•) Console  ( ) Machine  ( ) Network
+ Vault                 │
+                       │  Console
+On atlas ▾             │  · Nothing in this log yet
+ Programs              │    Nothing in this log yet. It fills once the VM
+ Schedules             │    has run with it; refresh then.
+ Scripts               │  Send a line to the console
+ Logs                  │  │ ___________________________________________________________________________________________
+ Tunnels               │  Typed as written, then Enter. Not a terminal: refresh to see the answer.
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

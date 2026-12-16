@@ -4,17 +4,17 @@
  │ Bots ▾                                                              [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- [Clear all]
- 2 kinds of problem. ▸
+ [› 2 kinds of problem]
    Time     Result    From What happened                                  Took
- ▌ 08:38:00 ● OK      Bots Bot call: release-notes                     1,171 ms
-   08:34:00 ● OK      Bots Bot call: support-desk                      1,118 ms
-   08:30:00 ● OK      Bots Bot call: release-notes                     1,065 ms
-   08:26:00 ● Problem Bots Bot call: support-desk                      1,012 ms
+ ▌ 08:38:00 ● OK      Bots Bot call: release-notes                        1.2 s
+   08:34:00 ● OK      Bots Bot call: support-desk                         1.1 s
+   08:30:00 ● OK      Bots Bot call: release-notes                        1.1 s
+   08:26:00 ● Problem Bots Bot call: support-desk                         1.0 s
    08:22:00 ● OK      Bots Bot call: release-notes                       959 ms
    08:18:00 ✗ Failed  Bots Bot call: support-desk                        906 ms
    08:14:00 ● OK      Bots Bot call: release-notes                       853 ms
    08:10:00 ● OK      Bots Bot call: support-desk                        800 ms
+
 
 
 

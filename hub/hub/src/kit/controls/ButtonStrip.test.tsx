@@ -1,7 +1,7 @@
 // ButtonStrip: quiet actions joined into one row of plates at the control height, on one shared line, where only the
 // strip's last button carries the cut. The CSS is read as text (a CSS module import gives class names, not rules); the
 // component is rendered for the a11y invariants and the DOM shape the shared-line rule needs. The computed side, both
-// themes, is d18strip.spec.ts.
+// themes, is strip.secondary.spec.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render, screen, within } from '@testing-library/react';
@@ -36,21 +36,26 @@ describe('a strip has no colours of its own', () => {
     expect(read(BTN)).not.toMatch(/--hx-strip-/);
     expect(read('controls/ButtonStrip.module.css')).not.toMatch(/--hx-|background|border/);
   });
-  it('no strip rule paints: none sets a plate colour, a background, a border colour, an ink, a shadow or a transform', () => {
+  it('only a ghost restates the shared plate tokens to keep the joined frame', () => {
     expect(stripRules.length).toBeGreaterThanOrEqual(5);
     const painted = stripRules.flatMap(([sel, d]) => [...d.keys()].filter((p) => /^(--plate|--plate-line|background(-color|-image)?|border(-color)?|color|box-shadow|transform|translate)$/.test(p)).map((p) => `${sel} | ${p}`));
-    expect(painted).toEqual([]);
+    const rest = '.button.inStrip.ghost:not([data-hovered], [data-pressed], .pressed)';
+    const active = '.button.inStrip.ghost:is([data-hovered], [data-pressed])';
+    expect(painted).toEqual([`${rest} | --plate`, `${rest} | --plate-line`, `${active} | --plate-line`]);
+    expect(rule(BTN, rest)?.get('--plate')).toBe('var(--hx-btn-plate)');
+    expect(rule(BTN, rest)?.get('--plate-line')).toBe('var(--hx-btn-line)');
+    expect(rule(BTN, active)?.get('--plate-line')).toBe('var(--hx-btn-line-hover)');
   });
 });
 
 describe('the look, in the shared Button CSS (no page override)', () => {
-  it('a button in a strip: a plate at the header button height (32 px) with the strip padding, sized through --plate-h alone', () => {
+  it('a button in a strip: a plate at the header button height (40 px) with the strip padding, sized through --plate-h alone', () => {
     const r = rule(BTN, '.button.inStrip');
-    expect(r?.get('--plate-h')).toBe('var(--btn-h)');
+    expect(r?.get('--plate-h')).toBe('var(--group-control-h, var(--btn-h))');
     expect(r?.get('padding-inline')).toBe('var(--sp-3)');
-    expect([...r!.keys()].sort()).toEqual(['--plate-cut', '--plate-h', 'padding-inline']);
-    // Square like every plate: the family's base rule, which no strip rule overrides.
-    expect(rule(BTN, '.button')?.get('border-radius')).toBe('0');
+    expect([...r!.keys()].sort()).toEqual(['--plate-cut', '--plate-h', 'font-size', 'padding-inline']);
+    // Shared corners follow the family radius. Only the inside edges become square.
+    expect(rule(BTN, '.button')?.get('border-radius')).toBe('var(--r-1)');
     expect(stripRules.some(([, d]) => d.has('border-radius'))).toBe(false);
   });
   it('only the strip\'s last button carries the cut', () => {
@@ -69,8 +74,11 @@ describe('the look, in the shared Button CSS (no page override)', () => {
     expect(rule(BTN, '.button.inStrip ~ .button.inStrip')?.get('border-inline-start-width')).toBe('0');
   });
   it('hover and press are the family\'s steps (the darker plate inside the full-ink line); the focus ring stays, above its neighbour', () => {
-    // No strip rule restates a state: a strip button takes the family's hover and pressed plate.
-    expect(stripRules.map(([sel]) => sel).filter((sel) => /data-hovered|data-pressed/.test(sel))).toEqual([]);
+    // Ghost buttons retain the shared frame under hover and press.
+    expect(stripRules.map(([sel]) => sel).filter((sel) => /data-hovered|data-pressed/.test(sel))).toEqual([
+      '.button.inStrip.ghost:not([data-hovered], [data-pressed], .pressed)',
+      '.button.inStrip.ghost:is([data-hovered], [data-pressed])',
+    ]);
     const h = rule(BTN, '.button[data-hovered]');
     expect([h?.get('--plate'), h?.get('--plate-line')]).toEqual(['var(--hx-btn-plate-hover)', 'var(--hx-btn-line-hover)']);
     const p = rule(BTN, '.button[data-pressed]');

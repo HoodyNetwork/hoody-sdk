@@ -18,11 +18,13 @@ import { diagnosticOf, diagnosticsOf, type Diagnostic } from './diagnostic';
 import { withPageHandoff } from './pageHandoff';
 import strings from '../shell/strings.en.json';
 
+/** Parses the search portion of a terminal route. */
 export function parseSearch(search: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)) out[k] = v;
   return out;
 }
+/** Encodes the search parameters of a terminal route. */
 export function stringifySearch(search: Record<string, unknown>): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(search)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
@@ -189,6 +191,7 @@ function usePreload(pages: readonly PageManifest[], on: boolean): void {
 
 export type TermFrame = (pages: readonly PageManifest[], routed: ReactNode) => ReactNode;
 
+/** Builds the router for the pages served by the terminal. */
 export function buildTermRouter(pagesIn: readonly PageManifest[], o: { queryClient: QueryClient; history: RouterHistory; frame?: TermFrame; preload?: boolean }) {
   const pages = countLoads(pagesIn);
   function RoutedPages() {

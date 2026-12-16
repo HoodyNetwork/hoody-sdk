@@ -1,9 +1,52 @@
 /* The launcher in its places: the Find pane (a drawer on Programs, the Board picker's panel) and a held tile. */
 .find {
+  --t-stat: var(--t-section);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   min-height: 0;
+}
+
+/* The rail's first line carries the state. Centre the dots across both lines and their gap. */
+.choices {
+  --rail-pad: var(--sp-1);
+}
+
+.endCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  block-size: var(--sp-5);
+  min-inline-size: 0;
+}
+
+.menu {
+  --icon-hit: var(--hit-narrow);
+  --ghost-text: var(--hx-ink);
+
+  display: flex;
+  flex: none;
+  position: relative;
+  inset-block-start: calc((var(--sp-5) + var(--sp-half)) / 2);
+
+  /* The bottom half of the target sits over the end of line two. Keep touch hits on the menu. */
+  z-index: var(--z-raised);
+}
+
+.summary {
+  max-inline-size: calc(100% - var(--hit-narrow) - var(--sp-2));
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-6);
+}
+
+.search {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
 }
 
 /* The Board panel's list: the pane takes its whole height, so the scroll cue (its last child, sticky) can reach the
@@ -141,10 +184,6 @@
 /* The loader: the large spinner, the step as its title, the wait lines and Show, centred. */
 .loader {
   text-align: center;
-}
-
-.loader p {
-  margin: 0;
 }
 
 .title {

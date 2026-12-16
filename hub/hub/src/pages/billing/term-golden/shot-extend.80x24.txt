@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
-  Pla┌────────────────────────────────────────────────────────────────────┐
- ────│ Extend n12                                                   Esc × │────
- │ ✗ │ ────────────────────────────────────────────────────────────────── │ow]
-     │ Server                                                        n12█ │   █
-   WA│ ─────────────────────────────────────────────────────────────────█ │   █
-   $4│ Status                                                     Active█ │   █
-   Pa│ ─────────────────────────────────────────────────────────────────█ │   ▀
-     │ Rental ends                                          Nov 12, 2026█ │
-     │ ─────────────────────────────────────────────────────────────────█ │
-   GI│                                                                  █ │
-   [C│ Extend by                                                        ▀ │
-   Li│ (•) 30 days                                                        │
-     │     $35.00 · until Dec 12, 2026                                    │
-     │ ( ) 90 days                                                        │
-     │     $99.00 · until Feb 10, 2027                                    │
- Serv│                                                                    │
- What│                                                                    │
- What│                                           [Close]   Extend rental  │
-     └────────────────────────────────────────────────────────────────────┘
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ See what’s due, pay for your servers and track Free AI.
+  Plans   Bare metal   Wallet & usage
+ ────┌────────────────────────────────────────────────────────────────────┐────
+ │ ✗ │ Extend n12                                                   Esc × │ow]
+ ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
+ │   │                                                                  █ │  │█
+ │   │   Server                                         Maximum charge  █ │  │█
+ │   │   n12                                            $35.00          █ │  │
+ │   │   Rental ends: Nov 12, 2026                                      █ │  │
+ │   │                                                                  █ │  │
+ │   │                                                                  █ │  │
+ │   │ (•) 30 days                                                      █ │  │
+ │   │     $35.00 · until Dec 12, 2026                                  █ │  │
+ │   │ ( ) 90 days                                                      █ │  │
+ │   │     $99.00 · until Feb 10, 2027                                  █ │  │
+ └───│                                                                  █ │  │
+     │ New end date                                         Dec 12, 2026█ │──┘
+     │ Charged now, at most                                     $35.00 ⓘ  │
+ ┌───│                                                                    │──┐
+ │  G│                                           [Close]   Extend rental  │  │
+ │ Cl└────────────────────────────────────────────────────────────────────┘  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

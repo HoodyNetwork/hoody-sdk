@@ -6,10 +6,11 @@ import { UpgradeLink, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { Box, Text } from '@term/prim';
 import { links as billingLinks } from '../../billing/links';
-import { serverKey, serverLabel, stripSplit } from '../logic';
+import { serverKey, stripSplit } from '../logic';
 import strings from '../strings.en.json';
 import type * as Web from './StatStrip';
 import { slotsOf, slotsUpgrade } from './upgrade';
+import { useStripServers } from './useStripServers';
 
 function Stat({ label, value, detail }: { label: string; value: string | number; detail?: ReactNode }) {
   return (
@@ -23,9 +24,12 @@ function Stat({ label, value, detail }: { label: string; value: string | number;
 
 export const StatStrip: typeof Web.StatStrip = ({ computers, servers }) => {
   const t = useStrings(strings);
-  const names = new Set(computers.map((c) => serverLabel(c).name || serverKey(c)));
-  const up = slotsUpgrade(servers);
-  const slots = slotsOf(servers);
+  // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares.
+  const names = new Set(computers.map(serverKey));
+  // The rows given plus each live paid plan's server (the servers list never holds one), so its slots count too.
+  const rows = useStripServers(servers);
+  const up = slotsUpgrade(rows);
+  const slots = slotsOf(rows);
   return (
     <Box dir="row" wrap gapX={4} gapY={0} shrink={0} sem={{ role: 'group', name: t('strip.label') }}>
       <Stat label={t('strip.computers')} value={computers.length} detail={stripSplit(computers, t)} />

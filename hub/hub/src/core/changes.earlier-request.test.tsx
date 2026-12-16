@@ -134,7 +134,7 @@ describe('an earlier request\'s heartbeat never overwrites a later request\'s re
   it('a replay of the same hold (same incarnation, another nonce) admitted after R1: R1\'s beat and late done leave it', async () => {
     await C.guarded('s', 'c2', async () => ({ outcome: 'pending' as const, idem: 'K0' }), META);
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true); // released keeping its key: the next send replays it
-    const r1 = sendC2(); // R1: a replay of K0
+    const r1 = sendC2(); // Replay the retained key.
     await settle();
     const r1Rec = raw().find((r) => isC2(r.id))!;
     expect(r1Rec.sending).toBeTruthy();
@@ -402,7 +402,7 @@ describe('outcome writes that throw after landing; a later lock queued behind th
 describe('a copy released or dismissed while its request is out', () => {
   beforeEach(() => { boot({ realm: R1 }); ME = uid(); });
   afterEach(() => { vi.useRealTimers(); setChangeStoreAdapter(null); });
-  /** A kept key K0, R1 replaying it and still out across X→Y→X, then the copy released keeping K0. */
+  /** A replay spans two switches back to the initial realm, and the released copy preserves the key. */
   async function releasedCopy(): Promise<ReturnType<typeof sendC2>> {
     await C.guarded('s', 'c2', async () => ({ outcome: 'pending' as const, idem: 'K0' }), META);
     expect(await C.release('s', 'c2', C.holdOfLock('s', 'c2')!)).toBe(true);

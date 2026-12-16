@@ -4,10 +4,12 @@
 
 .flow {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: var(--sp-2);
   margin: 0;
-  padding: 0;
+  padding: var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  background: var(--hx-card-rail);
   list-style: none;
 }
 
@@ -17,26 +19,32 @@
   color: var(--hx-muted);
 }
 
+/* A station of the route: words on the strip, no box of its own. */
 .box {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: var(--sp-1);
   min-width: 0;
   padding: var(--sp-2) var(--sp-3);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1);
-  background: var(--hx-card);
+  border: var(--bw) solid transparent;
   font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
   line-height: var(--lh-snug);
+  flex: none;
 }
 
+/* The exit is the one station that can change: the card on the strip. It takes the room the others leave. */
 .exit {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  border-color: var(--hx-panel-line);
+  background: var(--hx-card);
 }
 
 .caption {
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
   color: var(--hx-muted);
-  font-size: var(--fs-xs);
 }
 
 .boxMain {
@@ -65,6 +73,7 @@
 .tags {
   color: var(--hx-muted);
   font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
 }
 
 .mono {
@@ -80,6 +89,7 @@
 .arrow {
   display: inline-flex;
   flex: none;
+  align-self: center;
   color: var(--hx-muted);
 }
 
@@ -95,6 +105,7 @@
 .broken {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: var(--sp-1);
   color: var(--hx-danger);
   font-size: var(--fs-xs);
@@ -102,28 +113,26 @@
   white-space: nowrap;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@container (width < 480px) {
+@container (width < 640px) {
   .flow {
     flex-direction: column;
     align-items: stretch;
+    gap: 0;
   }
 
   .arrow,
   .broken {
-    align-self: center;
+    align-self: flex-start;
+    padding-inline-start: var(--sp-3);
   }
 
   .arrowRight {
     display: none;
+  }
+
+  /* In a column the exit has the whole width: its words wrap under its address, never beside it. */
+  .boxMain {
+    flex-wrap: wrap;
   }
 
   .arrowDown {
@@ -131,3 +140,11 @@
   }
 }
 
+/* The docs of the exit: two quiet links under the route. */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  font: var(--t-small);
+}

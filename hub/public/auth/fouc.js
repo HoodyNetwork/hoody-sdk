@@ -42,8 +42,8 @@
     try { if (pf === '1') localStorage.setItem('hub_perf_v1', '1'); else localStorage.removeItem('hub_perf_v1'); } catch (e) {}
     po = pf === '1';
     try {
-      // Only the perf pairs leave; every other pair keeps its text exactly as typed (shared.js reads the raw query,
-      // e.g. ?hoody=localhost:<port>, with no decoding), so the query is cut as text, never re-encoded.
+      // Only the perf pairs leave; every other pair keeps its text exactly as typed (shared.js reads the raw query
+      // with no decoding), so the query is cut as text, never re-encoded.
       var qs = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x.split('=')[0] !== 'perf'; }).join('&');
       history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
     } catch (e) {}

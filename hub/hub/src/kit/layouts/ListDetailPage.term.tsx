@@ -35,6 +35,10 @@ const CELL_PX = 8;
 const LIST_MIN = 280;
 const LIST_MAX = 560;
 
+/** The page width under which the list and the detail are one pane (the web's value; a terminal width counts CELL_PX a cell). */
+export const STACK_MAX_PX: typeof Web.STACK_MAX_PX = 845;
+
+/** Terminal useSelection — read and update the current list selection. */
 export const useSelection: typeof Web.useSelection = (param = 'sel') => {
   const [value, set] = useSearchParam(param);
   const select = useCallback((id: string | undefined, opts?: { replace?: boolean }) => set(id, opts), [set]);
@@ -57,9 +61,10 @@ function BackLine({ label, onPress, focusOn, taken }: { label: string; onPress: 
   );
 }
 
+/** Terminal ListDetailPage — keep list selection and its detail pane together across pane sizes. */
 export const ListDetailPage = (<K extends string = string>({
-  header, mode = 'fill', toolbar, views, banner, list, state, empty, faq, detail, selected: selectedProp, onClose, onFollow,
-  selectionParam = 'sel', storageKey, inspectorWidth = 440, listWidth = 340, detailFooter,
+  header, mode = 'fill', toolbar, views, banner, list, state, empty, faq, detail, selected: selectedProp, closeDetail = false, onClose, onFollow,
+  selectionParam = 'sel', storageKey, inspectorWidth = 440, listWidth = 340, detailFooter, viewsBelongToList,
 }: Web.ListDetailPageProps<K>) => {
   const t = useStrings(kitStrings);
   const [selParam, setSel] = useSelection(selectionParam);
@@ -112,6 +117,8 @@ export const ListDetailPage = (<K extends string = string>({
   // outlet stands down, so the table fills the pane and scrolls itself, its pager on screen (termScroll useOutletClaim).
   useOutletClaim(!tallTop);
   const listShows = !hasDetail || (both && !listHidden);
+  // The detail is the only pane (too narrow for both): it stands where the list was, under no page header.
+  const detailAlone = hasDetail && !both;
   // Esc: a detail open closes, and the focus goes back to the row that opened it (above).
   useKeys((k) => {
     if (k.name !== 'escape' || !hasDetail) return false;
@@ -159,7 +166,7 @@ export const ListDetailPage = (<K extends string = string>({
     [mode, hasDetail, both, follow, returnTo],
   );
   // One pane (too narrow for both): the back line is the way out, so the detail header draws no pane control (as the web).
-  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: !both, listHidden, toggleList, close }), [mode, both, listHidden, toggleList, close]);
+  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: !both, listHidden, toggleList, close, closable: closeDetail }), [mode, both, listHidden, toggleList, close, closeDetail]);
   const title = typeof header?.title === 'string' ? header.title : undefined;
   const pathname = usePathname();
   const compact = mode === 'fill' && hasDetail;
@@ -231,8 +238,10 @@ export const ListDetailPage = (<K extends string = string>({
   return (
     <Box dir="column" grow={1} padX={1} minHeight={0}>
       <Box dir="column" shrink={0} onSize={onTop}>
-        {header && <PageHeader {...header} size={compact ? 'sm' : header.size} primaryAsFab={false} />}
-        {views && <PageBlock><ViewStrip views={views} /></PageBlock>}
+        {/* One pane showing the detail ("‹ <page>" leads back): the page's header is not drawn above it, nor views that
+            belong to the list (the web's one-pane rule, ListDetailPage.module.css), so the detail starts at the top. */}
+        {header && !detailAlone && <PageHeader {...header} size={compact ? 'sm' : header.size} primaryAsFab={false} />}
+        {views && !(detailAlone && viewsBelongToList) && <PageBlock><ViewStrip views={views} /></PageBlock>}
         {banner}
       </Box>
       <Box dir="row" grow={1} minHeight={0} onSize={onSize}>
@@ -303,6 +312,7 @@ function reachesBelow(n: ScrollBoxRenderable['content'], bottom: number): boolea
 /** Beside the list there is no Back line: the focus lands on the detail's title (DetailHeader), as on the web. */
 const FocusTitle = createContext<{ key: string | undefined; taken: MutableRefObject<string | undefined> } | null>(null);
 
+/** Terminal DetailHeader — name the selected record and expose its actions. */
 export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, actions, menu, menuLabel }) => {
   const t = useStrings(kitStrings);
   const pane = useDetailPane();
@@ -340,6 +350,7 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
           {/* Named as on the web ("More for <name>"); without menuLabel the kit's "More actions". */}
           {menu && menu.length > 0 && <ActionMenu items={menu} {...(menuLabel !== undefined ? { label: menuLabel } : {})} />}
           {pane && !pane.onePane && pane.mode === 'fill' && <IconButton icon="sidebar-left" label={pane.listHidden ? t('listDetail.showList') : t('listDetail.hideList')} onPress={pane.toggleList} shortcut="\" />}
+          {pane && !pane.onePane && pane.mode === 'fill' && pane.closable && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
           {pane && !pane.onePane && pane.mode === 'side' && <IconButton icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
         </Box>
       </Box>
@@ -348,11 +359,17 @@ export const DetailHeader: typeof Web.DetailHeader = ({ title, status, meta, act
   );
 };
 
+/** Terminal DetailBody — lay out the body of a detail pane. */
 export const DetailBody: typeof Web.DetailBody = ({ children }) => <Box dir="column" gap={1}>{children}</Box>;
 
-export const DetailFooter: typeof Web.DetailFooter = ({ notice, start, children }) => (
-  <Box dir="column" shrink={0}>
+// grow: a DetailPage's `footer` is a wrapping row (Layouts.term.tsx), where a footer only as wide as its content left
+// `justify="end"` and `start` nothing to do (the action ended where the notice's words ended); it takes the row's whole
+// width, as the web's (flex: 1 1 100%). Under a ListDetailPage pane its column is as tall as its content: no change there.
+export const DetailFooter: typeof Web.DetailFooter = ({ notice, body, start, children }) => (
+  <Box dir="column" shrink={0} grow={1}>
     {notice && <Inline>{notice}</Inline>}
+    {/* body: whole lines above the actions (a reply box's lines and field), one under the other with no blank between. */}
+    {body !== undefined && body !== null && body !== false && <Box dir="column">{body}</Box>}
     {/* start: the web's start-edge action, first in its own box so the buttons after it never move it. */}
     <Box dir="row" gapX={2} wrap justify="end">
       {start !== undefined && start !== null && start !== false && <Box grow={1}>{start}</Box>}

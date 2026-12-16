@@ -1,3 +1,4 @@
+// StatStrip keeps the row shape and its readings at narrow widths.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -49,7 +50,7 @@ describe('StatStrip narrow (Referrals counts)', () => {
     // The number's track can shrink below its content (a long value is cut by .ssNumber, never past the strip).
     expect(item).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*max-content\)/);
     expect(item).toMatch(/border-inline-start:\s*0/);
-    expect(rule(".ss[data-narrow=rows] .ssItem + .ssItem")).toMatch(/border-top:\s*var\(--bw\) solid var\(--hx-line\)/);
+    expect(rule(".ss[data-narrow=rows] .ssItem + .ssItem")).toMatch(/border-block-start:\s*var\(--bw\) solid var\(--hx-line\)/);
     expect(rule(".ss[data-narrow=rows] .ssValue")).toMatch(/text-align:\s*end/);
   });
 

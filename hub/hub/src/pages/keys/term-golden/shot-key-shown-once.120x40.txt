@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ ci · shown once                                                                      [× Close]
+ Home                  │ ci is ready                                                                          [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Board                 │ │ YOUR NEW KEY                                                                               │
- Demo                  │ │ Copy it now. When you close this panel it is gone, and nobody at                           │
- Vault                 │ │ Hoody can show it again.                                                                   │
-                       │ │ Works in                                                                          Personal │
-On atlas ▾             │ │ ────────────────────────────────────────────────────────────────────────────────────────── │
- Programs              │ │ Ends                                                                       Feb 9, 2027 UTC │
- Schedules             │ │ ────────────────────────────────────────────────────────────────────────────────────────── │
- Scripts               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │ Key · shown once
- Notes                 │ │ hdy_f3f•••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy key]
- AI                    │ ⚿ Copy it now: it won't be shown again.
+ Bots                  │ │ ! Copy it now. When you close this panel it is gone, and nobody at Hoody can show it again.
+ Email               3 │
+ Domains               │ Key
+ Board                 │ │ hdy_f3f•••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy key]
+ Demo                  │
+ Vault                 │ Works in                                                                              Personal
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │ Ends                                                                           Feb 9, 2027 UTC
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │ Use it as HOODY_TOKEN
+ Logs                  │  export HOODY_TOKEN=••••••••                                                            ⧉ copy
+ Tunnels               │
+ Notes                 │ ▸ How do I use it?
+ AI                    │
  VMs                   │
-                       │ Use it as HOODY_TOKEN
-Account                │  export HOODY_TOKEN=••••••••
- Plans & Billing       │ ⧉ copy
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
-▌Keys and tokens       │ ▸ How do I use it?
+▌Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                            [I saved it, close]
+hub.example.test       │                                                                            [I saved it, close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Working                                   [■ Stop] [Bot settings] [⋯]
-   SG atlas    Hoody Free  · Allow everything is off +2
-
-  Activity   Link and keys   Chat apps 2 waiting   Work 2 open
- ─────────────────────────────────────────────────━━━━━━━━━━━━━────────────────
-
-  ── Work in progress ────────────────────────────────────────────────────────
-  The tasks the Bot opened, what each is doing, and what it waits on.
-
-
-  / Search tasks                                          2 tasks  [↻ Refresh]
-    Task                       Computer   State
-      Read deploy log          atlas      ● Working                [Message] ⋯
-    ◷ Draft reply to a reader… atlas      ! Waiting for approval   [Message] ⋯
-
-
-  Show finished tasks (1)
-
-
+ Chief  ● Working                                                 [■ Stop] [⋯]█
+ SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps        █
+                                                                              █
+  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
+ ───────────━━━━━━━━━━━───────────────────────────────────────────────────────█
+                                                                              █
+  ── Open tasks ───────────────────────────────────────────────────────────── █
+  Message a helper to steer its work. Use the task menu to stop it.           █
+  Need approval                                                             1 █
+  ─────────────────────────────────────────────────────────────────────────── █
+  In progress                                                               1 █
+  ─────────────────────────────────────────────────────────────────────────── █
+  Total open                                                                2 █
+  ─────────────────────────────────────────────────────────────────────────── █
+                                                                              █
+                                                                              █
+  / Search tasks                                         2 tasks  [↻ Refresh] █
+    Task                          Computer    State                           █
+      Read deploy log             atlas       ● Working           [Message] ⋯
+    ◷ Draft reply to a reader ·…  atlas       ! Needs approval    [Message] ⋯
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

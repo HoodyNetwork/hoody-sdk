@@ -27,33 +27,35 @@ const open = (state?: string, extra = '') => renderPage(page, { ...(state ? { st
 const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
 
 describe('the Bot header', () => {
-  it('Stop says "Stop", and Bot settings is an icon button named for what it opens', async () => {
-    await open('working');
+  it('Stop says "Stop" while running, and an idle Bot shows Settings on the header', async () => {
+    const r = await open('working');
     const h = await header();
     expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toHaveTextContent(/^Stop/);
-    const settings = within(h).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) });
-    // An icon button: the name is its label, nothing written on it.
-    expect(settings.textContent?.trim() ?? '').not.toContain(strings['bot.settingsButton']);
     expect(strings['bot.stop']).toBe('Stop');
+    r.unmount();
+    await open('idle');
+    const hIdle = await header();
+    const settings = within(hIdle).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) });
+    expect(settings).toHaveTextContent(strings['bot.settings']);
   });
 
-  it('shows the computer, the model and Auto-approve in one meta line, the server and realm behind "+2"', async () => {
+  it('shows the computer, the model and Auto-approve in one meta line, the server and realm behind the info button', async () => {
     await open('working');
     const h = await header();
-    // The meta is the header's second line: the line that holds the computer.
-    const line = within(h).getByText(/atlas/).closest('a')!.parentElement as HTMLElement;
+    // The meta is the header's second line: the container holding the computer group, model and behaviour link.
+    const line = within(h).getByText(/atlas/).closest('a')!.parentElement!.parentElement as HTMLElement;
     expect(line).not.toBeNull();
     expect(line).toHaveTextContent('atlas');
     expect(line).toHaveTextContent('Hoody Free');
+    // Auto-approve: the pill that is also the switch, in the meta line.
+    expect(within(line).getByRole('button', { name: strings['bot.autoApproveOff'] })).toHaveAttribute('aria-pressed', 'false');
     expect(within(line).queryByText(/n12 Singapore/)).toBeNull();
     expect(within(line).queryByText(/Acme client/)).toBeNull();
-    const more = within(line).getByRole('button', { name: /^\+2 more: n12 Singapore, Acme client$/ });
-    expect(more).toHaveTextContent('+2');
-    await userEvent.click(more);
+    const info = within(line).getByRole('button', { name: strings['bot.hostingTitle'] });
+    await userEvent.click(info);
     const pop = await screen.findByRole('dialog', { name: strings['bot.hostingTitle'] });
     expect(within(pop).getByText(/n12 Singapore/)).toBeInTheDocument();
     expect(within(pop).getByText(/Acme client/)).toBeInTheDocument();
-    // The computer's name in the sentence is a link, so the sentence spans elements: read the paragraph whole.
     expect(within(pop).getByText((_, el) => el?.tagName === 'P' && /^This Bot runs on atlas\./.test(el.textContent ?? ''))).toBeInTheDocument();
   });
 });
@@ -62,7 +64,7 @@ describe('a Bot that follows the AI page names its model', () => {
   it('the header chip and the list cell name the model the AI page gives, never a blank', async () => {
     await open('followsAiPage');
     const h = await header();
-    const line = within(h).getByText(/atlas/).closest('a')!.parentElement as HTMLElement;
+    const line = within(h).getByText(/atlas/).closest('a')!.parentElement!.parentElement as HTMLElement;
     await waitFor(() => expect(line).toHaveTextContent('Hoody Free (AI page)'));
   });
   it('the list cell names it too', async () => {
@@ -74,7 +76,7 @@ describe('a Bot that follows the AI page names its model', () => {
   it('with the agents read failed, the chip says the Bots default', async () => {
     await open('followsAiPageUnread');
     const h = await header();
-    const line = within(h).getByText(/atlas/).closest('a')!.parentElement as HTMLElement;
+    const line = within(h).getByText(/atlas/).closest('a')!.parentElement!.parentElement as HTMLElement;
     expect(line).toHaveTextContent('Bots default (AI page)');
     expect(screen.queryByText('Hoody Free (AI page)')).toBeNull();
   });
@@ -86,15 +88,18 @@ describe('a Bot that follows the AI page names its model', () => {
 });
 
 describe('the Bot ⋯ menu and the row menu', () => {
-  it('the Bot ⋯ offers Copy address and Open computer above the conversation verbs and Delete', async () => {
+  it('the Bot ⋯ offers Copy address, Copy Bot ID and Open computer above the conversation verbs and Delete', async () => {
     await open('working');
     const h = await header();
     await userEvent.click(within(h).getByRole('button', { name: 'More actions' }));
     const menu = await screen.findByRole('menu');
     const names = within(menu).getAllByRole('menuitem').map((m) => m.textContent?.trim() ?? '');
     const at = (label: string) => names.findIndex((n) => n.startsWith(label));
-    expect(at(strings['row.copyLink'])).toBe(0);
-    expect(at(strings['row.openComputer'])).toBe(1);
+    // Bot settings leads a running Bot's ⋯; the three come right after it, in this order.
+    expect(at(strings['bot.settingsButton'])).toBe(0);
+    expect(at(strings['row.copyLink'])).toBe(1);
+    expect(at(strings['bot.copyId'])).toBe(2);
+    expect(at(strings['row.openComputer'])).toBe(3);
     for (const verb of [strings['conv.reset'], strings['conv.forget'], strings['conv.purge']]) expect(at(verb)).toBeGreaterThan(at(strings['row.openComputer']));
     expect(at(strings['danger.delete'].replace('…', ''))).toBe(names.length - 1);
   });
@@ -126,20 +131,25 @@ describe('the paused banner, the Fix reason and the Link tab', () => {
     expect(await screen.findByText(/It used 20 of 20 actions on its own/)).toBeInTheDocument();
   });
 
-  it('a chat app with no owner says so on the name\'s line, with Fix in Chat apps on the header', async () => {
-    await open('chatAppAttention');
+  it('a chat app with no owner says so on the name\'s line, with Fix in Chat apps on the header when idle', async () => {
+    const { queryClient } = await open('chatAppAttention');
     const h = await header();
-    expect(within(h).getByRole('button', { name: strings['bot.primary.fixApps'] })).toBeInTheDocument();
+    const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
+    expect(q).toBeDefined();
+    act(() => {
+      queryClient.setQueryData(q!.queryKey, (d: Record<string, Record<string, unknown>>) => ({ ...d, [CHIEF]: { ...d[CHIEF], turnRunning: false, turnId: null } }));
+    });
+    const fix = await within(h).findByRole('button', { name: strings['bot.primary.fixApps'] });
     // The button says only "Fix" beside the reason; its name still says where it goes.
-    expect(within(h).getByRole('button', { name: strings['bot.primary.fixApps'] })).toHaveTextContent(new RegExp(`^${strings['bot.primary.fixShort']}$`));
+    expect(fix).toHaveTextContent(new RegExp(`^${strings['bot.primary.fixShort']}$`));
     const why = within(h).getByText(strings['bot.why.awaiting_owner']);
     // On the line of the name (the status slot), not in the meta below it.
     expect(why.closest('h2')).toBeNull();
     expect(why.parentElement?.parentElement?.contains(within(h).getByRole('heading', { level: 2 }))).toBe(true);
   });
 
-  it('a model whose provider needs a key says so, with Fix in settings', async () => {
-    await open('needsKey');
+  it('a model whose provider needs a key says so, with Fix in settings when idle', async () => {
+    await open('needsKeyChatsPausedBot');
     const h = await header();
     expect(within(h).getByRole('button', { name: strings['bot.primary.fix'] })).toBeInTheDocument();
     expect(within(h).getByText(strings['bot.why.provider'])).toBeInTheDocument();
@@ -171,16 +181,17 @@ describe('a running Bot that needs a fix', () => {
     await userEvent.click(within(h).getByRole('button', { name: K['action.more'] }));
     return screen.findAllByRole('menuitem');
   };
-  it('keeps Stop and Fix on the header; Bot settings and Details lead its ⋯', async () => {
+  it('keeps Stop and Details on the header; Bot settings and Fix lead its ⋯', async () => {
     await open('needsKey');
     const h = await header();
     expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toBeInTheDocument();
-    expect(within(h).getByRole('button', { name: strings['bot.primary.fix'] })).toBeInTheDocument();
+    expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveAttribute('data-details-toggle');
+    expect(within(h).queryByRole('button', { name: strings['bot.primary.fix'] })).toBeNull();
     expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull();
-    expect(within(h).queryByRole('button', { name: strings['details.open'] })).toBeNull();
     const items = await menuOf(h);
     expect(items[0]).toHaveTextContent(new RegExp(`^${strings['bot.settingsButton']}`));
-    expect(items[1]).toHaveTextContent(strings['details.open']);
+    expect(items[1]).toHaveTextContent(strings['bot.primary.fix']);
+    expect(items.some((i) => i.textContent === strings['details.open'])).toBe(false);
   });
 
   it('Bot settings from the ⋯ opens the settings, as the button did', async () => {
@@ -190,53 +201,68 @@ describe('a running Bot that needs a fix', () => {
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).settings).toBe('model'));
   });
 
-  it('Details from the ⋯ opens the panel with the keyboard in it; Close details there gives the keyboard back to the ⋯', async () => {
+  it('Details on the header opens the panel with the keyboard in it; pressed again it closes it and keeps the keyboard', async () => {
     const { router } = await open('chatAppAttention');
     const h = await header();
-    await userEvent.click((await menuOf(h))[1]!);
+    const toggle = () => within(h).getByRole('button', { name: new RegExp(`^(${strings['details.open']}|${strings['details.close']})$`) });
+    await userEvent.click(toggle());
     const side = await screen.findByRole('complementary', { name: strings['rail.details'] });
     expect((router.state.location.search as Record<string, unknown>).details).toBe('1');
     await waitFor(() => expect(side).toHaveFocus());
-    const close = (await menuOf(h))[1]!;
-    expect(close).toHaveTextContent(strings['details.close']);
-    await userEvent.click(close);
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(toggle());
     await waitFor(() => expect(screen.queryByRole('complementary', { name: strings['rail.details'] })).toBeNull());
-    await waitFor(() => expect(within(h).getByRole('button', { name: K['action.more'] })).toHaveFocus());
+    await waitFor(() => expect(toggle()).toHaveFocus());
   });
 
-  it("the panel's own Close details gives the keyboard to the ⋯, where Details is", async () => {
+  it("the panel's own Close details gives the keyboard to the header's Details button", async () => {
     await open('chatAppAttention', '&details=1');
     const h = await header();
     const side = await screen.findByRole('complementary', { name: strings['rail.details'] });
     await userEvent.click(within(side).getByRole('button', { name: strings['details.close'] }));
     await waitFor(() => expect(screen.queryByRole('complementary', { name: strings['rail.details'] })).toBeNull());
-    await waitFor(() => expect(within(h).getByRole('button', { name: K['action.more'] })).toHaveFocus());
+    await waitFor(() => expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveFocus());
   });
 
-  it.each(['settings', 'details'] as const)('a header button (%s) with the keyboard on it that folds as a running Bot starts to need a fix leaves the keyboard on the ⋯', async (which) => {
-    const { queryClient } = await open('working');
+  // Settings sits on an idle Bot's header and folds into the ⋯ as the Bot starts to need a fix; Details never folds.
+  const foldCase = (_which: 'settings') => ({ state: 'idle', name: new RegExp(`^${strings['bot.settingsButton']}`) });
+
+  it.each(['settings'] as const)('a header button (%s) with the keyboard on it that folds as the Bot starts to need a fix leaves the keyboard on the ⋯', async (which) => {
+    const c = foldCase(which);
+    const { queryClient } = await open(c.state);
     const h = await header();
-    const button = which === 'settings'
-      ? within(h).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })
-      : within(h).getByRole('button', { name: strings['details.open'] });
+    const button = within(h).getByRole('button', { name: c.name });
     act(() => button.focus());
     expect(button).toHaveFocus();
-    // The live read turns: the running Bot's chat app now waits for an owner (the page's own `view` read).
+    // The live read turns: the Bot's chat app now waits for an owner (the page's own `view` read).
     const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
     expect(q).toBeDefined();
     act(() => {
       queryClient.setQueryData(q!.queryKey, (d: Record<string, Record<string, unknown>>) => ({ ...d, [CHIEF]: { ...d[CHIEF], gate: null, attention: [{ row: 'channels', key: 'chatapp', why: 'awaiting_owner' }] } }));
     });
-    await waitFor(() => expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull());
+    await waitFor(() => expect(within(h).queryByRole('button', { name: c.name })).toBeNull());
     await waitFor(() => expect(within(h).getByRole('button', { name: K['action.more'] })).toHaveFocus());
   });
 
-  it.each(['settings', 'details'] as const)('a header button (%s) the keyboard left for no element before the fold does not pull the keyboard to the ⋯', async (which) => {
+  it('Details with the keyboard on it stays on the header, keyboard and all, as a running Bot starts to need a fix', async () => {
     const { queryClient } = await open('working');
     const h = await header();
-    const button = which === 'settings'
-      ? within(h).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })
-      : within(h).getByRole('button', { name: strings['details.open'] });
+    const button = within(h).getByRole('button', { name: strings['details.open'] });
+    act(() => button.focus());
+    const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
+    expect(q).toBeDefined();
+    act(() => {
+      queryClient.setQueryData(q!.queryKey, (d: Record<string, Record<string, unknown>>) => ({ ...d, [CHIEF]: { ...d[CHIEF], gate: null, attention: [{ row: 'channels', key: 'chatapp', why: 'awaiting_owner' }] } }));
+    });
+    await screen.findByText(strings['bot.why.awaiting_owner']);
+    expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveFocus();
+  });
+
+  it.each(['settings'] as const)('a header button (%s) the keyboard left for no element before the fold does not pull the keyboard to the ⋯', async (which) => {
+    const c = foldCase(which);
+    const { queryClient } = await open(c.state);
+    const h = await header();
+    const button = within(h).getByRole('button', { name: c.name });
     act(() => button.focus());
     expect(button).toHaveFocus();
     // A click on plain text: the keyboard leaves the button for the page body, and no focusin follows.
@@ -250,7 +276,7 @@ describe('a running Bot that needs a fix', () => {
     act(() => {
       queryClient.setQueryData(q!.queryKey, (d: Record<string, Record<string, unknown>>) => ({ ...d, [CHIEF]: { ...d[CHIEF], gate: null, attention: [{ row: 'channels', key: 'chatapp', why: 'awaiting_owner' }] } }));
     });
-    await waitFor(() => expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull());
+    await waitFor(() => expect(within(h).queryByRole('button', { name: c.name })).toBeNull());
     // Settled: the commit after the fold has run its effects.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
@@ -259,13 +285,15 @@ describe('a running Bot that needs a fix', () => {
     expect(document.body).toHaveFocus();
   });
 
-  it('a running Bot with nothing to fix keeps Bot settings and Details on its header, not in its ⋯', async () => {
+  it('a running Bot with nothing to fix keeps Stop and Details on its header, with Bot settings first in its ⋯', async () => {
     await open('working');
     const h = await header();
-    expect(within(h).getByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeInTheDocument();
-    expect(within(h).getByRole('button', { name: strings['details.open'] })).toBeInTheDocument();
+    expect(within(h).getByRole('button', { name: strings['bot.stop'] })).toBeInTheDocument();
+    expect(within(h).getByRole('button', { name: strings['details.open'] })).toHaveAttribute('data-details-toggle');
+    expect(within(h).queryByRole('button', { name: new RegExp(`^${strings['bot.settingsButton']}`) })).toBeNull();
     const names = (await menuOf(h)).map((i) => i.textContent ?? '');
-    expect(names.some((n) => n.startsWith(strings['bot.settingsButton']) || n === strings['details.open'])).toBe(false);
+    expect(names[0]).toMatch(new RegExp(`^${strings['bot.settingsButton']}`));
+    expect(names.some((n) => n === strings['details.open'])).toBe(false);
   });
 });
 

@@ -19,6 +19,7 @@
   "status.pending": "{{key}}… (puis la lettre de la page)",
   "status.again": "Appuyez de nouveau sur Ctrl+C pour quitter",
   "status.noSearch": "Cette page n’a pas de champ de recherche",
+  "status.stray": "Rien ici n’accepte la saisie. Tab permet d’aller à un champ.",
   "status.noComputers": "Aucun ordinateur à choisir",
   "status.noRealms": "Aucun espace à choisir",
   "rename.go": "Renommer",

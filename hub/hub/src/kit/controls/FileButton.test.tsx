@@ -57,4 +57,16 @@ describe('FileButton', () => {
     fireEvent.click(btn);
     expect(click).not.toHaveBeenCalled();
   });
+
+  // A picker button is named by its own icon (a paperclip, an upload tray): the leading icon draws, and the end glyph
+  // (an arrow that says "go somewhere") is left out. With no icon it keeps the glyph like any other button.
+  it('with an icon it draws that icon and no end glyph; without one it keeps the end glyph', () => {
+    const { unmount } = render(<FileButton label="Attach files" icon="paperclip" onFiles={() => undefined} />);
+    const withIcon = screen.getByRole('button', { name: 'Attach files' });
+    expect(withIcon.hasAttribute('data-glyph')).toBe(false);
+    expect(withIcon.querySelector('svg')).not.toBeNull();
+    unmount();
+    render(<FileButton label="Import" onFiles={() => undefined} />);
+    expect(screen.getByRole('button', { name: 'Import' }).hasAttribute('data-glyph')).toBe(true);
+  });
 });

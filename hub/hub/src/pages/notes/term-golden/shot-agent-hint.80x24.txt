@@ -6,19 +6,19 @@
   Prompts   Set up   Access   Can do                                          █
  ━━━━━━━━━────────────────────────────────────────────────────────────────────█
                                                                               █
- Acts on                                                                      █
- Computer  None chosen yet               Realm     ■ Personal f1f1…f1f1
- No computer is chosen, so your agent asks you which one first.
+ (•) Hoody Agent                                                              █
+     Opens a draft in chat. Press Send when ready.                            █
+ ( ) Your own agent                                                           █
+     Connect once in Set up, then copy and paste.                             █
+                                                                              █
+ Acts on                                                                      ▀
+ Computer  None chosen yet               Realm     ■ Personal f1f1…f1f1 ⧉
 
  i No computer is chosen on this page yet, so each prompt asks your agent to
    ask you which one first. Choose a computer to name it in the prompts.
    Open Computers
 
- Start here
- Work on my notes
- Your agent asks you what you want before it does anything.
-
-  ✦ Ask Hoody Agent   ⧉ Copy for your agent
+ Choose a task
 
  ──────────────────────────────────────────────────────────────────────────────
  Skills in the Guide                                          Hide on this page

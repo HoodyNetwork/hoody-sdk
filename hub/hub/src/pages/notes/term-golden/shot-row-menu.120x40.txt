@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ atlas · 6  Open Notes ⇗ · New note
-On atlas ▾             │  ▌   Weekly plan                            Work                     12 minutes ago          ⋯
- Programs              │      Deploy checklist                       Wo┌──────────────────────────────────────────────┐
- Schedules             │      Reading list                           Pe│▌ →  Show details                             │
- Scripts               │      Meeting notes: storefront review       Wo│  ⇗  Open note                                │
- Logs                  │      Trip ideas                             Pe│     Copy link                                │
- Tunnels               │      Backup schedule                        Pr│     Copy read-only link                      │
-▌Notes                 │                                               │       Opens the note with editing turned off.│
- AI                    │  ▾ borealis · 4  Open Notes ⇗ · New note      │       It doesn't change who can edit: anyone │
- VMs                   │      Staging release notes                  Wo│       who opens it can still turn editing    │
-                       │      Customer feedback                      Wo│       back on.                               │
-Account                │      Launch timeline                        Pr│     Copy for an agent                        │
- Plans & Billing       │      Open questions                         Wo│       A command an agent on atlas can run to │
- Referrals             │                                               │       read this note. An agent without access│
- Keys and tokens       │    cedar This computer is stopped. Computers  │       to this notebook can't read it.        │
- API                   │                                               │     Put on Board                             │
- Notifications      26 │    dune This computer is starting. Its notes s│  ↓  Download Markdown                        │
- Account               │                                               │       The terminal can't save a file. Open   │
-                       │    ember This computer needs attention before │       the note outside the Hub to download   │
- + Rent servers        │                                               │       it.                                    │
- Guide                 │    fjord This computer is stopped. Computers  │     Open computer                            │
- Support               │                                               │──────────────────────────────────────────────│
-                       │    granite Notes here is too old to list recen│     Delete note…                             │
+ Email               3 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ atlas · 6  Open Notes ⇗
+ Vault                 │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
+                       │      D Deploy checklist                     Wo┌──────────────────────────────────────────────┐
+On atlas ▾             │      R Reading list                         Pe│▌ →  Show details                             │
+ Programs              │      M Meeting notes: storefront review     Wo│  ⇗  Open in a new tab                        │
+ Schedules             │      T Trip ideas                           Pe│──────────────────────────────────────────────│
+ Scripts               │      B Backup schedule                      Pr│     Copy link                                │
+ Logs                  │                                               │     Copy read-only link                      │
+ Tunnels               │  ▾ borealis · 4  Open Notes ⇗                 │     Copy for an agent                        │
+▌Notes                 │      S Staging release notes                Wo│     Put on Board                             │
+ AI                    │      C Customer feedback                    Wo│  ↓  Download Markdown                        │
+ VMs                   │      L Launch timeline                      Pr│       The terminal can't save a file. Open   │
+                       │      O Open questions                       Wo│       the note outside the Hub to download   │
+                       │                                               │       it.                                    │
+                       │    cedar This computer is stopped. Computers  │     Open computer                            │
+                       │                                               │──────────────────────────────────────────────│
+                       │    dune This computer is starting. Its notes s│     Delete note…                             │
                        │                                               └──────────────────────────────────────────────┘
-                       │    harbor No notes yet. Open Notes ⇗ · New note
+Account                │    ember This computer needs attention before its notes can be read. Computers
+ Plans & Billing       │
+ Referrals             │    fjord This computer is stopped. Computers
+ Keys and tokens       │
+ API                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Notifications      26 │
+ Account               │    harbor No notes yet. Open Notes ⇗
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

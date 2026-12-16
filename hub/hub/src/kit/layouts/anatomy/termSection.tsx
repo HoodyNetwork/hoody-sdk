@@ -22,23 +22,37 @@ import type { EmptySpec, SectionActions, SectionState, WholeCount } from './type
 import strings from './strings.en.json';
 
 export interface TermSectionProps {
+  /** Target for navigation or positioning. */
   anchor?: string;
+  /** Title shown above the content. */
   title: string;
+  /** Number of entries represented. */
   count?: WholeCount;
+  /** Further explanation of this section. */
   info?: string;
+  /** Supporting text for the label. */
   description?: ReactNode;
+  /** Controls associated with this content. */
   actions?: SectionActions;
+  /** Messages preceding the section content. */
   notices?: ReactNode;
+  /** Lead text about what this section offers. */
   promise?: string;
+  /** Current state to render. */
   state?: SectionState;
+  /** Content shown when there are no entries. */
   empty?: EmptySpec;
+  /** Additional context for the main content. */
   note?: string;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
+  /** Align content with the surrounding edges. */
   flush?: boolean;
   /** The current section of a settings menu: its title carries the '▌' mark. */
   current?: boolean;
   /** A plain head (no frame): SettingsPage sections without slots. */
   frame?: boolean;
+  /** Content supplied by the caller. */
   children?: ReactNode;
 }
 

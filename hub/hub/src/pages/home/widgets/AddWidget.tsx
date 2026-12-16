@@ -1,6 +1,6 @@
 // The "Add a web widget" section of Customize: an address and an optional name. A refusal says why on its field;
 // nothing is stored for it. While nothing can be added, the section's description says why.
-import { AnatomySection, Button, Form, TextField, useStrings } from '@kit';
+import { SubSection, Button, Form, TextField, useStrings } from '@kit';
 import { useState } from 'react';
 import { URL_MAX } from './url';
 import { NAME_MAX } from './model';
@@ -36,7 +36,7 @@ export function AddWidget({ onAdd, full, realmKnown }: Props) {
     else if (r.refused !== 'full' && r.refused !== 'no-realm' && r.refused !== 'unsaved') setUrlError(`add.refused.${r.refused}`);
   };
   return (
-    <AnatomySection id="home-web-add" title={t('add.title')} description={blocked ?? t('add.body')}>
+    <SubSection id="home-web-add" title={t('add.title')} description={blocked ?? t('add.body')}>
       <Form onSubmit={submit} locked={blocked !== null}>
         <TextField
           label={t('add.url')}
@@ -55,6 +55,6 @@ export function AddWidget({ onAdd, full, realmKnown }: Props) {
           {t('add.submit')}
         </Button>
       </Form>
-    </AnatomySection>
+    </SubSection>
   );
 }

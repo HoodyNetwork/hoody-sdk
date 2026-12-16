@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Virtual machines                                                        [Use with your agent]
+ Computers             │  Full machines that run inside atlas.
+ Files                 │
+ Bots                  │   VMs   Images   KVM on computers
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  · No VMs inside atlas yet
+                       │    A VM is a full machine that runs inside this computer, with its own
+On atlas ▾             │    system, memory and disk. Press New VM to make one.
+ Programs              │
+ Schedules             │     + New VM
+ Scripts               │
+ Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+▌VMs                   │  Run VMs on this computer        [■ on ]
+                       │  KVM is on for this computer.
+                       │
+                       │
+                       │  Room for VMs
+                       │  Server               Bare metal                 Largest VM to start  16 GB
+                       │  Memory for VMs       0 B of 16 GB in use        Free disk            410 GB
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Questions
+ API                   │  ▸ What is a VM?
+ Notifications      26 │  ▸ Why can't my computer run VMs?
+ Account               │  ▸ How do I see a VM's screen?
+                       │  ▸ How do I install Windows?
+ + Rent servers        │  ▸ How do I reach a website that runs in a VM?
+ Guide                 │  ▸ Why did my VM stop or not start?
+ Support             2 │  ▸ Is the console line a terminal?
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

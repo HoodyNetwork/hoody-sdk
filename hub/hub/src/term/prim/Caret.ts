@@ -81,6 +81,7 @@ export function wordJump(s: string, at: number, dir: 1 | -1): number {
   return b[i]!;
 }
 
+/** Applies an edit at the current caret. */
 export const edit = (value: string, caret = value.length): LineEdit => ({ value, caret: Math.min(caret, value.length), anchor: null });
 
 /** The selected range [from, to), or null. */
@@ -244,6 +245,7 @@ const engineCells = (g: string): number => (g === '\n' ? 1 : cellWidth(g));
 const cellMeasure: MeasureText = (s) => { let c = 0; for (const g of graphemes(s)) c += engineCells(g); return c; };
 /** Grapheme boundaries of `text` as UTF-16 indices: 0, the end of each grapheme. */
 const unitBounds = (text: string): number[] => { const b = [0]; let u = 0; for (const g of graphemes(text)) { u += g.length; b.push(u); } return b; };
+/** Counts the units used for caret movement. */
 export function unitsOf(text: string, at: number, measure: MeasureText = cellMeasure): number {
   // The last boundary whose prefix measures at most `at` (offsets grow with the prefix): a binary search, so a long
   // text costs a few measures, not one per grapheme.
@@ -256,6 +258,7 @@ export function unitsOf(text: string, at: number, measure: MeasureText = cellMea
   }
   return b[lo]!;
 }
+/** Converts the caret position into the renderer's offset. */
 export function engineOffsetOf(text: string, units: number, measure: MeasureText = cellMeasure): number {
   const b = unitBounds(text);
   let at = 0;

@@ -1,0 +1,24 @@
+ Nameservers of granite-labs.net                                      [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ( ) Hoody DNS
+     Hoody serves the records you edit on the DNS tab.
+ (•) Your own nameservers
+     Your DNS provider serves them; edits here stop.
+     Nameservers
+     │ ns1.example.net
+       ns2.example.net
+
+
+     2 to 13 host names, one per line, like ns1.example.net.
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes yet.                                               [Cancel]   Save

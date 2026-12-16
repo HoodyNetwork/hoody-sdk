@@ -33,6 +33,7 @@ export const uidOf = (c: Call): string | null => {
   const b = (c.headers['authorization'] || '').replace(/^Bearer /, '');
   try { return (JSON.parse(atob(b.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { id?: string }).id ?? null; } catch { return null; }
 };
+/** Waits for the requested test interval. */
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 // Machines outlive their test unless drained: a rent or reserve left mid-admission or mid-POST moves on in a later
@@ -42,6 +43,7 @@ export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const realImmediate = globalThis.setImmediate; // captured at import, before any test fakes the clock
 type Machine = { dispose(): void; snapshot(): { state: string } };
 const machines: Machine[] = [];
+/** Tracks a machine for test cleanup. */
 export function tracked<T extends Machine>(m: T): T { machines.push(m); return m; }
 const MONEY_KEYS = ['hub.v3.rent_pending', 'hub_market_pending', 'hub.v3.topup_pending', 'hub_money_pending'];
 /** Disposes every tracked machine, then runs the clock until none is 'posting', or fails the test.
@@ -79,13 +81,18 @@ export async function drainMachines(): Promise<void> {
   }
   throw new Error(`drainMachines: not drained after 60 rounds (${posting()} of ${all.length} machines still posting; stores ${still >= 3 ? 'still' : 'still moving'})`);
 }
+/** Creates a request that stays pending. */
 export const never = () => new Promise<Reply>(() => { /* never answers */ });
+/** Creates a controllable wait for a commerce test. */
 export const gate = () => { let open!: () => void; const p = new Promise<void>((r) => { open = r; }); return { p, open }; };
+/** Collects the change requests made by the test. */
 export const posts = (): Call[] => calls.filter((c) => c.method !== 'GET' && path(c) !== '/users/auth/refresh');
+/** Extracts the host of a recorded request. */
 export const hostOf = (c: Call): string => (/^https:\/\/([^/]+)/.exec(c.url) || [, 'base'])[1] as string;
 
 // Rows and replies in the API's shapes (the shapes the old suites used).
 export const envelope = (data: unknown, total?: number) => ({ statusCode: 200, data, ...(total !== undefined ? { total } : {}) });
+/** Builds a sample stock listing. */
 export function stockRaw(over: Record<string, unknown> = {}) {
   return {
     id: 's1', name: 'rack-us-1', country: 'US', region: 'us-east', city: 'New York', datacenter: 'NYC-DC1', model: 'Intel Xeon E5-2680 v4',
@@ -95,6 +102,7 @@ export function stockRaw(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+/** Builds a sample offer. */
 export function offerRaw(over: Record<string, unknown> = {}) {
   return {
     id: 'o1', name: 'epyc-fra-1', country: 'DE', region: 'eu-central', city: 'Frankfurt', datacenter: 'FRA-DC2', cpu_model: 'AMD EPYC 7763',
@@ -103,13 +111,16 @@ export function offerRaw(over: Record<string, unknown> = {}) {
     delivery_hours: 48, setup_time_minutes: 30, stock: 3, ...over,
   };
 }
+/** Constructs a commerce error with a known type. */
 export const typedErr = (status: number, code: string | null, details?: unknown): Reply =>
   ({ status, body: { statusCode: status, error: code, code, message: 'err', data: details ?? {} } });
 export const RENT_201 = { statusCode: 201, message: 'ok', data: { rental: { id: 'rr1', server_id: 's1', status: 'active' } } };
+/** Builds a successful reservation response. */
 export const reserve201 = (replayed = false, offer = 'o1') => ({
   statusCode: 201, message: 'ok',
   data: { reservation: { id: 'rv1', offer_id: offer, days: 7, state: 'pending', created_at: new Date(Date.now() + 500).toISOString() }, replayed },
 });
+/** Returns normalized stock and offer fixtures. */
 export const rows = () => ({ stock: M.normalizeStockRow(stockRaw(), 0), offer: M.normalizeOfferRow(offerRaw(), 0) });
 
 export interface ShopOpts {
@@ -123,6 +134,7 @@ export interface ShopOpts {
   session?: Record<string, string>;
   fetch?: (c: Call) => Reply | Promise<Reply> | undefined;
 }
+/** Captures the current test storage contents. */
 export const snapshotStores = () => {
   const dump = (s: Storage) => { const o: Record<string, string> = {}; for (let i = 0; i < s.length; i++) { const k = s.key(i)!; o[k] = s.getItem(k)!; } return o; };
   return { local: dump(localStorage), session: dump(sessionStorage) };
@@ -192,6 +204,7 @@ export function heldLocks() {
     release() { if (open) open(); open = null; },
   };
 }
+/** Simulates an environment without Web Locks. */
 export const noLocks = () => { Reflect.deleteProperty(navigator, 'locks'); };
 
 const spies: Array<{ mockRestore: () => void }> = [];

@@ -1,23 +1,46 @@
-// The security checklist in the summary rail: what is in good shape and what to do next, one action each.
+// The security checklist: what is in good shape and what to do next, one action each.
 // An unreadable status says so and offers Try again; it never reads as "off". The mark of a row is its icon's shape
-// (a tick, a warning, a note), never a colour alone. An address that is not verified offers its verification mail.
-// When none of the three reads answered there is one line and one Try again for all of them. Two-step sign-in that is
-// off offers Turn on only to an account with a password (turning it on asks for it); a setup that was started and not
-// finished says so and offers to start it again. A change of address that waits for its confirmation has its own line.
-import { ItemList, SubSection, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
-import { useProfile, useSessions, useTwoFactor, useVerifySetup } from '../data';
+// (a tick, a warning, a clock, a note), never a colour alone. Unverified email links to Profile so Profile stays the
+// one place that sends verification mail and reports rate limits. Pending two-step changes and low backup codes are
+// reflected in both the verdict and the two-step row so the headline and checklist always agree.
+import { ItemList, Skeleton, Stack, Verdict, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
+import { useNewCodes, useProfile, useSessions, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
 import { otherActiveCount } from '../logic';
 import strings from '../strings.en.json';
+import { useAnyPending, useOpLock } from './locks';
 import { useMailAsk } from './mailAsk';
 
-export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }) {
+/** What the checklist says: its lines and the verdict over them; null while the three reads are loading. */
+type VerdictKey = 'check' | 'incomplete' | 'verify' | 'address' | 'enable' | 'codes' | 'complete';
+
+function useSecurityChecks(onOpen: (sheet: 'setup') => void): { shown: ItemProps[]; verdict: VerdictKey } | null {
   const t = useStrings(strings);
   const profile = useProfile();
   const twofa = useTwoFactor();
   const sessions = useSessions('active');
   const verify = useMailAsk('verify');
+  const startSetup = useStartSetup();
   const verifySetup = useVerifySetup();
-  if (profile.isPending || twofa.isPending || sessions.isPending) return <SubSection title={t('sum.railTitle')} state={{ kind: 'loading', rows: 3 }} />;
+  const turnOff = useTurnOff();
+  const newCodes = useNewCodes();
+  const gate = useSetGate();
+  const setupLock = useOpLock('setup');
+  const codesLock = useOpLock('codes');
+  const offLock = useOpLock('off');
+  const gateLock = useOpLock('gate');
+  const anyPending = useAnyPending();
+  const twoStepPending =
+    setupLock === 'pending' ||
+    codesLock === 'pending' ||
+    offLock === 'pending' ||
+    gateLock === 'pending' ||
+    startSetup.pending ||
+    verifySetup.pending ||
+    turnOff.pending ||
+    newCodes.pending ||
+    gate.pending;
+  const checking = anyPending || twoStepPending;
+  if (profile.isPending || twofa.isPending || sessions.isPending) return null;
 
   // A failed read is unknown: never "not verified", never "off".
   const me = profile.error ? null : profile.data;
@@ -28,37 +51,55 @@ export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }
   const others = list ? otherActiveCount(list.sessions) : null;
   // The summary reads the first page of sessions only: with more pages its count is a floor, never the total.
   const more = list?.hasMore === true;
-  const review = () => scrollSettingsSection(document.querySelector<HTMLElement>('[data-section="sessions"]'), true);
+  const reviewSessions = () => scrollSettingsSection(document.querySelector<HTMLElement>('[data-section="sessions"]'), true);
+  const reviewProfile = () => scrollSettingsSection(document.querySelector<HTMLElement>('[data-section="profile"]'), true);
+  const reviewTwoStep = () => scrollSettingsSection(document.querySelector<HTMLElement>('[data-section="two-step"]'), true);
 
   const unread = tf === null || tf === undefined;
   const noPassword = me?.hasPassword === false;
-  const twoStep: ActionSpec | null = unread
-    ? { id: 'two-step-read', label: t('sum.tryAgain'), onPress: () => void twofa.refetch() }
-    : tf.enabled
+  const setupUnfinished = !unread && !tf.enabled && tf.setupUnfinished;
+  const lowCodes = !unread && tf.enabled && tf.codesLeft !== null && tf.codesLeft <= 2;
+  const twoStepAction: ActionSpec | null = setupUnfinished
+    ? twoStepPending
       ? null
-      : tf.setupUnfinished
-        ? // While setup's last step is held its drawer is locked: no Start setup again to press meanwhile.
-          verifySetup.pending
-          ? null
-          : { id: 'two-step-restart', label: t('2fa.restart'), opens: 'dialog', onPress: () => onOpen('setup') }
-        : noPassword
-          ? null
-          : { id: 'two-step-on', label: t('2fa.turnOn'), opens: 'dialog', onPress: () => onOpen('setup') };
-  // Not verified, as a profile that was read says it: the line offers the verification mail again, once. After the
-  // press the line is what the ask came to (where to look, or the wait), as on the email row. While it says a wait it
-  // has no action: a press then is only refused again (the email row keeps its own, for after the wait).
+      : { id: 'two-step-restart', label: t('2fa.restart'), opens: 'dialog', onPress: () => onOpen('setup') }
+    : twoStepPending
+      ? { id: 'two-step-check', label: t('check.again'), onPress: reviewTwoStep }
+      : unread
+        ? { id: 'two-step-read', label: t('sum.tryAgain'), onPress: () => void twofa.refetch() }
+        : lowCodes
+          ? { id: 'two-step-codes', label: t('sum.review'), onPress: reviewTwoStep }
+          : tf.enabled
+            ? null
+            : noPassword
+              ? null
+              : { id: 'two-step-on', label: t('2fa.turnOn'), opens: 'dialog', onPress: () => onOpen('setup') };
+  const twoStepTitle = setupUnfinished
+    ? t('sum.twofaUnfinished')
+    : twoStepPending
+      ? t('sum.twofaPending')
+      : unread
+        ? t('sum.twofaUnknown')
+        : lowCodes
+          ? t('sum.twofaLowCodes', { count: tf.codesLeft ?? 0 })
+          : tf.enabled
+            ? t('sum.twofaOn')
+            : noPassword
+              ? t('sum.twofaOffNoPassword')
+              : t('sum.twofaOff');
+  // Profile is the one place that sends verification mail and shows rate-limit waits; Security points there.
   const address = me && !verified ? me.email : '';
   const pendingTo = typeof me?.pendingEmail === 'string' && me.pendingEmail !== '' ? me.pendingEmail : null;
   const emailAction: ActionSpec | null = emailUnread
     ? { id: 'email-read', label: t('sum.tryAgain'), onPress: () => void profile.refetch() }
-    : address !== '' && verify.canSend && !verify.busy && !verify.waiting
-      ? { id: 'email-verify', label: t('p.resend'), onPress: () => verify.send(address) }
+    : address !== ''
+      ? { id: 'email-profile', label: t('sum.openProfile'), onPress: reviewProfile }
       : null;
   const items: ItemProps[] = [
     {
       id: 'email',
       leading: verified ? 'check-circle' : 'warn',
-      title: emailUnread ? t('sum.emailUnknown') : verified ? t('sum.emailOk') : (address !== '' ? (verify.short ?? verify.refused) : null) ?? t('sum.emailNo'),
+      title: emailUnread ? t('sum.emailUnknown') : verified ? t('sum.emailOk') : (address !== '' ? verify.short : null) ?? t('sum.emailNo'),
       ...(emailAction ? { actions: { inline: [emailAction] as const } } : {}),
     },
     // A change of address waits for its confirmation link (asked here or from another sign-in): the checklist says so,
@@ -66,10 +107,10 @@ export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }
     ...(pendingTo !== null ? [{ id: 'email-pending', leading: 'clock' as const, title: t('sum.emailPending', { email: pendingTo }) }] : []),
     {
       id: 'two-step',
-      leading: tf?.enabled ? 'check-circle' : 'warn',
+      leading: twoStepPending ? 'clock' : tf?.enabled && !lowCodes ? 'check-circle' : 'warn',
       // An account with no password has none that signs in: the line then says only that it is off.
-      title: t(unread ? 'sum.twofaUnknown' : tf.enabled ? 'sum.twofaOn' : tf.setupUnfinished ? 'sum.twofaUnfinished' : noPassword ? 'sum.twofaOffNoPassword' : 'sum.twofaOff'),
-      ...(twoStep ? { actions: { inline: [twoStep] as const } } : {}),
+      title: twoStepTitle,
+      ...(twoStepAction ? { actions: { inline: [twoStepAction] as const } } : {}),
     },
     {
       id: 'sessions',
@@ -78,7 +119,7 @@ export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }
       ...(others === null
         ? { actions: { inline: [{ id: 'sessions-read', label: t('sum.tryAgain'), onPress: () => void sessions.refetch() }] as const } }
         : others > 0 || more
-          ? { actions: { inline: [{ id: 'sessions-review', label: t('sum.review'), onPress: review }] as const } }
+          ? { actions: { inline: [{ id: 'sessions-review', label: t('sum.review'), onPress: reviewSessions }] as const } }
           : {}),
     },
   ];
@@ -108,9 +149,57 @@ export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }
         ]
       : items;
 
+  // Only name protections we can verify. Other sessions warrant review, but are not evidence of a breach.
+  const verdict: VerdictKey = checking
+    ? 'check'
+    : emailUnread || unread || others === null
+      ? 'incomplete'
+      : !verified
+        ? 'verify'
+        : pendingTo
+          ? 'address'
+          : !tf.enabled
+            ? 'enable'
+            : lowCodes
+              ? 'codes'
+              : 'complete';
+  return { shown, verdict };
+}
+
+/** The checklist alone: the terminal's summary rail (SecuritySummary.term.tsx draws its own region around it). */
+export function SecuritySummary({ onOpen }: { onOpen: (sheet: 'setup') => void }) {
+  const t = useStrings(strings);
+  const c = useSecurityChecks(onOpen);
+  if (!c) return null;
+  return <ItemList label={t('sum.railTitle')} items={c.shown} />;
+}
+
+/** The web's Security section: unframed verdict stacked above the checklist inside the Security card. */
+export function SecurityChecks({ onOpen }: { onOpen: (sheet: 'setup') => void }) {
+  const t = useStrings(strings);
+  const c = useSecurityChecks(onOpen);
+  if (!c) return <Skeleton variant="rows" rows={3} />;
+  const v = c.verdict;
+  const headline =
+    v === 'check'
+      ? t('sum.check')
+      : v === 'incomplete'
+        ? t('sum.incomplete')
+        : v === 'verify'
+          ? t('sum.verify')
+          : v === 'address'
+            ? t('sum.address')
+            : v === 'enable'
+              ? t('sum.enable')
+              : v === 'codes'
+                ? t('sum.codes')
+                : t('sum.complete');
   return (
-    <SubSection title={t('sum.railTitle')} state={{ kind: 'ready' }}>
-      <ItemList label={t('sum.railTitle')} items={shown} />
-    </SubSection>
+    <Stack gap={4}>
+      <Verdict label={t('sum.title')} framed={false}>
+        {headline}
+      </Verdict>
+      <ItemList label={t('sum.railTitle')} items={c.shown} />
+    </Stack>
   );
 }

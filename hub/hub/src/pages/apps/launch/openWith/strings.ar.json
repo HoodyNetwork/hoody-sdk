@@ -41,7 +41,7 @@
   "ow.chooser.titleAppHere": "تشغيل تطبيق في «{{file}}»",
   "ow.chooser.refresh": "حدّث",
   "ow.chooser.close": "إغلاق",
-  "ow.chooser.cancel": "ألغ",
+  "ow.chooser.cancel": "إلغاء",
   "ow.chooser.checking": "جار التحقق من البرامج المتوفرة على هذا الجهاز…",
   "ow.chooser.topChecking": "جار التحقق من البرامج",
   "ow.chooser.openIn": "افتح باستخدام {{p}}",

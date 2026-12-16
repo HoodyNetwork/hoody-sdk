@@ -17,6 +17,7 @@ import termStrings from '../term/shell/strings.en.json';
 export type { ShortcutRow, ShortcutGroup } from './shortcuts';
 export { TABLE } from './shortcuts.pure';
 
+/** Provides the shortcut controls available to terminal pages. */
 export const useShortcuts: typeof Web.useShortcuts = () => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

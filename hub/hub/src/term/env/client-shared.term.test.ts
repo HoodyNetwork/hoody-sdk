@@ -87,6 +87,24 @@ describe('API calls', () => {
     expect(seen).toEqual(['*', undefined]);
   });
 
+  it('pass an idem route key on to client.request, and none for a call without one', async () => {
+    const c = fakeClient();
+    const seen: unknown[] = [];
+    c.request = (_m, _p, _b, o) => { o.beforeWire(); seen.push((o as { idempotencyKey?: string }).idempotencyKey); return Promise.resolve({}); };
+    const sh = clientShared(c, own);
+    await sh.apiCall('POST', '/x', { a: 1 }, null, undefined, { idempotencyKey: 'k-1' });
+    await sh.apiCall('POST', '/x', { a: 1 }, null, undefined, {});
+    expect(seen).toEqual(['k-1', undefined]);
+  });
+
+  it('refuse a file upload or a byte read unsent: the client carries JSON only', async () => {
+    const c = fakeClient();
+    const sh = clientShared(c, own);
+    await expect(sh.apiCall('POST', '/x', null, null, undefined, { rawBody: new Uint8Array([1, 2]) })).rejects.toMatchObject({ status: 0, notSent: true, code: 'TERM_BYTES' });
+    await expect(sh.apiCall('GET', '/x', undefined, null, undefined, { binary: { maxBytes: 8 } })).rejects.toMatchObject({ status: 0, notSent: true, code: 'TERM_BYTES' });
+    expect(c.calls).toEqual([]);
+  });
+
   it('for another session are refused without a call', async () => {
     const c = fakeClient();
     await expect(clientShared(c, own).apiCall('GET', '/x', undefined, null, undefined, { session: { ...me, sid: 'other' } })).rejects.toMatchObject({ status: 401, notSent: true });

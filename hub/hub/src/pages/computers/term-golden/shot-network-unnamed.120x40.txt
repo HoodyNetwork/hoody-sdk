@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
- Scripts               │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Logs                  │  Internet access      Allowed                    Firewall             4 of 500 █░░░░░░░░░    █
- Tunnels               │                                                                                              █
- Notes                 │  Traffic leaves from  An exit it can't read                                                  █
- AI                    │                                                                                              █
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
+ Programs              │  │ Traffic leaves from An exit it can't read                                                │█
+ Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Notes                 │  Whether atlas can open new connections to the internet.                                     █
+ AI                    │      ✓ Allowed atlas can open connections to the internet.                                   █
  VMs                   │                                                                                              █
-                       │  ── Internet access ⓘ ─────────────────────────────────────────────  Block internet access  ─█
-Account                │  Whether atlas can open new connections to the internet.                                     █
- Plans & Billing       │  ✓ Allowed atlas can open connections to the internet.                                       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  ── Where your traffic comes out ────────────────────────────────────────────────────────────█
- Notifications      26 │                  [Exit addresses in the docs] [VPN inside a computer]  Use another exit…  [⋯]█
- Account               │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
- + Rent servers        │   Your app  →  atlas's proxy  →  Exit                          ×  502  The internet          █
- Guide                 │                                  An exit atlas can't read              websites and services █
- Support               │
-                       │  Requests are refused (502) until you set another exit or clear it. They're never sent from
-                       │  atlas's own address.
-                       │
-                       │
-                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+                       │                                   Exit                                                       █
+                       │    Your app  →  atlas's proxy  →  An exit atlas can't read    ×  502  The internet           █
+Account                │                                   (current exit)                      websites and services
+ Plans & Billing       │
+ Referrals             │  atlas has an exit set that it cannot read. Requests through the proxy are refused (502)
+ Keys and tokens       │  until you set another exit or clear it; they are never sent from atlas's own address
+ API                   │  instead.
+ Notifications      26 │  Requests are refused (502) until you set another exit or clear it. They're never sent from
+ Account               │  atlas's own address.
+                       │  Exit addresses in the docs  VPN inside a computer
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
                        │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-                       │      Action          Traffic                      From or to      Note
-                       │  ▾ Inbound · 3
+hub.example.test       │  whatever the order.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -28,6 +28,7 @@
   flex-direction: column;
   justify-content: center;
   block-size: 132px;
+  border: var(--bw) solid var(--hx-panel-line);
   overflow: hidden;
   padding-inline: var(--sp-4);
   border-radius: var(--r-2);
@@ -90,28 +91,6 @@
   gap: var(--sp-3);
   padding-block-end: var(--sp-3);
   border-block-end: var(--bw) solid var(--hx-line);
-}
-
-/* The Shell row of a terminal: label, what runs now, Change. */
-.shellRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-  padding-block-end: var(--sp-3);
-  border-block-end: var(--bw) solid var(--hx-line);
-}
-
-.shellLabel {
-  font: var(--t-label);
-}
-
-.shellNow {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--hx-muted);
-  font: var(--t-mono);
-  overflow-wrap: anywhere;
 }
 
 /* A note under a control inside a row (the terminal theme's swatch line). */
@@ -190,7 +169,11 @@
 }
 
 .footLine {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
   font: var(--t-small);
   color: var(--hx-muted);
 }
@@ -198,31 +181,17 @@
 .footRow {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }
 
-.grow {
-  flex: 1;
-}
-
-.sheet .opensHead,
-.sheet .row,
-.sheet .rowSpan {
+.sheet .row {
   grid-template-columns: minmax(0, 1fr) 28px;
 }
 
 .sheet .label,
-.sheet .control,
-.sheet .controlWide,
-.sheet .help,
-.sheet .rowSpan > .control,
-.sheet .rowSpan > .controlWide,
-.sheet .rowSpan > .help {
+.sheet .help {
   grid-column: 1 / 2;
-}
-
-.sheet .control {
-  max-inline-size: none;
 }
 
 .sheet .reset {
@@ -239,4 +208,13 @@
   .cards > div {
     grid-template-columns: 1fr;
   }
+}
+
+.footLine bdi:first-child {
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+}
+
+.sheet .preview {
+  position: static;
 }

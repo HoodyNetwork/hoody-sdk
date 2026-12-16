@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- 15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
+ ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
  poll.sh  · No results for this one
-  Hand-written   Read-only here
+ Hand-written · read-only here
 
- i A hand-written line: its runs aren't reported. To change it, edit the
-   crontab on the computer.
+ To change it, edit the crontab on the computer.
 
- Schedule     Every 7 minutes
- Next run     Can't tell
- Last result  No results for this one
+ Schedule                                                       Every 7 minutes
+ ──────────────────────────────────────────────────────────────────────────────
+ Next run                                                            Can't tell
+ ──────────────────────────────────────────────────────────────────────────────
+
 
  History
- i No history for this one.
+ No history for this one.
+
 
  Advanced
  The saved command, with the secrets we recognise hidden.
- Cron expression  */7 * * * *
+ Cron expression                                             */7 * * * * ⧉ copy
+ ──────────────────────────────────────────────────────────────────────────────
  [Show the command]
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

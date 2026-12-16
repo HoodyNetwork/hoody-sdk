@@ -3,38 +3,38 @@
  Computers             │ Add program keeps it. Run now starts it once.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │ How it runs                                                                                  █
- Demo                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Vault                 │ │ (•) Keep it                                │ │ ( ) Run once                               │█
-                       │ │     Saved on this computer. Start it when  │ │     Starts now and isn't kept. After it    │█
-On atlas ▾             │ │     you like, or with the computer.        │ │     ends, its result stays readable for 10 │█
-▌Programs              │ │                                            │ │     minutes.                               │█
- Schedules             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
- Scripts               │ ▾ Which one should I pick?                                                                   █
- Logs                  │   Keep it for something you will start again, such as a server.                              █
- Tunnels               │   Run once for a single job.                                                                 █
- Notes                 │   More about Keep it and Run once                                                            █
- AI                    │                                                                                              █
- VMs                   │ Name * (required)                                                                            █
+ Email               3 │ How it runs                                                                                  █
+ Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Board                 │ │ (•) Keep it                                │ │ ( ) Run once                               │█
+ Demo                  │ │     Saved on this computer. Start it when  │ │     Starts now and isn't kept. After it    │█
+ Vault                 │ │     you like, or with the computer.        │ │     ends, its result stays readable for 10 │█
+                       │ │                                            │ │     minutes.                               │█
+On atlas ▾             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+▌Programs              │ ▾ Which one should I pick?                                                                   █
+ Schedules             │   Keep it for something you will start again, such as a server.                              █
+ Scripts               │   Run once for a single job.                                                                 █
+ Logs                  │   More about Keep it and Run once                                                            █
+ Tunnels               │                                                                                              █
+ Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ AI                    │ What to run                                                                                  █
+ VMs                   │                                                                                              █
+                       │ Name * (required)                                                                            █
                        │ │ ___________________________________________________________________________________________█
-Account                │ Letters, digits, dots, dashes and underscores. Each program on this computer has its own     █
- Plans & Billing       │ name.                                                                                        █
- Referrals             │                                                                                              █
- Keys and tokens       │ Command * (required)                                                                         █
- API                   │ │ ___________________________________________________________________________________________█
- Notifications      26 │ The whole command line, like node server.js. For your own code; system services are managed  █
- Account               │ elsewhere.                                                                                   █
+                       │ Letters, digits, dots, dashes and underscores. Each program on this computer has its own     █
+                       │ name.                                                                                        █
                        │                                                                                              █
- + Rent servers        │ Run as * (required)                                                                          █
- Guide                 │ │ user                                                                                       █
- Support               │ The Linux account it runs under.                                                             █
-                       │                                                                                              █
-                       │ Ports
-                       │ (•) No port  ( ) One port  ( ) A range: one copy per port
+                       │ Command * (required)                                                                         █
+Account                │ │ ___________________________________________________________________________________________▀
+ Plans & Billing       │ The whole command line, like node server.js. For your own code; system services are managed
+ Referrals             │ elsewhere.
+ Keys and tokens       │
+ API                   │ Run as * (required)
+ Notifications      26 │ │ user
+ Account               │ The Linux account it runs under.
                        │
-                       │ When it stops
-                       │ (•) Restart it after a failure  ( ) Always restart it  ( ) Leave it stopped
-                       │
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ Ports and restarts
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                        [Cancel]   Add program
+hub.example.test       │                                                                      [Cancel]   + Add program
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

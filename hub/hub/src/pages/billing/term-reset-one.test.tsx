@@ -25,23 +25,24 @@ afterEach(() => {
   fx.forgot = 0;
 });
 
-async function open(plan: string) {
-  await renderPage(page, { state: 'plans-terms', path: `/billing?checkout=buy&plan=${plan}` });
+async function open(plan: string, state = 'plans-terms') {
+  await renderPage(page, { state, path: `/billing?checkout=buy&plan=${plan}` });
   return screen.findByRole('dialog', undefined, { timeout: 20000 });
 }
 
 describe('a kept term the plan no longer sells', () => {
+  const resetToYearly = strings['buy.termReset_other'].replace('{{count}}', '12');
   it('a plan with one term left: the reset is its own notice, and no term field is drawn', async () => {
-    fx.resume = 12;
-    const dialog = await open('fam-max');
-    expect(await within(dialog).findByText(strings['buy.termReset_one'], undefined, { timeout: 20000 })).toBeInTheDocument();
+    fx.resume = 3;
+    const dialog = await open('fam-plus', 'plans-one-term');
+    expect(await within(dialog).findByText(resetToYearly, undefined, { timeout: 20000 })).toBeInTheDocument();
     expect(within(dialog).queryByRole('radiogroup', { name: strings['buy.termLabel'] })).toBeNull();
     expect(fx.forgot).toBe(1);
   });
   it('nothing kept: no reset is said', async () => {
-    const dialog = await open('fam-max');
+    const dialog = await open('fam-plus', 'plans-one-term');
     await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
-    expect(within(dialog).queryByText(strings['buy.termReset_one'])).toBeNull();
+    expect(within(dialog).queryByText(resetToYearly)).toBeNull();
   });
   it('a plan with several terms says it under its field, once', async () => {
     fx.resume = 6;

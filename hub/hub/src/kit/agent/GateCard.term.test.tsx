@@ -44,6 +44,74 @@ function Harness({ typing, decided }: { typing: boolean; decided: Array<[GateCho
   );
 }
 
+test('a decline that was refused says so on the question', async () => {
+  restore = withGateArm(0);
+  const got: string[] = [];
+  const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
+  const t = await drawTest(
+    <FocusRoot><Box width={76}><GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}}
+      onDecline={async (text) => { got.push(text); return { k: 'refused', code: 'not_sent' }; }} /></Box></FocusRoot>,
+    { width: 80, height: 22 },
+  );
+  try {
+    await t.settle();
+    await tabTo(t, 'Cancel');
+    t.mockInput.pressEnter();
+    expect(await t.settle()).toContain('Comment (optional)');
+    await tabTo(t, 'Decline to answer');
+    t.mockInput.pressEnter();
+    expect(await t.settle()).toContain("Your reply wasn't sent.");
+    expect(got).toEqual(['I decline to answer.']);
+  } finally { t.renderer.destroy(); }
+});
+
+test('Stop tracking restores a lost decline on the same question, cancelling the dialog keeps the hold', async () => {
+  restore = withGateArm(0);
+  const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
+  let dismissed = 0;
+  function Question() {
+    const [unknown, setUnknown] = useState(false);
+    return <GateCard gate={q} pending={false} unknown={unknown} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}}
+      onDecline={async () => { setUnknown(true); return { k: 'unknown' }; }}
+      checkUnavailable={unknown ? undefined : 'Nothing to check'}
+      onDismiss={unknown ? () => { dismissed++; setUnknown(false); } : undefined} dismissAttempt={unknown ? 'k:1' : undefined} />;
+  }
+  const t = await drawTest(<FocusRoot><OverlayHost><Box width={76}><Question /></Box></OverlayHost></FocusRoot>, { width: 80, height: 26 });
+  try {
+    await t.settle();
+    await tabTo(t, 'Cancel');
+    t.mockInput.pressEnter();
+    await t.settle();
+    await tabTo(t, 'Decline to answer');
+    t.mockInput.pressEnter();
+    expect(await t.settle()).toContain('Check again');
+    await tabTo(t, 'Stop tracking');
+    t.mockInput.pressEnter();
+    expect(await t.settle()).toContain('Stop tracking this?');
+    t.mockInput.pressEnter();
+    expect(await t.settle()).toContain('Check again');
+    expect(dismissed).toBe(0);
+    await tabTo(t, 'Stop tracking');
+    t.mockInput.pressEnter();
+    await t.settle();
+    await stopYes(t);
+    expect(dismissed).toBe(1);
+    const frame = await t.settle();
+    expect(frame).toContain('[Cancel]');
+    expect(frame).toContain('Send answer');
+    expect(frame).not.toContain('Check again');
+    await tabTo(t, 'Cancel');
+  } finally { t.renderer.destroy(); }
+});
+
+test('a queued decline refused by the agent says so on the terminal card', async () => {
+  const q: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
+  const t = await drawTest(<FocusRoot><Box width={76}><GateCard gate={q} pending={false} unknown={false} typing={false}
+    onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} declineRefused /></Box></FocusRoot>, { width: 80, height: 22 });
+  try { expect(await t.settle()).toContain("Your reply wasn't sent."); }
+  finally { t.renderer.destroy(); }
+});
+
 test('the card: framed, titled, the exact command, Deny first and focused on arrival', async () => {
   restore = withGateArm(0);
   const decided: Array<[GateChoice, string | undefined]> = [];

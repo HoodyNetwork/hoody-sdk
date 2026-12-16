@@ -6,7 +6,7 @@ import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 
 for (const state of [undefined, 'no-memory-limit'] as const) {
-  test(`This computer at 1440 px (${state ?? 'usual answer'}): labels on one line, one grid of three, switch on the form measure`, async ({ page }) => {
+  test(`This computer at 1440 px (${state ?? 'usual answer'}): labels on one line, one plain facts strip, full-width switch row`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoHub(page, '/vms', state ? { state } : {});
@@ -18,17 +18,14 @@ for (const state of [undefined, 'no-memory-limit'] as const) {
         const lh = parseFloat(getComputedStyle(dt).lineHeight);
         return { text: dt.textContent, lines: Math.round(dt.getBoundingClientRect().height / lh) };
       });
-      const valueEdges = [...new Set([...el.querySelectorAll('dd')].map((dd) => r(dd.getBoundingClientRect().left)))];
       const sw = el.querySelector('[role="switch"]')!.closest('label') ?? el.querySelector('[role="switch"]')!;
       const body = el.querySelector('dl')!.getBoundingClientRect();
-      return { labels, valueEdges, switchEnd: r(sw.getBoundingClientRect().right - body.left), lists: el.querySelectorAll('dl').length };
+      return { labels, switchRight: r(sw.getBoundingClientRect().right), bodyRight: r(body.right), lists: el.querySelectorAll('dl').length };
     });
     expect(m.lists).toBe(1);
     expect(m.labels.filter((l) => l.lines !== 1), 'no label wraps').toEqual([]);
-    expect(m.valueEdges, 'three cells to a row').toHaveLength(3);
-    // --form-max is 720 px: the switch ends within it, measured from the body's start edge.
-    expect(m.switchEnd).toBeLessThanOrEqual(720);
-    expect(m.switchEnd).toBeGreaterThan(400);
+    // Full-width setting row: the switch sits at the right edge of the card, near the facts strip's end.
+    expect(Math.abs(m.bodyRight - m.switchRight)).toBeLessThanOrEqual(48);
   });
 }
 

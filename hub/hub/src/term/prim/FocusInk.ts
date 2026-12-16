@@ -42,4 +42,5 @@ export function heldWords(): FocusInk {
 
 /** The focus paint a Pressable gives the Texts inside it (its default look while focused); null = none. */
 export const FocusInkCtx = createContext<FocusInk | null>(null);
+/** Reads the text colour requested by the focused control. */
 export const useFocusInkCtx = (): FocusInk | null => useContext(FocusInkCtx);

@@ -145,6 +145,7 @@ export function watchComputer(computerId: string, onLeave: () => void): () => vo
 /** A shared-access (token) session: never offered a sign-in or a replace. */
 export function signInShared(): boolean { return tokenSession(); }
 
+/** Checks whether the current agent offers sign-in. */
 export function signInOffered(ctx: Ctx): boolean {
   return alive(ctx) && !!ctx.account && !tokenSession();
 }
@@ -154,6 +155,7 @@ export function signInOffered(ctx: Ctx): boolean {
  *  another owner, project or computer. 'unread': a read that did not answer or did not say. A replace is never offered, and no
  *  sign-in key is made or sent for one, without 'mine': the key is the account's, and the computer it goes to must be its own. */
 export type AgentOwner = 'mine' | 'other' | 'unread' | 'stale';
+/** Reads the agent's computer owner for this target. */
 export async function agentComputerOwner(ctx: Ctx, target: Target): Promise<AgentOwner> {
   const p = pin(target);
   try { return await ownerPinned(ctx, p); } finally { p.drop(); }
@@ -280,6 +282,7 @@ export function subscribeSignInUnsure(fn: () => void): () => void {
   return () => { unsureFns.delete(fn); };
 }
 
+/** Starts agent sign-in for the selected computer. */
 export function signInAgent(ctx: Ctx, target: Target): Promise<SignInResult> {
   return signInOnce(ctx, target, false);
 }

@@ -99,16 +99,19 @@ describe('preview', () => {
     expect(within(d).queryByRole('img')).toBeNull();
   });
 
-  it('says beside the preview why the viewer and editor are off for a path the program keeps for itself', async () => {
+  it('says once beside the preview why the viewer and editor are off for a path the program keeps for itself', async () => {
     await renderPage(page, { path: at('/api/v1'), state: 'apiFolder' });
     await openMenu(/readme\.txt/);
     await userEvent.click(await item(strings['action.preview']));
     const d = await screen.findByRole('dialog', { name: /readme\.txt/ });
-    const why = fill(strings['preview.actionOff'], { action: strings['action.view'], why: strings['ro.api'] });
+    const why = fill(strings['preview.viewEditOff'], { view: strings['action.view'], edit: strings['action.edit'], why: strings['ro.api'] });
     expect(within(d).getByText(why)).toBeInTheDocument();
     const view = within(d).getByRole('button', { name: strings['action.view'] });
+    const edit = within(d).getByRole('button', { name: strings['action.edit'] });
     expect(view).toBeDisabled();
+    expect(edit).toBeDisabled();
     expect(view).toHaveAccessibleDescription(new RegExp(esc(why)));
+    expect(edit).toHaveAccessibleDescription(new RegExp(esc(why)));
     expect(within(d).getByRole('button', { name: strings['action.download'] })).toBeEnabled();
   });
 
@@ -222,10 +225,10 @@ describe('find by name', () => {
     const d = await screen.findByRole('dialog', { name: fill(strings['find.title'], { folder: 'atlas' }) });
     expect(within(d).queryByRole('searchbox')).toBeNull();
     const tops = await within(d).findByRole('list', { name: strings['find.tops'] });
-    // A top folder the Hub can't address (here one named like a program command) stays listed, off, saying why.
-    expect(within(tops).getByRole('button', { name: fill(strings['find.title'], { folder: '/copy' }) })).toBeDisabled();
+    // A top folder the Hub can't address (here one named like a program command) stays listed without a pick button, showing why.
+    expect(within(tops).queryByRole('button', { name: fill(strings['find.title'], { folder: '/copy' }) })).toBeNull();
     expect(within(tops).getByText(strings['row.closed'])).toBeInTheDocument();
-    expect(within(tops).getAllByRole('button').filter((b) => !(b as HTMLButtonElement).disabled)).toHaveLength(8);
+    expect(within(tops).getAllByRole('button', { name: /^Find in \// })).toHaveLength(8);
     await userEvent.click(within(tops).getByRole('button', { name: fill(strings['find.title'], { folder: '/home' }) }));
     const d2 = await screen.findByRole('dialog', { name: fill(strings['find.title'], { folder: '/home' }) });
     await userEvent.type(within(d2).getByRole('searchbox', { name: strings['find.field'] }), 'notes{Enter}');

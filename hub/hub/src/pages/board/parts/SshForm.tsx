@@ -31,7 +31,7 @@
 //   - With no running computer the form says so (Back stays): reading while the first read is out; the read failed,
 //     with Try again, when the last read failed (what it holds may be old); none is running only from a read that answered,
 //     and then a chosen computer (picked, or the link's) is named gone rather than left unsaid.
-import { Band, Button, ComputerPicker, ErrorState, Notice, Outcome, PickerField, Row, TextField, showToast, useComputerChoice, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
+import { Band, Button, ComputerPicker, ErrorState, Notice, Outcome, PickerField, FormSection, Row, TextField, showToast, useComputerChoice, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
 import { computerState } from '@core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { findByHandle, type BoardComputer } from '../computers';
@@ -240,21 +240,23 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   return (
     <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
       {/* The kit's computer picker: running computers only, as before. */}
-      <PickerField label={t('ssh.from')} description={gone ? t('ssh.fromGone') : undefined} errorMessage={tried && !computer ? t('ssh.fromPick') : undefined}>
+      <PickerField label={t('ssh.from')} description={gone ? t('ssh.fromGone') : t('ssh.originHelp')} errorMessage={tried && !computer ? t('ssh.fromPick') : undefined}>
         <ComputerPicker label={t('ssh.from')} computers={running.map((c) => choice(c))} value={computer?.id} onChange={setComputerId} placeholder={t('ssh.fromPick')} isDisabled={lock} />
       </PickerField>
-      {/* The host key caveat is about the Host field: an attached Band under it, which the field takes as its description. */}
-      <Band tone="warn" /* noDetails: a standing caveat about the host key, no rejection to show */ attach={<TextField label={t('ssh.host')} placeholder={t('ssh.hostPlaceholder')} value={host} onChange={setHost} mono errorMessage={err('host')} isDisabled={lock} />}>
-        {t('ssh.hostKey')}
-      </Band>
-      <Row gap={2} align="start" wrap>
-        <TextField label={t('ssh.user')} value={user} onChange={setUser} mono errorMessage={err('user')} isDisabled={lock} />
-        <TextField label={t('ssh.port')} value={port} onChange={setPort} inputMode="numeric" mono errorMessage={err('port')} isDisabled={lock} />
-      </Row>
+      <FormSection title={t('ssh.destination')}>
+        {/* The host key caveat is about the Host field: an attached Band under it, which the field takes as its description. */}
+        <Band tone="warn" /* noDetails: a standing caveat about the host key, no rejection to show */ attach={<TextField label={t('ssh.host')} placeholder={t('ssh.hostPlaceholder')} value={host} onChange={setHost} mono errorMessage={err('host')} isDisabled={lock} />}>
+          {t('ssh.hostKey')}
+        </Band>
+        <Row gap={3} align="start" wrap>
+          <TextField label={t('ssh.user')} value={user} onChange={setUser} mono errorMessage={err('user')} isDisabled={lock} />
+          <TextField label={t('ssh.port')} value={port} onChange={setPort} inputMode="numeric" mono errorMessage={err('port')} isDisabled={lock} />
+        </Row>
+      </FormSection>
       {outcomeLine}
       <div className={s.pickerFormActions}>
         <Button variant="ghost" onPress={onBack} isDisabled={busy}>{t('picker.backStep')}</Button>
-        <Button variant="primary" type="submit" busy={busy} isDisabled={locked}>{t('ssh.connect')}</Button>
+        <Button variant="primary" type="submit" icon="terminal" busy={busy} isDisabled={locked}>{t('ssh.connect')}</Button>
       </div>
     </form>
   );

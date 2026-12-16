@@ -25,6 +25,7 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_workspaces_url', purge: true },
   { area: 'local', prefix: 'hub_workspaces_url:', purge: true },
   { area: 'local', prefix: 'hub_notif:', purge: true },
+  { area: 'local', prefix: 'hub_mail:', purge: true },
   { area: 'local', prefix: 'hub_notify_seen:', purge: true },
   { area: 'local', prefix: 'hub_notify_shown:', purge: true },
   { area: 'local', prefix: 'hub_notify:', purge: false },

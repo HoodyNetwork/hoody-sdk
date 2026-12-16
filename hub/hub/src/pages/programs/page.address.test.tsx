@@ -26,22 +26,22 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const pageText = () => document.body.textContent ?? '';
-/** The Ports table's row of a port (its first cell is the port number). */
+/** The Ports list's item of a port (data-hub-item="<port>"). */
 const rowOf = (port: number): HTMLElement => {
-  const row = screen.getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === String(port));
+  const row = document.querySelector<HTMLElement>(`li[data-hub-item="${port}"]`);
   if (!row) throw new Error(`no row for port ${port}`);
   return row;
 };
-/** Open a port row's expanded part, where its whole address field is. */
+/** Open a port row's Address and QR dialog from its ⋯ menu. */
 const expand = async (port: number) => {
-  await screen.findByRole('table', { name: /^Ports of / });
-  await userEvent.click(within(rowOf(port)).getByRole('button', { name: 'Show details' }));
+  await screen.findByRole('list', { name: /^Ports of / });
+  await userEvent.click(within(rowOf(port)).getByRole('button', { name: 'More actions' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['address.details']}`) }));
 };
-/** The ports the table shows now, in order. */
+/** The ports the list shows now, in order. */
 const portsShown = (): number[] =>
-  screen
-    .getAllByRole('row')
-    .map((r) => r.querySelector('td')?.textContent?.trim() ?? '')
+  Array.from(document.querySelectorAll<HTMLElement>('li[data-hub-item]'))
+    .map((r) => r.dataset.hubItem ?? '')
     .filter((x) => /^\d+$/.test(x))
     .map(Number);
 
@@ -84,12 +84,12 @@ describe('programs: every port has its address', () => {
     expect(shown).toBe(container.querySelector('path')?.getAttribute('d'));
   });
 
-  it('a stopped program still shows its address; Open says it will not answer until started', async () => {
+  it('a stopped program shows plain non-link idle text on the row; its Address dialog keeps Copy and idle Open', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await renderPage(page, { state: 'web-stopped', path: '/programs?sel=prog%3A1' });
-    // The row's own link says so too.
-    await screen.findByRole('table', { name: /^Ports of / });
-    expect(within(rowOf(3000)).getByText(fill(strings['address.openIdle'], { port: '3000' }))).toBeInTheDocument();
+    await screen.findByRole('list', { name: /^Ports of / });
+    expect(within(rowOf(3000)).getByText(strings['address.idlePlain'])).toBeInTheDocument();
+    expect(within(rowOf(3000)).queryByRole('link', { name: /Open port 3000/ })).toBeNull();
     await expand(3000);
     await userEvent.click(await screen.findByRole('button', { name: 'Copy port 3000' }));
     await waitFor(() => expect(written).toEqual([address(3000)]));
@@ -104,51 +104,38 @@ describe('programs: every port has its address', () => {
     for (const port of [8000, 8001, 8002, 8003]) {
       await expand(port);
       await userEvent.click(await screen.findByRole('button', { name: `Copy port ${port}` }));
+      if (port === 8000) await userEvent.click(screen.getByRole('button', { name: 'Open port 8000 in a new tab' }));
+      if (port === 8002) await userEvent.click(screen.getByRole('button', { name: openIdle(8002) }));
+      if (port === 8003) await userEvent.click(screen.getByRole('button', { name: openIdle(8003) }));
+      await userEvent.keyboard('{Escape}');
     }
     await waitFor(() => expect(written).toEqual([address(8000), address(8001), address(8002), address(8003)]));
-    await userEvent.click(screen.getByRole('button', { name: 'Open port 8000 in a new tab' }));
-    await userEvent.click(screen.getByRole('button', { name: openIdle(8002) }));
-    await userEvent.click(screen.getByRole('button', { name: openIdle(8003) }));
     expect(open.mock.calls).toEqual([
       [address(8000), '_blank', 'noopener'],
       [address(8002), '_blank', 'noopener'],
       [address(8003), '_blank', 'noopener'],
     ]);
-    expect(screen.getAllByRole('button', { name: 'QR code' })).toHaveLength(4);
     // The port with no instance reads as not started.
     expect(screen.getByText(strings['address.notStarted'])).toBeInTheDocument();
   });
 
-  it('a range with no instances (18 ports, more than the model offers as parts): every address is reachable', async () => {
+  it('a range with no instances (18 ports): starts capped at 10 with Show all 18 reaching every address', async () => {
     await renderPage(page, { state: 'big-range', path: '/programs?sel=prog%3A40' });
-    await screen.findByRole('table', { name: /^Ports of / });
-    const seen: number[] = [];
-    for (let guard = 0; guard < 5; guard++) {
-      seen.push(...portsShown());
-      const next = screen.queryByRole('button', { name: strings['address.next'] });
-      if (!next || next.hasAttribute('disabled') || next.getAttribute('aria-disabled') === 'true' || next.hasAttribute('data-disabled')) break;
-      await userEvent.click(next);
-    }
-    expect(seen).toEqual(Array.from({ length: 18 }, (_, i) => 9000 + i));
+    await screen.findByRole('list', { name: /^Ports of / });
+    expect(portsShown()).toEqual(Array.from({ length: 10 }, (_, i) => 9000 + i));
+    await userEvent.click(screen.getByRole('button', { name: fill(strings['address.showAll'], { n: '18' }) }));
+    expect(portsShown()).toEqual(Array.from({ length: 18 }, (_, i) => 9000 + i));
     await expand(9017);
     await userEvent.click(screen.getByRole('button', { name: 'Copy port 9017' }));
     await waitFor(() => expect(written).toEqual([address(9017)]));
   });
 
-  it('a 40-port range goes a page at a time: Next reaches every port once, Previous goes back one page', async () => {
+  it('a 40-port range starts capped at 10 and Show all 40 shows all 40 ports', async () => {
     await renderPage(page, { state: 'big-range', path: '/programs?sel=prog%3A41' });
-    await screen.findByRole('table', { name: /^Ports of / });
-    const seen: number[] = [];
-    for (let guard = 0; guard < 6; guard++) {
-      seen.push(...portsShown());
-      const next = screen.getByRole('button', { name: strings['address.next'] });
-      if (next.hasAttribute('disabled')) break;
-      await userEvent.click(next);
-    }
-    expect(seen).toEqual(Array.from({ length: 40 }, (_, i) => 9100 + i));
-    expect(screen.getByRole('button', { name: strings['address.prev'] })).not.toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: strings['address.prev'] }));
-    expect(portsShown()).toEqual(Array.from({ length: 16 }, (_, i) => 9116 + i));
+    await screen.findByRole('list', { name: /^Ports of / });
+    expect(portsShown()).toEqual(Array.from({ length: 10 }, (_, i) => 9100 + i));
+    await userEvent.click(screen.getByRole('button', { name: fill(strings['address.showAll'], { n: '40' }) }));
+    expect(portsShown()).toEqual(Array.from({ length: 40 }, (_, i) => 9100 + i));
   });
 
   it('a program with no port shows no address', async () => {

@@ -24,6 +24,7 @@ export type { ConvCapability, ConvHeaderProps, ConvModel } from './ConvHeader';
 
 const TONE: Record<ConvMeta['status'], Tone> = { loading: 'neutral', idle: 'neutral', running: 'info', needs: 'accent', paused: 'warn', closed: 'neutral', unreachable: 'warn' };
 
+/** Terminal ConvHeader — keep the conversation identity and controls together. */
 export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOpen, onDetails, onBack, actions, capability, model, onModel }) => {
   const t = useStrings(strings);
   const text = (x: string, max: number): string => clean(scrubSecrets(x), max).text;

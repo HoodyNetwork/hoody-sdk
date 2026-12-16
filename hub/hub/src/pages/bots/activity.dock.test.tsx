@@ -12,7 +12,10 @@ import S from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const css = readFileSync(path.join(__dirname, 'parts/pane.module.css'), 'utf8');
-const rule = (sel: string) => css.match(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[2] ?? '';
+const rules = (sel: string) =>
+  [...css.matchAll(new RegExp(`(^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))]
+    .map((m) => m[2] ?? '')
+    .join('\n');
 
 describe('the Activity tab: the chat box docks at the bottom, full width', () => {
   it('the box is in its own dock after the log and the Details panel, never inside the log column', async () => {
@@ -32,16 +35,15 @@ describe('the Activity tab: the chat box docks at the bottom, full width', () =>
     expect(grid.lastElementChild).toBe(dock);
   });
 
-  it('the dock spans every column and is held at the bottom of the one scroll', () => {
-    const dock = rule('.sayDock');
+  it('the dock stays aligned with the log and is held at the bottom of the one scroll', () => {
+    const dock = rules('.sayDock');
     expect(dock).toMatch(/grid-column: 1 \/ -1;/);
+    expect(css).toMatch(/\.activity\[data-inspecting\] > \.sayDock\s*\{\s*grid-column: 1;/);
     // The log no longer scrolls in its own box, so the dock held at the scroll's bottom covers nothing that cannot scroll
     // out from under it; at the end the newest row sits above it (activity.dock.spec.ts).
     expect(dock).toMatch(/position: sticky;/);
     expect(dock).toMatch(/inset-block-end: 0;/);
-    // The log takes the height above the dock (and below the Details panel when it is open on a narrow pane), so a
-    // short log still leaves the box at the bottom.
-    expect(rule('.activity')).toMatch(/grid-template-rows: minmax\(0, 1fr\) auto;/);
-    expect(rule('.activityDetails')).toMatch(/grid-template-rows: auto minmax\(0, 1fr\) auto;/);
+    // Inspecting keeps the thread above the dock in column 1 and the inspector beside it in column 2.
+    expect(rules('.activity[data-inspecting]')).toMatch(/grid-template-rows: minmax\(0, 1fr\) auto;/);
   });
 });

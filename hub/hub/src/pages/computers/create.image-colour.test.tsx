@@ -29,18 +29,17 @@ describe('Get a computer: image, colour and SSH key', () => {
     expect(within(d).queryByRole('textbox', { name: strings['create.image'] })).toBeNull();
     const plate = within(within(d).getByRole('group', { name: strings['create.sum.label'] }));
     expect(plate.getByText(strings['create.imageFixed'])).toBeInTheDocument();
-    expect(plate.getByText(strings['create.image'])).toBeInTheDocument();
     expect(within(d).queryByRole('switch', { name: /cache/i })).toBeNull();
     expect(within(d).getByRole('switch', { name: strings['create.kvm'] })).toBeInTheDocument();
     expect(within(d).getByText(strings['create.kvmHelp'])).toBeInTheDocument();
   });
 
-  it('a colour change is counted under More options, where it sits', async () => {
+  it('a colour change sits with the name and is not counted under More options', async () => {
     const d = await openCreate();
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
     const group = within(d).getByRole('radiogroup', { name: strings['create.color'] });
     const free = within(group).getAllByRole('radio').find((r) => !(r as HTMLInputElement).checked)!;
     await userEvent.click(free);
-    expect(within(d).getByText(/^1 options? changed/)).toBeInTheDocument();
+    expect(within(d).queryByText(/^1 options? changed/)).toBeNull();
+    expect(within(d).getByText(strings['create.moreWhat'])).toBeInTheDocument();
   });
 });

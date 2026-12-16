@@ -3,38 +3,38 @@
  Computers             │ Choose plan
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ n12 is on Small. Pick a bigger plan for it:
- Demo                  │
- Vault                 │ New plan
-                       │ (•) Medium · $29.00 / month
-On atlas ▾             │     ×10 the free AI allowance
- Programs              │ ( ) Large · $59.00 / month
- Schedules             │     ×20 the free AI allowance
- Scripts               │
- Logs                  │ Upgrades can't be undone: n12 can't move back to a smaller plan later.
- Tunnels               │ What an upgrade does
- Notes                 │
- AI                    │
- VMs                   │
+ Email               3 │
+ Domains               │   ↑ New plan                                                                  Price
+ Board                 │   Pro                                                                         $25.00 / month
+ Demo                  │   n12 is on Plus. Pick a bigger plan for it.
+ Vault                 │   ×5 the free AI allowance
                        │
-Account                │
-▌Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
+On atlas ▾             │
+ Programs              │ Computers                                                                                   30
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │ vCPU cores                                                                                   6
+ Logs                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │ Memory                                                                                   16 GB
+ Notes                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │ Disk                                                                                    200 GB
+ VMs                   │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Disk speed                                                                           800 MiB/s
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Network                                                                               200 Mbps
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Snapshots per computer                                                                     100
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+Account                │ Custom computer URLs                                                                       250
+▌Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ Bot URLs                                                                                   250
+ Keys and tokens       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ Free AI                                                                                     5×
+ Notifications      26 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Account               │
-                       │
+                       │ Upgrades can't be undone: n12 can't move back to a smaller plan later. What an upgrade does
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                               [Cancel]   Next
+hub.example.test       │                                                                               [Cancel]   Next
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

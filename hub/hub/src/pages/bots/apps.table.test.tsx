@@ -62,28 +62,43 @@ const sent = (action: string) => W.sent.filter((x) => x.vars.action === action);
 describe('At a glance', () => {
   it('names the apps, what waits on the person, and the people and chats over every app', async () => {
     await apps();
-    const g = await sectionOf(strings['apps.glance.title']);
-    const fact = (label: string) => g.getByText(label).closest('div')?.textContent ?? '';
+    const sec = await sectionOf(strings['chan.title']);
+    // Counts are folded into the section description (no 4-tile box-in-box Connections grid).
+    expect(screen.queryByRole('heading', { name: strings['apps.glance.title'] })).toBeNull();
     // Support chat (Telegram, privacy on: 1 wait), Team workspace (Slack, no owner: 1 wait), Community server (paused: none).
-    expect(fact(strings['apps.glance.apps'])).toBe(`${strings['apps.glance.apps']}3`);
-    expect(fact(strings['apps.glance.waiting'])).toBe(`${strings['apps.glance.waiting']}2`);
-    expect(fact(strings['apps.glance.people'])).toBe(`${strings['apps.glance.people']}4`);
-    expect(fact(strings['apps.glance.chats'])).toBe(`${strings['apps.glance.chats']}3`);
+    expect(
+      sec.getByText(
+        [
+          fill(strings['apps.meta.apps_other'], { count: 3 }),
+          fill(strings['apps.meta.waiting_other'], { count: 2 }),
+          fill(strings['apps.meta.people_other'], { count: 4 }),
+          fill(strings['apps.meta.chats_other'], { count: 3 }),
+        ].join(' · '),
+      ),
+    ).toBeInTheDocument();
   });
 
-  it('while the Bot has its apps paused: "all paused", nothing waits, and the pause is said once in the Apps notices', async () => {
+  it('while the Bot has its apps paused: "all paused", nothing waits, and no duplicate pause banner', async () => {
     await apps('channelsPaused');
-    const g = await sectionOf(strings['apps.glance.title']);
-    expect(g.getByText(fill(strings['apps.glance.appsPaused'], { count: 3 }))).toBeInTheDocument();
-    expect(g.getByText(strings['apps.glance.waitingNone'])).toBeInTheDocument();
-    expect((await sectionOf(strings['chan.title'])).getByText(strings['chan.pausedAll'])).toBeInTheDocument();
-    expect(screen.getAllByText(strings['chan.pausedAll'])).toHaveLength(1);
+    const sec = await sectionOf(strings['chan.title']);
+    expect(
+      sec.getByText(
+        [
+          fill(strings['apps.meta.appsPaused_other'], { count: 3 }),
+          fill(strings['apps.meta.people_other'], { count: 4 }),
+          fill(strings['apps.meta.chats_other'], { count: 3 }),
+        ].join(' · '),
+      ),
+    ).toBeInTheDocument();
+    expect(sec.queryByText(/waiting for you/)).toBeNull();
+    expect(screen.queryByText(strings['chan.pausedAll'])).toBeNull();
   });
 
   it('while the Bot has its apps paused but they still read as running, nothing waits either (the tab badge says the same)', async () => {
     await apps('channelsPausedBot');
-    const g = await sectionOf(strings['apps.glance.title']);
-    expect(g.getByText(strings['apps.glance.waitingNone'])).toBeInTheDocument();
+    const sec = await sectionOf(strings['chan.title']);
+    expect(sec.getByText(new RegExp(fill(strings['apps.meta.appsPaused_other'], { count: 3 })))).toBeInTheDocument();
+    expect(sec.queryByText(/waiting for you/)).toBeNull();
   });
 
   it('is not shown without apps', async () => {
@@ -111,7 +126,8 @@ describe('the Apps table', () => {
       // rule 19: the app's own mark right before its name
       expect(cells[1]?.querySelector('svg')?.nextSibling?.textContent?.trim()).toBe(strings[`chan.kind.${w.kind}`]);
     }
-    expect(screen.queryByText(/people · /)).toBeNull();
+    // The rows carry no meta line (the section's counts line above the table is its own).
+    expect(t.queryByText(/people · /)).toBeNull();
     // the header words are words: the drawer's People and Chats stay the only buttons of those names
     expect(t.queryAllByRole('button', { name: /^(People|Chats)$/ })).toEqual([]);
   });

@@ -19,6 +19,7 @@ import { useFieldLock } from './lock';
 export type { ColorPickerProps } from './ColorPicker';
 export { PRESET_COLORS, randomPresetColor, normalizeHexColor };
 
+/** Terminal ColorPicker — choose a swatch or type a complete hexadecimal colour. */
 export const ColorPicker: typeof Web.ColorPicker = ({ label, labelHidden, value, onChange, description, errorMessage, presets = PRESET_COLORS, accepts, isDisabled: disabledProp }) => {
   const t = useStrings(strings);
   const names: Readonly<Record<string, string>> = strings;

@@ -40,6 +40,17 @@ const scrollDown = () => {
   });
 };
 
+describe('Fab quiet', () => {
+  it('a page with one accent already (header.primaryQuiet) floats its action as the secondary button', async () => {
+    await mount(<Fab quiet action={{ label: 'New note', onPress: () => undefined }} />);
+    expect(document.querySelector('[data-hub-fab] button')?.getAttribute('data-variant')).toBe('secondary');
+  });
+  it('without it the floating action is the primary', async () => {
+    await mount(<Fab action={{ label: 'New note', onPress: () => undefined }} />);
+    expect(document.querySelector('[data-hub-fab] button')?.getAttribute('data-variant')).toBe('primary');
+  });
+});
+
 describe('Fab glyph', () => {
   it('a create ("New …") shows the plus', async () => {
     await mount(<Fab action={{ label: 'New note', onPress: () => undefined }} />);
@@ -97,6 +108,14 @@ describe('Fab collapse: only when the glyph names the action', () => {
     await mount(<Fab action={{ label: 'New key', onPress: () => undefined }} />);
     scrollDown();
     expect(isSmall()).toBe(true);
+  });
+
+  it('decorative marks replace a named glyph and stay with their label on scroll', async () => {
+    await mount(<Fab action={{ label: 'Add funds', glyph: 'dollar', marks: <svg />, onPress: () => undefined }} />);
+    scrollDown();
+    expect(isSmall()).toBe(false);
+    expect(glyphOf()).toBeUndefined();
+    expect(document.querySelector('[data-hub-fab] button')).toHaveAccessibleName('Add funds');
   });
 
   it('an own glyph other than the arrow collapses', async () => {

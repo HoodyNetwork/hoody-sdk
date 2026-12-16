@@ -81,7 +81,7 @@
   },
   "/api/v1/auth/tokens/{id}": {
    "put": {
-    "operationId": "api_updateAuthTokenPatch",
+    "operationId": "api_updateAuthToken",
     "summary": "Update auth token",
     "tags": [
      "api:Auth Tokens"
@@ -114,7 +114,7 @@
     ]
    },
    "patch": {
-    "operationId": "api_updateAuthTokenPatch_patch",
+    "operationId": "api_updateAuthTokenPatch",
     "summary": "Update auth token",
     "tags": [
      "api:Auth Tokens"
@@ -145,7 +145,7 @@
       "bearerAuth": []
      }
     ],
-    "x-original-operation-id": "api_updateAuthTokenPatch"
+    "x-original-operation-id": "api_updateAuthToken"
    }
   },
   "/api/v1/users/auth/login": {
@@ -561,7 +561,7 @@
   },
   "/{path}": {
    "post": {
-    "operationId": "exec_executeScript_post",
+    "operationId": "exec_executeScriptPost",
     "summary": "Execute Script (POST)",
     "tags": [
      "exec:Script Execution"
@@ -598,7 +598,6 @@
       }
      }
     },
-    "x-original-operation-id": "exec_executeScript",
     "servers": [
      {
       "url": "https://{projectId}-{computerId}-exec-{serviceIndex}.{server}.computers.hoody.com"

@@ -159,7 +159,8 @@ describe('New script flow, Where: the address shown', () => {
     await user.clear(address);
     await user.type(address, '/probe');
     expect(await screen.findByText(/exec-1\.example\/probe$/, undefined, SLOW)).toBeTruthy();
-    expect(screen.getByText(strings['address.where'])).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: `About ${strings['new.address']}` }));
+    expect(await screen.findByText(strings['address.where'])).toBeTruthy();
     expect(screen.getByRole('button', { name: fill('address.copyWhat', { what: strings['new.address'] }) })).toBeTruthy();
   });
 

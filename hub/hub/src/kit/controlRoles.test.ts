@@ -35,11 +35,11 @@ const ALIASES = Object.entries(ROLES).flatMap(([name, value]) => (oldOf(value) ?
 const TODAY: Record<string, string> = {
   '--ctl-h': '40px',
   '--sp-3': '12px',
-  '--hx-field-line': '#7a7a7a',
-  '--hx-switch-line': '#7a7a7a',
+  '--hx-field-line': '#787575',
+  '--hx-switch-line': '#787575',
   '--hx-field-bg': 'var(--hx-input-bg)',
-  '--hx-ink': '#272727',
-  '--hx-fill': '#f2f2f2',
+  '--hx-ink': '#101010',
+  '--hx-fill': '#eae9e8',
   '--hx-muted': 'var(--hx-muted-text)',
 };
 
@@ -122,6 +122,11 @@ describe('control role tokens', () => {
         for (const name of Object.keys(ROLES)) {
           if (!decls.has(name)) continue;
           if (file === TOKENS && rule.selector.trim() === ':root' && rule.parent?.type === 'root') continue;
+          if (file === TOKENS && rule.selector === '[data-tb-size]' && name === '--ctl-h-md') {
+            expect(decls.get('--group-control-h')).toBe('var(--tb-ctl-h)');
+            expect(decls.get(name)).toBe('var(--group-control-h)');
+            continue;
+          }
           const old = oldOf(ROLES[name]!);
           if (old === null || !decls.has(old) || decls.get(name) !== `var(${old})`) stray.push(`${path.relative(SRC, file)} ${rule.selector} ${name}`);
         }

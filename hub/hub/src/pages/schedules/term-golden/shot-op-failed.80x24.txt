@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- 15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
+ ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- sync-photos  ✗ Failed · exit 1                           [Edit] [Run now] [⋯]█
-  Command                                                                     █
+ sync-photos  ✗ Failed · exit 1                                            [⋯]█
+ Command                                                                      █
                                                                               █
- │ ✗ This didn't go through                                                   █
- │   It's paused, so it can't run now.                                        █
- │   [Hide this note]                                                         █
+ ✗ Run now didn't go through It's paused, so it can't run now. Dismiss        █
                                                                               █
- Schedule     Every 15 minutes                                                ▀
- Status       [■ on ]
- Next run     in 8 minutes · 17:08 · your 09:08
- Last result  Failed · exit 1
-              rclone: Failed to sync: couldn't connect to remote:photos (dial
-              tcp: i/o timeout)
-              See output
+ ✗ Failed · exit 1 19 days ago See output                                     █
+ rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o     █
+ timeout)
+
+ Schedule                                                     Every 15 minutes
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Status                          [■ on ]
+
 
  Next 5 runs
  Times are in the computer's time zone.
- in 8 minutes · 17:08 · your 09:08
+ in 8 minutes                                                            17:08
+ ─────────────────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

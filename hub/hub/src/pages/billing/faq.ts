@@ -8,6 +8,8 @@ type T = Translate<typeof strings>;
 
 export function pageFaq(t: T): {
   items: FaqItem[];
+  /** The Plans view's questions: choosing, Free, what runs, paying, trust; then the plan answers the wallet shares. */
+  plans: FaqItem[];
   byId: Record<'addFunds' | 'stopTracking' | 'autoRenew' | 'retrySafe' | 'upgrade' | 'freeServer' | 'aiAllowance' | 'walletCredit', FaqItem>;
 } {
   const items = [
@@ -19,9 +21,16 @@ export function pageFaq(t: T): {
     { id: 'freeServer', q: t('faq.freeServer.q'), a: t('faq.freeServer.a') },
     { id: 'aiAllowance', q: t('faq.aiAllowance.q'), a: t('faq.aiAllowance.a') },
     { id: 'walletCredit', q: t('faq.walletCredit.q'), a: t('faq.walletCredit.a') },
+    { id: 'planShared', q: t('faq.planShared.q'), a: t('faq.planShared.a') },
+    { id: 'planFree', q: t('faq.planFree.q'), a: t('faq.planFree.a') },
+    { id: 'planRun', q: t('faq.planRun.q'), a: t('faq.planRun.a') },
+    { id: 'planPay', q: t('faq.planPay.q'), a: t('faq.planPay.a') },
+    { id: 'planData', q: t('faq.planData.q'), a: t('faq.planData.a') },
   ];
+  const at = (id: string) => items.find((i) => i.id === id)!;
   return {
     items,
+    plans: ['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData'].map(at),
     byId: {
       addFunds: items[0]!,
       stopTracking: items[1]!,

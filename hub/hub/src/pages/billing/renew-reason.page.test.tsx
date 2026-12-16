@@ -69,16 +69,21 @@ beforeEach(() => {
   fake.freeHold = () => undefined;
 });
 
-/** The n-th renewable row: its auto-renew switch and the row it sits in. */
+/** The n-th renewable row in the subscriptions list (carrying a ⋯ menu). */
 async function nthRow(n: number) {
-  const all = await screen.findAllByRole('switch', { name: /auto-renew for/i });
+  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+  const all = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
   expect(all.length).toBeGreaterThan(n);
-  const sw = all[n] as HTMLElement;
-  const row = (sw.closest('tr') ?? sw.closest('[role="row"]')) as HTMLElement;
-  expect(row).not.toBeNull();
-  return { sw, row };
+  return all[n] as HTMLElement;
 }
 const firstRow = () => nthRow(0);
+
+/** Clicks the auto-renew item inside the row's ⋯ menu. */
+async function clickRenew(row: HTMLElement) {
+  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+  const menu = await screen.findByRole('menu');
+  await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['subs.renewOn'], 'i') }));
+}
 
 /** Opens the row's ⋯ menu and returns its text with the auto-renew item's state. */
 async function renewItem(row: HTMLElement) {
@@ -101,7 +106,7 @@ function onlyReason(text: string, want: keyof typeof REASONS) {
 describe('auto-renew menu item: disabled reason', () => {
   it('an enabled item says no reason', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
-    const { row } = await firstRow();
+    const row = await firstRow();
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(false);
     for (const words of Object.values(REASONS)) expect(text).not.toContain(words);
@@ -110,8 +115,8 @@ describe('auto-renew menu item: disabled reason', () => {
   it("this row's change being sent: still being saved", async () => {
     fake.run.mockImplementation(() => new Promise(() => undefined));
     await renderPage(page, { path: '/billing?view=wallet' });
-    const { sw, row } = await firstRow();
-    await userEvent.click(sw);
+    const row = await firstRow();
+    await clickRenew(row);
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(1));
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(true);
@@ -121,8 +126,8 @@ describe('auto-renew menu item: disabled reason', () => {
   it("this row's answer unknown: may have gone through", async () => {
     fake.run.mockResolvedValue({ outcome: 'pending' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const { sw, row } = await firstRow();
-    await userEvent.click(sw);
+    const row = await firstRow();
+    await clickRenew(row);
     await screen.findByText(strings.renewUnknown);
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(true);
@@ -132,7 +137,7 @@ describe('auto-renew menu item: disabled reason', () => {
   it('a hold core kept from an earlier visit: may have gone through, before anything is pressed', async () => {
     fake.renewPending = true;
     await renderPage(page, { path: '/billing?view=wallet' });
-    const { row } = await firstRow();
+    const row = await firstRow();
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(true);
     onlyReason(text, 'unknown');
@@ -143,25 +148,24 @@ describe('auto-renew menu item: disabled reason', () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' }).mockImplementationOnce(() => new Promise(() => undefined));
     await renderPage(page, { path: '/billing?view=wallet' });
     const a = await nthRow(0);
-    await userEvent.click(a.sw);
+    await clickRenew(a);
     await screen.findByText(strings.renewUnknown);
     // The hold is freed elsewhere: core holds nothing now, but A's own answer is still unknown on this page.
     act(() => fake.freeHold());
     const b = await nthRow(1);
-    await waitFor(() => expect(b.sw).toBeEnabled());
-    await userEvent.click(b.sw);
+    await clickRenew(b);
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(2));
-    const ofA = await renewItem(a.row);
+    const ofA = await renewItem(a);
     expect(ofA.disabled).toBe(true);
     onlyReason(ofA.text, 'unknown');
-    const ofB = await renewItem(b.row);
+    const ofB = await renewItem(b);
     expect(ofB.disabled).toBe(true);
     onlyReason(ofB.text, 'busy');
   });
 
   it("a suspended account: the suspended words, not a lock's", async () => {
     await renderPage(page, { state: 'banned', path: '/billing?view=wallet' });
-    const { row } = await firstRow();
+    const row = await firstRow();
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(true);
     onlyReason(text, 'banned');

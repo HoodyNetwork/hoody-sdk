@@ -3,38 +3,38 @@
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
- Board                 │  │ You're a Creator for a month when, before it began, 11 or more customers you referred    │
- Demo                  │  │ earned you credit that wasn't all reversed. The Creator share applies to purchases and   │
- Vault                 │  │ renewals activated in a month you're a Creator; a prepaid term keeps the share of the    │
-                       │  │ month it was activated.                                                                  │
-On atlas ▾             │  │ Credit already earned never changes with your level.                                     │
- Programs              │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Schedules             │
+ Email               3 │
+ Domains               │  ── People you invited ──────────────────────────────────────────────────────────────────────
+ Board                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  Signed up ⓘ                     7
+                       │  used one of your codes
+On atlas ▾             │
+ Programs              │  Paying ⓘ                        Fewer than 3
+ Schedules             │  made a qualifying payment
  Scripts               │
- Logs                  │  ── People you invited ──────────────────────────────────────────────────────────────────────
- Tunnels               │  One or two people show as "Fewer than 3"; from 3 the exact number shows.
- Notes                 │  Never who.
- AI                    │  Signed up                 Paying                       Active
- VMs                   │  7                         Fewer than 3                 Fewer than 3
-                       │  used one of your codes    made a qualifying payment    earned you credit recently
-Account                │
- Plans & Billing       │
-▌Referrals             │  ── Monthly ─────────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │  The last 12 months, including credit still on hold. Months without
- API                   │  earnings are not listed.
- Notifications      26 │                                                                         3 months  [↻ Refresh]
- Account               │
-                       │    Month                                                  Earned                  Reversed
- + Rent servers        │    Oct 2026                                                $6.40                     $0.00
- Guide                 │    Sep 2026                                                $9.00                     $0.00   ▄
- Support               │    Jul 2026                                                $5.00                     $0.00   █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
+ Logs                  │  Active ⓘ                        Fewer than 3
+ Tunnels               │  earned you credit recently
+ Notes                 │
+ AI                    │  You see totals only. For privacy, one or two people appear as “Fewer than 3”.
+ VMs                   │
+                       │
+                       │  ── Monthly ─────────────────────────────────────────────────────────────────────────────────
+                       │  Last 12 months, including credit still on hold. Reversals are separate.
+                       │  Months without earnings are not listed.
+                       │                                                                         3 months  [↻ Refresh]
+                       │
+Account                │    Month                                                 Earned                   Reversed
+ Plans & Billing       │    Oct 2026                                               $6.40                      $0.00
+▌Referrals             │    Sep 2026                                               $9.00                      $0.00
+ Keys and tokens       │    Jul 2026                                               $5.00                      $0.00   █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
                        │  Questions                                                                                   █
-                       │  ▸ How much do I earn?                                                                       █
-                       │  ▸ What doesn't count?                                                                       █
-                       │  ▸ How long do I earn from each person?                                                      ▀
+ + Rent servers        │  ▸ How much do I earn?                                                                       █
+ Guide                 │  ▸ What doesn't count?                                                                       █
+ Support             2 │  ▸ How long do I earn from each person?                                                      ▀
                        │  ▸ Do bare metal and prepaid purchases work differently?
-                       │  ▾ When can I use my credit?
+hub.example.test       │  ▾ When can I use my credit?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

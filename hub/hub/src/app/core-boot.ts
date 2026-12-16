@@ -30,6 +30,7 @@ import { LATENCY_MS, bootPageOrder, fixtureStore, loadCoreRules } from './fixtur
 
 export type CoreBoot = 'render' | 'leaving' | 'maintenance';
 
+/** Starts the shared services needed by the interactive app. */
 export async function bootCore(pageIds: readonly string[]): Promise<CoreBoot> {
   if (__HUB_FIXTURES__) {
     let shown = fixtureStore.get();

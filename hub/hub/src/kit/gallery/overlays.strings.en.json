@@ -190,5 +190,9 @@
   "act.connect": "Connect",
   "btn.browse": "Browse (920)",
   "browse.title": "A browse dialog",
-  "browse.body": "The widest popover: a rail of kinds beside two columns of tiles (the Board's Add a program). 920 px, never past the screen; a sheet on a phone."
+  "browse.body": "The widest popover: a rail of kinds beside two columns of tiles (the Board's Add a program). 920 px, never past the screen; a sheet on a phone.",
+  "btn.pinned": "Choose a realm",
+  "pinned.title": "Choose a realm",
+  "pinned.list": "Realms",
+  "pinned.chosen": "{{name}} is chosen."
 }

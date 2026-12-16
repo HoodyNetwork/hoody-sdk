@@ -1,7 +1,7 @@
 // Work: the tasks (delegate sessions) the Bot opened, what each is doing and what it waits on.
 // Stop asks first (with "also close it"); one stop at a time, and an unknown outcome shows only
 // "Check again" until the state is read back, never a second Stop.
-import { AnatomySection, Checkbox, ConfirmDialog, DataTable, EmptyState, OutcomeBanner, Skeleton, StatusPill, TextButton, createColumnHelper, statusPillMetrics, formatRelative, useDataView, useSearchParam, useStrings, type RowActionEntry, type Tone } from '@kit';
+import { Stack, AnatomySection, Checkbox, ConfirmDialog, DataTable, EmptyState, Facts, formatNumber, OutcomeBanner, Skeleton, StatusPill, TextButton, When, createColumnHelper, statusPillMetrics, formatRelative, useDataView, useSearchParam, useStrings, type RowActionEntry, type Tone } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { heldAttempt, type Change, type Computer, type Delegate, type FinishedList } from '../data';
 import { plainLine, scrubSecrets } from '../logic';
@@ -43,7 +43,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   const where = useCallback((d: Delegate) => computers.find((x) => x.id === d.computerId)?.name ?? '', [computers]);
 
   const started = useMemo(
-    () => col.accessor('startedAt', { header: t('work.col.started'), meta: { width: '110px', priority: 3, size: 'fit', fitText: (d: Delegate) => formatRelative(d.startedAt) }, cell: (c) => formatRelative(c.getValue()) }),
+    () => col.accessor('startedAt', { header: t('work.col.started'), meta: { width: '110px', priority: 3, size: 'fit', fitText: (d: Delegate) => formatRelative(d.startedAt) }, cell: (c) => <When at={c.getValue()} /> }),
     [t],
   );
   const columns = useMemo(
@@ -113,7 +113,8 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   };
   // The dialog is bound to its task: once that task is not in this Bot's open list (another Bot shown, the task gone),
   // it is not drawn.
-  const asking = target !== null && open.some((d) => d.sessionId === target);
+  const task = open.find((d) => d.sessionId === target);
+  const asking = task !== undefined;
   // Its task left the list and no stop of it is out: the ask is forgotten, so the task coming back (a switch back to
   // this Bot) never brings the dialog back unasked.
   useEffect(() => {
@@ -142,7 +143,7 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
   ];
 
   return (
-    <div className={s.tabBody}>
+    <Stack gap={6}>
       <AnatomySection
         id="bot-work"
         title={t('work.title')}
@@ -154,7 +155,15 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
             <OutcomeBanner kind={leftRefusal} error={{ outcome: leftRefusal, code: stop.code }} attempt={leftRefusal} onDismiss={() => stop.reset()} />
           ) : undefined
         }
-      />
+      >
+        {!loading && !error && !unknown && open.length > 0 ? (
+          <Facts layout="spec" featured={3} label={t('work.title')} items={[
+            { label: t('work.waits'), value: formatNumber(open.filter((d) => d.state === 'waiting').length) },
+            { label: t('work.running'), value: formatNumber(open.filter((d) => d.state === 'working').length) },
+            { label: t('work.open'), value: formatNumber(open.length) },
+          ]} />
+        ) : null}
+      </AnatomySection>
       <DataTable
         fill={false}
         label={t('work.title')}
@@ -205,8 +214,9 @@ export function WorkTab({ delegates, computers, stop, canStop, finished, loading
         onCheck={() => stop.readBack()}
         onConfirm={go}
       >
+        {task && <Facts layout="spec" columns={1} items={[{ label: t('work.target'), value: plainLine(scrubSecrets(task.title), 80) }]} />}
         <Checkbox label={t('work.alsoClose')} isSelected={closeToo} onChange={setCloseToo} />
       </ConfirmDialog>
-    </div>
+    </Stack>
   );
 }

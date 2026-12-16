@@ -2,7 +2,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ContextLine, Facts, Monogram, StatStrip, StatusPill, Tag } from './Display';
+import { Combobox, Select } from '../forms/Select';
+import { ContextLine, factControls, Facts, Monogram, StatStrip, StatusPill, Tag } from './Display';
+
+it('recognises memoized fields in a fact so the control warning still fires', () => {
+  const props = { label: 'Place', options: [], value: undefined, onChange: () => {} };
+  expect(factControls([{ label: 'A', value: <Select {...props} /> }, { label: 'B', value: <Combobox {...props} /> }])).toEqual([
+    { label: 'A', control: 'Select' },
+    { label: 'B', control: 'Combobox' },
+  ]);
+});
 
 describe('ContextLine', () => {
   it('reads realm · computer · server, each a link when it has an href, state spoken', () => {
@@ -47,12 +56,16 @@ describe('StatusPill', () => {
           Running
         </StatusPill>
         <StatusPill tone="accent" live>
+          Live by default
+        </StatusPill>
+        <StatusPill tone="accent" dot={false} live>
           New
         </StatusPill>
       </>,
     );
     const dots = [...container.querySelectorAll('[aria-hidden="true"]')];
-    expect(dots).toHaveLength(2);
+    expect(dots).toHaveLength(3);
+    expect(dots[2]?.className).toMatch(/dotLive/);
     expect(dots[0]?.className).toMatch(/dotLive/);
     expect(dots[1]?.className).not.toMatch(/dotLive/);
     expect(screen.getByText('On the list').textContent).toBe('On the list');

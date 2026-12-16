@@ -3,38 +3,38 @@
 ▌Computers             │  Projects group your computers. Each computer is in one project.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search projects                                                 [↻ Refresh]  More actions ▾
- Vault                 │
+ Email               3 │
+ Domains               │    Keep work separate           │  Choose a realm              │  Share a project
+ Board                 │    Use a project for each       │  A new project joins the     │  Set teammates’ roles in
+ Demo                  │    client, app or               │  realm selected at the       │  People. Access rules
+ Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
+                       │    can run on different         │  realm see only what’s in    │  programs by address.
+On atlas ▾             │    servers.                     │  it.                         │
+ Programs              │  / Search projects                                                 [↻ Refresh]  More actions ▾
+ Schedules             │
+ Scripts               │
+ Logs                  │  ✗ Projects
+ Tunnels               │    The server had a problem. Try again in a moment.
+ Notes                 │    [Try again]
+ AI                    │    ▸ Details
+ VMs                   │
                        │
-On atlas ▾             │  ✗ Projects
- Programs              │    The server had a problem. Try again in a moment.
- Schedules             │    [Try again]
- Scripts               │    ▸ Details
- Logs                  │
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What does a new computer come with?
+                       │
+                       │  Questions
+                       │  ▸ What does a new computer come with?
                        │  ▸ What are realms and projects?
-Account                │  ▸ Who can open my computer's programs?
- Plans & Billing       │  ▸ How does the firewall work, and what does No internet block?
- Referrals             │  ▸ How do I use a computer as a proxy, and what is an exit?
- Keys and tokens       │  ▸ How do I use my own domain for a web address?
- API                   │  ▸ How do I get a shell on my computer?
- Notifications      26 │  ▸ What is the difference between a snapshot and a zip backup?
- Account               │
-                       │
- + Rent servers        │
+                       │  ▸ What does First project mean?
+Account                │  ▸ How do People and Access rules work together?
+ Plans & Billing       │  ▸ What can I do in a project shared with me?
+ Referrals             │  ▸ Why is a project marked “Not in this realm”?
+ Keys and tokens       │  ▸ Who can open my computer's programs?
+ API                   │  ▸ How does the firewall work, and what does No internet block?
+ Notifications      26 │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Account               │  ▸ How do I use my own domain for a web address?
+                       │  ▸ How do I get a shell on my computer?
+ + Rent servers        │  ▸ What is the difference between a snapshot and a zip backup?
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

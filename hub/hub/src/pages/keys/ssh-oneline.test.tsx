@@ -12,8 +12,8 @@ import strings from "./strings.en.json";
 const MARK = "FAKEnotAkey";
 const line = (n: number): string => `${MARK}LINE${n}`.padEnd(70, "x");
 const LAST = `${MARK}LAST==`;
-const PUB = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ana@laptop";
-const PUB2 = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABFakeFixtureKeyOnly1111111111111111 ana@desk";
+const PUB = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop";
+const PUB2 = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAHRWp00FakeFixtureKeyOnly1111111111111111 ana@desk";
 // The exact shape: the .pub line, then the private key's body with no armour lines.
 const SHAPE = [PUB, line(1), line(2), line(3), LAST].join("\n");
 const box = () => screen.getByLabelText(strings["ssh.field"]) as HTMLTextAreaElement;

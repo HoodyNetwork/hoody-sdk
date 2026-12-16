@@ -1,3 +1,4 @@
+// Checks the records retained for unresolved changes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ATTEMPT_PREFIX, changesFit, heldRecord,

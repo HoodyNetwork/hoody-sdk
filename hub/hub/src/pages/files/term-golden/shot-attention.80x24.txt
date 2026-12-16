@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ○ DE ember · █ Acme client ▾ /         [New folder] [Upload]
+ [Up one folder] │ ○ DE ember · █ Acme client ▾ /
 
  ! Files can't tell whether ember is running. See its state in Computers.
    Open in Computers

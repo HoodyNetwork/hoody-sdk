@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Idle                                              [Bot settings] [⋯]█
-   SG atlas    Hoody Free  · Allow everything is off +2                       █
+ Chief  ● Idle                                                  [Settings] [⋯]█
+ SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps        █
                                                                               █
-  Activity   Link and keys   Chat apps 2 waiting   Work 2 open                █
- ───────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────█
+  Messages   Tasks · 2   Chat apps · 2   Link and keys                        █
+ ───────────────────────────────────────━━━━━━━━━━━━━━━───────────────────────█
                                                                               █
-  ── At a glance ──────────────────────────────────────────────────────────── █
-  Link                   ✗ Frozen                                             █
-  Keys                   3 of 20 ██░░░░░░░░                                   █
-  Limits                 60 / min per key, 120 / min in all                   █
-  Other websites (CORS)  Allowed                                              █
+  ── Access by link ───────────────────────────────────────────────────────── █
+                                                                              █
+    Bot address ✗ Frozen                                     ⧉ Copy address   █
+    The account has an unpaid balance. Only Hoody can unfreeze a link:
+    write to Support.
+    Contact support
+    https://chief-shop-bot.hoody.bot
 
-  Why it is frozen       The account has an unpaid balance. Only Hoody can
-                         unfreeze a link: write to Support.
+    1  Turn the link on
+       Blocked
+    2  Create a key for each person or program
+       ✓ 1 active key
+    3  Share the address for their tool
+       Frozen
 
-
-  ── Keys ─────────────────────────────────────────────────  + New key  [⋯] ─
-  Whoever holds a key can use this Bot through its link. Give each person
-  or program its own.
-    Key                          Prefix           State
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

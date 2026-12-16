@@ -55,6 +55,20 @@ const place = () => document.querySelector('[data-empty-place]')?.getAttribute('
 describe('DataTable empty slot: the frame place is a list pane\'s only', () => {
   afterEach(cleanup);
 
+  it.each(['compact', 'sm'] as const)('marks the %s empty slot and preserves the table layout', async (size) => {
+    for (const fill of [false, true]) {
+      await mount(<DataTable label="Rows" data={[]} columns={COLUMNS} getRowId={(r) => r.id} fill={fill} empty={<EmptyState title="Nothing yet" size={size} body="Only the first page is available." />} />);
+      const state = screen.getByText('Nothing yet').closest(`[data-empty-${size}]`);
+      expect(state).toHaveAttribute(`data-empty-${size}`);
+      if (size === 'sm') expect(state).toHaveTextContent('Only the first page is available.');
+      expect(state).not.toBeNull();
+      expect(state?.parentElement).toHaveAttribute('data-dataview-empty');
+      expect(state?.parentElement?.hasAttribute('data-fill')).toBe(fill);
+      expect(place()).toBeNull();
+      cleanup();
+    }
+  });
+
   it('a list pane\'s table: the empty card takes the frame', async () => {
     await mount(
       <ListPaneContext.Provider value={{ list: true }}>

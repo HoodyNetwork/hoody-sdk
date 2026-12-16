@@ -123,9 +123,9 @@ test('a narrow bar shows New folder and Find as icons with their names on a seco
   }
 });
 
-// A split pane at 1440 (about 560px): with the picker as the path's root, Up, the picker and a deep trail with
-// long names take the first line, in view, and the actions the second, in order: Find, then New folder, inside the bar.
-test('a 1440 split pane: a long deep trail stays in view, the actions take a second line, Find before New folder', async ({ page }) => {
+// A split pane at 1440 (about 560px): with the picker as the path's root, Up, the picker, a deep trail with
+// long names and the compact icon actions all stay on one bar line, in order: Find, then New folder, inside the bar.
+test('a 1440 split pane: a long deep trail and compact actions share one bar line, Find before New folder', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
   const pane = page.getByRole('region', { name: strings['pane.b'] });
@@ -133,9 +133,8 @@ test('a 1440 split pane: a long deep trail stays in view, the actions take a sec
   expectAllInView(await measure(page, strings['pane.b']));
   const bar = pane.locator('[class*="files-module__bar_"]');
   const [b, c, f, n] = await Promise.all([bar.boundingBox(), bar.locator('[class*="files-module__crumbs_"]').boundingBox(), pane.getByRole('button', { name: strings['action.find'], exact: true }).boundingBox(), pane.getByRole('button', { name: strings['action.newFolder'], exact: true }).boundingBox()]);
-  expect(b!.width).toBeLessThan(BAR_WIDTHS.fine.stack);
-  expect(f!.y).toBeGreaterThanOrEqual(c!.y + c!.height);
-  expect(c!.x + c!.width).toBeLessThanOrEqual(b!.x + b!.width + 1);
+  expect(b!.width).toBeGreaterThanOrEqual(BAR_WIDTHS.fine.stack);
+  expect(c!.x + c!.width).toBeLessThan(f!.x);
   expect(f!.x + f!.width).toBeLessThanOrEqual(n!.x);
   expect(n!.x + n!.width).toBeLessThanOrEqual(b!.x + b!.width + 1);
 });
@@ -193,9 +192,9 @@ test.describe('a split pane', () => {
     expectActionsInOrder(await barActions(page, strings['pane.b']), 28, m.box.width < BAR_WIDTHS.fine.stack);
   });
 
-  // Below `labels`, with the picker in the bar: Find and New folder show their icons (names kept), More
-  // is an icon, and the actions take the second line, in view and in order.
-  test('a 1440 split pane: Find, New folder and More are icons with their names, on a second line, in view and in order', async ({ page }) => {
+  // Below `labels` and above `stack`, with the picker in the bar: Find, New folder and More show their icons (names
+  // kept) on the same bar line as the crumbs, in view and in order.
+  test('a 1440 split pane: Find, New folder and More are icons with their names, on one line, in view and in order', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 800 });
     await gotoHub(page, `/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=${DEEP}`);
     const pane = page.getByRole('region', { name: strings['pane.b'] });
@@ -204,7 +203,7 @@ test.describe('a split pane', () => {
     expectAllInView(await measure(page, strings['pane.b']));
     const m = await barActions(page, strings['pane.b']);
     expect(m.box.width).toBeLessThan(BAR_WIDTHS.fine.labels);
-    expectActionsInOrder(m, 28, true);
+    expectActionsInOrder(m, 28, false);
   });
 });
 

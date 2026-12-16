@@ -1,6 +1,7 @@
-// The inspector: one schedule's facts, next runs, history and Advanced (the masked command).
+// The inspector: one schedule's facts, next runs, history and Advanced (the masked command). Its Edit and Run now are
+// the pane's sticky footer (RowActions ScheduleFooter, passed by the page as `detailFooter`); the rest is the header's ⋯.
 import {
-  Button, CodeBlock, CopyButton, Icon, useWipeOn, OutcomeBanner, DataTable, DetailBody, DetailHeader, ErrorState, Facts, Notice, NotifyHint, Row, Section, Skeleton, Stack, Switch, Tag, TextButton, When, createColumnHelper, useStrings,
+  Button, CodeBlock, CodeLine, CopyButton, Icon, IdChip, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, useStrings,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HistoryRun, useHistory, useReveal } from '../data';
@@ -8,17 +9,19 @@ import { mask, type SchedRow } from '../logic';
 import strings from '../strings.en.json';
 import { firstOutputLine, newestFailed } from './failLine';
 import { LastPill } from './LastPill';
+import { termNameCell } from './NameCell';
 import { OpNote } from './OpNote';
 import { headerParts } from './RowActions';
 import { SWITCH_SAYS_STATE } from './detailLook';
 import { type Op, isHeld, onOffUnknown } from './ops';
-import { type Zone, kindText, labelText, lastText, lastTone, nextText, runLine, scheduleText, tookText, whenText, type T } from './words';
+import { type Zone, exprText, kindText, labelText, lastText, lastTone, nextText, runFact, scheduleText, tookText, whenText, type T } from './words';
 
 export interface DetailProps {
   row: SchedRow;
   now: number;
   zone: Zone;
   op: Op | undefined;
+  /** Run now and Edit live in the pane's footer (RowActions ScheduleFooter); the inspector itself does not draw them. */
   onRun: (row: SchedRow) => void;
   onPause: (row: SchedRow, on: boolean) => void;
   onEdit: (row: SchedRow) => void;
@@ -80,39 +83,45 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
   );
   const columns = useMemo(
     () => [
-      hist.accessor('at', { header: t('hist.time'), cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone, row.sched.zone)} />, meta: { width: '176px' } }),
+      hist.accessor('at', {
+        header: t('hist.time'),
+        cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone, row.sched.zone)} />,
+        meta: { width: '176px', list: 'primary' },
+      }),
       hist.display({
         id: 'result',
         header: t('hist.result'),
-        cell: (c) => (
-          <Row gap={2}>
-            <LastPill tone={histTone(c.row.original.result)}>{histWord(t, c.row.original)}</LastPill>
-          </Row>
-        ),
+        meta: { list: 'status' },
+        cell: (c) => <LastPill tone={histTone(c.row.original.result)}>{histWord(t, c.row.original)}</LastPill>,
       }),
-      hist.display({ id: 'took', header: t('hist.took'), meta: { align: 'end', width: '120px', mono: true }, cell: (c) => (c.row.original.tookMs == null ? '' : tookText(t, c.row.original.tookMs)) }),
+      hist.display({
+        id: 'took',
+        header: t('hist.took'),
+        meta: { align: 'end', width: '120px', list: 'meta' },
+        cell: (c) => (c.row.original.tookMs == null ? null : tookText(t, c.row.original.tookMs)),
+      }),
     ],
     [t, now, zone, row.sched.zone],
   );
-  if (!row.can.history) return <Notice>{t('d.noHistory')}</Notice>;
+  if (!row.can.history) return <RowNote>{t('d.noHistory')}</RowNote>;
   if (history.isPending) return <Skeleton rows={3} variant="text" />;
-  if (history.error) return <ErrorState size="compact" title={t('d.histFailed')} onRetry={() => void history.refetch()} />;
+  if (history.error) return <ErrorState size="compact" title={t('d.histFailed')} error={history.error} onRetry={() => void history.refetch()} />;
   const runs = history.data?.runs ?? [];
-  // A note, as "No history for this one." above: an empty history is a fact about this schedule, not a place to start
-  // something (no picture, no bold title).
-  if (!runs.length) return <Notice>{t('d.noRuns')}</Notice>;
+  if (!runs.length) return <RowNote>{t('d.noRuns')}</RowNote>;
   const shown = all ? runs : runs.slice(0, SHOWN);
   return (
     <Stack gap={2}>
       <DataTable
         label={t('detail.history')}
+        density="compact"
         data={shown}
         columns={columns}
+        presentation={termNameCell ? 'auto' : 'list'}
         getRowId={(r) => r.id}
         bare
         fill={false}
         canExpand={(r) => r.result === 'failed' || r.result === 'lost'}
-        renderExpanded={(r) => (r.output ? <CodeBlock code={mask(r.output)} label={t('hist.output')} wrap lang="ansi" /> : <Notice>{t('hist.noOutput')}</Notice>)}
+        renderExpanded={(r) => (r.output ? <CodeBlock code={mask(r.output)} label={t('hist.output')} wrap lang="ansi" /> : <RowNote>{t('hist.noOutput')}</RowNote>)}
         {...(ask ? { openRow: ask } : {})}
         onRowOpened={opened}
       />
@@ -137,8 +146,6 @@ function Advanced({ row }: { row: SchedRow }) {
   const [text, setText] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   // Focus follows the swap: Show gives way to Hide and back, so the pressed button's place is not lost.
-  // Each one takes focus as it mounts (autoFocus), so no DOM read: the terminal Hub has none. Hide only ever
-  // mounts after Show was pressed; Show takes focus back only after Hide was pressed, never on first draw.
   const [backToShow, setBackToShow] = useState(false);
   // The revealed command is a secret: any context end (route, realm, sign-out, page hide) masks it again.
   useWipeOn(() => {
@@ -157,34 +164,45 @@ function Advanced({ row }: { row: SchedRow }) {
     } else setState('failed');
   };
   const what = row.src === 'loop' ? t('a.showPrompt') : row.src === 'curl' ? t('a.showRequest') : t('a.show');
+  const kit = row.src === 'curl' ? 'curl' : 'cron';
+  const exprMeaning = row.sched.expr ? exprText(t, kit, row.sched.expr) : null;
   return (
     <Stack gap={2}>
       <Facts
+        layout="spec"
         columns={1}
         items={[
-          ...(row.sched.expr ? [{ label: t('e.expr'), value: row.sched.expr, mono: true }] : []),
-          ...(row.ref.script ? [{ label: t('a.script'), value: String(row.ref.script), mono: true }] : []),
-          ...(row.ref.sid ? [{ label: t('a.session'), value: String(row.ref.sid), mono: true }] : []),
-          ...(row.ref.loop ? [{ label: t('a.id'), value: String(row.ref.loop), mono: true }] : []),
+          ...(row.sched.expr ? [{
+            label: t('e.expr'),
+            value: (
+              <Stack gap={1} align="end">
+                <CodeLine value={row.sched.expr} copyLabel={t('a.copyExpr')} />
+                {exprMeaning ? <RowNote>{exprMeaning}</RowNote> : null}
+              </Stack>
+            ),
+          }] : []),
+          ...(row.ref.script ? [{ label: t('a.script'), value: String(row.ref.script) }] : []),
+          ...(row.ref.sid ? [{ label: t('a.session'), value: <IdChip id={String(row.ref.sid)} /> }] : []),
+          ...(row.ref.loop ? [{ label: t('a.id'), value: <IdChip id={String(row.ref.loop)} /> }] : []),
         ]}
       />
       {text === null ? (
-        <Row gap={2}>
+        <Row gap={2} align="center">
           {/* eslint-disable-next-line jsx-a11y/no-autofocus -- only after Hide was pressed: focus returns to the button that replaced it */}
-          <Button autoFocus={backToShow} size="sm" busy={state === 'busy'} onPress={() => void show()}>
+          <Button variant="ghost" autoFocus={backToShow} size="sm" busy={state === 'busy'} onPress={() => void show()}>
             {what}
           </Button>
-          {state === 'failed' && <OutcomeBanner kind="failed" body={t('a.failed')} />}
+          {state === 'failed' && <RowNote>{t('a.failed')}</RowNote>}
         </Row>
       ) : (
         <Stack gap={2}>
           {text === '' ? (
-            <Notice>{t('a.none')}</Notice>
+            <RowNote>{t('a.none')}</RowNote>
           ) : (
             <CodeBlock // reason: a loop's saved prompt is English for the agent, not code; a schedule's is the command it runs
               code={mask(text)} label={what} wrap lang={row.src === 'loop' ? 'plain' : 'shell'} />
           )}
-          <Notice level="warn">{t('a.caveat')}</Notice>
+          <RowNote>{t('a.caveat')}</RowNote>
           <Row gap={2}>
             <CopyButton text={mask(text)} label={t('a.copyMasked')} withLabel />
             {/* The command as it is: a secret, so the terminal copies it only where its screen takes a secret copy. */}
@@ -203,23 +221,27 @@ function Advanced({ row }: { row: SchedRow }) {
   );
 }
 
-export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, onCheck, onDismiss, onScripts, onChat, historyTick = 0 }: DetailProps) {
+/** Inspector for a single schedule: facts, upcoming runs, history, and masked command/prompt reveal. */
+export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismiss, onScripts, onChat, historyTick = 0 }: DetailProps) {
   const t = useStrings(strings);
   const held = isHeld(op);
   const name = labelText(t, row.label);
-  const head = headerParts(t, row, held, { onRun: () => onRun(row), onEdit: () => onEdit(row), onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat: () => onChat(row) } : {}) });
-  // A schedule the page can only show says so as a tag beside its kind.
-  const readOnly = !row.can.edit && row.src === 'raw';
+  const head = headerParts(t, row, held, { onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat: () => onChat(row) } : {}) });
+  // Where a schedule comes from is part of the header meta, above the facts.
+  const metaParts: string[] = [kindText(t, row)];
+  if (row.src === 'raw') metaParts.push(t('detail.readOnly').toLowerCase());
+  else if (row.src === 'timer') metaParts.push(t('d.timerShort'));
+  else if (row.src === 'exec') metaParts.push(t('d.scriptShort'));
+  else if (row.src === 'loop') metaParts.push(t('d.loopShort'));
+  const metaText = metaParts.join(' · ');
+
+  // Only show a quiet body note when a schedule needs a concrete reason note (crontab location or why Run now is off).
   const notes: string[] = [];
-  if (row.src === 'timer') notes.push(t('d.timer'));
-  // A schedule this page cannot change says where it is changed.
-  if (row.src === 'raw') notes.push(`${t('d.raw')} ${t('d.rawWhere')}`);
-  if (row.src === 'exec') notes.push(row.can.run ? `${t('d.runScript')} ${t('d.scriptWhere')}` : t('d.scriptWhere'));
+  if (row.src === 'raw') notes.push(t('d.rawWhere'));
   if (row.runWhy === 'needs_cron') notes.push(t('d.runNeeds'));
   if (row.runWhy === 'ended' || row.runWhy === 'expired' || row.runWhy === 'stopped') notes.push(t(`d.loopNoRun.${row.runWhy}`));
-  if (row.src === 'curl' && !row.can.history) notes.push(t('d.curlNoHistory'));
-  if (row.src === 'loop') notes.push(t('d.loopMemory'));
 
+  // Every schedule that can be paused (agent timers too) has its on/off switch here; an unknown outcome shows a clock.
   const status = !row.can.pause ? null : onOffUnknown(op) ? (
     <Row gap={1}>
       <Icon name="clock" size="sm" /> {t('on.unknown')}
@@ -233,83 +255,80 @@ export function Detail({ row, now, zone, op, onRun, onPause, onEdit, onDelete, o
       onChange={(on) => onPause(row, on)}
     />
   );
-  // Why the last run failed, under Last result: the newest failed run's first output line (masked), and See output opens
-  // that run in History. One read per row, passed to History, so both always show the same answer.
+
+  // Why the last run failed: newest failed run's first output line (masked), and See output opens that run in History.
   const history = useHistory(row, historyTick);
   const failedRun = row.can.history && !history.isPending && !history.error ? newestFailed(history.data?.runs) : null;
   const failLine = failedRun ? firstOutputLine(failedRun.output) : '';
-  // The ask names its row: one made for another row (this inspector stays mounted across rows) is never followed, and
-  // leaving the row drops it. A handled ask is dropped too, so coming back to the row never repeats it.
   const [openAsk, setOpenAsk] = useState<{ id: string; row: string; seq: number } | undefined>(undefined);
   const openRun = openAsk?.row === row.key ? { id: openAsk.id, seq: openAsk.seq } : undefined;
   useEffect(() => {
     setOpenAsk((o) => (o && o.row !== row.key ? undefined : o));
   }, [row.key]);
   const onOpened = useCallback((seq: number) => setOpenAsk((o) => (o && o.seq === seq ? undefined : o)), []);
-  // Every press gets a new number, also after a handled ask was dropped (History remembers the numbers it handled).
   const askSeq = useRef(0);
-  // Past times are written on the clock the row's next runs use (UTC for scripts and web requests).
   const lastWhen = (at: number) => whenText(t, at, now, zone, row.sched.zone);
-  // The last run's own outcome, for a loop too: its state (paused after failed runs) is the Next run fact, never both.
   const lastWord = lastText(t, row.last, lastWhen);
-  // The clock this row's times are on, said under Next runs and under History alike: UTC, the computer's, or (its
-  // offset not known yet) yours.
   const zoneWords = row.sched.zone === 'utc' ? t('tip.zoneUtc') : zone.offset !== null ? t('tip.zoneSystem') : t('d.zoneUnknown');
-  const last =
-    failedRun && failLine ? (
-      <Stack gap={1}>
-        <span>{lastWord}</span>
-        <code>{failLine}</code>
-        <Row>
-          <TextButton onPress={() => setOpenAsk({ id: failedRun.id, row: row.key, seq: (askSeq.current += 1) })}>{t('hist.seeOutput')}</TextButton>
-        </Row>
-      </Stack>
-    ) : (
-      lastWord
-    );
-  // What Advanced shows is the kind's own: a command, a loop's prompt, a web request. A script has none of these.
   const advancedHelp = row.src === 'loop' ? t('d.advancedHelp.loop') : row.src === 'curl' ? t('d.advancedHelp.curl') : row.src === 'exec' ? undefined : t('d.advancedHelp');
   const facts = [
     { label: t('fact.schedule'), value: scheduleText(t, row) },
-    // A named web request says where it goes (method and host only); an unnamed one already has them as its name.
     ...(row.target && row.label.k !== 'web' ? [{ label: kindText(t, row), value: t('label.webHost', row.target) }] : []),
-    ...(status ? [{ label: t('fact.enabled'), value: status }] : []),
-    { label: t('d.next'), value: nextText(t, row, now, zone) },
-    { label: t('d.last'), value: last },
+    // Omit Next run fact when the upcoming runs list directly below already displays it.
+    ...(row.upcoming.length === 0 ? [{ label: t('d.next'), value: nextText(t, row, now, zone) }] : []),
   ].filter((f) => f.value !== '');
+
+  // Show failure notification setup only where runs and failures are actually reported.
+  const showNotifyHint = row.can.history && row.src !== 'raw' && row.src !== 'loop' && !history.isPending && !history.error && (history.data?.runs.length ?? 0) > 0;
+  const workingMeta = op?.status === 'working' ? <OpNote op={op} compact onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} /> : null;
 
   return (
     <div>
       <DetailHeader
         title={name}
-        status={<LastPill tone={lastTone(row.last)}>{lastText(t, row.last, lastWhen)}</LastPill>}
-        meta={readOnly ? <><Tag>{kindText(t, row)}</Tag><Tag>{t('detail.readOnly')}</Tag></> : <Tag>{kindText(t, row)}</Tag>}
-        actions={head.actions}
+        status={<LastPill tone={lastTone(row.last)}>{lastWord}</LastPill>}
+        meta={workingMeta ? <>{metaText}{' · '}{workingMeta}</> : metaText}
         menu={head.menu}
       />
       <DetailBody>
         <Stack gap={4}>
-          {op && <OpNote op={op} onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} />}
-          {notes.map((n) => (
-            <Notice key={n}>{n}</Notice>
-          ))}
-          <Facts columns={1} items={facts} />
-          {row.upcoming.length > 0 && (
-            <Section title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords}>
-              <Stack gap={1}>
-                {row.upcoming.slice(0, 5).map((at) => (
-                  <span key={at}>{runLine(t, at, now, zone, row.sched.zone)}</span>
-                ))}
-              </Stack>
-            </Section>
+          {op && op.status !== 'working' && <OpNote op={op} onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} />}
+          {failedRun && failLine && (
+            <Stack gap={1}>
+              <Row gap={2} wrap align="center">
+                <LastPill tone="danger">{lastWord}</LastPill>
+                {failedRun.at != null && <RowNote><When at={failedRun.at} /></RowNote>}
+                <TextButton onPress={() => setOpenAsk({ id: failedRun.id, row: row.key, seq: (askSeq.current += 1) })}>{t('hist.seeOutput')}</TextButton>
+              </Row>
+              <RowNote>{failLine}</RowNote>
+            </Stack>
           )}
-          <Section title={t('detail.history')} {...(row.can.history ? { description: zoneWords } : {})}>
+          {notes.map((n) => (
+            <RowNote key={n}>{n}</RowNote>
+          ))}
+          <Stack gap={1}>
+            <Facts layout="spec" columns={1} items={facts} />
+            {status ? <SettingRow fact label={t('fact.enabled')}>{status}</SettingRow> : null}
+          </Stack>
+          {row.upcoming.length > 0 && (
+            <SubSection title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords}>
+              <Facts
+                layout="spec"
+                columns={1}
+                items={row.upcoming.slice(0, 5).map((at) => {
+                  const r = runFact(t, at, now, zone, row.sched.zone);
+                  return { label: r.label, value: <When at={at} text={r.value} /> };
+                })}
+              />
+            </SubSection>
+          )}
+          <SubSection title={t('detail.history')} {...(row.can.history ? { description: zoneWords } : {})}>
             <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />
-            <NotifyHint kind="schedule" />
-          </Section>
-          <Section title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
+            {showNotifyHint && <NotifyHint kind="schedule" />}
+          </SubSection>
+          <SubSection title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
             <Advanced key={row.key} row={row} />
-          </Section>
+          </SubSection>
         </Stack>
       </DetailBody>
     </div>

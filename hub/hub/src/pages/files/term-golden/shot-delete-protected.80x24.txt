@@ -3,22 +3,22 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC                             █
  ━━━━┌────────────────────────────────────────────────────────────────────┐───█
- [Up │ ! Delete hosts-link?                                         Esc × │   █
-     │ ────────────────────────────────────────────────────────────────── │[⋯]█
-     │ It is deleted from atlas.                                          │   █
- / Se│ Folder: /home/ada                                                  │s ▾█
-   [ │ It leads to /etc/hosts.                                            │   █
-   [ │ This is part of the computer's system. Deleting it can stop the    │  ⋯█
+ [Up │ ! Delete hosts-link?                                         Esc × │[⋯]█
+     │ ────────────────────────────────────────────────────────────────── │   █
+ / Se│ It is deleted from atlas.                                          │s ▾█
+   [ │                                                                    │   █
+   [ │ • Folder: /home/ada                                                │  ⋯█
+   [ │ • It leads to /etc/hosts.                                          │  ⋯█
+   [ │ • This is part of the computer's system. Deleting it can stop the  │  ⋯█
    [ │ computer from working.                                             │  ⋯█
-   [ │ There is no trash: this can't be undone.                           │  ⋯█
-   [ │                                                                    │  ⋯█
+   [ │ • There is no trash: this can't be undone.                         │  ⋯█
    [ │ Type hosts-link to confirm                                         │  ⋯█
    [ │ ┃                                                                  │  ⋯█
-   [ │                                                                    │  ⋯█
-     │                                                 [Cancel]  [Delete] │   █
- Ques└────────────────────────────────────────────────────────────────────┘   █
- ▸ How do I open a computer's files on my own device?
- ▸ How do I mount the files on Linux without a desktop?
+     │                                                                    │   █
+ Ques│                                                 [Cancel]  [Delete] │   █
+ ▸ Ho└────────────────────────────────────────────────────────────────────┘   █
+ ▸ How do I mount the files on Linux without a desktop?                       ▀
  ▸ Can I mount from the command line or from my code?
  ▸ What do I need to use a computer's files from my PC?
+ ▸ How do I put a folder from my PC into a computer?
  Typing · Esc leaves the field · Ctrl+K commands

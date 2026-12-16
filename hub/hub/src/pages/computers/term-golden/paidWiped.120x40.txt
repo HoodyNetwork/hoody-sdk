@@ -3,38 +3,38 @@
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
- Vault                 │    Plan                                  State           Renews                              █
-                       │    Large                                 ● Active        Renews Dec 10, 2026                 █
-On atlas ▾             │    Medium                                ● Ended         Ends Oct 20, 2026                   █
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │  / Search servers                                      2 servers  [↻ Refresh]  More actions ▾█
+ Email               3 │
+ Domains               │  / Search servers           Filters ▾                  3 entries  [↻ Refresh]  More actions ▾█
+ Board                 │                                                                                              █
+ Demo                  │  ▌ A ash-3 › · Free                                                                          █
+ Vault                 │    US Ashburn                                                                                █
+                       │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
+On atlas ▾             │    3 computers ›                                                                             █
+ Programs              │    Get more room                                                                             █
+ Schedules             │    ● Active                                                                                  █
+ Scripts               │    Nothing to renew                                                                          █
  Logs                  │                                                                                              █
- Tunnels               │  ▾ Free · 1                                                                                  █
- Notes                 │  ▌   ash-3                                                                                   █
- AI                    │      US Ashburn · i Free · Capacity —                                                        █
- VMs                   │      AI USE                                                                                  █
-                       │      Chat            ████░░░░░░ 40%                                                          █
-Account                │      Quick decisions ░░░░░░░░░░ 0%                                                           █
- Plans & Billing       │      Web search      █████████░ ! 90%                                                        █
- Referrals             │      Speech          Not on this server                                                      █
- Keys and tokens       │      Transcription   No reading                                                              █
- API                   │      Get more room                                                                           █
- Notifications      26 │                                                                                              █
- Account               │  ▾ Bare metal · 1                                                                            █
-                       │      n12                                                                                     █
- + Rent servers        │      SG Singapore · 18 days left · Capacity —                                                █
- Guide                 │      AI USE                                                                                  █
- Support               │      AI use can't be read for this server right now.                                         █
+ Tunnels               │    N n12 › · Large · Bare metal                                                              █
+ Notes                 │    SG Singapore                                                                              █
+ AI                    │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
+ VMs                   │    3 computers ›                                                                             █
+                       │    ● Active                                                                                  █
+                       │    Renews Dec 10, 2026                                                                       █
                        │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  Questions                                                                                   █
-                       │  ▸ What does a new computer come with?                                                       █
+                       │    F fra-7 · Medium · Paid plan                                                              █
+                       │    DE Frankfurt                                                                              █
+                       │    4 vCPU · 8 GB RAM · 80 GB disk                                                            █
+Account                │    ● Ended                                                                                   █
+ Plans & Billing       │    Paid through Oct 20, 2026                                                                 █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │  Questions                                                                                   █
+ Account               │  ▸ What does a new computer come with?                                                       █
                        │  ▸ What are realms and projects?                                                             █
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+ + Rent servers        │  ▸ What does First project mean?                                                             ▀
+ Guide                 │  ▸ How do People and Access rules work together?
+ Support             2 │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+hub.example.test       │  ▸ Who can open my computer's programs?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

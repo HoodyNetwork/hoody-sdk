@@ -45,6 +45,9 @@ describe('what the agent uses (its loader ignores anything else without saying s
   it('steps per turn: a whole number from 1', () => uses('max_steps_per_turn', ['1', '50', '+3', '2000000'], ['0', '-1', '1.5', 'ten', '', '99999999999999999999']));
   it('compaction ceiling: a whole number from 8192', () => uses('compaction_max_tokens', ['8192', '131072'], ['8191', '0', '1e5', '']));
   it('wait for an answer: a duration or whole seconds, above zero and at most 24 hours', () => uses('ask_timeout', ['10m', '1h30m', '1.5h', '90', '86400', '24h', '500ms'], ['0', '0s', '-5m', '25h', '86401', '10 m', 'ten', '5x', '']));
+  // The agent's parallel-helpers frontmatter rule: exactly auto or off; up to three digits, at most 16.
+  it('parallel helpers: auto or off, as written', () => uses('parallel_helpers', ['auto', 'off'], ['', 'Off', 'AUTO', 'on', 'false', '"off"', 'off # one']));
+  it('helpers at once: a whole number from 0 to 16, at most three digits', () => uses('max_parallel_helpers', ['0', '4', '16', '016'], ['', '17', '-1', '+4', '1.5', '0016', 'four', '1e1']));
   it('a duration reads as seconds', () => {
     expect(durationSeconds('1h30m')).toBe(5400);
     expect(durationSeconds('90')).toBe(90);
@@ -90,10 +93,25 @@ describe('what the Hub agrees to write', () => {
     expect(checkInput('ask_timeout', '25h')).toEqual({ ok: false, why: 'tooHigh' });
     expect(checkInput('ask_timeout', 'ten minutes')).toEqual({ ok: false, why: 'notDuration' });
   });
+  it('parallel helpers: auto or off only', () => {
+    expect(checkInput('parallel_helpers', ' off ')).toEqual({ ok: true, value: 'off' });
+    expect(checkInput('parallel_helpers', 'auto')).toEqual({ ok: true, value: 'auto' });
+    for (const bad of ['Off', 'on', 'one', 'x'.repeat(100)]) expect(checkInput('parallel_helpers', bad)).toEqual({ ok: false, why: 'notChoice' });
+  });
+  it('helpers at once: a whole number from 0 (no limit) to 16', () => {
+    expect(checkInput('max_parallel_helpers', '0')).toEqual({ ok: true, value: '0' });
+    expect(checkInput('max_parallel_helpers', '004')).toEqual({ ok: true, value: '4' });
+    expect(checkInput('max_parallel_helpers', '16')).toEqual({ ok: true, value: '16' });
+    expect(checkInput('max_parallel_helpers', '17')).toEqual({ ok: false, why: 'tooHigh' });
+    expect(checkInput('max_parallel_helpers', '-1')).toEqual({ ok: false, why: 'tooLow' });
+    expect(checkInput('max_parallel_helpers', '2.5')).toEqual({ ok: false, why: 'notWhole' });
+    expect(checkInput('max_parallel_helpers', 'four')).toEqual({ ok: false, why: 'notNumber' });
+  });
   it('every value it agrees to write is one the agent uses', () => {
     const samples: Record<FileKey, string[]> = {
       temperature: ['0', '0.70', '2', '1.25'], response_format: ['json_object'], max_steps_per_turn: ['1', '007', '1000000'],
       compaction_max_tokens: ['8192', '1000000000'], ask_timeout: ['1s', '24h', '86400', '1h30m', '0.5h'],
+      parallel_helpers: ['auto', 'off'], max_parallel_helpers: ['0', '0016', '16', '7'],
     };
     for (const k of FILE_KEYS) for (const v of samples[k]) {
       const c = checkInput(k, v);
@@ -104,10 +122,11 @@ describe('what the Hub agrees to write', () => {
 
 describe('the file\'s values', () => {
   it('says default, set, ignored or twice for each key', () => {
-    const r = fileValues('---\nname: a\ntemperature: hot\nmax_steps_per_turn: 40\nask_timeout: 1m\nask_timeout: 2m\n---\nbody\n');
+    const r = fileValues('---\nname: a\ntemperature: hot\nmax_steps_per_turn: 40\nask_timeout: 1m\nask_timeout: 2m\nparallel_helpers: Off\nmax_parallel_helpers: 3\n---\nbody\n');
     expect(r).toEqual({ ok: true, values: {
       temperature: { state: 'ignored', raw: 'hot' }, response_format: { state: 'default' }, max_steps_per_turn: { state: 'set', raw: '40' },
       compaction_max_tokens: { state: 'default' }, ask_timeout: { state: 'twice' },
+      parallel_helpers: { state: 'ignored', raw: 'Off' }, max_parallel_helpers: { state: 'set', raw: '3' },
     } });
     expect(fileValues('no block')).toEqual({ ok: false, why: 'none' });
   });
@@ -142,12 +161,31 @@ describe('a write changes one line and nothing else', () => {
     for (const bad of ['3', 'hot', '1\nname: other', ' 1', '1\r']) expect(writeKey(FILE, 'temperature', bad)).toEqual({ ok: false, why: 'value' });
     expect(writeKey(FILE, 'response_format', 'xml')).toEqual({ ok: false, why: 'value' });
     expect(writeKey(FILE, 'compaction_max_tokens', '100')).toEqual({ ok: false, why: 'value' });
+    expect(writeKey(FILE, 'parallel_helpers', 'Off')).toEqual({ ok: false, why: 'value' });
+    expect(writeKey(FILE, 'max_parallel_helpers', '17')).toEqual({ ok: false, why: 'value' });
   });
   it('what was written reads back as set', () => {
-    for (const [k, v] of [['temperature', '0.3'], ['response_format', 'json_object'], ['max_steps_per_turn', '12'], ['compaction_max_tokens', '20000'], ['ask_timeout', '15m']] as Array<[FileKey, string]>) {
+    for (const [k, v] of [['temperature', '0.3'], ['response_format', 'json_object'], ['max_steps_per_turn', '12'], ['compaction_max_tokens', '20000'], ['ask_timeout', '15m'], ['parallel_helpers', 'off'], ['max_parallel_helpers', '0']] as Array<[FileKey, string]>) {
       const w = writeKey(FILE, k, v);
       const back = w.ok ? fileValues(w.content) : null;
       expect(back && back.ok && back.values[k]).toEqual({ state: 'set', raw: v });
     }
+  });
+});
+
+// Found in review: the agent trims with Go's rules and ends the block at the first trimmed `---`.
+describe('the agent\'s trim and block end', () => {
+  const f = (body: string) => `---\nname: helper\n${body}---\nYou help.\n`;
+  it('a byte-order mark before a value is kept by the agent, so the value is ignored; a next-line character is trimmed', () => {
+    const r = fileValues(f('parallel_helpers: \uFEFFoff\nmax_parallel_helpers: \uFEFF4\n'));
+    expect(r.ok && r.values.parallel_helpers.state).toBe('ignored');
+    expect(r.ok && r.values.max_parallel_helpers.state).toBe('ignored');
+    const n = fileValues(f('parallel_helpers: off\u0085\n'));
+    expect(n.ok && n.values.parallel_helpers.state).toBe('set');
+  });
+  it('a padded --- ends the block for the agent: the file is not read or written line by line', () => {
+    const padded = '---\nname: helper\n  ---\nparallel_helpers: off\n---\nYou help.\n';
+    expect(fileValues(padded)).toEqual({ ok: false, why: 'unclosed' });
+    expect(writeKey(padded, 'parallel_helpers', null)).toEqual({ ok: false, why: 'unclosed' });
   });
 });

@@ -1,16 +1,17 @@
+import { ReceiptHead } from '../concept/ReceiptHead';
 // Change billing term (?termSwitch=<whole subscription id>, over Wallet & usage): the term the subscription's next
 // renewal bills. Nothing is charged now (one PUT, no idempotency key, so a Dialog, never the Checkout drawer). The prices
 // shown are the switch quote's only (what that term would charge at the next renewal, at today's rate). A send whose
 // answer is unknown "may have gone through": the dialog holds it, with Check again (a read only) and Stop tracking.
-import { Dialog, EmptyState, ErrorState, Facts, Ledger, Notice, Skeleton, Stack, StatusLine, useGo, useSearch, useStrings } from '@kit';
+import { Dialog, EmptyState, ErrorState, Ledger, Notice, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
 import type { OutcomeLike } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { useBillingTerm, useSubs, useSwitchQuote } from '../data';
-import { day, hostLabel, subByWholeId, switchableTerms, termName } from '../logic';
+import { day, hostLabel, subByWholeId, switchableTerms } from '../logic';
 import { links, returnPath } from '../links';
 import type { RawSub, SubTerms } from '../types';
 import strings from '../strings.en.json';
-import { Money, type T, say } from './Bits';
+import { Money, type T } from './Bits';
 import { HoldDismiss } from './HoldDismiss';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import { type TermChoice, TermField } from './TermField';
@@ -122,9 +123,10 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
   // What the dialog holds: the subscriptions read (loading, failed, gone), the hand-off, else the switch itself.
   const until = sub ? day(sub.paid_through) : null;
   const q = quote.data;
-  // The term picked is the one the subscription is on and nothing else is scheduled: no switch to price, so one quiet
-  // line says so in place of a ledger of zeros.
   const isCurrent = !!terms && picked === terms.termMonths && terms.nextTermMonths === null;
+  const isPending = shown?.kind === 'pending';
+  const serverLabel = sub ? hostLabel(sub) : '—';
+  const planLabel = sub?.plan?.title || '—';
   const body = subs.isPending ? (
     <Skeleton variant="rows" rows={4} />
   ) : subs.isError && !sub ? (
@@ -135,16 +137,18 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
     <MoneyHandoff />
   ) : (
     <Stack gap={4}>
-      <Facts
-        layout="spec"
-        columns={1}
-        items={[
-          { label: t('switch.server'), value: hostLabel(sub) },
-          { label: t('switch.plan'), value: sub.plan?.title ?? '—' },
-          { label: t('switch.currentTerm'), value: say(t, termName(terms.termMonths)) },
-          { label: t('switch.paidUntil'), value: until ?? '—' },
-        ]}
-      />
+      <ReceiptHead
+        icon="calendar"
+        tone="selection"
+        label={t('switch.server')}
+        value={serverLabel}
+        meta={{ label: t('switch.plan'), value: planLabel }}
+      >
+        <Stack gap={1}>
+          <bdi>{t('switch.when')}</bdi>
+          {until && <bdi>{t('switch.paidUntil')}: {until}</bdi>}
+        </Stack>
+      </ReceiptHead>
       <TermField
         label={t('term.label')}
         choices={choices}
@@ -153,11 +157,9 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
           setPick(m);
           if (outcome?.kind !== 'pending') setOutcome(null);
         }}
-        disabled={banned || change.running || shown?.kind === 'pending'}
+        disabled={banned || change.running || isPending}
       />
-      {isCurrent ? (
-        <StatusLine>{t('switch.isCurrent')}</StatusLine>
-      ) : quote.isError ? (
+      {isCurrent ? null : quote.isError ? (
         <ErrorState size="sm" title={t('switch.quoteErr')} error={quote.error} onRetry={() => void quote.refetch()} />
       ) : !q ? (
         <Skeleton variant="rows" rows={3} />
@@ -183,6 +185,7 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
     <Dialog
       overlayId="billing-term-switch"
       isOpen
+      centered
       size="lg"
       onOpenChange={(open) => !open && !change.running && onClose()}
       title={t('switch.title')}
@@ -190,19 +193,27 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
         ? {
             primaryLabel: change.running ? t('switch.working') : keep ? t('switch.keepCurrent') : t('switch.confirm'),
             onPrimary: () => void send(),
-            primaryDisabled: banned || unchanged || !quote.data,
+            primaryDisabled: banned || unchanged || !quote.data || isPending,
           }
         : {})}
-      {...(ready && banned ? { primaryDisabledReason: t('mkt.suspended') } : {})}
+      {...(ready && (banned || unchanged || quote.isError || isPending)
+        ? { primaryDisabledReason: banned ? t('mkt.suspended') : isPending ? t('switch.unknownBody') : unchanged ? t('switch.pick') : t('switch.quoteErr') }
+        : {})}
       cancelLabel={t('action.close')}
       busy={change.running}
       outcome={shown ?? undefined}
-      {...(shown?.kind === 'pending'
-        ? {
-            onCheck: checkAgain,
-            outcomeActions: <HoldDismiss t={t} find={() => change.holds(id)} onDismiss={(h) => void change.dismissHeld(h).finally(() => void subs.refetch().then(() => setOutcome(null)))} />,
-          }
-        : {})}
+      onCheck={isPending ? checkAgain : undefined}
+      // Stop tracking is offered whenever the outcome is unread, with or without the subscription row (a failed read,
+      // a server that has gone): the hold is core's, and this dialog can always release it.
+      outcomeActions={
+        isPending ? (
+          <HoldDismiss
+            t={t}
+            find={() => change.holds(id)}
+            onDismiss={(h) => void change.dismissHeld(h).finally(() => void subs.refetch().then(() => setOutcome(null)))}
+          />
+        ) : undefined
+      }
     >
       {body}
     </Dialog>

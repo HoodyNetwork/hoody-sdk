@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                                    [Bot settings] [Details] [⋯]
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
-                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │    Activity ● Up to date Archive
- Schedules             │    · Nothing said yet
- Scripts               │      Messages to and from the Bot show here.
- Logs                  │
- Tunnels               │     ┌─────────────────────────────────────────────────────────────────────────────────────┐
- Notes                 │     │ Message the Bot                                                                     │
- AI                    │     └─────────────────────────────────────────────────────────────────────────────────────┘
- VMs                   │                                                  Write a message first.  [⇗ Talk]  [Send ↵]
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                        [Settings] [Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    ● Up to date  Archive
+ Vault                 │
+                       │
+On atlas ▾             │                            · Nothing said yet
+ Programs              │                              Messages to and from the Bot show here.
+ Schedules             │
+ Scripts               │
+ Logs                  │    ┌───────────────────────────────────────────────────────────────────────────────────────┐
+ Tunnels               │    │ Message the Bot                                                                       │
+ Notes                 │    └───────────────────────────────────────────────────────────────────────────────────────┘
+ AI                    │                                                   Write a message first.  [⇗ Talk]  [Send ↵]
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

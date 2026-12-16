@@ -190,5 +190,9 @@
   "act.connect": "Conectar",
   "btn.browse": "Explorar (920)",
   "browse.title": "Diálogo de exploración",
-  "browse.body": "El panel emergente más ancho muestra una barra lateral de tipos junto a dos columnas de recuadros, como Agregar un programa en el Board. Mide 920 px sin desbordar la pantalla. En teléfonos se abre como panel."
+  "browse.body": "El panel emergente más ancho muestra una barra lateral de tipos junto a dos columnas de recuadros, como Agregar un programa en el Board. Mide 920 px sin desbordar la pantalla. En teléfonos se abre como panel.",
+  "btn.pinned": "Elige un reino",
+  "pinned.title": "Elige un reino",
+  "pinned.list": "Reinos",
+  "pinned.chosen": "Se ha seleccionado {{name}}."
 }

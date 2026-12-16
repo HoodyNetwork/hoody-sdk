@@ -77,6 +77,7 @@ export async function readActivity(io: AgentIO, recs: readonly AskRecord[]): Pro
  *  running or waiting (the stored phase may lag behind); 'Ended' when the stored phase still says so, as idle alone
  *  does not prove how the turn ended. A send whose outcome is unknown stays unknown. */
 export type RecentState = C.RowState | 'Ended';
+/** Determines the activity state to show for a recently used chat. */
 export function recentState(ph: string, live: ConvActivity | undefined): RecentState {
   const stored = C.rowState(ph);
   // A send whose outcome is unknown stays unknown whatever the session does: activity says nothing about that message.

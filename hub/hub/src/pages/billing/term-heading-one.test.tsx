@@ -1,18 +1,27 @@
 // Vitest: the buy checkout's subtitle names the plan's catalogue monthly price only for a plan sold monthly alone. A
 // plan whose one term on sale is longer (monthly off for new sales) shows no catalogue price: it is not what is sold.
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
+import type * as Data from './data';
 
-// Small (fam-plus, $12.00 a month) sells monthly and yearly in this state; here it sells yearly only.
+// Plus (fam-plus, $10.00 a month) sells yearly only here; Pro (fam-pro, $25.00 a month) sells monthly only.
+type Term = { termMonths: number };
+type Plan = { family_id: string; terms: Term[] };
+type PlansRead = { data?: unknown };
 vi.mock('./data', async (orig) => {
-  const a: Record<string, any> = await orig();
-  const seen = new WeakMap<object, unknown[]>();
-  const yearlyOnly = (list: any[]) => {
+  const a = await orig<typeof Data>();
+  const seen = new WeakMap<object, Plan[]>();
+  const shape = (list: Plan[]): Plan[] => {
     let out = seen.get(list);
     if (!out) {
-      out = list.map((p) => (p.family_id === 'fam-plus' ? { ...p, terms: p.terms.filter((x: any) => x.termMonths > 1) } : p));
+      out = list.map((p) =>
+        p.family_id === 'fam-plus'
+          ? { ...p, terms: p.terms.filter((x) => x.termMonths > 1) }
+          : p.family_id === 'fam-pro'
+            ? { ...p, terms: p.terms.filter((x) => x.termMonths === 1) }
+            : p,
+      );
       seen.set(list, out);
     }
     return out;
@@ -20,8 +29,8 @@ vi.mock('./data', async (orig) => {
   return {
     ...a,
     usePlans: () => {
-      const q = a.usePlans();
-      return Array.isArray(q.data) ? { ...q, data: yearlyOnly(q.data) } : q;
+      const q: PlansRead = a.usePlans();
+      return Array.isArray(q.data) ? { ...q, data: shape(q.data as Plan[]) } : q;
     },
   };
 });
@@ -36,11 +45,11 @@ async function open(plan: string) {
 describe('buy checkout subtitle and the catalogue monthly price', () => {
   it('a plan whose only term on sale is yearly shows no monthly list price', async () => {
     const dialog = await open('fam-plus');
-    expect(within(dialog).getByText('Small')).toBeInTheDocument();
-    expect(within(dialog).queryByText('Small · $12.00 / month')).toBeNull();
+    expect(within(dialog).getByText('Plus · Yearly')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Plus · $10.00 / month')).toBeNull();
   });
   it('a plan sold monthly alone keeps its monthly price', async () => {
-    const dialog = await open('fam-max');
-    expect(within(dialog).getByText('Large · $59.00 / month')).toBeInTheDocument();
+    const dialog = await open('fam-pro');
+    expect(within(dialog).getByText('Pro · $25.00 / month')).toBeInTheDocument();
   });
 });

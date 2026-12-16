@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Share Personal                                                                       [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │     Costs money
- Bots                  │    Also turns on: Change a computer's
- Board                 │    settings
- Demo                  │
- Vault                 │ [ ] Install Hoody Kit on computers they add
-                       │     Costs money
-On atlas ▾             │    Also turns on: Add computers to this realm
- Programs              │
- Schedules             │
- Scripts               │ [ ] Network and publishing
- Logs                  │ 0 of 4
- Tunnels               │ [ ] Change firewall rules
- Notes                 │
- AI                    │ [ ] Manage program addresses and who can open them, including their sign-in details and hooks
- VMs                   │     Can show secrets   Can outlast the share
-                       │
-Account                │ [ ] Share storage with others
- Plans & Billing       │     Can outlast the share
- Referrals             │
-▌Keys and tokens       │ [ ] Manage public Bot links
- API                   │     Can outlast the share
- Notifications      26 │ ▸ Never included
- Account               │                                                                                              █
+ Computers             │ Step 1 of 2 · Choose access
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │ What they can do
+ Domains               │
+ Board                 │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ Demo                  │ │ (•) See only               │ │ ( ) Start and stop         │ │ ( ) Work on computers      │
+ Vault                 │ │     View computers and     │ │     Start, stop and        │ │     Run commands and       │
+                       │ │     projects.              │ │     restart computers.     │ │     change settings.       │
+On atlas ▾             │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘ ▄
+ Programs              │ ┌────────────────────────────┐ ┌────────────────────────────┐                                █
+ Schedules             │ │ ( ) All permissions        │ │ ( ) Custom                 │                                █
+ Scripts               │ │     Add, manage and delete │ │     Choose individual      │                                █
+ Logs                  │ │     resources.             │ │     permissions for this   │                                █
+ Tunnels               │ │                            │ │     share.                 │                                █
+ Notes                 │ └────────────────────────────┘ └────────────────────────────┘                                █
+ AI                    │                                                                                              █
+ VMs                   │ Every share shows computers, projects, project members and pending invitations.              █
+                       │ ▸ Never included                                                                             █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Limits                                                                                       █
                        │                                                                                              █
- + Rent servers        │ Limits                                                                                       █
- Guide                 │ Ends                                                                                         █
- Support               │ ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Pick a date and time                                 █
-                       │ Only from these addresses                                                                    █
-                       │ │ 203.0.113.7                                                                                █
-                       │ Comma separated. Empty works anywhere.                                                       █
-                       │ [Add my IP]                                                                                  █
-                       │ Who it's for                                                                                 █
-                       │ ┃ Alex                                                                                       █
-                       │ Optional.
+                       │ Ends                                                                                         █
+                       │ ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Custom date                                          █
+Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Plans & Billing       │ Optional details                                                                             █
+ Referrals             │                                                                                              █
+▌Keys and tokens       │ Only from these addresses                                                                    █
+ API                   │ │ 203.0.113.7                                                                                █
+ Notifications      26 │ Comma separated. Empty works anywhere.                                                       █
+ Account               │ [Add my IP]                                                                                  █
+                       │                                                                                              █
+ + Rent servers        │ Who it's for                                                                                 █
+ Guide                 │ ┃ Alex                                                                                       ▀
+ Support             2 │ A label for your list. Anyone with the link can use it within these limits.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                             [Cancel]   Review
+hub.example.test       │ 3 computers · See only · ends Nov 18                                        [Cancel]   Review
  Typing · Esc leaves the field · Ctrl+K commands

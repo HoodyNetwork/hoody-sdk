@@ -420,5 +420,12 @@ export default defineFixtures({
     buildsUnreadable: { ...base, builds: { data: { ...builds, asks: 'unreadable' } } },
     /** The test fails. */
     testFails: { ...base, runTest: ok({ status: 500, ms: 120, body: 'TypeError: order.items is undefined', headers: [['content-type', 'text/plain']], size: 35 }) },
+    /** New script built from the sign-ups prompt: summary matches what was asked. */
+    flowBuilt: {
+      ...base,
+      aiTurn: ok({
+        reply: 'Summary: Counts the past week\'s new sign-ups and sends you the total.\n```ts\n// @label Weekly sign-ups\nexport default async function () {\n  return Response.json({ signups: 42 });\n}\n```\n',
+      }),
+    },
   },
 });

@@ -31,6 +31,7 @@ export type { CopyButtonProps, IdChipProps, CopyFieldProps, CodePlaceholder, Cod
  *  even from a mount that already ended), so this answers false; components use useCopy() here or useBoundCopyText() (kit/data/termCopyText.ts). */
 export const copyText: typeof Web.copyText = () => Promise.resolve(false);
 
+/** Terminal useCopy — copy text and track the feedback shown to the user. */
 export const useCopy: typeof Web.useCopy = () => {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -116,7 +117,7 @@ export const IdChip: typeof Web.IdChip = ({ id, label, noCopy }) => {
 };
 
 /** A label, the value (whole: it wraps, never cut) and its copy control. */
-export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, copyName, noCopy, description }) => {
+export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, copyName, noCopy, description, showHost }) => {
   const t = useStrings(kitStrings);
   // The web's rule (Ids.tsx): a web address is the ExtLink (a link; the masked button when it holds an id, even under
   // `plain`); anything else shows through safeShown (an id-holding text is the mask). Copy still gives it whole.
@@ -126,7 +127,7 @@ export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, c
       {label ? <Text colour="muted">{label}</Text> : null}
       <Box dir="row" gap={2} minWidth={0}>
         {masked ? <Text colour="ink" grow={1} shrink={1}>{cleanText(maskId(value))}</Text>
-          : link ? <Box dir="row" grow={1} shrink={1} minWidth={0}><ExtLink url={value} look="nav" /></Box>
+          : link ? <Box dir="row" grow={1} shrink={1} minWidth={0}><ExtLink url={value} look="nav" {...(showHost ? { showHost: true } : {})} /></Box>
           : <Text colour="ink" grow={1} shrink={1}>{cleanText(safeShown(value))}</Text>}
         {noCopy ? null : <CopyButton text={value} label={copyName || t('action.copy')} />}
       </Box>
@@ -188,7 +189,8 @@ function CopyRefused({ label, reason }: { label: string; reason: string }) {
   return <Text colour="faint">⧉ {label} ({reason})</Text>;
 }
 
-export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, prompt, lang, placeholderReason, footer, noCopy }) => {
+/** Terminal CodeBlock — display source or captioned commands with separate copy targets. */
+export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, header, prompt, lang, placeholderReason, footer, noCopy }) => {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   if (!lines) {
@@ -209,7 +211,10 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
           : shown.map((line) => [{ text: line }]);
     return (
       <Box dir="column" shrink={0} bg="card" padX={1}>
-        {noCopy ? null : <Box dir="row" justify="end"><CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={t('code.copy')} /></Box>}
+        {(header || !noCopy) && <Box dir="row" justify={header ? 'between' : 'end'}>
+          {header && <Text colour="muted">{header}</Text>}
+          {!noCopy && <CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={t('code.copy')} />}
+        </Box>}
         {runs.map((r, i) => <CodeText key={i} runs={r} prompt={prompt} />)}
         {footer ? <Box dir="row">{typeof footer === 'string' ? <Text colour="muted">{footer}</Text> : footer}</Box> : null}
       </Box>
@@ -223,10 +228,12 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
   const all = texts.every((x) => x !== undefined) ? texts.join('\n') : undefined;
   return (
     <Box dir="column" shrink={0} gap={0}>
-      <Box dir="row" gap={2}>
-        {label ? <Text colour="muted" bold grow={1}>{label}</Text> : <Box grow={1} />}
-        {all !== undefined ? <CopyButton text={all} label={ti('code.copyAll')} withLabel /> : <CopyRefused label={ti('code.copyAll')} reason={reason} />}
-      </Box>
+      {(label || all === undefined || lines.length > 1) && (
+        <Box dir="row" gap={2}>
+          {label ? <Text colour="muted" bold grow={1}>{label}</Text> : <Box grow={1} />}
+          {all === undefined ? <Text colour="muted">{reason}</Text> : lines.length > 1 && <CopyButton text={all} label={ti('code.copyAll')} withLabel />}
+        </Box>
+      )}
       {lines.map((line, i) => {
         const text = texts[i];
         const copyLabel = line.copyLabel ?? (line.caption ? ti('code.copyLine', { caption: line.caption }) : ti('code.copyLinePlain'));
@@ -251,16 +258,20 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
 // A block wherever it is used: beside text it takes lines of its own (src/term/jsx/dom.ts isBlockComponent).
 (CodeBlock as { hxBlock?: boolean }).hxBlock = true;
 
+/** Show an inline literal with no clipboard target. */
+export const Code: typeof Web.Code = ({ children }) => <Text colour="blueText" shrink={1}>{cleanText(children)}</Text>;
+
 /** One typed value inside a sentence: mono-looking text and its copy control. Inside running text (a Text) only the
  *  value can be drawn (no control fits in a line of text), and Copy is then not reachable there. */
-export const CodeLine: typeof Web.CodeLine = ({ value, copy, masked, copyLabel }) => {
+export const CodeLine: typeof Web.CodeLine = ({ value: given, children, copy, masked, copyLabel }) => {
+  const value = given ?? children;
   const ti = useStrings(idStrings);
   const inText = useInText();
-  const shown = cleanText(masked ? maskId(value) : value);
-  if (inText) return <Text colour="blueText">{shown}</Text>;
+  const shown = masked ? maskId(value) : value;
+  if (inText) return <Code>{shown}</Code>;
   return (
     <Box dir="row" gap={1} shrink={1}>
-      <Text colour="blueText" shrink={1}>{shown}</Text>
+      <Code>{shown}</Code>
       <CopyButton text={copy ?? value} label={copyLabel ?? ti('code.copyLinePlain')} />
     </Box>
   );

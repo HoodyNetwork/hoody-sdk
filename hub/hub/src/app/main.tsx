@@ -2,7 +2,7 @@
 import '@kit/tokens.css';
 import '@kit/base.css';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { lockHost, queryClient as coreQueryClient } from '@core';
+import { lockHost, queryClient } from '@core';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { I18nProvider } from 'react-aria-components';
@@ -12,7 +12,9 @@ import { adoptInjectedStyles } from './csp-styles';
 import { DevToolbar } from './DevToolbar';
 import { discoverPages, visiblePages } from './pages';
 import { registerPageResolver } from './page-resolver';
+import { preloadFirstPage } from './pageChunks';
 import { buildRouter } from './router';
+import { askEngineReady } from '../ask';
 import { adoptViewParam } from '../shell/hubUrl';
 import { LockRoot } from '../shell/LockRoot';
 import { MaintenanceBoot } from '../shell/Maintenance';
@@ -54,9 +56,6 @@ const visible = visiblePages(pages, {
   fixtures: __HUB_FIXTURES__,
 });
 
-// One query client for the app and @core (core's defineQuery reads and invalidates it).
-const queryClient = coreQueryClient;
-
 // A deep link through sign-in (?view=, which the login pages forward) becomes the v3 route before
 // the router reads the location.
 adoptViewParam(visible);
@@ -76,29 +75,13 @@ declare module '@tanstack/react-router' {
 }
 
 const root = document.getElementById('root');
-const boot = await bootCore(visible.map((p) => p.id));
-// The Hoody under maintenance before any identity: its panel alone (no shell, so nothing queries behind it); the lift
-// reloads the page (app/core-boot.ts).
-if (root && boot === 'maintenance') {
-  const host = lockHost();
-  if (host)
-    createRoot(host).render(
-      <StrictMode>
-        <I18nProvider locale={hubLocale()}>
-          <LockRoot />
-        </I18nProvider>
-      </StrictMode>,
-    );
-  createRoot(root).render(
-    <StrictMode>
-      <I18nProvider locale={hubLocale()}>
-        <MaintenanceBoot />
-      </I18nProvider>
-    </StrictMode>,
-  );
-  window.HubBootGate?.reveal();
-}
-if (root && boot === 'render') {
+// The page the address names starts loading now, while @core boots (a built Hub only; app/pageChunks.ts).
+preloadFirstPage(visible);
+// Ask's engines and the providers pages reach them through are their own chunk (ask/index.ts askEngineReady), loading since
+// the boot chunk ran: the first render waits for it as for @core, so no page or shell part draws without them. A chunk that
+// does not arrive leaves Ask without its engines (the shell's notice says so when a deploy removed it); the Hub still draws.
+const [boot] = await Promise.all([bootCore(visible.map((p) => p.id)), askEngineReady().catch(() => undefined)]);
+if (root && (boot === 'render' || boot === 'maintenance')) {
   // The lock host's own root first: a tab that boots locked shows the lock screen, never the app.
   const host = lockHost();
   if (host)
@@ -113,10 +96,13 @@ if (root && boot === 'render') {
     <StrictMode>
       {/* The kit's controls follow the Hub's language (arrow keys and popover sides in a right-to-left one), not the browser's. */}
       <I18nProvider locale={hubLocale()}>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-          {__HUB_FIXTURES__ && query.get('fxbar') !== '0' && <DevToolbar pages={visible} />}
-        </QueryClientProvider>
+        {/* During maintenance only the panel mounts, so no page starts a query. */}
+        {boot === 'maintenance' ? <MaintenanceBoot /> : (
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+            {__HUB_FIXTURES__ && query.get('fxbar') !== '0' && <DevToolbar pages={visible} />}
+          </QueryClientProvider>
+        )}
       </I18nProvider>
     </StrictMode>,
   );

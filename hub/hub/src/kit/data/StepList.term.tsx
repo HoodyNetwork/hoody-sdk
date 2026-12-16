@@ -15,6 +15,7 @@ export { readableText, stepNumber, STEP_TEXT_MAX } from './StepList.pure';
 /** The web's container rule (`width < 600px`) in cells. */
 const ACT_UNDER_BELOW = 75;
 
+/** Terminal StepList — number instructions continuously across groups. */
 export const StepList: typeof Web.StepList = ({ label, groups }) => {
   useStepTextWarning(label, groups);
   const [size, onSize] = useBoxSize();

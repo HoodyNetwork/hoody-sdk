@@ -1,5 +1,5 @@
 {
-  "title": "Utilizzo",
+  "title": "Totali della chat",
   "failed.title": "Impossibile leggere l'utilizzo della chat",
   "failed.unreadable": "L'agente su questo computer ha restituito una risposta senza dati di utilizzo. Riprova.",
   "failed.status": "L'agente su questo computer non ha fornito i dati di utilizzo (stato {{status}}). Riprova.",
@@ -63,5 +63,6 @@
   "speech_other": "Voce: {{count}} chiamate, {{cost}}",
   "side_one": "Domande a margine: {{count}} chiamata, {{cost}}",
   "side_many": "Domande a margine: {{count}} chiamate, {{cost}}",
-  "side_other": "Domande a margine: {{count}} chiamate, {{cost}}"
+  "side_other": "Domande a margine: {{count}} chiamate, {{cost}}",
+  "model.table": "Richieste ai modelli, token e costo"
 }

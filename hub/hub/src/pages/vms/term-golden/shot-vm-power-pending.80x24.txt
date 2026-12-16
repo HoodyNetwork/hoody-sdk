@@ -7,16 +7,16 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                2 GB               Disk connection       VirtIO
- CPUs                  2                  Screen                On
- Disk                  20 GB              Open ports            2
- Starts with           UEFI               Starts with computer  Yes
- TPM                   No
-
-
-
-
-
+ Memory                            2 GB   Disk connection                VirtIO
+ ──────────────────────────────────────   ─────────────────────────────────────
+ CPUs                                 2   Screen                           On ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Disk                             20 GB   Open ports                        2 ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Starts with                       UEFI   Starts with                       Yes
+ ──────────────────────────────────────   computer
+ TPM                                 No   ─────────────────────────────────────
+ ──────────────────────────────────────
 
 
 

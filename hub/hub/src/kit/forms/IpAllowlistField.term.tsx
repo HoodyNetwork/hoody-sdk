@@ -1,6 +1,7 @@
 // IpAllowlistField in the terminal: the allow-list TextField, then "Add my IP" and its note. The rules are the web's
-// (IpAllowlistField.pure.ts): a read lands only in the lock generation it was asked in and never while locked; an IPv6,
-// private or already listed address is shown and never added; one typed into goes in front of what is being typed.
+// (IpAllowlistField.pure.ts): a read lands only in the lock generation it was asked in and never while locked; a private
+// or already listed address is shown and never added; an IPv6 answer only asks for an IPv4 address (never shown or
+// added); one typed into goes in front of what is being typed.
 // The address shows as plain text after the note (the web's IpInfo chip adds a flag and place).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type * as Web from './IpAllowlistField';
@@ -16,6 +17,7 @@ import strings from './IpAllowlistField.strings.en.json';
 export type { IpAllowlistFieldProps } from './IpAllowlistField';
 export { readIpFrom } from './IpAllowlistField.pure';
 
+/** Terminal IpAllowlistField — add the current address to an editable allowlist draft. */
 export const IpAllowlistField: typeof Web.IpAllowlistField = ({ label, description, value, onChange, readIp, errorMessage, multiline, ...hold }) => {
   const locked = hold.isDisabled ?? hold.locked ?? false;
   const t = useStrings(strings);
@@ -75,7 +77,7 @@ export const IpAllowlistField: typeof Web.IpAllowlistField = ({ label, descripti
         <Button size="sm" busy={busy} isDisabled={isLocked} onPress={() => void addMyIp()}>{t('ipf.add')}</Button>
         {note ? (
           <Text colour={note === t('ipf.added') ? 'ok' : 'muted'}>
-            {note === t('ipf.added') ? '✓ ' : ''}{note}{shown ? <Text colour="ink">{` ${shown.ip}`}{shown.version === 6 ? ' (IPv6)' : ''}</Text> : null}
+            {note === t('ipf.added') ? '✓ ' : ''}{note}{shown ? <Text colour="ink">{` ${shown.ip}`}</Text> : null}
           </Text>
         ) : null}
       </Box>

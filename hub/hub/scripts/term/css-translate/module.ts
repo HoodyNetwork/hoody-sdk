@@ -6,7 +6,7 @@ import { parseContent } from './pseudo';
 import { planSelector, type DropReason, type Plan, type PseudoSide, type VariantPolicy } from './selectors';
 import { isLayoutLoss, translateDecls, type Scope, type SrcDecl, type Translation } from './translate';
 import { CAPS_VERSION, RUNTIME_STYLE_CAPS } from './caps';
-import { termDecl } from './term-decls';
+import { termDecl, type TermDecl } from './term-decls';
 import type { ChildRule, ClassEntry, ClassStatus, Conditions, Outcome, PseudoRule, TermStyle, TermText, Variant, When } from './types';
 
 export interface GlobalVars {
@@ -146,7 +146,7 @@ function pseudoBox(side: PseudoSide, decls: readonly SrcDecl[], t: Translation):
 const undecidable = (side: PseudoSide, decls: readonly SrcDecl[]): Outcome[] =>
   decls.map((d) => ({ decl: `${d.prop}: ${d.value}`, kind: 'dropped' as const, detail: `::${side} box, pseudo-content: ${contentOf(decls)?.value ?? ''} cannot be decided at build time`, ...(d.via ? { via: d.via } : {}) }));
 
-export function translateModule(path: string, css: string, env: QueryEnv, globals: GlobalVars): ModuleResult {
+export function translateModule(path: string, css: string, env: QueryEnv, globals: GlobalVars, overrides?: readonly TermDecl[]): ModuleResult {
   const root = postcss.parse(css, { from: path });
   const names = moduleClassNames(css);
   const exports: Record<string, string> = {};
@@ -308,7 +308,7 @@ export function translateModule(path: string, css: string, env: QueryEnv, global
       }
       if (plan.kind === 'base') {
         // term-decls.ts: the terminal's value for this class and property, in place of the stylesheet's.
-        for (const d of decls) { const m = mk(d); const tv = termDecl(id, m.prop, m.value); a.base.push(tv === undefined ? m : { ...m, value: tv }); }
+        for (const d of decls) { const m = mk(d); const tv = termDecl(id, m.prop, m.value, overrides); a.base.push(tv === undefined ? m : { ...m, value: tv }); }
       } else {
         const vk = JSON.stringify(plan.when);
         let v = a.variants.get(vk);

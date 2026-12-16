@@ -84,5 +84,8 @@
   "problems.labelPlain": "문제, 읽기 전용",
   "problems.notDefined": "“fetch”가 정의되지 않았어요.",
   "problems.unused": "사용하지 않는 변수 x",
-  "problems.noExport": "파일에 default export가 없어요."
+  "problems.noExport": "파일에 default export가 없어요.",
+  "picture.title": "이미지",
+  "picture.alt": "글자 위에 노란 선이 있는 넓은 배너",
+  "picture.caption": "이미지: {{alt}}"
 }

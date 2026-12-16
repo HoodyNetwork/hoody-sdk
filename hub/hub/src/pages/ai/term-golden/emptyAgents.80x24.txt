@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Chats  ▌Agents   Automations   Knowledge   Settings
+ Agents
+ What each agent does and which tools it may use, on atlas. Pick one to
+ see and change it.
+ · No agents are defined here.
+   Create an agent with its own instructions for the tasks you do often.
+    + New agent
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,10 +3,12 @@
  Computers             │
  Files                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Bots                  │  │ ⇗ This program runs in a browser frame on the web Board, which a terminal cannot draw.    │
-▌Board                 │  │ Open the Board on the web:                                                                │
- Demo                  │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/board              │
- Vault                 │  │ [c Copy link] [r QR code]                                                                 │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Email               3 │  │ Open the Board on the web:                                                                │
+ Domains               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/board              │
+▌Board                 │  │ [c Copy link] [r QR code]                                                                 │
+ Demo                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

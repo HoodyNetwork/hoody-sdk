@@ -3,38 +3,38 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
- Vault                 │  ── Logs ────────────────────────────────────────────────────────────────────── [↻ Refresh] ─█
-                       │  (•) Console  ( ) Machine  ( ) Network                                                       █
-On atlas ▾             │                                                                                       ⧉ copy █
- Programs              │   [ 0061 ] boot step 61                                                                      █
- Schedules             │   [ 0062 ] boot step 62
- Scripts               │   [ 0063 ] boot step 63
- Logs                  │   [ 0064 ] boot step 64
- Tunnels               │   [ 0065 ] boot step 65
- Notes                 │   [ 0066 ] boot step 66
- AI                    │   [ 0067 ] boot step 67
-▌VMs                   │   [ 0068 ] boot step 68
-                       │   [ 0069 ] boot step 69
-Account                │   [ 0070 ] boot step 70
- Plans & Billing       │   [ 0071 ] boot step 71
- Referrals             │   [ 0072 ] boot step 72
- Keys and tokens       │   [ 0073 ] boot step 73
- API                   │   [ 0074 ] boot step 74
- Notifications      26 │   [ 0075 ] boot step 75
- Account               │   [ 0076 ] boot step 76
-                       │   [ 0077 ] boot step 77
- + Rent servers        │   [ 0078 ] boot step 78
- Guide                 │   [ 0079 ] boot step 79
- Support               │   [ 0080 ] boot step 80
-                       │   [ 0081 ] boot step 81
-                       │   [ 0082 ] boot step 82
-                       │   [ 0083 ] boot step 83
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
+ Board                 │  ── Logs ────────────────────────────────────────────────────────────────────── [↻ Refresh] ─█
+ Demo                  │  (•) Console  ( ) Machine  ( ) Network                                                       █
+ Vault                 │                                                                                       ⧉ copy █
+                       │   [ 0061 ] boot step 61                                                                      █
+On atlas ▾             │   [ 0062 ] boot step 62
+ Programs              │   [ 0063 ] boot step 63
+ Schedules             │   [ 0064 ] boot step 64
+ Scripts               │   [ 0065 ] boot step 65
+ Logs                  │   [ 0066 ] boot step 66
+ Tunnels               │   [ 0067 ] boot step 67
+ Notes                 │   [ 0068 ] boot step 68
+ AI                    │   [ 0069 ] boot step 69
+▌VMs                   │   [ 0070 ] boot step 70
+                       │   [ 0071 ] boot step 71
+                       │   [ 0072 ] boot step 72
+                       │   [ 0073 ] boot step 73
+                       │   [ 0074 ] boot step 74
+                       │   [ 0075 ] boot step 75
+                       │   [ 0076 ] boot step 76
+Account                │   [ 0077 ] boot step 77
+ Plans & Billing       │   [ 0078 ] boot step 78
+ Referrals             │   [ 0079 ] boot step 79
+ Keys and tokens       │   [ 0080 ] boot step 80
+ API                   │   [ 0081 ] boot step 81
+ Notifications      26 │   [ 0082 ] boot step 82
+ Account               │   [ 0083 ] boot step 83
                        │   [ 0084 ] boot step 84
-                       │   [ 0085 ] boot step 85
-                       │   [ 0086 ] boot step 86
-                       │   [ 0087 ] boot step 87
+ + Rent servers        │   [ 0085 ] boot step 85
+ Guide                 │   [ 0086 ] boot step 86
+ Support             2 │   [ 0087 ] boot step 87
                        │   [ 0088 ] boot step 88
-                       │   [ 0089 ] boot step 89
+hub.example.test       │   [ 0089 ] boot step 89
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

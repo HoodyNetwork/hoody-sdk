@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Salva in {{partition}}",
+  "edit.protection": "Protezione del valore",
   "title": "Cassaforte",
   "nav": "Cassaforte",
   "subtitle": "Valori che i tuoi strumenti e agenti leggono per nome: token, password e impostazioni. L'elenco mostra solo i nomi.",
@@ -22,11 +24,13 @@
   "stats.size": "Spazio usato qui",
   "stats.used": "Archiviazione account",
   "stats.usedDetail": "di {{limit}} MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "Nome",
   "col.lock": "Crittografia",
   "col.kind": "Tipo",
   "col.size": "Dimensione",
   "col.updated": "Aggiornamento",
+  "col.updatedInline": "aggiornato",
   "lock.yes": "Crittografata",
   "lock.no": "Non indicata",
   "lock.noLong": "Crittografia non indicata",
@@ -384,5 +388,13 @@
   "import.sum.notSent_many": "{{count}} non inviate",
   "import.sum.notSent_other": "{{count}} non inviate",
   "import.report": "L'importazione in {{partition}} si è interrotta prima della fine: {{summary}}.",
-  "import.reportUnread": "L'importazione in {{partition}} è arrivata all'ultima voce, ma l'esito non è stato riletto. Nessun salvataggio è confermato: {{summary}}."
+  "import.reportUnread": "L'importazione in {{partition}} è arrivata all'ultima voce, ma l'esito non è stato riletto. Nessun salvataggio è confermato: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Usato da Hoody · sola lettura",
+  "edit.plain": "In chiaro",
+  "edit.plainDesc": "Conservato così com'è stato inserito, leggibile dai tuoi strumenti e agenti.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Ricontrolla",
+  "hold.checking": "Verifica in corso…",
+  "hold.stopTracking": "Smetti di seguire"
 }

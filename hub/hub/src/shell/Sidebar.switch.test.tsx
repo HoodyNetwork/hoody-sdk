@@ -45,6 +45,18 @@ describe('the sidebar "On <computer>" label', () => {
     expect(sw.open).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the full accessible name when the long heading is shortened', async () => {
+    const name = 'atlasworkstation'.repeat(7);
+    await sidebar([{ id: 'c1', name }], 'c1');
+    const button = screen.getByRole('button', { name: new RegExp(`^On ${name}`) });
+    expect(button.querySelector('[data-compact]')).toHaveTextContent(name);
+    fireEvent.keyDown(document, { key: 'Tab' });
+    act(() => button.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+    fireEvent.click(button);
+    expect(sw.open).toHaveBeenCalledTimes(1);
+  });
+
   it('is a button too when no computer is picked yet but there are some to choose', async () => {
     await sidebar([{ id: 'c1', name: 'Box' }]);
     expect(screen.getByRole('button', { name: /^On this computer/ })).toBeInTheDocument();

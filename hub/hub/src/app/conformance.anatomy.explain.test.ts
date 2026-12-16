@@ -33,7 +33,7 @@ const KIT: Record<string, string> = {
     'export function DetailPage(p: any) { return <main>{p.children}</main>; }',
     'export function ListDetailPage(p: any) { return <main>{p.banner}{p.list}</main>; }',
   ].join('\n'),
-  'kit/controls/Controls.tsx': ['export function Button(p: any) { return <button />; }', 'export function Disclosure(p: any) { return <div>{p.children}</div>; }', 'export function FaqLink(p: any) { return <a>{p.children}</a>; }'].join('\n'),
+  'kit/controls/Controls.tsx': ['export function TextField(p: { suffix?: string }) { return <span>{p.suffix}</span>; }', 'export function Button(p: any) { return <button />; }', 'export function Disclosure(p: any) { return <div>{p.children}</div>; }', 'export function FaqLink(p: any) { return <a>{p.children}</a>; }'].join('\n'),
   'kit/states/States.tsx': [
     'export function EmptyState(p: any) { return <div />; }',
     'export function FirstUseState(p: any) { return <div />; }',
@@ -46,7 +46,7 @@ const KIT: Record<string, string> = {
 
 /** `n` characters of text (one word per 10, so normalization keeps the length) */
 const chars = (n: number) => 'abcdefghi '.repeat(Math.ceil(n / 10)).slice(0, n - 1) + 'z';
-const HEAD = "import { Section, Disclosure, ConfirmDialog, Dialog, DangerConfirm, Drawer, EmptyState, FirstUseState, Band, SettingRow, SettingSwitch, Button, FaqLink, Stack, SettingsPage, DetailPage, ListDetailPage, Sheet, Composer, SessionView, CodeEditor, PathField, FilterChips, CardGrid, Ledger, ConversationView, ChatNames, AddressField, CodeBlock, SecretInput, SectionMenuItem, Track, TrackStep, Verdict, RadioGroup, Select, PickCard, useStrings } from '@kit';\nimport strings from './strings.en.json';\n";
+const HEAD = "import { Section, Disclosure, ConfirmDialog, Dialog, DangerConfirm, Drawer, EmptyState, FirstUseState, Band, SettingRow, SettingSwitch, Button, FaqLink, Stack, SettingsPage, DetailPage, ListDetailPage, Sheet, Composer, SessionView, CodeEditor, PathField, FilterChips, CardGrid, Ledger, ConversationView, ChatNames, AddressField, CodeBlock, SecretInput, SectionMenuItem, Track, TrackStep, Verdict, RadioGroup, Select, PickCard, TextField, useStrings } from '@kit';\nimport strings from './strings.en.json';\n";
 
 function scan(page: string, table: Record<string, string> = {}, extra: Record<string, string> = {}, disabled: string[] = []) {
   const files = { ...KIT, 'pages/x/strings.en.json': JSON.stringify(table), ...extra, 'pages/x/view.tsx': HEAD + page };
@@ -732,6 +732,14 @@ describe('nothing authored is a silent zero', () => {
     expect(two(view(`return <Wrap title="x" body={t('long')} />;`, wrap))).toBe(2);
     expect(gapsOf(view(`return <Wrap title="x" {...props} />;`, wrap))).toHaveLength(1);
   });
+  it('counts a translated TextField suffix in its row and still reports an unreadable key', () => {
+    const field = (expr: string) => view(`return <SettingRow label="Days"><TextField suffix={t(${expr})} /></SettingRow>;`);
+    expect(gapsOf(field("'short'"))).toHaveLength(0);
+    expect(two(field("'short'"))).toBe(0);
+    expect(two(field("'long'"))).toBe(2);
+    expect(gapsOf(field('k'))).toHaveLength(1);
+  });
+
   it('rendered props outside the old whitelist: Drawer subtitle, SettingsPage summary, DetailPage aside; an unknown prop carrying authored text is a gap', () => {
     expect(two(view(`return <Drawer overlayId="d" isOpen title="D" subtitle={t('long')} />;`))).toBe(2);
     expect(two(view(`return <SettingsPage sections={[]} summary={<p>{t('long')}</p>} />;`))).toBe(2);

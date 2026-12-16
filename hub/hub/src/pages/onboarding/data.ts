@@ -3,6 +3,7 @@
 // the plans on sale (core's plans route, the one Billing reads). The page sends nothing: every action that changes
 // something lives on Home, Computers or Billing (the purchase is Billing's checkout).
 import { commerce, commerceRules, computerHandle, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
+import { routes } from './routes';
 import { maskId } from '@kit';
 import { useShellData } from '@kit/hooks';
 import { useCallback, useMemo } from 'react';
@@ -43,7 +44,7 @@ export function rowOf(r: unknown): Row | null {
   const handle = computerHandle({ id: x.id, name: named ? (x.name as string) : x.id.slice(0, 8) });
   const phase = phaseOf(x.status);
   const place = placeOf(x);
-  return { id: x.id, name: named ? (x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(place ? { place } : {}) };
+  return { id: x.id, name: named ? (/^[a-f0-9]{24}$/i.test(x.name as string) ? maskId(x.name as string) : x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(place ? { place } : {}) };
 }
 
 /**
@@ -144,3 +145,43 @@ const source = coreSource('onboarding', {
 
 /** The plans on sale (core's plans route, as Billing reads it). Read only while `enabled`: the choice is shown. */
 export const usePlans = (enabled: boolean) => source.useQuery<unknown[]>('plans', undefined, { enabled });
+
+// The destination pages own the forms. Read just the evidence that their setup links are useful here.
+// A missing count, a conflicting row or an unreadable flag is never permission to make an offer.
+function object(value: unknown): Record<string, unknown> | undefined {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
+  return undefined;
+}
+function count(n: unknown): n is number {
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+}
+
+export function mailAvailable(raw: unknown): boolean {
+  const items = object(object(raw)?.data)?.items;
+  if (!Array.isArray(items)) return false;
+  const rows = items.map(object).filter((x) => x?.key === 'max_mailboxes');
+  const slots = rows[0];
+  return rows.length === 1 && slots?.kind === 'count' && count(slots.max) && count(slots.used) && slots.used < slots.max;
+}
+
+export function domainOption(raw: unknown): 'manage' | 'find' | null {
+  const limits = object(object(raw)?.data);
+  const slots = object(limits?.domains_held);
+  if (!limits || !slots || !count(slots.used) || !count(slots.max) || slots.max === 0) return null;
+  if (slots.used > 0 && limits.dns_writes_enabled === true) return 'manage';
+  const daily = object(limits.registrations_day);
+  return limits.purchase_enabled === true && slots.used < slots.max && daily && count(daily.used) && count(daily.max) && daily.used < daily.max ? 'find' : null;
+}
+
+const options = coreSource('onboarding-options', {
+  reads: {
+    mail: { route: routes.mail, select: mailAvailable },
+    domains: { route: routes.domains, select: domainOption },
+  },
+});
+
+export function useOptions(mail: boolean, domains: boolean) {
+  const m = options.useQuery<boolean>('mail', undefined, { enabled: mail });
+  const d = options.useQuery<ReturnType<typeof domainOption>>('domains', undefined, { enabled: domains });
+  return { mailbox: mail && !m.isError && m.data === true, domain: domains && !d.isError ? d.data : null };
+}

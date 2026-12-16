@@ -5,7 +5,7 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | A resize during the boot: the renderer, the frame and the style class follow the new size, 80→120 and 120→80 | 'resize during boot' |
+// | 1 | The renderer, frame and style class track both larger and smaller sizes during boot | 'resize during boot' |
 // | 2 | A resize on the renderer's first write (while it sets up and draws the first frame): the same | 'resize on the first write' |
 import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { PassThrough, Writable } from 'node:stream';

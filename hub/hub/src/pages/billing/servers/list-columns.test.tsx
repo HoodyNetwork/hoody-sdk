@@ -1,6 +1,6 @@
 // Vitest: what the Bare metal list shows of each machine. The processor model names the row (the listing's server name
 // says nothing about the machine and is left out of the list), the row's tags sit under the model, and the cores come
-// with their threads. The port speed has its own column, an instant machine's delivery says "Instant*", and a narrow
+// with their threads. The port speed has its own column, an instant machine's delivery says "Instant", and a narrow
 // table breaks the Cores / threads header onto two lines rather than drop it. The inspector is titled by the model too;
 // the line under it says the place once and the delivery, never the server name.
 import { describe, expect, it } from 'vitest';
@@ -11,6 +11,8 @@ import strings from './strings.en.json';
 const listTable = async () => {
   const table = await screen.findByRole('table', { name: strings['tab.listings'] });
   await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(2), { timeout: 10000 });
+  const listToggle = screen.queryByRole('radio', { name: 'List' });
+  if (listToggle && listToggle.getAttribute('aria-checked') !== 'true') await userEvent.click(listToggle);
   return table;
 };
 
@@ -66,15 +68,16 @@ describe('the Bare metal list', () => {
     expect(within(within(table).getByRole('row', { name: /Intel Xeon E-2288G/ })).getByText('500 Mbit/s')).toBeInTheDocument();
   });
 
-  it('says Instant* in the row for an instant machine, the full words staying in the inspector', async () => {
+  it('says Instant in the row for an instant machine, with no asterisk; the full words stay in the inspector', async () => {
     await renderPage(page, { path: '/billing?view=servers' });
     const table = await listTable();
     const instant = within(table).getByRole('row', { name: /AMD Ryzen 9 5950X/ });
-    expect(within(instant).getByText('Instant*')).toBeInTheDocument();
-    expect(instant.textContent).not.toContain('Instant delivery*');
+    expect(within(instant).getByText(strings['delivery.instant'])).toBeInTheDocument();
+    expect(instant.textContent).not.toContain('*');
+    expect(instant.textContent).not.toContain('Instant delivery');
     // A machine delivered later keeps its time.
     const later = within(table).getByRole('row', { name: /Intel Xeon E-2288G/ });
-    expect(later.textContent).not.toContain('Instant*');
+    expect(later.textContent).not.toContain('Instant');
     expect(within(later).getByText('2 h')).toBeInTheDocument();
   });
 });
@@ -105,12 +108,12 @@ describe('the Bare metal inspector', () => {
     expect(panel.textContent).not.toContain('16 cores');
     expect(panel.textContent?.split('16 / 32')).toHaveLength(2);
     // The total and the drives are each said once in the panel (the summary's Storage box).
-    expect(panel.textContent?.split('1,000 GB')).toHaveLength(2);
-    // The web's order: the summary, the detail's groups, then the order.
+    expect(panel.textContent?.split('1 TB')).toHaveLength(2);
+    // The web's order: the summary, the order, then the detail's groups.
     const firstGroup = within(panel).getByText(strings['group.processor']);
     const order = within(panel).getByRole('heading', { name: strings['buy.title'] });
-    expect(strip.compareDocumentPosition(firstGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(firstGroup.compareDocumentPosition(order) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.compareDocumentPosition(order) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(order.compareDocumentPosition(firstGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('finds a listing by its other model name, which is not shown', async () => {

@@ -17,6 +17,18 @@ async function mount(el: () => ReactElement) {
 describe('AnatomySection notePlacement', () => {
   afterEach(cleanup);
 
+  it('a group heading keeps the title and note together and the body outside the tinted band', async () => {
+    await mount(() => (
+      <AnatomySection id="access" title="Access" headingStyle="group" note="Read only" notePlacement="header" state={{ kind: 'ready' }}>
+        <p>People</p>
+      </AnatomySection>
+    ));
+    const band = screen.getByRole('heading', { name: 'Access' }).closest('header');
+    expect(band?.className).toContain('groupBand');
+    expect(band).toContainElement(screen.getByText('Read only'));
+    expect(band).not.toContainElement(screen.getByText('People'));
+  });
+
   it('header: the note follows the description in the head band, once', async () => {
     await mount(() => (
       <AnatomySection id="links" title="Your links" description="Each code is its own link." note="A new account can become your referral." notePlacement="header" state={{ kind: 'ready' }}>

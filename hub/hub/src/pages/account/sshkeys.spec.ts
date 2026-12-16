@@ -1,8 +1,5 @@
-// SSH keys rows (no button repeated on every
-// row): a fine pointer draws no button in any row (the row opens, by click or Enter); a touch phone shows the kit's row
-// chevron, an icon named for its computer. The key cell holds the type and last characters on one line and the comment on
-// a second (cut on a fine pointer, wrapped whole on a touch phone). Nothing in a row overlaps and the page never scrolls
-// sideways, at 1440 and on a 390 px touch phone.
+// SSH key rows open directly. Touch adds a named chevron. The comment follows the tail, cuts on a fine pointer
+// and wraps on touch or keyboard focus. Text stays clear of the chevron at every width.
 import { expect } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';

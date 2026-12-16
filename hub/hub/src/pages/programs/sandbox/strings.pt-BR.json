@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Política de reinicialização",
+  "np.behaviorGroup": "Portas e reinicializações",
+  "np.commandGroup": "O que executar",
   "sb.col": "Sandbox",
   "sb.chip.none": "Sem política",
   "sb.chip.set": "Com política",
@@ -31,6 +34,8 @@
   "sb.live.degraded": "Fora do esperado (veja abaixo)",
   "sb.unconfined": "Uma instância anterior deste programa ainda pode estar em execução SEM RESTRIÇÕES, fora do sandbox. As regras de firewall e as portas dela ficam reservadas até essa instância parar.",
   "sb.problems": "O que o computador informa",
+  "sb.problemsPlain": "O sandbox no computador foi alterado fora do Hub. Aplique a política de novo.",
+  "sb.problemsDetails": "Detalhes",
   "sb.missing": "Falta neste computador o que a política exige: {{parts}}. O programa só inicia após a instalação do que falta ou a alteração da política.",
   "sb.part.bwrap": "o ambiente de execução do sandbox",
   "sb.part.systemd_run": "o executor que aplica limites a processos",
@@ -243,7 +248,7 @@
   "np.command.d": "A linha de comando completa, como node server.js. Use para seu código. Os serviços do sistema são gerenciados em outro lugar.",
   "np.user": "Executar como",
   "np.user.d": "A conta do Linux usada para executar o programa.",
-  "np.ports": "Portas",
+  "np.ports": "Portas de escuta",
   "np.ports.none": "Nenhuma porta",
   "np.ports.one": "Uma porta",
   "np.ports.range": "Faixa de portas (uma instância por porta)",
@@ -360,5 +365,6 @@
   "np.mode.why": "Use Manter para um programa que você vai iniciar de novo, como um servidor. Use Executar uma vez para uma tarefa pontual.",
   "np.mode.more": "Mais sobre Manter e Executar uma vez",
   "sb.effective.revLabel": "Política",
-  "sb.editOff": "Você só pode alterar o sandbox após a leitura do status e a confirmação de qualquer alteração anterior."
+  "sb.editOff": "Você só pode alterar o sandbox após a leitura do status e a confirmação de qualquer alteração anterior.",
+  "np.ports.help": "Uma porta é o número pelo qual um app recebe conexões. Adicione a porta em que o app escuta, como a 8080. Deixe “{{none}}” para programas que não aceitam conexões."
 }

@@ -34,8 +34,10 @@ describe('the notes list states', () => {
     await renderPage(page, { state: 'emptyRunning' });
     await screen.findByText(strings['empty.noneTitle'], undefined, { timeout: 8000 });
     const news = screen.getAllByRole('button', { name: strings['action.new'] });
-    expect(news.length).toBeGreaterThan(1);
-    expect(news.filter((b) => b.getAttribute('data-variant') === 'primary')).toHaveLength(1);
+    expect(news).toHaveLength(1);
+    expect(news[0]).toHaveAttribute('data-variant', 'primary');
+    await userEvent.click(news[0]!);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('with notes listed, the header New note is the accent', async () => {
@@ -45,12 +47,12 @@ describe('the notes list states', () => {
     expect(news.some((b) => b.getAttribute('data-variant') === 'primary')).toBe(true);
   });
 
-  it('an off header New note says why: the computer it would go to gives no place for a note', async () => {
+  it('keeps header New note live when another computer can take a note, and shows atlas has no place', async () => {
     await renderPage(page, { state: 'noPlace' });
     await within(await table()).findByRole('row', { name: /Weekly plan/ }, { timeout: 8000 });
-    const off = screen.getAllByRole('button', { name: strings['action.new'] }).filter((b) => b.getAttribute('aria-disabled') === 'true');
-    expect(off.length).toBeGreaterThan(0);
-    for (const b of off) expect(b).toHaveAccessibleDescription(strings['new.offHere'].replace('{{computer}}', 'atlas'));
+    const live = screen.getAllByRole('button', { name: strings['action.new'] }).filter((b) => b.getAttribute('aria-disabled') !== 'true');
+    expect(live.length).toBeGreaterThan(0);
+    expect(screen.getByText(strings['state.noPlace'])).toBeInTheDocument();
   });
 
   it('an off header New note says why: the filtered computer is not running', async () => {

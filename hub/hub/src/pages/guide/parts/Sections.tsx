@@ -7,21 +7,29 @@ import {
   ErrorState,
   Link,
   PageLinkTo,
+  RowNote,
   ShortcutTable,
-  Skeleton,
+  Stack,
+  SubSection,
+  SuggestionActions,
+  TextButton,
   askOn,
   followPageLink,
   useGo,
+  useIsPhone,
+  useMedia,
   usePageLink,
   useShortcuts,
   useStrings,
   type AnyAction,
   type IconName,
   type SectionActions,
+  type SectionState,
 } from '@kit';
 import type { ReactNode } from 'react';
+import { hostEnv } from '@core';
 import { links as ai } from '../../ai/links';
-import { BoardAddButton, links as board } from '../../board/links';
+import { links as board, useBoardAddEntry } from '../../board/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
 import { links as home } from '../../home/links';
@@ -49,14 +57,16 @@ interface SectionProps {
   lede?: string;
   /** The section's own links, in its head: the page it is about, its docs. */
   actions?: SectionActions;
+  /** Optional AnatomySection data state (loading / notHere / ready). */
+  state?: SectionState;
   /** One closing line under the body. */
   note?: string;
   children?: ReactNode;
 }
 
-export function Section({ id, title, lede, actions, note, children }: SectionProps) {
+export function Section({ id, title, lede, actions, state, note, children }: SectionProps) {
   return (
-    <AnatomySection id={`guide-${id}`} title={title} description={lede} actions={actions} note={note}>
+    <AnatomySection id={`guide-${id}`} headingStyle="feature" title={title} description={lede} actions={actions} state={state} note={note}>
       {children}
     </AnatomySection>
   );
@@ -76,18 +86,38 @@ export function useDocsLink(facts: GuideFacts | undefined, path: string): AnyAct
   return href ? { id: 'docs', label: t('action.docs'), href, icon: 'external' } : null;
 }
 
-export function AskSection({ onOpenAsk }: { onOpenAsk: () => void }) {
+export function AskSection({ onOpenAsk }: { onOpenAsk: (text: string) => void }) {
   const t = useStrings(strings);
+  const coarse = useMedia('(pointer: coarse)');
+  const phone = useIsPhone();
+  const touch = coarse || phone;
   // The Agent chord as this platform's key list writes it (the terminal binds Alt+J: Ctrl+J is a line feed there).
   const askKey = useShortcuts().flatMap((g) => g.rows).find((r) => r.keys.length === 1 && /[ +]J$/.test(r.keys[0] ?? ''))?.keys[0] ?? t('ask.shortcut');
-  // Only the Hub's Home reopens the Welcome (?intro=1): offered while this load serves Home.
+  // Only the Hub's Home reopens the Welcome (?intro=1): offered in the section head while this load serves Home.
   const homeInHub = usePageLink('home')?.kind === 'hub';
-  const actions: SectionActions = {
-    ...(askOn() ? { primary: { id: 'open-agent', label: t('ask.open'), name: t('ask.openName', { keys: askKey }), icon: 'sparkle', onPress: onOpenAsk } } : {}),
-    ...(homeInHub ? { secondary: [{ id: 'welcome', label: t('welcome.again'), href: home.intro }] as const } : {}),
-  };
+  const secondary: readonly [AnyAction] | undefined = homeInHub
+    ? [{ id: 'welcome-again', label: t('welcome.again'), href: home.intro }]
+    : undefined;
+  const actions: SectionActions | undefined = askOn()
+    ? {
+        primary: { id: 'open-agent', label: touch ? t('ask.open') : t('ask.openName', { keys: askKey }), name: t('ask.openName', { keys: askKey }), icon: 'sparkle', onPress: () => onOpenAsk('') },
+        ...(secondary ? { secondary } : {}),
+      }
+    : secondary
+      ? { secondary }
+      : undefined;
   return (
-    <Section id="ask" title={t('ask.title')} lede={t('ask.lede')} actions={actions} note={askOn() ? t('ask.keyNote', { keys: askKey }) : undefined} />
+    <Section id="ask" title={t('ask.title')} lede={t('ask.lede')} actions={actions}>
+      {askOn() && (
+        <SuggestionActions
+          label={t('ask.draft')}
+          actions={[
+            { id: 'processes', label: t('ask.processes'), icon: 'terminal', onPress: () => onOpenAsk(t('ask.processes')) },
+            { id: 'space', label: t('ask.space'), icon: 'files', onPress: () => onOpenAsk(t('ask.space')) },
+          ]}
+        />
+      )}
+    </Section>
   );
 }
 
@@ -111,27 +141,37 @@ export function LinksSection({ facts, failed, onRetry }: { facts: GuideFacts | u
   const c = facts?.computer;
   const rows = facts && c ? LINKS.map(([key, slug, instance, , open]) => ({ key, open, url: kitUrl(facts, slug, instance) })).filter((r) => r.url !== '') : [];
   const shown = !failed && Boolean(facts) && Boolean(c) && rows.length > 0;
+  const state: SectionState | undefined = failed
+    ? undefined
+    : !facts
+      ? { kind: 'loading', rows: 4 }
+      : !c
+        ? { kind: 'notHere', title: t('links.none'), body: '', icon: 'link' }
+        : rows.length === 0
+          ? { kind: 'notHere', title: t('links.noAddress'), body: '', icon: 'link' }
+          : undefined;
+  const moreText = t('links.more', { examples: t('links.and', { a: `-${MORE_LINK_SLUGS[0]}-1`, b: `-${MORE_LINK_SLUGS[1]}-1` }) });
+  const lede = shown ? `${t('links.lede')} ${t('links.http')} ${moreText}` : t('links.lede');
+  const web = hostEnv().browserPage === true;
   return (
-    <Section id="links" title={t('links.title')} lede={t('links.lede')} note={shown ? t('links.http') : undefined}>
+    <Section id="links" title={t('links.title')} lede={lede} state={state}>
       {failed ? (
         <ErrorState size="compact" title={t('links.error')} onRetry={onRetry} />
-      ) : !facts ? (
-        <Skeleton variant="rows" rows={4} />
-      ) : !c ? (
-        <EmptyState size="compact" icon="link" title={t('links.none')} />
-      ) : rows.length === 0 ? (
-        // A computer is picked but its addresses cannot be built (no proxy domain or an id out of shape): never "none picked".
-        <EmptyState size="compact" icon="link" title={t('links.noAddress')} />
-      ) : (
-        <>
+      ) : c ? (
+        web ? (
           <ul className={s.list}>
             {rows.map((r) => (
               <AddressRow key={r.key} program={t(`program.${r.key}`)} url={withPath(r.key, r.url)} ids={[c.id, c.project]} open={r.open} />
             ))}
           </ul>
-          <p className={s.note}>{t('links.more', { examples: t('links.and', { a: `-${MORE_LINK_SLUGS[0]}-1`, b: `-${MORE_LINK_SLUGS[1]}-1` }) })}</p>
-        </>
-      )}
+        ) : (
+          <Stack gap={1}>
+            {rows.map((r) => (
+              <AddressRow key={r.key} program={t(`program.${r.key}`)} url={withPath(r.key, r.url)} ids={[c.id, c.project]} open={r.open} />
+            ))}
+          </Stack>
+        )
+      ) : null}
     </Section>
   );
 }
@@ -186,6 +226,7 @@ const TOOLS: readonly Tool[] = [
 
 export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
   const t = useStrings(strings);
+  const boardAdd = useBoardAddEntry();
   const name = facts?.computer?.name;
   const c = facts?.computer;
   // Only a computer whose addresses can be built (the Links rule): the Board would refuse any other.
@@ -200,6 +241,7 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
           ...TOOLS.filter((tool) => tool.id !== 'board' || boardOn).map((tool) => {
             const title = tool.id === 'bots' ? t('tool.bots.name') : tool.id === 'board' ? t('tool.board.name') : t(`program.${tool.id as 'agent'}`);
             const docs = tool.docs && facts ? docsUrl(facts.docsBase, tool.docs) : '';
+            const addEntry = BOARD_PROGRAMS.has(tool.id) ? boardAdd(on, { program: tool.id })[0] : undefined;
             return {
               id: tool.id,
               icon: tool.icon,
@@ -208,7 +250,11 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
               actions: (
                 <>
                   <PageLinkTo href={tool.href}>{t(tool.action ?? 'action.open')}</PageLinkTo>
-                  {BOARD_PROGRAMS.has(tool.id) && <BoardAddButton computer={on} program={tool.id} what={title} size="md" />}
+                  {addEntry && (
+                    <TextButton aria-label={t('tools.putWhat', { what: title })} onPress={addEntry.onAction}>
+                      {t('tools.addToBoard')}
+                    </TextButton>
+                  )}
                   {docs && (
                     <Link href={docs} variant="nav">{t('action.docs')}</Link>
                   )}
@@ -224,7 +270,14 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
             actions: (
               <>
                 <PageLinkTo href={programs.list}>{t('tool.moreAction')}</PageLinkTo>
-                {MORE_ON_BOARD.map((p) => <BoardAddButton key={p} computer={on} program={p} what={t(`program.${p}`)} named size="sm" />)}
+                {MORE_ON_BOARD.map((p) => {
+                  const addEntry = boardAdd(on, { program: p })[0];
+                  return addEntry ? (
+                    <TextButton key={p} literal onPress={addEntry.onAction}>
+                      {t('tools.putWhat', { what: t(`program.${p}`) })}
+                    </TextButton>
+                  ) : null;
+                })}
               </>
             ),
           },
@@ -265,27 +318,28 @@ export function TrySection() {
 
 export function RealmsSection({ facts }: { facts: GuideFacts | undefined }) {
   const t = useStrings(strings);
+  const coarse = useMedia('(pointer: coarse)');
+  const phone = useIsPhone();
+  const touch = coarse || phone;
   const docs = useDocsLink(facts, '/concepts/realms-projects/');
-  return <Section id="realms" title={t('realms.title')} lede={t('realms.lede')} actions={headLinks(docs)} note={t('realms.hint', { keys: 'Alt R' })} />;
+  return <Section id="realms" title={t('realms.title')} lede={t('realms.lede')} actions={headLinks(docs)} note={!touch ? t('realms.hint', { keys: 'Alt R' }) : undefined} />;
 }
 
 export function TopicsSection({ topics }: { topics: readonly GuideTopic[] | undefined }) {
   const t = useStrings(strings);
   return (
-    <Section id="topics" title={t('topics.title')} lede={t('topics.lede')}>
-      {!topics ? (
-        <Skeleton variant="text" rows={4} />
-      ) : topics.length === 0 ? (
+    <Section id="topics" title={t('topics.title')} lede={t('topics.lede')} state={!topics ? { kind: 'loading', rows: 4 } : undefined}>
+      {topics && topics.length === 0 ? (
         <EmptyState size="sm" icon="info" title={t('topics.none')} />
-      ) : (
-        topics.map((topic) => (
-          <article key={`${topic.pageId}:${topic.id}`} id={`guide-topic-${topic.pageId}-${topic.id}`} className={s.topic}>
-            <h3 className={s.topicTitle}>{topic.title}</h3>
-            <p>{topic.body}</p>
-            <span className={s.topicFrom}>{t('topics.from', { page: topic.pageTitle })}</span>
-          </article>
-        ))
-      )}
+      ) : topics ? (
+        <Stack gap={5}>
+          {topics.map((topic) => (
+            <SubSection key={`${topic.pageId}:${topic.id}`} id={`guide-topic-${topic.pageId}-${topic.id}`} title={topic.title} description={topic.body}>
+              <RowNote>{t('topics.from', { page: topic.pageTitle })}</RowNote>
+            </SubSection>
+          ))}
+        </Stack>
+      ) : null}
     </Section>
   );
 }
@@ -305,6 +359,6 @@ export function KeysSection() {
 
 export function LookSection() {
   const t = useStrings(strings);
-  // One sentence: the body line, so the card has no empty body under its head.
-  return <Section id="look" title={t('look.title')} note={t('look.body')} />;
+  // Lede-only section without an empty ruled body box.
+  return <Section id="look" title={t('look.title')} lede={t('look.body')} />;
 }

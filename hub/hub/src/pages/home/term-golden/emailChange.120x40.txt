@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada                                                               [i What is Hoody?]
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your free server is on hold after your email change ──────────────────────────────────────
- Board                 │  You changed your email address recently. You can check again 7 days
- Demo                  │  after your email change.
+ Bots                  │  ── Your free server is on hold ──────────────────────────────────────────────────────────────
+ Email               3 │  You recently changed your email address. Check again once the change can
+ Domains               │  no longer be undone.
+ Board                 │
+ Demo                  │  [Check again]
  Vault                 │
-                       │  [Check again]
-On this computer       │
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  HOW HOODY FITS TOGETHER
- Scripts               │
- Logs                  │  1. Realms
- Tunnels               │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Notes                 │
- AI                    │  2. Computers
- VMs                   │     Real Linux machines that you own, each with its own address.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On this computer       │  HOW HOODY FITS TOGETHER
+ Programs              │
+ Schedules             │  1. Realms
+ Scripts               │     Separate spaces for work, a client or a project. The menu at the top picks one.
+ Logs                  │
+ Tunnels               │  2. Computers
+ Notes                 │     Real Linux machines that you own, each with its own address.
+ AI                    │
+ VMs                   │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+                       │     there.
                        │
-Account                │  3. On each computer
- Plans & Billing       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Referrals             │     there.
+                       │  4. Bots
+                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+                       │     API. They can ask you before risky steps.
+Account                │
+ Plans & Billing       │  Read the 2-minute Guide
+ Referrals             │
  Keys and tokens       │
- API                   │  4. Bots
- Notifications      26 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
- Account               │     API. They can ask you before risky steps.
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
- + Rent servers        │  Read the 2-minute Guide
+ + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,15 +1,15 @@
-// The programs page: the background programs of the selected computer, each row with its one inline action (Start, else
-// Restart) and the rest in its ⋯ menu, and an inspector for the selected one. The selection, the filters
+// The programs page: the background programs of the selected computer, each row with its actions in its ⋯ menu (the
+// main one revealed on hover), and an inspector for the selected one. The selection, the filters
 // and the search live in the URL, so Back and deep links work.
 // Three tabs: Running programs (this page's list), Apps (?tab=apps: the apps launched on
 // demand, and Launch an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
 // Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
 import {
-  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, PageFrame, ErrorState, ListDetailPage, PageHeader, Skeleton, StatusPill, When, createColumnHelper,
-  followPageLink, useDataView, useGo, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type RowAction,
+  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, ErrorState, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
+  followPageLink, useDataView, useGo, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
 } from '@kit';
 import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { launchSearch, loadLauncher } from '../apps/links';
 import { links as computersLinks } from '../computers/links';
 import { links as guideLinks } from '../guide/links';
@@ -22,12 +22,11 @@ import {
   type Action, type Row, STATE_FILTERS, duration, portText, programAliases, rangeSize, rangeText, searchText, stateTest, tone,
 } from './logic';
 import { pageFaq } from './faq';
-import { Detail, type Confirm } from './parts/Detail';
-import { OpNote } from './parts/OpNote';
-import { EditNote, useEditProgram } from './parts/EditProgram';
-import { RemoveNote, useRemoveProgram } from './parts/RemoveProgram';
+import { Detail, ProgramFooter, hasProgramFooter, type Confirm } from './parts/Detail';
+import { useEditProgram } from './parts/EditProgram';
+import { useRemoveProgram } from './parts/RemoveProgram';
 import { removeBusy, removeStore } from './parts/remove';
-import { nameCell, TabsBlock } from './parts/NameCell';
+import { nameCell } from './parts/NameCell';
 import { IDLE_PORT_PLAIN, KIND_FIELD, NAME_META, PORTS_META, PORT_LABELLED, STATE_FIRST_FOCUS, UP_COLUMN, stateMeta } from './parts/listPlan';
 import { PortsTab, type ProgramsTab } from './parts/PortsTab';
 import { isHeld, opKey, opsStore, useOps, type Op } from './parts/ops';
@@ -62,6 +61,8 @@ export default function ProgramsPage() {
   const go = useGo();
   const computer = useComputer();
   const [tab, setTab] = useSearchParam('tab');
+  // The open program's sandbox-wait line (in its Detail body), which its footer actions point at.
+  const waitId = useId();
   const overview = useOverview();
   const press = usePress();
   const readReceipt = useReceipt();
@@ -389,7 +390,7 @@ export default function ProgramsPage() {
       const url = IDLE_PORT_PLAIN && !stateTest(r, 'running') ? '' : addressOf(r.port);
       return url ? (
         <Link href={url} variant="nav">
-          {words}
+          {!PORT_LABELLED && stateTest(r, 'running') ? t('pa.ports.open', { port: words }) : words}
         </Link>
       ) : (
         words
@@ -407,18 +408,33 @@ export default function ProgramsPage() {
     },
     [t],
   );
-  const changeOrPorts = useCallback(
-    (r: Row, list = false): ReactNode => {
-      // Only one of the two can be working or not known (each waits for the other), and that one comes first: its
-      // Check again must not sit behind the other's settled refusal.
-      const rm = remove.attempt(r.key);
+  // Active change status shown in the State column (dot + word), so the Ports column stays clean and never
+  // squeezes a duplicate Check again button beside the drawer note.
+  const rowStatus = useCallback(
+    (r: Row): { label: string; tone: 'neutral' | 'warn' | 'danger' | 'ok'; working?: boolean } | null => {
       const ed = edit.attempt(r.key);
-      if (ed && (edit.busy(r.key) || !rm)) return <EditNote attempt={ed} compact onCheck={(a) => edit.check(r.key, a)} onDismiss={(a) => edit.dismiss(r.key, a)} />;
-      if (rm) return <RemoveNote attempt={rm} compact onCheck={(a) => remove.check(r.key, a)} onDismiss={(a) => remove.dismiss(r.key, a)} />;
+      const rm = remove.attempt(r.key);
+      if (ed && (edit.busy(r.key) || !rm)) {
+        if (ed.status === 'working') return { label: t('ed.working', { name: r.name || t('unnamed') }), tone: 'neutral', working: true };
+        if (ed.status === 'unknown') return { label: t('op.pendingRow'), tone: 'warn' };
+        return { label: ed.status === 'notSent' ? t('op.refusedShort') : t('ed.refusedShort'), tone: 'danger' };
+      }
+      if (rm) {
+        if (rm.status === 'working') return { label: t('rm.working', { name: r.name || t('unnamed') }), tone: 'neutral', working: true };
+        if (rm.status === 'unknown') return { label: t('op.pendingRow'), tone: 'warn' };
+        return { label: rm.status === 'notSent' ? t('op.refusedShort') : t('rm.refusedShort'), tone: 'danger' };
+      }
       const op = ops.get(r.key);
-      return op ? <OpNote op={op} name={r.name} compact onCheck={(o) => void onCheck(r, o)} onDismiss={(o) => onDismiss(r, o)} /> : portsCell(r, list);
+      if (!op) return null;
+      if (op.status === 'working') return { label: t('op.working'), tone: 'neutral', working: true };
+      if (op.status === 'unknown') {
+        if (op.from === 'other') return { label: op.fromPage === 'computers' ? t('op.elsewhereRow', { page: t('page.computers') }) : t('op.elsewhereRowAny'), tone: 'warn' };
+        return { label: t('op.pendingRow'), tone: 'warn' };
+      }
+      const label = op.status === 'refused' ? t('op.refusedShort') : op.status === 'gone' ? t('op.goneShort') : t('op.failedShort');
+      return { label, tone: 'danger' };
     },
-    [ops, onCheck, onDismiss, portsCell, remove, edit],
+    [ops, remove, edit, t],
   );
 
   // The State cell's words. Where the list has no Up column (listPlan UP_COLUMN: the terminal), they also say how long
@@ -440,7 +456,7 @@ export default function ProgramsPage() {
         meta: NAME_META,
         cell: (c) => {
           const r = c.row.original;
-          return nameCell({ attention: !!r.attention, attentionLabel: t('summary.attention', { count: 1 }), name: r.name || t('unnamed') });
+          return nameCell({ attention: !!r.attention, attentionLabel: t('summary.attention', { count: 1 }), name: r.name || t('unnamed'), scope: r.scope, startup: r.lazy ? t('lazy') : r.boot ? t('boot') : '' });
         },
       }),
       // List rows only: on a phone row the name keeps line 1 beside the state and truncates first, and the kind
@@ -454,8 +470,8 @@ export default function ProgramsPage() {
               meta: { list: 'meta', table: false },
               cell: (c) => {
                 const r = c.row.original;
-                if (r.scope === 'system') return <StatusPill>{t('systemTag')}</StatusPill>;
-                if (r.scope === 'temporary') return <StatusPill>{t('tempTag')}</StatusPill>;
+                if (r.scope === 'system') return <Tag>{t('systemTag')}</Tag>;
+                if (r.scope === 'temporary') return <Tag>{t('tempTag')}</Tag>;
                 return null;
               },
             }),
@@ -467,8 +483,16 @@ export default function ProgramsPage() {
         meta: stateMeta(stateWords),
         cell: (c) => {
           const r = c.row.original;
+          const activeOp = rowStatus(r);
+          if (activeOp) {
+            return (
+              <StatusPill tone={activeOp.tone} dot fullWidth>
+                {activeOp.label}
+              </StatusPill>
+            );
+          }
           return (
-            <StatusPill tone={tone(r.state)} dot>
+            <StatusPill tone={tone(r.state)} dot fullWidth>
               {stateWords(r)}
             </StatusPill>
           );
@@ -494,22 +518,17 @@ export default function ProgramsPage() {
             }),
           ]
         : []),
-      // The row's last change sent from here while it is in flight (OpNote: working, Unsure with Check again, a
-      // failure with Dismiss), else its ports: one place in a table and in a list row, so no column stands empty
-      // waiting for a change. Priority 1: the note and its Check again never drop; kit tableFits turns the table into a
-      // list first. The row's actions are the kit row actions: one inline (Start, else Restart), the
-      // rest in ⋯. Its width is listPlan's: "Unsure · Check again" beside the working mark fits without a cut.
       col.display({
         id: 'ports',
         header: t('col.ports'),
         meta: PORTS_META,
-        cell: (c) => changeOrPorts(c.row.original) || t('none'),
+        cell: (c) => portsCell(c.row.original) || t('none'),
       }),
       col.display({
         id: 'portsList',
         header: t('col.ports'),
         meta: { list: 'meta', table: false },
-        cell: (c) => changeOrPorts(c.row.original, true),
+        cell: (c) => portsCell(c.row.original, true),
       }),
       ...sandboxColumns(col, t('none')),
       col.display({
@@ -531,7 +550,7 @@ export default function ProgramsPage() {
         },
       }),
     ],
-    [t, upCell, stateWords, changeOrPorts],
+    [t, upCell, stateWords, portsCell, rowStatus],
   );
 
   const view = useDataView<Row>({
@@ -582,13 +601,27 @@ export default function ProgramsPage() {
   // A state's own action takes the first focus where listPlan says so (the terminal), so Enter does what the key line
   // says; the web keeps the browser's own first focus.
   const firstFocus = STATE_FIRST_FOCUS ? ({ autoFocus: true } as const) : {};
-  // `primary: false`: a state whose own action leads (Try again, How to update) keeps the one accent for it.
-  const header = (subtitle?: ReactNode, add = false, primary = true) => ({
+  // One creation action per tab: Running offers New program as its primary; Apps offers Launch an app;
+  // Ports offers Create alias inside the aliases section.
+  const header = (subtitle?: ReactNode, add = false, launchPrimary = false) => ({
     title: t('title'),
     ...(subtitle ? { subtitle } : {}),
-    actions: add ? <>{hint}<NewProgram target={scope.target} onAdded={onAdded} startDone={byId.startDone} keepOrOnce={byId.keepOrOnce} openAsked={newAsk.asked} onOpenTaken={newAsk.take} /></> : hint,
-    ...((add && noPrograms) || !primary ? {} : { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } }),
-    // Every page this header heads draws the tab bar (Running / Apps) directly under it.
+    actions: add ? (
+      <>
+        {hint}
+        <NewProgram
+          target={scope.target}
+          onAdded={onAdded}
+          startDone={byId.startDone}
+          keepOrOnce={byId.keepOrOnce}
+          openAsked={newAsk.asked}
+          onOpenTaken={newAsk.take}
+          primary={!noPrograms && !(current?.range && current.can.portStart)}
+        />
+      </>
+    ) : hint,
+    ...(launchPrimary ? { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } } : {}),
+    // Every page this header heads draws the tab bar (Running / Apps / Ports) directly under it.
     tabsFollow: true,
   });
 
@@ -598,18 +631,31 @@ export default function ProgramsPage() {
   if (computer.data === null) {
     return <ComputerRequired state="none" header={{ title: t('title'), ...(computer.read ? {} : { subtitle: t('subtitle.none') }), actions: hint }} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
+  // The computer is stopped: the shared stopped state with this page's words and its Open Computers (none, and no
+  // default either, while this load has no Computers page).
   if (!computer.data.running) {
     return (
-      <PageFrame>
-        <PageHeader title={t('title')} actions={hint} />
-        <EmptyState icon="computer" title={t('st.title.stopped')} body={t('st.stopped', { name })} action={computersLink ? <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> : undefined} />
-      </PageFrame>
+      <ComputerRequired
+        state="stopped"
+        header={{ title: t('title'), actions: hint }}
+        name={name}
+        title={t('st.title.stopped')}
+        body={t('st.stopped', { name })}
+        action={computersLink ? <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> : null}
+      />
     );
   }
 
-  // The tab bar right under the header, above either tab's list. What each tab holds is said in a kit place: the
-  // Running tab's first question (faq.whatIsProgram) and the Apps tab's header line (subtitle.apps).
-  const tabs = <TabsBlock />;
+  // The tab bar right under the header (the kit view bar, as Ports & aliases draws it), hidden with the list while a
+  // program or an app owns a one-pane screen. A switch from these two tabs replaces the history entry, as their URL tab
+  // strip did. What each tab holds is said in a kit place: the Running tab's first question (faq.whatIsProgram) and the
+  // Apps tab's header line (subtitle.apps).
+  const tabViews = (value: 'running' | 'apps'): PageViews => ({
+    label: t('tabs.label'),
+    items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
+    value,
+    onChange: (id: string) => setTab(id === 'running' ? undefined : id, { replace: true }),
+  });
   // Ports & aliases: every open port of the computer and its aliases (reads only; changes open on Computers).
   if (tab === 'ports') {
     const views = {
@@ -621,10 +667,13 @@ export default function ProgramsPage() {
     return <PortsTab header={header(t('subtitle.ports', { name }))} views={views} name={name} target={scope.target} {...(onAlias ? { onAlias } : {})} {...(onManagePorts ? { onManage: onManagePorts } : {})} {...(scriptHref ? { scriptHref } : {})} {...(desktopHref ? { desktopHref } : {})} />;
   }
   if (tab === 'apps') {
-    const appsHeader = header(t('subtitle.apps', { name }));
+    const appsHeader = header(t('subtitle.apps', { name }), false, true);
+    const appsViews = tabViews('apps');
+    // While the launcher's code loads, the same frame AppsSection draws (its header, the tab bar) with loading lines
+    // where its list goes.
     return (
-      <Suspense fallback={<PageFrame><PageHeader {...appsHeader} />{tabs}<Skeleton rows={4} /></PageFrame>}>
-        <AppsSection header={appsHeader} toolbar={tabs} />
+      <Suspense fallback={<ListDetailPage mode="side" header={appsHeader} views={appsViews} viewsBelongToList list={null} state={{ kind: 'loading', rows: 4 }} detail={null} />}>
+        <AppsSection header={appsHeader} views={appsViews} />
       </Suspense>
     );
   }
@@ -635,32 +684,38 @@ export default function ProgramsPage() {
       kind === 'private' ? [t('st.title.private'), t('st.private', { name })]
       : kind === 'old' ? [t('st.title.old'), t('st.old', { name })]
       : [undefined, t('st.failed', { name })];
+    // The list's frame (the header, the tab bar) with the state where the list goes. The list could not
+    // be read: no Launch an app here (the state's own action is the one to press), and the computer's name stays the
+    // link it is above the list.
     return (
-      <PageFrame>
-        {/* The list could not be read: no Launch an app here (the state's own action is the one to press), and the
-            computer's name stays the link it is above the list. */}
-        <PageHeader {...header(undefined, false, false)} context={tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> })} />
-        {tabs}
-        {/* The computer did not answer at all (core reachOf): the shared not-reachable state, never "couldn't read".
-            Old version: retrying cannot help, so the Guide's update steps lead. */}
-        {reachOf(overview.error) === 'unreachable' ? (
-          <UnreachableState
-            computer={name || undefined}
-            lastSeen={overview.dataUpdatedAt || undefined}
-            onRetry={() => void overview.refetch()}
-            retrying={overview.isFetching}
-            error={overview.error}
-            {...(computersLink ? { secondary: <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> } : {})}
-          />
-        ) : (
-        <ErrorState
-          {...(title ? { title } : {})}
-          body={body}
-          {...(kind === 'old' ? {} : { onRetry: () => void overview.refetch() })}
-          {...(kind === 'old' && guideLink ? { secondary: <Button variant="primary" onPress={openGuide} {...firstFocus}>{t('st.oldGuide')}</Button> } : {})}
-        />
-        )}
-      </PageFrame>
+      <ListDetailPage
+        mode="side"
+        header={{ ...header(undefined, false, false), context: tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> }) }}
+        views={tabViews('running')}
+        viewsBelongToList
+        detail={null}
+        list={
+          // The computer did not answer at all (core reachOf): the shared not-reachable state, never "couldn't read".
+          // Old version: retrying cannot help, so the Guide's update steps lead.
+          reachOf(overview.error) === 'unreachable' ? (
+            <UnreachableState
+              computer={name || undefined}
+              lastSeen={overview.dataUpdatedAt || undefined}
+              onRetry={() => void overview.refetch()}
+              retrying={overview.isFetching}
+              error={overview.error}
+              {...(computersLink ? { secondary: <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> } : {})}
+            />
+          ) : (
+            <ErrorState
+              {...(title ? { title } : {})}
+              body={body}
+              {...(kind === 'old' ? {} : { onRetry: () => void overview.refetch() })}
+              {...(kind === 'old' && guideLink ? { secondary: <Button variant="primary" onPress={openGuide} {...firstFocus}>{t('st.oldGuide')}</Button> } : {})}
+            />
+          )
+        }
+      />
     );
   }
 
@@ -674,7 +729,7 @@ export default function ProgramsPage() {
     c && m ? (
       <>
         {tp('summary', { count: m.rows.length, name: <ComputerLink name={name} handle={handle} underlined />, running: m.rows.filter((r) => r.state === 'running').length })}
-        {c.attention > 0 ? ` · ${t('summary.attention', { count: c.attention })}` : ''}
+        {c.attention > 0 && <>{' · '}<StatusPill tone="danger" dot>{t('summary.attention', { count: c.attention })}</StatusPill></>}
       </>
     ) : (
       t('loadingOn', { name })
@@ -702,24 +757,48 @@ export default function ProgramsPage() {
     />
   );
 
-  // Start, Restart and Stop of one row: the first of Start or Restart it can do is its one inline action, the rest are in
-  // ⋯. While its last change is held (or the sandbox is changing), each says why it is off instead of going grey alone.
+  // Start, Restart and Stop of one row: one frameless ⋯ menu per row, with the main action revealed on hover when
+  // usable; an action that cannot be used now stays in the menu, off, with its reason.
+  const isRowOff = (r: Row) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || remove.busy(r.key) || edit.busy(r.key);
+  const opMenuActions = (r: Row): RowAction[] => {
+    const ed = edit.attempt(r.key);
+    const rm = remove.attempt(r.key);
+    if (ed && (edit.busy(r.key) || !rm)) {
+      if (ed.status === 'unknown') return [{ id: 'check', label: ed.checking ? t('op.checking') : t('op.checkAgain'), icon: 'reload', onAction: () => edit.check(r.key, ed), ...(ed.checking ? { isDisabled: true } : {}) }];
+      if (ed.status !== 'working') return [{ id: 'dismiss', label: t('op.dismissName'), onAction: () => void edit.dismiss(r.key, ed) }];
+      return [];
+    }
+    if (rm) {
+      if (rm.status === 'unknown') return [{ id: 'check', label: rm.checking ? t('op.checking') : t('op.checkAgain'), icon: 'reload', onAction: () => remove.check(r.key, rm), ...(rm.checking ? { isDisabled: true } : {}) }];
+      if (rm.status !== 'working') return [{ id: 'dismiss', label: t('op.dismissName'), onAction: () => void remove.dismiss(r.key, rm) }];
+      return [];
+    }
+    const op = ops.get(r.key);
+    if (!op) return [];
+    if (op.status === 'unknown' && op.from !== 'other') {
+      return [{ id: 'check', label: op.checking ? t('op.checking') : t('op.checkAgain'), icon: 'reload', onAction: () => void onCheck(r, op), ...(op.checking ? { isDisabled: true } : {}) }];
+    }
+    if (op.status === 'failed' || op.status === 'refused' || op.status === 'gone') {
+      return [{ id: 'dismiss', label: t('op.dismissName'), onAction: () => void onDismiss(r, op) }];
+    }
+    return [];
+  };
   const programActions = (r: Row): RowAction[] => {
     const sb = sandboxBusy(r.key, r.id);
-    const off = isHeld(ops.get(r.key)) || sb || remove.busy(r.key) || edit.busy(r.key);
+    const off = isRowOff(r);
     const offProps = off ? { isDisabled: true, disabledReason: sb ? ts('sb.actionsWait') : t('ports.held') } : {};
     const v = { name: r.name || t('unnamed') };
-    const main = r.can.start ? 'start' : r.can.restart ? 'restart' : null;
+    const main = !off && !selected ? (r.can.start ? 'start' : r.can.restart ? 'restart' : null) : null;
     const act = (a: 'start' | 'restart' | 'stop', icon: 'play' | 'reload' | 'stop'): RowAction => ({
       id: a,
       label: r.range && a !== 'start' ? t(`action.${a}AllName`, v) : t(`action.${a}Name`, v),
       short: t(`action.${a}`),
       icon,
-      ...(a === main ? { inline: true } : {}),
+      ...(a === main ? { hover: true } : {}),
       onAction: () => onAct(r, a, { port: null, range: !!r.range }),
       ...offProps,
     });
-    return [...(r.can.start ? [act('start', 'play')] : []), ...(r.can.restart ? [act('restart', 'reload')] : []), ...(r.can.stop ? [act('stop', 'stop')] : [])];
+    return [...opMenuActions(r), ...(r.can.start ? [act('start', 'play')] : []), ...(r.can.restart ? [act('restart', 'reload')] : []), ...(r.can.stop ? [act('stop', 'stop')] : [])];
   };
 
   // Edit and Remove, last and apart, only for a program the person added: each opens the inspector, whose drawer
@@ -745,7 +824,15 @@ export default function ProgramsPage() {
       // One accent per screen: while the open program offers Start a port (its Ports section's own primary), the
       // header's Launch an app turns quiet.
       header={{ ...header(undefined, true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}
-      toolbar={tabs}
+      views={tabViews('running')}
+      viewsBelongToList
+      // The open program's Start, Restart, Stop: the pane's own footer, a bar under the scrolling detail (none when it
+      // offers none of them). Keyed as the Detail is, so focus never carries onto another program's button.
+      detailFooter={
+        selected !== undefined && current && hasProgramFooter(current) ? (
+          <ProgramFooter key={`${part}|${current.key}`} row={current} op={ops.get(current.key)} onAct={onAct} remove={remove} edit={edit} waitId={waitId} />
+        ) : undefined
+      }
       list={
         <DataTable
           label={t('title')}
@@ -757,9 +844,6 @@ export default function ProgramsPage() {
           empty={empty}
           countLabel={(n) => t('count', { count: n })}
           onRefresh={() => void overview.refetch()}
-          // No Check again here: the row draws its own in every layout (a table's Ports cell, a list row's line 2),
-          // so the menu would offer it twice. A table always keeps that cell: it is a
-          // priority-1 column beside State, and kit tableFits turns the table into a list before it would drop.
           actions={(r) => [
             ...programActions(r),
             ...(onLogs ? [{ id: 'logs', label: t('action.logsName', { name: r.name || t('unnamed') }), short: t('action.logs'), icon: 'logs' as const, onAction: () => onLogs(r, null) }] : []),
@@ -785,6 +869,7 @@ export default function ProgramsPage() {
           <Detail
             key={`${part}|${current.key}`}
             row={current}
+            onLaunch={launchApp}
             systemFaq={byId.systemPrograms}
             op={ops.get(current.key)}
             confirm={confirm}
@@ -796,6 +881,7 @@ export default function ProgramsPage() {
             remove={remove}
             edit={edit}
             computer={name}
+            waitId={waitId}
             {...(onLogs ? { onLogs } : {})}
             senderPath={senderPath}
             addressOf={addressOf}

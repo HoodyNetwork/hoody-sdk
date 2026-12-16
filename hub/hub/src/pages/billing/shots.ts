@@ -153,10 +153,10 @@ export default [
   // server (each longer term's badge says what it saves), each card's price for the term shown, a plan that does not
   // sell it on its own term; one term on sale draws no row.
   { name: 'plans-terms-monthly', state: 'plans-terms', waitForText: 'Paid monthly from your wallet', extra: ['768-dark', '390-dark'] },
-  { name: 'plans-terms-yearly', state: 'plans-terms', path: '?term=12', waitForText: '$120.00 billed yearly', extra: ['1350-light', '1350-dark', '768-dark', '390-dark'] },
+  { name: 'plans-terms-yearly', state: 'plans-terms', path: '?term=12', waitForText: '$100.00 billed yearly', extra: ['1350-light', '1350-dark', '768-dark', '390-dark'] },
   { name: 'plans-terms-same', state: 'plans-terms-same', path: '?term=12', waitForText: 'billed yearly' },
   // One term on sale (yearly): no term row; every card on that term (brought into view on a phone).
-  { name: 'plans-one-term', state: 'plans-one-term', waitForText: 'Bare metal', extra: ['390-dark'], act: [{ hover: 'text=$120.00 billed yearly' }] },
+  { name: 'plans-one-term', state: 'plans-one-term', waitForText: 'Bare metal', extra: ['390-dark'], act: [{ hover: 'text=$100.00 billed yearly' }] },
   // Upgrade a server: one server that can (the switch row names it), two (a Select in the row picks one, shown open), a
   // link to a server that cannot upgrade now (the band under the row says why), an account with its free server only
   // (Upgrade off; its reason shows on hover).
@@ -174,7 +174,7 @@ export default [
   { name: 'checkout-buy-quarterly', state: 'checkout-terms-medium', path: '?checkout=buy&plan=fam-pro&term=3', waitForText: 'Savings' },
   { name: 'checkout-buy-yearly-medium', state: 'checkout-terms-medium', path: '?checkout=buy&plan=fam-pro&term=12', waitForText: 'Savings' },
   { name: 'checkout-term-refused', state: 'checkout-term-refused', path: `${BUY}&term=12`, act: [{ waitFor: 'text=Savings' }, ...SEND, { waitFor: 'text=no longer available' }] },
-  { name: 'checkout-upgrade-fallback', state: 'checkout-upgrade-fallback', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-max' },
+  { name: 'checkout-upgrade-fallback', state: 'checkout-upgrade-fallback', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' },
   { name: 'checkout-pay-term', state: 'checkout-pay-term', path: '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02' },
   // Wallet: each subscription's next renewal (its charge and period, a switch or a fall back to monthly tagged).
   // Brought into view by a hover (on a phone the list is below the wallet): its prices, tags and dates.
@@ -183,39 +183,39 @@ export default [
   { name: 'subs-terms-fallback', state: 'subs-terms-fallback', path: '?view=wallet#subscriptions', scrolled: true, act: [{ hover: 'text=Monthly next' }] },
   // Change billing term: n12 is on yearly billing (it opens on its current term: one quiet line, no ledger); picking
   // Monthly shows what the switch changes. Singapore M has a switch to yearly scheduled.
-  { name: 'term-switch', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }], extra: ['1350-dark', '390-dark'] },
-  { name: 'term-switch-pick', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }] },
+  { name: 'term-switch', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=Billing term' }], extra: ['1350-dark', '390-dark'] },
+  { name: 'term-switch-pick', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=dialog >> text=Billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }] },
   // The Scheduled mark sits beside its term (a radio on the web; the terminal's term Select shows it when opened).
   { name: 'term-switch-scheduled', state: 'term-switch-scheduled', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b03', act: [{ waitFor: 'role=dialog >> text=Scheduled' }] },
   {
     name: 'term-switch-unknown',
     state: 'term-switch-unknown',
     path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01',
-    act: [{ waitFor: 'role=dialog >> text=This is your current billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }, { click: 'role=dialog >> role=button[name="Schedule switch"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
+    act: [{ waitFor: 'role=dialog >> text=Billing term' }, { click: 'role=dialog >> text="Monthly"' }, { waitFor: 'role=dialog >> text=Next renewal' }, { click: 'role=dialog >> role=button[name="Schedule switch"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
   },
   // Extend rental of n12 (its own price list: a month or a quarter; the wallet below it), over Wallet & usage. Done closes
   // the dialog with a toast.
-  { name: 'extend', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Extend by' }], extra: ['390-dark'] },
-  { name: 'extend-quarter', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> text="90 days"' }, { waitFor: 'role=dialog >> text=Extension, 90 days' }] },
+  { name: 'extend', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }], extra: ['390-dark'] },
+  { name: 'extend-quarter', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> text="90 days"' }, { waitFor: 'role=dialog >> text=Extension, 90 days' }] },
   { name: 'extend-short', state: 'extend-short', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Short by' }] },
   { name: 'extend-hold', state: 'extend-hold', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=This server is on hold' }] },
   { name: 'extend-noprice', state: 'extend-noprice', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Ask Support to extend it' }] },
   {
     name: 'extend-done',
     path: EXTEND,
-    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'text=is now rented until' }],
+    act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'text=is now rented until' }],
   },
   {
     name: 'extend-unknown',
     state: 'extend-unknown',
     path: EXTEND,
-    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
+    act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=may have gone through' }],
   },
   {
     name: 'extend-refused',
     state: 'extend-refused',
     path: EXTEND,
-    act: [{ waitFor: 'role=dialog >> text=Extend by' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=The price changed since you opened this' }],
+    act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'role=dialog >> text=The price changed since you opened this' }],
   },
   { name: 'extend-de', path: EXTEND, lang: 'de', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },
   { name: 'extend-ar', path: EXTEND, lang: 'ar', act: [{ waitFor: 'role=dialog >> role=radiogroup' }] },

@@ -78,7 +78,9 @@ describe('Dialog scroll box: the CSS', () => {
   });
   it('the header gives its hairline pixel back, so the line adds no height', () => {
     expect(rule('.head')?.get('margin-block-end')).toBe('calc(var(--bw) * -1)');
-    expect(rule('.head')?.get('border-block-end')).toBe('var(--bw) solid transparent');
+    expect(rule('.head')?.get('border-block-end')).toBe('var(--bw) solid var(--pop-sep)');
+    expect(rule('.head[data-scrolled]')?.get('border-block-end-color')).toBe('var(--hx-line-strong)');
+    expect(rule('.centered .head:not([data-scrolled])')?.get('border-block-end-color')).toBe('transparent');
   });
 });
 

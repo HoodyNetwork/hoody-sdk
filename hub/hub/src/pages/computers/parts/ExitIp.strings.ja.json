@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}}は、この出口が使えるかどうかを報告しません。",
   "net.refused": "出口が復旧するか設定を解除するまで、リクエストはエラー502で拒否されます。{{name}}自体のアドレスから送信されることはありません。",
   "net.refused.unnamed": "別の出口を設定するか、設定を解除するまで、リクエストはエラー502で拒否されます。{{name}}自体のアドレスから送信されることはありません。",
-  "net.exit.unknown": "？",
+  "net.exit.unknown": "判別できません",
   "net.broken": "502",
   "net.site.sub": "ウェブサイトやサービス",
   "exit.pick.label": "通信の出口",

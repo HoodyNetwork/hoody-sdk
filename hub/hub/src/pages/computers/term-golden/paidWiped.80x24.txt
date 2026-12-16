@@ -3,22 +3,22 @@
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
- ── Subscriptions ────────────────────────────────────────────────────────────█
-   Plan                               State       Renews                      █
-   Large                              ● Active    Renews Dec 10, 2026         █
-   Medium                             ● Ended     Ends Oct 20, 2026           █
-                                                                              █
- / Search servers                       2 servers  [↻ Refresh]  More actions ▾█
- ▾ Free · 1                                                                   █
- ▌   ash-3                                                                    █
-     US Ashburn · i Free · Capacity —                                         █
-     AI USE                                                                   █
-     Chat            ████░░░░░░ 40%
-     Quick decisions ░░░░░░░░░░ 0%
-     Web search      █████████░ ! 90%
-     Speech          Not on this server
-     Transcription   No reading
-     Get more room
- ▾ Bare metal · 1
-     n12
+ / Search servers       Filters ▾       3 entries  [↻ Refresh]  More actions ▾█
+ ▌ A ash-3 › · Free                                                           █
+   US Ashburn                                                                 █
+   4 vCPU · 8 GB RAM · 160 GB disk                                            █
+   3 computers ›                                                              █
+   Get more room                                                              █
+   ● Active                                                                   █
+   Nothing to renew                                                           █
+   N n12 › · Large · Bare metal                                               █
+   SG Singapore                                                               ▀
+   16 dedicated cores · 64 GB RAM · 1 TB disk
+   3 computers ›
+   ● Active
+   Renews Dec 10, 2026
+   F fra-7 · Medium · Paid plan
+   DE Frankfurt
+   4 vCPU · 8 GB RAM · 80 GB disk
+   ● Ended
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,8 +15,8 @@
 //   - In a Hub shown inside another page every change is off, with the reason.
 import { heldChanges, isFramed, refusal, useChangesVersion, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, Form, FormFooter, formatBytes, formatDateTime, HeldBand,
-  Outcome, StatusPill, TextField, useStrings, type AnyAction, type RowActionEntry, type SectionState,
+  AnatomySection, Band, CodeBlock, ConfirmDialog, Drawer, Form, FormFooter, formatBinaryBytes, formatRelative, HeldBand, ItemList, SubSection,
+  Outcome, TextField, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHost } from '../data';
@@ -29,7 +29,6 @@ import {
 import strings from '../strings.en.json';
 import { isVmUnsure, useVmUnsure } from './unsure';
 
-const col = createColumnHelper<Snapshot>();
 const NONE: readonly Snapshot[] = [];
 
 const heldByTake = (h: HeldChange) => snapHeldBy('take', h);
@@ -39,6 +38,7 @@ const heldByRemove = (h: HeldChange) => snapHeldBy('remove', h);
 /** The snapshot a question names: confirming acts on exactly it, for exactly that VM on that computer. */
 interface Ask { readonly computer: string; readonly vm: string; readonly label: string; readonly createdUnix: number }
 
+/** Manage a VM’s snapshots and show how to export its latest one. */
 export function Snapshots({ vm }: { vm: VmReady }) {
   const t = useStrings(strings);
   const host = useHost();
@@ -225,43 +225,42 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     return key ? t(key) : undefined;
   };
 
-  const columns = useMemo(
-    () => [
-      col.display({ id: 'label', header: t('snap.col.label'), meta: { pinned: true, mono: true, list: 'primary', label: t('snap.col.label') }, cell: (c) => c.row.original.label }),
-      col.display({ id: 'taken', header: t('snap.col.taken'), meta: { size: 'fit', priority: 1, listLabel: true, label: t('snap.col.taken'), fitText: (r) => formatDateTime(r.createdUnix * 1000) }, cell: (c) => formatDateTime(c.row.original.createdUnix * 1000) }),
-      col.display({ id: 'size', header: t('snap.col.size'), meta: { size: 'fit', align: 'end', mono: true, priority: 2, listLabel: true, label: t('snap.col.size'), fitText: (r) => formatBytes(r.diskBytes) }, cell: (c) => formatBytes(c.row.original.diskBytes) }),
-      col.display({
-        id: 'restore',
-        header: t('snap.col.restore'),
-        meta: { width: '150px', priority: 3, list: 'status', label: t('snap.col.restore') },
-        cell: (c) => (c.row.original.restorable ? <StatusPill tone="ok" dot>{t('snap.can')}</StatusPill> : <StatusPill tone="warn" dot>{t('snap.cannot')}</StatusPill>),
-      }),
-    ],
-    [t],
-  );
-  const rowActions = (s: Snapshot): RowActionEntry[] => {
+  const snapItems = useMemo((): ItemProps[] => rows.map((s) => {
     const ask: Ask = { computer, vm: vmId, label: s.label, createdUnix: s.createdUnix };
     // The VM program's own sentence for why this snapshot cannot be restored, shown as it wrote it.
     const restoreOff = !s.restorable ? (s.blockedReason ? t('snap.why.blocked', { reason: s.blockedReason }) : t('snap.why.blockedNoReason')) : whyOff(true);
     const removeOff = whyOff(false);
-    return [
-      { id: 'restore', label: t('snap.row.restoreName', { label: s.label }), short: t('snap.row.restore'), inline: true, opens: true, onAction: () => setAskRestore(ask), ...(restoreOff ? { isDisabled: true, disabledReason: restoreOff } : {}) },
-      { id: 'delete', label: t('snap.row.deleteName', { label: s.label }), short: t('snap.row.delete'), inline: true, opens: true, tone: 'danger', onAction: () => setAskRemove(ask), ...(removeOff ? { isDisabled: true, disabledReason: removeOff } : {}) },
+    const menu: MenuList = [
+      { id: 'restore', label: t('snap.row.restoreName', { label: s.label }), icon: 'clock', opens: true, onAction: () => setAskRestore(ask), ...(restoreOff ? { isDisabled: true, disabledReason: restoreOff } : {}) },
+      '-',
+      { id: 'delete', label: t('snap.row.deleteName', { label: s.label }), icon: 'trash', opens: true, tone: 'danger', onAction: () => setAskRemove(ask), ...(removeOff ? { isDisabled: true, disabledReason: removeOff } : {}) },
     ];
-  };
+    return {
+      id: s.label,
+      title: s.label,
+      meta: [formatBinaryBytes(s.diskBytes), formatRelative(s.createdUnix * 1000)] as const,
+      ...(!s.restorable ? { status: { tone: 'warn' as const, label: t('snap.cannot'), tip: s.blockedReason ? t('snap.why.blocked', { reason: s.blockedReason }) : t('snap.why.blockedNoReason') } } : {}),
+      actions: { menu },
+    };
+  }), [rows, computer, vmId, t, framed, unsure, list.data, block, anyBusy, anyHeld]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff is re-made each render and reads only framed, unsure, vmId, list.data, block, anyBusy, anyHeld and t, which are listed
 
   const retry = () => void list.refetch();
   const state: SectionState = !ready
-    ? { kind: 'loading', rows: 3, variant: 'table' }
+    ? { kind: 'loading', rows: 3, variant: 'rows' }
     : list.data !== undefined
-      ? list.isError ? { kind: 'stale', shown: rows.length, error: list.error, onRetry: retry, busy: list.isFetching } : { kind: 'ready' }
-      : list.isError ? { kind: 'failed', error: list.error, onRetry: retry, busy: list.isFetching } : { kind: 'loading', rows: 3, variant: 'table' };
+      ? list.isError
+        ? { kind: 'stale', shown: rows.length, error: list.error, onRetry: retry, busy: list.isFetching }
+        : rows.length === 0
+          ? { kind: 'notHere', icon: 'clock', title: t('snap.empty.title'), body: t('snap.empty.body') }
+          : { kind: 'ready' }
+      : list.isError ? { kind: 'failed', error: list.error, onRetry: retry, busy: list.isFetching } : { kind: 'loading', rows: 3, variant: 'rows' };
 
   const takeAction: AnyAction = {
     id: 'take', label: t('snap.take.open'), icon: 'plus', opens: 'dialog',
     onPress: () => { setLabel(suggestLabel(new Date(), rows)); take.reset(); setTakeUnread(false); setTaking(true); },
     ...(takeOff ? { disabledReason: takeOff } : {}),
   };
+  const showTake = block !== 'notStopped';
   const heldLabel = (h: Record<string, unknown> | null) => String(h?.label ?? '');
   const newest = rows.reduce<Snapshot | null>((a, s) => (a === null || s.createdUnix > a.createdUnix ? s : a), null);
 
@@ -270,8 +269,9 @@ export function Snapshots({ vm }: { vm: VmReady }) {
       <AnatomySection
         id="vm-snapshots"
         title={t('snap.title')}
-        description={t('snap.about')}
-        actions={{ secondary: [takeAction] }}
+        headless
+        description={block === 'notStopped' ? `${t('snap.about')} ${t('snap.why.notStopped')}` : t('snap.about')}
+        actions={showTake ? { secondary: [takeAction] } : undefined}
         state={state}
         notices={
           <>
@@ -300,83 +300,71 @@ export function Snapshots({ vm }: { vm: VmReady }) {
             {remove.held ? null : <Outcome outcome={remove.outcome} doneText={t('snap.remove.done')} detail={detailOf('remove', remove.outcome)} error={refusal(remove.outcome)} onDismiss={remove.reset} />}
           </>
         }
-        flush
       >
-        <DataTable
-          label={t('snap.label', { vm: name })}
-          data={rows as Snapshot[]}
-          columns={columns}
-          getRowId={(s) => s.label}
-          fill={false}
-          bare
-          noViewMenu
-          sortParam={false}
-          onRowAction={false}
-          countLabel={(n) => t('snap.count', { count: n })}
-          empty={<EmptyState icon="clock" size="sm" title={t('snap.empty.title')} body={t('snap.empty.body')} />}
-          actions={rowActions}
-        />
-        <ConfirmDialog
-          overlayId="vms-snap-restore"
-          isOpen={askRestore !== null}
-          onOpenChange={(o) => !o && setAskRestore(null)}
-          title={t('snap.restore.title', { label: askRestore?.label ?? '' })}
-          body={t('snap.restore.body', { vm: name })}
-          confirmLabel={t('snap.restore.go')}
-          tone="danger"
-          onConfirm={() => { if (askRestore) void restoreNow(askRestore); }}
-        />
-        <ConfirmDialog
-          overlayId="vms-snap-remove"
-          isOpen={askRemove !== null}
-          onOpenChange={(o) => !o && setAskRemove(null)}
-          title={t('snap.remove.title', { label: askRemove?.label ?? '' })}
-          body={t('snap.remove.body', { vm: name })}
-          confirmLabel={t('snap.remove.go')}
-          tone="danger"
-          onConfirm={() => { if (askRemove) void removeNow(askRemove); }}
-        />
-        <Drawer
-          overlayId="vms-snap-take"
-          resizeKey="vms-snap-take"
-          isOpen={taking && ready}
-          onOpenChange={(o) => !o && !take.busy && setTaking(false)}
-          title={t('snap.take.title', { vm: name })}
-          subtitle={t('snap.take.slow')}
-          size="sm" height="fit"
-          dirty={false}
-          footer={
-            <FormFooter
-              dirty
-              requireDirty={false}
-              submitDisabled={check !== 'ok' || takeOff !== undefined}
-              busy={take.busy || preTake}
-              busyLabel={t('snap.take.busy')}
-              outcome={take.outcome}
-              error={snapErrKey('take', take.outcome?.code) ? undefined : refusal(take.outcome)}
-              /* noDetails: a refusal the tab has its own sentence for shows that sentence (its code names it); every other refusal passes error= */
-              submitLabel={t('snap.take.go')}
-              onSubmit={() => void takeNow()}
-            />
-          }
-        >
-          <Form onSubmit={() => void takeNow()} busy={take.busy || preTake}>
-            <TextField
-              label={t('snap.take.field')}
-              value={label}
-              onChange={setLabel}
-              description={t('snap.take.rule')}
-              errorMessage={check === 'invalid' ? t('snap.take.rule') : check === 'taken' ? t('snap.take.taken') : undefined}
-            />
-            {takeUnread || detailOf('take', take.outcome) ? <Band tone={takeUnread ? 'neutral' : 'danger'} size="table" /* noDetails: the tab's own sentence for this refusal's code; the footer names the outcome */>{takeUnread ? t('snap.take.unread') : detailOf('take', take.outcome)}</Band> : null}
-          </Form>
-        </Drawer>
+        <ItemList label={t('snap.label', { vm: name })} items={snapItems} />
       </AnatomySection>
       {newest ? (
-        <AnatomySection id="vm-snapshots-move" title={t('snap.move.title')} description={t('snap.move.about')} state={{ kind: 'ready' }}>
+        <SubSection title={t('snap.move.title')} description={t('snap.move.about')}>
           <CodeBlock label={t('snap.move.code')} code={`hoody vm snapshots export create ${name} ${newest.label}`} lang="shell" prompt />
-        </AnatomySection>
+        </SubSection>
       ) : null}
+      <ConfirmDialog
+        overlayId="vms-snap-restore"
+        isOpen={askRestore !== null}
+        onOpenChange={(o) => !o && setAskRestore(null)}
+        title={t('snap.restore.title', { label: askRestore?.label ?? '' })}
+        body={t('snap.restore.body', { vm: name })}
+        confirmIcon="clock"
+        confirmLabel={t('snap.restore.go')}
+        tone="danger"
+        onConfirm={() => { if (askRestore) void restoreNow(askRestore); }}
+      />
+      <ConfirmDialog
+        overlayId="vms-snap-remove"
+        isOpen={askRemove !== null}
+        onOpenChange={(o) => !o && setAskRemove(null)}
+        title={t('snap.remove.title', { label: askRemove?.label ?? '' })}
+        body={t('snap.remove.body', { vm: name })}
+        confirmIcon="trash"
+        confirmLabel={t('snap.remove.go')}
+        tone="danger"
+        onConfirm={() => { if (askRemove) void removeNow(askRemove); }}
+      />
+      <Drawer
+        overlayId="vms-snap-take"
+        resizeKey="vms-snap-take"
+        isOpen={taking && ready}
+        onOpenChange={(o) => !o && !take.busy && setTaking(false)}
+        title={t('snap.take.title', { vm: name })}
+        subtitle={t('snap.take.slow')}
+        size="sm" height="fit"
+        dirty={false}
+        footer={
+          <FormFooter
+            dirty
+            requireDirty={false}
+            submitDisabled={check !== 'ok' || takeOff !== undefined}
+            busy={take.busy || preTake}
+            busyLabel={t('snap.take.busy')}
+            outcome={take.outcome}
+            error={snapErrKey('take', take.outcome?.code) ? undefined : refusal(take.outcome)}
+            /* noDetails: a refusal the tab has its own sentence for shows that sentence (its code names it); every other refusal passes error= */
+            submitLabel={t('snap.take.go')}
+            onSubmit={() => void takeNow()}
+          />
+        }
+      >
+        <Form onSubmit={() => void takeNow()} busy={take.busy || preTake}>
+          <TextField
+            label={t('snap.take.field')}
+            value={label}
+            onChange={setLabel}
+            description={t('snap.take.rule')}
+            errorMessage={check === 'invalid' ? t('snap.take.rule') : check === 'taken' ? t('snap.take.taken') : undefined}
+          />
+          {takeUnread || detailOf('take', take.outcome) ? <Band tone={takeUnread ? 'neutral' : 'danger'} size="table" /* noDetails: the tab's own sentence for this refusal's code; the footer names the outcome */>{takeUnread ? t('snap.take.unread') : detailOf('take', take.outcome)}</Band> : null}
+        </Form>
+      </Drawer>
     </>
   );
 }

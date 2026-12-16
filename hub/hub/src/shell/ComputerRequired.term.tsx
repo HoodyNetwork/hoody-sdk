@@ -8,6 +8,7 @@ import { Box } from '../term/prim';
 
 export type { ComputerRequiredProps } from './ComputerRequired.shared';
 
+/** Explains how to choose the computer required by this terminal page. */
 export const ComputerRequired: typeof Web.ComputerRequired = (props) => {
   const content = useComputerRequiredContent(props);
   if (props.inline) {

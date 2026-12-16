@@ -6,10 +6,10 @@ import { parseAcpAgents } from '../acp';
 import { GONE } from '../api';
 import { useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
 import {
-  accountsOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
+  accountsOf, agyOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
   type Account,
 } from '../logic';
-import type { Catalogue, ClaudeCode, Checker, Defaults, Model, Obj, Outcome, Settled } from '../types';
+import type { Antigravity, Catalogue, ClaudeCode, Checker, Defaults, Model, Obj, Outcome, Settled } from '../types';
 
 export type Load = 'loading' | 'error' | 'ok';
 
@@ -66,6 +66,8 @@ export interface AiModel {
   accounts: Account[] | null;
   bots: Obj[] | null;
   claude: ClaudeCode | null;
+  /** Antigravity on the computer, from the same GET /acp/agents read (agyOf); null while it loads or with no realm. */
+  antigravity?: Antigravity | null;
   acpDefaultCap: boolean;
   checker: Checker | null;
   checkerChoices: unknown;
@@ -135,8 +137,9 @@ export function useAiModel(): AiModel {
     const acpDefaultCap = cap(caps, CAPS.acpDefault);
     const here = !!comp.data && realm !== null;
     const claude = !here || r.acp.isPending ? null : claudeOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
+    const antigravity = !here || r.acp.isPending ? null : agyOf(settled(r.acp, true), acpDefaultCap ? settled(r.acpDefault) : null);
     const checker = !here || r.jev.isPending ? null : checkerOf(settled(r.jev), { realm, realmSettings: cap(caps, CAPS.jevRealm) });
-    const u = d ? usable(d, cat, claude) : null;
+    const u = d ? usable(d, cat, claude, antigravity) : null;
     const name = comp.data?.name ?? t('name.computer');
     const computer = comp.data ? { id: comp.data.id, name: comp.data.name } : null;
     const accounts = cat && shown ? accountsOf(models, shown.providers) : null;
@@ -157,11 +160,12 @@ export function useAiModel(): AiModel {
       accounts,
       bots: botRowsAll,
       claude,
+      antigravity,
       acpDefaultCap,
       checker,
       checkerChoices: r.jevModels.data ?? null,
       guarded: botRowsAll ? guarded(botRowsAll) : {},
-      summary: d && cat ? headline({ ...d, ...(claude ? { helperBackend: helperBackend(claude) } : {}) }, models, name, claudeHead(claude) === 'unready') : null,
+      summary: d && cat ? headline({ ...d, ...(claude ? { helperBackend: helperBackend(claude, antigravity) } : {}) }, models, name, claudeHead(claude) === 'unready', claudeHead(antigravity) === 'unready') : null,
       problem: u && d ? problemOf(u, d, models) : null,
       loads: {
         catalogue: catLoad(),

@@ -117,7 +117,7 @@ async function openFromFind(name: RegExp) {
   const table = await screen.findByRole('table', { name: strings['tab.find'] });
   const row = await within(table).findByRole('row', { name });
   // A press on the row picks it; the drawer's one primary opens the pick.
-  await userEvent.click(within(row).getByRole('radio'));
+  await userEvent.click(row);
   await userEvent.click(within(screen.getByRole('dialog', { name: strings['launch.title'] })).getByRole('button', { name: strings['pick.open'] }));
 }
 

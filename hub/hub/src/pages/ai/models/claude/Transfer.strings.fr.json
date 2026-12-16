@@ -103,5 +103,17 @@
   "need.to": "Choisissez l’ordinateur de destination.",
   "need.path": "Saisissez le chemin du fichier ou du dossier à copier.",
   "need.file": "C’est un dossier. Choisissez un fichier dans ce dossier ou sélectionnez « Dossier » ci-dessus.",
-  "need.consent": "Cochez d’abord la case pour remplacer la connexion sur {{to}}."
+  "need.consent": "Cochez d’abord la case pour remplacer la connexion sur {{to}}.",
+  "agy.login.help": "Copiez la connexion à Antigravity depuis un ordinateur où elle fonctionne vers un autre ordinateur de cet espace.",
+  "agy.login.title": "Copier la connexion à Antigravity",
+  "agy.login.subject": "la copie de la connexion à Antigravity vers {{to}}",
+  "agy.login.done": "Copié. Le fichier de connexion d’Antigravity est maintenant sur {{to}}.",
+  "agy.login.absent": "{{to}} n’a pas encore de connexion à Antigravity.",
+  "agy.login.present": "{{to}} a déjà une connexion à Antigravity. La copie la remplace.",
+  "agy.login.unknown": "Impossible de vérifier si {{to}} a déjà une connexion à Antigravity. La copie la remplace si elle existe.",
+  "agy.why.source_empty": "Il n’y a aucune connexion à copier. Connectez-vous d’abord à Antigravity sur cet ordinateur.",
+  "agy.why.notAllowed": "Les paramètres d’accès de cet ordinateur n’autorisent pas la copie de la connexion à Antigravity.",
+  "pending.replaced.login": "La connexion sur {{to}} a peut-être été remplacée. Un aperçu ne distingue pas l’ancienne connexion de celle copiée.",
+  "pending.stopBody": "Arrêtez le suivi seulement si vous savez ce qui se trouve maintenant sur {{to}}. Une nouvelle copie peut le remplacer encore.",
+  "agy.login.doneReplaced": "Copié. Le fichier de connexion d’Antigravity sur {{to}} a été remplacé."
 }

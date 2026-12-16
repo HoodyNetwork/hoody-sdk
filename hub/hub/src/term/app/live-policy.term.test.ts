@@ -23,6 +23,8 @@ const routes = {
   create: defineRoute({ method: 'POST', path: '/projects', scope: 'realm', body: ['name'] }),
   wallet: defineRoute({ method: 'GET', path: '/wallet', scope: 'base' }),
   tokenMe: defineRoute({ method: 'GET', path: '/auth/tokens/me', scope: 'base' }),
+  myIp: defineRoute({ method: 'GET', path: '/ip', scope: 'base', baseOnly: true }),
+  mailUsage: defineRoute({ method: 'GET', path: '/mail/usage', scope: 'base', baseOnly: true }),
   backup: defineRoute({ method: 'GET', path: '/users/me/backup-codes', scope: 'base', secret: true }),
   mint: defineRoute({ method: 'POST', path: '/auth/tokens', scope: 'base', body: ['alias'], secret: true }),
   run: defineRoute({ method: 'POST', path: '/', scope: 'kit', kit: 'exec', index: 1, run: true }),
@@ -166,6 +168,21 @@ describe('row 3, Hoody leg: the URL is core\'s routing decision on the validated
     expect(code(otherRealm.policy.admitLive(read(`https://${R2}.${RD}/api/v1/projects`)))).toBe('TERM_DESTINATION');
     const tok = world({ token: { pin: R1 } });
     expect(code(tok.policy.admitLive({ family: '1', leg: 'hoody', route: routes.wallet, method: 'GET', url: `${API}/api/v1/wallet`, body: null }))).toBe('TOKEN_SESSION_REFUSED');
+  });
+  test('a realm-pinned key: a base-only route that needs no right (GET /ip) goes to its realm host; an account route is refused', () => {
+    // core's token rule for a pinned key (core/api.ts hoodyRoute): a base-only route is refused unless its template
+    // needs no right; GET /ip and GET /ip/lookup are the two such rows in core/routePerms.ts.
+    const noLeaf = new Set(['GET /ip', 'GET /ip/lookup']);
+    const seen: (string | undefined)[] = [];
+    const pinned: PolicyDeps['hoodyRoute'] = (m, _p, _b, _s, _r, baseOnly, template) => {
+      seen.push(template);
+      return baseOnly && !(template !== undefined && noLeaf.has(`${m} ${template}`)) ? { refused: 'TOKEN_SESSION_REFUSED' } : { base: `https://${R1}.${RD}/api/v1` };
+    };
+    const tok = world({ token: { pin: R1 }, route: pinned });
+    const call = (route: Route, p: string): PolicyCall => ({ family: '1', leg: 'hoody', route, method: 'GET', url: `https://${R1}.${RD}/api/v1${p}`, body: null });
+    expect(code(tok.policy.admitLive(call(routes.myIp, '/ip')))).toBe('ok');
+    expect(code(tok.policy.admitLive(call(routes.mailUsage, '/mail/usage')))).toBe('TOKEN_SESSION_REFUSED');
+    expect(seen).toEqual(['/ip', '/mail/usage']);
   });
   test('introspection: the token session\'s own identity on the API origin only, before the base-only refusal', () => {
     const me = (url: string, o: Partial<PolicyCall> = {}): PolicyCall => ({ family: '1', leg: 'hoody', route: routes.tokenMe, method: 'GET', url, body: null, ...o });

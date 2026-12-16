@@ -284,6 +284,7 @@ export function programModel(ov: unknown, now: number = Date.now()): Model | nul
   return { rows: programOrder(rows), features, counts: programCounts(rows) };
 }
 
+/** Counts programs by their displayed state. */
 export function programCounts(rows: readonly Row[]): Counts {
   const c: Counts = { total: 0, running: 0, attention: 0, system: 0, yours: 0, systemAttention: 0 };
   for (const r of rows) {

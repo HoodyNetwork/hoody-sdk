@@ -1,4 +1,4 @@
-// The AI pages' few plain HTML elements, in one place: a bullet list, a code leaf, a bidi-isolated text, a labelled group
+// AI display helpers for a bullet list, a code leaf, bidi-isolated text, a labelled group
 // and a plain block. A page part uses these names; the terminal draws its own (raw.term.tsx), so no
 // page part hands the terminal an HTML tag for them. Classes come from the caller's own CSS module.
 import type { ReactNode } from 'react';
@@ -16,10 +16,8 @@ export function Point({ children }: Kids) {
   return <li>{children}</li>;
 }
 
-/** A data leaf shown as code (a model's name). */
-export function CodeLeaf({ className, children }: Classed) {
-  return <code className={className}>{children}</code>;
-}
+/** Use the kit's wrapping code on the web. The terminal reserves one line for an identifier. */
+export { Code as CodeLeaf } from '@kit';
 
 /** Text a person wrote, isolated from the direction of the text around it. */
 export function Bidi({ className, children }: Classed) {

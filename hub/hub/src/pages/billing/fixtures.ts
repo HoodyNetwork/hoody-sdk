@@ -5,6 +5,7 @@ import { SAMPLE_FACTS, answers, commerce, listingRules, reply, type FixtureRule 
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
 import { type Availability, type Balance, type Identity, type Listing, type ServerKinds, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
 import { day } from './logic';
+import { type MailPlans, parseMailPlans } from './mail-plans';
 import type { PaidRegion } from './plans-regions';
 import type { RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
 import servers, { resetFixtureServer as resetServers } from './servers/fixtures';
@@ -74,35 +75,35 @@ const plan = (
   },
 });
 
+// The real catalogue (the website's pricing page): Plus and Pro.
 const PLANS: RawPlan[] = [
-  plan('plan-plus-v2', 'fam-plus', 'Small', 1200, {
-    cpu: 2,
-    ram: 4,
-    disk: 60,
-    computers: 3,
-    mult: 4,
+  plan('plan-plus-v2', 'fam-plus', 'Plus', 1000, {
+    cpu: 3,
+    ram: 6,
+    disk: 75,
+    computers: 12,
+    mult: 2,
     tier: 'plus',
     sort: 1,
+    max_proxy_aliases: 50,
+    max_bot_urls: 25,
+    res: { disk_io_read_mib: 400, disk_io_write_mib: 400, network_limit_mbps: 50, snapshots_per_computer: 25 },
   }),
-  plan('plan-pro-v2', 'fam-pro', 'Medium', 2900, {
-    cpu: 4,
-    ram: 8,
-    disk: 160,
-    computers: 8,
-    mult: 10,
+  plan('plan-pro-v2', 'fam-pro', 'Pro', 2500, {
+    cpu: 6,
+    ram: 16,
+    disk: 200,
+    computers: 30,
+    mult: 5,
     tier: 'pro',
     sort: 2,
-  }),
-  plan('plan-max-v1', 'fam-max', 'Large', 5900, {
-    cpu: 8,
-    ram: 16,
-    disk: 320,
-    computers: 16,
-    mult: 20,
-    tier: 'pro',
-    sort: 3,
+    max_proxy_aliases: 250,
+    max_bot_urls: 250,
+    res: { disk_io_read_mib: 800, disk_io_write_mib: 800, network_limit_mbps: 200, snapshots_per_computer: 100 },
   }),
 ];
+// A plan no longer sold: one server still runs on it (usage-bare-next).
+const RETIRED_MAX = plan('plan-max-v1', 'fam-max', 'Large', 5900, { cpu: 8, ram: 16, disk: 320, computers: 16, mult: 20, tier: 'pro', sort: 3 });
 
 const terms = (p: RawPlan) => ({
   family_id: p.family_id,
@@ -115,7 +116,7 @@ const terms = (p: RawPlan) => ({
   ai_tier: p.ai_tier,
 });
 
-const [PLUS, PRO] = PLANS as [RawPlan, RawPlan, RawPlan];
+const [PLUS, PRO] = PLANS as [RawPlan, RawPlan];
 
 // ── Subscriptions ───────────────────────────────────────────────────────────────────
 
@@ -181,6 +182,29 @@ const twinSubs = () => [TWIN('c', 1), TWIN('d', 2), ...SUBS.slice(1)];
 // twin-2's server as the usage read names it (a 24-hex server id).
 const TWIN2_SRV = '7712aa0b0c0d0e0f10111299';
 const heldSubs = (n: number) => Array.from({ length: n }, (_, i) => ({ ...SUBS[1]!, id: `a1b2c3d4e5f6071829${String(i).padStart(6, '0')}`, server_name: `held-${i + 1}` }));
+
+// ── Email per plan (GET /mail/plans, the API's example answer, parsed) ─────────────
+
+/** GET /mail/plans `data` as the API answers it (the keys the cards read, at the API's example values). */
+const MAIL_PLANS_DATA = {
+  tiers: {
+    no_server: { max_mailboxes: 1, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'none', sends_per_account_per_day: 0, storage_per_mailbox_mb: 100, retention_days_max: 30, forwarding_allowed: false, send_ramp_start: null },
+    free: { max_mailboxes: 3, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'full', sends_per_account_per_day: 5, storage_per_mailbox_mb: 500, retention_days_max: 180, forwarding_allowed: false, send_ramp_start: null },
+    paid: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
+    bare_metal: { max_mailboxes: 100, custom_domains_allowed: true, max_custom_domains: 50, sending_mode: 'full', sends_per_account_per_day: 2000, storage_per_mailbox_mb: 10240, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 100 },
+  },
+  plans: [
+    { kind: 'no_server', tier: 'no_server' }, { kind: 'free_server', tier: 'free' },
+    { kind: 'subserver_plan', tier: 'paid' }, { kind: 'server_rental', tier: 'bare_metal' },
+  ],
+  // Each paid plan's own limits (by the plan's ai_tier); tiers.paid above is Plus's, the floor.
+  paid_plans: {
+    plus: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
+    pro: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 3, sending_mode: 'full', sends_per_account_per_day: 250, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
+  },
+};
+/** What the page reads of it (data.ts mailPlans). */
+export const MAIL_PLANS: MailPlans = parseMailPlans(MAIL_PLANS_DATA);
 
 // ── AI usage ────────────────────────────────────────────────────────────────────────
 
@@ -259,8 +283,8 @@ const BIG_SUB: RawSub = {
   server_id: S_BIG,
   server_name: 'osa-9',
   country: 'JP',
-  plan_id: PLANS[2]!.id,
-  plan: terms(PLANS[2]!),
+  plan_id: RETIRED_MAX.id,
+  plan: terms(RETIRED_MAX),
   paid_through: iso(18),
   auto_renew: true,
   active_operation_id: null,
@@ -300,20 +324,20 @@ const q = (o: Partial<CheckoutQuote> & Pick<CheckoutQuote, 'chargeCents' | 'line
 });
 
 const quoteBuy = q({
-  chargeCents: 1200,
+  chargeCents: 1000,
   lines: [
-    { label: 'co.plan', cents: 1200 },
-    { label: 'buy.chargeNow', cents: 1200, strong: true },
+    { label: 'co.plan', cents: 1000 },
+    { label: 'buy.chargeNow', cents: 1000, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
-  notes: [{ k: 'co.renewsFromWallet', v: dated(() => isoMonths(1), { price: '$12.00' }) }, { k: 'buy.hold', v: { days: 7 } }, { k: 'co.newServer' }],
+  notes: [{ k: 'co.renewsFromWallet', v: dated(() => isoMonths(1), { price: '$10.00' }) }, { k: 'buy.hold', v: { days: 7 } }, { k: 'co.newServer' }],
 });
 
 const quotePay = q({
-  chargeCents: 2900,
+  chargeCents: 2500,
   lines: [
-    { label: 'co.plan', cents: 2900 },
-    { label: 'buy.chargeNow', cents: 2900, strong: true },
+    { label: 'co.plan', cents: 2500 },
+    { label: 'buy.chargeNow', cents: 2500, strong: true },
     { label: 'buy.wallet', cents: 4250 },
   ],
   notes: [{ k: 'subs.payLine', v: dated(() => isoMonths(1), {}) }],
@@ -509,13 +533,14 @@ function extendRules(o: ExtendFx = {}): FixtureRule[] {
 
 const done = {
   outcome: 'done',
-  data: { chargedCents: 1200, at: iso(0), until: iso(30), readyBy: iso(1) },
+  data: { chargedCents: 1000, at: iso(0), until: iso(30), readyBy: iso(1) },
 } as const;
 
 const base: FixtureState = {
   subs: { data: subs },
   plans: { data: PLANS },
   usage: { data: usage },
+  mailPlans: { data: MAIL_PLANS },
   balance: { data: balance },
   bonus: { data: bonus },
   identity: { data: identity },
@@ -569,12 +594,12 @@ const termView = (price: number, [m, free = 0, off = 0]: TermRule) => {
   };
 };
 const termed = (p: RawPlan, rules: readonly TermRule[]): RawPlan => withPlanTerms({ ...p, billing_terms: rules.map((r) => termView(p.price_cents_per_month, r)) }) as RawPlan;
-const [P_SMALL, P_MEDIUM, P_LARGE] = PLANS as [RawPlan, RawPlan, RawPlan];
-/** Three plans, three offers: Small yearly with 2 months free, Medium also quarterly at 5% off, Large monthly only. */
+const [P_PLUS, P_PRO] = PLANS as [RawPlan, RawPlan];
+/** Two plans, two offers: Plus yearly with 2 months free, Pro also quarterly at 5% off; the retired Large monthly only. */
 const RULES: Record<string, readonly TermRule[]> = {
-  [P_SMALL.id]: [[1], [12, 2]],
-  [P_MEDIUM.id]: [[1], [3, 0, 5], [12, 2]],
-  [P_LARGE.id]: [[1]],
+  [P_PLUS.id]: [[1], [12, 2]],
+  [P_PRO.id]: [[1], [3, 0, 5], [12, 2]],
+  [RETIRED_MAX.id]: [[1]],
 };
 const TERM_PLANS: RawPlan[] = PLANS.map((p) => termed(p, RULES[p.id] ?? [[1]]));
 /** Every plan sells yearly with the same 2 months free (the term row's help states that offer). */
@@ -650,7 +675,7 @@ const termsState = (over: FixtureState = {}): FixtureState =>
   only({
     plans: { data: TERM_PLANS },
     subs: { data: { subs: TERM_SUBS, partial: null } },
-    'quote.buyTerms': { data: buyTerms(P_SMALL) },
+    'quote.buyTerms': { data: buyTerms(P_PLUS) },
     switchQuotes: { data: switchQuotes(TERM_SUBS[0]!) },
     ...over,
   });
@@ -669,7 +694,7 @@ const walletShort: FixtureState = {
   balance: { data: { ...balance, general: '8.80' } },
   'quote.buy': {
     data: q({
-      chargeCents: 1200,
+      chargeCents: 1000,
       balanceCents: 880,
       lines: walletAt(quoteBuy.lines, 880),
       notes: quoteBuy.notes,
@@ -677,7 +702,7 @@ const walletShort: FixtureState = {
   },
   'quote.pay': {
     data: q({
-      chargeCents: 2900,
+      chargeCents: 2500,
       balanceCents: 880,
       lines: walletAt(quotePay.lines, 880),
       notes: quotePay.notes,
@@ -738,7 +763,7 @@ export default defineFixtures({
     // one paid server that can upgrade (n12; fra-7 is held). plans-terms has two (n12 and Singapore M).
     'plans-free-only': termsState({ subs: { data: { subs: [], partial: null } } }),
     'plans-one-server': termsState({ subs: { data: { subs: [TERM_SUBS[0]!, TERM_SUBS[1]!], partial: null } } }),
-    'checkout-terms-medium': termsState({ 'quote.buyTerms': { data: buyTerms(P_MEDIUM) } }),
+    'checkout-terms-medium': termsState({ 'quote.buyTerms': { data: buyTerms(P_PRO) } }),
     // A wallet that covers the yearly charge, so Confirm is open and the refusal is the confirm's own answer.
     'checkout-term-refused': termsState({
       'quote.buy': { data: q({ ...quoteBuy, balanceCents: 50000, lines: [...quoteBuy.lines.filter((l) => l.label !== 'buy.wallet'), { label: 'buy.wallet', cents: 50000 }] }) },
@@ -848,6 +873,11 @@ export default defineFixtures({
       return: { data: { state: 'received' } },
       resume: { data: { kind: 'pay', sub: `${'a'.repeat(16)}deadbeef` } },
     }),
+    // A verified credit after Add funds left from a domain's checkout: Continue goes back to that checkout.
+    'return-received-domain': only({
+      return: { data: { state: 'received' } },
+      resume: { data: { kind: 'domain', path: '/domains/new?quote=ada-studio.com&co=1-1-new', title: 'ada-studio.com' } },
+    }),
     'held-clash-gone': only({ subs: { data: { subs: clashSubs().slice(1), partial: null } } }),
     'held-3': only({ subs: { data: { subs: heldSubs(3), partial: null } } }),
     'held-4': only({ subs: { data: { subs: heldSubs(4), partial: null } } }),
@@ -917,7 +947,7 @@ export default defineFixtures({
     // entries, so its column has no Get; a link that names plan-max-v1 still opens Large.
     'plans-handle-collision': only({
       plans: {
-        data: [plan('plan-odd', 'plan-max-v1', 'Odd', 9900, { cpu: 12, ram: 24, disk: 400, computers: 20, mult: 20, tier: 'pro', sort: 4 }), ...PLANS],
+        data: [plan('plan-odd', 'plan-max-v1', 'Odd', 9900, { cpu: 12, ram: 24, disk: 400, computers: 20, mult: 20, tier: 'pro', sort: 4 }), ...PLANS, RETIRED_MAX],
       },
     }),
     // Large's version has left the catalogue and an entry of family plan-max-v1 has come:
@@ -940,6 +970,9 @@ export default defineFixtures({
     'plans-none': only({ plans: { data: [] } }),
     'plans-read-error': only({ plans: { error: 'server' } }),
     'plans-pending': only({ plans: { pending: true } }),
+    // The Email row while GET /mail/plans is on its way, and when it failed: a dash, the cards drawn as ever.
+    'plans-email-pending': only({ mailPlans: { pending: true } }),
+    'plans-email-error': only({ mailPlans: { error: 'server' } }),
     'wallet-pending': only({ balance: { pending: true } }),
     // Referral credit: the card lines, and the Checkout's "can I pay" = general + Referral credit.
     'wallet-referral': only({ balance: { data: { ...balance, referral: '12.40' } } }),
@@ -949,13 +982,13 @@ export default defineFixtures({
     'wallet-long-amounts': only({ balance: { data: { general: '1234567.89', referral: '123456.40', owed: '98765.00' } } }),
     // Each also carries the quote the live drawer computes from that balance, for hub:dev and shots (the live tests
     // compute it: checkout-referral.test.tsx).
-    'checkout-referral-covers': only({ balance: { data: { general: '5.00', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1200, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }, { label: 'buy.referral', cents: 1000 }], notes: quoteBuy.notes }) } }),
-    'checkout-referral-partial': only({ balance: { data: { general: '5.00', referral: '4.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1200, balanceCents: 900, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }, { label: 'buy.referral', cents: 400 }], notes: quoteBuy.notes }) } }),
+    'checkout-referral-covers': only({ balance: { data: { general: '5.00', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 0 }, { label: 'buy.referral', cents: 1000 }], notes: quoteBuy.notes }) } }),
+    'checkout-referral-partial': only({ balance: { data: { general: '5.00', referral: '4.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 900, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }, { label: 'buy.referral', cents: 400 }], notes: quoteBuy.notes }) } }),
     // The select keeps only D.CC amounts: a malformed Referral credit reaches the page as null and counts 0.
-    'checkout-referral-malformed': only({ balance: { data: { general: '5.00', referral: null, owed: null } }, 'quote.buy': { data: q({ chargeCents: 1200, balanceCents: 500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }], notes: quoteBuy.notes }) } }),
+    'checkout-referral-malformed': only({ balance: { data: { general: '5.00', referral: null, owed: null } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 500 }], notes: quoteBuy.notes }) } }),
     // An unreadable general balance stays unknown whatever Referral credit says: Confirm stays blocked.
-    'checkout-referral-nogeneral': only({ balance: { data: { general: '', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1200, balanceCents: null, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!], notes: quoteBuy.notes }) } }),
-    'checkout-referral-split': only({ balance: { data: { general: '10.00', referral: '5.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1200, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 1000 }, { label: 'buy.referral', cents: 500 }], notes: quoteBuy.notes }) } }),
+    'checkout-referral-nogeneral': only({ balance: { data: { general: '', referral: '10.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: null, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!], notes: quoteBuy.notes }) } }),
+    'checkout-referral-split': only({ balance: { data: { general: '10.00', referral: '5.00', owed: '0.00' } }, 'quote.buy': { data: q({ chargeCents: 1000, balanceCents: 1500, lines: [quoteBuy.lines[0]!, quoteBuy.lines[1]!, { label: 'buy.wallet', cents: 1000 }, { label: 'buy.referral', cents: 500 }], notes: quoteBuy.notes }) } }),
     // Rental 90.00 + setup 20.00 = 110.00 against 60.00 + 40.00: short by 10.00 (setup is charged and counted).
     'checkout-baremetal-setup': only({
       balance: { data: { general: '60.00', referral: '40.00', owed: '0.00' } },
@@ -1075,7 +1108,7 @@ export default defineFixtures({
     'balance-unreadable': only({
       'quote.buy': {
         data: q({
-          chargeCents: 1200,
+          chargeCents: 1000,
           balanceCents: null,
           lines: quoteBuy.lines.slice(0, 2),
           notes: quoteBuy.notes,
@@ -1104,7 +1137,7 @@ export default defineFixtures({
     'quote-limit': only({
       'quote.buy': {
         data: q({
-          chargeCents: 1200,
+          chargeCents: 1000,
           lines: quoteBuy.lines,
           blocked: { k: 'buy.limit', v: { max: 3 } },
         }),
@@ -1114,7 +1147,7 @@ export default defineFixtures({
     'quote-noroom': only({
       'quote.buy': {
         data: q({
-          chargeCents: 1200,
+          chargeCents: 1000,
           lines: quoteBuy.lines,
           notes: quoteBuy.notes,
           blocked: { k: 'buy.noRoom' },
@@ -1125,7 +1158,7 @@ export default defineFixtures({
     'quote-noroom-short': only({
       'quote.buy': {
         data: q({
-          chargeCents: 1200,
+          chargeCents: 1000,
           balanceCents: 880,
           lines: [...quoteBuy.lines.slice(0, 2), { label: 'buy.wallet', cents: 880 }],
           notes: quoteBuy.notes,
@@ -1141,14 +1174,14 @@ export default defineFixtures({
     'send-already': only({
       confirm: {
         outcome: 'done',
-        data: { chargedCents: 1200, at: iso(-1), replayed: true },
+        data: { chargedCents: 1000, at: iso(-1), replayed: true },
       },
     }),
     'send-setup-failed': only({
       confirm: {
         outcome: 'done',
         data: {
-          chargedCents: 1200,
+          chargedCents: 1000,
           at: iso(0),
           setupFailed: true,
           ref: 'sub_7Xk29Qa81f03',
@@ -1156,7 +1189,7 @@ export default defineFixtures({
       },
     }),
     'send-setup-failed-noref': only({
-      confirm: { outcome: 'done', data: { chargedCents: 1200, at: iso(0), setupFailed: true } },
+      confirm: { outcome: 'done', data: { chargedCents: 1000, at: iso(0), setupFailed: true } },
     }),
     'send-setup-failed-noamount': only({
       confirm: { outcome: 'done', data: { chargedCents: null, at: iso(0), setupFailed: true, ref: 'sub_7Xk29Qa81f03' } },
@@ -1169,7 +1202,7 @@ export default defineFixtures({
       confirm: { outcome: 'pending' },
       check: {
         outcome: 'done',
-        data: { chargedCents: 1200, at: iso(0), replayed: true },
+        data: { chargedCents: 1000, at: iso(0), replayed: true },
       },
     }),
     'send-unknown-notfound': only({
@@ -1206,6 +1239,12 @@ export default defineFixtures({
     'send-notupgrade': SEND_FAIL('PLAN_CHANGE_NOT_UPGRADE'),
   }, 'many'),
 });
+
+/** States whose difference shows on the Wallet & usage tab rather than the default Plans tab. */
+export const stateOpens: Readonly<Record<string, { path: string }>> = {
+  'usage-forbidden': { path: '?view=wallet#usage' },
+  'usage-throttled': { path: '?view=wallet#usage' },
+};
 
 /** A new terminal session starts (term/app/boot.ts, through app/fixtures.ts resetFixtureServers): this fake server
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts).

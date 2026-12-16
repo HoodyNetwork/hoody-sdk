@@ -1,5 +1,5 @@
-/* Verdict. calm: the light plate (--hx-plate-bg in a --hx-panel-line frame). state: the ink plate
-   in a CutFrame, every colour from --hx-verdict-*. The label and the count in mono caps on one line, the
+/* Verdict. calm: the light plate (--hx-plate-bg in a --hx-panel-line frame). state: the feature plate
+   in a CutFrame, every colour from --hx-feature-*. The label and count in the body face on one line, the
    sentence in the heading face, the muted next line, then the segment meter. */
 .verdict {
   display: flex;
@@ -35,9 +35,7 @@
 .label,
 .count {
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
+  font: var(--t-group);
 }
 
 .count {
@@ -122,63 +120,65 @@
   background: repeating-linear-gradient(135deg, var(--hx-plate-rule) 0 var(--bw), transparent var(--bw) var(--sp-1));
 }
 
-/* state: the ink plate. The CutFrame draws its edge in --hx-verdict-edge (the plate's own colour in light, a visible
-   line in dark); every text and segment colour is a --hx-verdict-* tint, so no page token shows on the dark plate. */
+/* state: the feature plate (white with the olive edge and a yuzu top line in light, the ink plate in dark). The CutFrame
+   draws its edge in --hx-feature-edge; every text and segment colour is a --hx-feature-* tint, so no page token shows on
+   the dark plate. */
 .stateFrame {
-  --cut-edge: var(--hx-verdict-edge);
+  --cut-edge: var(--hx-feature-edge);
 }
 
 .tone_state {
-  background: var(--hx-verdict-bg);
-  color: var(--hx-verdict-ink);
+  background: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-top);
 }
 
 .tone_state .label,
 .tone_state .count {
-  color: var(--hx-verdict-muted);
+  color: var(--hx-feature-muted);
 }
 
 .tone_state .sentence {
-  color: var(--hx-verdict-ink);
+  color: var(--hx-feature-ink);
 }
 
 .tone_state .next {
-  color: var(--hx-verdict-next);
+  color: var(--hx-feature-next);
 }
 
 .tone_state .mark_warn {
-  color: var(--hx-verdict-warn);
+  color: var(--hx-feature-warn);
 }
 
 .tone_state .mark_danger {
-  color: var(--hx-verdict-danger);
+  color: var(--hx-feature-danger);
 }
 
 .tone_state .mark_good {
-  color: var(--hx-verdict-good);
+  color: var(--hx-feature-good);
 }
 
 /* A link in the sentence or the next line (a kit Link of any variant, a bare <a>): the plate's ink, always underlined, since
    the page's link colours (--hx-link, --hx-do-text, --hx-danger) are made for a light ground. */
 .tone_state .sentence a,
 .tone_state .next a {
-  color: var(--hx-verdict-ink);
+  color: var(--hx-feature-ink);
   text-decoration: underline;
 }
 
 .tone_state .seg {
-  border-color: var(--hx-verdict-seg);
-  background: var(--hx-verdict-seg);
+  border-color: var(--hx-feature-seg);
+  background: var(--hx-feature-seg);
 }
 
 .tone_state .seg_done {
-  border-color: var(--hx-verdict-good);
-  background: var(--hx-verdict-good);
+  border-color: var(--hx-feature-good);
+  background: var(--hx-feature-good);
 }
 
 .tone_state .seg_limited {
   border-color: transparent;
-  background: var(--hx-verdict-stripe) border-box;
+  background: var(--hx-feature-stripe) border-box;
 }
 
 .tone_state .seg_blocking {
@@ -188,6 +188,6 @@
 
 .tone_state .seg_optional,
 .tone_state .seg_unknown {
-  border-color: var(--hx-verdict-hatch);
-  background: repeating-linear-gradient(135deg, var(--hx-verdict-hatch) 0 var(--bw), transparent var(--bw) var(--sp-1));
+  border-color: var(--hx-feature-hatch);
+  background: repeating-linear-gradient(135deg, var(--hx-feature-hatch) 0 var(--bw), transparent var(--bw) var(--sp-1));
 }

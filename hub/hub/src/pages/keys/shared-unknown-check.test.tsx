@@ -22,17 +22,21 @@ function freshStart(): void {
 describe("keys: a stop that may have gone through", () => {
   beforeEach(() => freshStart());
 
-  it("offers a neutral Check again on its row, which opens the dialog as unconfirmed", async () => {
+  it("offers a neutral Check again in the row menu, which opens the dialog as unconfirmed", async () => {
     await renderPage(page, { state: "sharedStopPending", path: "/keys/shared" });
-    const stop = (await screen.findAllByRole("button", { name: strings["share.stop"] }, { timeout: 10000 }))[0]!;
-    const row = stop.closest("tr") as HTMLElement;
-    await userEvent.click(stop);
+    const more = (await screen.findAllByRole("button", { name: /^More for the / }, { timeout: 10000 }))[0]!;
+    const row = more.closest("tr") as HTMLElement;
+    await userEvent.click(more);
+    await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["share.stopGo"]) }));
     await userEvent.click(await screen.findByRole("button", { name: strings["share.stopGo"] }));
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(await within(dialog).findByRole("button", { name: overlayStrings["cancel"] }, { timeout: 10000 }));
-    await waitFor(() => expect(within(row).queryByText(strings["share.stopUnknown"])).not.toBeNull(), { timeout: 10000 });
-    expect(within(row).queryByRole("button", { name: strings["share.stopAgain"] })).toBeNull();
-    const check = within(row).getByRole("button", { name: strings["share.checkStop"] });
+    await waitFor(() => expect(within(row).queryByText(strings["state.unknown"])).not.toBeNull(), { timeout: 10000 });
+    await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: new RegExp(strings["share.stopAgain"]) })).toBeNull();
+    expect(within(menu).queryByRole("menuitem", { name: new RegExp(strings["share.stopGo"]) })).toBeNull();
+    const check = within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) });
     expect(check.className).not.toMatch(/danger/);
     await userEvent.click(check);
     const again = await screen.findByRole("alertdialog");

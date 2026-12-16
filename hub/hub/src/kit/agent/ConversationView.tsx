@@ -13,6 +13,7 @@
 //   - Activity's Show brings that gate's own card: focus goes to its first control (Show was pressed on purpose); on
 //     the phone the sheet closes first and focus follows once it is gone.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { EmptyState } from '../states/States';
 import { ConvHeader, type ConvCapability, type ConvModel } from './ConvHeader';
 import { DetailsPanel, type DetailsTab } from './DetailsPanel';
 import { focusCard } from './focusCard';
@@ -24,10 +25,13 @@ import { isSmall, useSizeClass } from './useSizeClass';
 import s from './ConversationView.module.css';
 
 export interface ConversationViewProps {
+  /** Conversation state and the operations available on it. */
   source: ConversationSource;
   /** The chat list slot (the pane): shown or hidden by the frame rule, always mounted. */
   pane: ReactNode;
+  /** Whether the details pane is visible. */
   detailsOpen: boolean;
+  /** Request a change to the details view. */
   onDetails: (open: boolean) => void;
   /** Below 840 this is the conversation screen; the list is the other. */
   onBack?: () => void;
@@ -39,16 +43,27 @@ export interface ConversationViewProps {
   actions?: ReactNode;
   /** The person is typing in a field the host owns (the composer): a gate arriving does not take focus. */
   typing?: boolean;
+  /** Content shown when there are no entries. */
   empty?: ReactNode;
+  /** Standard empty state shown after a reachable chat has finished loading. */
+  emptyReady?: { title: string; body: string };
+  /** Session shown in the conversation. */
   session?: ReactNode;
+  /** Usage data for this conversation. */
   usage?: ReactNode;
+  /** Details > Reviews: the session's review reports. */
+  reviews?: ReactNode;
+  /** Additional controls for the activity view. */
   activityExtra?: ReactNode;
+  /** Currently selected view. */
   tab?: DetailsTab;
+  /** Request another view. */
   onTab?: (t: DetailsTab) => void;
   /** A menu on each finished reply (see SessionView). */
   turnMenu?: TurnMenu;
   /** Edit under a message the agent did not take (see SessionView). */
   onTakeBack?: (text: string) => void;
+  /** Files affected by taking back a turn. */
   takeBackFiles?: boolean;
   /** The header's capability line (see ConvHeader). */
   capability?: ConvCapability | null;
@@ -56,6 +71,10 @@ export interface ConversationViewProps {
   model?: ConvModel | null;
   /** The model chip's press (see ConvHeader). */
   onModel?: () => void;
+  /** Request another model for this chat. */
+  onSwitchModel?: () => void;
+  /** Destination for changing the current plan. */
+  upgradeHref?: string;
   /** The host's Stop of the running turn, drawn in the working bar (see SessionView). */
   stop?: ConvStop | null;
 }
@@ -72,10 +91,14 @@ function bring(root: HTMLElement, id: string | null): void {
   focusCard(wrap, 'control');
 }
 
+/** Render a conversation and the controls that apply to it. */
 export function ConversationView(p: ConversationViewProps) {
   const { source, detailsOpen, onDetails } = p;
   const [sizeRef, size] = useSizeClass<HTMLDivElement>('l');
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
+  const empty = p.empty ?? (p.emptyReady && snap.facts.state === 'idle' && snap.facts.reach === 'ok' && !snap.facts.turn
+    ? <EmptyState icon="logs" size="sm" {...p.emptyReady} />
+    : undefined);
   const { editing, onFocus, onBlur } = useEditing(sizeRef);
   // Where focus goes once the next Details change has been drawn; set by whoever asked for it.
   const goes = useRef<'panel' | 'toggle' | 'card' | 'gate' | null>(null);
@@ -150,7 +173,7 @@ export function ConversationView(p: ConversationViewProps) {
         main={(
           <>
             <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
-            <SessionView source={source} size={size} typing={p.typing || editing} empty={p.empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} />
+            <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} />
             {/* As wide as the thread above it, centred: a wide screen does not stretch the composer past the transcript. */}
             {p.composer != null && p.composer !== false && (
               <div className={s.composerLane} data-composer-lane="">
@@ -159,7 +182,7 @@ export function ConversationView(p: ConversationViewProps) {
             )}
           </>
         )}
-        details={<DetailsPanel snapshot={snap} onClose={close} activityExtra={p.activityExtra} session={p.session} usage={p.usage} tab={p.tab ?? tabHere} onTab={pickTab} onShowGate={showGate} />}
+        details={<DetailsPanel snapshot={snap} onClose={close} activityExtra={p.activityExtra} session={p.session} usage={p.usage} reviews={p.reviews} tab={p.tab ?? tabHere} onTab={pickTab} onShowGate={showGate} />}
       />
     </div>
   );

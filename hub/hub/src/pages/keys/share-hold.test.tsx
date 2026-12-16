@@ -9,6 +9,11 @@ import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
 
+const customRadio = async (d: HTMLElement) =>
+  within(await within(d).findByRole("radiogroup", { name: strings["share.can"] })).getByRole("radio", {
+    name: new RegExp(`^${strings["share.start.custom"]}`),
+  });
+
 /** Create is on the Review step; Review first (it waits for the rights list). */
 async function toReview(d: HTMLElement) {
   const go = await within(d).findByRole("button", { name: strings["share.review"] });
@@ -39,7 +44,7 @@ describe("share advanced: Create waiting for its hold", () => {
   it("at the press nothing can change on screen, and the request is the one the Review showed", async () => {
     await renderPage(page, { state: "shared", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
-    await userEvent.click(await within(d).findByRole("radio", { name: strings["share.start.act"] }));
+    await userEvent.click(await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.act"]}`) }));
     await userEvent.click(await toReview(d));
     // Waiting for the hold: the Review can't be left, so nothing else can be chosen.
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled());
@@ -72,6 +77,7 @@ describe("share advanced: Create waiting for its hold", () => {
     catalogueFixture.dropAfterRefusal = ["computers.actions.exec"];
     const view = await renderPage(page, { state: "catalogueMoves", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
+    await userEvent.click(await customRadio(d));
     await userEvent.click(await within(d).findByRole("checkbox", { name: strings["share.r.computers.actions.exec"] }));
     await userEvent.click(await toReview(d));
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled());
@@ -90,8 +96,9 @@ describe("share advanced: Create waiting for its hold", () => {
     const view = await renderPage(page, { state: "catalogueMoves", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
     // Only rights a starting point also has, so losing the catalogue keeps them: only the Custom rule can refuse.
+    await userEvent.click(await customRadio(d));
     await userEvent.click(await within(d).findByRole("checkbox", { name: strings["share.r.computers.actions.start"] }));
-    expect(within(d).getByRole("radio", { name: strings["share.start.custom"] })).toBeChecked();
+    expect(await customRadio(d)).toBeChecked();
     await userEvent.click(await toReview(d));
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled());
     const reads = catalogueFixture.reads;
@@ -111,8 +118,8 @@ describe("share advanced: Create waiting for its hold", () => {
     const view = await renderPage(page, { state: "catalogueMoves", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
     // The ticks stay See only's: only the named Custom choice can refuse.
-    await userEvent.click(await within(d).findByRole("radio", { name: strings["share.start.custom"] }));
-    expect(within(d).getByRole("radio", { name: strings["share.start.custom"] })).toBeChecked();
+    await userEvent.click(await customRadio(d));
+    expect(await customRadio(d)).toBeChecked();
     await userEvent.click(await toReview(d));
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled());
     const reads = catalogueFixture.reads;
@@ -129,6 +136,7 @@ describe("share advanced: Create waiting for its hold", () => {
     gate.open();
     const view = await renderPage(page, { state: "catalogueMoves", realm: "all", path: links.shareRealm(REALM_A) });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
+    await userEvent.click(await customRadio(d));
     await userEvent.click(await within(d).findByRole("checkbox", { name: strings["share.r.computers.actions.start"] }));
     await toReview(d);
     catalogueFixture.emptyNow = true;

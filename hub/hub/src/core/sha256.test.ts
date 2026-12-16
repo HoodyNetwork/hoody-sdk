@@ -1,3 +1,4 @@
+// Checks hexadecimal digests against known inputs.
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from './sha256';
 

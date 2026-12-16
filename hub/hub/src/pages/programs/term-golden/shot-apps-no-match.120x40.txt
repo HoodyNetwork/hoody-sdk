@@ -3,12 +3,14 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / zzzz                     State ▾                                        0 apps  [↻ Refresh]
+ Email               3 │
+ Domains               │  / zzzz                     (•) Any  ( ) Running 0  ( ) Stopped 0  ( ) Needs attention 0
+ Board                 │  0 apps  [↻ Refresh]
+ Demo                  │
  Vault                 │
-                       │
-On atlas ▾             │  · No apps match
-▌Programs              │    [Clear filters]
+                       │  · No apps match
+On atlas ▾             │    [Clear filters]
+▌Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │  · No apps match
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

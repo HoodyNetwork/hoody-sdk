@@ -4,5 +4,5 @@
   "ipf.private": "Your address looks private, so it can't be used here. Type the one your servers see.",
   "ipf.added": "Added",
   "ipf.have": "Already in the list:",
-  "ipf.v6": "This list takes IPv4 only, and your address is IPv6:"
+  "ipf.useV4": "Use an IPv4 address. Type one in instead."
 }

@@ -1,0 +1,24 @@
+ Edit records as text                                                 [× Close]
+ Your own records for ada.dev, one per line.
+ ──────────────────────────────────────────────────────────────────────────────
+ Records                                                                      █
+ │ @ MX 10┌──────────────────────────────────────────────────────────┐        █
+   @ MX 20│ ! Delete 4 records?                                Esc × │        █
+   api A 1│ ──────────────────────────────────────────────────────── │        █
+          │ These records of yours are deleted and stop answering    │        █
+          │ once the change is published, usually within a minute.   │        █
+          │ Point and Email records don't change.                    │        █
+          │                                                          │        █
+          │ • @ TXT "v=spf1 include:example.net -all"                │        █
+          │ • _dmarc 86400 TXT "v=DMARC1; p=quarantine"              │        █
+          │ • api AAAA 2001:db8::10                                  │        █
+          │ • _sip._tcp SRV 10 5 5060 sip.example.net                │        █
+          │                                                          │        █
+ Name, [TT│                           [Cancel]  [Replace and delete] │        █
+ ─────────└──────────────────────────────────────────────────────────┘────────
+ To delete                                                           4 records
+ ─────────────────────────────────────────────────────────────────────────────
+ To add                                                              0 records
+ ─────────────────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+                                               [Cancel]   Replace your records

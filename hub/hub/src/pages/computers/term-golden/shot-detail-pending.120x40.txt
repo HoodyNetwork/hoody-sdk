@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  cedar  ● Stopped                                                 [▷ Start] [Make current] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  cedar  ● Stopped                                                 [▷ Start] [Make current] [⋯]
-                       │  SG n12 · Home base · █  Personal
-On atlas ▾             │
- Programs              │  ! A start, stop or restart of cedar may already have gone      [Check again]  [Stop tracking]
- Schedules             │    through. Check the state before trying again.
- Scripts               │
- Logs                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Tunnels               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Notes                 │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█
- AI                    │                                                                                              █
- VMs                   │    Terminal                                       Desktop                                    █
-                       │    Start                                          Start                                      █
-Account                │                                                                                              █
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │    Files                                          Browser
- API                   │    Start                                          Start
- Notifications      26 │
- Account               │
+ Demo                  │  ! A start, stop or restart of cedar may already have gone      [Check again]  [Stop tracking]
+ Vault                 │    through. Check the state before trying again.
                        │
- + Rent servers        │    Agent                                          Website
- Guide                 │    Start                                          Start
- Support               │
+On atlas ▾             │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Programs              │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Scripts               │  │ Status and usage                                                                         │█
+ Logs                  │  │ [□ off] Show usage                                                                       │█
+ Tunnels               │  │ ·State Stopped                                                                           │█
+ Notes                 │  │ CPU 2 dedicated cores                                                                    │█
+ AI                    │  │ Memory 4 GB                                                                              │█
+ VMs                   │  │ Disk 200 GB                                                                              │█
+                       │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
+                       │  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                                             │
+                       │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │
+                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
-                       │
-                       │    SSH
-                       │    Connect ›
-                       │
-                       │
-                       │
-                       │
-                       │  ── Status and usage ────────────────────────────────────────────────────────────────────────
+Account                │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │          Terminal                                       Desktop
+ Referrals             │          Start                                          Start
+ Keys and tokens       │          Files                                          Browser
+ API                   │          Start                                          Start
+ Notifications      26 │          Agent                                          Website
+ Account               │          Start                                          Start
+                       │          SSH
+ + Rent servers        │          Connect ›
+ Guide                 │
+ Support             2 │
+                       │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
+hub.example.test       │  Opening Schedules, Board, and SSH keys makes   [Access of cedar: No access rules]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -8,11 +8,10 @@ import page from './page';
 import strings from './strings.en.json';
 
 describe('Referrals header', () => {
-  for (const state of [undefined, 'notEligible'] as const) {
+  for (const [state, sub] of [[undefined, 'subtitle'], ['notEligible', 'subtitle'], ['earningPaused', 'subtitle.plain']] as const) {
     it(`${state ?? 'member'}: the title, with no trail above it and no link back to Account`, async () => {
       await renderPage(page, { path: '/referrals', ...(state ? { state } : {}) });
-      // The subtitle shows once the page itself, not its loading frame, draws the header.
-      const header = (await screen.findByText(strings[state ? 'subtitle.plain' : 'subtitle'])).closest('header') as HTMLElement;
+      const header = (await screen.findByText(strings[sub])).closest('header') as HTMLElement;
       expect(within(header).getByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument();
       expect(screen.queryByLabelText(kitStrings.breadcrumbs)).toBeNull();
       expect(header.querySelector('a[href*="account"]')).toBeNull();

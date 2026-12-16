@@ -41,7 +41,7 @@ Open the file from any https origin, from localhost or straight from disk.
 
 The one-file Hub (`bun run build-single`) signs in to one Hoody, set when the file is built: a release build signs in to `https://api.hoody.com` only. Nobody types an address, and a link cannot choose another one.
 
-In your own build, the Hoody is `STANDALONE_ORIGIN` in `public/auth/shared.js`; for one Hoody only, set `STANDALONE_ALT_ORIGIN` to the same value. Signing in needs an account on that Hoody; the dev server and the tests need none. To also allow one alternative, and this machine over http (`localhost` or `127.0.0.1`), set `STANDALONE_ALT_ORIGIN` there to a different origin. A link can then choose between them; `standaloneChoice` in the same file holds the accepted values. Keep both as plain literals.
+In your own build, the Hoody is `STANDALONE_ORIGIN` in `public/auth/shared.js`; keep `STANDALONE_ALT_ORIGIN` set to the same value. Signing in needs an account on that Hoody; the dev server and the tests need none. Keep both as plain literals. The published package lists that one Hoody only: its `shared.js` carries no second origin and no link choice, and the build refuses two different origins there.
 
 `bun run build` makes the served Hub: `dist/hub/index.html` is a template that a Hoody API server fills in, and `dist/public/auth/hub/` holds its assets. It does not run on its own. To run your own build, use `bun run build-single`.
 

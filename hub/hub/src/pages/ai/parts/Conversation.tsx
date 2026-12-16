@@ -11,8 +11,8 @@ import { agent, isRealmOrGlobal, useCore, useRealms, type Target } from '@core';
 import { attach as A, readFiles, revoke } from '@ask/io';
 import {
   AllowEverythingConfirm, ApprovalMode, GateAllowAll, allowEverythingOffered, useApproval, useApprovalModeNote,
-  Button, Composer, ConfirmDialog, ConversationView, copyReply, IconButton, useModelCatalogue, PauseBand, RateLimitChip, ShellJobRows, SplitLayout, TextButton, composerPlain, createUsageStore, forkItems, forkWholeItems, formatBytes, formatNumber, shownShellJobs,
-  CONV_AUTO as AUTO, CONV_MAX as MAX, ChatLinkHost, StepPictureHost, type StepPictureReader, readSessionImage, queuedIsCommand, queuedOf, setQueued, useQueuedSend, usePageLink, type LinkTarget, useActiveConversationHold, useConvComposer, useGo, useNow, useShellData, useSizeClass, useStrings, useWhy, useWindowTitleDetail,
+  Button, Composer, ConfirmDialog, ConversationView, ReviewReports, copyReply, IconButton, useModelCatalogue, PauseBand, RateLimitChip, ShellJobRows, SplitLayout, TextButton, composerPlain, createUsageStore, forkItems, forkWholeItems, formatBytes, formatNumber, shownShellJobs,
+  CONV_AUTO as AUTO, CONV_MAX as MAX, ChatLinkHost, StepPictureHost, type StepPictureReader, readSessionImage, queuedIsCommand, queuedOf, setQueued, useQueuedSend, usePageLink, type LinkTarget, useActiveConversationHold, useConvComposer, useGo, useNow, useSearchParam, useShellData, useSizeClass, useStrings, useWhy, useWindowTitleDetail,
   type ActiveSource, type ComposerFiles, type ComposerNote, type ConvRef, type ConvSnapshot, type DraftFile, type ForkHost, type ForkOutcome, type PendingRef, type ShellJobStops, type ShellJobStopsSnapshot,
   type DetailsTab, type ShownComputer,
 } from '@kit';
@@ -29,6 +29,7 @@ import { UsageTurns } from './usageTurns';
 import { attemptKey, type ChatId } from './closeAttempts';
 import { listShows } from './RowChat';
 import { useAiChats, useAiPause, useRealmName } from './Pane';
+import { trimAttempts, type TrimAttempt } from './trimAttempts';
 import { useTrimMenu, type TrimNow } from './trimItems';
 import { useSlashCommands, type HostRuns, type SlashAt, type SlashCommand } from './slashCommands';
 import { SlashTurns, turnArg, type TurnAsk, type TurnAskOf, type TurnProviders } from './slashTurns';
@@ -65,17 +66,29 @@ interface Host { computer: string; realm: string; title: string | null; folder: 
 
 /** The source with the page's words: the computer's and realm's names, and the title and folder from the chat list. Every
  *  operation is the source's own, unchanged: a wrapper that dropped them would leave the gate cards read-only. */
-function withHost(src: ActiveSource, host: Host): ActiveSource {
+function withHost(src: ActiveSource, host: Host, trim: TrimAttempt | undefined, pending: string): ActiveSource {
   let last: { inner: ConvSnapshot; view: ConvSnapshot } | null = null;
   const snapshot = (): ConvSnapshot => {
     const inner = src.snapshot();
     if (last && last.inner === inner) return last.view;
     const meta = inner.meta ? { ...inner.meta, computer: host.computer, realm: host.realm, ...(host.folder ? { folder: host.folder } : {}), ...(host.agent ? { agent: host.agent, ...(host.agentHref ? { agentHref: host.agentHref } : {}) } : {}) } : undefined;
     const view: ConvSnapshot = { ...inner, title: host.title?.trim() ? host.title : inner.title, ...(meta ? { meta } : {}) };
+    if (trim) {
+      const blocks = inner.blocks.filter(b => !b.trimHold);
+      view.blocks = [...blocks, { k: 'line', key: 'trim', tone: 'muted', text: pending, trimHold: trim, recheck: true }];
+    }
     last = { inner, view };
     return view;
   };
   return {
+    refreshHistory: src.refreshHistory ?? (trim ? () => trim.calls.turns(trim.chat.sid, trim.chat.realm) : undefined),
+    stopTrackingTrim: attempt => {
+      if (!trim) return src.stopTrackingTrim?.(attempt);
+      if (attempt !== trim || !trimAttempts.drop(trim)) return;
+      const held = src.snapshot().blocks.find(b => b.trimHold)?.trimHold;
+      if (held) src.stopTrackingTrim?.(held);
+    },
+    validateTrim: src.validateTrim, removeEarlier: src.removeEarlier,
     kind: src.kind, ref: src.ref, snapshot, subscribe: (f) => src.subscribe(f), watch: (w, r) => src.watch(w, r), can: (a) => src.can(a),
     send: (d, o) => src.send(d, o), stop: (sc) => src.stop(sc), decide: (g, d) => src.decide(g, d), answer: (g, a) => src.answer(g, a),
     check: (q) => src.check(q), dismissDecision: (g, tok) => src.dismissDecision(g, tok), canDismiss: (g) => src.canDismiss(g),
@@ -86,7 +99,7 @@ function withHost(src: ActiveSource, host: Host): ActiveSource {
     ...(src.recheckOutcome ? { recheckOutcome: () => src.recheckOutcome!() } : {}),
     // Row actions under a message: the source's own, only where it has them.
     ...(src.resend ? { resend: (p: PendingRef) => src.resend!(p) } : {}),
-    ...(src.retry ? { retry: (p: PendingRef) => src.retry!(p) } : {}),
+    ...(src.retry ? { retry: src.retry.bind(src) } : {}),
     ...(src.takeBack ? { takeBack: (p: PendingRef) => src.takeBack!(p) } : {}),
     ...(src.withdraw ? { withdraw: (p: PendingRef, then: 'remove' | 'edit') => src.withdraw!(p, then) } : {}),
     // The files the host holds for the next message (a message taken back brings its files there): the source's own, only where it has them.
@@ -101,6 +114,10 @@ function withHost(src: ActiveSource, host: Host): ActiveSource {
     // Allow everything goes through the source's own switch (the engine's), and a change of it is told to the source: only where it has them.
     ...(src.setAutoApprove ? { setAutoApprove: (want: boolean, at?: Parameters<NonNullable<ActiveSource['setAutoApprove']>>[1]) => src.setAutoApprove!(want, at) } : {}),
     ...(src.approvalChanged ? { approvalChanged: () => src.approvalChanged!() } : {}),
+    // A requested review's Stop and Check again, and the session's review reports: the source's own, only where it has them.
+    ...(src.stopReview ? { stopReview: (taskId: string) => src.stopReview!(taskId) } : {}),
+    ...(src.checkReview ? { checkReview: () => src.checkReview!() } : {}),
+    ...(src.reviewReports ? { reviewReports: () => src.reviewReports!() } : {}),
   };
 }
 
@@ -174,8 +191,12 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
   const hostKey = `${host.computer}|${host.realm}|${host.title ?? ''}|${host.folder}|${host.agent}|${host.agentHref}`;
   // The terminal's window title names the open chat (term/shell/windowTitle.tsx; the web reads nothing from it).
   useWindowTitleDetail(host.title);
+  useSyncExternalStore(trimAttempts.subscribe, trimAttempts.version, trimAttempts.version);
+  const attempt = here && shown ? trimAttempts.get(attemptKey({ computer, realm, sid, target: shown.id })) : undefined;
+  const trim = attempt?.phase === 'unknown' ? attempt : undefined;
+  const pending = t('conv.trimUnknown');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- hostKey names every word of the host
-  const source = useMemo(() => (inner ? withHost(inner, host) : null), [inner, hostKey]);
+  const source = useMemo(() => (inner ? withHost(inner, host, trim, pending) : null), [inner, hostKey, trim, pending]);
   const jobsExtra = useShellJobs(source);
   // The reply's links read against this chat's computer and its realm's list; a chat on a computer the top bar
   // does not show has none, so its links read "Another computer".
@@ -186,6 +207,7 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
   const ask = useCallback((text: string) => takeBackToDraft(attemptTarget(account, computer, realm, sid), text), [account, computer, realm, sid]);
 
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [modelFocus, setModelFocus] = useState(0);
   // /clear's confirm: the composer asks with what Clear does; the dialog is drawn beside the view, never in its slots.
   const [clearRun, setClearRun] = useState<(() => void) | null>(null);
   const askClear = useCallback((run: () => void) => setClearRun(() => run), []);
@@ -200,6 +222,12 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
     askCount.current += 1;
     setMenuAsk({ what, n: askCount.current, ...(seed !== undefined ? { seed } : {}) });
   }, []);
+  const switchModel = useCallback(() => {
+    askHost('session');
+    setModelFocus(n => n + 1);
+  }, [askHost]);
+  const [detailLink] = useSearchParam('details');
+  useEffect(() => { if (detailLink === 'model' && here) switchModel(); }, [detailLink, here, sid, switchModel]);
   useEffect(() => { setMenuAsk(null); }, [account, computer, realm, sid]);
   // A message still queued is not sent from a chat the person left (another chat, another page): said when they come back.
   // The composer alone going away (the chat could not be shown for a moment) says its own words (LiveComposer).
@@ -279,8 +307,13 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
   // change of the top bar's computer, so the computer, realm and sid alone do not name where the trim went).
   const trimTarget = useRef('');
   trimTarget.current = menuTarget?.container.id ?? '';
-  const trimDone = useRef<(chat: ChatId) => void>(() => undefined);
-  trimDone.current = (chat) => { reload(chat); if (stillHere(chat) && chat.target !== '' && chat.target === trimTarget.current) onReload(); };
+  const trimDone = useRef<(chat: ChatId, last: number, version?: object) => void>(() => undefined);
+  trimDone.current = (chat, last, version) => {
+    const here = stillHere(chat) && chat.target !== '' && chat.target === trimTarget.current;
+    if (here) inner?.trimmed?.(last, version);
+    reload(chat);
+    if (here) onReload();
+  };
   // Fork from here, first in the same menu: the kit's item, on this chat's source. A fork is a keyed create in the chat's own
   // computer and realm, and the new chat opens through the AI tab's chat link (`chatLink`) ONLY once the create is settled (`opened`).
   // The answer of a fork or a Check can come after the page moved, and the kit keeps the source (and so a toast's Check again / Try again)
@@ -324,7 +357,7 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
     // One host for both items: a reply's Fork from here and the header menu's Fork this chat share the identity binding above.
     return { reply: forkItems(host), whole: forkWholeItems(host) };
   });
-  const { turnMenu, providers: replyItems } = useTrimMenu({ now: () => trimNow.current!, onTrimmed: (chat) => trimDone.current(chat), faqItem: byId.settle, faqLabel: tp('settle.link') }, forkMenus.reply);
+  const { turnMenu, providers: replyItems } = useTrimMenu({ now: () => trimNow.current!, onTrimmed: (chat, last, version) => trimDone.current(chat, last, version), faqItem: byId.settle, faqLabel: tp('settle.link') }, forkMenus.reply);
   // A typed /fork or /trim runs these same items.
   const turnItems = useMemo<TurnProviders>(() => ({ reply: replyItems, whole: forkMenus.whole }), [replyItems, forkMenus.whole]);
   const [turnAsk, setTurnAsk] = useState<TurnAsk | null>(null);
@@ -380,6 +413,7 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
         <AllowAllProvider value={allOffered ? askAll : null}>
         <ConversationView
           source={source}
+          emptyReady={{ title: t('conv.empty'), body: t('conv.emptyBody') }}
           pane={pane}
           detailsOpen={detailsOpen}
           onDetails={setDetailsOpen}
@@ -390,13 +424,15 @@ function ConversationOpen({ sid, computer, realm, pane, onReload }: Conversation
           takeBackFiles={typeof source.draftFiles === 'function'}
           onTakeBack={(text) => takeBackToDraft(attemptTarget(account, computer, realm, sid), text)}
           usage={usage ? <UsageTurns source={source} store={usage} /> : undefined}
+          reviews={here && typeof source.reviewReports === 'function' ? <ReviewReports source={source} /> : undefined}
           activityExtra={jobsExtra}
-          session={here && target ? <SessionPanel target={target} session={sid} computer={host.computer} realm={host.realm} realmId={realm} source={source} approval={ap} {...(setYolo ? { setYolo } : {})} /> : undefined}
+          session={here && target ? <SessionPanel target={target} session={sid} computer={host.computer} realm={host.realm} realmId={realm} source={source} approval={ap} modelFocus={modelFocus} {...(setYolo ? { setYolo } : {})} /> : undefined}
           top={here && pause ? <PauseBand store={pause} computer={c.computerName} /> : undefined}
           turnMenu={turnMenu}
           stop={workStop}
           model={headModel}
           onModel={() => askHost('session')}
+          onSwitchModel={here && target ? switchModel : undefined}
           capability={chatOnly ? { tag: t('conv.cap.chatTag'), text: t('conv.cap.chatText', { computer: host.computer }) } : null}
           actions={<ConvMenu source={source} target={here ? target : null} forkWhole={forkMenus.whole} ask={menuAsk} onAskDone={askDone} faqItem={byId.settle} faqLabel={tp('settle.link')} onRenamed={(_name, chat) => reload(chat)} onClosed={reload} onDeleted={(chat, how) => { reload(chat); if (how === 'deleted' && stillHere(chat)) go(links.tab); }} />}
         />
@@ -666,8 +702,7 @@ function LiveComposer({ source, target, computer, approval, approvalNote, why, a
   else if (queued === 'left' || queued === 'gone') notes.push({ key: 'queued', text: t(queued === 'left' ? 'conv.queued.left' : 'conv.queued.gone'), warn: true, status: true, end: unqueue });
   else if (queued) notes.push({ key: 'queued', text: [t('conv.queued.kept'), queued.no], warn: true, status: true, end: unqueue });
   else if (waits && canGo) notes.push({ key: 'queueHint', text: t(f.gate !== 'none' ? 'conv.queued.hintGate' : 'conv.queued.hint'), describes: true });
-  // A message typed while an approval waits never declines it (the card's own Deny does): the agent reads it after the answer.
-  // Only an approval card has Deny: a question waits for its answer.
+  else if (f.skipQuestion && f.gate === 'question' && cap.ok && !held && !waits && !attWhy && source.snapshot().gates.length === 1 && source.can('answer').ok) notes.push({ key: 'skipQuestion', text: t(f.skipQuestion === 'turn_end' ? 'conv.gate.skipTurnEnd' : 'conv.gate.skipQuestion'), describes: true, consequence: true });
   // A message the agent holds while an approval waits: said in the composer too (a status line tied to the box), since the queued
   // row itself sits after the card and can be out of view.
   else if (f.gate !== 'none' && f.queued) notes.push({ key: 'gateQueued', text: t(f.gate === 'question' ? 'conv.gate.queuedQuestion' : 'conv.gate.queued'), status: true, describes: true });

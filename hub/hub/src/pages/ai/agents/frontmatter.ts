@@ -1,20 +1,24 @@
 // The settings an agent keeps only in its file: the lines between the two `---` at its top that no agent route sets on
-// their own (temperature, reply format, the two limits and the wait for an answer). Pure: no React, no requests.
+// their own (temperature, reply format, the two limits, the wait for an answer and the two parallel-helpers keys). Pure:
+// no React, no requests.
 //
 // The Hub edits one such line and saves the whole file (source.ts: checked against the revision it was read at). The
 // agent's save checks only a few of these lines and its loader ignores a value it cannot use without saying so, so
 // the Hub checks every value before it writes one, and says so when the file already holds one the agent ignores.
 //
 //   - The split is the agent's own for a rewrite: the first line is exactly `---` (a trailing CR allowed) and a later
-//     line is too. A file without both is never edited here.
-//   - A line is `key: value`, cut at its first colon, both sides trimmed (the agent's line scan). A key written on two
+//     line is too. The loader ends the block at the first later line that is `---` once trimmed; when that line is not an
+//     exact `---` (a padded one) the two readings differ, so such a file is not edited here either. A file without both is
+//     never edited here.
+//   - A line is `key: value`, cut at its first colon, both sides trimmed as the agent trims (goTrim, not String.trim: the
+//     two disagree on a few characters). A key written on two
 //     lines is not edited here (the agent takes the last one; the person decides which to keep, in the file).
 //   - A write changes one line and nothing else: every other byte, the body and each line's own ending stay as read.
 //     Setting a key that has no line adds it right before the closing `---`; clearing a key removes its line.
 //   - What may be written is narrower than what the agent reads: plain decimals and whole numbers within the agent's
 //     own authoring bounds. What is read is judged by the loader's rules, so a value the agent uses never reads as ignored.
 
-export const FILE_KEYS = ['temperature', 'response_format', 'max_steps_per_turn', 'compaction_max_tokens', 'ask_timeout'] as const;
+export const FILE_KEYS = ['temperature', 'response_format', 'max_steps_per_turn', 'compaction_max_tokens', 'ask_timeout', 'parallel_helpers', 'max_parallel_helpers'] as const;
 export type FileKey = (typeof FILE_KEYS)[number];
 
 /** The agent's bounds (step limit, compaction cap, helper gates, model settings). */
@@ -24,6 +28,11 @@ export const COMPACTION_MIN = 8192;
 export const COMPACTION_MAX = 1_000_000_000;
 export const ASK_TIMEOUT_MAX_S = 24 * 60 * 60;
 export const REPLY_JSON = 'json_object';
+/** parallel_helpers: `auto` (the agent's default: helpers run at the same time) or `off` (one at a time). */
+export const PARALLEL_AUTO = 'auto';
+export const PARALLEL_OFF = 'off';
+/** max_parallel_helpers: 0 (no limit of its own) to this, the agent's own limit. */
+export const MAX_PARALLEL_LIMIT = 16;
 /** The longest value read or written for one of these lines. */
 const VALUE_MAX = 64;
 
@@ -32,13 +41,24 @@ export type Split =
   /** `none`: the file does not start with `---`. `unclosed`: no later `---` line. */
   | { ok: false; why: 'none' | 'unclosed' };
 
+// The characters the agent's trim removes at either end (Go's unicode.IsSpace). String.trim differs: it also removes
+// U+FEFF and keeps U+0085.
+const GO_SPACE = '\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000';
+const GO_EDGES = new RegExp(`^[${GO_SPACE}]+|[${GO_SPACE}]+$`, 'g');
+/** `s` trimmed as the agent trims it. */
+export const goTrim = (s: string): string => s.replace(GO_EDGES, '');
+
 const isDelim = (line: string): boolean => (line.endsWith('\r') ? line.slice(0, -1) : line) === '---';
 
-/** The file as lines and the index of the closing `---`. */
+/** The file as lines and the index of the closing `---`. The close is where the loader ends the block (the first later
+ *  line that is `---` once trimmed); a padded close there is `unclosed` here, so nothing is read or written across it. */
 export function splitFile(content: string): Split {
   const lines = content.split('\n');
   if (!isDelim(lines[0] ?? '')) return { ok: false, why: 'none' };
-  for (let i = 1; i < lines.length; i++) if (isDelim(lines[i]!)) return { ok: true, lines, close: i };
+  for (let i = 1; i < lines.length; i++) {
+    if (goTrim(lines[i]!) !== '---') continue;
+    return isDelim(lines[i]!) ? { ok: true, lines, close: i } : { ok: false, why: 'unclosed' };
+  }
   return { ok: false, why: 'unclosed' };
 }
 
@@ -46,8 +66,8 @@ export function splitFile(content: string): Split {
 function kv(line: string): { key: string; value: string } | null {
   const at = line.indexOf(':');
   if (at < 0) return null;
-  const key = line.slice(0, at).trim();
-  return key === '' ? null : { key, value: line.slice(at + 1).trim() };
+  const key = goTrim(line.slice(0, at));
+  return key === '' ? null : { key, value: goTrim(line.slice(at + 1)) };
 }
 
 export type KeyRead =
@@ -57,7 +77,7 @@ export type KeyRead =
   | { state: 'twice' };
 
 /** Where `key` is set in the file's settings block. */
-export function readKey(split: Extract<Split, { ok: true }>, key: FileKey): KeyRead {
+export function readKey(split: Extract<Split, { ok: true }>, key: string): KeyRead {
   let found: KeyRead = { state: 'absent' };
   for (let i = 1; i < split.close; i++) {
     const p = kv(split.lines[i]!);
@@ -68,6 +88,16 @@ export function readKey(split: Extract<Split, { ok: true }>, key: FileKey): KeyR
   return found;
 }
 
+/** The value the loader takes for `key`: its last line's (the agent's line scan keeps the last); null when no line has it. */
+export function lastValue(split: Extract<Split, { ok: true }>, key: string): string | null {
+  let out: string | null = null;
+  for (let i = 1; i < split.close; i++) {
+    const p = kv(split.lines[i]!);
+    if (p && p.key === key) out = p.value;
+  }
+  return out;
+}
+
 // ── values ──
 
 const DECIMAL = /^[0-9]+(?:\.[0-9]+)?$/;
@@ -75,6 +105,8 @@ const WHOLE = /^[0-9]+$/;
 // What the agent's number parsers take beyond a plain decimal: a sign and an exponent.
 const FLOAT = /^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 const INT = /^[+-]?[0-9]+$/;
+// The agent's parseMaxParallelHelpers: digits only, at most three of them.
+const UP_TO_3_DIGITS = /^[0-9]{1,3}$/;
 // A duration as the agent's parser reads it: one or more number-and-unit parts ("1h30m", "1.5h", "90s").
 const DURATION = /^[+-]?(?:(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:ns|us|µs|μs|ms|s|m|h))+$/;
 const PART = /([0-9]+\.?[0-9]*|\.[0-9]+)(ns|us|µs|μs|ms|s|m|h)/g;
@@ -93,7 +125,7 @@ export function durationSeconds(text: string): number | null {
 
 /** Whether the agent uses `raw` as the value of `key` (its loader's rules); a value it cannot use is ignored by it. */
 export function agentUses(key: FileKey, raw: string): boolean {
-  const v = raw.trim();
+  const v = goTrim(raw);
   if (v === '' || v.length > VALUE_MAX) return false;
   switch (key) {
     case 'temperature': {
@@ -111,6 +143,10 @@ export function agentUses(key: FileKey, raw: string): boolean {
       const s = durationSeconds(v);
       return s !== null && s > 0 && s <= ASK_TIMEOUT_MAX_S;
     }
+    case 'parallel_helpers':
+      return v === PARALLEL_AUTO || v === PARALLEL_OFF;
+    case 'max_parallel_helpers':
+      return UP_TO_3_DIGITS.test(v) && Number(v) <= MAX_PARALLEL_LIMIT;
   }
 }
 
@@ -134,7 +170,7 @@ const whole = (v: string, min: number, max: number): Checked => {
 export function checkInput(key: FileKey, text: string): Checked {
   const v = text.trim();
   if (v === '') return { ok: true, value: null };
-  if (v.length > VALUE_MAX) return { ok: false, why: key === 'ask_timeout' ? 'notDuration' : key === 'response_format' ? 'notChoice' : 'notNumber' };
+  if (v.length > VALUE_MAX) return { ok: false, why: key === 'ask_timeout' ? 'notDuration' : key === 'response_format' || key === 'parallel_helpers' ? 'notChoice' : 'notNumber' };
   switch (key) {
     case 'temperature': {
       if (!DECIMAL.test(v)) return { ok: false, why: /^-/.test(v) && FLOAT.test(v) ? 'tooLow' : 'notNumber' };
@@ -155,6 +191,10 @@ export function checkInput(key: FileKey, text: string): Checked {
       if (s > ASK_TIMEOUT_MAX_S) return { ok: false, why: 'tooHigh' };
       return { ok: true, value: v };
     }
+    case 'parallel_helpers':
+      return v === PARALLEL_AUTO || v === PARALLEL_OFF ? { ok: true, value: v } : { ok: false, why: 'notChoice' };
+    case 'max_parallel_helpers':
+      return whole(v, 0, MAX_PARALLEL_LIMIT);
   }
 }
 
@@ -188,7 +228,14 @@ export type Written =
 /** `content` with `key` set to `value` (null: its line removed) and every other byte as it was. `value` must be one
  *  checkInput returned: a value with a line break, or one the agent would ignore, is refused. */
 export function writeKey(content: string, key: FileKey, value: string | null): Written {
-  if (value !== null && (/[\r\n]/.test(value) || value !== value.trim() || !agentUses(key, value))) return { ok: false, why: 'value' };
+  if (value !== null && !agentUses(key, value)) return { ok: false, why: 'value' };
+  return writeLine(content, key, value);
+}
+
+/** `content` with the settings line of `key` set to `value` (null: removed) and every other byte as it was. The caller has
+ *  checked `value` against the agent's rules for `key`; a value with a line break or edge spaces is refused here too. */
+export function writeLine(content: string, key: string, value: string | null): Written {
+  if (value !== null && (/[\r\n]/.test(value) || value !== value.trim() || value !== goTrim(value))) return { ok: false, why: 'value' };
   const split = splitFile(content);
   if (!split.ok) return split;
   const at = readKey(split, key);

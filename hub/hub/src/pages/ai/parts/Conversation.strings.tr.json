@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "Sonraki mesajların kaldırıldığı doğrulanamadı. En son kaydedilen geçmişi görmek için yeniden kontrol edin.",
   "conv.elsewhere": "Bu sohbet {{computer}} bilgisayarında çalışıyor. Buradan okumak için üst çubukta o bilgisayarı gösterin.",
   "conv.unavailable": "Bu sohbet şu anda buradan okunamıyor.",
+  "conv.empty": "Henüz mesaj yok",
+  "conv.emptyBody": "Konuşmayı başlatmak için bir mesaj gönderin.",
   "conv.reading": "Bu sohbet okunuyor…",
   "conv.placeholder": "Ajanınıza mesaj gönder",
   "slash.compact": "Yer açmak için önceki mesajları özetler",
@@ -166,5 +169,7 @@
   "conv.add.url.checkAgain": "Tekrar kontrol et",
   "conv.add.url.redirected": "Adres yerel veya özel bir adrese yönlendiriyor ya da çok fazla yönlendirme yapıyor. Hiçbir şey eklenmedi.",
   "conv.add.url.failed": "Adres bilgisayarınızdan okunamadığı için hiçbir şey eklenmedi.",
-  "conv.add.url.failedMd": "Bu bilgisayar sayfayı Markdown olarak okuyamadığı için hiçbir şey eklenmedi. Olduğu gibi seçeneğini deneyin."
+  "conv.add.url.failedMd": "Bu bilgisayar sayfayı Markdown olarak okuyamadığı için hiçbir şey eklenmedi. Olduğu gibi seçeneğini deneyin.",
+  "conv.gate.skipQuestion": "Mesaj gönderirseniz bu soruyu atlarsınız.",
+  "conv.gate.skipTurnEnd": "Mesaj gönderirseniz bu soruyu atlarsınız. Claude Code bu yanıt bittiğinde mesajınızı okur."
 }

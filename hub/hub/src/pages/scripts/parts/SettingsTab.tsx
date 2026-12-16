@@ -1,7 +1,7 @@
 // The Settings tab: the script's magic comments (on or off, schedule, key and the rest, from the computer's own field list), its secret
 // values, and its deletion. Every change names what it does before it is sent; a delete asks to confirm.
 import { aliasLock, heldChanges, refreshFresh, sendingChanges, sourceReads, useChangesVersion } from '@core';
-import { Button, ConfirmDialog, EmptyState, Notice, Panel, SecretInput, SettingGroup, SettingRow, Stack, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
+import { Button, ConfirmDialog, EmptyState, Notice, SecretInput, SettingGroup, SettingRow, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliasCreate, useAliasHeldElsewhere, useAliasRemove, useAliasState, useEnv, useEnvUpdate, useFile, useRemove, useRemoveManaged, useResolve, useScriptsTarget, useTests, useTestsDelete } from '../data';
 import { envLockVars } from './envlock.pure';
@@ -387,7 +387,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
 
       <MagicPanel key={`${comp.id}\u0000${itemKey(item)}`} item={item} comp={comp} editable={canWrite && !item.managed} onChanged={onChanged} faq={settingsFaq} focusSchedule={focusSchedule} onScheduleFocused={onScheduleFocused} />
 
-      <Panel title={t('secrets.title')} description={t('secrets.body')}>
+      <SubSection title={t('secrets.title')} description={t('secrets.body')} state={{ kind: 'ready' }}>
         <Stack gap={3}>
           {secretsFaq ? (
             <Why question={t('secrets.why.q')} faq={{ item: secretsFaq, label: t('secrets.more') }}>
@@ -411,7 +411,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
           )}
           {comp.caps?.env ? <InlineOutcome out={secrets.out} what="secrets" onDismiss={secrets.settle} onCheck={() => opSecrets.checkWith(place, secrets.settle, () => readBackOf(secrets.settle, envUpdateH), () => { void env.refetch(); })} onForce={secrets.force} /> : null}
         </Stack>
-      </Panel>
+      </SubSection>
 
       {/* The danger group: the tab's last group, its title in the danger colour, its button the danger tone. */}
       <SettingGroup tone="danger" title={t('delete.title')}>
@@ -434,11 +434,15 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
       </SettingGroup>
 
       <ConfirmDialog
+        overlayId="scripts-delete"
         isOpen={confirmDelete}
         onOpenChange={setConfirmDelete}
         tone="danger"
         title={t('delete.confirmTitle', { name: item.name })}
-        body={(item.served ? t('delete.c1', { route: item.pattern }) : t('delete.c1.unserved', { file: addressText(item.path) })) + ' ' + t('delete.c2')}
+        confirmIcon="trash"
+        body={item.served ? t('delete.c1', { route: item.pattern }) : t('delete.c1.unserved', { file: addressText(item.path) })}
+        consequences={[t('delete.c2')]}
+        consequenceIcons={['reload']}
         confirmLabel={t('delete.confirm')}
         onConfirm={() => void doDelete()}
         confirmDisabled={deleteOff && !underway}

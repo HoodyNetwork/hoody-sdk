@@ -46,7 +46,7 @@ async function strictAtGate() {
   return { eng, log, refuse: () => { refuse = true; } };
 }
 const running = (eng: AskEngine) => C.running(C.current(eng.getSnapshot().conv));
-const reply = (eng: AskEngine) => JSON.stringify(eng.getSnapshot().conv.turns.at(-1));
+const reply = (eng: AskEngine) => JSON.stringify(eng.getSnapshot().conv.saved?.closed);
 
 describe('a Strict chat at a gate keeps its approver lease through the watch levels (journal-backed)', () => {
   it('budget, state, then off: the handle stays Strict and open the whole time; the gate decides and its reply is read back', async () => {

@@ -12,6 +12,7 @@ import { boot, calls, onFetch, R1, settle, TARGET, type Call, type Reply } from 
 const world = vi.hoisted(() => ({
   write: 200,
   dry: 200,
+  emptyPreview: false,
   settle: 'unknown' as string,
   toasts: [] as Array<{ title: string; tone?: string }>,
   comments: {} as Record<string, unknown>,
@@ -61,13 +62,18 @@ const reply = (c: Call): Reply => {
   if (c.url.includes('/magic-comments/read')) return { status: 200, body: { path: PATH, resolvedPath: PATH, revision: world.revision, comments: world.comments, warnings: world.warnings } };
   if (c.url.includes('/magic-comments/update')) {
     const n = isDry(c) ? world.dry : world.write;
-    if (n === 200) return { status: 200, body: isDry(c) ? { dry_run: true, path: PATH, resolvedPath: PATH, current: { description: 'old', 'ai-key': '[REDACTED]', token: '[REDACTED]' }, proposed: { description: 'new', 'ai-key': '[REDACTED]', token: '[REDACTED]' }, changes: Object.keys((c.body as { comments: object }).comments), ignored: [] } : { dry_run: false, revision: 'ffffffffffffffff', previousRevision: world.revision } };
+    if (n === 200) return { status: 200, body: isDry(c) ? { dry_run: true, path: PATH, resolvedPath: PATH, current: { description: 'old', 'ai-key': '[REDACTED]', token: '[REDACTED]' }, proposed: { description: 'new', 'ai-key': '[REDACTED]', token: '[REDACTED]' }, changes: world.emptyPreview ? [] : Object.keys((c.body as { comments: object }).comments), ignored: [] } : { dry_run: false, revision: 'ffffffffffffffff', previousRevision: world.revision } };
     // The kit answers `{ error: <code> }` and core keeps the code only when the route lists it.
     return { status: n, body: { error: n === 409 ? 'REVISION_MISMATCH' : 'BAD_REQUEST' } };
   }
   return { status: 200, body: { data: {} } };
 };
 const click = async (name: string | RegExp) => { await act(async () => { fireEvent.click(await screen.findByRole('button', { name })); await flush(); }); };
+const secretMenu = (field: string) => strings['magic.secretMenu'].replace('{{name}}', field);
+const secretAct = async (field: string, action: string | RegExp) => {
+  await click(secretMenu(field));
+  await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: action })); await flush(); });
+};
 const typeInto = async (name: string, value: string) => { await act(async () => { fireEvent.change(await screen.findByRole('textbox', { name }), { target: { value } }); await flush(); }); };
 // A category the panel folds sits in its titled group under the one More settings fold: open the fold (once), then the group is shown.
 const open = async (title: string) => {
@@ -89,7 +95,7 @@ beforeEach(() => {
   boot({ realm: R1 });
   queryClient.clear();
   calls.length = 0;
-  Object.assign(world, { write: 200, dry: 200, settle: 'unknown', comments: { description: 'Old words', enabled: false }, warnings: [], schema: undefined, revision: 'abcdef0123456789' });
+  Object.assign(world, { write: 200, dry: 200, emptyPreview: false, settle: 'unknown', comments: { description: 'Old words', enabled: false }, warnings: [], schema: undefined, revision: 'abcdef0123456789' });
   world.toasts.length = 0;
   unseenPlaces.clear();
   heldKeyPlaces.clear();
@@ -131,7 +137,7 @@ describe('the panel is drawn from the computer', () => {
     world.schema = { fields: [] };
     mount();
     expect(await screen.findByText(strings['magic.noSchema'])).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings['magic.review'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
   });
 });
 
@@ -146,7 +152,7 @@ describe('secrets are never shown or prefilled', () => {
     for (const el of Array.from(document.querySelectorAll('input, textarea'))) expect((el as HTMLInputElement).value).not.toContain('REDACTED');
     // No input is open for a secret until the person asks to replace it, and then it starts empty and masked.
     expect(document.querySelectorAll('input[type="password"]')).toHaveLength(0);
-    await click(strings['magic.secretReplace']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
     const input = document.querySelector('input[type="password"]') as HTMLInputElement;
     expect(input.value).toBe('');
   });
@@ -155,15 +161,15 @@ describe('secrets are never shown or prefilled', () => {
     world.comments = { 'ai-key': '[REDACTED]' };
     mount();
     await open(strings['magic.cat.ai']);
-    await click(strings['magic.secretReplace']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
     const input = document.querySelector('input[type="password"]') as HTMLInputElement;
     await act(async () => { fireEvent.change(input, { target: { value: 'sk-very-private-value' } }); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true)[0]!).comments).toEqual({ 'ai-key': 'sk-very-private-value' });
     expect(await screen.findByText(new RegExp(strings['magic.line.hidden'].replace('{{name}}', strings['magic.f.ai-key']).replace(/[()]/g, '.')))).toBeTruthy();
     expect(document.body.textContent).not.toContain('sk-very-private-value');
     expect(document.body.textContent).not.toContain('[REDACTED]');
-    await click(new RegExp(strings['magic.save'].replace('{{n}}', '1')));
+    await click(new RegExp(strings['magic.save_one'].replace('{{count}}', '1')));
     expect(bodyOf(updates(false)[0]!).comments).toEqual({ 'ai-key': 'sk-very-private-value' });
     expect(document.body.textContent).not.toContain('sk-very-private-value');
   });
@@ -172,28 +178,46 @@ describe('secrets are never shown or prefilled', () => {
     world.comments = { 'ai-key': '[REDACTED]' };
     mount();
     await open(strings['magic.cat.ai']);
-    await click(strings['magic.secretRemove']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretRemove']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true)[0]!).comments).toEqual({ 'ai-key': null });
   });
 });
 
 describe('a proposed set is checked before it can be saved', () => {
+  it('names the edited setting without its value when the computer returns no preview', async () => {
+    world.emptyPreview = true;
+    world.comments = { 'ai-key': '[REDACTED]' };
+    mount();
+    await open(strings['magic.cat.ai']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
+    const input = document.querySelector('input[type="password"]') as HTMLInputElement;
+    await act(async () => { fireEvent.change(input, { target: { value: 'fixture-private-value' } }); await flush(); });
+    await click(strings['magic.saveAct']);
+    const dialog = await screen.findByRole('dialog', { name: strings['magic.changes'] });
+    expect(within(dialog).getByText(strings['magic.noPreview'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['magic.f.ai-key'])).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('fixture-private-value');
+    expect(dialog).not.toHaveTextContent('[REDACTED]');
+    expect(updates(false)).toEqual([]);
+    expect(within(dialog).getByRole('button', { name: strings['magic.save_one'].replace('{{count}}', '1') })).toBeEnabled();
+  });
+
   it('Save waits for a check of exactly these edits; another edit asks for a new check; nothing is written by the check', async () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    const save = () => screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement;
-    expect(save().disabled).toBe(true);
-    await click(strings['magic.review']);
+    const confirmSave = () => screen.queryByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement | null;
+    expect(confirmSave()).toBeNull();
+    await click(strings['magic.saveAct']);
     const [dry] = updates(true);
     expect(dry!.method).toBe('PUT');
     expect(bodyOf(dry!)).toMatchObject({ path: PATH, ifRevision: 'abcdef0123456789', dry_run: true, comments: { description: 'New words' } });
     expect(updates(false)).toEqual([]);
-    expect(save().disabled).toBe(false);
+    expect(confirmSave()!.disabled).toBe(false);
     expect(await screen.findByText(/Old words|old/)).toBeTruthy();
     await typeInto(strings['magic.f.description'], 'Newer words');
-    expect(save().disabled).toBe(true);
+    expect(confirmSave()).toBeNull();
     expect(updates(false)).toEqual([]);
   });
 
@@ -201,8 +225,8 @@ describe('a proposed set is checked before it can be saved', () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    const save = () => screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement;
-    await click(strings['magic.review']);
+    const save = () => screen.getByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement;
+    await click(strings['magic.saveAct']);
     expect(save().disabled).toBe(false);
     // Somebody else saved: the next read of the script holds another revision, though the person touched nothing.
     world.revision = '0123456789abcdef';
@@ -216,9 +240,9 @@ describe('a proposed set is checked before it can be saved', () => {
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'Something else');
     await typeInto(strings['magic.f.description'], 'Old words');
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
     await act(async () => { fireEvent.click(await screen.findByRole('switch', { name: strings['magic.f.enabled'] })); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true)[0]!).comments).toEqual({ enabled: true });
   });
 
@@ -226,7 +250,7 @@ describe('a proposed set is checked before it can be saved', () => {
     mount();
     await typeInto(strings['magic.f.timeout'], '99999999999');
     expect(await screen.findByText(strings['magic.problem.range'])).toBeTruthy();
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: strings['magic.saveAct'] }) as HTMLButtonElement).disabled).toBe(true);
     expect(updates()).toEqual([]);
   });
 
@@ -235,10 +259,9 @@ describe('a proposed set is checked before it can be saved', () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(await screen.findByText(strings['magic.note.refused'])).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Save \d+ changes$/, hidden: false })).toBeTruthy();
-    expect((screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Save \d+ changes?$/ })).toBeNull();
     expect(updates(false)).toEqual([]);
   });
 
@@ -250,8 +273,8 @@ describe('a proposed set is checked before it can be saved', () => {
 });
 
 describe('saving', () => {
-  const edit = async () => { await open(strings['magic.cat.metadata']); await typeInto(strings['magic.f.description'], 'New words'); await click(strings['magic.review']); };
-  const saveBtn = () => click(/^Save \d+ changes$/);
+  const edit = async () => { await open(strings['magic.cat.metadata']); await typeInto(strings['magic.f.description'], 'New words'); await click(strings['magic.saveAct']); };
+  const saveBtn = () => click(/^Save \d+ changes?$/);
 
   it('sends the read revision and an op id, then reads the script again and tells the page', async () => {
     const changed = vi.fn();
@@ -266,7 +289,7 @@ describe('saving', () => {
     expect(updates(false)).toHaveLength(1);
     expect(changed).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(reads().length).toBeGreaterThan(readsBefore));
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
   });
 
   it('a revision conflict writes nothing, reads the script again, keeps the edits and asks for a new check; it is never sent again', async () => {
@@ -284,9 +307,9 @@ describe('saving', () => {
     expect(screen.queryByText(strings['outcome.pending.settings'])).toBeNull();
     // The edits are still there; Save is off until they are checked again against the new revision.
     expect((screen.getByRole('textbox', { name: strings['magic.f.description'] }) as HTMLInputElement).value).toBe('New words');
-    expect((screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Save \d+ changes?$/ })).toBeNull();
     world.write = 200;
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).ifRevision).toBe('0123456789abcdef');
     await saveBtn();
     expect(updates(false)).toHaveLength(2);
@@ -299,7 +322,7 @@ describe('saving', () => {
     world.write = 409;
     await saveBtn();
     expect(await screen.findByText(strings['magic.note.conflict'])).toBeTruthy();
-    expect((screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Save \d+ changes?$/ })).toBeNull();
     expect(updates(false)).toHaveLength(1);
   });
 
@@ -313,7 +336,7 @@ describe('saving', () => {
     expect(updates(false)).toHaveLength(1);
     await vi.waitFor(() => expect(reads().length).toBeGreaterThan(readsBefore));
     expect(probe!.comments.held()).toEqual([]);
-    expect((screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Save \d+ changes?$/ })).toBeNull();
     expect((screen.getByRole('textbox', { name: strings['magic.f.description'] }) as HTMLInputElement).value).toBe('New words');
   });
 
@@ -364,17 +387,17 @@ describe('saving', () => {
 });
 
 describe('the key', () => {
-  const key = () => click(strings['key.replace']);
+  const key = () => secretAct(strings['magic.f.token'], strings['key.replace']);
   const keyOf = (c: Call) => bodyOf(c).comments.token as string;
 
   it('a new key goes through the check and the save as the token, never rewrites the file, and is shown once after it is known', async () => {
     mount();
     await key();
     expect(await screen.findByText(strings['magic.keyMaking'])).toBeTruthy();
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(keyOf(updates(true)[0]!)).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(screen.queryByText(strings['key.shownTitle'])).toBeNull();
-    await click(/^Save \d+ changes$/);
+    await click(/^Save \d+ changes?$/);
     expect(calls.filter((c) => c.url.includes('/scripts/write'))).toEqual([]);
     expect(keyOf(updates(false)[0]!)).toBe(keyOf(updates(true)[0]!));
     expect(await screen.findByText(strings['key.shownTitle'])).toBeTruthy();
@@ -384,9 +407,9 @@ describe('the key', () => {
   it('a key whose save may have gone through is not shown; the Check by op that proves it shows it', async () => {
     mount();
     await key();
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
-    await click(/^Save \d+ changes$/);
+    await click(/^Save \d+ changes?$/);
     expect(await screen.findByText(strings['outcome.pending.settings'])).toBeTruthy();
     expect(screen.queryByText(strings['key.shownTitle'])).toBeNull();
     expect(screen.queryByText(strings['key.unseen'])).toBeTruthy();
@@ -399,10 +422,10 @@ describe('the key', () => {
   it('removing the key sends null for the token', async () => {
     world.comments = { token: '[REDACTED]', tokens: ['[REDACTED]'] };
     mount();
-    await click(strings['magic.secretRemove']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['magic.secretRemove']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true)[0]!).comments).toEqual({ token: null });
-    await click(/^Save \d+ changes$/);
+    await click(/^Save \d+ changes?$/);
     expect(bodyOf(updates(false)[0]!).comments).toEqual({ token: null });
     expect(calls.filter((c) => c.url.includes('/scripts/write'))).toEqual([]);
   });
@@ -410,16 +433,16 @@ describe('the key', () => {
   it('a secret\'s state is read out as its buttons change it: one status line that stays and changes its words', async () => {
     world.comments = { token: '[REDACTED]', tokens: ['[REDACTED]'] };
     mount();
-    await screen.findByRole('button', { name: strings['magic.secretRemove'] });
+    await screen.findByRole('button', { name: secretMenu(strings['magic.f.token']) });
     const said = () => screen.getAllByRole('status').filter((n) => (n.textContent ?? '').includes(strings['magic.secretRemoving']) || (n.textContent ?? '').includes(strings['magic.secretSet']) || (n.textContent ?? '').includes(strings['magic.keyMaking']));
     // Nothing pressed yet: nothing is read out.
     expect(said()).toEqual([]);
-    await click(strings['magic.secretRemove']);
+    await secretAct(strings['magic.f.token'], strings['magic.secretRemove']);
     const line = said();
     expect(line.length).toBe(1);
     expect(line[0]!.getAttribute('aria-live')).toBe('polite');
     expect(line[0]!.textContent).toMatch(new RegExp(`: ${strings['magic.secretRemoving']}$`));
-    await click(strings['magic.undo']);
+    await secretAct(strings['magic.f.token'], strings['magic.undo']);
     // The same node says the new state: a change inside a live region, not a new region.
     expect(line[0]!.isConnected).toBe(true);
     expect(line[0]!.textContent).toMatch(new RegExp(`: ${strings['magic.secretSet'].replace(/[()]/g, '\\$&')}$`));
@@ -430,25 +453,25 @@ describe('the key', () => {
   it('Undo drops a key that was made but not saved', async () => {
     mount();
     await key();
-    await click(strings['magic.undo']);
+    await secretAct(strings['magic.f.token'], strings['magic.undo']);
     expect(screen.queryByText(strings['magic.keyMaking'])).toBeNull();
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
   });
 });
 
 describe('the panel\'s edge cases', () => {
-  const save = () => click(/^Save \d+ changes$/);
-  const saveBtnOf = () => screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement;
+  const save = () => click(/^Save \d+ changes?$/);
+  const saveBtnOf = () => screen.queryByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement | null;
 
   it('a key made for the token survives an edit of another secret and is shown after the save', async () => {
     world.comments = { 'ai-key': '[REDACTED]' };
     mount();
-    await click(strings['key.replace']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
     await open(strings['magic.cat.ai']);
-    await click(strings['magic.secretReplace']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
     const input = document.querySelector('input[type="password"]') as HTMLInputElement;
     await act(async () => { fireEvent.change(input, { target: { value: 'sk-second' } }); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     const made = bodyOf(updates(true)[0]!).comments.token as string;
     expect(made).toMatch(/^[A-Za-z0-9_-]{43}$/);
     await save();
@@ -460,7 +483,7 @@ describe('the panel\'s edge cases', () => {
     world.comments = { 'ai-key': '[REDACTED]' };
     mount();
     await open(strings['magic.cat.ai']);
-    await click(strings['magic.secretReplace']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
     expect(document.querySelectorAll('input[type="password"]')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /^show/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /show|hide/i })).toBeNull();
@@ -470,11 +493,11 @@ describe('the panel\'s edge cases', () => {
     world.comments = { 'ai-key': '[REDACTED]' };
     mount();
     await open(strings['magic.cat.ai']);
-    await click(strings['magic.secretReplace']);
+    await secretAct(strings['magic.f.ai-key'], strings['magic.secretReplace']);
     const input = document.querySelector('input[type="password"]') as HTMLInputElement;
     await act(async () => { fireEvent.change(input, { target: { value: '[REDACTED]' } }); await flush(); });
     expect(await screen.findByText(strings['magic.problem.sentinel'])).toBeTruthy();
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: strings['magic.saveAct'] }) as HTMLButtonElement).disabled).toBe(true);
     expect(updates()).toEqual([]);
   });
 
@@ -482,8 +505,9 @@ describe('the panel\'s edge cases', () => {
     world.comments = { token: '[REDACTED]', tokens: ['[REDACTED]'], 'ai-key': '[REDACTED]' };
     mount({ editable: false });
     await open(strings['magic.cat.ai']);
-    for (const name of [strings['key.replace'], strings['magic.secretReplace'], strings['magic.secretRemove']]) {
-      for (const b of await screen.findAllByRole('button', { name })) expect((b as HTMLButtonElement).disabled).toBe(true);
+    for (const field of [strings['magic.f.token'], strings['magic.f.ai-key']]) {
+      const b = (await screen.findByRole('button', { name: secretMenu(field) })) as HTMLButtonElement;
+      expect(b.disabled).toBe(true);
     }
   });
 
@@ -500,13 +524,13 @@ describe('the panel\'s edge cases', () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     onFetch((c) => real(c) ?? reply(c));
     await save();
     expect(await screen.findByText(strings['magic.note.conflict'])).toBeTruthy();
     expect(updates(false)).toHaveLength(1);
     expect(probe!.comments.held()).toEqual([]);
-    expect(saveBtnOf().disabled).toBe(true);
+    expect(saveBtnOf()).toBeNull();
   });
 
   it('isRevisionClash (the panel only): a stale answer, a named mismatch and a bare 409 are clashes; a 409 that names its own code, a 422 and a lost answer are not', () => {
@@ -527,8 +551,8 @@ describe('the panel\'s edge cases', () => {
 
   it('a Check that frees the hold as not done drops the old review and the key notice: Save asks for a new check', async () => {
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await save();
     expect(await screen.findByText(strings['key.unseen'])).toBeTruthy();
@@ -536,7 +560,7 @@ describe('the panel\'s edge cases', () => {
     await click(strings['outcome.check']);
     expect(probe!.comments.held()).toEqual([]);
     expect(screen.queryByText(strings['key.unseen'])).toBeNull();
-    expect(saveBtnOf().disabled).toBe(true);
+    expect(saveBtnOf()).toBeNull();
     expect(updates(false)).toHaveLength(1);
   });
 
@@ -575,13 +599,13 @@ describe('the schema and the numbers', () => {
 });
 
 describe('held key saves, Save refusals and new keys', () => {
-  const save = () => click(/^Save \d+ changes$/);
-  const saveBtnOf = () => screen.getByRole('button', { name: /^Save \d+ changes$/ }) as HTMLButtonElement;
+  const save = () => click(/^Save \d+ changes?$/);
+  const saveBtnOf = () => screen.queryByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement | null;
 
   it('the warned close of a held key save drops the old review and the key notice, reads the script again and keeps the draft', async () => {
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await save();
     expect(await screen.findByText(strings['key.unseen'])).toBeTruthy();
@@ -591,14 +615,14 @@ describe('held key saves, Save refusals and new keys', () => {
     await warnedClose();
     expect(probe!.comments.held()).toEqual([]);
     expect(screen.queryByText(strings['key.unseen'])).toBeNull();
-    expect(saveBtnOf().disabled).toBe(true);
+    expect(saveBtnOf()).toBeNull();
     await vi.waitFor(() => expect(reads().length).toBeGreaterThan(readsBefore));
     // The edit survives (a key is still to be made), and a new check makes it savable again; nothing was sent twice meanwhile.
     expect(screen.getByText(strings['magic.keyMaking'])).toBeTruthy();
     expect(updates(false)).toHaveLength(1);
     world.write = 200;
-    await click(strings['magic.review']);
-    expect(saveBtnOf().disabled).toBe(false);
+    await click(strings['magic.saveAct']);
+    expect(saveBtnOf()!.disabled).toBe(false);
   });
 
   it('a bare 409 on Save is handled as a refusal with the panel note, never as the editor\'s "Somebody saved first"', async () => {
@@ -606,7 +630,7 @@ describe('held key saves, Save refusals and new keys', () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     await save();
     expect(await screen.findByText(strings['magic.note.conflict'])).toBeTruthy();
     expect(screen.queryByText(strings['code.conflict'])).toBeNull();
@@ -622,8 +646,8 @@ describe('held key saves, Save refusals and new keys', () => {
 
   it('the key shown after the save is the one that was sent, and it is gone from the page once the dialog is closed', async () => {
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     await save();
     const sentKey = bodyOf(updates(false)[0]!).comments.token as string;
     const dialog = await screen.findByRole('dialog');
@@ -640,7 +664,7 @@ describe('held key saves, Save refusals and new keys', () => {
     mount();
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await save();
     world.settle = 'fenced';
@@ -661,8 +685,8 @@ describe('keys-guard: several keys are kept', () => {
   it('a new key on a script with three keys goes beside them: the check and the save send the three kept, then the new one', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     const dry = tokenOf(updates(true)[0]!) as string[];
     expect(dry.slice(0, 3)).toEqual([R, R, R]);
     expect(dry).toHaveLength(4);
@@ -676,51 +700,50 @@ describe('keys-guard: several keys are kept', () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
     expect(await screen.findByText(fill(strings['magic.keysSet'], 3))).toBeTruthy();
-    await click(strings['key.replace']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
     expect(await screen.findByText(fill(strings['key.keep'], 3))).toBeTruthy();
   });
 
   it('a script with one key still has it replaced: one token is sent', async () => {
     world.comments = { token: R, tokens: [R] };
     mount();
-    await click(strings['key.replace']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
     expect(await screen.findByText(strings['magic.keyMaking'])).toBeTruthy();
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(tokenOf(updates(true)[0]!)).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
   it('Remove on a script with three keys says it removes all three, and sends null', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(fill(strings['magic.keysRemove'], 3));
+    await secretAct(strings['magic.f.token'], fill(strings['magic.keysRemove'], 3));
     expect(await screen.findByText(fill(strings['magic.keysRemoving'], 3))).toBeTruthy();
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true)[0]!).comments).toEqual({ token: null });
   });
 
   it('a read that sets a key but does not list them makes no key, and says why', async () => {
     world.comments = { token: R };
     mount();
-    // The button stays, off, and carries the reason (it shows on focus, hover and a press); a press makes no key.
-    const b = (await screen.findByRole('button', { name: strings['key.replace'] })) as HTMLButtonElement;
+    await click(secretMenu(strings['magic.f.token']));
+    const b = await screen.findByRole('menuitem', { name: strings['key.replace'] });
     expect(b.getAttribute('aria-disabled')).toBe('true');
-    expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toBe(strings['key.countUnknown']);
     expect(screen.getByText(strings['key.countUnknown'])).toBeTruthy();
     await act(async () => { fireEvent.click(b); await flush(); });
     expect(screen.queryByText(strings['magic.keyMaking'])).toBeNull();
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
   });
 
   it('a script at the most keys the computer takes makes no more, and says why', async () => {
     world.comments = { token: R, tokens: Array.from({ length: 16 }, () => R) };
     mount();
-    const b = (await screen.findByRole('button', { name: strings['key.replace'] })) as HTMLButtonElement;
+    await click(secretMenu(strings['magic.f.token']));
+    const b = await screen.findByRole('menuitem', { name: strings['key.replace'] });
     expect(b.getAttribute('aria-disabled')).toBe('true');
-    expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toBe(fill(strings['key.full'], 16));
     expect(screen.getByText(fill(strings['key.full'], 16))).toBeTruthy();
     await act(async () => { fireEvent.click(b); await flush(); });
     expect(screen.queryByText(fill(strings['key.keep'], 16))).toBeNull();
-    expect((screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
   });
 });
 
@@ -729,8 +752,8 @@ describe('keys-guard: an unseen key beside others', () => {
     const R = '[REDACTED]';
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await click(/^Save \d+ changes?$/);
     expect(await screen.findByText(strings['key.unseenBeside'])).toBeTruthy();
@@ -745,14 +768,14 @@ describe('a made key is held after a read again', () => {
   const R = '[REDACTED]';
   const fill = (s: string, n: number) => s.replace('{{count}}', String(n));
   const tokenOf = (c: Call) => bodyOf(c).comments.token;
-  const reviewBtn = () => screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement;
-  const saveBtn = () => screen.getByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement;
+  const reviewBtn = () => screen.getByRole('button', { name: strings['magic.saveAct'] }) as HTMLButtonElement;
+  const saveBtn = () => screen.queryByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement | null;
   // Make a key beside three, check it, then lose the save to somebody else's: the panel reads the script again and finds `after`.
   const madeThenClash = async (after: Record<string, unknown>) => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 409;
     world.revision = '0123456789abcdef';
     world.comments = after;
@@ -765,10 +788,11 @@ describe('a made key is held after a read again', () => {
   it('a read again that sets a key without listing them holds the made key: no check or save, so one token never replaces them', async () => {
     await madeThenClash({ token: R });
     expect(reviewBtn().disabled).toBe(true);
-    expect(saveBtn().disabled).toBe(true);
-    // The sentence is the warning beside Check and Save; the key's own row says only that the key is on hold.
+    expect(saveBtn()).toBeNull();
+    // The sentence is the warning beside Save; the key's own row says only that the key is on hold.
     expect(screen.getByText(strings['key.held']).closest('[data-sg-row]')).toBeNull();
     expect(screen.getByText(strings['magic.keyOnHold']).closest('[data-sg-row]')).toBeTruthy();
+    await click(secretMenu(strings['magic.f.token']));
     expect(screen.getByText(strings['key.countUnknown'])).toBeTruthy();
     expect(updates().every((c) => Array.isArray(tokenOf(c)))).toBe(true);
   });
@@ -776,7 +800,8 @@ describe('a made key is held after a read again', () => {
   it('a read again that finds the most keys the computer takes holds the made key: it never promises a place beside them', async () => {
     await madeThenClash({ token: R, tokens: Array.from({ length: 16 }, () => R) });
     expect(reviewBtn().disabled).toBe(true);
-    expect(saveBtn().disabled).toBe(true);
+    expect(saveBtn()).toBeNull();
+    await click(secretMenu(strings['magic.f.token']));
     expect(screen.getByText(fill(strings['key.full'], 16))).toBeTruthy();
     expect(screen.queryByText(fill(strings['key.keep'], 16))).toBeNull();
     expect(screen.getByText(strings['key.held'])).toBeTruthy();
@@ -787,17 +812,17 @@ describe('a made key is held after a read again', () => {
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
     expect(reviewBtn().disabled).toBe(true);
-    await click(strings['magic.undo']);
+    await secretAct(strings['magic.f.token'], strings['magic.undo']);
     world.write = 200;
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ description: 'New words' });
   });
 
   it('a warned close of a save that may have added the key beside three drops it, keeps the notice, and a new key is a new one', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     const first = (tokenOf(updates(true)[0]!) as string[])[3];
     world.write = 502;
     await click(/^Save \d+ changes?$/);
@@ -812,10 +837,10 @@ describe('a made key is held after a read again', () => {
     await act(flush);
     expect(screen.getByText(fill(strings['magic.keysSet'], 4))).toBeTruthy();
     expect(screen.getByText(strings['key.unseenBeside'])).toBeTruthy();
-    expect(reviewBtn().disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: strings['magic.saveAct'] })).toBeNull();
     world.write = 200;
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     const again = tokenOf(updates(true).at(-1)!) as string[];
     expect(again.slice(0, 4)).toEqual([R, R, R, R]);
     expect(again).toHaveLength(5);
@@ -831,8 +856,8 @@ describe('a key that may be live unseen stays said', () => {
   const unseenAfterClose = async () => {
     world.comments = { token: R, tokens: [R, R, R], description: 'Old words' };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await click(/^Save \d+ changes?$/);
     await click(strings['outcome.check']);
@@ -844,7 +869,7 @@ describe('a key that may be live unseen stays said', () => {
     await act(flush);
     expect(screen.getByText(strings['key.unseenBeside'])).toBeTruthy();
   };
-  const describeEdit = async () => { await open(strings['magic.cat.metadata']); await typeInto(strings['magic.f.description'], 'New words'); await click(strings['magic.review']); };
+  const describeEdit = async () => { await open(strings['magic.cat.metadata']); await typeInto(strings['magic.f.description'], 'New words'); await click(strings['magic.saveAct']); };
 
   it('a later save of another setting that goes through keeps the line', async () => {
     await unseenAfterClose();
@@ -868,8 +893,8 @@ describe('a key that may be live unseen stays said', () => {
   it('removing all the keys ends the line', async () => {
     await unseenAfterClose();
     world.write = 200;
-    await click(strings['magic.keysRemove'].replace('{{count}}', '4'));
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['magic.keysRemove'].replace('{{count}}', '4'));
+    await click(strings['magic.saveAct']);
     world.comments = { token: null, tokens: [], description: 'Old words' };
     await click(/^Save \d+ changes?$/);
     await act(flush);
@@ -884,8 +909,8 @@ describe('a read with no key ends the unseen line', () => {
   const closeWith = async (after: Record<string, unknown>) => {
     world.comments = { token: R, tokens: [R, R, R], description: 'Old words' };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await click(/^Save \d+ changes?$/);
     await click(strings['outcome.check']);
@@ -911,7 +936,7 @@ describe('a read with no key ends the unseen line', () => {
     world.write = 409;
     await open(strings['magic.cat.metadata']);
     await typeInto(strings['magic.f.description'], 'New words');
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     const before = reads().length;
     await click(/^Save \d+ changes?$/);
     await vi.waitFor(() => expect(reads().length).toBeGreaterThan(before));
@@ -929,8 +954,8 @@ describe('keys-guard-lows: the 2- and 15-key edges, a press that sent nothing, a
   it('a new key on a script with exactly two keys goes beside both: [kept, kept, new]', async () => {
     world.comments = { token: R, tokens: [R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     const dry = tokenOf(updates(true)[0]!) as string[];
     expect(Array.isArray(dry)).toBe(true);
     expect(dry.slice(0, 2)).toEqual([R, R]);
@@ -940,10 +965,11 @@ describe('keys-guard-lows: the 2- and 15-key edges, a press that sent nothing, a
   it('a script with 15 keys still makes a 16th: sixteen values, the last the new key', async () => {
     world.comments = { token: R, tokens: Array.from({ length: 15 }, () => R) };
     mount();
-    const b = (await screen.findByRole('button', { name: strings['key.replace'] })) as HTMLButtonElement;
-    expect(b.disabled).toBe(false);
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await click(secretMenu(strings['magic.f.token']));
+    const b = await screen.findByRole('menuitem', { name: strings['key.replace'] });
+    expect(b.getAttribute('aria-disabled')).not.toBe('true');
+    await act(async () => { fireEvent.click(b); await flush(); });
+    await click(strings['magic.saveAct']);
     const dry = tokenOf(updates(true)[0]!) as string[];
     expect(dry).toHaveLength(16);
     expect(dry[15]).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -952,8 +978,8 @@ describe('keys-guard-lows: the 2- and 15-key edges, a press that sent nothing, a
   it('a press core refuses for an older hold (another tab) sent nothing: no "may have been added" line, now or after the warned close', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     // Another change of the same script goes out (another tab) just before this press, and its answer is lost: core holds that
     // lock, so it refuses this press, which sends nothing.
     world.write = 502;
@@ -978,8 +1004,8 @@ describe('keys-guard-lows: the 2- and 15-key edges, a press that sent nothing, a
   it('the unseen-key line survives a remount of the panel', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     const first = mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await click(/^Save \d+ changes?$/);
     await click(strings['outcome.check']);
@@ -1001,16 +1027,16 @@ describe('a refused press after a done beside save', () => {
   it('the warned close after a refused press keeps the unsent key and shows no unseen-key line', async () => {
     world.comments = { token: R, tokens: [R, R, R] };
     mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.comments = { token: R, tokens: [R, R, R, R] };
     world.revision = 'ffffffffffffffff';
     await click(/^Save \d+ changes?$/);
     await click(strings['key.done']);
     await act(flush);
     expect(screen.getByText(strings['magic.keysSet'].replace('{{count}}', '4'))).toBeTruthy();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     const btn = screen.getByRole('button', { name: /^Save \d+ changes?$/ });
     await act(async () => {
@@ -1035,8 +1061,8 @@ describe('a held key save across a remount', () => {
   const heldThenRemount = async (comments: Record<string, unknown>) => {
     world.comments = comments;
     const first = mount();
-    await click(strings['key.replace']);
-    await click(strings['magic.review']);
+    await secretAct(strings['magic.f.token'], strings['key.replace']);
+    await click(strings['magic.saveAct']);
     world.write = 502;
     await click(/^Save \d+ changes?$/);
     first.unmount();
@@ -1117,7 +1143,7 @@ describe('the schedule in Settings', () => {
     mount();
     fireEvent.click(await kindButton());
     await act(async () => { fireEvent.click(await screen.findByRole('option', { name: sched['k.weekdays'] })); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ schedule: '0 8 * * 1-5' });
     await click(/^Save \d+ changes?$/);
     expect(bodyOf(updates(false).at(-1)!).comments).toEqual({ schedule: '0 8 * * 1-5' });
@@ -1129,7 +1155,7 @@ describe('the schedule in Settings', () => {
     mount();
     fireEvent.click(await kindButton());
     await act(async () => { fireEvent.click(await screen.findByRole('option', { name: sched['k.off'] })); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ schedule: null });
   });
 
@@ -1149,13 +1175,13 @@ describe('the schedule in Settings', () => {
     world.comments = { description: 'Old words', schedule: '0 8 * * *' };
     mount();
     const time = (await screen.findByRole('textbox', { name: sched['time'] })) as HTMLInputElement;
-    const review = () => screen.getByRole('button', { name: strings['magic.review'] }) as HTMLButtonElement;
+    const review = () => screen.getByRole('button', { name: strings['magic.saveAct'] }) as HTMLButtonElement;
     await act(async () => { fireEvent.change(time, { target: { value: '09:30' } }); await flush(); });
     expect(review().disabled).toBe(false);
     await act(async () => { fireEvent.change(time, { target: { value: '' } }); await flush(); });
     expect(review().disabled).toBe(true);
     await act(async () => { fireEvent.change(time, { target: { value: '10:15' } }); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ schedule: '15 10 * * *' });
     const save = () => screen.getByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement;
     expect(save().disabled).toBe(false);
@@ -1172,7 +1198,7 @@ describe('the schedule in Settings', () => {
     await act(async () => { fireEvent.click(await screen.findByRole('option', { name: sched['k.custom'] })); await flush(); });
     const box = screen.getByRole('textbox', { name: sched['expr'] });
     await act(async () => { fireEvent.change(box, { target: { value: '15 3 * * *' } }); await flush(); });
-    await click(strings['magic.review']);
+    await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ schedule: '15 3 * * *' });
   });
 

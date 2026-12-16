@@ -3,23 +3,30 @@
  Computers             │ Made in Personal
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ The key may have been made
- Demo                  │ │   The Hub got no answer. Nothing was sent a second time. If the key was made, its secret
- Vault                 │ │   can’t be shown again.
+ Email               3 │ │ ◷ The key may have been made
+ Domains               │ │   The Hub got no answer. Nothing was sent a second time. If the key was made, its secret
+ Board                 │ │   can’t be shown again.
+ Demo                  │
+ Vault                 │
+                       │ Appeared since you sent it
+On atlas ▾             │ These keys of this name appeared since you sent it. One may be yours, or one made elsewhere at
+ Programs              │ the same time:
+ Schedules             │
+ Scripts               │ ci
+ Logs                  │   Made Aug 29, 2004
+ Tunnels               │
+ Notes                 │
+ AI                    │ What to do now
+ VMs                   │ If one of these is yours, its secret can't be shown again: delete it under API keys and make a
+                       │ new key. Check again first if you are not sure.
                        │
-On atlas ▾             │
- Programs              │ Appeared since you sent it
- Schedules             │ These keys of this name appeared since you sent it. One may be yours, or one made elsewhere at
- Scripts               │ the same time:
- Logs                  │
- Tunnels               │ ci
- Notes                 │   Key   hdy_3f9a…
- AI                    │   Made  Aug 29, 2004
- VMs                   │
                        │
-Account                │ What to do now
- Plans & Billing       │ If one of these is yours, its secret can't be shown again: delete it under API keys and make a
- Referrals             │ new key. Check again first if you are not sure.
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
 ▌Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │ What to do now
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                      [Stop tracking]  [Close]   ↻ Check again
+hub.example.test       │                                                               [Stop tracking]   ↻ Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

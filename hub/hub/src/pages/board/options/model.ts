@@ -251,8 +251,8 @@ export const PANELS: Readonly<Record<TileProgram, Panel>> = {
   },
   browser: {
     opens: [
-      { view: 'status', key: 'browser.view.status' },
       { view: 'display', key: 'browser.view.display' },
+      { view: 'status', key: 'browser.view.status' },
     ],
     sections: [
       { id: 'display', rows: [{ kind: 'switch', id: 'maximize_new_windows', key: 'browser.maximize', defaultOn: true, write: false }] },

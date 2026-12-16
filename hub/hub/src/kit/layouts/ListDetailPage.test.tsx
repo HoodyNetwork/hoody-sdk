@@ -207,9 +207,11 @@ describe('ListDetailPage page end on phones (< 600)', () => {
     const page = /\n {2}\.page\s*\{([^}]*)\}/.exec(phone)?.[1] ?? '';
     expect(page).toMatch(/padding-block-end:\s*calc\(var\(--sp-4\) \+ var\(--shell-main-pad-end, 0px\)\)/);
     // A flex wrapper must not shrink the page below its content (the padding would land mid-content). The page is at least
-    // the content area (min-height 100%), so a short list's questions sit at its bottom.
+    // the content area and the strip its end margin takes back out of the flow, so a short list's questions sit at its
+    // bottom, right above the bar, and the strip is kept clear once (the main area keeps it too).
     expect(page).toMatch(/flex-shrink:\s*0/);
-    expect(page).toMatch(/min-height:\s*100%/);
+    expect(page).toMatch(/min-height:\s*calc\(100% \+ var\(--shell-main-pad-end, 0px\)\)/);
+    expect(page).toMatch(/margin-block-end:\s*calc\(-1 \* var\(--shell-main-pad-end, 0px\)\)/);
   });
 });
 

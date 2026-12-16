@@ -162,7 +162,7 @@ it('a possible match of a reply: Show the message brings it into view, no Open i
   delete HTMLElement.prototype.scrollIntoView;
 });
 
-it('a session Support cannot serve offers Sign out, focused, through the shell', async () => {
+it('a session Support cannot serve offers Sign out through the shell without an unprompted focus ring', async () => {
   const signOut = vi.fn();
   render(
     <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], signOut }}>
@@ -170,7 +170,7 @@ it('a session Support cannot serve offers Sign out, focused, through the shell',
     </ShellDataProvider>,
   );
   const b = screen.getByRole('button', { name: strings['action.signOut'] });
-  expect(document.activeElement).toBe(b);
+  expect(document.activeElement).not.toBe(b);
   await userEvent.click(b);
   expect(signOut).toHaveBeenCalledTimes(1);
 });

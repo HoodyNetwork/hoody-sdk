@@ -8,13 +8,13 @@ import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrite
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
 import { itemId, newKeyEnabled } from './logic';
 import { useRunScript } from './parts/runScript';
-import { pageFaq } from './faq';
-import { Detail, Gone } from './parts/Detail';
-import { draftKey, type DraftStore } from './parts/useEditor';
 import { DeletedDrawer } from './parts/DeletedDrawer';
+import { pageFaq } from './faq';
+import { Detail, DetailActions, Gone, detailOwnsFooter, useDetailAsks } from './parts/Detail';
+import { draftKey, type DraftStore } from './parts/useEditor';
 import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldWrites } from './parts/HeldWrites';
-import { FolderAdvanced, FolderChip } from './parts/Folder';
+import { FolderAdvanced, FolderContext } from './parts/Folder';
 import { ScriptsList, useScriptsView } from './parts/List';
 import { DraftGone, Flow, NewScriptEntry, DRAFT_ID } from './new/Flow';
 import s from './parts/parts.module.css';
@@ -64,6 +64,11 @@ function ScriptsPageIn() {
   // shown (it is gone, or the person went back to the list), the request is dropped: it must not wait for the next script opened.
   const [deleteParam, setDeleteParam] = useSearchParam('delete');
   const detailShown = !!(selected && comp);
+  // Try it and the assistant: the pane's footer under the detail (detailFooter), sharing the detail's asks. On the Code tab the
+  // detail's own save bar holds them instead, so the two never stack.
+  const detailKey = selected ? draftKey(target, selected) : '';
+  const asks = useDetailAsks(detailKey);
+  const [tabParam] = useSearchParam('tab');
   useEffect(() => {
     if (deleteParam !== undefined && items && !detailShown) setDeleteParam(undefined, { replace: true });
   }, [deleteParam, items, detailShown, setDeleteParam]);
@@ -101,12 +106,8 @@ function ScriptsPageIn() {
   const header: PageHeaderProps = {
     title: t('title'),
     subtitle: t('subtitle'),
-    actions: (
-      <>
-        <FolderChip exec={exec} />
-        <AgentHint page="scripts" facts={agentFacts} />
-      </>
-    ),
+    context: exec !== EXEC_DEFAULT ? <FolderContext exec={exec} onBack={() => go('/scripts')} /> : undefined,
+    actions: <AgentHint page="scripts" facts={agentFacts} />,
     primary: canCreate && (items?.length ?? 0) > 0 ? { label: t('action.new'), icon: 'plus', onPress: () => go(withExec('/scripts/new')) } : undefined,
   };
 
@@ -132,7 +133,11 @@ function ScriptsPageIn() {
             top={heldBanner ? <>{heldBanner}{building()}</> : building()}
           />
         ) : (
-          <ComputerRequired state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'} header={{ title: t('title'), subtitle: t('subtitle') }} top={heldBanner ? <>{heldBanner}{building()}</> : building()} />
+          <ComputerRequired
+            state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'}
+            header={{ title: t('title'), subtitle: t('subtitle') }}
+            top={heldBanner ? <>{heldBanner}{building()}</> : building()}
+          />
         )}
       </div>
     );
@@ -150,7 +155,6 @@ function ScriptsPageIn() {
       onDeleted={() => setDeletedOpen(true)}
       onNew={() => go(withExec('/scripts/new'))}
       exec={exec}
-      notice={bad !== null ? t('folder.bad', { name: bad }) : null}
       building={building()}
       foot={<FolderAdvanced exec={exec} bad={bad} exclusive={exclusive} onOpen={(n) => go(n === EXEC_DEFAULT ? '/scripts' : `/scripts?exec=${n}`)} />}
       onAction={(i, a) => {
@@ -181,10 +185,11 @@ function ScriptsPageIn() {
           selected && comp ? (
             <Detail
               // One editor per project, computer and path: the same container id in another project is another editor.
-              key={draftKey(target, selected)}
+              key={detailKey}
               item={selected}
               comp={comp}
               drafts={drafts}
+              asks={asks}
               onChanged={reload}
               onDeleted={() => {
                 select(undefined);
@@ -195,6 +200,7 @@ function ScriptsPageIn() {
             <Gone onBack={() => select(undefined)} />
           ) : null
         }
+        detailFooter={selected && comp && !detailOwnsFooter(selected, comp, tabParam) ? <DetailActions item={selected} comp={comp} asks={asks} /> : undefined}
       />
       {drawer}
     </>

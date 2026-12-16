@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
+
+ ── Setting up your paid server ──────────────────────────────────────────────█
+ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
+ Your plan is in place. You can create your first computer as soon as the     █
+ server is ready.                                                             █
+                                                                              █
+ [Check again]                                                                █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Your own computers in the cloud, each with an                        [× Hide]█
+ AI agent. Reach them from anywhere.                                          █
+                                                                              █
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?realm=all#/onboarding
+
+ Open-source SDK and CLI
+
+ [Star on GitHub]
+ ─────────────────────────────────────────────────────────────────────────────
+ HOW HOODY FITS TOGETHER
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

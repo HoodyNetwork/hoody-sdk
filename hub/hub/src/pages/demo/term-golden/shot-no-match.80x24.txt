@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Demo                                                               + New item
- Everything in one list, newest first.
+ Demo                                    [⌘ Keyboard shortcuts ?]   + New item
+ Search by name or owner. Open an item to edit its name. Failed items
+ appear first by default.
  / zzzz                 Filters ▾          0 items  [↻ Refresh]  View options ▾
 
  · No items match
    [Clear filters]
-
 
 
 

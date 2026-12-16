@@ -194,27 +194,27 @@ describe('rules: a rules-only view', () => {
 });
 
 // The rules are one kit card titled
-// Rules (Guidance and Playbook are not checked), one line on what they are, the realm's counts as one line under the list, and
+// Rules (Guidance and Playbook are not checked), one line on what they are, the realm's counts beside the description, and
 // loading, failure, an unreadable answer and "choose a folder" as the card's own states. The settings-chat words are the card's
 // FAQ answer (the card's one explanation region has no room for an About beside its description and note).
 const rulesCard = async () => (await screen.findByRole('heading', { name: strings.title })).closest('section')!;
 
 describe('rules: the Rules card', () => {
-  it('is titled Rules and says what rules are in one line; the settings-chat words are not on the card', async () => {
+  it('names the Rules card and keeps the settings chat explanation in the FAQ', async () => {
     await show();
     expect(strings.title).toBe('Rules');
     const card = await rulesCard();
-    expect(within(card).getByText(said('description'))).toBeInTheDocument();
+    expect(await within(card).findByText(realmSummary(1, 1))).toBeInTheDocument();
     expect(said('description')).toMatch(/limit/i);
     expect(said('description')).toMatch(/guidance/i);
     expect(within(card).queryByText(/settings chat/)).toBeNull();
   });
 
-  it('the realm\'s counts are one line under the list, not a table of places', async () => {
+  it('the header includes the realm counts without a separate table of places', async () => {
     live = [{ id: 'a', text: 'Never push to main', kind: 'limit', scope: 'user' }, { id: 'b', text: 'Answer in British English', kind: 'guidance', scope: 'user' }];
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(said('caps.note').replace('{{checked}}', '1').replace('{{prompt}}', '1'))).toBeInTheDocument();
+    expect((await within(card).findByText(realmSummary(1, 1))).closest('header')).toBeInTheDocument();
     expect(within(card).queryByText(said('caps.label'))).toBeNull();
     expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
   });
@@ -263,7 +263,7 @@ const answerWith = (extra: Record<string, unknown>) => () => {
   return { status: 200, body: { ...b, rules: { ...b.rules, ...extra } } };
 };
 const capsLine = (checked: number, prompt: number) => said('caps').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt));
-const realmNote = (checked: number, prompt: number) => said('caps.note').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt));
+const realmSummary = (checked: number, prompt: number) => [said('description'), said('caps.note').replace('{{checked}}', String(checked)).replace('{{prompt}}', String(prompt))].join(' ');
 
 describe('rules: counts only from a whole list', () => {
   it('a list the agent says may not be complete shows no realm counts, only its warning', async () => {
@@ -272,7 +272,7 @@ describe('rules: counts only from a whole list', () => {
     const card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
     expect(within(card).getByText('Never run rm -rf')).toBeInTheDocument();
-    expect(within(card).queryByText(/^In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/In this realm:/)).toBeNull();
   });
 
   it('a list with rule warnings is not whole either: no realm counts', async () => {
@@ -280,7 +280,7 @@ describe('rules: counts only from a whole list', () => {
     await show();
     const card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
-    expect(within(card).queryByText(/^In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/In this realm:/)).toBeNull();
   });
 
   it('a folder whose list may not be complete shows no counts per place', async () => {
@@ -307,7 +307,7 @@ describe('rules: counts only from a whole list', () => {
     over.rules = answerWith({ exec_trust: [{ computer_id: 'c-9', realm: R1, name: 'build-box' }] });
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(realmNote(1, 1))).toBeInTheDocument();
+    expect(await within(card).findByText(realmSummary(1, 1))).toBeInTheDocument();
     // the grant is a row of the list its label names, not a list of its own beside an empty one
     expect(within(within(card).getByLabelText(said('grants.label'))).getByText('build-box')).toBeInTheDocument();
     expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
@@ -319,7 +319,7 @@ describe('rules: counts only from a whole list', () => {
     let card = await rulesCard();
     expect(await within(card).findByText(said('readonly.incomplete'))).toBeInTheDocument();
     expect(within(within(card).getByLabelText(said('grants.label'))).getByText('build-box')).toBeInTheDocument();
-    expect(within(card).queryByText(/^In this realm:/)).toBeNull();
+    expect(within(card).queryByText(/In this realm:/)).toBeNull();
     // the same in a folder
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();

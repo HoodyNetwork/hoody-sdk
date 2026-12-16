@@ -3,38 +3,38 @@
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │                                                                                              █
  Bots                  │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Board                 │ │ WHAT YOU GET                                                                              │█
- Demo                  │ │ A Linux VM inside atlas.                                                                  │█
- Vault                 │ │ Next: give the VM a name.                                                                 │█
-                       │ │   Memory 2 GB · CPUs 2 · Disk 20 GB · Screen On · Starts with UEFI · TPM No               │█
-On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                              █
- Schedules             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │ ── The VM ───────────────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                              █
- Tunnels               │ Name                            ┃  my-vm                                                     █
- Notes                 │ Lower-case letters, digits and                                                               █
- AI                    │ hyphens. It cannot be changed                                                                █
-▌VMs                   │ later.                                                                                       █
+ Email               3 │ │                                                                                           │█
+ Domains               │ │         What you get                                                                      │█
+ Board                 │ │         A Linux VM inside atlas.                                                          │█
+ Demo                  │ │                                                                                           │█
+ Vault                 │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █
-Account                │ System                          (•) Linux                                                    █
- Plans & Billing       │ Sets the starting sizes and     ( ) Windows 11                                               █
- Referrals             │ what the system needs to        ( ) Windows Server
- Keys and tokens       │ start.                          ( ) Other
- API                   │
- Notifications      26 │
- Account               │
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │ ── What goes on the disk ────────────────────────────────────────────────────────────────────
- Guide                 │
- Support               │ Start from                      (•) Install from an image
-                       │                                     (•) This computer's images  ( ) A file on this computer
-                       │                                     │ Pick an image ▾
-                       │                                 ( ) A template
-                       │                                 ( ) An empty disk
-                       │                                 ( ) A copy of another VM
-                       │                                 ( ) A disk file on this computer
+On atlas ▾             │ 2 GB RAM · 2 cores · 20 GB disk · UEFI · Screen on                                           █
+ Programs              │                                                                                              █
+ Schedules             │ ── The VM ───────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │                                                                                              █
+ Logs                  │ Name                            ┃  my-vm                                                     █
+ Tunnels               │ Lower-case letters, digits and                                                               █
+ Notes                 │ hyphens. It cannot be changed                                                                █
+ AI                    │ later.
+▌VMs                   │
                        │
+                       │
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ System
+                       │ Sets the starting sizes and what the system needs to start.
+                       │
+Account                │ (•) Linux
+ Plans & Billing       │     2 GB RAM · 2 CPUs · 20 GB disk · UEFI
+ Referrals             │ ( ) Windows 11
+ Keys and tokens       │     4 GB RAM · 2 CPUs · 64 GB disk · UEFI with Secure Boot
+ API                   │ ( ) Windows Server
+ Notifications      26 │     4 GB RAM · 2 CPUs · 64 GB disk · UEFI
+ Account               │ ( ) Other
+                       │     2 GB RAM · 2 CPUs · 20 GB disk · UEFI
+ + Rent servers        │
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ What goes on the disk
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                           [Cancel]  Create VM
+hub.example.test       │                                                                           [Cancel]  Create VM
  Typing · Esc leaves the field · Ctrl+K commands

@@ -4,6 +4,7 @@ import { bootFixtureCore } from '@core';
 import { act } from '@testing-library/react';
 import { bump } from '@core/ctx';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { errorKey } from './logic';
 import { locks } from './parts/locks';
@@ -60,8 +61,17 @@ describe('account page', () => {
     // this browser's row is the one marked row (the look is pinned in sessions.table.spec.ts).
     within(table).getByText(strings['s.this']);
     expect([...table.querySelectorAll<HTMLElement>('[data-mark]')].map((r) => r.dataset.mark)).toEqual(['acc']);
-    const ends = within(table).getAllByRole('button', { name: /^End the session on/ });
-    expect(ends).toHaveLength(11);
+    expect(within(table).getAllByRole('button', { name: kitStrings['table.rowActions'] })).toHaveLength(5);
+    const section = screen.getByRole('region', { name: strings['s.title'] });
+    await userEvent.click(within(section).getByRole('button', { name: 'Show more' }));
+    await waitFor(() => expect(table.querySelectorAll('[data-row-id]')).toHaveLength(12));
+    // Every other active session has one row menu offering End. This browser's row has none.
+    const menus = within(table).getAllByRole('button', { name: kitStrings['table.rowActions'] });
+    expect(menus).toHaveLength(11);
+    const currentRow = within(table).getByText(strings['s.this']).closest('tr') as HTMLElement;
+    expect(within(currentRow).queryByRole('button', { name: kitStrings['table.rowActions'] })).toBeNull();
+    await userEvent.click(menus[0]!);
+    expect(await screen.findByRole('menuitem', { name: /^End the session on/ })).toBeInTheDocument();
   });
 
   it('asks before ending a session and the dialog is in the URL', async () => {

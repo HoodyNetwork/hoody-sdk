@@ -1,8 +1,8 @@
 // The bodies a made key can leave a drawer in: shown once, unknown outcome, made without a secret.
-// A secret reaches the screen only through HeldField and MaskedCommand. The shown panel's Verdict says to copy it now
-// and holds where the key works and when it ends; the unknown-outcome panel says what the last read found on its one
-// banner, lists the keys that appeared, and names what to do next. The drawers' footers hold Done and Check again.
+// A secret reaches the screen only through HeldField and MaskedCommand. ShownPanel uses one calm warning band
+// with Copy key as the only accent button; PendingPanel lists appeared keys as compact single rows.
 import {
+  Band,
   Facts,
   ItemList,
   Link,
@@ -10,7 +10,7 @@ import {
   OutcomeBanner,
   Stack,
   SubSection,
-  Verdict,
+  When,
   Why,
   usePageLink,
   useStrings,
@@ -59,8 +59,6 @@ export function ShownPanel({
   const t = useStrings(strings);
   const guide = usePageLink("guide");
   const panel = useRef<HTMLDivElement>(null);
-  // `c` copies the key while this panel has the keyboard. It is the panel's own key, not a page key: the panel lives
-  // in a drawer (a dialog), where page keys do not run, and a dialog opened over it takes the focus away.
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "c" || e.metaKey || e.ctrlKey || e.altKey) return;
     if (
@@ -69,7 +67,6 @@ export function ShownPanel({
     )
       return;
     e.preventDefault();
-    // The same press as the field's Copy key button: the kit button does the copying.
     [...(panel.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])]
       .find((b) => b.textContent?.trim() === t("action.copyKey"))
       ?.click();
@@ -78,29 +75,23 @@ export function ShownPanel({
   return (
     <div role="presentation" ref={panel} onKeyDown={onKey}>
       <Panel>
-        <Verdict
-          label={t("sh.verdict")}
-          facts={
-            <Facts
-              columns={1}
-              layout="spec"
-              label={t("sh.about")}
-              items={[
-                { label: t("sh.works"), value: where },
-                {
-                  label: t("sh.ends"),
-                  value: ends
-                    ? t("endsUtc", { date: dayUtc(ends) })
-                    : t("sh.endsNever"),
-                },
-              ]}
-            />
-          }
-        >
+        <Band tone="warn" live="off" /* noDetails: one-time secret reminder, not a failure */>
           {t("sh.warn")}
-        </Verdict>
+        </Band>
         {/* One Copy: the field's own, as the drawer's one accent button (the footer's close steps back). */}
-        <HeldField held={held} ctx={ctx} label={t("secret.label")} copyPrimary copyLabel={t("action.copyKey")} />
+        <HeldField held={held} ctx={ctx} label={t("sh.label")} description="" copyPrimary copyLabel={t("action.copyKey")} />
+        <Facts
+          columns={1}
+          layout="spec"
+          label={t("sh.about")}
+          items={[
+            { label: t("sh.works"), value: where },
+            {
+              label: t("sh.ends"),
+              value: ends ? <When at={ends} text={t("endsUtc", { date: dayUtc(ends) })} /> : t("sh.endsNever"),
+            },
+          ]}
+        />
         <MaskedCommand held={held} ctx={ctx} label={t("sh.env")} />
         <Why question={t("sh.guide")} faq={{ item: faq, label: faq.q }}>
           {t("sh.guideA")}{" "}
@@ -128,8 +119,6 @@ export function PendingPanel({
 }) {
   const t = useStrings(strings);
   const listed = !failed && candidates.length > 0;
-  // What the last read found, as the banner's second line: a failed read, or no key in the list yet. With keys listed
-  // the sections under the banner say it.
   const found = failed
     ? t("pd.readFailedHelp")
     : listed
@@ -155,30 +144,10 @@ export function PendingPanel({
               items={candidates.map((k) => ({
                 id: k.id,
                 title: k.name || t("unnamed"),
-                details: [
-                  ...(k.prefix
-                    ? [
-                        {
-                          label: t("insp.prefix"),
-                          value: t("prefixShort", { prefix: k.prefix }),
-                          mono: true,
-                        },
-                      ]
-                    : []),
-                  ...(k.createdAt
-                    ? [
-                        {
-                          label: t("insp.created"),
-                          value: dayUtc(k.createdAt),
-                        },
-                      ]
-                    : []),
-                ],
+                ...(k.createdAt ? { meta: [t("pd.madeOn", { date: dayUtc(k.createdAt) })] as const } : {}),
               }))}
             />
           </SubSection>
-          {/* A listed key's secret is gone either way, so one that is yours is replaced. Settled (a key of this name
-              exists), the two cases are alternatives: one fact per case, never numbered steps. */}
           <SubSection
             title={t("pd.stepsLabel")}
             description={t(settled ? "pd.settled" : "pd.next")}

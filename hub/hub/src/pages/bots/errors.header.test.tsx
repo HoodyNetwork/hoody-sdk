@@ -26,7 +26,7 @@ describe('New Bot in the page header', () => {
 
   it('steps aside while a Bot\'s pane is open', async () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('tab', { name: /Talk|Activity/ });
+    await screen.findByRole('tab', { name: strings['tab.activity'] });
     expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
   });
 });

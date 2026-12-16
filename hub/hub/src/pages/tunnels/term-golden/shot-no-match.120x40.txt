@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
+ Computers             │  Publish an app from your device through atlas, or give atlas access to a
+ Files                 │  service on your device. 2 sessions connected to atlas · tunnel program
+ Bots                  │  running since 3 hours ago
+ Email               3 │
+ Domains               │  / zzzz                     Filters ▾   0 entries  [Sort by port (highest first)]  [↻ Refresh]
  Board                 │
- Demo                  │  / zzzz                     Shared as ▾                                 0 entries  [↻ Refresh]
- Vault                 │
-                       │
-On atlas ▾             │  · Nothing connected matches
- Programs              │    [Clear filters]
+ Demo                  │
+ Vault                 │  · Nothing connected matches
+                       │    [Clear filters]
+On atlas ▾             │
+ Programs              │
  Schedules             │
- Scripts               │
- Logs                  │
-▌Tunnels               │  Questions
- Notes                 │  ▸ What is a tunnel for?
- AI                    │  ▸ Should I put a laptop app online or bring a laptop service in?
- VMs                   │  ▸ Which port on the computer should I use?
-                       │  ▸ Which ports does the Hub warn about?
-Account                │  ▸ When do I tick the password box?
- Plans & Billing       │  ▸ Why did my tunnel fail to open?
- Referrals             │  ▸ Why doesn't a web address load?
- Keys and tokens       │  ▸ What does "Reconnecting or closing" mean?
+ Scripts               │  Questions
+ Logs                  │  ▸ What is a tunnel for?
+▌Tunnels               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ Notes                 │  ▸ Which port on the computer should I use?
+ AI                    │  ▸ Which ports does the Hub warn about?
+ VMs                   │  ▸ When do I tick the password box?
+                       │  ▸ Why did my tunnel fail to open?
+                       │  ▸ Why doesn't a web address load?
+                       │  ▸ What does "Reconnecting or closing" mean?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,6 +1,4 @@
-// The computer's own colour as a square mark between the live dot and the
-// flag, in the wide trigger, each menu row, the phone chip and the phone sheet rows. All computers and a computer the
-// list does not hold show none; a value that is not a hex colour never reaches a style.
+// Computer colours precede the flag. Triggers show state after the name and menu rows lead with a live dot.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
@@ -42,31 +40,31 @@ const orderOf = (el: Element) =>
   Array.from(el.children).flatMap((k) => {
     if (k.hasAttribute('data-computer-color')) return [`mark ${k.getAttribute('data-computer-color')}`];
     if (/live/.test(k.className)) return ['live'];
+    if (k.querySelector('[class*="stateText"]') && k.querySelector('[aria-hidden="true"]')) return [`state ${k.textContent}`];
     if (/flag/.test(k.className)) return [`flag ${k.textContent}`];
     const name = NAMES.find((n) => k.textContent?.startsWith(n));
     return name ? [`name ${name}`] : [];
   });
 
 describe('the computer colour in the top bar', () => {
-  it('wide trigger: the shown computer\'s mark sits between the live dot and the flag, decorative', () => {
+  it('wide trigger: the shown computer\'s decorative mark precedes the flag and the state follows the name', () => {
     mount(<ComputerSwitcher />);
     const [mark] = marks(trigger());
     expect(colorOf(trigger())).toEqual(['#E5484D']);
     expect(mark!.getAttribute('aria-hidden')).toBe('true');
     expect((mark as HTMLElement).style.getPropertyValue('--computer')).toBe('#E5484D');
-    // Order: live dot, mark, flag, name.
-    expect(mark!.previousElementSibling?.className).toMatch(/live/);
+    expect(orderOf(trigger())).toEqual(['mark #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
     expect(mark!.nextElementSibling?.textContent).toBe('🇸🇬');
-    // The name stays the accessible name; the mark adds nothing to it.
-    expect(trigger()).toHaveAccessibleName(/^web-prod-1 Computer$/);
+    // The mark adds nothing to the name and state.
+    expect(trigger()).toHaveAccessibleName(/^web-prod-1 Running Computer$/);
   });
 
   it('wide trigger and phone chip show the SELECTED computer\'s mark, in order, not the first one\'s', () => {
     mount(<ComputerSwitcher />, { computerId: 'c2' });
-    expect(orderOf(trigger())).toEqual(['live', 'mark #3E63DD', 'flag 🇩🇪', 'name db-1']);
+    expect(orderOf(trigger())).toEqual(['mark #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Not running']);
     cleanup();
     mount(<PhoneContext />, { computerId: 'c2' });
-    expect(orderOf(chip())).toEqual(['live', 'mark #3E63DD', 'flag 🇩🇪', 'name db-1']);
+    expect(orderOf(chip())).toEqual(['mark #3E63DD', 'flag 🇩🇪', 'name db-1', 'state Not running']);
   });
 
   it('menu rows: each computer with a colour shows its own mark; one without shows none', async () => {
@@ -94,7 +92,7 @@ describe('the computer colour in the top bar', () => {
   it('phone chip and its sheet rows show the marks', async () => {
     mount(<PhoneContext />);
     expect(colorOf(chip())).toEqual(['#E5484D']);
-    expect(orderOf(chip())).toEqual(['live', 'mark #E5484D', 'flag 🇸🇬', 'name web-prod-1']);
+    expect(orderOf(chip())).toEqual(['mark #E5484D', 'flag 🇸🇬', 'name web-prod-1', 'state Running']);
     await press(chip());
     const list = screen.getByRole('heading', { name: 'Computer' }).nextElementSibling as HTMLElement;
     const rows = Array.from(list.querySelectorAll('li'));

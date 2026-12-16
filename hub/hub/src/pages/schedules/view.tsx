@@ -3,7 +3,7 @@
 // links work. Commands and web requests can be created or edited here; scripts, agent timers and loops
 // are changed where they were made.
 import {
-  AgentHint, Band, Button, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, PageFrame, PageHeader, Skeleton, Switch, Tag, ComputerRequired, TextButton, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, usePageLink, useSearchParam, useStrings, type AskStartOutcome,
+  ActionMenu, AgentHint, Band, Button, CellLines, Disclosure, Row, RowNote, Stack, ConfirmDialog, DataTable, EmptyState, FirstUseState, Icon, ListDetailPage, Switch, Tag, ComputerRequired, TextButton, When, askOn, createColumnHelper, followPageLink, showToast, startAgentConversation, useAskDock, useDataView, useGo, useMedia, usePageLink, useSearchParam, type MenuEntry, type Presentation, useStrings, type AskStartOutcome,
 } from '@kit';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { capture, chooseComputer, computerHandle, useAgentScopeFacts } from '@core';
@@ -21,9 +21,10 @@ import { SummaryLine } from './parts/SummaryLine';
 import { OpNote } from './parts/OpNote';
 import { useListRetry } from './parts/listRetry';
 import { isHeld, onOffUnknown, opsStore, savedArgs, useOps } from './parts/ops';
-import { rowEntries } from './parts/RowActions';
+import { ScheduleFooter, hasFooter, rowEntries } from './parts/RowActions';
 import { EMPTY_ACTION_FOCUSED } from './parts/stateFocus';
-import { type Zone, labelText, lastShort, lastTone, nextShort, scheduleText, sourceNote, whenText } from './parts/words';
+import { type Zone, labelText, lastShort, lastTone, nextShort, relText, scheduleText, sourceNote, whenText } from './parts/words';
+import s from './parts/SummaryLine.module.css';
 import strings from './strings.en.json';
 
 const col = createColumnHelper<SchedRow>();
@@ -34,17 +35,34 @@ const col = createColumnHelper<SchedRow>();
 type SourceLine = { key: SourceKey; text: string; again: boolean };
 const READ_AGAIN: ReadonlySet<string> = new Set(['failed', 'down', 'ok', 'not_checked', 'absent']);
 
-/** Sources that did not answer: one warning line each under the toolbar, with its way out where there is one. */
-function SourceBand({ lines, onAgain }: { lines: SourceLine[]; onAgain: () => void }) {
+/** Sources that did not answer: one quiet line (or a single expandable summary when multiple sources are missing). */
+function SourceSummary({ lines, onAgain }: { lines: SourceLine[]; onAgain: () => void }) {
   const t = useStrings(strings);
+  if (lines.length === 1) {
+    const l = lines[0]!;
+    return (
+      <Row gap={2} wrap align="center">
+        <RowNote>{l.text}</RowNote>
+        {l.again && <TextButton onPress={onAgain}>{t('band.retry')}</TextButton>}
+      </Row>
+    );
+  }
+  const names = lines.map((l) => t(`src.${l.key}` as 'src.exec')).join(', ');
+  const anyAgain = lines.some((l) => l.again);
   return (
-    <>
-      {lines.map((l) => (
-        <Band key={l.key} tone="warn" size="table" {...(l.again ? { actions: <TextButton onPress={onAgain}>{t('band.retry')}</TextButton> } : {})}>
-          {l.text}
-        </Band>
-      ))}
-    </>
+    <Stack gap={1}>
+      <Row gap={2} wrap align="center">
+        <RowNote>{t('band.notListed', { what: names })}</RowNote>
+        {anyAgain && <TextButton onPress={onAgain}>{t('band.retry')}</TextButton>}
+      </Row>
+      <Disclosure title={t('band.why')}>
+        <Stack gap={1}>
+          {lines.map((l) => (
+            <RowNote key={l.key}>{l.text}</RowNote>
+          ))}
+        </Stack>
+      </Disclosure>
+    </Stack>
   );
 }
 
@@ -382,16 +400,31 @@ export default function SchedulesPage() {
   // A held change's note (words and Check again) needs the room: only a listed row of this computer that holds one (ops
   // are kept across computers, a held save shows in its editor, and a kept failed/not-sent note fits the narrow width).
   const noteShown = !!m?.rows.some((r) => isHeld(ops.get(ok(r.key))));
+  // In the full-width list, time leads. The same data view keeps sorting, selection and paging
+  // when switching to columns. A narrow rail keeps the next run underneath the name.
+  const [layout, setLayout] = useState<Presentation>('cards');
+  const [selected] = useSearchParam('sel');
+  const wide = useMedia('(min-width: 960px)');
+  const chooseLayout = !termNameCell && wide && !selected;
+  const timeline = chooseLayout && layout === 'cards';
   const columns = useMemo(
     () => [
+      col.accessor((r) => nextAt(r), {
+        id: 'next',
+        header: t('col.next'),
+        meta: { width: '202px', priority: 1, list: timeline ? 'lead' : false, listWraps: timeline, wraps: true },
+        cell: (c) => {
+          return <NextCell row={c.row.original} now={now} zone={zone} />;
+        },
+      }),
       col.accessor((r) => labelText(t, r.label), {
         id: 'name',
         header: t('col.name'),
-        meta: { pinned: true, list: 'primary' },
+        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true },
         cell: (c) => {
           const r = c.row.original;
           if (termNameCell) return termNameCell({ attention: !!r.attention, attentionLabel: t('f.attention'), name: labelText(t, r.label), after: <Tag>{t(`kind.${r.src}` as 'kind.cron')}</Tag> });
-          return <NameCell row={r}>{labelText(t, r.label)}</NameCell>;
+          return <NameCell row={r} showKind={!timeline}>{labelText(t, r.label)}</NameCell>;
         },
       }),
       // List rows (phone, or beside a detail): a held change's note leads line 2 so the name keeps line 1; then the next
@@ -404,16 +437,7 @@ export default function SchedulesPage() {
         cell: (c) => {
           const r = c.row.original;
           const op = ops.get(ok(r.key));
-          return op ? <OpNote op={op} compact narrow onCheck={() => void onCheck(r)} onDismiss={() => void onDismiss(r)} /> : null;
-        },
-      }),
-      col.display({
-        id: 'nextList',
-        header: t('col.next'),
-        enableHiding: false,
-        meta: { list: 'meta', table: false },
-        cell: (c) => {
-          return <NextLine row={c.row.original} now={now} zone={zone} />;
+          return op ? <OpNote op={op} compact narrow={!timeline} onCheck={() => void onCheck(r)} onDismiss={() => void onDismiss(r)} /> : null;
         },
       }),
       col.accessor((r) => scheduleText(t, r), {
@@ -421,26 +445,30 @@ export default function SchedulesPage() {
         header: t('col.schedule'),
         meta: { width: '190px', priority: 3, list: 'meta' },
         cell: (c) => {
-          return <ScheduleCell row={c.row.original}>{c.getValue()}</ScheduleCell>;
+          return <ScheduleCell row={c.row.original} inset={timeline} withKind={timeline}>{c.getValue()}</ScheduleCell>;
         },
       }),
-      col.accessor((r) => nextAt(r), {
-        id: 'next',
+      col.display({
+        id: 'nextList',
         header: t('col.next'),
-        meta: { width: '190px', priority: 2, list: false },
+        enableHiding: false,
+        meta: { list: timeline ? false : 'meta', table: false, listWraps: true },
         cell: (c) => {
-          return <NextCell row={c.row.original} now={now} zone={zone} />;
+          return <NextLine row={c.row.original} now={now} zone={zone} />;
         },
       }),
       col.accessor((r) => attentionRank(r), {
         id: 'last',
         header: t('col.last'),
-        meta: { width: noteShown ? '346px' : '150px', priority: 1, list: false }, // 346: Check again as a chip button
+        meta: { width: noteShown ? '346px' : '182px', priority: 1, list: false, wraps: true }, // 346: Check again as a chip button
         cell: (c) => {
           const r = c.row.original;
           const op = ops.get(ok(r.key));
           if (op) return <OpNote op={op} compact onCheck={() => void onCheck(r)} onDismiss={() => void onDismiss(r)} />;
-          return <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
+          const stamp = r.last.at != null && r.last.k !== 'started' && r.last.k !== 'ended_at'
+            ? whenText(t, r.last.at, now, zone, r.sched.zone) : null;
+          const badge = <LastPill fullWidth tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
+          return stamp && !termNameCell ? <CellLines>{badge}<RowNote><When at={r.last.at!} text={stamp} /></RowNote></CellLines> : badge;
         },
       }),
       col.display({
@@ -450,25 +478,47 @@ export default function SchedulesPage() {
         meta: { list: 'status', table: false },
         cell: (c) => {
           const r = c.row.original;
-          return <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
+          const rel = timeline && r.last.at != null && r.last.k !== 'started' && r.last.k !== 'ended_at'
+            ? relText(r.last.at, now, r.sched.zone === 'utc' ? 'utc' : zone.offset ?? zone.mine)
+            : null;
+          const badge = <LastPill tone={lastTone(r.last)}>{lastShort(t, r.last, (at) => whenText(t, at, now, zone, r.sched.zone))}</LastPill>;
+          return rel && !termNameCell ? (
+            <span className={s.lastInline}>
+              {badge}
+              <RowNote><When at={r.last.at!} text={rel} /></RowNote>
+            </span>
+          ) : badge;
         },
       }),
       col.display({
         id: 'on',
         header: t('col.on'),
-        meta: { width: '64px', align: 'end', priority: 1, list: false },
+        meta: { width: '64px', align: 'end', priority: 1, list: timeline ? 'tail' : false },
         cell: (c) => {
           const r = c.row.original;
-          // A script is turned on and off in Scripts: a mark with that reason, never an empty cell.
-          // A hand-written line is only shown here: the same mark, with that reason.
-          if (!r.can.pause) return r.src === 'exec' ? <Icon name="minus" size="sm" label={t('on.inScripts')} /> : r.src === 'raw' ? <Icon name="minus" size="sm" label={t('detail.readOnly')} /> : null;
+          const canToggle = r.can.pause;
+          if (timeline) {
+            if (!canToggle) {
+              const why = r.src === 'exec' ? t('on.inScripts') : r.src === 'raw' ? t('detail.readOnly') : undefined;
+              return why ? <span className={s.tailSlot} role="img" aria-label={why} /> : <span className={s.tailSlot} aria-hidden="true" />;
+            }
+            if (onOffUnknown(ops.get(ok(r.key)))) return <span className={s.tailSlot}><Icon name="clock" size="sm" label={t('on.unknown')} /></span>;
+            const name = labelText(t, r.label);
+            return (
+              <span className={s.tailSlot}>
+                <Switch aria-label={r.paused ? t('action.resumeName', { name }) : t('action.pauseName', { name })} label="" isSelected={!r.paused} isDisabled={isHeld(ops.get(ok(r.key)))} onChange={(on) => onPause(r, on)} />
+              </span>
+            );
+          }
+          // Table mode: a script or hand-written line carries a mark with its reason, never an empty cell.
+          if (!canToggle) return r.src === 'exec' ? <Icon name="minus" size="sm" label={t('on.inScripts')} /> : r.src === 'raw' ? <Icon name="minus" size="sm" label={t('detail.readOnly')} /> : null;
           if (onOffUnknown(ops.get(ok(r.key)))) return <Icon name="clock" size="sm" label={t('on.unknown')} />;
           const name = labelText(t, r.label);
           return <Switch aria-label={r.paused ? t('action.resumeName', { name }) : t('action.pauseName', { name })} label="" isSelected={!r.paused} isDisabled={isHeld(ops.get(ok(r.key)))} onChange={(on) => onPause(r, on)} />;
         },
       }),
     ],
-    [t, now, zone, ops, ok, onCheck, onDismiss, onPause, noteShown],
+    [t, now, zone, ops, ok, onCheck, onDismiss, onPause, noteShown, timeline],
   );
 
   const view = useDataView<SchedRow>({
@@ -506,62 +556,71 @@ export default function SchedulesPage() {
   // ── Page ────────────────────────────────────────────────────────────────────────────
 
   const name = computer.data?.name ?? '';
-  // New schedule is in the header in every state that lists, so adding one never depends on what was read. A screen
-  // that lists nothing at all (no computer, stopped, the whole read failed) has no editor, so it gets no button.
-  // The summary line holds links (Computers, Programs): it is the header's context row, never its subtitle, a two-line
-  // clamp that cut the last link off beside the header's buttons while Tab still reached it.
-  // `quiet`: the list is empty and its empty state shows New schedule as the screen's one primary, so the header's
-  // stays but is drawn as a secondary button (one accent a screen).
-  const header = (summary?: React.ReactNode, quiet = false) => ({
+  const headerMenu: MenuEntry[] = [
+    ...(computersLink ? [{ id: 'computers', label: t('menu.computers'), icon: 'computer' as const, onAction: () => followPageLink(computersLink, go) }] : []),
+    ...(programsLink && m && m.programsRunning > 0
+      ? [{ id: 'programs', label: t('menu.programs', { count: m.programsRunning }), icon: 'apps' as const, onAction: () => followPageLink(programsLink, go) }]
+      : []),
+  ];
+  const header = (summary?: React.ReactNode) => ({
     title: t('title'),
     ...(summary ? { context: summary } : {}),
     actions: <AgentHint page="schedules" facts={agentFacts} />,
-    primary: { label: t('action.new'), icon: 'plus' as const, onPress: () => setEdit('new') },
-    primaryQuiet: quiet,
+    ...(headerMenu.length > 0 ? { menu: <ActionMenu label={t('action.more')} items={headerMenu} /> } : {}),
+    // The empty state owns New schedule. A filter with no matches keeps the header action.
+    ...(!m || m.rows.length || view.isFiltered || data.error ? { primary: { label: t('action.new'), icon: 'plus' as const, onPress: () => setEdit('new') } } : {}),
   });
+
+  // Whole-page states share the full-width list card frame (`emptyAsFrame`) with empty and no-match states.
+  const framedState = (content: React.ReactNode) => (
+    <ListDetailPage emptyAsFrame header={{ title: t('title') }} list={content} detail={null} />
+  );
 
   // No computer chosen: "none" only on a known list. A list still loading reads as loading; one not loaded says
   // so, with Try again, never "No computer selected".
   const chosen = !!computer.data;
   const listRetry = computer.retry;
   if (!chosen && (computer.read === 'unknown' || (computer.read === 'loading' && askedAgain))) {
-    return (
+    return framedState(
       <ComputerRequired
+        inline
         state="failed"
-        header={{ title: t('title') }}
         title={t('st.title.computersUnknown')}
         body={t('st.computersUnknown')}
         {...(listRetry ? { onRetry: () => retryList(listRetry) } : {})}
         retrying={computer.read === 'loading'}
-      />
+      />,
     );
   }
   if (!chosen && computer.read === 'loading') {
     return (
-      <PageFrame>
-        <PageHeader title={t('title')} />
-        <Skeleton rows={4} />
-      </PageFrame>
+      <ListDetailPage
+        emptyAsFrame
+        header={{ title: t('title') }}
+        state={{ kind: 'loading', rows: 4 }}
+        list={null}
+        detail={null}
+      />
     );
   }
   if (computer.data === null) {
-    return <ComputerRequired state="none" header={{ title: t('title') }} title={t('st.title.noComputer')} body={t('st.pick')} />;
+    return framedState(<ComputerRequired inline state="none" title={t('st.title.noComputer')} body={t('st.pick')} />);
   }
   if (computer.data && computer.data.status.toLowerCase() !== 'running') {
-    return <ComputerRequired state="stopped" header={{ title: t('title') }} name={name} title={t('st.title.stopped')} body={t('st.stopped', { name })} />;
+    return framedState(<ComputerRequired inline state="stopped" name={name} title={t('st.title.stopped')} body={t('st.stopped', { name })} />);
   }
 
   const errCode = (data.error as { kind?: string } | null | undefined)?.kind;
   if (data.error && !m) {
-    return (
+    return framedState(
       <ComputerRequired
+        inline
         state="failed"
-        header={{ title: t('title') }}
         title={errCode === 'forbidden' ? t('st.title.private') : t('st.title.failed')}
         body={errCode === 'forbidden' ? t('st.private', { name }) : t('st.failed')}
         error={data.error}
         onRetry={() => void data.refetch()}
-      />
+      />,
     );
   }
 
@@ -577,33 +636,21 @@ export default function SchedulesPage() {
     // The agent's line offers no Check again while the sign-in box below shows: the box has its own.
     return [{ key: k, text, again: READ_AGAIN.has(m.sources[k].state) && !(k === 'loop' && signInShows) }];
   }) : [];
-  const summary = m ? (
+  // Facts-only header subtitle; omit while loading or on a clean empty list, and don't repeat "At least N schedules"
+  // when the toolbar count already carries it.
+  const summary = m && (m.total > 0 || m.atLeast) ? (
     <SummaryLine
       lead={[
-        // Nothing found yet while a source is unread: "At least 0" reads broken, so the count drops out.
-        t(m.atLeast ? (m.total === 0 ? 'sum.lineNoneSoFar' : 'sum.lineAtLeast') : 'sum.line', { count: m.total, name }),
+        m.atLeast
+          ? (m.total === 0 ? t('sum.lineNoneSoFar', { name }) : t('sum.onComputer', { name }))
+          : t('sum.line', { count: m.total, name }),
         m.next && 'at' in m.next.next ? t('sum.nextIs', { name: labelText(t, m.next.label), when: nextShort(t, m.next, now, zone)?.rel ?? '' }) : '',
         m.failedToday > 0 ? t('sum.failedToday', { count: m.failedToday }) : '',
       ].filter(Boolean).join(' · ')}
       {...(m.failedToday > 0 ? { danger: t('sum.failedToday', { count: m.failedToday }) } : {})}
-      after={[
-        ...(computersLink ? [{ key: 'computers', text: t('sum.computers'), node: <TextButton onPress={() => followPageLink(computersLink, go)}>{t('sum.computers')}</TextButton> }] : []),
-        ...(m.programsRunning > 0
-          ? [{
-              key: 'programs',
-              text: t('sum.programs', { count: m.programsRunning }),
-              node: programsLink ? (
-                <TextButton onPress={() => followPageLink(programsLink, go)}>{t('sum.programs', { count: m.programsRunning })}</TextButton>
-              ) : (
-                t('sum.programs', { count: m.programsRunning })
-              ),
-            }]
-          : []),
-      ]}
+      after={[]}
     />
-  ) : (
-    name
-  );
+  ) : undefined;
 
   // The empty list's one action starts focused where stateFocus says so (the terminal: nothing else on the page would be).
   const emptyAction = (
@@ -631,13 +678,16 @@ export default function SchedulesPage() {
   // Only the save this editor sent: a save of another editor (still out, or answered late) shows nothing here.
   const editSaving = saving.key === editKey ? saving : { key: editKey, busy: false };
 
+  const currentOp = current ? ops.get(ok(current.key)) : undefined;
+
   return (
     <>
       <ListDetailPage
         mode="side"
+        emptyAsFrame
         inspectorWidth={520}
         storageKey="schedules"
-        header={header(summary, !!m && m.rows.length === 0)}
+        header={header(summary)}
         {...(notes.length > 0 || orphans.length > 0 || signInShows
           ? {
               toolbar: (
@@ -648,7 +698,7 @@ export default function SchedulesPage() {
                       <OpNote op={op} onCheck={() => void onCheck(op.row as SchedRow)} onDismiss={() => void onDismiss(op.row as SchedRow)} />
                     </Band>
                   ))}
-                  {notes.length > 0 ? <SourceBand lines={notes} onAgain={() => void data.refetch()} /> : null}
+                  {notes.length > 0 ? <SourceSummary lines={notes} onAgain={() => void data.refetch()} /> : null}
                 </>
               ),
             }
@@ -657,6 +707,14 @@ export default function SchedulesPage() {
           <DataTable
             label={t('title')}
             columns={columns}
+            presentation={timeline ? 'list' : 'auto'}
+            {...(chooseLayout ? {
+              presentChoice: {
+                value: layout,
+                onChange: setLayout,
+                items: [{ id: 'cards' as const, icon: 'clock' as const, label: t('mode.timeline') }, { id: 'list' as const, icon: 'menu' as const, label: t('mode.table') }],
+              },
+            } : {})}
             view={view}
             search={t('search')}
             onRetry={() => void data.refetch()}
@@ -696,6 +754,18 @@ export default function SchedulesPage() {
             <EmptyState icon="warn" title={t('detail.notFound')} size="sm" />
           ) : null
         }
+        // The open schedule's Edit and Run now: the inspector's sticky footer (none when it offers neither).
+        detailFooter={view.activeId !== undefined && current && hasFooter(current) ? (
+          <ScheduleFooter
+            key={current.key}
+            t={t}
+            row={current}
+            held={isHeld(currentOp)}
+            {...(currentOp?.status === 'working' ? { workingAct: currentOp.act } : {})}
+            onRun={() => onRun(current)}
+            onEdit={() => onEdit(current)}
+          />
+        ) : undefined}
       />
       {editing && (
         <Editor
@@ -722,7 +792,7 @@ export default function SchedulesPage() {
           {...(programsLink ? { onPrograms: () => followPageLink(programsLink, go) } : {})}
         />
       )}
-      <ConfirmDialog
+      <ConfirmDialog overlayId="schedules-confirm" confirmIcon={confirm?.kind === 'loop' ? 'play' : 'trash'}
         isOpen={!!confirmRow}
         onOpenChange={(o) => !o && setConfirm(null)}
         title={confirm?.kind === 'loop' ? t('c.loopTitle', { name: confirmName }) : t('c.delTitle', { name: confirmName })}

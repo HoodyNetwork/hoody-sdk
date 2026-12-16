@@ -12,6 +12,9 @@ export interface AnswersWire {
 export type AnswerBody = { version: number; options: readonly string[] } | { version: number; skipped: true };
 
 export const routes = {
+  // Read-only account options offered while the first computer is being prepared.
+  mail: defineRoute({ method: 'GET', path: '/mail/usage', scope: 'realm', codes: ['ACCOUNT_BANNED', 'INSUFFICIENT_PERMISSIONS', 'MAIL_UNAVAILABLE'] }),
+  domains: defineRoute({ method: 'GET', path: '/domains/limits', scope: 'base', baseOnly: true, codes: ['ACCOUNT_BANNED', 'INSUFFICIENT_PERMISSIONS', 'DOMAINS_TEMPORARILY_UNAVAILABLE'] }),
   answers: defineRoute<AnswersWire>({ method: 'GET', path: '/users/me/onboarding/answers', scope: 'base', baseOnly: true }),
   answer: defineRoute<unknown, AnswerBody>({
     method: 'PUT',

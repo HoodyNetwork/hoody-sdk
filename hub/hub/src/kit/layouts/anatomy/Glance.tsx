@@ -33,16 +33,19 @@ export interface GlanceFact extends Omit<Fact, 'wide'> {
 export interface GlanceProps {
   /** The section's anchor, as AnatomySection's. */
   id: string;
+  /** Entries in display order. */
   items: readonly GlanceFact[];
   /** As Facts: 2 (the default) or 3 on a wide container, one below 560 px. */
   columns?: 2 | 3;
   /** Sets every fact (the read the whole glance comes from), over each fact's own. */
   read?: GlanceRead;
+  /** Controls associated with this content. */
   actions?: SectionActions;
   /** Notice roots only (Band, OutcomeBanner, Outcome). */
   notices?: ReactNode;
 }
 
+/** Show the key readings for the current view. */
 export function Glance({ id, items, columns = 2, read, actions, notices }: GlanceProps) {
   const t = useStrings(strings);
   const title = t('glance.title');

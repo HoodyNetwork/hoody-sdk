@@ -373,6 +373,15 @@ describe('From a computer…', () => {
     expect(lastDraft(h).files).toEqual([{ name: 'notes.txt', text: 'line one\nline two\n', from: `atlas:${FOLDER}/notes.txt` }]);
   });
 
+  it('a file\'s size reads on the base of the limits under the list: 200 x 1024 bytes is "200 KB", as the "24 KB" limit is 24 x 1024', async () => {
+    const h = fake();
+    await open(h);
+    const d = await choose('conv.add.computer');
+    expect(within(d).getByText(/text files of 24 KB each/)).toBeInTheDocument();
+    expect(fileRow(d, 'long.log')).toHaveTextContent('200 KB');
+    expect(fileRow(d, 'long.log')).not.toHaveTextContent('205 KB');
+  });
+
   it('a file on ANOTHER computer is read there and carried as content, its chip naming computer and path', async () => {
     const h = fake();
     await open(h);

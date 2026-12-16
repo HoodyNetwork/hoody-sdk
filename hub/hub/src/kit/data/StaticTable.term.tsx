@@ -14,6 +14,7 @@ const LABEL_MAX = 22;
 
 const asText = (n: ReactNode): string | null => (typeof n === 'string' || typeof n === 'number' ? String(n) : null);
 
+/** Terminal StaticTable — show a small read-only table with named columns. */
 export const StaticTable: typeof Web.StaticTable = ({ label, columns, rows }) => {
   const rest = columns.slice(1);
   const labelW = Math.min(LABEL_MAX, Math.max(0, ...rest.map((c) => cellWidth(cleanText(c.label)))));

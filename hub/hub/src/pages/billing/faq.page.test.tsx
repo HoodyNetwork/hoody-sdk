@@ -1,4 +1,5 @@
-// Vitest: where the billing questions show up. The page lists all eight under "Questions"; the wallet lines, the AI usage and
+// Vitest: where the billing questions show up. Wallet & usage lists all of them under "Questions", Plans its own eight
+// (choosing, Free, paying, trust and the plan answers the wallet shares); the wallet lines, the AI usage and
 // subscriptions sections open their question in place (the page root shows the list); the Add funds and upgrade drawers are
 // overlays, so their links peek the answer over the drawer.
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,8 @@ import page from './page';
 import strings from './strings.en.json';
 
 const IDS = ['addFunds', 'stopTracking', 'autoRenew', 'retrySafe', 'upgrade', 'freeServer', 'aiAllowance', 'walletCredit'] as const;
-const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
+const PLAN_IDS = ['planShared', 'planFree', 'planRun', 'planPay', 'planData'] as const;
+const q = (id: (typeof IDS)[number] | (typeof PLAN_IDS)[number]) => strings[`faq.${id}.q` as const];
 const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
 
 const peekOf = async () => {
@@ -17,10 +19,33 @@ const peekOf = async () => {
 };
 
 describe('billing questions', () => {
-  it('the page lists the eight questions, each closed, under the kit "Questions" heading', async () => {
+  it('Wallet & usage lists every question, each closed, under the kit "Questions" heading', async () => {
+    await renderPage(page, { path: '/billing?view=wallet' });
+    await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+    for (const id of [...IDS, ...PLAN_IDS]) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('the questions use the quiet well on Plans and on Wallet & usage (the page leads with its own marks)', async () => {
+    for (const path of ['/billing', '/billing?view=wallet']) {
+      const { unmount } = await renderPage(page, { path });
+      await screen.findByRole('heading', { name: kitStrings['faq.title'] });
+      expect(document.getElementById('faq')?.className).toMatch(/quiet/);
+      unmount();
+    }
+  });
+
+  it('Plans lists its own eight questions in order (choosing, Free, paying, trust), with the billing contact', async () => {
     await renderPage(page, { path: '/billing' });
     await screen.findByRole('heading', { name: kitStrings['faq.title'] });
-    for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+    const order = ['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData'] as const;
+    const buttons = await Promise.all(order.map((id) => screen.findByRole('button', { name: q(id) })));
+    for (const [i, b] of buttons.entries()) {
+      if (i > 0) expect(buttons[i - 1]!.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // The wallet-only questions stay on Wallet & usage.
+    for (const id of ['addFunds', 'stopTracking', 'autoRenew', 'retrySafe', 'walletCredit'] as const) expect(screen.queryByRole('button', { name: q(id) })).toBeNull();
+    await userEvent.click(buttons[5]!);
+    expect(await screen.findByText(/billing@hoody\.com/)).toBeVisible();
   });
 
   it('the AI usage section links to where the allowance comes from, and its question opens in the list', async () => {

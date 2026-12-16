@@ -24,18 +24,27 @@ for (const [width, height] of [[1440, 900], [1100, 700], [390, 844]] as const) {
     await openTallScript(page);
     await page.setViewportSize({ width, height });
     await page.getByRole('tab', { name: strings['tab.code'] }).click();
-    const discard = page.getByRole('button', { name: strings['code.discard'] });
-    await expect(discard).toBeVisible();
-    // The whole save bar (DetailPage's footer: its outcome and every button), Save and Discard each, lie inside the window on both axes,
-    // and no other element covers Save's centre (the shell's own chrome included).
-    const footer = page.locator('[class*="detailFooter"]').filter({ has: discard });
-    const save = footer.getByRole('button', { name: strings['code.save'], exact: true });
+    const tryIt = page.getByRole('button', { name: strings['try.primary'] });
+    await expect(tryIt).toBeVisible();
+    // The whole footer lies inside the window on both axes; on wide viewports editing reveals Discard and Save in the same sticky bar.
+    const footer = page.locator('[class*="detailFooter"]').filter({ has: tryIt });
+    const controls = [footer, tryIt];
+    if (width >= 1100) {
+      const editor = page.getByRole('textbox', { name: strings['code.label'] });
+      await editor.click();
+      await page.keyboard.type(' ');
+      const discard = footer.getByRole('button', { name: strings['code.discard'] });
+      const save = footer.getByRole('button', { name: strings['code.save'], exact: true });
+      await expect(save).toBeVisible();
+      controls.push(save, discard);
+    }
+    const primary = controls[controls.length - 1]!;
     const inWindow = async () => {
-      for (const l of [footer, save, discard]) {
+      for (const l of controls) {
         const b = await l.boundingBox();
         if (!b || b.x < -0.5 || b.y < -0.5 || b.x + b.width > width + 0.5 || b.y + b.height > height + 0.5) return false;
       }
-      return save.evaluate((el) => {
+      return primary.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return !!top && el.contains(top);

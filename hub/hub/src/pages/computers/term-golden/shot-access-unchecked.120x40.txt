@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Scripts               │
- Logs                  │
- Tunnels               │  ── Status and usage ────────────────────────────────────────────────────────────────────────
- Notes                 │  CPU and memory are shared with the other computers on n12; none is
- AI                    │  reserved for this one. Disk space comes from the same server, and a
- VMs                   │  computer can have its own disk limit.                                                       ▄
-                       │  State        ● Running                          Memory       8 GB                           █
-Account                │  CPU          4 dedicated cores                  Disk         200 GB                         █
- Plans & Billing       │                                                                                              █
- Referrals             │  SSH address  atlas.ssh.cloud.example  ⧉ copy                                                █
- Keys and tokens       │  [□ off] Show usage                                                                          █
- API                   │  i Off. Turn it on to read CPU, memory and disk.                                             ▀
- Notifications      26 │
- Account               │  ── On atlas ────────────────────────────────────────────────────────────────────────────────
-                       │  Programs   1 of 3 running ›                     Logs       What it logged ›
- + Rent servers        │  Backups    See the list ›                       Bots       Bots working here ›
- Guide                 │  Addresses  1 of your own ›                      Board      Pin it to a board ›
- Support               │  Files      Open i┌─ Access ─────────────────────────────┐  All your SSH keys ›
-                       │  Schedules  Comman│ Couldn't check                       │
-                       │                   │ We couldn't check who can reach      │
-                       │                   │ atlas just now. Open the page again  │
-                       │                   │ to try again.                        │
-                       │  ── Access ───────│ How access works                     │───────────────────────────────────
-                       │  SSH key          │ [View access rules]                  │               Sep 13, 2026
-                       │                   │ [Learn more ⇗]                       │
-                       │                   └──────────────────────────────────────┘
-                       │  Who can open its        [Access of atlas: Couldn't check] Couldn't check Permissions
+ Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ Status and usage                                                                         │█
+ Programs              │  │ [□ off] Show usage                                                                       │█
+ Schedules             │  │ ✓State Running                                                                           │█
+ Scripts               │  │ CPU 4 dedicated cores                                                                    │█
+ Logs                  │  │ Memory 8 GB                                                                              │█
+ Tunnels               │  │ Disk 200 GB                                                                              │█
+ Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
+ AI                    │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │█
+ VMs                   │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │█
+                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+                       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
+                       │          Terminal                                       Desktop
+                       │          Outside the Hub ⇗                              Outside the Hub ⇗
+Account                │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
+ Plans & Billing       │          Files                                          Browser
+ Referrals             │          Outside the Hub ⇗               ┌─ Access ─────────────────────────────┐
+ Keys and tokens       │               ⧉ copy [QR] [Put Files on B│ Couldn't check                       │r on Board]
+ API                   │          Agent                           │ We couldn't check who can reach      │
+ Notifications      26 │          New conversation ›              │ atlas just now. Open the page again  │
+ Account               │          SSH                             │ to try again.                        │
+                       │          Connect ›                       │ How access works                     │
+ + Rent servers        │                                          │ [View access rules]                  │
+ Guide                 │                                          │ [Learn more ⇗]                       │
+ Support             2 │  ── On atlas ────────────────────────────└──────────────────────────────────────┘────────────
+                       │   Programs                    1 of 3 running ›  [Access of atlas: Couldn't check]
+hub.example.test       │  ◷ Backups                      See the list ›  Who can open its programs
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,6 +1,6 @@
 // Jump to's matcher: every typed word must find a word of the entry, by its start (prefix), by a
 // synonym, or with a typo. Text is folded first (accents and case off), so "Pässcode" finds "passcode". Ranking puts an
-// exact label first, then a label that starts with the query, then label words, then the place a setting or answer is in,
+// exact label first, then a label that starts with the query, then label words (a keyword a little below), then the place a setting or answer is in,
 // then the help and answer words; a page beats a section, a section a setting, a setting a tab, a tab a FAQ question.
 // Entries are prepared once (prepare); a keystroke only scans their word lists.
 
@@ -9,6 +9,7 @@ export function fold(text: string): string {
   return text.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase();
 }
 
+/** Splits a search phrase into terms for matching. */
 export function words(text: string): string[] {
   return fold(text)
     .split(/[^\p{L}\p{N}]+/u)
@@ -85,7 +86,7 @@ const KIND_RANK: Readonly<Record<SearchKind, number>> = { page: 0, command: 1, s
 export interface Searchable {
   kind: SearchKind;
   label: string;
-  /** Words a match on counts like the label's (a page id, command keywords). */
+  /** Words a match on counts almost like the label's (a page id, command keywords): 90 to the label's 100. */
   keywords?: string;
   /** The place the entry is in (its section's title): a match there counts less. */
   under?: string;
@@ -103,16 +104,25 @@ function withJoined(list: readonly string[]): string[] {
 export interface Prepared<T extends Searchable> {
   item: T;
   label: string;
+  /** The label's own words; the keywords are kept apart (`keyWords`), so a keyword that repeats a label word never
+   *  makes an entry look longer or closer than it is. */
   labelWords: readonly string[];
+  keyWords: readonly string[];
+  /** How many words the label has (at most 9): among equal matches the shorter name comes first. */
+  labelCount: number;
   underWords: readonly string[];
   bodyWords: readonly string[];
 }
 
+/** Prepares the searchable text of a palette entry. */
 export function prepare<T extends Searchable>(item: T): Prepared<T> {
+  const own = words(item.label);
   return {
     item,
-    label: words(item.label).join(' '),
-    labelWords: withJoined([...words(item.label), ...words(item.keywords ?? '')]),
+    label: own.join(' '),
+    labelWords: withJoined(own),
+    keyWords: withJoined(words(item.keywords ?? '')),
+    labelCount: Math.min(own.length, 9),
     underWords: withJoined(words(item.under ?? '')),
     bodyWords: withJoined(words(item.body ?? '')),
   };
@@ -148,9 +158,12 @@ function scoreWords(p: Prepared<Searchable>, q: readonly string[], strictShort: 
   const whole = q.join(' ');
   let total = 0;
   for (const w of q) {
+    // A word of the label counts a little more than the same match on a keyword; the better of the two counts (a page's
+    // own id typed whole, "mail", still beats its label's synonym "Email").
     const l = wordScore(w, p.labelWords, strictShort && w.length < 3);
-    if (l > 0) {
-      total += 100 * l;
+    const k = wordScore(w, p.keyWords, strictShort && w.length < 3);
+    if (l > 0 || k > 0) {
+      total += Math.max(100 * l, 90 * k);
       continue;
     }
     const u = wordScore(w, p.underWords, strictShort && w.length < 3);
@@ -165,8 +178,8 @@ function scoreWords(p: Prepared<Searchable>, q: readonly string[], strictShort: 
   if (p.label === whole) total += 1000;
   else if (p.label.startsWith(whole)) total += 500;
   // Then by kind, then fewer label words for the same match: the closer name ("Password" before "Ask for a password
-  // reset"). Never below 1: a match always counts (the least is 10 points, so 1000 here).
-  return total * 100 - KIND_RANK[p.item.kind] * 10 - Math.min(p.labelWords.length, 9);
+  // reset"; the keywords are not counted). Never below 1: a match always counts (the least is 10 points, so 1000 here).
+  return total * 100 - KIND_RANK[p.item.kind] * 10 - p.labelCount;
 }
 
 /** The entries that match, best first (equal scores keep their order), at most `limit`. */

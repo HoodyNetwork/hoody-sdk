@@ -1,3 +1,4 @@
+// FilterChips exposes each active filter and its remove action.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { readFileSync } from 'node:fs';
@@ -19,6 +20,27 @@ const chip = (kind: 'single' | 'multi'): FilterChip => ({
 });
 
 describe('FilterChips option names (facet counts)', () => {
+  it('uses the same clear choice in the segments and the folded menu', () => {
+    const changes: (string | undefined)[] = [];
+    const f: FilterChip = { ...chip('single'), value: 'paid', display: 'segmented', anyLabel: 'All', onChange: (v) => changes.push(v) };
+    const { rerender } = render(<FilterChips filters={[f]} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }));
+    rerender(<FiltersButton filters={[f]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Type Billing' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'All' }));
+    expect(changes).toEqual([undefined, undefined]);
+  });
+
+  it('defaults to Any and never adds an unfiltered choice to a required switch', () => {
+    const f = { ...chip('single'), display: 'segmented' as const, value: 'paid' };
+    const { rerender } = render(<FilterChips filters={[f]} />);
+    expect(screen.getByRole('radio', { name: 'Any' })).toBeInTheDocument();
+    rerender(<FilterChips filters={[{ ...f, required: true, anyLabel: 'All' }]} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(f.options.length);
+    expect(screen.queryByRole('radio', { name: 'All' })).toBeNull();
+  });
+
   for (const kind of ['single', 'multi'] as const) {
     it(`${kind}: an option is named by its label; the count is its description`, () => {
       render(<FilterChips filters={[chip(kind)]} />);
@@ -360,7 +382,7 @@ describe('a set chip: name | value | clear in one plate', () => {
   });
 
   it('the clear button has its own hover step and a rule in forced colours', () => {
-    expect(css).toMatch(/\.chipOn \.chipX\[data-hovered\],\s*\.chipOn \.chipX\[data-pressed\]\s*\{[^}]*--hx-btn-plate-press/);
+    expect(css).toMatch(/\.chipOn \.chipX\[data-hovered\],\s*\.chipOn \.chipX\[data-pressed\]\s*\{[^}]*--hx-press/);
     expect(css).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.chipOn \.chipValue,\s*\.chipOn \.chipX\s*\{[^}]*ButtonText/);
   });
 });

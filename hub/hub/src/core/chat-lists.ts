@@ -42,6 +42,8 @@ export interface ChatSession {
   startedAt: number | null;
   lastAt: number | null;
   claude: boolean;
+  /** A delegated chat on Antigravity (backend acp, delegated_agent antigravity); `claude` is false for it. */
+  agy?: true;
   /** The run state (idle | running | parked | closed); undefined on an older agent's row, which carries none. */
   state?: string;
   /** An approval or question waits for a person in this chat. */
@@ -111,7 +113,8 @@ export function sessionOf(raw: unknown): ChatSession | null {
     cwd: str(r.cwd),
     startedAt: time(r.started_at),
     lastAt: time(r.last_request_at),
-    claude: r.backend_kind === 'acp',
+    claude: r.backend_kind === 'acp' && r.delegated_agent !== 'antigravity',
+    ...(r.backend_kind === 'acp' && r.delegated_agent === 'antigravity' ? { agy: true as const } : {}),
     ...(typeof r.state === 'string' ? { state: r.state } : {}),
     pendingGate: r.pending_gate === true,
     origin: originOf(r.origin),
@@ -123,12 +126,14 @@ export function sessionAnswerOf(raw: unknown): ChatSession | null {
   return sessionOf(rec(raw).session);
 }
 
+/** Extracts session rows from the list response. */
 export function sessionsOf(raw: unknown): ChatSessionPage {
   const meta = rec(rec(raw).meta);
   const sessions = items(raw).map(sessionOf).filter((s): s is ChatSession => s !== null);
   return { sessions, total: typeof meta.total === 'number' ? num(meta.total) : null };
 }
 
+/** Extracts outstanding decisions from a session response. */
 export function gatesOf(raw: unknown): ChatGatePage {
   const meta = rec(rec(raw).meta);
   const gates: ChatGate[] = [];
@@ -172,13 +177,16 @@ let pinRev = 0;
 export const chatPlace = (target: Target, shown: string): string => `${target.project.id}/${target.container.id}|${shown}`;
 /** The agent of this place refused `all` (400 realm_scope_unsupported): its plain listings are read instead. */
 export const pinnedAt = (place: string): boolean => pinnedPlaces.has(place);
+/** Updates the pinned state of a chat. */
 export function markPinned(place: string): void {
   if (pinnedPlaces.has(place)) return;
   pinnedPlaces.add(place);
   pinRev++;
   for (const l of [...pinListeners]) l();
 }
+/** Subscribes to changes in pinned chats. */
 export function onPinned(l: () => void): () => void { pinListeners.add(l); return () => { pinListeners.delete(l); }; }
+/** Returns the current revision of pinned chats. */
 export const pinnedRev = (): number => pinRev;
 /** The realm one place's list reads ask, and whether they are the plain listings (`here`): one realm reads that realm;
  *  `all` reads `all` unless the agent there refused it. */

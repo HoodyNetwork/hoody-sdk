@@ -36,7 +36,9 @@ describe('notification hints', () => {
   it('a realm offering Create shows no hint', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await screen.findByRole('button', { name: strings['zero.empty.create'] }, { timeout: 8000 })).toBeInTheDocument();
+    // The zero state first: while the list loads the page header carries a button with the same words.
+    await screen.findByText(strings['zero.empty.title'], undefined, { timeout: 8000 });
+    expect(screen.getByRole('button', { name: strings['zero.empty.create'] })).toBeInTheDocument();
     expect(hints()).toEqual([]);
   });
 });

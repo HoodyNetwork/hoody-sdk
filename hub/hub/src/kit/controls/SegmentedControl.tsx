@@ -73,6 +73,7 @@ interface CommonProps<K extends string> {
 export interface SegmentedControlProps<K extends string = string> extends CommonProps<K> {
   /** The chosen item id (controlled). Ignored when `param` is set. */
   value?: K;
+  /** Receive the next value after a user edit. */
   onChange?: (value: K) => void;
   /** Keep the choice in the URL under this search parameter (?<param>=id); the first item is the default and leaves the URL clean. */
   param?: string;
@@ -179,6 +180,7 @@ function Segmented<K extends string>({ items, label, 'aria-describedby': describ
   useFocusAcross(fitRef, asSelect);
   const group = (
     <ToggleButtonGroup
+      data-field-control=""
       aria-label={label}
       aria-describedby={describedBy}
       selectionMode="single"
@@ -201,7 +203,7 @@ function Segmented<K extends string>({ items, label, 'aria-describedby': describ
   );
   if (!measured) return group;
   return (
-    <div ref={fitRef} className={cx(s.fit, content && s.fitContent)}>
+    <div ref={fitRef} data-field-control="" className={cx(s.fit, content && s.fitContent)}>
       {asSelect ? (
         <Select<K>
           aria-label={label}
@@ -304,6 +306,7 @@ function UrlSegmented<K extends string>({ param, push, ...rest }: CommonProps<K>
   );
 }
 
+/** Choose among a small set of mutually exclusive values. */
 export function SegmentedControl<K extends string = string>({ param, push, value, onChange, showLabel, description, info, ...rest }: SegmentedControlProps<K>) {
   const helpId = useId();
   const help = description !== undefined && description !== null && description !== false;
@@ -313,15 +316,15 @@ export function SegmentedControl<K extends string = string>({ param, push, value
   // A form row: the field label (with its InfoTip) above, the field help below, as the kit fields draw them. The group
   // keeps its own aria-label, so the visible label adds no second name.
   return (
-    <div className={cx(f.field, s.labelled)}>
-      <span className={f.label}>
+    <div data-field-control="" className={cx(f.field, s.labelled)}>
+      <span data-field-label="" className={f.label}>
         <InfoLine tip={info} subject={rest.label}>
           {rest.label}
         </InfoLine>
       </span>
       {control}
       {help && (
-        <span id={helpId} className={f.description}>
+        <span data-field-note="" id={helpId} className={f.description}>
           {description}
         </span>
       )}

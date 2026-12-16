@@ -1,0 +1,24 @@
+ Forward                                                              [× Close]
+ Sends the email on to others.
+ ──────────────────────────────────────────────────────────────────────────────
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          █
+                                                                              █
+ To                                                                           █
+ │ name@example.com                                                           █
+                                                                              █
+ [+ Add Cc] [+ Add Bcc]                                                       █
+                                                                              █
+ Subject (read only)                                                          █
+ │ Fwd: Your invoice for October                                              █
+                                                                              ▀
+ Add a note (optional)
+ │ Write your message…
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Add at least one recipient.                                   [Cancel]   Send

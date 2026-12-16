@@ -32,16 +32,15 @@ test('@filter the Shared as chip keeps only places inside this computer and show
   for (const row of await dataRows(page).all()) await expect(row).toContainText(strings['kind.pull']);
 });
 
-test('@sort the Port header sorts the rows and keeps ?sort', async ({ page }) => {
+test('@sort the Port sort action sorts the rows and keeps ?sort', async ({ page }) => {
   await gotoHub(page, '/tunnels', { state: 'many' });
   await expect(dataRows(page).nth(3)).toBeVisible();
-  const header = table(page).getByRole('columnheader', { name: strings['col.port'] });
-  await header.getByRole('button').click();
-  await expect(page).toHaveURL(/[?&]sort=-?port/);
-  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
-  const ports = (await dataRows(page).locator('td:nth-child(3)').allInnerTexts()).map((x) => Number(x.trim()));
-  const asc = [...ports].sort((a, b) => a - b);
-  expect([asc, [...asc].reverse()]).toContainEqual(ports);
+  await page.getByRole('button', { name: strings['sort.portDesc'] }).click();
+  await expect(page).toHaveURL(/[?&]sort=-port/);
+  // Highest first: the rows turn, not just the label and the URL.
+  await expect(dataRows(page).first()).toContainText(':3059');
+  const ports = (await dataRows(page).allInnerTexts()).map((x) => Number(/:(\d+)/.exec(x)?.[1] ?? 0));
+  expect(ports).toEqual([...ports].sort((a, b) => b - a));
 });
 
 test('@page the pager moves to page 2, keeps ?page and shows the next rows', async ({ page }) => {

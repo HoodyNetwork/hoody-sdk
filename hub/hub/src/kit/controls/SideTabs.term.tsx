@@ -11,6 +11,7 @@ import { GLYPH } from '@term/kit';
 
 export type { SideTabItem, SideTabsProps } from './SideTabs';
 
+/** Terminal SideTabs — present tab navigation beside the active panel. */
 export function SideTabs<K extends string>({ items, value, onChange, label }: Web.SideTabsProps<K>) {
   const handles = useRef(new Map<string, Focusable | null>());
   const to = (next: number): boolean => {

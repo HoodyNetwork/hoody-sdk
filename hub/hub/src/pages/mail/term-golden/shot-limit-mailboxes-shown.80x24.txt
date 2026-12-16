@@ -1,0 +1,24 @@
+ New mailbox                                                          [× Close]
+ A new inbox with its own address.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! You've reached your limit of mailboxes (10). Remove one you no longer
+ │   use, or change your plan in your Hoody account.
+
+ Name
+ ┃                                                                 @hoody.email
+
+ Domain
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) @hoody.email                   │ │ ( ) @hoodymail.test                │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ Your own domains are offered in All realms. [Show all realms]
+
+ Display name
+ │ ____________________________________________________________________________
+ The name people see next to your address.
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                             [Cancel]   Create

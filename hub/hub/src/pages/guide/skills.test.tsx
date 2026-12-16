@@ -198,7 +198,7 @@ describe('code colour (kit CodeBlock lang)', () => {
     const sec = await screen.findByRole('region', { name: strings['build.title'] });
     expect(within(sec).queryByRole('figure', { name: strings['build.cap.sdk'] })).toBeNull();
     expect(within(sec).queryByRole('figure', { name: strings['build.cap.agent'] })).toBeNull();
-    const same = within(sec).getByRole('figure', { name: strings['build.same'] });
+    const same = within(sec).getByRole('figure', { name: strings['build.sameCode'] });
     const [curl, cli, sdk, agent] = stepCodes(same) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     expect(stepCodes(same)).toHaveLength(4);
     expect(curl.querySelector('[class*="sh_cmd"]')?.textContent).toBe('curl');

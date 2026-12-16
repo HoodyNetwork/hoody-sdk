@@ -11,7 +11,7 @@
 // and frees core's hold of the send). Stop and Discard's cancel go to the
 // row's own computer, realm and turn; Discard ends the draft (discardDraft; under such a deploy, after the warning that it
 // may already be live), or the stored asks of a row without one.
-import { Button, ConfirmDialog, Disclosure, ErrorState, StatusPill, formatRelative, showToast, useNow, useStrings, type Tone } from '@kit';
+import { ActionMenu, Button, ConfirmDialog, ErrorState, Icon, ItemList, Row as KitRow, RowNote, Stack, StatusPill, TextButton, When, formatRelative, showToast, useNow, useStrings, type MenuEntry, type Tone } from '@kit';
 export { useBuildSource } from './Building.hooks';
 import { buildTiming, handleOf, heldDeploy, factsKey, turnAskOf, isObj } from './Building.pure';
 import type { TurnHandle, Got } from './Building.pure';
@@ -22,7 +22,7 @@ import { DRAFTS_MAX, SCRIPT_ASKS_MAX, hostEnv, subscribeScriptAsksVersion, type 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { bindingOfRecord, type Binding, type StoredBuildReads } from '../data';
 import { computerNameOf, labelOf, listOf, mayRun, readsState, rowOf, stepOf, unsettled, type BuildPill } from '../building';
-import { routeOf } from '../logic';
+import { friendlyName, inFolder, routeOf } from '../logic';
 import { confirmDeployed, type DeployAnswer } from '../new/deploy';
 import { bindingOfDraft } from '../new/record';
 import type { RecordRead } from '../new/records';
@@ -309,10 +309,15 @@ export interface BuildingProps {
   onOpenChange: (a: ScriptAsk) => void;
 }
 
+const CHANGES_SHOWN = 5;
+
 /** The section. Shown only while this browser holds New script builds, when the shared store is full, or when it cannot be
  *  read. */
 export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
   const t = useStrings(strings);
+  const [open, setOpen] = useState(true);
+  const [changesOpen, setChangesOpen] = useState(false);
+  const [showAllChanges, setShowAllChanges] = useState(false);
   const [confirm, setConfirm] = useState<BuildLine | null>(null);
   const [confirmChange, setConfirmChange] = useState<ScriptAsk | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -329,38 +334,76 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
   const running = confirm ? mayRun(confirm.row) : false;
   // A draft under a deploy nobody answered for: the wizard's warning (the script may already be live).
   const live = confirm ? heldDeploy(confirm) : false;
+  const shownChanges = showAllChanges ? view.changes : view.changes.slice(0, CHANGES_SHOWN);
   return (
     <section className={s.section} aria-label={t('build.titlePlain')}>
-      <Disclosure title={t('build.title', { count: view.lines.length })} defaultExpanded>
-        {/* One store-full note: the ask store's sentence when it is full (nothing can start then), else the draft
-            store's (no draft can make room for a new one). */}
-        {(view.full || view.draftsFull) && (
-          <div className={s.note} role="note">
-            <p>{view.full ? t('build.full', { max: SCRIPT_ASKS_MAX, n: view.full.n, m: view.full.m }) : t('build.draftsFull', { max: DRAFTS_MAX })}</p>
-            {view.full && view.changes.length > 0 && (
-              <Disclosure title={t('build.showChanges')}>
-                <ul className={s.changes}>
-                  {view.changes.map((c) => (
-                    <li key={c.askId} className={s.change}>
-                      <span className={s.mono}>{c.path}</span>
-                      <span className={s.changeActions}>
-                        <Button size="sm" onPress={() => onOpenChange(c)}>{t('build.open')}</Button>
-                        <Button size="sm" variant="ghost" onPress={() => setConfirmChange(c)}>{t('build.discard')}</Button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Disclosure>
-            )}
-          </div>
-        )}
-        {view.lines.length > 0 && (
-          <ul className={s.rows}>
-            {view.lines.map((l) => <Row key={l.entry.key} line={l} view={view} onOpen={onOpen} onDiscard={setConfirm} />)}
-          </ul>
-        )}
-      </Disclosure>
-      <ConfirmDialog
+      <div className={s.head}>
+        <Button variant="ghost" size="sm" icon={open ? 'chevron-down' : 'chevron-right'} aria-expanded={open} onPress={() => setOpen((o) => !o)}>
+          {t('build.title', { count: view.lines.length })}
+        </Button>
+      </div>
+      {open && (
+        <>
+          {/* One store-full warn line: the ask store's sentence when it is full (nothing can start then), else the draft
+              store's (no draft can make room for a new one). */}
+          {(view.full || view.draftsFull) && (
+            <Stack gap={2}>
+              <div role="note">
+                <KitRow gap={2} align="center">
+                  <Icon name="warn" size="sm" tone="warn" />
+                  <RowNote>{view.full ? t('build.full', { max: SCRIPT_ASKS_MAX, n: view.full.n, m: view.full.m }) : t('build.draftsFull', { max: DRAFTS_MAX })}</RowNote>
+                </KitRow>
+              </div>
+              {view.full && view.changes.length > 0 && (
+                <Stack gap={2}>
+                  <div>
+                    <Button variant="ghost" size="sm" icon={changesOpen ? 'chevron-down' : 'chevron-right'} aria-expanded={changesOpen} onPress={() => setChangesOpen((o) => !o)}>
+                      {t('build.showChanges')}
+                    </Button>
+                  </div>
+                  {changesOpen && (
+                    <>
+                      <ItemList
+                        label={t('build.showChanges')}
+                        items={shownChanges.map((c) => {
+                          const path = c.path ?? '';
+                          const name = path ? friendlyName({ path }) : t('build.labelUnknown');
+                          const loc = path ? (inFolder(path) ?? path) : null;
+                          const rel = formatRelative(c.sentAt);
+                          return {
+                            id: c.askId,
+                            title: name,
+                            meta: loc ? ([loc, rel] as const) : ([rel] as const),
+                            actions: {
+                              menu: [
+                                { id: 'open', label: t('build.open'), icon: 'arrow-right' as const, onAction: () => onOpenChange(c) },
+                                { id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => setConfirmChange(c) },
+                              ],
+                            },
+                          };
+                        })}
+                      />
+                      {!showAllChanges && view.changes.length > CHANGES_SHOWN && (
+                        <div>
+                          <TextButton onPress={() => setShowAllChanges(true)}>
+                            {t('build.showAllChanges', { count: view.changes.length })}
+                          </TextButton>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </Stack>
+              )}
+            </Stack>
+          )}
+          {view.lines.length > 0 && (
+            <ul className={s.rows}>
+              {view.lines.map((l) => <Row key={l.entry.key} line={l} view={view} onOpen={onOpen} onDiscard={setConfirm} />)}
+            </ul>
+          )}
+        </>
+      )}
+      <ConfirmDialog confirmIcon="trash" overlayId="scripts-build-discard"
         isOpen={confirm !== null}
         onOpenChange={(o) => { if (!o && !discarding) setConfirm(null); }}
         title={live ? t('flow.live.discardWarn.title') : t('build.discardTitle')}
@@ -377,7 +420,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
           });
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog confirmIcon="trash" overlayId="scripts-build-discard-change"
         isOpen={confirmChange !== null}
         onOpenChange={(o) => { if (!o && !discarding) setConfirmChange(null); }}
         title={t('build.discardChangeTitle')}
@@ -404,20 +447,23 @@ function Row({ line, view, onOpen, onDiscard }: { line: BuildLine; view: BuildsV
   const text = label === null ? t('build.labelStarting') : label === '' ? t('build.labelUnknown') : label;
   const pill = stopping && row.pill === 'building' ? t('build.stopping') : t(`build.pill.${row.pill}` as never);
   const has = (a: string): boolean => (row.actions as readonly string[]).includes(a);
+  const menuItems: MenuEntry[] = [
+    ...(has('stop') ? [{ id: 'stop', label: name ? t('build.stopOn', { computer: name }) : t('build.stop'), icon: 'stop' as const, isDisabled: stopping, ...(stopping ? { disabledReason: t('build.stopping') } : {}), onAction: () => void view.stop(line) }] : []),
+    ...(has('discard') ? [{ id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => onDiscard(line) }] : []),
+  ];
   return (
     <li className={s.row} data-pill={row.pill}>
-      <span className={s.desc} dir="auto" title={text}>{text}</span>
+      <span className={s.desc} dir="auto">{text}</span>
       <span className={s.state}>
-        <StatusPill tone={TONES[row.pill]} dot>{pill}</StatusPill>
+        <StatusPill plain dot tone={TONES[row.pill]}>{pill}</StatusPill>
         {step && !stopping ? <span className={s.step}>{t(`build.step.${step}` as never, { computer: name ?? t('build.thisComputer') })}</span> : null}
       </span>
       <span className={s.comp}>{name ?? ''}</span>
-      <span className={s.age}>{entry.ask ? formatRelative(entry.ask.sentAt) : ''}</span>
+      <span className={s.age}>{entry.ask ? <When at={entry.ask.sentAt} /> : ''}</span>
       <span className={s.actions}>
-        {has('check') && <Button size="sm" onPress={() => view.check(line)}>{t('build.check')}</Button>}
-        {has('open') && <Button size="sm" variant={row.pill === 'ready' ? 'primary' : 'secondary'} onPress={() => onOpen(line)}>{t('build.open')}</Button>}
-        {has('stop') && <Button size="sm" isDisabled={stopping} aria-label={name ? t('build.stopOn', { computer: name }) : undefined} onPress={() => void view.stop(line)}>{t('build.stop')}</Button>}
-        {has('discard') && <Button size="sm" variant="ghost" onPress={() => onDiscard(line)}>{t('build.discard')}</Button>}
+        {has('check') && <Button size="sm" variant="ghost" onPress={() => view.check(line)}>{t('build.check')}</Button>}
+        {has('open') && <Button size="sm" variant="ghost" onPress={() => onOpen(line)}>{t('build.open')}</Button>}
+        {menuItems.length > 0 && <ActionMenu plain size="sm" label={t('build.rowMenu', { name: text })} items={menuItems} />}
       </span>
     </li>
   );

@@ -14,9 +14,11 @@ export interface MicButtonProps {
   reason?: MicReason;
   /** Starting: the press handler is running (a second press does nothing). */
   busy?: boolean;
+  /** Run the action when activated. */
   onPress: () => void;
 }
 
+/** Start or stop microphone input. */
 export function MicButton({ reason, busy, onPress }: MicButtonProps) {
   const t = useStrings(strings);
   // The end glyph is a microphone, never the arrow, whether Talk can start or says why it cannot.

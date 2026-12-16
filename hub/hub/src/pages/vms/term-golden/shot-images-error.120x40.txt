@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ── Images ──────────────────────────────────────────────── [+ Add from a link] [Open Files] ─
-                       │  Installer images (ISO) kept on this computer.
-On atlas ▾             │  ✗ This didn't load
- Programs              │    The server had a problem. Try again in a moment.
- Schedules             │    [Try again]
- Scripts               │    ▸ Details
- Logs                  │  Already have the file? Put it on this computer with Files, then pick it when you create the
- Tunnels               │  VM.
- Notes                 │
- AI                    │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
-▌VMs                   │  Images being fetched from a link. A finished one shows under Images.
-                       │    From                        State          Progress
-Account                │    ubuntu-24.04.1-live-serve…  ● Downloading  ████░░░░░░ 38% · 988 MB of 2.5 GB       [Cancel]
- Plans & Billing       │    rescue.iso · mirror.examp…  ● Downloading  120 MB so far                           [Cancel]
- Referrals             │    debian-13.1.0-amd64-netin…  ● Checking     Checking the image
- Keys and tokens       │    debian-13.1.0-amd64-DVD-1…  ● Done         Not checked against a SHA-256            [Clear]
- API                   │    installer.iso · downloads…  ✗ Failed       the site answered 404 for this link      [Clear]
- Notifications      26 │    Fedora-Everything-netinst…  ● Cut off      A restart cut it off. Clear it and…      [Clear]
- Account               │
-                       │
- + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
+ Email               3 │  ──────━━━━━━━━───────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── Images ─────────────────────────────────────────────── [+ Add from a link] [Open Files] ─█
+ Demo                  │  Installer images (ISO) kept on this computer.                                               █
+ Vault                 │  ✗ This didn't load                                                                          █
+                       │    The server had a problem. Try again in a moment.                                          █
+On atlas ▾             │    [Try again]                                                                               █
+ Programs              │    ▸ Details                                                                                 █
+ Schedules             │  Already have the file? Put it on this computer with Files, then pick it when you create the █
+ Scripts               │  VM.                                                                                         █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Downloads ───────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Images being fetched from a link. A finished one shows under Images.                        █
+ AI                    │  ubuntu-24.04.1-live-server-amd64.iso i Downloading                                       [⋯]█
+▌VMs                   │    releases.ubuntu.com · 1 GB / 2.7 GB (38%)                                                 █
+                       │  rescue.iso i Downloading                                                                 [⋯]█
+                       │    mirror.example.org · 126 MB                                                               █
+                       │  debian-13.1.0-amd64-netinst.iso i Checking                                                  █
+                       │    cdimage.debian.org                                                                        █
+                       │  debian-13.1.0-amd64-DVD-1.iso ✓ Done                                                     [⋯]█
+                       │    cdimage.debian.org · Not checked against a SHA-256                                        █
+Account                │  installer.iso ✗ Failed                                                                   [⋯]█
+ Plans & Billing       │    downloads.example.net · The site answered 404 for this link                               █
+ Referrals             │  Fedora-Everything-netinst-x86_64-42-1.1.iso ! Cut off                                    [⋯]█
+ Keys and tokens       │    download.fedoraproject.org · A restart cut it off. Clear it and add the link again.       █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │  Questions                                                                                   █
+ + Rent servers        │  ▸ What is a VM?                                                                             █
+ Guide                 │  ▸ Why can't my computer run VMs?                                                            █
+ Support             2 │  ▸ How do I see a VM's screen?                                                               █
                        │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
-                       │
-                       │
-                       │
+hub.example.test       │  ▸ How do I reach a website that runs in a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

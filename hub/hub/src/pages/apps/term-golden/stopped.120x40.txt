@@ -3,9 +3,11 @@
  Computers             │
  Files                 │
  Bots                  │  · This computer is stopped
- Board                 │    atlas is not running. Its programs are listed once it runs.
+ Email               3 │    atlas is not running. Its programs are listed once it runs.
+ Domains               │
+ Board                 │    [Open Computers]
  Demo                  │
- Vault                 │    [Open Computers]
+ Vault                 │
                        │
 On atlas ▾             │
 ▌Programs              │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

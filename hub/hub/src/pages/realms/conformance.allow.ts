@@ -5,17 +5,10 @@ import type { PageAllow } from '@app/conformance/allow';
 export const allow: PageAllow = {
   // layout:begin (page-anatomy debt, one row per file and scope. Lower or delete rows as sites are fixed; never add one.)
   'layout.explain': {
-    // The two confirm dialogs' safety sentences; they sat in the main scope until the dialogs took an overlayId.
+    // The confirmation explains what leaving a realm changes.
     'view.tsx overlay:realm-leave': 1,
-    'view.tsx overlay:realm-stop-tracking': 1,
   },
   'layout.explainGap': {
-    'view.tsx': 1,
-  },
-  'layout.legacy': {
-    'view.tsx': 2,
-  },
-  'layout.looseFaqLink': {
     'view.tsx': 1,
   },
   'layout.state': {

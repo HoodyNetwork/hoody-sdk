@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Demo                                                               + New item
- Everything in one list, newest first.
- / Search               Filters ▾                   [↻ Refresh]  View options ▾
+ Demo                                    [⌘ Keyboard shortcuts ?]   + New item
+ Search by name or owner. Open an item to edit its name. Failed items
+ appear first by default.
+ / Find items           Filters ▾                   [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
 
 
 

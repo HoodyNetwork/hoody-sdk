@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ How to connect                                                                       [× Close]
 ▌Computers             │ Send traffic through atlas from a browser, an app or a script.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │                                                                                              █
- Demo                  │ Proxy address                                                                                █
- Vault                 │ Traffic sent here leaves from atlas's address, unless you set another exit.                  █
-                       │                                                                                              █
-On atlas ▾             │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy                          █
- Programs              │ ! Works like a password: anyone with it can use atlas's proxy.                               █
- Schedules             │ ▸ The values, one by one                                                                     █
- Scripts               │   Type, server, port and sign-in, for an app or extension that asks for them.                █
- Logs                  │                                                                                              █
- Tunnels               │  Use it in your browser   For scripts   Change the exit
- Notes                 │ ───────────────────────────────────────━━━━━━━━━━━━━━━━━─────────────────────────────────────
- AI                    │
- VMs                   │
-                       │ Other ways to change the exit
-Account                │ Sites see atlas's address by default. There are three ways to change that. The first is what
- Plans & Billing       │ Use another exit… sets on the Network tab.
- Referrals             │
- Keys and tokens       │
- API                   │ Through a proxy you already have                               [Upstream proxies in the docs]
- Notifications      26 │ Set it as atlas's exit (socks5h, socks5, http or https). While it can't be used, requests are
- Account               │ refused, never sent from atlas's own address.
+ Email               3 │                                                                                              █
+ Domains               │ Proxy address                                                                                █
+ Board                 │ Traffic sent here leaves from atlas's address, unless you set another exit.                  █
+ Demo                  │                                                                                              █
+ Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 ⧉ copy                          █
+                       │ Works like a password: anyone with it can use atlas's proxy.                                 █
+On atlas ▾             │ ▸ The values, one by one                                                                     █
+ Programs              │   Type, server, port and sign-in, for an app or extension that asks for them.                █
+ Schedules             │                                                                                              █
+ Scripts               │  Use it in your browser   For scripts   Change the exit
+ Logs                  │ ───────────────────────────────────────━━━━━━━━━━━━━━━━━─────────────────────────────────────
+ Tunnels               │
+ Notes                 │
+ AI                    │ Other ways to change the exit
+ VMs                   │ Sites see atlas's address by default. There are three ways to change that. The first is what
+                       │ Use another exit… sets on the Network tab.
                        │
- + Rent servers        │ Upstream proxy                                                                     ⧉ Copy all
- Guide                 │ 1. Use a proxy (put its address in place of PROXY_HOST:1080)
- Support               │  $ curl --noproxy '*' -X PUT -H 'Content-Type: text/plain' --data-binary 'socks5h://  ⧉ copy
-                       │  PROXY_HOST:1080' "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443/api/
-                       │  v1/egress/upstream"
-                       │ 2. See which one is set
+                       │
+                       │ Through a proxy you already have                               [Upstream proxies in the docs]
+                       │ Set it as atlas's exit (socks5h, socks5, http or https). While it can't be used, requests are
+                       │ refused, never sent from atlas's own address.
+Account                │
+ Plans & Billing       │ Upstream proxy                                                                     ⧉ Copy all
+ Referrals             │ 1. Use a proxy (put its address in place of PROXY_HOST:1080)
+ Keys and tokens       │  $ curl --noproxy '*' -X PUT -H 'Content-Type: text/plain' --data-binary 'socks5h://  ⧉ copy
+ API                   │  PROXY_HOST:1080' "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443/api/
+ Notifications      26 │  v1/egress/upstream"
+ Account               │ 2. See which one is set
                        │  $ curl --noproxy '*' "https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443/  ⧉ copy
-                       │  api/v1/egress/upstream"
-                       │ Back to its own address                                                            ⧉ Copy all
-                       │ 1. Go back to atlas's address
+ + Rent servers        │  api/v1/egress/upstream"
+ Guide                 │ Back to its own address
+ Support             2 │ 1. Go back to atlas's address
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
+hub.example.test       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

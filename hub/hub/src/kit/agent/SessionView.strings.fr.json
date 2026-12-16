@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "Vérification…",
+  "sv.retryConfirmTitle": "Réessayer ce message ?",
+  "sv.retryConfirmBody": "Cet ordinateur ne peut pas vérifier si la tâche a déjà été exécutée ailleurs. Réessayer pourrait la relancer. Consultez d’abord les derniers messages.",
+  "sv.modelsAndKeys": "Modèles et clés",
+  "sv.switchModel": "Changer de modèle",
+  "sv.upgrade": "Changer de forfait",
+  "sv.earlier": "Plus tôt pendant cette visite",
+  "sv.above": "L’historique enregistré a été mis à jour plus haut",
+  "sv.saved": "Copie du navigateur du {{when}}. Elle peut être obsolète.",
+  "sv.older": "Copie précédente dans ce navigateur",
   "sv.log": "Conversation",
   "sv.step.running": "En cours",
   "sv.step.ok": "Terminé",
@@ -20,7 +30,6 @@
   "sv.gap": "Certaines étapes précédentes ne sont plus disponibles.",
   "sv.summary": "Conversation précédente résumée pour gagner de la place",
   "sv.reading": "Lecture du chat…",
-  "sv.saved": "Affichage d’une copie enregistrée {{when}}. Lecture de la dernière version sur l’ordinateur…",
   "sv.why.loading": "Chargement de cette conversation.",
   "sv.why.unreachable": "Impossible de joindre l’agent de cet ordinateur.",
   "sv.why.forbidden": "Vous n’avez pas accès à cette conversation.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "étape {{n}}",
   "sv.work.quiet": "aucune mise à jour depuis {{time}}",
   "sv.work.stop": "Arrêter",
+  "sv.original": "Message d’origine",
   "sv.checkAgain": "Revérifier"
 }

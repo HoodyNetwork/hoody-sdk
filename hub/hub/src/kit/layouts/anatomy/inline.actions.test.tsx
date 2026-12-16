@@ -42,10 +42,10 @@ function Region({ px, children }: { px: number; children: ReactNode }) {
 const use: ActionSpec = { id: 'use-free', label: 'Use /fetch-2', onPress: () => undefined };
 
 describe('InlineActions: never folded', () => {
-  it('at 390 an ActionBar folds the same secondary into More; InlineActions keeps it drawn', async () => {
+  it('at 390 an ActionBar with a primary folds the same secondary into More; InlineActions keeps it drawn', async () => {
     await show(() => (
       <Region px={390}>
-        <ActionBar label="Bar" secondary={[use]} />
+        <ActionBar label="Bar" primary={{ id: 'lead', label: 'Open', onPress: () => undefined }} secondary={[use]} />
         <InlineActions actions={[{ ...use, id: 'use-free-2', label: 'Use /fetch-3' }]} />
       </Region>
     ));

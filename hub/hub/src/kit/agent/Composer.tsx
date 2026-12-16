@@ -20,10 +20,12 @@
 // level down, a file writes "@path ". An "@" inside a word or a path is plain text.
 import { isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
+import { Shortcut } from '../controls/Kbd';
 import { TextButton } from '../controls/Link';
 import { askPlain } from '../ask';
 import { Switch } from '../forms/fields';
 import { ErrorDetails } from '../states/ErrorDetails';
+import { Icon } from '../icons';
 import { Spinner } from '../states/Spinner';
 import { formatNumber } from '../format';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
@@ -42,6 +44,7 @@ import s from './Conversation.module.css';
 const COUNTER_SHARE = 0.9;
 /** What is sent, counted and compared: the draft without the context marker's invisible character. */
 export const composerPlain = askPlain;
+/** Count the text that contributes to the message limit. */
 export const composerCount = (plain: string): number => [...plain].length;
 
 export interface ComposerAttachment {
@@ -58,6 +61,8 @@ export interface ComposerNote {
   key: string;
   text: string | readonly string[];
   warn?: boolean;
+  /** Explains a consequence of sending. */
+  consequence?: boolean;
   /** Announced politely when it appears. */
   status?: boolean;
   /** The note waits on something: the kit spinner is drawn before its words. */
@@ -70,12 +75,19 @@ export interface ComposerNote {
   error?: unknown;
   /** The note is about the draft itself (the Bots page: "Sending declines the waiting approval."): the box is described by it. */
   describes?: boolean;
+  /** Drawn inside the box, as its first line, in the quiet colour (a `warn` note keeps a small warning mark), instead of
+   *  loose above it: a note that holds only while something waits (the Bots page's decline). */
+  attached?: boolean;
 }
 
 export interface ComposerProps {
+  /** Current unsent text. */
   draft: string;
+  /** Replace the unsent text after an edit. */
   setDraft: (v: string) => void;
+  /** Reference for focusing the message field. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** Hint shown while the field is empty. */
   placeholder: string;
   /** The box's accessible name when the host names its own addressee (the Bots page: "Message the Bot"); absent: the agent's. */
   label?: string;
@@ -89,11 +101,16 @@ export interface ComposerProps {
   sendWhy?: string;
   /** Send is a quiet (secondary) button: a gate is waiting, or nothing can be sent. */
   sendQuiet?: boolean;
+  /** Additional context for the current draft. */
   notes: readonly ComposerNote[];
+  /** Files queued with the current message. */
   attachments: readonly ComposerAttachment[];
   /** Files from the add button, a paste or a drop, in order. The host reads them. Absent: this composer takes no files (no add
    *  button; a paste of files or a drop does nothing here). */
   onAddFiles?: (files: readonly File[]) => void;
+  /** Remove a queued file before sending. */
+  /** The host's attachment button label, when its file rules differ from the chat's. */
+  attachLabel?: string;
   onRemoveAttachment: (id: string) => void;
   /** Other ways to send this draft, in a menu beside Send (the AI page: "Auto-approve this reply"). Nothing shows when absent
    *  or empty; each item's own state and reason come from the host, except that every item waits while Send does for the "/" list. */
@@ -108,6 +125,7 @@ export interface ComposerProps {
   below?: ReactNode;
   /** The draft box flashes (a prefill arrived). */
   flash: boolean;
+  /** Notify the host when the person types. */
   onTyping: (v: boolean) => void;
   /** The composer owns Escape while it is editing (a Board tile): an IME composition's Escape is the IME's and
    *  reaches no host; a selection collapses; text keeps focus here; on an empty draft this is called (the host moves focus on).
@@ -133,15 +151,20 @@ export interface ComposerProps {
    *  computer, handed to `onAddFiles` as a file. The composer draws the item, its note above the box and its dialog. Absent or null:
    *  no such item. Needs `onAddFiles`. */
   screenshot?: ComposerScreenshot | null;
-  /** The plate look (the AI start page): a square box framed on three sides, whose bottom edge is whatever the host puts under it. */
+  /** The AI start page has more draft room and a separate layout for the picker chips. */
   plate?: boolean;
   /** Sits flush in its host's column (the AI page's New chat): no inset of its own around the notes, box and actions. */
   flush?: boolean;
+  /** One row: the draft and the end controls (Talk, Send) side by side, no action strip under the draft. For a host with
+   *  nothing at the row's start (no add, "/", approval switch or tools; the Bots page's chat box). While Talk is on its
+   *  bar takes a slim line of its own under the draft. */
+  inline?: boolean;
 }
 
 /** The longest a "/" draft waits for the host's command list before it sends as typed. */
 export const SLASH_HOLD_MS = 4000;
 
+/** Collect a message and its attachments and expose the available send actions. */
 export function Composer(p: ComposerProps) {
   const t = useStrings(strings);
   const { draft, inputRef } = p;
@@ -438,37 +461,42 @@ export function Composer(p: ComposerProps) {
     isDisabled: (!p.canSend && !hostCmd) || listHold,
     onPress: send,
   } as const;
+  const noteOf = (x: ComposerNote) => {
+    const cls = cx(s.composerNote, x.warn && s.warnText, (x.busy || x.consequence) && s.composerNoteLead, x.attached && s.noteAttached);
+    const role = x.status ? 'status' : undefined;
+    const details = x.error === undefined || x.error === null ? null : <ErrorDetails error={x.error} mode="button" />;
+    if (typeof x.text !== 'string') {
+      return (
+        <div key={x.key} className={cls} role={role}>
+          {/* A space between lines: read as one description, the lines stay apart ("…sent. The reply…"). */}
+          <span id={x.describes ? idOf(x.key) : undefined}>{x.text.map((l, i) => <span key={i} className={s.attNote}>{i > 0 ? ' ' : ''}{l}</span>)}</span>
+          {details}
+          {x.end}
+          {sendsOf(x)}
+        </div>
+      );
+    }
+    return (
+      // A note that describes the box gives it its words only: its action ("Don't send") is a control of its own, never run on
+      // into the description.
+      <p key={x.key} id={x.describes && !(x.end || x.sends || details || x.busy || x.attached) ? idOf(x.key) : undefined} className={cls} role={role}>
+        {x.busy && <Spinner />}
+        {x.attached && (x.warn || x.consequence) && !x.busy
+          ? <Icon name="warn" size="sm" tone="warn" className={s.noteMark} />
+          : x.consequence && <Icon name="warn" size="sm" />}
+        {x.end || x.sends || details || x.busy || x.attached ? <span id={x.describes ? idOf(x.key) : undefined}>{x.text}</span> : x.text}
+        {details}
+        {x.end}
+        {sendsOf(x)}
+      </p>
+    );
+  };
   return (
     <div className={cx(s.composerWrap, p.flush && s.composerFlush)} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      {notes.map((x) => {
-        const cls = cx(s.composerNote, x.warn && s.warnText, x.busy && s.composerNoteBusy);
-        const role = x.status ? 'status' : undefined;
-        const details = x.error === undefined || x.error === null ? null : <ErrorDetails error={x.error} mode="button" />;
-        if (typeof x.text !== 'string') {
-          return (
-            <div key={x.key} className={cls} role={role}>
-              {/* A space between lines: read as one description, the lines stay apart ("…sent. The reply…"). */}
-              <span id={x.describes ? idOf(x.key) : undefined}>{x.text.map((l, i) => <span key={i} className={s.attNote}>{i > 0 ? ' ' : ''}{l}</span>)}</span>
-              {details}
-              {x.end}
-              {sendsOf(x)}
-            </div>
-          );
-        }
-        return (
-          // A note that describes the box gives it its words only: its action ("Don't send") is a control of its own, never run on
-          // into the description.
-          <p key={x.key} id={x.describes && !(x.end || x.sends || details || x.busy) ? idOf(x.key) : undefined} className={cls} role={role}>
-            {x.busy && <Spinner />}
-            {x.end || x.sends || details || x.busy ? <span id={x.describes ? idOf(x.key) : undefined}>{x.text}</span> : x.text}
-            {details}
-            {x.end}
-            {sendsOf(x)}
-          </p>
-        );
-      })}
+      {notes.filter((x) => !x.attached).map(noteOf)}
       {live && p.captions}
-      <div className={cx(s.composer, p.plate && s.plate, p.flash && s.flash, dropping && s.dropping)}>
+      <div className={cx(s.composer, p.plate && s.plate, p.inline && s.inline, p.flash && s.flash, dropping && s.dropping)}>
+        {notes.filter((x) => x.attached).map(noteOf)}
         {slashShown && <SlashMenu id={slashId} label={t('agent.slashList')} rows={slashRows} active={active} note={slashNote} onPick={(i) => pick(matches[i] as SlashCommand)} onActive={setSlashAt} />}
         {mentionShown && <SlashMenu id={mentionId} label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} onActive={setMentionIdx} />}
         {p.attachments.length > 0 && (
@@ -519,7 +547,7 @@ export function Composer(p: ComposerProps) {
           }}
         />}
         {live ? (
-          <div ref={rowRef} className={s.actionRow} onFocus={onRowFocus} onBlur={onRowBlur}>
+          <div ref={rowRef} className={cx(s.actionRow, s.actionLive)} onFocus={onRowFocus} onBlur={onRowBlur}>
             {p.talk}
             {(counter || p.sendWhy || armed) && (
               <span className={s.actionEnd}>
@@ -537,8 +565,8 @@ export function Composer(p: ComposerProps) {
         ) : <div ref={rowRef} className={s.actionRow} onFocus={onRowFocus} onBlur={onRowBlur}>
           <span className={cx(s.actionStart, p.tools !== undefined && !p.auto && s.actionFit)}>
             {p.onAddFiles && (addMenu && addMenu.length > 0
-              ? <ActionMenu items={[{ id: 'upload', label: t('agent.addUpload'), icon: 'upload', description: t('agent.attach'), onAction: () => fileRef.current?.click() }, ...addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
-              : <IconButton icon="plus" size="sm" label={t('agent.attach')} onPress={() => fileRef.current?.click()} />)}
+              ? <ActionMenu items={[{ id: 'upload', label: t('agent.addUpload'), icon: 'upload', description: p.attachLabel ?? t('agent.attach'), onAction: () => fileRef.current?.click() }, ...addMenu]} icon="plus" size="sm" placement="top start" label={t('agent.add')} />
+              : <IconButton icon="plus" size="sm" label={p.attachLabel ?? t('agent.attach')} onPress={() => fileRef.current?.click()} />)}
             {p.slash && (
               <IconButton
                 icon="slash"
@@ -560,10 +588,13 @@ export function Composer(p: ComposerProps) {
           </span>
           <span className={s.actionEnd}>
             {counter}
-            {p.stop && <Button variant="secondary" size="sm" icon="stop" busy={p.stop.busy} onPress={p.stop.onPress}>{t('agent.stop')}</Button>}
+            {p.stop && <Button variant="secondary" chip={false} icon="stop" busy={p.stop.busy} onPress={p.stop.onPress}>{t('agent.stop')}</Button>}
+            {p.slash && !slashShown && !mentionShown && !counter && !sendProps.isDisabled && sendProps.shortcut && (
+              <Shortcut keys={sendProps.shortcut} className={s.sendHint} aria-hidden />
+            )}
             {p.mic}
             <IconButton {...sendProps} />
-            {sendMenu && sendMenu.length > 0 && <ActionMenu items={sendMenu} icon="chevron-down" size="sm" placement="top end" label={t('agent.sendMenu')} />}
+            {sendMenu && sendMenu.length > 0 && <ActionMenu items={sendMenu} icon="chevron-down" placement="top end" label={t('agent.sendMenu')} />}
           </span>
         </div>}
         {p.below}

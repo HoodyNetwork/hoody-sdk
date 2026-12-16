@@ -36,7 +36,7 @@ describe('referrals pageFaq', () => {
   });
 
   it('the answers keep every limit the old "How you earn" list named, and the not-eligible rule word for word', () => {
-    expect(byId.rate.a).toBe('You earn a share of what each person you invite pays for servers by card or crypto, without tax and after refunds: paid subservers (renewals too), and bare-metal rentals and reservations once delivered.');
+    expect(byId.rate.a).toBe('You earn a share of what each person you invite pays for servers by card or crypto, without tax and after refunds: paid plans (renewals too), and bare-metal rentals and reservations once delivered.');
     expect(byId.window.a).toMatch(/12 months/);
     expect(byId.window.a).toMatch(/90 days of their signup/);
     expect(byId.bareMetal.a).toMatch(/three calendar months from their first bare-metal service start/);

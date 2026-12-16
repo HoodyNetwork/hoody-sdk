@@ -1,26 +1,33 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                                                 [Use with your agent]
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop.
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
+ Computers             │  Publish an app from your device through atlas, or give atlas access to a
+ Files                 │  service on your device.
  Bots                  │
- Board                 │
- Demo                  │  ◷ Loading…
- Vault                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁
-On this computer       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                  ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁
- Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁
- Schedules             │
- Scripts               │
- Logs                  │
-▌Tunnels               │  Questions
- Notes                 │  ▸ What is a tunnel for?
- AI                    │  ▸ Should I put a laptop app online or bring a laptop service in?
- VMs                   │  ▸ Which port on the computer should I use?
-                       │  ▸ Which ports does the Hub warn about?
-Account                │  ▸ When do I tick the password box?
- Plans & Billing       │  ▸ Why did my tunnel fail to open?
- Referrals             │  ▸ Why doesn't a web address load?
- Keys and tokens       │  ▸ What does "Reconnecting or closing" mean?
+ Email                 │  / Search by address or…    Filters ▾              [Sort by port (highest first)]  [↻ Refresh]
+ Domains               │
+ Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+On this computer       │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ What is a tunnel for?
+ Logs                  │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+▌Tunnels               │  ▸ Which port on the computer should I use?
+ Notes                 │  ▸ Which ports does the Hub warn about?
+ AI                    │  ▸ When do I tick the password box?
+ VMs                   │  ▸ Why did my tunnel fail to open?
+                       │  ▸ Why doesn't a web address load?
+                       │  ▸ What does "Reconnecting or closing" mean?
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications       2 │
  Account               │
@@ -29,12 +36,5 @@ Account                │  ▸ When do I tick the password box?
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

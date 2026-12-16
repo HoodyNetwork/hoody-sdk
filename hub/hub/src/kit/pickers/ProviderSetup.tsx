@@ -38,6 +38,8 @@ import { ConfirmDialog } from '../overlays/Dialog';
 import { OpenRouterSetup } from './OpenRouterSetup';
 import { PLAN_PROVIDER } from './modelViews';
 import { leaveSignIn } from './signinLeave';
+import { accountOption, MembershipAction, type Member, type Memberships } from './Memberships';
+import mcStrings from './ModelChooser.strings.en.json';
 import { useStrings } from '../strings';
 import strings from './ProviderSetup.strings.en.json';
 import s from './ProviderSetup.module.css';
@@ -67,14 +69,22 @@ export interface PlanWay {
 }
 
 export interface ProviderSetupProps {
+  /** Account sign-in choices for this provider. */
+  membership?: { member: Member; accounts: Memberships; locked?: boolean };
+  /** Provider operations for this computer. */
   api: Api;
+  /** Context for the provider sign-in. */
   env: Env;
+  /** Stable identifier of the provider. */
   providerId: string;
+  /** Display name of the provider. */
   providerLabel: string;
   /** The computer's name, for "Stored on … only". */
   computer?: string;
   /** The agent offers ChatGPT sign-in by device code (OpenAI only). */
   device?: boolean;
+  /** A completed attempt can still need setup. Do not automatically launch another device job. */
+  retryingSetup?: boolean;
   /** The agent lists `signin` in this provider's `status.methods`: OpenRouter's own sign-in is offered (openrouter only). */
   signin?: boolean;
   /** A custom endpoint: the step reads its definition revision and sends the key only with it. */
@@ -105,13 +115,15 @@ export function ProviderSetup(p: ProviderSetupProps) {
   const gpt = p.device === true && p.providerId === 'openai';
   const or = p.signin === true && p.providerId === 'openrouter';
   // The Claude plan, Anthropic's second way: offered only where the caller says the agent lists Claude Code.
+  const tm = useStrings(mcStrings);
+  const membership = p.membership;
   const cc = p.plan && p.providerId === PLAN_PROVIDER ? p.plan : null;
   // `how` keeps its first value: when the version read lands late and a sign-in appears, a person already on the key
   // stays there, with the choice shown above it. The plan is the first choice only where the caller's list can use it.
-  const [how, setHow] = useState<'sign' | 'key'>(gpt || or || cc?.use === 'here' ? 'sign' : 'key');
+  const [how, setHow] = useState<'sign' | 'key'>((gpt && !p.retryingSetup) || or || cc?.use === 'here' ? 'sign' : 'key');
   // Without a sign-in the key step shows, and it stays the choice when the sign-in comes back: whatever was typed or
   // sent there stays in place.
-  if (!gpt && !or && !cc && how !== 'key') setHow('key');
+  if (!gpt && !or && !cc && !membership && how !== 'key') setHow('key');
   const here = p.computer || t('ps.thisComputer');
   // The key step's send is in flight or its outcome is unknown: the choice waits, since leaving the key step would
   // drop that answer.
@@ -120,38 +132,46 @@ export function ProviderSetup(p: ProviderSetupProps) {
   // would drop the typed key and the answer of a save in flight.
   return (
     <div className={s.stack}>
-      {(gpt || or || cc) && (
+      {(gpt || or || cc || membership) && (
         <RadioGroup
+          variant="cards"
+          columns={2}
           label={cc ? t('ps.how.planQ', { computer: here }) : t('ps.how', { provider: p.providerLabel })}
           value={how}
           onChange={setHow}
           isDisabled={keyLocked}
           options={[
-            cc
-              ? { value: 'sign' as const, label: t('ps.how.plan'), description: t('ps.how.planHint', { computer: here }) }
+            membership
+              ? { ...accountOption(tm, membership.member, here, membership.accounts), value: 'sign' as const }
+              : cc
+              ? { value: 'sign' as const, icon: 'claude' as const, label: t('ps.how.plan'), description: t('ps.how.planHint', { computer: here }) }
               : gpt
-                ? { value: 'sign' as const, label: t('ps.how.gpt'), description: t('ps.how.gptHint') }
+                ? { value: 'sign' as const, icon: 'openai' as const, label: tm('mc.account.chatgpt'), description: t('ps.how.gpt') }
                 : { value: 'sign' as const, label: t('ps.how.or'), description: t('ps.how.orHint') },
-            { value: 'key' as const, label: t('ps.how.key'), description: t(cc ? 'ps.how.keyHintPlan' : gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
+            { value: 'key' as const, label: t('ps.how.key'), description: t(cc || membership ? 'ps.how.keyHintPlan' : gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
           ]}
         />
       )}
-      {how === 'key' ? (
-        <KeySetup
-          key="key"
-          {...p}
-          onLock={(l) => {
-            setKeyLocked(l);
-            p.onLock?.(l);
-          }}
-        />
-      ) : cc ? (
-        <ClaudePlanWay plan={cc} computer={here} />
-      ) : gpt ? (
-        <ChatGptSetup {...p} onBack={() => setHow('key')} />
-      ) : (
-        <OpenRouterSetup api={p.api} env={p.env} failedText={p.failedText} onSigned={() => p.onConnected({ how: 'signin' })} onBack={() => setHow('key')} />
-      )}
+      <div className={gpt || or || cc || membership ? s.detail : undefined}>
+        {how === 'key' ? (
+          <KeySetup
+            key="key"
+            {...p}
+            onLock={(l) => {
+              setKeyLocked(l);
+              p.onLock?.(l);
+            }}
+          />
+        ) : membership ? (
+          <MembershipAction {...membership} />
+        ) : cc ? (
+          <ClaudePlanWay plan={cc} computer={here} />
+        ) : gpt ? (
+          <ChatGptSetup {...p} onBack={() => setHow('key')} />
+        ) : (
+          <OpenRouterSetup api={p.api} env={p.env} failedText={p.failedText} onSigned={() => p.onConnected({ how: 'signin' })} onBack={() => setHow('key')} />
+        )}
+      </div>
     </div>
   );
 }

@@ -28,6 +28,7 @@ export function JoinAction({ t, rate, rateAnswer, join, onNote }: { t: T; rate: 
         onOpenChange={setOpen}
         title={t('join.title')}
         body={rate ? t('join.body', { rate }) : t('join.body.unknown')}
+        confirmIcon="share"
         consequences={[t('join.creditOnly'), t('join.leave')]}
         faq={{ item: rateAnswer, label: t('join.how') }}
         confirmLabel={t('join.confirm')}

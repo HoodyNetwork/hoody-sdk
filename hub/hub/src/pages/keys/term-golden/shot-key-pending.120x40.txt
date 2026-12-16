@@ -3,11 +3,13 @@
  Computers             │ Made in Personal
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ The key may have been made
- Demo                  │ │   The Hub got no answer. Nothing was sent a second time. If the key was made, its secret
- Vault                 │ │   can’t be shown again.
-                       │ │   No new key of this name is in the list yet. It may still be on its way: check again in a
-On atlas ▾             │ │   moment. Stop tracking only if you are sure no key was made.
+ Email               3 │ │ ◷ The key may have been made
+ Domains               │ │   The Hub got no answer. Nothing was sent a second time. If the key was made, its secret
+ Board                 │ │   can’t be shown again.
+ Demo                  │ │   No new key of this name is in the list yet. It may still be on its way: check again in a
+ Vault                 │ │   moment. Stop tracking only if you are sure no key was made.
+                       │
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │ │   moment. Stop tracking only if you are sure no
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                      [Stop tracking]  [Close]   ↻ Check again
+hub.example.test       │                                                               [Stop tracking]   ↻ Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

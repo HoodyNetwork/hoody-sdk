@@ -1,5 +1,5 @@
 // Account > Sign-in sessions opens with this browser's address as the
-// Hoody API sees it (GET /api/v1/ip): kit IpInfo, IpInfo's Copy of the exact address, an InfoTip. While it loads the row
+// Hoody API sees it (GET /api/v1/ip): kit IpInfo, IpInfo's Copy of the exact address and one details button with the allow-list guidance. While it loads the row
 // holds a labelled Spinner (no Skeleton: anatomy layout.state); a failed read, or an answer naming no address, says
 // so with Try again, never a blank row.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -11,23 +11,32 @@ const S = strings;
 const SLOW = { timeout: 8000 };
 // IpInfo's own Copy (kit IpInfo strings 'ip.copy'): one Copy per address, no second button beside it.
 const COPY = /^Copy 203\.0\.113\.7$/;
-const row = async () => (await screen.findByText(S['s.ip.label'], undefined, SLOW)).closest('[class*="row"]') as HTMLElement;
+const row = () => waitFor(() => {
+  const current = screen.getByText(S['s.ip.label']).closest<HTMLElement>('[data-sg-row]');
+  if (!current) throw new Error('Missing address row');
+  return current;
+}, SLOW);
 
 describe('account: this browser\'s address', () => {
-  it('shows the address with its place, a Copy of it and the InfoTip', async () => {
+  it('shows the address with its place, one Copy and one details button with allow-list guidance', async () => {
     await renderPage(page, { path: '/account' });
     const r = await row();
     expect(await within(r).findByText('203.0.113.7', undefined, SLOW)).toBeInTheDocument();
     expect(r).toHaveTextContent(/Lisbon/);
     expect(within(r).getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
     expect(within(r).getByRole('button', { name: COPY })).toBeInTheDocument();
-    expect(within(r).getByRole('button', { name: new RegExp(S['s.ip.label']) })).toBeInTheDocument();
+    expect(within(r).getAllByRole('button')).toHaveLength(2);
+    const details = 'Details for 203.0.113.7';
+    await userEvent.click(within(r).getByRole('button', { name: details }));
+    const dialog = await screen.findByRole('dialog', { name: details });
+    expect(dialog).toHaveTextContent(S['s.ip.info']);
+    expect(dialog).toHaveTextContent('Lisbon');
   });
 
   it('is the first thing in the sessions block, before the list', async () => {
     await renderPage(page, { path: '/account' });
     const r = await row();
-    const table = await screen.findByRole('grid', { name: S['s.title'] }, SLOW).catch(() => screen.findByRole('table', { name: S['s.title'] }, SLOW));
+    const table = await screen.findByRole('table', { name: S['s.title'] }, SLOW);
     expect(r.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

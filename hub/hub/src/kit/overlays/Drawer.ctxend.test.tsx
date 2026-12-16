@@ -1,4 +1,4 @@
-// The dirty drawer's leave-site question when the context ends (drawer-ctxend): only the core's own leave
+// The dirty drawer's leave-site question when the context ends: only the core's own leave
 // (lifecycle 'leaving', sent right before it navigates) turns it off, so another tab's sign-out never holds this tab.
 // A bump alone, of any reason, keeps the page (a realm switch, a fallback, a suspension; a logout that still waits for
 // its work or stops on a retry panel), so a drawer still open there keeps asking before a reload. The caller here

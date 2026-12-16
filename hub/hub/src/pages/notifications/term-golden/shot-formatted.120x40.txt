@@ -1,13 +1,15 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ‹ Notifications  Esc
- Bots                  │  Hoody news: harbor
- Board                 │  Other Oct 22, 2026, 8:45 PM Read
- Demo                  │
- Vault                 │  Notifications now explain exactly what Hoody sends and where you see it: https://hoody.com/
-                       │  notifications.
-On atlas ▾             │  Open hoody.com/notifications
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox 25   Notices   Get notified
+ Computers             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  Hoody news: harbor
+ Domains               │  Other 20 days ago Read
+ Board                 │
+ Demo                  │  Notifications now explain exactly what Hoody sends and where you see it: https://hoody.com/
+ Vault                 │  notifications.
+                       │  Open hoody.com/notifications
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │  Open hoody.com/notifications
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

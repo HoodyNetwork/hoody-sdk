@@ -11,20 +11,21 @@
 
 export type Action =
   | 'send' | 'followUp' | 'interruptSend' | 'autoApproveTurn' | 'attachImages'
-  | 'stopTurn' | 'stopChat' | 'stopJob' | 'decide' | 'answer' | 'check' | 'compact'
+  | 'stopTurn' | 'stopChat' | 'stopJob' | 'stopReview' | 'decide' | 'answer' | 'check' | 'compact'
   | 'setModel' | 'setAgent' | 'setEffort' | 'setVerbosity' | 'setApproval' | 'setRules' | 'setYolo' | 'setFolderAccess'
   | 'fork' | 'trim' | 'rename' | 'close' | 'reopen' | 'delete'
-  | 'resend' | 'retry' | 'takeBack' | 'withdraw';
+  | 'resend' | 'retry' | 'takeBack' | 'withdraw'
+  | 'setAutoReview' | 'reviewNow';
 
 export const ACTIONS: readonly Action[] = [
-  'send', 'followUp', 'interruptSend', 'autoApproveTurn', 'attachImages', 'stopTurn', 'stopChat', 'stopJob', 'decide', 'answer', 'check', 'compact',
+  'send', 'followUp', 'interruptSend', 'autoApproveTurn', 'attachImages', 'stopTurn', 'stopChat', 'stopJob', 'stopReview', 'decide', 'answer', 'check', 'compact',
   'setModel', 'setAgent', 'setEffort', 'setVerbosity', 'setApproval', 'setRules', 'setYolo', 'setFolderAccess', 'fork', 'trim', 'rename', 'close', 'reopen', 'delete',
-  'resend', 'retry', 'takeBack', 'withdraw',
+  'resend', 'retry', 'takeBack', 'withdraw', 'setAutoReview', 'reviewNow',
 ];
 
 /** Everything that sends or decides (and so needs the activation prerequisites). */
 export const SENDING: ReadonlySet<Action> = new Set<Action>([
-  'send', 'followUp', 'interruptSend', 'autoApproveTurn', 'stopTurn', 'stopChat', 'stopJob', 'decide', 'answer', 'compact', 'resend', 'retry',
+  'send', 'followUp', 'interruptSend', 'autoApproveTurn', 'stopTurn', 'stopChat', 'stopJob', 'stopReview', 'decide', 'answer', 'compact', 'resend', 'retry',
 ]);
 
 export type Reason =
@@ -56,6 +57,7 @@ export interface CapFacts {
   /** A turn is in flight. */
   turn: boolean;
   gate: 'none' | 'confirm' | 'question';
+  skipQuestion?: 'next_step' | 'turn_end';
   /** Why the open gate cannot be answered here, when it cannot. */
   gateBlocked: false | 'policy' | 'helper' | 'addressing' | 'held';
   /** A decision on the open gate is on its way or its outcome is unknown. */
@@ -69,6 +71,7 @@ export interface CapFacts {
   /** How many turns of the conversation are complete, when the host knows. Absent: not reported (fork keeps its old answer). 0: nothing
    *  to fork. */
   completedTurns?: number;
+  canTrimSaved?: boolean;
   /** The agent let this chat go idle (asleep on the computer): it keeps the history and wakes on the next message, but refuses every
    *  live-only change meanwhile (model, agent, effort, reply length, Auto-approve, trim). Absent: awake, or not known. */
   asleep?: boolean;
@@ -102,6 +105,7 @@ export function missingPrerequisites(f: CapFacts): Prerequisite[] {
 
 const open = (f: CapFacts) => f.state === 'idle' || f.state === 'running';
 
+/** Decide whether the given facts permit an action and return the reason. */
 export function can(action: Action, f: CapFacts): Capability {
   // Nothing is answered about a conversation that cannot be read.
   if (f.reach !== 'ok') return no(f.reach);
@@ -144,6 +148,10 @@ export function can(action: Action, f: CapFacts): Capability {
       return f.state === 'closed' ? no('closed') : yes;
     case 'stopJob':
       // One shell job of this chat: the agent stops jobs of an open session only.
+      return f.state === 'closed' ? no('closed') : yes;
+    case 'stopReview':
+      // A review a person asked for runs outside any turn (the source's own Stop checks that one runs): the task that records it is
+      // cancelled on an open session only.
       return f.state === 'closed' ? no('closed') : yes;
     case 'decide':
     case 'answer': {
@@ -189,6 +197,7 @@ export function can(action: Action, f: CapFacts): Capability {
       if (f.state === 'closed') return no('closed');
       return f.completedTurns === 0 ? no('no_completed_turn') : yes;
     case 'trim':
+      if (f.canTrimSaved === false) return no(f.asleep ? 'asleep' : 'unsupported');
       // Trim keeps the history through one finished reply and removes what follows it, between turns only. A chat with fewer than two
       // finished turns has nothing to remove; which reply is the last is the menu's own check (this table takes no index).
       if (f.state === 'closed') return no('closed');
@@ -209,6 +218,19 @@ export function can(action: Action, f: CapFacts): Capability {
       // Taking a queued message back asks the agent (its queue decides), but puts nothing on its way: no send prerequisite, and a turn
       // running is when a message is queued at all. A closed chat holds no queue to take it from.
       return f.state === 'closed' ? no('closed') : yes;
+    case 'setAutoReview':
+      // The chat's own automatic-review setting: the agent takes it on a live chat at any time (the next turn starts under it, a
+      // running turn keeps its own), behind a parked gate too; never on a chat asleep on the computer.
+      if (f.state === 'closed') return no('closed');
+      return f.asleep ? no('asleep') : yes;
+    case 'reviewNow':
+      // Review now reviews the last finished turn of a live chat with no turn running (the agent refuses a busy one). It is not a
+      // send: it goes through no journal; a fix it sends the agent is the agent's own turn.
+      if (f.state === 'closed') return no('closed');
+      if (f.asleep) return no('asleep');
+      if (f.turn) return no('turn_in_flight');
+      if (f.gate !== 'none') return no('gate_parked');
+      return f.completedTurns === 0 ? no('no_completed_turn') : yes;
     case 'rename':
     case 'delete':
       return yes;

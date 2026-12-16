@@ -3,22 +3,29 @@
  Computers             │ Waiting to confirm your last request.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ Payment page: not confirmed
- Demo                  │ │   We couldn't tell whether your payment page was set up. Check again only looks and sends
- Vault                 │ │   nothing.
-                       │ │   ▸ Details
-On atlas ▾             │ │   [Send the same request again]  [Stop tracking this payment]
- Programs              │
- Schedules             │ ── Adding $20.00 by card ─────────────────────────────────────────────────────────────────────
- Scripts               │ ! Not confirmed
- Logs                  │
- Tunnels               │ Amount                                                                                  $20.00
- Notes                 │ Payment method                                                                            Card
+ Email               3 │ │ ◷ Payment page: not confirmed
+ Domains               │ │   We couldn't tell whether your payment page was set up. Check again only looks and sends
+ Board                 │ │   nothing.
+ Demo                  │ │   ▸ Details
+ Vault                 │
+                       │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │ │                                                                                            │
+ Programs              │ │   ◷ Not confirmed                                                                          │
+ Schedules             │ │   Adding $20.00 by card                                                                    │
+ Scripts               │ │   Card payment page                                                                        │
+ Logs                  │ │                                                                                            │
+ Tunnels               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Notes                 │
  AI                    │ Don't start a new payment yet. Sending the same request again opens the same payment page, not
  VMs                   │ a second one.
                        │
+                       │ ▸ How does adding funds work?
+                       │
+                       │
+                       │
+                       │
 Account                │
-▌Plans & Billing       │ ▸ How does adding funds work?
+▌Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                        [Cancel]   Check again
+hub.example.test       │         [Cancel]  [Stop tracking this payment]  [Send the same request again]   ↻ Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

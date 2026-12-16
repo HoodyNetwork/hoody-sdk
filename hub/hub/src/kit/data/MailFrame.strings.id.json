@@ -1,0 +1,16 @@
+{
+  "loading": "Memuat email…",
+  "slow": "Email ini memerlukan waktu lebih lama dari biasanya untuk dimuat.",
+  "failed": "Email ini tidak dapat ditampilkan",
+  "tryAgain": "Coba lagi",
+  "openTab": "Buka di tab baru",
+  "openFormatted": "Buka tampilan berformat di tab baru",
+  "openFailed": "Email ini tidak dapat dibuka di tab baru",
+  "blocked": "Browser Anda tidak membuka tab baru. Izinkan pop-up untuk halaman ini, lalu coba lagi.",
+  "fileNote": "File Hub ini menampilkan teks biasa dari email ini. Tampilan berformatnya terbuka di tab baru.",
+  "noText": "Email ini tidak memiliki versi teks biasa.",
+  "termReason": "Tampilan berformat sebuah email memerlukan browser.",
+  "termWhat": "tampilan berformat",
+  "openReady": "Email siap dibuka.",
+  "openNow": "Buka"
+}

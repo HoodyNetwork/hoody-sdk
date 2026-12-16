@@ -3,12 +3,14 @@
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox   Notices   Get notified
  Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · No notifications yet
-                       │    Hoody writes a notice when something happens to your account.
+ Email                 │
+ Domains               │
+ Board                 │  · No notifications yet
+ Demo                  │    Hoody writes a notice when something happens to your account.
+ Vault                 │
+                       │    [Get notified]  What Hoody sends
 On this computer       │
- Programs              │    [Get notified]  What Hoody sends
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -28,13 +35,6 @@ Account                │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
                        │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
-                       │   Notifications in the sidebar.
+hub.example.test       │   Notifications in the sidebar.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agent auf {{computer}}",
+  "signin.notSignedIn": "Nicht angemeldet",
+  "signin.signedOut": "Abgemeldet",
   "signin.need": "Der Assistent arbeitet über den Agenten auf {{computer}}. Dieser ist noch nicht angemeldet.",
   "signin.needAgain": "Der Agent auf {{computer}} wurde abgemeldet.",
   "signin.tick": "Agenten mit meinem Hoody-Konto anmelden",

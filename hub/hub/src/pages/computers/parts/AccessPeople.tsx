@@ -1,5 +1,6 @@
-// "Only people or keys I pick", in the Permissions tab's access part (Access.tsx): the Hub's own entries (a person who signs in
-// with a name and password, or a key link), adding and removing one, and finishing a change that stopped partway.
+// "Only people or keys I pick", in the Permissions tab's access part (AccessDrawer.tsx), drawn inside that choice's
+// card: the Hub's own entries (a person who signs in with a name and password, or a key link), adding and removing one,
+// and finishing a change that stopped partway.
 //
 // Each change is a list of steps (access.picked.ts), sent one at a time with If-Match on the version the previous
 // answer (or a fresh read after it: the API's step answers may carry no version) gave, under the lock every access
@@ -16,7 +17,8 @@
 // The add form and the shown-once secret live in one small drawer: nothing behind it can be pressed, it cannot be
 // closed (or left by Back) while steps are still to send, and a close that would drop a started form or a secret not
 // yet taken asks first.
-import { type ActionSpec, AnatomySection, Band, Button, Checkbox, CheckboxGroup, InlineActions, ConfirmDialog, CopyField, createColumnHelper, DataTable, Drawer, type RowActionEntry, SecretField, Tag, TextField, useDrawer, useStrings } from '@kit';
+import { type ActionSpec, Band, Button, Checkbox, CheckboxGroup, ChoiceCards, InlineActions, ConfirmDialog, CopyField, Drawer, ItemList, type MenuAction, SecretField, Stack, SubSection, TextField, useDrawer, useStrings } from '@kit';
+import { QuietNote } from './TabA';
 import { useMounted } from './AccessPeople.pure';
 export { useStepHold, useMounted } from './AccessPeople.pure';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -29,8 +31,6 @@ import { addrGoing, addSteps, type Entry, type EntryKind, entryGroup, finishStep
 import strings from './AccessDrawer.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
-
-const col = createColumnHelper<Entry>();
 
 const PASSWORD_LENGTH = 20;
 const KEY_LENGTH = 32;
@@ -160,9 +160,9 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
   // The addresses an add removes (Only my IP, Only these IPs): its confirm names them.
   const going = addrGoing(rules);
 
-  // The entries are one table in a "People and key links" section. Add a person and Add a
+  // The entries are one list in a "People and key links" block inside the choice's card. Add a person and Add a
   // key link are its head actions (off while a change is out or held, a secret waits for Done, or the form is open);
-  // Remove is in each row's menu, with the same confirm. The run's bands are the section's notices.
+  // Remove is in each row's menu, with the same confirm. The run's bands come first in the block.
   const off = readOnly ?? (locked ? t('acc.change.busy') : made ? t('acc.p.addOff.secret') : draft ? t('acc.p.addOff.form') : undefined);
   const addOf = (kind: EntryKind): ActionSpec => ({
     id: kind === 'person' ? 'add-person' : 'add-key',
@@ -171,7 +171,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
     onPress: () => setDraft({ kind, name: '', picked: [], all: false, logs: false }),
     ...(off ? { disabledReason: off } : {}),
   });
-  const rowActions = (e: Entry): RowActionEntry[] => [{
+  const rowActions = (e: Entry): MenuAction[] => [{
     id: 'remove',
     label: t('acc.p.removeLabel', { name: maskUrl(e.name) }),
     tone: 'danger',
@@ -179,26 +179,6 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
     ...(readOnly !== undefined || locked || made ? { isDisabled: true, disabledReason: readOnly ?? (locked ? t('acc.change.busy') : t('acc.p.addOff.secret')) } : {}),
     onAction: () => { setAskedAt(rules.version); setRemoving(e); },
   }];
-  const columns = [
-    // The name and what it can open wrap rather than cut (a 32-letter name has no place to break; a key link can open
-    // every program), in the column table (the kit's wraps) and in list rows (its listWraps) alike.
-    col.display({ id: 'name', header: t('acc.p.col.name'), meta: { pinned: true, list: 'primary', label: t('acc.p.col.name'), wraps: true, listWraps: true }, cell: (x) => maskUrl(x.row.original.name) }),
-    col.display({
-      id: 'kind',
-      header: t('acc.p.col.kind'),
-      meta: { list: 'status', label: t('acc.p.col.kind') },
-      // The rule's own words: a person signs in with a password; a key link carries its key, shown once.
-      cell: (x) => (x.row.original.kind === 'person'
-        ? <Tag tip={t('acc.p.person')}>{t('acc.p.kind.person')}</Tag>
-        : <Tag tip={t('acc.p.keyOnce')}>{t('acc.p.key')}</Tag>),
-    }),
-    col.display({
-      id: 'opens',
-      header: t('acc.p.col.opens'),
-      meta: { label: t('acc.p.col.opens'), wraps: true, listWraps: true },
-      cell: (x) => (x.row.original.programs.length ? programsText(x.row.original.programs, t) : t('acc.p.opensNone')),
-    }),
-  ];
   // Only the bands that show: an empty fragment is truthy and would draw an empty notices box.
   const noticeList = [
     end && end.kind === 'held' && !held && unread ? (
@@ -233,56 +213,73 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
       </Band>
     ) : null,
   ].filter(Boolean);
-  const none = entries.length === 0 ? <Band key="none" size="table">{t('acc.p.none')}</Band> : null;
+  const none = entries.length === 0 ? <QuietNote key="none">{t('acc.p.none')}</QuietNote> : null;
+
+  const draftCheck = draft ? checkDraft(draft, (p) => !!programUrl(c, p), (g) => rules.groups.some((x) => x.name === g), t) : null;
+  const draftOff = shut ? (readOnly ?? t('acc.change.busy')) : undefined;
 
   return (
     <>
-      <AnatomySection
+      <SubSection
         id="acc-people"
         title={t('acc.p.title')}
-        actions={{ primary: addOf('person'), secondary: [addOf('key')] }}
-        // While the new secret is shown, the run's bands (and Finish adding) are in its drawer: the section is behind it.
-        notices={!made && (noticeList.length > 0 || none) ? <>{noticeList}{none}</> : undefined}
+        // Two quiet actions: inside a choice's card neither is the block's one decisive action.
+        actions={{ secondary: [addOf('person'), addOf('key')] }}
         state={{ kind: 'ready' }}
-        flush
       >
+        {/* While the new secret is shown, the run's bands (and Finish adding) are in its drawer: this block is behind it. */}
+        {!made && (noticeList.length > 0 || none) ? <>{noticeList}{none}</> : null}
         {entries.length > 0 ? (
-          <DataTable
+          <ItemList
             label={t('acc.p.title')}
-            data={entries}
-            columns={columns}
-            getRowId={(e) => e.group}
-            fill={false}
-            bare
-            noViewMenu
-            sortParam={false}
-            onRowAction={false}
-            actions={rowActions}
+            items={entries.map((e) => ({
+              id: e.group,
+              title: maskUrl(e.name),
+              meta: [
+                e.kind === 'person' ? t('acc.p.kind.person') : t('acc.p.key'),
+                e.programs.length ? programsText(e.programs, t) : t('acc.p.opensNone'),
+              ] as const,
+              actions: { menu: rowActions(e) },
+            }))}
           />
         ) : null}
-      </AnatomySection>
+      </SubSection>
       {/* One drawer for the add: the form, then the secret shown once. The kit's drawer keeps what is behind it out of
           reach, waits while steps are still to send (Esc, the close button, Back) and asks before a close would drop
           a started form or a secret not yet taken. */}
       <Drawer
         overlayId="computers-access-people-add"
         resizeKey="computers-access-people-add"
-        size="sm" height="fit"
+        size="sm"
         isOpen={draft !== null || made !== null}
         onOpenChange={(o) => { if (!o) { setDraft(null); setMade(null); } }}
         title={made ? (made.kind === 'person' ? t('acc.p.madePerson', { name: personName(made.group) }) : t('acc.p.madeKey')) : t(draft?.kind === 'key' ? 'acc.p.formKey' : 'acc.p.formPerson')}
         {...(made ? { subtitle: t('perm.secretOnce'), discardText: t('acc.p.secretClose'), discardLabel: t('acc.p.secretCloseGo') } : {})}
         dirty={made !== null || (draft !== null && (draft.name !== '' || draft.picked.length > 0 || draft.all || draft.logs))}
         busy={busy}
+        footer={
+          made ? (
+            <InlineActions actions={[]} primary={{ id: 'made-done', label: t('acc.p.secretDone'), onPress: () => setMade(null), ...(busy ? { disabledReason: t('acc.change.busy') } : {}) }} />
+          ) : draft && draftCheck ? (
+            <DraftFooter
+              onCancel={() => setDraft(null)}
+              onContinue={() => { if (!shut) { setAskedAt(rules.version); setAsking(draft); } }}
+              off={draftOff}
+              ready={draftCheck.ready}
+              offReason={draftCheck.offReason}
+              t={t}
+            />
+          ) : undefined
+        }
       >
         {made ? (
-          <>
+          <Stack gap={3}>
             {heldBand}
             {noticeList}
-            <MadeSecret c={c} made={made} maybe={end?.kind === 'held' || end?.kind === 'unread'} busy={busy} onDone={() => setMade(null)} t={t} />
-          </>
-        ) : draft ? (
-          <DraftForm draft={draft} linkable={(p) => !!programUrl(c, p)} taken={(g) => rules.groups.some((x) => x.name === g)} onChange={setDraft} onCancel={() => setDraft(null)} onContinue={() => { if (!shut) { setAskedAt(rules.version); setAsking(draft); } }} off={shut ? (readOnly ?? t('acc.change.busy')) : undefined} t={t} />
+            <MadeSecret c={c} made={made} maybe={end?.kind === 'held' || end?.kind === 'unread'} onDone={() => setMade(null)} t={t} />
+          </Stack>
+        ) : draft && draftCheck ? (
+          <DraftForm draft={draft} nameError={draftCheck.nameError} onChange={setDraft} t={t} />
         ) : null}
       </Drawer>
       <ConfirmDialog overlayId="computers-access-people-confirm-dialog"
@@ -318,6 +315,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
             {entries.length === 1 && rules.allowByDefault === false && !(mode.kind === 'people' && mode.myIp) ? <p>{t('acc.p.removeLast')}</p> : null}
           </>
         ) : ''}
+        confirmIcon="trash"
         confirmLabel={t('acc.p.removeGo')}
         // Open and busy until the run ends: nothing behind it can be pressed while steps are still to send.
         busy={busy}
@@ -328,6 +326,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         onOpenChange={(o) => !o && setFinishing(false)}
         title={t('acc.p.finishTitle', { computer: c.name })}
         body={t('acc.p.finishBody')}
+        confirmIcon="lock"
         confirmLabel={t('acc.p.finishGo')}
         busy={busy}
         onConfirm={() => { if (shut || askedAt !== rules.version) return; setPlan(null); void go(finishSteps(rules)).finally(() => setFinishing(false)); }}
@@ -335,10 +334,6 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
     </>
   );
 }
-
-// The CheckboxGroup values of All programs and Logs (the programs are their own names; neither of these is one).
-const ALL = '*';
-const LOGS = 'logs';
 
 const LINK_OF: Record<string, AccessProgram> = Object.fromEntries(ACCESS_PROGRAMS.map((p) => [SLUG[p], p]));
 
@@ -348,10 +343,7 @@ function programsText(programs: readonly string[], t: T): string {
     .join(', ');
 }
 
-/** `off`: why nothing may be added now (a change is out or held, the computer is read-only): Continue says it and asks nothing. */
-function DraftForm({ draft, linkable, taken, onChange, onCancel, onContinue, off, t }: { draft: Draft; linkable: (p: ProgramLink) => boolean; taken: (group: string) => boolean; onChange: (d: Draft) => void; onCancel: () => void; onContinue: () => void; off?: string | undefined; t: T }) {
-  // Cancel closes as the drawer's own close does: a started form asks first.
-  const drawer = useDrawer();
+function checkDraft(draft: Draft, linkable: (p: ProgramLink) => boolean, taken: (group: string) => boolean, t: T) {
   const group = entryGroup(draft.kind, draft.name);
   const nameError = draft.name.trim() === '' ? undefined : !group ? t('acc.p.nameBad') : taken(group) ? t('acc.p.nameTaken') : undefined;
   // A key link opens a program's address: a key needs at least one program (logs alone would leave no link to give).
@@ -362,20 +354,31 @@ function DraftForm({ draft, linkable, taken, onChange, onCancel, onContinue, off
   const noPage = draft.kind === 'key' && !none && pages.length === 0;
   const noAddress = draft.kind === 'key' && !none && !noPage && !pages.some(linkable);
   const ready = !!group && !nameError && !none && !noPage && !noAddress;
-  // Why Continue is off, said on the button itself.
   const offReason = none ? t(draft.kind === 'key' ? 'acc.p.pickOneKey' : 'acc.p.pickOne') : noPage ? t('acc.p.noPage') : noAddress ? t('acc.p.noAddress') : t('acc.p.continueOff');
-  // The group's ticks: All programs, each program (all of them while All programs is ticked) and Logs.
-  const ticked = [...(draft.all ? [ALL, ...ACCESS_PROGRAMS] : draft.picked), ...(draft.logs ? [LOGS] : [])];
-  // The picked programs stay as they were while All programs is ticked, or as it is unticked (the singles shown ticked
-  // under it were never picked), so unticking it brings back the person's own picks. A new pick goes last: the order
-  // ticked is the order sent.
-  const pick = (next: string[]) => {
-    const all = next.includes(ALL);
-    const picked = all || draft.all ? draft.picked : [...draft.picked.filter((p) => next.includes(p)), ...ACCESS_PROGRAMS.filter((p) => next.includes(p) && !draft.picked.includes(p))];
-    onChange({ ...draft, all, logs: next.includes(LOGS), picked });
+  return { nameError, ready, offReason };
+}
+
+function DraftFooter({ onCancel, onContinue, off, ready, offReason, t }: { onCancel: () => void; onContinue: () => void; off?: string | undefined; ready: boolean; offReason: string; t: T }) {
+  // Cancel closes as the drawer's own close does: a started form asks first.
+  const drawer = useDrawer();
+  return (
+    <InlineActions
+      label={t('acc.p.formActions')}
+      actions={[{ id: 'draft-cancel', label: t('acc.p.cancel'), dismiss: true, onPress: () => (drawer ? drawer.requestClose() : onCancel()) }]}
+      primary={{ id: 'draft-continue', label: t('acc.p.continue'), opens: 'dialog' as const, onPress: onContinue, ...(off !== undefined ? { disabledReason: off } : ready ? {} : { disabledReason: offReason }) }}
+    />
+  );
+}
+
+/** Add person / key form body: name, program scope choice cards (all or chosen programs), and Logs. */
+function DraftForm({ draft, nameError, onChange, t }: { draft: Draft; nameError: string | undefined; onChange: (d: Draft) => void; t: T }) {
+  // Keep ticked programs in the order they were picked (the order sent); switching to All and back restores them.
+  const pickPrograms = (next: string[]) => {
+    const picked = [...draft.picked.filter((p) => next.includes(p)), ...ACCESS_PROGRAMS.filter((p) => next.includes(p) && !draft.picked.includes(p))];
+    onChange({ ...draft, picked });
   };
   return (
-    <>
+    <Stack gap={4}>
       <TextField
         label={t('acc.p.name')}
         description={t(draft.kind === 'person' ? 'acc.p.nameHelpPerson' : 'acc.p.nameHelpKey')}
@@ -384,25 +387,33 @@ function DraftForm({ draft, linkable, taken, onChange, onCancel, onContinue, off
         errorMessage={nameError}
         reserveError
       />
-      <CheckboxGroup label={t('acc.p.programs')} value={ticked} onChange={pick}>
-        <Checkbox value={ALL} label={t('acc.p.all')} description={t('acc.p.allHelp')} />
-        {/* With All programs ticked the single programs are covered (and not sent): shown ticked and locked. */}
-        {ACCESS_PROGRAMS.map((p) => (
-          <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} isDisabled={draft.all} />
-        ))}
-        <Checkbox value={LOGS} label={t('acc.p.logs')} />
-      </CheckboxGroup>
-      <InlineActions
-        label={t('acc.p.formActions')}
-        actions={[{ id: 'draft-cancel', label: t('acc.p.cancel'), dismiss: true, onPress: () => (drawer ? drawer.requestClose() : onCancel()) }]}
-        primary={{ id: 'draft-continue', label: t('acc.p.continue'), opens: 'dialog' as const, onPress: onContinue, ...(off !== undefined ? { disabledReason: off } : ready ? {} : { disabledReason: offReason }) }}
+      <ChoiceCards<'all' | 'some'>
+        label={t('acc.p.programs')}
+        value={draft.all ? 'all' : 'some'}
+        onChange={(v) => onChange({ ...draft, all: v === 'all' })}
+        options={[
+          { value: 'all', name: t('acc.p.all'), line: t('acc.p.allHelp') },
+          {
+            value: 'some',
+            name: t('acc.p.some'),
+            line: t('acc.p.someHelp'),
+            detail: (
+              <CheckboxGroup label={t('acc.p.some')} value={draft.picked} onChange={pickPrograms}>
+                {ACCESS_PROGRAMS.map((p) => (
+                  <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} />
+                ))}
+              </CheckboxGroup>
+            ),
+          },
+        ]}
       />
-    </>
+      <Checkbox label={t('acc.p.logs')} isSelected={draft.logs} onChange={(logs) => onChange({ ...draft, logs })} />
+    </Stack>
   );
 }
 
 /** A new sign-in or key link, shown once: each value in a SecretField, wiped by Done (and by the field's own wipe). */
-function MadeSecret({ c, made, maybe, busy, onDone, t }: { c: Computer; made: Made; maybe: boolean; busy: boolean; onDone: () => void; t: T }) {
+function MadeSecret({ c, made, maybe, onDone, t }: { c: Computer; made: Made; maybe: boolean; onDone: () => void; t: T }) {
   const name = personName(made.group);
   const links = made.kind === 'person' ? [] : made.links.map((p) => {
     const u = programUrl(c, p);
@@ -420,8 +431,6 @@ function MadeSecret({ c, made, maybe, busy, onDone, t }: { c: Computer; made: Ma
       ) : links.map((x) => (x.link ? <SecretField key={x.p} label={t('acc.p.secretKey', { program: t(`acc.p.prog.${x.p}`) })} value={x.link} onWipe={onDone} /> : null))}
       {/* A program with no address has no link to give. */}
       {missing.length > 0 ? <Band size="table" /* noDetails: a program without an address, not a rejection */>{t('acc.p.noLinks', { programs: missing.join(', ') })}</Band> : null}
-      {/* Done waits for the steps still to send, as every other close of the drawer does. */}
-      <InlineActions actions={[]} primary={{ id: 'made-done', label: t('acc.p.secretDone'), onPress: onDone, ...(busy ? { disabledReason: t('acc.change.busy') } : {}) }} />
     </>
   );
 }

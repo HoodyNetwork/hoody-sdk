@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains
+ Manage where your domains point and when they renew.
+ · Domains need your account
+   Domains belong to your account, so they open when you sign in with your
+   account rather than an access key.
+   [Sign out]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

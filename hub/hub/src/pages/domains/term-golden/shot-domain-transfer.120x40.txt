@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ada.dev
+ Computers             │  ada.dev  ● Active
+ Files                 │  Auto-renews Nov 25, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ────────────────────────────────────────────────━━━━━━━━━━───────────────────────────────────
+ Board                 │  ── Transfer · ada.dev ───────────────────────────────────────────────────────────────────────
+ Demo                  │
+ Vault                 │  Transfer lock
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │  Transfer lock                   ● On                                                 [Unlock]
+ Schedules             │  Keep it on to prevent
+ Scripts               │  transfers.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Move to another provider                                              [Get the transfer code]
+ AI                    │  Hoody charges nothing for leaving.
+ VMs                   │
+                       │   1  ┌───────────────────────────────────────────────────────────────────────────────────────┐
+                       │      │ Unlock the domain                                                                     │
+                       │      │ Unlock it above.                                                                      │
+                       │      │ ───────────────────────────────────────────────────────────────────────────────────── │
+                       │      │ Hoody's DNS stops serving this domain when the transfer                [→ Export DNS] │
+                       │      │ completes. Export your records and move your nameservers first.                       │
+Account                │      └───────────────────────────────────────────────────────────────────────────────────────┘
+ Plans & Billing       │   2  Transfer code
+ Referrals             │   3  Start the transfer at your new provider
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

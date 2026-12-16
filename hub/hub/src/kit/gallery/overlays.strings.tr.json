@@ -190,5 +190,9 @@
   "act.connect": "Bağla",
   "btn.browse": "Göz at (920)",
   "browse.title": "Göz atma penceresi",
-  "browse.body": "En geniş açılır panel. Türler bir kenar panelinde, kutular iki sütunda gösterilir (Panodaki Program ekle). Genişlik 920 px, en fazla ekran genişliği kadar. Telefonda ayrı panel olarak açılır."
+  "browse.body": "En geniş açılır panel. Türler bir kenar panelinde, kutular iki sütunda gösterilir (Panodaki Program ekle). Genişlik 920 px, en fazla ekran genişliği kadar. Telefonda ayrı panel olarak açılır.",
+  "btn.pinned": "Bir grup seçin",
+  "pinned.title": "Bir grup seçin",
+  "pinned.list": "Gruplar",
+  "pinned.chosen": "{{name}} seçildi."
 }

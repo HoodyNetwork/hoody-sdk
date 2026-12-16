@@ -1,7 +1,7 @@
 // Vitest: the VMs page over its fixture states. What it draws in each state of the computer, and (the rule that keeps a
 // shared server's computer from being asked for VMs it cannot have) which requests go to the VM program.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VM_DETAIL_SLOTS } from './data';
 import { FX, requestLog } from './fixtures';
 import { POLL_FAST_MS, POLL_SLOW_MS } from './logic';
@@ -42,18 +42,14 @@ describe('the list', () => {
 
   it.each(['shared', 'shared-paid'])('%s server: says VMs need bare metal, shows no VM list, and never asks the VM program', async (state) => {
     await renderPage(page, { state });
-    expect(await screen.findByText(say('st.shared', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(strings['host.server.shared'])).toBeInTheDocument();
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(document.querySelector('#vms-list')).toBeNull();
-    // The list's place says what to do next: never a table, never "no VMs yet".
-    const blocked = document.querySelector('#vms-blocked') as HTMLElement;
-    expect(blocked).not.toBeNull();
-    // The section's notHere state: the kit's empty state (no live region) with the title and the next steps, never a
-    // neutral Band (role status) under the section.
+    // The list's place says what to do next once (no duplicate gate band above it): never a table, never "no VMs yet".
+    const blocked = await waitFor(() => { const el = document.querySelector('#vms-blocked') as HTMLElement | null; expect(el).not.toBeNull(); return el!; }, WAIT);
     expect(within(blocked).getByText(say('blocked.shared.title', { name: 'atlas' }))).toBeInTheDocument();
     expect(within(blocked).getByText(say('blocked.shared.body', { name: 'atlas' }))).toBeInTheDocument();
     expect(within(blocked).queryByRole('status')).toBeNull();
+    expect(screen.getByText(strings['kvm.why.shared'])).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(document.querySelector('#vms-list')).toBeNull();
     expect(screen.queryByText(say('list.empty.title', { name: 'atlas' }))).toBeNull();
     // Long enough for a read to have gone out had one been asked for.
     await new Promise((r) => setTimeout(r, 400));
@@ -62,9 +58,7 @@ describe('the list', () => {
 
   it.each(['computer-stopped', 'computer-expired'])('%s: says so and never asks the VM program', async (state) => {
     await renderPage(page, { state });
-    const key = state === 'computer-stopped' ? 'st.stopped' : 'st.expired';
-    expect(await screen.findByText(say(key, { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(say(state === 'computer-stopped' ? 'blocked.stopped.title' : 'blocked.expired.title', { name: 'atlas' }))).toBeInTheDocument();
+    expect(await screen.findByText(say(state === 'computer-stopped' ? 'blocked.stopped.title' : 'blocked.expired.title', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
     expect(document.querySelector('#vms-blocked')).not.toBeNull();
     await new Promise((r) => setTimeout(r, 400));
     expect(requestLog).toEqual([]);
@@ -100,28 +94,21 @@ describe('the list', () => {
     expect(await screen.findByText('win11', undefined, WAIT)).toBeInTheDocument();
   });
 
-  it('KVM on and not usable inside: says so, as a warning of "This computer"', async () => {
+  it('KVM on and not usable inside: says so in the KVM row of "This computer"', async () => {
     await renderPage(page, { state: 'kvm-not-inside' });
-    expect(await screen.findByText(strings['host.note.notInside'], undefined, WAIT)).toBeInTheDocument();
-    const kvm = screen.queryByRole('switch', { name: strings['kvm.switch'] });
-    // The warning says it, once: never repeated as the switch's help. Without a switch the row shows the state.
-    if (kvm) expect(kvm).not.toHaveAccessibleDescription(strings['host.note.notInside']);
-    else expect(screen.getByText(strings['host.kvm.notInside'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['host.note.notInsidePlain'], undefined, WAIT)).toBeInTheDocument();
   });
 
   it('the VM program does not answer: one state with Check again, no VM list, and no claim that there are none', async () => {
     await renderPage(page, { state: 'unreachable' });
-    expect(await screen.findByText(say('st.unreachable', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    // The notice says why and offers nothing: Check again is said once, in the list's place.
+    // The blocked state says why and offers Check again once, in the list's place (no duplicate gate band).
+    const blocked = await waitFor(() => { const el = document.querySelector('#vms-blocked') as HTMLElement | null; expect(el).not.toBeNull(); return el!; }, WAIT);
+    expect(within(blocked).getByText(say('blocked.unreachable.title', { name: 'atlas' }))).toBeInTheDocument();
+    expect(within(blocked).getByText(say('blocked.unreachable.body', { name: 'atlas' }))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['st.check'] })).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText(say('list.empty.title', { name: 'atlas' }))).toBeNull();
-    expect(screen.getByText(strings['host.server.bare'])).toBeInTheDocument();
-    // The page does not end under "This computer": the list's place says what to do next, with its own Check again.
-    const blocked = document.querySelector('#vms-blocked') as HTMLElement;
-    expect(blocked).not.toBeNull();
-    expect(within(blocked).getByText(say('blocked.unreachable.title', { name: 'atlas' }))).toBeInTheDocument();
-    expect(within(blocked).getByText(say('blocked.unreachable.body', { name: 'atlas' }))).toBeInTheDocument();
+    expect(screen.getByText(strings['host.server.bare'], { exact: false })).toBeInTheDocument();
     const before = asked('caps');
     // The state's own action, inside the section: Check again, named for what it checks.
     await userEvent.click(within(blocked).getByRole('button', { name: strings['blocked.check.name'] }));
@@ -142,9 +129,36 @@ describe('the list', () => {
   it('no VMs: the empty state, by name, with New VM beside its words', async () => {
     await renderPage(page, { state: 'empty' });
     expect(await screen.findByText(say('list.empty.title', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
-    // The empty list carries New VM itself (the header's is far above it); it opens the same drawer.
+    expect(screen.getAllByRole('button', { name: strings['create.open'] })).toHaveLength(1);
     const list = document.querySelector('#vms-list') as HTMLElement;
     await userEvent.click(within(list).getByRole('button', { name: strings['create.open'] }));
+    expect(await screen.findByRole('dialog', { name: say('create.title', { name: 'atlas' }) }, WAIT)).toBeInTheDocument();
+  });
+
+  it('keeps one New VM action when a state filter replaces the empty card', async () => {
+    await renderPage(page, { state: 'empty', path: '/vms?state=running' });
+    await screen.findByText(strings['list.noMatch'], undefined, WAIT);
+    await userEvent.click(screen.getByRole('button', { name: strings['create.open'] }));
+    expect(await screen.findByRole('dialog', { name: say('create.title', { name: 'atlas' }) }, WAIT)).toBeInTheDocument();
+  });
+
+  it('no VMs, then a refresh fails: the stale band replaces the empty card and the header keeps New VM', async () => {
+    // An empty list is read again at the slow pace: the clock is moved on to that read instead of waited for.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await renderPage(page, { state: 'empty-fails-later' });
+      expect(await screen.findByText(say('list.empty.title', { name: 'atlas' }), undefined, WAIT)).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: strings['create.open'] }), 'the empty card owns New VM').toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(POLL_SLOW_MS + 1000);
+      await waitFor(() => expect(asked('vms')).toBe(2), WAIT);
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(screen.queryByText(say('list.empty.title', { name: 'atlas' }))).toBeNull(), WAIT);
+    const news = screen.getAllByRole('button', { name: strings['create.open'] });
+    expect(news, 'exactly one New VM, in the header').toHaveLength(1);
+    expect(document.querySelector('#vms-list')?.contains(news[0]!)).toBe(false);
+    await userEvent.click(news[0]!);
     expect(await screen.findByRole('dialog', { name: say('create.title', { name: 'atlas' }) }, WAIT)).toBeInTheDocument();
   });
 

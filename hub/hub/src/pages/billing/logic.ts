@@ -2,10 +2,11 @@
 // Money rules, keys and the change outcome machines are hub-core's; this file
 // only decides what the page shows. Sentences leave as { k, v } words, never as server prose.
 import { commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
-import { formatDate, formatDateTime, formatStorage } from '@kit/format';
+import { formatDate, formatDateTime, formatMemory, formatStorage } from '@kit/format';
 import { type PaidPlace, placeName } from './plans-regions';
 import type { AiTier, BillingTerm, BonusResult, Key, PlanTerms, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
 import { hubDir, hubLocale } from '@kit/pure';
+import type { T } from './parts/Bits.pure';
 
 const HEX24 = /^[0-9a-f]{24}$/;
 
@@ -397,6 +398,11 @@ export function infoFor(sub: RawSub, idx: Record<string, PlanInfo>): PlanInfo & 
 
 const PAID_NAME = /^paid-[0-9a-f]{24}$/;
 
+/** Whether the server has no user-chosen name yet (a generated `paid-<hex>` name or missing). */
+export function isUnnamedHost(sub: Pick<RawSub, 'server_name'>): boolean {
+  return typeof sub.server_name !== 'string' || !sub.server_name || PAID_NAME.test(sub.server_name);
+}
+
 /** The server's name for a row; a bare machine id shows its last 8 characters only. */
 export function hostLabel(sub: Pick<RawSub, 'server_name' | 'server_id' | 'id'>): string {
   if (typeof sub.server_name === 'string' && sub.server_name)
@@ -415,6 +421,12 @@ export interface SubRow {
   serverId: string | null;
   title: string;
   host: string;
+  /** True when the server has no user-chosen name yet (generated `paid-<hex>` or missing). */
+  unnamed: boolean;
+  /** Raw ISO delete deadline when the server is on hold with a scheduled deletion, else null. */
+  deleteAt: string | null;
+  /** Raw ISO paid-through timestamp when known, else null. */
+  paidThrough: string | null;
   country: string | null;
   /** Where the server is ("Frankfurt, Germany"), from the subscription's own region; null when it names none. */
   place: string | null;
@@ -449,6 +461,18 @@ export interface SubRow {
   upgrade: 'ok' | 'busy' | null;
 }
 
+type HostOf = Pick<SubRow, 'id' | 'host' | 'title' | 'unnamed'>;
+
+/** Readable server name for rows and banners: user-chosen name, or a plan/new-server label until named. Given the rows
+ *  it is shown among, two unnamed servers that would read the same ("Plus server") each add their short id
+ *  ("Plus server #10111216"), so a row, its Pay now and its dialogs never name two servers alike. */
+export function displayHost(r: HostOf, t: T, among?: readonly HostOf[]): string {
+  if (!r.unnamed) return r.host;
+  const base = r.title ? t('subs.unnamedPlan', { plan: r.title }) : t('subs.unnamedServer');
+  const twin = among?.some((o) => o.id !== r.id && o.unnamed && o.title === r.title) ?? false;
+  return twin ? `${base} ${r.host}` : base;
+}
+
 /** Where a subscription's server is, as the API sent it; null when it names no region. */
 export const subPlace = (sub: Pick<RawSub, 'region'> | null | undefined): PaidPlace | null => commerceRules.paidPlace(sub?.region);
 /** The same as words ("Frankfurt, Germany"), or null. */
@@ -472,6 +496,9 @@ export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number =
     serverId: sub.server_id ?? null,
     title: str(info.title, 120),
     host: hostLabel(sub),
+    unnamed: isUnnamedHost(sub),
+    deleteAt: typeof sub.delete_at === 'string' && !Number.isNaN(Date.parse(sub.delete_at)) ? sub.delete_at : null,
+    paidThrough: typeof sub.paid_through === 'string' && !Number.isNaN(Date.parse(sub.paid_through)) ? sub.paid_through : null,
     // The flag is the region's own country when the subscription names its region.
     country: (subPlace(sub)?.country || sub.country) ?? null,
     place: subPlaceName(sub),
@@ -801,8 +828,10 @@ export function planRows(p: RawPlan): SpecRow[] {
   return [...facts.filter((f) => f.id === 'computers'), ...facts.filter((f) => f.id !== 'computers')].map((f): SpecRow => {
     const label = FACT_LABEL[f.id];
     switch (f.id) {
-      // Sizes by the kit's formatStorage, the words the Market uses for the same catalogue (1024 GB reads 1 TB).
+      // Sizes by the kit's formatters, the words the Market uses for the same catalogue: 1,024 GB of memory reads
+      // 1 TB, 1,000 GB of disk reads 1 TB.
       case 'ram':
+        return { id: f.id, label, value: formatMemory(f.value), gb: f.value };
       case 'disk':
         return { id: f.id, label, value: formatStorage(f.value), gb: f.value };
       case 'io':

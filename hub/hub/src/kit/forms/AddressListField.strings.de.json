@@ -1,0 +1,11 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "{{address}} entfernen",
+  "invalidChip": "Keine gültige E-Mail-Adresse",
+  "markedChip": "Markiert: Der Grund steht unter dem Feld",
+  "invalid_one": "{{count}} Adresse ist keine gültige E-Mail-Adresse. Entferne sie und gib sie erneut ein.",
+  "invalid_other": "{{count}} Adressen sind keine gültigen E-Mail-Adressen. Entferne sie und gib sie erneut ein.",
+  "left_one": "{{count}} Adresse wurde weggelassen: Insgesamt ist Platz für {{max}}.",
+  "left_other": "{{count}} Adressen wurden weggelassen: Insgesamt ist Platz für {{max}}.",
+  "full": "Insgesamt ist Platz für {{max}} Adressen."
+}

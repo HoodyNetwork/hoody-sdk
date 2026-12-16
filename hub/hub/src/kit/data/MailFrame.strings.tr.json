@@ -1,0 +1,16 @@
+{
+  "loading": "E-posta yükleniyor…",
+  "slow": "Bu e-postanın yüklenmesi normalden uzun sürüyor.",
+  "failed": "Bu e-posta gösterilemedi",
+  "tryAgain": "Tekrar dene",
+  "openTab": "Yeni sekmede aç",
+  "openFormatted": "Biçimlendirilmiş görünümü yeni sekmede aç",
+  "openFailed": "Bu e-posta yeni sekmede açılamadı",
+  "blocked": "Tarayıcınız yeni sekme açmadı. Bu sayfa için açılır pencerelere izin verip tekrar deneyin.",
+  "fileNote": "Bu Hub dosyası bu e-postanın düz metnini gösterir. Biçimlendirilmiş görünümü yeni bir sekmede açılır.",
+  "noText": "Bu e-postanın düz metin sürümü yok.",
+  "termReason": "Bir e-postanın biçimlendirilmiş görünümü için tarayıcı gerekir.",
+  "termWhat": "biçimlendirilmiş görünüm",
+  "openReady": "E-posta açılmaya hazır.",
+  "openNow": "Aç"
+}

@@ -1,4 +1,6 @@
 {
+  "f.limits": "Quando fermarsi",
+  "f.schedule": "Pianificazione",
   "a.pause": "Pausa",
   "a.resume": "Riprendi",
   "a.runNow": "Esegui ora",

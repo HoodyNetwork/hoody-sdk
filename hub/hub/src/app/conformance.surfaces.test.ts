@@ -168,7 +168,6 @@ const NOT_POPOVER = new Set([
   'shell/CommandPalette.module.css .modal', // the palette is a dialog
   'kit/states/Toast.module.css .toast', // toasts float over the page, not from a trigger
   'kit/states/Toast.module.css .toast[data-focus-visible]',
-  'ask/Ask.module.css .pillWrap > *', // the Ask pill floats over the page
   'app/DevToolbar.module.css .bar', // dev-only toolbar
 ]);
 const BORDER_PROP = /^border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-(?:color|width|style))?$/;
@@ -622,7 +621,7 @@ export function judgeTokens(files: Files): string[] {
   return bad;
 }
 
-/** PlanCard's price type (K-b): display type a page may not set, so only the tokens define it
+/** PlanCard's price type: a display type a page may not set, so only the tokens define it
  *  and only the card's price (`.amount`'s font) reads it. Any other read, in the card file too, is flagged, so a stray
  *  custom property cannot keep the judge quiet while the price uses something else. The read must also be the
  *  effective one: the last `.amount` font shorthand, with no type longhand after it in a `.amount`
@@ -674,9 +673,14 @@ describe('surfaces: the kit draws from the surface tokens', () => {
     for (const f of [...POPOVERS.map(([x]) => x), ...CARDS.map((c) => c.file), 'kit/tokens.css']) expect(REAL[f], f).toBeDefined();
   });
   it('finds the page classes passed to the shared cards (the consumer scan reads the pages)', () => {
-    expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/parts.module.css', 'setupPanel']);
-    expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/home.module.css', 'fitsCard']);
-    expect(CARD_CONSUMERS).toContainEqual(['pages/computers/parts/parts.module.css', 'tileBars']);
+    expect(CARD_CONSUMERS).toContainEqual(['pages/home/parts/parts.module.css', 'loadMore']);
+    expect(CARD_CONSUMERS).toContainEqual(['kit/widgets/IntroPanel.module.css', 'card']);
+    expect(cardConsumers({
+      'pages/demo/view.tsx': `import s from './parts/grid.module.css';
+        <Widget className={s.widget} />
+        <Panel className={s.panel} />
+        <StatTile className={s.tile} />`,
+    })).toEqual(['widget', 'panel', 'tile'].map((cls) => ['pages/demo/parts/grid.module.css', cls]));
   });
   it('every popover draws the one frame', () => expect(judgePopovers(REAL)).toEqual([]));
   it('a focused popover item fills --pop-hover', () => expect(judgeFocused(REAL)).toEqual([]));
@@ -700,7 +704,6 @@ describe('surfaces: the kit draws from the surface tokens', () => {
 // ── Mutants: each override the judges exist for is caught ───────────────────────────────────────────────────────
 const MENU = 'kit/overlays/Menu.module.css';
 const HOME_PARTS = 'pages/home/parts/parts.module.css';
-const HOME_CARD = 'pages/home/parts/home.module.css';
 const withText = (f: string, text: string): Files => ({ ...REAL, [f]: text });
 const append = (f: string, css: string): Files => withText(f, `${REAL[f] ?? ''}\n${css}\n`);
 const replaceIn = (f: string, from: RegExp, to: string): Files => {
@@ -714,7 +717,7 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a popover-like lift outside the registry', judgePopovers, () => ({ ...REAL, 'pages/x/x.module.css': '.menu { border: 1px solid red; box-shadow: var(--sh-pop); }' })],
   ['a comma alternative changes the focused fill', judgeFocused, () => append(MENU, '.item[data-focused], .item[data-selected] { background: var(--hx-hover); }')],
   ['the focused-item rule is deleted', judgeFocused, () => replaceIn(MENU, /\.item\[data-focused\] \{\s*background: var\(--pop-hover\);/, '.item[data-focused] {')],
-  ['dark focus on the 7% selected fill', judgeFocusContrast, () => append('kit/tokens.css', ':root[data-hx-theme="dark"] { --pop-hover: var(--hx-selected); }')],
+  ['dark focus with a low-contrast fill', judgeFocusContrast, () => append('kit/tokens.css', ':root[data-hx-theme="dark"] { --pop-hover: var(--hx-muted); }')],
   ['a later copy of the divider selector removes it', judgeDividers, () => append(DT, '.table:not(.list) .tr > td:not(.tdCheck) + td:not(.tdActions) { background-image: none; }')],
   ['the divider rule is deleted', judgeDividers, () => replaceIn(DT, /background-image: linear-gradient\(var\(--col-line\), var\(--col-line\)\);/, '')],
   ['a page draws its own cell divider', judgeDividers, () => ({ ...REAL, 'pages/x/x.module.css': '.grid td + td { border-left: 1px solid red; }' })],
@@ -726,16 +729,16 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a page colours a marked card frame by the mark', judgeCards, () => ({ ...REAL, 'pages/x/x.module.css': '.x[data-card-cut] { border-color: blue; }' })],
   ['a warn card colours its frame past the corner edge', judgeCards, () => replaceIn(LAY, /(\.panelWarn \{[^}]*?)border-color: var\(--card-edge\);/, '$1border-color: var(--hx-warn-fill);')],
   ['a warn card loses its edge colour', judgeCards, () => replaceIn(LAY, /\.panelWarn \{\s*--card-edge: var\(--hx-warn-fill\);/, '.panelWarn {')],
-  ['a page Widget colours its frame past the corner edge', judgeCards, () => append(HOME_PARTS, '.setupPanel { border-color: var(--hx-warn-fill); }')],
+  ['a page Widget colours its frame past the corner edge', judgeCards, () => append(HOME_PARTS, '.loadMore { border-color: var(--hx-warn-fill); }')],
   ['a narrow settings summary goes back to static', judgeCards, () => append(LAY, '@media (width < 600px) { .hasWide .settingsSummaryCard { position: static; } }')],
   ['a card row hides its overflow again', judgeCards, () => append(DT, '.cards .tr { overflow: hidden; }')],
-  ['a page card class goes back to static', judgeCards, () => replaceIn(HOME_PARTS, /(\.askCard \{\s*)min-height: 0;/, '$1position: static;\n  min-height: 0;')],
-  ['a page card class hides its overflow', judgeCards, () => replaceIn(HOME_CARD, /(\.fitsCard \{\s*)min-height: 0;/, '$1overflow: hidden;\n  min-height: 0;')],
+  ['a page card class goes back to static', judgeCards, () => append(HOME_PARTS, '.loadMore { position: static; }')],
+  ['a page card class hides its overflow', judgeCards, () => append(HOME_PARTS, '.loadMore { overflow: hidden; }')],
   // A base-row rule reaches card rows without spelling.cards, and
   // !important or a CSS-wide keyword still computes static.
   ['a base row rule puts card rows back to static', judgeCards, () => append(DT, '.tr { position: static; }')],
   ['a table row rule puts card rows back to static', judgeCards, () => append(DT, '.table .tr { position: static; }')],
-  ['a page card class goes static with !important', judgeCards, () => replaceIn(HOME_PARTS, /(\.setupPanel \{\s*)min-height: 0;/, '$1position: static !important;\n  min-height: 0;')],
+  ['a page card class goes static with !important', judgeCards, () => append(HOME_PARTS, '.loadMore { position: static !important; }')],
   ['a base row rule unsets the card row position', judgeCards, () => append(DT, '.tr { position: unset; }')],
   ['a cut card that holds no table hides its overflow', judgeCards, () => append(LAY, '.panel:not(:has(table)) { overflow: hidden; }')],
   // An exemption needs a proof the box is uncut; relational arguments name no presentation.
@@ -748,7 +751,7 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a page class given to a Widget colours its frame', (f) => judgeCards(f, [['pages/x/x.module.css', 'tone']]), () => ({ ...REAL, 'pages/x/x.module.css': '.tone { border: 1px solid red; }' })],
   ['an @media copy strips a settings card', judgeCards, () => append(LAY, '@media (width < 600px) { .settingsSection { padding: 0; background: transparent; } }')],
   ['a context rule re-pads a card cell', judgeCards, () => append(DT, '.cards .tr > .cardCell { padding-inline: 0; }')],
-  // K-b: the price type stays PlanCard's.
+  // The price type stays PlanCard's.
   ['a page sets its own price in the price type', judgePriceType, () => ({ ...REAL, 'pages/x/x.module.css': '.price { font: var(--t-price); }' })],
   ['a page redefines the price type', judgePriceType, () => ({ ...REAL, 'pages/x/x.module.css': ':root { --t-price: 300 40px/44px serif; }' })],
   ['PlanCard stops reading the price type', judgePriceType, () => replaceIn(PLAN_CARD, /font: var\(--t-price\);/, 'font: var(--t-display);')],

@@ -1,0 +1,231 @@
+.workspace {
+  --card-track-min: max(310px, calc((100% - 2 * var(--sp-3)) / 3));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  container: projects / inline-size;
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: var(--sp-1) var(--sp-2);
+}
+
+.point {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--sp-3);
+  padding-inline: var(--sp-5);
+}
+
+.point + .point {
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
+}
+
+.explanation {
+  display: grid;
+  gap: var(--sp-1);
+  font: var(--t-body);
+  color: var(--hx-ink);
+}
+
+.explanation > :first-child {
+  font-weight: var(--fw-semibold);
+}
+
+@container projects (width < 760px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+
+  .point {
+    padding-inline: var(--sp-1);
+  }
+
+  .point + .point {
+    border-inline-start: 0;
+  }
+
+  .explanation {
+    gap: 0;
+  }
+}
+
+.card {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.face {
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  white-space: normal;
+}
+
+.cardHeadBand,
+.summary,
+.machine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.cardHeadBand {
+  padding: var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-inline-size: 0;
+  font: var(--t-body);
+  color: var(--hx-ink);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.identity .name,
+.workspace .shortcut {
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+  font: var(--t-body);
+  font-weight: var(--fw-semibold);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cardHeadBand .name {
+  font: var(--t-group);
+}
+
+.nameLine .first {
+  text-decoration-style: dotted;
+}
+
+.projectName {
+  font-weight: inherit;
+}
+
+.identity .name:not(:hover, :focus-visible),
+.workspace .shortcut:not(:hover, :focus-visible) {
+  text-decoration: none;
+}
+
+.machines,
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.summary {
+  flex-wrap: wrap;
+  min-block-size: var(--ctl-h-sm);
+  padding-block-end: var(--sp-2);
+  font-weight: var(--fw-semibold);
+}
+
+.machine {
+  min-block-size: var(--sp-7);
+}
+
+.machine + .machine {
+  border-block-start: var(--bw) solid var(--hx-line-2);
+}
+
+.computer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.more {
+  align-self: flex-start;
+  padding-block-start: var(--sp-1);
+}
+
+.empty {
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  text-align: center;
+}
+
+.access {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-table-head-bg);
+}
+
+.access .shortcut {
+  justify-content: space-between;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.access .shortcut + .shortcut {
+  padding-inline-end: var(--sp-5);
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.access .shortcut:hover {
+  background: var(--hx-hover);
+}
+
+.access .shortcut:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font: var(--t-body);
+}
+
+.fact > :last-child {
+  font-weight: var(--fw-semibold);
+}
+
+@container projects (width < 520px) {
+  .cardHeadBand,
+  .machines {
+    padding-block: var(--sp-2);
+  }
+
+  .summary {
+    padding-block-end: var(--sp-1);
+  }
+
+  .details {
+    gap: 0;
+  }
+}

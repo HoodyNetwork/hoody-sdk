@@ -3,11 +3,13 @@
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
  Bots                  │
- Board                 │  ✗ Couldn't load your referral program.
- Demo                  │    The server had a problem. Try again in a moment.
- Vault                 │
-                       │    [Try again]
-On this computer       │    ▸ Details
+ Email                 │  ✗ Couldn't load your referral program.
+ Domains               │    The server had a problem. Try again in a moment.
+ Board                 │
+ Demo                  │    [Try again]
+ Vault                 │    ▸ Details
+                       │
+On this computer       │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On this computer       │    ▸ Details
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

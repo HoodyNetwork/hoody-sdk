@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                          [+ Connect an account]
- Board                 │  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
- Demo                  │
- Vault                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
-                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Programs              │  │ Now using                                                                             │█
- Schedules             │  │ Claude Sonnet                                                                         │█
- Scripts               │  │                                                                                       │█
- Logs                  │  │ │ ! Claude Sonnet needs a key from Anthropic    Connect Anthropic   [Use Hoody Free]  │█
- Tunnels               │  │ │   before it can answer.                                                             │█
- Notes                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
-▌AI                    │
- VMs                   │  ── Default model ────────────────────────────────────────────────────────────────────────
-                       │  The model your AI helper and your Bots use unless told otherwise.
-Account                │  ─────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  AI helper and tasks             Claude Sonnet  Needs a key                       [Change]
- Keys and tokens       │  The model for chat and
- API                   │  everyday work on this
- Notifications      26 │  computer.
- Account               │
-                       │  Bots                            Hoody Free  Included                             [Change]
- + Rent servers        │  Bots follow the default.
- Guide                 │
- Support               │
+ Email               3 │  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
+ Domains               │
+ Board                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
+                       │  The model your AI helper and your Bots use unless told otherwise.                        █
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │                                                                                           █
+ Schedules             │  AI helper and tasks                                                                      █
+ Scripts               │  Claude Sonnet needs a key from Anthropic before it can answer.                           █
+ Logs                  │  Claude Sonnet ● Needs a key                  Connect Anthropic  [Use Hoody Free] [Change]█
+ Tunnels               │                                                                                           ▀
+ Notes                 │  Bots                            Hoody Free  Included                             [Change]
+▌AI                    │  Bots follow the default.
+ VMs                   │
+                       │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                          2 accounts  [↻ Refresh]
                        │
-                       │    Provider         How it connects                Status           Used by
-                       │    H Hoody AI       Included with Hoody            ● Ready          2 Bots
-                       │    O OpenAI         Your key                       ● Ready          1 Bot                ⋯
+Account                │    Provider                 How it connects         Status               Used by
+ Plans & Billing       │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Referrals             │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Account               │  Use your own Claude plan through Claude Code on this computer.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  Claude Code on this computer    [Open a terminal to install] Do it myself
+ Support             2 │  Claude Code is not installed
                        │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

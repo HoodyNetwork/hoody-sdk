@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Launch an app                                                                        [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ Category: All
- Board                 │
- Demo                  │                                                       8 apps  [Search sources ▾]  [↻ Refresh]
- Vault                 │                                                                                              █
-                       │ ▾ On this computer · 1                                                                       █
-On atlas ▾             │   ( )   jupyter-notebook Jupyter notebook server, a terminal-based tool                     ⋯█
-▌Programs              │         · On this computer · Terminal                                                        █
- Schedules             │                                                                                              █
- Scripts               │ ▾ Ready to install · 1                                                                       █
- Logs                  │   ( )   JupyterLab Notebooks in the browser                                                 ⋯█
- Tunnels               │         · Ready to install · Web                                                             █
- Notes                 │                                                                                              █
- AI                    │ ▾ Other sources · 6                                                                          █
- VMs                   │   ( )   jupyter Multi-user version of the Jupyter notebook, a command-line tool             ⋯█
-                       │         · Nix · Terminal                                                                     █
-Account                │                                                                                              █
- Plans & Billing       │   ( )   jupyter Jupyter notebooks, a command-line tool                                      ⋯█
- Referrals             │         · pkgx · Terminal                                                                    █
- Keys and tokens       │                                                                                              █
- API                   │   ( )   jupyterlab Jupyter lab environment notebook server extension                         █
- Notifications      26 │         · Nix · Might be a tool                                                              █
- Account               │                                                                                              █
-                       │   ( )   jupyter-core Base package on which Jupyter projects rely, a library                  █
- + Rent servers        │         · Nix · Not an app                                                                   █
- Guide                 │                                                                                              █
- Support               │   ( )   jupyter/base-notebook Base image for Jupyter notebooks                              ⋯█
-                       │         · Docker · Terminal                                                                  █
-                       │                                                                                              █
-                       │   ( )   jupytext-nvim Vim plugin for jupyter notebooks                                       █
-                       │         · Nix · Not an app                                                                   █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │ [Hide libraries and plugins] Install from GitHub                                             █
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Pick an app to open.                                                      [Cancel]   Open app
+ Computers             │ Start a program on atlas. It opens in a window, a terminal or a web page.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ │ / jupyter                                 ×   [All categories ▾]
+ Domains               │
+ Board                 │ 8 apps                                                    [Search sources ▾] [Refresh results]
+ Demo                  │
+ Vault                 │ ▾ On this computer · 1
+                       │   ( )   J jupyter-notebook                                                                   ⋯
+On atlas ▾             │           Terminal · Jupyter notebook server, a terminal-based tool
+▌Programs              │
+ Schedules             │ ▾ Ready to install · 1
+ Scripts               │   ( )   J JupyterLab                                                                         ⋯
+ Logs                  │           Web · Notebooks in the browser
+ Tunnels               │
+ Notes                 │ ▾ Other sources · 6
+ AI                    │   ( )   J jupyter                                                                            ⋯
+ VMs                   │           Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
+                       │
+                       │   ( )   J jupyter                                                                            ⋯
+                       │           pkgx · Terminal · Jupyter notebooks, a command-line tool
+                       │
+                       │   ( )   J jupyterlab                                                       · Might be a tool
+                       │           Nix · Choose in Options · Jupyter lab environment notebook server extension
+Account                │
+ Plans & Billing       │   ( )   J jupyter-core                                                      · Not an app
+ Referrals             │           Nix · Choose in Options · Base package on which Jupyter projects rely, a library
+ Keys and tokens       │
+ API                   │   ( )   J jupyter/base-notebook                                                              ⋯
+ Notifications      26 │           Docker · Terminal · Base image for Jupyter notebooks
+ Account               │
+                       │   ( )   J jupytext-nvim                                                     · Not an app
+ + Rent servers        │           Nix · Choose in Options · Vim plugin for jupyter notebooks
+ Guide                 │
+ Support             2 │
+                       │ [Hide libraries and plugins] Install from GitHub
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

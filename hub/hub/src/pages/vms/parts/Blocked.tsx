@@ -1,7 +1,7 @@
 // Where the VM list (or the images) would be while they cannot be shown at all (parts/gate.ts): the section keeps its
 // place and title, and its state is notHere: the kit's small empty state says what is missing, then the next steps,
-// with the one action that helps. The page's notice above it carries the reason and its Details, and no action: the
-// next step is said once, here. This section never claims the list is empty.
+// with the one action that helps. Where the computer's answer has Details, the page's notice above it carries the
+// reason with them, and no action: the next step is said once, here. This section never claims the list is empty.
 import { AnatomySection, useStrings, type IconName } from '@kit';
 import strings from '../strings.en.json';
 import type { Gate } from './gate';
@@ -22,6 +22,7 @@ export function Blocked({ gate, what, name, kvmOff }: { gate: Gate; what: 'vms' 
     <AnatomySection
       id={what === 'images' ? 'vms-images-blocked' : 'vms-blocked'}
       title={t(what === 'images' ? 'images.title' : 'list.title')}
+      headless
       state={{
         kind: 'notHere',
         icon: ICON[kind],

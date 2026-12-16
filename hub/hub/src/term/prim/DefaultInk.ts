@@ -4,7 +4,9 @@ import { createContext, createElement, useContext, type ReactElement, type React
 import type { Colour } from './tokens';
 
 const Ctx = createContext<Colour | null>(null);
+/** Reads the inherited text colour. */
 export const useDefaultInk = (): Colour | null => useContext(Ctx);
+/** Supplies a colour to descendants without their own text colour. */
 export function DefaultInk({ colour, children }: { colour: Colour; children?: ReactNode }): ReactElement {
   return createElement(Ctx.Provider, { value: colour }, children);
 }

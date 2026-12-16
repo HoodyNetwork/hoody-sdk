@@ -2,7 +2,7 @@
  Files
  The folders on your computers.
  ✗ Couldn't load your computers
-   Files needs the list of your computers. Try again.
+   Files needs the list of your computers.
    [Try again]
    ▸ Details
 

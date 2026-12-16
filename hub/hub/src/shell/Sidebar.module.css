@@ -1,28 +1,38 @@
-/* Sidebar: 240 expanded (200-360 by its edge handle, remembered), 56 rail, 280 phone drawer. */
+/* Sidebar: 240 expanded (200–360), 56 rail. More uses the phone drawer. */
 .sidebar {
   /* The Collapse / Expand holder's side (below), also the touch rail's band for it under the brand row. */
   --collapse-size: max(var(--ctl-h-xs), var(--touch-min));
 
-  /* "Fluid fit": rows follow the window height so every item, the foot included, is in the window
-     from 700 to 1080 px tall; 5 px above and below each block line and 18 px block labels. A touch screen
-     keeps its 44 px rows and 24 px labels (below). rows is --nav-rows, the rows Sidebar.tsx draws.
-     The height left for rows is 100vh less 126 px of fixed chrome (brand 48, groups padding 8, two block lines 22,
-     labels 37, foot line 11) less the 1 px dashed line of every row after a block's first (rows - 4, four blocks):
-     (100vh - 122px) / rows - 1px. The floor is that height at 700 px, at most 24 px. A fifth block changes 126. */
-  --nav-item-h: clamp(
-    min(24px, calc(578px / var(--nav-rows, 23) - 1px)),
-    calc((100vh - 122px) / var(--nav-rows, 23) - 1px),
-    40px
-  );
-  --nav-label-h: 18px;
-  --nav-label-hit: 24px; /* the "On <computer>" switch's hit height (below) */
-  --nav-block-gap: 5px;
+  /* The links share the height remaining after two headers, two group gaps, the
+     groups and footer padding, and the frame and footer borders. */
+  --nav-pad: var(--sp-2);
+  --rule-space: calc(var(--sp-1) + var(--sp-half));
+  --nav-gap: calc(2 * var(--rule-space) + var(--bw));
+  --nav-heading: var(--ctl-h-compact);
+  --nav-label: var(--ctl-h-xs);
+  --nav-space: calc(4 * var(--nav-pad) + 2 * var(--nav-gap) + 3 * var(--bw) + var(--nav-switch-height, var(--nav-heading)) + var(--nav-label));
+  --nav-room: calc(100dvh - var(--shell-notice-h, 0px) - var(--topbar-h) - var(--nav-space));
+  --nav-min: max(var(--touch-min), var(--sp-6) + var(--sp-half));
+  --nav-fit: var(--nav-rows, 26);
+  --nav-item-h: max(var(--nav-min), min(var(--nav-room) / var(--nav-fit), var(--sp-8)));
+
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  border-inline-end: var(--bw) solid var(--hx-panel-line);
+  block-size: 100%;
+  min-block-size: 0;
+  --hx-scroll-thumb: var(--nav-muted);
+  --hx-scroll-thumb-hover: var(--nav-muted);
+
+  border-inline-end: var(--bw) solid var(--nav-rule);
   background: var(--hx-sidebar);
+}
+
+/* On short screens share the space between as many complete rows as fit.
+   Older browsers keep the minimum row height and the same scrolling list. */
+@supports (opacity: round(down, 2px / 1px, 1)) {
+  .sidebar {
+    --nav-fit: clamp(1, round(down, var(--nav-room) / var(--nav-min), 1), var(--nav-rows, 26));
+  }
 }
 
 /* The collapse button and the resize handle sit on the end edge; the drawer has neither. */
@@ -30,35 +40,22 @@
   position: relative;
 }
 
-/* Collapse / expand: the kit's small icon button on the edge just under the brand line (level with the brand, its
-   outer half would sit under the top bar, which stacks above the sidebar). This wrapper only places it and shows it
-   while the pointer is on the sidebar or the button has focus, always on a touch screen (no hover there). Its size
-   follows the button's: the small control height with a mouse, a touch screen's --touch-min; its middle on the edge.
-   The holder takes that size itself (the button is drawn small, its press reaches the holder's edges), so placing it by
-   its size puts the button where it is measured. */
+/* Keep the toggle with the brand, clear of the page and the resize handle.
+   A folded rail has room for one icon, so Expand gets its own row. */
 .collapse {
   position: absolute;
   inline-size: var(--collapse-size);
   block-size: var(--collapse-size);
-  inset-block-start: calc(var(--topbar-h) + 8px);
-  inset-inline-end: calc(var(--collapse-size) / -2);
+  inset-block-start: calc((var(--topbar-h) - var(--collapse-size)) / 2);
+  inset-inline-end: var(--sp-4);
   z-index: var(--z-raised);
   display: grid;
   place-items: center;
-  opacity: 0;
-  transition: opacity var(--dur-hover) linear;
 }
 
-.sidebar:hover .collapse,
-.collapse:focus-within,
-.collapse:hover {
-  opacity: 1;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .collapse {
-    opacity: 1;
-  }
+.rail .collapse {
+  inset-block-start: calc(var(--topbar-h) + var(--sp-1));
+  inset-inline-end: calc((100% - var(--collapse-size)) / 2);
 }
 
 /* A touch screen: the button (--touch-min) sits in the brand row, at its end, not on the edge, so it shares no row's
@@ -69,23 +66,6 @@
     inset-block-start: calc((var(--topbar-h) - var(--collapse-size)) / 2);
     inset-inline-end: var(--sp-1);
   }
-
-  .rail .brand {
-    margin-block-end: var(--collapse-size);
-  }
-
-  .rail .collapse {
-    inset-block-start: var(--topbar-h);
-    inset-inline-end: calc((100% - var(--collapse-size)) / 2);
-  }
-}
-
-/* Touch targets never shrink (tokens.css): the fluid rows are for a fine pointer only. */
-@media (pointer: coarse) {
-  .sidebar {
-    --nav-item-h: var(--sidebar-item-h);
-    --nav-label-h: 24px;
-  }
 }
 
 .brand {
@@ -93,121 +73,155 @@
   flex: none;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--topbar-h);
+  block-size: var(--topbar-h);
   padding-inline: var(--sp-5);
+  border-block-end: var(--bw) solid var(--nav-rule);
 }
 
-.logo {
+.brand .logo {
   flex: none;
-  color: var(--hx-ink);
-}
-
-.brandText {
-  font-family: var(--font-head);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
-  white-space: nowrap;
-}
-
-.brandHub {
-  color: var(--hx-muted);
-  font-weight: var(--fw-medium);
+  color: var(--nav-ink);
 }
 
 .groups {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
-  padding: var(--sp-1) var(--sp-2);
+  min-block-size: 0;
+  margin-block: var(--nav-pad);
+  padding-inline: var(--sp-2);
   overflow: hidden auto;
+  gap: var(--nav-gap);
 }
 
-.group + .group {
-  margin-block-start: var(--nav-block-gap);
-  padding-block-start: var(--nav-block-gap);
-  border-block-start: var(--bw) solid var(--hx-nav-line);
+.group {
+  position: relative;
+  flex: none;
 }
 
-/* The Account block sits at the bottom of the groups, just above the foot's
-   line, and the free space goes between the top blocks and it. When the groups overflow (a short window) the auto
-   margin is 0 and Account simply follows On <computer> in the one scrolling list: nothing sticks or overlaps. The
-   block before it keeps its 5 px above the line (flex margins do not collapse). Rail and drawer alike. */
-.group.account {
+/* Centre both hairlines in their gaps. The rail already has matching dividers. */
+.sidebar:not(.rail) .group + .group::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(100% + var(--rule-space) + var(--frame-width, 0px));
+  block-size: var(--bw);
+  background: var(--nav-rule);
+}
+
+/* Leave spare room above Account on every layout. When the list overflows,
+   the auto margin falls to zero and Account scrolls with the other groups. */
+.account {
   margin-block-start: auto;
-}
-
-.group:has(+ .account) {
-  margin-block-end: var(--nav-block-gap);
 }
 
 .groupLabel {
   display: flex;
   align-items: center;
-  height: var(--nav-label-h);
-  overflow: hidden;
+  gap: var(--sp-2);
+  min-block-size: var(--nav-label);
   padding-inline: var(--sp-3);
-  color: var(--hx-faint);
+  color: var(--nav-muted);
   font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-overflow: ellipsis;
+  letter-spacing: var(--tracking-label);
   text-transform: var(--case-caps);
-  white-space: nowrap;
 }
 
-/* "On <computer>" as a button: same look as the label, ink on hover, a chevron at its right on
-   hover and keyboard focus, and always on a touch screen, which has no hover. The label is 18 px tall; the
-   switch keeps a 24 px hit area, reaching up into the block line's 5 px spacing above it (nothing to press there) and
-   never over the line itself or the first row: the box is pulled up 5 px (the line's width less than the 6 px it
-   grows), so its top, and its focus ring, start just under the line and its label sits 1 px lower than a static one.
-   On a coarse pointer the label is 24: no growth, and the 1 px. */
+.groupLabel::after {
+  flex: 1;
+  block-size: var(--bw);
+  background: var(--nav-rule);
+  content: '';
+}
+
+.attention {
+  margin-inline-start: auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--t-small);
+  color: var(--nav-muted);
+}
+
+.attention::before {
+  display: inline-block;
+  inline-size: var(--gap-dot);
+  block-size: var(--gap-dot);
+  margin-inline-end: var(--sp-1);
+  vertical-align: middle;
+  border-radius: var(--r-round);
+  background: currentcolor;
+  content: '';
+}
+
+.current .attention {
+  color: inherit;
+}
+
+.machine {
+  --frame-width: var(--bw);
+  --nav-ground: color-mix(in srgb, var(--hx-card) 50%, var(--hx-sidebar));
+
+  border: var(--bw) solid var(--nav-rule);
+  background: var(--nav-ground);
+}
+
 .groupSwitch {
-  position: relative;
-  width: 100%;
-  height: var(--nav-label-hit);
-  margin-block-start: calc(var(--nav-label-h) - var(--nav-label-hit) + var(--bw));
-  padding-block-start: calc(var(--nav-label-hit) - var(--nav-label-h));
-  gap: var(--sp-1);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: max(var(--nav-heading), var(--touch-min));
+  inline-size: 100%;
+  padding-inline: var(--sp-3);
   border: 0;
-  border-radius: var(--r-1);
+  border-block-end: var(--bw) solid var(--nav-rule);
+  color: var(--nav-ink);
   background: transparent;
-  cursor: pointer;
-  outline: none;
   text-align: start;
+  font: var(--t-group);
+  outline: none;
+}
+
+button.groupSwitch {
+  cursor: pointer;
 }
 
 .groupSwitchText {
-  min-width: 0;
+  flex: 1;
+  min-inline-size: 0;
+  padding-block: var(--sp-1);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.groupSwitchText[data-compact] {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.machineIcon {
+  position: relative;
+  display: inline-flex;
+}
 
-.groupSwitchIcon {
-  flex: none;
-  margin-inline-start: auto;
-  opacity: 0;
+.live {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: calc(-1 * var(--sp-half));
+  background: var(--hx-ok);
+  border-radius: var(--r-round);
+  inline-size: var(--gap-dot);
+  block-size: var(--gap-dot);
+  outline: var(--bw-2) solid var(--nav-ground);
 }
 
 .groupSwitch[data-hovered] {
-  color: var(--hx-ink);
-}
-
-.groupSwitch[data-hovered] .groupSwitchIcon,
-.groupSwitch[data-focus-visible] .groupSwitchIcon {
-  opacity: 1;
+  background: var(--nav-hover);
 }
 
 .groupSwitch[data-focus-visible] {
   box-shadow: var(--focus-ring-inset);
-}
-
-@media (hover: none) {
-  .groupSwitch .groupSwitchIcon {
-    opacity: 1;
-  }
 }
 
 .list {
@@ -219,36 +233,20 @@
   list-style: none;
 }
 
-/* A dashed line between neighbours; the fills stay on the link. No padding around each item (the row
-   height carries the room), and the dashed lines hide at 900 px tall or less:
-   transparent, so the 1 px stays and no row moves. */
-.list > li {
-  padding-block: 0;
-}
-
-.list > li + li {
-  border-block-start: var(--bw) dashed var(--hx-nav-line-item);
-}
-
-@media (height <= 900px) {
-  .list > li + li {
-    border-block-start-color: transparent;
-  }
-}
-
 .item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  width: 100%;
-  height: var(--nav-item-h);
+  gap: var(--sp-3);
+  inline-size: 100%;
+  min-block-size: var(--nav-item-h);
   padding: 0 var(--sp-3);
   border: 0;
   border-radius: var(--r-1);
   background: transparent;
-  color: var(--hx-muted);
-  font-size: var(--fs-md);
+  color: var(--nav-text);
+  isolation: isolate;
+  font: var(--t-group);
   font-weight: var(--fw-medium);
   text-align: start;
   text-decoration: none;
@@ -257,87 +255,154 @@
   outline: none;
 }
 
+/* Only the hover wash fades. The link's own background, label and icon switch
+   together, even when the old current row is still under the pointer. */
+.item:not(.current, .upgrade)::after {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-thumb);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  transition: background-color var(--dur-hover) var(--ease-out);
+}
+
+.item:not(.current, .upgrade)[data-hovered]::after {
+  background: var(--nav-hover);
+}
+
 .item[data-hovered] {
-  background: var(--hx-hover);
-  color: var(--hx-ink);
+  color: var(--nav-ink);
   text-decoration: none;
 }
 
+.item:not(.current, .upgrade)[data-pressed]::after {
+  background: var(--nav-hover);
+  transition: none;
+}
+
 .item[data-pressed] {
-  background: var(--hx-press);
+  color: var(--nav-ink);
 }
 
 .item[data-focus-visible] {
   box-shadow: var(--focus-ring-inset);
 }
 
-/* Current page: the accent fill, as the website's docs sidebar (rather than a neutral
-   current). Ink text on the accent in both themes. */
+/* The current row keeps its yuzu edge: in light a white plate with a hairline (--nav-pick-line), in dark and charcoal
+   the smoke plate with none. Only Upgrade gets a filled yuzu plate. */
 .current,
-.current[data-hovered] {
-  background: var(--hx-acc);
-  color: var(--hx-acc-text-on);
-  font-weight: var(--fw-semibold);
-}
-
-/* A press on the current row (a touch has no hover) keeps the accent, pressed deeper, and its ink: the neutral press
-   overlay of .item[data-pressed] would put the dark accent ink on a dark ground in the dark theme. */
+.current[data-hovered],
 .current[data-pressed] {
-  background: var(--hx-acc-press);
-  color: var(--hx-acc-text-on);
+  background: var(--nav-pick);
+  color: var(--nav-pick-ink);
+  font-weight: var(--fw-bold);
 }
 
-/* Over the accent fill the inset ring alone is too faint (dark theme): an ink line inside it keeps it visible. */
-.current[data-focus-visible] {
-  box-shadow: var(--focus-ring-inset), inset 0 0 0 4px var(--hx-acc-text-on);
+/* One class, so the focus ring (.item[data-focus-visible]) replaces it. */
+.current {
+  box-shadow: inset 0 0 0 var(--bw) var(--nav-pick-line);
 }
 
-/* Chalk in the light theme makes the accent white, about 1.2:1 on the sidebar: the accent marks take a line in the
-   muted mark grey, about 3:1 on it (chalk's own edge grey is 1.5:1). Not while focus shows its own
-   ring and ink line. */
-:global(:root[data-hx-hl="chalk"]:not([data-hx-theme="dark"])) .current:not([data-focus-visible]),
-:global(:root[data-hx-hl="chalk"]:not([data-hx-theme="dark"])) .railDot.needs {
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-muted-fill);
+.current,
+.upgrade {
+  --nav-angle: 315deg;
+
+  border-radius: var(--r-0);
 }
 
-/* "Rent servers": a soft tint of the accent with its edge (both themes and every highlight define them), ink text,
-   nothing moving. Hover fills the full soft tint, pressing deepens it toward the edge color (after hover, so a held
-   press shows), and focus keeps the shared ring. */
-.rentRow {
-  margin-block-end: 0;
+:is(.current, .upgrade):dir(rtl) {
+  --nav-angle: 45deg;
 }
 
-.rent {
-  background: color-mix(in srgb, var(--hx-acc-soft) 60%, transparent);
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-acc-edge);
-  color: var(--hx-ink);
+/* Paint the cut in the sidebar ground. The button and its focus ring stay whole. */
+:is(.current, .upgrade)::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: var(--btn-cut);
+  block-size: var(--btn-cut);
+  background: linear-gradient(var(--nav-angle), var(--nav-ground, var(--hx-sidebar)) 50%, transparent 50%);
+  pointer-events: none;
 }
 
-.rent[data-hovered] {
-  background: var(--hx-acc-soft);
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-acc-edge);
-  color: var(--hx-ink);
+.current::before,
+.upgrade[aria-current='page']::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--bw-notice);
+  background: var(--nav-pick-bar);
+  content: '';
+  pointer-events: none;
 }
 
-.rent[data-pressed] {
-  background: color-mix(in srgb, var(--hx-acc-soft) 75%, var(--hx-acc-edge));
+.upgrade[aria-current='page']::before {
+  background: var(--nav-rent-ink);
 }
 
-.rent[data-focus-visible] {
-  box-shadow: var(--focus-ring-inset);
+.current .itemIconWrap,
+.upgrade .itemIconWrap {
+  color: inherit;
 }
 
 .itemIconWrap {
   position: relative;
   display: inline-flex;
+  justify-content: center;
+  flex: 0 0 var(--icon-md);
+  color: var(--nav-muted);
+}
+
+.item[data-hovered] .itemIconWrap {
+  color: var(--nav-ink);
+}
+
+.current[data-hovered] .itemIconWrap,
+.upgrade[data-hovered] .itemIconWrap {
+  color: inherit;
+}
+
+.rentArrow {
+  margin-inline-start: auto;
   flex: none;
 }
 
-/* The count at the item's end (the kit CountBadge inside): neutral for unread, accent for "needs you". Placement only. */
+.rent:not(.current) {
+  color: var(--nav-ink);
+}
+
+.upgrade,
+.upgrade[aria-current='page'] {
+  background: var(--nav-rent-bg);
+  box-shadow: inset 0 0 0 var(--bw) var(--nav-rent-line);
+  color: var(--nav-rent-ink);
+  font-weight: var(--fw-bold);
+}
+
+.upgrade:not([aria-current='page']):is([data-hovered], [data-pressed]) {
+  background: var(--nav-rent-bg-hover);
+  box-shadow: inset 0 0 0 var(--bw) var(--nav-rent-line-hover);
+  color: var(--nav-rent-ink);
+}
+
+.item.upgrade[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset), inset 0 0 0 var(--bw-notice) var(--nav-rent-ink);
+}
+
 .count {
   display: inline-flex;
   flex: none;
   margin-inline-start: auto;
+  --count-bg: var(--nav-count-bg);
+  --count-ink: var(--nav-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.current .count {
+  --count-bg: var(--nav-pick-count-bg);
+  --count-ink: var(--nav-pick-ink);
 }
 
 /* In the rail the count becomes an 8 px dot on the icon. */
@@ -346,56 +411,64 @@
   position: absolute;
   inset-block-start: -3px;
   inset-inline-end: -4px;
-  width: 8px;
-  height: 8px;
-  border: var(--bw-2) solid var(--hx-sidebar);
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border: var(--bw-2) solid var(--nav-ground, var(--hx-sidebar));
   border-radius: var(--r-round);
   background: var(--hx-muted-fill);
   box-sizing: content-box;
 }
 
-.railDot.needs {
-  background: var(--hx-acc);
+.item:is([data-activity='unread'], [data-activity='needs']) .count {
+  --count-ink: var(--hx-on-ink);
+  --count-bg: var(--hx-ink);
 }
 
-/* A dot-only badge (no count) shows on the icon in the expanded sidebar too. */
-.railDot.dotAlways {
-  display: block;
+.item.current .count {
+  --count-ink: var(--nav-pick);
+  --count-bg: var(--nav-pick-ink);
+}
+
+.item[data-activity='needs'] .count > * {
+  background: var(--count-bg);
+  color: var(--count-ink);
+  box-shadow: none;
+}
+
+.count > * {
+  font-family: var(--font-head);
+  font-weight: var(--fw-bold);
+}
+
+.item[data-activity='unread'] .railDot,
+.railDot.needs {
+  background: var(--nav-ink);
+}
+
+.item.current .railDot {
+  background: var(--nav-pick-ink);
+  border-color: var(--nav-pick);
 }
 
 .itemLabel {
-  min-width: 0;
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--r-1);
-  background: var(--hx-ink);
-  color: var(--hx-on-ink);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-}
-
 .foot {
   flex: none;
-  padding: var(--nav-block-gap) var(--sp-2);
-  border-block-start: var(--bw) solid var(--hx-nav-line);
+  padding: var(--nav-pad) var(--sp-2);
+  border-block-start: var(--bw) solid var(--nav-rule);
 }
 
 /* Rail: icons only, groups become 1 px dividers. */
 .rail .brand {
+  margin-block-end: calc(var(--collapse-size) + var(--sp-2));
   justify-content: center;
   padding: 0;
 }
 
-.rail .brandText,
-.rail .groupLabel,
 .rail .itemLabel,
 .rail .count {
   display: none;
@@ -410,7 +483,81 @@
   padding: 0;
 }
 
-/* Phone drawer: 280, 44 px targets. */
+.rail .groups,
+.rail .foot {
+  padding-inline: var(--sp-1);
+}
+
+.rail .machine,
+.rail .account {
+  --nav-ground: var(--hx-sidebar);
+
+  padding-block-start: var(--sp-3);
+  border: 0;
+  border-block-start: var(--bw) solid var(--nav-rule);
+  background: transparent;
+}
+
+/* More leaves the bottom tabs out. All remaining destinations get a full touch target. */
+.drawer {
+  --nav-item-h: var(--hit-narrow);
+  --nav-heading: var(--hit-narrow);
+}
+
+.drawer .groupLabel {
+  padding-inline: var(--sp-2);
+}
+
+.drawer .brand {
+  justify-content: space-between;
+  padding-inline-end: var(--sp-2);
+}
+
+.drawer .groups {
+  margin-block: 0;
+  padding: var(--sp-3);
+}
+
+.drawer .group .list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .drawer .item {
-  height: 44px;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-2);
+}
+
+.drawer .itemLabel {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.drawer .foot {
+  padding-block-end: max(var(--sp-3), var(--safe-bottom));
+}
+
+@media (width < 360px) {
+  .drawer .group:not(.machine) .list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (height < 480px) {
+  .sidebar {
+    overflow: auto;
+  }
+
+  .groups {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@media (forced-colors: active) {
+  .item:is([data-focus-visible], .current),
+  .groupSwitch[data-focus-visible] {
+    outline: var(--bw-2) solid highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
 }

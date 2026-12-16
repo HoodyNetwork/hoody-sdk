@@ -1,12 +1,13 @@
 // GroupHeader="stacked" puts a group's extra on its own line under the title (default unchanged) and
 // indents only the first content cell of a grouped row; a stacked table is never virtual; every table's row ⋯ is a real
-// button (the secondary icon button: border, lift on hover), in the table and the list. DataTable.stacked.spec.ts
+// frameless icon button, in the table and the list. DataTable.stacked.spec.ts
 // measures the computed padding in a browser.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createColumnHelper } from '@tanstack/react-table';
+import { ListPaneContext } from '../layouts/pane';
 import { DataTable, type TableGroup } from './DataTable';
 
 vi.mock('../nav', () => ({
@@ -68,8 +69,9 @@ describe('DataTable groupHeader', () => {
     // Three classes: wins over `.tr > td:first-child` (DataTable.stacked.spec.ts measures it in a browser); the
     // indent is --group-indent past the cell's own start.
     expect(css).toMatch(/\.tr > \.td\.groupIndent \{[^}]*padding-inline-start: calc\(var\(--sp-3\) \+ var\(--group-indent\)\)/);
-    expect(css).toMatch(/\.tr > \.td\.groupIndent:first-child,\s*\.tr > \.listCell\.groupIndent \{[^}]*padding-inline-start: calc\(var\(--sp-4\) \+ var\(--group-indent\)\)/);
-    expect(css).toMatch(/\.toolbar\.toolbarStacked \{[^}]*padding-inline: var\(--sp-4\)/);
+    expect(css).toMatch(/\.tr > \.td\.groupIndent:first-child,\s*\.tr > \.listCell\.groupIndent \{[^}]*padding-inline-start: calc\(var\(--dt-first-inset, var\(--sp-4\)\) \+ var\(--group-indent\)\)/);
+    // A flush section's inset (--dt-toolbar-inset / --dt-toolbar-end) when it sets one, else --sp-4.
+    expect(css).toMatch(/\.toolbar\.toolbarStacked \{[^}]*padding-inline: var\(--dt-toolbar-inset, var\(--sp-4\)\) var\(--dt-toolbar-end, var\(--sp-4\)\)/);
     expect(css).not.toMatch(/stackedGroups|stackedWrap/);
   });
 });
@@ -145,22 +147,23 @@ describe('DataTable stacked is never virtual', () => {
   });
 });
 
-// The table row keeps its secondary plate; a
-// list row's ⋯ is the plain ghost dots at every width (DataTable.rowmenu.test.tsx).
+// Both presentations use the same overflow button.
 describe('DataTable row menu ⋯ is a real button', () => {
   const onAction = vi.fn();
   for (const presentation of ['table', 'list'] as const) {
-    it(`${presentation}: the row's ⋯ is the ${presentation === 'table' ? 'secondary' : 'ghost'} icon button`, () => {
+    it(`${presentation}: the row's ⋯ is the ghost icon button`, () => {
       render(
-        <DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation={presentation}
-          actions={() => [{ id: 'open', label: 'Open', onAction }, { id: 'copy', label: 'Copy id', onAction }]} />,
+        <ListPaneContext.Provider value={presentation === 'list' ? { list: true, presentation: 'list' } : {}}>
+          <DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation={presentation}
+            actions={() => [{ id: 'open', label: 'Open', onAction }, { id: 'copy', label: 'Copy id', onAction }]} />
+        </ListPaneContext.Provider>,
       );
       const buttons = screen.getAllByRole('button', { name: 'Row actions' });
       expect(buttons.length).toBeGreaterThan(0);
       for (const b of buttons) {
         expect(b.tagName).toBe('BUTTON');
-        expect(b.className).toMatch(presentation === 'table' ? /secondary/ : /ghost/);
-        if (presentation === 'list') expect(b.className).not.toMatch(/secondary/);
+        expect(b.className).toMatch(/ghost/);
+        expect(b.className).not.toMatch(/secondary/);
       }
     });
   }

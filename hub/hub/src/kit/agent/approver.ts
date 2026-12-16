@@ -18,6 +18,7 @@ export * from './approver-types';
 export * from './approver-words';
 type Settled<T> = providers.Settled<T>;
 
+/** Coordinate ownership of pending decisions across hosts. */
 export function createApproverManager(deps: ApproverDeps): ApproverManager {
   const clock: Clock = deps.clock ?? { mono: () => performance.now(), wall: () => Date.now() };
   const account = deps.account ?? ((): string => 'acct');

@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Criterio di riavvio",
+  "np.behaviorGroup": "Porte e riavvii",
+  "np.commandGroup": "Cosa eseguire",
   "sb.col": "Sandbox",
   "sb.chip.none": "Nessun criterio",
   "sb.chip.set": "Criterio impostato",
@@ -31,6 +34,8 @@
   "sb.live.degraded": "Stato diverso dal previsto (vedi sotto)",
   "sb.unconfined": "Una copia precedente del programma potrebbe essere ancora in esecuzione senza la sua sandbox (UNCONFINED). Le sue regole del firewall e le sue porte restano riservate finché la copia non si ferma.",
   "sb.problems": "Segnalazioni del computer",
+  "sb.problemsPlain": "La sandbox sul computer è cambiata fuori dall'Hub. Applicala di nuovo.",
+  "sb.problemsDetails": "Dettagli",
   "sb.missing": "Sul computer manca quanto richiesto dal criterio: {{parts}}. Il programma si avvierà solo dopo l'installazione di ciò che manca o la modifica del criterio.",
   "sb.part.bwrap": "il runtime della sandbox",
   "sb.part.systemd_run": "lo strumento per limitare i processi",
@@ -243,7 +248,7 @@
   "np.command.d": "Inserisci la riga di comando completa, per esempio node server.js. Usa questo campo per il tuo codice. I servizi di sistema si gestiscono altrove.",
   "np.user": "Utente di esecuzione",
   "np.user.d": "L'account Linux con cui si esegue il programma.",
-  "np.ports": "Porte",
+  "np.ports": "Porte di ascolto",
   "np.ports.none": "Nessuna porta",
   "np.ports.one": "Una porta",
   "np.ports.range": "Intervallo, una copia per porta",
@@ -360,5 +365,6 @@
   "np.mode.why": "Scegli “Conserva” per un programma che riavvierai, come un server. Scegli “Esegui una volta” per un'attività singola.",
   "np.mode.more": "Dettagli su “Conserva” ed “Esegui una volta”",
   "sb.effective.revLabel": "Criterio",
-  "sb.editOff": "Puoi modificare la sandbox solo dopo la lettura del suo stato e la conferma di eventuali modifiche precedenti."
+  "sb.editOff": "Puoi modificare la sandbox solo dopo la lettura del suo stato e la conferma di eventuali modifiche precedenti.",
+  "np.ports.help": "Una porta è il numero su cui un’app riceve connessioni. Aggiungi quella su cui l’app è in ascolto, per esempio 8080. Lascia «{{none}}» per i programmi che non accettano connessioni."
 }

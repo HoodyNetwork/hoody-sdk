@@ -11,11 +11,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@kit/overlays/Overlays';
 import { OtpField } from '@kit/forms/OtpField';
 import { useWipeOn } from '@kit/forms/wipe';
+import { useCloseOnLeave } from '@kit/overlays/shared';
 import { useStrings } from '@kit/strings';
 import { useOtpPrompt } from '@core/shell';
 import strings from './strings.en.json';
 import s from './OtpDialog.module.css';
 
+/** Ask for the code required by the pending action. */
 export function OtpDialog() {
   const t = useStrings(strings);
   const prompt = useOtpPrompt();
@@ -47,9 +49,13 @@ export function OtpDialog() {
     setCode('');
     prompt.cancel();
   };
+  // A page the person leaves (Back, a link) takes its question with it: answering "no code" ends the change that asked, instead
+  // of a dialog left over the next page whose code would run that page's write. Not while a code is being checked.
+  useCloseOnLeave(asking, cancel);
 
   return (
     <ConfirmDialog
+      overlayId="otp"
       isOpen={prompt.open}
       onOpenChange={(open) => !open && cancel()}
       title={t('otp.title')}

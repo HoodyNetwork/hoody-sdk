@@ -51,7 +51,7 @@ describe('Inbox CSS: the unread mark is the table row mark', () => {
     const bits = read('parts/noticeBits.tsx');
     expect(bits).toMatch(/import s from '\.\/Inbox\.module\.css';/);
     expect(bits).toMatch(/return <div className=\{s\.hintRow\}>\{hint\}<\/div>;/);
-    expect(read('parts/Inbox.tsx')).toMatch(/\{hintRow\(<NotifyHint kind="inbox" \/>\)\}/);
+    expect(read('parts/Inbox.tsx')).toMatch(/hintRow\(<NotifyHint kind="inbox" \/>\)/);
   });
   it('draws no dot of its own', () => {
     expect(inbox.some(([sels]) => sels.some((s) => /\.dot\b/.test(s)))).toBe(false);

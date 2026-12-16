@@ -190,5 +190,9 @@
   "act.connect": "Verbinden",
   "btn.browse": "Durchsuchen (920)",
   "browse.title": "Dialog zum Durchsuchen",
-  "browse.body": "Das breiteste Popover zeigt eine Seitenleiste mit Kategorien neben zwei Kachelspalten, wie „Programm hinzufügen“ im Board. Es ist 920 px breit und reicht höchstens bis zum Bildschirmrand. Auf Smartphones erscheint es als Panel."
+  "browse.body": "Das breiteste Popover zeigt eine Seitenleiste mit Kategorien neben zwei Kachelspalten, wie „Programm hinzufügen“ im Board. Es ist 920 px breit und reicht höchstens bis zum Bildschirmrand. Auf Smartphones erscheint es als Panel.",
+  "btn.pinned": "Realm auswählen",
+  "pinned.title": "Realm auswählen",
+  "pinned.list": "Realms",
+  "pinned.chosen": "{{name}} ist ausgewählt."
 }

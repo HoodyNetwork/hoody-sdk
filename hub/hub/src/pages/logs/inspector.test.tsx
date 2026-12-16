@@ -36,9 +36,9 @@ describe('Inspector', () => {
     expect(heads).toEqual([table['det.group_request'], table['det.group_details']]);
     const sections = blocks(container).map((h) => h.closest('section') as Element);
     expect(sections).toHaveLength(2);
-    // The kit's Facts draws a wide fact (the address) under the grid.
+    // The kit's Facts draws a wide fact (the address) under the grid; Time is already in the summary above.
     const labels = (el: Element) => [...el.querySelectorAll('dt')].map((d) => d.textContent);
-    expect(labels(sections[0] as Element)).toEqual([table['det.time'], table['det.method'], table['det.status'], table['det.request'], table['det.ip'], table['det.program'], table['det.address']]);
+    expect(labels(sections[0] as Element)).toEqual([table['det.method'], table['det.status'], table['det.request'], table['det.ip'], table['det.program'], table['det.address']]);
     expect(labels(sections[1] as Element)).toEqual([table['det.level']]);
   });
 
@@ -48,7 +48,7 @@ describe('Inspector', () => {
     expect(container.textContent).toContain('/files/a.txt');
     expect(container.textContent).toContain('203.0.113.7');
     const dd = (label: string) => screen.getByText(label).closest('div') as HTMLElement;
-    expect(dd(table['det.address'] as string).className).toMatch(/cellWide/); // kit Facts grid layout (its default): a wide fact spans the row
+    expect(dd(table['det.address'] as string).className).toMatch(/factWide/); // kit Facts spec layout: a wide fact spans the row
     expect(dd(table['det.ip'] as string).querySelector('button')).toBeNull();
     expect(dd(table['det.address'] as string).querySelector('button')).not.toBeNull();
   });
@@ -56,11 +56,11 @@ describe('Inspector', () => {
   it('leaves out a block with no rows', () => {
     const change: DataItem = { kind: 'changes', k: 'c1', t: 1_700_000_000_000, row: { event_type: 'file.opened', resource_id: ID, resource_type: 'file' } };
     const { container } = render(<Inspector {...props} item={change} />);
-    expect(blocks(container)).toHaveLength(2);
+    expect(blocks(container)).toHaveLength(1);
     cleanup();
     const bare: DataItem = { kind: 'helper', k: 'h1', t: 1_700_000_000_000, row: {} };
     const r = render(<Inspector {...props} item={bare} />);
-    expect(blocks(r.container)).toHaveLength(1);
+    expect(blocks(r.container)).toHaveLength(0);
   });
 
   it('keeps the outcome pill in the header, with the tone outcomeOf gives (not just the summary line)', () => {

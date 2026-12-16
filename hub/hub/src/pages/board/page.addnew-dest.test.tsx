@@ -45,6 +45,7 @@ async function twoBoards(): Promise<{ first: string; two: string }> {
   const s: RealmBoards = { ...made, active: made.boards[0]!.id };
   await act(async () => {
     await writeSealedForTests(BOARDS_KEY, FIXTURE_REALM, toStored(s));
+    // eslint-disable-next-line no-restricted-globals -- the storage event another tab's write raises names its area
     window.dispatchEvent(new StorageEvent('storage', { key: BOARDS_KEY, storageArea: localStorage }));
     await cryptIdleForTests();
   });

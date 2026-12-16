@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── You're on the list for a free server ─────────────────────────────────────█
- Free servers are handed out as they become available. We'll email you        █
- when it's your turn.                                                         █
+ ── Waiting for your invitation ──────────────────────────────────────────────█
+ Before you can join the free server queue, you’ll need to complete a         █
+ short check.                                                                 █
+                                                                              █
+ │ @ We'll email you when it’s your turn to take the check.                   █
+                                                                              █
+ [View paid plans]                                                            █
  ─────────────────────────────────────────────────────────────────────────────█
  Your own computers in the cloud, each with an                        [× Hide]█
  AI agent. Reach them from anywhere.                                          █
-                                                                              █
- ⇗ The tour is an animated page that plays on the web Hub.                    █
- [c Copy link] [r QR code]                                                    █
- https://hub.example.test/auth/home?realm=all#/onboarding                     █
- ─────────────────────────────────────────────────────────────────────────────█
- HOW HOODY FITS TOGETHER                                                      █
 
- 1. Realms
-    Separate spaces for work, a client or a project. The menu at the top picks
-    one.
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ https://hub.example.test/auth/home?realm=all#/onboarding
 
- 2. Computers
-    Real Linux machines that you own, each with its own address.
+ Open-source SDK and CLI
+
+ [Star on GitHub]
+ ─────────────────────────────────────────────────────────────────────────────
+ HOW HOODY FITS TOGETHER
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

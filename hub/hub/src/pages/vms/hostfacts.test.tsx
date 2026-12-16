@@ -39,11 +39,9 @@ describe('This computer', () => {
     expect(value.closest('dd')?.previousElementSibling?.textContent).toBe(strings['host.server']);
   });
 
-  it('names the KVM group once: the sub-section title, never also a group label', async () => {
+  it('drops the lone KVM sub-section heading above the single KVM row', async () => {
     await renderPage(page);
     await screen.findByText(strings['host.server.bare'], undefined, WAIT);
-    const name = strings['host.facts'];
-    const labelled = [...section().querySelectorAll('[aria-label]')].filter((el) => el.getAttribute('aria-label') === name);
-    expect([within(section()).getAllByText(name).length, labelled.length], 'shown once, no group named the same').toEqual([1, 0]);
+    expect(within(section()).queryByRole('heading', { name: strings['host.facts'] })).toBeNull();
   });
 });

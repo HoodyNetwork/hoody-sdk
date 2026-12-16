@@ -58,6 +58,7 @@ export interface FileResult { component: string; platform: 'web' | 'term'; cases
 
 // ---------------------------------------------------------------------------------------------------------------
 
+/** Creates the call recorders used by a scenario. */
 export function makeSpies(): Spies & { names(): string[] } {
   const log = new Map<string, unknown[][]>();
   return {
@@ -94,6 +95,7 @@ function harness(file: ScenarioFile<Record<string, unknown>>, c: Case<Record<str
 
 const show = (v: unknown): string => (typeof v === 'symbol' ? 'ANY' : v instanceof RegExp ? String(v) : (() => { try { return JSON.stringify(v, (_k, x) => (typeof x === 'function' ? '[fn]' : x)); } catch { return String(v); } })());
 
+/** Compares a recorded argument with a scenario expectation. */
 export function argMatches(want: unknown, got: unknown): boolean {
   if (want === ANY) return true;
   if (want && typeof want === 'object') {
@@ -112,6 +114,7 @@ export function argMatches(want: unknown, got: unknown): boolean {
 const nameOk = (n: string, want: string | RegExp | undefined, exact = true): boolean =>
   want === undefined || (want instanceof RegExp ? want.test(n) : exact ? n === want.replace(/\s+/g, ' ').trim() : n.toLowerCase().includes(want.toLowerCase()));
 
+/** Compares observed component details with the expected state. */
 export function infoMatches(i: NodeInfo, t: Target): boolean {
   if (t === 'focused') return i.states.focused === true;
   if ('text' in t) return nameOk(i.name, t.text, false);

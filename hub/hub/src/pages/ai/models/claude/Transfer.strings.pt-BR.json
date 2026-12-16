@@ -103,5 +103,17 @@
   "need.to": "Escolha o computador de destino.",
   "need.path": "Insira o caminho do arquivo ou da pasta que quer copiar.",
   "need.file": "Isto é uma pasta. Selecione um arquivo dentro dela ou escolha Pasta acima.",
-  "need.consent": "Marque primeiro a opção para substituir o login em {{to}}."
+  "need.consent": "Marque primeiro a opção para substituir o login em {{to}}.",
+  "agy.login.help": "Copie o login do Antigravity de um computador onde funciona para outro deste realm.",
+  "agy.login.title": "Copiar login do Antigravity",
+  "agy.login.subject": "a cópia do login do Antigravity para {{to}}",
+  "agy.login.done": "Login copiado. O arquivo de login do Antigravity agora está em {{to}}.",
+  "agy.login.absent": "{{to}} ainda não tem um login do Antigravity.",
+  "agy.login.present": "{{to}} já tem um login do Antigravity. A cópia vai substituí-lo.",
+  "agy.login.unknown": "Não foi possível verificar se {{to}} já tem um login do Antigravity. Se houver um, a cópia vai substituí-lo.",
+  "agy.why.source_empty": "Não há nenhum login para copiar. Entre primeiro no Antigravity nesse computador.",
+  "agy.why.notAllowed": "As configurações de acesso deste computador não permitem copiar o login do Antigravity.",
+  "pending.replaced.login": "O login em {{to}} pode ter sido substituído. Uma prévia não distingue o login antigo do copiado.",
+  "pending.stopBody": "Pare de acompanhar só se souber o que está em {{to}} agora. Copiar de novo pode substituir de novo.",
+  "agy.login.doneReplaced": "Login copiado. O arquivo de login do Antigravity em {{to}} foi substituído."
 }

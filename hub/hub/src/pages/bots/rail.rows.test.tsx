@@ -40,16 +40,16 @@ describe('the Bots rail rows', () => {
     const fields = line2(chief).querySelector('[class*="listMeta"]') as HTMLElement;
     // No control among the fields: the privacy note is words there, never a tip button.
     expect(fields.querySelectorAll('button, a[href], [role="button"]')).toHaveLength(0);
-    // Status, then one field that fills the line.
+    // One flexible field fills line 2 (status sits opposite the name on line 1).
     const items = [...fields.children];
-    expect(items).toHaveLength(2);
-    expect(items[1]?.hasAttribute('data-list-fill')).toBe(true);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.hasAttribute('data-list-fill')).toBe(true);
     // A row with its word (Let in) says why on its line (the groups waiting), keeps its marks and Privacy on, and ends
     // with the word after them.
     expect(line2(chief).querySelector('[data-row-actions]')?.textContent).toContain(strings['row.letIn']);
-    expect(items[1]?.textContent).toContain('2 groups waiting');
-    expect([...(items[1]?.querySelectorAll('[data-chat-app]') ?? [])].map((m) => m.getAttribute('aria-label'))).toEqual(['Telegram', 'Slack', 'Discord']);
-    expect(items[1]?.textContent).toContain(strings['list.privacySubject']);
+    expect(items[0]?.textContent).toContain('2 groups waiting');
+    expect([...(items[0]?.querySelectorAll('[data-chat-app]') ?? [])].map((m) => m.getAttribute('aria-label'))).toEqual(['Telegram', 'Slack', 'Discord']);
+    expect(items[0]?.textContent).toContain(strings['list.privacySubject']);
     // A row with an app and no button draws the app's mark at its line's end.
     const support = rowOf('Support');
     expect([...support.querySelectorAll('[data-list-fill] [data-chat-app]')].map((m) => m.getAttribute('aria-label'))).toEqual(['Discord']);
@@ -137,11 +137,15 @@ describe('the Bots rail rows', () => {
     expect(harbor.textContent).toContain(strings['now.locked']);
   });
 
-  it('a group header counts its Bots and its paused Bots in the same quiet words', async () => {
-    await renderPage(page, { state: 'railPaused', path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('heading', { level: 2, name: 'bright-crimson-lynx' });
-    const heads = [...(document.querySelector('[data-rail]') as HTMLElement).querySelectorAll<HTMLElement>('[class*="groupCount"]')].map((e) => e.textContent);
-    expect(heads).toEqual(expect.arrayContaining(['1 Bot · 2 paused', '1 paused']));
-    expect(document.querySelector('[data-rail] [data-group-extra], [data-rail] [data-group-extra-end], [data-rail] [data-group-extra-inline]')).toBeNull();
+  it('a computer group header in the table counts its Bots and its paused Bots in the same quiet words', async () => {
+    await renderPage(page, { state: 'railPaused', path: '/bots' });
+    await screen.findByText('bright-crimson-lynx');
+    const heads = [...document.querySelectorAll<HTMLElement>('[class*="groupCount"]')].map((e) => e.textContent);
+    // sunny-red-lemur's own group; the Paused group (3 Bots) and its lines: "2 more Bots" beside a listed one, "1 Bot".
+    expect(heads).toEqual(expect.arrayContaining(['1 Bot · 2 paused', '3 Bots', '2 more Bots', '1 Bot']));
+    // A header's only extra is a paused line's Resume.
+    const extras = [...document.querySelectorAll('[data-group-extra], [data-group-extra-end], [data-group-extra-inline]')];
+    expect(extras).toHaveLength(2);
+    for (const e of extras) expect(e.textContent).toBe(strings['notice.resume']);
   });
 });

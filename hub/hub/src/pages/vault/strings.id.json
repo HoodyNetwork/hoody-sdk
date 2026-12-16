@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Simpan di {{partition}}",
+  "edit.protection": "Perlindungan nilai",
   "title": "Brankas",
   "nav": "Brankas",
   "subtitle": "Nilai yang dibaca alat dan agen Anda berdasarkan nama: token, kata sandi, dan pengaturan. Daftar hanya menampilkan nama.",
@@ -22,11 +24,13 @@
   "stats.size": "Ukuran di sini",
   "stats.used": "Penyimpanan akun",
   "stats.usedDetail": "dari {{limit}} MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "Nama",
   "col.lock": "Dienkripsi",
   "col.kind": "Jenis",
   "col.size": "Ukuran",
   "col.updated": "Diperbarui",
+  "col.updatedInline": "diperbarui",
   "lock.yes": "Dienkripsi",
   "lock.no": "Tanpa tanda",
   "lock.noLong": "Tidak ditandai sebagai terenkripsi",
@@ -340,5 +344,13 @@
   "import.sum.busy_other": "{{count}} ditolak (sibuk), tidak tersimpan",
   "import.sum.notSent_other": "{{count}} tidak dikirim",
   "import.report": "Impor ke {{partition}} berhenti sebelum selesai: {{summary}}.",
-  "import.reportUnread": "Impor ke {{partition}} mencapai entri terakhir, tetapi hasilnya belum dibaca ulang, sehingga belum ada entri yang dikonfirmasi tersimpan: {{summary}}."
+  "import.reportUnread": "Impor ke {{partition}} mencapai entri terakhir, tetapi hasilnya belum dibaca ulang, sehingga belum ada entri yang dikonfirmasi tersimpan: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Dipakai oleh Hoody · hanya baca",
+  "edit.plain": "Polos",
+  "edit.plainDesc": "Disimpan sebagaimana dimasukkan, dapat dibaca oleh alat dan agen Anda.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Periksa lagi",
+  "hold.checking": "Memeriksa…",
+  "hold.stopTracking": "Hentikan pelacakan"
 }

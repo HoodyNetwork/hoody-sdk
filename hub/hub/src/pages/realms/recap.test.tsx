@@ -1,8 +1,5 @@
-// The summary rail lists every picked computer by name with its colour mark, never a
-// count alone; past 8 picks the list scrolls inside the rail and is a keyboard stop. The done step recaps what was made: the realm's name, its colour (by name) and the computers that
-// joined it, or None. Only a computer proved in the realm is listed; one refused (or still unknown) is left out, and
-// the count lines say so. A run made in full goes straight on to the new realm (endlinks.test.tsx), so these
-// are the ends that stay on the results.
+// The summary counts every selected computer and expands in table order. The results list only computers
+// confirmed in the realm, alongside the saved name and colour.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { computerColor, fixtureWorld, worldColours } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -80,7 +77,7 @@ describe('the summary rail names the picked computers', () => {
     expect(pickedList()).not.toHaveAttribute('tabindex');
   });
 
-  it('many picks: every name is listed, in the table\'s order, each with its own colour mark; the list scrolls and takes keyboard focus', async () => {
+  it('many picks: every name is listed, in the table\'s order, each with its own colour mark; the keyboard expands and folds the list', async () => {
     await toComputers('many');
     const all = manyAll();
     expect(all).toHaveLength(fixtureWorld.computers.length + MANY_EXTRA);
@@ -89,25 +86,44 @@ describe('the summary rail names the picked computers', () => {
     for (const c of [...all].reverse()) await pick(c.name);
     expect(fact(rail(), strings['summary.computers'])).toHaveTextContent(strings['summary.count_other'].replace('{{count}}', String(all.length)));
     const sorted = [...all].sort((a, b) => a.name.localeCompare(b.name));
+    expect(names()).toEqual(sorted.slice(0, 8).map((c) => c.name));
+    const more = within(rail()).getByRole('button', { name: strings['summary.more'] });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveAttribute('aria-controls', pickedList().id);
+    more.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(more).toHaveFocus();
+    expect(more).toHaveAttribute('aria-expanded', 'true');
     expect(names()).toEqual(sorted.map((c) => c.name));
     // Every mark is the computer's own colour (cedar's is not a colour: no mark); the long name is whole.
     expect(marks()).toEqual(sorted.map((c) => c.color));
     expect(marks().filter((m) => m !== null).length).toBeGreaterThan(MANY_EXTRA);
     expect(names()).toContain('node-16-build-and-release-runner-eu-west-long-name');
-    expect(pickedList()).toHaveAttribute('tabindex', '0');
+    expect(pickedList()).not.toHaveAttribute('tabindex');
+    expect(more).toHaveAccessibleName(strings['summary.less']);
+    await userEvent.keyboard(' ');
+    expect(more).toHaveFocus();
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(names()).toEqual(sorted.slice(0, 8).map((c) => c.name));
   }, 120000);
 
-  it('the scroll point: 8 picks are a plain list, the 9th makes it a scroll stop, and taking one back undoes it', async () => {
+  it('offers expansion only above eight names and removes it again after deselection', async () => {
     await toComputers('many');
     await waitMany();
     const nine = manyAll().slice(0, 9).map((c) => c.name);
     for (const n of nine.slice(0, 8)) await pick(n);
     expect(names()).toHaveLength(8);
     expect(pickedList()).not.toHaveAttribute('tabindex');
+    const more = () => within(rail()).queryByRole('button', { name: strings['summary.more'] });
+    expect(more()).toBeNull();
     await pick(nine[8]!);
+    expect(names()).toHaveLength(8);
+    await userEvent.click(within(rail()).getByRole('button', { name: strings['summary.more'] }));
     expect(names()).toHaveLength(9);
-    expect(pickedList()).toHaveAttribute('tabindex', '0');
+    expect(pickedList()).not.toHaveAttribute('tabindex');
     await pick(nine[8]!);
+    expect(more()).toBeNull();
+    expect(within(rail()).queryByRole('button', { name: strings['summary.less'] })).toBeNull();
     expect(names()).toHaveLength(8);
     expect(pickedList()).not.toHaveAttribute('tabindex');
   }, 120000);

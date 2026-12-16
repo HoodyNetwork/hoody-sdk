@@ -2,10 +2,10 @@
  Pick a computer, then its realms: this one is already ticked, and it
  stays in any other realm you leave ticked.
  ──────────────────────────────────────────────────────────────────────────────
- ✗ The choices didn't load. The server had a problem. Try · [Try again] Details
-   again in a moment.
-
-
+ ✗ Couldn't read your computers
+   The server had a problem. Try again in a moment.
+   [Try again]
+   ▸ Details
 
 
 

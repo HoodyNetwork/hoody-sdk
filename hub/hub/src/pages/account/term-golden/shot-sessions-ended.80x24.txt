@@ -8,9 +8,9 @@
  recognise.
 
  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
- / Search               Filters ▾                      6 sessions  [↻ Refresh]▄
+ / Search by device…    Filters ▾                      6 sessions  [↻ Refresh]
    Device                                  Ended ↓      IP / country          █
-   Safari on iPhone                        19 days ago  192.0.2.88 · US       ▀
+   Safari on iPhone                        19 days ago  192.0.2.88 · US       █
    build-server  Hoody CLI                 20 days ago  203.0.113.90 · SG
    Edge on Windows                         20 days ago  198.51.100.130 · GB
    Chrome on Android                       20 days ago  192.0.2.12 · IN

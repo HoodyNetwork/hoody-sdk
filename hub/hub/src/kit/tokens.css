@@ -8,19 +8,42 @@
 :root {
   /* ── Surfaces ─────────────────────────────────────────────── */
 
-  /* Hoody greys: a light grey ground, warm grey panels, white only for what floats. */
-  --hx-bg: #f0f0f0;
-  --hx-card: #edeaea;
+  /* Warm Hoody smoke canvas, white working surfaces, light smoke navigation. Elevation distinguishes overlays. */
+  --hx-bg: #f1f0f0;
+  --hx-card: #fff;
   --hx-raised: #fff;
-  --hx-fill: #f2f2f2;
-  --hx-sidebar: #e8e8e8;
-  --hx-hover: rgb(17 17 17 / 4%);
-  --hx-press: rgb(17 17 17 / 8%);
-  --hx-scrim: rgb(17 17 17 / 28%);
-  --hx-selected: rgb(17 17 17 / 6%);
+  --hx-fill: #eae9e8;
+  --hx-sidebar: #e7e5e5;
+  --nav-ink: #101010;
+  --nav-text: #2e2c2c;
+  --nav-muted: #585555;
+  --nav-rule: rgb(16 16 16 / 12%);
+  --nav-hover: rgb(16 16 16 / 6%);
+  --nav-pick: #fff; /* the current page: a white plate with ink, a hairline and the yuzu start bar */
+  --nav-pick-ink: #101010;
+  --nav-pick-bar: var(--hx-acc);
+  --nav-pick-line: rgb(16 16 16 / 14%);
+  --nav-count-bg: #d8d5d5;
+  --nav-pick-count-bg: var(--nav-count-bg);
+  --nav-rent-bg: var(--hx-acc);
+  --nav-rent-bg-hover: var(--hx-acc-hover);
+  --nav-rent-line: var(--hx-btn-primary-line);
+  --nav-rent-line-hover: var(--hx-ink);
+  --nav-rent-ink: var(--hx-acc-ink);
+  --nav-focus: var(--hx-focus);
+  --bottom-nav-bg: #efeeee;
+  --hx-danger-solid: #be2d17;
+  --hx-danger-deep: #9c2210;
+  --hx-danger-on: #fff;
+  --sh-control: 0 1px 0 rgb(16 16 16 / 6%);
+  --sh-surface: 0 1px 0 rgb(16 16 16 / 5%), 0 2px 6px rgb(16 16 16 / 3%);
+  --hx-hover: rgb(16 16 16 / 5%);
+  --hx-press: rgb(16 16 16 / 10%);
+  --hx-scrim: rgb(16 16 16 / 38%);
+  --hx-selected: rgb(16 16 16 / 7%);
   --hx-selected-fill: var(--hx-ink); /* a current choice drawn as a filled shape (MenuThumb), ink like a ticked box: never blue */
-  --hx-selected-bar: var(--hx-blue); /* the current row/item is marked in the palette blue (4.9:1 over --hx-selected on a card) */
-  --skeleton-hi: rgb(255 255 255 / 70%);
+  --hx-selected-bar: var(--hx-blue); /* Blue marks the current selection. */
+  --skeleton-hi: rgb(255 255 255 / 72%);
 
   /* ── Text ─────────────────────────────────────────────────── */
 
@@ -28,83 +51,75 @@
      swatches (--hx-*-fill); a colour used as text gets a darker shade of the same hue (--hx-*-text) at 4.5:1 or more
      on bg, card, sec-bg, raised, fill and input, and under the hover and selected overlays. The role names
      (--hx-muted, --hx-danger, --hx-warn) stay the text shade, because nearly every rule reading them is text. */
-  --hx-ink: #272727;
-  --hx-muted-fill: #848484; /* the muted grey: 3.3:1 on bg, so never text */
-  --hx-muted-text: #606060; /* 4.6:1 at worst (selected row over card), 5.5:1 on bg */
+  --hx-ink: #101010;
+  --hx-muted-fill: #848181; /* Hoody light smoke 10. Contrast on the page is 3.39 to 1 and on white 3.86 to 1. Only use for fills. */
+  --hx-muted-text: #575454;
   --hx-muted: var(--hx-muted-text);
-  --hx-faint: #555; /* 6.5:1 on --hx-bg; 5.9:1 on --hx-sec-bg */
-  --hx-heading: #616161; /* the heading grey #6c6c6c is 4.4:1 on card; this shade of it reaches 4.5:1 */
+  --hx-faint: #636060;
+  --hx-heading: #3b3838;
   --hx-on-ink: #fff;
 
   /* ── Lines ────────────────────────────────────────────────── */
 
-  /* Hairlines: header, nav and menu hairlines; card and surface frames; field borders. Field borders
-     come out about #a9a9a9 over the input fill, 2.1:1 on --hx-bg (below 3:1 for an input edge). */
-  --hx-line: #00000017;
-  --hx-line-2: #1313130d;
+  /* Use crisp translucent ink hairlines between cells. Field outlines have a separate, higher-contrast role. */
+  --hx-line: rgb(16 16 16 / 11%);
+  --hx-line-2: rgb(16 16 16 / 6%);
 
   /* The scrollbar thumb: about 2.1:1 on every panel, seen at a glance and still quiet. */
   --hx-scroll-thumb: #0000004d;
   --hx-scroll-thumb-hover: rgb(16 16 16 / 70%); /* the hovered thumb, where the engine has a hover state */
 
-  /* Side nav: a solid line between its blocks, a fainter dashed one between its items. */
-  --hx-nav-line: #d2d2d2;
-  --hx-nav-line-item: #dedede;
+  /* Side navigation separators. */
+  --hx-nav-line: #cfcdcd;
+  --hx-nav-line-item: #dad8d8;
 
-  /* Section menus ("Dashed rail, ink bar"): SettingsPage's rail and the Guide's index (kit
-     SectionMenu). Light: a #9c9c9c dashed rail, #606060 text, #272727 on hover, a #1c1c1c bar and text on the
-     current one. */
+  /* The Guide index and settings share a solid track and a blue selection bar. */
   --hx-section-rail: var(--hx-panel-line);
 
-  /* Rail cards ("Server cards, Left rail"): the kit DataTable's rail card. Light: an
-     rgba(0,0,0,.045) tint and a 1 px #a8a8a8 dashed divider. */
-  --hx-card-rail: rgb(0 0 0 / 4.5%);
-  --hx-card-rail-line: #a8a8a8;
+  /* DataTable rail cards. */
+  --hx-card-rail: rgb(16 16 16 / 4.5%);
+  --hx-card-rail-line: var(--hx-panel-line);
   --hx-section-text: var(--hx-muted-text);
   --hx-section-text-hover: var(--hx-ink);
   --hx-section-bar: var(--hx-do-text);
 
-  --hx-line-strong: #6b6b6b8f;
-  --hx-rule: #c4c4c4; /* the one line that closes a page header, and the folder tabs' line */
+  --hx-line-strong: #c2bfbf;
+  --hx-rule: #dbd9d9;
 
-  /* Home's Ask ideas: square grey plates with a cut (--hx-bubble-cut) at the bottom end. */
-  --hx-bubble-plate: #d6d6d6;
+  /* Home suggestion fill. Neutral buttons suppress the diagonal. */
+  --hx-bubble-plate: #ecebeb;
 
   /* Home's keycap tiles ("Two columns and keycap tiles"): their fill. */
-  --hx-tile-fill: rgb(255 255 255 / 40%);
+  --hx-tile-fill: rgb(255 255 255 / 45%);
   --hx-bubble-cut: 9px;
 
-  /* The AI rail's destinations (kit RailNav; "Mono caps, dashed") are tiles with a dashed
-     --hx-section-rail edge, #444 mono caps; the current one is white with a solid #101010 frame. */
-  --hx-rail-tile-text: #444; /* 8.4:1 on --hx-card (the rail) */
+  /* Navigation tiles in the AI rail. */
+  --hx-rail-tile-text: #444242; /* 9.6:1 on --hx-card (the rail) */
   --hx-rail-tile-now-bg: #fff;
-  --hx-rail-tile-now-line: var(--hx-frame);
+  --hx-rail-tile-now-line: var(--hx-panel-line);
 
   /* The AI start's ways-to-start cells ("Composer plate with tile strip"): #b5b5b5 lines between them. */
-  --hx-start-cell-line: #b5b5b5;
+  --hx-start-cell-line: #b5b2b2;
   --hx-frame: #101010;
   --hx-tag-mark-edge: #101010; /* the 'mark' Tag's frame on the highlight; ink-dark in both themes (the fill stays the highlight) */
 
-  /* A marked DataTable row (rowMark). 'acc' = Sign-in sessions' "This browser" (a
-     #eeff22 bar, rgba(238,255,34,.14) wash, both following the highlight); 'ink' = an unread notification.
-     The bar is decorative: the row's words carry the meaning. Each tone keeps its design width (--dt-mark-w,
-     --dt-mark-w-ink). */
-  --dt-mark-w: 4px;
+  /* The current row follows the highlight. Its text carries the meaning, as on an unread row. */
+  --dt-mark-w: 3px;
   --dt-mark-w-ink: 3px;
-  --dt-mark-bar-acc: var(--hx-acc);
-  --dt-mark-wash-acc: color-mix(in srgb, var(--hx-acc) 14%, transparent);
+  --dt-mark-bar-acc: var(--hx-acc-edge);
+  --dt-mark-wash-acc: color-mix(in srgb, var(--hx-acc) 6%, transparent);
   --dt-mark-bar-ink: var(--hx-ink);
   --dt-mark-wash-ink: rgb(255 255 255 / 55%);
 
-  /* "Dashed ledger" (DataTable lines='dashed'): #c4c4c4 dashed row lines, a #f4f4f4 header over a #9c9c9c dashed line. */
+  /* Fine solid row rules for the ledger variant. */
   --hx-ledger-line: var(--hx-rule);
   --hx-ledger-head-line: var(--hx-panel-line);
-  --hx-ledger-head-bg: #f4f4f4;
+  --hx-ledger-head-bg: #f5f4f4;
 
   /* ── Hoody blue: links, current, selected, focus ─────────── */
   --hx-blue: #0741ff;
   --hx-blue-text: #0741ff;
-  --hx-blue-hover: #0535cc; /* darker than the rest colour: 6.5:1 on --hx-bg, 7:1 on --hx-card */
+  --hx-blue-hover: #0432cc; /* darker than the rest colour: 7.9:1 on --hx-card */
   --hx-blue-shade: #0035e6;
   --hx-blue-t2: rgb(7 65 255 / 16%);
   --hx-blue-auth-meter: #0741ff; /* the sign-up strength meter's fourth step; paint only in standalone/PasswordStrength.module.css */
@@ -122,97 +137,83 @@
 
   /* ── Accent (the yellow role; swapped by data-hx-hl) ─────── */
   --hx-acc: #ef2;
-  --hx-acc-soft-lt: #f2ff8e; /* each accent's light soft value, the same in both themes */
+  --hx-acc-soft-lt: #f2ff8e;
   --hx-acc-soft: var(--hx-acc-soft-lt);
-  --hx-acc-edge: #beca65;
+  --hx-acc-edge: #b4be26;
   --hx-acc-ink: #101010;
-  --hx-acc-text-on: #1e1e1e;
-  --hx-acc-hover: #e3f30c; /* the primary plate under the pointer; another highlight derives its own (the data-hx-hl rule below) */
-  --hx-acc-press: #d3e300;
+  --hx-acc-text-on: #101010;
+  --hx-acc-hover: #e4f50a; /* the primary plate under the pointer; another highlight derives its own (the data-hx-hl rule below) */
+  --hx-acc-press: #d4e400;
   --hx-brand-yellow: #ef2; /* the Hoody yellow of a mark plate (ink mark on yellow): fixed, whatever the highlight */
   --hx-tour-run-alt: #cbdc00; /* the darker stripe of a running step on the setup tour; another highlight takes its pressed shade */
   --hx-tour-plate: var(--hx-grey); /* the setup tour's Getting started card */
-  --hx-tour-stage: #f7f7f7; /* the setup tour's learning stage, What next and selected tab */
-  --hx-count-line: var(--hx-acc); /* an accent CountBadge's edge: the fill itself, except a grey line under the chalk highlight in light, where white would meet a near-white ground */
+  --hx-tour-stage: var(--hx-card); /* the setup tour's learning stage, What next and selected tab */
+  --hx-count-line: var(--hx-acc-edge); /* subtle ink-tinted edge on yuzu counters */
   --hx-mark-lit: var(--hx-ink); /* a Hoody or Hub mark the Hub lights on a neutral ground (the sign-in grid's H under the pointer, the maintenance art's lifted corner): ink on the light ground, never the highlight, which is yellow or white there (no yellow mark on white, no white mark on yellow) */
 
   /* ── Buttons and inputs per theme ────────────────────────── */
-  --hx-sec-bg: #e5e5e5;
+  --hx-sec-bg: var(--hx-fill);
 
-  /* Buttons, the "Slanted plates" family: one square plate per button with a cut at its bottom end. The
-     primary plate is the accent (--hx-acc, -hover, -press) inside --hx-btn-primary-line; every other button is this grey
-     plate. The line is a solid colour, so the cut's diagonal is no darker where it meets the frame. Text is 13.9:1 on the
-     plate at rest and 10.9:1 pressed (light), 13.4:1 and 9.9:1 (dark). */
-  --hx-btn-plate: #e3e3e3;
-  --hx-btn-plate-hover: #d6d6d6;
-  --hx-btn-plate-press: #cacaca;
-  --hx-btn-line: #7a7a7a;
+  /* Only primary actions have a diagonal. Secondary controls get a crisp smoke frame. */
+  --hx-btn-plate: #fff;
+  --hx-btn-plate-hover: #f4f3f3;
+  --hx-btn-plate-press: #e9e8e8;
+  --hx-btn-line: #878383; /* at least 3:1 against the canvas, fill and both raised surfaces */
   --hx-btn-line-hover: #101010;
-  --hx-btn-text: #1c1c1c;
-  --hx-btn-icon: #333; /* an icon-only plate's icon (three-dot, toolbar icon buttons) */
-  --hx-btn-primary-line: #101010;
-  --hx-btn-danger-hover: #d9d9d9; /* a danger plate under the pointer or pressed: the darkest plate that keeps --hx-danger at 4.5:1 */
-  --hx-btn-pager-hover: #ececec; /* a frameless pager arrow under the pointer */
-  --hx-btn-off-plate: #e3e3e3; /* a disabled primary: the grey plate (--hx-btn-plate's value; a plate token of its own, so the contrast inventory lists it), its line and text (then --ctl-off-opacity) */
+  --hx-btn-text: #1c1a1a;
+  --hx-btn-icon: #3b3939;
+  --hx-btn-primary-line: #7c860f; /* crisp ink-olive edge framing yuzu without shadows */
+  --hx-btn-danger-hover: var(--hx-danger-t);
+  --hx-btn-pager-hover: #eae9e8; /* a frameless pager arrow under the pointer */
+  --hx-btn-off-plate: var(--hx-fill);
   --hx-btn-off-line: var(--hx-btn-line);
   --hx-btn-off-text: var(--hx-btn-text);
-  --hx-grey: #e8e8e8;
+  --hx-btn-off-opacity: var(--ctl-off-opacity); /* One disabled opacity across both themes. */
+  --hx-grey: #ebeae9;
 
   /* Plans tab: the plan cards' three fills, the highlighted card's frame (also its cut-corner diagonal),
      the other cards' edge, the opened example panel, a code box, a region tag's edge, and the Compare table's header
      shade, row line and stripe. Text on these fills is --hx-ink and --hx-muted-text (4.5:1 or more on all three). */
-  --hx-plan-card: #f8f8f8;
-  --hx-plan-card-calm: #f1f1f1;
-  --hx-plan-card-lift: #fdfdfd;
-  --hx-plan-frame: var(--hx-blue);
-  --hx-plan-edge: #c4c4c4;
-  --hx-plan-well: var(--hx-card);
-  --hx-plan-field: #fff;
-  --hx-tag-edge-soft: rgb(0 0 0 / 14%);
-  --hx-table-head-bg: #ebebeb;
-  --hx-table-line-strong: rgb(0 0 0 / 12%);
-  --hx-table-stripe: rgb(0 0 0 / 2.5%);
+  --hx-plan-card: var(--hx-table-head-bg);
+  --hx-plan-card-calm: var(--hx-fill);
+  --hx-plan-card-lift: var(--hx-card);
+  --hx-plan-frame: var(--hx-acc-edge);
+  --hx-plan-edge: var(--hx-panel-line);
+  --hx-tag-edge-soft: rgb(16 16 16 / 16%);
+  --hx-table-head-bg: #f6f5f5;
 
-  /* A panel's frame: a mid grey in light, a soft line in dark. */
-  --hx-panel-line: #9c9c9c;
-  --hx-input-bg: #f8f8f8;
+  /* A panel's frame: warm smoke hairline in light, subtle smoke edge in dark. */
+  --hx-panel-line: #cfcdcd;
+  --hx-input-bg: #fff;
 
-  /* The top bar ("Unified 32 px + hairline zones"): search on white, the realm / computer pickers on
-     white 35%, and a black 20% hairline between the realm zone, search and the action cluster. */
-  --hx-topbar-search-bg: #fff;
-  --hx-topbar-pick-bg: rgb(255 255 255 / 35%);
-  --hx-topbar-zone-line: rgb(0 0 0 / 20%);
+  /* The search well and picker frame sit on the card surface. */
+  --hx-topbar-search-bg: var(--hx-fill);
+  --hx-topbar-pick-bg: var(--hx-card);
+  --hx-topbar-zone-line: var(--hx-line);
 
-  /* The field family: a toolbar control (search, filter chip, Filters button, icon buttons) has the field look, the
-     a #f8f8f8 fill, a hairline outline and #272727 text: the input tokens, so dark follows them. Text 14.1:1 light,
-     16.1:1 dark. The outline is 3:1 on the field's own fill: #7a7a7a is 4.0:1 here; dark sets its own
-     value, 3.07:1 at the least, on --hx-fill. */
+  /* The field family: crisp smoke border at >=3:1 on white and fill. */
   --hx-field-bg: var(--hx-input-bg);
-  --hx-field-line: #7a7a7a;
+  --hx-field-line: #787575;
   --hx-field-ink: var(--hx-ink);
 
-  --hx-tog-track: var(--hx-field-bg);
-  --hx-tog-line: var(--hx-field-line);
+  --hx-tog-track: #e8e6e6;
+  --hx-tog-line: var(--hx-panel-line);
   --hx-tog-thumb: #fff;
-  --hx-tog-ink: var(--hx-frame);
+  --hx-tog-ink: var(--hx-ink);
 
   /* Guide Connect's ways rail and panel as one framed plate ("Light rail plate": #9c9c9c
      frame and rail line, #e4e4e4 rail, #f8f8f8 panel, #cfcfcf row lines, #5c5c5c text, the current way #101010 with
      an accent bar), and the kit step code line as a white box with an attached #e8e8e8 copy cell. */
   --hx-plate-line: var(--hx-panel-line);
-  --hx-plate-rail-bg: #e4e4e4;
   --hx-plate-bg: var(--hx-input-bg);
-  --hx-plate-rule: #cfcfcf;
+  --hx-plate-rule: var(--hx-line);
   --hx-plate-text: var(--hx-dim);
   --hx-plate-pick-text: #101010;
-  --hx-plate-pick-bar: var(--hx-acc);
-  --hx-codeline-line: var(--hx-panel-line);
-  --hx-codeline-bg: var(--hx-raised);
-  --hx-codeline-copy-bg: var(--hx-grey);
+  --hx-plate-pick-bar: var(--hx-selected-bar);
 
-  /* The Verdict `state` tone, an ink plate in a CutFrame. The tints are given; every text tint reaches
-     4.5:1 on the plate in light and dark. Dark keeps the plate the deepest surface and
-     draws its edge, since a dark plate on a dark drawer has no edge of its own. */
+  /* The ink family: the small ink marks with a yuzu glyph (Marks, the vault's EntryMark, the load screen's and the
+     empty state's badge), dark in both themes, and the dark theme's feature plate (below). The tints are given; every
+     text tint reaches 4.5:1 on the ink. Dark draws the edge, since a dark plate on a dark drawer has none of its own. */
   --hx-verdict-bg: #101010;
   --hx-verdict-edge: var(--hx-verdict-bg);
   --hx-verdict-ink: #fff;
@@ -224,141 +225,142 @@
   --hx-verdict-good: var(--hx-acc);
   --hx-verdict-seg: #3c3c3c; /* a segment still to do */
   --hx-verdict-hatch: #5a5a5a; /* optional or unknown segments */
-  --hx-dim: #5c5c5c; /* a dimmed label grey (toggle text, the Computers cards) */
+
+  /* The feature plate: the one featured or summary block of a page or panel (the recommended plan, the featured
+     machine, the wallet face, a receipt head, the funds sheet, a panel's summary, the Verdict `state` tone, the Bot
+     address, the Inbox's "Needs you"). Light: a white plate, ink text, hairline rules, a 3 px yuzu top line and the
+     olive edge of the yuzu button (#7c860f, 3.5:1 on the canvas; the yuzu itself is 1.1:1 on white, so it never draws
+     the edge alone). Dark: the ink plate it always was (--hx-verdict-*). Text tints reach 4.5:1 on the plate. */
+  --hx-feature-bg: var(--hx-card);
+  --hx-feature-ink: var(--hx-ink);
+  --hx-feature-muted: var(--hx-muted-text); /* label and count, 7.5:1 */
+  --hx-feature-next: var(--hx-muted-text);
+  --hx-feature-accent: var(--hx-ink); /* a figure or eyebrow that is yuzu on the dark plate */
+  --hx-feature-edge: var(--hx-btn-primary-line); /* a CutFrame plate's edge */
+  --hx-feature-frame: var(--hx-btn-primary-line); /* the edge of a plate that has none in dark (the funds sheet, a receipt) */
+  --hx-feature-tile-edge: var(--hx-btn-primary-line); /* a card that keeps the keyline in dark (the Inbox's "Needs you") */
+  --hx-feature-seg: var(--hx-rule); /* rules and a segment still to do */
+  --hx-feature-warn: var(--hx-warn-text);
+  --hx-feature-stripe: var(--hx-warn-stripe);
+  --hx-feature-danger: var(--hx-danger-text);
+  --hx-feature-good: var(--hx-ink);
+  --hx-feature-hatch: var(--hx-muted-fill);
+  --hx-feature-control-line: var(--hx-btn-line); /* a button frame on the plate */
+  --sh-feature-top: inset 0 3px 0 var(--hx-acc); /* the yuzu top line, inside the plate */
+  --sh-feature-plate: inset 0 3px 0 var(--hx-acc), inset 0 0 0 var(--bw) var(--hx-btn-primary-line); /* a square plate with no frame of its own: the top line and the olive edge */
+  --hx-dim: var(--hx-muted);
   --hx-tog-text: var(--hx-dim);
-  --sh-tog: 0 2px 2px rgb(0 0 0 / 10%);
-  --tog-h-default: 32px; /* what a default toolbar scope (data-tb-size="default") goes back to */
-  --tog-h: var(--tog-h-default); /* an option's height; the track adds its padding and frame (32 + 2 x 3 + 2 x 1 = 40 px, a field's height) */
+  --sh-tog: 0 1px 0 rgb(16 16 16 / 12%);
+  --tog-h-default: calc(var(--ctl-h) - 2 * (var(--tog-pad) + var(--bw))); /* what a default toolbar scope (data-tb-size="default") goes back to */
+  --tog-h: var(--tog-h-default); /* inset thumb height, also the preferred width of an icon */
   --tog-pad: 3px;
+  --seg-pad-inline: var(--sp-3);
   --tog-gap: 7px; /* between an option's icon and its label */
 
   --hx-on-check: var(--hx-on-ink);
 
-  /* Switches ("Square grey, yellow on"): a square grey track with a square white thumb, the yellow
-     track with a dark frame when on. The off line is not the panel grey #9c9c9c (2.2-2.8:1 on the Hub's
-     surfaces, 2.0:1 for the thumb's frame on the track): #7a7a7a keeps every fill and reaches 3:1 (WCAG 1.4.11) on
-     each surface and on the track, in both themes. */
-  --hx-switch-off: #dedede;
-  --hx-switch-line: #7a7a7a;
+  /* Switch on uses ink, with a reversed thumb. */
+  --hx-switch-off: #dad8d8;
+  --hx-switch-line: #787575;
   --hx-switch-thumb: #fff;
-  --hx-switch-on: var(--hx-acc);
-  --hx-switch-on-line: #1c1c1c;
+  --hx-switch-on: var(--hx-ink);
+  --hx-switch-on-line: var(--hx-ink);
 
-  /* Meters ("Ten segments"): ten square blocks, the empty grey and the ink; a toned meter (warn,
-     danger) lights its blocks in the switch yellow with the switch's dark edge, since the yellow alone is 1.1:1 on the
-     grey (WCAG 1.4.11 asks 3:1). #e6f200 is the switch's yellow: one kit yellow. */
-  --hx-meter-track: #dedede;
+  /* Meters use blocks of ink on a neutral track. */
+  --hx-meter-track: #dedcdc;
   --hx-meter-fill: var(--hx-ink);
   --hx-meter-tone: var(--hx-switch-on);
   --hx-meter-edge: var(--hx-switch-on-line);
 
-  /* Folder tabs: grey tabs on the one #c4c4c4 line (--hx-rule); the chosen tab white,
-     taller, framed and open at the bottom. Kit Tabs and SegmentedControl variant="folder". The given text #737373 is
-     3.9:1 on the grey: the text is the muted text shade. The given #e8e8e8 is 1.08:1 on the
-     #f0f0f0 page, where a grey tab barely shows: the grey is one step darker (#e0e0e0; the muted text stays 4.76:1) and
-     each grey tab is framed from the lift down in the strip's line (--hx-folder-tab-line), open at the bottom where
-     it meets the line; the chosen tab stays the white, taller one. */
-  --hx-folder-tab: #e0e0e0;
+  /* Tab ink and divider. Selection is the bar under the text. */
+  --hx-folder-tab: var(--hx-fill);
   --hx-folder-tab-line: var(--hx-folder-line);
   --hx-folder-line: var(--hx-rule);
   --hx-folder-on: var(--hx-raised);
-  --hx-folder-text: var(--hx-muted-text);
-  --hx-folder-on-text: #1c1c1c;
+  --hx-folder-text: var(--hx-muted);
+  --hx-folder-on-text: var(--hx-ink);
 
-  /* Questions, "split ledger": a framed well under
-     a mono-caps band, the questions two to a row on a wide well; an open question is one card (a lighter plate and an ink
-     bar down its start) with its answer in a softer ink. Ink on the well is 11.4:1, on the plate 13.4:1; the answer ink
-     on the plate is 9.8:1. */
-  --hx-faq-well: #e6e3e3;
-  --hx-faq-border: rgb(0 0 0 / 14%);
-  --hx-faq-bar-bg: rgb(0 0 0 / 5%);
-  --hx-faq-bar-line: rgb(0 0 0 / 20%);
-  --hx-faq-hover: #f0eded;
-  --hx-faq-open-bg: #f7f5f5;
-  --hx-faq-answer: #3a3a3a;
+  /* FAQ heading and disclosure surfaces share the table palette. */
+  --hx-faq-well: var(--hx-card);
+  --hx-faq-border: var(--hx-panel-line);
+  --hx-faq-bar-bg: var(--hx-table-head-bg);
+  --hx-faq-bar-line: var(--hx-line);
+  --hx-faq-hover: var(--hx-hover);
+  --hx-faq-open-bg: var(--hx-card);
+  --hx-faq-answer: #353333;
   --hx-faq-bar-w: 3px; /* the bar at a question's start: the accent on hover, the ink down an open card */
 
-  /* ── Status (text-safe on bg and card) ───────────────────── */
+  /* ── Status (Hoody Mint, Solaris/Amber, Ember; text-safe on bg and card) ── */
 
-  /* ok is #006144 (text-safe, 6:1 on sec-bg) on its given tint. Danger takes the redder of the two
-     given reds (#fe361b) with a 12% tint and a darker text shade. Warning is the "Hazard stripe edge": the brand
-     yellow's family, an olive #a6b300 fill in light (the full #eeff22 in dark) with a darker text shade of the same hue. */
-  --hx-ok: #006144;
-  --hx-ok-t: #00ff7b57;
-  --hx-warn-fill: #a6b300;
-  --hx-warn-text: #5b6300; /* 5:1 on bg; 4.5:1 or more on every ground */
+  /* Status colours separate text from fills and indicators. */
+  --hx-ok: #0e5a3a;
+  --hx-ok-t: #dff9ed;
+  --hx-warn-fill: #d48a00;
+  --hx-warn-text: #754500;
   --hx-warn: var(--hx-warn-text);
-  --hx-warn-t: rgb(166 179 0 / 12%);
-  --hx-danger-fill: #fe361b;
-  --hx-danger-text: #b71902; /* 4.9:1 at worst, 5.8:1 on bg */
+  --hx-warn-t: #fff3d1;
+  --hx-danger-fill: #fc533a;
+  --hx-danger-text: #a82716;
 
-  /* Notices, "Edge bars": one family, two levels, a bar (--bw-notice) at the start and a hairline frame. Calm:
-     #ebebeb with a #9c9c9c bar; warning ("Hazard stripe edge"): a neutral fill and frame, the bar drawn as the
-     hazard stripe (--hx-warn-stripe), the warn fill on --hx-stripe-gap, with the icon and the words beside it. Text
-     #3a3a3a (10:1 on calm). Danger keeps the solid bar in its own hue (the Band's third tone). */
-  --hx-notice-line: rgb(19 19 19 / 10%);
-  --hx-notice-text: #3a3a3a;
-  --hx-notice-calm: #ebebeb;
-  --hx-notice-calm-bar: #9c9c9c;
-  --hx-notice-warn: rgb(0 0 0 / 4%);
-  --hx-notice-warn-line: rgb(0 0 0 / 9%);
-  --hx-stripe-gap: #272727; /* the dark band between a hazard stripe's yellow ones */
+  /* Notices, "Edge bars": one family, never blue. A 1 px frame and a 3 px bar at the start; warning uses
+     Hoody's diagonal hazard stripe (--hx-warn-stripe). */
+  --hx-notice-line: rgb(16 16 16 / 12%);
+  --hx-notice-text: var(--hx-ink);
+  --hx-notice-calm: var(--hx-fill);
+  --hx-notice-calm-bar: #848181;
+  --hx-notice-warn: #fff5d9;
+  --hx-notice-warn-line: #e5cb85;
+  --hx-stripe-gap: #242121; /* the dark band between a hazard stripe's amber bands */
 
-  /* The one warning edge: 4 px diagonal bands, read by every notice shape's start edge through --nt-edge (states/Band). */
-  --hx-warn-stripe: repeating-linear-gradient(-45deg, var(--hx-warn-fill) 0 4px, var(--hx-stripe-gap) 4px 8px);
+  /* The one warning edge: crisp 3 px diagonal hazard bands, read by Band, OutcomeBanner and HeaderReadout. */
+  --hx-warn-stripe: repeating-linear-gradient(-45deg, var(--hx-warn-fill) 0 3px, var(--hx-stripe-gap) 3px 6px);
   --hx-notice-danger: var(--hx-danger-t); /* a danger notice's tint (Band, States, Outcome), following the theme with --hx-danger-t */
-  --hx-notice-danger-line: color-mix(in srgb, var(--hx-danger-fill) 30%, transparent); /* its frame: the danger red at 30 percent, read over either ground */
+  --hx-notice-danger-line: color-mix(in srgb, var(--hx-danger-fill) 32%, transparent); /* its frame: Hoody ember at 32 percent */
 
-  /* Good news (the Band's ok tone: a platform announcement that something got better, shell/notices.tsx NoticeRow): a soft
-     green fill, a green frame and a solid green bar, never the accent (its default yellow reads as a warning, and a
-     highlight theme turns it coral or chalk). Text #3a3a3a on the fill 10:1, the link 4.5:1 or more, the bar 3:1 or more
-     on the fill. */
-  --hx-notice-ok: #e5f7ec;
-  --hx-notice-ok-line: #9ad8b4;
-  --hx-notice-ok-bar: #0e7a43;
+  /* Good news (the Band's ok tone): Hoody Mint tint with solid mint-dark bar. */
+  --hx-notice-ok: #dff9ed;
+  --hx-notice-ok-line: #8adbb4;
+  --hx-notice-ok-bar: #0e7a4a;
   --hx-danger: var(--hx-danger-text);
-  --hx-danger-t: rgb(254 54 27 / 12%);
+  --hx-danger-t: #ffeae5;
 
-  /* A severity icon on a read (quiet) row: the tone's ink three quarters over the card, at least 3:1 on the card and its
-     hover in both themes (a plain 55 percent opacity falls to 2.7:1). */
-  --hx-danger-quiet: color-mix(in srgb, var(--hx-danger-text) 75%, var(--hx-card));
-  --hx-warn-quiet: color-mix(in srgb, var(--hx-warn-text) 75%, var(--hx-card));
-  --hx-on-danger: #111; /* text on the danger fill: 5.2:1 (white is 3.6:1) */
-  --hx-on-warn: #111; /* text on the warn fill (a Track warn node's number): 8:1 in light, 16:1 in dark */
+  /* A severity icon on a read (quiet) row. */
+  --hx-danger-quiet: var(--hx-danger);
+  --hx-warn-quiet: var(--hx-warn);
+  --hx-on-danger: #101010; /* text on the danger fill */
+  --hx-on-warn: #101010; /* text on the warn fill */
 
   /* Info is neutral (blue is not a status colour; it is links and focus only). */
   --hx-info: var(--hx-ink);
-  --hx-info-t: var(--hx-selected);
 
-  /* The one tone map of StatusPill and Tag ("Mono caps tag"): fill / edge / text / dot.
-     Text on its own fill: ok 7.3:1, warn 5.5:1, bad 5.4:1, neutral 5.4:1. */
-  --hx-tag-ok-bg: #d6f8e2;
-  --hx-tag-ok-edge: #7fcf9f;
-  --hx-tag-ok-ink: #0b5a36;
-  --hx-tag-ok-dot: #14a35a;
-  --hx-tag-warn-bg: #f1f3d6;
-  --hx-tag-warn-edge: #ced573;
-  --hx-tag-warn-ink: #5b6300;
-  --hx-tag-warn-dot: #a6b300;
-  --hx-tag-bad-bg: #ffe0da;
-  --hx-tag-bad-edge: #ee9282;
-  --hx-tag-bad-ink: #b71902;
-  --hx-tag-bad-dot: #fe361b;
-  --hx-tag-neutral-bg: #ededed;
-  --hx-tag-neutral-edge: #c4c4c4;
-  --hx-tag-neutral-ink: #606060;
-  --hx-tag-neutral-dot: #9c9c9c;
+  /* StatusPill and Tag share a fill, border, text and dot per tone (Hoody Mint, Solaris, Ember, Smoke). */
+  --hx-tag-ok-bg: #dff9ed;
+  --hx-tag-ok-edge: #9de3c2;
+  --hx-tag-ok-ink: #0e5a3a;
+  --hx-tag-ok-dot: #10a868;
+  --hx-tag-warn-bg: #fff3d1;
+  --hx-tag-warn-edge: #ebd08b;
+  --hx-tag-warn-ink: #754500;
+  --hx-tag-warn-dot: #c47b00;
+  --hx-tag-bad-bg: #ffeae5;
+  --hx-tag-bad-edge: #f5bfb4;
+  --hx-tag-bad-ink: #a82716;
+  --hx-tag-bad-dot: #fc533a;
+  --hx-tag-neutral-bg: #ecebeb;
+  --hx-tag-neutral-edge: #d8d5d5;
+  --hx-tag-neutral-ink: #525050;
+  --hx-tag-neutral-dot: #848181;
 
   /* ── Links: the only text blue ───────────────────────────── */
   --hx-link: var(--hx-blue-text);
 
   /* ── Text buttons that act, "dark do": dark, semibold, a hairline underline in the grey line ── */
-  --hx-do-text: #1c1c1c;
-  --hx-do-line: rgb(16 16 16 / 20%); /* a text button's resting underline; the text colour under the pointer */
+  --hx-do-text: #101010;
+  --hx-do-line: rgb(16 16 16 / 22%); /* a text button's resting underline; the text colour under the pointer */
 
   /* Pressed: a colour, never an opacity, and derived here once, so the theme's own values feed it: the do ink
      a fifth of the way to the page; the danger red a fifth of the way to the ink, which only adds
-     contrast (darker in light, lighter in dark). links.go-blue-do-dark.spec.ts holds both at 4.5:1 or more on every surface. */
+     contrast (darker in light, lighter in dark). links.colours.spec.ts holds both at 4.5:1 or more on every surface. */
   --hx-do-pressed: color-mix(in srgb, var(--hx-do-text) 80%, var(--hx-bg));
   --hx-do-danger-pressed: color-mix(in srgb, var(--hx-danger) 80%, var(--hx-ink));
 
@@ -367,6 +369,11 @@
   --hx-app-ink: #d2d2d2;
   --hx-app-muted: #939393;
   --hx-app-hover: rgb(255 255 255 / 10%);
+
+  /* ── Paper: a document drawn as its sender made it (an email's formatted view). White in both themes, like a
+     browser tab, so the sender's own colours read as intended; its ink is dark on it in both themes. ── */
+  --hx-paper: #fff;
+  --hx-paper-ink: #1f1f1f;
 
   /* ── Realm palette (dots and swatches, never text) ── */
   --hx-r-red: #ff242b;
@@ -403,7 +410,7 @@
   --font-text: "Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
   --font-mono: "Geist Mono", "Twemoji Country Flags", ui-monospace, "SF Mono", menlo, consolas, monospace; /* second in each stack: the country flags only, on every system (base.css) */
   --fs-xs: 11px;
-  --fs-tag: 10.5px; /* a StatusPill's mono capitals only (below the --fs-xs floor) */
+  --fs-tag: 11px;
   --fs-sm: 12px;
   --fs-md: 13px; /* every button's text */
   --fs-bubble: 14px; /* the text of a chat bubble (Button variant bubble), one step above a button's */
@@ -422,8 +429,9 @@
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
+  --fw-head: 650; /* Hoody's Oxanium weight for headings and figures */
   --fw-bold: 700;
-  --tracking-caps: 0.03em;
+  --tracking-caps: 0.05em;
 
   /* The language flags' own colours (pickers/LanguageFlag.tsx): artwork, the same in light and dark, never text or a
      ground. */
@@ -438,27 +446,27 @@
   --flag-white: #fff;
   --flag-ink: #111;
 
-  --tracking-head: -0.02em;
-  --tracking-title: -0.01em; /* a dialog or drawer title */
-  --tracking-label: 0.06em; /* a mono uppercase control label (segmented control) */
+  --tracking-head: -0.03em;
+  --tracking-title: -0.025em;
+  --tracking-label: 0.06em;
   --tracking-code: 0.04em; /* the country-code chip an IP shows when it has no flag emoji */
-  --tracking-tag: 0.04em; /* a StatusPill's mono capitals */
-  --tracking-faq: 0.16em; /* the Questions band's mono capitals */
+  --tracking-tag: 0.015em;
+  --tracking-faq: 0.07em; /* the Questions band's mono capitals */
   --case-caps: uppercase;
 
-  /* Type roles as font shorthands. */
-  --t-display: 600 32px/36px var(--font-head);
-  --t-title: 600 26px/32px var(--font-head); /* a page's title */
-  --t-heading: 600 18px/var(--lh-box-heading) var(--font-head);
-  --t-section: 600 16px/22px var(--font-head); /* a section's heading */
+  /* Type roles as font shorthands. Oxanium at weight 650 carries titles and key figures. */
+  --t-display: 650 34px/38px var(--font-head);
+  --t-title: 650 28px/34px var(--font-head);
+  --t-heading: 650 18px/var(--lh-box-heading) var(--font-head);
+  --t-section: 650 17px/22px var(--font-head);
   --t-group: 600 14px/20px var(--font-text); /* a table's group heading, a step above its rows, normal case */
   --t-body: 400 13px/var(--lh-box-body) var(--font-text);
   --t-body-strong: 500 13px/var(--lh-box-body) var(--font-text);
   --t-small: 400 12px/var(--lh-box-small) var(--font-text);
-  --t-label: 400 11px/14px var(--font-mono);
+  --t-label: 500 11px/14px var(--font-mono);
   --t-mono: 400 12px/var(--lh-box-small) var(--font-mono);
-  --t-stat: 700 20px/24px var(--font-head);
-  --t-readout: 700 28px/34px var(--font-head); /* a StatStrip number, 28/34 ("Stacked readout") */
+  --t-stat: 650 22px/26px var(--font-head);
+  --t-readout: 650 28px/32px var(--font-head);
   --t-price: 300 40px/44px var(--font-head); /* PlanCard's price only; the card adds tabular-nums */
 
   /* ── Spacing (4 px base) ──────────────────────────────────── */
@@ -487,7 +495,7 @@
      --gap-section above it (none for the first). Inside a surface a search field fills the width. */
   --pad-surface: var(--sp-4);
   --pad-surface-lg: var(--sp-6);
-  --pad-drawer: var(--sp-7);
+  --pad-drawer: var(--sp-6);
   --pad-menu: var(--sp-1);
   --pad-row-y: var(--sp-2);
   --pad-row-x: var(--sp-2);
@@ -514,9 +522,9 @@
   /* Cards: a card (Panel, Widget, a settings section, a card-table row, a stat)
      pads by --pad-card (--pad-card-y above a head) and has two greys: its head band on --card-head over a
      --card-head-line rule, its body on --card-body. Palette greys only; no new shade. */
-  --pad-card: 20px;
+  --pad-card: var(--pad-surface);
   --card-cut: 16px; /* every outermost card's slanted bottom-right corner (CardEdge.tsx CARD_CUT) */
-  --table-cut: 18px; /* a table frame's slanted bottom-right corner */
+  --table-cut: 18px;
   --table-cut-clear: calc(var(--table-cut) + var(--sp-1)); /* what a cut frame keeps clear at its rows' and footer's end: the slant plus the focus ring's 4 px reach (--focus-ring) */
   --scrollbar-size: 7px; /* the WebKit bar's breadth (the thumb is painted inside it, see kit/base.css) */
   --scrollbar-inset: 1px; /* the transparent border around the painted thumb (wide enough that the thumb is still seen) */
@@ -539,16 +547,16 @@
 
   /* A Track step's node, the done tick or the step's number, and the spine's column. */
   --track-node: 28px;
-  --card-body: var(--hx-input-bg);
+  --card-body: var(--hx-card);
   --card-head: var(--hx-card);
   --card-head-line: var(--hx-line);
 
   /* The Computers cards: head and footer, body, a failed card's head; the size tiles' icons. The
      state tag is the kit StatusPill (its tone map, --hx-tag-*). Dim labels use --hx-dim. */
-  --hx-cc-head: #e9e9e9;
-  --hx-cc-body: #f3f3f3;
-  --hx-cc-head-bad: #f0e0dc;
-  --hx-cc-icon: #a3a3a3;
+  --hx-cc-head: var(--hx-card);
+  --hx-cc-body: var(--hx-card);
+  --hx-cc-head-bad: var(--hx-danger-t);
+  --hx-cc-icon: var(--hx-muted);
 
   /* Popovers: every menu, popover, picker and switcher list draws one frame: a --pop-line border on
      --pop-bg with --sh-pop; a focused item fills --pop-hover. */
@@ -560,34 +568,35 @@
      --pop-sep rule on its body side; a band sits inside a list (group notes, search bands, titled heads). Both are opaque.
      --pop-off is a text role only (an unavailable label, picture or box, under a disabled selector), never a surface,
      and never the only carrier of a reason. */
-  --bar-bg: var(--hx-fill);
+  --bar-bg: var(--hx-table-head-bg);
   --pop-band: var(--hx-fill);
   --pop-sep: var(--hx-line);
   --pop-off: var(--hx-muted-fill);
-  --pop-row-h: 32px;
+  --pop-row-h: 36px;
   --pop-row-x: 12px;
   --pop-row-gap: 2px;
 
   /* Table column dividers: faint, between data columns only. */
   --col-line: var(--hx-line-2);
 
-  /* ── Radius and borders (the brand is square: no rounding on controls, panels or tables) ── */
+  /* Control, surface and swatch radii. Hoody is square and precise: 0 on cut frames/plates, 2 px machined corners elsewhere. */
   --r-0: 0;
-  --r-1: 0;
-  --r-2: 0;
+  --r-1: 2px;
+  --r-2: 2px;
   --r-pill: 999px;
   --r-round: 50%;
-  --r-swatch: 3px; /* a computer's colour mark: a rounded square, never round like a state dot */
+  --r-swatch: 2px; /* a computer's colour mark & checkbox: crisp near-square, never round like a state dot */
   --bw: 1px;
   --bw-2: 2px;
   --bw-notice: 3px; /* a notice's edge bar ("Edge bars") */
 
-  /* ── Elevation ────────────────────────────────────────────── */
-  --sh-2: 0 4px 12px rgb(16 16 16 / 10%);
-  --sh-pop: 0 2px 6px rgb(17 17 17 / 10%), 0 12px 32px rgb(17 17 17 / 16%); /* the shadow under every popover frame */
-  --sh-drawer: -1px 0 0 rgb(17 17 17 / 8%), -16px 0 48px rgb(17 17 17 / 14%);
+  /* ── Elevation (Hoody architectural offset + tight ambient depth) ── */
+  --sh-2: 0 2px 0 rgb(16 16 16 / 10%), 0 6px 16px rgb(16 16 16 / 8%);
+  --sh-pop: 0 3px 0 rgb(16 16 16 / 12%), 0 10px 28px rgb(16 16 16 / 14%);
+  --sh-drawer: -1px 0 0 rgb(16 16 16 / 14%), -12px 0 36px rgb(16 16 16 / 14%);
 
   /* ── Z layers ─────────────────────────────────────────────── */
+  --z-thumb: -1;
   --z-raised: 1;
   --z-sticky: 10;
   --z-sidebar: 20;
@@ -628,11 +637,9 @@
   /* ── Layout ───────────────────────────────────────────────── */
   --sidebar-w: 240px;
   --sidebar-w-collapsed: 56px;
-  --topbar-h: 48px;
+  --topbar-h: 56px;
   --topbar-zone-pad: 14px; /* a top-bar zone's room on its hairline side */
   --topbar-zone-inset: 4px; /* a zone hairline stops this far from the control's top and bottom */
-  --sidebar-w-drawer: 280px;
-  --sidebar-item-h: 32px;
   --pane-list-min: 280px;
   --rail-pad: var(--sp-3); /* a left rail: the inset of everything from its edge, both sides */
   --rail-lead: var(--sp-4); /* the lead column: chevron, state mark, nav icon, notice icon, foot icon */
@@ -640,17 +647,15 @@
   --detail-min: 560px;
   --detail-head-h: 64px;
 
-  /* Folder tabs: the strip's height; a grey tab is drawn --tabs-lift lower and the chosen tab the strip's full
-     height; --tabs-gap between tabs, --tabs-pad inside them. On touch and on a phone the strip is the touch size
-     (rules below). Every tab's box is the strip's height, so each is a full-height target. */
-  --tabs-h: 34px;
+  /* Tabs share one baseline. The full height is interactive. */
+  --tabs-h: var(--ctl-h);
   --section-row-h: 34px; /* a section-menu row (kit SectionMenu takes max(this, --touch-min)) */
   --section-bar-w: 3px; /* the current section's ink bar, over the hairline rail */
-  --tabs-lift: 4px;
-  --tabs-gap: 3px;
-  --tabs-pad: 14px;
+  --tabs-lift: 0px;
+  --tabs-gap: var(--sp-6);
+  --tabs-pad: 0px;
   --stat-h: 56px;
-  --stat-pad-y: 14px; /* a StatStrip cell's top and bottom padding ("Stacked readout") */
+  --stat-pad-y: var(--sp-3);
   --rail-w: 280px;
   --summary-w: 300px;
   --section-rail-w: 208px; /* leaves a 176 px label budget beside the rail, the bar and the 16 px start padding */
@@ -690,16 +695,17 @@
   --auth-card-w: 420px; /* the widest a sign-in card grows (the one-file Hub's card); its padding is --sp-6, --sp-4 under the 600 px content breakpoint */
   --bottom-nav-h: 56px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --fab-h: 56px;
+  --fab-h: 48px;
   --pad-page: 24px;
   --content-max: 1600px;
   --content-max-centered: 1440px; /* a centred dashboard's measure (Home; DashboardPage centered) */
+  --conversation-width: 760px;
   --measure: 72ch;
   --form-max: 720px;
 
-  /* A text field is --ctl-h; a compact field or control --ctl-h-sm. Buttons have their own heights (--btn-h, below). */
+  /* One scale for fields, actions, switches and tab strips. Keep the public role aliases. */
   --ctl-h: 40px;
-  --ctl-h-sm: 32px;
+  --ctl-h-sm: var(--ctl-h-compact);
   --ctl-h-compact: 32px; /* the compact control family (the top bar, Files), whatever the density; a consumer takes max(this, --touch-min), so a coarse pointer keeps 44 */
 
   /* The Board tile head: it holds small controls at their own size, so it is the small
@@ -720,7 +726,7 @@
 
   /* Control roles: one name per role, each resolved where it is declared, and that value is what inherits (as
      --focus-ring, above): a rule that redeclares --ctl-h for an area also redeclares --ctl-h-md (the compact area below,
-     ListDetailPage's footer). Buttons do not read these: their heights are the --btn-h tokens. */
+     ListDetailPage's footer). */
   --ctl-h-md: var(--ctl-h); /* every field box */
   --ctl-h-xs: 24px; /* a dense row's xs action: drawn at 24, its press at least --touch-min on a coarse pointer */
   --ctl-line-field: var(--hx-field-line); /* every field box's line, 3:1 beside its fill */
@@ -735,7 +741,7 @@
   --field-otp-w: 40px;
   --field-date-w: calc(var(--sp-10) + var(--sp-10) + var(--sp-4)); /* YYYY-MM-DD in the mono face, with its calendar button */
   --field-time-w: calc(var(--sp-10) + var(--sp-7)); /* HH:MM in the mono face */
-  --field-hex-w: 8ch; /* #RRGGBB in the mono face */
+  --field-hex-w: 10ch; /* #RRGGBB plus the field inset */
   --field-textarea-min-h: 80px;
 
 
@@ -743,20 +749,20 @@
      (sm); xs is --ctl-h-xs and a toolbar control --tb-ctl-h. These are fine-pointer heights: Button itself takes
      max(height, --touch-min), so no consumer adds a touch floor. Fields keep --ctl-h. The cut is the leg of the corner
      triangle, measured on the outer box. */
-  --btn-h: 32px;
-  --btn-h-sm: 28px;
+  --btn-h: var(--ctl-h);
+  --btn-h-sm: var(--ctl-h-compact);
   --btn-cut: 9px;
   --btn-cut-sm: 7px;
   --btn-pad: calc(var(--sp-3) + var(--sp-half)); /* 14 px to the label on each side */
   --btn-pad-icon: var(--sp-4); /* the end padding of a button with a start icon and no end glyph */
-  --btn-gap: var(--sp-2); /* start icon to label */
-  --btn-glyph-gap: 10px; /* label to the end glyph */
+  --btn-gap: var(--gap-dot);
+  --btn-glyph-gap: var(--sp-2);
   --btn-glyph: 12px; /* the end glyph's box; a glyph draws at its own size, centred on it */
   --btn-cut-line-grow: 0.7px; /* how much wider than the frame a grey plate's cut diagonal is painted, so it stays whole at any zoom */
   --btn-cut-line-soft: 0.25px; /* half the soft start of the cut's diagonal */
-  --btn-tracking: 0.3px; /* a button label: 13 px mono uppercase */
+  --btn-tracking: normal;
   --head-row-h: 40px; /* a page header's title row: one md button plus its band */
-  --card-head-h: 40px; /* the least height of a card's head band (Panel, Widget, AnatomySection) */
+  --card-head-h: 44px;
   --viewer-h-sm: 240px; /* the most a MarkdownViewer or a CodeBlock scroll region grows, per maxHeight */
   --viewer-h-md: 480px;
   --viewer-h-lg: 70cqb;
@@ -791,9 +797,9 @@
   --icon-lg: 20px;
   --icon-xl: 32px; /* the Hoody Hub logo's height on an auth card (kit BrandMark size="lg"); no Icon size reads it */
   --brand-h: 24px; /* the Hoody Hub logo's height beside the navigation and on the lock screen (kit BrandMark sm) */
-  --toolbar-h: 52px; /* the least height of a toolbar row: its controls (--tb-ctl-h) with --toolbar-pad-y above and below */
-  --toolbar-pad-y: 6px;
-  --tb-ctl-h-default: 40px; /* what a default toolbar scope (data-tb-size="default") goes back to; 44 on a coarse pointer (below) */
+  --toolbar-h: 56px; /* the least height of a toolbar row: its controls (--tb-ctl-h) with --toolbar-pad-y above and below */
+  --toolbar-pad-y: var(--sp-2);
+  --tb-ctl-h-default: var(--ctl-h); /* what a default toolbar scope (data-tb-size="default") goes back to; 44 on a coarse pointer (below) */
   --tb-ctl-h: var(--tb-ctl-h-default); /* a toolbar control, whatever the density */
   --toolbar-search-min: 200px; /* the least a table toolbar's search keeps: about 16 characters past its icons */
   --toolbar-search-min-tight: 144px; /* only at the toolbar's tightest step, on the narrowest phones */
@@ -801,9 +807,9 @@
   /* Tickets (kit CutFrame `ticket`, the Referrals page): two neutral greys for a filled ticket's body and stub, the
      ticket's own line, a quieter line for blank tickets and secondary frames, and three graded lines for the tickets
      behind a wallet (nearest strongest). Never white or black; text on them is --hx-ink / --hx-muted. */
-  --hx-ticket-face: #eee;
-  --hx-ticket-stub: #e6e6e6;
-  --hx-ticket-line: rgb(22 22 22 / 58%);
+  --hx-ticket-face: var(--hx-table-head-bg);
+  --hx-ticket-stub: var(--hx-fill);
+  --hx-ticket-line: var(--hx-field-line);
   --hx-ticket-quiet-line: rgb(22 22 22 / 34%);
   --hx-ticket-back-1: rgb(22 22 22 / 46%);
   --hx-ticket-back-2: rgb(22 22 22 / 34%);
@@ -820,181 +826,227 @@
   color-scheme: light;
 }
 
+/* Optional R1 navigation on a light canvas. Set data-hx-sidebar="charcoal" on html.
+   Keep the override on the sidebar so popovers, phone tabs and page ink follow the app theme. */
+:root[data-hx-sidebar="charcoal"]:not([data-hx-theme="dark"]) [data-hub-sidebar] {
+  --hx-sidebar: #22231f;
+  --nav-ink: #fafaf7;
+  --nav-text: #e3e3de;
+  --nav-muted: #bdbeb5;
+  --nav-rule: rgb(255 255 255 / 16%);
+  --nav-hover: rgb(255 255 255 / 8%);
+  --nav-pick: #42433d;
+  --nav-pick-ink: #fff;
+  --nav-pick-line: transparent;
+  --nav-count-bg: #3b3c36;
+  --nav-pick-count-bg: #262722;
+  --nav-focus: #89b5ff;
+  --focus-ring-inset: inset 0 0 0 2px var(--nav-focus);
+}
+
 :root[data-hx-theme="dark"] {
-  --hx-bg: #111112;
-  --hx-card: #18181a;
-  --hx-raised: #202023;
-  --hx-fill: #232326;
-  --hx-sidebar: #0b0b0c;
-  --hx-hover: rgb(255 255 255 / 4%);
-  --hx-press: rgb(255 255 255 / 8%);
-  --hx-scrim: rgb(0 0 0 / 56%);
-  --hx-selected: rgb(255 255 255 / 7%);
-  --hx-selected-bar: var(--hx-blue-text); /* the palette's lighter dark-theme blue is 6.3:1 over --hx-selected on a card (#2f5fff would be 2.9:1) */
-  --skeleton-hi: rgb(255 255 255 / 6%);
-  --hx-ink: #ededed;
-  --hx-muted-fill: #848484; /* 5:1 on the dark bg */
-  --hx-muted-text: #9d9d9d; /* 4.69:1 at worst (a selected row over --hx-fill); pressed segments switch to ink */
-  --hx-faint: #939399; /* 4.8:1 on a selected row (--hx-selected over --hx-card) */
-  --hx-heading: #9d9d9d;
-  --hx-on-ink: #111112;
-  --hx-line: rgb(255 255 255 / 7%);
-  --hx-line-2: rgb(255 255 255 / 12%);
-  --hx-scroll-thumb: rgb(255 255 255 / 30%); /* the light thumb's 30% pair */
-  --hx-scroll-thumb-hover: rgb(255 255 255 / 70%); /* dark (derived) */
+  --hx-bg: #242121;
+  --hx-card: #2d2a2a;
+  --hx-raised: #363232;
+  --hx-fill: #3b3737;
+  --hx-sidebar: #1e1b1b;
+  --nav-ink: #f1ecec;
+  --nav-text: #cbc5c5;
+  --nav-muted: #aba5a5;
+  --nav-rule: rgb(241 236 236 / 10%);
+  --nav-hover: rgb(241 236 236 / 6%);
+  --nav-pick: #403c3c;
+  --nav-pick-ink: #f1ecec;
+  --nav-pick-bar: var(--hx-acc);
+  --nav-pick-line: transparent;
+  --nav-count-bg: #302c2c;
+  --nav-pick-count-bg: #474242;
+  --nav-rent-line: var(--hx-acc);
+  --nav-focus: var(--hx-focus);
+  --bottom-nav-bg: var(--hx-sidebar);
+  --hx-danger-solid: #c9331c;
+  --hx-danger-deep: #961e0d;
+  --hx-danger-on: #faf7f7;
+  --sh-control: 0 1px 0 rgb(0 0 0 / 32%);
+  --sh-surface: 0 1px 0 rgb(0 0 0 / 28%), 0 2px 8px rgb(0 0 0 / 18%);
+  --hx-switch-line: var(--hx-field-line);
+  --hx-hover: rgb(255 255 255 / 5%);
+  --hx-press: rgb(255 255 255 / 9%);
+  --hx-scrim: rgb(0 0 0 / 60%);
+  --hx-selected: rgb(241 236 236 / 9%);
+  --hx-selected-bar: var(--hx-blue-text); /* Use the lighter cobalt on dark surfaces. */
+  --skeleton-hi: rgb(255 255 255 / 7%);
+  --hx-ink: #f1ecec;
+  --hx-muted-fill: #918d8d; /* 4.9:1 on the dark bg */
+  --hx-muted-text: #bab4b4;
+  --hx-faint: #b0aaaa;
+  --hx-heading: var(--hx-muted);
+  --hx-on-ink: #131010;
+  --hx-line: rgb(241 236 236 / 10%);
+  --hx-line-2: rgb(241 236 236 / 6%);
+  --hx-scroll-thumb: rgb(241 236 236 / 28%); /* the light thumb's 30% pair */
+  --hx-scroll-thumb-hover: rgb(241 236 236 / 65%); /* dark (derived) */
   --hx-nav-line: var(--hx-line-2);
   --hx-nav-line-item: var(--hx-line);
-  --hx-section-rail: rgb(255 255 255 / 30%); /* dark (derived): --hx-panel-line is a faint line here, so the rail takes a mid grey of its own */
-  --hx-card-rail: rgb(255 255 255 / 4.5%); /* dark (derived): the same tint, lightening the dark card */
-  --hx-card-rail-line: var(--hx-section-rail); /* dark (derived): the section menu's dashed rail grey */
-  --hx-line-strong: rgb(255 255 255 / 24%);
-  --hx-field-line: rgb(255 255 255 / 39%); /* over the field fill it reads #6e6e6e, at least 3:1 beside every surface a field sits on (3.69 on --hx-input-bg, 3.85 --hx-sidebar, 3.47 --hx-card, 3.18 --hx-raised, 3.07 --hx-fill); the strong line's 24% is 2.14:1 */
-  --hx-rule: rgb(255 255 255 / 24%); /* as --hx-line-strong: #c4c4c4 has no dark value in the palette */
-  --hx-bubble-plate: var(--hx-fill); /* dark (derived): the raised step off the dark card; ink is 14:1 on it */
-  --hx-tile-fill: var(--hx-hover); /* dark (derived): white 40% would glare; the same step --hx-topbar-pick-bg takes */
-  --hx-rail-tile-text: var(--hx-muted-text); /* dark (derived): #444 is dark-on-dark here */
-  --hx-rail-tile-now-bg: var(--hx-raised); /* dark (derived): white would glare; the raised step off the rail */
-  --hx-rail-tile-now-line: var(--hx-ink); /* dark (derived): --hx-frame is a mid grey here, the current tile takes ink */
-  --hx-start-cell-line: var(--hx-field-line); /* dark (derived): #b5b5b5 has no dark value; the field line (#6e6e6e over the field, 3:1 or more beside the card) is never fainter than --hx-panel-line */
-  --hx-frame: #6e6e6e;
+  --hx-section-rail: var(--hx-panel-line);
+  --hx-card-rail: rgb(241 236 236 / 4.5%); /* dark (derived): the same tint, lightening the dark card */
+  --hx-card-rail-line: var(--hx-section-rail); /* Follow the section track. */
+  --hx-line-strong: #5f5858;
+  --hx-field-line: #8c8686;
+  --hx-rule: #454040;
+  --hx-bubble-plate: var(--hx-fill); /* dark (derived): the raised step off the dark card */
+  --hx-tile-fill: var(--hx-hover); /* dark (derived) */
+  --hx-rail-tile-text: var(--hx-muted-text); /* dark (derived) */
+  --hx-rail-tile-now-bg: var(--hx-raised); /* dark (derived) */
+  --hx-rail-tile-now-line: var(--hx-line-strong);
+  --hx-start-cell-line: var(--hx-field-line);
+  --hx-frame: #7f7a79;
   --hx-tag-mark-edge: #101010; /* dark: the mark Tag sits on the highlight in both themes, so its frame stays ink-dark */
   --dt-mark-bar-acc: var(--hx-acc); /* dark: the highlight reads on the dark card as is */
-  --dt-mark-wash-acc: color-mix(in srgb, var(--hx-acc) 9%, transparent); /* dark (derived): 14% would glare on #18181a */
+  --dt-mark-wash-acc: color-mix(in srgb, var(--hx-acc) 3%, transparent);
   --dt-mark-bar-ink: var(--hx-ink); /* dark: the light ink */
-  --dt-mark-wash-ink: rgb(255 255 255 / 4%); /* dark (derived): the --hx-hover step; white 55% would glare */
-  --hx-ledger-line: var(--hx-rule); /* dark: --hx-rule's own dark value */
-  --hx-ledger-head-line: var(--hx-panel-line); /* dark: --hx-panel-line's own dark value */
-  --hx-ledger-head-bg: var(--hx-raised); /* dark (derived): #f4f4f4 has no dark value in the palette */
+  --dt-mark-wash-ink: rgb(255 255 255 / 4%); /* dark (derived) */
+  --hx-ledger-line: var(--hx-rule);
+  --hx-ledger-head-line: var(--hx-panel-line);
+  --hx-ledger-head-bg: var(--hx-raised);
   --hx-blue: #2f5fff;
-  --hx-blue-text: #8da6ff;
-  --hx-blue-hover: #a9bcff;
-  --hx-blue-shade: #2450e8; /* #0035e6 is a light-theme value; dark keeps its brighter shade */
+  --hx-blue-text: #89b5ff; /* Hoody dark cobalt 11 */
+  --hx-blue-hover: #a6c7ff;
+  --hx-blue-shade: #2450e8;
   --hx-blue-t2: rgb(61 107 255 / 26%);
-  --hx-blue-auth-meter: #8aa4ff;
+  --hx-blue-auth-meter: #89b5ff;
   --auth-meter-1: #ff7b6b;
   --auth-meter-2: #f5b041;
   --auth-meter-3: #45c4d6;
-  --auth-meter-track: #333337;
-  --hx-acc-soft: #2a2d10;
-  --hx-mark-lit: var(--hx-acc); /* dark: the highlight on the dark ground (a yellow or light mark on ink) */
+  --auth-meter-track: #3f3a3a;
+  --hx-acc-soft: #363912;
+  --hx-mark-lit: var(--hx-acc); /* dark: the highlight on the dark ground */
   --hx-sec-bg: var(--hx-raised);
-  --hx-btn-plate: #222225; /* one quiet step above the card */
-  --hx-btn-plate-hover: #2d2d31;
-  --hx-btn-plate-press: #38383d;
-  --hx-btn-line: #6d6d70; /* the darkest grey that still marks the plate off every ground it sits on (page, card, raised layer, fill) at 3:1 */
-  --hx-btn-line-hover: #ededed;
-  --hx-btn-text: #ececec;
-  --hx-btn-icon: #d6d6d6;
-  --hx-btn-primary-line: var(--hx-acc); /* the frame is the plate's own colour on a dark page */
-  --hx-btn-danger-hover: #2d2d31;
-  --hx-btn-pager-hover: #26262a;
+  --hx-btn-plate: #383434;
+  --hx-btn-plate-hover: #433e3e;
+  --hx-btn-plate-press: #4b4545;
+  --hx-btn-line: #868080;
+  --hx-btn-line-hover: #b7b1b1;
+  --hx-btn-text: var(--hx-ink);
+  --hx-btn-icon: #ded8d8;
+  --hx-btn-primary-line: var(--hx-acc);
+  --hx-btn-danger-hover: var(--hx-danger-t);
+  --hx-btn-pager-hover: #332f2f;
 
-  /* A disabled primary on a dark page steps back from an enabled secondary (whose plate it would otherwise share): no
-     plate, the faint line and the muted text, under the same --ctl-off-opacity. */
-  --hx-btn-off-plate: transparent;
-  --hx-btn-off-line: var(--hx-line-2);
-  --hx-btn-off-text: var(--hx-muted);
+  /* Disabled primary uses the same neutral and opacity treatment in dark mode. */
+  --hx-btn-off-plate: var(--hx-card);
+  --hx-btn-off-line: var(--hx-line-strong);
+  --hx-btn-off-text: var(--hx-ink);
+  --hx-btn-off-opacity: var(--ctl-off-opacity);
   --hx-plan-card: var(--hx-card);
   --hx-plan-card-calm: var(--hx-card);
-  --hx-plan-card-lift: #1f1f22;
-  --hx-plan-frame: color-mix(in srgb, var(--hx-acc) 45%, transparent); /* the highlight, soft, on a dark page */
+  --hx-plan-card-lift: var(--hx-raised);
+  --hx-plan-frame: color-mix(in srgb, var(--hx-acc) 50%, transparent);
   --hx-plan-edge: var(--hx-line-2);
-  --hx-plan-well: var(--hx-raised);
-  --hx-plan-field: var(--hx-bg);
-  --hx-tag-edge-soft: rgb(255 255 255 / 24%);
-  --hx-table-head-bg: var(--hx-fill);
-  --hx-table-line-strong: rgb(255 255 255 / 11%);
-  --hx-table-stripe: rgb(255 255 255 / 2.5%);
-  --hx-do-line: rgb(255 255 255 / 16%);
+  --hx-tag-edge-soft: rgb(241 236 236 / 22%);
+  --hx-table-head-bg: #312d2d;
+  --hx-do-line: rgb(241 236 236 / 18%);
   --hx-grey: var(--hx-fill);
   --hx-tour-plate: var(--hx-raised);
   --hx-tour-stage: var(--hx-card);
-  --hx-panel-line: var(--hx-line-2);
-  --hx-tog-track: var(--hx-field-bg);
-  --hx-tog-line: var(--hx-field-line);
-  --hx-tog-thumb: var(--hx-fill);
+  --hx-panel-line: #4a4444; /* Hoody dark smoke 6 */
+  --hx-tog-track: var(--hx-bg);
+  --hx-tog-line: var(--hx-panel-line);
+  --hx-tog-thumb: #403c3c;
   --hx-tog-ink: var(--hx-ink);
   --hx-dim: var(--hx-muted-text);
 
-  /* The rail plate, dark (derived): the rail a step above the panel (--hx-fill over --hx-bg), the row lines the faint line,
-     the current way the ink; the frame, the code line and its copy cell follow their light tokens' dark pairs. */
-  --hx-plate-rail-bg: var(--hx-fill);
+  /* The rail plate, dark */
   --hx-plate-rule: var(--hx-line);
-  --hx-verdict-bg: #0b0b0c; /* the deepest surface; text tints 7.4:1 or more */
-  --hx-verdict-edge: rgb(255 255 255 / 50%); /* drawn over the plate (#858586), 4.25:1 or more beside every dark ground */
+  --hx-verdict-bg: #1a1717; /* the deepest surface */
+  --hx-verdict-edge: rgb(241 236 236 / 60%);
   --hx-verdict-ink: var(--hx-ink);
+
+  /* The feature plate, dark: the ink plate (the --hx-verdict-* values), no yuzu top line */
+  --hx-feature-bg: var(--hx-verdict-bg);
+  --hx-feature-ink: var(--hx-verdict-ink);
+  --hx-feature-muted: var(--hx-verdict-muted);
+  --hx-feature-next: var(--hx-verdict-next);
+  --hx-feature-accent: var(--hx-acc);
+  --hx-feature-edge: var(--hx-verdict-edge);
+  --hx-feature-frame: var(--hx-verdict-bg); /* The plate supplies the frame colour. */
+  --hx-feature-tile-edge: var(--hx-panel-line);
+  --hx-feature-seg: var(--hx-verdict-seg);
+  --hx-feature-warn: var(--hx-verdict-warn);
+  --hx-feature-stripe: var(--hx-verdict-stripe);
+  --hx-feature-danger: var(--hx-verdict-danger);
+  --hx-feature-good: var(--hx-verdict-good);
+  --hx-feature-hatch: var(--hx-verdict-hatch);
+  --hx-feature-control-line: transparent;
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
   --hx-plate-pick-text: var(--hx-ink);
   --hx-tog-text: var(--hx-dim);
-  --hx-input-bg: var(--hx-bg);
+  --hx-input-bg: #201d1d;
 
-  /* The top bar, dark (derived): search on the input fill, the pickers on the hover tint, the hairline white 20%. */
-  --hx-topbar-search-bg: var(--hx-input-bg);
-  --hx-topbar-pick-bg: var(--hx-hover);
-  --hx-topbar-zone-line: rgb(255 255 255 / 20%);
-  --hx-switch-off: var(--hx-fill); /* dark (derived): the raised grey's step; line, thumb and the yellow stay */
-  --hx-meter-track: #3a3a3d; /* dark (derived): the light grey's step off the raised surface; ink, yellow and edge follow */
+  /* The top bar, dark */
+  --hx-topbar-search-bg: var(--hx-bg);
+  --hx-topbar-pick-bg: var(--hx-card);
+  --hx-topbar-zone-line: var(--hx-line);
+  --hx-switch-off: var(--hx-fill); /* Neutral inactive track. */
+  --hx-meter-track: #474141;
 
-  /* Folder tabs, dark (derived): the grey tabs are the fill step off the page; the chosen tab is the page itself, so it
-     opens into it; the muted text is 5.7:1 on the fill. A grey tab's frame is its own fill: dark draws no frame. */
+  /* Tab surface roles in dark mode. */
   --hx-folder-tab: var(--hx-fill);
   --hx-folder-tab-line: var(--hx-folder-tab);
   --hx-folder-on: var(--hx-bg);
   --hx-folder-on-text: var(--hx-ink);
 
-  /* Questions ledger, dark: the well is its own step above the page ground (on the page ground it would not show), in
-     a hairline frame; the band rule is the dark line step. Ink on the well is 15.2:1, on the open plate 13.9:1; the
-     answer ink on the plate is 9.4:1. */
-  --hx-faq-well: #161618;
-  --hx-faq-border: rgb(255 255 255 / 14%);
-  --hx-faq-bar-bg: rgb(255 255 255 / 6%);
+  /* Questions ledger, dark */
+  --hx-faq-well: #282525;
+  --hx-switch-thumb: var(--hx-ink);
+  --hx-faq-border: rgb(241 236 236 / 14%);
+  --hx-faq-bar-bg: rgb(241 236 236 / 5%);
   --hx-faq-bar-line: var(--hx-rule);
-  --hx-faq-hover: #202024;
-  --hx-faq-open-bg: #1e1e22;
-  --hx-faq-answer: #c2c2c6;
+  --hx-faq-hover: var(--hx-hover);
+  --hx-faq-open-bg: var(--hx-card);
+  --hx-faq-answer: #cbc5c5;
 
-  /* "Dark do", dark (derived): #1c1c1c is the light ink step; dark takes the ink. The line is --hx-rule's. */
+  /* "Dark do", dark */
   --hx-do-text: var(--hx-ink);
 
-  /* Status, dark (derived): the bright fills read well on dark as given; text shades are lighter steps
-     of the same hues, at 4.7:1 or more on every dark ground. */
-  --hx-ok: #6bb998;
-  --hx-ok-t: rgb(0 255 123 / 16%);
-  --hx-warn-fill: #ef2;
-  --hx-warn-text: #ef2; /* the brand yellow as it is: 10:1 or more on every dark ground */
-  --hx-warn-t: rgb(238 255 34 / 8%); /* 8%: the go blue keeps 4.5:1 on a warning band (links.go-blue-do-dark.spec.ts; 4.59 at 8%) */
-  --hx-danger-fill: #fe361b;
-  --hx-danger-text: #fe7059;
-  --hx-danger-t: rgb(254 54 27 / 16%);
+  /* Status, dark (Hoody Mint, Solaris, Ember) */
+  --hx-ok: #8affcc;
+  --hx-ok-t: rgb(138 255 204 / 15%);
+  --hx-warn-fill: #fcd53a;
+  --hx-warn-text: #ffd873;
+  --hx-warn-t: #3d2d12;
+  --hx-danger-fill: #fc533a;
+  --hx-danger-text: #ff9e8a;
+  --hx-danger-t: #411e18;
 
-  /* Notices, dark (derived): calm one step above the fill with a mid-grey bar, the calm frame as --hx-line-2; the
-     warning a white wash with a white hairline and the yellow stripe on near-black, the text the ink. */
-  --hx-notice-line: rgb(255 255 255 / 12%);
+  /* Notices, dark */
+  --hx-notice-line: rgb(241 236 236 / 12%);
   --hx-notice-text: var(--hx-ink);
-  --hx-notice-calm: #2b2b2f;
-  --hx-notice-calm-bar: #7a7a7a;
-  --hx-notice-warn: rgb(255 255 255 / 4%);
-  --hx-notice-warn-line: rgb(255 255 255 / 12%);
-  --hx-stripe-gap: #111112;
-  --hx-notice-ok: #122b1d;
-  --hx-notice-ok-line: #265c3e;
-  --hx-notice-ok-bar: #6bb998;
+  --hx-notice-calm: var(--hx-fill);
+  --hx-notice-calm-bar: #8a8484;
+  --hx-notice-warn: var(--hx-warn-t);
+  --hx-notice-warn-line: rgb(252 213 58 / 24%);
+  --hx-stripe-gap: #131010;
+  --hx-notice-ok: #132e22;
+  --hx-notice-ok-line: #23553e;
+  --hx-notice-ok-bar: #3dffb0;
 
-  /* Tags, dark (derived): dark grounds of the same hues, the light theme's dots, lighter text steps. Text on
-     its own fill: ok 9.2:1, warn 8.3:1, bad 7.6:1, neutral 7.2:1. */
-  --hx-tag-ok-bg: #12301f;
-  --hx-tag-ok-edge: #2e7a50;
-  --hx-tag-ok-ink: #8fe0b0;
-  --hx-tag-warn-bg: #3a3d1b;
-  --hx-tag-warn-edge: #838c1e;
-  --hx-tag-warn-ink: #ef2;
-  --hx-tag-warn-dot: #ef2;
-  --hx-tag-bad-bg: #3d1913;
-  --hx-tag-bad-edge: #a8473a;
-  --hx-tag-bad-ink: #ff9a88;
-  --hx-tag-neutral-bg: #2a2a2d;
-  --hx-tag-neutral-edge: #4a4a4e;
-  --hx-tag-neutral-ink: #b8b8b8;
-  --hx-app: #0f0f0f;
+  /* Tags, dark (Hoody Mint, Solaris, Ember, Smoke) */
+  --hx-tag-ok-bg: #132e22;
+  --hx-tag-ok-edge: #23553e;
+  --hx-tag-ok-ink: #8affcc;
+  --hx-tag-warn-bg: #3d2d12;
+  --hx-tag-warn-edge: #61481e;
+  --hx-tag-warn-ink: #ffd873;
+  --hx-tag-warn-dot: #fcd53a;
+  --hx-tag-bad-bg: #411e18;
+  --hx-tag-bad-edge: #6b3127;
+  --hx-tag-bad-ink: #ff9e8a;
+  --hx-tag-neutral-bg: #3d3939;
+  --hx-tag-neutral-edge: #555050;
+  --hx-tag-neutral-ink: #d4cece;
+  --hx-app: #100e0e;
   --hx-r-red: #ff242b;
   --hx-r-orange: #ff7b24;
   --hx-r-yellow: #ffb41e;
@@ -1005,40 +1057,38 @@
   --hx-r-pink: #f062a0;
   --hx-swatch-ring: rgb(255 255 255 / 28%);
   --hx-code-blue: #5eb0ef;
-  --hx-code-purple: #b388eb;
-  --hx-code-pink: #f062a0;
-  --hx-focus: #8aa4ff; /* the ring on a dark page */
-  --sh-2: 0 4px 12px rgb(0 0 0 / 45%);
-  --sh-pop: 0 2px 6px rgb(0 0 0 / 40%), 0 12px 32px rgb(0 0 0 / 60%); /* the shadow under every popover frame */
-  --sh-drawer: -16px 0 48px rgb(0 0 0 / 60%);
+  --hx-code-purple: #b78eec;
+  --hx-code-pink: #f27aae;
+  --hx-focus: #89b5ff; /* Hoody dark cobalt 11 */
+  --sh-2: 0 2px 0 rgb(0 0 0 / 45%), 0 6px 16px rgb(0 0 0 / 35%);
+  --sh-pop: 0 3px 0 rgb(0 0 0 / 50%), 0 12px 32px rgb(0 0 0 / 55%);
+  --sh-drawer: -1px 0 0 rgb(241 236 236 / 10%), -14px 0 42px rgb(0 0 0 / 58%);
+  --sh-tog: 0 1px 0 rgb(0 0 0 / 36%);
 
-  /* Cards in dark: the body on the card grey, the head band one step up. Columns take the fainter dark line
-     (--hx-line-2 is the stronger one here). */
+  /* Cards in dark */
   --card-body: var(--hx-card);
-  --card-head: var(--hx-raised);
-  --hx-cc-head: var(--hx-raised);
+  --card-head: var(--hx-card);
+  --hx-cc-head: var(--hx-card);
   --hx-cc-body: var(--hx-card);
-  --hx-cc-head-bad: #3a1f1b;
-  --hx-cc-icon: #6b6b70;
+  --hx-cc-head-bad: #3c1915;
+  --hx-cc-icon: var(--hx-muted);
   --col-line: var(--hx-line);
 
-  /* A focused popover item keeps the lighter dark hover fill: on the 7% selected fill --hx-faint labels fall to 4.3:1
-     (4.75:1 here). conformance.surfaces checks every popover text token against it. */
+  /* A focused popover item keeps the lighter dark hover fill. */
   --pop-hover: var(--hx-hover);
 
-  /* A band steps down to the card grey in dark: between rows a rule alone would read as one more separator.
-     Bars keep --hx-fill (inherited) and their rule. */
+  /* A band steps down to the card grey in dark. */
   --pop-band: var(--hx-card);
   --pop-sep: var(--hx-line-2);
   --pop-off: var(--hx-frame);
 
-  --hx-ticket-face: #222225;
-  --hx-ticket-stub: #29292d;
-  --hx-ticket-line: rgb(240 240 240 / 46%);
-  --hx-ticket-quiet-line: rgb(240 240 240 / 26%);
-  --hx-ticket-back-1: rgb(240 240 240 / 34%);
-  --hx-ticket-back-2: rgb(240 240 240 / 24%);
-  --hx-ticket-back-3: rgb(240 240 240 / 16%);
+  --hx-ticket-face: var(--hx-table-head-bg);
+  --hx-ticket-stub: var(--hx-fill);
+  --hx-ticket-line: rgb(241 236 236 / 46%);
+  --hx-ticket-quiet-line: rgb(241 236 236 / 26%);
+  --hx-ticket-back-1: rgb(241 236 236 / 34%);
+  --hx-ticket-back-2: rgb(241 236 236 / 24%);
+  --hx-ticket-back-3: rgb(241 236 236 / 16%);
   --hx-ticket-pip-edge: transparent;
 
   color-scheme: dark;
@@ -1074,7 +1124,7 @@
    compact included) is at least --touch-min in the layout itself, and wrapping rows of them leave --touch-gap. No
    density rule may name the touch tokens: compact must not shrink a touch target. */
 @media (pointer: coarse) {
-  :root { --ctl-h: 44px; --row-h: 48px; --row-h-dense: 44px; --row-h-2line: 64px; --row-h-2line-dense: 64px; --sidebar-item-h: 44px; --icon-hit: 44px; --tabs-h: 44px; --touch-min: 44px; --touch-gap: 8px; --card-level-rows: 8; --pop-row-h: 44px; }
+  :root { --ctl-h: 44px; --row-h: 48px; --row-h-dense: 44px; --row-h-2line: 64px; --row-h-2line-dense: 64px; --icon-hit: 44px; --tabs-h: 44px; --touch-min: 44px; --touch-gap: 8px; --card-level-rows: 8; --pop-row-h: 44px; }
 }
 
 /* A toolbar control grows with the other touch targets. Its own rule: the line above belongs to every token. */
@@ -1082,11 +1132,19 @@
   :root { --tb-ctl-h-default: 44px; }
 }
 
+/* A size group overrides standalone control sizes, including the menu trigger.
+   Reset both the field alias and the group at every nested toolbar boundary. */
+[data-tb-size] {
+  --group-control-h: var(--tb-ctl-h);
+  --ctl-h-md: var(--group-control-h);
+  --tabs-h: var(--group-control-h);
+}
+
 /* The 32 toolbar scope (the Files rail): set only by Toolbar size="32", ToolbarScope or DataTable
    toolbarSize="32", never by a page. Both tokens on the one element, so --tog-h follows this --tb-ctl-h. */
 [data-tb-size="32"] {
   --tb-ctl-h: max(var(--ctl-h-compact), var(--touch-min)); /* 32; a coarse pointer keeps 44 (as TopBar .bar) */
-  --tog-h: calc(var(--tb-ctl-h) - 8px); /* the segmented track (option + 2 x 3 pad + 2 x 1 frame) = --tb-ctl-h */
+  --tog-h: calc(var(--tb-ctl-h) - 2 * (var(--tog-pad) + var(--bw))); /* the segmented track (option + 2 x 3 pad + 2 x 1 frame) = --tb-ctl-h */
 }
 
 /* The scope's inner boundary: every kit Toolbar and DataTable toolbar that is not 32 carries this, so a default one inside
@@ -1097,9 +1155,17 @@
   --tog-h: var(--tog-h-default);
 }
 
-/* A phone-width window gets the touch strip height too, whatever the pointer (desktop tabs stay 34). */
+/* A phone-width window gets the touch strip height too, whatever the pointer (desktop tabs follow the control scale). */
 @media (width < 600px) {
-  :root { --tabs-h: 44px; --pad-card: var(--sp-4); --pad-card-y: var(--sp-4); }
+  :root {
+    --tabs-h: 44px;
+    --topbar-h: 48px;
+    --t-title: 650 22px/28px var(--font-head);
+    --t-display: 650 28px/32px var(--font-head);
+    --pad-card-y: var(--sp-3);
+    --pad-drawer: var(--sp-4);
+    --tabs-gap: var(--sp-5);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1127,10 +1193,14 @@
    invalid inside a list, so a rule that adds a focus ring to a shadow (the toast's var(--sh-pop), var(--focus-ring))
    would lose its ring. */
 :root[data-hx-perf="on"] {
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
   --sh-2: 0 0 #0000;
   --sh-pop: 0 0 #0000;
   --sh-drawer: 0 0 #0000;
   --sh-tog: 0 0 #0000;
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
   --dur-0: 0ms;
   --dur-1: 0ms;
   --dur-2: 0ms;

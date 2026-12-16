@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │  ( ) Buy a new server  (•) Upgrade a server 1  n12 · Small                                   █
-On atlas ▾             │                                                 Keeps yearly billing · brief restart in place█
- Programs              │                                                                                              █
- Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Scripts               │  │ Free                                      │  │ Small                         ✓ Your plan │█
- Logs                  │  │ $0 / month                                │  │ $12.00 / month                            │▀
- Tunnels               │  │ Your free server: ash-3                   │  │ n12 is on this plan, paid until Nov 22,   │
- Notes                 │  │ Not an upgrade for n12                    │  │ 2026                                      │
- AI                    │  │ Computers                               3 │  │ Current plan                              │
- VMs                   │  │ Hardware                  Shared hardware │  │ Computers                               3 │
-                       │  │ Free AI                        Free 1×    │  │ vCPU cores                              2 │
-Account                │  │                                █░░░░░░░░░ │  │ Memory                               4 GB │
-▌Plans & Billing       │  │ Locations                                 │  │ Disk                                60 GB │
- Referrals             │  │ No choice of location                     │  │ Hardware                  Shared hardware │
- Keys and tokens       │  │                                           │  │ Free AI                        Plus 4×    │
- API                   │  │                                           │  │                                ██░░░░░░░░ │
- Notifications      26 │  │                                           │  │ Locations                                 │
- Account               │  │                                           │  │ DE Frankfurt, Germany                     │
-                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
- + Rent servers        │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
- Guide                 │
- Support               │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
-                       │  │ Medium                ✓ 1 of your servers │  │ Large                                     │
-                       │  │ $29.00 / month                            │  │ $59.00 / month                            │
-                       │  │ Upgrades n12 in place                     │  │ Upgrades n12 in place                     │
-                       │  │ [Upgrade to Medium]                       │  │ [Upgrade to Large]                        │
-                       │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
-                       │  │ Memory                               8 GB │  │ Memory                              16 GB │
-                       │  │ Disk                               160 GB │  │ Disk                               320 GB │
-                       │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │
+ Vault                 │  ( ) Buy a new server  (•) Upgrade a server 1  n12 · Plus                                    █
+                       │                                                                                              █
+On atlas ▾             │  Keeps yearly billing · brief restart in place · Monthly list prices. Checkout shows the     █
+ Programs              │  exact upgrade charge.                                                                       █
+ Schedules             │                                                                                              █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Logs                  │  │ ✦ Recommended · 1 on this plan                                                           │
+ Tunnels               │  │ Pro                                                                                      │
+ Notes                 │  │ $25.00 / month                                                                           │
+ AI                    │  │ Changes n12 in place                                                                     │
+ VMs                   │  │                                                                                          │
+                       │  │                      │                      │                     │                      │
+                       │  │ 6                    │ 16 GB                │ 200 GB              │ up to 200 Mbps       │
+                       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+                       │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+                       │  │ Increase capacity from 12 to 30 on n12.                                                  │
+Account                │  │ Up to 30 computers                                                                       │
+▌Plans & Billing       │  │ @ 10 mailboxes · 250 emails a day                                                        │
+ Referrals             │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ Keys and tokens       │  │ ✦ 5× the Free AI allowance                                                               │
+ API                   │  │ 250 Bot URLs to share your Bots                                                          │
+ Notifications      26 │  │ 250 custom URLs for sites and domains                                                    │
+ Account               │  │ 100 snapshots per computer                                                               │
+                       │  │                                                                                          │
+ + Rent servers        │  │ n12 has used 80% of its Transcription allowance. This upgrade includes more Free AI.     │
+ Guide                 │  │                                                                                          │
+ Support             2 │  │                                                                        Upgrade to Pro ↑  │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

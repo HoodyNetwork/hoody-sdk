@@ -27,7 +27,7 @@ describe('a value group with no value in any row', () => {
   });
 
   it('lets the outcome take the row under label and action, not the 0 px track and the action alone', () => {
-    expect(rule(`${NO_VALUE_GROUP} > .row > .outcome`)).toMatch(/grid-column\s*:\s*1\s*\/\s*-1\s*;/);
+    expect(rule('.row > .outcome')).toMatch(/grid-column\s*:\s*1\s*\/\s*-1\s*;/);
   });
 
   it('is judged on the same track: the stacking measure reads --setting-value-w from the group', () => {

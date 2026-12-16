@@ -60,6 +60,7 @@ export function routingAllows(container: string, server: string | null | undefin
 
 /** Moves whenever the evidence changes. */
 export function routingRev(): number { return rev; }
+/** Subscribes to changes in the routing context. */
 export function onRouting(fn: () => void): () => void { return listeners.add(fn); }
 
 /** Session disposal and tests: every row forgotten. */

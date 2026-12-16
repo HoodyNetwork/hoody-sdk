@@ -3,7 +3,6 @@
 import { AnatomySection, Band, CodeEditor, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import strings from '../strings.en.json';
-import s from '../parts/parts.module.css';
 import { wroteSomething } from './StepWrite.pure';
 export { STARTER, wroteSomething } from './StepWrite.pure';
 
@@ -20,7 +19,7 @@ export function StepWrite(p: StepWriteProps) {
   const t = useStrings(strings);
   return (
     <AnatomySection id="new-write" title={t('flow.write.title')} description={t('flow.write.lead')}>
-      <CodeEditor label={t('new.code')} value={p.code} onChange={p.onCode} rows={18} lang="ts" className={s.editor} />
+      <CodeEditor label={t('new.code')} value={p.code} onChange={p.onCode} rows={18} lang="ts" />
       {p.missing && !wroteSomething(p.code) ? <Band tone="danger" size="table" /* noDetails: the page's own check, Continue needs code of its own; nothing was sent */>{t('flow.write.missing')}</Band> : null}
       {p.settings}
     </AnatomySection>

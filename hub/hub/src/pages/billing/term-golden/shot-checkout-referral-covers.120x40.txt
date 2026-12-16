@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small · $12.00 / month
+ Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │ │ YOUR PURCHASE                                                                             │█
- Vault                 │ │ This adds a new server to your account. Your free server ash-3                            │█
-                       │ │ stays as it is.                                                                           │█
-On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                              █
- Schedules             │ Plan                                                                                   $12.00█
- Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │ Charged now                                                                            $12.00█
- Tunnels               │                                                                                              █
- Notes                 │ Wallet balance                                                                          $5.00█
- AI                    │ Referral credit (used first)                                                           $10.00█
- VMs                   │                                                                                              █
-                       │ What you get                                                                                 █
-Account                │ Computers                                                                                   3█
-▌Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │ vCPU cores                                                                                  2█
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │ Memory                                                                                   4 GB█
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │ Disk                                                                                    60 GB█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- + Rent servers        │ Disk speed                                                    400 MiB/s read, 200 MiB/s write█
- Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support               │ Network                                                                              500 Mbps
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Snapshots per computer                                                                      3
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Custom computer URLs                                                                        6
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Bot URLs                                                                                    3
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │
+ Domains               │   Your purchase                                                                  Charged now
+ Board                 │   Plus                                                                           $10.00
+ Demo                  │   You’re adding a separate server.
+ Vault                 │
+                       │   Your free server
+On atlas ▾             │   ash-3
+ Programs              │    stays as it is.
+ Schedules             │
+ Scripts               │
+ Logs                  │ Location
+ Tunnels               │ │ Automatic (best available) ▾
+ Notes                 │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+ AI                    │
+ VMs                   │ Charged now                                                                             $10.00
+                       │ Wallet balance                                                                           $0.00
+                       │ Referral credit (used first)                                                            $10.00
+                       │
+                       │ ▸ What you get
+                       │
+                       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+Account                │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.
+▌Plans & Billing       │
+ Referrals             │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Keys and tokens       │     the Terms of Service and Privacy Policy.
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
+hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

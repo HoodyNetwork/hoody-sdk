@@ -1,22 +1,21 @@
 // Sign-in sessions: one row per browser or device signed in to the account. End one you do not recognise, or
 // all but this one. This browser's own session is never ended from here (signing out does that). The block opens
 // with this browser's address as the Hoody API sees it, the address IP allow lists take.
-import { Button, DataTable, EmptyState, ErrorState, Icon, IpInfo, SettingRow, Spinner, Tag, When, countryFlag, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { hostEnv } from '@core';
+import { Button, DataTable, EmptyState, ErrorState, FilterChips, Icon, IpInfo, Row, SettingRow, Spinner, StatusPill, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { type Session, useMyAddress, useSessionPages } from '../data';
 import { type SessionRow, cleanLabel, knownEndReason, knownMethod, otherActiveCount, sessionRows } from '../logic';
 import strings from '../strings.en.json';
 import m from './Mono.module.css';
+import { countryName, placeText } from './place';
 import { REASON_FIT, REASON_WHOLE, SESSION_PRIORITY, WHERE_WHOLE } from './tableShape';
 
 const col = createColumnHelper<SessionRow>();
 const MAX_PAGES = 20;
-/** The table's most height (a ledger with a marker row), about ten rows; past it the rows
- * scroll inside the frame under the pinned header, and Show more stays below it. */
-const SESSIONS_MAX_H = 432;
-/** A 'fit' column's widest ask: the Where column holds a full IPv6 address and its country without a cut. */
+/** A 'fit' column's widest ask for an address and its country without a cut. */
 const WHERE_MAX_W = 360;
-/** The device column's least width: at 1350 the table is 718 px and Keys made must still show (the device column takes 146 px). */
+/** The device column's least width so tabular layouts retain key columns at desktop widths. */
 const DEVICE_MIN_W = 140;
 
 export interface SessionsSectionProps {
@@ -24,51 +23,45 @@ export interface SessionsSectionProps {
   onEndOthers: () => void;
 }
 
-/** This browser's address: kit IpInfo (flag, address, place, its own Copy of the exact address, details). While it
- *  loads, a labelled Spinner; a failed read (also one over an earlier answer: the address shown must be the current
- *  one), or an answer naming no address, says so as the row's value with a warning mark and Try again, never a blank
- *  row and never as help text under the label. No Skeleton or ErrorState here:
- *  data states belong to a Section's state renderer (anatomy layout.state), and this is one row of the sessions block. */
+/** Copy and guidance share the address read. A failed refresh never leaves a stale address on screen. */
 function MyAddress() {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   const q = useMyAddress();
-  const d = q.error ? null : q.data;
-  if (d) {
-    return (
-      <SettingRow label={t('s.ip.label')} info={t('s.ip.info')} wide>
-        <IpInfo details={d} />
-      </SettingRow>
-    );
-  }
-  if (q.isPending) {
-    return (
-      <SettingRow label={t('s.ip.label')} info={t('s.ip.info')} wide>
-        <Spinner label={t('s.ip.reading')} />
-      </SettingRow>
-    );
-  }
+  const address = q.error ? null : q.data;
+  const help = t('s.ip.info');
   return (
     <SettingRow
       label={t('s.ip.label')}
-      info={t('s.ip.info')}
+      fact={web}
+      info={address && web ? undefined : help}
       wide
       actions={
-        <Button size="sm" busy={q.isFetching} onPress={() => void q.refetch()}>
-          {t('sum.tryAgain')}
-        </Button>
+        !address && !q.isPending && (
+          <Button size="sm" busy={q.isFetching} onPress={() => void q.refetch()}>
+            {t('sum.tryAgain')}
+          </Button>
+        )
       }
     >
-      {/* The mark, then the sentence as plain text: it may wrap in a narrow value column, where a one-line status word would be cut. */}
-      <span className={m.line}>
-        <Icon name="warn" size="sm" tone="warn" />
-        <bdi>{t('s.ip.failed')}</bdi>
-      </span>
+      {address ? (
+        <IpInfo details={address} note={web ? help : undefined} />
+      ) : q.isPending ? (
+        <Spinner label={t('s.ip.reading')} />
+      ) : (
+        <Row wrap>
+          <Icon name="warn" size="sm" tone="warn" />
+          <bdi>{t('s.ip.failed')}</bdi>
+        </Row>
+      )}
     </SettingRow>
   );
 }
 
+/** Active and ended sign-in sessions list with this browser's address and session revocation triggers. */
 export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   // The view's own URL key for the required Active | Ended filter; it picks which list is loaded.
   const [stateParam] = useSearchParam('state');
   const kind = stateParam === 'ended' ? 'ended' : 'active';
@@ -81,6 +74,7 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
     if (hasMore && !loadingMore && loaded < MAX_PAGES) more();
   }, [hasMore, loadingMore, loaded, more]);
   const others = q.sessions ? otherActiveCount(q.sessions) : 0;
+  const hasRows = (rows?.length ?? 0) > 0;
 
   const columns = useMemo(() => {
     // The words a cell draws, shared by the cell and its 'fit' measure.
@@ -92,24 +86,30 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
       const known = knownEndReason(r.session.endReason ?? null);
       return known ? t(`s.r.${known}`) : '';
     };
-    // The country as its flag (the code in the terminal, countryFlag.term.ts); a value that is not a code keeps its cleaned text.
-    const whereText = (r: SessionRow) => [cleanLabel(r.session.lastIp, 45), countryFlag(r.session.lastCountry) || cleanLabel(r.session.lastCountry, 8)].filter(Boolean).join(' · ');
+    const whereText = (r: SessionRow) => placeText(r.session.lastIp, r.session.lastCountry, undefined, web);
     return [
       col.accessor('device', {
         header: t('s.col.device'),
-        meta: { pinned: true, minWidth: DEVICE_MIN_W },
+        meta: { pinned: true, minWidth: DEVICE_MIN_W, list: 'primary' },
         cell: (c) => (
           <span className={m.line}>
             <bdi>{c.getValue()}</bdi>
             {c.row.original.tag && <Tag>{c.row.original.tag}</Tag>}
-            {c.row.original.session.current && <Tag tone="mark">{t('s.this')}</Tag>}
+            {!web && c.row.original.session.current && <Tag tone="mark">{t('s.this')}</Tag>}
           </span>
         ),
+      }),
+      // On the web row list, "This browser" sits on line 1 as a body-font dot+word status pill.
+      col.display({
+        id: 'this',
+        header: t('s.this'),
+        meta: { list: 'status', table: false },
+        cell: (c) => (c.row.original.session.current ? <StatusPill tone="ok" dot>{t('s.this')}</StatusPill> : null),
       }),
       col.accessor((r) => r.session.method, {
         id: 'method',
         header: t('s.col.method'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => methodText(r), priority: kind === 'ended' ? SESSION_PRIORITY.endedMethod : 2 },
+        meta: { size: 'fit', fitText: (r: SessionRow) => methodText(r), priority: kind === 'ended' ? SESSION_PRIORITY.endedMethod : 2, list: 'meta' },
         cell: (c) => {
           const known = knownMethod(c.getValue());
           return known ? t(`s.m.${known}`) : cleanLabel(c.getValue(), 24);
@@ -118,47 +118,70 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
       col.accessor((r) => r.when ?? '', {
         id: 'when',
         header: t(kind === 'active' ? 's.col.lastSeen' : 's.col.endedOn'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => (r.when ? formatRelative(r.when) : '') },
+        meta: { size: 'fit', fitText: (r: SessionRow) => (r.when ? formatRelative(r.when) : ''), list: 'meta' },
         cell: (c) => {
           const v = c.getValue();
-          return v ? <When at={v} /> : '';
+          return v ? <When at={v} /> : null;
         },
       }),
       col.accessor((r) => r.session.lastIp ?? '', {
         id: 'where',
         header: t('s.col.where'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => whereText(r), maxWidth: WHERE_MAX_W, mono: true, priority: SESSION_PRIORITY.where, ...(WHERE_WHOLE && kind === 'ended' ? { cut: 'never' as const } : {}) },
-        cell: (c) => whereText(c.row.original),
+        meta: {
+          size: 'fit',
+          fitText: (r: SessionRow) => whereText(r),
+          maxWidth: WHERE_MAX_W,
+          mono: true,
+          priority: SESSION_PRIORITY.where,
+          list: 'meta',
+          ...(web ? { listWraps: true } : {}),
+          ...(WHERE_WHOLE && kind === 'ended' ? { cut: 'never' as const } : {}),
+        },
+        cell: (c) => whereText(c.row.original) || null,
       }),
-      // On the web Keys made outranks IP / country: the planner sheds the address first, so Keys made, once drawn,
-      // stays drawn at every wider frame (no gap at the sidebar breakpoint). A terminal has no such breakpoint and
-      // far fewer cells: there the address and the end reason, which tell one session from another, outlast Keys
-      // made (tableShape.term.ts).
+      // On the web row list, zero-key sessions omit the count so an all-zero column never clutters the list;
+      // non-zero sessions show "N API keys" in the row's meta line. The terminal keeps its compact numeric column.
       col.accessor((r) => r.session.keysMade, {
         id: 'keys',
         header: t('s.col.keys'),
-        meta: { size: 'fit', fitText: (r: SessionRow) => String(r.session.keysMade), align: 'end', mono: true, priority: SESSION_PRIORITY.keys },
+        meta: {
+          size: 'fit',
+          fitText: (r: SessionRow) => (web ? (r.session.keysMade > 0 ? t('s.keysCount', { count: r.session.keysMade }) : '') : String(r.session.keysMade)),
+          align: 'end',
+          mono: !web,
+          priority: SESSION_PRIORITY.keys,
+          list: 'meta',
+          // A wrapping field passes the list's three-field cap, so "N API keys" always reaches line 2.
+          ...(web ? { listWraps: true } : {}),
+        },
+        cell: (c) => {
+          const n = c.getValue();
+          return web ? (n > 0 ? t('s.keysCount', { count: n }) : null) : n;
+        },
       }),
       ...(kind === 'ended'
         ? [
             col.accessor((r) => r.session.endReason ?? '', {
               id: 'reason',
               header: t('s.col.ended'),
-              meta: REASON_FIT ? { size: 'fit' as const, fitText: (r: SessionRow) => reasonText(r), priority: SESSION_PRIORITY.reason, ...(REASON_WHOLE ? { cut: 'never' as const } : {}) } : { width: '220px', priority: SESSION_PRIORITY.reason },
-              cell: (c) => reasonText(c.row.original),
+              // Why the session ended wraps on the web list, so the list's three-field cap keeps it on line 2.
+              meta: REASON_FIT
+                ? { size: 'fit' as const, fitText: (r: SessionRow) => reasonText(r), priority: SESSION_PRIORITY.reason, list: 'meta' as const, ...(REASON_WHOLE ? { cut: 'never' as const } : {}), ...(web ? { listWraps: true } : {}) }
+                : { width: '220px', priority: SESSION_PRIORITY.reason, list: 'meta' as const, ...(web ? { listWraps: true } : {}) },
+              cell: (c) => reasonText(c.row.original) || null,
             }),
           ]
         : []),
     ];
-  }, [t, kind]);
+  }, [t, kind, web]);
 
   const view = useDataView<SessionRow>({
     rows,
     columns,
     getRowId: (r) => r.session.id,
-    search: (r) => [r.device, r.tag ?? '', r.session.lastIp ?? '', r.session.lastCountry ?? ''],
+    search: (r) => [r.device, r.tag ?? '', r.session.lastIp ?? '', r.session.lastCountry ?? '', countryName(r.session.lastCountry)],
     sort: '-when',
-    pageSize: 50,
+    pageSize: web ? 6 : 50,
     more: true,
     filters: [
       {
@@ -180,49 +203,57 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
     error: q.error,
   });
 
+  const endAction =
+    kind === 'active' && others > 0 ? (
+      <Button tone="danger" icon="logout" size="toolbar" onPress={onEndOthers}>
+        {t('s.endOthers')}
+      </Button>
+    ) : undefined;
   return (
     <>
-    <MyAddress />
-    <DataTable
-      label={t('s.title')}
-      view={view}
-      columns={columns}
-      onRetry={() => void q.refetch()}
-      onRefresh={() => void q.refetch()}
-      countLabel={(n) => t('count.sessions', { count: n })}
-      fill={false}
-      maxHeight={SESSIONS_MAX_H}
-      // The dashed ledger: this browser's row marked with the highlight bar and wash.
-      lines="dashed"
-      rowMark={(r) => (r.session.current ? 'acc' : undefined)}
-      noViewMenu
-      onRowAction={(r) => {
-        if (r.canEnd) onEnd(r.session);
-      }}
-      toolbarEnd={
-        kind === 'active' && others > 0 ? (
-          <Button tone="danger" onPress={onEndOthers}>
-            {t('s.endOthers')}
-          </Button>
-        ) : undefined
-      }
-      actions={(r) =>
-        r.canEnd
-          ? [
-              {
-                id: 'end',
-                label: t('s.endNamed', { device: r.device }),
-                icon: 'logout',
-                tone: 'danger',
-                hover: true,
-                onAction: () => onEnd(r.session),
-              },
-            ]
-          : []
-      }
-      empty={<EmptyState icon="lock" size="sm" title={t(kind === 'active' ? 's.noneActive' : 's.noneEnded')} />}
-    />
-    {q.moreError && <ErrorState size="sm" title={t('s.moreFailed')} onRetry={() => void q.refetch()} />}
+      <MyAddress />
+      {/* The switch chooses a source, including when search has no matches. Give it a permanent place
+          above search so the two session lists stay one press away even on a phone. */}
+      {web && (
+        <Row justify="between" wrap>
+          <FilterChips filters={view.chips} />
+          {endAction}
+        </Row>
+      )}
+      <DataTable
+        label={t('s.title')}
+        view={web ? { ...view, chips: [] } : view}
+        columns={columns}
+        presentation={web ? 'list' : 'auto'}
+        search={web && !hasRows ? false : t('s.search')}
+        onRetry={() => void q.refetch()}
+        onRefresh={() => void q.refetch()}
+        countLabel={(n) => t('count.sessions', { count: n })}
+        fill={false}
+        lines="solid"
+        rowMark={(r) => (r.session.current ? 'acc' : undefined)}
+        noViewMenu
+        onRowAction={(r) => {
+          if (r.canEnd) onEnd(r.session);
+        }}
+        toolbarEnd={web ? undefined : endAction}
+        actions={(r) =>
+          r.canEnd
+            ? [
+                {
+                  id: 'end',
+                  label: t('s.endNamed', { device: r.device }),
+                  icon: 'logout',
+                  tone: 'danger',
+                  ...(web ? {} : { hover: true }),
+                  onAction: () => onEnd(r.session),
+                },
+              ]
+            : []
+        }
+        empty={<EmptyState icon="lock" size={web ? 'compact' : 'sm'} title={t(kind === 'active' ? 's.noneActive' : 's.noneEnded')} />}
+      />
+      {q.moreError && <ErrorState size="sm" title={t('s.moreFailed')} error={q.moreError} onRetry={() => void q.refetch()} />}
     </>
   );
 }

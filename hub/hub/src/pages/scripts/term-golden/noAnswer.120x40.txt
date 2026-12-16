@@ -3,12 +3,14 @@
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
  Bots                  │
- Board                 │
- Demo                  │  ✗ atlas didn't answer
- Vault                 │    The scripts could not be read. Check that the computer is on, then try
-                       │    again.
+ Email               3 │
+ Domains               │  ✗ atlas didn't answer
+ Board                 │    The scripts could not be read. Check that the computer is on, then try
+ Demo                  │    again.
+ Vault                 │
+                       │    [Try again]
 On atlas ▾             │
- Programs              │    [Try again]
+ Programs              │
  Schedules             │
 ▌Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

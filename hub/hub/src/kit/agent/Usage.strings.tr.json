@@ -1,5 +1,5 @@
 {
-  "title": "Kullanım",
+  "title": "Sohbet toplamları",
   "failed.title": "Bu sohbetin kullanım verileri alınamadı",
   "failed.unreadable": "Bu bilgisayardaki ajan yanıtında kullanım verisi göndermedi. Tekrar deneyin.",
   "failed.status": "Bu bilgisayardaki ajan kullanım verisini vermedi (durum {{status}}). Tekrar deneyin.",
@@ -61,5 +61,6 @@
   "speech_one": "Konuşma: {{count}} çağrı, {{cost}}",
   "speech_other": "Konuşma: {{count}} çağrı, {{cost}}",
   "side_one": "Yan sorular: {{count}} çağrı, {{cost}}",
-  "side_other": "Yan sorular: {{count}} çağrı, {{cost}}"
+  "side_other": "Yan sorular: {{count}} çağrı, {{cost}}",
+  "model.table": "Model istekleri, token’lar ve maliyet"
 }

@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "Izinkan semua di chat ini?",
   "ap.yoloConfirmBody": "Agent di {{computer}} akan menjalankan setiap tindakan di chat ini atas nama Anda tanpa bertanya dulu, termasuk menjalankan perintah, mengubah dan menghapus file, serta beberapa tindakan yang biasanya hanya dapat dilakukan oleh manusia. Aturan penolakan tetap diutamakan. Pertanyaan, hook yang meminta persetujuan, dan server alat terhubung yang meminta konfirmasi untuk setiap panggilan tetap menunggu tanggapan Anda.",
   "ap.yoloConfirmGo": "Izinkan semua",
-  "ap.yoloRefused": "Izinkan semua nonaktif selama persetujuan disetel ke Selalu tanya atau terkunci."
+  "ap.yoloRefused": "Izinkan semua nonaktif selama persetujuan disetel ke Selalu tanya atau terkunci.",
+  "ap.compare": "Bandingkan mode persetujuan",
+  "ap.yoloNow": "Sekarang Anda bisa mengubahnya."
 }

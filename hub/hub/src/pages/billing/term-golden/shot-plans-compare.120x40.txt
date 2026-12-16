@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
-On atlas ▾             │  │ $29 / month                               │  │ $59 / month                               │
- Programs              │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
- Schedules             │  │ [Choose Medium]                           │  │ [Choose Large]                            │
- Scripts               │  │ Computers                               8 │  │ Computers                              16 │█
- Logs                  │  │ vCPU cores                              4 │  │ vCPU cores                              8 │█
- Tunnels               │  │ Memory                               8 GB │  │ Memory                              16 GB │█
- Notes                 │  │ Disk                               160 GB │  │ Disk                               320 GB │█
- AI                    │  │ Hardware                  Shared hardware │  │ Hardware                  Shared hardware │█
- VMs                   │  │ Free AI                        Pro 10×    │  │ Free AI                        Pro 20×    │▀
-                       │  │                                █████░░░░░ │  │                                ██████████ │
-Account                │  │ Locations                                 │  │ Locations                                 │
-▌Plans & Billing       │  │ DE Frankfurt, Germany                     │  │ DE Frankfurt, Germany                     │
- Referrals             │  │ FI Helsinki, Finland  SG Singapore        │  │ FI Helsinki, Finland  SG Singapore        │
- Keys and tokens       │  │ Next: Large. When 8 GB of memory or 8     │  │ Next: Bare metal, a whole machine of your │
- API                   │  │ computers get tight.                      │  │ own, below.                               │
- Notifications      26 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
- Account               │
-                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- + Rent servers        │  ┃ Bare metal                                                                               ┃
- Guide                 │  ┃ A whole machine for you alone                                                            ┃
- Support               │  ┃ From $30 a month                                                                         ┃
-                       │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
-                       │  ┃ Dedicated cores                        4–32   Memory                        32 GB–512 GB ┃
-                       │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
-                       │  ┃                                                                                          ┃
-                       │  ┃ [Browse machines →]                                                                      ┃
-                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │
+ Vault                 │  │                               .                              security and hardware       │
+                       │  │                                                              monitoring.                 │
+On atlas ▾             │  │                                                                                          │
+ Programs              │  │ Pick your location                                                                       │
+ Schedules             │  │ Machines in 4 countries. Choose the one closest to you or your users.                    │
+ Scripts               │  │ DE JP SG US                                                                              │
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │
+ Notes                 │   Free · $0/mo Up to 3 computers · Your server ash-3 stays on Free.               About Free
+ AI                    │   @ 3 mailboxes · 5 emails a day
+ VMs                   │
+                       │  Without a server: 1 mailbox · receive only
                        │
+                       │  Included with every plan
                        │
-                       │  Compare plans
+                       │                                                                                              ▄
+                       │    Full Linux computers           The Hoody Kit                 Bots you can share           █
+Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people     █
+▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents      █
+ Referrals             │    when you close the tab.        URL.                          call it by API or MCP.       █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              ▀
+ Notifications      26 │    Full SSH access                Sites & domains               Encryption on every host
+ Account               │    SSH with your key, a           Host sites on your            Full-disk encryption is
+                       │    terminal in your browser,      computers. Connect your       always on, with keys held
+ + Rent servers        │    or the Hoody CLI.              own domains, HTTPS            off the machine.
+ Guide                 │                                   included.
+ Support             2 │
+                       │
+hub.example.test       │  Compare plans
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

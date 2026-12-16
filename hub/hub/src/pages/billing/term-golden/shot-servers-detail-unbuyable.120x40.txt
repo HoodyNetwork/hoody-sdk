@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Plans   Bare metal   Wallet & usage
+ Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ‹ Plans & Billing  Esc
-On atlas ▾             │  Intel Xeon E-2124  · Not for sale                                                           █
- Programs              │  Ashburn, Saxony, United States · delivery time not listed                                   █
- Schedules             │                                                                                              █
- Scripts               │  Left in stock  None left                                                                    █
- Logs                  │  Delivery       Delivery time is not listed.                                                 █
+ Bots                  │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Email               3 │  ‹ Plans & Billing  Esc
+ Domains               │  Intel Xeon E-2124  ● Not for sale                                                           █
+ Board                 │  Ashburn, Virginia, United States · delivery time not listed                                 █
+ Demo                  │                                                                                              █
+ Vault                 │  Delivery                                                        Delivery time is not listed.█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+ Programs              │  CPU                Memory      Storage    Bandwidth                                         █
+ Schedules             │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
+ Scripts               │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
+ Logs                  │                                                                                              █
  Tunnels               │                                                                                              █
- Notes                 │  CPU                Memory      Storage    Bandwidth                                         █
- AI                    │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
- VMs                   │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
+ Notes                 │  Full hardware details                                                                       █
+ AI                    │                                                                                              █
+ VMs                   │  Processor                                                                                   █
+                       │  Geekbench multi-core                                                                   8,000█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-Account                │                                                                                              █
-▌Plans & Billing       │  Processor                                                                                   █
- Referrals             │  Geekbench multi-core                                                                   8,000█
- Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Memory                                                                                      █
+                       │
+                       │  Memory
                        │  Size and type                                                                  4 GB DDR4 ECC
- + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │  Speed                                                                              3,200 MHz
- Support               │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │
-                       │  Network
-                       │  Bandwidth                                                                           1 Gbit/s
+Account                │  ────────────────────────────────────────────────────────────────────────────────────────────
+▌Plans & Billing       │  Speed                                                                              3,200 MHz
+ Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Network
+ Account               │  Bandwidth                                                                           1 Gbit/s
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Monthly traffic                                                                    Unlimited
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  Monthly traffic                                                                    Unlimited
+ Guide                 │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  This server isn't for sale right now.
-                       │                                                             [See similar servers]  [Add funds]
+hub.example.test       │                                                                          [See similar servers]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

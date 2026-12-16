@@ -1,4 +1,6 @@
 {
+  "edit.destination": "{{partition}}에 저장",
+  "edit.protection": "값 보호",
   "title": "금고",
   "nav": "금고",
   "subtitle": "도구와 에이전트가 이름으로 읽는 값이에요. 토큰, 비밀번호, 설정을 보관할 수 있어요. 목록에는 이름만 표시돼요.",
@@ -22,11 +24,13 @@
   "stats.size": "현재 크기",
   "stats.used": "계정 저장 공간",
   "stats.usedDetail": "전체 {{limit}}MB 중",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "이름",
   "col.lock": "암호화",
   "col.kind": "종류",
   "col.size": "크기",
   "col.updated": "업데이트 날짜",
+  "col.updatedInline": "업데이트",
   "lock.yes": "암호화됨",
   "lock.no": "표시 없음",
   "lock.noLong": "암호화 표시 없음",
@@ -340,5 +344,13 @@
   "import.sum.busy_other": "{{count}}개 처리 중이라 거부됨, 저장 안 됨",
   "import.sum.notSent_other": "{{count}}개 전송 안 됨",
   "import.report": "{{partition}}에 항목을 가져오던 중에 중지됐어요. {{summary}}.",
-  "import.reportUnread": "{{partition}}에 마지막 항목까지 가져오기를 진행했지만 결과를 다시 읽지 못해 저장이 확인된 항목이 없어요. {{summary}}."
+  "import.reportUnread": "{{partition}}에 마지막 항목까지 가져오기를 진행했지만 결과를 다시 읽지 못해 저장이 확인된 항목이 없어요. {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Hoody가 사용 · 읽기 전용",
+  "edit.plain": "일반 텍스트",
+  "edit.plainDesc": "입력한 그대로 저장되며 내 도구와 에이전트가 읽을 수 있어요.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "다시 확인",
+  "hold.checking": "확인 중…",
+  "hold.stopTracking": "추적 중단"
 }

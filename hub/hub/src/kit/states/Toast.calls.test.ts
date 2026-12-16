@@ -270,6 +270,10 @@ const TONE_REVIEW: Record<string, string> = {
     'A Check that ended a pending fork (nothing made, gone, unconfirmed, not tracked): gone and unconfirmed are warn (the fork cannot be told apart from lost), every other ending is info. None is an error or an unknown outcome: the record is already dropped, so there is nothing to retry or read. A toast because the result has no place on screen: its row leaves with the record, and the band or list that held the row may be gone too.',
   'kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle':
     "A form's pending outcome that outlived its place: tone literal unknown; a spread adds Check again when the form has a read and Details when it has facts.",
+  "pages/mail/parts/Compose.tsx|t(wentText(state))":
+    'A send the API accepted, said by the state it is in now: warn while it waits for a check before it goes (it has not gone yet), ok for sent, on its way or accepted. A refused state never reaches this toast: the draft stays open with the reason.',
+  "pages/mail/parts/common.tsx|title":
+    "tell's own answer to a write: a refusal the page has words for is error with that sentence as body; every other answer goes to showErrorToast, whose tone is the kit's by outcome (failed error, pending unknown, not sent info). Its options are a conditional only to add Check again when the caller has a read.",
 };
 
 /** The known breaks, each with its owner and where it is tracked. `<rule>:<file>|<title>`. Only shrinks. */
@@ -301,6 +305,8 @@ const KNOWN: Record<string, string> = {
     'The fix is in the body ("open the setup again and enter a working key"). This toast shows only after the key step went (its chooser closed) and a definite refusal arrived, so no field is left and the kit has no route back to where the key was set up.',
   'read:kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle':
     "The read is the form's own onCheck, added by a spread when the form has one; a form without one has nothing to read.",
+  "fix:pages/mail/parts/common.tsx|title":
+    "Owner: the Email page. The fix is the place's own control: tell answers a write sent from a drawer, dialog, row menu or section button that stays on screen with that control live (a refused or failed write closes nothing), and a refusal's body is the page's own sentence saying what to change. tell has no send of its own to repeat.",
 };
 
 /** ok/info/warn toasts with no Undo: why the result has no place on screen. */
@@ -308,6 +314,7 @@ const NO_PLACE = 'No place on screen: the place is gone (drawer or dialog closed
 const HELD_ROW = 'Also a Check again result of a held keys row, which shows it too.';
 const inPlace = (owner: string) => `Shows in place too, no Undo: ${owner} decides inline or keep (inline first).`;
 const QUIET: Record<string, string> = {
+  'pages/board/parts/Picker.tsx|browser.readFailed': `${NO_PLACE} The picker closes when it adds the browser tile. The tile has no status for the read that kept the picker from sending a start.`,
   'kit/states/openOutside.ts|outside.refused': 'The address opened outside the Hub has no place in it: where the host cannot open a browser, this toast IS the result (the address, copied or shown whole, so the person can open it themselves; openOutside.ts, terminal Hub).',
   'kit/states/openOutside.ts|outside.copied|outside.copyIt': 'The address opened outside the Hub has no place in it: where the host cannot open a browser, this toast IS the result (the address, copied or shown whole, so the person can open it themselves; openOutside.ts, terminal Hub).',
   'kit/states/openOutside.ts|outside.secretStuck': 'The private address opened outside the Hub has no place in it: where the host can neither open a browser nor copy, this toast IS the result (it says to open it from the Hub in a browser, and never shows the address; openOutside.ts).',
@@ -321,6 +328,7 @@ const QUIET: Record<string, string> = {
   'shell/realmParam.shared.tsx|realmParam.unknown': NO_PLACE,
   'pages/computers/firstPick.ts|said.current': `${NO_PLACE} The Get a computer drawer has closed; the top bar shows the new current computer.`,
   'pages/billing/parts/ExtendDialog.tsx|ext.done|ext.doneCharged': `Two cases. A send that went through closes the Extend rental dialog (${NO_PLACE}): the new end shows as the server's Paid until in Computers > Servers, and the wallet shows the charge. An earlier send that another tab's newer send replaced is said while the dialog stays open on that newer one: the place the dialog has belongs to the newer send's outcome, and its Rental ends shows the new end.`,
+  'pages/computers/parts/DefaultSwitch.tsx|mkdef.done': `Two cases, both also shown in place. The Make default confirm closes on a done switch (${NO_PLACE}): the Default badge moves to the computer in the list and the detail head. In the guided delete the dialog stays open and reads again right after: its own text then says the computer is no longer the default (gdel.after).`,
   'pages/computers/firstPick.ts|first.ready': `${NO_PLACE} The Get a computer drawer has closed; its Make current is a choice, not an Undo.`,
   'pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled': `${NO_PLACE} The create drawer closes on done; the computer was made without its SSH key and the toast says where to add one.`,
   'pages/logs/view.tsx|v.cleared': NO_PLACE,
@@ -332,10 +340,13 @@ const QUIET: Record<string, string> = {
   'pages/ai/parts/exportMd.term.ts|export.copied': 'A terminal saves no files: Export transcript copies the chat to the clipboard, and this toast IS the result (where to paste it).',
   'pages/ai/parts/exportMd.term.ts|export.notCopied': 'A terminal saves no files: when the clipboard did not take the copy, this toast IS the result (it says to export from the web Hub).',
   'pages/notes/view.tsx|toast.downloadedNamed|toast.downloaded': NO_PLACE,
+  'pages/notes/view.tsx|toast.created|toast.createdUnnamed':
+    'The Add note dialog has closed and the new note opens beside the list: the toast says once that the note that opened is the one just made (or the one Check again found), which the opened note alone does not say. A created note has no Undo; it is deleted from its row.',
   'pages/notes/view.tsx|toast.deleted': `${NO_PLACE} The Delete note dialog has closed and the note's row is gone; a delete in Notes cannot be undone, so there is no Undo.`,
   'pages/notes/view.tsx|toast.deleteGone': `${NO_PLACE} The Delete note dialog has closed and the note's row is gone: a read after an unknown delete found the note no longer in this notebook.`,
   'pages/notes/view.tsx|toast.deleteNoNotebook': `${NO_PLACE} The Delete note dialog has closed: Notes could not find the notebook, and the row shows nothing of that.`,
   'pages/ai/parts/EndpointStep.tsx|ep.holdNotKept': NO_PLACE,
+  'pages/ai/parts/ReviewNowDialog.tsx|reviewNow.startedReport|reviewNow.startedFix': `${NO_PLACE} Review now's dialog closes once the agent says the review started; the review's own strip under the last turn follows it only when the chat's stream delivers its first frame, and a review cannot be taken back (Stop on that strip ends it), so the toast has no Undo.`,
   'pages/ai/parts/trimItems.tsx|trim.done': `${NO_PLACE} A trim cannot be undone, so the toast has no Undo; the cut history is the result and the chat reloads onto it.`,
   'kit/agent/ForkMenu.tsx|tm.forkNone': `${NO_PLACE} The reply has no fork and nothing is pending: the toast says so and offers Fork again.`,
   'kit/agent/ForkMenu.tsx|tm.forkRefused': `${NO_PLACE} A fork that ended with nothing made, or one that is busy or not tracked in this build, has no inline place: the toast says why and a person looks in the chat list.`,
@@ -466,6 +477,33 @@ const QUIET: Record<string, string> = {
   'pages/vault/parts/EditDrawer.tsx|done.saved': NO_PLACE,
   'pages/vault/parts/Entry.tsx|done.deleted': NO_PLACE,
   'pages/ai/parts/ConvMenu.tsx|no': `${NO_PLACE} A typed /rename or /exit asked for a chat menu item that cannot run now; the menu is closed, so the item's own disabled reason has no place on screen, and nothing changed that an Undo could take back.`,
+  "pages/mail/parts/Compose.tsx|held.sendFailed": `${NO_PLACE} Check again frees the held send, so its band is gone as the toast shows; the toast says the send never went out and in which state.`,
+  "pages/mail/parts/Compose.tsx|held.sentProved": `${NO_PLACE} Check again frees the held send, so its band is gone as the toast shows; the email shows in Sent.`,
+  "pages/mail/parts/Compose.tsx|held.notSent": `${NO_PLACE} Check again frees the held send, so its band is gone as the toast shows; nothing was sent.`,
+  "pages/mail/parts/Domains.tsx|domain.checked": inPlace('the Email page'),
+  "pages/mail/parts/Domains.tsx|domain.checkSoon|domain.checkPaced": 'Check now only turns off, its reason a hover a phone or the terminal never shows: the toast says why the domain was not checked now (checked a moment ago, or the account made many changes) and when it can be checked again. Nothing changed, so there is nothing to undo.',
+  "pages/mail/parts/Addresses.tsx|export.started": 'The Addresses page lists no exports (they are in the mailbox\'s Storage and data settings), so nothing on screen shows that the export started; the toast says where to download it, with the way there. Starting it cannot be undone (an export can be removed there).',
+  "pages/mail/parts/Forwarding.tsx|fwd.destSent": `${NO_PLACE} The add drawer closed as the confirmation was requested; the new address's row says only "Waiting for confirmation", so the toast names the address it was requested for and what to do if none arrives (the API answers the same when it holds one back). Requesting it cannot be undone.`,
+  "pages/mail/parts/Forwarding.tsx|fwd.resent": 'The row stays "Waiting for confirmation" and its menu closed, so nothing on screen shows that another confirmation was requested (its last-sent time is a narrow-screen column); the toast names the address and what to do if none arrives (the API answers the same when it holds one back). Requesting it cannot be undone.',
+  "pages/mail/parts/MailList.tsx|bulk.none": `${NO_PLACE} Nothing was sent: the selected conversations hold no email in this folder now, so no row changes.`,
+  "pages/mail/parts/MailList.tsx|bulk.partial": 'The emails the API did not change stay in the list as they were, so no row shows that they failed; the toast counts them and names their subjects.',
+  "pages/mail/parts/MailboxSettings.tsx|export.downloadCli": `${NO_PLACE} A host with no file saving (the terminal Hub): nothing downloads, and the toast says where to get the export.`,
+  "pages/mail/parts/MailboxSettings.tsx|export.downloadFailed": `${NO_PLACE} The host refused to save the file (too large here, no file saving): nothing was downloaded, and the export row is unchanged.`,
+  "pages/mail/parts/MailboxSettings.tsx|pgp.fileTooBig": `${NO_PLACE} The chosen file was refused before it was read: the key field stays as it was.`,
+  "pages/mail/parts/MailboxSettings.tsx|pgp.privateFile": `${NO_PLACE} The chosen file was refused before it was kept: the key field stays as it was.`,
+  "pages/mail/parts/MailboxSettings.tsx|pgp.notKeyFile": `${NO_PLACE} The chosen file was refused: the key field stays as it was.`,
+  "pages/mail/parts/MailboxSettings.tsx|trash.emptied": `${NO_PLACE} The Empty trash confirm closed as the trash was emptied; the mailbox's settings show nothing of its Trash, so the toast is the one sign it worked. Emptying cannot be undone.`,
+  "pages/mail/parts/Reader.tsx|reader.downloadBrowser": `${NO_PLACE} A host with no file saving (the terminal Hub): nothing downloads.`,
+  "pages/mail/parts/Reader.tsx|reader.downloadFailed": `${NO_PLACE} The host refused to save the file (too large here, no file saving): nothing was downloaded.`,
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)": `${NO_PLACE} The email left this folder (moved or deleted) and the reader closed, so the toast says where it went.`,
+  "pages/mail/parts/Reader.tsx|reader.markedUnread": `${NO_PLACE} The reader closed (left open, the email would read as read again); the list shows the row unread.`,
+  "pages/mail/parts/Reader.tsx|t(`reader.movedMany.${MOVED[out]}`, { count: movedIds.size })": `${NO_PLACE} The conversation's emails left this folder and the reader closed, so the toast counts them and says where they went.`,
+  "pages/mail/parts/Reader.tsx|bulk.partial": 'The emails of the conversation the API did not move stay where they were, so no row shows that they failed; the toast counts them.',
+  "pages/mail/parts/Reader.tsx|reader.blocked": 'A block from Trash, Sent or Spam moves nothing (the store never moves Trash or Sent to Spam; Spam is where it would go) and the rule is on the Senders page, so nothing on screen shows it was made.',
+  "pages/mail/parts/Reader.tsx|report.done": `${NO_PLACE} The report moved the email to Spam and the reader closed, so the toast says it went and where the email is.`,
+  "pages/mail/parts/Reader.tsx|report.doneBlocked": `${NO_PLACE} The report moved the email to Spam and the reader closed; the block is on the Senders page, so the toast says both were done and where the email is.`,
+  "pages/mail/parts/Reader.tsx|report.movedBlocked": `${NO_PLACE} The email moved to Spam and the reader closed; the block is on the Senders page, so the toast says it was made and where the email is.`,
+  "pages/mail/parts/Compose.tsx|compose.filterOffDone": `${NO_PLACE} The setting is on the mailbox's settings page, not in Compose: the AI quota band is gone as the toast shows, and Send sends the draft again.`,
 };
 
 /** List keys more than one call shares, `<rule>:<file>|<title>` → how many: the entry's reason was read for each. A
@@ -475,6 +513,7 @@ const SHARED: Record<string, number> = {
   'quiet:kit/agent/ForkMenu.tsx|tm.wholeRefused': 2,
   'quiet:pages/board/parts/BoardView.tsx|add.full': 2,
   'quiet:pages/board/parts/BoardView.tsx|notice.updating': 2,
+  'quiet:pages/computers/parts/DefaultSwitch.tsx|mkdef.done': 2,
   'quiet:pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)': 2,
   'quiet:pages/keys/parts/KeysTab.tsx|done.deleted': 3,
   'quiet:pages/keys/parts/ShareDrawer.tsx|share.stopped': 2,
@@ -483,6 +522,7 @@ const SHARED: Record<string, number> = {
   'quiet:pages/keys/parts/SharedTab.tsx|op.heldElsewhereOf': 2,
   'quiet:pages/scripts/parts/DeletedDrawer.tsx|code.restored': 2,
   'quiet:pages/scripts/parts/runScript.ts|run.failed': 2,
+  "quiet:pages/mail/parts/MailList.tsx|bulk.none": 2,
 };
 
 // ── The scan ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1087,6 +1127,8 @@ export function copyCalls(file: string, text: string, load: LoadJson, ownerJsons
 
 /** Titles with no interpolation that still name their subject: the subject they spell out. */
 const SUBJECT_OK: Record<string, string> = {
+  "pages/ai/parts/ReviewNowDialog.tsx|reviewNow.startedReport|reviewNow.startedFix":
+    "Names the review the person just asked for in this chat and where its findings or report go; it shows only while that chat's menu is still on screen with that same chat (an answer that lands after the person left shows no toast).",
   "pages/ai/parts/exportMd.term.ts|export.copied":
     "Names the chat the person exported (this chat: the one on screen) and that it was copied as Markdown.",
   "pages/ai/parts/exportMd.term.ts|export.notCopied":
@@ -1305,6 +1347,10 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.CHANGE_FROM_ALL":
     "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.EDIT_NO_CHECK":
+    "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.HELD_OTHER":
     "Names another key request of this account.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, r, nameOf(k), false)#out.refused.KEY_BUSY":
@@ -1326,6 +1372,10 @@ const SUBJECT_OK: Record<string, string> = {
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.CHANGED":
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.CHANGE_FROM_ALL":
+    "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",
   "pages/keys/parts/KeysTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(k), false)#out.refused.HELD_OTHER":
     "Names another key request of this account.",
@@ -1357,6 +1407,10 @@ const SUBJECT_OK: Record<string, string> = {
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.CHANGE_FROM_ALL":
     "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.EDIT_NO_CHECK":
+    "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.HELD_OTHER":
     "Names another key request of this account.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, c, nameOf(r), false)#out.refused.KEY_BUSY":
@@ -1378,6 +1432,10 @@ const SUBJECT_OK: Record<string, string> = {
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.CHANGED":
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.CHANGE_FROM_ALL":
+    "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.EDIT_CHANGED":
+    "Names this key.",
+  "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.EDIT_NO_CHECK":
     "Names this key.",
   "pages/keys/parts/SharedTab.tsx|outcomeText(t, { outcome: \"not_sent\", code }, nameOf(r), false)#out.refused.HELD_OTHER":
     "Names another key request of this account.",
@@ -1401,6 +1459,120 @@ const SUBJECT_OK: Record<string, string> = {
     "Names the test.",
   "pages/scripts/parts/TestTab.tsx|doneText#test.savedToast":
     "Names the test.",
+  "kit/data/MailFrame.tsx|openFailed":
+    "Names the email on screen (this email) and that it did not open in a new tab.",
+  "pages/mail/parts/Compose.tsx|held.notSent":
+    "Names the email the person checked (this email) and that it was not sent.",
+  "pages/mail/parts/Compose.tsx|held.sentProved":
+    "Names the email the person checked (this email) and that it was sent.",
+  "pages/mail/parts/Compose.tsx|compose.filterOffDone":
+    "Names the outgoing filter of this mailbox and that it is off, and that this email can be sent again.",
+  "pages/mail/parts/Compose.tsx|compose.filterOffFailed":
+    "Names the outgoing filter and that it was not turned off.",
+  "pages/mail/parts/Reader.tsx|reader.markedUnread":
+    "Names the email on screen (Email) and that it is unread again.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.inbox":
+    "Names the email on screen (Email) and the folder it went to.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.archive":
+    "Names the email on screen (Email) and the folder it went to.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.spam":
+    "Names the email on screen (Email) and the folder it went to.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.trash":
+    "Names the email on screen (Email) and the folder it went to.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.purged":
+    "Names the email on screen (Email) and that it is deleted for good.",
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)#reader.moved.restored":
+    "Names the email on screen (Email) and that it is restored (to the folder it was in before Trash).",
+  "pages/mail/parts/Reader.tsx|report.done":
+    "Names what was done (Reported) and where the reported email is now (Spam).",
+  "pages/mail/parts/Reader.tsx|report.doneBlocked":
+    "Names what was done (Reported and blocked) and where the reported email is now (Spam).",
+  "pages/mail/parts/Reader.tsx|report.movedBlocked":
+    "Names what was done (Sender blocked) and where the email is now (Spam).",
+  "pages/mail/parts/MailList.tsx|bulk.failed":
+    "Names the selected emails (these emails) and that they were not changed.",
+  "pages/mail/parts/MailList.tsx|bulk.none":
+    "Names the selected conversations and that they hold no email in this folder.",
+  "pages/mail/parts/MailList.tsx|bulk.threadIncomplete":
+    "Names the conversation and that it could not be loaded in full, so nothing was changed.",
+  "pages/mail/parts/MailboxSettings.tsx|export.downloadCli":
+    "Names the export's download and where it works.",
+  "pages/mail/parts/MailboxSettings.tsx|export.downloadFailed":
+    "Names the export (the one whose Download was pressed) and that it did not download.",
+  "pages/mail/parts/MailboxSettings.tsx|pgp.fileTooBig":
+    "Names the file the person chose (this file) and why it was refused.",
+  "pages/mail/parts/MailboxSettings.tsx|pgp.notKeyFile":
+    "Names the file the person chose (this file) and why it was refused.",
+  "pages/mail/parts/MailboxSettings.tsx|pgp.privateFile":
+    "Names the file the person chose (this file) and that it was not read in.",
+  "pages/mail/parts/MailboxSettings.tsx|trash.emptied":
+    "Names the Trash of the mailbox whose settings are on screen (the one Empty trash was pressed for) and that it was emptied.",
+  "pages/mail/parts/Reader.tsx|reader.downloadBrowser":
+    "Names the email's downloads and where they work.",
+  "pages/mail/parts/Reader.tsx|reader.downloadFailed":
+    "Names the file the person pressed (this file) and that it did not download.",
+  "pages/mail/parts/Compose.tsx|t(wentText(state))#compose.sentSent":
+    "Names the email the person sent (your email) and where it is now.",
+  "pages/mail/parts/Compose.tsx|t(wentText(state))#compose.sentHeld":
+    "Names the email the person sent (your email) and where it is now.",
+  "pages/mail/parts/Compose.tsx|t(wentText(state))#compose.sentQueued":
+    "Names the email the person sent (your email) and where it is now.",
+  "pages/mail/parts/Compose.tsx|t(wentText(state))#compose.sentUnread":
+    "Names the email the person sent (your email) and where it is now.",
+  "pages/mail/parts/common.tsx|title#addr.burnFailed":
+    "Names what the write was for (retire this address) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#addr.createFailed":
+    "Names what the write was for (create this address) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#addr.deleteFailed":
+    "Names what the write was for (delete this mailbox) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#addr.restoreFailed":
+    "Names what the write was for (restore this mailbox) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#addr.setFailed":
+    "Names what the write was for (change this address) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#aifilter.testFailed":
+    "Names what the write was for (test the filter) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#box.saveFailed":
+    "Names what the write was for (save this setting) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#bulk.failed":
+    "Names what the write was for (change these emails) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#delivery.cancelFailed":
+    "Names what the write was for (cancel sending this email) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#domain.addFailed":
+    "Names what the write was for (add this domain) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#domain.checkFailed":
+    "Names what the write was for (check this domain) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#domain.removeFailed":
+    "Names what the write was for (remove this domain) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#domain.setFailed":
+    "Names what the write was for (change this domain) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#export.failed":
+    "Names what the write was for (export this mailbox) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#fwd.failed":
+    "Names what the write was for (change forwarding) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#hook.addFailed":
+    "Names what the write was for (create this webhook) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#hook.setFailed":
+    "Names what the write was for (change this webhook) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#hook.testFailed":
+    "Names what the write was for (send a test to this webhook) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#pgp.failed":
+    "Names what the write was for (change this key) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#reader.moveFailed":
+    "Names what the write was for (move this email) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#report.failed":
+    "Names what the write was for (send the report) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#senders.failed":
+    "Names what the write was for (change this list) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#share.failed":
+    "Names what the write was for (change sharing) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#subdomain.setFailed":
+    "Names what the write was for (change your subdomain) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#trash.failed":
+    "Names what the write was for (empty this mailbox's trash) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#reader.blockFailed":
+    "Names what the write was for (block this sender) and that it did not go through.",
+  "pages/mail/parts/common.tsx|title#reader.allowFailed":
+    "Names what the write was for (allow this sender) and that it did not go through.",
 };
 
 /** Titles the guard cannot read to text (a helper, a variable): the strings file and the keys it can show. Each key's
@@ -1512,6 +1684,26 @@ const COPY_REVIEW: Record<string, Reviewed> = {
     keys: ['left.title'],
     why: "`t` is built on use (a kit module does nothing at load), so the guard cannot follow it: it is makeT(strings) over ProviderSetup's table, and the title names the provider's sign-in.",
   },
+  "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)": {
+    strings: 'pages/mail/strings.en.json',
+    keys: ["reader.moved.inbox", "reader.moved.archive", "reader.moved.spam", "reader.moved.trash", "reader.moved.purged", "reader.moved.restored"],
+    why: "gone(ok, where): the folder the email was moved to (Inbox, Archive, Spam, Trash), purged when it was deleted for good, or restored out of Trash.",
+  },
+  "pages/mail/parts/Reader.tsx|t(`reader.movedMany.${MOVED[out]}`, { count: movedIds.size })": {
+    strings: 'pages/mail/strings.en.json',
+    keys: ["reader.movedMany.inbox", "reader.movedMany.archive", "reader.movedMany.spam", "reader.movedMany.trash", "reader.movedMany.restored"],
+    why: "moveAll(out): MOVED maps the move to where the conversation's emails went (Inbox, Archive, Spam, Trash) or restored out of Trash; count is how many moved.",
+  },
+  "pages/mail/parts/Compose.tsx|t(wentText(state))": {
+    strings: 'pages/mail/strings.en.json',
+    keys: ["compose.sentSent", "compose.sentHeld", "compose.sentQueued", "compose.sentUnread"],
+    why: "wentText(state): the words for a send the API accepted, by the state it is in now (none known: accepted).",
+  },
+  "pages/mail/parts/common.tsx|title": {
+    strings: 'pages/mail/strings.en.json',
+    keys: ["addr.burnFailed", "addr.createFailed", "addr.deleteFailed", "addr.restoreFailed", "addr.setFailed", "aifilter.testFailed", "box.saveFailed", "bulk.failed", "delivery.cancelFailed", "domain.addFailed", "domain.checkFailed", "domain.removeFailed", "domain.setFailed", "export.failed", "fwd.failed", "hook.addFailed", "hook.setFailed", "hook.testFailed", "pgp.failed", "reader.moveFailed", "report.failed", "senders.failed", "share.failed", "subdomain.setFailed", "trash.failed", "reader.blockFailed", "reader.allowFailed"],
+    why: "tell(t, title, r): every caller passes one of these failure titles, each naming what its write was for.",
+  },
 };
 
 /** The known copy breaks, `<rule>:<file>|<title>` → the page that fixes it. Only shrinks. */
@@ -1590,6 +1782,10 @@ const COPY_SHARED: Record<string, number> = {
   "subject_ok:pages/board/parts/BoardView.tsx|add.full": 2,
   "subject_ok:pages/board/parts/BoardView.tsx|notice.updating": 2,
   "subject_ok:pages/scripts/parts/runScript.ts|run.failed": 3,
+  'copy_review:pages/mail/parts/common.tsx|title': 2,
+  'subject_ok:pages/mail/parts/MailList.tsx|bulk.none': 2,
+  'subject_ok:pages/mail/parts/MailboxSettings.tsx|export.downloadFailed': 2,
+  'subject_ok:pages/mail/parts/Reader.tsx|reader.downloadFailed': 2,
 };
 
 const JSONS = ALL.filter((f) => /^(pages|kit|shell|ask)\//.test(f) && f.endsWith('.json') && !f.startsWith('kit/gallery/'));
@@ -1640,6 +1836,16 @@ const openCopy = (c: CopyCall) => c.breaks.filter((b) => !(b === 'subject' && SU
 describe('toast copy names its subject and what happened', () => {
   it('reads the copy of every call', () => {
     expect(called.length).toBe(calls.length + called.filter((c) => c.at.endsWith('pendingTitle') || c.at.endsWith(' spread')).length);
+  });
+
+  it('names the saved display name in its title; the unavailable share and the device sharing fallback are said in place', () => {
+    const titles = (key: string) => copies.filter((c) => c.key === key).flatMap((c) => c.texts);
+    expect(titles('pages/account/view.tsx|p.renamed')).toContainEqual(expect.stringMatching(/display name.*saved.*\{\{name\}\}/i));
+    // Both have a place on screen (a band above the Shared table, a note beside the link card's buttons): no toast.
+    expect(calls.filter((c) => c.key === 'pages/keys/parts/SharedTab.tsx|share.missingDetails' || c.key === 'pages/referrals/parts/LinkCard.tsx|share.failed')).toEqual([]);
+    const said = (file: string, key: string) => readFileSync(join(SRC, file), 'utf8').includes(`t(${file.includes('SharedTab') ? '"' : "'"}${key}`);
+    expect(said('pages/keys/parts/SharedTab.tsx', 'share.missingDetails'), 'the Shared tab still says a details link names no share').toBe(true);
+    expect(said('pages/referrals/parts/LinkCard.tsx', 'share.failed'), 'the link card still says the share sheet did not open').toBe(true);
   });
 
   it('every COPY_REVIEW key is in its strings file', () => {

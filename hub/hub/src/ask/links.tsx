@@ -39,14 +39,15 @@ export function usePageTarget(page: AskPage, path: string): { href: string } | {
   return { onPress: () => followPageLink(link, go) };
 }
 
-/** A secondary control to `path` on `page`, for an empty or error state's action slot (which takes a LinkButton or a
- *  Button, never a Link): usePageTarget's href as a LinkButton, its press as a Button, nothing for a hidden page. */
-export function ToPageButton({ page, path, label }: { page: AskPage; path: string; label: string }) {
+/** Follow a served page from an action slot, using the quieter treatment inside a notice. */
+export function ToPageButton({ page, path, label, quiet }: { page: AskPage; path: string; label: string; quiet?: boolean }) {
   const open = usePageTarget(page, path);
   if (!open) return null;
+  const variant = quiet ? 'ghost' : 'secondary';
+  const size = quiet ? 'sm' : 'md';
   return 'href' in open
-    ? <LinkButton href={open.href} variant="secondary">{label}</LinkButton>
-    : <Button variant="secondary" onPress={open.onPress}>{label}</Button>;
+    ? <LinkButton href={open.href} variant={variant} size={size}>{label}</LinkButton>
+    : <Button variant={variant} size={size} onPress={open.onPress}>{label}</Button>;
 }
 
 /** Opens a chat of the AI tab (the one place a conversation is shown whole). False when this load serves no such page, or the reference

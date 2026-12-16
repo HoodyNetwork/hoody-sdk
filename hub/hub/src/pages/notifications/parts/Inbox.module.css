@@ -1,17 +1,3 @@
-/* Above the list: the page tabs, then any row outcome. */
-.toolbar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-2);
-}
-
-.note {
-  padding-inline: var(--sp-1);
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
 /* A notice's message: its paragraphs and list lines, one under the other. */
 .body {
   display: flex;
@@ -24,7 +10,7 @@
 .lines {
   margin: 0;
   font-size: var(--fs-md);
-  line-height: var(--lh-normal);
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -37,15 +23,16 @@
   list-style: disc;
 }
 
-/* The row's mark: the kind's icon, and the unread word for a screen reader. */
+/* The row's mark: plain icon slot aligned to the row's leading gutter. */
 .mark {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-1);
+  justify-content: center;
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
 }
 
-/* The row's name: the title, then the short words that say what it is (its level, Security, From Hoody, how many it
-   stands for). They wrap whole after the title, never cut. */
+/* The row's name: unread dot, title, and short level/tag words. */
 .title {
   display: inline-flex;
   flex-wrap: wrap;
@@ -54,10 +41,10 @@
 }
 
 .unreadTitle {
-  font-weight: var(--fw-semibold);
+  font: var(--t-body-strong);
 }
 
-/* Read rows step back: quiet text beside the unread rows' semibold title and edge bar. */
+/* Read rows step back: quiet text beside the unread rows' strong title. */
 .readText {
   color: var(--hx-muted);
 }
@@ -74,4 +61,25 @@
 
 .hintRow:empty {
   display: none;
+}
+
+/* Unframed message thread in the notice drawer: hairline rows, own replies gently indented. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-block: var(--sp-2);
+}
+
+.turnOwn {
+  padding-inline-start: var(--sp-4);
 }

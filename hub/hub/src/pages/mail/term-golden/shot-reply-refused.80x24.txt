@@ -1,0 +1,24 @@
+ Reply all                                                            [× Close]
+ Goes to all on the email.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! This reply can't go to o'neil@lab.example.test.    [Reply to the sender] █
+ │   Addresses can use a-z, 0-9 and . _ - + only, with                        █
+ │   no sign at the ends or two in a row. You can reply                       █
+ │   to the sender alone.                                                     █
+                                                                              █
+ From                                                                         █
+ │ ada@hoody.email ▾                                                          ▀
+ The mailbox's main address.
+
+ To
+ Recipients are fixed on a reply.
+ billing@acme.example.test
+
+ Cc
+ o'neil@lab.example.test
+
+ Subject (read only)
+ │ Re: Your invoice for October
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                               [Cancel]   Send

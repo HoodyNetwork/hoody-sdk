@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
 import { PROGRAM_ATTENTION, bucket, serverLabel, sizeParts, sizeText, uptimeParts } from './logic';
 import strings from './strings.en.json';
-import { ServerLabel, StatePill } from './parts/Bits';
+import { OwnServerLabel, StatePill } from './parts/Bits';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
 import { FactSep } from './parts/FactSep';
 import { Held } from './parts/Held';
@@ -88,7 +88,7 @@ export default function YourComputer() {
         <StatePill status={c.status} />
         {/* FactSep draws nothing on the web (the row's gap and the facts' own shapes set them apart) and a middle dot
             in a terminal, where they are plain words in a row. */}
-        {serverLabel(c).name ? <><FactSep /><ServerLabel computer={c} place={false} /></> : null}
+        {serverLabel(c).name || serverLabel(c).place ? <><FactSep /><OwnServerLabel computer={c} place={false} cityOnly /></> : null}
         {size.cores !== null || size.ramGb !== null ? <><FactSep /><span className={s.faint}>{sizeText(size, t)}</span></> : null}
         {running && upText ? <><FactSep /><span className={s.faint}>{t('widget.up', { for: upText })}</span></> : null}
         {b === 'stopped' || b === 'paused' ? (
@@ -147,7 +147,7 @@ export default function YourComputer() {
           ) : (
             // A notice in the foot (never a second data state in this card), with its facts and Try again.
             <Band tone="warn" size="table" error={programs.error} actions={<TextButton onPress={() => void programs.refetch()} isDisabled={programs.isFetching}>{t('widget.tryAgain')}</TextButton>}>
-              {t('widget.programsUnread')}{programsInfo ? ` ${errorSentence(programsInfo)}` : null}
+              {t('widget.programsUnread')}{programsInfo ? `${t('widget.programsUnread').endsWith('.') ? '' : '.'} ${errorSentence(programsInfo)}` : null}
             </Band>
           )
         ) : null}

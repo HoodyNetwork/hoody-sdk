@@ -52,6 +52,30 @@
   background: var(--field-off-bg);
   color: var(--field-off-ink);
   cursor: not-allowed;
+  opacity: var(--ctl-off-opacity);
+}
+
+/* An off field's hint steps down with its value: the placeholder is the faint ink, which is darker than the off ink in light,
+   so a locked empty field read stronger than the locked fields beside it. The box is the input itself, or a box of parts
+   holding one. */
+.box[data-disabled]::placeholder,
+.box[data-disabled] :is(input, textarea)::placeholder {
+  color: var(--field-off-ink);
+}
+
+/* A read-only field (isReadOnly: words the person sees and never edits, such as the audience a reply goes to) takes a
+   quiet surface: the off fill and the faint frame, no hover step, so it does not invite typing. Its ink stays at full
+   strength (it is read, unlike a disabled field's) and the focus ring stays (it can be focused to select and copy). The
+   attribute on the input, or data-readonly on a box of parts (AddressListField's fixed list). */
+.box:is(input, textarea)[readonly],
+.box[data-readonly] {
+  border-color: var(--hx-line);
+  background: var(--field-off-bg);
+}
+
+.box:is(input, textarea)[readonly][data-hovered],
+.box[data-readonly][data-hovered] {
+  border-color: var(--hx-line);
 }
 
 /* The line variant (TextField appearance="line", a code written on a ticket): no box, one rule under the text, which

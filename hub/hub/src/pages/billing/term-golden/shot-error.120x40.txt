@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                ✗ Balance unavailable Try again   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                                                                    Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │                                                                                              █
-                       │    WALLET                                                                                    █
-On this computer       │    ✗ Couldn't read your balances. · [Try again]                                              █
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │    GITHUB BONUS  $10.00 in Wallet credit is available.                                       █
- Logs                  │    [Claim bonus] GitHub account: @octocat                                                    █
- Tunnels               │    Limit: one bonus per Hoody account and one per GitHub account.                            █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
+ Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Demo                  │  │                                           │  │  GitHub bonus                             │█
+ Vault                 │  │    Available balance                      │  │ Claim $10.00 in wallet credit.            │█
+                       │  │                                           │  │ [Claim bonus] GitHub account: @octocat    │█
+On this computer       │  │                                           │  │ One bonus per Hoody account and per       │█
+ Programs              │  │   ✗ Couldn't read your balances.          │  │ GitHub account.                           │█
+ Schedules             │  │     No answer from the server. Check      │  └───────────────────────────────────────────┘█
+ Scripts               │  │     your connection, then try again.      │                                               █
+ Logs                  │  │     [Try again]                           │                                               █
+ Tunnels               │  │     ▸ Details                             │                                               █
+ Notes                 │  │   Review AI usage Reservation history     │                                               █
+ AI                    │  └───────────────────────────────────────────┘                                               █
  VMs                   │                                                                                              █
+                       │                                                                                              █
                        │  Server subscriptions                                                                        █
-Account                │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off   █
-▌Plans & Billing       │                                                                                              █
- Referrals             │  / Search                   State ▾                                               [↻ Refresh]█
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications       2 │  ✗ Server subscriptions                                                                      █
- Account               │    No answer from the server. Check your connection, then try again.                         █
-                       │    [Try again]                                                                               █
- + Rent servers        │    ▸ Details                                                                                 █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │                                                                                              ▀
-                       │  AI usage & limits
-                       │  Each server you own has its own free AI allowance, shared by every computer on it.
-                       │  Where the allowance comes from
+                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+                       │                                                                                              █
+                       │  / Search                   State ▾                                               [↻ Refresh]█
+                       │                                                                                              █
+Account                │                                                                                              █
+▌Plans & Billing       │  ✗ Server subscriptions
+ Referrals             │    No answer from the server. Check your connection, then try again.
+ Keys and tokens       │    [Try again]
+ API                   │    ▸ Details
+ Notifications       2 │
+ Account               │
                        │
-                       │  ✗ Couldn't read your AI usage.
-                       │    No answer from the server. Check your connection, then try again.
-                       │    [Try again]
-                       │    ▸ Details
+ + Rent servers        │  AI usage & limits
+ Guide                 │  Each server has its own free AI allowance, shared by all its computers.
+ Support               │  Where the allowance comes from
+                       │
+hub.example.test       │  ✗ Couldn't read your AI usage.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

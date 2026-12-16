@@ -56,7 +56,7 @@ function holdMethod(agent: FakeAgent, m: 'create' | 'authStatus' | 'yolo' | 'pro
   (agent as any)[m] = (...a: unknown[]) => (open ? real(...a) : new Promise((res) => waiting.push(() => res(real(...a)))));
   return { release: () => { open = true; for (const w of waiting.splice(0)) w(); } };
 }
-const users = (eng: AskEngine) => C.blocks(eng.getSnapshot().conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg.text);
+const users = (eng: AskEngine) => C.blocks({ ...eng.getSnapshot().conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg.text);
 
 describe('a quick ask starts a new conversation', () => {
   it('the exact repro: an earlier conversation is open, the quick ask goes to a NEW session and the old one is untouched', async () => {

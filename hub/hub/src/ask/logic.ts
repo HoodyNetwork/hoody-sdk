@@ -25,7 +25,7 @@
 //       exactly https://<the captured computer's exec-1 host><recipe path>.
 //   store helpers  hub_ask_v1, bounded per account, holding operation references only: no prompt, reply,
 //       token, gate detail or result URL.
-import { parseAgentStatus, type SignInResult } from '@core';
+import { agent, parseAgentStatus, type SignInResult } from '@core';
 import { hash53 } from '@core/pure';
 import { addEdit, editOf, settleEdit, withoutContent, type Edit } from './edits';
 import * as A from './attach';
@@ -54,9 +54,11 @@ export const STORE_KEY = 'hub_ask_v1';
 /** After this many failed reconnects the flow polls receipt, state and replay instead. */
 export const POLL_AFTER = 3;
 
+/** Checks whether an unknown value has object shape. */
 export function isObj(v: unknown): v is Rec {
   return !!v && typeof v === 'object';
 }
+/** Checks for a field directly on an object. */
 export function own(o: unknown, k: string): boolean {
   return isObj(o) && Object.prototype.hasOwnProperty.call(o, k);
 }
@@ -66,9 +68,11 @@ function str(v: unknown): string {
 function is(re: RegExp, v: unknown): v is string {
   return typeof v === 'string' && re.test(v);
 }
+/** Encodes a single path segment. */
 export function seg(v: unknown): v is string {
   return typeof v === 'string' && SEG.test(v);
 }
+/** Checks whether a value represents a safe integer. */
 export function safeInt(v: unknown): v is number {
   return typeof v === 'number' && Math.floor(v) === v && v >= 0 && v <= 9007199254740991;
 }
@@ -94,11 +98,13 @@ export function pinKey(account: string, computer: string, realm: string, sid: st
   for (const seed of [0x9e37, 0x7f4a, 0x3c6e, 0xb5a1]) out += (hash53(s, seed) >>> 0).toString(16).padStart(8, '0');
   return out;
 }
+/** Creates a fresh request identifier. */
 export function newRequestId(bytes: ArrayLike<number> | null | undefined): string | null {
   return bytes && bytes.length === 12 ? 'hx-' + hex(bytes) : null;
 }
 // Ten [a-z0-9] characters: the recipe's own path, so it never lands on an existing route.
 const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
+/** Creates a fresh nonce for an operation. */
 export function newNonce(bytes: ArrayLike<number> | null | undefined): string | null {
   if (!bytes || bytes.length !== 10) return null;
   let s = '';
@@ -128,6 +134,7 @@ export function textLength(s: string): number {
   }
   return n;
 }
+/** Validates the outgoing message text. */
 export function checkText(s: unknown): 'EMPTY' | 'TOO_LONG' | null {
   if (typeof s !== 'string' || !/\S/.test(s)) return 'EMPTY';
   if (textLength(s) > MAX_TEXT) return 'TOO_LONG';
@@ -172,6 +179,7 @@ function pinOf(version: unknown, status: unknown): string | null {
   if (isObj(r) && r.pinned === true && typeof r.id === 'string' && (REALM.test(r.id) || r.id === 'global')) return r.id;
   return null;
 }
+/** Combines agent version, status and account into a readiness result. */
 export function readiness(version: unknown, status: unknown, account: unknown): Readiness {
   if (!capsOk(version)) return { state: 'unsupported' };
   // Core's one status parser (core/agent-status.ts): a status it cannot read (an array, auth_active not a boolean,
@@ -242,6 +250,7 @@ function memberOf(i: RealmInput, r: string): boolean | null {
   if (r === 'global') return true;
   return Array.isArray(i.computerRealms) ? i.computerRealms.includes(r) : null;
 }
+/** Chooses the realm for the requested conversation. */
 export function realmFor(input: RealmInput | null | undefined): RealmPick {
   const i = input || {};
   const sel = i.selected, pin = i.pinned || null;
@@ -279,19 +288,23 @@ export interface CreateBody {
   agent?: string;
   tool_mode: 'standard';
   dir_scope: 'home';
-  /** Claude Code runs the chat: backend 'acp' with delegated_agent 'claude'. */
+  /** Claude Code (or Antigravity) runs the chat: backend 'acp' with delegated_agent 'claude' (or 'antigravity'). */
   backend?: 'acp';
-  delegated_agent?: 'claude';
-  /** Claude Code's model; absent: Claude Code's own default. */
-  delegated_model?: string;
-  /** provider/model; absent (Ask) leaves the agent's own default and the body's bytes unchanged. */
+  delegated_agent?: 'claude' | 'antigravity';
+  /** provider/model, or the delegated agent's model (POST /sessions reads a delegated chat's model here); absent (Ask) leaves the
+   *  agent's own default and the body's bytes unchanged. */
   model?: string;
+  /** An Antigravity chat's thinking level, as POST /sessions takes it; absent: Antigravity's own default. */
+  model_settings?: { thinking: { type: 'enabled'; effort: agent.AgyEffort } };
   /** An absolute folder on the computer; absent: the home folder. Also asserted in expected_binding. */
   cwd?: string;
   approval: { mode: 'default' | 'always' };
   /** Helper approvals park for a person: every Hub chat, never saved, resent on reopen. */
   helper_gates?: true;
   expected_binding: { realm: string; computer: string; cwd?: string };
+  /** New chat's "Review the agent's work": the chat's own automatic-review layer turns it on. Absent: the chat agent's own setting
+   *  (or the default, off) applies; the Hub never sends a layer that turns it off at start. */
+  auto_review?: { enabled: true };
 }
 /** What a chat is created with beyond its place. The Hub never sends follow_realm_backend: the backend
  *  is always explicit (engine.ts dockOpts reads the realm default first). No options: the body of today's callers, byte for byte (ask/io.test.ts:34). */
@@ -301,10 +314,15 @@ export interface CreateOpts {
   model?: string;
   /** Claude Code runs the chat: its model, or '' for Claude Code's own default. */
   claude?: { model: string };
+  /** Antigravity runs the chat: its model (`antigravity/<id>`), or '' for Antigravity's own default, and how hard it thinks
+   *  (absent: Antigravity's own default). Never beside `claude` or `model`. */
+  antigravity?: { model: string; effort?: agent.AgyEffort };
   cwd?: string;
   /** Strict approvals: approval {mode: 'always'}. */
   strict?: boolean;
   helperGates?: boolean;
+  /** Automatic review on for this chat (its own layer, {enabled: true}). */
+  autoReview?: true;
 }
 /** The body of a fork: a create that branches from a live session (fork.ts builds it). It carries none of agent, tool_mode, dir_scope
  *  or approval: a fork inherits them, and the agent refuses an agent beside a fork. */
@@ -324,13 +342,17 @@ const AGENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 function absFolder(v: unknown): v is string {
   return typeof v === 'string' && v.length <= 4096 && v.startsWith('/') && !v.includes('\u0000') && !v.split('/').includes('..');
 }
+/** Builds the session creation request. */
 export function createBody(realm: unknown, container: unknown, opts?: CreateOpts): CreateBody | null {
   if ((realm !== 'global' && !is(REALM, realm)) || !seg(container)) return null;
   const o = opts ?? {};
   if (o.model !== undefined && !is(MODEL, o.model)) return null;
   if (o.agent !== undefined && !is(AGENT, o.agent)) return null;
   if (o.claude !== undefined && (o.model !== undefined || typeof o.claude.model !== 'string' || (o.claude.model !== '' && !is(MODEL, o.claude.model)))) return null;
+  if (o.antigravity !== undefined && (o.model !== undefined || o.claude !== undefined || typeof o.antigravity.model !== 'string' || (o.antigravity.model !== '' && !(is(MODEL, o.antigravity.model) && o.antigravity.model.startsWith('antigravity/'))))) return null;
+  if (o.antigravity?.effort !== undefined && !(agent.AGY_EFFORTS as readonly string[]).includes(o.antigravity.effort)) return null;
   if (o.cwd !== undefined && !absFolder(o.cwd)) return null;
+  if (o.autoReview !== undefined && o.autoReview !== true) return null;
   // Key order is the wire order; with no options it is exactly today's body (ask/io.test.ts:34).
   const b: CreateBody = { realm: realm as string, computer: container } as CreateBody;
   if (o.agent !== undefined) b.agent = o.agent;
@@ -339,13 +361,22 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   if (o.claude !== undefined) {
     b.backend = 'acp';
     b.delegated_agent = 'claude';
-    if (o.claude.model !== '') b.delegated_model = o.claude.model;
+    // POST /sessions takes a delegated chat's model as `model` (it reads no delegated_model).
+    if (o.claude.model !== '') b.model = o.claude.model;
+  }
+  if (o.antigravity !== undefined) {
+    b.backend = 'acp';
+    b.delegated_agent = 'antigravity';
+    if (o.antigravity.model !== '') b.model = o.antigravity.model;
+    // A chosen thinking level rides the create as its thinking effort; none: Antigravity's own default (nothing sent).
+    if (o.antigravity.effort !== undefined) b.model_settings = { thinking: { type: 'enabled', effort: o.antigravity.effort } };
   }
   if (o.cwd !== undefined) b.cwd = o.cwd;
   b.approval = { mode: o.strict === true ? 'always' : 'default' };
   if (o.helperGates === true) b.helper_gates = true;
   b.expected_binding = o.cwd !== undefined ? { realm: realm as string, computer: container, cwd: o.cwd } : { realm: realm as string, computer: container };
   if (o.model !== undefined) b.model = o.model;
+  if (o.autoReview === true) b.auto_review = { enabled: true };
   return b;
 }
 // The created session must report the captured binding before a turn is sent to it. The agent spells its own
@@ -359,6 +390,7 @@ function sameRealm(want: string, got: string): boolean {
   const g = got.trim().toLowerCase();
   return g === want.toLowerCase() || (want === 'global' && g === 'global');
 }
+/** Verifies the identity returned by session startup. */
 export function checkStarted(res: unknown, want: { realm: string; container: string; owner: string }): 'MISSING' | 'MISMATCH' | null {
   const s = isObj(res) ? res.started : undefined;
   if (!isObj(res) || !seg(res.session_id) || !isObj(s)) return 'MISSING';
@@ -381,6 +413,7 @@ export function turnBody(text: unknown, files?: readonly A.TextFile[], imgs?: re
   const full = A.messageText(text, files);
   return imgs && imgs.length ? { text: full, attachments: A.wire(imgs) } : { text: full };
 }
+/** Builds the cancellation request for the target turn. */
 export function cancelBody(turnId: unknown): { turn_id: string } | null {
   return seg(turnId) ? { turn_id: turnId } : null;
 }
@@ -466,6 +499,7 @@ export function streamCursor(url: unknown, sid: unknown): Cursor | null {
   if (!m || m[1] !== sid) return null;
   return { since: parseInt(m[2] as string, 10), incarnation: m[3] as string };
 }
+/** Constructs the stream address for a session. */
 export function streamPath(sid: unknown, cur: Partial<Cursor> | null | undefined): string | null {
   if (!seg(sid)) return null;
   let p = '/sessions/' + sid + '/stream';
@@ -485,6 +519,7 @@ function strList(v: unknown, max: number): string[] {
 function invalidGate(kind: Gate['kind']): Gate {
   return { kind, invalid: true, id: '', generation: -1, cause: '', risk: '', leaseRequired: false, dnum: null };
 }
+/** Reads a pending decision from an agent message. */
 export function gateOf(ref: unknown, kind: Gate['kind'], payload: unknown): Gate {
   const p: Rec = isObj(payload) ? payload : {};
   if (!isObj(ref) || !seg(ref.id) || !safeInt(ref.generation)) return invalidGate(kind);
@@ -504,6 +539,8 @@ export function gateOf(ref: unknown, kind: Gate['kind'], payload: unknown): Gate
     g.dirAccess = g.cause === 'dir_access' || g.dirs.length > 0;
   } else {
     g.dnum = safeInt(p.question_id) ? p.question_id : null;
+    // A View request needs a structured response from the Agent.
+    if (p.category === 'frame_request' || p.frame_request != null) g.blocked = 'policy';
     g.question = str(p.question);
     g.options = strList(p.options, 32);
     g.placeholder = str(p.placeholder);
@@ -538,6 +575,7 @@ export interface Step { id: string; name: string; summary: string; ok: boolean |
 // picture's extension. Anything else names no picture. A path is never taken from any other text.
 const PIC_TOOL = 'generate_image', PIC_JSON_MAX = 65536, PIC_MAX = 8;
 const PIC_PATH = /^(?:\/[^\/\u0000-\u001f\u007f]{1,255}){1,40}\/generated-images\/([A-Za-z0-9][A-Za-z0-9._-]{0,199}\.(?:png|jpe?g|gif|webp))$/;
+/** Extracts picture references from a message. */
 export function picsOf(tool: string, r: Record<string, unknown>): Pick<Step, 'pics'> {
   if (tool !== PIC_TOOL || r.is_error === true || typeof r.output !== 'string' || r.output.length > PIC_JSON_MAX) return {};
   let v: unknown;
@@ -622,6 +660,7 @@ const TEXT_MASKS: Mask[] = [
   [new RegExp(String.raw`(${KEYS})(\\?["']?\s*[:=]\s*\\?["']?)[^\s"'\\]{3,}`, 'gi'), '$1$2•••'],
   ...TOKENS,
 ];
+/** Redacts sensitive values before displaying text. */
 export function maskSecrets(line: string): string {
   let out = line;
   for (const [re, to] of TEXT_MASKS) out = typeof to === 'string' ? out.replace(re, to) : out.replace(re, to);
@@ -660,6 +699,8 @@ export interface Envelope { seq: number; incarnation?: string; turn_id?: string;
 export interface Decision { requestId: string; gateId: string; generation: number }
 export interface Terminal { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean }
 export interface AskState {
+  /** Reopened from a local record only. The first matching receipt or accepted turn event confirms it. */
+  provisional?: true;
   turnId: string | null;
   /** A turn the session started for a command: its frames may carry no turn_id, so untagged frames are its too. */
   loose: boolean;
@@ -686,6 +727,7 @@ export interface AskState {
   onceOnly: boolean;
   resolved: { outcome: string; mine: boolean } | null;
   error: { code: string; retryAt: string | null } | null;
+  creditFailure?: 'hoody' | 'provider';
   cost: number | null;
   /** One entry per foreground response this turn's event.stream_done frames reported (same filter as `cost`: not background, no
    *  helper), in arrival order. A frame whose four counts are not all whole non-negative numbers adds none and is counted in
@@ -711,6 +753,17 @@ export interface AskState {
   /** The agent is compacting the conversation (event.compaction_started, until event.compacted or the next sign of the model or
    *  the turn's end): the working row says so instead of a generic line. */
   compacting: boolean;
+  /** The turn's own automatic review as the agent last reported it (event.auto_review through core's parser): a round that runs, then
+   *  its report. A step never replaces the report of the review it ended (agent.reviewSupersedes). A review a person asked for has an
+   *  id of its own (`review:…`), is never a turn's, and never lands here. */
+  review: agent.AutoReview | null;
+  /** When this page saw that review's first step arrive live (Unix ms), for its elapsed time; null when it did not see it start (the
+   *  step came in a replay or a reconnect's backlog, or only the report came): then no time is shown, never a guessed one. */
+  reviewSince: number | null;
+  /** Where the answer was corrected: the segment the answer after a correction starts at (a review's findings sent to the agent
+   *  live, or a message the review machinery wrote in a saved turn), and who wrote the correction. Every segment before one is an
+   *  earlier answer: drawn with the steps, never as a second reply. Only grows; never two entries for one segment. */
+  fixes: readonly { seg: number; by: 'review' | 'other' }[];
   ended: boolean;
   // Incarnations only move forward: `epoch` counts the moves, `retired` holds the ones left behind (anything
   // that names one is dropped), `gateRev` counts every change of the gate, the decision or their outcome (a
@@ -730,6 +783,7 @@ export interface AskState {
 /** The token counts of one model response, named as the usage rows name them. */
 export interface ResponseCounts { input: number; output: number; cacheRead: number; cacheWrite: number }
 
+/** Initializes the stream reducer at the supplied turn and sequence. */
 export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loose?: boolean } = {}): AskState {
   return {
     turnId: seg(o.turnId) ? o.turnId : null,
@@ -741,7 +795,7 @@ export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loo
     gate: null, gateSrc: null, gateAt: null, decision: null, onceOnly: false, resolved: null,
     error: null, cost: null, responses: [], responsesSkipped: 0, streamDone: 0,
     done: null, discarded: false, terminal: null,
-    stopping: false, resync: false, gap: false, cleared: false, compacting: false, ended: false,
+    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], ended: false,
     epoch: 0, retired: [], gateRev: 0, replyDropped: false, stateLeftOut: false,
     closed: [], gapNext: false,
   };
@@ -753,6 +807,13 @@ export function nextTurn(prev: AskState, o: { turnId?: unknown; loose?: boolean 
   s.inc = prev.inc; s.seq = prev.seq; s.epoch = prev.epoch; s.retired = prev.retired.slice(); s.closed = prev.closed.slice(); s.gateRev = prev.gateRev + 1;
   return s;
 }
+/** The answer from the next text on is a corrected one (AskState.fixes). */
+export function markFix(s: AskState, by: 'review' | 'other'): void {
+  if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
+  const seg = s.segs.length - 1;
+  if (!s.fixes.some((f) => f.seg === seg)) s.fixes = [...s.fixes, { seg, by }];
+}
+
 function copy(s: AskState): AskState {
   return { ...s, retired: s.retired.slice(), closed: s.closed.slice(), segs: s.segs.slice(), steps: s.steps.slice(), edits: s.edits.slice(), editsSeen: new Set(s.editsSeen), editsFailed: new Set(s.editsFailed), buffer: s.buffer.slice(), responses: s.responses.slice() };
 }
@@ -781,7 +842,18 @@ function responseCounts(d: Rec): ResponseCounts | null {
   return whole(input) && whole(output) && whole(cacheRead) && whole(cacheWrite) ? { input, output, cacheRead, cacheWrite } : null;
 }
 
-function onEvent(s: AskState, env: Envelope, now?: number): void {
+/** The provider's payment status survives even when the daemon has no turn code for it. */
+function paymentFailure(d: Rec): AskState['creditFailure'] {
+  if (d.out_of_turn !== undefined && d.out_of_turn !== false ||
+      d.helper_id !== undefined && d.helper_id !== '' || d.diag !== undefined && !isObj(d.diag)) return;
+  const status = isObj(d.diag) ? d.diag.http_status : undefined;
+  const payment = d.code === 'hoody_budget_exceeded' ? status === undefined || status === 402
+    : status === 402 && (d.code === undefined || d.code === '' || d.code === 'unknown' || d.code === 'provider');
+  if (payment) return isObj(d.diag) && d.diag.provider === 'hoody-ai' ? 'hoody' : 'provider';
+}
+
+function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): void {
+  if (s.provisional && env.turn_id === s.turnId) delete s.provisional;
   const ev = env.event, d: Rec = isObj(ev.data) ? ev.data : {};
   switch (ev.type) {
     case 'event.stream_chunk':
@@ -853,6 +925,8 @@ function onEvent(s: AskState, env: Envelope, now?: number): void {
     }
     case 'event.error':
       s.compacting = false;
+      const credit = env.turn_id === s.turnId ? paymentFailure(d) : undefined;
+      if (credit) s.creditFailure = credit;
       s.error = { code: str(d.code), retryAt: RFC3339.test(str(d.retry_at)) ? (d.retry_at as string) : null };
       return;
     case 'event.stream_done':
@@ -876,6 +950,19 @@ function onEvent(s: AskState, env: Envelope, now?: number): void {
     case 'event.clear':
       s.cleared = true;
       return;
+    case 'event.auto_review': {
+      const r = agent.parseAutoReview(d);
+      // Only this turn's own review: an unreadable frame, a requested review or another turn's changes nothing here.
+      if (!r || r.requested || r.turnId !== s.turnId || !agent.reviewSupersedes(s.review, r)) return;
+      if (s.review?.turnId !== r.turnId) s.reviewSince = null;
+      // Dated only from its first step seen live: a later step or round seen first, or a replayed one, dates nothing.
+      if (r.state === 'reviewing' && r.round <= 1 && s.reviewSince === null && !s.review && !backlog && safeInt(now)) s.reviewSince = now;
+      // A correction round begins (its findings went to the agent): the answer from here on is the corrected one, so whatever was
+      // written before is an earlier answer. A tool call may already have opened the new segment; a text-only correction has not.
+      if (r.state === 'correcting' && !(s.review?.state === 'correcting' && s.review.round === r.round)) markFix(s, 'review');
+      s.review = r;
+      return;
+    }
   }
 }
 
@@ -918,7 +1005,7 @@ function isRetired(s: AskState, inc: string): boolean {
   return !!inc && s.retired.includes(inc);
 }
 
-function onEnvelope(s: AskState, envIn: unknown, now?: number): void {
+function onEnvelope(s: AskState, envIn: unknown, now?: number, backlog?: boolean): void {
   if (!isObj(envIn) || !safeInt(envIn.seq) || envIn.seq < 1) return;
   const ev = envIn.event;
   if (!isObj(ev) || typeof ev.type !== 'string' || ev.type.indexOf('event.') !== 0) return;
@@ -941,7 +1028,7 @@ function onEnvelope(s: AskState, envIn: unknown, now?: number): void {
     return;
   }
   if (env.turn_id !== s.turnId && !(s.loose && env.turn_id === undefined)) return;
-  onEvent(s, env, now);
+  onEvent(s, env, now, backlog);
 }
 
 // Applies buffered frames for the now-known turn. Their seq was already accepted.
@@ -960,6 +1047,7 @@ export const GATE_GONE_CODES: readonly string[] = Object.keys(GATE_GONE);
 // instead of calling it refused; the journal's reply rule says the same (journal/proof.ts).
 export function decisionProvesNothing(status: unknown): boolean { return status === 404; }
 const TERMINAL_STATES: Readonly<Record<string, 1>> = { completed: 1, failed: 1, cancelled: 1, interrupted: 1 };
+/** Recognizes a final state reported by the agent. */
 export function isTerminalState(v: unknown): v is Terminal['state'] {
   return typeof v === 'string' && own(TERMINAL_STATES, v);
 }
@@ -991,7 +1079,9 @@ function replayEnds(s: AskState, body: unknown, kind: string, dnum: number, wm: 
 
 export type Action =
   /** An SSE frame: name is the event line, data the parsed JSON. */
-  | { type: 'frame'; name: string; data: unknown; now?: number }
+  | { type: 'frame'; name: string; data: unknown; now?: number;
+      /** The frame came in the stream's backlog (before its replay boundary): it happened before now, so `now` dates nothing. */
+      backlog?: true }
   /** The accepted turn's id. */
   | { type: 'turn'; turnId: unknown }
   /** GET /replay; turnSince is /state's turn_since. */
@@ -1016,6 +1106,8 @@ export type Action =
   | { type: 'stopUnsure'; turnId: string }
   /** A follow-up reached the running turn: the text after it starts a new segment. */
   | { type: 'split' }
+  /** The session's reports read back the report of this turn's own review (its end frame was not seen). */
+  | { type: 'reviewReport'; report: agent.ReviewReport }
   /** Reads were applied; the stream can reopen. */
   | { type: 'resynced' };
 
@@ -1061,7 +1153,7 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       if (a.name === 'end') { s.ended = true; return s; }
       // A taxonomy frame: the SSE name is the type without its prefix.
       if (!isObj(d) || !isObj(d.event) || typeof d.event.type !== 'string' || 'event.' + a.name !== d.event.type) return s;
-      onEnvelope(s, d, a.now);
+      onEnvelope(s, d, a.now, a.backlog === true);
       return s;
     }
     case 'turn':
@@ -1077,7 +1169,19 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       const min = safeInt(b.min_seq) ? b.min_seq : 0;
       if (safeInt(a.turnSince) ? min > a.turnSince + 1 : min > s.seq + 1) s.gap = true;
       const evs = Array.isArray(b.events) ? (b.events as unknown[]) : [];
-      for (const e of evs) onEnvelope(s, e);
+      // Commands starting a new turn tag the commitment, then may leave
+      // individual chunks untagged. Only that segment can be attributed.
+      let command = false;
+      for (const e of evs) {
+        if (!isObj(e) || !isObj(e.event)) continue;
+        const data = e.event.data;
+        if (e.event.type === 'event.command_committed' && isObj(data) && data.how === 'new_turn') {
+          command = !!s.turnId && data.turn_id === s.turnId;
+        }
+        if (e.turn_id && e.turn_id !== s.turnId) command = false;
+        onEnvelope(s, command && !e.turn_id ? { ...e, turn_id: s.turnId } : e);
+        if (e.event.type === 'event.agent_done') command = false;
+      }
       return s;
     }
     case 'state': {
@@ -1096,6 +1200,7 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       }
       if (sinc && INC.test(sinc)) learn(s, sinc);
       const wm = safeInt(sb.seq) && sinc && s.inc && sinc === s.inc ? sb.seq : null;
+      if (s.turnId && sb.current_turn_id === s.turnId) delete s.provisional;
       const ref = sb.pending_gate_ref, pg = sb.pending_gate;
       if (ref && isObj(pg)) {
         const kind = pg.type === 'question' ? 'question' : pg.type === 'confirm' ? 'confirm' : null;
@@ -1117,11 +1222,14 @@ function step(s: AskState, a: Action | null | undefined): AskState {
     case 'receipt': {
       const r = a.body;
       if (!isObj(r) || !s.turnId || r.turn_id !== s.turnId) return s;
+      if (r.state === 'running' || r.state === 'dispatched' || isTerminalState(r.state)) delete s.provisional;
       if (isTerminalState(r.state)) {
+        const prior = s.terminal;
+        if (prior && prior.state !== r.state) return s;
         s.terminal = {
-          state: r.state, code: str(r.error_code),
-          retryAt: RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null,
-          effects: r.effects_may_have_occurred === true,
+          state: r.state, code: prior?.code || str(r.error_code),
+          retryAt: prior?.retryAt ?? (RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null),
+          effects: prior?.effects === true || r.effects_may_have_occurred === true,
         };
         s.gate = null;
         s.decision = null;
@@ -1196,6 +1304,10 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
       s.gapNext = false;
       return s;
+    case 'reviewReport':
+      if (a.report.requested || a.report.turnId !== s.turnId || !agent.reviewSupersedes(s.review, a.report)) return s;
+      s.review = a.report;
+      return s;
     case 'resynced':
       s.resync = false;
       s.ended = false;
@@ -1248,6 +1360,7 @@ const EXEC_CAT = {
   host: { template: 'https://{projectId}-{computerId}-{segment}.{serverName}.{computersDomain}' },
   services: { exec: { segment: 'exec-{index}', index: { min: 1, max: 1 } } },
 };
+/** Builds the execution host for the chosen project and computer. */
 export function execHost(project: { id: string } | null, container: { id: string; server_name?: string } | null, domain: string, guard: Guard | null): string {
   if (!guard || !project || !container) return '';
   return guard.expectedHost(EXEC_CAT, 'exec', { project_id: project.id, id: container.id, server_name: container.server_name }, 1, domain);
@@ -1282,7 +1395,9 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
   rate_limit: 'ask.rateLimited', quota_wait_too_long: 'ask.rateLimited',
   approval_policy_unsatisfiable: 'ask.policyChanged',
   context_overflow: 'ask.tooLong',
+  hoody_budget_exceeded: 'ask.creditNeeded',
 };
+/** Maps a failure code to its translation key. */
 export function failureKey(code: unknown): string {
   return typeof code === 'string' && own(CODE_KEYS, code) ? (CODE_KEYS[code] as string) : 'ask.failed';
 }
@@ -1301,6 +1416,8 @@ export function errorView(e: unknown): ErrorView {
   if (typeof st !== 'number' || st === 0) return { key: 'ask.unknown', unknown: true };
   if (code === 'admission_unconfirmed' || st >= 500) return { key: 'ask.unknown', unknown: true };
   if (code === 'binding_mismatch') return { key: 'ask.bindingFailed', consumed: true };
+  // The start's automatic-review settings were refused (nothing was created): the words say which part of the start it was.
+  if ((code === 'auto_review_invalid' && st === 400) || (code === 'auto_review_refused_reviewer' && st === 422)) return { key: 'ask.reviewRefused', consumed: true };
   // The realm's default is Claude Code and it can't start there: nothing was created.
   if (code === 'delegated_agent_unavailable') return { key: 'claude', consumed: true };
   if (code === 'gate_parked' || code === 'turn_in_flight' || code === 'session_busy') return { key: 'ask.busy' };
@@ -1325,6 +1442,7 @@ export function readView(e: unknown): ErrorView {
 // no session; the message reads not sent, with "may have been signed in". Anything else is a refusal made before or instead of a
 // change: the message was not sent, with the same words as the shared box.
 export type SignInView = { prove: true; hold: true } | { prove: false; hold: boolean; key: string };
+/** Chooses the sign-in feedback for an agent result. */
 export function signInView(r: SignInResult): SignInView {
   if (r.kind === 'signedIn' || r.kind === 'unknown') return { prove: true, hold: true };
   if (r.kind === 'stale') return { prove: false, hold: true, key: 'ask.signUnknown' };
@@ -1356,6 +1474,7 @@ export type OtherView = 'old' | 'token' | 'shared' | 'ownerUnread' | 'dead' | 'm
  *  another project's), `unknown` (no answer). Only `mine` offers the replace. */
 export type OwnerOf = 'mine' | 'other' | 'unknown';
 export interface OtherFacts { replace: boolean; rejected: boolean; shared: boolean; offered: boolean; unsure: boolean; owner: OwnerOf }
+/** Describes the options available for a different login. */
 export function otherLoginView(f: OtherFacts): OtherView {
   if (f.unsure) return 'unsure';
   if (!f.replace) return 'old';
@@ -1371,6 +1490,7 @@ export const offersReplace = (v: OtherView): boolean => v === 'dead' || v === 'm
  *  (another computer shown, or the context ended): show nothing new. Else the view, and for `failed` the words (a strings key)
  *  and whether trying again can help. `unsure` for an unknown outcome, never "could not". */
 export type ReplaceView = { reopen: true } | { drop: true } | { view: OtherView; why?: string; again?: boolean };
+/** Selects the feedback for replacing a login. */
 export function replaceView(r: SignInResult): ReplaceView {
   if (r.kind === 'signedIn') return { reopen: true };
   if (r.kind === 'stale') return { drop: true };
@@ -1458,6 +1578,8 @@ export interface AskRecord {
   /** Decisions sent and not settled yet (gate id → request id; a new decision waits while K3_MAX are unsettled; at
    *  most JOURNAL_MAX stored): no tab decides those gates again until the agent's evidence settles them. */
   da?: Record<string, string>;
+  /** Joined from journal entries only. Never serialized on a chat record. */
+  gateAttempts?: Record<string, { g: string; gn?: number; kind: 'message' | 'decision' | 'answer'; ci?: string; turn?: string; inc?: string; explicit?: true }>;
   /** Gates (their da keys) a page saw end (a decision answered, or the gate ended), newest last, at most SETTLED_MAX:
    *  a tab still showing one keeps its card closed until its own read settles it, and a tab that sent a decision on
    *  it never stores that again. A request id missing from da without its gate in dg or itself in dr is not settled
@@ -1476,6 +1598,7 @@ export const K3_MAX = 8;
 export const JOURNAL_MAX = 2 * K3_MAX;
 /** Room the settled request ids (dg) and the refused decisions (dr, gates) keep. */
 export const SETTLED_MAX = 2 * JOURNAL_MAX;
+/** Checks the stored chat record shape. */
 export function validRec(x: unknown): AskRecord | null {
   if (!isObj(x) || Array.isArray(x)) return null;
   if (!seg(x.p) || !seg(x.c) || (x.r !== 'global' && !is(REALM, x.r))) return null;
@@ -1517,18 +1640,19 @@ export function validRec(x: unknown): AskRecord | null {
   }
   if (isObj(x.da) && !Array.isArray(x.da)) {
     const da: Record<string, string> = {};
-    for (const k of Object.keys(x.da).slice(-JOURNAL_MAX)) if (seg(k) && is(REQ, (x.da as Rec)[k])) da[k] = (x.da as Rec)[k] as string;
+    for (const k of Object.keys(x.da).slice(-JOURNAL_MAX)) if (seg(k) && (is(REQ, (x.da as Rec)[k]) || is(KEY, (x.da as Rec)[k]))) da[k] = (x.da as Rec)[k] as string;
     if (Object.keys(da).length) r.da = da;
   }
   const dg = (Array.isArray(x.dg) ? x.dg : []).filter((k, i, a): k is string => seg(k) && a.indexOf(k) === i).slice(-SETTLED_MAX);
   if (dg.length) r.dg = dg;
   if (isObj(x.dr) && !Array.isArray(x.dr)) {
     const dr: Record<string, string> = {};
-    for (const k of Object.keys(x.dr).slice(-SETTLED_MAX)) if (seg(k) && is(REQ, (x.dr as Rec)[k])) dr[k] = (x.dr as Rec)[k] as string;
+    for (const k of Object.keys(x.dr).slice(-SETTLED_MAX)) if (seg(k) && (is(REQ, (x.dr as Rec)[k]) || is(KEY, (x.dr as Rec)[k]))) dr[k] = (x.dr as Rec)[k] as string;
     if (Object.keys(dr).length) r.dr = dr;
   }
   return r;
 }
+/** Parses stored chat state and rejects malformed records. */
 export function parseStore(raw: unknown): AskStore {
   let d: unknown;
   try { d = typeof raw === 'string' ? JSON.parse(raw) : null; } catch { d = null; }
@@ -1544,6 +1668,7 @@ export function parseStore(raw: unknown): AskStore {
   }
   return out;
 }
+/** Finds the stored record for the requested conversation. */
 export function findRec(store: AskStore | null, account: string | null | undefined, p: string, c: string, r: string): AskRecord | null {
   const list = store && ACCT.test(account || '') && own(store.a, account as string) ? (store.a[account as string] as AskRecord[]) : [];
   for (const x of list) if (x.p === p && x.c === c && x.r === r) return x;

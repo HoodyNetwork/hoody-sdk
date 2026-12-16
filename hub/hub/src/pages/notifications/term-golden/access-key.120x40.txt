@@ -3,19 +3,26 @@
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox   Notices   Get notified
  Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · Notifications are kept in the account
-                       │    Your notifications open when you sign in with your account. They are not
-On atlas ▾             │    available with an access key.
+ Email                 │
+ Domains               │
+ Board                 │  · Notifications are kept in the account
+ Demo                  │    Your notifications open when you sign in with your account. They are not
+ Vault                 │    available with an access key.
+                       │
+On atlas ▾             │    [Leave the Hub]
  Programs              │
- Schedules             │    [Leave the Hub]
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

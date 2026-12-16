@@ -75,10 +75,10 @@ describe('checks: the catalogue\'s, with the doc\'s error lines', () => {
 });
 
 describe('Save and counts', () => {
-  it('files and code write the view explicitly; Reset all goes back to the start view (root)', () => {
+  it('Reset all uses the start view for Files, Code, and Browser', () => {
     expect(resetDraft('files')).toEqual({ view: 'root', params: {} });
     expect(resetDraft('code')).toEqual({ view: 'root', params: {} });
-    expect(resetDraft('browser')).toEqual({ view: 'status', params: {} });
+    expect(resetDraft('browser')).toEqual({ view: 'display', params: {} });
     expect(resetDraft('terminal')).toEqual({ view: undefined, params: {} });
     expect(saveDraft(CAT, 'files', { view: 'root', params: { sort: 'size' } })).toEqual({ view: 'root', params: { sort: 'size' } });
     expect(saveDraft(CAT, 'files', { view: 'folder', params: { path: '/srv', sort: 'size' } })).toEqual({ view: 'folder', params: { path: '/srv', sort: 'size' } });
@@ -88,13 +88,14 @@ describe('Save and counts', () => {
     expect(saveDraft(CAT, 'files', d)).toEqual({ view: 'editor', params: { path: '/a.md', theme: 'nord' } });
     expect(saveDraft(CAT, 'browser', { view: 'status', params: { iframe_url: 'https://x.test/', maximize_new_windows: false } })).toEqual({ view: 'status', params: { maximize_new_windows: false } });
   });
-  it('"N changed" counts kept options plus a view other than the start view; an absent view reads as the start view', () => {
+  it('"N changed" counts kept options and views that differ from the start view', () => {
     expect(changedCount(CAT, 'terminal', undefined, { fontSize: 14, cursorStyle: 'bar', bogus: 1 })).toBe(2);
     expect(changedCount(CAT, 'files', 'root', {})).toBe(0);
     expect(changedCount(CAT, 'files', 'folder', { path: '/srv' })).toBe(2);
     expect(changedCount(CAT, 'code', 'root', { locale: 'en' })).toBe(1);
-    expect(changedCount(CAT, 'browser', 'status', {})).toBe(0);
-    expect(changedCount(CAT, 'browser', undefined, {})).toBe(0);
+    expect(changedCount(CAT, 'browser', 'display', {})).toBe(0);
+    expect(changedCount(CAT, 'browser', 'status', {})).toBe(1);
+    expect(changedCount(CAT, 'browser', undefined, {})).toBe(1);
   });
   it('a row waiting for a page is not counted as a change (Save would not keep it)', () => {
     expect(changedIn(CAT, 'terminal', term({ 'panel-width': '400px' }))).toEqual({});

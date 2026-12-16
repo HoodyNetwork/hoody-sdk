@@ -1,6 +1,4 @@
-// The Ask panel's running clocks (kit useNow): the status line's "Working · 5s", the step trail's running time and the
-// rate-limit countdown "Try again in 3s". Each is read on a fake clock, so a clock that stops, never starts or reads the
-// wrong time fails here: ask/ had no test that moved time. useNow's own contract is kit/useNow.test.tsx.
+// The Ask panel's clock: the running status, the completed step trail's duration and the rate-limit countdown.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useStrings } from '@kit';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -81,18 +79,18 @@ describe('the status line clock', () => {
 });
 
 describe('the column clock', () => {
-  it('a running turn\'s step trail counts its time up', async () => {
+  it('adds the elapsed time to the step trail when the turn finishes', async () => {
     let c = running(T0);
     c = C.onTurn(c, frame(env('event.tool_call', { tool_id: 'a', name: 'bash', summary: '$ ls' }), T0 + 100));
     c = C.onTurn(c, frame(env('event.tool_result', { tool_id: 'a' }), T0 + 200));
-    render(column(snapOf(c, 'working')));
-    // The trail button is named by what it shows: its label (the time last, once there is a whole second), then its mark's outcome word.
-    const trail = (ms: number) => screen.getByRole('button', { expanded: false, name: (n) => n.endsWith(`· ${duration(ms)} ${strings['ask.mark.running']}`) });
-    expect(screen.getByRole('button', { expanded: false, name: (n) => n.endsWith(`1 step ${strings['ask.mark.running']}`) })).toBeTruthy();
-    await tick(4000);
-    expect(trail(4000)).toBeTruthy();
-    await tick(3000);
-    expect(trail(7000)).toBeTruthy();
+    const view = render(column(snapOf(c, 'working')));
+    const runningName = `1 step ${strings['ask.mark.running']}`;
+    expect(screen.getByRole('button', { expanded: false, name: runningName })).toBeTruthy();
+    await tick(7000);
+    expect(screen.getByRole('button', { expanded: false, name: runningName })).toBeTruthy();
+    const finished = C.onTurn(c, { type: 'receipt', body: { turn_id: 'T1', state: 'completed' } }, T0 + 7000);
+    view.rerender(column(snapOf(finished, null)));
+    expect(screen.getByRole('button', { expanded: false, name: (name) => name.includes(`· ${duration(7000)}`) })).toBeTruthy();
   });
 
   it('a rate-limited turn counts down to its retry time, then offers Try again', async () => {

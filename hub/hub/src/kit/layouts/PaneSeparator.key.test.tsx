@@ -46,7 +46,22 @@ describe('usePaneWidth: one width per key', () => {
     render(<Probe first="alpha" />);
     act(() => setKey('gamma'));
     expect(screen.getByTestId('w')).toHaveTextContent('300');
-    expect(window.localStorage.getItem(paneWidthKey('gamma', 'list'))).toBe('300');
+    expect(window.localStorage.getItem(paneWidthKey('gamma', 'list'))).toBeNull();
+  });
+
+  it('writes nothing on mount, and only a width the person sets: a default that changes later still reaches this browser', () => {
+    render(<Probe first="alpha" />);
+    expect(screen.getByTestId('w')).toHaveTextContent('300');
+    expect(window.localStorage.getItem(paneWidthKey('alpha', 'list'))).toBeNull();
+    act(() => setWidth(420));
+    expect(window.localStorage.getItem(paneWidthKey('alpha', 'list'))).toBe('420');
+    expect(screen.getByTestId('w')).toHaveTextContent('420');
+  });
+
+  it('a stored width still wins over the default', () => {
+    window.localStorage.setItem(paneWidthKey('alpha', 'list'), '450');
+    render(<Probe first="alpha" />);
+    expect(screen.getByTestId('w')).toHaveTextContent('450');
   });
 });
 

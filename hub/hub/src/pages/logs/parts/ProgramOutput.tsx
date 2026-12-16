@@ -1,7 +1,8 @@
 // The Programs source: a program's recent output as one snapshot (never timed, never live), in a
-// code block with "Find in output" (a plain substring, client-side: the snapshot is all there is).
+// content-hugging output block with client-side find and a single aligned control bar.
+import { hostEnv } from '@core';
 import { programChoices } from '../pickers';
-import { Button, EmptyState, SegmentedControl, NumberField, ProgramPicker, Skeleton, useBusyMark } from '@kit';
+import { ActionMenu, EmptyState, NumberField, ProgramPicker, RowNote, SegmentedControl, Skeleton, useBusyMark } from '@kit';
 import { Fragment, useMemo, useRef } from 'react';
 import type { ProgramsState } from '../controller';
 import { findLines } from '../logic';
@@ -19,7 +20,8 @@ export interface ProgramOutputProps {
   onProgram: (id: string) => void;
   onChannel: (c: 'stdout' | 'stderr') => void;
   onPort: (p: number) => void;
-  onRefresh: () => void;
+  /** Kept for caller compatibility; Refresh lives once in the main Logs toolbar. */
+  onRefresh?: () => void;
   onExplain: (lines: string[], name: string) => void;
 }
 
@@ -38,7 +40,8 @@ function Marked({ line, q }: { line: string; q: string }) {
   return <>{out.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</>;
 }
 
-export function ProgramOutput({ t, state, channel, port, find, failed = false, onProgram, onChannel, onPort, onRefresh, onExplain }: ProgramOutputProps) {
+/** Render a program's recent output snapshot with picker, inline port stepper, channel switch, and Explain menu. */
+export function ProgramOutput({ t, state, channel, port, find, failed = false, onProgram, onChannel, onPort, onExplain }: ProgramOutputProps) {
   const cur = state && state.current;
   const q = find.trim().toLowerCase();
   const snap = state && state.snap;
@@ -55,26 +58,53 @@ export function ProgramOutput({ t, state, channel, port, find, failed = false, o
   useBusyMark(root, waiting);
   if (!state || !cur) return <Skeleton variant="detail" immediate />;
   return (
-    <div className={s.prog} ref={root}>
+    <div className={hostEnv().browserPage ? s.prog : `${s.prog} ${s.outTerm}`} ref={root}>
       <div className={s.progBar}>
         <ProgramPicker label={t('prog.pick')} programs={programChoices(state.list, t)} value={cur.id} onChange={onProgram} />
-        {/* A port is an identifier, not a quantity: never grouped ("8081", not "8,081"). */}
-        {cur.range && <NumberField label={t('prog.port')} value={port ?? cur.range.start} minValue={cur.range.start} maxValue={cur.range.end} formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }} onChange={(v) => { if (Number.isFinite(v)) onPort(v); }} />}
+        {/* A port is an identifier, not a quantity: never grouped ("8081", not "8,081"); inline without floating label. */}
+        {cur.range && (
+          <NumberField
+            aria-label={t('prog.port')}
+            width="xs"
+            value={port ?? cur.range.start}
+            minValue={cur.range.start}
+            maxValue={cur.range.end}
+            formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }}
+            onChange={(v) => { if (Number.isFinite(v)) onPort(v); }}
+          />
+        )}
         <SegmentedControl label={t('prog.channel')} value={channel} onChange={onChannel} items={[{ id: 'stdout', label: t('prog.out') }, { id: 'stderr', label: t('prog.err') }]} />
-        <Button variant="secondary" icon="reload" onPress={onRefresh}>{t('act.refresh')}</Button>
-        <Button variant="secondary" icon="sparkle" isDisabled={!lines.length} disabledReason={waiting ? t('act.explainWait') : t('act.explainEmpty')} onPress={() => onExplain(lines, cur.name)}>{t('act.explain')}</Button>
+        <ActionMenu
+          plain
+          size="toolbar"
+          label={t('act.more')}
+          items={[
+            {
+              id: 'explain',
+              label: t('act.explain'),
+              icon: 'sparkle',
+              isDisabled: !lines.length,
+              disabledReason: waiting ? t('act.explainWait') : t('act.explainEmpty'),
+              onAction: () => onExplain(lines, cur.name),
+            },
+          ]}
+        />
       </div>
-      <p className={s.one}>{t('prog.notTimed')}</p>
       {waiting ? <Skeleton variant="detail" immediate />
         : !snap || 'busy' in snap ? null
-        : 'big' in snap ? <EmptyState icon="warn" title={t('prog.tooBig')} size="sm" />
-        : !lines.length ? <EmptyState icon="logs" title={q ? t('st.noMatch') : t('prog.empty')} size="sm" />
+        : 'big' in snap ? <EmptyState place="frame" icon="warn" title={t('prog.tooBig')} size="sm" />
+        : !lines.length ? (
+          <>
+            <EmptyState place="frame" icon="logs" title={q ? t('st.noMatch') : t('prog.empty')} size="sm" />
+            <RowNote>{t('prog.notTimedShort')}</RowNote>
+          </>
+        )
         : (
           <>
-            <p className={s.one} aria-live="polite">{t('prog.asOf', { time: shortClock(snap.at) })}</p>
             {/* A scrolling output must be reachable by keyboard. */}
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-            <pre className={s.out} /* reason: a program's own output lines with find marks, not code or JSON: no language to colour */ tabIndex={0} aria-label={t('prog.title')}>{lines.map((l, i) => <div key={i}><Marked line={l} q={q} /></div>)}</pre>
+            <pre className={`${s.out} ${hostEnv().browserPage ? s.outCap : s.outTerm}`} /* reason: a program's own output lines with find marks, not code or JSON: no language to colour */ tabIndex={0} aria-label={t('prog.title')}>{lines.map((l, i) => <div key={i}><Marked line={l} q={q} /></div>)}</pre>
+            <p className={s.one} aria-live="polite">{t('prog.foot', { time: shortClock(snap.at) })}</p>
           </>
         )}
     </div>

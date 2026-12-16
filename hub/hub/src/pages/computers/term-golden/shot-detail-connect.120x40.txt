@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │  ‹ 1   Connect   Permissions   Ports & addresses   Desktop   Network   Run   Programs    2 ›
- Schedules             │  ─────━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
- Scripts               │  ── Program links ───────────────────────────────────────────────────────────────────────────█
- Logs                  │  Each program has its own address. Copy it or open it.                                       █
- Tunnels               │  Terminal  https://••••                ⧉ copy  [QR]  [Open Terminal]  [Put Terminal on Board]█
- Notes                 │  Desktop  https://••••                   ⧉ copy  [QR]  [Open Desktop]  [Put Desktop on Board]█
- AI                    │  Files  https://••••                                                                         █
- VMs                   │  ⧉ copy  [QR]  [Mount on your device]  [Open Files]  [Put Files on Board]                    █
-                       │  Browser  https://••••                   ⧉ copy  [QR]  [Open Browser]  [Put Browser on Board]█
-Account                │  Code  https://••••                            ⧉ copy  [QR]  [Open Code]  [Put Code on Board]█
- Plans & Billing       │  Notes  https://••••                         ⧉ copy  [QR]  [Open Notes]  [Put Notes on Board]█
- Referrals             │  SQLite  https://••••                      ⧉ copy  [QR]  [Open SQLite]  [Put SQLite on Board]█
- Keys and tokens       │  Pipe  https://••••                                                 ⧉ copy  [QR]  [Open Pipe]█
- API                   │  Cron  https://••••                                                 ⧉ copy  [QR]  [Open Cron]█
- Notifications      26 │  Notifications  https://••••                               ⧉ copy  [QR]  [Open Notifications]█
- Account               │                                                                                              █
+ Demo                  │  ‹ 1   Connect   Permissions   Ports & addresses   Desktop   Network   Run   Programs    2 ›
+ Vault                 │  ─────━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ SSH access                                                                               │█
+ Programs              │  │ [Manage key] [Replace key]                                                               │█
+ Schedules             │  │ ✓SSH key Set                                                                             │█
+ Scripts               │  │                                                                                  ⧉ copy  │█
+ Logs                  │  │  $ ssh atlas.ssh.cloud.example                                                           │█
+ Tunnels               │  │ Connect to atlas from your own terminal with your SSH key. The terminal in your browser  │█
+ Notes                 │  │ needs no key: it is under Program links.                                                 │█
+ AI                    │  │ ▸ With the command line                                                                  │█
+ VMs                   │  │   Install the Hoody command line and sign in. Then use it with atlas.                    │█
+                       │  │ ▸ Through hoody.com                                                                      │█
+                       │  │   ssh hoody.com opens a hosted session with the Hoody CLI from an interactive SSH        │█
+                       │  │   client; nothing is installed on your device.                                           │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █
- + Rent servers        │  ── Use from code ───────────────────────────────────────────────────────────────────────────█
- Guide                 │  These programs have no page to open: your scripts and apps call their                       █
- Support               │  addresses. Copy an address or show it as a QR code.                                         █
-                       │  Exec  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid                    ⧉ copy  [QR]█
-                       │  cURL  https://6a00…0001-c0a7…00a1-curl-1.n12.fixture.invalid                    ⧉ copy  [QR]█
-                       │  Watch  https://6a00…0001-c0a7…00a1-watch-1.n12.fixture.invalid                  ⧉ copy  [QR]█
-                       │
-                       │
-                       │  ── SSH access ───────────────────────────────────────────────── [Manage key]  Replace key  ─
-                       │  Connect to atlas from your own terminal with your SSH key. The terminal
-                       │  in your browser needs no key: it is under Program links.
-                       │                                                                                       ⧉ copy
+                       │  ── Program links ───────────────────────────────────────────────────────────────────────────█
+Account                │  Each program has its own address. Copy it or open it.                                       █
+ Plans & Billing       │    Terminal                                       Desktop                                    ▀
+ Referrals             │    https://••••                                   https://••••
+ Keys and tokens       │  [Put Terminal on Board] [Open Terminal]        [Put Desktop on Board] [Open Desktop] ⧉ copy
+ API                   │  ⧉ copy [QR]                                    [QR]
+ Notifications      26 │    Files                                          Browser
+ Account               │    https://••••                                   https://••••
+                       │  [Mount on your device] [Put Files on Board]    [Put Browser on Board] [Open Browser] ⧉ copy
+ + Rent servers        │  [Open Files] ⧉ copy [QR]                       [QR]
+ Guide                 │    Code                                           Notes
+ Support             2 │    https://••••                                   https://••••
+                       │  [Put Code on Board] [Open Code] ⧉ copy [QR]    [Put Notes on Board] [Open Notes] ⧉ copy [QR]
+hub.example.test       │    SQLite                                         Pipe                [Open Pipe] ⧉ copy [QR]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

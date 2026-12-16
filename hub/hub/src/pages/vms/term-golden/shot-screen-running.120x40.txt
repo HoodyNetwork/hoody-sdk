@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Screen ⓘ ──────────────────────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
-                       │  Screen address  https://••••  ⧉ copy
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ ⇗ A VM's screen is a picture, and a terminal cannot draw it.                              │
- Schedules             │  │ Open the screen on the web:                                                               │
- Scripts               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/vms                │
- Logs                  │  │ [c Copy link] [r QR code]                                                                 │
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Screen ⓘ ──────────────────────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
+ Demo                  │
+ Vault                 │  Screen address                  https://••••  ⧉ copy
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │  │ ⇗ A VM's screen is a picture, and a terminal cannot draw it.                              │
+ Programs              │  │ Open the screen on the web:                                                               │
+ Schedules             │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/vms                │
+ Scripts               │  │ [c Copy link] [r QR code]                                                                 │
+ Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

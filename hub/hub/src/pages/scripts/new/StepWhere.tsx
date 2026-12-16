@@ -2,7 +2,7 @@
 // picker), the address with its live taken/general check, when it runs (UTC, with the local time beside it) and the
 // public link. The assistant's sign-in box sits here for the AI way. Pure presentation: the flow owns the draft and the
 // address check.
-import { AnatomySection, Band, ComputerPicker, InlineActions, RadioGroup, Select, StatusPill, Switch, SubSection, TextField, useStrings, type ComputerChoice } from '@kit';
+import { AnatomySection, Band, ComputerPicker, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextButton, TextField, useStrings, type ComputerChoice } from '@kit';
 import type { ReactNode } from 'react';
 import { cronOk, localOf } from './StepWhere.pure';
 export { cronOk, localOf } from './StepWhere.pure';
@@ -95,11 +95,13 @@ export function StepWhere(p: StepWhereProps) {
       notices={p.restored ? <Band size="table">{t('flow.where.restored')}</Band> : undefined}
     >
       {p.computers.length > 1 ? (
-        <ComputerPicker label={t('new.computer')} computers={p.computers} value={p.compId} onChange={p.onComputer} />
+        <PickerField label={t('new.computer')}>
+          <ComputerPicker label={t('new.computer')} computers={p.computers} value={p.compId} onChange={p.onComputer} />
+        </PickerField>
       ) : (
-        <p className={f.fact}>{t(p.cantTake ? 'flow.where.onCantTake' : 'flow.where.on', { name: p.computerName })}</p>
+        <RowNote>{t(p.cantTake ? 'flow.where.onCantTake' : 'flow.where.on', { name: p.computerName })}</RowNote>
       )}
-      <div>
+      <Stack gap={2}>
         <TextField
           label={t('new.address')}
           value={p.route}
@@ -111,11 +113,15 @@ export function StepWhere(p: StepWhereProps) {
           suffix={tag ? <StatusPill tone={tag.tone}>{t(`flow.where.tag.${tag.word}`)}</StatusPill> : undefined}
         />
         {p.check.state === 'taken' ? (
-          <InlineActions actions={[{ id: 'use-free', label: t('flow.where.useFree', { route: p.check.free }), literal: true, onPress: () => p.onUseFree((p.check as { free: string }).free) }]} />
+          <div>
+            <TextButton literal onPress={() => p.onUseFree((p.check as { free: string }).free)}>
+              {t('flow.where.useFree', { route: p.check.free })}
+            </TextButton>
+          </div>
         ) : null}
         {/* The step's lead already says what the address is for. */}
         {valid ? <ScriptAddress origin={p.origin} path={p.route} label={t('new.address')} explain={false} /> : null}
-      </div>
+      </Stack>
       <div className={f.group}>
         {p.ideaSchedule !== undefined ? (
           <SubSection title={t('flow.where.when')} description={p.ideaSchedule === 'own' ? t('flow.where.ideaOwn') : t('flow.where.onlyCalled')} />
@@ -126,9 +132,10 @@ export function StepWhere(p: StepWhereProps) {
               value={p.schedule === null ? 'call' : 'schedule'}
               onChange={(v) => pick(v === 'call' ? 'off' : preset === 'off' ? 'weekly' : preset)}
               variant="cards"
+              columns={2}
               options={[
-                { value: 'call', label: t('flow.where.onlyCalled'), description: t('flow.where.onlyCalledHint') },
-                { value: 'schedule', label: t('flow.where.alsoSchedule'), description: t('flow.where.alsoScheduleHint') },
+                { value: 'call', icon: 'link', label: t('flow.where.onlyCalled'), description: t('flow.where.onlyCalledHint') },
+                { value: 'schedule', icon: 'schedules', label: t('flow.where.alsoSchedule'), description: t('flow.where.alsoScheduleHint') },
               ]}
             />
             {p.schedule !== null ? (

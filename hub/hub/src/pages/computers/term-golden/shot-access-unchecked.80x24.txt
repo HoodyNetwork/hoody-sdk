@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
- atlas  ● Running                                         [Open terminal ⇗] [⋯]
- SG n12 · Home base · █  Personal ·  Current computer
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- Programs   1 of 3 running ›             Logs       What it logged ›
- Backups    See the list ›               Bots       Bots working here ›
- Addresses  1 of your own ›              Board      Pin it to a board ›
- Files      Open i┌─ Access ─────────────────────────────┐ur SSH keys ›
- Schedules  Comman│ Couldn't check                       │
-                  │ We couldn't check who can reach      │                    ▄
-                  │ atlas just now. Open the page again  │                    ▀
- ── Access ───────│ to try again.                        │────────────────────
- SSH key          │ How access works                     │       Sep 13, 2026
-                  │ [View access rules]                  │
-                  │ [Learn more ⇗]                       │
-                  └──────────────────────────────────────┘
- Who can open its        [Access of atlas: Couldn't check] Couldn't check
+ Autostart                       [■ on ]
+ Starts with its server: the
+ computer starts by itself
+┌─ Access ─────────────────────────────┐
+│ Couldn't check                       │
+│ We couldn't check who can reach      │
+│ atlas just now. Open the page again  │
+│ to try again.                        │
+│ How access works                     │                                      █
+│ [View access rules]                  │                                      ▀
+│ [Learn more ⇗]                       │
+└──────────────────────────────────────┘──────────────────────────────────────
+ [Access of atlas: Couldn't check] Who can open its programs       Permissions
+                                   Couldn't check
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

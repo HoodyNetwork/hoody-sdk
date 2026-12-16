@@ -4,20 +4,20 @@
  [Hoody Free]
 ─────┌────────────────────────────────────────────────────────────────────┐─────
      │ Attach a web page                                            Esc × │
- │ Yo│ ────────────────────────────────────────────────────────────────── │
- │ Ru│ The page is read on this chat's computer, not by the Hub, and    █ │
-     │ added to your message as a file. Nothing is sent yet.            █ │
- ✦ Ag│                                                                  █ │
- ▸ 3 │ Web address                                                      █ │
-     │ │ https://example.com/missing                                    █ │
- ✗ Th│                                                                  █ │    █
- mode│ Attach it                                                        █ │    █
- [Ope│ (•) As Markdown                                                  █ │    █
-     │     The page's main text, cleaned up by a hidden browser on this █ │    █
- i Ho│     computer. Best for articles and docs.                        █ │    █
- trus│ ( ) As it is                                                     ▀ │    █
-     │     The file exactly as the site sends it: HTML, JSON, plain text  │    █
- ┌───│     or an image. Text up to 24 KB.                                 │───┐
+ ⧉ Co│ ────────────────────────────────────────────────────────────────── │
+     │ This chat’s computer reads the page and adds it to your message  █ │
+     │ as a file. The Hub doesn’t fetch the page. Nothing is sent yet.  █ │
+ │ Yo│                                                                  █ │
+ │ Ru│ Web address                                                      █ │
+     │ │ https://example.com/missing                                    █ │    ▄
+ ✦ Ag│                                                                  █ │    █
+ ▸ 3 │ Attach it                                                        █ │    █
+     │ ┌──────────────────────────────┐ ┌──────────────────────────────┐█ │    █
+ [res│ │ (•) As Markdown              │ │ ( ) As it is                 │█ │    █
+     │ │     The page's main text,    │ │     The file exactly as the  │  │    █
+ ⧉ Co│ │     cleaned up by a hidden   │ │     site sends it: HTML,     │  │    █
+     │ │     browser on this          │ │     JSON, plain text or an   │  │    █
+ ┌───│ │     computer. Best for       │ │     image. Text up to 24 KB. │  │───┐
  │ Me│                                                                    │   │
  └───│                                                 [Cancel]   Attach  │───┘
  [+] └────────────────────────────────────────────────────────────────────┘ [▾]

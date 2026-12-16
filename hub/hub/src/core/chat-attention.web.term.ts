@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type * as Web from './chat-attention.web';
 import { hostEnv } from './host-env';
 
+/** Follows visibility for terminal attention checks. */
 export const useVisible: typeof Web.useVisible = () => {
   const [v, setV] = useState(() => hostEnv().visible());
   useEffect(() => hostEnv().onVisibilityChange(() => { setV(hostEnv().visible()); }), []);

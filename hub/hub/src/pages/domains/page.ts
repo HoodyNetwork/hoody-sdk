@@ -1,0 +1,28 @@
+// Manifest of the Domains page (PageManifest, src/kit/page.ts). Discovered by glob: nothing else registers it.
+// Preview (status 'preview'): the feature is not offered yet, so the page is served only with ?preview=1 (tested in
+// production while it stays out of everyone else's sidebar, palette and Jump to); `hub:dev --page domains` shows it.
+// Sensitive: a domain's page will carry its auth code and the purchase; the framed lock refuses the page.
+import { definePage } from '@kit';
+import { SCREENS } from './screens';
+import strings from './strings.en.json';
+
+export default definePage({
+  id: 'domains',
+  path: '/domains',
+  title: 'title',
+  description: 'Domains: your domain names (status, renewal, owner email check), finding a name and its price, the prices of every ending, owner contacts, DNS records and pointing a domain at a computer. Buying is not open yet.',
+  nav: { group: 'main', order: 37, icon: 'globe', label: 'nav' },
+  layout: 'table',
+  screens: SCREENS,
+  subLayouts: { find: 'detail', domain: 'detail' },
+  load: () => import('./view'),
+  status: 'preview',
+  sensitive: true,
+  strings,
+  commands: [
+    { id: 'open', label: 'cmd.open', keywords: ['domain', 'dns', 'website address'] },
+    { id: 'find', label: 'cmd.find', to: '/domains/new', keywords: ['buy domain', 'register', 'available', 'whois'] },
+    { id: 'prices', label: 'cmd.prices', to: '/domains/tlds', keywords: ['tld', 'price', 'ending'] },
+    { id: 'contacts', label: 'cmd.contacts', to: '/domains/contacts', keywords: ['registrant', 'owner details'] },
+  ],
+});

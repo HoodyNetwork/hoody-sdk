@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Free server ──────────────────────────────────────────────────────────────────────────────
- Board                 │  We're not able to offer a free server for this account right now. If you
- Demo                  │  think this is a mistake, please contact support.
- Vault                 │
-                       │  [Open Support]
-On this computer       │
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Your own computers in the cloud, each with an                                        [× Hide]
- Scripts               │  AI agent. Reach them from anywhere.
- Logs                  │
- Tunnels               │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]
- Notes                 │  https://hub.example.test/auth/home?realm=all#/onboarding
- AI                    │
- VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  HOW HOODY FITS TOGETHER
-Account                │
- Plans & Billing       │  1. Realms
- Referrals             │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Keys and tokens       │
- API                   │  2. Computers
- Notifications      26 │     Real Linux machines that you own, each with its own address.
- Account               │
-                       │  3. On each computer
- + Rent servers        │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Guide                 │     there.
- Support               │
-                       │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-                       │     API. They can ask you before risky steps.
-                       │
-                       │  Read the 2-minute Guide
-                       │
-                       │
-                       │
-                       │
+ Bots                  │  ── Free server unavailable ─────────────────────────────────────────────────────────────────█
+ Email               3 │  We can’t offer this account a free server right now. Contact Support if                     █
+ Domains               │  you think there’s been a mistake.                                                           █
+ Board                 │                                                                                              █
+ Demo                  │  [Open Support]                                                                              █
+ Vault                 │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On this computer       │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Programs              │  AI agent. Reach them from anywhere.                                                         █
+ Schedules             │                                                                                              █
+ Scripts               │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ Logs                  │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Tunnels               │                                                                                              █
+ Notes                 │  Open-source SDK and CLI                                                                     █
+ AI                    │                                                                                              █
+ VMs                   │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │                                                                                              █
+                       │  1. Realms                                                                                   █
+                       │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+Account                │                                                                                              █
+ Plans & Billing       │  2. Computers                                                                                █
+ Referrals             │     Real Linux machines that you own, each with its own address.                             █
+ Keys and tokens       │                                                                                              █
+ API                   │  3. On each computer                                                                         █
+ Notifications      26 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
+ Account               │     there.                                                                                   █
+                       │                                                                                              █
+ + Rent servers        │  4. Bots                                                                                     █
+ Guide                 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
+ Support             2 │     API. They can ask you before risky steps.                                                █
+                       │                                                                                              █
+hub.example.test       │  Read the 2-minute Guide
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

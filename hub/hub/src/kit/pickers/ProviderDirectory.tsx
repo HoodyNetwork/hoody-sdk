@@ -25,6 +25,7 @@ import { ModelPager } from './ModelListbox';
 import { PAGE, pageOf, pager, paged } from './modelPaging';
 import { howOf } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
+import { MembershipOptions, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
@@ -32,26 +33,41 @@ import s from './ModelChooser.module.css';
 type DirProvider = providers.DirProvider;
 
 export interface ProviderDirectoryProps {
+  /** Sign-in options for accounts on this computer. */
+  accounts?: Memberships;
+  /** Computer the selection applies to. */
+  computer?: string;
+  /** Latest catalogue and availability for this computer. */
   evidence: providers.Evidence;
+  /** How the caller plans to use the selected model. */
   purpose: providers.Purpose;
+  /** Action to offer for each provider. */
   verb: providers.Verb;
+  /** Currently selected entry. */
   current?: string | null;
+  /** Model specification to inherit when no override is set. */
   defaultSpec?: string | null;
+  /** Additional ways to connect a model. */
   offer?: { endpoint?: boolean; claude?: boolean };
   /** The computer's agent lists Claude Code (claudePlan.ts): Anthropic's setup words name the Claude plan too. */
   hasClaudePlan?: boolean;
+  /** Whether a connected account is available. */
+  hasGoogleAccount?: boolean;
   /** The caller's generic word for a provider without a public label. */
   providerWord?: string;
   /** `fromId`: the control pressed, for the caller's focus restore. */
   onSetup: (providerId: string, fromId: string) => void;
   /** Open a provider's models (the drill-in). Without it, cards show no models link and rows set up. */
   onOpen?: (providerId: string, fromId: string) => void;
+  /** Open another way to connect a model. */
   onOtherWay: (way: providers.OtherWay) => void;
+  /** Keep the current choice visible while changes are blocked. */
   locked?: boolean;
   /** Id prefix for the controls (focus restore by id). */
   idBase?: string;
   /** Controlled section pages (the chooser keeps them across a drill-in and Back); default: the directory's own. */
   pages?: DirPages;
+  /** Report the available pages. */
   onPages?: (p: DirPages) => void;
   /** The evidence is an older answer kept after a failed read: the age band with Try again (`now`: the clock, tests). */
   stale?: { onRetry: () => void; now?: () => number };
@@ -73,17 +89,20 @@ export function ageText(t: T, ms: number): string {
   return t('age.hour', { count: Math.floor(min / 60) });
 }
 
-function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claudePlan: boolean): string {
+function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claudePlan: boolean, google?: boolean): string {
   if (p.pay === 'included') return t('dir.included');
   if (p.state === 'not_checked') return t('dir.notChecked');
   if (p.state === 'stored') return t('dir.keyStored');
+  if (p.id === 'google' && google) return t('dir.how.google');
+  if (p.id === 'anthropic' && claudePlan) return t('dir.how.anthropic');
   return cat ? t(`dir.how.${howOf(cat, p.id, claudePlan)}`) : t('dir.how.ai');
 }
 
 /** The id a provider's controls carry, for focus restore. */
 export const dirControlId = (base: string, kind: 'setup' | 'open' | 'row', providerId: string): string => `${base}-${kind}-${providerId.replace(/[^\w-]/g, '_')}`;
 
-export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
+/** Group providers by availability and setup state. */
+export function ProviderDirectory({ accounts, computer, evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, hasGoogleAccount, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
   const t = useStrings(strings);
   const word = providerWord ?? t('mc.provider');
   const dir = useMemo(() => providers.directory(evidence, { purpose, verb, current, defaultSpec, offer }), [evidence, purpose, verb, current, defaultSpec, offer]);
@@ -113,7 +132,7 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
       <li key={p.id} data-mc-row="" data-provider={p.id}>
         <div className={cx(s.card, attention && s.cardAttention)}>
           <div className={s.cardTop}>
-            <ProviderMark id={p.id} name={name} />
+            <ProviderMark id={p.id} name={name} size="md" />
             <span className={s.cardName} title={name}>
               {name}
             </span>
@@ -124,7 +143,7 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
             </span>
           </div>
           <span className={s.cardFacts}>
-            {t('dir.models', { count: p.models })} · {stateWords(t, cat, p, claudePlan)}
+            {t('dir.models', { count: p.models })} · {stateWords(t, cat, p, claudePlan, hasGoogleAccount)}
           </span>
           {attention && p.reason && <p className={s.reason}>{t(`dir.why.${p.reason}`)}</p>}
           {onOpen && (
@@ -173,7 +192,8 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
   const allRows = pageOf(dir.all, PAGE.all, pages.all);
 
   return (
-    <div ref={rootRef} className={s.browser}>
+    <div ref={rootRef} className={cx(s.browser, s.directory)}>
+      {accounts && <MembershipOptions accounts={accounts} computer={computer} locked={locked} />}
       {stale && evidence.catalogue.state === 'ok' && (
         <Band
           tone="warn"
@@ -200,7 +220,7 @@ export function ProviderDirectory({ evidence, purpose, verb, current, defaultSpe
             {allRows.map((p) => {
               const name = nameOf(p, word);
               const models = t('dir.models', { count: p.models });
-              const how = stateWords(t, cat, p, claudePlan);
+              const how = stateWords(t, cat, p, claudePlan, hasGoogleAccount);
               const rid = dirControlId(idBase, 'row', p.id);
               return (
                 <li key={p.id} data-mc-row="" data-provider={p.id}>

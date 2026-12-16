@@ -3,13 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { bytesToGb, formatBytes, formatDate, formatDateTime, formatRelative, formatStorage } from './format';
 
-const TB = 1024 ** 4;
-const PB = 1024 ** 5;
+const TB = 1000 ** 4;
+const PB = 1000 ** 5;
 
 describe('formatBytes and formatStorage agree at unit boundaries', () => {
   it('promotes a byte count that rounds to a whole step', () => {
-    expect(formatBytes(1023.6)).toBe('1 KB');
-    expect(formatBytes(1023)).toBe('1,023 B');
+    expect(formatBytes(999.6)).toBe('1 KB');
+    expect(formatBytes(999)).toBe('999 B');
   });
 
   it('reads one byte under a TB as 1 TB from bytes and from GB', () => {
@@ -26,13 +26,13 @@ describe('formatBytes and formatStorage agree at unit boundaries', () => {
   });
 
   it('a fractional GB size between the two formatters\' roundings reads in one unit from both', () => {
-    const GB = 1024 ** 3;
-    for (const gb of [1023.5, 1023.75, 1023.9]) {
+    const GB = 1000 ** 3;
+    for (const gb of [999.5, 999.75, 999.9]) {
       expect(formatStorage(gb)).toBe('1 TB');
       expect(formatBytes(gb * GB)).toBe('1 TB');
     }
-    expect(formatStorage(1023.4)).toBe('1,023.4 GB');
-    expect(formatBytes(1023.4 * GB)).toBe('1,023 GB');
+    expect(formatStorage(999.4)).toBe('999.4 GB');
+    expect(formatBytes(999.4 * GB)).toBe('999 GB');
   });
 
   it('shows a dash for a size that does not read', () => {

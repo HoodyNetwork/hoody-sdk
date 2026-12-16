@@ -104,5 +104,18 @@
   "fs.note": "Nota para quem usa a chave",
   "fs.sum": "Este link",
   "fs.sumKeys": "Chaves",
-  "fs.sumKeysValue": "3 de 20"
+  "fs.sumKeysValue": "3 de 20",
+  "al.title": "Chips de endereço",
+  "al.desc": "Endereços de e-mail como chips: digitados ou colados vários de uma vez, cada um com o formato verificado; o código que usa o campo pode marcar um deles com um motivo.",
+  "al.to": "Para",
+  "al.toHelp": "Digite ou cole endereços separados por vírgulas, espaços ou quebras de linha.",
+  "al.markReason": "Fora do domínio de exemplo: marcado pelo código que usa o campo, com este motivo.",
+  "mf.title": "Quadro de e-mail",
+  "mf.desc": "A visualização formatada de um e-mail em papel branco, dentro de um quadro bloqueado, com uma linha de status e Abrir em uma nova guia; cada carregamento e cada nova guia recebe um link novo.",
+  "mf.frameTitle": "E-mail de exemplo",
+  "mf.text": "Olá, Ada, esta é a parte em texto simples de um e-mail de exemplo.",
+  "am.title": "Modelo do Hoody AI",
+  "am.desc": "Um modelo do catálogo do Hoody AI para um recurso pago com crédito de IA: sem computador, sem etapa de configuração e nada escolhido até a pessoa escolher.",
+  "am.label": "Modelo",
+  "am.help": "Usado no filtro de IA, pago com seu crédito de IA."
 }

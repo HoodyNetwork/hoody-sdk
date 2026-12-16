@@ -4,11 +4,10 @@
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                          Ask █
-                                                                              █
- [Install the popular coding agents] [Keep my app running after restarts]     █
- [What is running on atlas?] [Back up my files daily] [Create a bot that…]    █
+ [Install the popular coding agents] [↻ Keep my app running after restarts]   █
+ [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]  █
  ── Your computer ─────────────────────────────────────────────── View all › ─█
- atlas ● Running · SG n12 · Up 5d 0h                                          █
+ atlas ● Running · SG Singapore · Up 5d 0h                                    █
                                                                               ▀
  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
@@ -19,6 +18,7 @@
  ── Start something ─────────────────── ── Bots ───────────────── View all › ─
                                           Chief · atlas               [Review]
  New Bot             Open the Board       ◆ Waiting for you
- Assistants that     Programs,            Support · atlas            i Working
+ Assistants that     Programs,            Support · atlas            ✓ Working
  work on your        terminals and        Digest · atlas  i 2 messages waiting
+ computers           displays side by     Ledger · cinder             ! Paused
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

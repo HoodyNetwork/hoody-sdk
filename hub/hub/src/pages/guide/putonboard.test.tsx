@@ -97,13 +97,13 @@ describe('guide Tools: Put on Board on the program cards', () => {
   it('no Board served, or only the classic one: no Put on Board', async () => {
     hidden.add('board');
     await renderPage(page, { path: '/guide#tools' });
-    await screen.findByText(strings['links.http']);
+    await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')));
     expect(puts(await tools())).toHaveLength(0);
     cleanup();
     hidden.clear();
     classic.add('board');
     await renderPage(page, { path: '/guide#tools' });
-    await screen.findByText(strings['links.http']);
+    await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')));
     expect(puts(await tools())).toHaveLength(0);
   });
 

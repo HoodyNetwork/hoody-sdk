@@ -26,14 +26,14 @@ const SHARED: Readonly<Record<string, readonly string[]>> = {
 };
 const DEDICATED: Readonly<Record<string, readonly string[]>> = {
   // The Bare metal band and Compare's Bare metal column.
-  'pages/billing/strings.en.json': ['plans.bareCores', 'plans.cmp.bareCores_', 'plans.cmp.bareCoresRange'],
+  'pages/billing/strings.en.json': ['plans.bareCores', 'plans.cmp.bareCores_', 'plans.cmp.bareCoresRange', 'bare.ownBody'],
   // The bare-metal market (list, filters, inspector) and its listing facts at checkout.
-  'pages/billing/servers/strings.en.json': ['filter.cores', 'cores.n', 'col.coresThreads', 'stat.coresThreads', 'stat.cores', 'res.specs', 'f.range.cores'],
+  'pages/billing/servers/strings.en.json': ['filter.cores', 'cores.n', 'col.coresThreads', 'stat.coresThreads', 'stat.cores', 'res.specs', 'f.range.cores', 'tip.cpu', 'tip.cpu.cores', 'show.powerLine', 'show.coreHint'],
   'core/listing-facts.strings.en.json': ['fact.cores', 'value.coresThreads'],
   // A computer or server on a whole machine (the shared ones use the vCPU keys above).
   'pages/computers/strings.en.json': ['card.dedicated_', 'size.dedicated_', 'server.specsDedicated_'],
   // The CPU model line: only a whole machine's facts carry its threads.
-  'pages/computers/parts/ServerDetail.strings.en.json': ['sd.threads', 'sd.cores_'],
+  'pages/computers/parts/ServerDetail.strings.en.json': ['sd.threads'],
   'kit/gallery/kit3.strings.en.json': ['plan.rowCores'],
 };
 /** A server whose kind the row does not say: the plain "cores", never vCPU, never dedicated. */
@@ -45,7 +45,8 @@ const NEITHER: Readonly<Record<string, readonly string[]>> = {
   'pages/billing/strings.en.json': ['plans.cmp.cores'], // Compare's cores row: its cells say vCPU or dedicated
   'core/listing-facts.strings.en.json': ['fact.score.geekbench_multi', 'fact.score.geekbench_single'], // benchmark names
   'pages/ai/agents/strings.en.json': ['group.core'], // "Core" agents, not a processor
-  'pages/computers/strings.en.json': ['create.serverHelp'], // any server, shared or a whole machine
+  'pages/computers/strings.en.json': ['create.serverHelp', 'create.sum.share', 'create.sum.shareOwn'], // any server, shared or a whole machine
+  'pages/vms/strings.en.json': ['list.spec.cores_'], // VM vCPU/core count on a bare-metal host
   'pages/programs/sandbox/strings.en.json': ['sb.ed.maxCpu.d'], // a program's CPU-time limit inside its computer
 };
 

@@ -11,7 +11,7 @@
  It cannot see or change                                                      █
  anything in other realms.                                                    █
  ▸ Which realms can a key work in?                                            █
-
+                                                                              █
 
  Limits
  Ends
@@ -21,4 +21,4 @@
  Comma separated. Empty works anywhere.
  [Add my IP] ✓ Added 203.0.113.7
  ──────────────────────────────────────────────────────────────────────────────
- Give the key a name.                                      [Cancel]   Make key
+ Give the key a name.        Only Personal · Full · Never  [Cancel]   Make key

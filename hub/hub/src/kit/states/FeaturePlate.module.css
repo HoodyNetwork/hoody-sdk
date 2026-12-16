@@ -1,0 +1,133 @@
+/* The content of a feature summary wraps to the width of its panel. */
+.head,
+.identity,
+.footer,
+.includes,
+.chips,
+.chips li,
+.stat dt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.head,
+.footer,
+.includes,
+.chips {
+  flex-wrap: wrap;
+}
+
+.head {
+  justify-content: space-between;
+}
+
+.head > :only-child:not([data-hub-heading]) {
+  margin-inline-start: auto;
+}
+
+.head [data-hub-heading] {
+  margin: 0;
+  font: var(--t-group);
+  color: var(--hx-feature-ink);
+}
+
+.hero [data-hub-heading] {
+  margin: 0;
+  font: var(--t-display);
+  letter-spacing: var(--tracking-title);
+  color: var(--hx-feature-ink);
+  text-wrap: balance;
+}
+
+@container (width < 860px) {
+  .hero [data-hub-heading] {
+    font: var(--t-readout);
+  }
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15ch), 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A reading with explanatory text leads a three-item summary on phones. */
+@container (width < 480px) {
+  .hero [data-hub-heading] {
+    font: var(--t-stat);
+  }
+
+  .stat:first-child:nth-last-child(3):has(.detail) {
+    grid-column: 1 / -1;
+  }
+}
+
+.stat dt,
+.includes {
+  font: var(--t-small);
+  color: var(--hx-feature-muted);
+}
+
+.stat dt {
+  gap: var(--gap-dot);
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-round);
+  background: var(--hx-tag-neutral-dot);
+}
+
+.dot.ok { background: var(--hx-tag-ok-dot); }
+.dot.warn { background: var(--hx-tag-warn-dot); }
+.dot.danger { background: var(--hx-tag-bad-dot); }
+
+.stat dd {
+  margin: 0;
+  font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .detail,
+.footer {
+  font: var(--t-small);
+  color: var(--hx-feature-next);
+}
+
+.chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  gap: var(--sp-1);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--bw) solid var(--hx-feature-seg);
+  border-radius: var(--r-1);
+  color: var(--hx-feature-ink);
+}
+
+.footer {
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-feature-seg);
+}
+
+/* A single layout fills the space under the rule, including a short stack of facts. */
+.footer > div:only-child {
+  flex: 1;
+}

@@ -117,25 +117,30 @@ test('AI: the chat list is reached from the page boundary (14 Tabs never got the
 });
 
 test('a short terminal: Tab reaches every sidebar row, the ones below the fold included, and each is drawn as it is reached', async () => {
-  const sidebarStops = async (size: { width: number; height: number }, folded = false): Promise<string[]> => {
+  const label = (name: string): string => name.replace(/^▌/, '').replace(/ ▾$/, '').replace(/\s+\d+$/, '');
+  const sidebarStops = async (size: { width: number; height: number }, all?: string[]): Promise<string[]> => {
     await open('/notes', size);
     await toSidebar();
-    // The case: the sidebar's last rows are below the fold before Tab reaches them (24 rows, the least the shell draws
-    // its frame in, leave the sidebar 22 rows; it has more).
-    if (folded) expect(t!.captureCharFrame()).not.toContain('Rent servers');
+    // The case: some sidebar rows are below the fold before Tab reaches them (24 rows, the least the shell draws its
+    // frame in, leave the sidebar 22 rows; it has more). Account and the foot keep the bottom rows, so the rows out of
+    // sight are the last ones of the groups that scroll above them: whichever they are, the sidebar's column (left of
+    // its rule) does not draw every row the tall one has.
+    if (all) {
+      const column = t!.captureCharFrame().split('\n').slice(1).map((l) => l.split('│')[0]).join('\n');
+      expect(all.map(label).filter((n) => !column.includes(n)).length).toBeGreaterThan(0);
+    }
     const names = ['Home'];
     for (let i = 0; i < 60; i++) {
       const w = await tab();
       if (TOP_BAR.test(w.name)) break;
       names.push(w.name);
       // The focused row is on the screen (the sidebar scrolls to it), never focused out of sight.
-      const label = w.name.replace(/^▌/, '').replace(/ ▾$/, '').replace(/\s+\d+$/, '');
-      expect(t!.captureCharFrame()).toContain(label);
+      expect(t!.captureCharFrame()).toContain(label(w.name));
     }
     return names;
   };
   const tall = await sidebarStops({ width: 120, height: 40 });
-  const short = await sidebarStops({ width: 120, height: 24 }, true);
+  const short = await sidebarStops({ width: 120, height: 24 }, tall);
   expect(tall.length).toBeGreaterThan(10);
   expect(short).toEqual(tall);
 });

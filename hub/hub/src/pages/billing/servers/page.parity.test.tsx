@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { commerce } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { listings, pollReads, slowReads } from './fixtures';
-import { featuredOrder } from './logic';
+import { featuredOrder, orderCents } from './logic';
 import page from '../page';
 import strings from './strings.en.json';
 import { listingRules } from '@core';
@@ -55,10 +55,24 @@ describe('the CPU score', () => {
   });
 });
 
-describe('the Featured order', () => {
-  it('buyable before not for sale, in stock before pre-orders, then as listed', () => {
-    const ids = featuredOrder(listings).map((l) => l.id);
-    expect(ids).toEqual(['l01', 'l02', 'l03', 'l04', 'l05', 'l06', 'l07', 'l08', 'o01', 'o02', 'o03', 'u01']);
+describe('the list order (featured, then cheapest)', () => {
+  it('buyable before not for sale, in stock before pre-orders; in each, featured first, then the cheapest From price', () => {
+    const sorted = featuredOrder(listings);
+    const group = (l: (typeof listings)[number]) => (l.terms.length > 0 ? 0 : 2) + (l.kind === 'stock' ? 0 : 1);
+    expect(sorted.map(group)).toEqual([...sorted.map(group)].sort((a, b) => a - b));
+    expect(sorted[0]!.featured).toBe(true);
+    let compared = 0;
+    for (let i = 1; i < sorted.length; i += 1) {
+      const [a, b] = [sorted[i - 1]!, sorted[i]!];
+      if (group(a) !== group(b) || a.featured !== b.featured) continue;
+      expect(orderCents(a) ?? Number.MAX_SAFE_INTEGER).toBeLessThanOrEqual(orderCents(b) ?? Number.MAX_SAFE_INTEGER);
+      compared += 1;
+    }
+    // The sample market has many same-group neighbours: the price rule is really exercised, not skipped.
+    expect(compared).toBeGreaterThanOrEqual(5);
+    // A cheaper server listed later still comes first, and the featured one stays on top whatever it costs.
+    const [feat, cheap, dear] = [{ ...listings[0]!, featured: true, terms: [{ ...listings[0]!.terms[0]!, days: 30, priceCents: 90000, feeCents: 0, totalCents: 90000, sale: false }] }, { ...listings[1]!, featured: false, terms: [{ ...listings[1]!.terms[0]!, days: 30, priceCents: 1000, feeCents: 0, totalCents: 1000, sale: false }] }, { ...listings[2]!, featured: false, terms: [{ ...listings[2]!.terms[0]!, days: 30, priceCents: 5000, feeCents: 0, totalCents: 5000, sale: false }] }];
+    expect(featuredOrder([dear, cheap, feat]).map((l) => l.id)).toEqual([feat.id, cheap.id, dear.id]);
     // Whatever order the rails arrive in: a pre-order listed before an in-stock server still sorts after it.
     const [o, st, u] = [listings.find((l) => l.id === 'o01')!, listings.find((l) => l.id === 'l02')!, listings.find((l) => l.id === 'u01')!];
     expect(featuredOrder([u, o, st]).map((l) => l.id)).toEqual(['l02', 'o01', 'u01']);
@@ -68,6 +82,8 @@ describe('the Featured order', () => {
     await renderPage(page, { path: '/billing?view=servers' });
     const table = await screen.findByRole('table', { name: strings['tab.listings'] });
     await within(table).findByRole('row', { name: /AMD Ryzen 9 5950X/ });
+    const listToggle = screen.queryByRole('radio', { name: 'List' });
+    if (listToggle && listToggle.getAttribute('aria-checked') !== 'true') await userEvent.click(listToggle);
     const names = () => within(table).getAllByRole('row').slice(1).map((r) => r.textContent ?? '');
     expect(names()[0]).toMatch(/^AMD Ryzen 9 5950X/); // l01
     expect(names().at(-1)).toMatch(/^Intel Xeon E-2124/); // u01, not for sale

@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
- atlas  ● Running                                         [Open terminal ⇗] [⋯]
- SG n12 · Home base · █  Personal ·  Current computer
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ───────────────────────────────━━━━━━━━━━─────────────────────────────────────
- Programs running on atlas.
-
- [+ New program…]  + Launch an app
-
- / Search programs                                      6 programs  [↻ Refresh]
-     Name ↑           State     Logs       Up for   Ports
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ ✓Running 1 web                                                            │█
+ │ ✗Needs a look 1 worker                                                    │█
+ │ Stopped 1 cron-sync                                                       │█
+ │ System programs 3 All running                                             │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ ── Programs ──────────────────────────── [+ New program…]  + Launch an app  ─█
+ What keeps running in the background on atlas. Start, stop or restart a      █
+ program, or read its logs.                                                   █
+ / Search programs                                     6 programs  [↻ Refresh]▀
  ▾ Needs a look · 1
-     worker           ✗ Failed  Logs ›     —        —                 [Start] ⋯
+         worker                                            ✗ Failed  [Start] ⋯
+         Starts at boot Logs ›
  ▾ Running · 1
-     web              ● Running Logs ›     3d 2h    3000                      ⋯
- ▾ Stopped · 1
-     cron-sync        ● Stopped Logs ›     —        —                         ⋯
- ▸ System programs · 3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

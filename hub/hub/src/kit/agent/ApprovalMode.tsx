@@ -78,6 +78,7 @@ const STATE_KEY: Record<ApprovalModeState, string> = {
   always: 'am.state.always', default: 'am.state.default', everything: 'am.state.everything', locked: 'am.state.locked', unknown: 'am.state.unknown', reading: 'am.state.reading',
 };
 
+/** Choose how the agent requests permission for actions. */
 export function ApprovalMode(p: ApprovalModeProps) {
   const t = useStrings(strings) as T;
   const d = p.data;

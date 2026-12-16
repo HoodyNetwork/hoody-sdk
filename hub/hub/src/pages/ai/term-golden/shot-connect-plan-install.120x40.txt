@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How do you want to use Claude on atlas?
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ (•) Use your Claude plan                   │ │ ( ) Use an API key                         │
-On atlas ▾             │ │     Runs Claude Code, Anthropic's own app, │ │     Pay as you go on your own key          │
- Programs              │ │     on atlas. You sign in on Anthropic's   │ │                                            │
- Schedules             │ │     page with your own account.            │ │                                            │
- Scripts               │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Logs                  │ Anthropic's terms for Claude Code
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How do you want to use Claude on atlas?
+ Demo                  │ (•) Use your Claude account
+ Vault                 │     via Claude Code on atlas
+                       │     Anthropic's terms for Claude Code
+On atlas ▾             │
+ Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │     Claude Code is not installed     Open a terminal to install  Do it myself
+ Logs                  │
  Tunnels               │
- Notes                 │ ── Claude Code on atlas ──────────────────────────────────────────────────────────────────────
-▌AI                    │
- VMs                   │ Claude Code is not installed     Open a terminal to install  Do it myself
+ Notes                 │ ( ) Use an API key
+▌AI                    │     Pay as you go on your own key
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Back]  [Close]
+hub.example.test       │                                                                                [Back]  [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

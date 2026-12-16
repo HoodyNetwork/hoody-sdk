@@ -1,3 +1,4 @@
+// Checks the guards used when reading unknown values.
 import { describe, expect, it } from 'vitest';
 import { isPlainRecord, isRecord, isRecordOrArray, recordOrEmpty, recordOrNull, recordOrUndefined, stringOrEmpty } from './shape';
 

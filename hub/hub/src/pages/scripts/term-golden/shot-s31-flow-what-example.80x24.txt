@@ -3,18 +3,18 @@
  ▌1 What it does   2 Where it answers   3 Build it   4 Check it
   5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
- │  Describe it          │ │  Start from an idea   │ │  Write the code       │
- │  The assistant        │ │  Ready-made scripts   │ │  myself               │
+ │  ✦  Describe it       │ │   Start from an idea  │ │   Write the code      │▄
+ │  The assistant        │ │  Ready-made scripts   │ │  myself               │█
  │  builds it from your  │ │  you set up in a      │ │  For when you         │█
  │  words.               │ │  minute.              │ │  already know the     │█
  │                       │ │                       │ │  code.                │█
  └───────────────────────┘ └───────────────────────┘ │                       │█
-                                                     └───────────────────────┘█
- What it does                                                                 █
+                                                     └───────────────────────┘▀
+ What it does
  ┃ Take a web address I send, open the page in this computer's browser, and
    answer with the page title and a five-line summary written by AI.
-
 
  Examples to start from
  [Summarise a web page with AI] [Check my website every hour]

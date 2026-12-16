@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy ada-studio.com                                                                   [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ Term                                                                                         █
+ Email                 │ │ 1 year ▾                                                                                   █
+▌Domains               │                                                                                              █
+ Board                 │ [x] Renew automatically from my wallet, 35 days before it expires                            █
+ Demo                  │                                                                                              █
+ Vault                 │ Registered to                                                                                █
+                       │ │ Someone new: enter their details ▾                                                         █
+On this computer       │                                                                                              █
+ Programs              │ [x] Save these details as a contact for next time                                            █
+ Schedules             │                                                                                              █
+ Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │ Owner                                                                                        █
+ Tunnels               │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
+ Notes                 │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to  █
+ AI                    │ it, and a domain can be paused until it is.                                                  █
+ VMs                   │                                                                                              ▀
+                       │ First name
+                       │ │ ___________________________________________________________________________________________
+                       │
+                       │ Last name
+                       │ │ ___________________________________________________________________________________________
+                       │
+Account                │ Organisation (optional)
+ Plans & Billing       │ │ ___________________________________________________________________________________________
+ Referrals             │
+ Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ How to reach the owner
+ Notifications         │
+ Account               │ Email
+                       │ │ ada@example.com
+ + Rent servers        │
+ Guide                 │ Phone
+ Support               │ │ [Code ▾] __________________________________________________________________________________
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Accept the agreement first.                                         [Cancel]   Buy for $18.99
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

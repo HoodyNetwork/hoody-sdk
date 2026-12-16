@@ -127,7 +127,7 @@ describe('New script: more ideas under Pick an idea', () => {
     await waitFor(() => expect(rail().textContent).toContain(s(`more.${id}.fill`)));
     expect(rail().textContent).not.toContain(s(`idea.${tpl}`));
     await user.click(ideaCard());
-    expect((await screen.findByRole('radio', { name: words(`idea.${tpl}`) }, SLOW)).getAttribute('aria-checked')).toBe('true');
+    expect(await screen.findByRole('radio', { name: words(`idea.${tpl}`) }, SLOW)).toBeChecked();
   });
 
   it('off the idea way, Check shows no ready-made idea picked before (the write way, through to Check)', async () => {

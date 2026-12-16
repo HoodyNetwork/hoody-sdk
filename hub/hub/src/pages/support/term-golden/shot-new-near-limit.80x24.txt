@@ -1,24 +1,24 @@
  New ticket                                                           [× Close]
+ Support will reply in this ticket.
  ──────────────────────────────────────────────────────────────────────────────
- ! Open tickets: 4 of 5.
-   9 of 10 new tickets today.
-   59 of 60 new tickets in the last 30 days.
-   199 of 200 messages today.
-   999 of 1,000 tickets kept. Old closed tickets are removed over time.
-   ⓘ
-
- Category * (required)
- ┃ Choose… ▾
- Subject * (required)
- │ ____________________________________________________________________________
-
- Message * (required)
- │
-
-
+ ! Open tickets: 4 of 5.                                                      █
+   9 of 10 new tickets today.                                                 █
+   59 of 60 new tickets in the last 30 days.                                  █
+   199 of 200 messages today.                                                 █
+   999 of 1,000 tickets kept. Old closed tickets are removed over time.       █
+   ⓘ                                                                          █
+                                                                              █
+                                                                              █
+ Category * (required)                                                        █
+ ┃ Choose… ▾                                                                  █
+                                                                              █
+ Subject * (required)                                                         █
+ │ ___________________________________________________________________________█
+                                                                              █
+ Message * (required)                                                         █
+ │                                                                            █
+                                                                              █
+                                                                              █
  0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you
- did and what happened.
-
-
  ──────────────────────────────────────────────────────────────────────────────
  Choose a category.                                     [Cancel]   Send ticket

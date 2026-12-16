@@ -3,23 +3,30 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · Your free server is ready to claim
-                       │    Your free server can be claimed now. Claim it on Home.
+ Email               3 │
+ Domains               │
+ Board                 │  · Your free server is ready to claim
+ Demo                  │    Your free server can be claimed now. Claim it on Home.
+ Vault                 │
+                       │     Go to Home
 On this computer       │
- Programs              │     Go to Home
- Schedules             │
- Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What does a new computer come with?
- Notes                 │  ▸ What are realms and projects?
- AI                    │  ▸ Who can open my computer's programs?
- VMs                   │  ▸ How does the firewall work, and what does No internet block?
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ What does a new computer come with?
+ Logs                  │  ▸ What are realms and projects?
+ Tunnels               │  ▸ What does First project mean?
+ Notes                 │  ▸ How do People and Access rules work together?
+ AI                    │  ▸ What can I do in a project shared with me?
+ VMs                   │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
                        │  ▸ How do I use a computer as a proxy, and what is an exit?
-Account                │  ▸ How do I use my own domain for a web address?
- Plans & Billing       │  ▸ How do I get a shell on my computer?
- Referrals             │  ▸ What is the difference between a snapshot and a zip backup?
+                       │  ▸ How do I use my own domain for a web address?
+                       │  ▸ How do I get a shell on my computer?
+                       │  ▸ What is the difference between a snapshot and a zip backup?
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │  ▸ How do I use my own domain for a web address?
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

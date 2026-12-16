@@ -16,4 +16,5 @@ export function later(ms: number, fn: () => void): T {
   step();
   return { stop() { dead = true; if (id !== null) clearTimeout(id); } };
 }
+/** Stop the current timer and clear the caller’s handle. */
 export const stop = (t: T | null | undefined): null => { t?.stop(); return null; };

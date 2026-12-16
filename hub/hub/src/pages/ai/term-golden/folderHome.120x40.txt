@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New TODO                                                                             [× Close]
+ Computers             │ Add a task to a folder on atlas.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ (•) Write it  ( ) Ask the agent
+ Domains               │
+ Board                 │ Title * (required)
+ Demo                  │ │ ____________________________________________________________________________________________
+ Vault                 │
+                       │ Details
+On atlas ▾             │ │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │ Priority
+ Notes                 │ │ P2, normal ▾
+▌AI                    │
+ VMs                   │ Folder
+                       │ │ Home folder (/home/ada) ▾
+                       │
+                       │
+                       │ ▸ More options
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                           [Cancel]   Add TODO
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

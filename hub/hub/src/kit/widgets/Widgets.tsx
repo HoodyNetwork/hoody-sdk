@@ -14,11 +14,13 @@ import strings from './strings.en.json';
 import s from './Widgets.module.css';
 
 export interface WidgetTitleProps {
+  /** Content supplied by the caller. */
   children: ReactNode;
   /** The count after the title ("Bots 3"). */
   count?: number;
   /** A short status after the count ("1 failed today"); `tone` colours it. */
   note?: ReactNode;
+  /** Semantic treatment of the supporting text. */
   noteTone?: Tone;
 }
 
@@ -36,7 +38,9 @@ export function WidgetTitle({ children, count, note, noteTone = 'neutral' }: Wid
 export interface WidgetListProps {
   /** Accessible name of the list ("Bots"). */
   label: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -56,6 +60,7 @@ export interface WidgetRowProps {
   href?: string;
   /** A leading status dot in this tone (`accent` = needs you). Ignored when `icon` is set. */
   tone?: Tone;
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** Short muted context right of the label ("in 2h", "3d"). */
   meta?: ReactNode;
@@ -63,6 +68,7 @@ export interface WidgetRowProps {
   pill?: { tone: Tone; text: string; dot?: boolean };
   /** One inline action (a small Button or TextButton). */
   action?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -100,6 +106,7 @@ export interface WidgetStatProps {
   value: ReactNode;
   /** What it counts ("failed in the last hour"). */
   caption: ReactNode;
+  /** Semantic treatment of the content. */
   tone?: Tone;
   /** A Sparkline or other small chart beside the number. */
   chart?: ReactNode;
@@ -125,10 +132,13 @@ export function WidgetStat({ value, caption, tone = 'neutral', chart, tip }: Wid
 }
 
 export interface SparklineProps {
+  /** Samples in drawing order. */
   points: readonly number[];
   /** What the line shows ("Failed requests per hour, last 24 hours"). */
   label: string;
+  /** Semantic treatment of the content. */
   tone?: 'neutral' | 'danger' | 'warn' | 'ok';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -153,7 +163,9 @@ export function Sparkline({ points, label, tone = 'neutral', className }: Sparkl
 }
 
 export interface WidgetProgressProps {
+  /** Amount completed. */
   done: number;
+  /** Amount required for completion. */
   total: number;
   /** The bar's accessible name ("Get started"); without it, the visible "2 of 4" names it. */
   label?: string;
@@ -197,6 +209,7 @@ export interface MeterProps {
   indeterminate?: boolean;
   /** `sm` (60 px wide: ten 4 px blocks in a table cell or tile hint) or `fill` (the width of its container). */
   size?: 'sm' | 'fill';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -245,6 +258,7 @@ export interface ScaleBarProps {
   max: number;
   /** The accessible name, with the value in words ("AI allowance: 2 times the Free plan"). */
   label: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 

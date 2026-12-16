@@ -45,14 +45,21 @@ async function open(vm: string, tab: string, fx: string | null = null, cols = 12
   s = await renderPage({ page: 'vms', fx, path: `/vms/${vm}?tab=${tab}`, cols, rows, openExternal: (u: string) => { opened.push(u); } });
   return s.settle();
 }
-function row(table: string, starts: string): SemNode {
-  const t = all('table', table)[0];
-  expect(t).toBeDefined();
-  const r = flat(t!.children).find((n) => n.role === 'row' && n.name.replace(/^[›▌] /, '').startsWith(starts));
-  expect(r).toBeDefined();
-  return r!;
+function item(list: string, starts: string): SemNode {
+  const l = all('list', list)[0];
+  expect(l).toBeDefined();
+  const it = flat(l!.children).find((n) => n.role === 'listitem' && n.name.startsWith(starts));
+  expect(it).toBeDefined();
+  return it!;
 }
 const inRow = (r: SemNode, name: string): SemNode | undefined => flat(r.children).find((n) => n.role === 'button' && n.name === name);
+async function itemMenu(list: string, starts: string, label: string | RegExp): Promise<SemNode> {
+  await press(inRow(item(list, starts), 'More actions'));
+  await until(() => all('menuitem', label).length > 0);
+  const m = all('menuitem', label)[0];
+  expect(m).toBeDefined();
+  return m!;
+}
 /** As a person with a mouse (a click moves the focus off a field first). */
 async function click(n: SemNode | undefined): Promise<string> {
   expect(n).toBeDefined();
@@ -93,15 +100,20 @@ function clean(): void {
 
 // ── 1. Snapshots ────────────────────────────────────────────────────────────────────────
 const SNAPS = say('snap.label', { vm: 'win11' });
+const restoreLabel = (label: string) => new RegExp(`^${say('snap.row.restoreName', { label })}`);
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`${cols}x${rows}: the snapshots, and why one cannot be restored`, async () => {
     await open('win11', 'snapshots', 'snap-many', cols, rows);
     clean();
-    expect(inRow(row(SNAPS, 'clean-install'), 'Restore')!.states.disabled).toBeFalsy();
-    const off = inRow(row(SNAPS, 'old-layout'), 'Restore');
-    expect(off).toBeDefined();
-    expect(off!.states.disabled).toBe(true);
-    expect(off!.description ?? '').toContain('cannot be restored');
+    const ok = await itemMenu(SNAPS, 'clean-install', restoreLabel('clean-install'));
+    expect(ok.states.disabled).toBeFalsy();
+    await s!.keys.press('escape');
+    await s!.settle();
+    const off = await itemMenu(SNAPS, 'old-layout', restoreLabel('old-layout'));
+    expect(off.states.disabled).toBe(true);
+    expect(says('cannot be restored')).toBe(true);
+    await s!.keys.press('escape');
+    await s!.settle();
     expect(all('button', strings['snap.take.open']).length).toBe(1);
   }, 120_000);
 }
@@ -123,10 +135,10 @@ test('taking a snapshot sends once and the snapshot is listed', async () => {
   await open('win11', 'snapshots', 'snap-many');
   tick();
   await take('before-update');
-  await until(() => snapLog.length > 0 && flat(all('table', SNAPS)).some((n) => n.role === 'row' && n.name.includes('before-update')));
+  await until(() => snapLog.length > 0 && flat(all('list', SNAPS)).some((n) => n.role === 'listitem' && n.name.includes('before-update')));
   clean();
   expect(snapLog).toEqual([{ change: 'take', vm: 'win11', label: 'before-update' }]);
-  expect(row(SNAPS, 'before-update')).toBeDefined();
+  expect(item(SNAPS, 'before-update')).toBeDefined();
 }, 120_000);
 
 test('a snapshot whose answer is lost is held: it says so and nothing more can be sent', async () => {
@@ -139,12 +151,17 @@ test('a snapshot whose answer is lost is held: it says so and nothing more can b
   expect(says(held)).toBe(true);
   expect(snapLog.length).toBe(1);
   // While held: no second snapshot, no restore.
-  for (const b of [all('button', strings['snap.take.open'])[0], inRow(row(SNAPS, 'clean-install'), 'Restore')]) {
-    expect(b).toBeDefined();
-    expect(b!.states.disabled).toBe(true);
-    act(b!, 'press', undefined, { force: true });
-    await s!.settle();
-  }
+  const openTake = all('button', strings['snap.take.open'])[0];
+  expect(openTake).toBeDefined();
+  expect(openTake!.states.disabled).toBe(true);
+  act(openTake!, 'press', undefined, { force: true });
+  await s!.settle();
+  await s!.keys.press('escape');
+  await s!.settle();
+  const rest = await itemMenu(SNAPS, 'clean-install', restoreLabel('clean-install'));
+  expect(rest.states.disabled).toBe(true);
+  act(rest, 'press', undefined, { force: true });
+  await s!.settle();
   expect(all('button', strings['snap.take.go']).length).toBe(0);
   expect(snapLog.length).toBe(1);
 }, 120_000);
@@ -152,12 +169,12 @@ test('a snapshot whose answer is lost is held: it says so and nothing more can b
 test('restore asks first, saying what is lost; cancel sends nothing; confirm sends once', async () => {
   await open('win11', 'snapshots', 'snap-many');
   tick();
-  await click(inRow(row(SNAPS, 'clean-install'), 'Restore'));
+  await click(await itemMenu(SNAPS, 'clean-install', restoreLabel('clean-install')));
   await until(() => says(say('snap.restore.title', { label: 'clean-install' })));
   expect(says(say('snap.restore.body', { vm: 'win11' }))).toBe(true);
   await click(await button(/^Cancel$/));
   expect(snapLog).toEqual([]);
-  await click(inRow(row(SNAPS, 'clean-install'), 'Restore'));
+  await click(await itemMenu(SNAPS, 'clean-install', restoreLabel('clean-install')));
   await click(await button(strings['snap.restore.go']));
   await until(() => snapLog.length > 0);
   clean();
@@ -166,17 +183,12 @@ test('restore asks first, saying what is lost; cancel sends nothing; confirm sen
 
 // ── 2. Logs ────────────────────────────────────────────────────────────────────────────
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
-  test(`${cols}x${rows}: the console log, its sources, and an empty line cannot be sent`, async () => {
+  test(`${cols}x${rows}: the console log, its sources, and Send stays hidden until a line is typed`, async () => {
     const frame = await open('web-1', 'logs', 'logs-console', cols, rows);
     clean();
     expect(all('radio', strings['logs.src.console'])[0]!.states.checked).toBe(true);
     expect(frame).toContain('login:');
-    const send = all('button', strings['logs.send.go'])[0];
-    expect(send).toBeDefined();
-    expect(send!.states.disabled).toBe(true);
-    expect(send!.description ?? '').toContain(strings['logs.send.empty']);
-    act(send!, 'press', undefined, { force: true });
-    await s!.settle();
+    expect(all('button', strings['logs.send.go']).length).toBe(0);
     expect(sentLines).toEqual([]);
   }, 120_000);
 }
@@ -284,8 +296,10 @@ test('storage: the drives with what each holds, and growing the disk says a disk
   await open('win11', 'storage');
   clean();
   const T = 'Disc drives of win11';
-  expect(row(T, 'Drive 1').name).toContain('win11.iso');
-  expect(inRow(row(T, 'Drive 3'), 'Insert a disc')).toBeDefined();
+  expect(item(T, 'Drive 1').name).toContain('win11.iso');
+  expect(await itemMenu(T, 'Drive 3', new RegExp(`^${strings['storage.disc.insert']}`))).toBeDefined();
+  await s!.keys.press('escape');
+  await s!.settle();
   await click(await button('Make the disk bigger'));
   await until(() => says('A disk only grows'));
   expect(says('A disk only grows')).toBe(true);
@@ -297,12 +311,11 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     await open('web-1', 'ports', null, cols, rows);
     clean();
     const T = 'Ports of web-1';
-    expect(row(T, 'TCP 8080').name).toContain('80');
-    const edit = all('button', 'Edit ports')[0];
-    expect(edit).toBeDefined();
-    expect(edit!.states.disabled).toBe(true);
-    expect(edit!.description ?? '').toContain('Shut the VM down');
-    await click(inRow(row(T, 'TCP 8080'), 'Open'));
+    const label = say('ports.row', { host: '8080', guest: '80' });
+    expect(item(T, label)).toBeDefined();
+    expect(all('button', 'Edit ports').length).toBe(0);
+    expect(says('Shut the VM down')).toBe(true);
+    await click(inRow(item(T, label), label));
     await until(() => opened.length > 0);
     expect(opened.length).toBe(1);
     expect(opened[0]).toMatch(/^https?:\/\//);

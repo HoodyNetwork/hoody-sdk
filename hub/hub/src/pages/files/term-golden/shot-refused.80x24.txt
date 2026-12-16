@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ / › root     [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ / › root
 
  ! The files program doesn't open this folder.
    Up one folder

@@ -1,6 +1,6 @@
-// Vitest: a new command schedule always says why Create is off. Typing a command and erasing it leaves the field's own
-// error; dropping the command for the agent step and coming back starts the form fresh, with no error on a Command
-// field nobody has touched since.
+// Vitest: a new command schedule keeps Create enabled and validates Command on edit or press. Typing a command and
+// erasing it leaves the field's own error; dropping the command for the agent step and coming back starts the form
+// fresh, with no error on a Command field nobody has touched since.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
@@ -9,21 +9,20 @@ import strings from './strings.en.json';
 const cmdChoice = () => screen.findByRole('button', { name: new RegExp(`^${strings['new.cmd']}`) });
 const cmdField = () => screen.findByRole('textbox', { name: new RegExp(`^${strings['e.cmd']}`) });
 
-describe('why Create is off on a new command schedule', () => {
+describe('validation on a new command schedule', () => {
   it('a command typed and erased: the field says why', async () => {
     await renderPage(page, { path: '/schedules?edit=new' });
     await userEvent.click(await cmdChoice());
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getAllByText(strings['e.badCmd'])).toHaveLength(1); // a fresh form: the footer says it
+    expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull();
     const cmd = await cmdField();
     await userEvent.type(cmd, 'x');
     await userEvent.clear(cmd);
-    expect(within(dialog).getByRole('button', { name: strings['ed.create'] })).toBeDisabled();
     expect(within(dialog).getAllByText(strings['e.badCmd'])).toHaveLength(1);
     expect(cmd).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('a command dropped for the agent step: back on the form, a typed name leaves Command untouched and the footer says why', async () => {
+  it('a command dropped for the agent step: back on the form, a typed name leaves Command untouched without an error until submit', async () => {
     await renderPage(page, { path: '/schedules?edit=new' });
     await userEvent.click(await cmdChoice());
     await userEvent.type(await cmdField(), 'rm -rf /tmp/cache');
@@ -38,6 +37,9 @@ describe('why Create is off on a new command schedule', () => {
     const cmd = await cmdField();
     expect(cmd).toHaveValue('');
     expect(cmd).not.toHaveAttribute('aria-invalid', 'true');
+    expect(within(screen.getByRole('dialog')).queryByText(strings['e.badCmd'])).toBeNull();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['ed.create'] }));
     expect(within(screen.getByRole('dialog')).getAllByText(strings['e.badCmd'])).toHaveLength(1);
+    expect(cmd).toHaveAttribute('aria-invalid', 'true');
   });
 });

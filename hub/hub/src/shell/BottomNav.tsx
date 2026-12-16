@@ -1,9 +1,5 @@
-// The phone bottom tab bar: Home, AI, Computers, Bots, More. 56 px plus the safe area. The page tabs
-// come from the shell's table, shown only for pages this build serves (a hidden page never gets a tab); the manifest
-// supplies the label. Bots carries the "needs you" count (an accent badge, as in the sidebar; the current tab itself is
-// ink only). The AI tab stands where an Ask tab would: it goes to the AI tab and carries what Ask showed, the dock's running count
-// or its waiting dot; on phones the dock opens from a page's own Ask entries (the top bar hides its button). More opens
-// the sidebar drawer.
+// Phone navigation shares the sidebar's counts. AI shows activity or a waiting dot.
+// More signals unread items on pages outside the four visible tabs.
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { useAskDock } from '@kit/ask';
 import { useAskActivityLabel, useAskWaiting } from '../ask';
@@ -13,20 +9,20 @@ import { usePathname } from '@kit/nav';
 import type { PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { askButtonName } from './askName';
+import { warmAsk } from './askWarm';
 import { countText, useShellData } from './context';
 import { CountMark } from './CountMark';
+import { unreadCounted, useSharedNavTotals } from './navCount';
 import { preloadPage } from './preload';
 import strings from './strings.en.json';
 import s from './BottomNav.module.css';
 
-type Label = 'bottom.home' | 'bottom.computers' | 'bottom.bots';
-
-// The AI tab has no label key: its text is the AI page's manifest title, as every tab's is, and its name is askButtonName's.
-export const BOTTOM_TABS: readonly { id: string; path: `/${string}`; icon: IconName; label?: Label }[] = [
-  { id: 'home', path: '/home', icon: 'hoody-overview', label: 'bottom.home' },
-  { id: 'ai', path: '/ai', icon: 'hoody-ai' },
-  { id: 'computers', path: '/computers', icon: 'hoody-virtual-server', label: 'bottom.computers' },
-  { id: 'bots', path: '/bots', icon: 'hoody-bots', label: 'bottom.bots' },
+/** The page manifest supplies each visible tab's translated label and path. */
+export const BOTTOM_TABS: readonly { id: string; icon: IconName }[] = [
+  { id: 'home', icon: 'hoody-overview' },
+  { id: 'ai', icon: 'hoody-ai' },
+  { id: 'computers', icon: 'hoody-virtual-server' },
+  { id: 'bots', icon: 'hoody-bots' },
 ];
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`) || (base === '/home' && (path === '/' || path === ''));
@@ -49,13 +45,17 @@ export function BottomNav({ pages, onMore, moreOpen, className, inert = false }:
     return p ? [{ ...tab, page: p, path: p.path, text: makeT(p.strings)(p.nav?.label ?? p.title) }] : [];
   });
   const onTab = tabs.some((tab) => under(path, tab.path));
+  // The pages behind More that count unread items: any such count above 0 lights More's dot.
+  const behindMore = unreadCounted(pages).filter((p) => !BOTTOM_TABS.some((tab) => tab.id === p.id));
+  const { totals, probes } = useSharedNavTotals(behindMore);
+  const moreCounts = behindMore.some((p) => (totals[p.id] ?? 0) > 0);
   return (
     <nav className={cx(s.bar, className)} aria-label={t('bottom.label')} hidden={ask.isOpen} inert={inert}>
       {tabs.map((tab) => {
         const current = !ask.isOpen && !moreOpen && under(path, tab.path);
         const needs = tab.id === 'bots' && waiting > 0;
         const count = countText(waiting, atLeast);
-        // The AI tab: the dock's running count, else its waiting dot (what the Ask tab showed).
+        // The running count takes priority over the waiting dot.
         const ai = tab.id === 'ai';
         const aiRunning = ai ? askRunning : 0;
         const aiWaiting = ai && !aiRunning && askWaiting;
@@ -80,7 +80,11 @@ export function BottomNav({ pages, onMore, moreOpen, className, inert = false }:
             }
             onPress={ask.close}
             // A tap loads the page's view from the moment the finger goes down.
-            onPressStart={() => preloadPage(tab.page)}
+            onPressStart={() => {
+              preloadPage(tab.page);
+              // The AI tab also warms the Agent dock's panel chunk (the conversation UI the AI page shares).
+              if (ai) warmAsk();
+            }}
           >
             <span className={s.icon}>
               <Icon name={tab.icon} />
@@ -94,9 +98,11 @@ export function BottomNav({ pages, onMore, moreOpen, className, inert = false }:
           </AriaLink>
         );
       })}
-      <AriaButton className={cx(s.tab, (moreOpen || (!onTab && !ask.isOpen)) && s.current)} aria-expanded={moreOpen} onPress={onMore}>
+      {probes}
+      <AriaButton className={cx(s.tab, (moreOpen || (!onTab && !ask.isOpen)) && s.current)} aria-expanded={moreOpen} aria-label={moreCounts ? t('bottom.moreUnread') : undefined} onPress={onMore}>
         <span className={s.icon}>
           <Icon name="menu" />
+          {moreCounts && <span className={cx(s.dot, s.dotCount)} aria-hidden="true" />}
         </span>
         <span className={s.label}>{t('bottom.more')}</span>
       </AriaButton>

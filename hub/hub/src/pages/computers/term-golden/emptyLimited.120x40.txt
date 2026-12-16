@@ -3,22 +3,29 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · No computers here yet
-                       │    This login can't get computers. Sign in with a login that can, such as
-On this computer       │    the account owner's.
- Programs              │
- Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ What does a new computer come with?
- Tunnels               │  ▸ What are realms and projects?
- Notes                 │  ▸ Who can open my computer's programs?
- AI                    │  ▸ How does the firewall work, and what does No internet block?
- VMs                   │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Email                 │
+ Domains               │
+ Board                 │  · No computers here yet
+ Demo                  │    This login can't get computers. Sign in with a login that can, such as
+ Vault                 │    the account owner's.
+                       │
+On this computer       │
+ Programs              │  Questions
+ Schedules             │  ▸ What does a new computer come with?
+ Scripts               │  ▸ What are realms and projects?
+ Logs                  │  ▸ What does First project mean?
+ Tunnels               │  ▸ How do People and Access rules work together?
+ Notes                 │  ▸ What can I do in a project shared with me?
+ AI                    │  ▸ Why is a project marked “Not in this realm”?
+ VMs                   │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
                        │  ▸ How do I use my own domain for a web address?
-Account                │  ▸ How do I get a shell on my computer?
- Plans & Billing       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │  ▸ How do I get a shell on my computer?
+                       │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -29,12 +36,5 @@ Account                │  ▸ How do I get a shell on my computer?
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

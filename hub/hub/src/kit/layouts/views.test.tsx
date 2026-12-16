@@ -121,6 +121,10 @@ describe('page views', () => {
     const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
     const at = css.indexOf('@container ldpage (width < 846px)');
     expect(at).toBeGreaterThan(-1);
-    expect(css.slice(at, css.indexOf('\n}\n', at))).not.toMatch(/views/);
+    const onePane = css.slice(at, css.indexOf('\n}\n', at));
+    expect(onePane).not.toMatch(/\.views\b/);
+    // Only a page that says its views belong to the list (Mail's folders, viewsBelongToList) loses them with the list.
+    expect(onePane).toMatch(/\.hasDetail \.viewsOfList/);
+    expect(readFileSync(join(import.meta.dirname, 'ListDetailPage.tsx'), 'utf8')).toMatch(/cx\(s\.views, viewsBelongToList && s\.viewsOfList\)/);
   });
 });

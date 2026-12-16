@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Politique de redémarrage",
+  "np.behaviorGroup": "Ports et redémarrages",
+  "np.commandGroup": "Commande à exécuter",
   "sb.col": "Environnement isolé",
   "sb.chip.none": "Sans politique",
   "sb.chip.set": "Politique définie",
@@ -31,6 +34,8 @@
   "sb.live.degraded": "Écart constaté (voir ci-dessous)",
   "sb.unconfined": "Une instance précédente de ce programme peut encore s’exécuter SANS CONFINEMENT, hors de son environnement isolé. Ses règles de pare-feu et ses ports restent réservés jusqu’à son arrêt.",
   "sb.problems": "Signalements de l’ordinateur",
+  "sb.problemsPlain": "Le bac à sable sur l’ordinateur a été modifié en dehors du Hub. Appliquez-le à nouveau.",
+  "sb.problemsDetails": "Détails",
   "sb.missing": "Éléments requis par la politique et absents de cet ordinateur : {{parts}}. Le programme ne démarrera qu’après leur installation ou une modification de la politique.",
   "sb.part.bwrap": "le moteur de l’environnement isolé",
   "sb.part.systemd_run": "l’outil de limitation des processus",
@@ -243,7 +248,7 @@
   "np.command.d": "Saisissez la commande complète, par exemple node server.js. Ce champ est destiné à votre propre code. Les services système se règlent ailleurs.",
   "np.user": "Exécuter en tant que",
   "np.user.d": "Le compte Linux sous lequel le programme s’exécute.",
-  "np.ports": "Ports",
+  "np.ports": "Ports d’écoute",
   "np.ports.none": "Aucun port",
   "np.ports.one": "Un port",
   "np.ports.range": "Une plage : une instance par port",
@@ -360,5 +365,6 @@
   "np.mode.why": "Choisissez Conserver pour un programme à relancer, comme un serveur. Choisissez Exécuter une fois pour une tâche ponctuelle.",
   "np.mode.more": "En savoir plus sur Conserver et Exécuter une fois",
   "sb.effective.revLabel": "Politique",
-  "sb.editOff": "L’environnement isolé ne peut être modifié qu’après lecture de son état et confirmation de toute modification précédente."
+  "sb.editOff": "L’environnement isolé ne peut être modifié qu’après lecture de son état et confirmation de toute modification précédente.",
+  "np.ports.help": "Un port est le numéro sur lequel une application reçoit des connexions. Ajoutez le port utilisé par votre application, par exemple 8080. Gardez « {{none}} » pour les programmes qui n’acceptent pas de connexions."
 }

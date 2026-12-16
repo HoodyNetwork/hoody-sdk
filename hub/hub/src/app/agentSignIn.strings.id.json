@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agen di {{computer}}",
+  "signin.notSignedIn": "Belum masuk",
+  "signin.signedOut": "Sudah keluar",
   "signin.need": "Asisten bekerja melalui agen di {{computer}}, dan agen itu belum masuk.",
   "signin.needAgain": "Agen di {{computer}} sudah keluar dari akun.",
   "signin.tick": "Masuk ke akun Hoody saya untuk agen ini",

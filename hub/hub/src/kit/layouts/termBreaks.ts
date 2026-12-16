@@ -30,9 +30,9 @@ export const DASH_CARD_MIN = 38;
 /** Most dashboard tracks (web: 4 at >= 1560 px). */
 export const DASH_TRACKS_MAX = 4;
 
-/** Dashboard tracks for a content width. */
-export function dashTracks(cols: number, gap = 1): number {
-  return Math.max(1, Math.min(DASH_TRACKS_MAX, Math.floor((cols + gap) / (DASH_CARD_MIN + gap))));
+/** Dashboard tracks for a content width; `min` = a card's least width (a page's DashboardPage `cardMin`, else DASH_CARD_MIN). */
+export function dashTracks(cols: number, gap = 1, min: number = DASH_CARD_MIN): number {
+  return Math.max(1, Math.min(DASH_TRACKS_MAX, Math.floor((cols + gap) / (Math.max(1, min) + gap))));
 }
 
 /** px (web) to columns, as media.term.ts reads a px question. */

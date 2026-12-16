@@ -23,6 +23,11 @@ describe('notice links', () => {
     expect(linkHref(other('/auth/home#/logs'))).toBe(`${window.location.origin}/auth/home#/logs`);
   });
 
+  it("Hoody's official pages are kept as they are, whatever the origin", () => {
+    site.origin = 'https://cloud.test';
+    for (const href of ['https://x.com/Hoody_AI', 'https://t.me/hoody/5', 'https://github.com/HoodyNetwork']) expect(linkHref(other(href))).toBe(href);
+  });
+
   it('one-file Hub: against the chosen Hoody; none chosen: no link', () => {
     site.origin = 'https://cloud.test';
     expect(linkHref(other('/auth/home#/logs'))).toBe('https://cloud.test/auth/home#/logs');

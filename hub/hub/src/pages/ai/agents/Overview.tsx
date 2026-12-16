@@ -2,7 +2,7 @@
 // description are the detail page's header (AgentsView). The model is a setting row with Change model (Model.tsx);
 // the reasoning effort a setting row with its levels inline (Effort.tsx); the rest are
 // read-only facts. Product-owned agents say they are read-only except their model: their effort stays a fact.
-import { Facts, Icon, SettingGroup, useStrings, type Fact } from '@kit';
+import { Facts, Icon, SettingGroup, SubSection, useStrings, type Fact } from '@kit';
 import type { AgentRow, NameList } from './logic';
 import { AgentEffortRow } from './Effort';
 import { AgentModel } from './Model';
@@ -60,7 +60,9 @@ export function AgentOverview({ agent, onModelSaved, onEffortSaved }: AgentOverv
         <AgentModel agent={agent} onSaved={onModelSaved} />
         <AgentEffortRow agent={agent} onSaved={onEffortSaved ?? onModelSaved} />
       </SettingGroup>
-      <Facts items={facts} label={t('ov.facts')} />
+      <SubSection title={t('ov.facts')}>
+        <Facts items={facts} layout="spec" featured={0} label={t('ov.facts')} />
+      </SubSection>
       {advisories.length > 0 && (
         <section className={s.advisory} aria-label={t('ov.advisory')}>
           <h3 className={s.groupHead}>{t('ov.advisory')}</h3>

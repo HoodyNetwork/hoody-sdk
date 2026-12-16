@@ -1,15 +1,8 @@
+// Outstanding conformance exceptions for this page. Paths start in the page folder.
 import type { PageAllow } from '@app/conformance/allow';
 
-// Conformance allow-list rows of this page (types and rule ids in app/conformance/allow.ts).
-// Paths are relative to this folder. Rows only shrink: a fixed site leaves its row in the same change,
-// and the test that owns the rule fails on a row that is no longer needed (noarg rows excepted: a call that is gone
-// passes, so drop its row when convenient). Delete the file when it is empty.
+/** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
-  'literal.debt': {
-    // New script flow: the paused flow's Show <computer> / Use <computer> instead (2):
-    // a computer name and a route in a button label; allowed until Button takes `literal`.
-    'new/Flow.tsx': 2,
-  },
   'noarg.allowed': {
     'parts/TestTab.tsx': { 'send.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts:166-171: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook, so it frees no core hold; the shown run hold is freed in core by run.dismiss(shown hold) (dismissOne with its hold) just before it' },
     'parts/useAsk.ts': { 'ch.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts, settle: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook; an ask is not a core change: its unsettled state is the writer run of its place (writer.ts runs), which ends only by a read of its own turn (the settle follows a check that ended) or by discardRun in force()' },
@@ -17,31 +10,19 @@ export const allow: PageAllow = {
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
-    // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
-    'new/Flow.tsx': 1,
     'parts/Bits.tsx': 1,
-    'parts/Building.tsx': 2,
-    'parts/DeletedDrawer.tsx': 1,
-    'parts/Folder.tsx': 1,
+    'parts/Building.tsx': 1,
+    'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/OverviewTab.tsx': 1,
     'parts/ScriptAddress.tsx': 1,
-    'parts/TestTab.tsx': 3,
+    'parts/TestTab.tsx': 1,
   },
   'layout.cssGap': {
-    'new/Flow.module.css': 4,
+    'new/Flow.module.css': 2,
     'parts/Building.module.css': 1,
-    'parts/parts.module.css': 15,
+    'parts/parts.module.css': 7,
   },
   'layout.cssMargin': {
-    // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
-    'new/Flow.module.css': 1,
-    'parts/Building.module.css': 1,
-    'parts/parts.module.css': 3,
-  },
-  'layout.cssReach': {
-    'parts/parts.module.css': 1,
-  },
-  'layout.cssType': {
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
     'new/Flow.module.css': 1,
   },
@@ -49,12 +30,10 @@ export const allow: PageAllow = {
     'new/StepBuild.tsx': 1,
     'new/StepWhere.tsx': 5,
     // The idea way's sign-in is the shared box (app/AgentSignIn, place "own") with this page's need sentence; the box's own words (need, hint, notes) count as one region of this wrapper (322 characters). The kit has no part for it (same box as pages/ai/parts/ChatList.tsx).
-    'parts/AgentSignIn.tsx': 3,
+    'parts/AgentSignIn.tsx': 2,
     // Try again's loading and no-code reasons (the failed-read rule keeps them apart).
-    'parts/AiDrawer.tsx': 6,
-    'parts/Building.tsx': 1,
-    'parts/MagicPanel.tsx': 3,
-    'parts/OverviewTab.tsx': 2,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 5,
+    'parts/OverviewTab.tsx overlay:scripts-link-name': 2,
     'parts/SettingsTab.tsx': 3,
     'view.tsx': 3,
   },
@@ -69,50 +48,29 @@ export const allow: PageAllow = {
     'new/StepWrite.tsx': 1,
     // The shared box's result and note are variables assigned in branches (app/AgentSignIn.tsx), read through the IdeaSignIn wrapper.
     'parts/AgentSignIn.tsx': 2,
-    'parts/AiDrawer.tsx': 4,
-    'parts/Building.tsx': 2,
-    'parts/DeletedDrawer.tsx': 1,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 4,
+    'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/MagicPanel.tsx': 4, // one titled SettingGroup per category
     'parts/OverviewTab.tsx': 2, // the Schedule card is a kit Section (Facts, head actions)
     // The rule does not read the kit's SettingRow `reveal` (the Add a value… editor) and reads a data-named group row (a secret's name) as a captured value; the same file's explain, legacy, text, actionRow, looseFaqLink and kitClass rows fall.
-    'parts/SettingsTab.tsx': 3,
-    'parts/TestTab.tsx': 1,
+    'parts/SettingsTab.tsx': 2,
+    'parts/SettingsTab.tsx overlay:scripts-delete': 1, // the delete confirmation's busy prop
+    'parts/TestTab.tsx overlay:scripts-test-send-again': 1,
     'view.tsx': 2,
   },
-  'layout.heading': {
-    // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
-    'new/Flow.tsx': 1,
-  },
   'layout.landmark': {
-    // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
-    'new/Flow.tsx': 1,
+    // Building's region (named, tested by role) and the Code tab's Versions aside (a named complementary landmark, tested by role).
     'parts/Building.tsx': 2,
     'parts/CodeTab.tsx': 1,
   },
   'layout.legacy': {
-    'parts/AiDrawer.tsx': 1,
-    'parts/CodeTab.tsx': 1,
-    'parts/MagicPanel.tsx': 4,
-    'parts/OverviewTab.tsx': 4, // the schedule Panel is a kit Section
-    'parts/SettingsTab.tsx': 1,
-    'parts/TestTab.tsx': 3,
+    // The assistant's proposal stays a Section: it is a heading one level under the drawer title (aidrawer.footer.test pins
+    // an h3); a SubSection in a Drawer body draws an h2 until the kit offers a deeper level.
+    'parts/AiDrawer.tsx overlay:scripts-ai': 1,
   },
   'layout.localChrome': {
-    // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
-    'new/Flow.tsx': 1,
     'parts/Building.tsx': 1,
     'parts/CodeTab.tsx': 1,
-  },
-  'layout.overlayId': {
-    'parts/AiDrawer.tsx': 1,
-    'parts/Bits.tsx': 1,
-    'parts/Building.tsx': 2,
-    'parts/DeletedDrawer.tsx': 1,
-    'parts/MagicPanel.tsx': 1,
-    'parts/OverviewTab.tsx': 1,
-    'parts/SettingsTab.tsx': 1,
-    'parts/TestTab.tsx': 1,
-    'parts/VersionPreview.tsx': 1,
   },
   'layout.screens': {
     'page.ts': 1,
@@ -125,9 +83,7 @@ export const allow: PageAllow = {
     'new/Flow.tsx': 1,
     // A refusal's OutcomeBanner body is its title sentence plus an optional extra sentence, two raw <span>s in the banner's inline-text body slot (the kit has no outcome body yet).
     'new/StepLive.tsx': 1,
-    'parts/Detail.tsx': 1,
     'parts/List.tsx': 9, // the computer cell writes a kit Link (or the name) straight in
-    'parts/OverviewTab.tsx': 2,
     'view.tsx': 3, // the pane slots read raw <div> markup in the list and detail panes; <HeldWrites> in the banner slot renders its OutcomeBanners through .map, which the wrapper walk cannot read
   },
   'layout.state': {
@@ -135,17 +91,17 @@ export const allow: PageAllow = {
     'new/Flow.tsx': 3,
     // The Script settings Disclosure's loading and failed bodies (schema, then the header read with its own title); Disclosure has no state renderer and a SubSection would repeat its title (the kit has no disclosure state yet).
     'new/StepSettings.tsx': 4,
-    'parts/AiDrawer.tsx': 1,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 1,
     'parts/Building.tsx': 1,
     'parts/CodeTab.tsx': 4,
-    'parts/DeletedDrawer.tsx': 1,
+    'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/Detail.tsx': 1,
     'parts/List.tsx': 1,
     'parts/MagicPanel.tsx': 3,
     'parts/OverviewTab.tsx': 4,
     'parts/SettingsTab.tsx': 1,
     'parts/TestTab.tsx': 3,
-    'parts/VersionPreview.tsx': 2,
+    'parts/VersionPreview.tsx overlay:scripts-version-preview': 2,
     'view.tsx': 1,
   },
   'layout.stateMissing': {
@@ -160,53 +116,26 @@ export const allow: PageAllow = {
     'new/StepLive.tsx': 9,
     // The no-settings-list sentence (magic.noSchemaBody) sits in the Script settings Disclosure, which has no note or state place for a body sentence.
     'new/StepSettings.tsx': 1,
-    // Each idea card's name and body (the kit has no choice cards yet); the Examples label is kit SuggestionActions' own.
-    'new/StepWhat.tsx': 2,
-    // The On <computer> sentence when there is one computer (the kit has no fact line yet).
-    'new/StepWhere.tsx': 1,
     'parts/AgentSignIn.tsx': 1,
-    'parts/AiDrawer.tsx': 2,
-    'parts/Building.tsx': 2,
-    'parts/DeletedDrawer.tsx': 1,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 2,
+    'parts/Building.tsx': 1,
     'parts/Detail.tsx': 1,
-    'parts/Folder.tsx': 1,
-    'parts/LinkName.tsx': 1,
     'parts/List.tsx': 5, // the Runs cell's words come from schedText
-    'parts/ScriptAddress.tsx': 2,
     'parts/SettingsTab.tsx': 2,
-    'parts/TestTab.tsx': 4,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.actionTwice': {
-    'parts/Detail.tsx': 1,
-  },
   'ui.folderField': {
     'parts/Folder.tsx': 1,
   },
-  'ui.kitClass': {
-    'new/StepBuild.tsx': 1,
-    'new/StepCheck.tsx': 2,
-    'new/StepWrite.tsx': 1,
-    'parts/CodeTab.tsx': 1,
-    'parts/Folder.tsx': 2,
-    'parts/ScriptAddress.tsx': 1,
-    'parts/TestTab.tsx': 5,
-  },
-  'ui.nativeTitle': {
-    'parts/Building.tsx': 1,
-    'parts/Detail.tsx': 1,
-    'parts/Folder.tsx': 1,
-    'parts/List.tsx': 3,
-  },
   'ui.pageLook': {
-    'new/Flow.module.css': 26,
-    'parts/Building.module.css': 14,
-    'parts/parts.module.css': 39,
+    'new/Flow.module.css': 22,
+    'parts/Building.module.css': 8,
+    'parts/parts.module.css': 16,
   },
   'ui.rawControl': {
-    // The idea radios and the three way cards, no hand-rolled copy (the kit has no choice cards yet).
-    'new/StepWhat.tsx': 3,
+    // The three way cards: each acts on press (Write it goes on to Where), so they are buttons, not a radio group.
+    'new/StepWhat.tsx': 1,
   },
   'ui.rawUrl': {
     'parts/ScriptAddress.tsx': 1,

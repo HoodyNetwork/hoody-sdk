@@ -15,7 +15,7 @@ describe('diskLayout', () => {
   });
 
   it('mixed groups: RAID 0, not a pair, and not solid once an HDD is there', () => {
-    expect(diskLayout(row({ disks: [disk(2, 1966, 'NVMe'), disk(2, 8192, 'HDD')] }))).toEqual({ raid: 0, drives: 4, pair: false, solid: null });
+    expect(diskLayout(row({ disks: [disk(2, 1920, 'NVMe'), disk(2, 8000, 'HDD')] }))).toEqual({ raid: 0, drives: 4, pair: false, solid: null });
     expect(diskLayout(row({ disks: [disk(1, 960, 'SSD'), disk(1, 1920, 'nvme')] }))).toEqual({ raid: 0, drives: 2, pair: false, solid: 'SSD/NVMe' });
   });
 

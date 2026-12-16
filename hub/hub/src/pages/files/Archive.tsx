@@ -100,7 +100,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   }
 
   return (
-    <Drawer resizeKey="files-archive" overlayId="files-archive"
+    <Drawer resizeKey="files-archive" height="fit" overlayId="files-archive"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('look.title', { name: shownName })}
@@ -108,7 +108,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
       size="md"
       actions={<Button size="sm" variant="secondary" icon="download" iconEnd="external" isDisabled={!download} onPress={() => openLink(download)}>{tt('action.download')}</Button>}
       cancel={t('extract.close')}
-      {...(off ? { reason: off } : {})}
+      {...(off ? { reason: off, reasonIcon: 'warn' as const } : {})}
       primary={<Button variant="primary" icon="download" isDisabled={!!off} {...(off ? { disabledReason: off } : {})} onPress={onExtract}>{t('action.extract')}</Button>}
     >
       <div className={s.preview}>

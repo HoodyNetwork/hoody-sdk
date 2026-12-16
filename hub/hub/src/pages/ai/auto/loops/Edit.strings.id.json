@@ -1,4 +1,6 @@
 {
+  "f.limits": "Kapan berhenti",
+  "f.schedule": "Jadwal",
   "a.pause": "Jeda",
   "a.resume": "Lanjutkan",
   "a.runNow": "Jalankan sekarang",
@@ -37,7 +39,7 @@
   "replace.confirm": "Ganti loop",
   "new.title": "Loop baru",
   "new.subtitle": "Loop mengulang perintah dalam satu chat di {{computer}}.",
-  "new.chat": "Chat",
+  "new.chat": "Obrolan",
   "new.chatPick": "Pilih chat",
   "new.chatsLoading": "Membaca chat Anda...",
   "new.chatsFailed": "Gagal membaca chat Anda. Coba lagi.",

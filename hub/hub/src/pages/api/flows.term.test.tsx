@@ -3,7 +3,7 @@
 // | # | Web | Terminal |
 // |---|---|---|
 // | 1 | Search narrows the catalog (path, summary, id); a row opens its endpoint | `/` focuses the list's search, typing narrows it, Enter goes back to the list, Enter opens the row under the mark |
-// | 2 | Copy all copies the whole example; the language control shows another one | The same through the terminal's clipboard (OSC 52) and the radio row |
+// | 2 | Copy code copies the whole example; the language control shows another one | The same through the terminal's clipboard (OSC 52) and the radio row |
 // | 3 | A bookmark to an endpoint the catalog no longer has says so; "Back to the list" clears it | The same |
 //
 // Each check that something is absent has a positive check on the same frame first, so none passes on an empty page.
@@ -28,7 +28,7 @@ function press(p: PageSession, role: string, name: string): void {
 }
 
 test('80x24: / searches the catalog; Enter goes back to the list, Enter opens the endpoint under the mark', async () => {
-  s = await renderPage({ page: 'api', cols: 80, rows: 24 });
+  s = await renderPage({ page: 'api', path: '/api?view=endpoints', cols: 80, rows: 24 });
   let f = await s.settle();
   const total = Number(/(\d+) endpoints/.exec(f)?.[1] ?? Number.NaN);
   expect(total).toBeGreaterThan(2);
@@ -48,12 +48,12 @@ test('80x24: / searches the catalog; Enter goes back to the list, Enter opens th
   expect(s.failures).toEqual([]);
 }, 180_000);
 
-test('120x40: Copy all copies the whole cURL example; the language control shows the JavaScript one', async () => {
+test('120x40: Copy code copies the whole cURL example; the language control shows the JavaScript one', async () => {
   s = await renderPage({ page: 'api', cols: 120, rows: 40, path: '/api?op=api_listAuthTokens' });
   let f = await s.settle();
   expect(f).toContain('cURL example');
   const copied = copiesOf(s.renderer);
-  press(s, 'button', 'Copy all');
+  press(s, 'button', 'Copy code');
   await s.settle();
   expect(copied).toHaveLength(1);
   expect(copied[0]).toMatch(/^curl /);

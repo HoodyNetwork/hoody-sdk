@@ -15,6 +15,7 @@ vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<Record<st
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: { [id]: id }, status: 'ready', nav: { group: 'main', order: 0 } }) as unknown as PageManifest;
 const REALM = '6b00000000000000000000c3';
 const ONE = '6a00000000000000000000a1';
+const runningName = `box-one ${strings['top.computerTipRunning']}`;
 const base: ShellData = {
   realms: [{ id: REALM, name: 'Lab', color: 'blue' }],
   realmId: REALM,
@@ -45,20 +46,20 @@ function shown(el: HTMLElement): string[] {
 afterEach(cleanup);
 
 describe('phone context chip: the realm square with the computer, the realm named only without one', () => {
-  it('with a computer: the square, no realm name, the computer alone in the words and the name', () => {
+  it('with a computer: the square, no realm name, the computer and its running state in the name', () => {
     const chip = mount();
     expect(shown(chip)).toEqual(['box-one']);
     expect(chip.querySelector('[class*="realmDot"]')).not.toBeNull();
     expect(chip.querySelector('[class*="phoneRealm"]')).toBeNull();
     expect(chip.textContent).not.toContain('Lab');
-    expect(chip).toHaveAccessibleName(`box-one ${strings['top.context']}`);
+    expect(chip).toHaveAccessibleName(`${runningName} ${strings['top.context']}`);
   });
 
-  it('All realms or an unlisted realm with a computer: still the computer alone', () => {
+  it('All realms or an unlisted realm with a computer: still the computer and its state', () => {
     for (const realmId of ['all', '6b00000000000000000000ff', 'global']) {
       const chip = mount({ realmId });
       expect(shown(chip)).toEqual(['box-one']);
-      expect(chip).toHaveAccessibleName(`box-one ${strings['top.context']}`);
+      expect(chip).toHaveAccessibleName(`${runningName} ${strings['top.context']}`);
       cleanup();
     }
   });
@@ -66,12 +67,12 @@ describe('phone context chip: the realm square with the computer, the realm name
   it('while switching: the computer, then where it is going', () => {
     const chip = mount({ switchingTo: 'all' } as Partial<ShellData>);
     expect(shown(chip)).toEqual(['box-one']);
-    expect(chip).toHaveAccessibleName(`box-one ${strings['top.contextSwitching'].replace('{{realm}}', strings['top.realmAll'])}`);
+    expect(chip).toHaveAccessibleName(`${runningName} ${strings['top.contextSwitching'].replace('{{realm}}', strings['top.realmAll'])}`);
   });
 
   it('while switching to an unnamed realm: the computer, then the unnamed switching words', () => {
     const chip = mount({ switchingTo: '6b00000000000000000000ff' } as Partial<ShellData>);
-    expect(chip).toHaveAccessibleName(`box-one ${strings['top.contextSwitchingUnnamed']}`);
+    expect(chip).toHaveAccessibleName(`${runningName} ${strings['top.contextSwitchingUnnamed']}`);
   });
 
   it('no computer: the realm, once', () => {
@@ -80,9 +81,9 @@ describe('phone context chip: the realm square with the computer, the realm name
     expect(chip).toHaveAccessibleName(`Lab ${strings['top.context']}`);
   });
 
-  it('no realm listed and All realms: the computer alone', () => {
+  it('no realm listed and All realms: the computer and its state', () => {
     const chip = mount({ realms: [], realmId: 'all' });
     expect(shown(chip)).toEqual(['box-one']);
-    expect(chip).toHaveAccessibleName(`box-one ${strings['top.context']}`);
+    expect(chip).toHaveAccessibleName(`${runningName} ${strings['top.context']}`);
   });
 });

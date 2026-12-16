@@ -2,39 +2,39 @@
  Home                  │  Keys and tokens                                            [Use with your agent]   + New key
  Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
  Files                 │  own key, with an end date.
- Bots                  │   API keys 58 keys   SSH keys   Shared access 0 shares
- Board                 │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Demo                  │  i Keys that work in Personal.                                               [Show all realms]
- Vault                 │
-                       │  / Search                   Access ▾  State: Active ×  Ends ▾                                █
-On atlas ▾             │  50 keys · 1 expired  [↻ Refresh]  View options ▾                                            █
- Programs              │                                                                                              █
- Schedules             │    Name ↑                       Works in             Ends (UTC)       State                  █
- Scripts               │  ▌ backup-2                     All realms           No end date      ● Active              ⋯█
- Logs                  │    backup-3                     All realms           Dec 11, 2026     ● Active              ⋯█
- Tunnels               │    backup-5                     All realms           No end date      ● Active              ⋯█
- Notes                 │    backup-6                     All realms           No end date      ● Active              ⋯█
- AI                    │    backup-7                     All realms           Jan 8, 2027      ● Active              ⋯█
- VMs                   │    backup-8                     All realms           No end date      ● Active              ⋯█
-                       │    ci-2                         All realms           No end date      ● Active              ⋯█
-Account                │    ci-3                         All realms           No end date      ● Active              ⋯█
- Plans & Billing       │    ci-4                         All realms           No end date      ● Active              ⋯█
- Referrals             │    ci-5                         All realms           Dec 19, 2026     ● Active              ⋯█
-▌Keys and tokens       │    ci-6                         All realms           No end date      ● Active              ⋯█
- API                   │    ci-7                         All realms           No end date      ● Active              ⋯█
- Notifications      26 │    ci-8                         All realms           No end date      ● Active              ⋯█
- Account               │    ci-9                         All realms           Jan 16, 2027     ● Active              ⋯█
-                       │    ci-deploy                    Personal             Jan 20, 2027     ● Active              ⋯█
- + Rent servers        │    docs-2                       All realms           No end date      ● Active              ⋯█
- Guide                 │    docs-3                       All realms           No end date      ● Active              ⋯█
- Support               │    docs-4                       All realms           Dec 15, 2026     ● Active              ⋯█
-                       │    docs-5                       All realms           No end date      ● Active              ⋯█
-                       │    docs-6                       All realms           No end date      ● Active              ⋯
-                       │    docs-8                       All realms           Jan 12, 2027     ● Active              ⋯
-                       │    docs-9                       All realms           No end date      ● Active              ⋯
-                       │    edge-2                       All realms           Nov 29, 2026     ● Active              ⋯
-                       │    edge-3                       All realms           No end date      ● Active              ⋯
-                       │    edge-4                       All realms           No end date      ● Active              ⋯
-                       │  1–25 of 50 ‹ ›
-                       │
+ Bots                  │
+ Email               3 │   API keys 58 keys   SSH keys   Shared access 0 shares
+ Domains               │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Access ▾  State: Active ×  Ends ▾                                █
+ Vault                 │  50 keys  [↻ Refresh]  View options ▾                                                        █
+                       │  Keys that work in Personal. Show all realms                                                 █
+On atlas ▾             │                                                                                              █
+ Programs              │    Name ↑                                  Works in        Ends             State            █
+ Schedules             │  ▌ B backup-2                              All realms      No end date      ● Active       ⋯██
+ Scripts               │      Full · Can make keys                                                                   ██
+ Logs                  │    B backup-3                              All realms      Dec 11, 2026     ● Active       ⋯██
+ Tunnels               │      Full · Can make keys                                                                   ██
+ Notes                 │    B backup-5                              All realms      No end date      ● Active       ⋯██
+ AI                    │      Full · Can make keys                                                                   ██
+ VMs                   │    B backup-6                              All realms      No end date      ● Active       ⋯██
+                       │      Full · Can make keys                                                                   ██
+                       │    B backup-7                              All realms      Jan 8, 2027      ● Active       ⋯██
+                       │      Full · Can make keys                                                                   ██
+                       │    B backup-8                              All realms      No end date      ● Active       ⋯██
+                       │      Full · Can make keys                                                                   █
+                       │    C ci-2                                  All realms      No end date      ● Active       ⋯█
+Account                │      Full · Can make keys                                                                   █
+ Plans & Billing       │    C ci-3                                  All realms      No end date      ● Active       ⋯█
+ Referrals             │      Full · Can make keys                                                                   █
+▌Keys and tokens       │    C ci-4                                  All realms      No end date      ● Active       ⋯█
+ API                   │      Full · Can make keys                                                                   █
+ Notifications      26 │    C ci-5                                  All realms      Dec 19, 2026     ● Active       ⋯█
+ Account               │      Full · Can make keys                                                                   █
+                       │    C ci-6                                  All realms      No end date      ● Active       ⋯█
+ + Rent servers        │      Full · Can make keys                                                                   █
+ Guide                 │    C ci-7                                  All realms      No end date      ● Active       ⋯█
+ Support             2 │      Full · Can make keys                                                                   █
+                       │    C ci-8                                  All realms      No end date      ● Active       ⋯█
+hub.example.test       │      Full · Can make keys                                                                   █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

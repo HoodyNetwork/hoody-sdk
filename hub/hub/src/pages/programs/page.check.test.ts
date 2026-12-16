@@ -47,7 +47,8 @@ describe('programs: Check tells core what it proved', () => {
     await check();
     await waitFor(() => expect(webOp()?.status).toBe('failed'));
     expect(data.discardPress).toHaveBeenCalledWith(expect.objectContaining({ id: '1', kind: 'prog', action: 'restart' }), hold);
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['op.dismiss'] }))[0] as HTMLElement);
+    const det = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+    await userEvent.click(within(det).getByRole('button', { name: 'Hide this note' }));
     await waitFor(() => expect(webOp()).toBeUndefined());
     await userEvent.click((await screen.findAllByRole('button', { name: 'Restart web' }))[0] as HTMLElement);
     await waitFor(() => expect(webOp()?.status).toBe('unknown'));

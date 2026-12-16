@@ -86,7 +86,14 @@ export default [
     path: '?sheet=lock-set&section=passcode',
     scrolled: true,
     keys: LOCK_SET,
-    act: [...LOCK_ON, { click: 'css=[data-section="passcode"] >> role=button[name="Change"]' }, { fill: 'Enter your current passcode', text: '999999x' }, { click: 'role=dialog >> role=button[name="Save"]' }, { waitFor: 'Wrong passcode.' }],
+    act: [
+      ...LOCK_ON,
+      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'role=menuitem[name="Change"]' },
+      { fill: 'Enter your current passcode', text: '999999x' },
+      { click: 'role=dialog >> role=button[name="Save"]' },
+      { waitFor: 'Wrong passcode.' },
+    ],
     waitForText: 'Type it again',
   },
   {
@@ -96,7 +103,8 @@ export default [
     keys: LOCK_SET,
     act: [
       ...LOCK_ON,
-      { click: 'css=[data-section="passcode"] >> role=button[name="Change"]' },
+      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'role=menuitem[name="Change"]' },
       { fill: 'Enter your current passcode', text: '999999x' },
       { fill: 'New passcode (optional)', text: '730215' },
       { fill: 'Type it again', text: '730215' },
@@ -110,7 +118,12 @@ export default [
     path: '?sheet=lock-set&section=passcode',
     scrolled: true,
     keys: LOCK_SET,
-    act: [...LOCK_ON, { click: 'css=[data-section="passcode"] >> role=button[name="Remove"]' }, { waitFor: 'The Hub stops locking on this browser.' }],
+    act: [
+      ...LOCK_ON,
+      { click: 'css=[data-section="passcode"] >> role=button[name="More passcode actions"]' },
+      { click: 'role=menuitem[name="Remove"]' },
+      { waitFor: 'The Hub stops locking on this browser.' },
+    ],
     waitForText: 'Type it again',
   },
   // An account with no password (a GitHub or Google sign-up, for one): the row offers the mail whose link sets one, then says where

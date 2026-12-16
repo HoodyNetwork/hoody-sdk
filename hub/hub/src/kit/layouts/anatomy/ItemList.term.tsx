@@ -57,6 +57,7 @@ function Row(p: ItemProps) {
   );
 }
 
+/** Terminal ItemList — render short keyed rows with independent actions and optional nested details. */
 export const ItemList: typeof Web.ItemList = ({ label, items }) => (
   <Box dir="column" shrink={0} gap={0} sem={{ role: 'list', name: label }}>
     {items.map((i) => <Row key={i.id} {...i} />)}

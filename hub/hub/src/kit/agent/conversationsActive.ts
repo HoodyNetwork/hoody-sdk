@@ -5,7 +5,7 @@
 // surface that holds one still cannot send around the prerequisites (journal, recovery, attachment lease, approver lease).
 // A page that only reads keeps using `useConversation`. Engine-free: nothing here imports ask/.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useCore } from '@core';
+import { useCore, type agent } from '@core';
 import type { ShownComputer } from './conversations';
 import { convKey, type ActiveSource, type ConvRef } from './source';
 
@@ -24,10 +24,15 @@ export interface StartOpts {
   model?: string;
   /** Claude Code runs the chat: its model spec, or '' for Claude Code's own default. */
   claude?: { model: string };
+  /** Antigravity runs the chat: its model spec (`antigravity/<id>`), or '' for Antigravity's own default, and how hard it thinks
+   *  (one of the efforts the computer's agent lists for it; absent: Antigravity's own default). Never beside `claude`. */
+  antigravity?: { model: string; effort?: agent.AgyEffort };
   /** An absolute folder on the computer; absent: the home folder. */
   cwd?: string;
   /** Strict approvals; false: Default. */
   strict: boolean;
+  /** Automatic review on for this chat (its own setting); absent: the chat agent's own setting applies. */
+  autoReview?: true;
   /** Leaves Approve automatically Off for this start only (New workflow's start, so its save card shows). The person can turn it On
    *  in the Agent panel (the chat page has no switch); the next start gets the choice from before this one back, not the default. */
   askFirst?: true;

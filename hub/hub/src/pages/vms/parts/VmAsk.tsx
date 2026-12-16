@@ -30,14 +30,17 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
         tone="danger"
         title={t('power.ask.forceStop.title', say)}
         body={t('power.ask.forceStop.body', say)}
+        confirmIcon="stop"
         confirmLabel={t('power.forceStop')}
       />
       <ConfirmDialog
         {...shared}
         overlayId="vms-ask-reset"
         isOpen={a?.op === 'reset'}
+        tone="danger"
         title={t('power.ask.reset.title', say)}
         body={t('power.ask.reset.body', say)}
+        confirmIcon="reload"
         confirmLabel={t('power.reset')}
       />
       <ConfirmDialog
@@ -47,6 +50,7 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
         tone="danger"
         title={t('delete.remove.title', say)}
         body={t('delete.remove.body', say)}
+        confirmIcon="trash"
         confirmLabel={t('delete.remove.go')}
       />
       <DangerConfirm
@@ -55,7 +59,9 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
         isOpen={a?.op === 'delete' && !remove}
         title={t('delete.ask.title', say)}
         body={t('delete.ask.body', say)}
+        consequenceIcons={['database', 'clock', 'warn']}
         consequences={[t('delete.ask.disk'), t('delete.ask.snapshots'), t('delete.ask.undo')]}
+        confirmIcon="trash"
         confirmLabel={t('delete.ask.go')}
         confirmText={vm}
       />

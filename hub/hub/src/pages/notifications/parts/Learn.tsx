@@ -1,8 +1,8 @@
 // "Get notified": what you get notified about, where you see it, browser alerts and phones. A SettingsPage so
 // the four sections share the section rail; #kinds / #where / #browser / #phone deep-link (the hints on other
 // pages and the bell point here). The browser card owns the permission state machine.
-import { SECTIONS, isSectionId } from '@core';
-import { FaqLink, Icon, SettingGroup, SettingRow, SettingsPage, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
+import { SECTIONS, hostEnv, isSectionId } from '@core';
+import { FaqLink, Heading, Icon, ItemList, Row, RowNote, SettingsPage, Stack, StatusPill, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
 import { useEffect, useRef } from 'react';
 import { useAccountId, useBrowserOverride, useUnreadCount } from '../data';
 import { pageFaq } from '../faq';
@@ -35,24 +35,35 @@ const kindRows = (t: Translate<typeof strings>) => ({
 });
 
 /** One way a notice reaches you: its name, one line, and a link to the answer that explains it. */
-function Way({ icon, title, line, item, more }: { icon: IconName; title: string; line: string; item: FaqItem; more: string }) {
+function Way({ icon, title, line, item, more, web }: { icon: IconName; title: string; line: string; item: FaqItem; more: string; web: boolean }) {
+  if (!web) {
+    return (
+      <Stack gap={1}>
+        <Row gap={2} align="center">
+          <Icon name={icon} size="sm" />
+          <Heading>{title}</Heading>
+        </Row>
+        <RowNote>{line}</RowNote>
+        <FaqLink item={item}>{more}</FaqLink>
+      </Stack>
+    );
+  }
   return (
     <div className={s.way}>
       <div className={s.wayTitle}>
         <Icon name={icon} size="sm" /> {title}
       </div>
-      <p>{line}</p>
-      <p className={s.help}>
-        <FaqLink item={item}>{more}</FaqLink>
-      </p>
+      <RowNote>{line}</RowNote>
+      <FaqLink item={item}>{more}</FaqLink>
     </div>
   );
 }
 
+/** The "Get notified" tab of the notifications page. */
 export function Learn() {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   const unread = useTabUnread(useUnreadCount());
-  // Inbox | Get notified: the layout's view switch, under the header (the Inbox draws the same tabs in its toolbar)
   const views = usePageViews('learn', unread);
   const account = useAccountId();
   const { loading, override } = useBrowserOverride();
@@ -75,38 +86,71 @@ export function Learn() {
       title: t('h.kinds.h'),
       description: t('h.kinds.lead'),
       content: (
-        <>
-          {/* One group per kind of notice: each row is the event and where it goes (the Hub, or the Hub and email). */}
-          {GROUPS.map((g) => (
-            <SettingGroup key={g.id} title={t(`h.group.${g.id}`)}>
-              {g.items.map((item) => {
-                const row = kinds[item];
-                return (
-                  <SettingRow key={item} label={row.label} data-kind-row={item}>
-                    {t(g.mail.includes(item) ? 'h.goes.hubEmail' : 'h.goes.hub')}
-                  </SettingRow>
-                );
-              })}
-            </SettingGroup>
-          ))}
-          <p className={s.help}>
-            <FaqLink item={byId.kinds}>{t('h.kinds.more')}</FaqLink>
-          </p>
-        </>
+        <Stack gap={4}>
+          {/* One group per kind of notice: body-weight sentence with dot+word channel meta on the right. */}
+          {GROUPS.map(({ id, items: groupItems, mail }) => {
+            const headId = `kinds-${id}`;
+            if (!web) {
+              return (
+                <Stack key={id} gap={2}>
+                  <Heading id={headId}>{t(`h.group.${id}`)}</Heading>
+                  <ItemList
+                    label={t(`h.group.${id}`)}
+                    items={groupItems.map((item) => {
+                      const alsoEmail = mail.includes(item);
+                      return {
+                        id: item,
+                        title: kinds[item].label,
+                        status: { tone: alsoEmail ? 'ok' : 'neutral', label: t(alsoEmail ? 'h.goes.hubEmail' : 'h.goes.hub') },
+                      };
+                    })}
+                  />
+                </Stack>
+              );
+            }
+            return (
+              <div key={id} role="group" aria-labelledby={headId} className={s.kindGroup}>
+                <Heading id={headId}>
+                  {t(`h.group.${id}`)}
+                </Heading>
+                <ul className={s.kindList}>
+                  {groupItems.map((item) => {
+                    const row = kinds[item];
+                    const alsoEmail = mail.includes(item);
+                    return (
+                      <li key={item} className={s.kindRow} data-kind-row={item}>
+                        <bdi>{row.label}</bdi>
+                        <StatusPill tone={alsoEmail ? 'ok' : 'neutral'} dot>
+                          {t(alsoEmail ? 'h.goes.hubEmail' : 'h.goes.hub')}
+                        </StatusPill>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+          <FaqLink item={byId.kinds}>{t('h.kinds.more')}</FaqLink>
+        </Stack>
       ),
     },
     {
       id: 'where',
       title: t('h.where.h'),
-      content: (
-        <>
-          <div className={s.ways}>
-            <Way icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
-            <Way icon="board" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
-            <Way icon="browser" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
-            <Way icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
-          </div>
-        </>
+      content: web ? (
+        <div className={s.ways}>
+          <Way web icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
+          <Way web icon="board" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
+          <Way web icon="browser" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
+          <Way web icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
+        </div>
+      ) : (
+        <Stack gap={3}>
+          <Way web={false} icon="bell" title={t('h.where.bell.h')} line={t('h.where.bell.short')} item={byId.bellInbox} more={t('h.where.bell.more')} />
+          <Way web={false} icon="board" title={t('h.where.inbox.h')} line={t('h.where.inbox.short')} item={byId.bellInbox} more={t('h.where.inbox.more')} />
+          <Way web={false} icon="browser" title={t('h.where.browser.h')} line={t('h.where.browser.short')} item={byId.browser} more={t('h.where.browser.more')} />
+          <Way web={false} icon="mail" title={t('h.where.email.h')} line={t('h.where.email.short')} item={byId.email} more={t('h.where.email.more')} />
+        </Stack>
       ),
     },
     {
@@ -124,13 +168,14 @@ export function Learn() {
       id: 'phone',
       title: t('h.phone.h'),
       content: (
-        <div className={s.prose}>
-          <p>{t('h.phone.open')}</p>
-          <p>{t('h.phone.alerts')}</p>
-          <p className={s.help}>
-            <FaqLink item={byId.iphone}>{t('h.phone.ios.h')}</FaqLink> · <FaqLink item={byId.android}>{t('h.phone.android.h')}</FaqLink>
-          </p>
-        </div>
+        <Stack gap={2}>
+          <RowNote>{t('h.phone.open')}</RowNote>
+          <RowNote>{t('h.phone.alerts')}</RowNote>
+          <Row gap={2} wrap>
+            <FaqLink item={byId.iphone}>{t('h.phone.ios.h')}</FaqLink>
+            <FaqLink item={byId.android}>{t('h.phone.android.h')}</FaqLink>
+          </Row>
+        </Stack>
       ),
     },
   ];

@@ -3,19 +3,26 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Vault                 │  ── Storage ───────────────────────────────────────────────────────  + Make the disk bigger  ─
-                       │  The VM's disk, its disc drives and its shared folder.
-On atlas ▾             │  Size  64 GB
- Programs              │    Drive            Disc
- Schedules             │    Drive 1          /var/lib/hoody-vm/isos/win11.iso                           [Change disc] ⋯
- Scripts               │    Drive 2          /usr/share/virtio-win/virtio-win.iso                       [Change disc] ⋯
- Logs                  │    Drive 3          Empty                                                      [Insert a disc]
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
+ Board                 │  ── Storage ─────────────────────────────────────────────────────── [+ Make the disk bigger] ─
+ Demo                  │  The VM's disk, its disc drives and its shared folder.
+ Vault                 │  Size                                    64 GB
+                       │  ─────────────────────────────────────────────
+On atlas ▾             │  Drive 1 · /var/lib/hoody-vm/isos/win11.iso                                                [⋯]
+ Programs              │  Drive 2 · /usr/share/virtio-win/virtio-win.iso                                            [⋯]
+ Schedules             │  Drive 3 · Empty                                                                           [⋯]
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

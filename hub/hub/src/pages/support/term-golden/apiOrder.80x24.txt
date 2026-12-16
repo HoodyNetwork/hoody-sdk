@@ -3,11 +3,11 @@
  Ask us about anything in Hoody. We answer here, in writing.
  / Search subjects      Filters ▾
  3 loaded, more to load  [↻ Refresh]  View options ▾
-   Subject                             Status                 Last message
- ▌   A ticket with many messages       ◷ Waiting for support  9 days ago
-     How do I add a domain?            · Closed               9 days ago
-   • Computer will not start after r…  ! Waiting for you      9 days ago
-                                                                   [Load more]
+   Subject                               Last message  Status
+ ▌   A ticket with many messages           9 days ago  ◷ Waiting for support
+     How do I add a domain?                9 days ago  · Closed
+  •• Computer will not start after r…      9 days ago  ! Waiting for you
+                                                                    [Load more]
 
  Questions
  ▸ What should I never put in a ticket?

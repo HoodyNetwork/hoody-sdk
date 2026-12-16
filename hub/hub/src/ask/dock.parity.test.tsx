@@ -157,7 +157,7 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     const L = gatedLeases();
     render(<Dock eng={eng} deps={L.deps} />);
     const allow = await screen.findByRole('button', { name: /Allow once/ });
-    // The dock's source took the attachment hold for the dock's own session (one POST), and until it lands the card says why it waits.
+    // The card explains the wait while the dock source claims its own session's attachment hold in one POST.
     await vi.waitFor(() => expect(L.calls).toEqual(['acquire ' + sid]), { timeout: 5000 });
     expect((allow as HTMLButtonElement).disabled, 'Allow enabled before the hold landed').toBe(true);
     expect(log()!.textContent).toMatch(/not ready yet/);

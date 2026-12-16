@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                        ◆ Personal ▾  All computers ▾  [A]  ^K · ?
  Tunnels
- Laptops connected to a computer, and what each one shares with it.
+ See which devices are connected to your Hoody computer and what they
+ share.
  · Pick a computer
    Tunnels show what is connected to one computer. Pick one in the top bar.
    [Pick a computer]
-
 
 
 

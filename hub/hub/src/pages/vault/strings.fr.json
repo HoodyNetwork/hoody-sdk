@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Enregistrer dans {{partition}}",
+  "edit.protection": "Protection de la valeur",
   "title": "Coffre-fort",
   "nav": "Coffre-fort",
   "subtitle": "Vos outils et agents lisent ces valeurs par leur nom : jetons, mots de passe, paramètres. La liste affiche uniquement les noms.",
@@ -22,11 +24,13 @@
   "stats.size": "Taille",
   "stats.used": "Stockage du compte",
   "stats.usedDetail": "sur {{limit}} MB",
+  "stats.usedValue": "{{percent}} % {{detail}}",
   "col.name": "Nom",
   "col.lock": "Chiffré",
   "col.kind": "Catégorie",
   "col.size": "Taille",
   "col.updated": "Mis à jour",
+  "col.updatedInline": "mis à jour",
   "lock.yes": "Chiffré",
   "lock.no": "Non indiqué",
   "lock.noLong": "Chiffrement non indiqué",
@@ -384,5 +388,13 @@
   "import.sum.notSent_many": "{{count}} non envoyées",
   "import.sum.notSent_other": "{{count}} non envoyées",
   "import.report": "L’import dans {{partition}} s’est arrêté avant la fin : {{summary}}.",
-  "import.reportUnread": "L’import dans {{partition}} a atteint la dernière entrée, mais la relecture du résultat a échoué. Aucun enregistrement n’est donc confirmé : {{summary}}."
+  "import.reportUnread": "L’import dans {{partition}} a atteint la dernière entrée, mais la relecture du résultat a échoué. Aucun enregistrement n’est donc confirmé : {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Utilisé par Hoody · lecture seule",
+  "edit.plain": "En clair",
+  "edit.plainDesc": "Stocké tel que saisi, lisible par vos outils et vos agents.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Revérifier",
+  "hold.checking": "Vérification…",
+  "hold.stopTracking": "Arrêter le suivi"
 }

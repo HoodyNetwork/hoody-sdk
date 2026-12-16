@@ -80,7 +80,7 @@ describe('the Chat apps tab', () => {
   it('a paused Bot says so and offers Resume all', async () => {
     await tab('channelsPaused');
     expect(await screen.findByRole('button', { name: strings['chan.resumeAll'] })).toBeInTheDocument();
-    expect(screen.getByText(strings['chan.pausedAll'])).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(strings['apps.meta.appsPaused_other'].replace('{{count}}', '3')))).toBeInTheDocument();
   });
 
   /** Every app's Needs you cell says Nothing and no row offers a fix (owner, privacy, requested groups, webhook...). */

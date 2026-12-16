@@ -126,6 +126,7 @@ describe('account: security history', () => {
     const sec = await section('history');
     expect(await within(sec).findByText(S['h.leadAll'], undefined, SLOW)).toBeInTheDocument();
     expect(within(sec).queryByText(S['h.lead'])).toBeNull();
+    await userEvent.click(await within(sec).findByRole('button', { name: 'Show more' }, SLOW));
     const refused = await within(sec).findAllByText(S['h.e.login_failed'], undefined, SLOW);
     expect(refused.length).toBeGreaterThan(0);
     for (const cell of [...refused, ...within(sec).getAllByText(S['h.e.otp_verify_failed'])]) {

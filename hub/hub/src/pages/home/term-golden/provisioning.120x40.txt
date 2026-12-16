@@ -3,38 +3,38 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │
- Board                 │
- Demo                  │
- Vault                 │  · You have no computers yet
-                       │    A computer runs your programs, files and Bots. Get one to start.
-On this computer       │
- Programs              │     Get a computer
- Schedules             │
- Scripts               │
- Logs                  │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
- Tunnels               │    Chief · atlas     ◆ Waiting for you [Review] $42.50
- Notes                 │    Support · atlas                    i Working Wallet balance
- AI                    │    Digest · atlas          i 2 messages waiting
- VMs                   │    Ledger · cinder                     ! Paused SERVERS
-                       │    Scout · cinder                        · Idle   fra-7    Unpaid since Oct 20, 2026 ✗ On hold
-Account                │                                                 ✓ n12                      Renews Nov 22, 2026
- Plans & Billing       │                                                 ✓ Singapore M
- Referrals             │                                                   Runs until Dec 5, 2026, then stops
- Keys and tokens       │
- API                   │  ── Notifications ──────────────── View all › ─ ── Your realms ───────────────────────────────
- Notifications      26 │  ✗ Computer atlas stopped           19 days ago Each realm is a separate space. Pick one to
- Account               │  ✓ Payment received for borealis    19 days ago see only its computers.
-                       │  ! Server cedar rental ends in 3 days            □ All realms                         Showing
- + Rent servers        │    19 days ago                                   ■ Personal                       3 computers
- Guide                 │  ✓ Computer dune is running         19 days ago  ■ Acme client                    3 computers
- Support               │  Mark all read                                   ■ Lab                            2 computers
+ Email               3 │  · You have no computers yet
+ Domains               │    A computer runs your programs, files and Bots.
+ Board                 │    Get one to start.
+ Demo                  │     Get a computer
+ Vault                 │
+                       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
+On this computer       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+ Programs              │    Support · atlas                    ✓ Working Wallet balance
+ Schedules             │    Digest · atlas          i 2 messages waiting
+ Scripts               │    Ledger · cinder                     ! Paused Servers
+ Logs                  │    Scout · cinder                        · Idle   fra-7                              ✗ On hold
+ Tunnels               │                                                 ✓ n12                        Renews in 11 days
+ Notes                 │                                                 ✓ Singapore M                  Ends in 24 days
+ AI                    │
+ VMs                   │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
+                       │  ✗ Computer atlas stopped           19 days ago 3
+                       │  ✓ Payment received for borealis    19 days ago unread
+                       │  ! Server cedar rental ends in 3 days           12 of 100
+                       │    19 days ago                                  sent today
+                       │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
+                       │  Mark all read                                  [Write an email]  [New throwaway address]
+Account                │
+ Plans & Billing       │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
+ Referrals             │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
+ Keys and tokens       │  see only its computers.                        ?       Show this list
+ API                   │   □ All realms                         Showing  [       Expand or collapse the sidebar
+ Notifications      26 │   ■ Personal                       3 computers  g c     Computers
+ Account               │   ■ Acme client                    3 computers  c       Customize this page
+                       │   ■ Lab                            2 computers
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │  ── Shortcuts ──────────────────────────────────────────────────────────────── All shortcuts ─
-                       │  Ctrl+K  Search or jump to anything
-                       │  ?       Show this list
-                       │  [       Expand or collapse the sidebar
-                       │  g c     Computers
-                       │  c       Customize this page
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

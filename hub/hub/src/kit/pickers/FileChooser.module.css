@@ -26,16 +26,21 @@
   --fc-list-h: min(44vh, 360px);
 
   display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr);
   gap: var(--sp-3) var(--sp-4);
   align-items: start;
   min-width: 0;
 }
 
+/* Reserve space for limits before the first file appears in the tray. */
+.grid[data-mode=files] {
+  --fc-list-h: clamp(12rem, 31vh, 18rem);
+}
+
 .withPreview {
   --fc-cols: minmax(0, 1fr) 72px;
 
-  grid-template-columns: 156px minmax(0, 1fr) 232px;
+  grid-template-columns: 190px minmax(0, 1fr) 198px;
 }
 
 /* With the preview beside it the list keeps name and size; the time is in the preview. */
@@ -45,6 +50,8 @@
 
 .side {
   display: flex;
+  padding-inline-end: var(--sp-4);
+  border-inline-end: var(--bw) solid var(--hx-line);
   flex-direction: column;
   gap: var(--sp-3);
   min-width: 0;
@@ -61,9 +68,7 @@
   align-items: center;
   min-height: var(--ctl-h-sm);
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-group);
 }
 
 .sideLink {
@@ -97,10 +102,8 @@
 }
 
 .sideText {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .main {
@@ -201,9 +204,7 @@
   border: 0;
   background: none;
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
   cursor: pointer;
   outline: none;
 }
@@ -260,8 +261,18 @@
 
 .row[data-current],
 .row[data-chosen] {
+  position: relative;
   background: var(--hx-selected);
-  box-shadow: inset var(--bw-2) 0 0 var(--hx-selected-bar);
+}
+
+.row[data-current]::before,
+.row[data-chosen]::before {
+  position: absolute;
+  content: '';
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--section-bar-w);
+  background: var(--hx-selected-bar);
 }
 
 .row[data-disabled] .rowName,
@@ -328,8 +339,10 @@
 }
 
 .under {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--hx-table-head-bg);
   color: var(--hx-muted);
-  font-size: var(--fs-sm);
+  font: var(--t-small);
 }
 
 .preview {
@@ -375,7 +388,9 @@
 
 .trayCount {
   color: var(--hx-muted);
-  font-size: var(--fs-sm);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: auto;
 }
 
 /* Narrow: one column. The side column is one row (computer, places), the preview goes under the list. */

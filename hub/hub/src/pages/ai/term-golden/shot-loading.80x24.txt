@@ -2,12 +2,12 @@
   Chats   Agents   Automations   Knowledge  ▌Settings
  ▌Models & keys   Connections & MCP   Rules & hooks
  Models & keys                                            + Connect an account
-  Default model   Accounts   Claude Code   Hoody AI allowance   Spending    2 ›
+  Default model   Accounts   Claude Code   Antigravity    4 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
  The model your AI helper and your Bots use unless told otherwise.            █
  ◷ Loading…                                                                   █
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
+ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             ▀
  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
  ── Accounts ─────────────────────────────────────────────────────────────────
  The AI providers this computer can use, and how each one connects.

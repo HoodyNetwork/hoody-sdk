@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $15.00  Low · 1 server on hold unpaid  [+ Add funds]
- Upgrade a server, rent a whole machine, and see what you pay.
+ ≡  ▐━┓ HOODY  Plans & Billing             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Plans   Bare metal   Wallet & usage
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
  ‹ Plans & Billing  Esc
  AMD EPYC 7502P                                                               █
- Tokyo, Saxony, Japan · instant delivery*                                     █
+ Tokyo, Japan · instant delivery*                                             █
+                                                                              ▀
 
-
- Your order
+ Choose a rental period
  Term
- (•) $228 for 30 days
- ( ) $499 for 90 days
-
+ (•) $228 for 30 days                                             $179 / month
+ ( ) $499 for 90 days                                $166.33 / month  Save 7%
  Rental                                                                   $179
  One-time setup                                                            $49
  ─────────────────────────────────────────────────────────────────────────────
+ Total first payment                                                      $228
+ Monthly rates compare 30 days of rental. You pay for the full term up front.
+ Setup is a one-time fee. A renewal covers the rental only.
+ Left in stock                                                               1
  ──────────────────────────────────────────────────────────────────────────────
- ! You're $213 short
+ $228 for 30 days                                           ! You're $213 short
                                                 [Add funds]   Rent this server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

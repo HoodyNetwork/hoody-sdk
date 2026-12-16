@@ -30,11 +30,12 @@ function media(css: string, query: string, has?: string): string {
 describe('DataTable state looks', () => {
   it('a disabled menu item reads unavailable, and a focused one keeps that look', () => {
     const all = rules(table);
-    const off = all.findIndex((r) => r.sel.split(',').some((s) => s.trim() === '.menuItem[data-disabled]') && /color:\s*var\(--pop-off\)/.test(r.body));
+    const off = all.findIndex((r) => r.sel.split(',').some((s) => s.trim() === '.menuItem[data-disabled]') && /color:\s*var\(--hx-ink\)/.test(r.body));
     const focused = all.findIndex((r) => r.sel === '.menuItem[data-focused]');
-    expect(off, 'a .menuItem[data-disabled] rule in --pop-off').toBeGreaterThan(-1);
+    expect(all.some((r) => r.sel === '.menuItem[data-disabled]' && /opacity:\s*var\(--ctl-off-opacity\)/.test(r.body))).toBe(true);
+    expect(off, 'a .menuItem[data-disabled] rule in the shared ink').toBeGreaterThan(-1);
     expect(off, 'written after the focused rule').toBeGreaterThan(focused);
-    expect(all.some((r) => /\.menuItem\[data-disabled\] \.menuCheck/.test(r.sel) && /color:\s*var\(--pop-off\)/.test(r.body)), 'its check mark too').toBe(true);
+    expect(all.some((r) => /\.menuItem\[data-disabled\] \.menuCheck/.test(r.sel) && /color:\s*var\(--hx-ink\)/.test(r.body)), 'its check mark too').toBe(true);
   });
 
   it('the dead action-column classes are gone', () => {

@@ -7,7 +7,7 @@
 // warning shown to core's removeLocalData; every answer but 'started' removed nothing and says why: other tabs open,
 // a payment not settled, the stores it could not check (named), or a warning that changed. 'started' signs out and
 // wipes (the page then leaves); the dialog never says the data was removed.
-import { Button, Checkbox, ConfirmDialog, HeldFromLink, OutcomeBanner, SettingRow, StatusLine, useStrings } from '@kit';
+import { Button, Checkbox, ConfirmDialog, HeldFromLink, OutcomeBanner, RowNote, SettingRow, StatusLine, followPageLink, useGo, usePageLink, useStrings } from '@kit';
 import { pageFaq } from '../faq';
 import type { LocalWipe, LocalWipeWarning, WipeCheck } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,14 +21,20 @@ const PAGES = ['account', 'ai', 'apps', 'billing', 'board', 'bots', 'computers',
 type KnownPage = (typeof PAGES)[number];
 const known = (p: string | null): p is KnownPage => p !== null && (PAGES as readonly string[]).includes(p);
 
+/** Setting row that opens the Remove all local data confirmation dialog. */
 export function WipeRow({ onOpen }: { onOpen: () => void }) {
   const t = useStrings(strings);
   return (
-    <SettingRow label={t('w.title')} help={t('w.help')}>
-      <Button size="sm" tone="danger" onPress={onOpen}>
-        {t('w.open')}
-      </Button>
-    </SettingRow>
+    <SettingRow
+      label={t('w.title')}
+      help={t('w.help')}
+      tone="danger"
+      actions={
+        <Button size="sm" tone="danger" onPress={onOpen}>
+          {t('w.open')}
+        </Button>
+      }
+    />
   );
 }
 
@@ -47,8 +53,11 @@ export function wipeReason(w: LocalWipeWarning | null, paymentsOpen: boolean, co
 
 type Note = Exclude<LocalWipe, { kind: 'started' }>;
 
+/** Fail-closed confirmation dialog to remove all local Hub data from this browser. */
 export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useStrings(strings);
+  const go = useGo();
+  const billingLink = usePageLink('billing');
   const wipe = useLocalWipe(open);
   // The warning the person is looking at: it follows the live one while nothing runs, frozen while a press runs.
   const [busy, setBusy] = useState(false);
@@ -100,16 +109,16 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
     setNote(r);
   };
 
-  const billing = (
-    <HeldFromLink page="billing" fallback={t('w.billing')}>
+  const billing = billingLink ? (
+    <Button size="sm" onPress={() => followPageLink(billingLink, go)}>
       {t('w.billing')}
-    </HeldFromLink>
-  );
+    </Button>
+  ) : undefined;
   const checks = (what: readonly WipeCheck[]) => what.map((c) => t(`w.check.${c}`)).join(', ');
   const noteBody = (n: Note) => {
     switch (n.kind) {
-      case 'tabs': return <><strong>{t('w.tabs')}</strong> {t('w.tabsLead')}</>;
-      case 'payments': return <>{t('w.payHeld')} {billing}</>;
+      case 'tabs': return `${t('w.tabs')} ${t('w.tabsLead')}`;
+      case 'payments': return t('w.payHeld');
       case 'unchecked': return t('w.unchecked', { what: checks(n.what) });
       // Only a terminal answers it (core KeyValueStore.cannotDelete): web storage can always remove its keys.
       case 'store': return t(n.why === 'busy' ? 'w.storeBusy' : 'w.storeFailed');
@@ -133,12 +142,14 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
       title={t('w.confirmTitle')}
       tone="danger"
       confirmLabel={t('w.confirm')}
+      confirmIcon="trash"
       onConfirm={() => void confirm()}
       busy={busy}
       confirmDisabled={!w || paymentsOpen || (count > 0 && !ticked)}
-      body={<p>{t('w.bodyShort')}</p>}
+      body={t('w.bodyShort')}
       // What the person must know before confirming stays in the dialog; the full answer is the page FAQ's (the
       // dialog's own faq link, which the kit puts right after the body, before the consequences).
+      consequenceIcons={w && (w.running ?? 0) > 0 ? ['computer', 'clock', 'logout'] : ['computer', 'logout']}
       consequences={[
         t('w.oneTab'),
         ...(w && (w.running ?? 0) > 0 ? [t('w.running', { count: w.running ?? 0 })] : []),
@@ -155,6 +166,7 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
             // noDetails: core answered a local verdict (other tabs, payments, stores it could not check, a changed
             // warning); no server answer exists to show.
             body={noteBody(note)}
+            actions={note.kind === 'payments' ? billing : undefined}
           />
         </div>
       )}
@@ -165,13 +177,14 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
             // Its own title: nothing was tried yet, so the kit's "This didn't go through" would contradict the body.
             title={t('w.payTitle')}
             // noDetails: a local reading of this browser's saved payments; no server answer exists to show.
-            body={<>{t(w.payments === 'held' ? 'w.payHeld' : 'w.payUnreadable')} {billing}</>}
+            body={t(w.payments === 'held' ? 'w.payHeld' : 'w.payUnreadable')}
+            actions={billing}
           />
         </div>
       )}
       {count > 0 && w && (
         <>
-          <p>{t('w.itemsTitle')}</p>
+          <RowNote>{t('w.itemsTitle')}</RowNote>
           <ul className={s.list} aria-label={t('w.itemsTitle')}>
             {groups.map((g) => {
               const page = g.page ? t(`w.page.${g.page}`) : t('w.page.other');
@@ -192,7 +205,7 @@ export function WipeDialog({ open, onClose }: { open: boolean; onClose: () => vo
       )}
       {/* A disabled confirm says why, as visible text (touch has no hover), in the gate's order: the warning not read
           yet, then the tick. Payments that are not settled already say so in their own banner above. One StatusLine that
-          stays mounted, so a reason that changes is heard. The button itself carries no reason for focus yet (K10). */}
+          stays mounted, so a reason that changes is heard. */}
       <StatusLine>{heard && reason === 'w.reason.reading' ? t('w.reason.reading') : heard && reason === 'w.reason.tick' ? t('w.reason.tick') : null}</StatusLine>
     </ConfirmDialog>
   );

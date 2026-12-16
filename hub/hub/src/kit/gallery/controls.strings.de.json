@@ -34,5 +34,13 @@
   "label.radio": "Tarif",
   "label.tabs": "Bereiche",
   "sec.tabsRow": "Tabs in einer Symbolleiste",
-  "sec.tabsRowDesc": "Bei toolbarRow stehen die Tabs auf der Linie. Die Bedienelemente davor und danach sitzen 8 px höher. Die Beschriftung des offenen Tabs liegt auf ihrer Höhe."
+  "sec.tabsRowDesc": "Bei toolbarRow stehen die Tabs auf der Linie. Die Bedienelemente davor und danach sitzen 8 px höher. Die Beschriftung des offenen Tabs liegt auf ihrer Höhe.",
+  "frame.title": "Größe der Bedienelemente",
+  "frame.meta": "Ändere die Größe der ganzen Zeile. Bei beiden Größen bleibt die volle Touchfläche erhalten.",
+  "frame.regular": "Normal",
+  "frame.compact": "Kompakt",
+  "frame.reset": "Beispiel zurücksetzen",
+  "filter.label": "Bedienelement",
+  "filter.all": "Alle Bedienelemente",
+  "filter.empty": "Keine passenden Bedienelemente. Wähle ein anderes Element oder leere die Suche."
 }

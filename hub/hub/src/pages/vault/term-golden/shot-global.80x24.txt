@@ -2,16 +2,11 @@
  Vault                                [Use with your agent]   + New entry   [⋯]
  Tokens, passwords and settings your tools and agents read by name. The
  list shows only names.
- Global entries are shared by every realm and by tools that run without one.
-
- Pick a realm from the realm menu at the top (Alt+R) to see its own entries.
-
- Entries here    Size here    Account storage
- 2               139 B        3% of 50 MB
+ Global · 2 entries · 139 B · 3% of 50 MB ⓘ
  / Search               Filters ▾        2 entries  [↻ Refresh]  View options ▾
-   Name ↑               Encrypted     Kind           Updated
- ▌ hoody.realm-aliases  · Not marked  Used by Hoody  Oct 23, 2026, 4:40 PM
-   shared-webhook-url   · Not marked  Yours          Oct 23, 2026, 4:40 PM
+   Name ↑                Encrypted       Kind                         Updated
+ ▌   hoody.realm-aliases · Not marked     Used by Hoody           19 days ago
+   S shared-webhook-url  · Not marked    Yours                    19 days ago
 
  Questions
  ▸ What goes in the vault?
@@ -21,4 +16,9 @@
  ▸ What can I put in a name and a value?
  ▸ What is metadata?
  ▸ What does Export vault do?
+
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -32,6 +32,7 @@ export const TABLE: readonly { id: string; title: Label; rows: readonly { keys: 
       { keys: ['g', 'l'], msg: 'keys.goLogs' },
       { keys: ['g', 'n'], msg: 'keys.goNotifications' },
       { keys: ['g', 't'], msg: 'keys.goScripts' },
+      { keys: ['g', 'm'], msg: 'keys.goMail' },
     ],
   },
   {

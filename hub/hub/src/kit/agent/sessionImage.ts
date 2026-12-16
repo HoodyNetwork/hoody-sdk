@@ -10,6 +10,7 @@ import { pictureMedia } from './StepPictures.pure';
 export const SESSION_IMAGE_MAX = 16 * 1024 * 1024;
 const IMAGE_ID = /^[0-9a-f]{64}$/;
 
+/** Build the route for a session image. */
 export const sessionImageRoute = defineRoute({ method: 'GET', path: '/sessions/:id/images/:image', scope: 'agent', maxBytes: SESSION_IMAGE_MAX });
 
 /** The id as the transcript may give it: 64 lower-case hex, else null (such a picture is never asked for). */
@@ -17,6 +18,7 @@ export function sessionImageId(v: unknown): string | null {
   return typeof v === 'string' && IMAGE_ID.test(v) ? v : null;
 }
 
+/** Read an image associated with the current session. */
 export async function readSessionImage(target: Target, realm: string, sid: string, image: string, signal?: AbortSignal): Promise<Uint8Array | null> {
   if (!sessionImageId(image) || !sid) return null;
   const got = await download(sessionImageRoute, { target, realm, params: { id: sid, image }, maxBytes: SESSION_IMAGE_MAX, ...(signal ? { signal } : {}) });

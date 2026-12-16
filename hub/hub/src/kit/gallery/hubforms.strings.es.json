@@ -104,5 +104,18 @@
   "fs.note": "Nota para quien reciba la clave",
   "fs.sum": "Este enlace",
   "fs.sumKeys": "Claves",
-  "fs.sumKeysValue": "3 de 20"
+  "fs.sumKeysValue": "3 de 20",
+  "al.title": "Direcciones como chips",
+  "al.desc": "Direcciones de correo como chips: se escriben o se pegan varias a la vez y se revisa la forma de cada una; quien usa el campo puede marcar una con un motivo.",
+  "al.to": "Para",
+  "al.toHelp": "Escribe o pega direcciones separadas por comas, espacios o saltos de línea.",
+  "al.markReason": "Fuera del dominio de ejemplo: marcada por quien usa el campo, con este motivo.",
+  "mf.title": "Marco de correo",
+  "mf.desc": "La vista con formato de un correo sobre papel blanco en un marco bloqueado, con una línea de estado y Abrir en una pestaña nueva; cada carga y cada pestaña nueva recibe un enlace nuevo.",
+  "mf.frameTitle": "Correo de ejemplo",
+  "mf.text": "Hola, Ada: esta es la parte de texto sin formato de un correo de ejemplo.",
+  "am.title": "Modelo de Hoody AI",
+  "am.desc": "Un modelo del catálogo de Hoody AI para una función que se paga con crédito de IA: sin computadora, sin paso de configuración y sin nada elegido hasta que la persona elija.",
+  "am.label": "Modelo",
+  "am.help": "Se usa para el filtro de IA y se paga con tu crédito de IA."
 }

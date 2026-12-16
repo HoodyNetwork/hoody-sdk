@@ -75,5 +75,7 @@
   "f.run.primary": "Salin perintah",
   "t.steps.label": "Cara menonaktifkan privasi",
   "t.steps.restart": "Restart aplikasi ini",
-  "t.steps.restart.note": "Agen membaca pengaturan saat aplikasi dimulai."
+  "t.steps.restart.note": "Agen membaca pengaturan saat aplikasi dimulai.",
+  "thread.you": "Anda",
+  "thread.support": "Dukungan"
 }

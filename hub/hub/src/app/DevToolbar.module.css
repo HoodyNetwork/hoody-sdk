@@ -1,3 +1,4 @@
+/* Positions fixture and theme controls above the preview. */
 .bar {
   position: fixed;
   inset-block-end: var(--sp-3);

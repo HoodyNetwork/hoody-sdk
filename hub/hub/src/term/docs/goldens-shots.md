@@ -16,7 +16,7 @@ A case is one thing the page gate draws. The cases of a page come from the files
 |---|---|---|
 | Each fixture state in the page's `fixtures.ts` | The state's name (`many`, `empty`, `loading`) | The page at that state. |
 | Each entry in the page's `shots.ts` that has a `path` or steps (`click`, `keys`, `act`) | `shot-<name>` | The page at that state and path (`?sel=...`), after its steps. |
-| The first case whose frame shows the fixture web origin (a hand-off) | `<case>-no-origin` | The same case with no web origin, once per page, so the path form of a hand-off has a golden too. |
+| The first case whose frame shows the fixture web origin (a hand-off) | `<case>-no-origin` | The same case with no web origin, once per page, so the path form of a hand-off has a golden too. The sidebar's own address row (the web Hub's address, on every frame with a sidebar) does not count (`handoffShown` in `scripts/term/goldens.ts`). |
 
 The steps are replayed on the terminal before the frame is judged; a shot with a step the terminal cannot replay is
 listed as skipped ([gates.md](gates.md)). Also no case: a shot with neither steps nor a `path` (its state is already

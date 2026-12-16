@@ -1,11 +1,11 @@
-// NotifyHint: draws for a wanted kind, once per screen (when the owner is dismissed or leaves, the next hint takes the screen), adds the alert line for account kinds,
-// stays away when alerts are on or it was dismissed, and Set up opens Get notified at its section.
+// Hint ownership, location, account preferences and setup navigation.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
-import { NotifyHint } from './NotifyHint';
+import { createPortal } from 'react-dom';
+import { BotHintPlacement, NotifyHint } from './NotifyHint';
 
 const UID = fixtureWorld.account.id;
 const hintsKey = `hub_notify:${UID}:hints`;
@@ -40,6 +40,27 @@ describe('NotifyHint', () => {
   it('a local kind promises only a browser alert', async () => {
     await inRouter(() => <NotifyHint kind="bot" />);
     expect(screen.getByRole('note')).not.toHaveTextContent('You can add a browser alert');
+  });
+
+  it('keeps the Bot tip above the conversation and remembers a dismissal there', async () => {
+    function Page() {
+      const [head, setHead] = useState<HTMLDivElement | null>(null);
+      return (
+        <>
+          <div ref={setHead} data-testid="page-head" />
+          <BotHintPlacement value={(hint) => head && createPortal(hint, head)}>
+            <main><NotifyHint kind="bot" /></main>
+          </BotHintPlacement>
+        </>
+      );
+    }
+    await inRouter(Page);
+    const hint = screen.getByRole('note');
+    expect(screen.getByTestId('page-head')).toContainElement(hint);
+    expect(screen.getByRole('main')).not.toContainElement(hint);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss this tip' }));
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem(hintsKey) ?? '[]')).toEqual(['bot']);
   });
 
   it('only one hint per screen', async () => {

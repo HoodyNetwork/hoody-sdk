@@ -16,13 +16,11 @@ describe('logs: a failed read', () => {
     });
   }
 
-  it('error on Everything with rows kept: the header says only part of these logs could be read', async () => {
+  it('error on Everything with rows kept: the band says only part could be read without duplicating it in the subtitle', async () => {
     await renderPage(page, { state: 'error', path: '/logs?src=everything' });
-    expect(await screen.findByText(strings['sum.errSome'], undefined, { timeout: 14000 })).toBeTruthy();
+    expect(await screen.findByText(`${strings['st.failedSome']} ${strings['st.changesOnly']}`, undefined, { timeout: 14000 })).toBeTruthy();
     expect(document.body.textContent ?? '').not.toContain(strings['sum.err']);
-    // The band over the kept rows says the same: some of these logs, not all of them.
-    // The rows kept are the changes made to the computer, and the band says so.
-    expect(screen.getByText(`${strings['st.failedSome']} ${strings['st.changesOnly']}`)).toBeTruthy();
+    expect(document.body.textContent ?? '').not.toContain(strings['sum.errSome']);
     expect(screen.queryByText(strings['st.failed'])).toBeNull();
   });
 });

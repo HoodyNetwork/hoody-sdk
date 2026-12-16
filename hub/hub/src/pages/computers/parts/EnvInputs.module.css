@@ -1,0 +1,10 @@
+/* Both the reveal action inside Value and the adjacent Remove target follow the fields. */
+@media (pointer: fine) {
+  .inputs fieldset > div button:not(:only-child) {
+    min-block-size: var(--sp-8);
+  }
+
+  .inputs fieldset > div > button:not(:only-child) {
+    min-inline-size: var(--sp-8);
+  }
+}

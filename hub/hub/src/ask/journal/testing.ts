@@ -12,7 +12,9 @@ import type { Entry } from './types';
 
 export { resetDoorForTests, resetHeldForTests, resetStoresForTests };
 export { evidenceOf } from './evidence';
+/** Exposes the journal record store to isolated tests. */
 export const recordsForTests = (j: Journal) => internalsOf(j).records;
+/** Issues dismissal evidence for a journal test. */
 export const dismissalForTests = (): Dismissal => dismissal();
 /** Marks `key` as minted by `j`, as if mint() had returned it. */
 export function mintForTests(j: Journal, key: string): void { internalsOf(j).door.mintForTests(key); }

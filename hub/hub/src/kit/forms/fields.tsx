@@ -4,7 +4,7 @@
 // Which one: TextField for typed text (SecretInput for a typed secret, NumberField for a number); SearchField only to
 // filter what is on screen; Switch for a setting that applies at once, Checkbox for a choice sent with a form,
 // CheckboxGroup for several of those under one label (RadioGroup, forms/RadioGroup.tsx, when only one may be picked).
-import { type ReactNode, type SyntheticEvent, type Ref, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, type SyntheticEvent, type Ref, createContext, useContext, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import {
   Checkbox as AriaCheckbox,
   CheckboxGroup as AriaCheckboxGroup,
@@ -34,8 +34,10 @@ import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
 import { useWipeOn } from './wipe';
 
-/** A field's width: a fixed size from the --field-w-* scale, or `full`, the whole line. No width: as wide as its layout makes it. */
-export type FieldWidth = 'xs' | 'sm' | 'md' | 'lg' | 'full';
+/** A field's width: a fixed size from the --field-w-* scale, or `full`, the whole line. `fill` and `grow` share a wrapping
+ * row: from the sm width they take the row's free room (fill up to the md width, grow without a limit), down to the xs
+ * width before the row wraps. No width: as wide as its layout makes it. */
+export type FieldWidth = 'xs' | 'sm' | 'md' | 'lg' | 'full' | 'fill' | 'grow';
 
 /** The class for a field's `width`, on the field root. */
 export const fieldWidthClass = (width: FieldWidth | undefined): string | undefined => (width ? s[`w_${width}`] : undefined);
@@ -91,6 +93,7 @@ export type TextFieldProps = TextFieldBase &
       }
   );
 
+/** Edit text with an associated label, description and error. */
 export function TextField({ label, description, errorMessage, className, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action, keepRows: _keepRows, appearance, ...rest }: TextFieldProps) {
   const isDisabled = useFieldLock(rest.isDisabled);
   const invalid = rest.isInvalid ?? (errorMessage ? true : undefined);
@@ -113,16 +116,16 @@ export function TextField({ label, description, errorMessage, className, placeho
   );
   const boxed = Boolean(prefix || suffix);
   const line = appearance === 'line' && !multiline && !boxed;
-  const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, mono && s.mono, line && b.line);
+  const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, multiline && rest.isReadOnly && rows <= 2 && s.readCompact, mono && s.mono, line && b.line);
   const control = (
     <div className={boxed ? cx(b.box, s.slotBox) : s.control}>
       {prefix && <div className={s.prefix}>{prefix}</div>}
-      {multiline ? <TextArea ref={ref} className={inputClass} placeholder={placeholder} rows={rows} /> : <Input ref={ref} className={inputClass} placeholder={placeholder} />}
+      {multiline ? <TextArea ref={ref} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} className={inputClass} placeholder={placeholder} />}
       {suffix && <div className={s.suffix}>{suffix}</div>}
     </div>
   );
   return (
-    <AriaTextField {...pageErrorProps(invalid)} {...rest} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
+    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
       <FieldLabel>{label}</FieldLabel>
       {control}
       {/* A sibling of the box, not a wrapper around it: an action that comes or goes never remounts the input (focus,
@@ -162,21 +165,25 @@ export function RuleChecklist({ rules, label, className }: { rules: readonly Fie
 }
 
 export interface SearchFieldProps extends Omit<AriaSearchFieldProps, 'className' | 'style' | 'children'> {
+  /** Hint shown while the field is empty. */
   placeholder?: string;
   /** Accessible name; defaults to "Search". */
   label?: string;
+  /** Extra class for the component root. */
   className?: string;
   /** 'toolbar': a toolbar control's height (`--tb-ctl-h`), as Button. 'md' (default) is every other field's. */
   size?: 'md' | 'toolbar';
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** The input itself, so a page can focus it without searching the DOM. */
   inputRef?: Ref<HTMLInputElement>;
 }
 
+/** Collect a search query with a clear action. */
 export function SearchField({ placeholder, label, className, size = 'md', width, inputRef, ...rest }: SearchFieldProps) {
   const t = useStrings(kitStrings);
   return (
-    <AriaSearchField {...rest} aria-label={label ?? t('search.label')} className={cx(s.search, size === 'toolbar' && s.search_toolbar, fieldWidthClass(width), className)}>
+    <AriaSearchField data-field-control="" {...rest} aria-label={label ?? t('search.label')} className={cx(s.search, size === 'toolbar' && s.search_toolbar, fieldWidthClass(width), className)}>
       <Icon name="search" size="sm" className={s.searchIcon} />
       <Input ref={inputRef} className={cx(b.box, s.searchInput)} placeholder={placeholder ?? t('search.placeholder')} />
       {/* The kit's IconButton xs: 24 drawn, the kit's own 44 press on a coarse pointer. RAC's SearchField reaches it
@@ -201,6 +208,7 @@ export type SwitchProps = Omit<AriaSwitchProps, 'className' | 'style' | 'childre
 
 const noRef = () => undefined;
 
+/** Toggle a binary setting with a persistent label. */
 export function Switch({ label, labelledBy, labelHidden, description, className, disabledReason, ...rest }: SwitchProps) {
   const locked = useFieldLock(rest.isDisabled);
   // Soft-disabled (see softDisabled): the switch keeps its focus and says why. The focus is on its input, the press and
@@ -270,11 +278,17 @@ export function Switch({ label, labelledBy, labelHidden, description, className,
   );
 }
 
+const LimitContext = createContext<{ selected: readonly string[]; reason: string } | null>(null);
+
 export interface CheckboxProps extends Omit<AriaCheckboxProps, 'className' | 'style' | 'children'> {
   /** Visible label; omit for a bare checkbox and pass aria-label instead. It may hold links (a consent sentence with
    *  its Terms link): a press on a link follows the link and leaves the box as it was. */
   label?: ReactNode;
+  /** Supporting text for the label. */
   description?: ReactNode;
+  /** An explanation below an unavailable choice. The caller sets isDisabled. */
+  disabledReason?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -299,19 +313,25 @@ const INNER_PRESS = {
 
 /** A choice sent with a form. Use Switch instead for a setting that applies at once, and CheckboxGroup for several
  *  checkboxes under one label. */
-export function Checkbox({ label, description, className, ...rest }: CheckboxProps) {
-  const isDisabled = useFieldLock(rest.isDisabled);
+export function Checkbox({ label, description, disabledReason, className, ...rest }: CheckboxProps) {
+  const limit = useContext(LimitContext);
+  const limited = limit && rest.value !== undefined && !limit.selected.includes(rest.value);
+  const isDisabled = useFieldLock(rest.isDisabled || !!limited);
+  const reason = rest.isDisabled ? disabledReason : limited ? limit.reason : undefined;
+  const reasonId = useId();
   return (
-    <AriaCheckbox {...rest} isDisabled={isDisabled} className={cx(s.checkbox, className)}>
+    <AriaCheckbox {...rest} isDisabled={isDisabled} className={cx(s.checkbox, className)}
+      aria-describedby={[rest['aria-describedby'], reason && reasonId].filter(Boolean).join(' ') || undefined}>
       {({ isSelected, isIndeterminate }) => (
         <>
           <span className={s.box} aria-hidden="true">
             {isIndeterminate ? <Icon name="minus" size="sm" /> : isSelected ? <Icon name="check" size="sm" /> : null}
           </span>
-          {(label || description) && (
+          {(label || description || reason) && (
             <span className={s.checkText} {...INNER_PRESS}>
               {label && <span>{label}</span>}
               {description && <span className={s.description}>{description}</span>}
+              {reason && <span className={s.checkReason} id={reasonId} aria-hidden="true">{reason}</span>}
             </span>
           )}
         </>
@@ -323,8 +343,11 @@ export function Checkbox({ label, description, className, ...rest }: CheckboxPro
 export interface FieldsetProps {
   /** The set's name, drawn as every field's label (a <legend>). */
   label: string;
+  /** Supporting text for the label. */
   description?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -346,21 +369,28 @@ export function Fieldset({ label, description, className, children }: FieldsetPr
 }
 
 export interface CheckboxGroupProps extends Omit<AriaCheckboxGroupProps, 'className' | 'style' | 'children'> {
+  /** Label that identifies this control. */
   label?: string;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** Error text for the group as a whole ("Pick at least one"). */
   errorMessage?: string;
+  /** Extra class for the component root. */
   className?: string;
   /** Two columns, rows aligned, where the group has room for them; one column where it is narrow. For a long list of
    *  short choices. */
   columns?: 2;
+  /** Choose the visual treatment. */
+  variant?: 'list' | 'cards';
+  /** At the limit, keep selected choices enabled so they can still be cleared. */
+  limit?: { max: number; reason: string };
   /** The kit Checkboxes of the group, each with its own `value`. */
   children: ReactNode;
 }
 
 /** A labelled group of checkboxes sharing one value list: the checkbox twin of RadioGroup (forms/RadioGroup.tsx). Its label,
  *  description and error belong to the group, so a rule about the set ("pick at least one") has a place to show. */
-export function CheckboxGroup({ label, description, errorMessage, className, columns, children, ...rest }: CheckboxGroupProps) {
+export function CheckboxGroup({ label, description, errorMessage, className, columns, variant, limit, children, ...rest }: CheckboxGroupProps) {
   const isDisabled = useFieldLock(rest.isDisabled);
   return (
     <AriaCheckboxGroup
@@ -371,9 +401,17 @@ export function CheckboxGroup({ label, description, errorMessage, className, col
       {...pageErrorProps(rest.isInvalid ?? errorMessage)}
       className={cx(s.field, className)}
     >
-      <FieldLabel>{label}</FieldLabel>
-      <div className={cx(s.checks, columns === 2 && s.cols2)}>{children}</div>
-      <FieldNotes description={description} errorMessage={errorMessage} />
+      {({ state }) => (
+        <>
+          <FieldLabel>{label}</FieldLabel>
+          <div className={cx(s.checks, columns === 2 && s.cols2, variant === 'cards' && s.checkCards)}>
+            <LimitContext.Provider value={limit && state.value.length >= limit.max ? { selected: state.value, reason: limit.reason } : null}>
+              {children}
+            </LimitContext.Provider>
+          </div>
+          <FieldNotes description={description} errorMessage={errorMessage} />
+        </>
+      )}
     </AriaCheckboxGroup>
   );
 }

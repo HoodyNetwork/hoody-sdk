@@ -41,7 +41,10 @@
 //     refuses code (routes.ts) marks its rejection notApplied; so does a tool envelope's is_error with such a code.
 //   - api.ts keeps the outcome rules (pending, stale after the answer, scrub). A generation bump aborts every
 //     call whose context died and forgets the preflight proofs.
+//   - Every HTTP answer of an agent call is told to agent-backoff.ts (a 2xx, or a 401 with its refusal code), marked when
+//     the request went out; the note never changes the call's outcome.
 import { alive, onBump, tokenRealm, tokenSession, type Ctx, type Target } from './ctx';
+import { agentAnswerMark, agentErrorCode, noteAgentAnswer } from './agent-backoff';
 import { agentBaseFor, buildPortUrl } from './hosts';
 import { routingAllows } from './routing';
 import { IF_MATCH_ETAG, type Built, type Route } from './routes';
@@ -60,6 +63,10 @@ const TIMEOUT = 30000;
 const AGENT_IDEM = /^[\x21-\x7e]{1,255}$/;
 const IDEM = /^hub-[A-Za-z0-9_-]{22,64}$/;
 const RUN_ANSWER = 262144;
+/** Whether `s` has newKey()'s shape: the key a kit program and a Hoody API route (routes.ts idem) take. */
+export function isMintedKey(s: unknown): s is string {
+  return typeof s === 'string' && IDEM.test(s);
+}
 /** Whether `s` is a well-formed idempotency key: a kit program's (hub-...) or an agent's (printable ASCII, 1..255). */
 export function isIdemKey(s: unknown): s is string {
   return typeof s === 'string' && (IDEM.test(s) || AGENT_IDEM.test(s));
@@ -151,6 +158,7 @@ function indexFits(rule: Route['index'], n: number | undefined): boolean {
 // once, so a getter cannot change what is sent; a throwing getter or Proxy trap is a refusal, its error not kept.
 const HNAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 const HDENY = /^(cookie|host|origin|referer|forwarded|accept|content-type|(x-)?idempotency-key|(x-hoody|x-forwarded|proxy|sec)-.*)$/i;
+/** Builds the request headers for the current caller. */
 export function callerHeaders(h: unknown): Record<string, string> | null {
   const out: Record<string, string> = {};
   const seen: Record<string, true> = {};
@@ -174,6 +182,7 @@ export function callerHeaders(h: unknown): Record<string, string> | null {
 // exactly one condition, If-None-Match: * (create only) or If-Match: one strong ETag (replace only that version).
 // Any other name, a missing condition or both is null (HEADER_NOT_ALLOWED). Each value is read once.
 const FILE_LEN = /^(?:0|[1-9][0-9]{0,15})$/;
+/** Builds the headers required for file operations. */
 export function fileHeaders(h: unknown): Record<string, string> | null {
   try {
     if (Object.prototype.toString.call(h) !== '[object Object]') return null;
@@ -317,6 +326,7 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
 
 // ---- the send leg ----
 
+/** Constructs a structured rejection for a failed kit request. */
 export function rejection(kind: string, status: number, code?: string | null, extra?: Partial<KitRejection>): KitRejection {
   const e: KitRejection = { kind, status: status || 0, code: code === undefined ? kind : code, details: {}, data: {}, retryAfterMs: null, retryAfter: null };
   if (extra) Object.assign(e, extra);
@@ -324,12 +334,14 @@ export function rejection(kind: string, status: number, code?: string | null, ex
   return e;
 }
 
+/** Marks a rejection as occurring before the request left the client. */
 export function notSentRejection(code: string, extra?: Partial<KitRejection>): KitRejection {
   const e = rejection('not_sent', 0, code, extra);
   e.notSent = true;
   return e;
 }
 
+/** Maps a status and error code to a kit failure category. */
 export function kindOf(s: number, code: string | null): string {
   return s === 429 ? (code === 'audit_quota_exceeded' || code === 'quota' ? 'quota' : 'rate_limited')
     : s === 401 || s === 403 ? 'private' : s === 400 || s === 422 ? 'bad_request' : s >= 400 && s < 500 ? 'refused' : 'unavailable';
@@ -503,6 +515,13 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
       if (!sp.ok) { done(); return Promise.reject(notSentRejection(sp.code)); }
       if (sp.lease !== null) (init.headers as Record<string, string>)['X-Hoody-Approver-Lease'] = sp.lease;
     }
+    // The background back-off (agent-backoff.ts) hears this agent call's answer, against the mark taken as it goes out.
+    // A note is the back-off's only: its error is dropped and it never changes this call's outcome.
+    const heard = plan.meta.route.scope === 'agent' && plan.meta.target ? { t: plan.meta.target, mark: agentAnswerMark() } : null;
+    const hear = (s: number, code: () => string | null): void => {
+      if (!heard) return;
+      try { noteAgentAnswer(heard.t, s, s === 401 ? code() : null, heard.mark); } catch { /* the back-off's own */ }
+    };
     entered = true;
     if (typeof how.onSend === 'function') how.onSend();
     return transport().fetch(url, init, plan.meta).then(async (res) => {
@@ -513,6 +532,7 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
     const answeredRejection = (kind: string, code?: string | null, extra?: Partial<KitRejection>): KitRejection =>
       brand(rejection(kind, s, code, tid ? { ...extra, traceId: tid } : extra));
     if (res.type === 'opaqueredirect' || (s >= 300 && s < 400)) { abort('redirect'); throw answeredRejection('redirected'); }
+    if (ok) hear(s, () => null);
     if (plan.proves) proven[origin] = true;
     if (ok && plan.method === 'HEAD' && !how.raw && !plan.meta.route.run) {
       res.body?.cancel().then(null, () => { /* nothing to read */ });
@@ -523,6 +543,8 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
     if (whole && how.raw && b.bytes) return { res, bytes: b.bytes } as RawAnswer;
     const text = b.over || !b.bytes ? null : decode(b.bytes);
     if (!ok) {
+      // A 401 whose code is AUTH_REQUIRED (header or body) holds the computer's background reads (agent-backoff.ts).
+      if (s === 401) hear(s, () => agentErrorCode(res.headers.get('x-hoody-error-code'), text));
       // Only hoody-exec's own API names its cause in details.code (errorOf `nested`); a promoted cause never marks notApplied.
       // hoody-vm names its code in error.code (errorOf 'vm'); a code its route lists in refuses marks notApplied.
       const r = plan.meta.route;

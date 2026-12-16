@@ -2,7 +2,7 @@
 // It speaks the real wire shapes (receipts, /state, /replay, stream envelopes with seq + incarnation + turn_id,
 // gates with their envelope identity, command receipts), so the engine runs exactly as it does against an agent.
 // Names come from core's fixtureWorld (Ada, Personal, atlas); nothing here is shown as real data.
-import type { SignInResult } from '@core';
+import type { SignInResult, Ticket } from '@core';
 import type { AgentIO, AttachBody, StreamHandlers } from './data';
 import type { Clock } from './engine';
 import type { WireImage } from './attach';
@@ -22,7 +22,7 @@ export type Beat =
   | { k: 'tool'; name: string; summary: string; input?: Rec; fail?: boolean; output?: string; code?: string }
   | { k: 'confirm'; tool: string; params: Rec; detail?: string; risk?: string; offerSession?: boolean; denied?: Beat[] }
   | { k: 'question'; question: string; options: string[] }
-  | { k: 'fail'; code: string; retryAt?: string }
+  | { k: 'fail'; code: string; retryAt?: string; diag?: { provider: string; http_status: number } }
   /** Parallel workflow lanes: every confirm parks at once; the turn goes on when all are decided. */
   | { k: 'lanes'; gates: { tool: string; params: Rec }[] }
   /** A helper's approval (helper_id on its frames): it never holds the turn, can outlive it, and is answered from
@@ -33,7 +33,10 @@ export type Beat =
   | { k: 'compact' }
   | { k: 'compacted' }
   /** The agent's /clear: the transcript is emptied and event.clear (then the cleared TODO list) goes out, as the agent does. */
-  | { k: 'clear' };
+  | { k: 'clear' }
+  /** The turn's automatic review: event.auto_review for this turn (`data` without turn_id; the agent's own shape). A `done` one is
+   *  also kept for the session's reports read. */
+  | { k: 'review'; data: Rec };
 
 /** One seeded session (FakeOptions.seed). */
 export interface SeedSession { sid: string; turns: { text: string; script: Beat[] | ScriptName; pictures?: readonly SeedPicture[] }[] }
@@ -81,6 +84,8 @@ export interface FakeOptions {
   queuedGapMs?: number;
   /** The first follow-up command's answer is lost. */
   commandLost?: boolean;
+  /** A prompt hook rejects a queued decline before the gate is consumed. */
+  refuseDecline?: boolean;
   /** POST /commands/{id}/withdraw: absent = the agent's answer for the command's state (withdrawn while queued, taken once committed,
    *  ended once settled otherwise). 'missing': an agent without the route (404 not_found). 'lost': withdrawn, but the answer (and the event) is lost.
    *  'unconfirmed': 503 withdraw_unconfirmed and nothing changed. 'taken': already taken (nothing changed; delivered as usual).
@@ -102,6 +107,8 @@ export interface FakeOptions {
   decisionLag?: number;
   /** Beats per turn, in order (the last one repeats). */
   script?: Beat[][];
+  commandCapability?: 'next_step' | 'turn_end' | 'unsupported';
+  claudeCode?: boolean;
   /** ms between beats (0 = synchronous chains through the clock). */
   pace?: number;
   /** Sessions that exist before anything is asked (the fixture pages' chats, by their ids). Each plays its turns in order at
@@ -132,7 +139,7 @@ export interface FakeOptions {
 /** One scripted session. */
 interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; running: string | null; starting: string | null; gate: Gate | null; lanes: Gate[]; helpers: Gate[]; keys: Map<string, unknown>; script: number; queued: { id: string; text: string }[]; holding: string | null; dormant: boolean; fenced: Set<string>; expired: Set<string> }
 
-const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy'];
+const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id'];
 
 // The scripted agent's own words are record data (what an agent would say), kept out of the code as JSON.
 export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[] };
@@ -227,7 +234,7 @@ export class FakeAgent implements AgentIO {
     if (this.ring.length > (this.o.ringMax ?? 1024)) this.ring.shift();
     for (const x of [...this.subs]) if (x.sid === sid) x.h.frame(type.slice(6), JSON.stringify(env));
   }
-  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string): Gate {
+  private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string, lane = false): Gate {
     const dnum = ++this.n, gid = 'gate-' + dnum;
     const ref = { id: gid, generation: 1, type: b.k };
     const payload: Rec = b.k === 'confirm'
@@ -235,6 +242,11 @@ export class FakeAgent implements AgentIO {
       : { question_id: dnum, question: b.question, options: b.options };
     if (helper) payload.helper_id = helper;
     const g: Gate = { id: gid, generation: 1, dnum, kind: b.k, payload, resume, at: this.clock.now(), ...(helper ? { helper } : {}), ...(tid ? { turn: tid } : {}) };
+    // A listener can read /state synchronously from inside the frame callback.
+    const s = this.session(sid);
+    if (helper) s.helpers.push(g);
+    else if (lane) s.lanes.push(g);
+    else s.gate = g;
     this.emit(sid, tid, b.k === 'confirm' ? 'event.confirm_request' : 'event.user_question', payload, ref);
     return g;
   }
@@ -281,9 +293,10 @@ export class FakeAgent implements AgentIO {
         return this.after(next);
       }
       if (b.k === 'text') { segText += b.text; this.emit(sid, tid, 'event.stream_chunk', { text: b.text }); return this.after(next); }
+      if (b.k === 'review') { flushText(); this.reviewEvent(sid, tid, { ...b.data, turn_id: turnId }); return this.after(next); }
       if (b.k === 'fail') {
         t.code = b.code; t.retryAt = b.retryAt;
-        this.emit(sid, tid, 'event.error', { code: b.code, ...(b.retryAt ? { retry_at: b.retryAt } : {}) });
+        this.emit(sid, tid, 'event.error', { code: b.code, ...(b.diag ? { diag: b.diag } : {}), ...(b.retryAt ? { retry_at: b.retryAt } : {}) });
         // The agent's turn close: when nothing of the model's answer was saved after the last user message,
         // the failed turn's transcript ends with "[response failed: <code>]" after any partial text, and the marker is streamed too.
         const tail = s.msgs[s.msgs.length - 1];
@@ -316,7 +329,7 @@ export class FakeAgent implements AgentIO {
       if (b.k === 'confirm' || b.k === 'question') {
         if (b.k === 'confirm' && s.yolo && !this.strictOn(s)) return this.after(next);
         flushText();
-        s.gate = this.parkGate(sid, tid, b, (ok) => {
+        this.parkGate(sid, tid, b, (ok) => {
           s.gate = null;
           if (!ok && b.k === 'confirm') { beats.splice(0, beats.length, ...(b.denied ?? [])); }
           this.after(next);
@@ -331,15 +344,13 @@ export class FakeAgent implements AgentIO {
           const g: Gate = this.parkGate(sid, tid, { k: 'confirm', tool: lg.tool, params: lg.params }, () => {
             s.lanes = s.lanes.filter((x) => x !== g);
             if (--open === 0) this.after(next);
-          });
-          s.lanes.push(g);
+          }, undefined, true);
         }
         return;
       }
       if (b.k === 'helper') {
         const hid = 'helper-' + ++this.n;
         const g: Gate = this.parkGate(sid, tid, { k: 'confirm', tool: b.tool, params: b.params }, () => { s.helpers = s.helpers.filter((x) => x !== g); }, hid);
-        s.helpers.push(g);
         this.clock.set(() => {
           if (!s.helpers.includes(g)) return;
           s.helpers = s.helpers.filter((x) => x !== g);
@@ -359,7 +370,7 @@ export class FakeAgent implements AgentIO {
     s.gate = null;
     s.lanes = [];
     if (s.msgs.length) s.bounds.push(s.msgs.length - 1);
-    this.emit(sid, tid ?? t.id, 'event.agent_done', { outcome: state, ...(t.code ? { error_code: t.code } : {}) });
+    this.emit(sid, tid ?? t.id, 'event.agent_done', { turns: s.bounds.length, outcome: state, ...(t.code ? { error_code: t.code } : {}) });
     // queued follow-ups start the next turn
     const go = () => {
       if (!s.queued.length || s.running) return;
@@ -541,15 +552,15 @@ export class FakeAgent implements AgentIO {
     if (!t) return this.no(404, 'not_found');
     return this.ok({ turn_id: t.id, state: t.state, ...(t.code ? { error_code: t.code } : {}), ...(t.retryAt ? { retry_at: t.retryAt } : {}), ...(t.effects ? { effects_may_have_occurred: true } : {}) });
   }
-  /** A message from elsewhere that declines what waits (another app of the person's sending with on_gate deny): every lead gate
-   *  parked now, in every session, is declined (helpers' gates are not the lead's). This page's own messages never do this.
+  /** Simulate another client cancelling gates.
    *  (The agent resolves first and then says so: a snapshot whose watermark is past the event never shows it.) */
-  declineGates(): void {
+  declineGates(session?: string): void {
     for (const [sid, s] of this.ss) {
+      if (session && sid !== session) continue;
       for (const g of this.leadGates(s)) { this.ended.set(g.id + '#' + g.generation, { kind: g.kind, outcome: 'declined' }); g.resume(false); this.emit(sid, s.running ?? undefined, 'event.gate_resolved', { kind: g.kind, [g.kind === 'confirm' ? 'gate_id' : 'question_id']: g.dnum, outcome: 'cancelled', provenance: 'cancelled' }); }
     }
   }
-  command(sid: string, text: string, key: string) {
+  command(sid: string, text: string, key: string, _realm?: string, _tickets?: readonly Ticket[], onGate: 'wait' | 'deny' = 'wait', declineGateId?: string) {
     this.rec('command', sid, text, key);
     let s;
     try { s = this.session(sid); } catch (e) { return Promise.reject(e); }
@@ -563,8 +574,27 @@ export class FakeAgent implements AgentIO {
     s.keys.set(key, r);
     this.keyText.set(sid + ' ' + key, text);
     // on_gate wait: a parked gate is left alone; the message stays queued until the turn's next step, after the gate is answered.
-    if (s.running || s.starting) s.queued.push({ id, text });
-    else {
+    if (s.running || s.starting) {
+      s.queued.push({ id, text });
+      // The waiter consumes the queued instruction later. An answer, withdrawal
+      // or another gate can win the race before it wakes.
+      if (onGate === 'deny' && declineGateId) this.after(() => {
+        if (!s.queued.some((q) => q.id === id)) return;
+        if (this.o.refuseDecline) {
+          s.queued = s.queued.filter((q) => q.id !== id);
+          this.setCmd(s, id, { state: 'refused', reason: 'hook' });
+          this.emit(sid, s.running ?? undefined, 'event.command_settled', { command_ids: [id], state: 'refused', reason: 'hook' });
+          return;
+        }
+        const g = this.leadGates(s).find((x) => x.id === declineGateId && x.kind === 'question');
+        if (!g || g.claimed) return;
+        this.applyOnce(g);
+        const tid = s.running ?? undefined;
+        this.ended.set(g.id + '#' + g.generation, { kind: 'question', outcome: 'answered' });
+        g.resume(true);
+        this.emit(sid, tid, 'event.gate_resolved', { kind: 'question', question_id: g.dnum, outcome: 'answered', provenance: 'decision' });
+      });
+    } else {
       const nt = 'turn-' + ++this.n;
       r.state = 'committed'; r.how = 'new_turn'; r.turn_id = nt;
       // The start is pending until the clock runs it; a stop before then cancels it (s.starting).
@@ -770,6 +800,7 @@ export class FakeAgent implements AgentIO {
     if (!gap) return this.ok(this.stateBody(sid, s, wm, inc));
     return new Promise((res) => this.clock.set(() => res(this.stateBody(sid, s, wm, inc)), gap));
   }
+  claudeCode(): Promise<boolean> { return Promise.resolve(this.o.claudeCode === true); }
   private stateBody(sid: string, s: Ses, wm: number, inc: string): Rec {
     const t = s.running ? s.turns.find((x) => x.id === s.running) : null;
     const now = this.clock.now(), lag = this.o.refLagMs ?? 0;
@@ -778,6 +809,7 @@ export class FakeAgent implements AgentIO {
     const lead = this.leadGates(s);
     const body: Rec = {
       session_id: sid, live: true, incarnation: inc, seq: wm,
+      command_capability: this.o.commandCapability ?? 'next_step',
       state: lead.length ? 'parked' : s.running ? 'running' : 'idle',
       current_turn_id: s.running && !this.o.noTurnId ? s.running : null,
       ...(t ? { turn_since: t.since } : {}),
@@ -816,7 +848,7 @@ export class FakeAgent implements AgentIO {
     this.rec('transcript', sid);
     let s;
     try { s = this.session(sid); } catch (e) { return Promise.reject(e); }
-    return this.ok({ session_id: sid, live: true, turn_boundaries: s.bounds.slice(), messages: JSON.parse(JSON.stringify(s.msgs)) });
+    return this.ok({ session_id: sid, live: true, after_turn: 0, turns_total: s.bounds.length, turns_returned: s.bounds.length, turn_boundaries: s.bounds.slice(), messages: JSON.parse(JSON.stringify(s.msgs)) });
   }
   /** The parked gate a decision names (lead or helper), by its addressable id and generation. */
   private gateFor(s: { gate: Gate | null; lanes: Gate[]; helpers: Gate[] }, id: string, generation: number): Gate | null {
@@ -919,6 +951,39 @@ export class FakeAgent implements AgentIO {
     if (t && s.running === turnId) this.after(() => this.endTurn(sid, t, 'cancelled', turnId, t.flush ?? (() => {})));
     return this.ok({ cancelled: true });
   }
+  /** The session's review reports, newest first (the agent keeps the newest 16). */
+  private reports = new Map<string, Rec[]>();
+  /** Tests: the cancel of a task gets no answer (it may have gone through). */
+  cancelTaskLost = false;
+  /** Tests: the cancel of a task is answered 200 with this body instead of the agent's acknowledgement. */
+  cancelTaskBody: Rec | null = null;
+  /** Tests: a review report the agent kept without its frames reaching this page (a restart, a gap). */
+  keepReport(sid: string, data: Rec): void {
+    const list = (this.reports.get(sid) ?? []).filter((r) => r.turn_id !== data.turn_id);
+    this.reports.set(sid, [data, ...list].slice(0, 16));
+  }
+  private reviewEvent(sid: string, turnId: string | undefined, data: Rec): void {
+    if (data.state === 'done') {
+      const list = (this.reports.get(sid) ?? []).filter((r) => r.turn_id !== data.turn_id);
+      this.reports.set(sid, [data, ...list].slice(0, 16));
+    }
+    this.emit(sid, turnId, 'event.auto_review', data);
+  }
+  /** Tests: a review a person asked for reports a step or its end (`data` is the agent's shape, with its own `review:` turn id). */
+  requestedReview(sid: string, data: Rec): void { this.reviewEvent(sid, undefined, data); }
+  reviewReports(sid: string, _realm: string, turnId?: string) {
+    this.rec('reviewReports', sid, turnId);
+    try { this.session(sid); } catch (e) { return Promise.reject(e); }
+    const rows = (this.reports.get(sid) ?? []).filter((r) => !turnId || r.turn_id === turnId);
+    return this.ok({ session_id: sid, reports: rows });
+  }
+  cancelTask(sid: string, taskId: string) {
+    this.rec('cancelTask', sid, taskId);
+    try { this.session(sid); } catch (e) { return Promise.reject(e); }
+    if (this.cancelTaskLost) return this.no(504, 'gateway_timeout', { pending: true });
+    if (this.cancelTaskBody) return this.ok(this.cancelTaskBody);
+    return this.ok({ status: 'ok', note: 'cancel requested' });
+  }
   stream(sid: string, cursor: L.Cursor | null, _realm: string, h: StreamHandlers) {
     this.rec('stream', sid, cursor);
     const ses = this.ss.get(sid);
@@ -932,6 +997,7 @@ export class FakeAgent implements AgentIO {
       // An old incarnation's cursor resumes nothing of the new one: the whole retained history comes.
       const from = cursor && cursor.incarnation === this.inc ? cursor.since : 0;
       for (const e of this.ring) if (e.sid === sid && e.env.seq > from) h.frame(e.env.event.type.slice(6), JSON.stringify(e.env));
+      h.frame('replay_boundary', JSON.stringify({ incarnation: this.inc }));
       if (this.o.streamDrops) this.after(() => sub.drop());
     });
     return { close: () => { open = false; this.subs.delete(sub); } };
@@ -955,6 +1021,10 @@ export class FakeAgent implements AgentIO {
   /** Tests: the session goes dormant (no gateway session: /state live:false, no stream) or wakes again. */
   setDormant(sid: string, on: boolean): void { const s = this.ss.get(sid); if (s) s.dormant = on; if (on) this.dropStreams(sid); }
   /** Tests: the gates parked on the agent now (the oracle). */
+  parkedLead(sid: string, id: string) {
+    const s = this.ss.get(sid);
+    return s && this.leadGates(s).find(g => g.id === id);
+  }
   parked(sid: string): { lead: string[]; helpers: string[] } {
     const s = this.ss.get(sid);
     return s ? { lead: this.leadGates(s).map((g) => g.id), helpers: s.helpers.map((g) => g.id) } : { lead: [], helpers: [] };

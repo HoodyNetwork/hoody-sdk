@@ -16,6 +16,7 @@ import { ShellDataProvider } from '@shell/context';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the view, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
+import userEvent from '@testing-library/user-event';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,6 +92,7 @@ function provider(snap: ConvSnapshot = SNAP, o: { refuse?: boolean; ops?: Partia
         kind: 'session', ref, snapshot: () => cur, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; }, watch: () => {}, can: (a) => can(a, cur.facts),
         send: (...a) => ops.send(...a), stop: (...a) => ops.stop(...a), decide: (...a) => ops.decide(...a), answer: (...a) => ops.answer(...a), check: (...a) => ops.check(...a),
         dismissDecision: () => {}, canDismiss: () => false,
+        stopTrackingTrim: hold => set({ ...cur, blocks: cur.blocks.filter(b => b.trimHold !== hold) }),
         ...(o.fork ? { fork: (...a: Parameters<NonNullable<ActiveSource['fork']>>) => o.fork!(...a) } : {}),
         ...(o.recover ?? {}),
       };
@@ -146,7 +148,7 @@ async function openNoBoot(path: string) {
   });
   return router;
 }
-const chat = (computer = HANDLE) => `/ai/c/${SID}?computer=${computer}&realm=${PERSONAL}`;
+const chat = (computer = HANDLE, sid = SID) => `/ai/c/${sid}?computer=${computer}&realm=${PERSONAL}`;
 
 let width = 1300;
 beforeEach(() => {
@@ -368,7 +370,8 @@ describe('the open chat', () => {
   it('Details → Session: an agents list that cannot be read is said, and the agent cannot be changed (never a shorter list)', async () => {
     agentsFail = true;
     provideActiveConversations(provider().p);
-    await open(chat());
+    // Use an idle session (s-old) so the Agent selector is shown (a running session hides editable selectors behind read-only Facts).
+    await open(chat(HANDLE, 's-old'));
     await screen.findByText('Round the cart total half up, please.');
     fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
     fireEvent.click(await screen.findByRole('tab', { name: /session/i }));
@@ -1496,6 +1499,21 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     return d;
   };
 
+  it('closes the menu when another reply takes the same place and confirms the new text only on a new press', async () => {
+    const h = await boot({ ...THREE, historyVersion: {} }, []);
+    await pressItem(0);
+    await act(async () => h.set({ ...THREE, historyVersion: {},
+      blocks: THREE.blocks.map(b => b.key === 'r1' ? { ...b, text: 'The cart is empty.' } : b) }));
+    await screen.findByText('The cart is empty.');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const again = await pressItem(0);
+    await act(async () => { fireEvent.click(again); });
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('The cart is empty.');
+    expect(trims()).toHaveLength(0);
+  });
+
   it('every indexed finished reply carries the menu; Remove what follows is offered where something follows and says why where nothing does', async () => {
     await boot(THREE, []);
     expect(await menus()).toHaveLength(3);
@@ -1569,15 +1587,41 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     expect(trims()).toHaveLength(1);
   });
 
-  it('Check again proves the cut from the whole transcript (exactly the kept turns), then reopens the chat once', async () => {
+  it.each([true, false])('dismisses the page and stream warnings together, stream first %s', async first => {
+    const h = await boot(THREE, [trimRule(() => answers.lost(100))]);
+    await pressItem(1);
+    const d = await confirm();
+    const stream = () => h.set({ ...THREE, blocks: [...THREE.blocks,
+      { k: 'line', key: 'ask.trimUnknown', tone: 'muted', text: strings['conv.trimUnknown'], recheck: true, trimHold: {} }] });
+    if (first) stream();
+    await waitFor(() => expect(trimAttempts.get(KEY)?.phase).toBe('unknown'));
+    await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
+    if (!first) stream();
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+    const stop = await screen.findByRole('alertdialog');
+    await userEvent.click(within(stop).getByRole('button', { name: 'Stop tracking anyway' }));
+    expect(trimAttempts.get(KEY)).toBeUndefined();
+    expect(screen.queryByText(strings['conv.trimUnknown'])).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop tracking' })).toBeNull();
+    expect(trims()).toHaveLength(1);
+  });
+
+  it('the same count cannot confirm a trim and Stop tracking needs confirmation', async () => {
     const h = await boot(THREE, [trimRule(() => answers.lost(50)), transcriptRule(2)]);
     await pressItem(1);
     await confirm();
     await waitFor(() => expect(trimAttempts.get(KEY)?.phase).toBe('unknown'));
     const d = await screen.findByRole('alertdialog');
     await act(async () => { fireEvent.click(within(d).getByRole('button', { name: /check/i })); });
-    await waitFor(() => expect(trimAttempts.get(KEY)).toBeUndefined());
-    await waitFor(() => expect(h.opened.length).toBeGreaterThan(1));
+    await waitFor(() => expect(sent.filter(r => /\/transcript$/.test(r.path))).toHaveLength(1));
+    expect(trimAttempts.get(KEY)?.phase).toBe('unknown');
+    expect(h.opened).toHaveLength(1);
+    await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+    expect(trimAttempts.get(KEY)?.phase).toBe('unknown');
+    const stop = await screen.findByRole('alertdialog');
+    await userEvent.click(within(stop).getByRole('button', { name: 'Stop tracking anyway' }));
+    expect(trimAttempts.get(KEY)).toBeUndefined();
     expect(trims()).toHaveLength(1);
   });
 

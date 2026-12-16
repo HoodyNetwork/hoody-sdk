@@ -1,4 +1,8 @@
 {
+  "panel.sections": "Kacheleinstellungen",
+  "panel.defaults": "Standardeinstellungen",
+  "panel.draft": "Ungespeicherte Änderungen",
+  "panel.pageHint": "Diese Einstellungen gelten für die Webseite neben dem Terminal. Gib ihre Adresse ein, um sie zu nutzen.",
   "panel.title": "Optionen für {{name}}",
   "panel.subtitle": "Auf {{computer}}",
   "panel.subtitleName": "Auf",

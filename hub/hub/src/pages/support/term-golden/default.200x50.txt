@@ -3,21 +3,38 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects               (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed                                      7 tickets  [↻ Refresh]  View options ▾
- Board                 │
- Demo                  │    Subject                                                                           Category                   Status                            Last message
- Vault                 │  ▌ • Computer will not start after resize                                            Computers                  ! Waiting for you                 9 days ago
-                       │      Invoice shows the wrong country                                                 Billing                    ◷ Waiting for support             9 days ago
-On atlas ▾             │    • Refund for the October charge                                                   Billing                    · Closed                          9 days ago
- Programs              │      How do I add a domain?                                                          Networking                 · Closed                          9 days ago
- Schedules             │      Old question about bots                                                         Bots                       · Closed for good                 9 days ago
- Scripts               │      <b>bold</b> **subject**                                                         Bug report                 ◷ Waiting for support             9 days ago
- Logs                  │      A ticket with many messages                                                     AI                         ◷ Waiting for support             9 days ago
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What should I never put in a ticket?
-                       │  ▸ Why does my message look plain?
-Account                │  ▸ Why is there a limit on tickets?
+ Email               3 │
+ Domains               │    Subject                                                                         Category                                Last message  Status
+ Board                 │  ▌•• Computer will not start after resize                                          Computers                                 9 days ago  ! Waiting for you
+ Demo                  │      Invoice shows the wrong country                                               Billing                                   9 days ago  ◷ Waiting for support
+ Vault                 │    • Refund for the October charge                                                 Billing                                   9 days ago  · Closed
+                       │      How do I add a domain?                                                        Networking                                9 days ago  · Closed
+On atlas ▾             │      Old question about bots                                                       Bots                                      9 days ago  · Closed for good
+ Programs              │      <b>bold</b> **subject**                                                       Bug report                                9 days ago  ◷ Waiting for support
+ Schedules             │      A ticket with many messages                                                   AI                                        9 days ago  ◷ Waiting for support
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Questions
+ Notes                 │  ▸ What should I never put in a ticket?
+ AI                    │  ▸ Why does my message look plain?
+ VMs                   │  ▸ Why is there a limit on tickets?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,24 +44,7 @@ Account                │  ▸ Why is there a limit on tickets?
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
+▌Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

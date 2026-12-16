@@ -82,7 +82,7 @@ describe('a message left unresolved about one task', () => {
     expect(within(dialog).getByRole('textbox', { name: strings['task.msgLabel'] })).toBeEnabled();
     expect(screen.getByText(pendingTitle('Read deploy log'))).toBeInTheDocument();
     // The other task sends once, and the first stays unresolved.
-    onFetch((c) => (c.method === 'POST' ? { status: 202, body: { message_id: 'm2', state: 'accepted' } } : { status: 200, body: { data: {} } }));
+    onFetch((c) => (c.method === 'POST' ? { status: 202, body: { message_id: 'm2', state: 'posted', turn_id: 't2' } } : { status: 200, body: { data: {} } }));
     await sendFrom('second words');
     expect(posts()).toHaveLength(2);
     expect(await screen.findByText(strings['task.msgSent'])).toBeInTheDocument();

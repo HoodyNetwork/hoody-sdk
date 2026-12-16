@@ -19,7 +19,7 @@
 //
 // Layout: at most one Band (a refusal and a held save never show together), the fields, the fold, then one closed Why
 // that holds the three questions the form raises (what a value takes, encrypting, metadata), each ending in its answer.
-import { Band, Checkbox, Disclosure, Drawer, FaqLink, Form, FormFooter, SecretInput, Stack, TextField, Why, showToast, useStrings } from '@kit';
+import { Band, Checkbox, ChoiceCards, Disclosure, Drawer, FaqLink, Form, FormFooter, FormSection, SecretInput, Stack, TextField, Why, showToast, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
 import { pageFaq } from '../faq';
@@ -42,6 +42,7 @@ export interface EditDrawerProps {
   onSaved: (key: string) => void;
 }
 
+/** Collect a new value or replacement in the selected partition. */
 export function EditDrawer({ partition, partitionName, entryKey, metadata, encryptFirst = false, onClose, onSaved }: EditDrawerProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
@@ -99,6 +100,18 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   const advLine = !isNew && changeMeta ? t(metaParsed.ok && metaParsed.value === null ? 'edit.advancedRemoves' : 'edit.advancedReplaces') : t('edit.advancedDesc');
   const pending = result?.outcome === 'pending' && !settled && freed !== result;
   const dirty = saved === null && !!(name || value || password || repeat || (setsMeta && meta) || changeMeta);
+  const discard = () => {
+    setName('');
+    setValue('');
+    setEncrypt(encryptFirst);
+    setPassword('');
+    setRepeat('');
+    setChangeMeta(false);
+    setMeta('');
+    setTried(false);
+    setPwRefused(null);
+    setResult(null);
+  };
 
   const submit = async () => {
     // Every press clears both password fields, whatever happens next, a refused press included; the checks
@@ -183,120 +196,143 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
     : null;
   // A refusal's one line, or the held save's lines: changeText is null for a pending change, so only one of them shows.
   const refusal = text && !rateOver ? text : null;
+  const showFooter = dirty || pending || busy || left > 0 || !!refusal;
   return (
     <Drawer overlayId="vault-edit" resizeKey="vault-edit-drawer"
       isOpen
       onOpenChange={(o) => (o ? undefined : close())}
       title={isNew ? t('edit.newTitle') : t('edit.replaceTitle')}
-      subtitle={isNew ? partitionName : `${entryKey} · ${partitionName}`}
-      size="sm" height="fit"
+      subtitle={
+        isNew
+          ? t('edit.destination', { partition: partitionName })
+          : t('edit.replaceSubtitle', { key: entryKey, replaces: t('edit.promiseReplaces'), hidden: t('edit.promiseOldHidden') })
+      }
+      size="md" height="fit"
       dirty={dirty && !pending}
       busy={busy}
-      footer={
-        <FormFooter
-          dirty={dirty || pending}
-          busy={busy}
-          outcome={outcome}
-          onCheck={check}
-          toastOnLeave={false}
-          onSubmit={() => void submit()}
-          submitDisabled={left > 0}
-          submitLabel={left > 0 ? t('problem.rateButton', { seconds: left }) : busy ? t('edit.saving') : t('edit.save')}
-          explain={!isNew}
-        />
-      }
+      {...(showFooter
+        ? {
+            footer: (
+              <FormFooter
+                dirty={dirty}
+                requireDirty={false}
+                onDiscard={discard}
+                busy={busy}
+                outcome={outcome}
+                onCheck={check}
+                toastOnLeave={false}
+                onSubmit={() => void submit()}
+                submitDisabled={left > 0}
+                submitLabel={left > 0 ? t('problem.rateButton', { seconds: left }) : busy ? t('edit.saving') : t('edit.save')}
+              />
+            ),
+          }
+        : {})}
     >
       <Form onSubmit={() => void submit()} busy={busy} outcome={outcome} onCheck={check} locked={left > 0 || saved !== null}>
         <Stack gap={3}>
-          {(pendingLines || refusal) && (
-            <Band tone="warn" error={!pendingLines && result?.outcome === 'failed' ? result.error : undefined}>
-              {pendingLines ? (
-                <Stack gap={1}>
-                  {pendingLines.map((l, i) => (i === 0 ? <strong key={i}>{l}</strong> : <span key={i}>{l}</span>))}
-                </Stack>
-              ) : (
-                refusal
-              )}
-            </Band>
-          )}
-          {isNew && (
-            <TextField
-              label={t('edit.name')}
-              description={t('edit.nameDesc')}
-              value={name}
-              onChange={setName}
-              errorMessage={nameErr ? t(`name.${nameErr}`) : undefined}
-              mono
-              reserveError
+          <FormSection>
+            {(pendingLines || refusal) && (
+              <Band tone="warn" error={!pendingLines && result?.outcome === 'failed' ? result.error : undefined}>
+                {pendingLines ? (
+                  <Stack gap={1}>
+                    {pendingLines.map((l, i) => (i === 0 ? <strong key={i}>{l}</strong> : <span key={i}>{l}</span>))}
+                  </Stack>
+                ) : (
+                  refusal
+                )}
+              </Band>
+            )}
+            {isNew && (
+              <TextField
+                label={t('edit.name')}
+                description={t('edit.nameDesc')}
+                value={name}
+                onChange={setName}
+                errorMessage={nameErr ? t(`name.${nameErr}`) : undefined}
+                mono
+              />
+            )}
+            <SecretInput
+              label={t('edit.value')}
+              description={t('edit.valueDesc')}
+              value={value}
+              onChange={setValue}
+              errorMessage={valueErr}
+              resetKey={partition}
+              multiline
+              rows={3}
             />
-          )}
-          <SecretInput
-            label={t('edit.value')}
-            description={t('edit.valueDesc')}
-            // Replace: what happens to the old value, said on the field that replaces it.
-            {...(isNew ? {} : { promises: [t('edit.promiseReplaces'), t('edit.promiseOldHidden')] })}
-            value={value}
-            onChange={setValue}
-            errorMessage={valueErr}
-            resetKey={partition}
-            multiline
-            rows={3}
-          />
-          <Checkbox
-            isSelected={encrypt}
-            onChange={(on) => {
-              setEncrypt(on);
-              if (!on) {
-                setPassword('');
-                setRepeat('');
-                setPwRefused(null);
-              }
-            }}
-            label={t('edit.encrypt')} description={cryptoOk ? t('edit.encryptDesc') : t('edit.encryptNoCrypto')}
-            isDisabled={!cryptoOk && !encrypt} />
-          {encrypt && (
-            <>
-              <SecretInput label={t('edit.password')} value={password} onChange={setPassword} errorMessage={pwErr} resetKey={partition} />
-              <SecretInput label={t('edit.repeat')} value={repeat} onChange={setRepeat} errorMessage={repeatErr} resetKey={partition} />
-            </>
-          )}
-          <Disclosure title={t('edit.advanced')} description={advLine} isExpanded={advOpen} onExpandedChange={setAdvChosen}>
-            <Stack gap={3}>
-              {!isNew && (
-                <Checkbox
-                  isSelected={changeMeta}
-                  isDisabled={!changeMeta && metaStart === undefined}
-                  onChange={(on) => {
-                    if (on && metaStart === undefined) return;
-                    setChangeMeta(on);
-                    setMeta(on ? (metaStart ?? '') : '');
-                  }}
-                  label={t('edit.changeMeta')}
-                  description={metaStart === null ? t('edit.metaTooDeep') : metaStart === undefined ? t('edit.metaLoading') : t('edit.changeMetaDesc')}
-                />
-              )}
-              {setsMeta && (
-                <TextField
-                  label={t('edit.meta')}
-                  description={isNew ? t('edit.metaDescNew') : metaStart === null ? t('edit.metaUnshownDesc') : t('edit.metaDesc')}
-                  value={meta}
-                  onChange={setMeta}
-                  errorMessage={metaErr}
-                  multiline
-                  rows={5}
-                  mono
-                  autoComplete="off"
-                  spellCheck="false"
-                />
-              )}
-            </Stack>
-          </Disclosure>
-          {/* The links follow the answer's order (value, encrypting, metadata): Why draws its faq link last. */}
-          <Why question={t('edit.why.q')} faq={{ item: byId.metadata, label: t('edit.metaMore') }}>
-            {t('edit.why.a')}
-            <FaqLink item={byId.valueInput}>{t('edit.valueMore')}</FaqLink>
-            <FaqLink item={byId.encrypt}>{t('edit.encryptMore')}</FaqLink>
-          </Why>
+          </FormSection>
+          <FormSection title={t('edit.protection')}>
+            <ChoiceCards
+              label={t('edit.protection')}
+              value={encrypt ? 'encrypted' : 'plain'}
+              onChange={(v) => {
+                const on = v === 'encrypted';
+                setEncrypt(on);
+                if (!on) {
+                  setPassword('');
+                  setRepeat('');
+                  setPwRefused(null);
+                }
+              }}
+              options={[
+                { value: 'plain', name: t('edit.plain'), line: t('edit.plainDesc') },
+                {
+                  value: 'encrypted',
+                  name: t('edit.encrypt'),
+                  line: cryptoOk ? t('edit.encryptDesc') : t('edit.encryptNoCrypto'),
+                  isDisabled: !cryptoOk && !encrypt,
+                  detail: (
+                    <Stack gap={3}>
+                      <SecretInput label={t('edit.password')} value={password} onChange={setPassword} errorMessage={pwErr} resetKey={partition} />
+                      <SecretInput label={t('edit.repeat')} value={repeat} onChange={setRepeat} errorMessage={repeatErr} resetKey={partition} />
+                    </Stack>
+                  ),
+                },
+              ]}
+            />
+          </FormSection>
+          <Stack gap={1}>
+            <Disclosure title={t('edit.advanced')} description={advLine} isExpanded={advOpen} onExpandedChange={setAdvChosen}>
+              <Stack gap={3}>
+                {!isNew && (
+                  <Checkbox
+                    isSelected={changeMeta}
+                    isDisabled={!changeMeta && metaStart === undefined}
+                    onChange={(on) => {
+                      if (on && metaStart === undefined) return;
+                      setChangeMeta(on);
+                      setMeta(on ? (metaStart ?? '') : '');
+                    }}
+                    label={t('edit.changeMeta')}
+                    description={metaStart === null ? t('edit.metaTooDeep') : metaStart === undefined ? t('edit.metaLoading') : t('edit.changeMetaDesc')}
+                  />
+                )}
+                {setsMeta && (
+                  <TextField
+                    label={t('edit.meta')}
+                    description={isNew ? t('edit.metaDescNew') : metaStart === null ? t('edit.metaUnshownDesc') : t('edit.metaDesc')}
+                    value={meta}
+                    onChange={setMeta}
+                    errorMessage={metaErr}
+                    multiline
+                    rows={5}
+                    mono
+                    autoComplete="off"
+                    spellCheck="false"
+                  />
+                )}
+              </Stack>
+            </Disclosure>
+            {/* The links follow the answer's order (value, encrypting, metadata): Why draws its faq link last. */}
+            <Why question={t('edit.why.q')} faq={{ item: byId.metadata, label: t('edit.metaMore') }}>
+              {t('edit.why.a')}
+              <FaqLink item={byId.valueInput}>{t('edit.valueMore')}</FaqLink>
+              <FaqLink item={byId.encrypt}>{t('edit.encryptMore')}</FaqLink>
+            </Why>
+          </Stack>
         </Stack>
       </Form>
     </Drawer>

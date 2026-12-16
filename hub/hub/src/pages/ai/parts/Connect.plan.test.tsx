@@ -64,17 +64,22 @@ describe('Anthropic in the connect drawer: two ways in', () => {
     expect(within(d).getByText(s('connect.planNote').replace('{{computer}}', 'atlas'))).toBeInTheDocument();
     const terms = within(d).getByRole('link', { name: new RegExp(s('connect.planTerms')) });
     expect(terms.getAttribute('href')).toBe('https://code.claude.com/docs/en/legal-and-compliance');
-    // The ways are the kit's choice cards (side by side: a horizontal group), not a list of bare radios.
-    expect(group.getAttribute('aria-orientation')).toBe('horizontal');
-    // Order: heading, the choices, the terms link, then the chosen way's own section, headed with the computer's name.
+    // The ways are the kit's ChoiceCards, with the selected step drawn inline inside its card.
+    const planCard = group.querySelector('[data-choice="sign"]') as HTMLElement;
+    const keyCard = group.querySelector('[data-choice="key"]') as HTMLElement;
+    expect(planCard).toHaveAttribute('data-selected', '');
+    expect(keyCard).not.toHaveAttribute('data-selected');
+    const detail = within(planCard).getByRole('group', { name: s('connect.plan') });
+    // Order: heading, the choices, and inside the selected plan card: the terms link, then the computer's section and its state.
     const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const section = within(d).getByRole('heading', { name: ON_ATLAS });
+    const section = within(detail).getByRole('heading', { name: ON_ATLAS });
     expect(after(heading, group)).toBe(true);
-    expect(after(group, terms)).toBe(true);
+    expect(detail.contains(terms)).toBe(true);
+    expect(after(planRadio(d), terms)).toBe(true);
     expect(after(terms, section)).toBe(true);
     // No second label repeats the heading inside the section: the first row is the state in words.
     expect(within(d).queryByText(s('claude.status'))).toBeNull();
-    expect(after(section, within(d).getByText(s('cc.signed_out')))).toBe(true);
+    expect(after(section, within(detail).getByText(s('cc.signed_out')))).toBe(true);
     // The plan step only shows state: nothing is sent to a terminal by opening it, and no key field is drawn.
     expect(within(d).queryByLabelText(/Anthropic API key/)).toBeNull();
   });

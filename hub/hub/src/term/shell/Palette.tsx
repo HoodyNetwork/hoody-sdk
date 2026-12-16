@@ -1,8 +1,9 @@
 // Ctrl+K in the terminal: the web palette's sources and matcher (shell/CommandPalette.tsx, shell/search/match.ts).
-// Empty field: Recent (what this session ran from here, newest first), This page (its usePageShortcuts rows meant for
+// Empty field: Recent (what this session ran from here, newest first; a page's named thing is not kept), This page (its usePageShortcuts rows meant for
 // the palette), Pages (with their g-jump), Commands (Lock now while a passcode is set, Open or close Agent with its Alt+J, manifest commands). Typed text:
-// one list, best match first: this page's keys, Lock now, pages, commands and, from two letters, the deep index when
-// this build carries it. Enter runs the active row (the first match after each change), a click runs a row.
+// one list, best match first: this page's keys, Lock now, pages, commands, the pages' own named things (Email's
+// mailboxes, a named Board: their navCount reader's items, read only while text is typed, as the web's) and, from two
+// letters, the deep index when this build carries it. Enter runs the active row (the first match after each change), a click runs a row.
 // Every list leaves out what a page's view does not draw now (its manifest searchHide, read by the web's own probes,
 // shell/search/hide.tsx): a command that would open nothing (Turn on two-step sign-in while it is on) and a deep place
 // the view does not draw. The probes read while the palette is open, the empty field too: its Commands and Recent are
@@ -20,6 +21,7 @@ import { servesPath } from '../../shell/pageLinks';
 import { prepare, search, type Prepared, type SearchKind } from '../../shell/search/match';
 import { loadDeep } from '../../shell/search/deep';
 import { SearchHideProbes } from '../../shell/search/hide';
+import { NavItemsProbes, type NavItem } from '../../shell/navCount';
 import type { DeepEntry } from '../../shell/search/types';
 import shellStrings from '../../shell/strings.en.json';
 import strings from './strings.en.json';
@@ -53,6 +55,8 @@ const RECENT_MAX = 5;
 export interface Recents { ids: string[] }
 /** The id prefix of a row in the Recent section (the entry's own id follows it). */
 const RECENT = 'recent:';
+/** The id prefix of a page's named thing (its navCount reader's items), never kept in Recent. */
+const ITEM = 'item:';
 
 export interface PaletteProps {
   pages: readonly PageManifest[];
@@ -64,6 +68,7 @@ export interface PaletteProps {
   onAsk?: () => void;
 }
 
+/** Lists and dispatches terminal commands. */
 export function Palette({ pages, open, onClose, go, recents, onAsk }: PaletteProps) {
   const t = useStrings(shellStrings);
   const { height } = useTerminalSize();
@@ -93,6 +98,29 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       return JSON.stringify(prev[page]) === JSON.stringify(hide) ? prev : { ...prev, [page]: hide };
     });
   }, []);
+
+  // The named things each page's navCount reader holds now, by page id (shell/navCount.tsx NavItemsProbes).
+  const [navItems, setNavItems] = useState<Readonly<Record<string, readonly NavItem[]>>>({});
+  const onItems = useCallback((page: string, list: readonly NavItem[] | null) => {
+    setNavItems((prev) => {
+      if (list === null) {
+        if (!(page in prev)) return prev;
+        const next = { ...prev };
+        delete next[page];
+        return next;
+      }
+      return JSON.stringify(prev[page]) === JSON.stringify(list) ? prev : { ...prev, [page]: list };
+    });
+  }, []);
+  const itemPrepared = useMemo(
+    () =>
+      pages.flatMap((p) =>
+        (navItems[p.id] ?? []).flatMap((it) =>
+          servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: '', under: makeT(p.strings)(p.title), where: makeT(p.strings)(p.title) })] : [],
+        ),
+      ),
+    [pages, navItems],
+  );
 
   const { pageEntries, commandEntries, prepared, deepPrepared } = useMemo(() => {
     const pageEntries: Entry[] = pages.filter((p) => p.nav).map((p) => {
@@ -129,7 +157,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   // Not left out by its page's searchHide now (a manifest command or a deep place; every other row always shows).
   const shown = (e: Entry): boolean =>
     !(e.cmd && hides[e.cmd.page]?.commands?.includes(e.cmd.id)) && !(e.deep && hidesTail(hides[e.deep.page], e.deep.tail));
-  const all = new Map<string, Entry>([...pageEntries, ...commandEntries, ...keyEntries, lockEntry, ...(askEntry ? [askEntry] : []), ...deepPrepared.map((p) => p.item)].map((e) => [e.id, e]));
+  const all = new Map<string, Entry>([...pageEntries, ...commandEntries, ...keyEntries, lockEntry, ...(askEntry ? [askEntry] : []), ...itemPrepared.map((p) => p.item), ...deepPrepared.map((p) => p.item)].map((e) => [e.id, e]));
 
   const items: PickItem[] = [];
   const add = (e: Entry, section?: string) => items.push({ id: e.id, label: e.label, ...(e.where ? { detail: e.where } : {}), ...(e.jump ? { keys: e.jump } : {}), ...(section ? { section } : {}) });
@@ -148,6 +176,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
         ...keyEntries.map((e) => prepare(e)),
         ...shellCmds.map((e) => prepare(e)),
         ...prepared.filter((p) => shown(p.item)),
+        ...itemPrepared,
         // Before the limit, so a place the page does not draw takes no row a drawn one would get.
         ...(typed.length < DEEP_FROM ? [] : deepPrepared.filter((p) => shown(p.item))),
       ] satisfies Prepared<Entry>[],
@@ -165,7 +194,9 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     if (!item) return;
     const e = all.get(item.id.startsWith(RECENT) ? item.id.slice(RECENT.length) : item.id);
     if (!e) return;
-    recents.ids = [e.id, ...recents.ids.filter((x) => x !== e.id)].slice(0, RECENT_MAX);
+    // A page's named thing (an Email mailbox, a named Board) is never kept: its reader is read only while text is typed,
+    // so on the empty field it could not be listed, yet it would hold one of Recent's slots.
+    if (!e.id.startsWith(ITEM)) recents.ids = [e.id, ...recents.ids.filter((x) => x !== e.id)].slice(0, RECENT_MAX);
     onClose();
     if (e.id === LOCK_NOW) { lockNow(); return; }
     if (e.id === ASK_TOGGLE) { onAsk?.(); return; }
@@ -189,6 +220,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     <>
       {/* Draw nothing: they read what each page's view leaves out now. */}
       <SearchHideProbes pages={pages} onHide={onHide} />
+      {typed !== '' && <NavItemsProbes pages={pages} onItems={onItems} />}
       <Modal onKey={onKey} title={t('palette.label')} width={76} onClose={onClose} footer={tt('palette.hint')}>
         <LineView edit={edit} placeholder={t('palette.placeholder')} />
         {items.length === 0 ? <Text colour="muted">{'  ' + t('palette.empty')}</Text> : <PickList items={items} active={at} onPick={runAt} onHover={setActive} rows={Math.max(3, Math.min(16, height - 8 - MODAL_HEAD_ROWS))} />}

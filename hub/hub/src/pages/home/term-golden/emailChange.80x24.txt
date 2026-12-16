@@ -2,9 +2,9 @@
  Welcome, Ada                                                [i What is Hoody?]
  ■ All realms
 
- ── Your free server is on hold after your email change ──────────────────────█
- You changed your email address recently. You can check again 7 days          █
- after your email change.                                                     █
+ ── Your free server is on hold ──────────────────────────────────────────────█
+ You recently changed your email address. Check again once the change can     █
+ no longer be undone.                                                         █
                                                                               █
  [Check again]                                                                █
  ─────────────────────────────────────────────────────────────────────────────█

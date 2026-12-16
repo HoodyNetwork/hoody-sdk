@@ -1,18 +1,5 @@
-// NotifyHint: the one-line "Get notified" callout a page drops
-// where a person waits for something (kinds in core/alerts.ts HINT_KINDS).
-//
-// Contract:
-//   - A line, not a banner. It shows until dismissed or acted on, per browser and account, never while
-//     alerts are already on, never without a shown account, and never twice on one screen: the first
-//     hint mounted owns the screen and the others draw nothing until it goes.
-//   - Account kinds (inbox, bell, computer, purchase, rental) are backed by a notice the platform really
-//     writes, so their line may add "You can add a browser alert"; local kinds (bot, script, schedule)
-//     promise only a browser alert and stay away from a browser that cannot alert.
-//   - "Set up" opens Get notified at the part that explains the kind (or runs onGo when the caller is
-//     that page); a browser that cannot alert gets "How it works" pointing at "Where you see them". With
-//     neither onGo nor a served Notifications page there is nowhere to go, so no hint at all.
-//     Acting dismisses the hint, like ×.
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+// One notification hint per screen. Setup and dismissal both remember the choice for this account.
+import { createContext, type ReactNode, useContext, useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { Button, IconButton, cx } from '@kit/controls/Button';
 import { Icon } from '@kit/icons';
 import { useGo } from '@kit/nav';
@@ -31,27 +18,14 @@ function setOwner(next: string | null): void {
   owner = next;
   for (const l of [...listeners]) l();
 }
-function useOwner(): string | null {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => owner,
-    () => owner,
-  );
+function subscribeOwner(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
+const currentOwner = () => owner;
 
-const LINE: Record<HintKind, `hint.${HintKind}`> = {
-  inbox: 'hint.inbox',
-  bell: 'hint.bell',
-  computer: 'hint.computer',
-  purchase: 'hint.purchase',
-  rental: 'hint.rental',
-  bot: 'hint.bot',
-  script: 'hint.script',
-  schedule: 'hint.schedule',
-};
+// The web shell places a Bot's tip above the page. Other hosts keep the hint inline.
+export const BotHintPlacement = createContext<((hint: ReactNode) => ReactNode) | null>(null);
 
 export interface NotifyHintProps {
   kind: HintKind;
@@ -60,13 +34,15 @@ export interface NotifyHintProps {
   className?: string;
 }
 
+/** Offer notification setup while the page has a reason to show it. */
 export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
   const t = useStrings(strings);
   const go = useGo();
   const page = usePageLink('notifications');
   const uid = useShownUid();
   const me = useId();
-  const current = useOwner();
+  const current = useSyncExternalStore(subscribeOwner, currentOwner, currentOwner);
+  const placeBotHint = useContext(BotHintPlacement);
   const [dismissed, setDismissed] = useState(false);
   const status = uid ? currentStatus(uid) : null;
   // A hint needs somewhere to send the person: the caller's own section, else the Notifications page (hidden: no hint,
@@ -98,11 +74,11 @@ export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
     if (onGo) onGo(section);
     else followPagePath(page, notifyPaths.learnSection(section), go);
   };
-  return (
+  const hint = (
     <div className={cx(s.hint, className)} role="note" data-hub-notify-hint={kind}>
       <Icon name="bell" size="sm" className={s.icon} />
       <span className={s.text}>
-        {t(LINE[kind])}
+        {t(`hint.${kind}`)}
         {!plain && HINT_KINDS[kind].account && ` ${t('hint.alertsToo')}`}
       </span>
       <Button variant="ghost" size="sm" onPress={act}>
@@ -111,4 +87,5 @@ export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
       <IconButton icon="x" size="sm" label={t('hint.dismiss')} onPress={done} />
     </div>
   );
+  return kind === 'bot' && placeBotHint ? placeBotHint(hint) : hint;
 }

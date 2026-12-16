@@ -1,7 +1,20 @@
 // Manifest of the home page (PageManifest, src/kit/page.ts). Discovered by glob: nothing
 // else registers it. Status 'ready'.
 import { definePage } from '@kit';
+import { hostEnv, isStandalone } from '@core';
 import strings from './strings.en.json';
+
+// The browser can offer the app before Home or Account loads. Catch it at manifest discovery,
+// keeping both the prompt and its lifetime independent of which page is open.
+if (hostEnv().browserPage && !isStandalone()) {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    void import('@shell/install/browser').then(({ rememberPrompt }) => rememberPrompt(event));
+  });
+  window.addEventListener('appinstalled', () => {
+    void import('@shell/install/browser').then(({ appInstalled }) => appInstalled());
+  });
+}
 
 export default definePage({
   id: 'home',

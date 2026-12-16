@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots                                                     [Use with your agent]
+ Start a computer to bring its Bots online.
+  │ ◷ Starting atlas may have gone through
+  │   The ┌──────────────────────────────────────────────────────────┐ the
+  │   curr│ ! Stop tracking the change to atlas?               Esc × │
+  │   [Che│ ──────────────────────────────────────────────────────── │
+ · None of│ The change may have gone through. If you stop tracking   │        █
+   Choose │ it, this page stops following it and lets you send       │        █
+   SG atla│ another. Check first if you are not sure.                │        █
+   DE bore│                                                          │        █
+   US cind│                                [Cancel]  [Stop tracking] │        █
+          └──────────────────────────────────────────────────────────┘        █
+ Questions                                                                    █
+ ▸ What is a Bot, and where does it run?                                      █
+ ▸ What is the default Bot of a realm?                                        █
+ ▸ What is a link, and what do keys do?                                       █
+ ▸ What do Other websites (CORS) and the call limits mean?                    █
+ ▸ What does Allow everything do, and what does mixed mean?                   █
+ ▸ Who becomes the owner of a chat app, and how do others join?               █
+ ▸ What does the warning that privacy is on mean?                             █
+ ▸ What does the Bot read in a group?
+ ▸ Which model answers me, and which do the Bot's helpers use?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

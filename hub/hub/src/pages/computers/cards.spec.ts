@@ -1,4 +1,4 @@
-// Playwright: Servers as cards grouped Free / Subservers / Bare metal, and Computers as cards, at
+// Playwright: Servers as cards grouped Free / Paid plans / Bare metal, and Computers as cards, at
 // 1440 and 390. Each card sits inside the page (no sideways scroll), the title is whole, and the choice carries over.
 import { expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
@@ -33,7 +33,7 @@ for (const width of [1440, 390]) {
       await choosePresentation(page.locator('#hub-main'), 'cards');
       await expect(servers).toHaveAttribute('role', 'table');
       await toolbarFits(servers);
-      for (const g of ['Free', 'Subservers', 'Bare metal', 'Other servers']) await expect(servers.getByRole('button', { name: new RegExp(`^${g}`) })).toBeVisible();
+      for (const g of ['Free', 'Paid plans', 'Bare metal', 'Other servers']) await expect(servers.getByRole('button', { name: new RegExp(`^${g}`) })).toBeVisible();
       const cards = servers.locator('tbody tr[data-row-id]');
       await expect(cards).toHaveCount(4);
       const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);

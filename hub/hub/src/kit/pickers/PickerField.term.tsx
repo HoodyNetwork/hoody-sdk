@@ -14,6 +14,7 @@ export const PickerFieldContext: typeof Web.PickerFieldContext = createContext<{
 export const usePickerField: typeof Web.usePickerField = () => useContext(PickerFieldContext);
 
 
+/** Terminal PickerField — associate the field label, hint and error with a picker trigger. */
 export const PickerField: typeof Web.PickerField = ({ label, showLabel = true, description, errorMessage, children }) => {
   const labelId = useId();
   const invalid = Boolean(errorMessage);

@@ -24,9 +24,9 @@ for (const fx of ['error', 'private'] as const) {
   }, 180_000);
 }
 
-// Rows kept (Everything: the logs read fails, the changes rows still show): the header says only part could be read,
-// because the list itself draws no error line of its own for the rows.
-test('error with rows kept: the header says "Only part of these logs could be read."', async () => {
+// Rows kept (Everything: the logs read fails, the changes rows still show): the warning band explains the partial
+// read once, while the header keeps a calm row count and never says "Nothing to show right now."
+test('error with rows kept: the warning band says only changes could be read without repeating it in the header', async () => {
   s = await renderPage({ page: 'logs', fx: 'error', cols: 120, rows: 40 });
   let frame = s.frame;
   for (let i = 0; i < 20 && !frame.includes('Try again'); i++) {
@@ -34,7 +34,8 @@ test('error with rows kept: the header says "Only part of these logs could be re
     frame = await s.settle();
   }
   expect(frame).toContain('Computer started');
-  expect(frame).toContain('Only part of these logs could be read.');
+  expect(frame).toContain('6 changes.');
+  expect(frame).toContain('Some of these logs could not be read.');
   expect(frame).not.toContain('Nothing to show right now.');
   expect(s.failures).toEqual([]);
 }, 180_000);

@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} bu çıkışın çalışıp çalışmadığını bildirmiyor.",
   "net.refused": "Çıkış çalışana veya ayarı kaldırana kadar istekler reddedilir (502). Bu istekler hiçbir zaman {{name}} bilgisayarının kendi adresinden gönderilmez.",
   "net.refused.unnamed": "Başka bir çıkış ayarlayana veya ayarı kaldırana kadar istekler reddedilir (502). Bu istekler hiçbir zaman {{name}} bilgisayarının kendi adresinden gönderilmez.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Belirlenemedi",
   "net.broken": "502",
   "net.site.sub": "web siteleri ve hizmetler",
   "exit.pick.label": "Çıkış noktası",

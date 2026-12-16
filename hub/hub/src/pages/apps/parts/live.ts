@@ -285,7 +285,7 @@ export function openRequest(item: Item, o: OpenOpts, reopen = false): OpenReques
   };
 }
 
-function facts(r: RunResult): Patch {
+function facts(r: Pick<RunResult, 'exit_code' | 'signal' | 'ipv6_only'>): Patch {
   return { ...(typeof r.exit_code === 'number' ? { exitCode: r.exit_code } : {}), ...(r.signal ? { signal: r.signal } : {}), ...(r.ipv6_only ? { ipv6Only: true } : {}) };
 }
 function stated(state: LaunchState, code: string | undefined): Patch {
@@ -319,7 +319,7 @@ const sameRun = (a: StoredRow, b: StoredRow): boolean => a.terminal_id === b.ter
 /** Records an admitted launch's handle on its row and in the recent list (not while the row is forgotten). A
  *  later handle for another run replaces it: the machine's COMMAND_ID_EXISTS retry announces a new command id,
  *  and the last one announced is the one that runs. */
-function adopt(c: LiveCtx, key: string, h: RunHandle, more: { name: string; catalogId?: string; app?: string; candidate?: string; asksCode?: boolean; p?: string }): void {
+function adopt(c: LiveCtx, key: string, h: RunHandle, more: { name: string; catalogId?: string; app?: string; candidate?: string; retryNeedsOptions?: true; asksCode?: boolean; p?: string }): void {
   if (!c.target) return;
   const row = fromHandle(h, more, Date.now());
   if (!row || row.computer.computer_id !== c.target.container.id) return;
@@ -520,7 +520,8 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
   // A Files script launch stores its row name as its app ("Nano · a b.txt"), never bash, so Open again by name from an older
   // stored row finds nothing.
   const app = scriptLaunch(item) ? item.name : item.app || item.name;
-  const more = { name: item.name, ...(item.type === 'starter' ? { catalogId: item.id } : {}), app, ...(candidate ? { candidate } : {}), ...(marked(item) ? { p: item.p } : {}) };
+  const retryNeedsOptions = o.cwd || o.shell || o.args?.length || Object.keys(o.env ?? {}).length;
+  const more = { name: item.name, ...(retryNeedsOptions ? { retryNeedsOptions: true as const } : {}), ...(item.type === 'starter' ? { catalogId: item.id } : {}), app, ...(candidate ? { candidate } : {}), ...(marked(item) ? { p: item.p } : {}) };
   const req = seal ? seal.req : openRequest(item, o, reopen);
   let r: RunResult;
   // The last handle adopted (stored) on this row: a leftover replaces that row even when the page moved on meanwhile.
@@ -531,7 +532,9 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
         if (!ok()) return;
         // Once its row is stored the launch counts as that row in every tab: its reservation goes.
         if (e.handle) { adopt(c, key, (seen = e.handle), more); void releaseLaunch(rid); }
-        if (e.state) ops.patch(key, { ...stated(e.state, e.code), ...(e.phase ? { phase: e.phase } : {}) });
+        if (e.state) ops.patch(key, {
+          ...stated(e.state, e.code), ...facts(e), phase: e.state === 'starting' ? e.phase : undefined,
+        });
       },
       ...(o.beforeExecute ? { beforeExecute: o.beforeExecute } : {}),
     });
@@ -576,11 +579,11 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
   // Unknown with no handle bound (none came, by answer or progress): nothing names the launch, so nothing can read it
   // back. The row says so (start_unread) rather than offer a Check that reads nothing; it still holds an Open, and its
   // warned Stop tracking stays (never shown as failed).
-  const op = openPatch(r);
+  const op = { ...openPatch(r), phase: undefined };
   ops.patch(key, op.state === 'unknown' && !ops.get().runs.get(key) ? { ...op, code: 'start_unread' } : op);
   stamp(key);
-  // A Files launch is never re-run by itself (its hold is claimed per press): Try again is the person's.
-  if (marked(item) && !r.handle && r.code === 'source_warming' && r.notSent) return void ops.patch(key, { code: 'warming_manual' }), r;
+  // A Files launch or an exhausted automatic retry needs a new press.
+  if ((marked(item) || tries >= WARM_TRIES) && !r.handle && r.code === 'source_warming' && r.notSent) return void ops.patch(key, { code: 'warming_manual' }), r;
   // A source still getting ready and nothing sent: the same Open runs again after a while, by itself.
   if (!r.handle && r.code === 'source_warming' && r.notSent && tries < WARM_TRIES) {
     setTimeout(() => {
@@ -872,7 +875,7 @@ function add(t: Target, row: StoredRow, source: string): string {
         key, name: row.name, ...(row.catalog_id ? { catalogId: row.catalog_id } : {}), ...(row.candidate ? { candidate: row.candidate } : {}), app: row.app ?? row.catalog_id ?? row.name, opensIn: row.opens_in,
         // A leftover terminal is never read: its row says so at once.
         ...(row.left ? { state: 'not_started' as const, code: 'terminal_left' } : { state: 'unknown' as const, code: 'checking' }),
-        terminal: row.terminal_id, handle: row.launch_tag, source, command: '', settings: [], urls: urlsFor(t, row), ...(row.asks_code ? { asksCode: true } : {}),
+        terminal: row.terminal_id, handle: row.launch_tag, source, command: '', settings: [], urls: urlsFor(t, row), ...(row.retry_needs_options ? { retryNeedsOptions: true as const } : {}), ...(row.asks_code ? { asksCode: true } : {}),
         startedAt: row.started_at, computer: row.computer.computer_id, ...(row.p !== undefined ? { p: row.p } : {}),
       },
       'end',

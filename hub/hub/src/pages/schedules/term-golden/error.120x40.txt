@@ -3,10 +3,12 @@
  Computers             │
  Files                 │
  Bots                  │  ✗ Schedules couldn't load
- Board                 │    This computer couldn't be checked right now.
- Demo                  │
- Vault                 │    [Try again]
-                       │    ▸ Details
+ Email                 │    This computer couldn't be checked right now.
+ Domains               │
+ Board                 │    [Try again]
+ Demo                  │    ▸ Details
+ Vault                 │
+                       │
 On this computer       │
  Programs              │
 ▌Schedules             │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

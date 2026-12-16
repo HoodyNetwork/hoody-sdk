@@ -1,4 +1,50 @@
 /* The overlays gallery tab. */
+.examples,
+.menuExamples {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.examples .launchers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.launchers button {
+  justify-content: space-between;
+  text-align: start;
+}
+
+.launchers button[data-variant="danger"] {
+  justify-content: flex-start;
+}
+
+.menuExamples {
+  align-items: start;
+  margin-block-end: var(--sp-4);
+  padding-block-end: var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.pickerHeading {
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+}
+
+@container content (width >= 780px) {
+  .examples,
+  .menuExamples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container content (width >= 1020px) {
+  .menuExamples {
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--popover-w));
+  }
+}
+
 .p {
   margin: 0;
   color: var(--hx-muted);
@@ -12,11 +58,20 @@
 }
 
 .pick {
-  justify-content: space-between;
   color: var(--hx-ink);
 }
 
+.pick > [data-btn-label] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
 .pickName {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: var(--fw-medium);
 }
 
@@ -27,53 +82,28 @@
   }
 }
 
-/* The lg drawer's own section rail (180 inside). */
-.railed {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: var(--sp-6);
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-half);
-  color: var(--hx-muted);
-  font: var(--t-body);
-}
-
-.rail > span {
-  display: flex;
-  align-items: center;
-  min-height: var(--ctl-h);
-  padding-inline: var(--sp-3);
-  border-radius: var(--r-1);
-}
-
-.rail > .railCur {
-  background: var(--hx-selected);
-  color: var(--hx-ink);
-  font-weight: var(--fw-semibold);
-}
-
-@media (width < 600px) {
-  .railed {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* The picker footer demo: a short scrolling box, so the footer has rows to stay over. */
+/* Only the options scroll. The actions keep their own space even if the labels wrap. */
 .footerBox {
   inline-size: min(var(--popover-w), 100%);
-  max-block-size: calc(8 * var(--pop-row-h));
-  overflow-y: auto;
-  padding-inline: var(--pad-menu);
-  padding-block-end: var(--pad-menu);
-
-  /* MenuFooter reaches across this padding (inline and block end) to the scroller's edges. */
+  padding: var(--pad-menu);
   --footer-reach: var(--pad-menu);
   border: var(--bw) solid var(--pop-line);
   background: var(--pop-bg);
+}
+
+.footerBox .footerPanel {
+  gap: 0;
+}
+
+.footerBox [data-capped] {
+  block-size: var(--picker-window, auto);
+  padding: 0;
+  border: 0;
+}
+
+.footerBox [data-menu-footer] {
+  position: static;
+  margin-block-start: var(--pad-menu);
 }
 
 /* The menu search row demo: one scroller holds the search row and the menu (the topbar realm menu's shape), short

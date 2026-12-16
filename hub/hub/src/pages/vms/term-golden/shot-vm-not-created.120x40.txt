@@ -3,19 +3,26 @@
  Computers             │  import-1  ✗ Not created                                                [Remove from the list]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  │ ✗ Last problem: Not enough free disk in this computer.
- Demo                  │
- Vault                 │   Overview
-                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Programs              │  State  ✗ Not created
- Schedules             │  This VM was not created, so it has no settings.
+ Email               3 │  │ ✗ Last problem: Not enough free disk in this computer.
+ Domains               │
+ Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  · Not created
+ Vault                 │    This VM was not created, so it has no settings.
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

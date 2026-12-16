@@ -185,6 +185,7 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
       )}
 
       <ConfirmDialog
+        overlayId="ai-wf-source-reset"
         isOpen={c.asking === 'reset'}
         onOpenChange={(o) => { if (!o) c.closeAsk(); }}
         title={t('danger.reset.title', { name: w.name })}
@@ -194,6 +195,7 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
         onConfirm={() => { c.closeAsk(); if (!c.saveBusy) void stores.danger.run('reset'); }}
       />
       <DangerConfirm
+        overlayId="ai-wf-source-delete"
         isOpen={c.asking === 'delete'}
         onOpenChange={(o) => { if (!o) c.closeAsk(); }}
         title={t('danger.delete.title', { name: w.name })}
@@ -204,6 +206,7 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
         onConfirm={() => { c.closeAsk(); if (!c.saveBusy) void stores.danger.run('delete'); }}
       />
       <ConfirmDialog
+        overlayId="ai-wf-source-close"
         isOpen={c.closeAsking}
         onOpenChange={c.setCloseAsking}
         title={t('reload.title')}
@@ -213,6 +216,7 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
         onConfirm={() => { c.setCloseAsking(false); c.close(); }}
       />
       <ConfirmDialog
+        overlayId="ai-wf-source-forget"
         isOpen={c.forgetAsking}
         onOpenChange={c.setForgetAsking}
         title={t('forget.title')}
@@ -388,6 +392,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
       </div>
 
       <ConfirmDialog
+        overlayId="ai-wf-source-reload"
         isOpen={reloadAsk}
         onOpenChange={setReloadAsk}
         title={t('reload.title')}
@@ -397,6 +402,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
         onConfirm={() => { setReloadAsk(false); void store.reload(); }}
       />
       <ConfirmDialog
+        overlayId="ai-wf-source-abandon"
         isOpen={abandonAsk}
         onOpenChange={setAbandonAsk}
         title={t('abandon.title')}
@@ -406,6 +412,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
         onConfirm={() => { setAbandonAsk(false); store.abandon(); }}
       />
       <ConfirmDialog
+        overlayId="ai-wf-source-leave"
         isOpen={leave !== null}
         onOpenChange={(o) => { if (!o && leave) { leave.reset(); setLeave(null); } }}
         title={t('leave.title')}

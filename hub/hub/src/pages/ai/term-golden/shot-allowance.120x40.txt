@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
-                       │  ──────────────────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────
-On atlas ▾             │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
- Programs              │  Each server you own has its own free AI allowance, shared by every
- Schedules             │  computer on it.
- Scripts               │
- Logs                  │  Your servers
- Tunnels               │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]
- Notes                 │
-▌AI                    │    Server             Chat              Quick decisions   Web search      Speech
- VMs                   │    atlas               30% ███░░░░░░░    10% █░░░░░░░░░     0% ░░░░░░░░░░ Not on this s…
-                       │    build-box          100% ██████████ ✗  80% ████████░░ !  50% █████░░░░░   0% ░░░░░░░░…
-Account                │    spare              No reading        No reading        No reading      No reading
- Plans & Billing       │    Can't read it now.
- Referrals             │                                                                                           ▄
- Keys and tokens       │  AI credit                                                                                █
- API                   │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │                                                                                           █
- Account               │  Add AI credit                    Coming soon                              [Add AI credit]█
-                       │  Buying AI credit on its own is                                                           █
- + Rent servers        │  planned. Until then, your AI                                                             █
- Guide                 │  comes with each server's                                                                 █
- Support               │  allowance.
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Demo                  │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+ Vault                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+                       │  Each server you own has its own free AI allowance, shared by every
+On atlas ▾             │  computer on it.
+ Programs              │
+ Schedules             │  Your servers
+ Scripts               │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]
+ Logs                  │
+ Tunnels               │    Server                Chat           Quick decisions    Web search     Speech
+ Notes                 │    atlas                  30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
+▌AI                    │                                                                           server
+ VMs                   │    build-box             100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
+                       │    spare
+                       │    Can't read it now.
+                       │    Try again
+                       │                                                                                           ▄
+                       │  AI credit                                                                                █
+                       │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.   █
+Account                │  See server plans                                                                         █
+ Plans & Billing       │                                                                                           █
+ Referrals             │                                                                                           █
+ Keys and tokens       │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+ API                   │  What each model has cost, as this computer recorded it.                                  █
+ Notifications      26 │  (•) 7 days  ( ) 30 days  ( ) All time
+ Account               │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
                        │
-                       │
-                       │
-                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
-                       │  What each model has cost, as this computer recorded it.
-                       │  (•) 7 days  ( ) 30 days  ( ) All time
-                       │  $4.20 credit left
-                       │
-                       │  / Search                                                            5 models  [↻ Refresh]
+ + Rent servers        │  / Search                                                            5 models  [↻ Refresh]
+ Guide                 │
+ Support             2 │      Model                Provider             Calls      Success          Recorded cost
+                       │      Hoody Free           Hoody AI               412          99%       No cost recorded
+hub.example.test       │      GPT-5                OpenAI                  63          97%                  $4.82
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

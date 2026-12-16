@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Guardrails and limits ────────────────────────────█
- │ Model                 Limits on the work this Bot and its new tasks may do.█
- │ Runs on               They aren't instructions to the Bot.                 █
- │ Behaviour             i This computer's agent is too old to change         █
- │ Voice                   guardrails from here. Update it from Computers.    █
- │ The helpers it        ─────────────────────────────────────────────────────█
- │ starts                                                                     █
- │ Helpers               Rules                                                █
- │▌Guardrails and        One rule per line. Tasks already running keep the    █
- │ limits                limits they started with.                            █
- │ Advanced              │ Never delete data without asking.                  █
-                           Stay inside the shop repository.                   █
                                                                               █
+   Settings sections                                 Guardrails and limits ▾  █
                                                                               █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │ Model                                                                      █
+ │ Behaviour                                                                  █
+ │ Voice                                                                      █
+ │                                                                            █
+ │                                                                            ▀
+ │ The helpers it starts
+ │ Helpers
+ │▌Guardrails and limits
+ │
+ │
+ │ Advanced
 
-                         Check
-                         Work that may break a rule is refused, and so is work
-                         that can't be checked.
-                         (•) Strict (recommended)  ( ) Lenient  ( ) Off
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Guardrails and limits ────────────────────────────────────────────────
+   Limits on the work this Bot and its new tasks may do. They aren't
+   instructions to the Bot.

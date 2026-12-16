@@ -5,9 +5,9 @@ import { renderPage, screen } from '@app/testing';
 import page from './page';
 
 describe('Logs: a dynamic script is named in words', () => {
-  it('the band and the chip read "Orders by id", never "[id]"', async () => {
+  it('the subtitle and chip read "Orders by id", never "[id]"', async () => {
     await renderPage(page, { path: '/logs?src=scripts&script=orders%2F%5Bid%5D.ts' });
-    expect(await screen.findByText('Runs of Orders by id')).toBeInTheDocument();
+    expect(await screen.findByText(/runs of Orders by id/i)).toBeInTheDocument();
     expect(screen.queryByText(/\[id\]/)).toBeNull();
   });
 });

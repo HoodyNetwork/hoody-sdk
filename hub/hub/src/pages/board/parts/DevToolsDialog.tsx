@@ -10,7 +10,7 @@
 //   - Every opening reads afresh: what an earlier opening read is dropped on close (or a move to another browser),
 //     so Open and Copy show only once this opening's read answered. A read that answers after the dialog closed or
 //     moved is dropped.
-import { Button, CopyButton, Dialog, Row, openOutside } from '@kit';
+import { Button, CopyButton, Dialog, openOutside } from '@kit';
 import { useEffect, useState } from 'react';
 import type { BoardComputer } from '../computers';
 import { readDevtools } from './browserStart';
@@ -24,6 +24,7 @@ export interface DevToolsTarget {
 
 type Read = { k: string; r: string | 'down' | 'none' | 'failed' };
 
+/** Offer the current browser’s DevTools actions without displaying its private address. */
 export function DevToolsDialog({ target, onClose }: { target: DevToolsTarget | null; onClose: () => void }) {
   const t = useT();
   const key = target ? target.computer.id + '\n' + target.session : '';
@@ -43,25 +44,25 @@ export function DevToolsDialog({ target, onClose }: { target: DevToolsTarget | n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, gen]);
 
-  if (!target) return <Dialog isOpen={false} onOpenChange={() => undefined} title="" />;
+  if (!target) return <Dialog overlayId="board-devtools-idle" isOpen={false} onOpenChange={() => undefined} title="" />;
   const r = read && read.k === key ? read.r : null;
   const address = r !== null && r !== 'down' && r !== 'none' && r !== 'failed' ? r : null;
   const vars = { name: target.name };
   const body = r === null ? t('devtools.reading') : r === 'down' ? t('devtools.down', vars) : r === 'failed' ? t('devtools.failed') : r === 'none' ? t('devtools.none', vars) : t('devtools.body');
   return (
     <Dialog
+      overlayId="board-devtools"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('devtools.title', vars)}
       body={body}
+      primaryIcon="external"
       {...(address ? { primaryLabel: t('devtools.open'), onPrimary: () => { openOutside(address); } } : {})}
-    >
-      {(address || r === 'failed') && (
-        <Row gap={2} wrap>
-          {address && <CopyButton text={address} label={t('devtools.copy')} withLabel size="md" />}
-          {r === 'failed' && <Button variant="secondary" onPress={() => { setRead(null); setGen((g) => g + 1); }}>{t('tile.tryAgain')}</Button>}
-        </Row>
-      )}
-    </Dialog>
+      footer={address ? (
+        <CopyButton text={address} label={t('devtools.copy')} withLabel size="md" />
+      ) : r === 'failed' ? (
+        <Button variant="secondary" onPress={() => { setRead(null); setGen((g) => g + 1); }}>{t('tile.tryAgain')}</Button>
+      ) : undefined}
+    />
   );
 }

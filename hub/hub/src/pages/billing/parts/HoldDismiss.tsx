@@ -33,7 +33,8 @@ export function HoldDismiss({
         isOpen={held !== null}
         onOpenChange={(open) => !open && setHeld(null)}
         title={t('hold.dismissTitle')}
-        body={<p>{t('hold.dismissBody')}</p>}
+        body={t('hold.dismissBody')}
+        confirmIcon="x"
         confirmLabel={t('hold.dismissConfirm')}
         tone="danger"
         onConfirm={() => {

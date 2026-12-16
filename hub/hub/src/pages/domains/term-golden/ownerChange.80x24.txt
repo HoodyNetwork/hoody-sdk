@@ -1,0 +1,24 @@
+ Change the owner of ada.dev                                          [× Close]
+ The new owner becomes the legal holder and confirms their email.
+ ──────────────────────────────────────────────────────────────────────────────
+ New owner
+ │ Personal: Ada Example, a**@example.com ▾
+
+ (•) Keep the 60-day lock
+     Protects the domain from moving to another provider for 60 days after the
+     owner changes.
+ ( ) Allow moving within 60 days
+     Skip the 60-day transfer lock so the domain can move sooner if the
+     registry allows it.
+
+ Your account password
+ │ ______________
+
+ [ ] The new owner accepts the domain registration agreement.
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ The new owner has to accept the registration          [Cancel]   Change owner
+ agreement.

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Order status  ✗ Failing                             [▷ Try it] [✦ Fix with the assistant] [⋯]
- Board                 │  /orders/:id ·  atlas
- Demo                  │
- Vault                 │   Overview   Code   Test   Settings
-                       │  ──────────────────━━━━━━─────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Request ──────────────────────────────────────────────────────────────────────────────────
- Programs              │  Send one request to the script as it is saved, and see what it answers.
- Schedules             │  Method  Address
-▌Scripts               │  │ GET ▾ │ /orders/hub-probe
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Order status  ✗ Failing                                                                   [⋯]
+ Files                 │  /orders/:id  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ──────────────────━━━━━━─────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  Request
+ Vault                 │  Send one request to the script as it is saved, and see what it answers.
+                       │
+On atlas ▾             │  Method  Address
+ Programs              │  │ GET ▾ │ /orders/hub-probe
+ Schedules             │
+▌Scripts               │   ▷ Send
  Logs                  │
- Tunnels               │   ▷ Send
- Notes                 │
- AI                    │  Test name
- VMs                   │  │ ____________________________________________________________________________ [Save as test]
+ Tunnels               │  Test name
+ Notes                 │  │ ____________________________________________________________________________ [Save as test]
+ AI                    │  Enter a test name to save this request.
+ VMs                   │
                        │
-Account                │
- Plans & Billing       │  ── Answer ───────────────────────────────────────────────────────────────────────────────────
- Referrals             │  ● Passed · 200 41 ms
- Keys and tokens       │  Content type  application/json                  Size          30 B
- API                   │  Headers
- Notifications      26 │  content-type    application/json
- Account               │  x-execution-id  ex_42
-                       │  [Hide body]
- + Rent servers        │                           ⧉ copy
- Guide                 │   {"id":"42","status":"shipped"}
- Support               │
-                       │
-                       │  ── Saved tests ──────────────────────────────────────────────────────────────────────────────
-                       │  finds an order                                                     [▷ Run test] [Remove test]
+                       │  Answer
+                       │  ● Passed · 200 41 ms
+                       │  Content type                 application/json   Size                                     30 B
+                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  ▸ Headers (2)
+Account                │  [▾ Hide body]
+ Plans & Billing       │                                                                                        ⧉ copy
+ Referrals             │   {"id":"42","status":"shipped"}
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Saved tests
+ Account               │  finds an order                                                               [▷ Run test] [⋯]
                        │    GET /orders/42
-                       │  unknown order is 404                                               [▷ Run test] [Remove test]
-                       │    GET /orders/0
-                       │
-                       │
-                       │
+ + Rent servers        │  unknown order is 404                                                         [▷ Run test] [⋯]
+ Guide                 │    GET /orders/0
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,18 +1,22 @@
 // Vitest: the billing page's questions. The builder is the one list the page's Questions section and the single-answer
-// links (wallet lines, AI usage, subscriptions, Add funds, upgrade) read: eight questions in a fixed order, each answered from its own
-// strings. The answers carry the one-line rules the decision text shares, so a change to a rule is made in both places or fails here.
+// links (wallet lines, AI usage, subscriptions, Add funds, upgrade) read: the eight wallet questions, then the five plan
+// questions, in a fixed order, each answered from its own strings; Plans shows its own eight of them. The answers carry
+// the one-line rules the decision text shares, so a change to a rule is made in both places or fails here.
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
 const IDS = ['addFunds', 'stopTracking', 'autoRenew', 'retrySafe', 'upgrade', 'freeServer', 'aiAllowance', 'walletCredit'] as const;
+const PLAN_IDS = ['planShared', 'planFree', 'planRun', 'planPay', 'planData'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('billing pageFaq', () => {
-  const { items, byId } = pageFaq(t as never);
+  const { items, plans, byId } = pageFaq(t as never);
+  const wallet = items.filter((i) => (IDS as readonly string[]).includes(i.id));
+  const planOnly = items.filter((i) => (PLAN_IDS as readonly string[]).includes(i.id));
 
-  it('lists the eight questions in order, each id once, each read from its own strings', () => {
-    expect(items.map((i) => i.id)).toEqual([...IDS]);
+  it('lists the thirteen questions in order, each id once, each read from its own strings', () => {
+    expect(items.map((i) => i.id)).toEqual([...IDS, ...PLAN_IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
@@ -23,13 +27,38 @@ describe('billing pageFaq', () => {
     for (const id of IDS) expect(byId[id]).toBe(items.find((i) => i.id === id));
   });
 
-  it('every question is a question and every answer is a short plain paragraph', () => {
-    for (const i of items) {
-      expect(i.q.endsWith('?')).toBe(true);
+  it('Plans lists its own eight: choosing, Free, the free server, what runs, upgrading, paying, the AI allowance, trust', () => {
+    expect(plans.map((i) => i.id)).toEqual(['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData']);
+    for (const i of plans) expect(i).toBe(items.find((x) => x.id === i.id));
+  });
+
+  it('every question is a question and every wallet answer is a short plain paragraph', () => {
+    for (const i of items) expect(i.q.endsWith('?')).toBe(true);
+    for (const i of wallet) {
       expect(i.a.length).toBeGreaterThan(40);
       expect(i.a.length).toBeLessThanOrEqual(600);
       expect(i.a).not.toMatch(/\n|<|\{\{/);
     }
+  });
+
+  it('every plan answer is plain text in short paragraphs and lists, with no markup and no placeholder', () => {
+    expect(planOnly).toHaveLength(5);
+    for (const i of planOnly) {
+      expect(i.a.length).toBeGreaterThan(40);
+      expect(i.a).not.toMatch(/<|\{\{/);
+      for (const para of i.a.split('\n\n')) expect(para.length).toBeLessThanOrEqual(600);
+    }
+  });
+
+  it('the plan answers keep the facts: Free is $0 with no card, the billing contact, who runs the hardware, disk encryption', () => {
+    const at = (id: (typeof PLAN_IDS)[number]) => items.find((i) => i.id === id)!.a;
+    expect(at('planFree')).toMatch(/costs \$0 with no card and no trial period/);
+    expect(at('planPay')).toContain('billing@hoody.com');
+    expect(at('planPay')).toMatch(/prepaid in USD/);
+    expect(at('planData')).toMatch(/Hoody runs the hardware/);
+    expect(at('planData')).toMatch(/Full-disk encryption \(LUKS\)/);
+    expect(at('planShared')).toMatch(/Bare metal is a whole physical machine/);
+    expect(at('planRun')).toMatch(/full Linux computers/);
   });
 
   it('the answers keep the risk the decision text states: trying again may apply a change twice, an upgrade cannot be undone', () => {

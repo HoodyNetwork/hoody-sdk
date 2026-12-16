@@ -36,6 +36,7 @@ export interface ApiCallOpts {
   session?: PageIdentity;
   alive?: () => boolean;
   onSend?: () => void;
+  signal?: AbortSignal;
   timeoutMs?: number;
   /** A call made as nobody (sign-in): no stored bearer is read, attached, refreshed or cleared for it (core/signin.ts). */
   anonymous?: true;
@@ -48,6 +49,21 @@ export interface ApiCallOpts {
   ifNoneMatch?: '*';
   /** Called with a success answer's ETag header (null when absent), right before the answer is returned. */
   onEtag?: (etag: string | null) => void;
+  /** The Idempotency-Key header (a Hoody API idem route's key), sent on the request and on every retry of it. */
+  idempotencyKey?: string;
+  /** A byte read (routes.ts bytes on a Hoody API GET): a 2xx answer resolves HoodyBytes, read up to maxBytes (more is
+   *  refused TOO_LARGE); an error answer is read as JSON, as always. */
+  binary?: { readonly maxBytes: number };
+  /** One file's bytes sent as application/octet-stream instead of a JSON body (routes.ts rawBody), on every retry too. */
+  rawBody?: Blob | ArrayBuffer | ArrayBufferView;
+}
+
+/** A byte read's answer (ApiCallOpts.binary): the bytes, the media type (`type/subtype`, lower case, '' when none) and
+ *  the file name the answer's Content-Disposition gave (null when none could be read). */
+export interface HoodyBytes {
+  readonly bytes: Uint8Array;
+  readonly type: string;
+  readonly name: string | null;
 }
 
 export interface StorageEntry {
@@ -197,6 +213,7 @@ function reserveLockKeys(s: Shared): Shared {
   return { ...s, authStorageEntry: (area, key) => (typeof key === 'string' && key.startsWith('hub_lock') ? null : entry(area, key)) };
 }
 
+/** Reads the session data shared across the Hub. */
 export function shared(): Shared {
   if (!impl) impl = reserveLockKeys(fromGlobals());
   return impl;
@@ -251,10 +268,12 @@ export function hubApiBase(realm: string | null | undefined): string {
   return d && RE24.test(realm || '') ? 'https://' + realm + '.' + d + API_BASE : API_BASE;
 }
 
+/** Resolves the domain for the selected realm. */
 export function realmDomain(): string {
   return shared().realmApiDomain();
 }
 
+/** Reports whether the Hub runs inside a frame. */
 export function isFramed(): boolean {
   return shared().isFramedPage();
 }

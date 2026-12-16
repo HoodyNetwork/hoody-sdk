@@ -20,5 +20,5 @@
  Member si│ Hub keeps each account's apart.                          │
           │                                                          │
  Account I│                     [Cancel]  [Remove and leave the Hub] │
- Account d└──────────────────────────────────────────────────────────┘
+          └──────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

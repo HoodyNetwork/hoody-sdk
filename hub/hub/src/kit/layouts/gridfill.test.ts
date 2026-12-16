@@ -57,7 +57,7 @@ describe('card grids fill their row', () => {
     expect(missingReasons(`.a {\n  ${reason}\n  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));\n}`)).toEqual([]);
     expect(missingReasons('.a {\n  grid-template-columns: repeat(\n    auto-fill,\n    minmax(9rem, 1fr)\n  );\n}')).toEqual([2]);
     expect(missingReasons(`.a {\n  ${reason}\n  grid-template-columns: repeat(\n    auto-fill,\n    minmax(9rem, 1fr)\n  );\n}`)).toEqual([]);
-    expect(missingReasons('/* was repeat(auto-fill, …) before grid-fill-1 */\n.a {\n  grid-template-columns: repeat(auto-fit, 1fr);\n}')).toEqual([]);
+    expect(missingReasons('/* was repeat(auto-fill, …) before */\n.a {\n  grid-template-columns: repeat(auto-fit, 1fr);\n}')).toEqual([]);
     expect(missingReasons(`.a {\n  ${reason}\n\n  grid-template-columns: repeat(auto-fill, 1fr);\n}`)).toEqual([4]);
     expect(missingReasons('.a {\n  /* a reason without the word */\n  grid-template-columns: repeat(auto-fill, 1fr);\n}')).toEqual([3]);
     expect(missingReasons(`.a {\n  ${reason}\n  display: grid; grid-template-columns: repeat(auto-fill, 1fr);\n}`)).toEqual([3]);

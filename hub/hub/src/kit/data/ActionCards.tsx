@@ -21,13 +21,16 @@ export interface ActionCard {
 export interface ActionCardsProps {
   /** The list's accessible name (what the cards are). */
   label: string;
+  /** Choices to present as cards. */
   cards: readonly ActionCard[];
+  /** Fill the row and align action rows across cards with different amounts of text. */
+  equal?: boolean;
 }
 
 /** Cards of about 220 px or more, as many per line as fit; one per line on a phone. */
-export function ActionCards({ label, cards }: ActionCardsProps) {
+export function ActionCards({ label, cards, equal }: ActionCardsProps) {
   return (
-    <ul className={s.grid} aria-label={label} data-action-cards="">
+    <ul className={s.grid} aria-label={label} data-action-cards="" data-equal={equal || undefined}>
       {cards.map((c) => (
         <li key={c.id} className={s.card} data-action-card={c.id}>
           <div className={s.head}>

@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import page from './page';
-import pane from './parts/pane.module.css';
+import team from './parts/Team.module.css';
 import strings from './strings.en.json';
 
 // The page opens on cards; List (the remembered choice) is the dense table. Set once the page is up: a render starts with
@@ -31,7 +31,8 @@ describe('the Bots cards', () => {
   it('open by default: a card per Bot with what it is doing, what it is for and how to reach it', async () => {
     await renderPage(page);
     const support = await card(/Support/);
-    expect(support.textContent).toContain(strings['now.working']);
+    expect(support.textContent).toContain(strings['status.working']);
+    expect(support.textContent).toContain('Read deploy log');
     expect(support.textContent).toContain('Answers questions about the shop');
     expect(within(support).getByText(strings['chan.kind.discord'])).toBeInTheDocument();
     const chief = await card(/Chief/);
@@ -77,27 +78,31 @@ describe('the Bots cards', () => {
     expect(names.slice(0, 2).sort()).toEqual(['chief', 'ledger']);
   });
 
-  it('cards are one grid: no computer groups, each card names its computer; the paused note sits above with Resume', async () => {
+  it('cards are one grid: no computer groups, each card names its computer; the Paused group holds the paused line with Resume', async () => {
     await renderPage(page, { state: 'suspendedNotice' });
     await list();
-    expect(screen.queryByRole('button', { name: /atlas.*Bots/ })).toBeNull();
+    // No computer group: the only header naming atlas is its line in the Paused group.
+    await screen.findByText(strings['paused.why']);
+    expect(screen.queryAllByRole('button', { name: /atlas.*Bots/ }).filter((h) => !h.closest('tr')?.textContent?.includes(strings['paused.why']))).toEqual([]);
     const scout = await card(/Scout/);
     expect(within(scout).getByRole('link', { name: /cinder/ })).toBeInTheDocument();
-    const note = await screen.findByText(strings['notice.paused_other'].replace('{{count}}', '2'), { exact: false });
-    expect(note).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: new RegExp(strings['notice.resume']) })).toBeInTheDocument();
+    expect(await screen.findByText(strings['paused.why'])).toBeInTheDocument();
+    expect(screen.getByText(strings['paused.more_other'].replace('{{count}}', '2'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['paused.resumeOn'].replace('{{name}}', 'atlas') })).toBeInTheDocument();
   });
 
-  it('every card foot is the two-line height (a 60 px band) with its words centred, so the cards of a row end level (with a chat app or without)', async () => {
+  it('every card foot keeps one row height so cards in a row end level (with an action or without)', async () => {
     await renderPage(page);
-    const css = readFileSync(join(import.meta.dirname, 'parts/pane.module.css'), 'utf8');
-    const rule = /\.reach\s*\{([^}]*)\}/.exec(css)?.[1]?.replace(/\s+/g, ' ').trim();
-    expect(rule).toBe('display: grid; align-content: center; min-block-size: calc(60px - var(--sp-4) - var(--bw));');
-    // The foot's words of a Bot with a chat app (Support) and of one reached only from the Hub (Digest) sit in that box.
+    const css = readFileSync(join(import.meta.dirname, 'parts/Team.module.css'), 'utf8');
+    const rule = /\.foot\s*\{([^}]*)\}/.exec(css)?.[1]?.replace(/\s+/g, ' ').trim();
+    // One control row plus its padding, items centred on it: a foot with a button and one with words only end level.
+    expect(rule).toBe('display: flex; flex-wrap: nowrap; align-items: center; gap: var(--sp-3); min-block-size: calc(var(--ctl-h) + 2 * var(--sp-2));');
     for (const [name, text] of [[/Support/, strings['chan.kind.discord']], [/Digest/, strings['reach.hubOnly']]] as const) {
-      const box = within(await card(name)).getByText(text).closest(`.${pane.reach}`);
-      expect(box, String(name)).not.toBeNull();
-      expect(box!.childElementCount).toBe(1);
+      const c = await card(name);
+      expect(within(c).getByText(text).closest(`.${team.meta}`), String(name)).not.toBeNull();
+      expect(c.querySelector(`.${team.foot}`), String(name)).not.toBeNull();
+      // The foot's words (what the Bot is doing) sit in that box.
+      expect(c.querySelector(`.${team.foot} .${team.sentence}`)?.textContent, String(name)).toBeTruthy();
     }
   });
 

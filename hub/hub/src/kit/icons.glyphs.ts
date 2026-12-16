@@ -20,7 +20,7 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   // Page and object marks: always beside their names.
   home: none, board: none, computer: none, server: none, database: none, bot: none, agent: none, message: none, terminal: none,
   slash: g('/'), display: none, camera: none, files: none, browser: none, key: none, wallet: none, market: none, account: none,
-  bell: none, mail: none, scripts: none, logs: none, ai: none, apps: none, notes: none, file: none, 'file-image': none,
+  bell: none, mail: g('@'), inbox: none, send: none, reply: none, 'reply-all': none, forward: none, paperclip: w('att'), scripts: none, logs: none, ai: none, apps: none, notes: none, file: none, 'file-image': none,
   'file-code': none, 'file-archive': none, schedules: none, programs: none, guide: none, settings: none, qr: w('QR'),
   video: none, share: none, globe: none, realm: none, search: none,
   // Actions and directions.
@@ -29,7 +29,7 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
   'arrow-up': g('↑'), 'arrow-down': g('↓'), 'arrow-left': g('←'), 'arrow-right': g('→'), pen: g('✎'), dots: g('…'),
   'dots-vertical': g('⋮'), copy: none, reload: g('↻'), filter: none, sliders: none, columns: none,
   // Status: never colour alone (the same marks as prim TONE_MARK).
-  warn: g('!'), info: g('i'), error: g('✗'), 'check-circle': g('✓'), clock: g('◷'), calendar: none, eye: none,
+  warn: g('!'), info: g('i'), help: g('?'), error: g('✗'), 'check-circle': g('✓'), clock: g('◷'), calendar: none, eye: none,
   'eye-off': none, lock: w('lock'), trash: none, sun: g('☼'), moon: g('☾'), menu: g('≡'), 'sidebar-left': none,
   'panel-right': none, 'pane-single': none, 'pane-split': none, command: g('⌘'), logout: none, play: g('▷'), stop: g('■'), pause: g('‖'), download: g('↓'),
   upload: g('↑'), link: none, ip: none, flag: none, dock: none, sparkle: g('✦'), sprout: none, grip: g('⋮'),
@@ -44,7 +44,7 @@ export const ICON_GLYPHS: Readonly<Record<IconName, IconGlyph>> = {
 
 /** The button chip's pixel icons (PxIcon). */
 export const PX_GLYPHS: Readonly<Record<PxIconName, IconGlyph>> = {
-  arrow: g('→'), external: g('⇗'), down: g('▾'), plus: g('+'), mic: none, check: g('✓'), dollar: g('$'),
+  arrow: g('→'), up: g('↑'), external: g('⇗'), down: g('▾'), plus: g('+'), mic: none, check: g('✓'), dollar: g('$'),
 };
 
 /** What an icon draws: its glyph, its word, else (a decorative icon) the caller's label when it gave one, else ''. */

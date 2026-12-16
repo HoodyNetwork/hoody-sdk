@@ -4,7 +4,7 @@
 // |---|---|---|
 // | 1 | more pages still loading, the pane names a computer | "Looking for that computer", never failure words |
 // | 2 | more pages still loading, no computer named | the pick prompt says the list is still being read |
-// | 3 | a page failed, the pane names a computer | no "yet", and Try again inside the pane as well as in the band |
+// | 3 | a page failed, the pane names a computer | no "yet", and a single Try again inside the pane (no duplicate stale band) |
 // | 4 | the list stopped at its limit, the pane names a computer | no "yet", and a way to Computers |
 // | 5 | the list stopped at its limit, no computer named | the pick prompt says how many computers Files lists |
 import { afterEach, expect, test } from 'bun:test';
@@ -41,11 +41,11 @@ test('still reading, no computer named: the prompt says the list is still read',
   expect(frame).toContain(strings['pick.unknownMore']);
 }, 240_000);
 
-test('a part of the list failed, a computer named: Try again in the pane too', async () => {
+test('a part of the list failed, a computer named: one failure state with Try again in the pane', async () => {
   const { p, frame } = await shown('pagesFailed', NAMED, strings['pick.unknownFailed']);
   expect(frame).toContain(strings['pick.notFound']);
   expect(frame).not.toContain(strings['pick.unknown']);
-  expect(buttons(p, strings['list.retry'])).toBe(2);
+  expect(buttons(p, strings['list.retry'])).toBe(1);
 }, 240_000);
 
 test('the list stopped at its limit, a computer named: a way to Computers', async () => {

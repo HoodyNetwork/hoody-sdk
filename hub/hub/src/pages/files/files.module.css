@@ -8,7 +8,6 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: var(--sp-2);
   min-height: 0;
-  height: 100%;
 }
 
 .paneSlot {
@@ -22,7 +21,6 @@
   display: flex;
   min-width: 0;
   min-height: 0;
-  height: 100%;
 }
 
 .phone {
@@ -41,6 +39,7 @@
 }
 
 .paneHead {
+  padding-block: var(--sp-2);
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -60,6 +59,7 @@
 }
 
 .bar {
+  padding-block: var(--sp-2);
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -67,6 +67,9 @@
 }
 
 .crumbs {
+  /* CSS's initial flex, written out: the terminal's boxes keep their width unless told to shrink, so the crumbs gave the
+     picker the whole cut at 80 columns. */
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
 }
@@ -102,18 +105,28 @@
   row-gap: var(--sp-2);
 }
 
-/* Their basis is the room they need: where Up, the picker and the crumbs do not fit one line (a phone), the crumbs
-   take their own line under them. */
-.barStacked .crumbs {
-  flex: 1 1 12rem;
+/* Keep both panes at the same height. Even a short path puts the actions on their
+   own line. A very narrow pane gives the entire trail a separate line. */
+.barStacked > .picker {
+  flex: 1 1 12.75rem;
 }
 
-/* The break before the actions: a full-width, zero-height item (a line of its own, so the actions sit two row gaps
-   under the crumbs). */
-.barStacked .barActions::before {
-  content: '';
-  flex-basis: 100%;
-  height: 0;
+.barStacked .crumbs {
+  flex: 2 1 5.5rem;
+}
+
+.barStacked .barActions {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--sp-2);
+  justify-content: end;
+}
+
+/* On a phone the picker needs room for both the computer and its realm. The trail
+   shares the next line with the folder actions, in their original keyboard order. */
+@container (width < 480px) {
+  .barStacked .crumbs { flex-basis: 8rem; }
+  .barStacked .barActions { flex-basis: auto; }
 }
 
 /* The kit's crumb list wraps; in a pane it stays one line and every crumb stays in view and clickable. Ancestors give
@@ -130,6 +143,18 @@
   flex: 0 100 auto;
   min-width: calc(2ch + 1rem + 2 * var(--sp-1));
   overflow: hidden;
+}
+
+.crumbs li:first-child {
+  min-width: calc(2ch + var(--sp-1));
+}
+
+.crumbs li:first-child:not(:last-child) {
+  padding-inline-end: var(--sp-1);
+}
+
+.crumbs li:first-child > svg {
+  display: none;
 }
 
 .crumbs li:last-child {
@@ -161,15 +186,23 @@
   white-space: nowrap;
 }
 
+.previewHint {
+  display: none;
+}
+
+.name:hover .previewHint,
+.name:focus-within .previewHint,
+:focus-visible .name .previewHint {
+  display: inline-flex;
+}
+
+@media (hover: none) {
+  .previewHint { display: inline-flex; }
+}
+
 .note {
   color: var(--hx-muted);
   font-size: var(--fs-xs);
-}
-
-/* The delete planner's lines: where it is, what it holds, no trash; room between them. */
-.planLines {
-  display: grid;
-  gap: var(--sp-2);
 }
 
 /* The preview and find drawers. */
@@ -189,17 +222,7 @@
   border-radius: var(--r-2);
 }
 
-.findRow {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--sp-3);
-}
-
-.findRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
+/* The archive drawer list. */
 .found {
   display: flex;
   flex-direction: column;
@@ -214,7 +237,7 @@
   gap: var(--sp-3);
   min-width: 0;
   padding: var(--sp-3) 0;
-  border-bottom: 1px solid var(--hx-line);
+  border-block-end: 1px solid var(--hx-line);
 }
 
 .foundName {
@@ -230,8 +253,37 @@
   flex-shrink: 0;
 }
 
-/* Preview: the reasons a button is off, one per line with room between them. */
-.offNotes {
-  display: grid;
+.questions {
+  padding-block-start: var(--sp-6);
+  padding-inline-end: calc(var(--toast-w) + var(--sp-5));
+}
+
+@container (width < 800px) {
+  .questions {
+    padding-inline-end: 0;
+    padding-block-end: calc(3 * var(--sp-10));
+  }
+}
+
+.dropGuide {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   gap: var(--sp-2);
+  padding: var(--sp-3);
+}
+
+@media (pointer: coarse) {
+  .dropGuide {
+    display: none;
+  }
+}
+
+.tray {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }

@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Computers             │  Open a reservation for delivery details and a receipt.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ( ) Listings  (•) Reservations
-On atlas ▾             │
- Programs              │  · No reservations yet
- Schedules             │    Pre-orders you pay for appear here until they
- Scripts               │    are delivered.
- Logs                  │    [Browse pre-orders]
+ Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │  ( ) Rent a server  (•) Your reservations
+ Vault                 │
+                       │  · No reservations yet
+On atlas ▾             │    When you reserve a server, its delivery status
+ Programs              │    and receipt will appear here.
+ Schedules             │    [Browse servers]
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

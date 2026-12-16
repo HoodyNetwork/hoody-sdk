@@ -39,6 +39,7 @@ vi.mock('./parts/useServerOf', async (orig) => {
 vi.mock('./data', async (orig) => {
   const data = await orig<Record<string, unknown>>();
   const useServers = data.useServers as () => unknown;
+  const usePlaceServers = data.usePlaceServers as () => unknown;
   const useAllUsage = data.useAllUsage as (on: boolean) => unknown;
   return {
     ...data,
@@ -47,6 +48,11 @@ vi.mock('./data', async (orig) => {
     // The real hooks always run (hook order), and a set value replaces their answer.
     useServers: () => {
       const real = useServers();
+      return world.servers ? { data: world.servers, isPending: false, isError: false, error: null, refetch: async () => undefined } : real;
+    },
+    // The pickers and the list's server lookups read the servers through usePlaceServers (the list plus paid plans).
+    usePlaceServers: () => {
+      const real = usePlaceServers();
       return world.servers ? { data: world.servers, isPending: false, isError: false, error: null, refetch: async () => undefined } : real;
     },
     useAllUsage: (on: boolean) => {
@@ -112,7 +118,7 @@ describe('the Overview, one place only', () => {
   const c = computers.find((x) => x.status === 'running') ?? computers[0]!;
   const overview = (usageOn: boolean) => <Overview c={c} projects={undefined} realms={undefined} usageOn={usageOn} onUsageOn={() => {}} canStart={false} onStart={() => {}} />;
   const sizeRow = () => screen.getByText(strings['ov.cpu'], { selector: 'dt' }).nextElementSibling as HTMLElement;
-  const usageSection = () => screen.getByRole('heading', { name: strings['ov.status'] }).closest('section') as HTMLElement;
+  const usageSection = () => screen.getByRole('heading', { name: strings['ov.status'] }).closest('#status[role="group"]') as HTMLElement;
 
   it('a free slice: quiet, beside Size', async () => {
     world.server = srv({ free: true, kind: 'free' });

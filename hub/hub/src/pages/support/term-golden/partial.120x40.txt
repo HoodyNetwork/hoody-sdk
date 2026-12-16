@@ -3,21 +3,28 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  │ i Some tickets could not be checked for new replies.
+ Email               3 │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
+ Domains               │  3 loaded, more to load  [↻ Refresh]  View options ▾
  Board                 │
- Demo                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Vault                 │  3 loaded, more to load  [↻ Refresh]  View options ▾
+ Demo                  │    Subject                                          Last message  Status
+ Vault                 │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
+                       │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
+On atlas ▾             │    • Refund for the October charge                    9 days ago  · Closed
+ Programs              │                                                                                    [Load more]
+ Schedules             │
+ Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What should I never put in a ticket?
+ Notes                 │  ▸ Why does my message look plain?
+ AI                    │  ▸ Why is there a limit on tickets?
+ VMs                   │
                        │
-On atlas ▾             │    Subject                                      Status                   Last message
- Programs              │  ▌ • Computer will not start after resize       ! Waiting for you        9 days ago
- Schedules             │      Invoice shows the wrong country            ◷ Waiting for support    9 days ago
- Scripts               │    • Refund for the October charge              · Closed                 9 days ago
- Logs                  │                                                                                   [Load more]
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What should I never put in a ticket?
-                       │  ▸ Why does my message look plain?
-Account                │  ▸ Why is there a limit on tickets?
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -29,12 +36,5 @@ Account                │  ▸ Why is there a limit on tickets?
  Guide                 │
 ▌Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -96,6 +96,7 @@ export type RealmNotice =
   | { kind: 'switch-failed'; target: string; current: string }
   | { kind: 'look' };
 const noticeListeners = new Set<(n: RealmNotice) => void>();
+/** Subscribes to realm notices for the shell. */
 export function onRealmNotice(l: (n: RealmNotice) => void): () => void {
   noticeListeners.add(l);
   return () => { noticeListeners.delete(l); };
@@ -145,6 +146,7 @@ export function initRealm(): string {
 function invisible(cp: number): boolean {
   return INVISIBLE_RANGES.some(([a, b]) => cp >= a && cp <= b);
 }
+/** Normalizes a realm alias for comparison. */
 export function foldRealmAlias(v: string): string {
   let out = '';
   for (const ch of v) if (!invisible(ch.codePointAt(0) as number)) out += ch;
@@ -281,6 +283,7 @@ export function tint(id: string): RealmColor | '' {
   if (st.colors[id]) return st.colors[id] as RealmColor;
   return RE24.test(id) ? PALETTE[parseInt(id.slice(-6), 16) % PALETTE.length] as RealmColor : '';
 }
+/** Updates the colour assigned to a realm. */
 export function setTint(id: string, c: RealmColor): boolean {
   if (!RE24.test(id) || !(PALETTE as readonly string[]).includes(c)) return false;
   st.colors[id] = c;
@@ -298,6 +301,7 @@ export function shortId(id: string): string {
 export function aliasOf(id: string): string | null {
   return RE24.test(id) ? st.aliases[id] ?? null : null;
 }
+/** Selects the display name for a realm or the combined view. */
 export function displayName(id: string): { kind: 'all' } | { kind: 'none' } | { kind: 'alias'; text: string } | { kind: 'short'; text: string } {
   if (id === 'all') return { kind: 'all' };
   if (id === 'global' || !id) return { kind: 'none' };
@@ -326,6 +330,7 @@ export function rowRealmsKnown(row: unknown): boolean {
   if (r.realm !== undefined) return isRealmOrGlobal(r.realm);
   return !!r.bot && isRealmOrGlobal(r.bot.realm);
 }
+/** Filters the visible realm rows. */
 export function filterRows<T>(rows: readonly T[], sel: string = selectedRealm()): T[] {
   return sel === 'all' ? rows.slice() : rows.filter((r) => rowRealms(r).includes(sel));
 }
@@ -336,9 +341,13 @@ export function noAccessRealm(knownRealm: string | null | undefined): string | n
 
 // ---- list and switching ----
 export function list(): readonly string[] | null { return st.list; }
+/** Reads the current realm aliases. */
 export function aliases(): Readonly<Record<string, string>> { return st.aliases; }
+/** Reports whether a realm switch is in progress. */
 export function switching(): string | null { return st.switching ? st.switching.target : null; }
+/** Returns the pinned realm for this context. */
 export function pinnedRealm(): string | null { return pinned; }
+/** Checks whether the current realm session has ended. */
 export function accountEnded(): boolean { return ended; }
 
 let loadSeq = 0, aliasRev = 0;
@@ -346,6 +355,7 @@ let loadSeq = 0, aliasRev = 0;
 let restored = false;
 // A load skipped a fallback because a switch was pending; a failed switch loads again.
 let fallbackDeferred = false;
+/** Loads the available realm identifiers. */
 export async function load(): Promise<readonly string[] | null> {
   if (pinned !== null) { notice({ kind: 'look' }); return st.list; }
   const ctx = capture(), mine = ++loadSeq, rev = aliasRev;

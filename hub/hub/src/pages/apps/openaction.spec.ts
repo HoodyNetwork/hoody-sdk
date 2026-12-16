@@ -220,6 +220,15 @@ test('the Open list at 390: a row shows its own action inside the row, beside it
   // Firefox's row by its exact name (a row named, say, "Firefox Nightly" would also contain the text).
   const row = table.locator('[data-row-id]').filter({ has: page.getByText('Firefox', { exact: true }) });
   await expect(row).toHaveCount(1);
+  for (const word of ['Firefox', 'Installed']) {
+    const label = row.getByText(word, { exact: true });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth + 1;
+    }), word).toBe(true);
+  }
   const open = row.getByRole('link', { name: new RegExp(strings['act.screen']) });
   await expect(open).toBeVisible();
   const r = await row.boundingBox();

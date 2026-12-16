@@ -1,3 +1,4 @@
+// Checks clipping and alignment in terminal table cells.
 import { expect, test } from 'bun:test';
 import { cellWidth, clipCells, clipPath, clipStart, cutCells } from './TableCells';
 

@@ -1,0 +1,24 @@
+.ports {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.mappingRow {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.mapping {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) repeat(2, minmax(0, 1.45fr)) auto;
+  align-items: end;
+  gap: var(--sp-2);
+  padding-block: var(--sp-1);
+}
+
+@container (width < 540px) {
+  .mapping {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

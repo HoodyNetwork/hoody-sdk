@@ -1,22 +1,22 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Keys and tokens                             [Use with your agent]  [+ New key]
- A key lets your agent, the CLI or the SDK act for you. Give each one its
- own key, with an end date.
-  API keys┌──────────────────────────────────────────────────────────┐
- ━━━━━━━━━│ ! Delete ci-deploy?                                Esc × │─────────
- i Keys th│ ──────────────────────────────────────────────────────── │l realms]
- ‹ Back to│ Anything that uses ci-deploy stops working at once. This │
- ci-deploy│ cannot be undone.                                        │     [⋯]█
-          │                                                          │        █
-          │                                   [Cancel]  [Delete key] │        █
-   Access └──────────────────────────────────────────────────────────┘
-   Developer    Jan 20, 2027 UTC    Not used yet    Nov 2, 2026
-
-
-   About this key
+ ≡  ▐━┓ HOODY  Keys and tokens             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Keys and tokens  Esc
+ C     ci-deploy  ● Active                                                 [⋯]█
+                                                                              █
+          ┌──────────────────────────────────────────────────────────┐        █
+          │ ! Delete ci-deploy?                                Esc × │        █
+   About t│ ──────────────────────────────────────────────────────── │        █
+   Access │ Anything that uses ci-deploy stops working at once.      │eloper  █
+   ───────│                                                          │──────  █
+   Ends   │ • This cannot be undone.                                 │        █
+          │                                                          │r time  █
+   ───────│                                   [Cancel]  [Delete key] │──────  ▀
+   Last us└──────────────────────────────────────────────────────────┘ed yet
+   ─────────────────────────────────────────────────────────────────────────
+   Made                                                          Nov 2, 2026
+   ─────────────────────────────────────────────────────────────────────────
    Key                                                             hdy_9e37…
    ─────────────────────────────────────────────────────────────────────────
-   Works in                                             Personal f1f1…f1f1 ⧉
+   Works in                                                █ Personal ⧉ copy
    ─────────────────────────────────────────────────────────────────────────
    In this realm                                   Computers Programs Shares
  ──────────────────────────────────────────────────────────────────────────────

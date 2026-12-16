@@ -3,22 +3,22 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search ┌──────────────────────────────────────────────────────────┐options ▾
-     Title│ New note                                           Esc × │
+     Title│ New note                                           Esc × │ed ↓
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
-     Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
-     Deplo│ computer will see it.                                    │       ⋯█
-     Readi│                                                          │       ⋯█
-     Meeti│ Title                                                    │       ⋯█
-     Trip │ │ Q4 plan                                          [Now] │       ⋯█
-     Backu│ Now: name it with the date and time                      │       ⋯█
+     W Wee│ On atlas · Work. Everyone who opens Notes on atlas sees  │ ago   ⋯█
+     D Dep│ it.                                                      │ ago   ⋯█
+     R Rea│                                                          │ ago   ⋯█
+     M Mee│ Title                                                    │rday   ⋯█
+     T Tri│ │ Q4 plan                                          [Now] │ ago   ⋯█
+     B Bac│ Now: name it with the date and time                      │ ago   ⋯█
  ▾ boreali│                                                          │        █
-     Stagi│ ✗ This didn't go through                                 │       ⋯█
-     Custo│ You are not allowed to add notes on this computer.       │       ⋯█
-     Launc│ Nothing was added. Ask its owner for access, or use      │       ⋯█
-     Open │ another computer.                                        │       ⋯█
+     S Sta│ ✗ This didn't go through                                 │ ago   ⋯█
+     C Cus│ You are not allowed to add notes on this computer.       │ ago   ⋯█
+     L Lau│ Nothing was added. Ask its owner for access, or use      │ ago   ⋯█
+     O Ope│ another computer.                                        │       ⋯█
    cedar T│                                                          │        █
    dune Th│                                                          │mputers █
-   ember T│                                       [Cancel]  [Create] │omputers█
+   ember T│                                                  [Close] │omputers█
    fjord T└──────────────────────────────────────────────────────────┘        █
    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

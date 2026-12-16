@@ -10,6 +10,11 @@ import {
   DrawerCancel,
   type DrawerProps,
   Facts,
+  FormSection,
+  Icon,
+  RadioGroup,
+  RowNote,
+  CellLines,
   followPageLink,
   Notice,
   OutcomeBanner,
@@ -20,11 +25,7 @@ import {
   Stack,
   StatusLine,
   SubSection,
-  Tag,
   TextField,
-  Track,
-  TrackStep,
-  Verdict,
   showToast,
   useGo,
   usePageLink,
@@ -50,6 +51,7 @@ import {
   useFreshList,
   useSettleChange,
   useShareMint,
+  useShareComputers,
   useStopShare,
   useTemplates,
   type Elsewhere,
@@ -188,6 +190,7 @@ export function ShareDrawer({
   const [picked, setPicked] = useState<string | undefined>(
     /^[0-9a-f]{24}$/.test(realm) ? realm : preselect,
   );
+  const computers = useShareComputers(picked);
   const templates = useTemplates();
   // The server's catalogue narrows the offer; undefined while it loads, null when it failed (starting points only).
   const cat = useMemo<Catalogue | null | undefined>(() => {
@@ -290,7 +293,18 @@ export function ShareDrawer({
   const effective = effectiveRights(ticked, known);
   const effKey = effective.join(",");
   const rightWords = (p: string) => t(`share.r.${p}` as "share.r.computers.read");
-  const tagWords = (p: string) => tagsOf(p).map((tg) => t(`share.tag.${tg}` as "share.tag.money"));
+  // Show the same consequences on each permission in Custom and on the final Review (Icon sibling of RowNote for terminal safety).
+  const consequence = (path: string) => {
+    const tags = tagsOf(path);
+    if (!tags.length) return null;
+    const danger = tags.includes("undo") || tags.includes("secrets");
+    return (
+      <Row gap={1} align="center">
+        <Icon name={danger ? "warn" : "info"} size="sm" tone={danger ? "dangerQuiet" : "muted"} />
+        <RowNote>{tags.map((tag) => t(`share.tag.${tag}`)).join(" · ")}</RowNote>
+      </Row>
+    );
+  };
   const tagCountText = (rights: readonly string[]) =>
     countTags(rights).map(([tg, n]) => t(`share.tagN.${tg}` as "share.tagN.money", { count: n }));
   const startOk = (k: Exclude<ShareStart, "custom">) => SHARE_STARTS[k].every((r) => avail.includes(r));
@@ -322,13 +336,11 @@ export function ShareDrawer({
     }
   }, [effKey, step, reviewed, cat, pick]);
 
-  // All permissions picked, then a loaded catalogue shrank (a refusal's refetch): the pick no longer holds every offered
-  // right, so it becomes Custom and the card that says "Everything" goes; the ticks stay and the Review shows what is
-  // sent. Only a loaded catalogue: while it loads, or with a failed read, the start stays as the person left it.
-  const allOk = startOk("all");
+  // Keep the available ticks, and only use a preset's name while it describes all the access granted.
+  const complete = pick === "custom" || startOk(pick);
   useEffect(() => {
-    if (cat && pick === "all" && !allOk) setPick("custom");
-  }, [cat, pick, allOk]);
+    if (cat && !complete) setPick("custom");
+  }, [cat, complete]);
 
   const pickStart = (k: ShareStart) => {
     setPick(k);
@@ -348,7 +360,8 @@ export function ShareDrawer({
     dropped.current = [];
     setOffNote(gone.length ? t("share.alsoOff", { rights: gone.map(rightWords).join(", ") }) : null);
     setTicked(next);
-    setPick(startOf(next) === "custom" ? "custom" : startOf(next));
+    // Keep Custom open even when the remaining ticks happen to match a preset.
+    setPick("custom");
     setVoided(false);
   };
 
@@ -712,13 +725,14 @@ export function ShareDrawer({
     DrawerProps,
     "primary" | "secondary" | "outcome" | "cancel" | "dirty" | "busy" | "reason"
   > = {};
-  // Where the person is: choosing, then the Review that Create sends from.
-  const steps = (
-    <Track label={t("share.steps")} open={null}>
-      <TrackStep id="choose" state={step === "review" ? "done" : "now"} name={t("share.stepChoose")} />
-      <TrackStep id="review" state={step === "review" ? "now" : "later"} name={t("share.stepReview")} />
-    </Track>
-  );
+  // Review freezes the instant, including for a duration. The preview never controls scope.
+  const end = step === "review" ? reviewedEnd : limits.days === null ? at : Date.now() + limits.days * 86400000;
+  const date = end ? new Intl.DateTimeFormat(hubLocale(), { month: "short", day: "numeric" }).format(end) : "";
+  const preset = t(`share.start.${pick}`);
+  const count = computers.isError || computers.data?.more ? undefined : computers.data?.rows.length;
+  const summary = count === undefined
+    ? t("share.footerRealm", { preset, date })
+    : t("share.footer", { count, preset, date });
   if (phase.kind === "shown") {
     body = (
       <ShareShown
@@ -855,55 +869,69 @@ export function ShareDrawer({
     // A replacement: what the new share adds and leaves out, against the old one's rights.
     const diff = from ? rightsDiff(from.ticked, held.filter((r) => !SHARE_BASE.includes(r))) : null;
     body = (
-      <Stack gap={4}>
-        {steps}
-        {diff && (
-          <Band tone="warn" size="table" /* noDetails: what the new share changes, not a rejection */>
-            <strong>{t("share.replaceKeeps")}</strong>
-            <ul className={s.reviewList}>
-              <li>{t("share.diffNew", { list: diff.added.length ? diff.added.map(rightWords).join(" · ") : t("share.diffNone") })}</li>
-              <li>{t("share.diffGone", { list: diff.removed.length ? diff.removed.map(rightWords).join(" · ") : t("share.diffNone") })}</li>
-            </ul>
-          </Band>
-        )}
-        <Facts
-            label={t("share.rvTitle")}
-            items={[
-              { label: t("share.rvRealm"), value: place },
-              {
-                label: t("share.rvEnds"),
-                value: endMs
-                  ? t("share.rvEndsAt", { local: localTime(endMs), zone: ZONE, utc: utc(new Date(endMs).toISOString()) })
-                  : "",
-              },
-              { label: t("share.rvAddresses"), value: ips.trim() ? ips.trim() : t("share.rvAny") },
-              { label: t("share.rvWho"), value: who.trim() || t("share.rvNoWho") },
-            ]}
-          />
-        <SubSection title={t("share.rvCan")} state={{ kind: "ready" }}>
+      <div className={s.reviewWrap}>
+        <Stack gap={4}>
+          {diff && (
+            <Band tone="warn" size="table" /* noDetails: what the new share changes, not a rejection */>
+              <strong>{t("share.replaceKeeps")}</strong>
+              <ul className={s.reviewList}>
+                <li>{t("share.diffNew", { list: diff.added.length ? diff.added.map(rightWords).join(" · ") : t("share.diffNone") })}</li>
+                <li>{t("share.diffGone", { list: diff.removed.length ? diff.removed.map(rightWords).join(" · ") : t("share.diffNone") })}</li>
+              </ul>
+            </Band>
+          )}
+          <FormSection title={t("share.rvTitle")} description={t("share.introNext")}>
+            <Facts
+              layout="spec"
+              columns={1}
+              label={t("share.rvTitle")}
+              items={[
+                { label: t("share.rvRealm"), value: place },
+                { label: t("share.colCan"), value: preset },
+                {
+                  label: t("share.rvEnds"),
+                  // Local time with its zone, and the UTC line under it: what the server stores, in view without hover.
+                  value: endMs ? (
+                    <CellLines>
+                      {t("share.rvEndsAt", { local: localTime(endMs), zone: ZONE })}
+                      <RowNote>{utc(new Date(endMs).toISOString())}</RowNote>
+                    </CellLines>
+                  ) : "",
+                },
+                { label: t("share.rvAddresses"), value: ips.trim() ? ips.trim() : t("share.rvAny") },
+                { label: t("share.rvWho"), value: who.trim() || t("share.rvNoWho") },
+              ]}
+            />
+          </FormSection>
+          {tagKinds.length > 0 && (
+            <FormSection title={t("share.warnTitle")}>
+              <ul className={s.reviewList}>
+                {tagKinds.map((tg) => (
+                  <li key={tg}>{t(`share.warn.${tg}` as "share.warn.money")}</li>
+                ))}
+              </ul>
+            </FormSection>
+          )}
+          <SubSection title={t("share.rvCan")} state={{ kind: "ready" }}>
             {AREAS.map((area) => {
               const rows = held.filter((r) => areaOf(r) === area);
               if (!rows.length) return null;
               return (
                 <div key={area} className={s.reviewArea}>
-                  <p className={s.reviewAreaName}>{t(`share.area.${area}` as "share.area.computers")}</p>
+                  <RowNote>{t(`share.area.${area}` as "share.area.computers")}</RowNote>
                   <ul className={s.reviewList}>
                     {rows.map((r) => (
                       <li key={r} className={s.reviewRight}>
-                        <span>{rightWords(r)}</span>
-                        {tagWords(r).map((x) => (
-                          <Tag key={x} tone="warn">
-                            {x}
-                          </Tag>
-                        ))}
+                        <bdi>{rightWords(r)}</bdi>
+                        {consequence(r)}
                       </li>
                     ))}
                   </ul>
                 </div>
               );
             })}
-        </SubSection>
-        <SubSection title={from ? t("share.rvCantNew") : t("share.rvCant")} description={t("share.cant.never")} state={{ kind: "ready" }}>
+          </SubSection>
+          <SubSection title={from ? t("share.rvCantNew") : t("share.rvCant")} description={t("share.cant.never")} state={{ kind: "ready" }}>
             <ul className={s.reviewList}>
               {cant
                 .filter((c) => c !== "never" && c !== "keyEnds")
@@ -912,45 +940,30 @@ export function ShareDrawer({
                 ))}
             </ul>
             <Notice>{t("share.cant.keyEnds")}</Notice>
-        </SubSection>
-        <ShareComputers realm={picked} locked={locked} />
-        {tagKinds.length > 0 && (
-          <Band
-            tone="warn"
-            size="table"
-            /* noDetails: a warning about what the chosen rights allow, not a rejection */
-          >
-            <strong>{t("share.warnTitle")}</strong>
-            <ul className={s.reviewList}>
-              {tagKinds.map((tg) => (
-                <li key={tg}>{t(`share.warn.${tg}` as "share.warn.money")}</li>
-              ))}
-            </ul>
-          </Band>
-        )}
-        <Notice>
-          <strong>{t("share.noteTitle")}</strong> {t("share.notePrograms")}
-        </Notice>
-        {/* The kit's one live line, kept mounted so the words are heard as they arrive; the spinner is only its mark. */}
-        <StatusLine>
-          {phase.kind === "sending" ? (
-            <>
-              <Spinner /> {t("share.creating")}
-            </>
-          ) : null}
-        </StatusLine>
-        {note && (
-          <OutcomeBanner
-            kind="failed"
-            title={note}
-            /* noDetails: the same note the form shows; mintFailed keeps the outcome and status only, no rejection */
-          />
-        )}
-      </Stack>
+          </SubSection>
+          <ShareComputers realm={picked} q={computers} locked={locked} />
+          <Notice block title={t("share.noteTitle")}>{t("share.notePrograms")}</Notice>
+          {/* The kit's one live line, kept mounted so the words are heard as they arrive; the spinner is only its mark. */}
+          <StatusLine>
+            {phase.kind === "sending" ? (
+              <>
+                <Spinner /> {t("share.creating")}
+              </>
+            ) : null}
+          </StatusLine>
+          {note && (
+            <OutcomeBanner
+              kind="failed"
+              title={note}
+              /* noDetails: the same note the form shows; mintFailed keeps the outcome and status only, no rejection */
+            />
+          )}
+        </Stack>
+      </div>
     );
     foot = {
       busy: phase.kind === "sending",
-      ...(isBlocked && phase.kind !== "sending" ? { reason: t("share.createBlocked") } : {}),
+      reason: isBlocked && phase.kind !== "sending" ? t("share.createBlocked") : summary,
       // Back is the way out of the Review (the header's close stays): three buttons don't fit a phone footer.
       cancel: false,
       secondary: (
@@ -989,28 +1002,26 @@ export function ShareDrawer({
     })).filter((a) => a.paths.length > 0);
     const endsProblem = problems.ends;
     body = (
-      <Stack gap={4}>
-        <Verdict label={t("share.introLabel")} next={t("share.introNext")}>
-          {t("share.intro")}
-        </Verdict>
-        {steps}
+      <Stack gap={0}>
         {!/^[0-9a-f]{24}$/.test(realm) && (
-          <PickerPanel
-            label={t("share.pickRealm")}
-            showLabel
-            mode="single"
-            items={realms?.map((r) => ({
-              id: r.id,
-              label: r.name,
-              // Its short handle, never the full id: the id is the value only.
-              description: realmName(undefined, r.id),
-            }))}
-            value={picked ? [picked] : []}
-            onChange={(ids) => setPicked(ids[0])}
-            isDisabled={locked}
-          />
+          <FormSection label={t("share.pickRealm")}>
+            <PickerPanel
+              label={t("share.pickRealm")}
+              showLabel
+              mode="single"
+              items={realms?.map((r) => ({
+                id: r.id,
+                label: r.name,
+                // Its short handle, never the full id: the id is the value only.
+                description: realmName(undefined, r.id),
+              }))}
+              value={picked ? [picked] : []}
+              onChange={(ids) => setPicked(ids[0])}
+              isDisabled={locked}
+            />
+          </FormSection>
         )}
-        <ShareComputers realm={picked} locked={locked} />
+        <ShareComputers key={picked} realm={picked} q={computers} locked={locked} />
         {voided && (
           <Band
             tone="warn"
@@ -1020,24 +1031,35 @@ export function ShareDrawer({
             {t("share.changedRights")}
           </Band>
         )}
-        <SubSection title={t("share.can")} state={{ kind: "ready" }}>
-          <SegmentedControl<ShareStart>
-            label={t("share.can")}
-            fullWidth
+        <FormSection title={t("share.can")}>
+          <RadioGroup<ShareStart>
+            aria-label={t("share.can")}
+            variant="cards"
+            columns={2}
+            fullRow="custom"
             value={pick}
             onChange={pickStart}
             isDisabled={locked}
-            items={(["see", "act", "work", "all", "custom"] as const).map((k) => {
+            options={(["see", "act", "work", "all", "custom"] as const).map((k) => {
               const off = k !== "custom" && !startOk(k);
-              const label = t(`share.start.${k}` as "share.start.see");
-              return { id: k, label: off ? t("share.startNA", { start: label }) : label, isDisabled: off };
+              const label = t(`share.start.${k}`);
+              return {
+                value: k,
+                label: off ? t("share.startNA", { start: label }) : label,
+                description: t(`share.preset.${k}`),
+                isDisabled: off,
+              };
             })}
           />
-          {pick === "all" && (
-            <Band tone="warn" size="table" /* noDetails: what All permissions holds and still leaves out, not a rejection */>
-              {t("share.start.allH")}
-            </Band>
+          {pick === "all" && complete && (
+            <Stack gap={2}>
+              <Notice level="warn">{t("share.allRisk")}</Notice>
+              <Disclosure title={t("share.allDetails")}>
+                <RowNote>{t("share.start.allH")}</RowNote>
+              </Disclosure>
+            </Stack>
           )}
+          {pick === "work" && <Notice level="warn">{t("share.workRisk")}</Notice>}
           {cat === undefined && <Notice icon={null}>{t("share.catLoading")}</Notice>}
           {cat === null && (
             <>
@@ -1049,14 +1071,14 @@ export function ShareDrawer({
               </Row>
             </>
           )}
-          {cat && (
+          {cat && pick === "custom" && (
             <RightsPicker
               cat={{ ...OFFER_CAT, rights: avail }}
               ticked={ticked.filter((r) => avail.includes(r))}
               onChange={onTicks}
               areas={areas}
               locked={{ paths: SHARE_BASE, hint: t("share.baseH") }}
-              tags={tagWords}
+              consequence={consequence}
               note={(p) => {
                 const also = alsoOf(p);
                 return also.length ? t("share.alsoOn", { rights: also.map(rightWords).join(", ") }) : undefined;
@@ -1075,22 +1097,22 @@ export function ShareDrawer({
             />
           )}
           {offNote && (
-            <p
-              className={s.help}
-              role="status" // reason: polite note that an untick also dropped the rights needing it
-            >
-              {offNote}
-            </p>
+            <div role="status">{/* reason: polite note that an untick also dropped the rights needing it */}
+              <RowNote>{offNote}</RowNote>
+            </div>
           )}
-          <Disclosure title={t("share.never")}>
-            <ul className={s.reviewList}>
-              {[...new Set(SHARE_NEVER.map((n) => n.reason))].map((r) => (
-                <li key={r}>{t(`share.never.${r}` as "share.never.money")}</li>
-              ))}
-            </ul>
-          </Disclosure>
-        </SubSection>
-        <SubSection title={t("share.limits")}>
+          <Stack gap={1}>
+            <RowNote>{t("share.included")}</RowNote>
+            <Disclosure title={t("share.never")}>
+              <ul className={s.reviewList}>
+                {[...new Set(SHARE_NEVER.map((n) => n.reason))].map((r) => (
+                  <li key={r}>{t(`share.never.${r}` as "share.never.money")}</li>
+                ))}
+              </ul>
+            </Disclosure>
+          </Stack>
+        </FormSection>
+        <FormSection title={t("share.limits")}>
           <SegmentedControl
             label={t("share.ends")}
             showLabel
@@ -1121,6 +1143,8 @@ export function ShareDrawer({
               isDisabled={locked}
             />
           )}
+        </FormSection>
+        <FormSection title={t("share.advanced")}>
           <IpAllowlistField
             label={t("share.ips")}
             description={t("share.ipsH")}
@@ -1139,32 +1163,34 @@ export function ShareDrawer({
             errorMessage={problems.who ? t("share.whoBad") : undefined}
             isDisabled={locked}
           />
-          <p className={s.help}>
-            <strong>{t("share.some")}</strong> {t("share.someH")}{" "}
+          <Disclosure title={t("share.some")}>
+            <RowNote>{t("share.someH")}</RowNote>
             {realmsLink && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onPress={() => (realmsLink.kind === "hub" ? go(realmLinks.create) : followPageLink(realmsLink, go))}
-              >
-                {t("share.newRealm")}
-              </Button>
+              <Row>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => (realmsLink.kind === "hub" ? go(realmLinks.create) : followPageLink(realmsLink, go))}
+                >
+                  {t("share.newRealm")}
+                </Button>
+              </Row>
             )}
-          </p>
-        </SubSection>
+          </Disclosure>
+        </FormSection>
         {note && <OutcomeBanner kind="failed" title={note} />}
       </Stack>
     );
     foot = {
-      ...(why ? { reason: why } : {}),
+      reason: why ?? summary,
       primary: (
         <Button
           variant="primary"
           isDisabled={!!why || locked}
           onPress={() => {
             setReviewed(effective);
-            const end = limits.days === null ? limits.at : Date.now() + limits.days * 86400000;
-            setReviewedEnd(end === null ? null : Math.floor(end / 1000) * 1000);
+            const instant = limits.days === null ? limits.at : Date.now() + limits.days * 86400000;
+            setReviewedEnd(instant === null ? null : Math.floor(instant / 1000) * 1000);
             setStep("review");
             setVoided(false);
             setNote(null);
@@ -1177,11 +1203,15 @@ export function ShareDrawer({
   }
 
   return (
-    <Drawer resizeKey="keys-share"
+    <Drawer overlayId="keys-share-drawer" resizeKey="keys-share"
       isOpen
       onOpenChange={request}
       title={target ? t("share.title", { place }) : t("share.titleAll")}
-      size={phase.kind === "form" || phase.kind === "sending" ? "lg" : "sm"}
+      subtitle={phase.kind === "form" || phase.kind === "sending" ? t(step === "choose" ? "share.step1" : "share.step2") : undefined}
+      topNote={phase.kind === "form" || phase.kind === "sending" ? step : phase.kind}
+      reasonIcon={foot.reason === summary ? "clock" : "info"}
+      height={phase.kind === "form" || phase.kind === "sending" ? undefined : "fit"}
+      size={phase.kind === "form" || phase.kind === "sending" ? "md" : "sm"}
       {...foot}
       {...(phase.kind === "shown"
         ? {

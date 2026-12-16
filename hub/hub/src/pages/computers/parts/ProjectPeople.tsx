@@ -265,6 +265,7 @@ function AskConfirm({ ask, project, busy, refused, outcome, onCancel, onConfirm 
       onOpenChange={(o) => { if (!o && !busy) onCancel(); }}
       title={ask ? titleOf(ask, project, t) : ''}
       tone={ask?.op === 'remove' ? 'danger' : 'default'}
+      confirmIcon={ask?.op === 'remove' ? 'trash' : 'check'}
       confirmLabel={ask?.op === 'add' ? t('pp.add.confirm.go') : ask?.op === 'set' ? t('pp.lvl.change.go') : t('pp.remove.go')}
       busy={busy}
       outcome={outcome}
@@ -344,7 +345,7 @@ function AddForm({ project, levels, me, held, busy, onCancel, onContinue }: {
         errorMessage={tried && problem ? t(problem as never) : undefined}
         isInvalid={tried && !!problem}
       />
-      <RadioGroup<Level>
+      <RadioGroup<Level> variant="cards" columns={2} orientation="vertical"
         label={t('pp.add.level')}
         value={level}
         onChange={setLevel}
@@ -415,6 +416,7 @@ function MemberHeld({ held, owner, onRead }: { held: MemberHold; owner?: string;
         onOpenChange={setDismissing}
         title={t('pp.held.dismissTitle')}
         body={t('pp.held.dismissBody')}
+        confirmIcon="x"
         confirmLabel={t('pp.held.dismissGo')}
         onConfirm={() => { setDismissing(false); void dismissThis(); }}
       />

@@ -75,5 +75,7 @@
   "f.run.primary": "Copiar el comando",
   "t.steps.label": "Cómo desactivar la privacidad",
   "t.steps.restart": "Reinicia esta app",
-  "t.steps.restart.note": "El agente lee la configuración al iniciar la aplicación."
+  "t.steps.restart.note": "El agente lee la configuración al iniciar la aplicación.",
+  "thread.you": "Tú",
+  "thread.support": "Soporte"
 }

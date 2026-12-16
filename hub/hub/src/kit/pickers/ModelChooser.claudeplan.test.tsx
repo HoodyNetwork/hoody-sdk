@@ -58,7 +58,7 @@ const leaveOf = (o: Partial<ChooserLeave> = {}): ChooserLeave => ({
 });
 
 const s = (k: keyof typeof ps, vars: Record<string, string> = {}) => Object.entries(vars).reduce((t, [a, b]) => t.replace(`{{${a}}}`, b), ps[k]);
-const needs = (how: 'key' | 'claude' | 'chatgpt') => strings['prov.state.needs_key'].replace('{{how}}', strings[`dir.how.${how}`]);
+const needs = (how: 'key' | 'claude' | 'chatgpt') => strings['prov.state.needs_key'].replace('{{how}}', strings[`dir.how.${how === 'claude' ? 'anthropic' : how}`]);
 const planRadio = () => screen.getByRole('radio', { name: new RegExp(`^${ps['ps.how.plan']}`) });
 const keyRadio = () => screen.getByRole('radio', { name: new RegExp(`^${ps['ps.how.key']}`) });
 const goButton = () => screen.queryByRole('button', { name: ps['plan.go'] });
@@ -82,11 +82,11 @@ beforeEach(() => {
 });
 
 describe('ModelChooser: the words for Anthropic\'s setup', () => {
-  it('the agent lists Claude Code: the drill-in says "Needs setup · Claude plan or API key"', async () => {
+  it('the agent lists Claude Code: the drill-in says "Needs setup · Claude account or API key"', async () => {
     render(<Host hasClaudePlan />);
     await openAnthropic();
     expect(screen.getByText(needs('claude'))).toBeInTheDocument();
-    expect(needs('claude')).toBe('Needs setup · Claude plan or API key');
+    expect(needs('claude')).toBe('Needs setup · Claude account or API key');
     expect(screen.queryByText(needs('key'))).toBeNull();
   });
 
@@ -95,10 +95,10 @@ describe('ModelChooser: the words for Anthropic\'s setup', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
     const rows = [...document.querySelectorAll('[data-provider]')];
     const anthropic = rows.find((r) => r.getAttribute('data-provider') === 'anthropic');
-    expect(anthropic?.textContent).toContain(strings['dir.how.claude']);
+    expect(anthropic?.textContent).toContain(strings['dir.how.anthropic']);
     const others = rows.filter((r) => r.getAttribute('data-provider') !== 'anthropic').map((r) => r.textContent ?? '');
     expect(others.length).toBeGreaterThan(0);
-    expect(others.some((x) => x.includes(strings['dir.how.claude']))).toBe(false);
+    expect(others.some((x) => x.includes(strings['dir.how.anthropic']))).toBe(false);
   });
 
   it.each([
@@ -106,12 +106,17 @@ describe('ModelChooser: the words for Anthropic\'s setup', () => {
     ['the caller read nothing about Claude Code', {}],
   ])('%s: "Needs setup · API key", and the setup step is the key alone', async (_n, p) => {
     render(<Host {...p} />);
-    await openSetup();
+    await openAnthropic();
     expect(screen.getByText(needs('key'))).toBeInTheDocument();
     expect(screen.queryByText(needs('claude'))).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Set up Anthropic' }));
+    const back = screen.getByRole('button', { name: 'Back to models' });
+    expect(back).toBeEnabled();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText(ps['ps.how.plan'])).toBeNull();
     expect(screen.getByLabelText(/Anthropic API key/)).toBeInTheDocument();
+    await userEvent.click(back);
+    expect(screen.getByRole('button', { name: 'Set up Anthropic' })).toHaveFocus();
   });
 });
 

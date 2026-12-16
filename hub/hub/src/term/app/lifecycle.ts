@@ -130,6 +130,7 @@ export const PROBLEMS_MAX = 100;
 /** Why a mount ended, as a host reports it. */
 export type EndReason = 'quit' | 'closed' | 'expired' | 'signed-out' | 'suspended' | 'crashed' | 'boot-failed';
 
+/** Classifies the reason a terminal mount ended. */
 export function endReasonOf(exit: TermHubEnd['exit'], suspended: boolean): EndReason {
   switch (exit.reason) {
     case 'crash': return 'crashed';
@@ -147,6 +148,7 @@ const CONSOLE_METHODS = ['log', 'info', 'warn', 'error', 'debug', 'trace'] as co
 /** The trap rows a mount's end keeps (the first ones; the mount failed on the first anyway). */
 const MOUNT_TRAPS = 20;
 
+/** Reports strict environment violations during a mount. */
 export function strictTraps(): ReadonlyArray<{ name: string; stack: string }> {
   return activeStrictGlobals()?.ledger() ?? [];
 }
@@ -176,6 +178,7 @@ function setQueryManagers(): void {
 const disposeReason = (e: TermHubEnd['exit']): DisposeReason =>
   e.reason === 'quit' ? 'term-quit' : e.reason === 'crash' || e.reason === 'boot-failed' ? 'term-error' : 'term-abort';
 
+/** Starts a terminal Hub session and manages its lifetime. */
 export async function startTermHub(o: TermHubOptions): Promise<TermHub> {
   assertStyles(o.styles); // TERM_STYLES_REQUIRED: nothing has started
   setQueryManagers();

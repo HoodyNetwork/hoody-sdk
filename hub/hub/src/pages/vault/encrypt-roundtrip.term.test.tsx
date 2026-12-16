@@ -110,7 +110,7 @@ async function clickNamed(p: PageSession, name: string, within: SemNode): Promis
   return p.settle();
 }
 const encryptBox = (p: PageSession, title: string): SemNode | undefined =>
-  under(drawerOf(p, title)).find((n) => n.role === 'checkbox' && norm(n.name).startsWith(t('edit.encrypt')));
+  under(drawerOf(p, title)).find((n) => n.role === 'radio' && norm(n.name).startsWith(t('edit.encrypt')));
 const putsLogged = () => requestLog.filter((r) => r.method === 'PUT');
 
 /** Saves the open drawer and waits for its one PUT (encrypting runs in WebCrypto before it); returns the last frame. */

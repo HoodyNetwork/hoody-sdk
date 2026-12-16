@@ -14,7 +14,7 @@ const CHECK_MS = 400;
 /** The check's words said as an error under the field (the others are its description). */
 export const ERROR_WORDS: ReadonlySet<CheckWords['k']> = new Set(['check.taken', 'check.invalid', 'check.reserved', 'check.failed']);
 // A create refused for a reason about the code itself (the terminal says it again under the field).
-const FIELD_REFUSALS: ReadonlySet<string> = new Set(['check.taken', 'check.invalid', 'check.reserved']);
+export const FIELD_REFUSALS: ReadonlySet<string> = new Set(['check.taken', 'check.invalid', 'check.reserved']);
 
 function useSettled(value: string): string {
   const [v, setV] = useState(value);
@@ -82,8 +82,13 @@ export function useCodeForm({ create, onNote, onGone, useInfo }: { create: Write
       setField('');
       input.current?.focus();
     }
-    if (n?.kind === 'words' && n.reread) setGone(true);
-    if (r.outcome === 'failed') {
+    // A refusal of the code itself (taken, invalid, reserved) is said at the field too, where it is typed again. Every
+    // answer is said in the page's outcome note (a refusal with its Details), also when the form then closes because
+    // the account can no longer make codes.
+    if (n?.kind === 'words' && n.reread) {
+      setGone(true);
+      onGone();
+    } else if (r.outcome === 'failed') {
       setRefused(vars.code);
       setRefusedK(n?.kind === 'words' && FIELD_REFUSALS.has(n.k) ? (n.k as CheckWords['k']) : null);
     }

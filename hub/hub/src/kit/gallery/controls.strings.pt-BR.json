@@ -34,5 +34,13 @@
   "label.radio": "Plano",
   "label.tabs": "Seções",
   "sec.tabsRow": "Guias em uma linha de controles da barra de ferramentas",
-  "sec.tabsRowDesc": "toolbarRow: as guias ficam sobre a linha. Os controles antes e depois ficam 8 px acima dela, com o rótulo da guia aberta alinhado aos controles."
+  "sec.tabsRowDesc": "toolbarRow: as guias ficam sobre a linha. Os controles antes e depois ficam 8 px acima dela, com o rótulo da guia aberta alinhado aos controles.",
+  "frame.title": "Tamanhos dos controles",
+  "frame.meta": "Mude o tamanho da linha inteira. As áreas de toque permanecem completas nos dois tamanhos.",
+  "frame.regular": "Normal",
+  "frame.compact": "Compacto",
+  "frame.reset": "Redefinir exemplo",
+  "filter.label": "Controle",
+  "filter.all": "Todos os controles",
+  "filter.empty": "Nenhum controle encontrado. Escolha outro controle ou limpe a busca."
 }

@@ -44,6 +44,22 @@ beforeAll(async () => {
 beforeEach(() => { resetFiles(); resetUploads(); localStorage.clear(); });
 
 describe('Upload: the plan', () => {
+  it('leads with conflicts, reveals every name in batches and keeps the whole selection', async () => {
+    await renderPage(page, at('/home/ada'));
+    const files = Array.from({ length: 200 }, (_, i) => txt(`report-${i}.txt`));
+    const d = within(await pick([...files, txt('notes.txt')]));
+    const list = within(d.getByRole('list', { name: us['list.label'] }));
+    expect(list.getAllByRole('listitem')).toHaveLength(8);
+    expect(list.getAllByRole('listitem')[0]).toHaveTextContent('notes.txt');
+    expect(list.queryByText('report-199.txt')).toBeNull();
+    for (let i = 0; i < 10; i++) await userEvent.click(d.getByRole('button', { name: us['rows.showMore'] }));
+    expect(list.getAllByRole('listitem')).toHaveLength(201);
+    expect(list.getByText('report-199.txt')).toBeInTheDocument();
+    expect(d.queryByRole('button', { name: us['rows.showMore'] })).toBeNull();
+    expect(d.getByRole('button', { name: plural('primary', 201) })).toBeEnabled();
+    expect(uploads()).toEqual([]);
+  });
+
   it('two new names: the dialog sums them up, Upload sends each once, the folder lists them, nothing stays held', async () => {
     await renderPage(page, at('/tmp'));
     const d = await pick([txt('a.txt'), txt('b.txt', 'hello')]);
@@ -429,7 +445,7 @@ describe('Upload: an unknown outcome', () => {
 describe('Upload and other Files changes refuse each other (HELD_OVERLAP)', () => {
   it('a Files change whose outcome is unknown holds uploads back: nothing is sent, no hold is left', async () => {
     await renderPage(page, at('/tmp'));
-    await userEvent.click(within(await pane()).getByRole('button', { name: strings['action.newFolder'] }));
+    await userEvent.click(await within(await pane()).findByRole('button', { name: strings['action.newFolder'] }, { timeout: 8000 }));
     const nd = await dialog();
     await userEvent.type(within(nd).getByRole('textbox', { name: strings['name.label'] }), 'lost');
     // Its answer is lost and the read-back of /tmp fails: it stays held, its outcome unknown.

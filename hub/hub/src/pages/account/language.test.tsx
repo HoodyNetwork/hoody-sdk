@@ -20,7 +20,8 @@ beforeEach(() => {
   reload = vi.fn();
   // Nothing is really stored: the write is what is checked.
   setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => undefined);
-  vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as unknown as Location);
+  const { hash, href, origin, pathname, search } = window.location;
+  vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, hash, href, origin, pathname, search, reload } as unknown as Location);
   fetched = vi.fn(() => Promise.reject(new Error('no request expected')));
   vi.stubGlobal('fetch', fetched);
 });

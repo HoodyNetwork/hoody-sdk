@@ -14,6 +14,7 @@ import { SideTabs } from '../controls/SideTabs';
 import { Tabs, type TabsEditHandle } from '../controls/Tabs';
 import { Fragment, useRef, useState } from 'react';
 import { ContextLine, Facts, Monogram, StatStrip, Tag } from '../data/Display';
+import { IconMark, UnreadMark } from '../data/Marks';
 import { CodeBlock } from '../data/Ids';
 import { ExamplePicker, SYSTEM_IDS, SystemSteps, systemOfAgent } from '../data/Steps';
 import { Panel, Widget } from '../layouts/Layouts';
@@ -218,6 +219,12 @@ export function Kit2Text() {
           <Row wrap gap={2}>
             <Monogram name={t('tag.provider')} />
             <Monogram name={t('tag.provider')} size="md" />
+            <Monogram name={t('tag.provider')} size="md" tintKey="openrouter" />
+            <IconMark icon="server" tone="ok" />
+            <IconMark icon="wallet" tone="warn" badge={<UnreadMark unread />} />
+            <IconMark icon="key" tone="danger" size="md" />
+            <UnreadMark unread />
+            <UnreadMark unread={false} />
             <Tag>{t('tag.included')}</Tag>
             <Tag tone="ok">{t('tag.current')}</Tag>
             <Tag tone="warn">{t('tag.needsKey')}</Tag>
@@ -596,7 +603,7 @@ export function Kit2Nav() {
           <Tabs label={t('tabs.label')} param="ctab" items={tabs} />
           <p className={s.p}>{t('tabs.narrow')}</p>
           <div className={s.narrow}>
-            <Tabs label={t('tabs.label')} items={tabs} value="advanced" />
+            <Tabs label={t('tabs.label')} items={tabs} param="narrowTab" />
           </div>
           <p className={s.p}>{t('tabs.five')}</p>
           <div className={s.narrow} data-shot="tabs-five">
@@ -733,7 +740,7 @@ export function Kit2Widgets() {
       <Widget size="s" title={<WidgetTitle>{t('w.notifications')}</WidgetTitle>}>
         <ErrorState size="compact" title={t('w.error')} onRetry={() => undefined} />
       </Widget>
-      <Widget size="s" title={<WidgetTitle>{t('w.loading')}</WidgetTitle>}>
+      <Widget size="s" title={t('w.loading')}>
         <Skeleton variant="widget" immediate />
       </Widget>
     </div>

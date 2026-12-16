@@ -1,4 +1,12 @@
 {
+  "empty.hint": "Wähle ein Programm und teile dann seine Kachel, um ein weiteres hinzuzufügen. Auf demselben Board kannst du verschiedene Computer verwenden.",
+  "empty.phoneHint": "Wähle ein Programm, um es hier zu öffnen. Mit der Leiste unten wechselst du zwischen den Kacheln.",
+  "ssh.originHelp": "Dieser Computer startet die SSH-Sitzung. Zugangsdaten gibst du im Terminal ein.",
+  "ssh.destination": "Remote-Host",
+  "browser.proxyHelp": "Gib eine Proxy-Adresse ein, um Anmeldedaten und Ausnahmen festzulegen.",
+  "browser.dohHelp": "Sendet Adressabfragen über eine verschlüsselte Verbindung. Den Resolver kannst du unten festlegen.",
+  "browser.quicHelp": "Erlaubt unterstützten Websites, HTTP/3 für schnellere Verbindungen zu nutzen.",
+  "browser.devtoolsHelp": "Startet den Browser mit geöffneten Entwicklertools.",
   "title": "Board",
   "nav": "Board",
   "nav.count_one": "{{name}} {{count}} Programm",
@@ -22,7 +30,7 @@
   "board.export": "Board exportieren",
   "board.html": "Als HTML herunterladen",
   "html.title": "{{name}} als HTML herunterladen",
-  "html.body": "Eine statische Kopie dieses Boards ohne Synchronisierung. Programme öffnen sich aus der Datei in einem neuen Tab. Webadressen und Ports stehen in der Datei. Passwörter und Schlüssel werden nicht gespeichert.",
+  "html.body": "Lade eine Kopie dieses Boards herunter. Kacheln mit einer Adresse können beim Öffnen der Datei laden. Das Board wird nicht synchronisiert. Passwörter und Schlüssel werden nicht gespeichert.",
   "html.download": "Herunterladen",
   "html.empty": "Dieses Board hat keine Kacheln.",
   "html.failed": "{{name}} ließ sich nicht als Datei speichern.",
@@ -689,6 +697,7 @@
   "browser.full": "Auf diesem Computer ist keine Browsernummer mehr frei. Das Board startet Browser mit den Nummern 1 bis {{max}}.",
   "browser.running": "{{name}} läuft bereits. Die Optionen lassen sich daher nicht ändern. Es wurde nichts gesendet. Starte erneut, um die nächste freie Nummer zu nutzen.",
   "browser.readFailed": "Ob {{name}} läuft, ließ sich nicht prüfen. Es wurde nichts gesendet. Versuche es erneut.",
+  "browser.pickFailed": "{{name}} konnte nicht gestartet werden.",
   "browser.unknown": "{{name}} wurde möglicherweise gestartet. Prüfe den Status erneut.",
   "browser.notYet": "{{name}} läuft noch nicht. Der Browser startet möglicherweise noch. Prüfe den Status erneut oder versuche, denselben Browser noch einmal zu starten. Dabei entsteht kein zweiter Browser.",
   "browser.retryNot": "Der zweite Versuch ist fehlgeschlagen. {{why}} Der erste Startbefehl für {{name}} kann noch ausgeführt werden. „Erneut prüfen“ fragt den Status ab.",
@@ -809,5 +818,8 @@
   "picker.scriptDesc": "Ein Skript auf diesem Computer",
   "picker.botDesc": "Ein Bot auf diesem Computer",
   "picker.portDesc": "Eine Webseite, die dieser Computer bereitstellt",
-  "picker.recentClearShort": "Leeren"
+  "picker.recentClearShort": "Leeren",
+  "html.frameHelp": "Bleibt eine Kachel leer, öffne die Seite über ihren Link in einem neuen Tab.",
+  "tile.browserControls": "Ansicht anpassen und Browsergröße",
+  "tile.browserFull": "Browser in voller Größe"
 }

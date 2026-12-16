@@ -95,5 +95,17 @@
   "need.to": "コピー先のコンピューターを選択してください。",
   "need.path": "コピーするファイルまたはフォルダーのパスを入力してください。",
   "need.file": "これはフォルダーです。中のファイルを選ぶか、上の「フォルダー」を選択してください。",
-  "need.consent": "先に「{{to}}のログイン情報を置き換える」にチェックを入れてください。"
+  "need.consent": "先に「{{to}}のログイン情報を置き換える」にチェックを入れてください。",
+  "agy.login.help": "Antigravityのログイン情報を、Antigravityが使えるコンピューターから同じレルム内の別のコンピューターにコピーします。",
+  "agy.login.title": "Antigravityのログイン情報をコピー",
+  "agy.login.subject": "{{to}}へのAntigravityのログイン情報のコピー",
+  "agy.login.done": "コピーしました。Antigravityのログイン情報ファイルが{{to}}に置かれました。",
+  "agy.login.absent": "{{to}}にはまだAntigravityのログイン情報がありません。",
+  "agy.login.present": "{{to}}にはすでにAntigravityのログイン情報があります。コピーすると置き換わります。",
+  "agy.login.unknown": "{{to}}にAntigravityのログイン情報があるか確認できませんでした。既存のログイン情報があれば、コピー時に置き換わります。",
+  "agy.why.source_empty": "コピー元にログイン情報がありません。先にコピー元のコンピューターでAntigravityにログインしてください。",
+  "agy.why.notAllowed": "このコンピューターのアクセス設定では、Antigravityのログイン情報のコピーが許可されていません。",
+  "pending.replaced.login": "{{to}}のログイン情報が置き換わった可能性があります。プレビューでは、元のログイン情報とコピーしたものを区別できません。",
+  "pending.stopBody": "{{to}}に今何があるかわかっている場合に限り、追跡を停止してください。もう一度コピーすると、再び置き換わることがあります。",
+  "agy.login.doneReplaced": "コピーしました。{{to}}のAntigravityのログイン情報ファイルを置き換えました。"
 }

@@ -59,6 +59,7 @@
   "agent.auto": "Tout autoriser",
   "agent.autoNotKnown": "Inconnu",
   "agent.autoOn": "Activé",
+  "agent.table": "Tableau dans la conversation",
   "agent.code": "Code",
   "agent.codeFolded": "Lignes supplémentaires : {{n}}",
   "agent.composer": "Message à votre agent",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Lien désactivé : ouvrir cette adresse pourrait déclencher une exécution.)",
   "agent.linkTip": "Ouvre {{host}}",
   "agent.linkCopy": "Copier l’adresse sur {{host}}",
-  "agent.needsAnswer": "Votre agent a une question",
+  "agent.needsAnswer": "Une question pour vous",
   "agent.needsApproval": "Votre agent a besoin de votre approbation",
   "agent.needsYou": "Action requise",
-  "agent.questionTitle": "Votre agent a une question",
+  "agent.questionTitle": "Une question pour vous",
   "agent.questionN": "Question {{n}}",
   "agent.reason": "Motif envoyé avec le refus",
   "agent.send": "Envoyer",
@@ -171,5 +172,10 @@
   "result.files": "Fichiers modifiés : {{n}}",
   "result.review": "Examiner",
   "result.reviewName": "Examiner les {{n}} fichiers modifiés dans « Détails »",
-  "agent.gateArming": "Les frappes sont brièvement mises en attente ici pour éviter qu’une frappe déjà en cours réponde à la demande."
+  "agent.gateArming": "Les frappes sont brièvement mises en attente ici pour éviter qu’une frappe déjà en cours réponde à la demande.",
+  "agent.decline": "Ne pas répondre",
+  "agent.declineRefused": "Votre réponse n’a pas été envoyée. Vérifiez la question et réessayez.",
+  "agent.comment": "Commentaire (facultatif)",
+  "agent.declineMessage": "Je préfère ne pas répondre.",
+  "agent.declineComment": "Je préfère ne pas répondre. {{comment}}"
 }

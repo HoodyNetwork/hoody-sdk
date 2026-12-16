@@ -59,6 +59,7 @@
   "agent.auto": "Her şeye izin ver",
   "agent.autoNotKnown": "Bilinmiyor",
   "agent.autoOn": "Açık",
+  "agent.table": "Konuşmadaki tablo",
   "agent.code": "Kod",
   "agent.codeFolded": "{{n}} satır daha",
   "agent.composer": "Ajanınıza mesaj",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Bağlantı eklenmedi. Bu adresi açmak bir işlem çalıştırabilir.)",
   "agent.linkTip": "{{host}} adresini açar",
   "agent.linkCopy": "{{host}} üzerindeki adresi kopyala",
-  "agent.needsAnswer": "Ajanınızın bir sorusu var",
+  "agent.needsAnswer": "Size bir soru",
   "agent.needsApproval": "Ajanınız onayınızı bekliyor",
   "agent.needsYou": "İşlem gerekli",
-  "agent.questionTitle": "Ajanınızın bir sorusu var",
+  "agent.questionTitle": "Size bir soru",
   "agent.questionN": "Soru {{n}}",
   "agent.reason": "“Reddet” seçildiğinde gönderilen gerekçe",
   "agent.send": "Gönder",
@@ -167,5 +168,10 @@
   "result.files": "{{n}} dosya değişti",
   "result.review": "İncele",
   "result.reviewName": "Değişen {{n}} dosyayı Ayrıntılar panelinde inceleyin",
-  "agent.gateArming": "Tuş girişleri burada kısa bir süre bekletilir. Böylece daha önce bastığınız bir tuş yanlışlıkla yanıt vermez."
+  "agent.gateArming": "Tuş girişleri burada kısa bir süre bekletilir. Böylece daha önce bastığınız bir tuş yanlışlıkla yanıt vermez.",
+  "agent.decline": "Yanıtlamayı reddet",
+  "agent.declineRefused": "Yanıtınız gönderilemedi. Soruyu kontrol edip tekrar deneyin.",
+  "agent.comment": "Yorum (isteğe bağlı)",
+  "agent.declineMessage": "Yanıt vermek istemiyorum.",
+  "agent.declineComment": "Yanıt vermek istemiyorum. {{comment}}"
 }

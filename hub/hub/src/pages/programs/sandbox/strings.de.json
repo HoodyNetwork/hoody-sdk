@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Neustartrichtlinie",
+  "np.behaviorGroup": "Ports und Neustarts",
+  "np.commandGroup": "Was ausgeführt wird",
   "sb.col": "Sandbox",
   "sb.chip.none": "Keine Richtlinie",
   "sb.chip.set": "Richtlinie hinterlegt",
@@ -30,6 +33,8 @@
   "sb.live.degraded": "Anders als erwartet (siehe unten)",
   "sb.unconfined": "Eine frühere Instanz dieses Programms läuft möglicherweise noch ohne Sandbox. Ihre Firewall-Regeln und Ports bleiben reserviert, bis sie endet.",
   "sb.problems": "Meldungen des Computers",
+  "sb.problemsPlain": "Die Sandbox auf dem Computer wurde außerhalb des Hubs geändert. Wende sie erneut an.",
+  "sb.problemsDetails": "Details",
   "sb.missing": "Auf diesem Computer fehlt Folgendes für die Richtlinie: {{parts}}. Das Programm startet erst, wenn die fehlenden Komponenten installiert sind oder sich die Richtlinie ändert.",
   "sb.part.bwrap": "die Sandbox-Laufzeitumgebung",
   "sb.part.systemd_run": "das Tool zum Starten mit Prozesslimits",
@@ -48,7 +53,7 @@
   "sb.retry": "Erneut versuchen",
   "sb.tech": "Technische Details",
   "sb.tech.launch": "Start",
-  "sb.tech.limits": "Limits",
+  "sb.tech.limits": "Grenzen",
   "sb.tech.rules": "Ausgelesene Firewall-Regeln",
   "sb.tech.chain": "Kette {{chain}}",
   "sb.tech.noTable": "Die Tabelle für eingehenden Traffic fehlt.",
@@ -242,7 +247,7 @@
   "np.command.d": "Die vollständige Befehlszeile, zum Beispiel node server.js. Hier führst du eigenen Code aus. Systemdienste verwaltest du an anderer Stelle.",
   "np.user": "Ausführen als",
   "np.user.d": "Das Linux-Konto, unter dem das Programm läuft.",
-  "np.ports": "Ports",
+  "np.ports": "Ports für Verbindungen",
   "np.ports.none": "Kein Port",
   "np.ports.one": "Ein Port",
   "np.ports.range": "Bereich: eine Instanz pro Port",
@@ -359,5 +364,6 @@
   "np.mode.why": "Wähle „Behalten“ für Programme, die du erneut starten willst, etwa einen Server. Wähle „Einmal ausführen“ für eine einzelne Aufgabe.",
   "np.mode.more": "Mehr zu „Behalten“ und „Einmal ausführen“",
   "sb.effective.revLabel": "Richtlinie",
-  "sb.editOff": "Die Sandbox lässt sich erst ändern, wenn ihr Status gelesen und jede frühere Änderung bestätigt wurde."
+  "sb.editOff": "Die Sandbox lässt sich erst ändern, wenn ihr Status gelesen und jede frühere Änderung bestätigt wurde.",
+  "np.ports.help": "Ein Port ist die Nummer, unter der eine App Verbindungen entgegennimmt. Gib den Port deiner App an, zum Beispiel 8080. Lass „{{none}}“ für Programme ausgewählt, die keine Verbindungen annehmen."
 }

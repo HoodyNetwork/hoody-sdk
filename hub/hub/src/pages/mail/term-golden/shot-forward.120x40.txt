@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Forward                                                                              [× Close]
+ Computers             │ Sends the email on to others.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ From                                                                                         █
+ Domains               │ │ ada@hoody.email ▾                                                                          █
+ Board                 │                                                                                              █
+ Demo                  │ To                                                                                           █
+ Vault                 │ │ name@example.com                                                                           █
+                       │                                                                                              █
+On atlas ▾             │ [+ Add Cc] [+ Add Bcc]                                                                       █
+ Programs              │                                                                                              █
+ Schedules             │ Subject (read only)                                                                          █
+ Scripts               │ │ Fwd: Your invoice for October                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │ Add a note (optional)                                                                        █
+ Notes                 │ │ Write your message…                                                                        █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │ The original email is attached.                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │ ▸ Original email  It has no files.                                                           █
+ API                   │                                                                                              █
+ Notifications      26 │ Your signature (always added to a forward) (read only)                                       █
+ Account               │ │ Ada                                                                                       │█
+                       │   Sent from Hoody                                                                           │█
+ + Rent servers        │                                                                                              █
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Support             2 │ Sent today  12 of 100                           Size        8.3 KB of 25 MB
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Add at least one recipient.                                                   [Cancel]   Send
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

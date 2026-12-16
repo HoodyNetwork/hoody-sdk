@@ -38,14 +38,14 @@ export default [
     name: 'new-quota-reached',
     state: 'quotaReached',
     path: '?new=1',
-    act: [{ click: 'role=dialog >> role=button[name=/Category/]' }, { click: 'role=option[name=/Billing/]' }, { fill: 'Subject', text: 'A question' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Details here.' }, { click: 'Send ticket' }, { waitFor: 'text=You can send again in' }],
+    act: [{ click: 'role=dialog >> role=button[name="Billing"s]' }, { fill: 'Subject', text: 'A question' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Details here.' }, { click: 'Send ticket' }, { waitFor: 'text=You can send again in' }],
     noOutcome: 'A definite refusal: the failed banner shows the limit words, not an outcome line.',
   },
   {
     name: 'new-text-invalid',
     state: 'textInvalid',
     path: '?new=1',
-    act: [{ click: 'role=dialog >> role=button[name=/Category/]' }, { click: 'role=option[name=/Bug report/]' }, { fill: 'Subject', text: 'A question' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Details here.' }, { click: 'Send ticket' }, { waitFor: 'text=This has a hidden character' }],
+    act: [{ click: 'role=dialog >> role=button[name="Bug report"s]' }, { fill: 'Subject', text: 'A question' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Details here.' }, { click: 'Send ticket' }, { waitFor: 'text=This has a hidden character' }],
     noOutcome: 'A field error under Message: the refusal names the field and the rule.',
   },
   // Sends whose answers were lost
@@ -57,5 +57,5 @@ export default [
   { name: 'close-unknown', state: 'closeLostOpen', path: `?sel=${OPEN}`, act: [{ click: 'More actions' }, { click: 'role=menuitem[name=/Close ticket/]' }, { click: 'role=alertdialog >> role=button[name="Close ticket"]' }, { click: 'Check again' }, { waitFor: 'text=Still open when checked at' }] },
   { name: 'token', state: 'token' },
   { name: 'member', state: 'member' },
-  { name: 'banned', state: 'banned', path: '?new=1', act: [{ click: 'role=dialog >> role=button[name=/Category/]' }, { click: 'role=option[name=/Account/]' }, { fill: 'Subject', text: 'Appeal' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Please look at my account again.' }, { click: 'Send ticket' }, { waitFor: 'text=While your account is suspended' }], noOutcome: 'A definite refusal with the appeal words.' },
+  { name: 'banned', state: 'banned', path: '?new=1', act: [{ click: 'role=dialog >> role=button[name="Account"s]' }, { fill: 'Subject', text: 'Appeal' }, { fill: 'role=dialog >> role=textbox[name="Message"]', text: 'Please look at my account again.' }, { click: 'Send ticket' }, { waitFor: 'text=While your account is suspended' }], noOutcome: 'A definite refusal with the appeal words.' },
 ] satisfies Shots;

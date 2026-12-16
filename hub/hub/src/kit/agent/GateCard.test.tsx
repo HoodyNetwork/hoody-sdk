@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GateCard, type CardProps, type GateView } from './GateCard';
 import strings from './Conversation.strings.en.json';
 import kit from '../strings.en.json';
+import { HUB_LANGUAGE_KEY } from '../lang';
 
 const gate: GateView = { kind: 'confirm', risk: '', tool: 'bash', params: { command: 'make' } };
 const props = (o: Partial<CardProps>): CardProps => ({
@@ -95,6 +96,87 @@ describe('GateCard: Y and N answer only with focus inside the card', () => {
 
 describe('GateCard: a question', () => {
   const q: GateView = { kind: 'question', risk: '', question: 'Which branch?', options: ['main', 'dev'] };
+  it('sends the real Arabic decline with and without a comment and no display direction marks', async () => {
+    vi.resetModules();
+    vi.doUnmock('virtual:hub-languages');
+    window.localStorage.setItem(HUB_LANGUAGE_KEY, 'ar');
+    try {
+      const { GateCard: ArabicCard } = await import('./GateCard');
+      const { default: ar } = await import('./Conversation.strings.ar.json');
+      const { default: labels } = await import('../strings.ar.json');
+      for (const comment of ['', 'انظر https://example.org']) {
+        const onDecline = vi.fn();
+        const { unmount } = render(<ArabicCard {...props({ gate: q, onDecline })} />);
+        fireEvent.click(screen.getByRole('button', { name: labels['action.cancel'] }));
+        if (comment) fireEvent.change(screen.getByRole('textbox', { name: ar['agent.comment'] }), { target: { value: comment } });
+        fireEvent.click(screen.getByRole('button', { name: ar['agent.decline'] }));
+        expect(onDecline).toHaveBeenCalledWith(comment ? ar['agent.declineComment'].replace('{{comment}}', comment) : ar['agent.declineMessage']);
+        expect(onDecline.mock.calls[0]?.[0]).not.toMatch(/[\u2066-\u2069]/u);
+        unmount();
+      }
+    } finally {
+      window.localStorage.removeItem(HUB_LANGUAGE_KEY);
+      vi.resetModules();
+      await import('../../app/lang-boot');
+    }
+  });
+  it.each(['', '  Keep the existing branch.  '])('Cancel declines a batch without answering any choice, comment "%s"', (comment) => {
+    const onDecline = vi.fn();
+    const p = props({ gate: { ...q, questions: ['a', 'b'].map((id) => ({ id, question: id, options: ['main', 'dev'] })) }, onDecline });
+    render(<GateCard {...p} />);
+    fireEvent.click(screen.getByRole('button', { name: kit['action.cancel'] }));
+    expect(onDecline).not.toHaveBeenCalled();
+    const field = screen.getByRole('textbox', { name: 'Comment (optional)' });
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: comment } });
+    fireEvent.click(screen.getByRole('button', { name: 'Decline to answer' }));
+    expect(onDecline).toHaveBeenCalledWith(comment.trim() ? 'I decline to answer. Keep the existing branch.' : 'I decline to answer.');
+    expect(p.onAnswer).not.toHaveBeenCalled();
+    expect(p.onDecide).not.toHaveBeenCalled();
+  });
+  it('a refused decline stays on the card and can be tried again. A lost reply offers Check again', async () => {
+    const onDecline = vi.fn().mockResolvedValueOnce({ k: 'refused', code: 'not_sent' }).mockResolvedValueOnce({ k: 'unknown' });
+    const p = props({ gate: q, onDecline });
+    const { rerender } = render(<GateCard {...p} />);
+    fireEvent.click(screen.getByRole('button', { name: kit['action.cancel'] }));
+    fireEvent.click(screen.getByRole('button', { name: strings['agent.decline'] }));
+    expect(await screen.findByText(strings['agent.declineRefused'])).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: strings['agent.decline'] }));
+    rerender(<GateCard {...p} unknown />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Check again' }));
+    expect(p.onCheck).toHaveBeenCalledOnce();
+    expect(onDecline).toHaveBeenCalledTimes(2);
+  });
+  it('Stop tracking restores the same question after a lost decline, but cancelling the dialog keeps it unknown', async () => {
+    const onDecline = vi.fn().mockResolvedValue({ k: 'unknown' });
+    const onDismiss = vi.fn();
+    const p = props({ gate: q, onDecline });
+    const { rerender } = render(<GateCard {...p} />);
+    const button = (name: string) => screen.getByRole('button', { name });
+    fireEvent.click(screen.getByRole('radio', { name: 'dev' }));
+    fireEvent.click(button(kit['action.cancel']));
+    fireEvent.click(button(strings['agent.decline']));
+    rerender(<GateCard {...p} unknown onDismiss={onDismiss} dismissAttempt="k:1" />);
+    fireEvent.click(button(strings['agent.dismissDecision']));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: kit['action.cancel'] }));
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(button(strings['agent.checkAgain'])).toBeEnabled();
+    fireEvent.click(button(strings['agent.dismissDecision']));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
+    expect(onDismiss).toHaveBeenCalledOnce();
+    rerender(<GateCard {...p} checkUnavailable="Nothing to check" />);
+    await waitFor(() => expect(button(kit['action.cancel'])).toBeEnabled());
+    expect(button(strings['agent.sendAnswer'])).toBeEnabled();
+    expect(onDecline).toHaveBeenCalledOnce();
+  });
+  it('shows a refusal that arrives after the declined question was queued', () => {
+    const p = props({ gate: q, onDecline: vi.fn() });
+    const { rerender } = render(<GateCard {...p} pending />);
+    expect(screen.queryByText(strings['agent.declineRefused'])).toBeNull();
+    rerender(<GateCard {...p} declineRefused />);
+    expect(screen.getByText(strings['agent.declineRefused'])).toBeVisible();
+    expect(screen.getByRole('button', { name: kit['action.cancel'] })).toBeEnabled();
+  });
   it('Send answer waits for a choice and sends the chosen option', () => {
     const p = props({ gate: q });
     render(<GateCard {...p} />);

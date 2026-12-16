@@ -55,20 +55,17 @@ test('Copy link and Copy read-only link copy exactly the note\'s own address', a
   clean(s);
 }, 180_000);
 
-test('no web address: Show details, Open note and both copy items are off, their reason said once, and choosing one copies nothing', async () => {
+test('no web address: dead address items are hidden and the single reason line shows', async () => {
   s = await renderPage({ page: 'notes', fx: 'noAddress', cols: 140, rows: 60 });
   await s.settle();
   const copies = copiesOf(s.renderer);
   await rowMenu();
   for (const label of [strings['action.showDetails'], strings['action.openNote'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
-    const item = all('menuitem', label);
-    expect(item).toHaveLength(1);
-    expect(item[0]!.states.disabled).toBe(true);
+    expect(all('menuitem', label)).toHaveLength(0);
   }
-  // One reason for the four, said once at the menu's top (Menu.model notes), never once per item.
-  expect(said(strings['action.noAddress'])).toBe(1);
-  act(all('menuitem', strings['action.copyLink'])[0]!, 'press', undefined, { force: true });
-  await s.settle();
+  const reason = all('menuitem', strings['action.noAddress']);
+  expect(reason).toHaveLength(1);
+  expect(reason[0]!.states.disabled).toBe(true);
   expect(copies).toEqual([]);
   clean(s);
 }, 180_000);
@@ -80,7 +77,7 @@ test('no web address: the open note says so, Open in a new tab is off, and no ha
   // The row itself still opens it beside the list (Enter on the row).
   act(all('row', /Weekly plan/)[0]!, 'press');
   await s.settle();
-  expect(said(strings['action.noAddress'])).toBeGreaterThan(0);
+  expect(said(strings['note.noAddressTitle'])).toBeGreaterThan(0);
   expect(all('button', strings['action.openNoteTab'], { disabled: true })).toHaveLength(1);
   // The hand-off stands in for a frame of the note's address; with no address there is no frame and no hand-off.
   expect(said(notesTerm['term.note.reason'])).toBe(0);
@@ -92,7 +89,7 @@ test('no web address: the open note says so, Open in a new tab is off, and no ha
 test('a link to a note whose computer is not in the list says so, and offers no address', async () => {
   s = await renderPage({ page: 'notes', path: '/notes?sel=nocomputer~0a1b2c3d4e5f6a7b8c9d0e1fff', cols: 120, rows: 40 });
   await s.settle();
-  expect(said(strings['note.noComputer'])).toBeGreaterThan(0);
+  expect(said(strings['note.noComputerTitle'])).toBeGreaterThan(0);
   expect(said(strings['note.gone'])).toBe(0);
   expect(said(strings['note.reading'])).toBe(0);
   expect(all('button', strings['action.openNoteTab'])).toHaveLength(0);

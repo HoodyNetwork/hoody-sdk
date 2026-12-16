@@ -11,6 +11,7 @@ type Hook = (file: string, source: string) => string;
 const hooks: Hook[] = [];
 let installed = false;
 
+/** Registers an observer for scenario source activity. */
 export function addSourceHook(h: Hook): void {
   hooks.push(h);
   if (installed) return;
@@ -44,6 +45,7 @@ const DOM_PATCHES: Patch[] = [
   { name: 'dom.Box.sem', file: /\/src\/term\/jsx\/dom\.ts$/, anchor: /return createElement\(Box, box, \.\.\.grouped\(/, replace: 'Object.assign(box, { sem: __semOfDom(tag, props) });\n  return createElement(Box, box, ...grouped(' },
 ];
 
+/** Installs the scenario's semantic query adapter. */
 export function installSemShim(): void {
   addSourceHook((file, src) => {
     const isDom = /\/src\/term\/jsx\/dom\.ts$/.test(file);

@@ -15,12 +15,12 @@
 import { AnatomySection, FaqLink, PlanCard, SrOnly, StatTile, SubSection, Tag } from '@kit';
 import { pageFaq } from '../faq';
 import { bandWords, type Me } from '../logic';
+import { levelText } from './levelText';
 import s from './parts.module.css';
 import { TierRow } from './TierRow';
 import type { T } from './types';
 
-export const levelText = (t: T, me: Me) =>
-  me.level === 'unknown' ? t('level.notKnown') : me.ratePercent ? t(me.level === 'creator' ? 'level.creator' : 'level.referrer', { rate: me.ratePercent }) : t('level.unknown');
+export { levelText };
 
 /** The level alone (Earning paused, Removed): the share as the API sends it. */
 export function LevelTile({ t, me }: { t: T; me: Me }) {

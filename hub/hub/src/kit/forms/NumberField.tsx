@@ -21,11 +21,13 @@ export interface NumberFieldProps extends Omit<AriaNumberFieldProps, 'className'
   unit?: string;
   /** Shown while the field is empty, saying what empty means ("Default", "Automatic"). */
   placeholder?: string;
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** The input itself, so a page can focus it without searching the DOM. */
   inputRef?: Ref<HTMLInputElement>;
 }
 
+/** Edit a number within the supplied limits. */
 export function NumberField({ label, description, errorMessage, className, unit, placeholder, width, inputRef, ...rest }: NumberFieldProps) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);

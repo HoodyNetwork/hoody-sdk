@@ -1,0 +1,16 @@
+{
+  "loading": "Cargando el correo…",
+  "slow": "Este correo está tardando más de lo habitual en cargarse.",
+  "failed": "No se pudo mostrar este correo",
+  "tryAgain": "Reintentar",
+  "openTab": "Abrir en una pestaña nueva",
+  "openFormatted": "Abrir la vista con formato en una pestaña nueva",
+  "openFailed": "No se pudo abrir este correo en una pestaña nueva",
+  "blocked": "Tu navegador no abrió una pestaña nueva. Permite las ventanas emergentes en esta página y vuelve a intentarlo.",
+  "fileNote": "Este archivo del Hub muestra el texto sin formato de este correo. Su vista con formato se abre en una pestaña nueva.",
+  "noText": "Este correo no tiene versión de texto sin formato.",
+  "termReason": "La vista con formato de un correo necesita un navegador.",
+  "termWhat": "vista con formato",
+  "openReady": "El correo está listo para abrirse.",
+  "openNow": "Abrir"
+}

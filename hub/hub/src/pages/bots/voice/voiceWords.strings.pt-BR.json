@@ -53,5 +53,9 @@
   "textResult.other": "A mensagem não foi enviada",
   "textDropped.access_revoked": "A mensagem não foi enviada porque quem a enviou talvez já não possa mandar mensagens a este Bot",
   "textDropped.key_conflict": "A mensagem não foi enviada porque o Bot não conseguiu entregá-la. Envie de novo",
+  "textDropped.file_unavailable": "A mensagem não foi enviada porque o Bot não conseguiu preparar os arquivos dela. Envie de novo",
+  "textDropped.file_busy": "A mensagem não foi enviada porque um arquivo está anexado a mensagens ou tarefas demais em espera. Envie de novo mais tarde",
+  "textDropped.file_too_large": "A mensagem não foi enviada porque as imagens dela são grandes demais para o Bot. Envie menos imagens ou imagens menores",
+  "textDropped.outcome_unknown": "O Bot não conseguiu confirmar que esta mensagem chegou. Confira a conversa antes de enviar de novo",
   "textDropped.other": "A mensagem não foi enviada e não será enviada"
 }

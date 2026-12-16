@@ -2,18 +2,19 @@
 // body the press sends (draftBody), so the summary says what is made. The footer's reason names what still stops the
 // key (the name first). The result replaces the body: the key shown once, or the plain words for an unknown outcome.
 // The secret is wiped on close.
-import { Button, Drawer, Form, useStrings } from "@kit";
+import { Button, Drawer, Form, RowNote, useStrings } from "@kit";
 import { useState } from "react";
+import { useHasPassword } from "../data";
 import { pageFaq } from "../faq";
 import { draftBody, inRealmBody, newForm, RID, toBody } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, NewKeyForm, Realm } from "../types";
 import { KeyFields } from "./KeyFields";
-import { KeySummary, keyFacts } from "./KeySummary";
+import { keyFacts } from "./KeySummary";
+import { PROOF_FIELD_CODES, TRANSFER_RIGHT, TransferProof } from "./TransferProof";
 import { useMintFlow } from "./mint-flow";
 import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
-import { realmName, type K } from "./words";
-import { enterSubmits } from "./words";
+import { realmName, enterSubmits, type K } from "./words";
 
 export interface NewKeyDrawerProps {
   realms: readonly Realm[] | undefined;
@@ -37,6 +38,11 @@ export function NewKeyDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
   const flow = useMintFlow(cat, onChanged);
+  // A key that can move domains is made with the account password (never kept beyond this drawer and its request).
+  const hasPassword = useHasPassword();
+  const [pw, setPw] = useState("");
+  const [pwError, setPwError] = useState<string | undefined>(undefined);
+  const needsProof = form.access === "choose" && form.rights.includes(TRANSFER_RIGHT);
   // The refusal or failure a field changed after: it is about the values sent, so the footer says what stops the key
   // now. A later answer is a new banner and shows; one that may have gone through (pending) is never hidden.
   const [answered, setAnswered] = useState<typeof flow.banner>(null);
@@ -70,6 +76,10 @@ export function NewKeyDrawer({
       return;
     }
     setErrors({});
+    if (needsProof && hasPassword !== false && pw === "") {
+      setPwError("required");
+      return;
+    }
     if (bound && !inRealmBody(r.body, realm)) {
       flow.refuse("REALM_SCOPE");
       return;
@@ -77,9 +87,13 @@ export function NewKeyDrawer({
     const res = await flow.start({
       kind: "create",
       body: r.body,
+      ...(needsProof && pw !== "" ? { proof: pw } : {}),
       alias: r.body.alias ?? null,
     });
     if (res?.code === "DUPLICATE_ALIAS") setErrors({ name: "dup" });
+    // The password refused: said at its field (typed again there); anything else ends its use here.
+    if (res?.code && PROOF_FIELD_CODES.has(res.code)) setPwError(res.code);
+    else setPw("");
   };
 
   // The kit Drawer asks first when typed input or a shown-once key would be lost; this runs once it is agreed.
@@ -89,9 +103,14 @@ export function NewKeyDrawer({
     onClose();
   };
 
-  // What the press would send now, and the first thing that still stops it (in the order of the form). The footer
-  // names it until its field says it (a press marks the fields), never both.
+  // Compact one-line summary in the footer (works · access · ends), keeping the body free of a sticky summary plate.
   const draft = draftBody(form, cat, Date.now());
+  const summaryFacts = keyFacts(t, draft.body, { cat, realms, ends: form.ends, errors: draft.errors });
+  const footerMeta = (["works", "access", "ends"] as const)
+    .map((id) => summaryFacts.find((f) => f.id === id)?.value)
+    .filter(Boolean)
+    .join(" · ");
+  // What still stops the key, in the form's order (the name first): the footer names it until a press marks the field.
   const stop = ["name", "realms", "realmDraft", "date", "ips", "rights", "delegate"].find((f) => draft.errors[f]);
   const stopShown = stop !== undefined && errors[stop] !== undefined;
   const banner =
@@ -128,7 +147,17 @@ export function NewKeyDrawer({
             realmsFaq={pageFaq(t).byId.realms}
             rightsFaq={pageFaq(t).byId.rights}
           />
-          <KeySummary title={t("insp.verdict")} facts={keyFacts(t, draft.body, { cat, realms, ends: form.ends, errors: draft.errors })} />
+          {needsProof ? (
+            <TransferProof
+              hasPassword={hasPassword}
+              value={pw}
+              onChange={(v) => {
+                setPw(v);
+                setPwError(undefined);
+              }}
+              error={pwError}
+            />
+          ) : null}
         </Form>
       </div>
     );
@@ -136,9 +165,10 @@ export function NewKeyDrawer({
       dirty: touched,
       busy: sending,
       outcome: banner,
+      secondary: footerMeta ? <RowNote>{footerMeta}</RowNote> : undefined,
       ...(stop && !stopShown && !sending ? { reason: t(`e.${stop}.${draft.errors[stop]}` as K) } : {}),
       primary: (
-        <Button variant="primary" busy={sending} onPress={() => void submit()}>
+        <Button variant="primary" icon="key" busy={sending} onPress={() => void submit()}>
           {sending ? t("nk.sending") : t("nk.go")}
         </Button>
       ),
@@ -146,12 +176,14 @@ export function NewKeyDrawer({
   }
 
   return (
-    <Drawer resizeKey="keys-new"
+    <Drawer overlayId="keys-new-drawer" resizeKey="keys-new"
       isOpen
       onOpenChange={request}
       title={title}
       subtitle={sub}
-      size="md"
+      size={result ? "sm" : "md"}
+      height={result ? "fit" : undefined}
+      reasonIcon={foot.reason ? "info" : undefined}
       {...foot}
       {...(shown
         ? { discardText: t("sh.closeAsk"), discardLabel: t("sh.closeNow") }

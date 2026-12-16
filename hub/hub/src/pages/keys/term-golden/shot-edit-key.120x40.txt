@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Edit ci-deploy                                                                       [× Close]
  Computers             │ Only what you change is sent. The key's secret stays the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │                                                                                              █
- Demo                  │ Basics                                                                                       █
- Vault                 │ Name                                                                                         █
-                       │ ┃ ci-deploy                                                                                  █
-On atlas ▾             │ Name it after the agent or app that uses it.                                                 █
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │ Realms                                                                                       █
- Logs                  │ Works in                                                                                     █
- Tunnels               │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
- Notes                 │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │    █
- AI                    │ │     A realm-limited key can't be         │ │     Only the realms you tick.            │    █
- VMs                   │ │     widened; make a new key for that.    │ │                                          │    █
-                       │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘    ▀
+ Email               3 │                                                                                              █
+ Domains               │ Basics                                                                                       █
+ Board                 │ Name                                                                                         █
+ Demo                  │ ┃ ci-deploy                                                                                  █
+ Vault                 │ Name it after the agent or app that uses it.                                                 █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │ Realms                                                                                       █
+ Schedules             │ Works in                                                                                     █
+ Scripts               │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
+ Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │    ▀
+ Tunnels               │ │     A realm-limited key can't be         │ │     Only the realms you tick.            │
+ Notes                 │ │     widened; make a new key for that.    │ │                                          │
+ AI                    │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
+ VMs                   │ Realms this key works in
+                       │ 1 selected
+                       │  [x] Personal
+                       │  [ ] Acme client
+                       │  [ ] Lab
+                       │ Add a realm by its id
+                       │ │ 24 characters: 0-9 and a-f                                                         [Add]
 Account                │ ▸ Which realms can a key work in?
- Plans & Billing       │   Realms this key works in
- Referrals             │   1 selected
-▌Keys and tokens       │    [x] Personal
- API                   │        f1f1…f1f1
- Notifications      26 │    [ ] Acme client
- Account               │        f2f2…f2f2
-                       │    [ ] Lab
- + Rent servers        │        f3f3…f3f3
- Guide                 │   Add a realm by its id
- Support               │   │ 24 characters: 0-9 and a-f [Add]
-                       │
-                       │
-                       │ Limits
-                       │ Ends
-                       │ ( ) Never  ( ) 90 days  ( ) 1 year  (•) On a date
-                       │ End date
+ Plans & Billing       │
+ Referrals             │
+▌Keys and tokens       │ Limits
+ API                   │ Ends
+ Notifications      26 │ ( ) Never  ( ) 90 days  ( ) 1 year  (•) On a date
+ Account               │ End date
                        │ │ 2027-01-20
+ + Rent servers        │ It stops at the start of that day, UTC.
+ Guide                 │ Allowed IPv4 addresses
+ Support             2 │ │ 203.0.113.7/32
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ No changes yet                                                        [Cancel]   Save changes
+hub.example.test       │                                                                                        [Close]
  Typing · Esc leaves the field · Ctrl+K commands

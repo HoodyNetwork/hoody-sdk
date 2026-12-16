@@ -37,7 +37,7 @@ describe('Retry under the prompt of a failed turn', () => {
     render(<SessionView source={src} size="l" />);
     const b = screen.getByRole('button', { name: 'Retry' });
     fireEvent.click(b);
-    expect(retry).toHaveBeenCalledWith({ key: 'k1', kind: 'turn' });
+    expect(retry).toHaveBeenCalledWith({ key: 'k1', kind: 'turn' }, expect.any(Function));
   });
   it('with no note there is no leading separator before the first action', () => {
     const { src } = open(blocksOf([{ k: 'user', key: 'ub', msg: prompt }, failed], { now: 0 }));

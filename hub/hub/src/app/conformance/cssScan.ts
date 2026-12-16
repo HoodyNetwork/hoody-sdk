@@ -5,6 +5,7 @@ import ts from 'typescript';
 
 /** Comments blanked out, line breaks kept (so offsets still give the right line). */
 export const stripCssComments = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+/** Maps a source offset to a one-based line number. */
 export const lineOf = (t: string, i: number) => t.slice(0, i).split('\n').length;
 
 export interface Decl { prop: string; value: string; at: number }
@@ -75,6 +76,7 @@ export function styledClasses(sel: string): string[] {
   });
 }
 
+/** Parses a TSX file for the stylesheet usage checks. */
 export const parseTsx = (file: string, text: string) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
 /** The CSS modules a TSX file imports (default or namespace import of a relative *.module.css): local name -> its hub/src path. */

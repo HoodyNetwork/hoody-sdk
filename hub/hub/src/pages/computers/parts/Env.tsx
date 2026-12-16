@@ -1,4 +1,4 @@
-// Overview > Environment variables: change a computer's variables after it was made. A row with one button
+// Overview > Environment variables: edit the computer's variables. A row with one button
 // opens the form; the button is off, with its reason, on an expired computer, for an access key that may not change
 // computers, and in a Hub shown inside another page (the routes are framed-sensitive too).
 // Saved values are never read into the page (Env.pure.ts): the form lists the names, takes a new value for one
@@ -18,11 +18,13 @@ import { expiredOf, toggleBlock } from '../features-logic';
 import pageStrings from '../strings.en.json';
 import type { Computer } from '../types';
 import strings from './Env.strings.en.json';
+import layout from './EnvInputs.module.css';
 import { ENV_LOCK, envHeldBy, planOf, runSteps, useEnv, useEnvRemove, useEnvSet, type EnvEdit, type EnvReport, type EnvStepVars } from './Env.pure';
 
 const READY: SectionState = { kind: 'ready' };
 const noEdits = (): Record<string, EnvEdit> => Object.create(null) as Record<string, EnvEdit>;
 
+/** Open the variable editor when the selected computer allows changes. */
 export function Environment({ c }: { c: Computer }) {
   const t = useStrings(strings);
   const tp = useStrings(pageStrings);
@@ -30,7 +32,7 @@ export function Environment({ c }: { c: Computer }) {
   const [open, setOpen] = useState(false);
   const block = toggleBlock({ expired: expiredOf(c), canWrite: caps === 'all' || caps.has('computers.update'), framed: isFramed() });
   return (
-    <AnatomySection id="environment" title={t('env.title')} state={READY}>
+    <AnatomySection headingStyle="group" id="environment" title={t('env.title')} state={READY}>
       <SettingGroup label={t('env.title')}>
         <SettingRow label={t('env.row')} help={t('env.rowHelp')}>
           <Button size="sm" {...(block ? { isDisabled: true, disabledReason: tp(`feat.why.${block}`) } : {})} onPress={() => setOpen(true)}>
@@ -146,7 +148,7 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
         />
       }
     >
-      <Stack gap={3}>
+      <Stack gap={4}>
         {report && (report.saved.length > 0 || report.removed.length > 0 || report.stop?.kind === 'refused' || report.notSent.length > 0) ? (
           <Band tone={report.stop ? 'warn' : 'neutral'} /* noDetails: what the last Save did, name by name; a refusal's details are in the footer */>
             {report.saved.length > 0 ? t('env.rep.saved', { names: report.saved.join(', ') }) : null}{' '}
@@ -200,6 +202,7 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
                 })}
               </SettingGroup>
             )}
+            <div className={layout.inputs}>
             <EnvRows
               rows={rows}
               onEdit={(id, p) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...p } : r)))}
@@ -218,6 +221,7 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
               }}
               errorMessage={problem}
             />
+            </div>
           </>
         )}
       </Stack>

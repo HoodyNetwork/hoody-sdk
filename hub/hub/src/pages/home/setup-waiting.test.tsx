@@ -4,6 +4,7 @@
 // Its only actions spend the wait (Explore the guide; View paid plans where this session may buy). Nothing claims,
 // retries or checks again, and the panel goes on the first read that shows the free server owned.
 // A test harness drives the window focus the setup read listens to.
+// eslint-disable-next-line no-restricted-imports -- a test harness drives the window focus the read listens to, not page code
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, waitFor, within } from '@app/testing';
@@ -36,8 +37,9 @@ afterEach(() => {
   posts.redeem = 0;
 });
 
-const link = (name: string) => screen.queryByRole('link', { name });
+const link = (name: string | RegExp) => screen.queryByRole('link', { name });
 const button = (name: string) => screen.queryByRole('button', { name });
+const plansLink = () => link(new RegExp(`^${strings['setup.waiting.plans'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 
 describe('home: on the list for a free server', () => {
   it('says it once: title, body, the email line; the Guide leads, paid plans beside it', async () => {
@@ -47,7 +49,7 @@ describe('home: on the list for a free server', () => {
     expect(screen.getByText(strings['setup.waiting.email'])).toBeInTheDocument();
     expect(screen.getAllByText(strings['setup.waiting.title'])).toHaveLength(1);
     const guide = link(strings['setup.waiting.guide']);
-    const plans = link(strings['setup.waiting.plans']);
+    const plans = plansLink();
     expect(guide).not.toBeNull();
     expect(guide!.getAttribute('href')).toContain('/guide');
     expect(guide!.getAttribute('data-variant')).toBe('primary');
@@ -59,45 +61,41 @@ describe('home: on the list for a free server', () => {
     expect(screen.queryByText(strings['intro.guide'])).toBeNull();
   });
 
-  it('shows the state as a live status in words, and how long it can take in one sentence above the email line', async () => {
+  it('shows the state as a live active milestone in words, with the email line and no-estimate line', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     const panel = document.querySelector('[data-setup="waiting"]') as HTMLElement;
-    // The status: real text (its dot is hidden decoration), once.
+    // The terminal keeps the short status label; on the web the active Server milestone carries the live dot.
     expect(strings['setup.waiting.status']).toBe('On the list');
-    const status = within(panel).getByText(strings['setup.waiting.status']);
-    expect(status.querySelector('[aria-hidden="true"]')?.className).toMatch(/dotLive/);
-    expect(status.textContent).toBe(strings['setup.waiting.status']);
-    // The sentence, word for word, in a band of its own (the accent one: the line that stands out), once; the email
-    // line keeps its plain band under it. Neither is a warning.
-    expect(strings['setup.waiting.when']).toBe('It can be a few minutes from now or a few days from now.');
-    const when = within(panel).getByText(strings['setup.waiting.when']);
+    const step = panel.querySelector('[data-step="server"][data-state="now"]') as HTMLElement;
+    expect(step).not.toBeNull();
+    expect(step.getAttribute('aria-current')).toBe('step');
+    expect(step.querySelector('[aria-hidden="true"]')?.className).toMatch(/dotLive/);
+    // Both detail lines appear once as calm wait notes (neither is a warning alert).
+    expect(strings['setup.waiting.when']).toBe('There’s no wait estimate yet.');
     const email = within(panel).getByText(strings['setup.waiting.email']);
-    const whenBand = when.closest('[role="status"]') as HTMLElement;
-    const emailBand = email.closest('[role="status"]') as HTMLElement;
-    expect(whenBand).not.toBeNull();
-    expect(emailBand).not.toBeNull();
-    expect(whenBand).not.toBe(emailBand);
-    expect(whenBand.className).toMatch(/accent/);
-    expect(emailBand.className).not.toMatch(/accent/);
+    const when = within(panel).getByText(strings['setup.waiting.when']);
     expect(panel.querySelector('[role="alert"]')).toBeNull();
     expect(screen.getAllByText(strings['setup.waiting.when'])).toHaveLength(1);
-    // Reading order: status, what happens, how long, the email, then the ways to spend the wait.
-    const order = [status, screen.getByText(strings['setup.waiting.body']), when, email, link(strings['setup.waiting.guide'])!];
+    // Reading order: active step, what happens, the email, no wait estimate, then the ways to spend the wait.
+    const order = [step, within(panel).getByText(strings['setup.waiting.body']), email, when, link(strings['setup.waiting.guide'])!];
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('measures nothing: no steps, no bar, no place in line, no number; the picture is the moving one and says nothing', async () => {
+  it('measures nothing: no bar, no place in line, no wait number; the picture is the moving one and says nothing', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     const card = (document.querySelector('[data-setup="waiting"]') as HTMLElement).closest('section') as HTMLElement;
     expect(card.querySelector('ol, [role="progressbar"], [role="meter"], progress, meter, [aria-valuenow], [aria-busy="true"], time')).toBeNull();
-    expect(card.textContent).not.toMatch(/\d/);
-    const art = card.querySelector('[data-world-art]') as HTMLElement;
-    expect(art.getAttribute('data-world-art')).toBe('waiting');
+    const plansPrefix = strings['setup.waiting.plansFrom'].split('{{price}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const withoutPrice = (card.textContent ?? '').replace(new RegExp(`${plansPrefix}[^/]+/mo`, 'g'), '');
+    expect(withoutPrice).not.toMatch(/\d/);
+    const art = card.querySelector('[data-wait-art="list"]') as HTMLElement;
+    expect(art).not.toBeNull();
     expect(art.getAttribute('aria-hidden')).toBe('true');
     expect(art.textContent).toBe('');
     expect(art.querySelector('a, button, [tabindex], [style]')).toBeNull();
+    expect(art.querySelector('animate, animateTransform')).not.toBeNull();
     // The panel is the page's one card here: it shows all of itself, nothing scrolls inside it.
     expect(card.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
   });
@@ -117,14 +115,14 @@ describe('home: on the list for a free server', () => {
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
     expect(link(strings['setup.waiting.guide'])).not.toBeNull();
-    expect(link(strings['setup.waiting.plans'])).toBeNull();
+    expect(plansLink()).toBeNull();
   });
 
   it('a framed page sees no paid plans', async () => {
     gate.framed = true;
     await renderPage(page, { state: 'waiting', realm: 'all', rules: counting });
     await screen.findByText(strings['setup.waiting.title']);
-    expect(link(strings['setup.waiting.plans'])).toBeNull();
+    expect(plansLink()).toBeNull();
   });
 
   it('a return to the page reads again; once the free server is owned the panel goes (no polling meanwhile)', async () => {

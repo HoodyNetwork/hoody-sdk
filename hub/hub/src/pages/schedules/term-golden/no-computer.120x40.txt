@@ -3,9 +3,11 @@
  Computers             │
  Files                 │
  Bots                  │  · No computer selected
- Board                 │    Pick a computer to see its schedules.
+ Email               3 │    Pick a computer to see its schedules.
+ Domains               │
+ Board                 │    [Pick a computer]
  Demo                  │
- Vault                 │    [Pick a computer]
+ Vault                 │
                        │
 On atlas ▾             │
  Programs              │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

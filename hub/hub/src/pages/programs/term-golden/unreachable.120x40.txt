@@ -3,11 +3,13 @@
  Computers             │  On atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ! atlas isn't reachable right now
- Vault                 │    It may be off, restarting or offline.
-                       │
-On atlas ▾             │    [↻ Try again]  [Open Computers]  Details
+ Email               3 │
+ Domains               │
+ Board                 │  ! atlas isn't reachable right now
+ Demo                  │    It may be off, restarting or offline.
+ Vault                 │
+                       │    [↻ Try again]  [Open Computers]  Details
+On atlas ▾             │
 ▌Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    [↻ Try again]  [Open Computers]  Details
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

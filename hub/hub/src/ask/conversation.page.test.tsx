@@ -13,7 +13,7 @@ vi.mock('@kit/agent/approver-live', () => ({
   }),
   resetApproversForTests: () => undefined,
 }));
-import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient } from '@core';
+import { agent, bootFixtureCore, chooseComputer, fixtureWorld, queryClient } from '@core';
 import { provideActiveConversations, type ActiveConversationProvider, type ShellData } from '@kit';
 import { WAIT_MS, engineActive, liveDeps, type ActiveDeps } from './active';
 import { scripts } from './fake';
@@ -21,10 +21,13 @@ import { world, type World, type WorldOptions } from './accept/env';
 import { ShellDataProvider } from '@shell/context';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 // The fixture side of core's seam (pageFixtures): New chat reads the computer's realms through it (pages/ai/data useComputer),
 // and these tests leave the chat for /ai without app/testing (which loads it), so without this New chat draws FIXTURES_NOT_INSTALLED.
 import '@app/fixtures';
+import { attemptKey } from '../pages/ai/parts/closeAttempts';
+import { trimAttempts, type TrimAttempt } from '../pages/ai/parts/trimAttempts';
+import record from './record.test.json';
 import AiTab from '../pages/ai/tab';
 import { chatRules } from '../pages/ai/parts/fixtures.chats';
 import strings from '../pages/ai/parts/Conversation.strings.en.json';
@@ -104,6 +107,23 @@ describe('the conversation page on the real engine', () => {
     expect(calls).toHaveLength(1);
     expect(screen.getAllByText('hello again').length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['conv.send.unknown'])).toBeNull();
+  });
+
+  it('opens the existing Session model picker from a failed turn and links to Plans & Billing', async () => {
+    const { sid } = await chatWorld(WAIT_MS, { script: [scripts.dashboard, [{ k: 'fail', code: 'unknown', diag: { provider: 'hoody-ai', http_status: 402 } }]] });
+    const post = vi.spyOn(w!.agent, 'turn');
+    act(() => chooseComputer(atlas));
+    await open(sid);
+    await waitFor(() => expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeInTheDocument());
+    fireEvent.change(box(), { target: { value: 'Review the draft' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
+    await act(async () => { await w!.flush(2000); });
+    const log = within(screen.getByRole('log'));
+    expect(log.getByRole('link', { name: 'Upgrade' }).getAttribute('href')).toContain('/billing?view=plans');
+    expect(log.queryByRole('button', { name: 'Retry' })).toBeNull();
+    fireEvent.click(log.getByRole('button', { name: 'Switch model' }));
+    await waitFor(() => expect(document.querySelector('[data-model-field]')).toBeVisible());
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it('a send whose answer never comes reads "may have gone through", and no press sends it again', async () => {
@@ -301,4 +321,36 @@ describe('the conversation page on the real engine', () => {
     expect(commands).toHaveLength(0);
     expect(box().value).toBe('Something else');
   });
+});
+
+
+it.each([true, false])('clears both trim notices with one confirmation, stream first %s', async first => {
+  const { eng, sid } = await chatWorld();
+  act(() => chooseComputer(atlas));
+  await open(sid);
+  await screen.findByRole('button', { name: kc['agent.send'] });
+  const chat = { computer: HANDLE, realm: PERSONAL, sid, target: atlas.id };
+  const key = attemptKey(chat);
+  const attempt: TrimAttempt = { key, chat, calls: agent.sessionApi(), turn: 0, phase: 'sending' };
+  const stream = async () => act(async () => {
+    const owner = eng.conversation();
+    expect(owner.merge({ kind: 'frame', historical: false, env: { seq: owner.sequence + 1,
+      event: { type: 'event.trim_result', data: record.trims.outcome_unknown } } })).toBe(true);
+    eng.checkOutcome();
+    await w!.flush(500);
+  });
+  try {
+    act(() => trimAttempts.set(attempt));
+    if (first) await stream();
+    act(() => trimAttempts.lost(attempt));
+    await screen.findByText(strings['conv.trimUnknown']);
+    if (!first) await stream();
+    expect(eng.conversation().view.trimUnknown).toBeDefined();
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop tracking' }));
+    const d = await screen.findByRole('alertdialog');
+    fireEvent.click(within(d).getByRole('button', { name: 'Stop tracking anyway' }));
+    await waitFor(() => expect(trimAttempts.get(key)).toBeUndefined());
+    expect(eng.conversation().view.trimUnknown).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Stop tracking' })).toBeNull();
+  } finally { act(() => trimAttempts.end(attempt, 'failed')); }
 });

@@ -3,11 +3,10 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ /            [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ /
 
  ✗ Couldn't read this folder
-   The read didn't finish, so this folder's contents aren't known. Try
-   again.
+   The read didn't finish, so this folder's contents aren't known.
    [Try again]
    ▸ Details
 
@@ -21,4 +20,5 @@
  Dropbox?
  ▸ What happens to files I write into a storage folder?
  ▸ How much can I upload, copy or download at once?
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

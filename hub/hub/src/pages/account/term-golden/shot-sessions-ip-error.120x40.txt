@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 4   Sign-in sessions   Agent sign-in   Security history   SSH keys   Emails    3 ›
- Board                 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
- Demo                  │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- Vault                 │  Each browser or device signed in to your account. End one you do not
-                       │  recognise.
-On atlas ▾             │
- Programs              │  This device's address ⓘ         ! Couldn't read this device's address         [Try again]
- Schedules             │  / Search                  Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
- Scripts               │
- Logs                  │    Device                         Signed in with     Last seen ↓  IP / country
- Tunnels               │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
- Notes                 │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯▄
- AI                    │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯█
- VMs                   │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯█
-                       │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯█
-Account                │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯█
- Plans & Billing       │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯█
- Referrals             │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
- Keys and tokens       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
- API                   │    Script (Node.js)  Hoody SDK    Password           19 days ago  203.0.113.90 · SG      ⋯
- Notifications      26 │    Edge on Windows                GitHub             20 days ago  198.51.100.130 · GB    ⋯
-▌Account               │    Unknown device                 Password           20 days ago  192.0.2.12 · IN        ⋯
+ Email               3 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
+ Domains               │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+ Board                 │  Each browser or device signed in to your account. End one you do not
+ Demo                  │  recognise.
+ Vault                 │
+                       │  This device's address ⓘ         ! Couldn't read this device's address         [Try again]
+On atlas ▾             │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+ Programs              │
+ Schedules             │    Device                         Signed in with     Last seen ↓  IP / country
+ Scripts               │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
+ Logs                  │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
+ Tunnels               │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯▄
+ Notes                 │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯█
+ AI                    │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯█
+ VMs                   │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯█
+                       │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯█
+                       │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯█
+                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
+                       │    Script (Node.js)  Hoody SDK    Password           19 days ago  203.0.113.90 · SG      ⋯
+                       │    Edge on Windows                GitHub             20 days ago  198.51.100.130 · GB    ⋯
+                       │    Unknown device                 Password           20 days ago  192.0.2.12 · IN        ⋯
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Days signed in                  │ 90
+ Notifications      26 │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
+▌Account               │  in from this device.            the agent's sign-in is renewed.
                        │
  + Rent servers        │
- Guide                 │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
- Support               │
-                       │  Days signed in                  │ 90
-                       │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
-                       │  in from this device.            the agent's sign-in is renewed.
-                       │
-                       │
-                       │  ── Security history ─────────────────────────────────────────────────────────────────────
-                       │  Sign-ins over the last 180 days, newest first.
+ Guide                 │  ── Security history ─────────────────────────────────────────────────────────────────────
+ Support             2 │  Sign-ins over the last 180 days, newest first.
                        │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

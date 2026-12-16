@@ -204,7 +204,7 @@ function Projects({ header, band, q, realm, onOpen }: {
     () => [
       pcol.accessor('name', {
         header: t('p.col.name'),
-        meta: { pinned: true },
+        meta: { pinned: true, list: 'primary', listWraps: true },
         cell: (c) => (
           <span className={s.project}>
             <span>{c.row.original.name}</span>
@@ -212,12 +212,12 @@ function Projects({ header, band, q, realm, onOpen }: {
           </span>
         ),
       }),
-      pcol.accessor('memories', { header: t('p.col.memories'), meta: { width: '120px', align: 'end', mono: true }, cell: (c) => formatNumber(c.getValue()) }),
-      pcol.accessor('lessons', { header: t('p.col.lessons'), meta: { width: '110px', align: 'end', mono: true, priority: 2 }, cell: (c) => formatNumber(c.getValue()) }),
-      pcol.accessor('observations', { header: t('p.col.observations'), meta: { width: '140px', align: 'end', mono: true, priority: 3 }, cell: (c) => formatNumber(c.getValue()) }),
+      pcol.accessor('memories', { header: t('p.col.memories'), meta: { width: '120px', align: 'end', list: 'meta', listLabel: true }, cell: (c) => formatNumber(c.getValue()) }),
+      pcol.accessor('lessons', { header: t('p.col.lessons'), meta: { width: '110px', align: 'end', list: 'meta', listLabel: true, priority: 2 }, cell: (c) => formatNumber(c.getValue()) }),
+      pcol.accessor('observations', { header: t('p.col.observations'), meta: { width: '140px', align: 'end', list: 'meta', listLabel: true, priority: 3 }, cell: (c) => formatNumber(c.getValue()) }),
       pcol.accessor('updatedAt', {
         header: t('p.col.updated'),
-        meta: { width: '150px', priority: 4 },
+        meta: { width: '150px', list: 'meta', priority: 4 },
         cell: (c) => (c.getValue() ? <When at={c.getValue()} /> : t('unknown')),
       }),
     ],
@@ -317,6 +317,7 @@ function BandDetails({ at, canWrite, computer, realm, project, host, hostState, 
         />
         {held && !runner.elsewhere && <Row><Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('held.dismiss')}</Button></Row>}
         <ConfirmDialog
+          overlayId="ai-memory-enable-stop"
           isOpen={asked}
           onOpenChange={setAsked}
           title={t('held.dismissTitle')}
@@ -326,7 +327,7 @@ function BandDetails({ at, canWrite, computer, realm, project, host, hostState, 
         />
       </Stack>
       <SubSection title={t('det.hosts')}>
-        <Facts layout="spec" columns={2} items={hostFacts} />
+        <Facts layout="spec" featured={0} items={hostFacts} />
       </SubSection>
       {status && status.available && <Stored status={status} project={project} where={at.realm === 'global' ? t('det.where.global') : t('det.where.realm', { realm })} />}
     </Stack>
@@ -338,7 +339,7 @@ function BandDetails({ at, canWrite, computer, realm, project, host, hostState, 
  *  and how much of it is embedded for recall. A block the agent could not read says so, never 0. */
 function Stored({ status, project, where }: { status: MemoryStatus; project?: string; where: string }) {
   const t = useStrings(strings);
-  const fact = (label: SizeKey, n: number): Fact => ({ label: t(label), value: formatNumber(n), mono: true });
+  const fact = (label: SizeKey, n: number): Fact => ({ label: t(label), value: formatNumber(n) });
   const tot = status.totals;
   const cnt = status.counts;
   const cov = status.coverage;
@@ -349,11 +350,11 @@ function Stored({ status, project, where }: { status: MemoryStatus; project?: st
   return (
     <>
       <SubSection title={t('det.stored', { where })} description={tot ? t('det.totalsNote') : t('det.unread')}>
-        {tot && <Facts layout="spec" columns={2} items={[fact('det.n.projects', tot.projects), fact('det.n.versions', tot.memories), fact('det.n.lessons', tot.lessons), fact('det.n.slots', tot.slots), fact('det.n.observations', tot.observations), fact('det.n.sessions', tot.sessions), fact('det.n.graph', tot.graph_nodes)]} />}
+        {tot && <Facts layout="spec" featured={0} items={[fact('det.n.projects', tot.projects), fact('det.n.versions', tot.memories), fact('det.n.lessons', tot.lessons), fact('det.n.slots', tot.slots), fact('det.n.observations', tot.observations), fact('det.n.sessions', tot.sessions), fact('det.n.graph', tot.graph_nodes)]} />}
       </SubSection>
       {project ? (
         <SubSection title={t('det.inProject')} description={cnt ? undefined : t('det.unread')}>
-          <Facts layout="spec" columns={2} items={[...(cnt ? [fact('det.n.memories', cnt.memories), fact('det.n.observations', cnt.observations), fact('det.n.sessions', cnt.sessions), fact('det.n.graph', cnt.graph_nodes), fact('det.n.edges', cnt.graph_edges)] : []), embed]} />
+          <Facts layout="spec" featured={0} items={[...(cnt ? [fact('det.n.memories', cnt.memories), fact('det.n.observations', cnt.observations), fact('det.n.sessions', cnt.sessions), fact('det.n.graph', cnt.graph_nodes), fact('det.n.edges', cnt.graph_edges)] : []), embed]} />
         </SubSection>
       ) : null}
     </>

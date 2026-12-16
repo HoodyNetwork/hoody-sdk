@@ -1,12 +1,11 @@
 // Spending: a period, the AI credit line and what each model cost. A cost is shown only when recorded:
 // "No cost recorded", never $0.00. The provider's own bill is the final word.
-import { createColumnHelper, DataTable, EmptyState, SegmentedControl, Toolbar, useDataView, useSearchParam, useStrings } from '@kit';
+import { createColumnHelper, DataTable, EmptyState, MarkCell, SegmentedControl, Stack, Toolbar, useDataView, useSearchParam, useStrings } from '@kit';
 import { useMemo } from 'react';
 import { useCredit, useSpend } from '../data';
 import { creditText, money, spendTable, type Period, type SpendRow } from '../logic';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
-import s from './parts.module.css';
 
 const col = createColumnHelper<SpendRow>();
 // An answer that is not the rollup (a malformed row included): the table says it could not read it, never a shorter list or a $0 total.
@@ -17,6 +16,7 @@ const PERIODS: Array<{ id: '7d' | '30d' | 'all'; key: Period }> = [
   { id: 'all', key: 'all' },
 ];
 
+/** Show spending by model for the selected period. */
 export function SpendingSection() {
   const t = useStrings(strings);
   const { m } = useAi();
@@ -31,25 +31,36 @@ export function SpendingSection() {
   const table = useMemo(() => (answered ? spendTable(spend.data, m.models) : undefined), [answered, spend.data, m.models]);
   const columns = useMemo(
     () => [
-      col.accessor('label', { header: t('spend.model'), meta: { pinned: true }, cell: (c) => <span className={s.truncate}>{c.getValue()}</span> }),
-      col.accessor('provider', { header: t('spend.provider'), meta: { priority: 3 }, cell: (c) => <span className={s.truncate}>{c.getValue()}</span> }),
-      col.accessor('calls', { header: t('spend.calls'), meta: { priority: 2 }, cell: (c) => <span className={s.num}>{c.getValue()}</span> }),
-      col.accessor('rate', { header: t('spend.success'), meta: { priority: 4 }, cell: (c) => <span className={s.num}>{c.getValue() || t('spend.dash')}</span> }),
+      col.accessor('label', {
+        header: t('spend.model'), meta: { pinned: true, list: 'primary' },
+        cell: (c) => <MarkCell gutter={false} weight="strong">{c.getValue()}</MarkCell>,
+      }),
+      col.accessor('provider', { header: t('spend.provider'), meta: { priority: 3, list: 'meta' } }),
+      col.accessor('calls', { header: t('spend.calls'), meta: { priority: 2, minWidth: 88, align: 'end', list: 'meta', listLabel: true } }),
+      col.accessor('rate', {
+        header: t('spend.success'), meta: { priority: 4, align: 'end', list: 'meta', listLabel: true },
+        cell: (c) => c.getValue() || t('spend.dash'),
+      }),
       // Sorted by the number (a dollar charge above sub-cent ones), shown as its money() text.
-      col.accessor('costUsd', { id: 'cost', header: t('spend.cost'), meta: { priority: 1 }, cell: (c) => <span className={s.num}>{c.row.original.cost}</span> }),
+      col.accessor('costUsd', {
+        id: 'cost', header: t('spend.cost'), meta: { priority: 1, minWidth: 152, align: 'end', list: 'status' },
+        cell: (c) => c.row.original.cost,
+      }),
     ],
     [t],
   );
-  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', isLoading: spend.isPending, error: spend.error ?? (table === null ? UNREADABLE : undefined) });
+  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', pageSize: 6, more: true, isLoading: spend.isPending, error: spend.error ?? (table === null ? UNREADABLE : undefined) });
+  const creditLine = credit.isPending ? t('spend.creditLoading') : creditText(credit.data);
+  const summaryLine = [table ? t('spend.note', { total: money(table.total) }) : '', creditLine].filter(Boolean).join(' · ');
   return (
-    <div className={s.stack}>
-      {/* The period on the controls line; the credit note has its own line under it, so loading or an unknown
-          balance never moves the controls. AI credit is not on sale yet: the allowance section says so, and nothing here buys it. */}
+    <Stack>
+      {/* The period on the controls line; recorded total and credit share one summary line beside it. */}
       <Toolbar
         start={<SegmentedControl label={t('spend.period')} param="period" items={PERIODS.map((p) => ({ id: p.id, label: t(`spend.p.${p.key}` as never) }))} />}
-        notice={credit.isPending ? t('spend.creditLoading') : creditText(credit.data)}
+        notice={summaryLine}
       />
       <DataTable
+        fill={false}
         label={t('spend.title')}
         columns={columns}
         view={view}
@@ -62,7 +73,6 @@ export function SpendingSection() {
         groupBy={(r) => (r.other ? 'other' : undefined)}
         groups={[{ id: 'other', label: t('spend.other') }]}
       />
-      {table && <p className={`${s.muted} ${s.small}`}>{t('spend.note', { total: money(table.total) })}</p>}
-    </div>
+    </Stack>
   );
 }

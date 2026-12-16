@@ -422,6 +422,8 @@ describe('words and links', () => {
     const text = row(a.id)!.querySelector('[data-hub-announce-text]')!;
     expect(text.textContent).toBe('<img src=x onerror="alert(1)"><b>bold</b>');
     expect(text.getAttribute('dir')).toBe('auto');
+    // No gap on the words' own (dir auto) span: it would fall on the far side when their direction is not the page's.
+    expect(text.getAttribute('class')).toBeNull();
     expect(row(a.id)!.querySelector('img, b')).toBeNull();
   });
   it('an allowed web link opens in a new tab; an unsafe one is dropped and the words stay', () => {
@@ -435,6 +437,32 @@ describe('words and links', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
     expect(within(row(bad.id)!).queryByRole('link')).toBeNull();
     expect(row(bad.id)).toHaveTextContent(bad.text);
+  });
+  it("good news with Hoody's page on X: the bar draws the outside link, in a new tab", () => {
+    const a = mk({ bar_kind: 'good_news', link_url: 'https://x.com/Hoody_AI', link_label: 'Follow @Hoody_AI' });
+    store.bars = [a];
+    shell();
+    const link = within(row(a.id)!).getByRole('link', { name: /Follow @Hoody_AI/ });
+    expect(link).toHaveAttribute('href', 'https://x.com/Hoody_AI');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('rel')).toContain('noreferrer');
+    // Between the words and the link: a space in the page's own direction, never a margin on the words' span.
+    expect(link.previousSibling?.textContent).toBe('\u2002');
+    // A spelling that is not the page as listed is no link; the words stay.
+    const b = mk({ bar_kind: 'good_news', link_url: 'https://twitter.com/Hoody_AI', link_label: 'Follow' });
+    cleanup();
+    store.bars = [b];
+    shell();
+    expect(within(row(b.id)!).queryByRole('link')).toBeNull();
+    expect(row(b.id)).toHaveTextContent(b.text);
+  });
+  it("an official page with no words of its own is named by its site", () => {
+    const a = mk({ bar_kind: 'good_news', link_url: 'https://t.me/hoody' });
+    store.bars = [a];
+    shell();
+    expect(screen.getByRole('link', { name: /Hoody on Telegram/ })).toHaveAttribute('href', 'https://t.me/hoody');
+    expect(screen.queryByRole('link', { name: /Learn more/ })).toBeNull();
   });
   it('a Hub link goes to its page; with no label it reads "Learn more"', () => {
     const a = mk({ link_url: '/billing?tab=plans' });

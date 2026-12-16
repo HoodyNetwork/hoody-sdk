@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications                                    [✓ Mark the whole Inbox read]
+ Notifications
  Messages about your account: computers, rentals, sign-in and keys.
   Inbox 99+   Notices   Get notified
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  / Search               Filters ▾
- 26 of 312 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]
- View options ▾
- ▾ Needs you · 10                                                             █
+ 26 of 312 unread · newest shown  [Show oldest first]  (•) Unread  ( ) Archive
+ [↻ Refresh]  View options ▾
+ ▾ Needs you · 10 Mark the whole Inbox read                                   █
  ▌•   Computer atlas stopped                    19 days ago [Open Computers] ⋯█
-      ✗ Error  atlas stopped after running out of memory on n12. Start it     ░
-      again from Computers, or open the logs to see what happened.            ░
+      ✗ Error  atlas stopped after running out of memory. Start it again from █
+      Computers, or open the logs to see what happened.                       ░
   •   Server cedar rental ends in 3 days        19 days ago   [Open Billing] ⋯░
       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to░
       keep your computers running.                                            ░
   •   Storage share granite expires tomorrow    19 days ago [Open Computers] ⋯░
       ! Warning  The share "granite" expires tomorrow.                        ░
   •   Computer golden-gazelle stopped           20 days ago [Open Computers] ⋯░
-      ✗ Error  golden-gazelle stopped after running out of memory on ash-3.   ░
+      ✗ Error  golden-gazelle stopped after running out of memory. Start it   ░
+      again from Computers, or open the logs to see what happened.            ░
+  •   Server proud-koala rental ends in 3 days  20 days ago   [Open Billing] ⋯░
+      ! Warning  Your rental of proud-koala ends on Oct 26. Extend it from    ░
  1–25 of 26 ‹ ›
-  Showing the newest 26 of 312. Older ones show here as you mark these read.
-  New notices appear here and are counted    [How it works] [Dismiss this tip]
-  beside Notifications in the sidebar.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

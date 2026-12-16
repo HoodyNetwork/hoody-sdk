@@ -11,7 +11,7 @@
 // The Hub never claims a definite "No chats". No row shows one neutral line ("No chats shown")
 // and Refresh; with rows, one generic notice ("Some chats may not be shown") and Refresh whenever coverage.logic
 // coverage() does not prove the list complete. Load more stays on the list.
-import { Band, Button, DataTable, EmptyState, GroupNotes, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
+import { Band, Button, DataTable, EmptyState, GroupNotes, Icon, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
 import { AgentSignIn, useAgentSignIn, type AgentSignInState, type SignInComp } from '@app/AgentSignIn';
 // eslint-disable-next-line no-restricted-imports -- column definitions for the kit DataTable, as every list page does
 import { createColumnHelper } from '@tanstack/react-table';
@@ -53,6 +53,7 @@ export interface ChatListProps {
 type T = Translate<typeof strings>;
 
 function useChatColumns(t: T) {
+  const { rail } = useListPane();
   return useMemo(
     () => [
       col.accessor('mark', {
@@ -63,6 +64,7 @@ function useChatColumns(t: T) {
           const m = x.getValue();
           if (m === 'needs') return <span className={s.markNeeds} role="img" aria-label={t('mark.needs')} />;
           if (m === 'running') return <span className={s.markRunning} role="img" aria-label={t('mark.running')} />;
+          if (rail) return <Icon name="message" size="sm" />;
           // A chat let go while its turn ran (core chat-attention notes), until it is opened.
           if (m === 'ended') return <Tag>{t('mark.ended')}</Tag>;
           if (m === 'closed') return <Tag>{t('mark.closed')}</Tag>;
@@ -81,17 +83,21 @@ function useChatColumns(t: T) {
         header: t('col.when'),
         sortingFn: (a, b) => (a.original.at ?? 0) - (b.original.at ?? 0),
         cell: (x) => x.row.original.when ?? (x.getValue() === null ? '' : formatRelative(x.getValue() as number)),
-        meta: { list: 'status' as const },
+        meta: { list: rail ? 'meta' as const : 'status' as const },
       }),
       col.display({
         id: 'tags',
         header: t('col.tags'),
         cell: (x) => {
           const r = x.row.original;
-          if (!r.claude && r.bot === undefined) return null;
+          // A state word belongs with the other badges, outside the fixed-width mark.
+          const state = rail && (r.mark === 'ended' || r.mark === 'closed') ? r.mark : null;
+          if (!state && !r.claude && !r.agy && r.bot === undefined) return null;
           return (
             <span className={s.tags}>
+              {state && <Tag>{t(`mark.${state}`)}</Tag>}
               {r.claude && <Tag>{t('tag.claude')}</Tag>}
+              {r.agy && <Tag>{t('tag.agy')}</Tag>}
               {/* A delegate whose Bot this list cannot name (not among the Bots read) is still marked as a Bot's. */}
               {r.bot !== undefined && <Tag>{r.bot ? t('tag.bot', { name: r.bot }) : t('tag.botUnnamed')}</Tag>}
             </span>
@@ -100,7 +106,7 @@ function useChatColumns(t: T) {
         meta: { list: 'meta' as const },
       }),
     ],
-    [t],
+    [t, rail],
   );
 }
 

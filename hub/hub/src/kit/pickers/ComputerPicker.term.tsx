@@ -13,7 +13,7 @@
 //   - A row: state dot ● running / ○ not (the state word is drawn for every state but running, so the dot is never the
 //     only sign), the computer's colour (ComputerMark), its country as letters (never the emoji flag), the name, then
 //     the place and realm at the line's end.
-import { isValidElement, useContext, useState, type ReactNode } from 'react';
+import { isValidElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import type * as Web from './ComputerPicker';
 import { Box, Pressable, Text, useBoxSize } from '../../term/prim';
 import { cellWidth } from '../../term/prim/TableCells';
@@ -46,6 +46,7 @@ function words(n: ReactNode): string {
 /** The name keeps this many cells before the tail goes (the web's `.name { min-width: 4ch }`). */
 const NAME_MIN = 4;
 
+/** Terminal PickerTrigger — name a picker by its current selection and field label. */
 export const PickerTrigger: typeof Web.PickerTrigger = (props) => {
   const { label, lead, text, placeholder, spoken, tail, isDisabled } = props;
   // Popover.term's opener arrives as the trigger's press (as React Aria's DialogTrigger gives its button one).
@@ -68,12 +69,19 @@ export const PickerTrigger: typeof Web.PickerTrigger = (props) => {
   const whole = nameW === null || tailWhole === null || leadWhole === null ? null : 2 + (lead !== undefined ? leadWhole + 1 : 0) + nameW + (tail !== undefined ? 1 + tailWhole : 0) + 2;
   const nameMin = Math.min(NAME_MIN, nameW ?? 0);
   const showTail = tail !== undefined && (whole === null || !size || size.width >= whole - (nameW ?? 0) + nameMin);
+  // Its floor: │, its space, the lead, the name's four cells, ▾. Popover.term's anchor takes it (`hxFloor`), so a row
+  // too short for even that cuts its other parts instead of squeezing the trigger until ▾ falls outside it (the Files
+  // bar at 80 columns with a long path).
+  const floor = leadWhole === null ? null : 2 + (lead !== undefined ? leadWhole + 1 : 0) + nameMin + 2;
+  const reportFloor = (props as { hxFloor?: (cells: number) => void }).hxFloor;
+  useEffect(() => { if (floor !== null) reportFloor?.(floor); }, [floor, reportFloor]);
   return (
     <Pressable
       dir="row"
       shrink={1}
       // Its whole width stays its basis while the tail is out, so the tail comes back when the row has room again.
       {...(whole !== null ? { basis: whole } : {})}
+      {...(floor !== null ? { minWidth: floor } : {})}
       onSize={onSize}
       disabled={isDisabled}
       focusPaint={false}
@@ -101,12 +109,14 @@ export const PickerTrigger: typeof Web.PickerTrigger = (props) => {
 // `.bar > .picker { flex: 0 100 auto }`. Read by Popover.term's anchor.
 (PickerTrigger as { hxGivesWay?: boolean }).hxGivesWay = true;
 
+/** Terminal PickerPopover — open the picker in a popover or a phone sheet. */
 export const PickerPopover: typeof Web.PickerPopover = ({ trigger, label, width = 'picker', children }) => (
   <Popover trigger={trigger} label={label} width={width} phone="sheet">
     {children}
   </Popover>
 );
 
+/** Terminal RealmChip — pair a realm’s name with its colour. */
 export const RealmChip: typeof Web.RealmChip = ({ realm }) => {
   const hex = realmHex(realm.color);
   return (
@@ -141,6 +151,7 @@ function Aside({ c, underRealm }: { c: Web.ComputerChoice; underRealm?: boolean 
   );
 }
 
+/** Terminal ComputerPicker — pick a computer without changing the shell selection. */
 export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, value, onChange, placeholder, status, isDisabled: disabledProp }) => {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);

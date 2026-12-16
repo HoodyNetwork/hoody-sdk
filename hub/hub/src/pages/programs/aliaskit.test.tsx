@@ -6,13 +6,13 @@ import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
 
 const NOTE = 'No alias for system programs: their address still shows which computer they run on.';
-/** Every Create alias offer: inline in a Ports row or in its Row actions menu (opened here, one row at a time). */
+/** Every Create alias offer: in a Ports item's ⋯ menu (opened here, one row at a time). */
 async function aliasOffers(): Promise<string[]> {
-  const table = await screen.findByRole('table', { name: /^Ports of / });
+  const list = await screen.findByRole('list', { name: /^Ports of / });
   const names: string[] = [];
-  for (const row of within(table).getAllByRole('row').filter((r) => r.querySelector('td'))) {
+  for (const row of list.querySelectorAll<HTMLElement>('li[data-hub-item]')) {
     names.push(...within(row).queryAllByRole('button', { name: /^Create alias/ }).map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
-    const more = within(row).queryByRole('button', { name: 'Row actions' });
+    const more = within(row).queryByRole('button', { name: 'More actions' });
     if (!more) continue;
     await userEvent.click(more);
     const menu = await screen.findByRole('menu');

@@ -1,4 +1,4 @@
-// Vitest at the part: the shared agent sign-in in its own-button shape (place "own", no send: Schedules). Real: the hook and the
+// Agent sign-in tests cover standalone status checks and writer consent. Real: the hook and the
 // box. Replaced in '@core': the sign-in (signInAgent), Check again (checkAgentLogin), the session check (signInOffered) and the
 // context (a fixed computer and account). Pinned: "signed in" shows only while the page's own read shows the agent signed in; a
 // later signed-out page takes it back to the agent's word with Check again, never the sign-in button again.
@@ -42,6 +42,28 @@ function Harness() {
 }
 
 beforeEach(() => { w.calls = []; w.ready = true; });
+
+it('keeps writer consent and blocks retry until the writer is ready', async () => {
+  function Writer() {
+    const state = useAgentSignIn(signedOut, null, async () => false);
+    return <AgentSignIn comp={signedOut} state={{ ...state, shown: { kind: 'refused', reason: 'key' } }}
+      button="Build it" blocked="Describe the script first." />;
+  }
+  render(<Writer />);
+  expect(screen.getByText('Agent on atlas')).toBeVisible();
+  expect(screen.getByText(strings['signin.notSignedIn'])).toBeVisible();
+  const consent = screen.getByRole('checkbox');
+  expect(consent).toBeChecked();
+  expect(consent).toHaveAccessibleDescription(/agent on atlas/);
+  expect(screen.getByText(/when you press Build it/)).toBeVisible();
+  const retry = screen.getByRole('button', { name: strings['signin.retry'] });
+  expect(retry).toBeDisabled();
+  expect(retry).toHaveAccessibleDescription('Describe the script first.');
+  await userEvent.click(consent);
+  expect(consent).not.toBeChecked();
+  expect(screen.getByText(strings['signin.off'])).toBeVisible();
+  expect(w.calls).toEqual([]);
+});
 
 describe('the own-button sign-in (no send)', () => {
   it('signed in once the page shows it; a later signed-out page takes it back to Check again, never a second sign-in', async () => {

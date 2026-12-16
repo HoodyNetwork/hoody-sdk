@@ -1,0 +1,24 @@
+ New email                                                            [× Close]
+ A plain text email.
+ ──────────────────────────────────────────────────────────────────────────────
+ ◷ This email may have been sent. Check again   [Check again]  [Stop tracking]█
+   before sending it again.                                                   █
+                                                                              █
+ From (unavailable)                                                           █
+ │ ada@hoody.email ▾                                                          █
+                                                                              █
+ To (unavailable)                                                             █
+ │ ___________________________________________________________________________█
+ billing@acme.example.test x                                                  █
+
+ [+ Add Cc] [+ Add Bcc]
+
+ Subject (read only)
+ ┃ Hello
+
+ Message (read only)
+ │ Write your message…                                                       │
+
+ [Attach files]
+ ──────────────────────────────────────────────────────────────────────────────
+                                                               [Cancel]  [Send]

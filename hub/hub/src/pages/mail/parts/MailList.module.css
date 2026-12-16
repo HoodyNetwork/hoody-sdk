@@ -1,0 +1,156 @@
+/* Row layout and unread styling for the Email inbox and sent message lists. */
+.sender, .preview, .thread, .unread, .time {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--sp-2);
+}
+
+.name, .address, .subject, .snippet {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.address, .snippet, .others, .thread, .time {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.address, .snippet {
+  flex-shrink: 7;
+}
+
+.unread, .others, .thread, .time {
+  flex: none;
+}
+
+.unread {
+  color: var(--hx-ink);
+}
+
+.thread {
+  gap: var(--sp-1);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.preview {
+  font: var(--t-body);
+}
+
+.subject {
+  color: var(--hx-muted);
+}
+
+.sender[data-unread] .name, .preview[data-unread] .subject {
+  color: var(--hx-ink);
+  font-weight: var(--fw-bold);
+}
+
+.snippet {
+  padding-inline-start: var(--sp-2);
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
+}
+
+.preview[data-compact] {
+  flex-wrap: wrap;
+  row-gap: var(--sp-half);
+}
+
+.preview[data-compact] .subject {
+  max-inline-size: calc(100% - var(--sp-6));
+}
+
+.preview[data-compact] .snippet {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  padding-inline-start: 0;
+  border: none;
+}
+
+.sender[data-compact] .name {
+  flex-shrink: 0;
+  max-inline-size: 52%;
+}
+
+/* In the reader rail, keep the time and sender on the name line. Give the subject
+   first claim on the second line, then use any remaining space for a preview. */
+[data-rail] .sender .name {
+  flex: 0 1 auto;
+  max-inline-size: none;
+}
+
+[data-rail] .sender .address {
+  flex: 1 1 0;
+}
+
+[data-rail] .preview[data-compact] {
+  inline-size: 100%;
+  flex-wrap: nowrap;
+  font: var(--t-small);
+}
+
+[data-rail] .preview[data-compact] .snippet {
+  flex: 1 1 0;
+  padding-inline-start: var(--sp-2);
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
+}
+
+[data-rail] .preview .subject {
+  flex: 0 1 auto;
+}
+
+.mailboxes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--rail-pad);
+  border-block-start: var(--bw) solid var(--hx-line);
+  overflow-y: auto;
+}
+
+.caption {
+  padding-block-end: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-label);
+}
+
+.mailbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-1);
+  min-block-size: max(var(--touch-min), var(--sp-8));
+  font: var(--t-small);
+}
+
+.mailbox:hover {
+  background: var(--hx-hover);
+}
+
+.mailbox[aria-current] {
+  background: var(--hx-selected);
+  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
+}
+
+.mailboxName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.number {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.narrowNav {
+  padding-inline: var(--sp-3);
+  padding-block-start: var(--sp-2);
+}

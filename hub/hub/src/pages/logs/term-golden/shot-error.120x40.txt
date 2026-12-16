@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  Only part of these logs could be read.
+ Computers             │  6 changes.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  │ The computer list could not be read ▾ Result ▾  When: 1 hour │ / Search
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  ! Some of these logs could not be read. The rows below are only the changes made  [Try again]
-                       │    to this computer.
-On this computer       │
- Programs              │    Time     Result   From    What happened                                 Visitor
- Schedules             │  ▌ 08:35:00          Changes Computer started
- Scripts               │    06:25:00          Changes Computer renamed
-▌Logs                  │    04:15:00          Changes Realm assigned
- Tunnels               │    02:05:00          Changes SSH key replaced
- Notes                 │    ── Tuesday, November 10 ──
- AI                    │    23:55:00          Changes Computer stopped
- VMs                   │    21:45:00          Changes Program started
+ Email                 │  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
+ Domains               │                                                                     [□ off] Live [Refresh] [⋯]
+ Board                 │  ! Some of these logs could not be read. The rows below are only the changes made  [Try again]
+ Demo                  │    to this computer.
+ Vault                 │
+                       │    Time     Result   From    What happened                                 Visitor
+On this computer       │    ── Today ──
+ Programs              │  ▌ 08:35:00          Changes Computer started
+ Schedules             │    06:25:00          Changes Computer renamed
+ Scripts               │    04:15:00          Changes Realm assigned
+▌Logs                  │    02:05:00          Changes SSH key replaced
+ Tunnels               │    ── Yesterday ──
+ Notes                 │    23:55:00          Changes Computer stopped
+ AI                    │    21:45:00          Changes Program started
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

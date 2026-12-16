@@ -1,40 +1,35 @@
+// Outstanding conformance exceptions for this page. Paths start in the page folder.
 import type { PageAllow } from '@app/conformance/allow';
 
-// Conformance allow-list rows of this page (types and rule ids in app/conformance/allow.ts).
-// Paths are relative to this folder. Rows only shrink. Delete the file when it is empty.
+/** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
     'Archive.tsx': 1,
-    'Find.tsx': 4,
     'storage/StorageTab.tsx overlay:files-storage-pending-files': 2,
     'view.tsx': 2,
   },
   'layout.cssGap': {
-    'Upload.module.css': 1,
-    'files.module.css': 4,
-    'storage/storage.module.css': 1,
+    'files.module.css': 3,
   },
   'layout.explain': {
-    'DeletePlanner.tsx': 2,
-    'Mount.tsx': 4, // StepList rows: the mount steps are a numbered list the anatomy check does not read yet
-    'Several.tsx': 6,
-    'Transfer.tsx': 6,
-    'Upload.tsx': 2,
-    'changes.tsx': 6,
+    'Several.tsx overlay:files-several': 6,
+    'Transfer.tsx overlay:files-transfer': 6,
+    'Upload.tsx overlay:files-upload-progress': 2,
+    'changes.tsx overlay:files-name': 3,
     'link/LinkDialog.tsx overlay:files-link-download': 4,
-    'storage/StorageTab.tsx overlay:files-storage-close-confirm': 2,
-    'storage/StorageTab.tsx overlay:files-storage-connect': 8,
-    'storage/StorageTab.tsx overlay:files-storage-remove-confirm': 2,
+    'storage/StorageTab.tsx overlay:files-storage-close-confirm': 1,
+    'storage/StorageTab.tsx overlay:files-storage-connect': 3,
+    'storage/StorageTab.tsx overlay:files-storage-remove-confirm': 1,
   },
   'layout.explainGap': {
     'Archive.tsx overlay:files-archive': 4,
-    'DeletePlanner.tsx': 2,
+    'DeletePlanner.tsx overlay:files-delete': 2,
     'Extract.tsx overlay:files-extract': 1,
-    'Find.tsx': 1,
-    'Preview.tsx': 7,
-    'Several.tsx': 7,
-    'Upload.tsx': 6,
+    'Find.tsx overlay:files-find': 1,
+    'Preview.tsx overlay:files-preview': 7,
+    'Several.tsx overlay:files-several': 7,
+    'Upload.tsx overlay:files-upload-progress': 2,
     'link/LinkDialog.tsx overlay:files-link-download': 2,
     'storage/StorageTab.tsx': 4,
     'storage/StorageTab.tsx overlay:files-storage-connect': 4,
@@ -54,21 +49,10 @@ export const allow: PageAllow = {
   'layout.localChrome': {
     'view.tsx': 1,
   },
-  'layout.overlayId': {
-    'DeletePlanner.tsx': 4,
-    'Find.tsx': 1,
-    'Mount.tsx': 1,
-    'Preview.tsx': 1,
-    'Several.tsx': 1,
-    'Transfer.tsx': 1,
-    'Upload.tsx': 3,
-    'changes.tsx': 1,
-  },
   'layout.screens': {
     'page.ts': 1,
   },
   'layout.slot': {
-    'DeletePlanner.tsx': 1,
     'transfers/Transfers.tsx': 1, // a page-local wrapper in a slot is judged by what it renders
     'view.tsx': 2,
   },
@@ -78,15 +62,14 @@ export const allow: PageAllow = {
     'Preview.tsx': 4,
     'StoragePanel.tsx': 1,
     'storage/StorageTab.tsx overlay:files-storage-pending-files': 3,
-    'view.tsx': 12,
+    'view.tsx': 9,
   },
   'layout.text': {
     'Archive.tsx': 2,
-    'DeletePlanner.tsx': 3,
     'Extract.tsx overlay:files-extract': 2,
-    'Find.tsx': 6,
-    'Upload.tsx': 5,
-    'changes.tsx': 2,
+    'Upload.tsx overlay:files-upload': 1,
+    'Upload.tsx overlay:files-upload-progress': 1,
+    'changes.tsx overlay:files-name': 1,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
@@ -97,8 +80,7 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'ui.pageLook': {
-    'Upload.module.css': 6,
-    'files.module.css': 5,
+    'files.module.css': 4,
     'storage/storage.module.css': 4,
   },
   'ui.rawControl': {

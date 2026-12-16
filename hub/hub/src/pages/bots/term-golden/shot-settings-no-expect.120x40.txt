@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Guardrails and limits ─────────────────────────────────────────────
- Demo                  │ │ Model                 Limits on the work this Bot and its new tasks may do. They aren't
- Vault                 │ │ Runs on               instructions to the Bot.
-                       │ │ Behaviour             i This computer's agent is too old to change guardrails from here.
-On atlas ▾             │ │ Voice                   Update it from Computers.
- Programs              │ │ The helpers it        ──────────────────────────────────────────────────────────────────────
- Schedules             │ │ starts
- Scripts               │ │ Helpers               Rules                           │ Never delete data without asking.
- Logs                  │ │▌Guardrails and        One rule per line. Tasks          Stay inside the shop repository.
- Tunnels               │ │ limits                already running keep the
- Notes                 │ │ Advanced              limits they started with.
- AI                    │
- VMs                   │                         Check
-                       │                         Work that may break a rule is refused, and so is work that can't be
-Account                │                         checked.
- Plans & Billing       │                         (•) Strict (recommended)  ( ) Lenient  ( ) Off
- Referrals             │
- Keys and tokens       │                         Tasks may use any computer      [■ on ]
- API                   │                         Turn it off to limit its tasks
- Notifications      26 │                         to the computers you list.
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │ Model                     │   ── Guardrails and limits ───────────────────────────────────
+ Board                 │ │ Behaviour                 │   Limits on the work this Bot and its new tasks may do. They
+ Demo                  │ │ Voice                     │   aren't instructions to the Bot.
+ Vault                 │ │ The helpers it starts     │   i This computer's agent is too old to change guardrails from
+                       │ │ Helpers                   │     here. Update it from Computers.
+On atlas ▾             │ │▌Guardrails and limits     │   ── Task rules ──────────────────────────────────────────────
+ Programs              │ │                           │
+ Schedules             │ │                           │   Rules                           │ Never delete data without
+ Scripts               │ │ Advanced                  │   One rule per line. Tasks          asking.
+ Logs                  │                             │   already running keep the          Stay inside the shop
+ Tunnels               │                             │   limits they started with.         repository.
+ Notes                 │                             │
+ AI                    │                             │   Check
+ VMs                   │                             │   Work that may break a rule is refused, and so is work that
+                       │                             │   can't be checked.
+                       │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
+                       │                             │
+                       │                             │   ── Where tasks can run ─────────────────────────────────────
+                       │                             │
+                       │                             │   Tasks may use any computer      [■ on ]
+Account                │                             │   Turn it off to limit its tasks
+ Plans & Billing       │                             │   to the computers you list.
+ Referrals             │                             │
+ Keys and tokens       │                             │
+ API                   │                             │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                      [Discard] [Cancel]  Save
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

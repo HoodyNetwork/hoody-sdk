@@ -6,7 +6,8 @@
 // opened it; "What is Hoody?" in the header opens it again.
 // While the map has no computer on it, it carries one quiet call: a short mono caption and one secondary link button
 // carrying the GitHub mark to star the Hoody SDK repository. A plain link: no reward is promised and no count is read.
-import { Button, Handoff, IntroPanel, LinkButton, StatusPill, useStrings, type IconName } from '@kit';
+import { Button, Handoff, IntroPanel, LinkButton, StatusPill, useSearchParam, useStrings, type IconName } from '@kit';
+import { hostEnv } from '@core';
 import { forwardRef } from 'react';
 import { links as computers } from '../../computers/links';
 import { links as tour } from '../../onboarding/links';
@@ -45,12 +46,17 @@ export const Welcome = forwardRef<HTMLElement, Props>(function Welcome({ openAct
   const open = usePageTarget('computers', computer ? computers.item(computer.handle) : computers.list);
   const tourLink = usePageTarget('onboarding', tour.page);
   const state = computer ? contextState(computer.displayState) : undefined;
+  // Reopening "What is Hoody?" is always the product introduction, even after the computer arrives.
+  const [intro] = useSearchParam('intro');
+  const arrival = hostEnv().browserPage === true && intro !== '1';
+  const running = arrival && computer?.displayState === 'running';
+  const starting = arrival && computer?.displayState === 'starting';
   return (
     <IntroPanel
       ref={ref}
       labelId="home-welcome-lead"
-      eyebrow={t('intro.reopen')}
-      lead={t('intro.lead')}
+      eyebrow={running ? t('intro.complete') : starting ? t('intro.progress') : t('intro.reopen')}
+      lead={computer && (running || starting) ? t(running ? 'intro.arrived' : 'intro.starting', { name: computer.name }) : t('intro.lead')}
       hide={
         <Button variant="ghost" size="sm" icon="x" aria-label={t('intro.hideLabel')} onPress={onHide}>
           {t('intro.hide')}
@@ -81,10 +87,10 @@ export const Welcome = forwardRef<HTMLElement, Props>(function Welcome({ openAct
             // The computer's name is the user's, any length: the button says Open and its name names the computer (the
             // header above names it too).
             <LinkButton variant={openAction} iconEnd="chevron-right" href={open.href} aria-label={open.asPage ? undefined : t('intro.open', { name: computer.name })}>
-              {open.asPage ? t('intro.openPage') : t('intro.openShort')}
+              {open.asPage ? t('intro.openPage') : t(running ? 'intro.openComputer' : 'intro.openShort')}
             </LinkButton>
           ) : null}
-          {/* The tour is an animated web page: on the web this is its link, in the terminal Hub a hand-off line. */}
+          {/* The tour is a web page: on the web this is its link, in the terminal Hub a hand-off line. */}
           {tourLink ? (
             <Handoff size="line" to={tour.page} what={t('intro.tourWhat')} reason={t('intro.tourReason')}>
               <LinkButton variant="secondary" href={tourLink.href} iconEnd="chevron-right">

@@ -15,6 +15,7 @@ function currentPage(pages: readonly PageManifest[]): PageManifest | undefined {
   return pages.find((p) => path === p.path || path.startsWith(`${p.path}/`));
 }
 
+/** Provides local controls for previewing pages and their fixtures. */
 export function DevToolbar({ pages }: { pages: readonly PageManifest[] }) {
   const t = useStrings(strings);
   const fx = useFixtureState();

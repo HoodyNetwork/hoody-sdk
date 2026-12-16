@@ -63,6 +63,16 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   // An account that holds no server: a few projects only, and no project access rules until its owner has a server.
   PROJECT_LIMIT_REACHED: 'err.projectLimit',
   SERVER_REQUIRED: 'err.serverRequired',
+  // The agent's answers to a review asked for or set up (a chat's or an agent's settings): a refusal, or a review that failed.
+  auto_review_busy: 'err.reviewBusy',
+  auto_review_disabled: 'err.reviewDisabled',
+  auto_review_failed: 'err.reviewFailed',
+  auto_review_invalid: 'err.reviewInvalid',
+  auto_review_nothing_to_review: 'err.reviewNothing',
+  auto_review_refused_freehand: 'err.reviewFreehand',
+  auto_review_refused_no_model: 'err.reviewNoModel',
+  auto_review_refused_reviewer: 'err.reviewReviewer',
+  auto_review_refused_tool_ceiling: 'err.reviewToolCeiling',
 };
 
 // The Hub's own refusals (core/api.ts), sent nowhere.

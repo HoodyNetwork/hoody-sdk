@@ -4,21 +4,21 @@
  atlas › Models & keys
  Models & keys                                           [+ Connect an account]
  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
-  Default model   Accounts   Claude Code   Hoody AI allowance   Spending    2 ›
+  Default model   Accounts   Claude Code   Antigravity    4 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ Now using                                                                 │█
- │ Claude Sonnet                                                             │
- │                                                                           │
- │ │ ! Claude Sonnet needs a key from  Connect Anthropic   [Use Hoody Free]  │
- │ │   Anthropic before it can                                               │
- │ │   answer.                                                               │
- └───────────────────────────────────────────────────────────────────────────┘
- ── Default model ────────────────────────────────────────────────────────────
- The model your AI helper and your Bots use unless told otherwise.
+ ── Default model ────────────────────────────────────────────────────────────█
+ The model your AI helper and your Bots use unless told otherwise.            █
  ─────────────────────────────────────────────────────────────────────────────
 
- AI helper and tasks             Claude Sonnet  Needs a key           [Change]
- The model for chat and
- everyday work on this
+ AI helper and tasks
+ Claude Sonnet needs a key from Anthropic before it can answer.
+ Claude Sonnet ● Needs a key      Connect Anthropic  [Use Hoody Free] [Change]
+
+ Bots                            Hoody Free  Included                 [Change]
+ Bots follow the default.
+
+ ── Accounts ─────────────────────────────────────────────────────────────────
+ The AI providers this computer can use, and how each one connects.
+ / Search                                              2 accounts  [↻ Refresh]
+   Provider                   How it connects         Status
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

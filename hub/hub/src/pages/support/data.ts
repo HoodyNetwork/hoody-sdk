@@ -9,25 +9,38 @@
 // that shows the ticket closed, or the warned Stop tracking frees it.
 // Every write passes `recovers`: the page shows its own pending banner and reads the outcome back itself, so core
 // sends no second "may have gone through" notice, and a support 503 with its own code stays a definite refusal.
-import { source, useAccount } from './data.pure';
+import { REREAD_MS, source, useAccount } from './data.pure';
 import type { ListParams } from './data.pure';
 export { REREAD_MS, supportTable, invalidateSupport, useAccount, useTickets, useThread, useLimits, CREATE_LOCK, replyLock, closeLock, BY_CREATE, BY_REPLY, BY_CLOSE, draftOf, metaOf, useHeld, useStopping, useCloseWait, clearCloseWaits, useReleasedDraft, clearReleasedDrafts, roomFor, keepAnswer, useUnclaimed, unclaimedLocksForTests, resetUnclaimedForTests, sendCreate, sendReply, stopTracking, closeTicket, closeLanded, readThreadLatest, readListFirst, checkAgain } from './data.pure';
 export type { Draft, AttemptMeta, SendResult, Unclaimed, CloseResult, CheckHint } from './data.pure';
 import { useEffect, useMemo, useState } from 'react';
-import { hostEnv, useCore } from '@core';
+import { hostEnv, useCore, type SourceError } from '@core';
 import { COUNT_LIMIT, COUNT_PAGES, reconcileCursors, type TicketPage } from './logic';
+
+/** A failed count read the badge rides out: the network, a timeout, a busy or restarting API (5xx, 429, maintenance),
+ *  a token refresh that could not run now, a context that moved. Its page keeps the answer it had (under the same key,
+ *  so the same account's). A refusal (this sign-in may not read the list, or there is none) drops it. */
+function passing(e: SourceError | null): boolean {
+  if (!e) return false;
+  if (e.kind === 'network' || e.kind === 'server' || e.kind === 'stale') return true;
+  if (e.kind === 'bad_request') return e.status === 429;
+  return e.kind === 'not_sent' && (e.code === 'TIMEOUT' || e.code === 'REFRESH_UNAVAILABLE' || e.code === 'API_MAINTENANCE');
+}
 
 /** The nav count's reads: the unfiltered list, `limit` 50, page after page while a cursor comes back, at most 4. The
  *  cursors belong to the account that read them (another account starts again from page one), and a refreshed page
- *  whose next cursor moved rebuilds the pages after it (reconcileCursors). */
+ *  whose next cursor moved rebuilds the pages after it (reconcileCursors). A page whose re-read failed for a passing
+ *  reason keeps its last answer, so a complete count stays shown; a refusal drops it. In a terminal, which tells the
+ *  Hub of no focus or visibility, the pages are read again every REREAD_MS while the count is read. */
 export function useCountPages() {
   const account = useAccount();
   const shown = useCore().account;
   const [state, setState] = useState<{ shown: string | null; cursors: (string | null)[] }>({ shown, cursors: [null] });
   if (state.shown !== shown) setState({ shown, cursors: [null] });
   const cursors = useMemo(() => (state.shown === shown ? state.cursors : [null]), [state, shown]);
-  const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status: null, cursor, limit: COUNT_LIMIT })), { enabled: account });
-  const pages = qs.map((q) => (q.isError ? undefined : q.data));
+  const reread = hostEnv().browserPage ? false : REREAD_MS;
+  const qs = source.useQueries<TicketPage, ListParams>('list', cursors.map((cursor) => ({ status: null, cursor, limit: COUNT_LIMIT })), { enabled: account, refetchInterval: reread });
+  const pages = qs.map((q) => (q.isError && !passing(q.error) ? undefined : q.data));
   const next = pages[pages.length - 1]?.nextCursor ?? null;
   const rebuilt = state.shown === shown ? reconcileCursors(cursors, pages) : null;
   const rebuiltKey = rebuilt ? JSON.stringify(rebuilt) : null;

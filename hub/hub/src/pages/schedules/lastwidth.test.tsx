@@ -15,6 +15,9 @@ describe('the Last result width', () => {
   it('widens for a listed row whose change may have gone through, and not for held changes it does not show', async () => {
     await renderPage(page, { state: 'act-pending' });
     const name = strings['action.pauseName'].replace('{{name}}', 'Nightly backup');
+    await screen.findAllByRole('switch', { name });
+    const tableRadio = screen.queryByRole('radio', { name: strings['mode.table'] });
+    if (tableRadio) await userEvent.click(tableRadio);
     await userEvent.click((await screen.findAllByRole('switch', { name }))[0]!);
     await waitFor(() => expect(screen.getAllByText('May have gone through').length).toBeGreaterThan(0));
     expect(wide()).toBe(true);

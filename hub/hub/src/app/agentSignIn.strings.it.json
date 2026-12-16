@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agente su {{computer}}",
+  "signin.notSignedIn": "Accesso non effettuato",
+  "signin.signedOut": "Sessione terminata",
   "signin.need": "L'assistente lavora tramite l'agente su {{computer}}, che non ha ancora effettuato l'accesso.",
   "signin.needAgain": "L'accesso dell'agente su {{computer}} è terminato.",
   "signin.tick": "Fai accedere l'agente al mio account Hoody",

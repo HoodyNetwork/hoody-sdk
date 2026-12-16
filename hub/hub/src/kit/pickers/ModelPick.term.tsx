@@ -46,6 +46,7 @@ function rowOf(ev: Evidence | null, spec: string): PickRow | null {
   return pickRows([base], cat, { claudeEfforts: efforts })[0] ?? null;
 }
 
+/** Terminal ModelPickPanel — show the current model and the options for changing it. */
 export const ModelPickPanel: typeof Web.ModelPickPanel = (p) => {
   const t = useStrings(strings);
   const { prefs, onPrefs, picked } = useModelPrefs();

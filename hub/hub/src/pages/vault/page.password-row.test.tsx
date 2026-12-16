@@ -30,10 +30,10 @@ async function showEncrypted(): Promise<void> {
 }
 
 describe('encrypted entry, password row open', () => {
-  it('the eye and Copy wait; Cancel goes back to the unread field and the eye reads again', async () => {
+  it('the password prompt replaces the masked value in place; Cancel goes back to the unread field and the eye reads again', async () => {
     await showEncrypted();
-    expect(eye()).toBeDisabled();
-    expect(copy()).toBeDisabled();
+    expect(eye()).toBeNull();
+    expect(copy()).toBeNull();
     expect(hide()).toBeNull();
     await userEvent.click(cancel()!);
     expect(screen.queryByLabelText(strings['value.password'])).toBeNull();
@@ -43,13 +43,13 @@ describe('encrypted entry, password row open', () => {
     expect(reads()).toHaveLength(2);
   });
 
-  it('Cancel stays after Show encrypted form, and drops the envelope too', async () => {
+  it('Cancel stays after expanding Encrypted form, and drops the envelope too', async () => {
     await showEncrypted();
-    await userEvent.click(screen.getByRole('button', { name: strings['value.copyEnvelope'] }));
-    expect(await screen.findByText(strings['value.envelopeDesc'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['value.envelope'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['value.copyEnvelope'] }));
     expect(cancel()).toBeInTheDocument();
     await userEvent.click(cancel()!);
-    expect(screen.queryByText(strings['value.envelopeDesc'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['value.envelope'] })).toBeNull();
     expect(eye()).toBeEnabled();
   });
 

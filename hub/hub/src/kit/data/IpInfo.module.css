@@ -8,17 +8,16 @@
   min-width: 0;
 }
 
-/* The chip's gap spaces the address, place, Copy and Details; the flag (or its code) sits --gap-dot from the address
-   (the kit's dot-to-text gap). */
-.flag,
-.code {
-  margin-inline-end: calc(var(--gap-dot) - var(--sp-1));
+/* Keep the flag and address together when the place or controls wrap. */
+.address {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-dot);
+  min-inline-size: 0;
 }
 
 .flag {
   flex: none;
-  font-size: var(--fs-sm);
-  line-height: 1;
 }
 
 .code {

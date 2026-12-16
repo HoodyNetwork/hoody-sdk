@@ -21,7 +21,7 @@
 //     the Board's `restoreFocus`. The broadcast, its link and the leave ask go on as before.
 //     Shown again, the panel stays closed until the button is pressed.
 import { isFramed } from '@core';
-import { Band, Button, Checkbox, IconButton, ComputerPicker, ConfirmDialog, CopyButton, ErrorState, LeaveGuard, Notice, PickerField, Popover, QrButton, Skeleton, cx, formatDateTime, formatRelative, showToast, useComputerChoice, useIsPhone, useNow, type LeaveGuardProps } from '@kit';
+import { Band, Button, Checkbox, CodeLine, IconButton, InfoTip, ComputerPicker, ConfirmDialog, ErrorState, LeaveGuard, Notice, PickerField, Popover, QrButton, Skeleton, cx, formatDateTime, formatRelative, showToast, useComputerChoice, useIsPhone, useNow, type LeaveGuardProps } from '@kit';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardComputer } from '../computers';
@@ -200,6 +200,7 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
       {/* One leave at a time: a further leave while the first is ending the broadcast stays on the page. */}
       <Guard active={guarded} onBlock={(proceed, reset) => { if (leavingRef.current) reset(); else setLeave({ proceed, reset }); }} />
       <ConfirmDialog
+        overlayId="board-broadcast-leave"
         isOpen={!!leave}
         onOpenChange={(o) => { if (!o && !leaving) { leave?.reset(); setLeave(null); } }}
         title={t('leave.title')}
@@ -460,8 +461,7 @@ function LinkBlock({ t, b, state }: { t: T; b: Broadcaster; state: BroadcastStat
       <p className={s.sub}>{t('link')}</p>
       {link && (
         <div className={s.link}>
-          <span className={s.url} title={link.url}>{link.url}</span>
-          <CopyButton text={link.url} label={t('link.copy')} />
+          <CodeLine value={link.url} copyLabel={t('link.copy')} className={s.url} />
           <QrButton url={link.url} name={t('link.qr')} secret={false} keyed reach={{ text: t('link.qrWarn') }} size="sm" />
         </div>
       )}
@@ -505,8 +505,9 @@ function LeftoverRow({ t, computer, alias, useRemove, useRenew }: { t: T; comput
   const when = alias.createdAt ? formatRelative(alias.createdAt) : '';
   return (
     <li className={s.leftover}>
-      <span title={alias.expiresAt ? t('link.expires', { time: formatDateTime(alias.expiresAt) }) : undefined}>
+      <span>
         {expired(alias, Date.now()) ? t('leftover.expired') : t('leftover.row', { time: when })}
+        {alias.expiresAt ? <> <InfoTip subject={t('link')} text={t('link.expires', { time: formatDateTime(alias.expiresAt) })} /></> : null}
       </span>
       {unknown ? (
         <>

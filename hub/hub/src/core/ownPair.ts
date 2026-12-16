@@ -7,6 +7,7 @@
 
 export interface OwnPair { readonly token: string; readonly refreshToken: string }
 
+/** Releases the supplied ownership pair. */
 export function dropOwnPair(pair: OwnPair): void {
   const g = globalThis as { bumpAuthRev?: () => string };
   let ls: Storage;

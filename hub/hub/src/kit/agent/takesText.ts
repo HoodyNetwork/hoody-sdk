@@ -1,3 +1,4 @@
+// Focus helpers tell conversation shortcuts when an editor owns keyboard input.
 import { useEffect, useState, type FocusEvent, type RefObject } from 'react';
 
 // Whether focus is in a field that takes typed text (the shared focus rule): a host whose arriving gate card would take focus

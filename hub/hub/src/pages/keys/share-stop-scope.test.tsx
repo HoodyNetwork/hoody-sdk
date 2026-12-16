@@ -29,7 +29,8 @@ describe("keys: the Stop confirm follows the share's current scope", () => {
     const view = await renderPage(page, { state: "sharedServer", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
     const row = await screen.findByRole("row", { name: /Robin/ }, { timeout: 10000 });
-    await userEvent.click(within(row).getByRole("button", { name: strings["share.stop"] }));
+    await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
+    await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["share.stopGo"]) }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(strings["share.stopConfirm"])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings["share.stopTitleWide"])).toBeNull();

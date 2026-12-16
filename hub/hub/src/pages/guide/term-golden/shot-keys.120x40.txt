@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              ── Keyboard ────────────────────────────────────────────────────
- Computers             │  │ Ask your agent            Shortcuts worth knowing.
- Files                 │  │ Connect                   Everywhere
- Bots                  │  │ Skills                    [Ctrl+K]                      Search or jump to anything
- Board                 │  │ Build your own            [?]                           Show this list
- Demo                  │  │ Every link                [[]                           Expand or collapse the sidebar
- Vault                 │  │ Bots                      [Alt+J]                       Open or close Agent
-                       │  │ Tools                     [Alt+R]                       Switch realm
-On atlas ▾             │  │ Try this                  [Alt+C]                       Switch computer
- Programs              │  │ Realms
- Schedules             │  │ Topics                    Go to
- Scripts               │  │▌Keyboard                  [g] then [h]                  Home
- Logs                  │  │ Look                      [g] then [c]                  Computers
- Tunnels               │                              [g] then [b]                  Bots
- Notes                 │   [j] [k] move between       [g] then [a]                  Apps
- AI                    │   sections                   [g] then [p]                  Programs
- VMs                   │                              [g] then [s]                  Schedules
-                       │                              [g] then [l]                  Logs
-Account                │                              [g] then [n]                  Notifications
- Plans & Billing       │                              [g] then [t]                  Scripts
- Referrals             │
- Keys and tokens       │                              Lists and tables
- API                   │                              [j] or [k]                    Move down or up
- Notifications      26 │                              [Enter]                       Open the row
- Account               │                              [Space]                       Select the row
-                       │                              [.]                           Open the row's menu
- + Rent servers        │                              [\]                           Hide or show the list beside a
-▌Guide                 │                                                            detail
- Support               │                              [Esc]                         Close the detail or overlay
-                       │
-                       │                              Terminal
-                       │                              [q]                           Leave the Hub (not while typing)
-                       │                              [Ctrl+C]                      Leave the Hub; twice: leave
-                       │                                                            without asking                     █
-                       │                              [Ctrl+Z]                      Suspend to the shell (fg to come   █
-                       │                                                            back)                              █
-                       │                              [Tab] or [Shift+Tab]          Move between controls: the
-                       │                                                            sidebar, then the top bar, then
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email               3 │                            ── Keyboard ──────────────────────────────────────────────────────
+ Domains               │  │ Ask your agent          Shortcuts worth knowing.
+ Board                 │  │ Connect                 Everywhere
+ Demo                  │  │ Skills                  [Ctrl+K]                      Search or jump to anything
+ Vault                 │  │ Build your own          [?]                           Show this list
+                       │  │ Every link              [[]                           Expand or collapse the sidebar
+On atlas ▾             │  │ Bots                    [Alt+J]                       Open or close Agent
+ Programs              │  │ Tools                   [Alt+R]                       Switch realm
+ Schedules             │  │ Try this                [Alt+C]                       Switch computer
+ Scripts               │  │ Realms
+ Logs                  │  │ Topics                  Go to
+ Tunnels               │  │▌Keyboard                [g] then [h]                  Home
+ Notes                 │  │ Look                    [g] then [c]                  Computers
+ AI                    │                            [g] then [b]                  Bots
+ VMs                   │                            [g] then [a]                  Apps
+                       │                            [g] then [p]                  Programs
+                       │                            [g] then [s]                  Schedules
+                       │                            [g] then [l]                  Logs
+                       │                            [g] then [n]                  Notifications
+                       │                            [g] then [t]                  Scripts
+                       │                            [g] then [m]                  Email
+Account                │
+ Plans & Billing       │                            Lists and tables
+ Referrals             │                            [j] or [k]                    Move down or up
+ Keys and tokens       │                            [Enter]                       Open the row
+ API                   │                            [Space]                       Select the row
+ Notifications      26 │                            [.]                           Open the row's menu
+ Account               │                            [\]                           Hide or show the list beside a
+                       │                                                          detail
+ + Rent servers        │                            [Esc]                         Close the detail or overlay
+▌Guide                 │                                                                                              █
+ Support             2 │                            Terminal                                                          █
+                       │                            [q]                           Leave the Hub (not while typing)    ▀
+hub.example.test       │                            [Ctrl+C]                      Leave the Hub; twice: leave without
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

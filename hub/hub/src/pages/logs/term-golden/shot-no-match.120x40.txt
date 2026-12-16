@@ -3,19 +3,26 @@
  Computers             │  No matching events in the last hour.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                                 ×
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  [Clear all]
-                       │  i Changes are not shown while a filter or search is on.
-On atlas ▾             │
- Programs              │
- Schedules             │  · Nothing matches in the last hour. Try a wider time range or fewer
- Scripts               │    filters.
+ Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                                 ×
+ Domains               │                                                                     [□ off] Live [Refresh] [⋯]
+ Board                 │  Changes hidden while filtered
+ Demo                  │
+ Vault                 │
+                       │  · No matches
+On atlas ▾             │    Nothing matches in the last hour. Try a wider time range or fewer
+ Programs              │    filters.
+ Schedules             │
+ Scripts               │    [Clear filters]
 ▌Logs                  │
- Tunnels               │    [Clear filters]
+ Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

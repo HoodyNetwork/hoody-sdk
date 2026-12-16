@@ -18,7 +18,8 @@ describe('copyRoom', () => {
   });
   it('a source server the list does not show is offered alone, as the computer row names it', () => {
     expect(copyRoom([sv('a'), sv('c')], src('b')).map((x) => [x.id, x.name])).toEqual([['b', 'own-1']]);
-    expect(copyRoom(undefined, src('b')).map((x) => x.id)).toEqual(['b']);
+    // Not read yet: nothing is offered until the servers are known.
+    expect(copyRoom(undefined, src('b'))).toEqual([]);
   });
   it('an unlisted subserver is named as the Computers list names it (its own name, not the routing node), with its place and flag', () => {
     const sub = { server_id: 'b', server_name: 'parent-node', server: { id: 'b', name: 'fra-7', city: 'Frankfurt', country: 'de' } };

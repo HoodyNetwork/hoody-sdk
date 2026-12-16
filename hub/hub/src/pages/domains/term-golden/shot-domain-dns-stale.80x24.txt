@@ -1,0 +1,24 @@
+ Add a record                                                         [× Close]
+ DNS record for ada.dev.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Other records changed since you opened this,  [↻ Take the latest records]
+ │   so nothing was saved. What you typed stays
+ │   here: take the latest records, then save
+ │   again.
+
+ Type
+ │ A: an IPv4 address ▾
+
+ Name
+ │ files
+ Empty or @ is ada.dev, www is www.ada.dev
+
+ IPv4 address
+ │ 192.0.2.21
+ For example 192.0.2.10
+
+ Cache time (TTL)
+ │ 1 hour (default) ▾
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Take the latest records first.                          [Cancel]  [Add record]

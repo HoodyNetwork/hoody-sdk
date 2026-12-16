@@ -3,7 +3,7 @@
 // hoody.com is pointed at the platform the Hub runs on. Each part is a
 // kit SubSection (a title, one sentence, its block), so the two long sections read as short steps. Build ends with the
 // one-file Hub and its download, drawn only where this Hoody has the file (core hubFileUrl).
-import { CodeBlock, Disclosure, Notice, PageLinkTo, StaticTable, SubSection, usePageLink, useStrings, type AnyAction, type CodeLine } from '@kit';
+import { CodeBlock, Disclosure, PageLinkTo, RowNote, Stack, StaticTable, SubSection, usePageLink, useStrings, type AnyAction, type CodeLine } from '@kit';
 import { cliCommand, currentPlatformHosts, platformText } from '@kit';
 import { hubFileUrl } from '@core';
 import { useMemo } from 'react';
@@ -52,10 +52,7 @@ export function SkillsSection() {
     <Section id="skills" title={t('skills.title')} lede={t('skills.lede')} note={t('skills.builtIn')}>
       {/* Static rows written here: always whole, never loading. */}
       <SubSection title={t('skills.install')} description={t('skills.installBody')} state={{ kind: 'ready' }}>
-        <CodeBlock label={t('skills.install')} lines={install} prompt lang="shell" footer={t('skills.node')} />
-        <Notice level="warn">
-          {t('skills.review')}
-        </Notice>
+        <CodeBlock label={t('skills.installCode')} lines={install} prompt lang="shell" footer={t('skills.node')} />
         <Disclosure title={t('skills.agents')} description={t('skills.agentsMore')}>
           <StaticTable
             label={t('skills.agents')}
@@ -72,7 +69,7 @@ export function SkillsSection() {
 
       <SubSection title={t('skills.check')} description={t('skills.checkBody')}>
         <CodeBlock
-          label={t('skills.check')}
+          label={t('skills.checkCode')}
           lines={[
             { caption: t('skills.cap.list'), code: 'npx skills list' },
             { caption: t('skills.cap.listGlobal'), code: 'npx skills list -g' },
@@ -84,7 +81,7 @@ export function SkillsSection() {
 
       <SubSection title={t('skills.update')} description={t('skills.updateBody')}>
         <CodeBlock
-          label={t('skills.update')}
+          label={t('skills.updateCode')}
           lines={[
             { caption: t('skills.cap.check'), code: 'npx skills check' },
             { caption: t('skills.cap.update'), code: 'npx skills update' },
@@ -113,14 +110,12 @@ export function BuildSection() {
           <li>{t('build.step2')}</li>
           <li>{t('build.step3')}</li>
         </ol>
-        <Notice level="warn" icon="lock">
-          {t('build.token')}
-        </Notice>
+        <RowNote>{t('build.token')}</RowNote>
       </SubSection>
 
       <SubSection title={t('build.same')} description={t('build.sameBody')} actions={keysLink ? { secondary: keysLink } : undefined}>
         <CodeBlock
-          label={t('build.same')}
+          label={t('build.sameCode')}
           lines={[
             { caption: t('build.cap.curl'), code: platformText(CURL, hosts), lang: 'shell' },
             { caption: t('build.cap.cli'), code: cliCommand(CLI_ARGS, hosts), lang: 'shell' },
@@ -137,13 +132,17 @@ export function BuildSection() {
             {t('build.d1')} <PageLinkTo href={links.section('skills')} variant="inline">{t('build.skillsLink')}</PageLinkTo>
           </li>
           <li>
-            {t('build.d2')}
-            <CodeBlock lines={[{ code: ['export HOODY_TOKEN=', { placeholder: t('build.yourKey') }] }]} label={t('build.d2.label')} placeholderReason={t('build.d2.reason')} prompt lang="shell" />
+            <Stack gap={2}>
+              <span>{t('build.d2')}</span>
+              <CodeBlock lines={[{ code: ['export HOODY_TOKEN=', { placeholder: t('build.yourKey') }] }]} label={t('build.d2.label')} placeholderReason={t('build.d2.reason')} prompt lang="shell" />
+            </Stack>
           </li>
           <li>
-            {t('build.d3')}
-            <CodeBlock lines={[{ code: t('build.prompt') }]} label={t('build.d3.label')} lang="plain" // reason: the dashboard prompt to paste into the agent
-            />
+            <Stack gap={2}>
+              <span>{t('build.d3')}</span>
+              <CodeBlock lines={[{ code: t('build.prompt') }]} label={t('build.d3.label')} lang="plain" // reason: the dashboard prompt to paste into the agent
+              />
+            </Stack>
           </li>
           <li>{t('build.d4')}</li>
           <li>{t('build.d5')}</li>

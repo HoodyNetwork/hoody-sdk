@@ -1,0 +1,7 @@
+{
+  "placeholder": "Choose a model",
+  "loading": "Loading models…",
+  "none": "No models are available right now.",
+  "failed": "Couldn't load the models",
+  "gone": "No longer offered"
+}

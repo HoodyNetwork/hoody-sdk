@@ -1,3 +1,4 @@
+// Loading, empty and outcome states expose their message and available actions.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -27,6 +28,12 @@ describe('EmptyState', () => {
 });
 
 describe('EmptyState card and place', () => {
+  it('a failed read shares the list frame and never nests it inside another card', () => {
+    const view = render(<EmptyPlace place="frame"><ErrorState title="Unavailable" /></EmptyPlace>);
+    expect(screen.getByRole('alert')).toHaveAttribute('data-empty-place', 'frame');
+    view.rerender(<CardScope><ErrorState title="Unavailable" /></CardScope>);
+    expect(screen.getByRole('alert')).not.toHaveAttribute('data-card-cut');
+  });
   const box = () => document.querySelector('[data-empty-place]');
   it('the page size is the slanted card, centred unless something says otherwise', () => {
     render(<EmptyState title="No scripts yet" />);

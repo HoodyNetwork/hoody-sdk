@@ -7,6 +7,7 @@ import type * as Web from './OtpDialog';
 import { ConfirmDialog } from '@kit/overlays/Dialog';
 import { OtpField } from '@kit/forms/OtpField';
 import { useWipeOn } from '@kit/forms/wipe';
+import { useCloseOnLeave } from '@kit/overlays/shared';
 import { useStrings } from '@kit/strings';
 import { useOtpPrompt } from '@core/shell';
 import strings from './strings.en.json';
@@ -25,6 +26,7 @@ function EnterSubmits({ submit }: { submit: () => void }): null {
   return null;
 }
 
+/** Collects the one-time code for a pending action in the terminal. */
 export const OtpDialog: typeof Web.OtpDialog = () => {
   const t = useStrings(strings);
   const prompt = useOtpPrompt();
@@ -49,6 +51,8 @@ export const OtpDialog: typeof Web.OtpDialog = () => {
     setCode('');
     prompt.cancel();
   };
+  // A page the person leaves takes its question with it (the web's rule): "no code" ends the change that asked.
+  useCloseOnLeave(asking, cancel);
   return (
     <ConfirmDialog
       isOpen={prompt.open}

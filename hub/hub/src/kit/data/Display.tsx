@@ -5,6 +5,7 @@ import { IconButton, cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { ExtLink, Link, autolink } from '../controls/Link';
 import { SR_ONLY } from '../controls/SrOnly';
+import { CountryFlag } from '../controls/CountryFlag';
 import { Icon, type IconName } from '../icons';
 import { useStrings } from '../strings';
 import { CardEdge, useCardCut } from '../layouts/CardEdge';
@@ -15,47 +16,64 @@ import { CopyButton, IdChip } from './Ids';
 import idStrings from './Ids.strings.en.json';
 import { Meter } from '../widgets/Widgets';
 import { factControls, factsPlan, type Fact } from './Display.pure';
+import { softBreaks } from './softBreaks';
 import s from './Display.module.css';
 
 export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'accent';
 
 export interface StatusPillProps {
+  /** Semantic treatment of the content. */
   tone?: Tone;
-  /** A leading dot (live states) instead of an icon. */
+  /** Show a state dot. The default omits it beside an icon or in quiet text. */
   dot?: boolean;
   /** With `dot`: the dot sends out a slow, soft pulse, for a state that is being watched right now and will change by
    * itself ("On the list"). Look only: the word says the state. Still under reduced motion and in performance mode. */
   live?: boolean;
+  /** Kit icon to show with the label. */
   icon?: IconName;
-  /** A short Hub-written status word. The theme may set it in capitals, so user or server text (names,
-   * addresses, error prose) goes in a Tag or plain text instead. */
+  /** A short Hub-written status word. Use a Tag or plain text for user data. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
+  /** The words may break onto a second line inside their box (a long word in a narrow card: German, Portuguese) instead of
+   * running past it. Left out, the pill is one 20 px line as always. */
+  wrap?: boolean;
+  /** Fill the status column, allowing a translated status to wrap. */
+  fullWidth?: boolean;
+  /** The localized labels that can occur in this column. Reserve the widest word, even for virtual rows. */
+  columnLabels?: readonly string[];
+  /** Muted inline text for a status beside a timestamp or busy mark. */
+  quiet?: boolean;
   /** What the state means when its word is not the whole meaning ("Couldn't check"): the word becomes an InfoTip term
    * (a press or a resting mouse shows the sentence; while it shows, it describes the word), as Tag's `tip`. The dot or
    * icon stays outside the term. */
   tip?: string;
+  /** No default dot: the word alone in the tone's ink, on a quiet row line where a mark would be noise (a "Current"
+   * marker beside a name). `dot` or `icon` still draws its mark. */
+  plain?: boolean;
 }
 
 /** The state of a thing in one short Hub-written word (Running, Failed), with a tone and an optional dot or icon.
  * Use Tag instead when the words are a label that does not change on its own, or text a person typed. */
-export function StatusPill({ tone = 'neutral', dot, live, icon, children, className, tip }: StatusPillProps) {
+export function StatusPill({ tone = 'neutral', dot, live, icon, children, className, tip, wrap, fullWidth, columnLabels, quiet, plain }: StatusPillProps) {
+  const word = tip ? <InfoTip text={tip} subject={plainText(children)}>{children}</InfoTip> : children;
   return (
-    <span className={cx(s.pill, s[tone], className)}>
-      {dot && <span className={cx(s.dot, live && s.dotLive)} aria-hidden="true" />}
+    <span className={cx(quiet ? s.rowNote : s.pill, s[tone], (wrap || fullWidth || columnLabels) && s.pillWrap, fullWidth && s.pillFull, className)}>
+      {(dot ?? (!icon && !quiet && !plain)) && <span className={cx(s.dot, live && s.dotLive)} aria-hidden="true" />}
       {icon && <Icon name={icon} size="sm" />}
-      {tip ? (
-        <InfoTip text={tip} subject={plainText(children)}>
-          {children}
-        </InfoTip>
-      ) : (
-        children
-      )}
+      {columnLabels?.length ? (
+        <span className={s.pillWords}>
+          <span>{word}</span>
+          {columnLabels.map((label, index) => (
+            <span key={index} aria-hidden="true" data-width-label={label} />
+          ))}
+        </span>
+      ) : word}
     </span>
   );
 }
 
-export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | 'tip' | 'live'> {
+export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | 'tip' | 'live' | 'wrap' | 'fullWidth' | 'columnLabels'> {
   /** Presses the switch: the caller changes the state (after a confirm, if one direction needs it). Left out on a
    * Popover's trigger: the popover gives the press. */
   onPress?: () => void;
@@ -67,6 +85,7 @@ export interface StatusToggleProps extends Omit<StatusPillProps, 'className' | '
   /** The button's name where the pill's words say too little alone ("Access of atlas: No access rules"); it holds
    * those words (label in name). Without it the pill's words name the button. */
   'aria-label'?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -89,6 +108,7 @@ export type TagTone = 'neutral' | 'ok' | 'warn' | 'accent' | 'mark';
 export type TagProps = {
   /** `accent` only for the one thing to look at ("Recommended"); `warn` for a gap ("Needs a key"). */
   tone?: TagTone;
+  /** Extra class for the component root. */
   className?: string;
   /** What the tag means when its words are not the whole meaning ("system", "Critical"): the tag becomes an InfoTip
    * term (its words are the trigger). With `onRemove` the term wraps the label; the remove button stays outside it. */
@@ -109,7 +129,7 @@ export function SrOnly({ children }: { children: ReactNode }) {
   return <span className={SR_ONLY}>{children}</span>;
 }
 
-/** A label on a row ("Included", "Your key", "Current"): a hairline box, no dot, no fill. A state
+/** A label on a row ("Included", "Your key", "Current"): quiet metadata, framed only when removable. A state
  * that changes on its own (running, failed) is a StatusPill instead. With `onRemove` it is a value
  * the person picked (a label on a key, a region in a filter) and carries its own remove button. */
 export function Tag({ tone = 'neutral', children, className, onRemove, tip }: TagProps) {
@@ -159,20 +179,34 @@ export interface MonogramProps {
   name: string;
   /** sm 16 px and md 24 px sit in a row; lg 36 px marks a card (PickCard), xl 56 px heads a page or panel. */
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  /** A light tint of a palette colour under the ink letter (a category's colour). Decoration only: it carries no
-   * meaning, so the words next to the mark say whatever the colour stands for. Without it, the plain fill. */
+  /** Optional decorative tint behind a large or extra-large initial. Compact initials stay unframed. */
   tint?: RealmColor;
+  /** A stable key (an id, an address, an entry's name) the kit turns into a tint: one hash and one palette for the Hub
+   * (teal, green, purple, orange, pink; never the accent's yellow or the link blue), so every mark of one object has the
+   * same colour on every page. `tint` wins when both are given. Decoration only, as `tint`. */
+  tintKey?: string;
+  /** Extra class for the component root. */
   className?: string;
+}
+
+/** The tints a keyed mark draws from: realm colours, never yellow (the accent) or blue (links, focus, selection). */
+const MARK_TINTS: readonly RealmColor[] = ['teal', 'green', 'purple', 'orange', 'pink'];
+
+/** The tint of a key: a 31-multiplier string hash over its UTF-16 units, modulo the palette. */
+function markTint(key: string): RealmColor {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return MARK_TINTS[h % MARK_TINTS.length]!;
 }
 
 const MONOGRAM_SIZE = { sm: undefined, md: s.monogram_md, lg: s.monogram_lg, xl: s.monogram_xl } as const;
 
-/** A provider or app mark: the first letter in a square. Decorative; the name sits next to it.
- */
-export function Monogram({ name, size = 'sm', tint, className }: MonogramProps) {
+/** A decorative initial beside the provider or app name. */
+export function Monogram({ name, size = 'sm', tint: given, tintKey, className }: MonogramProps) {
   const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
+  const tint = given ?? (tintKey !== undefined ? markTint(tintKey) : undefined);
   return (
-    <span className={cx(s.monogram, MONOGRAM_SIZE[size], tint && s.monogramTint, tint && `rc-${tint}`, className)} aria-hidden="true">
+    <span data-monogram={size} data-monogram-large={size === 'lg' || size === 'xl' ? '' : undefined} className={cx(s.monogram, MONOGRAM_SIZE[size], tint && s.monogramTint, tint && `rc-${tint}`, className)} aria-hidden="true">
       {letter}
     </span>
   );
@@ -189,7 +223,10 @@ const ONE_COLUMN = 'rows' as 'rows' | 'stack';
 const factWarned = new Set<string>();
 
 export interface FactsProps {
+  /** Entries in display order. */
   items: readonly Fact[];
+  /** Spec layout only. Lead with up to four short quantities, then responsive pairs in source order. */
+  featured?: number;
   /**
    * `1`: one fact to a row, as compact ruled rows (the label beside its value, one label width for the list).
    * Otherwise (default 2) the grid fits its cells itself: up to four facts share a row, more take three or four to a
@@ -201,16 +238,17 @@ export interface FactsProps {
   /** Accessible name when the grid has no visible heading. */
   label?: string;
   /**
-   * `grid` (default): ruled cells that share their borders, each the label in small capitals over its value; a fact
+   * `grid` (default): ruled cells that share their borders, each the label in small text over its value; a fact
    * with a `meter` draws it under the value. `spec`: a spec sheet, the label at the start
-   * and the value at the end of one row, a hairline under each row, a label that stays on one line until it would
+   * and the value at the end of one row (a fact's `meter` is drawn after its value), a hairline under each row, a label that stays on one line until it would
    * take more than half the row; `columns` as for grid (one column below the phone breakpoint, 600 px of its own width).
    * `plain`: the spec rows without their rules: the label muted in a fixed column at the start, the value after it,
    * read as one more row of the list above it (Referrals' Withdrawal under the credit ledger).
-   * `line`: the facts as one wrapping line, each label in small capitals just before its value, no rules and no
+   * `line`: the facts as one wrapping line, each label in small text just before its value, no rules and no
    * columns (`columns` is ignored): a docked summary's quiet facts under its sentence (Get a computer's "You get").
    */
   layout?: 'grid' | 'spec' | 'plain' | 'line';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -225,7 +263,9 @@ function FactValue({ f }: { f: Fact }) {
   ) : f.url !== undefined ? (
     <ExtLink url={f.url} look="nav" {...(f.secretUrl !== undefined ? { secret: f.secretUrl } : {})} />
   ) : typeof f.value === 'string' ? (
-    autolink(f.value, { look: 'nav' })
+    // A long host name, email or path breaks only after '.', '-', '/' or '@' (softBreaks); a value with a link in it
+    // keeps the link's own text.
+    ((a) => (typeof a === 'string' ? softBreaks(a) : a))(autolink(f.value, { look: 'nav' }))
   ) : (
     f.value
   );
@@ -248,7 +288,7 @@ function asWritten(label: string): ReactNode {
 /** Label and value pairs about one thing (a host, a version, an id), as a description list drawn as a grid of ruled cells; a value may be
  * a link, a masked id or copyable text, never a control. Use Ledger instead when the rows are amounts that end in a
  * total, StatStrip when they are a few headline numbers above a table. */
-export function Facts({ items, columns = 2, label, layout = 'grid', className }: FactsProps) {
+export function Facts({ items, featured, columns = 2, label, layout = 'grid', className }: FactsProps) {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     for (const { label: l, control } of factControls(items)) {
@@ -288,12 +328,34 @@ export function Facts({ items, columns = 2, label, layout = 'grid', className }:
   const rows = Math.max(1, Math.ceil(grid.length / columns));
   const row = (f: Fact, i: number) => (
     <div key={`${i}-${f.label}`} className={cx(s.fact, f.wide && s.factWide)}>
-      <dt className={s.factLabel}>{f.label}</dt>
+      <dt className={cx(s.factLabel, f.name && s.factName)}>{f.label}</dt>
       <dd className={cx(s.factValue, f.mono && s.mono)}>
-        <FactValue f={f} />
+        {f.meter ? (
+          <span className={s.factPair}>
+            <FactValue f={f} />
+            <Meter value={f.meter.value} label={f.meter.label} />
+          </span>
+        ) : (
+          <FactValue f={f} />
+        )}
       </dd>
     </div>
   );
+  if (layout === 'spec' && featured !== undefined) {
+    const count = Math.min(4, Math.max(0, featured), items.length);
+    return (
+      <div className={cx(s.factsWrap, className)}>
+        <dl className={s.specPairs} aria-label={label}>
+          {items.map((f, i) => i < count ? (
+            <div key={i} className={s.quantity} style={{ '--quantity-span': 12 / count } as CSSProperties}>
+              <dt>{f.label}</dt>
+              <dd><FactValue f={f} /></dd>
+            </div>
+          ) : row(f, i))}
+        </dl>
+      </div>
+    );
+  }
   return (
     <div className={cx(s.factsWrap, layout === 'spec' ? s.spec : layout === 'line' ? s.line : s.plain, className)}>
       <dl className={cx(s.facts, s[`cols${columns}`])} style={{ '--fact-rows': rows } as CSSProperties} aria-label={label}>
@@ -305,14 +367,19 @@ export function Facts({ items, columns = 2, label, layout = 'grid', className }:
 }
 
 export interface StatTileProps {
+  /** Label that identifies this control. */
   label: string;
+  /** Formatted figure to display. */
   value: ReactNode;
   /** A short change or context line under the value. */
   hint?: ReactNode;
+  /** Semantic treatment of the content. */
   tone?: Tone;
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** What the number counts or means, behind an icon-form InfoTip after the label (the number stays plain). */
   tip?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -345,10 +412,17 @@ export interface Stat {
   status?: Tone;
   /** Spoken text for the dot ("needs you"); without it the dot is decoration. */
   statusLabel?: string;
+  /** A small decorative icon before the label (a strip of selling points: "Computers", "Hardware"). Never carries
+   *  meaning of its own (hidden from assistive tech; the terminal draws decorative icons as nothing), and not drawn
+   *  beside a status dot. */
+  icon?: IconName;
 }
 
 export interface StatStripProps {
+  /** Entries in display order. */
   items: readonly Stat[];
+  /** A link or action for the entire summary, outside its definition list. */
+  action?: ReactNode;
   /** Accessible name for the strip ("Summary"). */
   label?: string;
   /** Below 600 px wide: `pairs` (default) wraps the cells two to a row; `rows` gives each stat a row, label and caption
@@ -356,8 +430,11 @@ export interface StatStripProps {
   narrow?: 'pairs' | 'rows';
   /** `balance`: one amount that is yours (a referral credit) on a grey ticket plate, its label after an accent pip and
    *  the amount large in ink, label, amount and caption one under the other at every width (`narrow` is not read).
-   *  `quiet-ledger`: counts that inform rather than lead: caps labels, quieter muted numbers, roomier cells. */
-  appearance?: 'balance' | 'quiet-ledger';
+   *  `quiet-ledger`: counts that inform rather than lead: caps labels, quieter muted numbers, roomier cells.
+   *  `points`: short selling points, not numbers: each label (2 to 4 words, with its `icon`) in ink, its value one short
+   *  line in the small muted type, compact cells (the Bare metal view's strip over the listings). */
+  appearance?: 'balance' | 'quiet-ledger' | 'points';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -367,16 +444,18 @@ export interface StatStripProps {
  * with `narrow="rows"`. Use StatTile instead when one number stands alone as a card, Facts for label/value pairs
  * that are not headline numbers.
  */
-export function StatStrip({ items, label, narrow = 'pairs', appearance, className }: StatStripProps) {
+export function StatStrip({ items, label, narrow = 'pairs', appearance, className, action }: StatStripProps) {
   const balance = appearance === 'balance';
   const dl = (
-    <dl className={cx(s.ss, balance && s.balance, appearance === 'quiet-ledger' && s.quietLedger)} aria-label={label} data-narrow={balance ? undefined : narrow}>
+    <dl className={cx(s.ss, balance && s.balance, appearance === 'quiet-ledger' && s.quietLedger, appearance === 'points' && s.points)} aria-label={label} data-narrow={balance ? undefined : narrow}>
       {items.slice(0, 5).map((x) => (
         <div key={x.label} className={s.ssItem}>
           <dt className={s.ssLabel}>
+            {balance && !x.status && !x.icon && <span aria-hidden="true" className={s.balancePip} />}
             {x.status && (
               <span className={cx(s.ssDot, s[`ssDot_${x.status}`])} role={x.statusLabel ? 'img' : undefined} aria-label={x.statusLabel} aria-hidden={x.statusLabel ? undefined : true} />
             )}
+            {!x.status && x.icon && <Icon name={x.icon} size="sm" className={s.ssIcon} />}
             {x.label}
           </dt>
           <dd className={s.ssValue}>
@@ -396,6 +475,7 @@ export function StatStrip({ items, label, narrow = 'pairs', appearance, classNam
       ) : (
         dl
       )}
+      {action != null && <div className={s.stripAction}>{action}</div>}
     </div>
   );
 }
@@ -407,8 +487,9 @@ export interface ContextLineProps {
   realm?: { name: string; color?: RealmColor; href?: string };
   /** The computer: a state dot in `tone`, its name, and `state` as the dot's spoken text. */
   computer?: { name: string; tone?: Tone; state?: string; href?: string };
-  /** The server: a flag (emoji or a kit flag element) and its name. */
+  /** The server: a flag (a country code, its emoji or a kit flag element) and its name. */
   server?: { name: string; flag?: ReactNode; href?: string };
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -454,8 +535,18 @@ export function ContextLine({ realm, computer, server, className }: ContextLineP
       href: server.href,
       node: (
         <>
-          {server.flag !== undefined && <span className={s.ctxFlag}>{server.flag}</span>}
-          <span className={s.ctxText}>{server.name}</span>
+          {/* The kit's flag beside its text (CountryFlag: --gap-dot, the flag decorative: the name says where); a flag
+              element a caller passes sits --gap-dot from the name through the link's own gap. */}
+          {server.flag === undefined || typeof server.flag === 'string' ? (
+            <CountryFlag code={server.flag}>
+              <span className={s.ctxText}>{server.name}</span>
+            </CountryFlag>
+          ) : (
+            <>
+              {server.flag}
+              <span className={s.ctxText}>{server.name}</span>
+            </>
+          )}
         </>
       ),
     });
@@ -479,5 +570,38 @@ export function ContextLine({ realm, computer, server, className }: ContextLineP
         </span>
       ))}
     </p>
+  );
+}
+
+export interface ThreadItemProps {
+  /** The row name. The caller determines whose message and what date to announce. */
+  label: string;
+  /** Name of the person who wrote the message. */
+  author: string;
+  /** Formatted time shown to the reader. */
+  time: string;
+  /** Machine-readable timestamp. */
+  dateTime?: string;
+  /** Shown above the first message on this date. */
+  day?: string;
+  /** Whether the signed-in person wrote this message. */
+  mine?: boolean;
+  /** Content supplied by the caller. */
+  children: ReactNode;
+}
+
+/** A single message inside the page's ordered list. Delivery and paging belong to the page. */
+export function ThreadItem({ label, author, time, dateTime, day, mine, children }: ThreadItemProps) {
+  return (
+    <li aria-label={label} className={s.message} data-mine={mine || undefined}>
+      {day && <div className={s.day}>{day}</div>}
+      <div className={s.bubble}>
+        <div className={s.byline}>
+          <bdi>{author}</bdi>
+          <time dateTime={dateTime}>{time}</time>
+        </div>
+        <div className={s.messageBody} dir="auto">{children}</div>
+      </div>
+    </li>
   );
 }

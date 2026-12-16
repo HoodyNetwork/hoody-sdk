@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Weather lookup  ● Working                                                      [▷ Try it] [⋯]
- Board                 │  /weather ·  atlas
- Demo                  │
- Vault                 │
-                       │   Overview   Code   Test   Settings
-On atlas ▾             │  ─────────────────────────━━━━━━━━━━──────────────────────────────────────────────────────────
- Programs              │  i Can't tell who owns this script. The agent on this computer did not answer, so changes are█
- Schedules             │    off until it does. Open the page again to try again.                                      █
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Weather lookup  ● Working                                                                 [⋯]
+ Files                 │  /weather  ·  atlas
+ Bots                  │
+ Email               3 │
+ Domains               │   Overview   Code   Test   Settings
+ Board                 │  ─────────────────────────━━━━━━━━━━──────────────────────────────────────────────────────────
+ Demo                  │  i Can't tell who owns this script. The agent on this computer did not answer, so changes are█
+ Vault                 │    off until it does. Open the page again to try again.                                      █
+                       │                                                                                              █
+On atlas ▾             │                                                                                              █
+ Programs              │  Magic comments                                                                              █
+ Schedules             │  Settings written at the top of the script. The list comes from this computer.               █
 ▌Scripts               │                                                                                              █
- Logs                  │  ── Magic comments ──────────────────────────────────────────────────────────────────────────█
- Tunnels               │  The settings written at the top of the script: whether it runs, its                         █
- Notes                 │  schedule, its key and more. The list comes from this computer. Check                        █
- AI                    │  your changes, then save them.                                                               █
- VMs                   │  ▸ Where do these settings live?                                                             ▀
+ Logs                  │  ▸ Where do these settings live?                                                             ▀
+ Tunnels               │
+ Notes                 │  ── How it runs ─────────────────────────────────────────────────────────────────────────────
+ AI                    │
+ VMs                   │  Turned on                       [■ on ] On
+                       │  Off: the address stops
+                       │  answering and scheduled runs
+                       │  stop.
+                       │  @enabled
                        │
-Account                │  ── How it runs ─────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Turned on                       [■ on ] On
- Keys and tokens       │  Off: the address stops
- API                   │  answering and scheduled runs
- Notifications      26 │  stop.
- Account               │  @enabled
-                       │
- + Rent servers        │  Run on a schedule               │ Never ▾
- Guide                 │  When the script runs by
- Support               │  itself, in UTC.
-                       │  @schedule
-                       │
-                       │  Time limit per scheduled run    │ e.g. 5m
-                       │  Free the slot for the next
-                       │  scheduled run after this long.
+                       │  Run on a schedule               │ Never ▾
+Account                │  When the script runs by
+ Plans & Billing       │  itself, in UTC.
+ Referrals             │  @schedule
+ Keys and tokens       │
+ API                   │  Time limit per scheduled run    │ e.g. 5m
+ Notifications      26 │  Free the slot for the next
+ Account               │  scheduled run after this long.
                        │  A number with a unit, like 90s
-                       │  or 5m; 0 for no limit.
-                       │  @schedule-timeout
-                       │
+ + Rent servers        │  or 5m; 0 for no limit.
+ Guide                 │  @schedule-timeout
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                     [▷ Try it]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

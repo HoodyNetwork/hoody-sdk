@@ -1,25 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New ticket                                                                           [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ ! Open tickets: 4 of 5.
- Board                 │   9 of 10 new tickets today.
- Demo                  │   59 of 60 new tickets in the last 30 days.
- Vault                 │   199 of 200 messages today.
-                       │   999 of 1,000 tickets kept. Old closed tickets are removed over time.
-On atlas ▾             │   ⓘ
+ Computers             │ Support will reply in this ticket.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ ! Open tickets: 4 of 5.
+ Domains               │   9 of 10 new tickets today.
+ Board                 │   59 of 60 new tickets in the last 30 days.
+ Demo                  │   199 of 200 messages today.
+ Vault                 │   999 of 1,000 tickets kept. Old closed tickets are removed over time.
+                       │   ⓘ
+On atlas ▾             │
  Programs              │
  Schedules             │ Category * (required)
  Scripts               │ ┃ Choose… ▾
- Logs                  │ Subject * (required)
- Tunnels               │ │ ____________________________________________________________________________________________
- Notes                 │
- AI                    │ Message * (required)
- VMs                   │ │
+ Logs                  │
+ Tunnels               │ Subject * (required)
+ Notes                 │ │ ____________________________________________________________________________________________
+ AI                    │
+ VMs                   │ Message * (required)
+                       │ │
+                       │
+                       │
+                       │ 0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you did and what
+                       │ happened.
                        │
 Account                │
- Plans & Billing       │ 0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you did and what
- Referrals             │ happened.
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+▌Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Choose a category.                                                     [Cancel]   Send ticket
+hub.example.test       │ Choose a category.                                                     [Cancel]   Send ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

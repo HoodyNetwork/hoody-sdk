@@ -341,7 +341,7 @@ const BEFORE_FULL = String.raw`<div class="composerWrap">
 <ul class="attList" aria-label="Files with this message">
 <li class="attChip">
 <svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M3 5h7l2 2h9v12H3z">
+<path d="M6 3h8l4 4v14H6zM14 3v4h4">
 </path>
 </svg>
 <span class="attText">
@@ -385,14 +385,12 @@ const BEFORE_FULL = String.raw`<div class="composerWrap">
 </span>
 <span class="actionEnd">
 <span class="counter">3,700 / 4,000</span>
-<button data-variant="secondary" data-glyph="" data-words="" class="button secondary sm" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" id="id2">
-<span class="label" data-btn-label="">Stop</span>
-<span class="glyph" aria-hidden="true" data-glyph-mark="">
-<svg viewBox="0 0 24 24" width="14" height="14" class="px pxSmooth stroke" aria-hidden="true" focusable="false" data-px="arrow" data-px-mirror="">
-<path d="m9 5 7 7-7 7">
+<button data-variant="secondary" data-words="" class="button secondary md iconStart" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" id="id2">
+<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
+<path d="M6 6h12v12H6z">
 </path>
 </svg>
-</span>
+<span class="label" data-btn-label="">Stop</span>
 </button>
 <button class="button iconOnly primary md" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Send" id="id3">
 <svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
@@ -400,7 +398,7 @@ const BEFORE_FULL = String.raw`<div class="composerWrap">
 </path>
 </svg>
 </button>
-<button class="button iconOnly ghost sm" data-rac="" type="button" tabindex="0" aria-haspopup="true" aria-expanded="false" id="id4" data-react-aria-pressable="true" aria-label="More ways to send">
+<button class="button iconOnly ghost md" data-rac="" type="button" tabindex="0" aria-haspopup="true" aria-expanded="false" id="id4" data-react-aria-pressable="true" aria-label="More ways to send">
 <svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
 <path d="m5 9 7 7 7-7">
 </path>

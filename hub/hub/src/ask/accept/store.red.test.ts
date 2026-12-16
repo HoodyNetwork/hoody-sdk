@@ -171,9 +171,19 @@ describe('lease store: unreadable is not empty', () => {
 });
 
 describe('failed-removal retries belong to the account that owes them', () => {
+  it('an absent chat cannot acknowledge a dismissal', async () => {
+    w = world();
+    const e = entry('a');
+    expect(S.writeEntry(w.j, e)).toBe('ok');
+    S.dismiss(w.j, e);
+    await w.flush();
+    await S.sweep(w.j);
+    expect(storedKeys(w.fs)).toEqual([e.k]);
+    expect(S.owed(w.j)).toBe(1);
+  });
   it('a removal the store refused, then an account switch and a sweep there, is still owed and is made when the account is back', async () => {
     w = world();
-    const E = entry('a');
+    const E = entry('a', { kind: 'create', s: null });
     expect(S.writeEntry(w.j, E)).toBe('ok');
     w.fs.blockWrites(REQ);
     expect(S.dismiss(w.j, E)).toBe(false);                          // the browser refuses the removal
@@ -190,7 +200,7 @@ describe('failed-removal retries belong to the account that owes them', () => {
   });
   it('control: without an account switch the retry is made', async () => {
     w = world();
-    const E = entry('a');
+    const E = entry('a', { kind: 'create', s: null });
     S.writeEntry(w.j, E);
     w.fs.blockWrites(REQ);
     S.dismiss(w.j, E);
@@ -201,7 +211,7 @@ describe('failed-removal retries belong to the account that owes them', () => {
   });
   it('control: a retried removal is per entry: another computer\'s entry with the same key stays', async () => {
     w = world();
-    const E = entry('a'), F = entry('a', { h: HANDLE2 });
+    const E = entry('a', { kind: 'create', s: null }), F = entry('a', { h: HANDLE2 });
     S.writeEntry(w.j, E); S.writeEntry(w.j, F);
     w.fs.blockWrites(REQ);
     expect(S.dismiss(w.j, E)).toBe(false);

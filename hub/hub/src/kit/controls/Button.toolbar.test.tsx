@@ -42,10 +42,10 @@ describe('Button size "toolbar"', () => {
 
   it('is as tall as the toolbar field beside it, with the md cut, in the toolbar label type; set after every other size', () => {
     const body = new Map(rules.find(([sel]) => sel === '.button.toolbar')![1].split(';').map((d) => d.split(':').map((x) => x.trim()) as [string, string]));
-    expect(body.get('--plate-h')).toBe('var(--tb-ctl-h)');
+    expect(body.get('--plate-h')).toBe('var(--group-control-h, var(--tb-ctl-h))');
     expect(body.get('--plate-cut')).toBe('var(--btn-cut)');
     expect(body.get('padding-inline')).toBe('var(--sp-3)');
-    expect([body.get('font-size'), body.get('font-weight'), body.get('letter-spacing')]).toEqual(['var(--fs-sm)', 'var(--fw-medium)', 'var(--tracking-label)']);
+    expect([body.get('font-size'), body.get('font-weight'), body.get('letter-spacing')]).toEqual(['var(--fs-md)', 'var(--fw-semibold)', 'var(--btn-tracking)']);
     // Two classes and last of the rules that set a plate height, so it outweighs a variant's, a strip's or the three-dot's.
     const sizing = rules.filter(([, b]) => /(^|[;\s])--plate-h\s*:/.test(b)).map(([sel]) => sel);
     expect(sizing.at(-1)).toBe('.button.toolbar');

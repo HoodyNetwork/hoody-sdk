@@ -3,12 +3,14 @@
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox   Notices   Get notified
  Bots                  │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · You’re all caught up
-                       │    Notifications you have read are in the Archive.
+ Email               3 │
+ Domains               │
+ Board                 │  · You’re all caught up
+ Demo                  │    Notifications you have read are in the Archive.
+ Vault                 │
+                       │    [Open the archive]
 On atlas ▾             │
- Programs              │    [Open the archive]
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
-                       │   Notifications in the sidebar.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

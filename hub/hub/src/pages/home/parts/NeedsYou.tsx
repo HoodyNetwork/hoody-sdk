@@ -2,7 +2,7 @@
 // is absent when there are none, and it never says "nothing needs you" (a partial or stale read can count 0).
 // Each line says its scope: the shown realm, or the whole account in this browser. One polite live region speaks
 // only when an item, its count or its computer changes.
-import { Icon, LinkButton, SR_ONLY, useStrings } from '@kit';
+import { LinkButton, SR_ONLY, useStrings } from '@kit';
 import { useLayoutEffect, useRef, type ReactElement } from 'react';
 import strings from '../strings.en.json';
 import { needsSignature, survivorAfter, type NeedItem } from '../logic';
@@ -10,13 +10,12 @@ import { visibleHeaderControl } from './focus';
 import { useNeedAction, useNeedSentence } from './needsWords';
 import s from './home.module.css';
 
-// Each line's action sits at the strip's far right edge and is wider than its word. It stays the kit
-// secondary: Home's one primary is the Ask submit; the chip variant gives it the white chip shape.
+// Each line's action sits beside its text as a quiet frameless link: Home's one primary stays on Ask.
 function Action({ item }: { item: NeedItem }) {
   const action = useNeedAction(item);
   if (!action) return null;
   return (
-    <LinkButton variant="secondary" href={action.href} className={s.needAction}>
+    <LinkButton variant="ghost" href={action.href}>
       {action.label}
     </LinkButton>
   );
@@ -63,7 +62,7 @@ export function NeedsYou({ items, realm }: { items: readonly NeedItem[]; realm: 
       {items.length > 0 && (
         <section className={s.needs} aria-labelledby="home-needs-title" data-needs={needsSignature(items)}>
           <h2 id="home-needs-title" className={s.needsTitle}>
-            <Icon name="warn" size="sm" />
+            <span className={s.needDot} aria-hidden="true" />
             {t('needs.title')}
           </h2>
           <ul className={s.needsList} ref={listRef} onFocus={onFocus} onBlur={onBlur}>

@@ -3,8 +3,6 @@
  Full machines that run inside atlas.
   VMs   KVM on computers
  ━━━━━─────────────────────────────────────────────────────────────────────────
- │ i VMs need a bare-metal server. atlas is on a shared server, and shared
- │   servers cannot run VMs.
  ── VMs ──────────────────────────────────────────────────────────────────────█
  · atlas cannot run VMs.                                                      █
    VMs need a computer on a bare-metal server. The                            █
@@ -13,12 +11,14 @@
     See bare-metal servers                                                    █
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- KVM
- ─────────────────────────────────────────────────────────────────────────────
+ Run VMs on this computer        Off                                          █
+ Shared servers cannot run VMs,                                               █
+ so KVM cannot be turned on                                                   █
+ here.                                                                        ▀
 
- Run VMs on this computer        [□ off]
- Shared servers cannot run VMs,
- so KVM cannot be turned on
- here.
+
+ Questions
+ ▸ What is a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

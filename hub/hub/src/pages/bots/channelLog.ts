@@ -47,3 +47,13 @@ export function channelFailure(agentKind: string, text: string): { text: string;
 
 /** An update the owner stopped by a setting after it was queued: a failure, but their own choice (a calm row). */
 export const ownChoice = (say: ChannelRowSay | null | undefined): boolean => say?.key === 'log.channel.pushOff' || say?.key === 'log.channel.pushOffEvents' || say?.key === 'log.channel.pushOffKind';
+
+/** Strip the agent's raw "[channel] " prefix and extract an optional leading chat-app label ("Support chat: Ana paired"). */
+export function stripChannelTag(text: string): { app: string | null; body: string } {
+  const rest = text.startsWith(TAG) ? text.slice(TAG.length) : text;
+  const colon = rest.indexOf(': ');
+  if (colon > 0 && colon <= 48 && !rest.startsWith('An update') && !rest.startsWith('A reply') && !rest.startsWith('Replies')) {
+    return { app: rest.slice(0, colon), body: rest.slice(colon + 2) };
+  }
+  return { app: null, body: rest };
+}

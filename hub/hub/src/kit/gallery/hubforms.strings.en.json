@@ -104,5 +104,18 @@
   "fs.note": "Note for the holder",
   "fs.sum": "This link",
   "fs.sumKeys": "Keys",
-  "fs.sumKeysValue": "3 of 20"
+  "fs.sumKeysValue": "3 of 20",
+  "al.title": "Address chips",
+  "al.desc": "Email addresses as chips: typed or pasted many at once, each checked for its shape; the caller may mark one with a reason.",
+  "al.to": "To",
+  "al.toHelp": "Type or paste addresses, separated by commas, spaces or new lines.",
+  "al.markReason": "Outside the sample domain: marked by the caller, with this reason.",
+  "mf.title": "Email frame",
+  "mf.desc": "An email's formatted view on white paper in a locked frame, with a status line and Open in a new tab; each load and each new tab gets a fresh link.",
+  "mf.frameTitle": "Sample email",
+  "mf.text": "Hello Ada, this is the plain text part of a sample email.",
+  "am.title": "Hoody AI model",
+  "am.desc": "A model from the Hoody AI catalogue for a feature paid from AI credit: no computer, no setup step and nothing chosen until the person picks.",
+  "am.label": "Model",
+  "am.help": "Used for the AI filter, paid from your AI credit."
 }

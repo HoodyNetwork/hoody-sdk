@@ -1,8 +1,287 @@
-/* The Link tab: the glance's key count beside its meter (as the Backups glance draws its kept count). */
-.kept {
-  display: inline-flex;
+/* Layout styles for the Bot Link and keys setup plate, key rows and address doors. */
+.setup {
+  container: link-setup / inline-size;
+  min-inline-size: 0;
+}
+
+.banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2) var(--sp-4);
+  align-items: center;
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-top);
+}
+
+.caption,
+.progress,
+.complete {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+}
+
+.caption {
+  font: var(--t-body);
+}
+
+.url {
+  grid-column: 1;
+  font: var(--t-readout);
+  text-align: start;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.noAddress,
+.caveat,
+.bannerNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bannerNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.stepNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.banner .copy {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  background: var(--hx-btn-plate);
+  border-color: var(--hx-feature-control-line); /* the secondary frame on the white plate, none on the ink plate */
+  color: var(--hx-ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 0.9fr 1.2fr 1fr;
+  padding: var(--sp-4) 0;
+  margin: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  column-gap: var(--sp-3);
+  padding-inline: var(--sp-5);
+  min-inline-size: 0;
+}
+
+.step + .step {
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.number {
+  font: var(--t-stat);
+  color: var(--hx-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.instruction {
+  display: grid;
+  flex: 1 1 0;
+  gap: var(--sp-1);
+  align-content: start;
+  min-inline-size: 0;
+  font: var(--t-group);
+}
+
+.stepTitle {
+  font: var(--t-group);
+  text-wrap: balance;
+}
+
+.progress,
+.complete {
+  gap: var(--sp-1);
+  font: var(--t-body-strong);
+  color: var(--hx-muted);
+}
+
+.complete {
+  color: var(--hx-ok);
+}
+
+.details {
+  border-block-start: var(--bw) solid var(--hx-line);
+  padding: var(--sp-3) var(--sp-5);
+  background: var(--hx-fill);
+}
+
+.addrMeta {
+  padding: 0 var(--sp-5) var(--sp-3);
+}
+
+.doorRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.doorHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.name.name {
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.keyBlock header > [data-hub-action-group],
+.addrBlock header > [data-hub-action-group] {
+  margin-inline-start: auto;
+}
+
+.keyBlock header button[aria-haspopup='true']:not([data-hovered], [data-pressed], [data-focus-visible], [aria-expanded='true']),
+.addrBlock header button[aria-haspopup='true']:not([data-hovered], [data-pressed], [data-focus-visible], [aria-expanded='true']) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Leave the head's usual gap for a notice or a freshly issued key. */
+.key {
+  display: grid;
+  grid-template-columns: var(--icon-lg) minmax(0, 1fr);
+  min-block-size: var(--touch-min);
+  align-content: center;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  color: var(--hx-muted);
+}
+
+.keyMark {
+  grid-row: 1 / span 2;
+}
+
+.keyLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  font: var(--t-group);
+}
+
+.keyStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--sp-1) + var(--sp-half));
+  font: var(--t-small);
+}
+
+.keyStatus::before {
+  content: '';
+  inline-size: calc(var(--sp-1) + var(--sp-half));
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: currentcolor;
+}
+
+.key[data-key-state='active'] {
+  color: var(--hx-ink);
+}
+
+.key[data-key-state='active'] .keyStatus {
+  color: var(--hx-ok);
+}
+
+.key[data-key-state='expired'] .keyStatus::before {
+  background: var(--hx-danger-fill);
+}
+
+.keyFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  overflow: clip;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Separators live in the gaps. A fact that wraps to the start of a line loses its dot. */
+.keyFacts > span {
+  position: relative;
+  min-inline-size: 0;
+  unicode-bidi: plaintext;
+}
+
+.keyFacts > span + span::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--sp-2) - var(--bw));
+  inset-block-start: calc(var(--lh-box-small) / 2 - var(--bw));
+  inline-size: var(--sp-half);
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  background: var(--hx-muted-fill);
+}
+
+.endpoint {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font: var(--t-mono);
+}
+
+.endpoint.endpoint {
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+  text-align: start;
+  user-select: all;
+}
+
+@container link-setup (width < 660px) {
+  .banner {
+    column-gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .banner .copy {
+    grid-row: 1;
+  }
+
+  .url {
+    grid-column: 1 / -1;
+    font: var(--t-stat);
+    font-size: clamp(1rem, 5.65cqi, 1.375rem);
+  }
+
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-1) var(--sp-4);
+  }
+
+  .step {
+    padding: var(--sp-2) 0;
+  }
+
+  .step + .step {
+    border-inline-start: 0;
+    border-block-start: var(--bw) solid var(--hx-line);
+  }
+
+  .number {
+    min-inline-size: var(--sp-4);
+  }
+
+  .details {
+    padding-inline: var(--sp-4);
+  }
 }

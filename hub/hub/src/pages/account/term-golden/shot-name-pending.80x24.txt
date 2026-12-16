@@ -3,11 +3,11 @@
  same.
  ──────────────────────────────────────────────────────────────────────────────
  │ ◷ This may have gone through
- │   This may have gone through. Check again to see whether it did.
+ │   The server didn't confirm the result. Don't send it again: check the
+ │   current state first.
 
  Display name (unavailable)
  ┃ Ada L.
-
 
 
 

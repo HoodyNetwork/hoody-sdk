@@ -263,21 +263,16 @@ describe('the store keeps references, several conversations per computer', () =>
   });
 });
 
-describe('withoutCloseMarker', () => {
-  it('drops the closing marker of an interrupted turn, and only at the end', () => {
-    expect(C.withoutCloseMarker('[response interrupted: cancelled by the user]')).toBe('');
-    expect(C.withoutCloseMarker('Working on it.\n\n[response interrupted: the work was stopped]')).toBe('Working on it.');
-    expect(C.withoutCloseMarker('[response interrupted: x] then more')).toBe('[response interrupted: x] then more');
-    expect(C.withoutCloseMarker('plain reply')).toBe('plain reply');
-  });
-});
-
-describe('withoutCommandHeader', () => {
-  it('drops the daemon header of a command message, and nothing else', () => {
-    expect(C.withoutCommandHeader('[Message from the user while you were working, sent 2026-10-23T08:10:13Z — it may change or replace what you are doing]\nAlso say banana.')).toBe('Also say banana.');
-    expect(C.withoutCommandHeader('[Message from the user, sent 2026-10-23T08:10:13Z]\nHello')).toBe('Hello');
-    expect(C.withoutCommandHeader('[Message from me] not a header')).toBe('[Message from me] not a header');
-    expect(C.withoutCommandHeader('plain')).toBe('plain');
+describe('literal saved messages', () => {
+  it('keeps quoted headers and interrupted markers on their original rows', () => {
+    const prompt = '[Message from the user, sent 2026-10-23T08:10:13Z]\nhello';
+    const reply = 'Working on it.\n\n[response interrupted: cancelled by the user]';
+    const h = C.historyFrom({ messages: [
+      { role: 'user', blocks: [{ kind: 'text', text: prompt }] },
+      { role: 'assistant', blocks: [{ kind: 'text', text: reply }] },
+    ], turn_boundaries: [1] }, { liveTail: false, idOf: String, at: 0 });
+    expect(h.users[0]?.text).toBe(prompt);
+    expect(h.turns[0]?.s.segs).toEqual([reply]);
   });
 });
 
@@ -442,8 +437,6 @@ describe('usageTurns: each turn\'s streamed responses, read from the turn', () =
   });
 });
 
-// The agent compacts a long chat into a summary it keeps as the first message of its record, a user message whose only mark is its
-// fixed first line. Read back, it is the agent's note above the next turn, never a message of the person's.
 describe('historyFrom: the compaction summary', () => {
   const SUMMARY = '**User goals and instructions**\n- Fix the cart total\n- Keep `round()` as is\n\n```ts\nconst total = round(sum);\n```';
   const body = {
@@ -454,38 +447,34 @@ describe('historyFrom: the compaction summary', () => {
       { role: 'assistant', blocks: [{ kind: 'text', text: 'Done: it rounds half up.' }] },
     ],
   };
-  it('is no message of the person\'s: the next turn carries it, its index in the record is kept', () => {
-    expect(C.COMPACTION_SUMMARY_PREFIX).toBe('[Summary of earlier conversation, compacted to save context]\n\n');
+  it('keeps the full summary as a neutral note with its saved turn', () => {
     const h = C.historyFrom(body, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
     expect(h.users.map((u) => u.text)).toEqual(['Now round it half up.']);
+    expect(h.turns[0]?.summary).toBe(C.COMPACTION_SUMMARY_PREFIX + SUMMARY);
     expect(h.turns).toHaveLength(1);
-    expect(h.turns[0]).toMatchObject({ summary: SUMMARY, idx: 0, pin: 2 });
-    const c: C.Conv = { ...C.emptyConv('s1'), users: Object.fromEntries(h.users.map((u) => [u.id, u])), turns: h.turns };
-    const bs = C.blocks(c, 0);
+    expect(h.turns[0]).toMatchObject({ idx: 0, pin: 2 });
+    const bs = C.blocks({ ...C.emptyConv('s1'), users: Object.fromEntries(h.users.map(u => [u.id, u])), turns: h.turns }, 0);
     expect(kinds(bs)).toEqual(['summary', 'user', 'reply']);
-    expect(bs[0]).toEqual({ k: 'summary', key: 'c0', text: SUMMARY });
   });
-  it('a summary with nothing after it is drawn alone; the same words later in a message are the person\'s', () => {
+  it('keeps summary-like text even by itself', () => {
     const alone = C.historyFrom({ messages: [body.messages[0]] }, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
-    expect(alone.users).toEqual([]);
-    expect(kinds(C.blocks({ ...C.emptyConv('s1'), turns: alone.turns }, 0))).toEqual(['summary']);
+    expect(alone.turns.map(t => t.summary)).toEqual([C.COMPACTION_SUMMARY_PREFIX + SUMMARY]);
     const quoted = 'Why did it say ' + C.COMPACTION_SUMMARY_PREFIX.trim();
     const mine = C.historyFrom({ messages: [{ role: 'user', blocks: [{ kind: 'text', text: quoted }] }] }, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
     expect(mine.users.map((u) => u.text)).toEqual([quoted]);
     expect(mine.turns[0]!.summary).toBeUndefined();
   });
-  it('a person who typed those very words keeps the message: the agent answered it, so it is theirs, whole, with its answer', () => {
+  it('a typed summary prefix keeps the original text and the answer, with neutral attribution', () => {
     const typed = C.COMPACTION_SUMMARY_PREFIX + 'is what my notes say. Is that right?';
     const u = (text: string) => ({ role: 'user', blocks: [{ kind: 'text', text }] });
     const a = (text: string) => ({ role: 'assistant', blocks: [{ kind: 'text', text }] });
     for (const msgs of [[u(typed), a('Yes.')], [u('Hello'), a('Hi.'), u(typed), a('Yes.')]]) {
       const h = C.historyFrom({ messages: msgs, turn_boundaries: msgs.length === 2 ? [1] : [1, 3] }, { liveTail: false, idOf: (i) => 'h' + i, at: 0 });
-      expect(h.users.at(-1)!.text).toBe(typed.trim());
-      expect(h.turns.every((t) => t.summary === undefined)).toBe(true);
+      expect(h.turns.at(-1)?.summary).toBe(typed);
       expect(h.turns.at(-1)).toMatchObject({ idx: h.turns.length - 1 });
       const c: C.Conv = { ...C.emptyConv('s1'), users: Object.fromEntries(h.users.map((x) => [x.id, x])), turns: h.turns };
       const bs = C.blocks(c, 0);
-      expect(kinds(bs).slice(-2)).toEqual(['user', 'reply']);
+      expect(kinds(bs).slice(-2)).toEqual(['summary', 'reply']);
       expect(bs.at(-1)).toMatchObject({ text: 'Yes.' });
     }
   });

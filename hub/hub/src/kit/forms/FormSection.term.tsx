@@ -10,6 +10,7 @@ export type { FormSectionProps } from './FormSection';
  *  media.term.ts), and a page names what is missing in its footer. */
 export const DOCKED_SCROLLS: typeof Web.DOCKED_SCROLLS = 'all';
 
+/** Terminal FormSection — group fields under a heading and optional instructions. */
 export const FormSection: typeof Web.FormSection = ({ title, description, kind = 'group', label, children }) => {
   const ruled = Boolean(title) || kind === 'summary';
   return (

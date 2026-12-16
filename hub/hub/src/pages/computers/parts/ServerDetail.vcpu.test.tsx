@@ -1,6 +1,7 @@
-// The server detail panel's Hardware row counts cores by the hardware: a slice of a shared host
-// (the facts say is_vm) or a free slice counts vCPUs; a whole machine counts its own dedicated cores, and its CPU model
-// line keeps "cores, threads". A server whose kind nothing says keeps the plain "cores".
+// The server detail panel's Hardware row counts cores by the hardware: a whole machine counts its own dedicated cores,
+// and its CPU model line keeps "cores, threads". A server whose kind nothing says keeps the plain "cores". A slice of a
+// shared server (the facts say is_vm, or the row's kind) and a free slice have no Hardware row at all: they are sized by
+// their plan's limits (ServerDetail.plan.test.tsx).
 // eslint-disable-next-line no-restricted-imports -- a test harness for the panel, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
@@ -38,15 +39,18 @@ beforeEach(() => {
 });
 
 describe('server detail: cores by hardware', () => {
-  it('a slice of a shared host (is_vm) counts vCPUs', async () => {
+  it('a slice of a shared host (is_vm) has no Hardware row: its plan sizes it', async () => {
     await mount([row({ is_vm: true, specs: { cpu_cores: 8, ram_gb: 32, disk_gb: 500 } })]);
-    expect(await screen.findByText(/^8 vCPU · 32 GB RAM · 500 GB disk$/)).toBeInTheDocument();
-    expect(screen.queryByText(/\b8 cores\b/)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Plan limits' })).toBeInTheDocument();
+    expect(screen.queryByText('Hardware')).toBeNull();
+    expect(screen.queryByText(/8 vCPU|\b8 cores\b|32 GB RAM/)).toBeNull();
   });
 
-  it('a free slice counts vCPUs', async () => {
+  it('a free slice has no Hardware row: the Free plan sizes it', async () => {
     await mount([row({ specs: { cpu_cores: 2, ram_gb: 4 } }, true)], { ...server, free: true });
-    expect(await screen.findByText(/^2 vCPU · 4 GB RAM$/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plan limits' })).toBeInTheDocument();
+    expect(screen.queryByText('Hardware')).toBeNull();
+    expect(screen.queryByText(/2 vCPU|4 GB RAM/)).toBeNull();
   });
 
   it('a whole machine (is_vm false) counts its own dedicated cores, and its CPU model line keeps cores and threads', async () => {
@@ -56,9 +60,10 @@ describe('server detail: cores by hardware', () => {
     expect(document.body.textContent).not.toMatch(/vCPU/);
   });
 
-  it('the Servers row kind decides while the facts do not say (subserver: vCPU)', async () => {
+  it('the Servers row kind decides while the facts do not say (subserver: sized by its plan, no Hardware row)', async () => {
     await mount([row({ specs: { cpu_cores: 4 } })], { ...server, kind: 'subserver' });
-    expect(await screen.findByText(/^4 vCPU$/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plan limits' })).toBeInTheDocument();
+    expect(screen.queryByText(/^4 vCPU$/)).toBeNull();
   });
 
   it('a server whose kind nothing says keeps the plain cores', async () => {

@@ -46,6 +46,7 @@ function Item({ item, open, onToggle }: { item: Web.FaqItem; open: boolean; onTo
   );
 }
 
+/** Terminal Faq — list expandable questions and support links to individual answers. */
 export const Faq: typeof Web.Faq = ({ faq, titleLevel = 2 }) => {
   const t = useStrings(strings);
   if (import.meta.env.DEV) validate(faq.items);
@@ -77,6 +78,7 @@ export const Faq: typeof Web.Faq = ({ faq, titleLevel = 2 }) => {
   );
 };
 
+/** Terminal FaqLink — open a specific answer from related content. */
 export const FaqLink: typeof Web.FaqLink = ({ item, children }) => {
   const push = useFaqPush();
   const [peek, setPeek] = useState(false);

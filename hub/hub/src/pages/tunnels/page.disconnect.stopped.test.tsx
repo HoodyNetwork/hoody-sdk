@@ -22,7 +22,7 @@ vi.mock('@kit', async (importOriginal) => {
   return { ...kit, useShellData };
 });
 
-const GROUP1 = 'Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024';
+const GROUP1 = 'Device at 203.0.113.x';
 
 beforeEach(() => {
   // eslint-disable-next-line no-restricted-globals -- each test starts with no held change kept by an earlier one

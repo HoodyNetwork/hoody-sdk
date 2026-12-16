@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 1   Password   Two-step sign-in   Passcode lock   Sign-in sessions   Agent sign-in    6 ›
- Board                 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
- Demo                  │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
- Vault                 │  │ ✗ Couldn't read your two-step sign-in status
-                       │  │   The Hub could not tell whether it is on or off.
-On atlas ▾             │  │   [Try again]
- Programs              │
+ Email               3 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ Couldn't read your two-step sign-in status
+ Demo                  │  │   The Hub could not tell whether it is on or off.
+ Vault                 │  │   [Try again]
+                       │
+On atlas ▾             │
+ Programs              │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
  Schedules             │                                                                                           █
- Scripts               │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                           █
- Tunnels               │  No passcode                                                                              █
- Notes                 │  The terminal Hub has no                                                                  █
- AI                    │  passcode lock.                                                                           █
- VMs                   │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
-                       │  [c Copy link] [r QR code]
-Account                │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
- Plans & Billing       │
+ Scripts               │  No passcode                                                                              █
+ Logs                  │  The terminal Hub has no                                                                  █
+ Tunnels               │  passcode lock.                                                                           █
+ Notes                 │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.              █
+ AI                    │  [c Copy link] [r QR code]
+ VMs                   │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
+                       │
+                       │
+                       │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+                       │  Each browser or device signed in to your account. End one you do not
+                       │  recognise.
+                       │
+Account                │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+ Plans & Billing       │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
  Referrals             │
- Keys and tokens       │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- API                   │  Each browser or device signed in to your account. End one you do not
- Notifications      26 │  recognise.
-▌Account               │
-                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
- + Rent servers        │  / Search                  Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
- Guide                 │
- Support               │    Device                         Signed in with     Last seen ↓  IP / country
-                       │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
-                       │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
-                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
+ Keys and tokens       │    Device                         Signed in with     Last seen ↓  IP / country
+ API                   │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
+ Notifications      26 │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
+▌Account               │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
                        │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯
-                       │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯
-                       │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯
-                       │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯
+ + Rent servers        │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯
+ Guide                 │    Chrome on Android              Password           19 days ago  192.0.2.12 · IN        ⋯
+ Support             2 │    Chrome on macOS                Password           19 days ago  203.0.113.24 · SG      ⋯
                        │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
-                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
+hub.example.test       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

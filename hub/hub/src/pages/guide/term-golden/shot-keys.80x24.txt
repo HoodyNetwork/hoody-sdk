@@ -1,4 +1,7 @@
- ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Guide
+ How to use Hoody: ask your agent, connect your own tools, and find every
+ link.
   Ask your agent  Connect  Skills  Build your own  Every link  Bots  Tools
   Try this  Realms  Topics ▌Keyboard  Look
  Everywhere
@@ -16,9 +19,6 @@
  [g] then [a]                  Apps
  [g] then [p]                  Programs
  [g] then [s]                  Schedules
- [g] then [l]                  Logs
+ [g] then [l]                  Logs                                           ▀
  [g] then [n]                  Notifications
- [g] then [t]                  Scripts                                         █
-
- Lists and tables
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

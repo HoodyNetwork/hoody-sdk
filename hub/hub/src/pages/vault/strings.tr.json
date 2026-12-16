@@ -1,4 +1,6 @@
 {
+  "edit.destination": "{{partition}} içine kaydet",
+  "edit.protection": "Değer koruması",
   "title": "Kasa",
   "nav": "Kasa",
   "subtitle": "Araçlarınız ve ajanlarınız erişim belirteçlerini, parolaları ve ayarları adlarıyla okur. Listede yalnızca adlar görünür.",
@@ -22,11 +24,13 @@
   "stats.size": "Buradaki boyut",
   "stats.used": "Hesabın depolama alanı",
   "stats.usedDetail": "toplam {{limit}} MB",
+  "stats.usedValue": "%{{percent}} ({{detail}})",
   "col.name": "Ad",
   "col.lock": "Şifreli",
   "col.kind": "Tür",
   "col.size": "Boyut",
   "col.updated": "Güncellendi",
+  "col.updatedInline": "güncellendi",
   "lock.yes": "Şifreli",
   "lock.no": "İşaretsiz",
   "lock.noLong": "Şifreli olarak işaretlenmemiş",
@@ -362,5 +366,13 @@
   "import.sum.notSent_one": "{{count}} kayıt gönderilmedi",
   "import.sum.notSent_other": "{{count}} kayıt gönderilmedi",
   "import.report": "{{partition}} kasasına içe aktarma tamamlanmadan durdu. Özet: {{summary}}.",
-  "import.reportUnread": "{{partition}} kasasına içe aktarma sırasında son kayda ulaşıldı. Sonuç yeniden okunamadığı için hiçbir kaydın kaydedildiği doğrulanamadı. Özet: {{summary}}."
+  "import.reportUnread": "{{partition}} kasasına içe aktarma sırasında son kayda ulaşıldı. Sonuç yeniden okunamadığı için hiçbir kaydın kaydedildiği doğrulanamadı. Özet: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Hoody tarafından kullanılır · salt okunur",
+  "edit.plain": "Düz metin",
+  "edit.plainDesc": "Girildiği gibi saklanır; araçlarınız ve ajanlarınız tarafından okunabilir.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Tekrar kontrol et",
+  "hold.checking": "Kontrol ediliyor…",
+  "hold.stopTracking": "Takibi bırak"
 }

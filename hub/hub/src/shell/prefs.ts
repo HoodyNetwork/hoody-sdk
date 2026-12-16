@@ -86,7 +86,7 @@ function watchDevice(): void {
     draw();
   };
   window.matchMedia(DARK).addEventListener('change', follow);
-  // The scheme was read when the module loaded and nothing watched it until now: catch up with a switch made between.
+  // Include any scheme change between module load and the first subscription.
   follow();
 }
 
@@ -109,6 +109,7 @@ export function pinTheme(theme: Theme): void {
   draw();
 }
 
+/** Follows the shell preferences for the current tab. */
 export function useShellPrefs() {
   const p = useSyncExternalStore(subscribe, () => prefs, () => prefs);
   return {

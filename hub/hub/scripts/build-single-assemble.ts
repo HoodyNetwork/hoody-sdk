@@ -4,9 +4,10 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-/** The file with every language is about 13.6 MiB (9.4 MiB of it the English-only file); the limit leaves room for
- *  about a tenth more. */
-export const SIZE_BUDGET = 15 * 1024 * 1024;
+/** The file with every language is about 15.2 MiB (15,886,339 bytes measured 2026-12-08, with the Email page; about
+ *  10.5 MiB of it the English-only file, the 11 language blocks about 4.6 MiB); the limit leaves room for about a tenth
+ *  more, rounded up to a whole MiB. */
+export const SIZE_BUDGET = 17 * 1024 * 1024;
 /** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */
 export type LanguageEncoding = 'gzip' | 'json';
 
@@ -210,8 +211,9 @@ export function buildCsp(scriptHashes: readonly string[], styleHashes: readonly 
 
 /**
  * Whether shared.js (its source as written) lists an alternative Hoody: its two origin constants differ. Each must be
- * declared exactly once as a plain quoted literal; anything else answers a problem (the build is refused). The values
- * are only compared, never written anywhere.
+ * declared exactly once as a plain quoted literal, and two different ones need the file's STANDALONE_ALT flag (a
+ * published shared.js has none); anything else answers a problem (the build is refused). The values are only compared,
+ * never written anywhere.
  */
 export function listsAlternative(sharedJs: string): { alt: boolean } | { problem: string } {
   const one = (name: string): string | null => {
@@ -221,6 +223,9 @@ export function listsAlternative(sharedJs: string): { alt: boolean } | { problem
   const main = one('STANDALONE_ORIGIN');
   const alt = one('STANDALONE_ALT_ORIGIN');
   if (main === null || alt === null) return { problem: 'shared.js: STANDALONE_ORIGIN and STANDALONE_ALT_ORIGIN must each be one plain literal' };
+  // A published shared.js has no alternative left (no STANDALONE_ALT flag): two different origins there would only
+  // open the loopback sources of the policy while the file still refuses every choice.
+  if (main !== alt && !/^var STANDALONE_ALT = /m.test(sharedJs)) return { problem: 'shared.js: two different origins, but this shared.js lists one Hoody only (it carries no alternative); set STANDALONE_ALT_ORIGIN to STANDALONE_ORIGIN' };
   return { alt: main !== alt };
 }
 

@@ -13,92 +13,77 @@ import strings from './strings.en.json';
 
 const T = 8000;
 const open = (state: string) => renderPage(page, { path: '/referrals', state });
-const card = (name: string) => screen.getByRole('group', { name });
 const ready = async (state: string, title: string) => {
   await open(state);
-  await screen.findByRole('group', { name: title }, { timeout: T });
+  await screen.findByRole('heading', { name: title }, { timeout: T });
 };
 
 describe('referrals before joining', () => {
-  it('can join: the Join card with the three API facts, Join…, the two FAQ peeks, and what joining gives beside it', async () => {
-    await ready('canJoin', strings['first.canJoin.title']);
-    const join = card(strings['first.canJoin.title']);
-    expect(within(join).getByText(strings['first.canJoin.body'])).toBeInTheDocument();
-    expect(within(join).getByText('You earn 5% of what they pay for servers')).toBeInTheDocument();
-    expect(within(join).getByText('10% as a Creator, from 11 customers who count')).toBeInTheDocument();
-    expect(within(join).getByText(strings['first.fact.credit'])).toBeInTheDocument();
+  it('can join: the Join card shows what joining gives, Join… and the two FAQ peeks beside Levels', async () => {
+    await ready('canJoin', strings['first.invite']);
+    const join = document.getElementById('referral-join') as HTMLElement;
+    for (const k of ['first.get.link', 'first.spend', 'first.privacy'] as const) {
+      expect(within(join).getByText(strings[k])).toBeInTheDocument();
+    }
     expect(within(join).getByRole('button', { name: strings['join.action'] })).toBeInTheDocument();
     expect(within(join).getByText(strings['first.peek.window'])).toBeInTheDocument();
     expect(within(join).getByText(strings['first.peek.hold'])).toBeInTheDocument();
-    const get = card(strings['first.get.title']);
-    for (const k of ['first.get.link', 'first.get.credit', 'first.get.totals'] as const) expect(within(get).getByText(strings[k])).toBeInTheDocument();
-    // Row A is one grid: the two cards are cells of the same container.
-    expect(join.parentElement!.parentElement).toBe(get.parentElement!.parentElement);
+    const levels = document.getElementById('referral-levels') as HTMLElement;
+    // Row A is one grid: the Join and Levels cards are cells of the same container.
+    expect(join.parentElement!.parentElement).toBe(levels.parentElement!.parentElement);
   });
 
-  it('can join: the level cards carry no tags, How it works takes the third place, and there is no People or Monthly', async () => {
-    await ready('canJoin', strings['first.canJoin.title']);
+  it('can join: Levels previews both rates with no current-level check and no People or Monthly', async () => {
+    await ready('canJoin', strings['first.invite']);
     const levels = document.getElementById('referral-levels') as HTMLElement;
-    expect(within(card(strings['levels.referrer'])).getByText('5%')).toBeInTheDocument();
-    expect(within(card(strings['levels.creator'])).getByText('10%')).toBeInTheDocument();
-    expect(within(levels).queryByText(strings['levels.yours'])).toBeNull();
-    expect(within(levels).queryByText(strings['levels.next'])).toBeNull();
-    const earn = document.getElementById('referral-earn') as HTMLElement;
-    for (const k of ['earn.what', 'earn.long', 'earn.hold', 'earn.creator'] as const) expect(within(earn).getByRole('group', { name: strings[k] })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: strings['stand.title'] })).toBeNull();
+    expect(within(levels).getByText('5%')).toBeInTheDocument();
+    expect(within(levels).getByText('10%')).toBeInTheDocument();
+    expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
+    expect(within(levels).queryByText(strings['path.now'])).toBeNull();
+    expect(within(levels).queryByText(strings['path.progress'])).toBeNull();
     expect(document.getElementById('referral-people')).toBeNull();
     expect(document.getElementById('referral-monthly')).toBeNull();
   });
 
-  it('can join without a share from the API: "a share", never a number', async () => {
-    await ready('canJoinNoRate', strings['first.canJoin.title']);
-    const join = card(strings['first.canJoin.title']);
-    expect(within(join).getByText(strings['first.fact.rateUnknown'])).toBeInTheDocument();
-    const referrer = card(strings['levels.referrer']);
-    expect(within(referrer).queryByText(/\d+(\.\d+)?%/)).toBeNull();
-    // no number guessed, and the lead still reads as a sentence: "A share" / "of what the people you invite pay…"
-    expect(within(referrer).getByText(strings['levels.share'])).toBeInTheDocument();
-    expect(within(referrer).getByText(strings['levels.referrerLead'])).toBeInTheDocument();
+  it('can join without a share from the API: shows Not known, never invents a rate', async () => {
+    await ready('canJoinNoRate', strings['first.invite']);
+    const levels = document.getElementById('referral-levels') as HTMLElement;
+    expect(within(levels).getByText(strings['level.notKnown'])).toBeInTheDocument();
+    expect(within(levels).queryByText('5%')).toBeNull();
+    expect(within(levels).getByText('10%')).toBeInTheDocument();
   });
 
-  it('not eligible: See plans and "Which purchases count" in the Join card, the facts in "What you earn"', async () => {
+  it('not eligible: See plans and inline "Which purchases count" in the Join card, no Join… button', async () => {
     await ready('notEligible', strings['first.notEligible.title']);
-    const join = card(strings['first.notEligible.title']);
-    expect(within(join).getByRole('button', { name: strings['first.seePlans'] })).toBeInTheDocument();
+    const join = document.getElementById('referral-join') as HTMLElement;
+    expect(within(join).getByText(strings['first.purchase'], { exact: false })).toBeInTheDocument();
     expect(within(join).getByText(strings['first.eligibleLink'])).toBeInTheDocument();
-    expect(within(join).queryByText(strings['first.fact.credit'])).toBeNull();
-    const earn = card(strings['first.earn.title']);
-    expect(within(earn).getByText('You earn 5% of what they pay for servers')).toBeInTheDocument();
-    expect(within(earn).getByText(strings['first.fact.credit'])).toBeInTheDocument();
+    expect(within(join).getByRole('button', { name: strings['first.seePlans'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['join.action'] })).toBeNull();
   });
 
-  it('joining paused: no action at all, the facts in "What you earn"', async () => {
+  it('joining paused: keeps the what-you-get rows with the paused note and zero buttons', async () => {
     await ready('paused', strings['first.paused.title']);
-    const join = card(strings['first.paused.title']);
+    const join = document.getElementById('referral-join') as HTMLElement;
+    for (const k of ['first.get.link', 'first.spend', 'first.privacy'] as const) {
+      expect(within(join).getByText(strings[k])).toBeInTheDocument();
+    }
+    expect(within(join).getByText(strings['first.paused.body'])).toBeInTheDocument();
     expect(within(join).queryAllByRole('button')).toHaveLength(0);
-    expect(within(card(strings['first.earn.title'])).getByText(strings['first.fact.credit'])).toBeInTheDocument();
   });
 
-  // Every fact line of the Join, side and preview cards is visible in each state.
-  const FACTS = ['You earn 5% of what they pay for servers', '10% as a Creator, from 11 customers who count', strings['first.fact.credit']];
-  const PREVIEW = [strings['levels.referrerLead'], strings['levels.fromJoin'], strings['levels.withdraw'], "from the month after 11 or more customers you referred have earned you credit that wasn't all reversed", strings['levels.newSpend'], strings['earn.what.lead'], strings['earn.long.lead'], strings['earn.hold.lead']];
   it.each([
-    ['canJoin', 'first.canJoin.title', 'first.canJoin.body', 'first.canJoin.title', ['first.get.link', 'first.get.credit', 'first.get.totals']],
-    ['notEligible', 'first.notEligible.title', 'first.notEligible.body', 'first.earn.title', []],
-    ['paused', 'first.paused.title', 'first.paused.body', 'first.earn.title', []],
-  ] as const)('%s: every fact line is shown, in its card, and every preview line', async (state, title, body, factsIn, side) => {
+    ['canJoin', 'first.invite'],
+    ['notEligible', 'first.notEligible.title'],
+    ['paused', 'first.paused.title'],
+  ] as const)('%s: Levels previews both rates from the API and How levels work', async (state, title) => {
     await ready(state, strings[title]);
-    const holder = card(strings[factsIn]);
-    for (const f of FACTS) expect(within(holder).getByText(f)).toBeInTheDocument();
-    expect(within(card(strings[title])).getByText(strings[body])).toBeInTheDocument();
-    if (side.length) for (const k of side) expect(within(card(strings['first.get.title'])).getByText(strings[k])).toBeInTheDocument();
     const levels = document.getElementById('referral-levels') as HTMLElement;
-    // the preview's two rates, as the API sends them, in every state
-    expect(within(card(strings['levels.referrer'])).getByText('5%')).toBeInTheDocument();
-    expect(within(card(strings['levels.creator'])).getByText('10%')).toBeInTheDocument();
-    for (const line of PREVIEW) expect(within(levels).getAllByText(line).length).toBeGreaterThan(0);
-    expect(within(levels).getAllByText(strings['levels.pays'])).toHaveLength(2);
+    expect(within(levels).getByText('5%')).toBeInTheDocument();
+    expect(within(levels).getByText('10%')).toBeInTheDocument();
+    expect(within(levels).getByText(strings['levels.fromJoin'])).toBeInTheDocument();
+    expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
+    expect(within(levels).getByRole('button', { name: strings['path.how'] })).toBeInTheDocument();
   });
 
   it('a Creator share or number the API did not send drops the Creator line; nothing is guessed', () => {

@@ -3,12 +3,14 @@
  Computers             │ Your password alone will sign in to your account again. Every other
  Files                 │ session is signed out.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ Current password
- Vault                 │ ┃
-                       │
-On atlas ▾             │ 6-digit code or backup code
- Programs              │ │ ____________________________________________________________________________________________
+ Email               3 │
+ Domains               │ Current password
+ Board                 │ ┃
+ Demo                  │
+ Vault                 │ 6-digit code or backup code
+                       │ │ ____________________________________________________________________________________________
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │ 6-digit code or backup code
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                           [Cancel]  [Turn off]
+hub.example.test       │                                                                           [Cancel]  [Turn off]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -2,7 +2,7 @@
 // Telegram privacy warning, and the owner code, invite and group steps with the words each platform accepts.
 // Everything is read from the channel list the Bot pane already fetches (every 15 s); nothing here sends.
 import { Fragment, type ReactNode } from 'react';
-import { Band, Button, CHAT_SLOTS, ChatNames, CodeLine, Disclosure, Facts, Icon, RowNote, StepList, Why, useStrings, type StepListGroup, type StepListItem } from '@kit';
+import { Band, Button, CHAT_SLOTS, ChatNames, CodeLine, Disclosure, Facts, Icon, Row, RowNote, StepList, Why, useStrings, type StepListGroup, type StepListItem } from '@kit';
 import { botAddress, commandText, groupMode, mentionOnly, pairingMinutes, privacyOn, type GroupMode } from '../chatFlow';
 import type { Channel } from '../data';
 import { pageFaq } from '../faq';
@@ -19,22 +19,20 @@ export function PrivacyBand({ channel, onSteps }: { channel: Channel; steps?: fa
   const t = useStrings(strings);
   if (!privacyOn(channel)) return null;
   return (
-    <div className={s.flowWarn} data-privacy="on">
-      <Band
-        // noDetails: a note the agent attaches to the app's settings (Telegram privacy on), not a rejection: there is nothing to show.
-        tone="warn"
-        size="table"
-        actions={
-          onSteps && (
-            <Button size="sm" variant="ghost" onPress={onSteps}>
-              {t('flow.privacy.fix')}
-            </Button>
-          )
-        }
-      >
-        {t('flow.privacy.title')}
-      </Band>
-    </div>
+    <Band
+      // noDetails: a note the agent attaches to the app's settings (Telegram privacy on), not a rejection: there is nothing to show.
+      tone="warn"
+      size="table"
+      actions={
+        onSteps ? (
+          <Button size="sm" variant="ghost" onPress={onSteps}>
+            {t('flow.privacy.fix')}
+          </Button>
+        ) : undefined
+      }
+    >
+      {t('flow.privacy.title')}
+    </Band>
   );
 }
 
@@ -76,7 +74,7 @@ export function OwnerPaired({ channel }: { channel: Channel }) {
   if (name === '') return null;
   return (
     <p className={s.flowDone} role="status" /* reason: a one-line confirmation that the code was used, read once */>
-      <Icon name="check-circle" size="sm" className={s.checkIcon} />
+      <Icon name="check-circle" size="sm" tone="ok" />
       {t('flow.owner.paired', { name })}
     </p>
   );
@@ -100,10 +98,10 @@ export function InviteSteps({ channel, code }: { channel: Channel; code?: ReactN
       items: [{ id: 'use', text: <ChatNames text={channel.kind === 'telegram' && addr ? t('flow.invite.s3.telegram', { ...CHAT_SLOTS, at: addr.at }) : t('flow.invite.s3.any')} /> }],
     },
   ];
-  // Each row is one short line; what holds for the code whatever the step is a fact beside the steps.
   return (
     <>
       <StepList label={t('flow.invite.steps')} groups={groups} />
+      {/* What holds for the code whatever the step: labelled facts beside the steps. */}
       <Facts
         label={t('flow.invite.facts')}
         layout="spec"
@@ -213,7 +211,7 @@ export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettin
   // Open while the app has no group yet; afterwards one click away above the list.
   const firstGroup = !channel.chatRows.some((x) => x.kind === 'group');
   return (
-    <Disclosure title={t('flow.group.title')} defaultExpanded={firstGroup} className={s.flowBox}>
+    <Disclosure title={t('flow.group.title')} defaultExpanded={firstGroup}>
       <div className={s.formStack}>
         {block && (
           <Band
@@ -259,9 +257,9 @@ export function RequestedLine({ channel, kind, state }: { channel: Channel; kind
 export function ReadLine({ channel, kind, canRead }: { channel: Channel; kind: 'dm' | 'group'; canRead?: boolean | undefined }) {
   const t = useStrings(strings);
   return kind === 'group' && (canRead === false || (privacyOn(channel) && canRead !== true)) ? (
-    <RowNote>
-      <Icon name="eye-off" size="sm" className={s.waitIcon} />
-      {t(canRead === false ? 'chan.chat.cantRead' : 'flow.chat.privacyLine')}
-    </RowNote>
+    <Row gap={1} align="center">
+      <Icon name="eye-off" size="sm" tone="warn" />
+      <RowNote>{t(canRead === false ? 'chan.chat.cantRead' : 'flow.chat.privacyLine')}</RowNote>
+    </Row>
   ) : null;
 }

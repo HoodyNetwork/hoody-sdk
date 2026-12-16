@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  (•) From  ( ) To
  Board                 │
- Demo                  │  (•) From  ( ) To
+ Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
  Vault                 │
-                       │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
+                       │  / Search                   Kind ▾                        7 items  [↻ Refresh]  View options ▾
 On atlas ▾             │
- Programs              │  / Search                   Kind ▾                        7 items  [↻ Refresh]  View options ▾
- Schedules             │
- Scripts               │    [ ] Name                                   Size  Modified                 Kind ↑
- Logs                  │  ▌ [ ] caf� Can't act on this                       Oct 21, 2025, 6:13 AM    Folder          ⋯
- Tunnels               │    [ ] odd%dir Can't open here yet                  Oct 22, 2025, 6:13 AM    Folder          ⋯
- Notes                 │    [ ] projects                                     Oct 23, 2025, 6:13 AM    Folder          ⋯
- AI                    │    [ ] bell\x07.txt                            3 B  Oct 23, 2025, 4:13 AM    File            ⋯
- VMs                   │    [ ] hosts-link                            220 B  Oct 23, 2025, 3:13 AM    File            ⋯
-                       │    [ ] notes.txt                            1.2 KB  Oct 23, 2025, 6:13 AM    File            ⋯
-Account                │    [ ] report.pdf                           471 KB  Oct 23, 2025, 5:13 AM    File            ⋯
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │  Questions
- API                   │  ▸ How do I open a computer's files on my own device?
- Notifications      26 │  ▸ How do I mount the files on Linux without a desktop?
- Account               │  ▸ Can I mount from the command line or from my code?
-                       │  ▸ What do I need to use a computer's files from my PC?
- + Rent servers        │  ▸ How do I put a folder from my PC into a computer?
- Guide                 │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- Support               │  ▸ What happens to files I write into a storage folder?
-                       │  ▸ How much can I upload, copy or download at once?
+ Programs              │    [ ] Name                                    Size  Modified               Kind ↑
+ Schedules             │  ▌ [ ] Folder caf� · Can't act on this               Oct 21, 2025, 6:13 AM  Folder           ⋯
+ Scripts               │    [ ] Folder odd%dir · Can't open here yet          Oct 22, 2025, 6:13 AM  Folder           ⋯
+ Logs                  │    [ ] Folder projects                               Oct 23, 2025, 6:13 AM  Folder           ⋯
+ Tunnels               │    [ ] Text document bell\x07.txt               3 B  Oct 23, 2025, 4:13 AM  Text document    ⋯
+ Notes                 │    [ ] File hosts-link                        220 B  Oct 23, 2025, 3:13 AM  File             ⋯
+ AI                    │    [ ] Text document notes.txt               1.2 KB  Oct 23, 2025, 6:13 AM  Text document    ⋯
+ VMs                   │    [ ] PDF report.pdf                        482 KB  Oct 23, 2025, 5:13 AM  PDF              ⋯
                        │
                        │
+                       │  Questions
+                       │  ▸ How do I open a computer's files on my own device?
+                       │  ▸ How do I mount the files on Linux without a desktop?
+                       │  ▸ Can I mount from the command line or from my code?
+Account                │  ▸ What do I need to use a computer's files from my PC?
+ Plans & Billing       │  ▸ How do I put a folder from my PC into a computer?
+ Referrals             │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Keys and tokens       │  ▸ What happens to files I write into a storage folder?
+ API                   │  ▸ How much can I upload, copy or download at once?
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

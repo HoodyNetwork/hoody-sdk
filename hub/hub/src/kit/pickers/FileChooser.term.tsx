@@ -17,13 +17,13 @@
 // - Below the top folder the list starts with "..", the folder above (as Up and Backspace).
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type * as Web from './FileChooser';
-import { Box, Pressable, Scroll, Text, useFocusControl, type Focusable, type FocusControl, type Key } from '../../term/prim';
+import { Box, Pressable, Scroll, Text, useFocusControl, useFocusedNode, type Focusable, type FocusControl, type FocusId, type Key } from '../../term/prim';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { Tag } from '../data/Display';
 import { SearchField } from '../forms/fields';
 import { pathCrumbs } from '../forms/pathPick';
-import { formatBytes, formatRelative } from '../format';
+import { formatBinaryBytes, formatBytes, formatRelative } from '../format';
 import { Dialog } from '../overlays/Dialog';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
 import { Notice } from '../states/Band';
@@ -55,6 +55,16 @@ function Open(p: FileChooserProps) {
   // dialog's own focus scope (its layer has its own FocusRoot) is read from inside it by DialogFocus.
   const backToList = useRef(false);
   const dialogFocus = useRef<FocusControl | null>(null);
+  // The stop the scope handed the focus to while the list was waiting for its folder (the opened row was removed and
+  // nothing of the list was there to take it). It stays the list's to take back until the focus moves off it: a key
+  // that moves nothing there (↓ on a button) leaves it, a Tab away makes the focus the person's.
+  const waitedOn = useRef<FocusId | null>(null);
+  const onDialogFocus = (): void => {
+    const scope = dialogFocus.current;
+    if (scope === null) return;
+    if (backToList.current && scope.handed()) waitedOn.current = scope.current();
+    else if (scope.current() !== waitedOn.current) waitedOn.current = null;
+  };
 
   const stopOf = (key: string) => {
     let h = stops.current.get(key);
@@ -94,15 +104,33 @@ function Open(p: FileChooserProps) {
   ];
 
   const max = limits?.maxFiles;
+  // One base for every size shown: the caller's limits' own when it says they are kept in 1024s.
+  const sizeText = limits?.sizes === 'binary' ? formatBinaryBytes : formatBytes;
   const stop = at !== null && rows.some((r) => r.key === at) ? at : cursor !== null && rows.some((r) => r.key === cursor) ? cursor : rows[0]?.key;
   // Back to the list after a folder was opened from it (backToList): the row that had the focus unmounted, so nothing
   // has it; the list's stop (the file a search match selected, else the first row) takes it once rows are drawn.
+  // A folder that answers late leaves a frame with no rows: the scope hands the removed focus to a button of the
+  // dialog meanwhile (waitedOn), which nobody chose, so the list takes it back from there too. A focus the person
+  // moved while waiting is theirs and stays.
+  // A folder whose listing came back with nothing to show has no row to take it: its ".." row does (Backspace there
+  // goes up again), once that listing is in.
+  const emptied = rows.length === 0 && parentRow && here !== null && here.reading !== true;
   useEffect(() => {
-    if (!backToList.current || rows.length === 0) return;
+    if (!backToList.current || (rows.length === 0 && !emptied)) return;
     backToList.current = false;
+    const waited = waitedOn.current;
+    waitedOn.current = null;
     const scope = dialogFocus.current;
-    if (scope !== null && scope.current() === null && stop !== undefined) stops.current.get(stop)?.current?.focus();
-  }, [rows, stop]);
+    if (scope === null) return;
+    const has = scope.current();
+    if (has !== null && has !== waited) return;
+    const to = emptied ? parentStop.current : stop !== undefined ? stops.current.get(stop)?.current : null;
+    if (!to) return;
+    to.focus();
+    // The Hub put the focus there, not the person: the Enter that opened the folder, still held or pressed again as
+    // the rows arrive, must not also press the row it landed on (a search match arrives selected: that press chose it).
+    scope.arrived();
+  }, [rows, stop, emptied]);
   return (
     <Dialog
       isOpen
@@ -116,7 +144,7 @@ function Open(p: FileChooserProps) {
       busy={working}
     >
       <Box dir="column" gap={1} shrink={0}>
-        <DialogFocus into={dialogFocus} />
+        <DialogFocus into={dialogFocus} onFocus={onDialogFocus} />
         <Box dir="row" wrap gapX={2} align="center" shrink={0}>
           {many && (
             <ComputerPicker
@@ -221,7 +249,7 @@ function Open(p: FileChooserProps) {
             {rows.map((r) => {
               const current = cursor === r.key && !r.e.dir;
               const chosen = mode === 'files' && !r.e.dir && c.inTray(r);
-              const size = r.e.dir || r.e.size === null || r.e.size === undefined ? '' : formatBytes(r.e.size);
+              const size = r.e.dir || r.e.size === null || r.e.size === undefined ? '' : sizeText(r.e.size);
               const when = r.e.modified === null || r.e.modified === undefined ? '' : formatRelative(r.e.modified);
               const name = r.e.name;
               const said = [r.e.dir ? t('fc.folderRow', { name }) : name, size, when, current ? t('fc.selected') : '', chosen ? t('fc.chosen') : '', r.why ?? ''].filter(Boolean).join(', ');
@@ -281,8 +309,9 @@ const PARENT_NAME = '..';
 type T = ChooserT;
 
 /** Hands the dialog's focus scope out: the chooser's body is drawn inside the dialog's FocusRoot, its state outside. */
-function DialogFocus({ into }: { into: { current: FocusControl | null } }): null {
+function DialogFocus({ into, onFocus }: { into: { current: FocusControl | null }; /** Told each time the scope's focus is told (moved, handed on, told again). */ onFocus: () => void }): null {
   into.current = useFocusControl();
+  useFocusedNode(onFocus);
   return null;
 }
 

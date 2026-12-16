@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                    6 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ atlas · 6  Open Notes ⇗ · New note
-On atlas ▾             │  ▌   Weekly plan                            Work                     12 minutes ago          ⋯
- Programs              │      Deploy checklist                       Work                     2 hours ago             ⋯
- Schedules             │      Reading list                           Personal                 7 hours ago             ⋯
- Scripts               │      Meeting notes: storefront review       Work                     yesterday               ⋯
- Logs                  │      Trip ideas                             Personal                 4 days ago              ⋯
- Tunnels               │      Backup schedule                        Projects                 9 days ago              ⋯
+ Email               3 │  / Search                   Computer ▾                    6 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ atlas · 6  Open Notes ⇗
+ Vault                 │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
+                       │      D Deploy checklist                     Work                              2 hours ago    ⋯
+On atlas ▾             │      R Reading list                         Personal                          7 hours ago    ⋯
+ Programs              │      M Meeting notes: storefront review     Work                                yesterday    ⋯
+ Schedules             │      T Trip ideas                           Personal                           4 days ago    ⋯
+ Scripts               │      B Backup schedule                      Projects                           9 days ago    ⋯
+ Logs                  │
+ Tunnels               │    borealis Notes here is protected. Open Notes to sign in. Open Notes ⇗
 ▌Notes                 │
- AI                    │    borealis Notes here is protected. Open Notes to sign in. Open Notes ⇗
+ AI                    │    cedar This computer is stopped. Computers
  VMs                   │
-                       │    cedar This computer is stopped. Computers
-Account                │
- Plans & Billing       │    dune This computer is starting. Its notes show when it is ready. Computers
- Referrals             │
- Keys and tokens       │    ember This computer needs attention before its notes can be read. Computers
+                       │    dune This computer is starting. Its notes show when it is ready. Computers
+                       │
+                       │    ember This computer needs attention before its notes can be read. Computers
+                       │
+                       │    fjord This computer is stopped. Computers
+                       │
+Account                │    granite Only the owner of this computer can see its notes here.
+ Plans & Billing       │
+ Referrals             │    harbor ! Notes is busy. Try again in a moment. Try again
+ Keys and tokens       │
  API                   │
- Notifications      26 │    fjord This computer is stopped. Computers
+ Notifications      26 │
  Account               │
-                       │    granite Only the owner of this computer can see its notes here.
+                       │
  + Rent servers        │
- Guide                 │    harbor ! Notes is busy. Try again in a moment. Try again
- Support               │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

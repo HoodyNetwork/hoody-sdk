@@ -1,18 +1,18 @@
  New key                                                              [× Close]
- A key lets one person or program call the link.
+ One key per person or program makes access easy to revoke.
  ──────────────────────────────────────────────────────────────────────────────
  Name                                                                         █
  ┃ default                                                                    █
  Up to 32 letters, digits, spaces, dots, dashes or underscores.               █
  ─────────────────────────────────────────────────────────────────────────────█
- Access                                                                       █
- Where the key may be used from, and until when.                              █
+ Where and when can this key be used?                                         █
+ Limit by IP address or expiry date.                                          █
                                                                               █
  Allowed addresses                                                            █
  │ 203.0.113.7, 198.51.100.0/24                                               █
                                                                               █
-                                                                              █
- IPv4 addresses or ranges, one per line or separated by commas (up to 32).    █
+                                                                              ▀
+ IPv4 addresses or ranges, one per line or separated by commas (up to 32).
  Empty means any address can use it.
  [Add my IP]
 

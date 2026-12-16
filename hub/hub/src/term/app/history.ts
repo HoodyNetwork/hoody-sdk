@@ -11,6 +11,7 @@
 // whose page has left since (nobody is there to answer its question) is not.
 import { createMemoryHistory, parseHref, type HistoryState, type NavigationBlocker, type RouterHistory } from '@tanstack/history';
 
+/** Creates the in-memory route history for a terminal session. */
 export function createTermHistory(initial: string): RouterHistory {
   const inner = createMemoryHistory({ initialEntries: [initial] });
   let blockers: NavigationBlocker[] = [];

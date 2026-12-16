@@ -19,6 +19,7 @@ export { useOutcome, useCheck, usePendingToast, useOutcomeFacts, useDoneFlash } 
 const OUTCOME_MARK: Readonly<Record<OutcomeKind, string>> = { done: '✓', pending: '◷', failed: '✗', not_sent: 'i', stale: 'i' };
 const OUTCOME_COLOUR: Readonly<Record<OutcomeKind, Colour>> = { done: 'ok', pending: 'warn', failed: 'danger', not_sent: 'muted', stale: 'muted' };
 
+/** Terminal Outcome — explain the result of an attempted change. */
 export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetry, onDismiss, onStop, actions, title, detail, doneText, variant = 'line', wrap, alert, error, errorWords }) => {
   const t = useStrings(strings);
   const ts = useStrings(stateStrings);
@@ -69,6 +70,7 @@ export const Outcome: typeof Web.Outcome = ({ outcome, onCheck, checking, onRetr
   );
 };
 
+/** Terminal OutcomeSlot — reserve the form’s place for an operation result. */
 export const OutcomeSlot: typeof Web.OutcomeSlot = ({ children, doneFor = 2400, toastOnLeave = true, subject, ...line }) => {
   const o = useOutcome(line.outcome);
   const doneShown = useDoneFlash(o, doneFor);

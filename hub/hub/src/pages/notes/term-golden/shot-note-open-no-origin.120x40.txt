@@ -1,21 +1,30 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     [Use with your agent]   + New note
- Computers             │
- Files                 │  ‹ Notes  Esc
- Bots                  │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
- Board                 │  atlas · Work · Changed 12 minutes ago
- Demo                  │
- Vault                 │   ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-                       │   │ ⇗ A note is a page of the Notes program, which a terminal cannot draw. The button above │
-On atlas ▾             │   │ opens the note itself.                                                                  │
- Programs              │   │ Open the Notes list on the web: (on your Hub's web address)                             │
- Schedules             │   │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes                                    │
- Scripts               │   │ [c Copy link]                                                                           │
- Logs                  │   └─────────────────────────────────────────────────────────────────────────────────────────┘
+ ▐━┓ HOODY HUB            Notes                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Notes  Esc
+ Computers             │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
+ Files                 │  atlas · Work · Changed 12 minutes ago
+ Bots                  │
+ Email               3 │   ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+ Domains               │   │ ⇗ A note is a page of the Notes program, which a terminal cannot draw. The button above │
+ Board                 │   │ opens the note itself.                                                                  │
+ Demo                  │   │ Open the Notes list on the web: (on your Hub's web address)                             │
+ Vault                 │   │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes                                    │
+                       │   │ [c Copy link]                                                                           │
+On atlas ▾             │   └─────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
  Tunnels               │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +36,5 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

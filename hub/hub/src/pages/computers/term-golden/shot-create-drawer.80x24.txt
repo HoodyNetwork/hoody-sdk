@@ -1,5 +1,5 @@
  Get a computer                                                       [× Close]
- Everything is filled in for you. Change what you like, then get it.
+ It's ready to go. Press Get computer, or make it yours first.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
@@ -7,18 +7,18 @@
  │                                    │ │     pick.                          │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ── Computer ─────────────────────────────────────────────────────────────────█
-                                                                              █
- Name                            │ noble-sage-raven   [Suggest another name]  █
- Suggested for you. Keep it or                                                █
- type your own.
-
- Server                          │ SG n12 · Singapore ▾
- Computers on a server share
- its cores, memory and disk.
-
- Project                         │ █ Home base ▾
- Groups computers. Its people    [+ New project in this realm]
- and access rules apply to this
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ You get                                                                   │▀
+ │ Debian 13                                                                 │
+ │ P                                                                       █ │
+ │ plucky-ruby-cobra                                                         │
+ │ SG A new computer on n12, Singapore.                                      │
+ │ dedicated cores 16                                                        │
+ │ RAM 64 GB                                                                 │
+ │ disk 1 TB                                                                 │
+ │ The server's size. Your computers on it share its cores, memory and disk. │
+ │ Comes with Terminal Desktop Files Browser AI agent                        │
+ │ Programs with their own links Developer tools Hoody AI                    │
+ │ Project █ Home base  Realm █   Personal                                   │
  ──────────────────────────────────────────────────────────────────────────────
                                                         [Cancel]  Get computer

@@ -95,6 +95,31 @@ describe('the Verdict state plate', () => {
   });
 });
 
+describe('the feature plate (--hx-feature-*)', () => {
+  const FEATURE_TEXT = ['--hx-feature-ink', '--hx-feature-muted', '--hx-feature-next', '--hx-feature-accent', '--hx-feature-warn', '--hx-feature-danger', '--hx-feature-good'];
+
+  it.each(themes)('%s: every text tint reaches 4.5:1 on the plate', (_, theme) => {
+    for (const t of FEATURE_TEXT) expect(on(theme, t, '--hx-feature-bg'), t).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('light: a white plate whose edge reaches 3:1 on the plate and on every ground it sits on', () => {
+    expect(colour(light, '--hx-feature-bg')).toEqual([255, 255, 255, 1]);
+    for (const e of ['--hx-feature-edge', '--hx-feature-frame', '--hx-feature-tile-edge']) {
+      for (const g of ['--hx-feature-bg', '--hx-bg', '--hx-card', '--hx-raised', '--hx-fill']) expect(on(light, e, g), `${e} on ${g}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(on(light, '--hx-feature-control-line', '--hx-feature-bg')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('dark: the ink plate it always was (the --hx-verdict-* values), the frame its own colour', () => {
+    for (const s of ['bg', 'ink', 'muted', 'next', 'edge', 'seg', 'warn', 'danger', 'good', 'hatch']) {
+      expect(colour(dark, `--hx-feature-${s}`), s).toEqual(colour(dark, `--hx-verdict-${s}`));
+    }
+    expect(colour(dark, '--hx-feature-frame')).toEqual(colour(dark, '--hx-verdict-bg'));
+    expect(colour(dark, '--hx-feature-tile-edge')).toEqual(colour(dark, '--hx-panel-line'));
+    expect(resolve(dark, 'var(--sh-feature-top)')).toBe('0 0 #0000');
+  });
+});
+
 describe('Track nodes', () => {
   const track = readFileSync(join(import.meta.dirname, 'data/Track.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (sel: string) => {

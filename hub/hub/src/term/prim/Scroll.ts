@@ -15,6 +15,7 @@ export interface ScrollProps extends Omit<BoxProps, 'boxRef' | 'wrap' | 'clip'> 
   followFocus?: boolean;
 }
 
+/** Hosts content that can scroll within a terminal viewport. */
 export function Scroll(p: ScrollProps): ReactElement {
   const { flexDirection, gap, paddingX, paddingY, ...outer } = layoutOf(p) as Record<string, unknown>;
   const sized = p.height !== undefined || (p.grow ?? 0) > 0 || p.basis !== undefined;

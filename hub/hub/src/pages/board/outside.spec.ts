@@ -93,4 +93,5 @@ test('the start answer is lost: nothing is sent again, the notice says so and th
   await fromAtlas(page, 'browserStartPending');
   await expect(page.getByText(/atlas's browser did not answer while starting: example\.org may not have opened/)).toBeVisible();
   await expect(browserTile(page)).toBeAttached();
+  await expect(browserTile(page)).toHaveAttribute('src', /[?&]start=false(?:&|$)/);
 });

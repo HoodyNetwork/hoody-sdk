@@ -15,6 +15,7 @@ import strings from './cells.strings.en.json';
 export { progressFit, progressWords, checkAgainAction } from './cells.pure';
 export type { Progress, CheckAgainOptions, ProgressCellProps, CellLinesProps, MarkCellProps } from './cells';
 
+/** Terminal ProgressCell — display progress and its accompanying text inside a row. */
 export const ProgressCell: typeof Web.ProgressCell = ({ name, ...p }) => {
   const t = useStrings(strings);
   const text = progressWords(p);
@@ -49,18 +50,22 @@ export const CellLines: typeof Web.CellLines = ({ children, tip }) => {
   );
 };
 
-/** The mark gutter: two cells (a one-cell glyph and a space) on every row, empty or not, so texts start in one column.
+/** The mark gutter: two cells (a one-cell glyph and a space) on every row, empty or not, so texts start in one column
+ *  (none with gutter={false} and no mark).
  *  The text is cut at its end with one "…" (ClipText); `after` (a Tag) gives way whole before that. */
-export const MarkCell: typeof Web.MarkCell = ({ mark, children, after }) => {
+export const MarkCell: typeof Web.MarkCell = ({ mark, children, after, keepAfter, gutter = true, weight }) => {
   // In a list row the text box tells the row where the name starts (its meta line goes right under it).
   const nameStart = useNameStart();
   return (
   <Box dir="row" shrink={1} minWidth={0}>
-    <Box dir="row" width={2} shrink={0}>{mark || null}</Box>
+    {gutter || mark ? <Box dir="row" width={2} shrink={0}>{mark || null}</Box> : null}
     <Box dir="row" shrink={1} minWidth={0} boxRef={nameStart ?? undefined}>
-      {typeof children === 'string' || typeof children === 'number' ? <ClipText text={String(children)} grow={false} /> : children}
+      {typeof children === 'string' || typeof children === 'number'
+        ? <ClipText text={String(children)} grow={false} {...(weight === 'strong' ? { bold: true, colour: 'ink' as const } : weight === 'quiet' ? { colour: 'muted' as const } : {})} />
+        : children}
     </Box>
-    {after ? <GiveWay>{after}</GiveWay> : null}
+    {/* keepAfter: a count that is part of what the cell says stays whole after the cut text (as on the web). */}
+    {after ? (keepAfter ? <Box dir="row" shrink={0}><Text>{'  '}</Text>{after}</Box> : <GiveWay>{after}</GiveWay>) : null}
   </Box>
   );
 };
@@ -93,6 +98,7 @@ function GiveWay({ children }: { children: ReactNode }) {
   );
 }
 
+/** Terminal UnknownCell — explain an unavailable reading within a row. */
 export const UnknownCell: typeof Web.UnknownCell = () => {
   const t = useStrings(strings);
   return <StatusPill tone="warn">{t('unknown')}</StatusPill>;

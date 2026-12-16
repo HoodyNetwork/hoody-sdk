@@ -34,7 +34,7 @@
 //     createdAt). A missing or non-string status is 'unknown', never 'stopped'. realm_ids absent or not a list of realm
 //     ids is 'unknown'; [] is proven none. A realm's name and colour come from core's realm list when it holds the
 //     realm, else its short id and the default colour (the realm list itself may still be loading: null). createdAt
-//     is kept only for an ISO 8601 date-time whose calendar fields are real (2026-02-30 is absent, never March 2).
+//     is kept only for a valid ISO 8601 date-time. Invalid calendar fields never roll into the next month.
 //     Field names are the published ones: the image is computer_image (read by imageWords; there is no `image` on
 //     the wire) and the project is project_alias (null when the project is outside the realm: absent here).
 //   - imageWords(raw): an image name as people read it. A known distribution (debian, ubuntu, alpine, fedora, rocky,

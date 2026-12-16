@@ -1,10 +1,12 @@
-.trigger {
+/* Styles the top bar triggers, menus and phone context sheet. */
+.trigger,
+.phoneChip {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  min-width: 0;
-  height: 100%;
-  padding: 0 var(--sp-2) 0 var(--sp-3);
+  min-inline-size: 0;
+  block-size: 100%;
+  padding-inline: var(--sp-3) var(--sp-2);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -24,29 +26,37 @@
 }
 
 .computerName {
-  max-width: 200px;
+  font: var(--t-body-strong);
+  max-width: 260px;
 }
 
+/* The sidebar and top bar both reveal unbroken names in a tooltip. */
+[data-hub-computer-tip] {
+  max-inline-size: min(100ch, 90vi);
+  overflow-wrap: anywhere;
+}
+
+/* Shared by the account menu, context sheet and command palette. */
 .menuHead {
-  padding: var(--sp-2) var(--sp-2) var(--sp-1);
-  color: var(--hx-faint);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
 }
 
 .accountPop {
-  width: 280px;
+  inline-size: var(--popover-w);
 }
 
 .accountName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .trigger[data-hovered],
-.trigger[data-pressed] {
+.trigger[data-pressed],
+.trigger[aria-expanded="true"] {
   background: var(--hx-hover);
 }
 
@@ -80,26 +90,46 @@
   background: var(--rc, var(--hx-line-strong));
 }
 
+/* The computer's flag: the kit CountryFlag (its size), --gap-dot from the name beside it (the kit's flag-to-text gap,
+   as CountryFlag with text and the en space of flagged labels). Its margin closes the row's own gap to that: trigger,
+   phone chip, menu row and sheet row all space their children by --sp-2 here; the narrow bars' --sp-1 below. */
 .flag {
+  display: inline-flex;
   flex: none;
-  font-size: var(--fs-lg);
-  line-height: 1;
+  margin-inline-end: calc(var(--gap-dot) - var(--sp-2));
 }
 
 .live {
   flex: none;
-  width: 6px;
-  height: 6px;
+  inline-size: var(--gap-dot);
+  block-size: var(--gap-dot);
   border-radius: var(--r-round);
-  background: var(--hx-line-strong);
+  background: var(--hx-muted);
 }
 
 .liveOn {
   background: var(--hx-ok);
 }
 
+/* The phone shares the bar with the avatar and resources, so its chip keeps the state dot. */
+@container topbar (width >= 960px) {
+  .stateText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-inline-size: 16ch;
+  }
+}
+
+@container topbar (width < 960px) {
+  .stateText {
+    display: none;
+  }
+}
+
 .popover {
-  min-width: 240px;
+  min-inline-size: min(var(--popover-w-sm), calc(100vw - var(--sp-8)));
+  max-inline-size: min(var(--popover-w-lg), calc(100vw - var(--sp-8)));
+  overscroll-behavior: contain;
   max-height: 420px;
   overflow: auto;
   border: var(--bw) solid var(--pop-line);
@@ -118,7 +148,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 34px;
+  min-block-size: max(var(--pop-row-h), var(--touch-min));
   padding: var(--pad-menu) var(--pad-row-x);
   border-radius: var(--r-1);
   color: var(--hx-ink);
@@ -131,21 +161,54 @@
   background: var(--pop-hover);
 }
 
+.item[data-selected],
+.sheetCurrent {
+  position: relative;
+  background: var(--hx-selected);
+  font-weight: var(--fw-semibold);
+}
+
+.item[data-selected]::before,
+.sheetCurrent::before {
+  position: absolute;
+  inset-block: var(--sp-1);
+  inset-inline-start: 0;
+  inline-size: var(--section-bar-w);
+  background: var(--hx-selected-bar);
+  content: '';
+}
+
+.item[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
 .item[data-disabled] {
   color: var(--hx-faint);
   cursor: default;
 }
 
 .itemText {
+  overflow-wrap: anywhere;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
 }
 
-.itemSub {
+.itemSub,
+.running {
+  overflow-wrap: anywhere;
   color: var(--hx-muted);
-  font-size: var(--fs-xs);
+  font: var(--t-small);
+}
+
+.running {
+  max-inline-size: 36%;
+  text-align: end;
+}
+
+.running:last-child {
+  margin-inline-end: calc(var(--icon-sm) + var(--sp-2));
 }
 
 /* New realm while the account's Realm limit is reached: off but still reachable (the kit's one disabled recipe), its
@@ -178,7 +241,7 @@
 .capSlot {
   position: sticky;
   inset-block-end: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
   block-size: 0;
 }
 
@@ -189,7 +252,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  min-block-size: 34px;
+  min-block-size: max(var(--pop-row-h), var(--touch-min));
   color: var(--hx-muted);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
@@ -241,10 +304,14 @@
 }
 
 .avatarBtn {
-  display: grid;
-  place-items: center;
-  width: calc(var(--ctl-h) + var(--sp-1)); /* 36 x 32 in the bar (44 + 4 x 44 on a coarse pointer) */
-  height: var(--ctl-h);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: var(--hit-narrow);
+  block-size: var(--ctl-h);
+  color: var(--hx-ink);
   padding: 0;
   border: 0;
   border-radius: var(--r-1);
@@ -268,7 +335,7 @@
   height: var(--sp-6);
   background: var(--hx-ink);
   color: var(--hx-on-ink);
-  font-family: var(--font-head);
+  font-family: var(--font-text);
   font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
 }
@@ -283,12 +350,25 @@
 
 /* The same head as the menu's first item, a link to Account: name over email, the name in the label's weight. */
 .accountHeadItem {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--sp-half);
+  display: grid;
+  gap: var(--sp-half) var(--sp-2);
+  padding-block: calc(1.5 * var(--pad-row-y));
+  background: var(--hx-table-head-bg);
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.accountHeadItem .avatar {
+  grid-row: 1 / span 2;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+}
+
+.accountHeadItem .itemSub {
+  grid-column: 2 / -1;
 }
 
 .accountHeadItem .accountName {
+  font: var(--t-group);
   font-weight: var(--fw-bold);
 }
 
@@ -298,9 +378,13 @@
   }
 }
 
-/* Phone: the two parts give way to one context chip (PhoneContext). */
+/* Phones and narrow bars beside a wide sidebar share the same context chip. */
 .phoneChip {
   display: none;
+}
+
+.phoneChip[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
 }
 
 @media (width < 768px) {
@@ -311,27 +395,10 @@
 
   .phoneChip {
     display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    min-width: 0;
-    height: 100%; /* The bar's context zone, its compact height (44 on a coarse pointer) */
-    padding: 0 var(--sp-2) 0 var(--sp-3);
-    border: var(--bw) solid var(--hx-line-strong);
-    border-radius: var(--r-1);
-    background: var(--hx-card);
-    color: var(--hx-ink);
-    font-size: var(--fs-md);
-    font-weight: var(--fw-medium);
-    cursor: pointer;
-    outline: none;
-  }
-
-  .phoneChip[data-focus-visible] {
-    box-shadow: var(--focus-ring);
   }
 
   .computerName {
-    max-width: 140px;
+    max-inline-size: 140px;
   }
 }
 
@@ -361,7 +428,9 @@
   flex: none;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--drawer-head-h);
+  min-block-size: var(--drawer-head-h);
+  padding-block: env(safe-area-inset-top, 0) 0;
+  background: var(--bar-bg);
   padding-inline: var(--sp-2) var(--sp-4);
   border-block-end: var(--bw) solid var(--hx-line);
 }
@@ -374,7 +443,8 @@
 .sheetBody {
   flex: 1;
   min-height: 0;
-  padding: var(--sp-2) var(--sp-2) var(--sp-6);
+  padding: var(--sp-2) var(--sp-3) var(--sp-6);
+  overscroll-behavior: contain;
   overflow: auto;
 }
 
@@ -389,8 +459,8 @@
   align-items: center;
   gap: var(--sp-2);
   width: 100%;
-  min-height: 44px;
-  padding: 0 var(--sp-3);
+  min-height: var(--hit-narrow);
+  padding: var(--sp-2) var(--sp-3);
   border: 0;
   border-radius: var(--r-1);
   background: transparent;
@@ -409,11 +479,6 @@
   box-shadow: var(--focus-ring-inset);
 }
 
-.sheetCurrent {
-  background: var(--hx-selected);
-  font-weight: var(--fw-semibold);
-}
-
 /* The sheet's footer sits below the scrolling body, in MenuFooter's look; its two links share the row and
  * wrap when narrow. */
 .sheetFoot {
@@ -421,10 +486,13 @@
   flex: none;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
+  padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));
 }
 
 .sheetFoot .sheetItem {
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-card);
+  font-weight: var(--fw-semibold);
   flex: 1 1 10rem;
   width: auto;
 }
@@ -434,9 +502,48 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 44px;
+  min-height: var(--hit-narrow);
   padding: 0 var(--sp-3);
-  color: var(--hx-faint);
-  font-size: var(--fs-md);
 }
 
+/* Keep the realm legible when a long computer name shares the bar with search. */
+@container topbar (width >= 1150px) {
+  .realmPart {
+    flex-shrink: 0;
+  }
+}
+
+@container topbar (width < 840px) {
+  .trigger {
+    gap: var(--sp-1);
+    padding-inline: var(--sp-2);
+  }
+
+  .trigger .flag {
+    margin-inline-end: calc(var(--gap-dot) - var(--sp-1));
+  }
+}
+
+/* A manually widened sidebar can leave less space than a tablet's default rail. */
+@container topbar (width < 650px) {
+  .realmPart,
+  .computerPart {
+    display: none;
+  }
+
+  .phoneChip {
+    display: inline-flex;
+    gap: var(--sp-1);
+    padding-inline: var(--sp-1);
+  }
+
+  .phoneChip .flag {
+    margin-inline-end: calc(var(--gap-dot) - var(--sp-1));
+  }
+}
+
+@container topbar (width < 360px) {
+  .phoneChip .flag {
+    display: none;
+  }
+}

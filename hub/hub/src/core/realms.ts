@@ -56,6 +56,7 @@ function onChange(l: () => void): () => void {
   return () => { a(); b(); };
 }
 
+/** Follows the realms available to the displayed account. */
 export function useRealms(): RealmsView {
   return useSyncExternalStore(onChange, realmsView, realmsView);
 }

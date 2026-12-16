@@ -190,5 +190,9 @@
   "act.connect": "Hubungkan",
   "btn.browse": "Telusuri (920)",
   "browse.title": "Dialog penelusuran",
-  "browse.body": "Popover terlebar: bilah jenis di samping dua kolom ubin (Tambah program di Board). Lebarnya 920 px dan tidak pernah melebihi layar. Di ponsel, tampil sebagai panel."
+  "browse.body": "Popover terlebar: bilah jenis di samping dua kolom ubin (Tambah program di Board). Lebarnya 920 px dan tidak pernah melebihi layar. Di ponsel, tampil sebagai panel.",
+  "btn.pinned": "Pilih ranah",
+  "pinned.title": "Pilih ranah",
+  "pinned.list": "Ranah",
+  "pinned.chosen": "{{name}} dipilih."
 }

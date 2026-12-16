@@ -1,8 +1,9 @@
+// Code, identifiers and placeholders protect the exact text sent to the clipboard.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CodeBlock, CopyButton, IdChip, codeLineText, maskId, type CodeLine } from './Ids';
+import { Code, CodeBlock, CodeLine, CopyButton, IdChip, codeLineText, maskId } from './Ids';
 
 // Read as text (a CSS module import gives class names, not the rules).
 const idsCss = readFileSync(path.join(import.meta.dirname, 'Ids.module.css'), 'utf8');
@@ -56,6 +57,14 @@ describe('CodeBlock with lines', () => {
     expect(written).toEqual(['hoody login', 'curl -fsSL https://hoody.com/install.sh | sh\nhoody login']);
   });
 
+  it('copies the exact text child and leaves a read-only reference without a button', async () => {
+    render(<><Code>abc…def</Code><CodeLine copyLabel="Copy path">/logs</CodeLine></>);
+    expect(screen.getByText('abc…def')).toHaveAttribute('translate', 'no');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await press('Copy path');
+    expect(written).toEqual(['/logs']);
+  });
+
   it('a placeholder line shows a token, refuses Copy with the reason, and blocks Copy all', async () => {
     const withGap = [...lines, { caption: 'Open the agent', code: ['hoody agent ', { placeholder: 'computer' }] as const }];
     render(<CodeBlock lang="plain" label="CLI" lines={withGap} placeholderReason="Pick a computer first" />);
@@ -64,7 +73,8 @@ describe('CodeBlock with lines', () => {
     expect(refused).toHaveAttribute('aria-disabled', 'true');
     expect(refused).toHaveAccessibleDescription('Pick a computer first');
     await press('Copy Open the agent');
-    await press('Copy all');
+    expect(screen.queryByRole('button', { name: 'Copy all' })).toBeNull();
+    expect(screen.getByText('Pick a computer first', { selector: '[class*="copyHint"]' })).toBeVisible();
     expect(written).toEqual([]);
     await press('Copy Install');
     expect(written).toEqual(['curl -fsSL https://hoody.com/install.sh | sh']);
@@ -73,9 +83,10 @@ describe('CodeBlock with lines', () => {
   it('a line can show one text and copy another (masked id shown, full command copied)', async () => {
     render(<CodeBlock lang="plain" label="CLI" lines={[{ caption: 'Open', code: 'hoody open 0a1b…a4b5', copy: 'hoody open 0a1b2c3d4e5f60718293a4b5' }]} />);
     expect(screen.queryByText(/0a1b2c3d/)).toBeNull();
+    expect(screen.getByText('CLI')).toBeVisible();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     await press('Copy Open');
-    await press('Copy all');
-    expect(written).toEqual(['hoody open 0a1b2c3d4e5f60718293a4b5', 'hoody open 0a1b2c3d4e5f60718293a4b5']);
+    expect(written).toEqual(['hoody open 0a1b2c3d4e5f60718293a4b5']);
   });
 
   it('codeLineText joins text parts and is undefined while a placeholder remains', () => {
@@ -89,9 +100,9 @@ describe('CodeBlock with lines', () => {
     const code = screen.getByText(long);
     expect(code).toHaveClass('wrap');
     expect(code.closest('[tabindex]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy all' })).toBeNull();
     await press('Copy Use it with Claude Code');
-    await press('Copy all');
-    expect(written).toEqual([long, long]);
+    expect(written).toEqual([long]);
   });
 
   it('wrap={false} keeps a step line on one line in a keyboard-scrollable region', () => {
@@ -113,13 +124,13 @@ describe('CodeBlock with lines', () => {
     expect(wrapped.container.querySelector('pre')).not.toHaveAttribute('tabindex');
   });
 
-  it('a placeholder is a neutral chip (hairline, raised surface), never the accent', () => {
+  it('marks placeholders inline with delimiters and no extra box or spaces', () => {
     const rule = /\.placeholder\s*\{([^}]*)\}/.exec(idsCss)?.[1] ?? '';
-    expect(rule).toMatch(/border:[^;]*solid var\(--hx-line-2\)/);
-    expect(rule).toMatch(/background:\s*var\(--hx-raised\)/);
-    // Tight to the text around it, so an address reads as one word ("https://bot.hoody.bot").
-    expect(rule).toMatch(/padding-inline:\s*var\(--sp-half\)/);
-    expect(rule).not.toMatch(/--hx-acc/);
+    expect(rule).not.toMatch(/border|background|padding|--hx-acc/);
+    expect(rule).toContain('font-style: italic');
+    expect(rule).toContain('var(--hx-code-purple)');
+    expect(idsCss).toMatch(/\.placeholder::before\s*\{\s*content: "<"/);
+    expect(idsCss).toMatch(/\.placeholder::after\s*\{\s*content: ">"/);
   });
 
   it('a scrolling block is a named region: the block label, else "Code"', () => {
@@ -210,7 +221,8 @@ describe('CodeBlock colour across a placeholder, and per line (Guide SDK door)',
   it('a line in terminal output shows and copies without its escapes, as a whole block does', async () => {
     render(<CodeBlock lang="plain" lines={[{ code: '\u001b[31mred\u001b[0m', lang: 'ansi' }]} />); // reason: the per-line ansi case under test
     expect(only().textContent).toBe('red');
-    await press('Copy all');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await press('Copy this line');
     expect(written).toEqual(['red']);
   });
 

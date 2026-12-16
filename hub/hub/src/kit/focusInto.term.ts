@@ -8,18 +8,24 @@ import { useFocusControl, type FocusControl } from '@term/kit';
 
 type Node = NonNullable<Parameters<FocusControl['focusFirst']>[0]>;
 const TRIES = [0, 30, 120, 300];
+/** What the box is in a terminal, as far as this module reads it: something that gives its engine node (a compat
+ *  element, the terminal's stand-in for a DOM element). Anything else has no box to look into. */
+interface HasNode { __node(): Node | null }
+const hasNode = (x: unknown): HasNode | null =>
+  typeof x === 'object' && x !== null && typeof (x as { __node?: unknown }).__node === 'function' ? (x as HasNode) : null;
 
+/** Terminal useFocusInto — move focus into a newly available region. */
 export const useFocusInto: typeof Web.useFocusInto = () => {
   const focus = useFocusControl();
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   return useCallback((box) => {
-    const el = box as unknown as { __node?: () => Node | null } | null;
-    if (!el || typeof el.__node !== 'function') return;
+    const el = hasNode(box);
+    if (!el) return;
     const go = (n: number): void => {
       setTimeout(() => {
         if (!alive.current) return;
-        const node = el.__node!();
+        const node = el.__node();
         if (node && focus.focusFirst(node, 'asked')) return;
         if (n + 1 < TRIES.length) go(n + 1);
       }, TRIES[n]);

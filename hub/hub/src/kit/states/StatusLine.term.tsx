@@ -9,6 +9,7 @@ export type { StatusLineProps } from './StatusLine';
 
 const nothing = (c: ReactNode): boolean => c === null || c === undefined || c === false || c === '' || (Array.isArray(c) && c.every(nothing));
 
+/** Terminal StatusLine — pair a status with its supporting explanation. */
 export const StatusLine: typeof Web.StatusLine = ({ children }) => (
   <Box dir="column" shrink={0} minHeight={1} sem={{ role: 'status' }}>
     {nothing(children) ? null : <Inline colour="muted">{children}</Inline>}

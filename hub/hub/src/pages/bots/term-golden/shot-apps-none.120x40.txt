@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps   Work 2 open
-                       │  ───────────────────────────━━━━━━━━━━━───────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │    ── Chat apps ────────────────────────────────────────────────────────────────────────   ─
- Schedules             │    Let people talk to this Bot from the chat apps they already use.
- Scripts               │    · No chat apps yet
- Logs                  │      Connect one to answer people where they already
- Tunnels               │      chat.
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps   Link and keys
+ Domains               │  ───────────────────────━━━━━━━━━━━───────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    ── Chat apps ────────────────────────────────────────────────────────────────────────   ─
+ Vault                 │    Let people talk to this Bot from the chat apps they already use.
+                       │    · No chat apps yet
+On atlas ▾             │      Connect one to answer people where they already
+ Programs              │      chat.
+ Schedules             │
+ Scripts               │      Telegram  Slack  Discord
+ Logs                  │       + Add a chat app
+ Tunnels               │
  Notes                 │
- AI                    │      Telegram  Slack  Discord
- VMs                   │       + Add a chat app
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

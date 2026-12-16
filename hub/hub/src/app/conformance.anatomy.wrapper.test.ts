@@ -200,7 +200,7 @@ describe('composites pass where the kit declares them (slots.ts narrow types)', 
     expect(hits(table('cardRender', '() => <CutFrame />'))).toEqual([]);
     expect(hits(table('renderExpanded', '() => <AddressField />'))).toEqual([]);
     expect(hits(table('renderExpanded', '() => <CutFrame />'))).toEqual(['DataTable.renderExpanded: <CutFrame> in a expanded slot']);
-    expect(hits(table('toolbarNote', '<SegmentedControl />'))).toEqual(['DataTable.toolbarNote: <SegmentedControl> in a text slot']);
+    expect(hits(table('toolbarNote', '<SegmentedControl />'))).toEqual(['DataTable.toolbarNote: <SegmentedControl> in a toolbar-note slot']);
     expect(hits(page('', 'body', '<RowNote />'))).toEqual(['EmptyState.body: <RowNote> in a text slot']);
     // a column cell reads the registry's cell type (text + RowNote); a header stays text
     const cols = (cell: string, header = '<IdChip />') => `const cols = [{ id: 'a', header: () => ${header}, cell: () => ${cell} }];\nexport function View() { return <DataTable columns={cols} />; }\n`;

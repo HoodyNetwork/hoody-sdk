@@ -257,11 +257,11 @@ describe("the pane bar's More menu", () => {
   const menu = async (path: string, state?: string) => {
     await renderPage(page, { path: at(path), ...(state ? { state } : {}) });
     const pane = await screen.findByRole('region', { name: fs['pane.a'] });
-    // The folder is listed once Upload is offered (on, or off with a reason in a read-only session).
-    await within(pane).findByRole('button', { name: us['action.upload'] }, { timeout: 8000 });
-    await waitFor(() => expect(within(pane).getByRole('button', { name: fs['action.more'] })).toBeEnabled());
+    // The folder is listed once More is offered in the folder bar (Upload is hidden in read-only sessions).
+    const more = await within(pane).findByRole('button', { name: fs['action.more'] }, { timeout: 8000 });
+    await waitFor(() => expect(more).toBeEnabled());
     expect(within(pane).queryByRole('button', { name: ls.action })).toBeNull();
-    await userEvent.click(within(pane).getByRole('button', { name: fs['action.more'] }));
+    await userEvent.click(more);
     return screen.findByRole('menu');
   };
   const before = (a: HTMLElement, b: HTMLElement) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -33,16 +33,20 @@ export const CategoryWord: typeof Web.CategoryWord = ({ category }) => {
   return <Text colour="muted">{t(categoryKey(category))}</Text>;
 };
 
+export const TicketUnread: typeof Web.TicketUnread = ({ unread }) => (unread ? <Text colour="ink">•</Text> : null);
+
+export const statusLineText: typeof Web.statusLineText = (t, ticket) => {
+  const w = statusWord(ticket);
+  return w === 'waitingYou'
+    ? t('thread.waitingYou')
+    : w === 'waitingSupport'
+      ? t('thread.waitingSupport')
+      : w === 'closed'
+        ? t('thread.closed', { date: ticket.closedAt ? formatDate(ticket.closedAt) : '' })
+        : t('thread.closedForGood');
+};
+
 export const StatusLine: typeof Web.StatusLine = ({ ticket }) => {
   const t = useStrings(strings);
-  const w = statusWord(ticket);
-  const text =
-    w === 'waitingYou'
-      ? t('thread.waitingYou')
-      : w === 'waitingSupport'
-        ? t('thread.waitingSupport')
-        : w === 'closed'
-          ? t('thread.closed', { date: ticket.closedAt ? formatDate(ticket.closedAt) : '' })
-          : t('thread.closedForGood');
-  return <Text colour="muted">{text}</Text>;
+  return <Text colour="muted">{statusLineText(t, ticket)}</Text>;
 };

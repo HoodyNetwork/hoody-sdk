@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Use another exit                                                                     [× Close]
 ▌Computers             │ Everything sent through atlas's proxy then leaves from that exit: for
  Files                 │ scraping, checking a site from another region, or one fixed IP.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ Leave from
- Vault                 │ ( ) atlas's own address (now) (unavailable)
-                       │     Sites see the address of atlas's server. Nothing to set up.
-On atlas ▾             │ ( ) Another computer of yours
- Programs              │     Traffic goes through that computer's proxy and leaves from its current exit. With no exit
- Schedules             │     or VPN of its own, that is its server's address: pick one on another server for a
- Scripts               │     different IP.
- Logs                  │ (•) Your own proxy
- Tunnels               │     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.
- Notes                 │     Type
- AI                    │     │ SOCKS5, names resolved by the proxy (socks5h) ▾
- VMs                   │     Proxy host * (required)
-                       │     │ ________________________________________________________________________________________
-Account                │     A host name or an IPv4 address.
- Plans & Billing       │     ! Set access rules on atlas's proxy first. Its address is the only key to it, so without
- Referrals             │       rules anyone who has the address can send traffic through your exit. If the proxy you
- Keys and tokens       │       enter cannot be reached, atlas refuses requests (502) rather than sending them from its
- API                   │       own address.
- Notifications      26 │     Port * (required)
- Account               │     │ ________________________________________________________________________________________
-                       │     User name (optional)
- + Rent servers        │     │ ________________________________________________________________________________________
- Guide                 │     Password (optional)
- Support               │     │ ______________ [Show what you typed]
-                       │     Sent once to atlas; the Hub never keeps it or shows it again.
-                       │ ( ) Block internet access
-                       │     Blocks new outgoing connections. The computer stays reachable and the exit chosen here is
-                       │     kept.
-                       │
-                       │ ▸ What is blocked?
-                       │
+ Email               3 │                                                                                              █
+ Domains               │ ( ) atlas's own address (unavailable)                                                        █
+ Board                 │     now · Sites see the address of atlas's server. Nothing to set up.                        █
+ Demo                  │ ( ) Another computer of yours                                                                █
+ Vault                 │     Traffic goes through that computer's proxy and leaves from its current exit. With no exit█
+                       │     or VPN of its own, that is its server's address: pick one on another server for a        █
+On atlas ▾             │     different IP.                                                                            █
+ Programs              │ (•) Your own proxy                                                                           █
+ Schedules             │     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.                       █
+ Scripts               │     Type                                                                                     █
+ Logs                  │     │ SOCKS5, names resolved by the proxy (socks5h) ▾                                        █
+ Tunnels               │                                                                                              █
+ Notes                 │     Proxy host * (required)                                                                  █
+ AI                    │     │ _______________________________________________________________________________________█
+ VMs                   │     A host name or an IPv4 address.                                                          █
+                       │     Set access rules on atlas's proxy first. Its address is the only key to it, so without   █
+                       │     rules anyone who has the address can send traffic through your exit. If the proxy you    █
+                       │     enter cannot be reached, atlas refuses requests (502) rather than sending them from its  █
+                       │     own address.                                                                             █
+                       │                                                                                              █
+                       │     Port * (required)                                                                        █
+Account                │     │ _______________________________________________________________________________________█
+ Plans & Billing       │                                                                                              █
+ Referrals             │     User name (optional)                                                                     █
+ Keys and tokens       │     │ _______________________________________________________________________________________█
+ API                   │                                                                                              █
+ Notifications      26 │     Password (optional)                                                                      █
+ Account               │     │ ______________ [Show what you typed]                                                   █
+                       │     Sent once to atlas; the Hub never keeps it or shows it again.                            █
+ + Rent servers        │ ( ) Block internet access                                                                    █
+ Guide                 │     Blocks new outgoing connections. The computer stays reachable and the exit chosen here is
+ Support             2 │     kept.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Enter the proxy host and the port to use this exit.                   [Cancel]  Use this exit
+hub.example.test       │ Enter the proxy host and the port to use this exit.                   [Cancel]  Use this exit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

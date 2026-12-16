@@ -129,5 +129,6 @@
   "held.elsewhere": "別のタブまたはページから送信されたため、追跡を停止できるのは送信元だけです。",
   "held.inFlight": "まだ応答を待っています。",
   "rule.met": "完了",
-  "rule.unmet": "未完了"
+  "rule.unmet": "未完了",
+  "mark.unread": "未読"
 }

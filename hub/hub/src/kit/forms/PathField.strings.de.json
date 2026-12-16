@@ -8,5 +8,6 @@
   "path.noMatch": "Kein Treffer.",
   "path.hidden": "Gib einen Punkt ein, um versteckte Einträge anzuzeigen.",
   "path.inside": "Die Pfade liegen in {{root}}.",
-  "path.outside": "Es werden nur Pfade in {{root}} angezeigt."
+  "path.outside": "Es werden nur Pfade in {{root}} angezeigt.",
+  "path.typeSlash": "Beginne mit /, um die Ordner zu sehen, oder drücke „Durchsuchen“."
 }

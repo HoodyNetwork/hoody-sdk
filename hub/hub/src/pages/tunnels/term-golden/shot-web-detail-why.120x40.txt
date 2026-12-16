@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
+ ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Tunnels  Esc
+ Computers             │  Web address :3000  ● Connected                                                            [⋯]
+ Files                 │
+ Bots                  │
+ Email               3 │  Web address                                                          [Access settings] [Keys]
+ Domains               │  Anyone with the address can open it, unless this computer's access settings say otherwise.
  Board                 │
- Demo                  │  ‹ Tunnels  Esc
- Vault                 │  Web address :3000  ● Connected                                             [Put on Board] [⋯]
-                       │
-On atlas ▾             │  ── Session ──────────────────────────────────────────────────────────────────────────────────
- Programs              │  Session             4f2a9c…  ⧉ copy
- Schedules             │  Connection address  203.0.113.x Show  ⧉ copy
- Scripts               │  Streams             3 streams of 1024
- Logs                  │  Protocol            v2
-▌Tunnels               │
+ Demo                  │  https://••••  ⧉ copy
+ Vault                 │
+                       │  ▾ Not loading?
+On atlas ▾             │    Start the app on your device, check this computer’s access
+ Programs              │    settings, or press Refresh in the list.
+ Schedules             │    Each cause, explained
+ Scripts               │
+ Logs                  │
+▌Tunnels               │  Session
  Notes                 │
- AI                    │  ── Web address ─────────────────────────────────────────────────── [Access settings] [Keys] ─
- VMs                   │  Anyone with the address can open it, unless this computer's access
-                       │  settings say otherwise.
-Account                │  https://••••  ⧉ copy
+ AI                    │  Connection address              203.0.113.x ⧉ copy                                       Show
+ VMs                   │  Streams                                                                             3 streams
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Protocol                                                                                   v2
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
- Referrals             │  ▾ Not loading?
- Keys and tokens       │    Start the app on the laptop, check this computer's access
- API                   │    settings, or press Refresh in the list.
- Notifications      26 │    Each cause, explained
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

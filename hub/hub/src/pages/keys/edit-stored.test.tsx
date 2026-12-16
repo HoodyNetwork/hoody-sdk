@@ -24,14 +24,7 @@ const t = ((key: string, vars?: Record<string, unknown>) =>
   Object.entries(vars ?? {}).reduce((s, [a, b]) => s.split(`{{${a}}}`).join(String(b)), S[key] ?? key)) as unknown as Parameters<
   typeof keyFacts
 >[0];
-/** The summary's facts, label → value, read off the docked plate; null when there is no plate. */
-const facts = (d: HTMLElement, title: string): Record<string, string> | null => {
-  const plate = within(d).queryByRole("group", { name: title });
-  if (!plate) return null;
-  const out: Record<string, string> = {};
-  for (const dt of plate.querySelectorAll("dt")) out[dt.textContent ?? ""] = dt.nextElementSibling?.textContent ?? "";
-  return out;
-};
+const footer = (d: HTMLElement) => d.querySelector("footer")?.textContent ?? "";
 const leaves = (tree: Tree | undefined, prefix = ""): string[] =>
   Object.entries(tree ?? {})
     .flatMap(([k, v]) => (v === true ? [`${prefix}${k}`] : v && typeof v === "object" ? leaves(v as Tree, `${prefix}${k}.`) : []))
@@ -51,7 +44,7 @@ const save = (d: HTMLElement) => within(d).getByRole("button", { name: strings["
 const box = async (d: HTMLElement, label: string) => {
   let b = within(d).queryByRole("checkbox", { name: label });
   if (!b)
-    for (const btn of within(d).queryAllByRole("button", { expanded: false })) {
+    for (const btn of within(d).queryAllByRole("button", { expanded: false }).filter((x) => !x.hasAttribute("aria-haspopup"))) {
       await userEvent.click(btn);
       b = within(d).queryByRole("checkbox", { name: label });
       if (b) break;
@@ -59,7 +52,7 @@ const box = async (d: HTMLElement, label: string) => {
   if (!b) throw new Error(`no checkbox ${label}`);
   return b;
 };
-const delegateBox = (d: HTMLElement) => within(d).getByRole("checkbox", { name: new RegExp(`^${strings["nk.delegate"]}`) });
+const delegateBox = (d: HTMLElement) => within(d).getByRole("switch", { name: new RegExp(`^${strings["nk.delegate"]}`) });
 const pasteInto = async (el: HTMLElement, text: string) => {
   await userEvent.click(el);
   await userEvent.paste(text);
@@ -117,20 +110,17 @@ describe("keys: Edit against the key as it is stored", () => {
     catalogueFixture.reset();
   });
 
-  it("a right the rights list no longer shows stays in what Save sends, and the summary does not say it is removed", async () => {
+  it("a right the rights list no longer shows stays in what Save sends", async () => {
     catalogueFixture.dropAfterRefusal = ["computers.actions.logs"];
     catalogueFixture.dropNow = true;
     expect(leaves(ci.permissions as Tree)).toContain("computers.actions.logs");
     const d = await openEdit("catalogueMoves");
     await userEvent.click(await box(d, "Create computers"));
-    const shown = facts(d, strings["ed.sumTitle"]);
     await userEvent.click(save(d));
     await waitFor(() => expect(sent.edit).toBe(1), { timeout: 8000 });
     const sentLeaves = leaves((editBodies[0] as Body).permissions);
     expect(sentLeaves).toContain("computers.actions.logs");
     expect(sentLeaves).toContain("computers.create");
-    expect(shown?.[strings["ed.adds"]]).toBe("Create computers");
-    expect(shown?.[strings["ed.removes"]]).toBeUndefined();
   }, 40000);
 
   it("making keys taken away after Edit opened: Save sends nothing, the form shows the key as it is now, and Save again sends that", async () => {
@@ -177,29 +167,27 @@ describe("keys: Edit against the key as it is stored", () => {
     expect(within(d).getByText(strings["out.refused.EDIT_CHANGED"])).toBeInTheDocument();
   }, 40000);
 
-  it("an id typed and not added, nothing else changed: Works in says to add or clear it", async () => {
+  it("an id typed and not added, nothing else changed: Save reveals and refuses with the pending-realm error", async () => {
     const d = await openEdit();
     await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
-    await waitFor(() => expect(facts(d, strings["ed.sumTitle"])?.[strings["col.works"]]).toBe(strings["e.realmDraft.pending"]));
+    await userEvent.click(save(d));
+    expect(await within(d).findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
+    expect(sent.edit).toBe(0);
   }, 40000);
 
-  it("a realm ticked and an id typed, then the name changed: Works in still says to add or clear it", async () => {
+  it("a realm ticked and an id typed, then the name changed: Save still stops with the pending-realm error", async () => {
     const d = await openEdit();
     const acme = within(d).getAllByText("Acme client").find((x) => x.closest("[role=option],label,[role=checkbox],[role=row]"));
     if (!acme) throw new Error("no Acme client in the picker");
     await userEvent.click(acme);
-    await waitFor(() => expect(facts(d, strings["ed.sumTitle"])?.[strings["col.works"]]).toMatch(/Acme client/));
     await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
-    await waitFor(() => expect(facts(d, strings["ed.sumTitle"])?.[strings["col.works"]]).toBe(strings["e.realmDraft.pending"]));
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "-2");
-    const withName = facts(d, strings["ed.sumTitle"]);
-    expect(withName?.[strings["nk.name"]]).toBe("ci-deploy-2");
-    expect(withName?.[strings["col.works"]]).toBe(strings["e.realmDraft.pending"]);
     await userEvent.click(save(d));
+    expect(await within(d).findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
     expect(sent.edit).toBe(0);
   }, 40000);
 
-  it("New key: a realm ticked and an id typed: Works in says to add or clear it, never the ticked realm alone", async () => {
+  it("New key: a realm ticked and an id typed: footer meta says to add or clear it and Create sends nothing", async () => {
     await renderPage(page);
     act(() => setRealm("global"));
     await screen.findByText("ci-deploy");
@@ -209,8 +197,10 @@ describe("keys: Edit against the key as it is stored", () => {
     await userEvent.click(within(d).getByRole("radio", { name: new RegExp(strings["nk.pick"]) }));
     const list = await within(d).findByRole("group", { name: strings["nk.pickList"] });
     await userEvent.click(within(list).getByRole("checkbox", { name: /Acme client/ }));
-    await waitFor(() => expect(facts(d, strings["insp.verdict"])?.[strings["col.works"]]).toMatch(/Acme client/));
+    await waitFor(() => expect(footer(d)).toMatch(/Acme client/));
     await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
-    await waitFor(() => expect(facts(d, strings["insp.verdict"])?.[strings["col.works"]]).toBe(strings["e.realmDraft.pending"]));
+    await waitFor(() => expect(footer(d)).toContain(strings["e.realmDraft.pending"]));
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.go"] }));
+    expect(sent.create).toBe(0);
   }, 40000);
 });

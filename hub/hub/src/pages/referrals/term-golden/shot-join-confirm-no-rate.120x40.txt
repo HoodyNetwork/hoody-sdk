@@ -3,38 +3,38 @@
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ Invite people, earn Referral credit                                                      │█
- Vault                 │  │ ✓ You earn a share of what they pay for servers                                          │█
-                       │  │ ✓ ┌──────────────────────────────────────────────────────────┐                           │█
-On atlas ▾             │  │ ✓ │ Join the referral program?                         Esc × │                           │█
- Programs              │  │ Ho│ ──────────────────────────────────────────────────────── │                           │█
- Schedules             │  │ Wh│ You earn a share of what the people you invite pay for   │                           │█
- Scripts               │  │   │ servers, as Referral credit.                             │                           │█
- Logs                  │  │  J│                                                          │                           │█
- Tunnels               │  └───│ See how credit works                                     │───────────────────────────┘█
- Notes                 │      │                                                          │                            █
- AI                    │  ┌───│ • Referral credit pays for servers only. It is not cash: │───────────────────────────┐█
- VMs                   │  │ Wh│ it can't be sent to another account or moved to AI, and  │                           │█
-                       │  │ ✓ │ it can't be withdrawn, except that Creators can ask      │                           │█
-Account                │  │ ✓ │ Hoody support about withdrawing their credit.            │                           │
- Plans & Billing       │  │ ✓ │ • You can't leave the program from the Hub.              │                           │
-▌Referrals             │  └───│                                                          │───────────────────────────┘
- Keys and tokens       │      │                                         [Cancel]   Join  │
- API                   │  ── L└──────────────────────────────────────────────────────────┘────────────────────────────
- Notifications      26 │  Your share depends on your level. Each purchase earns at the level of
- Account               │  the month it's activated.
-                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
- + Rent servers        │  │ Referrer                                  │  │ Creator                                   │
- Guide                 │  │ A share                                   │  │ 10%                                       │
- Support               │  │ of what the people you invite pay for     │  │ from the month after 11 or more customers │
-                       │  │ servers                                   │  │ you referred have earned you credit that  │
-                       │  │ ✓ From the day you join                   │  │ wasn't all reversed                       │
-                       │  │ ✓ Credit pays for servers                 │  │ ✓ On purchases and renewals activated in  │
+ Email               3 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │  │ Invite people, earn Referral credit                                                      │█
+ Board                 │  │ ✓ You earn a share of what they pay for servers                                          │█
+ Demo                  │  │ ✓ ┌──────────────────────────────────────────────────────────┐                           │█
+ Vault                 │  │ ✓ │ Join the referral program?                         Esc × │                           │█
+                       │  │ Ho│ ──────────────────────────────────────────────────────── │                           │█
+On atlas ▾             │  │ Wh│ You earn a share of what the people you invite pay for   │                           │█
+ Programs              │  │   │ servers, as Referral credit.                             │                           │█
+ Schedules             │  │  J│                                                          │                           │█
+ Scripts               │  └───│ See how credit works                                     │───────────────────────────┘█
+ Logs                  │      │                                                          │                            █
+ Tunnels               │  ┌───│ • Referral credit pays for servers only. It is not cash: │───────────────────────────┐█
+ Notes                 │  │ Wh│ it can't be sent to another account or moved to AI, and  │                           │█
+ AI                    │  │ ✓ │ it can't be withdrawn, except that Creators can ask      │                           │█
+ VMs                   │  │ ✓ │ Hoody support about withdrawing their credit.            │                           │
+                       │  │ ✓ │ • You can't leave the program from the Hub.              │                           │
+                       │  └───│                                                          │───────────────────────────┘
+                       │      │                                         [Cancel]   Join  │
+                       │  ── L└──────────────────────────────────────────────────────────┘────────────────────────────
+                       │  Your share depends on your level. Each purchase earns at the level of
+                       │  the month it's activated.
+Account                │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+ Plans & Billing       │  │ Referrer                                  │  │ Creator                                   │
+▌Referrals             │  │ A share                                   │  │ 10%                                       │
+ Keys and tokens       │  │ of what the people you invite pay for     │  │ from the month after 11 or more customers │
+ API                   │  │ servers                                   │  │ you referred have earned you credit that  │
+ Notifications      26 │  │ ✓ From the day you join                   │  │ wasn't all reversed                       │
+ Account               │  │ ✓ Credit pays for servers                 │  │ ✓ On purchases and renewals activated in  │
                        │  └───────────────────────────────────────────┘  │   a month you're a Creator; credit you    │
-                       │                                                 │   already earned stays as it is           │
-                       │                                                 │ ✓ Credit pays for servers                 │
-                       │                                                 │ ✓ Ask Hoody support about withdrawing     │
+ + Rent servers        │                                                 │   already earned stays as it is           │
+ Guide                 │                                                 │ ✓ Credit pays for servers                 │
+ Support             2 │                                                 │ ✓ Ask Hoody support about withdrawing     │
                        │                                                 │   your credit                             │
-                       │                                                 └───────────────────────────────────────────┘
+hub.example.test       │                                                 └───────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Addresses ▾
+ Addresses                      [+ New alias] [+ New throwaway]  + New mailbox
+ Mailboxes    Aliases    Throwaways    Storage limit
+ 3 of 10      4          61 of 300     10 GB
+              of 100                   Total in All realms
+ ▸ Your subdomain  ada.hoody.email
+ ── Mailboxes, aliases and throwaways ─────────────────────────────────────────
+ / Search               Filters ▾     66 addresses  [↻ Refresh]  View options ▾
+   Address                                    Kind ↑         State
+ ▌ ada@hoody.email                             Mailbox       ● Active         ⋯
+   orders@hoodymail.test                       Mailbox       ● Active         ⋯
+   work@ada.hoody.email                        Mailbox       ● Active         ⋯
+   invoices@ada.hoody.email                    Alias         ● Paused         ⋯
+   shop@ada.hoody.email                        Alias         ● Active         ⋯
+   agile-eagle-4144@ada.hoody.email            Throwaway     ● Active         ⋯
+   agile-sparrow-4117@ada.hoody.email          Throwaway     ● Active         ⋯
+   amber-crane-4133@ada.hoody.email            Throwaway     ● Active         ⋯
+ Showing 8 of 66  Show more
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

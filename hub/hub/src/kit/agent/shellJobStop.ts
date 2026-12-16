@@ -72,6 +72,7 @@ export interface ShellJobStops {
 
 interface Attempt { target: JobStopTarget; row: JobRow; view: JobAttemptView }
 
+/** Track outstanding stop requests by job. */
 export function createShellJobStops(deps: ShellJobStopDeps): ShellJobStops {
   const chat: ChatRef = { computer: deps.chat.computer, realm: deps.chat.realm, sid: deps.chat.sid };
   let rows: readonly JobRow[] | null = null;

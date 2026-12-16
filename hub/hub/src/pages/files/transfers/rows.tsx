@@ -6,10 +6,12 @@
 // the link), never failed; Stop tracking is warned and frees only the hold shown; a Cancel whose answer is lost still
 // follows the download by its id.
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { formatBytes as fmt, useStrings, type RowAction, type RowActionEntry, type Tone } from '@kit';
+import { useStrings, type RowAction, type RowActionEntry, type Tone } from '@kit';
 import { useCanChange, type FilesComputer } from '../data';
 import { displayName, parentOf, partsOf } from '../logic';
 import { cancel, check, followRunning, forget, type HeldLink, type LinkEntry } from '../link/data';
+import { progressOf } from '../link/LinkBand';
+export { progressOf } from '../link/LinkBand';
 import { CHECK_WORDS, StopLink, folderName, setNote, useNote } from '../link/LinkBand';
 import { unsentWords } from '../link/LinkDialog';
 import type { LinkRecord } from '../link/logic';
@@ -17,7 +19,7 @@ import linkStrings from '../link/link.strings.en.json';
 import strings from './transfers.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
-type LT = ReturnType<typeof useStrings<typeof linkStrings>>;
+
 
 export type RowState = 'sending' | 'waiting' | 'running' | 'elsewhere' | 'unknown' | 'done' | 'missing' | 'unchecked' | 'failed' | 'cancelled' | 'notSent';
 export type RowWhat = 'download' | 'copy' | 'move' | 'rename' | 'delete' | 'mkdir' | 'change';
@@ -103,16 +105,6 @@ export function usePut<V extends { readonly key: string; readonly order: string 
 export const orderOf = (computer: number, group: number, i: number) => `${String(computer).padStart(4, '0')}:${group}:${String(i).padStart(6, '0')}`;
 const leafOf = (c: FilesComputer, path: string) => (partsOf(path).length === 0 ? c.name : displayName(partsOf(path).at(-1) ?? path));
 const off = (why: boolean) => (why ? { isDisabled: true } : {});
-
-/** Bytes moved, from a download's record (the same numbers the band says in words). */
-export function progressOf(lt: LT, r: LinkRecord | undefined): TransferRow['progress'] {
-  if (!r || r.current === null) return { pct: null, words: lt('progress.start') };
-  if (r.expected !== null && r.expected > 0) {
-    const pct = Math.floor(r.percent ?? Math.min(100, (100 * r.current) / r.expected));
-    return { pct, words: `${pct}% · ${lt('progress.bytes', { done: fmt(r.current), total: fmt(r.expected) })}` };
-  }
-  return { pct: null, words: lt('progress.some', { done: fmt(r.current) }) };
-}
 
 /** A Files change on its way (core sendingChanges, any tab): no action, it is out. */
 export function sendingRow(t: T, c: FilesComputer, id: Record<string, unknown>, key: string, order: string): TransferRow {

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  │ Mail ▾
+ Computers             │  ‹ Mail  Esc
+ Files                 │  Welcome to Hoody Email                                                                    [⋯]
+ Bots                  │  Personal, Ada │ 2 emails
+▌Email               3 │
+ Domains               │  PPersonalHello Ada, here is the update you asked for. Everything is ready on our side.19 day…
+ Board                 │
+ Demo                  │    A Ada                                                               Oct 23, 2026, 7:26 AM
+ Vault                 │      ada@hoody.email
+                       │
+On atlas ▾             │    ! Name doesn't match the address ! Failed its domain's check
+ Programs              │
+ Schedules             │    Hello Ada,
+ Scripts               │
+ Logs                  │    Here is the update you asked for. Your code is 482913.
+ Tunnels               │
+ Notes                 │    See https://acme.example.test/orders/1042 for the details.
+ AI                    │
+ VMs                   │    Thanks,
+                       │    Ada
+                       │
+                       │    ⇗ The formatted view of an email needs a browser.  [c Copy link] [r QR code]
+                       │    https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
+                       │    sel=7b00…0001%2Ft0002
+                       │
+Account                │    https://acme.example.test/orders/1042 ⇗  ⧉ copy
+ Plans & Billing       │
+ Referrals             │    ▸ Details
+ Keys and tokens       │
+ API                   │    [Forward] [Archive] [Trash]
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,12 +1,11 @@
-/* One computer in the cards view : head and footer on --hx-cc-head, body on
-   --hx-cc-body, no inner borders; the frame and its 16 px slanted corner are the kit CutFrame. */
+/* A compact identity band, a location row and a divided hardware strip; the frame and its 16 px slanted corner are the kit CutFrame. */
 .card {
   flex: 1;
-  transition: transform 0.15s;
+  transition: transform var(--dur-hover) var(--ease-out);
 }
 
 .card:hover {
-  transform: translateY(-2px);
+  transform: translateY(calc(-1 * var(--sp-px)));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -19,14 +18,15 @@
 
 .inner {
   background: var(--hx-cc-body);
+  container-type: inline-size;
 }
 
 .head {
   display: flex;
-  gap: calc(var(--sp-2) + var(--sp-px));
+  gap: var(--sp-2);
   align-items: center;
   min-block-size: 20px;
-  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+  padding: var(--sp-3) var(--pad-card) var(--sp-2);
   background: var(--hx-cc-head);
 }
 
@@ -34,15 +34,20 @@
   background: var(--hx-cc-head-bad);
 }
 
-/* The name: never cut to an ellipsis, two lines at most (the full name is its title). */
+.identity {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The name: never cut to an ellipsis, two lines at most (the full name is its title). One card of many, so the body
+   font, semibold, a step above the card's text; Oxanium stays on the hardware figures. */
 .name {
   display: -webkit-box;
   flex: 1;
   min-inline-size: 0;
   margin: 0;
   overflow: hidden;
-  font: 650 14px/1.25 var(--font-head);
-  letter-spacing: -0.01em;
+  font: var(--t-group);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -51,8 +56,10 @@
 
 /* The state tag is the kit StatusPill: its box, type, dot and tone are the kit's; the card only places it. */
 .state {
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
+  min-inline-size: min(94px, 48%);
+  max-inline-size: 48%;
 }
 
 /* Project and Current: after the name, in the head's band, muted (no new colours). */
@@ -60,22 +67,26 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  padding: 0 var(--sp-5) var(--sp-3);
+  align-items: center;
+  min-block-size: var(--sp-5);
+  overflow-wrap: anywhere;
   color: var(--hx-dim);
   font: var(--t-small);
-  background: var(--hx-cc-head);
-}
-
-.card[data-bad] .sub {
-  background: var(--hx-cc-head-bad);
 }
 
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--pad-card) var(--sp-3);
+}
+
+.context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  align-items: center;
 }
 
 .realms {
@@ -92,12 +103,12 @@
   align-items: center;
   min-inline-size: 0;
   block-size: 24px;
-  padding: 0 var(--sp-2);
-  font: 500 11px/1 var(--font-mono);
+  padding: 0;
+  font: var(--t-small);
   color: var(--hx-ink);
-  background: var(--hx-raised);
+  background: transparent;
   border: 0;
-  border-radius: var(--r-0);
+  border-radius: var(--r-1);
 }
 
 .realms .chip > span:last-child {
@@ -106,13 +117,10 @@
   white-space: nowrap;
 }
 
+/* The "+N" (Bits MoreRealms, the list's own control): kept on the realm line's 24 px. */
 .more {
   flex: none;
   block-size: 24px;
-  padding: 0 var(--sp-2);
-  font: 600 11px/1 var(--font-mono);
-  color: var(--hx-acc-ink);
-  background: var(--hx-acc);
 }
 
 .none {
@@ -123,59 +131,36 @@
   font: var(--t-body);
 }
 
-.pop ul {
-  display: grid;
-  gap: calc(var(--sp-1) + var(--sp-half));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pop li {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: center;
-  font: 500 12px/1.3 var(--font-mono);
-}
-
-.popTitle {
-  margin: 0 0 var(--sp-2);
-  color: var(--hx-dim);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
 .where {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   gap: var(--sp-2);
   align-items: center;
-  font: 400 14px/1.3 var(--font-text);
-}
-
-.label {
-  flex: none;
-  margin-inline-end: var(--sp-half);
-  color: var(--hx-dim);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .specs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(var(--sp-3) + var(--sp-half));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
 }
 
 .spec {
   display: flex;
-  gap: calc(var(--sp-2) + var(--sp-half));
+  gap: var(--sp-2);
   align-items: center;
   min-inline-size: 0;
-  padding: var(--sp-2) calc(var(--sp-2) + var(--sp-half));
+  padding: var(--sp-1) 0;
   color: var(--hx-cc-icon);
-  background: var(--hx-raised);
+}
+
+.spec + .spec {
+  padding-inline-start: var(--sp-3);
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.spec:only-child {
+  grid-column: 1 / -1;
 }
 
 .spec svg {
@@ -183,7 +168,7 @@
 }
 
 .spec .cut {
-  fill: var(--hx-raised);
+  fill: var(--hx-cc-body);
 }
 
 .spec div {
@@ -196,17 +181,16 @@
 
 .spec b {
   color: var(--hx-ink);
-  font: 650 18px/1 var(--font-head);
+  font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
 }
 
 .spec span {
   color: var(--hx-dim);
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  font: var(--t-small);
 }
 
-/* A unit written in a set case ("vCPU"): the label style without the uppercase. */
+/* A unit written in a set case ("vCPU"). */
 .spec span.asWritten {
   text-transform: none;
 }
@@ -222,8 +206,8 @@
   gap: var(--sp-2);
   align-items: center;
   color: var(--hx-dim);
-  font: 500 10px/1 var(--font-mono);
-  text-transform: uppercase;
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
 }
 
 .bar em {
@@ -250,15 +234,16 @@
   gap: var(--sp-2);
   align-items: center;
   justify-content: space-between;
-  min-block-size: 58px;
-  padding: var(--sp-3) var(--sp-5) var(--sp-4);
-  background: var(--hx-cc-head);
+  min-block-size: var(--sp-9);
+  padding: var(--sp-2) var(--pad-card);
+  background: var(--hx-table-head-bg);
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
 .acts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-3);
+  gap: var(--gap-actions);
   align-items: center;
   justify-content: flex-end;
   margin-inline-start: auto;
@@ -266,7 +251,7 @@
 
 /* Access, Restart, Start, Resume: 136 px, the label centred. */
 .wide {
-  inline-size: 136px;
+  min-inline-size: 128px;
 }
 
 /* The access button grows to its whole word ("Has access rules"): a cut word would hide what is set (the kit's
@@ -276,6 +261,39 @@
 }
 
 .note {
+  overflow-wrap: anywhere;
   color: var(--hx-dim);
   font: var(--t-small);
+}
+
+@media (pointer: coarse) {
+  .more {
+    min-block-size: var(--icon-hit);
+    min-inline-size: var(--icon-hit);
+  }
+}
+
+@container (width < 430px) {
+  .context {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .spec {
+    gap: var(--sp-1);
+    padding-inline: var(--sp-1);
+  }
+
+  .spec div {
+    gap: var(--sp-1);
+  }
+
+  .spec span {
+    font-family: var(--font-text);
+  }
+
+  .wide {
+    min-inline-size: 0;
+  }
 }

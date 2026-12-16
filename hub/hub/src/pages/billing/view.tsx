@@ -4,7 +4,7 @@
 // Money moves only through the Checkout drawer (?checkout=...), the Add funds drawer (?sheet=funds) and Extend rental
 // (?extend=<rental>, a bare-metal rental's extension, parts/ExtendDialog.tsx); a purchase
 // whose outcome is unknown stays on the page as a band with Check again; so does a top-up whose answer is unknown.
-import { DetailPage, type DetailPageProps, Drawer, type PageViews, useGo, useLocationHash, useSearch, useStrings } from '@kit';
+import { DetailPage, type DetailPageProps, Drawer, type PageViews, scrollSettingsSection, useGo, useLocationHash, useSearch, useStrings } from '@kit';
 import { useCore } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { takeBuyIntent, useBalance, useIdentity, useSubs, useUnknownCheckouts } from './data';
@@ -15,15 +15,17 @@ import { HeldTopUpSlot } from './parts/HeldTopUp';
 import { pageFaq } from './faq';
 import { CheckoutDrawer } from './parts/CheckoutDrawer';
 import { ExtendDialog } from './parts/ExtendDialog';
+import { fundsSubtitle } from './parts/Bits.pure';
 import { useFunds } from './parts/Funds';
 import { HeaderBalance } from './parts/HeaderBalance';
-import { OpenNotice } from './parts/OpenNotice';
+import { FundingMarks } from './parts/PayMarks';
 import { PlansSection } from './parts/PlansSection';
 import { SubscriptionsSection } from './parts/SubscriptionsSection';
 import { TermSwitchDialog } from './parts/TermSwitchDialog';
 import { UsageSection } from './parts/UsageSection';
+import { useVisitReceipt } from './parts/Receipt';
 import { WalletBand } from './parts/WalletRail';
-import s from './parts/parts.module.css';
+import s from './concept/Showroom.module.css';
 import { type Finding, type Held, NOT_HELD, holdSuspension, suspendedState } from './servers/data';
 import { ServersView, SuspensionRecheck } from './servers/View';
 import strings from './strings.en.json';
@@ -44,6 +46,7 @@ export default function BillingPage() {
   // view=servers, and the drawer must still know.
   const core = useCore();
   const ctx = `${core.account ?? ''}|${core.realm}|${core.gen}`;
+  const receipt = useVisitReceipt(ctx);
   // A suspension found stays until a full recheck clears it (holdSuspension): the reservations walk forgets its refusal
   // as soon as it reads again, on Check status or a return visit, and that walk on its way proves nothing.
   const [found, setFound] = useState<Held>(NOT_HELD);
@@ -63,8 +66,41 @@ export default function BillingPage() {
   // for Bare metal, a lifted hold or another account ends it, so the banner's Check status never spins for nothing.
   const { banned, rejection } = suspendedState([identity.data?.banned, servers?.banned], [identity.error, servers?.rejection]);
   const plansTitle = useRef<HTMLElement | null>(null);
-  const { items } = pageFaq(t);
+  const faqs = pageFaq(t);
   const view = viewOf(q.view, hash);
+  // Plans shows its own questions (choosing, Free, paying, trust); Wallet and any direct link to an answer, all of them.
+  const faqItems = view === 'plans' && !anchor?.startsWith('faq') ? faqs.plans : faqs.items;
+  const showQuestions = view === 'wallet' || view === 'plans' || anchor?.startsWith('faq');
+  // On a direct visit the router can look for an anchor before Billing has mounted.
+  // Wait for the renewal schedule above the target, and never move focus behind a drawer.
+  const sections = useRef<HTMLDivElement>(null);
+  const walletTarget = view === 'wallet' && !q.checkout && !q.sheet && !q.extend && !q.termSwitch &&
+    (anchor === 'usage' || anchor === 'subscriptions') ? anchor : null;
+  useEffect(() => {
+    if (!walletTarget || subs.isPending) return;
+    const host = sections.current;
+    const heading = host?.querySelector<HTMLElement>(`#${walletTarget}`);
+    if (!host || !heading) return;
+    const land = () => scrollSettingsSection(heading, false);
+    land();
+    heading.focus({ preventScroll: true });
+    // The initial table and the wallet summary can still resize after the subscription read.
+    // Follow the target while they settle, yielding immediately to the reader.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(land);
+    observer.observe(host);
+    observer.observe(heading);
+    const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    const stop = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      for (const event of gestures) window.removeEventListener(event, stop);
+    };
+    const timer = window.setTimeout(stop, 4000);
+    for (const event of gestures) window.addEventListener(event, stop, { passive: true });
+    return stop;
+  }, [walletTarget, subs.isPending]);
+
   useEffect(() => {
     if (rechecking && (view === 'servers' || !servers?.banned)) setRechecking(false);
   }, [rechecking, view, servers?.banned]);
@@ -93,7 +129,8 @@ export default function BillingPage() {
   useEffect(() => {
     if (!wantsPlans || landed.current || !plansTitle.current) return;
     landed.current = true;
-    plansTitle.current.scrollIntoView({ block: 'start' });
+    // The suggestion leads the list. Keep any deadline and Pay now action in view when already here.
+    plansTitle.current.scrollIntoView({ block: 'nearest' });
     plansTitle.current.focus({ preventScroll: true });
   });
 
@@ -111,7 +148,6 @@ export default function BillingPage() {
   };
   const banner = (
     <>
-      <OpenNotice t={t} />
       {banned && (
         <BannedBand
           t={t}
@@ -134,21 +170,22 @@ export default function BillingPage() {
   // DetailPage's header (no `context`: its pane header has no context row); ServersView takes it as PageHeader props.
   const header: DetailPageProps['header'] = {
     title: t('title'),
-    subtitle: t('subtitle'),
+    subtitle: t(view === 'servers' ? 'overview.market' : view === 'wallet' ? 'overview.wallet' : 'subtitle'),
     // The wallet balance, directly before Add funds, on every view. Bare metal draws the same plate from its own
     // balance read (servers/View.tsx), so this page's read is not mounted there.
-    ...(view === 'servers' ? {} : { actions: <PageBalance /> }),
+    ...(view === 'servers' ? {} : { actions: <PageBalance wallet={view === 'wallet'} /> }),
     primary: {
       label: t('addFunds'),
-      icon: 'plus',
-      // Add funds ends in a dollar sign, on Plans, Wallet & usage and Bare metal alike.
-      glyph: 'dollar',
+      ariaLabel: t('addFunds.name'),
+      marks: <FundingMarks />,
       onPress: () => go(links.funds(view === 'plans' ? undefined : links.view(view))),
       isDisabled: banned,
     },
     // Add funds stays in the header on a phone too: a floating button would sit over the Subscriptions toolbar and
     // the plan cards' tops.
     primaryAsFab: false,
+    // Plans keeps the screen's one accent on the recommended plan's Choose: Add funds is quiet there.
+    primaryQuiet: view === 'plans',
   };
 
   return (
@@ -156,12 +193,12 @@ export default function BillingPage() {
       {view === 'servers' ? (
         <ServersView header={header} views={views} onSuspension={onSuspension} held={servers} />
       ) : (
-        <DetailPage header={header} views={views} banner={banner} faq={{ items }}>
+        <DetailPage header={header} views={views} banner={banner} faq={showQuestions ? { items: faqItems, appearance: 'quiet' } : undefined}>
           {/* One column at every width (no rail). Wallet & usage: the wallet is the view's summary card, then the sections. */}
-          <div className={s.sections}>
+          <div className={s.sections} ref={sections}>
             {view === 'wallet' ? (
               <>
-                <WalletBand t={t} />
+                <WalletBand t={t} receipts={receipt.history} servers={subs.isError || subs.data?.partial ? undefined : subs.data?.subs} />
                 <SubscriptionsSection t={t} banned={banned} />
                 <UsageSection t={t} banned={banned} />
               </>
@@ -182,16 +219,18 @@ export default function BillingPage() {
         </DetailPage>
       )}
       <FundsDrawer t={t} open={q.sheet === 'funds'} from={q.from} banned={banned} />
-      <CheckoutDrawer t={t} banned={banned} />
+      <CheckoutDrawer t={t} onReceipt={receipt.show} banned={banned} />
       <TermSwitchDialog banned={banned} />
-      <ExtendDialog banned={banned} />
+      <ExtendDialog onReceipt={receipt.show} banned={banned} />
     </>
   );
 }
 
 /** The header balance of Plans and Wallet & usage, from the page's own balance read (the one the wallet card shows). */
-function PageBalance() {
+function PageBalance({ wallet }: { wallet: boolean }) {
   const balance = useBalance();
+  // Wallet shows the full read error and retry directly below the header.
+  if (wallet && balance.isError) return null;
   const general = balance.isError || !balance.data ? null : centsFromUsd(balance.data.general);
   return (
     <HeaderBalance
@@ -215,15 +254,15 @@ function FundsDrawer({ t, open, from, banned }: { t: ReturnType<typeof useString
 }
 
 function FundsOpen({ t, onClose, banned }: { t: ReturnType<typeof useStrings<typeof strings>>; onClose: () => void; banned: boolean }) {
-  // The drawer's subtitle says what the form is doing now (the sentence of its stage).
   const funds = useFunds(t, onClose, t('action.cancel'), null, banned, { subtitleShown: true, closeLabel: t('action.close') });
   return (
     <Drawer overlayId="billing-topup-drawer" resizeKey="billing-view"
       isOpen
       onOpenChange={(o) => !o && !funds.busy && onClose()}
       title={t('top.title')}
-      subtitle={funds.stage === 'leaving' ? t('top.ledeLeaving') : funds.stage === 'held' ? t('top.ledeHeld') : funds.stage === 'sending' ? t('top.ledeSending') : t('top.lede')}
-      size="sm"
+      subtitle={fundsSubtitle(t, funds.stage)}
+      size="md"
+      height="fit"
       busy={funds.busy}
       dirty={funds.dirty}
       footer={funds.footer}

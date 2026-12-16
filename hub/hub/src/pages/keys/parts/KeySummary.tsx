@@ -77,7 +77,7 @@ export function keyFacts(
   if (accessStop) push("access", t("insp.access"), accessStop);
   else if (o.cat && (body.permission_template !== undefined || body.permissions !== undefined)) {
     const r = bodyRights(body, o.cat);
-    push("access", t("insp.access"), r.full ? t("access.full") : t("access.some", { n: r.rights.length, of: o.cat.rights.length }));
+    push("access", t("insp.access"), r.full ? (r.beyond ? t("access.fullPlus", { count: r.beyond }) : t("access.full")) : t("access.some", { n: r.rights.length, of: o.cat.rights.length }));
     if (o.before) {
       // Counted from the key as stored, never from the boxes: a right the list cannot show is still the key's.
       const was = o.held ?? o.cat.rights.filter((x) => o.before!.rights.includes(x));
@@ -118,7 +118,7 @@ export function KeySummary({ title, facts, description }: { title: string; facts
   return (
     <FormSection kind="summary" docked title={title} description={description}>
       <PlateRoom />
-      {facts.length > 0 && <Facts columns={2} layout="spec" label={title} items={facts.map((f) => ({ label: f.label, value: f.value }))} />}
+      {facts.length > 0 && <Facts featured={0} layout="spec" label={title} items={facts.map((f) => ({ label: f.label, value: f.value }))} />}
     </FormSection>
   );
 }

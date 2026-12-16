@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Senders                                            + Block a sender
+ Computers             │     Mail                │  Blocked   Allowed   Unsubscribed
+ Files                 │   @ Addresses           │ ━━━━━━━━━───────────────────────────────────────────────────────────
+ Bots                  │     Domains             │
+▌Email               3 │     Forwarding          │ ── Block list ──────────────────────────────────────────────────────
+ Domains               │     Webhooks            │ Rules that apply to every mailbox on your account.
+ Board                 │  ▌  Senders             │ / Search             Filters ▾
+ Demo                  │     Usage               │ 1 sender  [↻ Refresh]  View options ▾
+ Vault                 │                         │
+                       │   Inboxes               │   Sender ↑                  Matches          Applies to
+On atlas ▾             │   Aada@hoody.email2     │ ▌ spam.example.test         Domain           All mailboxes         ⋯
+ Programs              │   Awork@ada.hoody.ema…  │
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

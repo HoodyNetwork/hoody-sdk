@@ -3,19 +3,26 @@
  Computers             │ About ash-3
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ ── The notice ────────────────────────────────────────────────────────────────────────────────
- Demo                  │ Status             ✓ Resolved                    Resolved           Oct 22, 2026, 11:16 PM
- Vault                 │ Sent               Oct 20, 2026, 3:00 AM         Linked suspension  · Lifted
-                       │ Hoody · Oct 20, 2026, 3:00 AM
-On atlas ▾             │   We received a report about ash-3. Please check what runs on it and reply here with what you
- Programs              │   found and what you changed.
+ Email               3 │
+ Domains               │ The notice
+ Board                 │ Status             · Resolved No more replies    Resolved           Oct 22, 2026, 11:16 PM
+ Demo                  │ Sent               Oct 20, 2026, 3:00 AM         Linked suspension  · Lifted
+ Vault                 │ Hoody · Oct 20, 2026, 3:00 AM
+                       │   We received a report about ash-3. Please check what runs on it and reply here with what you
+On atlas ▾             │   found and what you changed.
+ Programs              │
  Schedules             │
- Scripts               │ ── Reply ─────────────────────────────────────────────────────────────────────────────────────
- Logs                  │ This notice is resolved, so it takes no more replies.
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                        [Close]
+hub.example.test       │                                                                                        [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

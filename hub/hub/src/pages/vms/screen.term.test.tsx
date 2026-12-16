@@ -68,17 +68,14 @@ test('a key press whose answer is lost is held: the band says to look at the scr
   clean();
 }, 180_000);
 
-test('a stopped VM: no hand-off, the tab says the screen shows while the VM runs, and the keys say why they are off', async () => {
+test('a stopped VM: no hand-off, the tab says the screen shows while the VM runs, and the keys are hidden', async () => {
   s = await renderPage({ page: 'vms', fx: 'screen-keys-ok', path: '/vms/win11?tab=screen', cols: 120, rows: 40 });
   await s.settle();
   clean();
   expect(says(strings['screen.none.notRunning'])).toBe(true);
   expect(says(strings['term.screen.reason'])).toBe(false);
-  const b = all('button', CAD)[0]!;
-  expect(b.states.disabled).toBe(true);
-  expect(b.description).toContain(strings['screen.keys.notRunning']);
-  act(b, 'press', undefined, { force: true });
-  await s.settle();
+  expect(all('button', CAD).length).toBe(0);
+  expect(all('button', strings['screen.keys.enter']).length).toBe(0);
   expect(keysLog).toEqual([]);
 }, 180_000);
 

@@ -19,6 +19,7 @@ export interface DatePickButtonProps {
   onChange: (date: string) => void;
   /** Earliest and latest pickable day (YYYY-MM-DD); others are shown but disabled. */
   minValue?: string;
+  /** Largest accepted value. */
   maxValue?: string;
   /** Disabled or locked: the button does nothing and an open calendar closes. */
   isDisabled?: boolean;

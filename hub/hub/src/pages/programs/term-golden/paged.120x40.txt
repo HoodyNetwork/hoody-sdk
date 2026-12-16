@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  79 programs on atlas · 71 running · 4 need a look
+ Home                  │  Programs                                               [Use with your agent]   + New program
+ Computers             │  79 programs on atlas · 71 running · ✗ 4 need a look
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search programs          (•) Any  ( ) Running 71  ( ) Stopped 4  ( ) Problems 4           █
- Vault                 │  79 programs  [↻ Refresh]                                                                    █
-                       │                                                                                              █
-On atlas ▾             │      Name                           State               Ports                                █
-▌Programs              │  ▌   ! nightly-sync                 ✗ Ended (code 2)    —                          [Start] ⋯██
- Schedules             │      ! worker                       ✗ Not working       —                          [Start] ⋯██
- Scripts               │      ! mystery                      ● Can't tell        —                                  ⋯██
- Logs                  │        api                          ● Running           8000-8003 · 2/4 up       [Restart] ⋯██
- Tunnels               │        job-01                       ● Running · 10 min  20000                    [Restart] ⋯██
- Notes                 │        job-02                       ● Running · 10 min  20001                    [Restart] ⋯██
- AI                    │        job-03                       ● Running · 10 min  20002                    [Restart] ⋯██
- VMs                   │        job-04                       ● Running · 10 min  20003                    [Restart] ⋯██
-                       │        job-05                       ● Running · 10 min  20004                    [Restart] ⋯██
-Account                │        job-06                       ● Running · 10 min  20005                    [Restart] ⋯██
- Plans & Billing       │        job-07                       ● Running · 10 min  20006                    [Restart] ⋯██
- Referrals             │        job-08                       ● Running · 10 min  20007                    [Restart] ⋯██
- Keys and tokens       │        job-09                       ● Running · 10 min  20008                    [Restart] ⋯██
- API                   │        job-10                       ● Running · 10 min  20009                    [Restart] ⋯██
- Notifications      26 │        job-11                       ● Running · 10 min  20010                    [Restart] ⋯██
- Account               │        job-12                       ● Running · 10 min  20011                    [Restart] ⋯░█
-                       │        job-13                       ● Running · 10 min  20012                    [Restart] ⋯░▀
- + Rent servers        │        job-14                       ● Running · 10 min  20013                    [Restart] ⋯░
- Guide                 │        job-15                       ● Running · 10 min  20014                    [Restart] ⋯░
- Support               │        job-16                       ● Running · 10 min  20015                    [Restart] ⋯░
-                       │        job-17                       ● Running · 10 min  20016                    [Restart] ⋯░
-                       │        job-18                       ● Running · 10 min  20017                    [Restart] ⋯░
-                       │        job-19                       ● Running · 10 min  20018                    [Restart] ⋯░
-                       │        job-20                       ● Running · 10 min  20019                    [Restart] ⋯░
-                       │        job-21                       ● Running · 10 min  20020                    [Restart] ⋯░
-                       │        job-22                       ● Running · 10 min  20021                    [Restart] ⋯░
-                       │        job-23                       ● Running · 10 min  20022                    [Restart] ⋯░
+ Email               3 │
+ Domains               │  / Search programs          (•) Any  ( ) Running 71  ( ) Stopped 4  ( ) Problems 4           █
+ Board                 │  79 programs  [↻ Refresh]                                                                    █
+ Demo                  │                                                                                              █
+ Vault                 │      Name                                  State                  Ports                      █
+                       │  ▌   ! nightly-sync                        ✗ Ended with an error  —                        ⋯██
+On atlas ▾             │      ! worker                              ✗ Not working          —                        ⋯██
+▌Programs              │      ! mystery                             ● Can't tell           —                        ⋯██
+ Schedules             │        api                                 ● Running              8000-8003 · 2/4 up       ⋯██
+ Scripts               │        job-01                              ● Running · 10 min     20000                    ⋯██
+ Logs                  │        job-02                              ● Running · 10 min     20001                    ⋯██
+ Tunnels               │        job-03                              ● Running · 10 min     20002                    ⋯██
+ Notes                 │        job-04                              ● Running · 10 min     20003                    ⋯██
+ AI                    │        job-05                              ● Running · 10 min     20004                    ⋯██
+ VMs                   │        job-06                              ● Running · 10 min     20005                    ⋯██
+                       │        job-07                              ● Running · 10 min     20006                    ⋯██
+                       │        job-08                              ● Running · 10 min     20007                    ⋯██
+                       │        job-09                              ● Running · 10 min     20008                    ⋯██
+                       │        job-10                              ● Running · 10 min     20009                    ⋯██
+                       │        job-11                              ● Running · 10 min     20010                    ⋯██
+                       │        job-12                              ● Running · 10 min     20011                    ⋯░█
+Account                │        job-13                              ● Running · 10 min     20012                    ⋯░▀
+ Plans & Billing       │        job-14                              ● Running · 10 min     20013                    ⋯░
+ Referrals             │        job-15                              ● Running · 10 min     20014                    ⋯░
+ Keys and tokens       │        job-16                              ● Running · 10 min     20015                    ⋯░
+ API                   │        job-17                              ● Running · 10 min     20016                    ⋯░
+ Notifications      26 │        job-18                              ● Running · 10 min     20017                    ⋯░
+ Account               │        job-19                              ● Running · 10 min     20018                    ⋯░
+                       │        job-20                              ● Running · 10 min     20019                    ⋯░
+ + Rent servers        │        job-21                              ● Running · 10 min     20020                    ⋯░
+ Guide                 │        job-22                              ● Running · 10 min     20021                    ⋯░
+ Support             2 │        job-23                              ● Running · 10 min     20022                    ⋯░
                        │
-                       │  1–50 of 79 ‹ ›
+hub.example.test       │  1–50 of 79 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

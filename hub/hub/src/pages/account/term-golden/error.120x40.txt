@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    6 ›
- Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Security                                                                              │█
-                       │  │ ! Your security status could not be read.                                 [Try again] │█
-On this computer       │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                           █
- Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────█
- Scripts               │  ✗ This didn't load                                                                       █
- Logs                  │    No answer from the server. Check your connection, then try again.                      ▀
- Tunnels               │    [Try again]
- Notes                 │    ▸ Details
- AI                    │
+ Email                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ! Your security status could not be read.                                 [Try again] │█
+ Vault                 │  └───────────────────────────────────────────────────────────────────────────────────────┘█
+                       │                                                                                           █
+On this computer       │  ── Profile ──────────────────────────────────────────────────────────────────────────────█
+ Programs              │  ✗ This didn't load                                                                       █
+ Schedules             │    No answer from the server. Check your connection, then try again.                      ▀
+ Scripts               │    [Try again]
+ Logs                  │    ▸ Details
+ Tunnels               │
+ Notes                 │
+ AI                    │  ── Password ─────────────────────────────────────────────────────────────────────────────
  VMs                   │
-                       │  ── Password ─────────────────────────────────────────────────────────────────────────────
-Account                │
- Plans & Billing       │  Password                        [Change password]
- Referrals             │  Changing it signs you out
- Keys and tokens       │  everywhere.
+                       │  Password                        [Change password]
+                       │  Changing it signs you out
+                       │  everywhere.
+                       │
+                       │
+                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+Account                │  │ ✗ Couldn't read your two-step sign-in status
+ Plans & Billing       │  │   The Hub could not tell whether it is on or off.
+ Referrals             │  │   ▸ Details
+ Keys and tokens       │  │   [Try again]
  API                   │
  Notifications       2 │
-▌Account               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-                       │  │ ✗ Couldn't read your two-step sign-in status
- + Rent servers        │  │   The Hub could not tell whether it is on or off.
- Guide                 │  │   ▸ Details
- Support               │  │   [Try again]
+▌Account               │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
                        │
-                       │
-                       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
-                       │
-                       │  No passcode
-                       │  The terminal Hub has no
-                       │  passcode lock.
+ + Rent servers        │  No passcode
+ Guide                 │  The terminal Hub has no
+ Support               │  passcode lock.
                        │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
-                       │  [c Copy link] [r QR code]
+hub.example.test       │  [c Copy link] [r QR code]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

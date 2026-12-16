@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Domains
+ Computers             │     Mail                │ ada.example.test  ✗ Paused                        [⋯]  [↻ Check now]
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │ │ ! This domain is paused while Hoody support       Contact support
+▌Email               3 │     Forwarding          │ │   reviews it. Its addresses can't receive or send
+ Domains               │     Webhooks            │ │   email for now.
+ Board                 │     Senders             │
+ Demo                  │     Usage               │  ✓  Prove it's yours                                           Found
+ Vault                 │                         │  ✓  Sign email                                               2 found
+                       │   Inboxes               │  ✓  Receive email                                            2 found
+On atlas ▾             │   Aada@hoody.email2     │
+ Programs              │   Awork@ada.hoody.ema…  │ Help with these records
+ Schedules             │   Oorders@hoodymail.t…  │ ▸ Can I remove the records later?
+ Scripts               │                         │
+ Logs                  │                         │ Catch-all
+ Tunnels               │                         │ Email to a name on this domain that has no address of its own goes
+ Notes                 │                         │ to one mailbox you choose.
+ AI                    │                         │
+ VMs                   │                         │ ────────────────────────────────────────────────────────────────────
+                       │                         │
+                       │                         │ Deliver to                      │ ada@hoody.email ▾
+                       │                         │ Receives mail for names
+                       │                         │ without their own address.
+                       │                         │
+                       │                         │ Accept any name on this domain  [□ off]
+Account                │                         │ Catch-all is off while this
+ Plans & Billing       │                         │ domain is paused.
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

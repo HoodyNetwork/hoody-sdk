@@ -3,38 +3,38 @@
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
  Bots                  │
- Board                 │  ▾ Being built on this device · 3                                                            █
- Demo                  │     This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to    █
- Vault                 │     scripts. Make a script live, or discard a build or a change request, to start another.   █
-                       │     ▾ Show the change requests                                                               █
-On atlas ▾             │       default/1/jobs/job-01.ts                                              [Open] [Discard] █
- Programs              │       default/1/jobs/job-02.ts                                              [Open] [Discard] █
- Schedules             │       default/1/jobs/job-03.ts                                              [Open] [Discard] █
-▌Scripts               │       default/1/jobs/job-04.ts                                              [Open] [Discard] █
- Logs                  │       default/1/jobs/job-05.ts                                              [Open] [Discard] █
- Tunnels               │       default/1/jobs/job-06.ts                                              [Open] [Discard] █
- Notes                 │       default/1/jobs/job-07.ts                                              [Open] [Discard] █
- AI                    │       default/1/jobs/job-08.ts                                              [Open] [Discard] █
- VMs                   │       default/1/jobs/job-09.ts                                              [Open] [Discard] █
-                       │       default/1/jobs/job-10.ts                                              [Open] [Discard] ▀
-Account                │       default/1/jobs/job-11.ts                                              [Open] [Discard]
- Plans & Billing       │       default/1/jobs/job-12.ts                                              [Open] [Discard]
- Referrals             │       default/1/jobs/job-13.ts                                              [Open] [Discard]
- Keys and tokens       │       default/1/jobs/job-14.ts                                              [Open] [Discard]
- API                   │       default/1/jobs/job-15.ts                                              [Open] [Discard]
- Notifications      26 │       default/1/jobs/job-16.ts                                              [Open] [Discard]
- Account               │       default/1/jobs/job-17.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-18.ts                                              [Open] [Discard]
- + Rent servers        │       default/1/jobs/job-19.ts                                              [Open] [Discard]
- Guide                 │       default/1/jobs/job-20.ts                                              [Open] [Discard]
- Support               │       default/1/jobs/job-21.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-22.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-23.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-24.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-25.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-26.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-27.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-28.ts                                              [Open] [Discard]
-                       │       default/1/jobs/job-29.ts                                              [Open] [Discard]
-                       │     Turn the store feed into a daily summary               ● Stopped borealis 40 minutes ago
+ Email               3 │  [▾ Being built on this device · 3]                                                          █
+ Domains               │    This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to     █
+ Board                 │  ! scripts. Make a script live, or discard a build or a change request, to start another.    █
+ Demo                  │  [▾ Show the change requests]                                                                █
+ Vault                 │  Job 01                                                                                   [⋯]█
+                       │    jobs/job-01.ts · now                                                                      █
+On atlas ▾             │  Job 02                                                                                   [⋯]█
+ Programs              │    jobs/job-02.ts · 1 minute ago                                                             █
+ Schedules             │  Job 03                                                                                   [⋯]█
+▌Scripts               │    jobs/job-03.ts · 2 minutes ago                                                            █
+ Logs                  │  Job 04                                                                                   [⋯]█
+ Tunnels               │    jobs/job-04.ts · 3 minutes ago                                                            █
+ Notes                 │  Job 05                                                                                   [⋯]█
+ AI                    │    jobs/job-05.ts · 4 minutes ago                                                            █
+ VMs                   │  Show all 29                                                                                 █
+                       │   Turn the store feed into a daily summary                 ● Stopped borealis 40 minutes ago █
+                       │   [Open] [⋯]                                                                                 █
+                       │   Warn me when the disk fills up                       ● Ready to check atlas 12 minutes ago
+                       │   [Open] [⋯]
+                       │   Every Monday at 9:00, count last week… ● Building Running a code check atlas 3 minutes ago
+                       │   [Open] [⋯]
+Account                │
+ Plans & Billing       │  / Search                   Status ▾  Computer ▾
+ Referrals             │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
+ Keys and tokens       │
+ API                   │      Script ↑                                 Status               Address
+ Notifications      26 │  ▾ atlas · 7
+ Account               │      Daily digest  Idea                       ● Working            /daily-digest            ⋯
+                       │      Writes a summary of the day.             Last run succeeded
+ + Rent servers        │      Health check                             ● Working            /health                  ⋯
+ Guide                 │      Answers ok.                              Last run succeeded
+ Support             2 │      Notify me  Idea                          ● Working            /notify                  ⋯
+                       │      Sends a push notification.               Last run succeeded
+hub.example.test       │      Old report                               ● Turned off         /old-report              ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

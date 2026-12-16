@@ -1,23 +1,24 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
- │▌Setup                 ┌───────────────────────────────────────────────────┐█
- │ People                │ GET IT WORKING                        3 OF 6 DONE │█
- │ Chats                 │ It can't connect: a webhook takes its messages.   │█
- │ Settings              │ Next: Remove the webhook                          │█
-                         │ ╳╳╳╳╳╳╳╳ ──────── ━━━━━━━ ╍╍╍╍╍╍╍ ━━━━━━━ ━━━━━━━ │█
-                         └───────────────────────────────────────────────────┘█
                                                                               █
-                         ┌───────────────────────────────────────────────────┐█
-                         │ Remove the webhook                                │█
-                         │ Telegram sends this bot's messages to a webhook,  │█
-                         │ so this app can't read them.                      │█
-                         │ ───────────────────────────────────────────────── │█
-                         │ The old address stops getting the bot's messages. │█
-                         │  Remove the webhook                               │█
-                         └───────────────────────────────────────────────────┘█
-                          2  Connect the app                                  █
-                          ✓  Become its owner                              Ana
-                          !  Let it read groups                       Optional
-                          ✓  Add it to a group                Optional 1 group
-                          ✓  Choose a home chat          Optional Support chat
+   Chat app sections                                                 Setup ▾  █
+                                                                              █
+ │▌Setup                                                                      █
+ │ People                                                                     █
+ │ Chats                                                                      █
+ │ Settings                                                                   █
+                                                                              █
+   ┌───────────────────────────────────────────────────────────────────────┐  █
+   │ GET IT WORKING                                            3 OF 6 DONE │  █
+   │ It can't connect: a webhook takes its messages.                       │  █
+   │ Next: Remove the webhook                                              │  █
+   │ ╳╳╳╳╳╳╳╳╳╳╳ ─────────── ━━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │
+   └───────────────────────────────────────────────────────────────────────┘
+
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │ Remove the webhook                                                    │
+   │ Telegram sends this bot's messages to a webhook, so this app          │
+   │ can't read them.                                                      │
+   │ ───────────────────────────────────────────────────────────────────── │
+   │ The old address stops getting the bot's messages.                     │

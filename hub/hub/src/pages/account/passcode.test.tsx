@@ -159,15 +159,20 @@ describe('passcode section', () => {
     expect(within(sec).getByRole('button', { name: S['lock.set'] })).toBeDisabled();
   });
 
-  it('on: the timer line, Lock now, Change, Remove, and what it protects', async () => {
+  it('on: the timer line, Lock now, Change/Remove in the overflow menu, and what it protects', async () => {
     await seed();
     await renderPage(page);
     const sec = await section();
     expect(within(sec).getByText(S['lock.onBody'].replace('{{time}}', S['lock.min15'].toLowerCase()))).toBeInTheDocument();
-    for (const b of ['lock.now', 'lock.change', 'lock.remove'] as const) expect(within(sec).getByRole('button', { name: S[b] })).toBeEnabled();
-    expect(within(sec).getByText(S['lock.protects'])).toBeInTheDocument();
+    expect(within(sec).getByRole('button', { name: S['lock.now'] })).toBeEnabled();
+    await press(sec, S['lock.moreActions']);
+    expect(await screen.findByRole('menuitem', { name: S['lock.change'] })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: S['lock.remove'] })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    const why = within(sec).getByRole('button', { name: S['lock.protects'] });
+    await userEvent.click(why);
     expect(sec).toHaveTextContent(S['lock.limit']);
-    await userEvent.click(within(sec).getByRole('link', { name: S['lock.protects'] }));
+    await userEvent.click(within(sec).getByRole('link', { name: S['lock.more'] }));
     await waitFor(() => expect(screen.getByRole('button', { name: S['faq.lockProtects.q'] })).toHaveAttribute('aria-expanded', 'true'));
   });
 
@@ -184,8 +189,7 @@ describe('passcode section', () => {
     await renderPage(page, { path: '/account?sheet=lock-remove' });
     const sec = await section();
     expect(within(sec).getByText(S['lock.err.noVerifier'])).toBeInTheDocument();
-    expect(within(sec).queryByRole('button', { name: S['lock.change'] })).toBeNull();
-    expect(within(sec).queryByRole('button', { name: S['lock.remove'] })).toBeNull();
+    expect(within(sec).queryByRole('button', { name: S['lock.moreActions'] })).toBeNull();
     expect(within(sec).queryByRole('button', { name: S['lock.set'] })).toBeNull();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
@@ -196,7 +200,7 @@ describe('passcode section', () => {
     expect(within(sec).getByRole('button', { name: S['lock.set'] })).toBeInTheDocument();
     await seed();
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
-    expect(await within(sec).findByRole('button', { name: S['lock.change'] })).toBeInTheDocument();
+    expect(await within(sec).findByRole('button', { name: S['lock.moreActions'] })).toBeInTheDocument();
     map.delete(KEY);
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
     expect(await within(sec).findByRole('button', { name: S['lock.set'] })).toBeInTheDocument();
@@ -208,14 +212,15 @@ describe('passcode section', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('a Change link refused with no passcode: after another tab sets one, the section Change button opens the sheet', async () => {
+  it('a Change link refused with no passcode: after another tab sets one, the section Change menu item opens the sheet', async () => {
     await renderPage(page, { path: '/account?sheet=lock-change' });
     const sec = await section();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     await seed();
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
-    await within(sec).findByRole('button', { name: S['lock.change'] });
-    await press(sec, S['lock.change']);
+    await within(sec).findByRole('button', { name: S['lock.moreActions'] });
+    await press(sec, S['lock.moreActions']);
+    await userEvent.click(await screen.findByRole('menuitem', { name: S['lock.change'] }));
     const d = await openDialog();
     expect(within(d).getByLabelText(S['lock.current'])).toBeInTheDocument();
   });
@@ -323,7 +328,7 @@ describe('set sheet', () => {
     await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
     expect(router.state.location.search).not.toHaveProperty('sheet');
     expect(record()).toMatchObject({ idleMin: 15, onLeave: false, digits: false, tries: { n: 0 } });
-    expect(within(await section()).getByRole('button', { name: S['lock.change'] })).toBeInTheDocument();
+    expect(within(await section()).getByRole('button', { name: S['lock.moreActions'] })).toBeInTheDocument();
   });
   it('another tab set one meanwhile: refused, says so, the other record is kept', async () => {
     await renderPage(page, { path: '/account?sheet=lock-set' });
@@ -763,19 +768,21 @@ describe('remove sheet', () => {
   });
 });
 
-describe('the passcode sheet in two groups, then its Why', () => {
+describe('the passcode sheet layout, then its Why', () => {
   const group = (d: HTMLElement, name: string) => within(d).getByRole('heading', { name }).closest('section')!;
   const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-  it('set: the passcode fields under one heading with the reuse advice, the timer and the leave switch under Auto-lock', async () => {
+  it('set: Numbers only precedes the passcode fields (no duplicate group heading), Auto-lock holds timer and leave switch', async () => {
     await renderPage(page, { path: '/account?sheet=lock-set' });
     const d = await openDialog();
-    const pass = group(d, S['lock.group.passcode']);
+    const digits = within(d).getByRole('checkbox', { name: S['lock.digits'] });
+    const field = within(d).getByLabelText(S['lock.field']);
+    const again = within(d).getByLabelText(S['lock.again']);
     const auto = group(d, S['lock.group.auto']);
-    expect(within(pass).getByLabelText(S['lock.field'])).toBeInTheDocument();
-    expect(within(pass).getByLabelText(S['lock.again'])).toBeInTheDocument();
-    expect(within(pass).getByRole('checkbox', { name: S['lock.digits'] })).toBeInTheDocument();
-    expect(within(pass).getByText(S['lock.reuse'])).toBeInTheDocument();
+    expect(within(d).queryByRole('heading', { name: S['lock.group.passcode'] })).toBeNull();
+    expect(follows(digits, field)).toBe(true);
+    expect(follows(field, again)).toBe(true);
+    expect(within(d).getByText(S['lock.reuse'])).toBeInTheDocument();
     expect(within(auto).getByRole('radio', { name: S['lock.min5'] })).toBeInTheDocument();
     expect(within(auto).getByRole('switch', { name: S['lock.leave'] })).toBeInTheDocument();
     expect(within(auto).queryByLabelText(S['lock.field'])).toBeNull();
@@ -785,13 +792,15 @@ describe('the passcode sheet in two groups, then its Why', () => {
     expect(within(d).queryByRole('link', { name: S['lock.more'] })).toBeNull();
   });
 
-  it('change: the current passcode is the first field of the passcode group', async () => {
+  it('change: the current passcode comes first, followed by Numbers only and the new passcode fields', async () => {
     await seed();
     await renderPage(page, { path: '/account?sheet=lock-change' });
     const d = await openDialog();
-    const pass = group(d, S['lock.group.passcode']);
-    const current = within(pass).getByLabelText(S['lock.current']);
-    expect(follows(current, within(pass).getByLabelText(S['lock.newField']))).toBe(true);
+    const current = within(d).getByLabelText(S['lock.current']);
+    const digits = within(d).getByRole('checkbox', { name: S['lock.digits'] });
+    const next = within(d).getByLabelText(S['lock.newField']);
+    expect(follows(current, digits)).toBe(true);
+    expect(follows(digits, next)).toBe(true);
     expect(within(group(d, S['lock.group.auto'])).getByRole('radio', { name: S['lock.min15'] })).toBeChecked();
   });
 

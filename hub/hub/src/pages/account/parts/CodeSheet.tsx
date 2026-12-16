@@ -2,8 +2,9 @@
 // codes, and stop asking for a code when API keys change. The change is locked from the moment it is sent; an
 // answer the Hub could not confirm locks the drawer (Check again reads the status back, nothing is resent).
 // A wrong password or code is said under its own field.
-import { Button, Checkbox, Drawer, DrawerCancel, OtpField, OutcomeBanner, TextField, SecretInput, useStrings, useWipeOn } from '@kit';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { HeldSecret } from '@core';
+import { Button, Checkbox, Drawer, DrawerCancel, OtpField, OutcomeBanner, ReasonButton, SecretInput, TextField, useStrings, useWipeOn } from '@kit';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pressContext, useArmedHolds, type Change, type ShownHold } from '../data';
 import { cleanCode, errorWords, refusal, isAppCode, isCodeOrBackup } from '../logic';
 import strings from '../strings.en.json';
@@ -12,6 +13,7 @@ import { LockedFooter } from './Footers';
 import { releaseOp, locks, stillOut, type OpName, useOpLock, useOpMaybe } from './locks';
 import r from './Rules.module.css';
 import { BannerSlot } from './BannerSlot';
+import { NewCodes } from './Secrets';
 
 const FORM = 'account-code-form';
 
@@ -44,15 +46,16 @@ export interface CodeSheetProps<T, H extends ShownHold = ShownHold> {
   dismiss?: (shown: readonly H[]) => boolean | void | Promise<boolean>;
   /** Drop what the answer carried (a held secret) when the drawer closes or unmounts. */
   release?: (data: T) => void;
-  /** The change went through. The drawer closes unless `after` shows something once. */
+  /** The change went through. The drawer closes unless `showNewCodes` reveals backup codes once. */
   onDone: (data: T | undefined) => void;
-  /** Shown instead of the form once the change went through (the new backup codes); `saved` gates Done. */
-  after?: (data: T | undefined, saved: boolean, setSaved: (v: boolean) => void) => ReactNode;
+  /** Reveal the returned HeldSecret backup codes once before closing; `saved` gates Done. */
+  showNewCodes?: boolean;
 }
 
 type Errors = { password?: string; code?: string };
 
-export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open, onClose, title, lead, confirm, danger, backupOk, op, repeatRisk, send, readBack, landed, holds, pending, dismiss, release, onDone, after }: CodeSheetProps<T, H>) {
+/** Drawer collecting current password and 2FA code for sensitive two-step changes. */
+export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open, onClose, title, lead, confirm, danger, backupOk, op, repeatRisk, send, readBack, landed, holds, pending, dismiss, release, onDone, showNewCodes }: CodeSheetProps<T, H>) {
   const t = useStrings(strings);
   const lock = useOpLock(op);
   const held = lock === 'pending' || pending === true;
@@ -186,7 +189,7 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
     }
     if (res.outcome === 'done') {
       onDone(res.data);
-      if (after) setResult({ data: res.data });
+      if (showNewCodes) setResult({ data: res.data });
       else close();
     } else if (!stillOut(res) && (res.outcome === 'failed' || res.outcome === 'not_sent')) {
       // A wrong code is refused by name, so a 401 that names nothing can only be the password.
@@ -221,124 +224,149 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
   // One refused field at a time: the six-digit field takes the focus on any new error, and a field whose error merely
   // stays never takes it again. So the code's error waits until the password passes.
   const codeError = errors.password ? undefined : errors.code;
-  const shownResult = result !== null && after !== undefined;
+  const shownResult = result !== null && showNewCodes === true;
+  if (!shownResult) {
+    return (
+      <Drawer
+        overlayId="account-code-sheet"
+        resizeKey={resizeKey}
+        isOpen={open}
+        onOpenChange={(o) => {
+          if (!o) close();
+        }}
+        title={title}
+        subtitle={held ? undefined : lead}
+        size="sm"
+        height="fit"
+        dirty={!held && Boolean(password || code)}
+        busy={running}
+        footer={
+          held ? (
+            <LockedFooter onClose={close} onCheck={() => void check()} checking={checking} />
+          ) : (
+            <>
+              <DrawerCancel />
+              <Button variant={danger ? 'secondary' : 'primary'} tone={danger ? 'danger' : 'default'} type="submit" form={FORM} busy={running}>
+                {confirm}
+              </Button>
+            </>
+          )
+        }
+      >
+        <DismissNote show={nothing} />
+        {held && (
+          <BannerSlot>
+            <OutcomeBanner
+              kind="pending"
+              known={unsure ? t('check.unknown') : undefined}
+              checkLine={unsure ? (op === 'codes' ? t('check.checkLineNoProof') : t('check.checkLine')) : undefined}
+              stopLine={unsure && dismiss ? t('check.stopLine') : undefined}
+              // The warned Stop tracking (the kit asks first). As the password and name drawers: the answer commits
+              // only in the context it was confirmed in, and settles only the lock version the warning was shown over (a
+              // newer send's lock stays).
+              attempt={shownRows}
+              onDismiss={
+                dismiss && unsure && shownRows
+                  ? () => {
+                      const at = pressContext(), v = shownV;
+                      // False: the holds shown were already replaced or freed, so nothing was dismissed and the band stays.
+                      void Promise.resolve(dismiss(shownRows)).then((freed) => {
+                        if (!at.still()) return;
+                        if (freed === false) {
+                          setNothing(true);
+                          return;
+                        }
+                        // Only core held it (a reload, another tab): no page lock to settle, the warning goes.
+                        if (!releaseOp(op, v) && locks.snapshot().get(op) !== undefined) return;
+                        setUnsure(false);
+                        setNothing(false);
+                      });
+                    }
+                  : undefined
+              }
+            />
+          </BannerSlot>
+        )}
+        {banner && (
+          <BannerSlot>
+            <OutcomeBanner kind="failed" title={t('sheet.failedTitle')} body={banner} />
+          </BannerSlot>
+        )}
+        <form
+          id={FORM}
+          className={r.form}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <SecretInput
+            kind="current-password"
+            label={t('pw.current')}
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            reveal={false}
+            isDisabled={held}
+            value={password}
+            onChange={typePassword}
+            errorMessage={errors.password}
+            // A refused password: the focus moves into the field, which reads its error out (see focusField).
+            focusOnError={focusField === 'password'}
+          />
+          {backupOk ? (
+            <TextField
+              label={t('2fa.codeOrBackup')}
+              autoComplete="one-time-code"
+              inputMode="text"
+              maxLength={32}
+              mono
+              isDisabled={held}
+              value={code}
+              onChange={typeCode}
+              errorMessage={codeError}
+              focusOnError={focusField === 'code'}
+            />
+          ) : (
+            <OtpField label={t('2fa.code')} isDisabled={held} value={code} onChange={typeCode} errorMessage={codeError} />
+          )}
+          {maybe && !held && (
+            <>
+              <Checkbox label={t('codes.again')} isSelected={ticked} onChange={setTicked} />
+              {tickMissing && <OutcomeBanner kind="failed" body={t('codes.againNeeded')} />}
+            </>
+          )}
+        </form>
+      </Drawer>
+    );
+  }
   return (
-    <Drawer overlayId="account-code-sheet" resizeKey={resizeKey}
+    <Drawer
+      overlayId="account-code-sheet-result"
+      resizeKey={resizeKey}
       isOpen={open}
       onOpenChange={(o) => {
         if (!o) close();
       }}
       title={title}
-      subtitle={shownResult ? undefined : lead}
-      size="sm" height="fit"
-      dirty={shownResult ? !saved : !held && Boolean(password || code)}
+      size="sm"
+      height="fit"
+      dirty={!saved}
       busy={running}
-      footer={
-        shownResult ? (
-          <Button variant="primary" isDisabled={!saved} disabledReason={saved ? undefined : t('2fa.reason.saved')} onPress={close}>
+      cancel={false}
+      reason={!saved ? t('2fa.reason.saved') : undefined}
+      primary={
+        saved ? (
+          <Button variant="primary" onPress={close}>
             {t('2fa.done')}
           </Button>
-        ) : held ? (
-          <LockedFooter onClose={close} onCheck={() => void check()} checking={checking} />
         ) : (
-          <>
-            <DrawerCancel />
-            <Button variant={danger ? 'secondary' : 'primary'} tone={danger ? 'danger' : 'default'} type="submit" form={FORM} busy={running}>
-              {confirm}
-            </Button>
-          </>
+          <ReasonButton variant="primary" reason={t('2fa.reason.saved')}>
+            {t('2fa.done')}
+          </ReasonButton>
         )
       }
     >
-      {shownResult ? (
-        after(result.data, saved, setSaved)
-      ) : (
-        <>
-          <DismissNote show={nothing} />
-          {held && (
-            <BannerSlot>
-              <OutcomeBanner
-                kind="pending"
-                known={unsure ? t('check.unknown') : undefined}
-                checkLine={unsure ? t(op === 'codes' ? 'check.checkLineNoProof' : 'check.checkLine') : undefined}
-                stopLine={unsure && dismiss ? t('check.stopLine') : undefined}
-                // The warned Stop tracking (the kit asks first). As the password and name drawers: the answer commits
-                // only in the context it was confirmed in, and settles only the lock version the warning was shown over (a
-                // newer send's lock stays).
-                attempt={shownRows}
-                onDismiss={
-                  dismiss && unsure && shownRows
-                    ? () => {
-                        const at = pressContext(), v = shownV;
-                        // False: the holds shown were already replaced or freed, so nothing was dismissed and the band stays.
-                        void Promise.resolve(dismiss(shownRows)).then((freed) => {
-                          if (!at.still()) return;
-                          if (freed === false) {
-                            setNothing(true);
-                            return;
-                          }
-                          // Only core held it (a reload, another tab): no page lock to settle, the warning goes.
-                          if (!releaseOp(op, v) && locks.snapshot().get(op) !== undefined) return;
-                          setUnsure(false);
-                          setNothing(false);
-                        });
-                      }
-                    : undefined
-                }
-              />
-            </BannerSlot>
-          )}
-          {banner && (
-            <BannerSlot>
-              <OutcomeBanner kind="failed" title={t('sheet.failedTitle')} body={banner} />
-            </BannerSlot>
-          )}
-          <form
-            id={FORM}
-            className={r.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <SecretInput
-              kind="current-password"
-              label={t('pw.current')}
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus
-              reveal={false}
-              isDisabled={held}
-              value={password}
-              onChange={typePassword}
-              errorMessage={errors.password}
-              // A refused password: the focus moves into the field, which reads its error out (see focusField).
-              focusOnError={focusField === 'password'}
-            />
-            {backupOk ? (
-              <TextField
-                label={t('2fa.codeOrBackup')}
-                autoComplete="one-time-code"
-                inputMode="text"
-                maxLength={32}
-                mono
-                isDisabled={held}
-                value={code}
-                onChange={typeCode}
-                errorMessage={codeError}
-                focusOnError={focusField === 'code'}
-              />
-            ) : (
-              <OtpField label={t('2fa.code')} isDisabled={held} value={code} onChange={typeCode} errorMessage={codeError} />
-            )}
-            {maybe && !held && (
-              <>
-                <Checkbox label={t('codes.again')} isSelected={ticked} onChange={setTicked} />
-                {tickMissing && <OutcomeBanner kind="failed" body={t('codes.againNeeded')} />}
-              </>
-            )}
-          </form>
-        </>
-      )}
+      <NewCodes held={(result.data as HeldSecret | undefined) ?? null} saved={saved} onSaved={setSaved} onGone={() => setSaved(true)} />
     </Drawer>
   );
 }

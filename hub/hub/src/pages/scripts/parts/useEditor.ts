@@ -37,6 +37,12 @@ const baseOf = (f: ScriptFile): Base => {
 export const draftKey = (target: Target | null, item: { compId: string; path: string }): string => `${target?.project.id ?? ''}\u0000${itemKey(item)}`;
 const sameBase = (a: Base, b: Base): boolean => a.revision === b.revision && a.body === b.body && a.keys.join('\n') === b.keys.join('\n');
 
+/** The Code tab can write this script (and shows its save bar): the computer keeps revisions, ownership is known, and no idea
+ *  manages it. */
+export function canWriteCode(item: Pick<ScriptItem, 'managed'>, comp: Pick<CompScripts, 'caps' | 'instances'>): boolean {
+  return !!comp.caps?.revisions && comp.instances !== null && !item.managed;
+}
+
 export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => void, t: (k: never, v?: Record<string, string | number>) => string, drafts?: DraftStore) {
   const file = useFile(item.id);
   const versions = useVersions(item.id, !!comp.caps?.history);
@@ -90,7 +96,7 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
       live.current = false;
     };
   }, []);
-  const canWrite = !!comp.caps?.revisions && comp.instances !== null && !item.managed;
+  const canWrite = canWriteCode(item, comp);
   const locked = save.locked || saving || reading;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;

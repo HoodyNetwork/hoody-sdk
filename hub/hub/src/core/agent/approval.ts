@@ -110,6 +110,7 @@ export type ApprovalSend =
 
 const NO_REVISION: Outcome = { kind: 'not_sent', code: 'CAS_REQUIRED', status: 0, retryAfter: null, details: {} };
 
+/** Sends the selected decision for a pending agent approval. */
 export async function sendApproval(api: ApprovalApi, id: string, change: ApprovalChange, revision: number | null): Promise<ApprovalSend> {
   if (change.field === 'mode' && revision === null) return { state: 'failed', err: NO_REVISION };
   const r = change.field === 'mode' ? await api.setMode(id, change.value, revision!) : await api.setYolo(id, change.value);

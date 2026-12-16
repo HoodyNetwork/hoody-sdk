@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} meldet nicht, ob dieser Ausgang funktioniert.",
   "net.refused": "Der Proxy lehnt Anfragen ab (502), bis der Ausgang funktioniert oder du ihn entfernst. Er sendet sie nie von der eigenen Adresse von {{name}}.",
   "net.refused.unnamed": "Der Proxy lehnt Anfragen ab (502), bis du den Ausgang änderst oder entfernst. Er sendet sie nie von der eigenen Adresse von {{name}}.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Unklar",
   "net.broken": "502",
   "net.site.sub": "Websites und Dienste",
   "exit.pick.label": "Ausgang für den Traffic",

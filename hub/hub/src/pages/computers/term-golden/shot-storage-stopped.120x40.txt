@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
-                       │  SG n12 · Home base · █  Personal
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
- Scripts               │  ── Connected storage ────────────────────────────────────────────────────────────────────────
- Logs                  │  · The computer is stopped
- Tunnels               │    Start the computer to see or change its storage.
- Notes                 │     ▷ Start
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ────────────────────────────────────────────────────────────────────────━━━━━━━━━────────────
+                       │  ── Connected storage ────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  · The computer is stopped
+ Programs              │    Start the computer to see or change its storage.
+ Schedules             │     ▷ Start
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
  Board                 │
- Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
- Vault                 │
-                       │ ┌────────────────────────────────────────────────────────────────────┐Refresh]  View options ▾
-On atlas ▾             │ │ ! Delete hosts-link?                                         Esc × │
- Programs              │ │ ────────────────────────────────────────────────────────────────── │       Kind ↑
- Schedules             │ │ It is deleted from atlas.                                          │ AM    Folder          ⋯
- Scripts               │ │ Folder: /home/ada                                                  │ AM    Folder          ⋯
- Logs                  │ │ It leads to /etc/hosts.                                            │ AM    Folder          ⋯
- Tunnels               │ │ This is part of the computer's system. Deleting it can stop the    │ AM    File            ⋯
- Notes                 │ │ computer from working.                                             │ AM    File            ⋯
- AI                    │ │ There is no trash: this can't be undone.                           │ AM    File            ⋯
- VMs                   │ │                                                                    │ AM    File            ⋯
-                       │ │ Type hosts-link to confirm                                         │
-Account                │ │ ┃                                                                  │
- Plans & Billing       │ │                                                                    │
- Referrals             │ │                                                 [Cancel]  [Delete] │
- Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘
- API                   │  ▸ Can I mount from the command line or from my code?
- Notifications      26 │  ▸ What do I need to use a computer's files from my PC?
- Account               │  ▸ How do I put a folder from my PC into a computer?
-                       │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- + Rent servers        │  ▸ What happens to files I write into a storage folder?
- Guide                 │  ▸ How much can I upload, copy or download at once?
- Support               │
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐Refresh]  View options ▾
+ Vault                 │ │ ! Delete hosts-link?                                         Esc × │
+                       │ │ ────────────────────────────────────────────────────────────────── │      Kind ↑
+On atlas ▾             │ │ It is deleted from atlas.                                          │3 AM  Folder           ⋯
+ Programs              │ │                                                                    │3 AM  Folder           ⋯
+ Schedules             │ │ • Folder: /home/ada                                                │3 AM  Folder           ⋯
+ Scripts               │ │ • It leads to /etc/hosts.                                          │3 AM  Text document    ⋯
+ Logs                  │ │ • This is part of the computer's system. Deleting it can stop the  │3 AM  File             ⋯
+ Tunnels               │ │ computer from working.                                             │3 AM  Text document    ⋯
+ Notes                 │ │ • There is no trash: this can't be undone.                         │3 AM  PDF              ⋯
+ AI                    │ │ Type hosts-link to confirm                                         │
+ VMs                   │ │ ┃                                                                  │
+                       │ │                                                                    │
+                       │ │                                                 [Cancel]  [Delete] │
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │  ▸ Can I mount from the command line or from my code?
+                       │  ▸ What do I need to use a computer's files from my PC?
+                       │  ▸ How do I put a folder from my PC into a computer?
+Account                │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Plans & Billing       │  ▸ What happens to files I write into a storage folder?
+ Referrals             │  ▸ How much can I upload, copy or download at once?
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

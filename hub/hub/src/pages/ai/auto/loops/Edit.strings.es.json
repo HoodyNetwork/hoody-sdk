@@ -1,4 +1,6 @@
 {
+  "f.limits": "Cuándo detenerse",
+  "f.schedule": "Programación",
   "a.pause": "Pausar",
   "a.resume": "Reanudar",
   "a.runNow": "Ejecutar ahora",

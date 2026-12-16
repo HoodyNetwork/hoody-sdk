@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as LinksModule from '../../../files/links';
 import { chatRoutes } from '../../parts/data';
-import { clearCopies, copyStore } from './copyStore';
+import { agyCopyStore, clearAgyCopies, clearCopies, copyStore } from './copyStore';
 import { notifyPending, onPending, openMutations, type PendingNotice } from '@core/api';
 import { bump, identity, resetCore, setIdentity, startLoggingOut } from '@core/ctx';
 import { ClaudeCopies, ClaudeTransfer } from './Transfer';
@@ -1213,5 +1213,235 @@ describe('the store owns each copy\'s whole lifecycle', () => {
     expect(screen.getAllByText(w('pending.body', { to: 'borealis' })), 'the second copy turned unknown after the check was sent').toHaveLength(1);
     expect(copyStore.get().map((c) => c.id)).toEqual([second]);
     expect(applies()).toHaveLength(2);
+  });
+});
+
+// Antigravity's section draws the same sign-in drawer for agent 'antigravity': its route, its words, no settings row, and
+// copies of its own that never show, settle or hold under Claude Code's section (nor the other way round).
+describe('Antigravity sign-in copy (agent="antigravity")', () => {
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  const cc = () => screen.getByTestId('cc');
+  const ag = () => screen.getByTestId('agy');
+  /** Both sections on one page, each inside its own agent's ClaudeCopies, as the AI page mounts them. */
+  async function showBoth(o: TransferOpts = {}) {
+    sent = [];
+    world = o.world ?? seed();
+    const cwds = reply(chatRoutes.cwds, () => answers.ok({ cwds: [], home }));
+    bootFixtureCore({ rules: [...transferRules({ ...o, world, onSend: (r) => sent.push(r) }), cwds] });
+    await act(async () => { chooseComputer(ATLAS()); });
+    const Page = () => (
+      <ShellDataProvider value={{ realms: [], realmId: 'r', computers: SHELL }}>
+        <div data-testid="cc"><ClaudeCopies><ClaudeTransfer /></ClaudeCopies></div>
+        <div data-testid="agy"><ClaudeCopies agent="antigravity"><ClaudeTransfer agent="antigravity" /></ClaudeCopies></div>
+      </ShellDataProvider>
+    );
+    const router = createRouter({ routeTree: createRootRoute({ component: Page }), history: createMemoryHistory({ initialEntries: ['/ai'] }) });
+    await act(async () => {
+      render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+      await router.load();
+    });
+  }
+  async function openAgy(to = 'borealis') {
+    await userEvent.click(within(ag()).getByRole('button', { name: w('login.open') }));
+    await drawer('agy.login.title');
+    await pickTo(to);
+  }
+  async function close(title: K) {
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: w(title) })).toBeNull());
+  }
+
+  afterEach(() => { clearAgyCopies(); });
+
+  it('shows only the sign-in row, in Antigravity\'s words: no settings row and no settings drawer', async () => {
+    await showBoth();
+    expect(within(ag()).getByText(w('agy.login.help'))).toBeInTheDocument();
+    expect(within(ag()).queryByText(w('login.help'))).toBeNull();
+    expect(within(ag()).queryByRole('button', { name: w('files.open') })).toBeNull();
+    expect(within(ag()).queryByText(w('files.row'))).toBeNull();
+    // Claude Code's section keeps both rows, in its own words.
+    expect(within(cc()).getByText(w('login.help'))).toBeInTheDocument();
+    expect(within(cc()).getByRole('button', { name: w('files.open') })).toBeInTheDocument();
+  });
+
+  it('Preview and Copy go to the antigravity route, with the same bodies, and answer in Antigravity\'s words', async () => {
+    await showBoth();
+    await openAgy('borealis');
+    await press('preview');
+    await screen.findByText(w('agy.login.absent', { to: 'borealis' }));
+    expect(previews()).toHaveLength(1);
+    expect(previews()[0]!.path).toMatch(/\/acp\/agents\/antigravity\/credential-imports$/);
+    expect(previews()[0]!.body).toEqual({ source: { kind: 'host' }, target_computer: BOREALIS().id });
+    await press('login.copy');
+    await screen.findByText(w('agy.login.done', { to: 'borealis' }));
+    expect(applies().map((r) => r.path)).toEqual([expect.stringMatching(/\/acp\/agents\/antigravity\/credential-imports\/apply$/)]);
+    expect(applies()[0]!.body).toEqual({ preview_token: 'tok-1', overwrite: false });
+    expect(sent.some((r) => r.path.includes('/acp/agents/claude/')), 'nothing goes to Claude Code\'s route').toBe(false);
+    expect(sent.some((r) => r.path.includes('/file-syncs')), 'no settings copy').toBe(false);
+  });
+
+  it('a target that already has a sign-in says so in Antigravity\'s words; a source with none asks to sign in to Antigravity', async () => {
+    await showBoth({ world: { [ATLAS().id]: { files: {} }, [GRANITE().id]: { login: 'old', files: {} } } });
+    await openAgy('granite');
+    await press('preview');
+    await screen.findByText(w('agy.why.source_empty'));
+    expect(screen.queryByText(w('why.source_empty'))).toBeNull();
+    world[ATLAS().id]!.login = '{"token":"x"}';
+    await press('preview.again');
+    await screen.findByText(w('agy.login.present', { to: 'granite' }));
+    expect(screen.getByRole('checkbox', { name: w('login.consent', { to: 'granite' }) })).toBeInTheDocument();
+  });
+
+  it('an unknown Antigravity copy shows and settles only under Antigravity: Claude Code\'s section, drawer and Copy never see it', async () => {
+    await showBoth({ apply: 'lost' });
+    await openAgy('borealis');
+    await press('preview');
+    await screen.findByText(w('agy.login.absent', { to: 'borealis' }));
+    await press('login.copy');
+    await screen.findByText(w('pending.body', { to: 'borealis' }));
+    expect(agyCopyStore.get().map((c) => c.state)).toEqual(['unknown']);
+    expect(copyStore.get(), 'Claude Code\'s copies hold nothing of it').toEqual([]);
+    await close('agy.login.title');
+    expect(within(ag()).getByText(w('pending.body', { to: 'borealis' }))).toBeInTheDocument();
+    expect(within(cc()).queryByText(w('pending.body', { to: 'borealis' }))).toBeNull();
+    // Claude Code's sign-in drawer to the same computer: no line of it, and its Copy is not held by it.
+    delete world[BOREALIS().id]!.login;
+    await userEvent.click(within(cc()).getByRole('button', { name: w('login.open') }));
+    const d = await drawer('login.title');
+    expect(within(d).queryByText(w('pending.body', { to: 'borealis' }))).toBeNull();
+    await pickTo('borealis');
+    await press('preview');
+    await screen.findByText(w('login.absent', { to: 'borealis' }));
+    expect(agyCopyStore.get(), 'a Claude Code preview never settles an Antigravity copy').toHaveLength(1);
+    expect(button('login.copy')).toBeEnabled();
+    await close('login.title');
+    // Antigravity's own Preview again reads the target and settles it.
+    world[BOREALIS().id]!.login = 'copied';
+    await openAgy('borealis');
+    await press('preview.again');
+    await screen.findByText(w('agy.login.present', { to: 'borealis' }));
+    await settle();
+    expect(agyCopyStore.get()).toEqual([]);
+  });
+
+  it('a Claude Code copy left unknown never shows under Antigravity', async () => {
+    await showBoth({ apply: 'lost' });
+    await userEvent.click(within(cc()).getByRole('button', { name: w('login.open') }));
+    await drawer('login.title');
+    await pickTo('borealis');
+    await press('preview');
+    await screen.findByText(w('login.absent', { to: 'borealis' }));
+    await press('login.copy');
+    await screen.findByText(w('pending.body', { to: 'borealis' }));
+    await close('login.title');
+    expect(within(cc()).getByText(w('pending.body', { to: 'borealis' }))).toBeInTheDocument();
+    expect(within(ag()).queryByText(w('pending.body', { to: 'borealis' }))).toBeNull();
+    expect(agyCopyStore.get()).toEqual([]);
+  });
+
+  it('the done words say the sign-in file was copied, never that Antigravity there is signed in', async () => {
+    expect(strings['agy.login.done']).not.toMatch(/signed in/i);
+    await showBoth();
+    await openAgy('borealis');
+    await press('preview');
+    await screen.findByText(w('agy.login.absent', { to: 'borealis' }));
+    await press('login.copy');
+    await screen.findByText(w('agy.login.done', { to: 'borealis' }));
+    expect(screen.queryByText(/signed in/i)).toBeNull();
+  });
+
+  it('a copy over an existing or unchecked Antigravity sign-in says only that the file was copied (both target states)', async () => {
+    for (const k of ['agy.login.done', 'agy.login.doneReplaced'] as const) expect(strings[k], k).not.toMatch(/signed in|sign-in on/i);
+    await showBoth({ world: { ...seed(), [BOREALIS().id]: { login: 'unknown', files: {} } } });
+    await openAgy('granite');
+    await press('preview');
+    await screen.findByText(w('agy.login.present', { to: 'granite' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: w('login.consent', { to: 'granite' }) }));
+    await press('login.copy');
+    await screen.findByText(w('agy.login.doneReplaced', { to: 'granite' }));
+    expect(screen.queryByText(w('login.doneReplaced', { to: 'granite' }))).toBeNull();
+    await pickTo('borealis');
+    await userEvent.click(screen.queryByRole('button', { name: w('preview') }) ?? button('preview.again'));
+    await screen.findByText(w('agy.login.unknown', { to: 'borealis' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: w('login.consent', { to: 'borealis' }) }));
+    await press('login.copy');
+    await screen.findByText(w('agy.login.done', { to: 'borealis' }));
+    expect(screen.queryByText(/signed in/i)).toBeNull();
+    expect(applies().map((r) => r.body)).toEqual([{ preview_token: 'tok-1', overwrite: true }, { preview_token: 'tok-2', overwrite: true }]);
+  });
+
+  it('a lost copy over an existing Antigravity sign-in: a preview reading "present" never settles it; only the warned Stop tracking ends it', async () => {
+    await showBoth({ apply: 'lost' });
+    await openAgy('granite');
+    await press('preview');
+    await screen.findByText(w('agy.login.present', { to: 'granite' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: w('login.consent', { to: 'granite' }) }));
+    await press('login.copy');
+    await screen.findByText(w('pending.replaced.login', { to: 'granite' }));
+    await press('preview.again');
+    await screen.findByText(w('agy.login.present', { to: 'granite' }));
+    await settle();
+    expect(agyCopyStore.get().map((c) => c.state), 'present cannot tell the old sign-in from the copied one').toEqual(['unknown']);
+    expect(screen.getByText(w('pending.replaced.login', { to: 'granite' }))).toBeInTheDocument();
+    expect(button('login.copy')).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    const q = await screen.findByRole('alertdialog', { name: 'Stop tracking this?' });
+    expect(within(q).getByText(w('pending.stopBody', { to: 'granite' }))).toBeInTheDocument();
+    await userEvent.click(within(q).getByRole('button', { name: 'Stop tracking anyway' }));
+    await settle();
+    expect(agyCopyStore.get()).toEqual([]);
+    expect(screen.queryByText(w('pending.replaced.login', { to: 'granite' }))).toBeNull();
+    expect(applies()).toHaveLength(1);
+  });
+
+  it('an Antigravity copy whose page left keeps one toast that names Antigravity', async () => {
+    await showBoth({ apply: 'lost' });
+    await openAgy('borealis');
+    await press('preview');
+    await screen.findByText(w('agy.login.absent', { to: 'borealis' }));
+    await press('login.copy');
+    await screen.findByText(w('pending.body', { to: 'borealis' }));
+    cleanup();
+    await settle();
+    expect(openToasts()).toEqual([`Your change to ${w('agy.login.subject', { to: 'borealis' })} may have gone through`]);
+  });
+});
+
+// Claude Code's copies keep the base recovery: no replaced paths are recorded, so a preview that reads the sign-in or the
+// files there settles a lost copy, even one that replaced them (only Antigravity's sign-in copy is held over a replace).
+describe('Claude Code: a lost copy over existing files settles on a preview that reads them, as before', () => {
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+  it('sign-in over an existing one, answer lost: "may have copied", then Preview again reading "present" settles it', async () => {
+    await show({ apply: 'lost' });
+    await openLogin('granite');
+    await press('preview');
+    await screen.findByText(w('login.present', { to: 'granite' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: w('login.consent', { to: 'granite' }) }));
+    await press('login.copy');
+    await screen.findByText(w('pending.body', { to: 'granite' }));
+    expect(screen.queryByText(w('pending.replaced.login', { to: 'granite' }))).toBeNull();
+    expect(copyStore.get().map((c) => c.replaced), 'no replaced paths for Claude Code').toEqual([undefined]);
+    await press('preview.again');
+    await screen.findByText(w('login.present', { to: 'granite' }));
+    await settle();
+    expect(copyStore.get()).toEqual([]);
+    expect(screen.queryByText(w('pending.body', { to: 'granite' }))).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop tracking' })).toBeNull();
+  });
+
+  it('settings with a ticked replace, answer lost: Preview again reading the files settles it', async () => {
+    await show({ apply: 'lost' });
+    await openFiles('borealis');
+    await press('preview');
+    await screen.findByRole('table', { name: w('files.label') });
+    await userEvent.click(screen.getByRole('checkbox', { name: w('replace', { path: '.claude/settings.json' }) }));
+    await press('files.copy_other', { count: 3 });
+    await screen.findByText(w('pending.body', { to: 'borealis' }));
+    await press('preview.again');
+    await screen.findByRole('table', { name: w('files.label') });
+    await settle();
+    expect(copyStore.get()).toEqual([]);
+    expect(screen.queryByText(w('pending.body', { to: 'borealis' }))).toBeNull();
   });
 });

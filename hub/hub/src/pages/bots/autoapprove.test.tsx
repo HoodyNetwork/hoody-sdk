@@ -16,7 +16,7 @@ function change(o: { outcome?: string; running?: boolean; code?: string } = {}) 
   const c = { run, outcome: o.outcome ?? 'idle', running: o.running ?? false, code: o.code, data: undefined, details: undefined, idem: undefined, readBack, dismiss, reset: () => undefined, held: () => (o.outcome === 'pending' ? [{ identity: {}, hold: 'h1' }] : []) } as unknown as Change<SavedSettings, Sent>;
   return { c, run, readBack, dismiss };
 }
-const pill = (name: RegExp) => screen.getByRole('button', { name });
+const pill = (name: string | RegExp) => screen.getByRole('button', { name });
 
 describe('the Auto-approve pill', () => {
   it('is always there: "on" when the Bot is on, "off" when it is off', () => {
@@ -24,7 +24,7 @@ describe('the Auto-approve pill', () => {
     expect(pill(/Allow everything is on/)).toHaveAttribute('aria-pressed', 'true');
     on.unmount();
     render(<AutoApprove bot={bot({ yolo: false })} save={change().c} />);
-    expect(pill(/Allow everything is off/)).toHaveAttribute('aria-pressed', 'false');
+    expect(pill(strings['bot.autoApproveOff'])).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('On to Off is one press: the Settings save with yolo false, the Bot\'s uid and revision, no dialog', () => {
@@ -38,14 +38,14 @@ describe('the Auto-approve pill', () => {
   it('Off to On names the effect first: nothing is sent until Turn on; Cancel sends nothing', () => {
     const { c, run } = change();
     render(<AutoApprove bot={bot({ yolo: false })} save={c} />);
-    fireEvent.click(pill(/Allow everything is off/));
+    fireEvent.click(pill(strings['bot.autoApproveOff']));
     const d = screen.getByRole('alertdialog');
     expect(within(d).getByText(strings['autoapprove.confirmTitle'])).toBeTruthy();
     expect(within(d).getByText(strings['autoapprove.confirmBody'])).toBeTruthy();
     expect(run).not.toHaveBeenCalled();
     fireEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     expect(run).not.toHaveBeenCalled();
-    fireEvent.click(pill(/Allow everything is off/));
+    fireEvent.click(pill(strings['bot.autoApproveOff']));
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['autoapprove.confirmGo'] }));
     expect(run).toHaveBeenCalledExactlyOnceWith({ patch: { yolo: true }, uid: 'u-1', revision: 6 });
   });
@@ -78,7 +78,7 @@ describe('the pill never says Off or On that the helpers have not confirmed', ()
   it('Off for the Bot with helpers that have not confirmed is Mixed, not Off', () => {
     render(<AutoApprove bot={bot({ yolo: false, yoloUnapplied: { pending: 2, refused: 0 } })} save={change().c} />);
     expect(pill(/Allow everything is mixed: off for the Bot, but 2 helpers have not confirmed it and may still approve alone/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Allow everything is off$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['bot.autoApproveOff'] })).toBeNull();
   });
   it('pending and refused helpers are counted together', () => {
     render(<AutoApprove bot={bot({ yolo: true, yoloUnapplied: { pending: 2, refused: 1 } })} save={change().c} />);
@@ -105,7 +105,7 @@ describe('an open confirmation keeps the Bot and revision it was asked for', () 
   it('a refresh with a newer revision does not move the fence: the press is sent with the revision it was opened at', () => {
     const { c, run } = change();
     const r = render(<AutoApprove bot={bot({ yolo: false })} save={c} />);
-    fireEvent.click(pill(/Allow everything is off/));
+    fireEvent.click(pill(strings['bot.autoApproveOff']));
     r.rerender(<AutoApprove bot={bot({ yolo: false, guardrailRevision: 7 })} save={c} />);
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['autoapprove.confirmGo'] }));
     expect(run).toHaveBeenCalledExactlyOnceWith({ patch: { yolo: true }, uid: 'u-1', revision: 6 });
@@ -113,7 +113,7 @@ describe('an open confirmation keeps the Bot and revision it was asked for', () 
   it('another Bot under an open dialog closes it: nothing is sent for the replacement', () => {
     const { c, run } = change();
     const r = render(<AutoApprove bot={bot({ yolo: false })} save={c} />);
-    fireEvent.click(pill(/Allow everything is off/));
+    fireEvent.click(pill(strings['bot.autoApproveOff']));
     r.rerender(<AutoApprove bot={bot({ yolo: false, uid: 'u-2', guardrailRevision: 1 })} save={c} />);
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(run).not.toHaveBeenCalled();

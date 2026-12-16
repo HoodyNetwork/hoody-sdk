@@ -6,7 +6,7 @@
 //   its realm for one in one; a computer in several realms asks for one at the top. Once a chat starts it lives on its
 //   own reference (computer handle, realm, session), never on the top bar.
 // - The composer is the kit's (kit/agent/Composer). Its chips: the agent (opens the agent picker, AgentPicker.tsx), the
-//   model (opens the model chooser) and Options (Options.tsx: folder, approvals, runs with).
+//   model (opens the model chooser) and Options (Options.tsx: folder, approvals).
 // - The agent: until the person picks one, a new chat works on this computer, on the agent the computer reports as its
 //   configured default (General as shipped). Just chat is one press away (the strip, the picker). A pick is the
 //   person's own and is remembered.
@@ -29,7 +29,7 @@
 import { MAX_TEXT } from '@ask/io';
 import { agent, providers, usePrefUpdate, useCurrentComputer } from '@core';
 import {
-  Band, Button, Composer, ComputerRequired, ContextLine, Drawer, ErrorState, followPageLink, Icon, Link, LinkButton, ModelBrowser, PageHeader, TextButton, composerCount,
+  Band, Button, Composer, ComputerRequired, ContextLine, CutFrame, Drawer, ErrorState, followPageLink, Icon, Link, LinkButton, ModelBrowser, PageHeader, Select, TextButton, composerCount,
   composerPlain, SrOnly, useGo, usePathname, useModelCatalogue, usePageLink, useSearchParam, useShellData, useStarter, useStrings, type ComposerNote, type OtherWayOrAi, type StartAt,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
@@ -43,12 +43,13 @@ import { useAiChats, useRealmName, type AiChats } from '../parts/Pane';
 import paneStrings from '../parts/Pane.strings.en.json';
 import { AgentPicker } from './AgentPicker';
 import { useArrivalFocus } from './arrivalFocus';
+import { membershipState } from '../parts/modelAccounts';
 import { useClaude, useFolders } from './data';
 import { useSlashCommands, type SlashCommand } from '../parts/slashCommands';
 import { useMentionFiles } from '../parts/mentionFiles';
 import { Block, GroupBox } from '../parts/raw';
 import {
-  FIRST, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, reconcileAgent, runsWithNow, startOptsOf, withPicks, type AgentPick,
+  agyEffortOf, agyModelOf, agySpec, approvalsStart, defaultAgent, defaultModel, folderName, linkedAgent, modelName, noModelFor, parseRemembered, preselectOf, reconcileAgent, runsWithNow, startOptsOf, withPicks, type AgentPick,
   type Approvals, type Choices, type Picks, type Remembered, type RunsWith,
 } from './logic';
 import { FolderDialog, OptionsDrawer } from './Options';
@@ -114,18 +115,24 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const [picks, setPicks] = useState<Picks | null>(null);
   const claude = useClaude(readable ? realm : '');
   // Until the person picks one, the realm's default backend preselects Runs with (only a stored pick is theirs).
-  const preselect: RunsWith = saved === FIRST && claude.preferClaude ? 'claude' : saved.runsWith;
+  const preselect: RunsWith = preselectOf(saved, claude.preferClaude, claude.preferAgy ?? null);
   const stored = picks ? withPicks(saved, picks, preselect) : saved;
-  const wanted: RunsWith = picks ? stored.runsWith : preselect;
-  const runsWith = runsWithNow(wanted, claude.claude);
+  // A membership opened from an agent is for this chat only. It never writes a preference by following a link.
+  const [requestedAccount] = useSearchParam('membership');
+  const [agentParam, setAgentParam] = useSearchParam('agent');
+  const requested = agentParam && (requestedAccount === 'claude' || requestedAccount === 'antigravity') ? requestedAccount : null;
+  const wanted: RunsWith = picks?.runsWith ?? requested ?? (picks ? stored.runsWith : preselect);
+  const runsWith = runsWithNow(wanted, claude.claude, claude.agy ?? null);
   // The folder and the model are this computer's: another computer starts from the defaults (its folders and catalogue are
   // its own), read from its very first render.
   const cidNow = c.at.target.container.id;
-  type Placed = { cid: string; folder: string | null; models: Record<RunsWith, string> };
-  const blank = (): Placed => ({ cid: cidNow, folder: '', models: { hoody: defaultModel('hoody'), claude: defaultModel('claude') } });
+  // Antigravity's effort is this computer's too ('' = its own default).
+  type Placed = { cid: string; folder: string | null; models: Record<RunsWith, string>; agyEffort: string };
+  const blank = (): Placed => ({ cid: cidNow, folder: '', models: { hoody: defaultModel('hoody'), claude: defaultModel('claude'), antigravity: defaultModel('antigravity') }, agyEffort: '' });
   const [placed, setPlaced] = useState<Placed>(blank);
   const here = placed.cid === cidNow ? placed : blank();
   const folder = here.folder, models = here.models;
+  const setAgyEffort = (e: string) => setPlaced((p) => ({ ...(p.cid === cidNow ? p : blank()), agyEffort: e }));
   const setFolder = (f: string | null) => setPlaced((p) => ({ ...(p.cid === cidNow ? p : blank()), folder: f }));
   const setModels = (f: (m: Record<RunsWith, string>) => Record<RunsWith, string>) =>
     setPlaced((p) => { const b = p.cid === cidNow ? p : blank(); return { ...b, models: f(b.models) }; });
@@ -142,12 +149,20 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   // With no pick of their own a new chat works on this computer: the computer's configured default agent.
   const usual = own ?? defaultAgent(agents.rows);
   // The agent a link names wins over the usual one while it is offered here (the router may hand a number: read as text).
-  const [agentParam, setAgentParam] = useSearchParam('agent');
   const linkRaw = agentParam === undefined || agentParam === '' ? null : String(agentParam);
   const linked = linkRaw === null ? null : linkedAgent(linkRaw, agents.rows);
   const agentPick = linked?.pick ?? usual;
   const dropped = linked === null && own === null && stored.agent?.kind === 'other' ? stored.agent.name : null;
-  const choices: Choices = { agent: agentPick, folder, approvals: stored.approvals, runsWith, model: models[runsWith] };
+  // An Antigravity model is started only while the computer's agent still lists it; else Antigravity's own default.
+  const agyModel = agyModelOf(models.antigravity, claude.agy ?? null) === null ? '' : models.antigravity;
+  // Its effort likewise: only one the agent still lists for it; else its own default (nothing sent).
+  const agyEffort = agyEffortOf(here.agyEffort, claude.agy ?? null);
+  // Automatic review for this start only (Options): off until picked here, never remembered, so no chat starts reviewed by surprise.
+  // It is this computer's pick (another computer starts with it off) and it ends with the start that took it (opened).
+  const [reviewOn, setReviewOn] = useState<{ cid: string; on: boolean }>({ cid: cidNow, on: false });
+  const autoReview = reviewOn.cid === cidNow && reviewOn.on;
+  const setAutoReview = (on: boolean) => setReviewOn({ cid: cidNow, on });
+  const choices: Choices = { agent: agentPick, folder, approvals: stored.approvals, runsWith, model: runsWith === 'antigravity' ? agyModel : models[runsWith], ...(runsWith === 'antigravity' ? { effort: agyEffort } : {}), autoReview };
   // What is remembered is the person's own pick (`own`; none stays none), never a link's agent or the computer's default.
   // Once the saved value is open, a pick also stores the shown agent (a remembered one no longer offered is dropped then);
   // while it opens, only the picked field is kept, applied onto the value when it opens.
@@ -167,8 +182,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
       }
     : undefined;
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
+  const [modelOpen, setModelOpen] = useState(requested !== null);
   const [folderOpen, setFolderOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [filesNote, setFilesNote] = useState(false);
@@ -195,7 +209,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
     claude: runsWith === 'claude',
     reads: (tg, ctx) => ({ catalogue: providers.providersApi(tg, { ctx }), acp: () => providers.call(agent.agentRoutes.acp, { target: tg, ctx, realm }) }),
   });
-  const rules = useMemo(() => rulesOf(runsWith), [runsWith]);
+  const rules = useMemo(() => providers.rulesFor('default'), []);
   // Setting a provider up happens on Models & keys (Claude Code's own section for Claude Code), never here.
   const setUpAway = (dest: string) => {
     setModelOpen(false);
@@ -241,6 +255,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
       const href = chatLink(phase.ref);
       if (!starter.settle(phase)) return;
       setDraft('');
+      setReviewOn((r) => ({ ...r, on: false }));
       if (href) go(href);
       else setUnlinked(true);
     }
@@ -298,7 +313,14 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const where = realmName(realm);
   const realmColor = shell.realms.find((x) => x.id === realm)?.color;
   const firstUse = c.chats.rows !== undefined && c.chats.rows.length === 0 && c.chats.total === 0;
-  const modelChip = runsWith === 'claude' && choices.model === '' ? t('model.claudeDefault') : modelName(mc.evidence, choices.model, t('model.anyName'));
+  const agyModels = claude.agy?.info?.models ?? null;
+  const agyEfforts = claude.agy?.info?.efforts ?? [];
+  const agyModelName = choices.model === '' ? t('model.agyDefault') : (agyModels?.find((m) => agySpec(m.id) === choices.model)?.label ?? t('model.anyName'));
+  const claudeModels = mc.evidence?.claude?.state === 'ok' ? mc.evidence.claude.value.models : [];
+  const claudeName = claudeModels.find((m) => agent.claudeSpec(m.id) === models.claude)?.label;
+  const modelChip = runsWith === 'antigravity'
+    ? agyEffort ? t('model.agyWithEffort', { model: agyModelName, effort: t(`model.agyEffort.${agyEffort}`) }) : choices.model ? agyModelName : t('model.googleAccount')
+    : runsWith === 'claude' ? claudeName || t('model.claudeAccount') : modelName(mc.evidence, choices.model, t('model.anyName'));
   const agentChip = choices.agent.kind === 'chat' ? t('agent.chat') : choices.agent.kind === 'general' ? t('agent.general') : choices.agent.name;
   // What this start does about approvals, said before Send: the starter reads it from the place the chat starts in.
   const approvalsNow = approvalsStart(choices.approvals, start.auto);
@@ -307,7 +329,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
   const summary = [
     ...(choices.approvals === 'strict' ? [t('summary.strict')] : []),
     ...(approvalsNow === 'everything' ? [tm('am.state.everything')] : []),
-    ...(runsWith === 'claude' ? [t('summary.claude')] : []),
+    ...(autoReview ? [t('summary.autoReview')] : []),
     ...(folder ? [folderName(folder)] : []),
   ].join(' · ');
 
@@ -315,6 +337,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
     <div className={s.page}>
       <PageHeader
         title={t('title')}
+        leading={<span className={s.emblem}><Icon name="hoody-ai" size="lg" /></span>}
         subtitle={t(firstUse ? 'leadFirst' : 'lead', { computer })}
         size="lg"
         context={
@@ -343,7 +366,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         onJustChat={() => pickAgent({ kind: 'chat' })}
         onChatDroppedOk={() => remember({})}
       />
-      {/* The composer and the ways to start sit as one object, the strip directly under the box (NewChat.module.css .start). */}
+      {/* The first two starts reflect the current agent. All picks keep the draft. */}
       <div className={s.start}>
         <div className={s.composer}>
           <Composer
@@ -373,11 +396,22 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
             mention={mention}
             tools={
               <span className={s.chips}>
-                <Button variant="ghost" size="sm" icon="hoody-ai-agent" literal shrink isDisabled={!readable} onPress={() => setAgentOpen(true)} aria-label={t('agent.chip', { name: agentChip })}>
-                  {choices.agent.kind === 'general' ? t('agent.generalShort') : agentChip}
-                </Button>
+                <AgentPicker
+                  trigger={
+                    <Button variant="ghost" size="sm" icon="hoody-ai-agent" literal shrink isDisabled={!readable} aria-label={t('agent.chip', { name: agentChip })}>
+                      {choices.agent.kind === 'general' ? t('agent.generalShort') : agentChip}
+                    </Button>
+                  }
+                  computer={computer}
+                  agents={agents}
+                  catalogue={cat.data}
+                  catalogueFailed={catalogueFailed}
+                  retryReads={retryReads}
+                  current={agentPick}
+                  onPick={(a) => pickAgent(a, 'none')}
+                />
                 <Button variant="ghost" size="sm" icon="hoody-ai" literal shrink isDisabled={!one || stopped} onPress={() => setModelOpen(true)} aria-label={t('model.chip', { name: modelChip })}>
-                  {modelChip}
+                  {runsWith === 'antigravity' && agyEffort ? choices.model ? agyModelName : t('model.googleAccount') : modelChip}
                 </Button>
                 <Button variant="ghost" size="sm" icon={approvalsNow === 'everything' ? 'warn' : 'sliders'} literal shrink onPress={() => setOptionsOpen(true)} aria-label={summary ? t('options.chipSummary', { summary }) : t('options.chip')}>
                   {t('options.chip')}
@@ -388,62 +422,64 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         </div>
         <ul className={s.suggestions} aria-label={t('sug.label')}>
           <li>
-            <button type="button" className={s.sug} onClick={() => pickAgent({ kind: 'general' })}>
-              <Icon name="terminal" size="sm" />
-              <span className={s.sugText}>
-                <strong>{t('sug.general')}</strong>
-                <span>{t('sug.generalLine', { computer })}</span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={s.sug} onClick={() => pickAgent({ kind: 'chat' })}>
-              <Icon name="sparkle" size="sm" />
-              <span className={s.sugText}>
-                <strong>{t('sug.chat')}</strong>
-                <span>{t('sug.chatLine')}</span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={s.sug} disabled={!one || !c.handle} onClick={() => setFolderOpen(true)}>
-              <Icon name="files" size="sm" />
-              <span className={s.sugText}>
-                <strong>{t('sug.folder')}</strong>
-                <span>{t('sug.folderLine')}</span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <Block className={s.sug}>
-              <Icon name="schedules" size="sm" />
-              <span className={s.sugText}>
-                <strong>{t('sug.daily')}</strong>
-                <span>{t('sug.dailyLine', { computer, example: sa('prompt') + sa('ex.backups') })}</span>
-                <span className={s.sugLinks}>
-                  <TextButton onPress={askDaily}>{t('sug.dailyAsk')}</TextButton>
-                  <Link variant="nav" href={links.newTodo}>{t('sug.todos')}</Link>
+            <CutFrame innerClassName={s.choice}>
+              <button type="button" className={s.sug} aria-pressed={choices.agent.kind === 'general'} onClick={() => pickAgent({ kind: 'general' })}>
+                <span className={s.symbols}>
+                  <Icon name="terminal" size="lg" />
+                  <Icon name={choices.agent.kind === 'general' ? 'check' : 'arrow-right'} />
                 </span>
-              </span>
-            </Block>
+                <span className={s.sugText}>
+                  <strong>{t('sug.general')}</strong>
+                  <span>{t('sug.generalLine', { computer })}</span>
+                </span>
+              </button>
+            </CutFrame>
+          </li>
+          <li>
+            <CutFrame innerClassName={s.choice}>
+              <button type="button" className={s.sug} aria-pressed={choices.agent.kind === 'chat'} onClick={() => pickAgent({ kind: 'chat' })}>
+                <span className={s.symbols}>
+                  <Icon name="sparkle" size="lg" />
+                  <Icon name={choices.agent.kind === 'chat' ? 'check' : 'arrow-right'} />
+                </span>
+                <span className={s.sugText}>
+                  <strong>{t('sug.chat')}</strong>
+                  <span>{t('sug.chatLine')}</span>
+                </span>
+              </button>
+            </CutFrame>
+          </li>
+          <li>
+            <CutFrame innerClassName={s.choice}>
+              <button type="button" className={s.sug} disabled={!one || !c.handle} onClick={() => setFolderOpen(true)}>
+                <span className={s.symbols}>
+                  <Icon name="files" size="lg" />
+                  <Icon name="arrow-right" />
+                </span>
+                <span className={s.sugText}>
+                  <strong>{t('sug.folder')}</strong>
+                  <span>{t('sug.folderLine')}</span>
+                </span>
+              </button>
+            </CutFrame>
+          </li>
+          <li>
+            <CutFrame innerClassName={s.choice}>
+              <Block className={s.sugDaily}>
+                <Icon name="schedules" size="lg" />
+                <span className={s.sugText}>
+                  <strong>{t('sug.daily')}</strong>
+                  <span>{t('sug.dailyLine', { computer, example: sa('prompt') + sa('ex.backups') })}</span>
+                  <span className={s.sugLinks}>
+                    <TextButton onPress={askDaily}>{t('sug.dailyAsk')}</TextButton>
+                    <Link variant="plain" href={links.newTodo}>{t('sug.todos')}</Link>
+                  </span>
+                </span>
+              </Block>
+            </CutFrame>
           </li>
         </ul>
       </div>
-      <AgentPicker
-        isOpen={agentOpen}
-        onOpenChange={setAgentOpen}
-        computer={computer}
-        agents={agents}
-        catalogue={cat.data}
-        catalogueFailed={catalogueFailed}
-        retryReads={retryReads}
-        current={agentPick}
-        // The picker closes on a pick and focus goes back to the agent chip, which now names the picked agent.
-        onPick={(a) => {
-          pickAgent(a, 'none');
-          setAgentOpen(false);
-        }}
-      />
       <OptionsDrawer
         isOpen={optionsOpen}
         onOpenChange={setOptionsOpen}
@@ -457,27 +493,69 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
         claudeReadable={readable}
         onFolder={setFolder}
         onApprovals={(a: Approvals) => remember({ approvals: a })}
+        onAutoReview={setAutoReview}
         onRunsWith={(r: RunsWith) => remember({ runsWith: r })}
         setUpClaude={links.section('claude')}
+        setUpAgy={links.section('antigravity')}
       />
       <Drawer resizeKey="ai-new-chat-model" overlayId="ai.new.model" isOpen={modelOpen} onOpenChange={setModelOpen} title={t('model.title')} subtitle={t('model.subtitle', { computer })} size="md">
         {modelOpen && (
           <GroupBox label={t('model.label')}>
             <ModelBrowser
               id="ai-new-model"
+              accountTarget={readable ? target : null}
+              header={{ valueLabel: modelChip, hideSummary: runsWith !== 'hoody' }}
               evidence={mc.evidence}
               noComputer={!target || !readable}
               computerName={computer}
-              value={choices.model}
+              value={runsWith === 'hoody' ? choices.model : ''}
               rules={rules}
-              purpose={runsWith === 'claude' ? 'agent' : 'default'}
-              {...(runsWith === 'hoody' ? { defaultSpec: providers.FREE } : {})}
-              offer={{ endpoint: false, claude: runsWith === 'claude' }}
-              // No Claude plan words here (no `hasClaudePlan`): with Hoody's agent an Anthropic model from this list is paid with
-              // a key, and this drawer has no step to say where a plan works; with Claude Code, Anthropic's own rows are not
-              // listed and the plan is reached through the Claude Code group's setup (onOtherWay).
+              purpose="default"
+              defaultSpec={providers.FREE}
+              offer={{ endpoint: false, claude: false }}
+              hasClaudePlan={!!membershipState(claude.claude)}
+              accounts={{
+                claude: membershipState(claude.claude),
+                antigravity: membershipState(claude.agy),
+                selected: runsWith === 'hoody' ? undefined : runsWith,
+                onChoose: (id) => {
+                  if (runsWithNow(id, claude.claude, claude.agy ?? null) === id) remember({ runsWith: id });
+                  else setUpAway(links.section(id));
+                },
+                detail: runsWith !== 'hoody' && (
+                  <>
+                    {runsWith === 'claude' ? (
+                      <Select
+                        label={t('model.memberModel')}
+                        value={models.claude}
+                        onChange={(v) => setModels((m) => ({ ...m, claude: v }))}
+                        options={[{ value: '', label: t('model.claudeDefault') }, ...claudeModels.map((m) => ({ value: agent.claudeSpec(m.id), label: m.label }))]}
+                      />
+                    ) : (
+                      <>
+                        <Select
+                          label={t('model.agyLabel')}
+                          value={agyModel}
+                          onChange={(v) => setModels((m) => ({ ...m, antigravity: v }))}
+                          options={[{ value: '', label: t('model.agyDefault') }, ...(agyModels ?? []).map((m) => ({ value: agySpec(m.id), label: m.label }))]}
+                        />
+                        {agyModels === null && <Band size="table">{t('model.agyNone', { computer })}</Band>}
+                        {agyEfforts.length > 0 && <Select<string>
+                          label={t('model.agyEffortLabel')}
+                          description={t('model.agyEffortHelp')}
+                          value={agyEffort}
+                          onChange={setAgyEffort}
+                          options={[{ value: '', label: t('model.agyEffort.default') }, ...agyEfforts.map((e) => ({ value: e, label: t(`model.agyEffort.${e}`) }))]}
+                        />}
+                      </>
+                    )}
+                    <span><Button variant="secondary" onPress={() => setModelOpen(false)}>{t('model.accountDone')}</Button></span>
+                  </>
+                ),
+              }}
               onChoose={(ch) => {
-                setModels((m) => ({ ...m, [runsWith]: ch.kind === 'model' ? ch.spec : '' }));
+                if (wanted !== 'hoody') remember({ runsWith: 'hoody' });
+                setModels((m) => ({ ...m, hoody: ch.kind === 'model' ? ch.spec : '' }));
                 setModelOpen(false);
               }}
               onSetup={(req) => setUpAway(links.connect(req.provider))}
@@ -486,6 +564,7 @@ function NewChatOn({ c, arrival }: { c: AiChats; arrival: MutableRefObject<strin
               retrying={mc.retrying}
               backgroundFailed={mc.failedAt != null}
             />
+            {(claude.failed || claude.claude?.state === 'unknown' || claude.agy?.state === 'unknown' || membershipState(claude.claude) === 'unknown' || membershipState(claude.agy) === 'unknown') && <Band size="table" tone="warn" actions={<TextButton onPress={claude.retry}>{t('runs.claudeRetry')}</TextButton>} /* noDetails: the membership read failed; retry the scoped read */>{t('model.membershipRead', { computer })}</Band>}
           </GroupBox>
         )}
       </Drawer>
@@ -514,14 +593,6 @@ function withPrompt(draft: string, prompt: string): string {
   const last = kept.split(/\n[ \t]*\n/).pop() ?? '';
   if (last.trim() === '' || last.trim() === prompt.trim()) return kept.slice(0, kept.length - last.length) + prompt;
   return `${kept}\n\n${prompt}`;
-}
-
-/** The chooser's rules: Hoody models are any non-Claude model (the free Hoody model is the fallback); Claude Code is
- *  its own models, or its default (inherit). */
-function rulesOf(r: RunsWith): providers.JudgeRules {
-  if (r === 'hoody') return providers.rulesFor('default');
-  const base = providers.rulesFor('agent', { inherit: true });
-  return { ...base, eligible: (spec, ev) => agent.claudeModelOf(spec) !== null && base.eligible(spec, ev), fallback: new Set() };
 }
 
 interface BandsProps {

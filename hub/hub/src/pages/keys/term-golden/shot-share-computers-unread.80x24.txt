@@ -1,24 +1,24 @@
  Share Personal                                                       [× Close]
+ Step 1 of 2 · Choose access
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SHARE A REALM                                                             │█
- │ Give someone access to this realm's computers for a set time.             │█
- │ You get a short text and a sign-in link to send. They see what            │█
- │ it opens and confirm before they're in.                                   │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Computers they can reach                                                     █
+ This gives access to every computer in this realm, now and later.            █
                                                                               █
-  1  Choose                                                                   █
-  2  Review                                                                   ▀
-
- Computers they can reach
- Couldn't list this realm's computers.
-
- This gives access to every computer in this realm, now and later.
-
- [Try again]
-
-
- What they can do
- │ See only ▾
+ Couldn't list this realm's computers. Try again                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ What they can do                                                             █
+                                                                              █
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐▀
+ │ (•) See only          │ │ ( ) Start and stop    │ │ ( ) Work on computers │
+ │     View computers    │ │     Start, stop and   │ │     Run commands and  │
+ │     and projects.     │ │     restart           │ │     change settings.  │
+ │                       │ │     computers.        │ │                       │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ ┌───────────────────────┐ ┌───────────────────────┐
+ │ ( ) All permissions   │ │ ( ) Custom            │
+ │     Add, manage and   │ │     Choose individual │
+ │     delete resources. │ │     permissions for   │
+ │                       │ │     this share.       │
  ──────────────────────────────────────────────────────────────────────────────
-                                                             [Cancel]   Review
+ Whole realm · See only · ends Nov 18                        [Cancel]   Review

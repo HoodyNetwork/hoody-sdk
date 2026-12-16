@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { locks } from './parts/locks';
 import page from './page';
+import kitStrings from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
@@ -67,7 +68,7 @@ describe('the email drawer held by core', () => {
     await renderPage(page, { path: '/account?sheet=email' });
     const d = await openDialog();
     const banner = () => within(d).getByRole('alert');
-    expect(banner()).toHaveTextContent(strings['err.pending']);
+    expect(banner()).toHaveTextContent(kitStrings['outcome.pending.title']);
     expect(banner()).not.toHaveTextContent(strings['check.nothing']);
     await userEvent.click(within(d).getByRole('button', { name: strings['check.again'] }));
     await userEvent.click(await within(d).findByRole('button', { name: strings['check.startOver'] }));

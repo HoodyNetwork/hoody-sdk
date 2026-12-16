@@ -76,6 +76,9 @@ export const links = {
   billing: '/billing',
   subscriptions: '/billing?view=wallet#subscriptions',
   usage: '/billing?view=wallet#usage',
+  questions: '/billing?view=wallet#faq',
+  freeDetails: (plan: string | null, sub: string | null, term: string | null) =>
+    `/billing${query({ view: 'plans', plan, sub, term })}#faq-freeServer`,
   // #plans: the page treats the hand-off as a landing and moves focus to the plans heading (view.tsx wantsPlans).
   plans: PLANS,
   /** One view of the page, with nothing else in its address (the view bar). */

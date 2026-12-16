@@ -46,6 +46,7 @@ const COPY = (k: { name?: string; ctrl?: boolean; meta?: boolean; super?: boolea
 /** The only text form of a secret for logs and reports: whether one is typed, never what or how long. */
 export const describeSecret = (value: string): string => (value.length > 0 ? '[secret: set]' : '[secret: empty]');
 
+/** Provides a masked terminal input for private values. */
 export function SecretInput(p: SecretInputProps): ReactElement {
   const change = useRef(p.onChange);
   change.current = p.onChange;

@@ -97,22 +97,22 @@ test('open marks once', async () => {
 
 test('held row', async () => {
   s = await renderPage({ page: 'notifications', fx: 'ack-lost', path: `/notifications?sel=${ATLAS}`, cols: 200, rows: 50 });
-  expect(await until(() => shows(heldLine(ATLAS_TITLE)))).toBe(true);
+  expect(await until(() => shows(ns['ack.pendingMeta']))).toBe(true);
   expect(lostAckSends()).toBe(1);
   // The mark was lost (never applied), so no read can prove it: Check again reads and it stays held, unsent.
   await press(fo['outcome.check']);
   await until(() => enabled(buttons(fo['outcome.check'])).length > 0, 20);
-  expect(shows(heldLine(ATLAS_TITLE))).toBe(true);
+  expect(shows(ns['ack.pendingMeta'])).toBe(true);
   expect(lostAckSends()).toBe(1);
   await press(ns['forgetOne.button']);
   expect(await until(() => !!dialog(ns['forgetOne.title']))).toBe(true);
   await press(os.cancel, [dialog(ns['forgetOne.title'])!]);
   expect(await until(() => !dialog(ns['forgetOne.title']))).toBe(true);
-  expect(shows(heldLine(ATLAS_TITLE))).toBe(true);
+  expect(shows(ns['ack.pendingMeta'])).toBe(true);
   await press(ns['forgetOne.button']);
   expect(await until(() => !!dialog(ns['forgetOne.title']))).toBe(true);
   await press(ns['forgetOne.confirm'], [dialog(ns['forgetOne.title'])!]);
-  expect(await until(() => !dialog(ns['forgetOne.title']) && !shows(heldLine(ATLAS_TITLE)))).toBe(true);
+  expect(await until(() => !dialog(ns['forgetOne.title']) && !shows(ns['ack.pendingMeta']))).toBe(true);
   // Freed: the inspector's own Mark read is back, and nothing was sent by the release.
   expect(outsideRows(ns.read).length).toBeGreaterThan(0);
   expect(lostAckSends()).toBe(1);
@@ -156,7 +156,7 @@ test('bulk skips held', async () => {
   // One more send, the next row's: had the loop tried atlas again it would have stopped there (held) and never reached
   // it, so that row's own held line is the proof atlas was skipped.
   expect(await until(() => lostAckSends() === 2)).toBe(true);
-  expect(await until(() => shows(heldLine(ATLAS_TITLE)) && shows(heldLine(NEXT_TITLE)))).toBe(true);
+  expect(await until(() => shows(heldLine(ATLAS_TITLE)) && shows(ns['ack.pendingMeta']))).toBe(true);
   await until(() => false, 5);
   expect(lostAckSends()).toBe(2);
 }, 240_000);

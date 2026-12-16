@@ -13,12 +13,12 @@
     Check again                                                               █
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- KVM                                                                          █
- ─────────────────────────────────────────────────────────────────────────────
+ Run VMs on this computer        [■ on ]                                      █
+ Bare metal · KVM is on for
+ this computer.
 
- Run VMs on this computer        [■ on ]
- KVM is on for this computer.
 
- Server  Bare metal
+ Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

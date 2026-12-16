@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "Das Kürzen konnte nicht bestätigt werden. Prüfe erneut, um den aktuellen gespeicherten Verlauf zu sehen.",
   "conv.elsewhere": "Dieser Chat läuft auf {{computer}}. Wähle diesen Computer in der oberen Leiste, um den Chat hier zu lesen.",
   "conv.unavailable": "Dieser Chat lässt sich hier gerade nicht lesen.",
+  "conv.empty": "Noch keine Nachrichten",
+  "conv.emptyBody": "Sende eine Nachricht, um die Unterhaltung zu beginnen.",
   "conv.reading": "Chat wird gelesen …",
   "conv.placeholder": "Agent anschreiben",
   "slash.compact": "Frühere Nachrichten zusammenfassen, um Platz zu schaffen",
@@ -166,5 +169,7 @@
   "conv.add.url.checkAgain": "Erneut prüfen",
   "conv.add.url.redirected": "Diese Adresse leitet auf eine lokale oder private Adresse weiter oder leitet zu oft weiter. Es wurde nichts angehängt.",
   "conv.add.url.failed": "Die Inhalte unter der Adresse ließen sich von deinem Computer aus nicht lesen. Es wurde nichts angehängt.",
-  "conv.add.url.failedMd": "Dieser Computer konnte die Seite nicht als Markdown lesen. Es wurde nichts angehängt. Versuche es mit „Unverändert“."
+  "conv.add.url.failedMd": "Dieser Computer konnte die Seite nicht als Markdown lesen. Es wurde nichts angehängt. Versuche es mit „Unverändert“.",
+  "conv.gate.skipQuestion": "Wenn du eine Nachricht sendest, überspringst du diese Frage.",
+  "conv.gate.skipTurnEnd": "Wenn du eine Nachricht sendest, überspringst du diese Frage. Claude Code liest deine Nachricht, sobald diese Antwort fertig ist."
 }

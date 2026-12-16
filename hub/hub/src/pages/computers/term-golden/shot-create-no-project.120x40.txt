@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ Something is missing. The box below says what.
+▌Computers             │ One thing is in the way. The card below says what, and the way out.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Demo                  │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
- Vault                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
-                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
-On atlas ▾             │                                                                                              █
- Programs              │ ── Computer ─────────────────────────────────────────────────────────────────────────────────█
- Schedules             │                                                                                              █
- Scripts               │ Name                            │ noble-sage-raven   [Suggest another name]                  █
- Logs                  │ Suggested for you. Keep it or                                                                █
- Tunnels               │ type your own.                                                                               █
- Notes                 │                                                                                              █
- AI                    │ Server                          │ SG n12 · Singapore ▾                                       █
- VMs                   │ Computers on a server share                                                                  █
-                       │ its cores, memory and disk.                                                                  █
-Account                │                                                                                              █
- Plans & Billing       │ Project                         ! This realm has no project yet,                             █
- Referrals             │ Groups computers. Its people      so a computer cannot be made                               █
- Keys and tokens       │ and access rules apply to this    here. Make a project in this                               █
- API                   │ one too.                          realm, or pick All realms in                               █
- Notifications      26 │                                   the realm menu.                                            █
- Account               │                                 [+ New project in this realm]                                █
+ Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Domains               │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
+ Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
+ Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Vault                 │                                                                                              █
+                       │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │ │ You get                                                                                   │█
+ Programs              │ │ Debian 13                                                                                 │█
+ Schedules             │ │ P                                                                                       █ │█
+ Scripts               │ │ plucky-ruby-cobra                                                                         │█
+ Logs                  │ │ Not ready yet: there is no project to put it in.                                          │█
+ Tunnels               │ │ dedicated cores 16                                                                        │█
+ Notes                 │ │ RAM 64 GB                                                                                 │█
+ AI                    │ │ disk 1 TB                                                                                 │█
+ VMs                   │ │ The server's size. Your computers on it share its cores, memory and disk.                 │█
+                       │ │ Comes with Terminal Desktop Files Browser AI agent Programs with their own links          │█
+                       │ │ Developer tools Hoody AI                                                                  │█
+                       │ │ Realm █   Personal                                                                        │█
+                       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
                        │                                                                                              █
- + Rent servers        │ Realm                            █  Personal                                                 █
- Guide                 │ Always added: you're getting                                                                 █
- Support               │ this computer inside this                                                                    █
-                       │ realm.                                                                                       █
-                       │                                                                                              ▀
-                       │
-                       │
-                       │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
-                       │
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ── Make it yours ────────────────────────────────────────────────────────────────────────────▀
+Account                │
+ Plans & Billing       │ Name and colour                 │ plucky-ruby-cobra                    [Suggest another name]
+ Referrals             │ Both are suggested for you.
+ Keys and tokens       │ Keep them or choose your own.   (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
+ API                   │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint
+ Notifications      26 │                                 ( ) ██ Sunflower
+ Account               │                                 Hex code
+                       │                                 │ #FF6B6B                      ████
+ + Rent servers        │
+ Guide                 │ Where it runs                    (•) SG n12 Singapore
+ Support             2 │ Computers on a server share                                     16 dedicated cores, 64 GB RAM
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Not ready yet: there is no project to put it in.                       [Cancel]  Get computer
+hub.example.test       │ Make one under Project.                                                [Cancel]  Get computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,9 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "{{address}} 제거",
+  "invalidChip": "올바른 이메일 주소가 아니에요",
+  "markedChip": "표시됨: 이유는 입력란 아래에 있어요",
+  "invalid_other": "주소 {{count}}개가 올바른 이메일 주소가 아니에요. 제거한 뒤 다시 입력하세요.",
+  "left_other": "주소 {{count}}개가 빠졌어요. 모두 합쳐 {{max}}개까지 넣을 수 있어요.",
+  "full": "주소는 모두 합쳐 {{max}}개까지 넣을 수 있어요."
+}

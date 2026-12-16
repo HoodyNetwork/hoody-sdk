@@ -13,8 +13,8 @@
 // (in a Disclosure's fold, 640 px of the width before the fold's inset: foldInset), and either stacks when its label track would fall under 200 px (measured here from the value track, the widest
 // action cluster, the gaps and the row inset: data-stack). A field group whose label track fits beside the field but not
 // beside a row's actions stays side by side and those rows' actions go under their field (data-sg-under, `crowdedActions`;
-// a switch row's cluster has no field to sit under, so it still counts). A stacked field row whose actions would leave the
-// field under 200 px puts them under it (data-sg-drop, per row). Both are judged again when the group resizes, when a part
+// a switch row's cluster has no field to sit under, so it still counts). A stacked row whose actions would leave its
+// value under 200 px puts them under it (data-sg-drop, per row). Both are judged again when the group resizes, when a part
 // of an action cluster resizes, and when rows, actions or their text change. Without subgrid support each row takes the same template
 // and aligns on its own (no cross-row alignment promise).
 //
@@ -27,7 +27,9 @@
 // editor open per row, Escape cancels, focus goes into the editor and back to the button). A destructive action lives
 // in the last group, `tone="danger"`: its `title` is drawn in the danger colour above a frame set apart from the groups
 // before it; its buttons take `tone="danger"` (never the accent) and keep the kit's confirm.
-import { createContext, type KeyboardEvent, type ReactNode, type RefObject, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { SearchField } from './fields';
+import { Select } from './Select';
 import { Button, cx, IconButton } from '../controls/Button';
 import { Heading } from '../layouts/anatomy/Heading';
 import { type OutcomeInput, isUnknown } from '../outcome';
@@ -75,7 +77,9 @@ export interface SettingGroupProps {
    *  field alone. `under` (default): the group stays side by side and those rows' actions sit under their field.
    *  `stack`: the earlier arrangement, the whole group stacks. */
   crowdedActions?: 'under' | 'stack';
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -144,20 +148,21 @@ function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGr
       if (wrap.hasAttribute('data-sg-under') !== under) wrap.toggleAttribute('data-sg-under', under);
       const short = (fold > 0 && lineShort) || (!under && labelTrackShort(m));
       if (wrap.hasAttribute('data-stack') !== short) wrap.toggleAttribute('data-stack', short);
-      if (variant !== 'field') return;
-      // Stacked, a field row shares its line with its actions: drop them under the field when it would fall under 200 px.
-      const stackedField = short || lineShort;
+      // Only stacked rows share a line between the value and its actions. A switch stays with its label.
+      if (!short && !lineShort) {
+        for (const r of group.querySelectorAll('[data-sg-drop]')) r.removeAttribute('data-sg-drop');
+        return;
+      }
       for (const r of group.querySelectorAll<HTMLElement>('[data-sg-row]')) {
-        const rcs = getComputedStyle(r);
-        const drop =
-          stackedField &&
-          fieldTrackShort({
-            content: r.clientWidth,
-            padStart: px(rcs.paddingInlineStart),
-            padEnd: px(rcs.paddingInlineEnd),
-            action: rowActionWidth(r.querySelector<HTMLElement>(':scope > [data-sg-action]')),
-            gap: px(rcs.columnGap),
-          });
+        const cell = r.querySelector<HTMLElement>(':scope > [data-sg-action]');
+        const rcs = cell && !fixed(r) ? getComputedStyle(r) : null;
+        const drop = !!rcs && fieldTrackShort({
+          content: r.clientWidth,
+          padStart: px(rcs.paddingInlineStart),
+          padEnd: px(rcs.paddingInlineEnd),
+          action: rowActionWidth(cell),
+          gap: px(rcs.columnGap),
+        });
         if (r.hasAttribute('data-sg-drop') !== drop) r.toggleAttribute('data-sg-drop', drop);
       }
     };
@@ -187,6 +192,7 @@ function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGr
   }, [ref, variant, crowded]);
 }
 
+/** Group settings that share a heading and row layout. */
 export function SettingGroup({ variant = 'value', title, tone = 'default', label, labelledBy, 'aria-describedby': describedBy, crowdedActions = 'under', children, className }: SettingGroupProps) {
   const ref = useRef<HTMLDivElement>(null);
   useLabelFloor(ref, variant, crowdedActions);
@@ -230,17 +236,23 @@ export interface SettingIds {
 }
 
 export interface GroupRowProps {
+  /** Keep a fact and its actions with the label, wrapping them together when space runs out. */
+  fact?: boolean;
+  /** Label that identifies this control. */
   label: ReactNode;
+  /** Explanation shown with this setting. */
   help?: ReactNode;
   /** The setting as it is written (SettingRow `code`): one mono line under the help. */
   code?: string;
-  /** An explanation behind an icon-form InfoTip after the label (SettingRow `info`). */
-  info?: string;
+  /** An explanation behind an icon-form InfoTip after the label, or the page's own help button (SettingRow `info`). */
+  info?: string | ReactElement;
   /** `start`: the label sits at the top of the row, for a tall control (a list, a multi-line field). Default: centred. */
   align?: 'start';
   /** The value (value groups) or the control (field groups); a function receives the row's ids for aria wiring. */
   children?: ReactNode | ((ids: SettingIds) => ReactNode);
+  /** Identifier of the control labelled by this row. */
   htmlFor?: string;
+  /** Result of the latest operation. */
   outcome?: OutcomeInput;
   /** The rejection of the last change: its mapped words and Details on the outcome line. */
   error?: unknown;
@@ -249,12 +261,16 @@ export interface GroupRowProps {
   detail?: ReactNode;
   /** How the error's mapped sentence is worded (Outcome `errorWords`). */
   errorWords?: ErrorWordsOptions;
+  /** Read the latest result of the outstanding operation. */
   onCheck?: CheckFn;
   /** Stop tracking a `pending` outcome: a text button after Check again on the row's outcome line (Outcome `onStop`).
    *  The page asks first in its own words; absent = no button. */
   onStop?: () => void;
+  /** Controls associated with this content. */
   actions?: ReactNode;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
+  /** Extra class for the component root. */
   className?: string;
   /** SettingSwitch: the control at the start of the action cluster, kept while pending. */
   control?: (ids: SettingIds) => ReactNode;
@@ -355,7 +371,7 @@ function RevealEditor({ reveal, ids, editorId, onClose }: { reveal: SettingRevea
 }
 
 /** One row in group mode: SettingRow and SettingSwitch render this inside a SettingGroup. */
-export function GroupRow({ label, help, code, info, children, htmlFor, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, ...rest }: GroupRowProps) {
+export function GroupRow({ label, fact, help, code, info, children, htmlFor, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, ...rest }: GroupRowProps) {
   const parent = useFormState();
   const o = useOutcome(outcome);
   const doneShown = useDoneFlash(o);
@@ -405,7 +421,7 @@ export function GroupRow({ label, help, code, info, children, htmlFor, outcome, 
   const hasAction = Boolean(control) || showActions || Boolean(reset);
   const nameCls = cx(s.name, tone === 'danger' && s.danger);
   return (
-    <div {...dataAttrs(rest)} ref={rowRef} tabIndex={reveal ? -1 : undefined} className={cx(s.row, control && s.switchRow, !hasValue && s.noValue, align === 'start' && s.rowStart, className)} data-sg-row="">
+    <div {...dataAttrs(rest)} ref={rowRef} tabIndex={reveal ? -1 : undefined} className={cx(s.row, fact && s.fact, control && s.switchRow, !hasValue && s.noValue, align === 'start' && s.rowStart, className)} data-sg-row="" data-sg-reset-only={reset && !showActions && !control ? '' : undefined}>
       <div className={s.label}>
         <InfoLine tip={info} subject={plainText(label)}>
           {htmlFor ? (
@@ -429,7 +445,7 @@ export function GroupRow({ label, help, code, info, children, htmlFor, outcome, 
           </code>
         )}
       </div>
-      <FormStateProvider value={locked === parent.locked ? parent : { ...parent, locked }}>
+      <FormStateProvider value={locked === parent.locked && !(parent.fieldsFree && (isUnknown(o) || pending)) ? parent : { ...parent, locked, fieldsFree: false }}>
         {hasValue && <div className={s.value}>{value}</div>}
         {hasAction && (
           <div className={s.action} data-sg-action="">
@@ -458,7 +474,7 @@ export function GroupRow({ label, help, code, info, children, htmlFor, outcome, 
       </FormStateProvider>
       {o && (o.kind !== 'done' || doneShown) && <Outcome outcome={o} onCheck={onCheck} onStop={onStop} doneText={t('form.saved')} wrap error={error} detail={detail} errorWords={errorWords} className={s.outcome} />}
       {reveal && open && (
-        <FormStateProvider value={locked === parent.locked ? parent : { ...parent, locked }}>
+        <FormStateProvider value={locked === parent.locked && !(parent.fieldsFree && (isUnknown(o) || pending)) ? parent : { ...parent, locked, fieldsFree: false }}>
           <RevealEditor
             reveal={reveal}
             ids={ids}
@@ -475,12 +491,19 @@ export function GroupRow({ label, help, code, info, children, htmlFor, outcome, 
 }
 
 export interface SettingSwitchProps {
+  /** Label that identifies this control. */
   label: ReactNode;
+  /** Explanation shown with this setting. */
   help?: ReactNode;
   /** The setting as it is written (SettingRow `code`): one mono line under the help. */
   code?: string;
+  /** An icon-form InfoTip after the label, or the page's own help button (SettingRow `info`). */
+  info?: string | ReactElement;
+  /** Whether the switch is on. */
   isSelected: boolean;
+  /** Receive the next value after a user edit. */
   onChange: (on: boolean) => void;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** The settle outcome of the last change: the switch stays visible and locked while it is unknown. */
   outcome?: OutcomeInput;
@@ -491,12 +514,15 @@ export interface SettingSwitchProps {
   detail?: ReactNode;
   /** How the error's mapped sentence is worded (Outcome `errorWords`). */
   errorWords?: ErrorWordsOptions;
+  /** Read the latest result of the outstanding operation. */
   onCheck?: CheckFn;
   /** Stop tracking a `pending` outcome (GroupRow `onStop`). */
   onStop?: () => void;
   /** Row-level actions after the switch (a Reset, an overflow Menu); hidden while the outcome is pending. */
   actions?: ReactNode;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -511,4 +537,37 @@ export function SettingSwitch({ isSelected, onChange, isDisabled, ...row }: Sett
   );
   // Outside a group a switch setting is a one-row group, so it never falls back to the legacy shape.
   return inGroup ? body : <SettingGroup>{body}</SettingGroup>;
+}
+
+export interface SettingGroupFilterProps {
+  /** Label that identifies this control. */
+  label: string;
+  /** Name of the unfiltered view. */
+  allLabel: string;
+  /** Accessible name of the search field. */
+  searchLabel: string;
+  /** Related entries collected under a common heading. */
+  groups: readonly { id: string; label: string; state?: string }[];
+  /** Null shows every group. Empty string is reserved for this entry in the selector. */
+  selected: string | null;
+  /** Current search text. */
+  query: string;
+  /** Receive the selected entry. */
+  onSelect: (id: string | null) => void;
+  /** Receive the current search text. */
+  onQuery: (query: string) => void;
+}
+
+/** Controls only. Keep the draft and filtered group membership in the page. */
+export function SettingGroupFilter({ label, allLabel, searchLabel, groups, selected, query, onSelect, onQuery }: SettingGroupFilterProps) {
+  const options = [
+    { value: '', label: allLabel },
+    ...groups.map((g) => ({ value: g.id, label: g.state ? `${g.label} · ${g.state}` : g.label })),
+  ];
+  return (
+    <div className={s.groupFilter}>
+      <Select label={label} options={options} value={selected ?? ''} onChange={(id) => onSelect(id || null)} />
+      <SearchField width="full" label={searchLabel} value={query} onChange={onQuery} />
+    </div>
+  );
 }

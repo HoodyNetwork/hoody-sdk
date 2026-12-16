@@ -326,6 +326,7 @@ export function freeServerName(ctx: Ctx): Promise<string | null> {
 }
 
 export interface Listing { stock: MarketRow[]; offers: MarketRow[]; errStock: unknown; errOffers: unknown; banned: boolean }
+/** Loads the marketplace listing for the current account. */
 export function loadListing(ctx: Ctx): Promise<Listing> {
   function rail(route: Route<Env, never>, norm: (raw: unknown, seq: number) => MarketRow): Promise<{ rows: MarketRow[]; error: unknown }> {
     return api(route, { ctx }).then((resp) => {
@@ -349,9 +350,11 @@ export function loadListing(ctx: Ctx): Promise<Listing> {
 // The Market continuation after Add funds (hub_market_resume): a listing and a day count, no account data.
 // Reopening it opens a new dialog, which takes its own displayed owner.
 export function marketResume() { return M.readResumeMarker(); }
+/** Saves the selected listing and duration for a return visit. */
 export function setMarketResume(row: { kind?: string; id?: string | null } | null | undefined, days: string): void {
   if (row && (row.kind === 'stock' || row.kind === 'offer') && typeof row.id === 'string') M.writeResumeMarker(row.kind, row.id, days);
 }
+/** Clears the marketplace return selection. */
 export function clearMarketResume(): void { M.clearResumeMarker(); }
 
 // ---- reservations (newest first; <= maxAuto pages, then Load more) ----
@@ -462,6 +465,7 @@ export function walkReservations(ctx: Ctx, walkIn?: ResWalk): Promise<ResWalk> {
   }
   return next();
 }
+/** Counts reservations awaiting confirmation. */
 export function resPendingCount(walk: ResWalk | null | undefined): number { return walk ? Object.keys(walk.tracked).length : 0; }
 
 /**
@@ -1645,6 +1649,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
 
 // ---- wallet ----
 export interface Balances { general: unknown; aiRemaining: unknown; aiLive: boolean }
+/** Loads account balances. */
 export function balances(ctx: Ctx): Promise<Balances> {
   return api(balancesRoute, { ctx }).then((r) => {
     const d = asRec(r && r.data);
@@ -1674,6 +1679,7 @@ function walletWrite<B>(own: ShownOwner | null, route: Route<Env, B>, body: B, e
   if (!own || !own.live()) return Promise.reject(refusal('ACCOUNT_CHANGED'));
   return viaOwner(own, route, { ...extra, body });
 }
+/** Creates an idempotency key for a commerce request. */
 export function newKey(): string { return M.newIdemKey(); }
 export type TransferResult = { ok: true; generalBalance: unknown; syncPending: boolean };
 /** Transfer to AI credit, bound to the fee the dialog showed. Rejects {code: 'reused', newKey} | {code: 'fee_changed'} | the error. */
@@ -1747,7 +1753,9 @@ export function verifyReturn(ctx: Ctx, payment: unknown, provider: unknown, _ret
 // the intent read is owner-scoped server-side (another user's -> 404 -> 'unverified'), so it never shows
 // another account's payment.
 const TOPUP_RETURN_KEY = 'hub_topup_return';
+/** Clears the top-up return details. */
 export function dropTopupReturn(): void { try { sessionStore().removeItem(TOPUP_RETURN_KEY); } catch { /* nothing to lose */ } }
+/** Reads the top-up return details. */
 export function readTopupReturn(): { payment: string; provider: 'crypto' | 'card'; status: unknown } | null {
   let raw: string | null;
   let d: Rec | null;
@@ -1829,6 +1837,7 @@ function planList(r: Env | null | undefined): unknown[] {
   const d = asRec(r && r.data);
   return Array.isArray(d.plans) ? (d.plans as unknown[]) : [];
 }
+/** Loads the plans available to the current account. */
 export function plans(ctx: Ctx) {
   return boundedRead(() => api(plansRoute, { ctx, query: { locale: locale() }, timeoutMs: bounds.read })).then((r) => S.planIndex(planList(r)));
 }
@@ -1851,6 +1860,7 @@ export function planChip(container: unknown, subs: unknown, planIdx: Record<stri
 // The intent the website's Get link left (hub-boot-gate.js stashes it before the auth gate). Read only after
 // an identity is displayed; consumed when the panel opens.
 export function readIntent(): string | null { return B.readIntent(Date.now()); }
+/** Consumes the saved purchase intent. */
 export function consumeIntent(): string | null { const p = readIntent(); B.dropIntent(); return p; }
 /**
  * The top-up continuation marker for the account displayed now (another account never sees it;
@@ -1882,10 +1892,16 @@ export function writeBuyResume(own: ShownOwner | null, familyId: unknown, title?
     ...(B.termMonths(termMonths) && termMonths > 1 ? { term_months: termMonths } : {}), at: Date.now(),
   });
 }
+/** Records where to resume after payment. */
 export function writePayResume(own: ShownOwner | null, sub: { id?: unknown; paid_through?: unknown } | null | undefined, info?: { title?: string; name?: string; holdDays?: number | null }): boolean {
   if (!own || !own.live() || !sub || typeof sub.id !== 'string') return false;
   const i = info || {};
   return storeResume({ kind: 'subserver-pay', user: own.owner, sub: sub.id, paid_through: sub.paid_through, title: i.title, name: i.name, hold_days: i.holdDays, at: Date.now() });
+}
+/** Add funds from a domain's checkout or renewal (Domains): the payment-return band offers the way back to `path`. */
+export function writeDomainResume(own: ShownOwner | null, path: string, title: string): boolean {
+  if (!own || !own.live() || typeof path !== 'string' || !path.startsWith('/domains/')) return false;
+  return storeResume({ kind: 'domain', user: own.owner, path, title: title.slice(0, 80), at: Date.now() });
 }
 /** The continuation's location was offered again (or found gone): it is asked once, the rest of the marker stays. */
 export function forgetBuyResumeRegion(): void { forgetBuyResumeField('region'); }
@@ -1900,7 +1916,9 @@ function forgetBuyResumeField(field: 'region' | 'term_months'): void {
     sessionStore().setItem(B.RESUME_KEY, JSON.stringify(m));
   } catch { /* nothing to lose */ }
 }
+/** Clears the saved purchase return state. */
 export function clearBuyResume(): void { try { sessionStore().removeItem(B.RESUME_KEY); } catch { /* nothing to lose */ } }
+/** Reads the commerce catalogue. */
 export function catalogue(ctx: Ctx): Promise<unknown[]> {
   return boundedRead(() => api(catalogueRoute, { ctx, query: { locale: locale() }, timeoutMs: bounds.read })).then(planList);
 }
@@ -2092,6 +2110,7 @@ function watchSend(key: string): void {
 let holdReadSeq = 0;
 /** The newest started read and the owner it was started for. */
 let newestHoldRead: { p: Promise<PlanHold[]>; owner: string } | null = null;
+/** Lists plan operations awaiting resolution. */
 export function planHolds(ctx: Ctx): Promise<PlanHold[]> {
   const own = shownOwner(ctx);
   if (!own) return Promise.resolve([]);
@@ -2781,6 +2800,7 @@ function dropTopUp(owner: string, key: string): void {
 /** The record writes, each under the pending lock (fire and forget: the next admission reads the store). */
 const lockedTopUp = (fn: () => void): void => { void B.withPendingLock(fn).then(null, () => { /* the next read decides */ }); };
 
+/** Starts a balance top-up for the current account. */
 export function createTopUp(o: { onChange?: (s: TopUpSnapshot) => void } = {}): TopUp {
   const ctx = capture();
   const own = shownOwner(ctx);
@@ -2933,7 +2953,7 @@ export function createTopUp(o: { onChange?: (s: TopUpSnapshot) => void } = {}): 
       }
       return post(m, amountRaw, key, amount, replay, my, attempt);
     }).then((v) => v, (): TopUpSubmit => {
-      // The lock could not be taken in time: nothing was sent now. A replay's earlier request is still unresolved:
+      // A lock timeout prevents this send. A replay's earlier request is still unresolved.
       // pending, never "not sent".
       if (my === seq) { if (!restoreKept()) { s.phase = replay ? 'pending' : 'ready'; } changed(); }
       if (replay) return { ok: false, reason: 'pending', key, method: method as 'card' | 'crypto', amount: amount as string, error: { pending: true } };

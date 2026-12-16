@@ -2,6 +2,7 @@
 // One specimen per spec cell, tagged data-cell=<cellKey>, once at default density and once inside a compact area
 // (data-density="compact"). kit/controls/controls.matrix.spec.ts measures every specimen in light/dark x fine/coarse and
 // compares it with the cell's target; a cell that holds no specimen here fails kit/controlSpec.test.ts.
+import { useState } from 'react';
 import { Button, IconButton, LinkButton } from '../controls/Button';
 import { FileButton } from '../controls/FileButton';
 import { SegmentedControl } from '../controls/SegmentedControl';
@@ -10,16 +11,21 @@ import { SoftDisabledSpecimen } from '../layouts/SoftDisabledSpecimen';
 import { Tabs } from '../controls/Tabs';
 import { CONTROL_SPEC, DENSITIES, cellKey, type Density, type SpecCell } from '../controlSpec';
 import { Checkbox, SearchField, Switch, TextField } from '../forms/fields';
+import { SettingGroupFilter } from '../forms/SettingGroup';
 import { NumberField, RadioGroup, Select } from '../forms/more';
 import { AnatomySection } from '../layouts/anatomy/Section';
 import { ToolbarScopeSpecimen } from '../layouts/ToolbarScopeSpecimen';
-import { Stack } from '../layouts/Stack';
+import { FieldRow, Stack } from '../layouts/Stack';
+import { StatusLine } from '../states/StatusLine';
+import { PanelFrame } from '../layouts/PanelFrame';
+import type { ToolbarSize } from '../layouts/PageHeader';
 import { useStrings } from '../strings';
 import s from './controls.module.css';
 import strings from './controls.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** Read labels shared by the control gallery and its navigation. */
 export function useControlsStrings(): T {
   return useStrings(strings);
 }
@@ -138,13 +144,13 @@ function Specimen({ c, t }: { c: SpecCell; t: T }) {
   }
 }
 
-function Cells({ t, density }: { t: T; density: Density }) {
+function Cells({ t, density, matches }: { t: T; density: Density; matches: ReadonlySet<SpecCell> }) {
   return (
     <div className={s.grid} data-density={density === 'compact' ? 'compact' : undefined} data-spec-density={density}>
       {CONTROL_SPEC.map((c) => {
         const key = cellKey(c);
         return (
-          <div key={key} className={s.cell} data-cell={key}>
+          <div key={key} className={s.cell} data-cell={key} hidden={!matches.has(c)}>
             <code>{key}</code>
             <Specimen c={c} t={t} />
           </div>
@@ -154,10 +160,80 @@ function Cells({ t, density }: { t: T; density: Density }) {
   );
 }
 
+/** A working example of changing size at the row, including a compact button and a default select. */
+function FrameExample({ t }: { t: T }) {
+  const [size, setSize] = useState<ToolbarSize>('default');
+  const [name, setName] = useState(t('value.field'));
+  const [region, setRegion] = useState('one');
+  const [saved, setSaved] = useState(name);
+  const reset = () => {
+    setName(t('value.field'));
+    setSaved(t('value.field'));
+    setRegion('one');
+    setSize('default');
+  };
+  return (
+    <PanelFrame
+      title={t('frame.title')}
+      meta={t('frame.meta')}
+      actions={<Button variant="ghost" size="sm" onPress={reset}>{t('frame.reset')}</Button>}
+      tabs={
+        <Tabs<ToolbarSize>
+          label={t('frame.title')}
+          value={size}
+          onChange={setSize}
+          items={[{ id: 'default', label: t('frame.regular') }, { id: '32', label: t('frame.compact') }]}
+        />
+      }
+      footer={<StatusLine>{saved}</StatusLine>}
+    >
+      <FieldRow size={size}>
+        <TextField label={t('label.field')} width="xs" value={name} onChange={setName} />
+        <Select label={t('label.select')} value={region} onChange={setRegion} options={[{ value: 'one', label: t('opt.one') }, { value: 'two', label: t('opt.two') }]} />
+        <Button size="sm" onPress={() => setSaved([name, t(region === 'one' ? 'opt.one' : 'opt.two')].join(' · '))}>{t('label.button')}</Button>
+      </FieldRow>
+    </PanelFrame>
+  );
+}
+
+/** Keep the examples mounted so narrowing a search preserves any edits. */
+function ControlExamples({ t }: { t: T }) {
+  const [control, setControl] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase();
+  const groups = Array.from(new Set(CONTROL_SPEC.map((c) => c.control)), (id) => ({ id, label: id }));
+  const matches = new Set(CONTROL_SPEC.filter((c) => (!control || control === c.control) && cellKey(c).toLowerCase().includes(search)));
+  return (
+    <Stack gap={5}>
+      <div role="search" aria-label={t('filter.label')} className={s.filter}>
+        <SettingGroupFilter
+          label={t('filter.label')}
+          allLabel={t('filter.all')}
+          searchLabel={t('label.search')}
+          groups={groups}
+          selected={control}
+          query={query}
+          onSelect={setControl}
+          onQuery={setQuery}
+        />
+        <StatusLine>{!matches.size && t('filter.empty')}</StatusLine>
+      </div>
+      {DENSITIES.map((d) => (
+        <div key={d} hidden={!matches.size}>
+          <AnatomySection id={`controls-${d}`} title={t(d === 'compact' ? 'sec.compact' : 'sec.default')} description={t(d === 'compact' ? 'sec.compactDesc' : 'sec.defaultDesc')}>
+            <Cells t={t} density={d} matches={matches} />
+          </AnatomySection>
+        </div>
+      ))}
+    </Stack>
+  );
+}
+
 export function ControlsTab() {
   const t = useControlsStrings();
   return (
     <Stack gap={5}>
+      <FrameExample t={t} />
       <AnatomySection id="controls-scope" title={t('sec.scope')} description={t('sec.scopeDesc')}>
         <ToolbarScopeSpecimen labels={{ button: t('label.button'), icon: t('label.icon'), segmented: t('label.segmented'), list: t('seg.list'), grid: t('seg.grid') }} />
       </AnatomySection>
@@ -185,11 +261,7 @@ export function ControlsTab() {
       <AnatomySection id="controls-mixed" title={t('sec.mixed')} description={t('sec.mixedDesc')}>
         <MixedRowSpecimen labels={{ button: t('label.button'), icon: t('label.icon'), select: t('label.select'), search: t('label.search'), one: t('opt.one'), two: t('opt.two') }} />
       </AnatomySection>
-      {DENSITIES.map((d) => (
-        <AnatomySection key={d} id={`controls-${d}`} title={t(d === 'compact' ? 'sec.compact' : 'sec.default')} description={t(d === 'compact' ? 'sec.compactDesc' : 'sec.defaultDesc')}>
-          <Cells t={t} density={d} />
-        </AnatomySection>
-      ))}
+      <ControlExamples t={t} />
     </Stack>
   );
 }

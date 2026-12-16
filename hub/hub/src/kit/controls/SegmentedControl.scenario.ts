@@ -16,6 +16,7 @@ export default scenarios('SegmentedControl', SegmentedControl, {
   ignored: {
     'aria-describedby': 'help is the description prop, drawn under the control',
     iconOnly: 'look only: the terminal draws every segment with its label (an icon alone does not read in mono)',
+    variant: 'look only: every variant draws the one row of choices (folder and underline are tab rows on the web; a second tab rule under a page\'s own tabs would read as two levels)',
     fit: 'look only: the terminal row is always its content width and always falls back to a Select when it does not fit',
   },
   unsupported: {},
@@ -75,8 +76,8 @@ export default scenarios('SegmentedControl', SegmentedControl, {
       expect: { nodes: [{ target: radio('Stopped'), states: { checked: true } }, { target: radio('All'), states: { checked: false } }] },
     },
     {
-      // variant changes the look only (folder tabs vs segments; the terminal's folder row marks the chosen view as a
-      // tab, "▸ Label"): the group, its radios and choosing are the same.
+      // variant changes the look only (folder tabs vs segments; the terminal draws every variant as its one row of
+      // choices): the group, its radios and choosing are the same.
       name: 'variant="folder": the same radiogroup; a click chooses and reports its id',
       props: (s) => ({ label: 'Views', items, value: 'all', variant: 'folder', onChange: s.fn('onChange') }),
       control: { value: 'value', onChange: 'onChange' },

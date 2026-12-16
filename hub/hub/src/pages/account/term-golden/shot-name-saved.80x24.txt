@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Account
  Your profile, how you sign in, and where you are signed in.
- │ ✓ Display name saved.
+ │ ✓ Display name saved: Ada L.
  │   [Hide this note]
   Profile   Password   Two-step sign-in   Passcode lock    8 ›
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────

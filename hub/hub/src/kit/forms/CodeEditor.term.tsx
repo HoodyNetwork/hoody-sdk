@@ -37,6 +37,7 @@ function lineStart(text: string, line: number): number {
   return at;
 }
 
+/** Terminal CodeEditor — edit code with the language and selection supplied by the caller. */
 export const CodeEditor: typeof Web.CodeEditor = forwardRef<Web.CodeEditorHandle, Web.CodeEditorProps>(function CodeEditor({ value, onChange, label, readOnly, problems = [], onSave, rows = 18, tools }, ref) {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

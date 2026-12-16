@@ -3,38 +3,38 @@
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
- Vault                 │    Plan                             State              Renews                                █
-                       │    Large                            ● Active           Renews Dec 10, 2026                   █
-On atlas ▾             │    Medium                           ● Payment overdue  Unpaid since Oct 20, 2026    [Pay now]█
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │  / Search servers                                     18 servers  [↻ Refresh]  More actions ▾█
- Logs                  │                                                                                              █
- Tunnels               │  ▾ Free · 1                                                                                 ██
- Notes                 │  ▌   ash-3                                                                                  ██
- AI                    │      US Ashburn · i Free · Capacity —                                                       ██
- VMs                   │      AI USE                                                                                 ██
-                       │      Chat            ████░░░░░░ 40%                                                         ██
-Account                │      Quick decisions ░░░░░░░░░░ 0%                                                          ██
- Plans & Billing       │      Web search      █████████░ ! 90%                                                       ██
- Referrals             │      Speech          Not on this server                                                     ░█
- Keys and tokens       │      Transcription   No reading                                                             ░█
- API                   │      Get more room                                                                          ░█
- Notifications      26 │                                                                                             ░█
- Account               │  ▾ Subservers · 11                                                                          ░█
-                       │      ash-22                                                                                 ░█
- + Rent servers        │      US Ashburn · 16 days left · Capacity —                                                 ░█
- Guide                 │      AI USE                                                                                 ░
- Support               │      Chat            ████░░░░░░ 40%                                                         ░
-                       │      Quick decisions ░░░░░░░░░░ 0%                                                          ░
-                       │      Web search      █████████░ ! 90%                                                       ░
-                       │      Speech          Not on this server                                                     ░
-                       │      Transcription   No reading                                                             ░
-                       │      [ Running low: Get more AI]                                                            ░
-                       │                                                                                             ░
-                       │      ash-25                                                                                 ░
-                       │      US Ashburn · 37 days left · Capacity —                                                 ░
-                       │      AI USE                                                                                 ░
+ Email               3 │
+ Domains               │  / Search servers           Filters ▾                 18 servers  [↻ Refresh]  More actions ▾█
+ Board                 │                                                                                              █
+ Demo                  │  ▌ F fra-7 › · Medium · Paid plan                                                  [Pay now]██
+ Vault                 │    DE Frankfurt                                                                             ██
+                       │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
+On atlas ▾             │    2 computers ›                                                                            ██
+ Programs              │    Plan limit of 8 computers                                                                ██
+ Schedules             │    ● Payment overdue                                                                        ██
+ Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ██
+ Logs                  │                                                                                             ░█
+ Tunnels               │    A ash-3 › · Free                                                                         ░█
+ Notes                 │    US Ashburn                                                                               ░█
+ AI                    │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
+ VMs                   │    3 computers ›                                                                            ░█
+                       │    Get more room                                                                            ░█
+                       │    ● Active                                                                                 ░█
+                       │    Nothing to renew                                                                         ░█
+                       │                                                                                             ░█
+                       │    A ash-22 › · Paid plan                                                                   ░█
+                       │    US Ashburn                                                                               ░█
+Account                │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
+ Plans & Billing       │    0 computers ›                                                                            ░█
+ Referrals             │    ● Active 16 days left                                                                    ░█
+ Keys and tokens       │                                                                                             ░
+ API                   │    A ash-25 › · Paid plan                                                                   ░
+ Notifications      26 │    US Ashburn                                                                               ░
+ Account               │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░
+                       │    0 computers ›                                                                            ░
+ + Rent servers        │    ● Active 37 days left                                                                    ░
+ Guide                 │                                                                                             ░
+ Support             2 │    A ash-28 › · Paid plan                                                                   ░
+                       │    US Ashburn                                                                               ░
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

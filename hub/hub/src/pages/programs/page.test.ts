@@ -156,7 +156,7 @@ describe('programs page', () => {
     await renderPage(page, { path: '/programs?sel=prog%3A2' });
     expect(await screen.findAllByLabelText(strings['detail.facts'])).not.toHaveLength(0);
     expect(await screen.findByRole('heading', { name: strings['detail.glance'] })).toBeInTheDocument();
-    expect(await screen.findByRole('table', { name: 'Ports of api' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Ports of api' })).toBeInTheDocument();
   });
 
   it('says so when the program is no longer on the computer', async () => {
@@ -177,7 +177,7 @@ describe('programs page', () => {
     await renderPage(page, { state: 'press-pending', path: '/programs?sel=prog%3A1' });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Restart web' }))[0] as HTMLElement);
     expect(await screen.findAllByText(strings['op.pendingRow'])).not.toHaveLength(0);
-    // While held, the row's inline action is off with its reason (the kit's soft disable: aria-disabled and a described
+    // While held, the details' Restart is off with its reason (the kit's soft disable: aria-disabled and a described
     // reason, still focusable): a second press cannot go out.
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Restart web' })[0]).toHaveAttribute('aria-disabled', 'true'));
     expect(screen.getAllByRole('button', { name: 'Restart web' })[0]).toHaveAccessibleDescription(expect.stringContaining(strings['ports.held']));
@@ -226,7 +226,14 @@ describe('programs page', () => {
     await summaryLine(/\d+ programs on atlas/, true);
     await screen.findByRole('row', { name: /docs-preview/ });
     expect(await screen.findAllByText(strings['op.pendingRow'], {}, { timeout: 4000 })).not.toHaveLength(0);
-    expect(screen.getAllByRole('button', { name: 'Start docs-preview' })[0]).toHaveAttribute('aria-disabled', 'true');
+    // Still held there: the details' Start is off with the reason, and so is the row's in its ⋯ menu.
+    const start = screen.getAllByRole('button', { name: 'Start docs-preview' })[0];
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    expect(start).toHaveAccessibleDescription(expect.stringContaining(strings['ports.held']));
+    const row = screen.getByRole('row', { name: /docs-preview/ });
+    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    expect(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Start docs-preview' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
   });
 
   it('a system-program confirmation closes when the computer changes and sends nothing to the new one', async () => {

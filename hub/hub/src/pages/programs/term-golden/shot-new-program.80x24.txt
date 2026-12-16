@@ -8,17 +8,17 @@
  │     it when you like, or with the  │ │     After it ends, its result      │█
  │     computer.                      │ │     stays readable for 10 minutes. │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
- ▾ Which one should I pick?                                                   █
-   Keep it for something you will start again, such as a server.              █
+ ▾ Which one should I pick?                                                   ▀
+   Keep it for something you will start again, such as a server.
    Run once for a single job.
    More about Keep it and Run once
+
+ ─────────────────────────────────────────────────────────────────────────────
+ What to run
 
  Name * (required)
  │ ___________________________________________________________________________
  Letters, digits, dots, dashes and underscores. Each program on this computer
  has its own name.
-
- Command * (required)
- │ ___________________________________________________________________________
  ──────────────────────────────────────────────────────────────────────────────
-                                                        [Cancel]   Add program
+                                                      [Cancel]   + Add program

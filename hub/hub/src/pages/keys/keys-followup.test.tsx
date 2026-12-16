@@ -20,7 +20,7 @@ vi.mock('./data', async (importOriginal) => {
   };
 });
 
-const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 a@b';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b';
 
 describe('keys: follow-ups', () => {
   it('an unnamed key\'s Delete question names it "Unnamed key" in its body as well as its title', async () => {

@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ Setup                 ! In groups the Bot sees only commands and replies to its [How to fix]
- Demo                  │ │ People                  messages.
- Vault                 │ │▌Chats
-                       │ │ Settings
-On atlas ▾             │                         ▸ Add the Bot to a group
- Programs              │
- Schedules             │
- Scripts               │                         ── Chats ─────────────────────────────────────────────────────────────
- Logs                  │                         A private chat shows here when someone writes to the Bot; a group,
- Tunnels               │                         when it asks to join.
- Notes                 │                           Chat              Kind             State
- AI                    │                           Support chat      Group            ● Approved      [Chat settings] ⋯
- VMs                   │                            Home chat
-                       │                           Sees only
-Account                │                           commands and
- Plans & Billing       │                           replies to it
- Referrals             │                           while privacy is
- Keys and tokens       │                           on (unless the
- API                   │                           Bot is an admin
- Notifications      26 │                           of this group).
- Account               │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
+ Email               3 │ │ Setup                     │
+ Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
+ Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
+ Demo                  │ │ Settings                  │   group, when it asks to join.
+ Vault                 │                             │   ! In groups the Bot sees only commands and      [How to fix]
+                       │                             │     replies to its messages.
+On atlas ▾             │                             │     Support chat  Home chat  ● Approved…                     ⋯
+ Programs              │                             │     Home chat
+ Schedules             │                             │
+ Scripts               │                             │     Ana ● Approved…                                          ⋯
+ Logs                  │                             │
+ Tunnels               │                             │
+ Notes                 │                             │
+ AI                    │                             │   ▸ Add the Bot to a group
+ VMs                   │                             │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

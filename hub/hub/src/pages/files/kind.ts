@@ -18,13 +18,31 @@ export function fileKind(e: { readonly name: string; readonly dir: boolean }): F
   return 'other';
 }
 
+/** More specific display labels do not change preview support or how a file opens. */
+type DisplayKind = FileKind | 'pdf' | 'link' | 'document';
+
+export function displayKind(entry: { readonly name: string; readonly dir: boolean; readonly type?: string }): DisplayKind {
+  if (entry.type === 'symlink') return 'link';
+  if (!entry.dir && /\.pdf$/i.test(entry.name)) return 'pdf';
+  if (!entry.dir && /\.(txt|md|markdown|log|csv|tsv)$/i.test(entry.name)) return 'document';
+  return fileKind(entry);
+}
+
+/** Text and the distinct glyph identify the type even without colour. */
+export function kindTone(kind: DisplayKind) {
+  return kind === 'folder' || kind === 'archive' ? 'warn' : kind === 'image' || kind === 'document' ? 'ok' : kind === 'pdf' ? 'warn' : kind === 'other' ? 'muted' : 'ink';
+}
+
 /** The kit icon of each kind. */
-export const KIND_ICON: Readonly<Record<FileKind, IconName>> = {
+export const KIND_ICON: Readonly<Record<DisplayKind, IconName>> = {
   folder: 'files',
   image: 'file-image',
   text: 'file-code',
   archive: 'file-archive',
   other: 'file',
+  pdf: 'file',
+  link: 'link',
+  document: 'notes',
 };
 
 /** `name` at most `max` characters: a longer one keeps its start and its end (the extension) with "…" between. */

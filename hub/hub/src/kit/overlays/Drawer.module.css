@@ -17,6 +17,8 @@
 }
 
 .drawer {
+  --surface-inset: var(--pad-drawer);
+  --pane-inset: 0px;
   --drawer-bar-bg: var(--bar-bg);
   --drawer-body-bg: var(--hx-raised);
   --ring-gap: var(--drawer-body-bg);
@@ -25,20 +27,28 @@
 
   position: fixed;
 
-  /* A phone's open keyboard: the drawer is sized to the visible viewport while the leave ask shows (Drawer.tsx). */
-  inset-block-start: var(--drawer-vv-top, 0);
+  /* A phone's open keyboard: the drawer is sized to the visible viewport while the keyboard shows. */
+  inset-block-start: var(--panel-vv-top, 0);
   inset-block-end: 0;
   inset-inline-end: 0;
   display: flex;
-  height: var(--drawer-vv-h, auto);
+  height: var(--drawer-vv-h, var(--panel-vv-h, auto));
   width: min(var(--drawer-md), calc(100vw - var(--sidebar-w-collapsed)));
   background: var(--drawer-body-bg);
   box-shadow: var(--sh-drawer);
   outline: none;
 }
 
-:root[data-hx-theme='dark'] .drawer {
+/* The dark theme's start edge: a line on a layer of its own, never a border, so the drawer's content is as wide in both
+   themes (a border took 1 px: a 600 px Track in light measured 599 in dark and crossed its narrow breakpoint). Drawn
+   after the content, so a head's or body's fill never covers it; it takes no presses. */
+:root[data-hx-theme='dark'] .drawer::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
   border-inline-start: var(--bw) solid var(--hx-line-2);
+  content: '';
+  pointer-events: none;
 }
 
 .sm {
@@ -56,16 +66,16 @@
 
 /* height="fit" (Drawer.tsx): a short form's panel is as tall as its content, docked to the top corner; past the viewport's
    height its body scrolls as in a full panel. Its open bottom edge takes the line the dark theme draws on the inline
-   start. Desktop only: below 600 px Drawer.tsx never sets it, and the phone block below would win anyway. */
+   start. A long message field keeps a full-height editor with a stable footer. Desktop only: below 600 px Drawer.tsx never sets it, and the phone block below would win anyway. */
 @media (width >= 600px) {
-  .fit {
+  .fit:not(:has([data-long-text])) {
     inset-block-end: auto;
     height: auto;
-    max-block-size: var(--drawer-vv-h, 100dvh);
+    max-block-size: var(--drawer-vv-h, var(--panel-vv-h, 100dvh));
     border-block-end: var(--bw) solid var(--hx-line-2);
   }
 
-  .fit .body {
+  .fit:not(:has([data-long-text])) .body {
     flex: 0 1 auto;
   }
 }
@@ -141,9 +151,10 @@
   --ring-gap: var(--drawer-bar-bg);
 
   /* A head icon button: the kit's md IconButton box (Button.module.css .iconOnly) around a 16 px glyph on its 24 grid. */
+  --head-line: var(--lh-box-heading);
   --head-icon-box: max(var(--btn-h), var(--icon-hit));
   --head-icon-inset: calc((var(--head-icon-box) - var(--icon-md)) / 2);
-  --head-overhang: max(0px, calc((var(--head-icon-box) - var(--lh-box-heading)) / 2));
+  --head-overhang: max(0px, calc((var(--head-icon-box) - var(--head-line)) / 2));
 
   display: grid;
   flex: none;
@@ -151,12 +162,12 @@
     'title trail'
     'sub .';
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: var(--lh-box-heading) auto;
+  grid-template-rows: minmax(var(--head-line), auto) auto;
   align-content: center;
   align-items: center;
   gap: 0 var(--sp-2);
   min-height: var(--drawer-head-h);
-  padding-block: max(var(--sp-4), var(--head-overhang));
+  padding-block: max(var(--sp-3), var(--head-overhang));
   padding-inline: var(--pad-drawer);
   border-block-end: var(--bw) solid var(--pop-sep); /* the one bar rule of every overlay */
   background: var(--drawer-bar-bg);
@@ -192,16 +203,23 @@
 .title {
   grid-area: title;
   margin: 0;
-  overflow: hidden;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   color: var(--hx-ink);
   font: var(--t-heading);
   letter-spacing: var(--tracking-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+}
+
+@media (width >= 600px) {
+  .title {
+    font: var(--t-stat);
+  }
 }
 
 .subtitle {
   grid-area: sub;
+  padding-block-start: var(--sp-1);
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
@@ -213,10 +231,13 @@
   overflow-wrap: anywhere;
 }
 
+.head:has(.subtitle) {
+  min-block-size: calc(var(--sp-10) + var(--sp-2));
+}
+
 .body {
   flex: 1;
   min-height: 0;
-  --surface-inset: var(--pad-drawer);
   --sg-bw: 0px; /* a SettingGroup in the body is bare and inset by it (SettingGroup.tsx) */
   --sg-fill: transparent;
   --sg-pad: 0px;
@@ -224,8 +245,15 @@
   --form-surface: var(--drawer-body-bg); /* a FormSection summary stays above the footer on the body's fill */
 
   overflow: auto;
+  scroll-padding-block: var(--sp-4);
   padding: var(--surface-inset);
   overscroll-behavior: contain;
+}
+
+/* The rail stays against the header. Its content column owns the usual insets. */
+.body:has(> [data-panel-sections]) {
+  container-type: size;
+  padding: 0;
 }
 
 /* A docked FormSection summary (data-form-docked, FormSection.tsx) sits on the footer also under a short form: from
@@ -244,11 +272,20 @@
 .drawer,
 .head,
 .foot {
+  --group-control-h: var(--ctl-h);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
 }
 
 /* Sticky footer: the Outcome line at the start, then Cancel and the primary at the end. */
 .foot {
+  /* Keep both actions and fields reachable when the keyboard leaves very little room. */
+  max-block-size: min(50dvh, calc(var(--panel-vv-h, 100dvh) / 2));
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  /* An unavailable submit loses its accent. Keep the name readable beside its reason. */
+  --hx-btn-off-opacity: 1;
+  --hx-btn-off-text: var(--hx-muted);
   --ring-gap: var(--drawer-bar-bg);
 
   display: flex;
@@ -257,13 +294,19 @@
   justify-content: flex-end;
   gap: var(--gap-actions);
   min-height: var(--drawer-foot-h);
-  padding-block: var(--sp-4);
+  padding-block: var(--sp-3);
   padding-inline: var(--pad-drawer);
   border-block-start: var(--bw) solid var(--pop-sep);
   background: var(--drawer-bar-bg);
 }
 
+.foot button[data-disabled]:not([data-pending]) {
+  color: var(--hx-muted);
+  opacity: 1;
+}
+
 .outcome {
+  overflow-wrap: anywhere;
   display: flex;
   flex: 1;
   align-items: center;
@@ -349,18 +392,25 @@
     display: none;
   }
 
-  :root[data-hx-theme='dark'] .drawer {
-    border-inline-start: 0;
+  :root[data-hx-theme='dark'] .drawer::after {
+    content: none;
   }
 
   /* Phone: the head keeps its compact block padding (a page bar that lines up with it reads --drawer-head-h); its inline
      padding is the body's, as everywhere. */
-  .head {
+  .head,
+  .head:has(.subtitle) {
+    min-block-size: var(--drawer-head-h);
     padding-block: max(var(--sp-2), var(--head-overhang));
+    padding-block-start: calc(max(var(--sp-2), var(--head-overhang)) + env(safe-area-inset-top, 0px));
     padding-inline: var(--pad-surface);
   }
 
-  .body {
+  .head:has(.subtitle) {
+    min-block-size: var(--sp-10);
+  }
+
+  .drawer {
     --surface-inset: var(--pad-surface);
   }
 
@@ -428,9 +478,11 @@
 /* The footer's reason line: why the primary is off, or what pressing it does; it wraps rather than cuts, and on a phone
    it takes the row above the buttons (the Outcome line's place). */
 .reason {
+  font: var(--t-small);
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--hx-muted);
 }
 
 /* Forced colours repaint backgrounds, so the resizer's focus line would vanish: an outline in the system Highlight
@@ -439,5 +491,12 @@
   .resizer:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
+@media (height < 480px) {
+  .head {
+    max-block-size: 32dvh;
+    overflow: auto;
   }
 }

@@ -3,10 +3,12 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Screen ⓘ ─────────────────────────────────────────────────────────────────────────────────
-                       │  This VM has no screen. Turn it on in Settings while the VM is stopped.
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Screen ───────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  · This VM has no screen
+ Vault                 │    This VM has no screen. Turn it on in Settings
+                       │    while the VM is stopped.
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

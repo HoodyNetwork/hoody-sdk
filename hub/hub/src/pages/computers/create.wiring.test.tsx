@@ -22,8 +22,8 @@ describe('computers: create form and Network tab wiring', () => {
     await renderPage(page);
     const d = await openCreate();
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`${strings['create.copyFrom']}$`) }));
-    const first = (await screen.findAllByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) })).at(-1) as HTMLElement;
+    const copyList = within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] });
+    const first = within(copyList).getByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) });
     await userEvent.click(first);
     await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${computers[0]!.name}-copy`));
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);

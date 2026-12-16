@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications                                                                   Mark all read
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │   Inbox 4   Notices   Get notified
+ Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  / Search                   Filters ▾
+ Board                 │  4 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │  ▌• Hoody is on X                                         6 minutes ago   [Follow @Hoody_AI] ⋯
+                       │      From Hoody   Follow @Hoody_AI for new releases, fresh server stock and soft-launch deals:
+On atlas ▾             │     https://x.com/Hoody_AI.
+ Programs              │
+ Schedules             │   • The Hoody SDK is open source                          30 minutes ago   [Hoody on GitHub] ⋯
+ Scripts               │      From Hoody   The SDK, the hoody command and the Hub are open source. Read the code, open
+ Logs                  │     an issue or follow what we build next.
+ Tunnels               │
+ Notes                 │   • Server stock update on Telegram                       1 hour ago     [Hoody on Telegram] ⋯
+ AI                    │      From Hoody   New servers in Frankfurt and Amsterdam this week. The full list is in our
+ VMs                   │     announcement: https://t.me/hoody/5
+                       │
+                       │   • Hoody SDK and CLI 1.0.2                               1 hour ago         [Release notes] ⋯
+                       │      From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and
+                       │     the Hub in one package.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications       4 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

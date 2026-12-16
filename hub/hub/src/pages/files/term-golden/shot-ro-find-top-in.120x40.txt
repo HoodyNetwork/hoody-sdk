@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Find in /home                                                                        [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Files                 │
- Bots                  │ Other folders
+ Computers             │ Type part of a name and press Enter. Everything below this folder is
+▌Files                 │ searched.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ Other folders
  Board                 │
  Demo                  │ │ / a                                       ×  Find
  Vault                 │
                        │ 4 matches. A search looks at up to 50,000 items, so a very big folder may hold more.
 On atlas ▾             │
- Programs              │
- Schedules             │ ada                                                                                     [Open]
- Scripts               │ Folder
- Logs                  │
- Tunnels               │
- Notes                 │ ada/projects/site/config.yaml                                       [Show in folder] [Preview]
- AI                    │ 340 B
+ Programs              │ ada
+ Schedules             │   Folder
+ Scripts               │ ada/projects/site/config.yaml                                                 [Show in folder]
+ Logs                  │   340 B
+ Tunnels               │ ada/projects/README.md                                                        [Show in folder]
+ Notes                 │   2 KB
+ AI                    │ ada/caf� · Can't act on this
  VMs                   │
                        │
-Account                │ ada/projects/README.md                                              [Show in folder] [Preview]
- Plans & Billing       │ 2 KB
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
- API                   │ ada/caf�                                                                                [Open]
- Notifications      26 │ Can't act on this: its name has characters the Hub can't show exactly
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

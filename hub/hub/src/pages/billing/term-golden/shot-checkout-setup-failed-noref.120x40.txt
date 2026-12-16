@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │
- Demo                  │    !
+ Email               3 │ │ ✗ Setup failed
+ Domains               │ │   We charged $10.00 to your wallet, but setting up your server failed. Contact support and
+ Board                 │ │   tell them the time of this purchase: Nov 11, 2026, 9:00 AM.
+ Demo                  │
  Vault                 │
-                       │ Setup failed
+                       │
 On atlas ▾             │
- Programs              │ We charged $12.00 to your wallet, but setting up
- Schedules             │ your server failed. Contact support and tell them
- Scripts               │ the time of this purchase: Nov 11, 2026, 9:00 AM.
+ Programs              │
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Done]   View servers
+hub.example.test       │                                                                      [Done]   Contact support
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

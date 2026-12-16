@@ -22,12 +22,16 @@ describe('agent hint: Schedules, Tunnels and Files', () => {
       const src = view(page);
       expect(src, page).toContain(`<AgentHint page="${page}" facts={agentFacts} />`);
       expect(src, page).toMatch(/const agentFacts = useAgentScopeFacts\(/);
-      expect(src, page).toMatch(/actions: <(AgentHint page|>\{hint\})/);
+      // In the header's actions: written there, or in the page's one `headerActions` element beside its other actions.
+      const inline = /actions: <(AgentHint page|>\{hint\})/.test(src);
+      const named = /actions: headerActions\b/.test(src)
+        && new RegExp(`const headerActions = \\(\\n[\\s\\S]*?<AgentHint page="${page}" facts=\\{agentFacts\\} />[\\s\\S]*?\\n {2}\\);`).test(src);
+      expect(inline || named, `${page}: the AgentHint is not in the header's actions`).toBe(true);
     }
   });
 
   it('Files names the computer its first pane shows, never the shell\'s computer', () => {
     // Pane A's listed row, else the id the link names (a computer past the list, which the pane reads by its id).
-    expect(view('files')).toMatch(/const paneA = panesOf\(search\)\.a;\s*const agentFacts = useAgentScopeFacts\(paneComputer\(computers\.rows \?\? \[\], paneA\)\?\.id \?\? paneA\.id \?\? null\);/);
+    expect(view('files')).toMatch(/const paneA = panesOf\(search\)\.a;\s*const firstId = paneComputer\(computers\.rows \?\? \[\], paneA\)\?\.id \?\? paneA\.id;\s*const agentFacts = useAgentScopeFacts\(firstId \?\? null\);/);
   });
 });

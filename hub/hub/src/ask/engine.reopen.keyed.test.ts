@@ -1,6 +1,5 @@
-// A chat whose turn answer was lost (the record keeps the turn key, w) and whose turn then ran and ended while the page was gone. The
-// chat opened again reads the transcript (which already holds that turn), then reads the key, which names the turn: the turn adopted
-// by its key is never rebuilt from the replay beside the transcript's copy. Real journal over the fake storage.
+// The turn finished while the tab was closed. The transcript and the turn identified by the journal
+// have separate places. Repeating the lookup must not add another copy to either one.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from 'vitest';
 import * as C from './conv';
@@ -10,10 +9,11 @@ let w: World | null = null;
 afterEach(() => { w?.dispose(); w = null; });
 
 const REPLY = 'Hello! How can I help you today?';
-const replies = (s: any): string[] => C.blocks(s.conv, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
+const replies = (c: C.Conv) => C.blocks(c, 0).flatMap(b => b.k === 'reply' ? [[b.area ?? 'saved', b.text]] : []);
+const both = [['saved', REPLY], ['recent', REPLY]];
 
 describe('a turn adopted by its key after a lost answer', () => {
-  it('the turn ended before the chat was opened again: its reply shows once, in every view', async () => {
+  it('shows a saved reply and a single visit reply when the chat opens again', async () => {
     w = world({ turnLost: true, pace: 100, script: [[{ k: 'text', text: REPLY }]] });
     const a = await w.dock();
     expect(a.send('hello!')).toBe(true);
@@ -26,14 +26,14 @@ describe('a turn adopted by its key after a lost answer', () => {
     expect((w.agent as any).ss.get(sid).running).toBeNull();
     const b = w.pinned(sid as string);
     let most = 0;
-    b.subscribe(() => { most = Math.max(most, replies(b.getSnapshot()).filter((x) => x === REPLY).length); });
+    b.subscribe(() => { most = Math.max(most, replies(b.getSnapshot().conv).length); });
     b.open();
     await w.flush(3000);
     expect(w.agent.log.filter((x) => x[0] === 'turn')).toHaveLength(1);
-    expect(replies(b.getSnapshot())).toEqual([REPLY]);
-    expect(most).toBe(1);
+    expect(replies(b.getSnapshot().conv)).toEqual(both);
+    expect(most).toBe(2);
   });
-  it('the key read adopts a turn the transcript shown already holds (it ended before the read): one reply, and the turn keeps its id', async () => {
+  it('keeps the identified turn and both replies stable through another lookup', async () => {
     w = world({ turnLost: true, pace: 100, script: [[{ k: 'text', text: REPLY }]] });
     const a = await w.dock();
     a.send('hello!');
@@ -44,15 +44,15 @@ describe('a turn adopted by its key after a lost answer', () => {
     const b = w.pinned(sid, 'B');
     b.open();
     await w.flush(3000);
-    expect(replies(b.getSnapshot())).toEqual([REPLY]);
+    expect(replies(b.getSnapshot().conv)).toEqual(both);
     // The adoption the owed row's Check runs (adoptTurn): the key names the turn the transcript above already holds.
     let most = 0;
-    b.subscribe(() => { most = Math.max(most, replies(b.getSnapshot()).filter((x) => x === REPLY).length); });
+    b.subscribe(() => { most = Math.max(most, replies(b.getSnapshot().conv).length); });
     (b as any).adoptTurn((b as any).gen);
     await w.flush(3000);
     expect(w.agent.log.filter((x) => x[0] === 'turnByKey').length).toBeGreaterThan(0);
-    expect(most).toBe(1);
-    expect(replies(b.getSnapshot())).toEqual([REPLY]);
+    expect(most).toBe(2);
+    expect(replies(b.getSnapshot().conv)).toEqual(both);
     expect(b.getSnapshot().conv.turns, 'one turn block for one prompt (never an empty copy beside the transcript\'s)').toHaveLength(1);
     expect(C.current(b.getSnapshot().conv)?.s.turnId).toBe(b.record?.t);
     expect(w.agent.log.filter((x) => x[0] === 'turn')).toHaveLength(1);

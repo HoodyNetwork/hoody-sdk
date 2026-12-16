@@ -77,6 +77,6 @@ describe('ComputerMark stylesheet', () => {
     const light = tokens.slice(0, tokens.indexOf(':root[data-hx-theme="dark"] {'));
     expect(light).toMatch(/--hx-swatch-ring:\s*rgb\(0 0 0 \/ 22%\);/);
     expect(dark.slice(0, dark.indexOf('\n}'))).toMatch(/--hx-swatch-ring:\s*rgb\(255 255 255 \/ 28%\);/);
-    expect(light).toMatch(/--r-swatch:\s*3px;/);
+    expect(light).toMatch(/--r-swatch:\s*2px;/);
   });
 });

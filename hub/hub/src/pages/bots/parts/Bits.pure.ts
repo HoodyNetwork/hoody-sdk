@@ -8,7 +8,7 @@ import { logsLinkFor } from '../../logs/links';
 import type { BotStatus, Change, Computer } from '../data';
 
 /** "Waiting for you" is the only accent pill on the page. */
-export const STATUS_TONE: Record<BotStatus, Tone> = { waiting: 'accent', working: 'info', queued: 'info', paused: 'warn', idle: 'neutral' };
+export const STATUS_TONE: Record<BotStatus, Tone> = { waiting: 'accent', working: 'ok', queued: 'info', paused: 'warn', idle: 'neutral' };
 
 /** A Change's outcome for a dialog: only what still needs the person (a done one is not repeated). */
 export function dialogOutcome<T, V>(change: Change<T, V>): OutcomeLike | undefined {

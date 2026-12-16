@@ -11,6 +11,7 @@ export type { SplitterProps } from './Splitter';
 
 const STEP = 5;
 
+/** Terminal Splitter — resize adjacent content by pointer or keyboard. */
 export const Splitter: typeof Web.Splitter = ({ orientation, value, label, controls, onStep, onEqualise, onDragStart, onDrag, onDragEnd }) => {
   const dragging = useRef(false);
   const vertical = orientation === 'vertical';

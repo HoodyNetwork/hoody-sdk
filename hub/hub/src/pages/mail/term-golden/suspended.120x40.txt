@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   ✎ Compose             │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
+ Bots                  │     Domains             │ ━━━━━━━━━───────────────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │
+ Domains               │     Webhooks            │ │ ! Sending is paused: too many of your recent      Contact support
+ Board                 │     Senders             │ │   emails bounced. You still receive email. Hoody
+ Demo                  │     Usage               │ │   support lifts the pause after a review.
+ Vault                 │                         │ / Search Inbox       Filters ▾
+                       │   Inboxes               │ 50 conversations  [↻ Refresh]  View options ▾
+On atlas ▾             │   Aada@hoody.email2     │ Pick one mailbox under Filters to see its +tags.
+ Programs              │   Awork@ada.hoody.ema…  │
+ Schedules             │   Oorders@hoodymail.t…  │   [ ] From                 Subject                            When
+ Scripts               │                         │ ▌•[ ] billing@acme.…  +1 @ Your invoice for Oc…  att  Oct 23, 2026 █
+ Logs                  │                         │  •[ ] ada@hoody.ema…  +1 @ Welcome to Hoody Email     Oct 23, 2026 █
+ Tunnels               │                         │   [ ] atlas@ada.hoody.ema… Sign-in code               Oct 23, 2026 █
+ Notes                 │                         │   [ ] reports@lab.example… Sign-in code  att          Oct 23, 2026 █
+ AI                    │                         │  •[ ] billing@acme.…  +1 @ Notes from Tuesday         Oct 23, 2026 █
+ VMs                   │                         │   [ ] ada@hoody.email      Build finished on atlas    Oct 23, 2026 █
+                       │                         │  •[ ] notes@personal.exam… Build finished on a…  att  Oct 23, 2026 █
+                       │                         │   [ ] atlas@ada.hoody.ema… Weekly lab report          Oct 23, 2026 █
+                       │                         │  •[ ] billing@acme.exampl… Meeting moved to Thursday  Oct 22, 2026 █
+                       │                         │   [ ] ada@hoody.email      Receipt for your order     Oct 22, 2026 █
+                       │                         │  •[ ] notes@personal.exam… Receipt for your order     Oct 22, 2026 █
+                       │                         │   [ ] atlas@ada.hoody.ema… Password reset requested   Oct 22, 2026 █
+Account                │                         │  •[ ] billing@acme.exampl… Shared folder updated      Oct 22, 2026 ░
+ Plans & Billing       │                         │  •[ ] ada@hoody.ema…  +1 @ Your invoice for Oc…  att  Oct 22, 2026 ░
+ Referrals             │                         │   [ ] reports@lab.example… Welcome to Hoody Email     Oct 22, 2026 ░
+ Keys and tokens       │                         │  •[ ] billing@acme.exampl… Sign-in code               Oct 22, 2026 ░
+ API                   │                         │   [ ] team@hoody.email     Sign-in code  att          Oct 22, 2026 ░
+ Notifications      26 │                         │  •[ ] notes@personal.exam… Notes from Tuesday         Oct 22, 2026 ░
+ Account               │                         │   [ ] atlas@ada.hoody.ema… Build finished on atlas    Oct 22, 2026 ░
+                       │                         │   [ ] reports@lab.example… Build finished on a…  att  Oct 22, 2026 ░
+ + Rent servers        │                         │  •[ ] billing@acme.…  +1 @ Weekly lab report          Oct 22, 2026 ░
+ Guide                 │                         │   [ ] ada@hoody.email      Meeting moved to Thursday  Oct 22, 2026 ░
+ Support             2 │                         │   [ ] reports@lab.example… Receipt for your order     Oct 22, 2026 ░
+                       │                         │  •[ ] billing@acme.…  +1 @ Password reset requ…  att  Oct 22, 2026 ░
+hub.example.test       │                         │ Show more
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

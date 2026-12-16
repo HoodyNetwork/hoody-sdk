@@ -1,18 +1,24 @@
 // The Apps section of Programs (?tab=apps): the apps opened on demand on this computer, with Details as the
 // inspector, and "Launch an app" in a drawer: a picker (launch/pick.ts). A press on a row picks it, the footer's one
 // primary, Open app, opens the pick (the reason line names it), and Enter or a double click on a row opens it at once. From
-// GitHub is a step with Back, and Options replaces the drawer with its own Back. The host gives the page header and the
-// toolbar (its tab bar and the line that says what each tab is); this section owns the list below them.
+// GitHub is a step with Back, and Options replaces the drawer with its own Back. The host gives the page header and its
+// view bar (its tabs, kit `views`); this section owns the list below them.
 //
 // URL keys carry an "app" prefix (appq, appf, appsort, apppage, appsel) so they never mix with the Running
 // programs tab's own keys; `launch=1` (+ `launchq`) is the drawer open with words typed in.
 import type { Target } from '@core';
 import {
   Button,
+  CellLines,
+  ComputerMark,
   DataTable,
   Drawer,
   EmptyState,
   ListDetailPage,
+  MarkCell,
+  Monogram,
+  RowNote,
+  When,
   StatusPill,
   createColumnHelper,
   useDataView,
@@ -23,18 +29,18 @@ import {
   useStrings,
   type MenuEntry,
   type PageHeaderProps,
+  type PageViews,
 } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { agentById } from '../agents';
-import { LIVE, useFixtureBoard } from '../data';
+import { LIVE, useFixtureBoard, useLaunchComputer } from '../data';
 import { GH_PARAM, LAUNCH_PARAM, LAUNCH_Q } from '../links';
 import { type OpenApp, OPEN_FILTERS, heldOpen, marked, openMatches } from '../logic';
 import { boardOffer } from '../parts/board';
-import { Inspector, headHasAccent } from '../parts/Inspector';
+import { Inspector, InspectorFooter, headHasAccent } from '../parts/Inspector';
 import { isOpening, refresh } from '../parts/live';
 import { ops } from '../parts/ops';
 import strings from '../strings.en.json';
-import s from '../parts/parts.module.css';
 import { ACTION_KEY, TONE, launchOf, opensWord, shortState } from '../parts/words';
 import { AppsDialogs } from './Dialogs';
 import { FindPane, type FindView } from './FindPane';
@@ -51,8 +57,8 @@ const APP_SEL = `${APP_PARAM}sel`;
 
 export interface AppsSectionProps {
   header: PageHeaderProps;
-  /** The host's tab bar and explainer line, above the list. */
-  toolbar?: ReactNode;
+  /** The host's tab bar (kit view bar), under the header; hidden with the list while a detail owns a one-pane screen. */
+  views?: PageViews;
   /** The computer (undefined: the current one). */
   target?: Target | null | undefined;
 }
@@ -61,7 +67,19 @@ import { cellActionOf, hrefFor, LINK_ACTIONS, RowPrimary, useRowPrimaryWidth } f
 
 export { hrefFor };
 
-export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
+function LaunchSubtitle({ target }: Pick<AppsSectionProps, 'target'>) {
+  const t = useStrings(strings);
+  const computer = useLaunchComputer(target).data;
+  return (
+    <>
+      <ComputerMark color={computer?.color} />
+      {t('launch.subtitle', { computer: computer?.name || t('launch.thisComputer') })}
+    </>
+  );
+}
+
+/** Show opened apps and the launcher for the computer selected in Programs. */
+export function AppsSection({ header, views, target }: AppsSectionProps) {
   const [selected, select] = useSelection(APP_SEL);
   const [launchParam, setLaunch] = useSearchParam(LAUNCH_PARAM);
   // The words typed into Find live here, never in the URL (they can hold a secret). A link's launchq opens Find
@@ -106,7 +124,11 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
     target,
     nav: {
       selected,
-      select,
+      // Recent's See open apps and Switch to it must reveal the list behind the drawer.
+      select: (key, options) => {
+        if (launching) closeFind();
+        select(key, options);
+      },
       // A launch (or the row that holds it back) is selected in the list, and the drawer closes.
       onListed: (key) => {
         closeFind();
@@ -170,13 +192,15 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
       openCol.accessor((r) => r.name, {
         id: 'name',
         header: t('col.name'),
-        // In the narrow list the name is line 1 (it truncates first), the state chip sits opposite it.
-        meta: { pinned: true, list: 'primary' },
+        // The name and source share the space opposite the state. Actions have their own line on a phone.
+        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, minWidth: 200 },
         cell: (c) => (
-          <span className={s.nameCell}>
-            <span>{c.row.original.name}</span>
-            <span className={s.dim}>{c.row.original.source}</span>
-          </span>
+          <MarkCell weight="strong" mark={<Monogram name={c.getValue()} size="md" tint={c.row.original.opensIn === 'terminal' ? 'purple' : c.row.original.opensIn === 'screen' ? 'orange' : 'teal'} />}>
+            <CellLines>
+              {c.getValue()}
+              <RowNote>{c.row.original.source}</RowNote>
+            </CellLines>
+          </MarkCell>
         ),
       }),
       openCol.accessor((r) => r.state, {
@@ -193,10 +217,14 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
         },
       }),
       openCol.accessor((r) => r.opensIn, { id: 'opens', header: t('col.opens'), meta: { width: '110px', priority: 2, list: 'meta' }, cell: (c) => opensWord(t, c.row.original.opensIn) }),
+      openCol.display({
+        id: 'started',
+        header: t('insp.started'),
+        meta: { width: '208px', priority: 3, list: 'meta' },
+        cell: (c) => <When at={c.row.original.startedAt} />,
+      }),
       // Priority 1: the row's own action is the last column to drop (Opens and State go first), so a table never draws
-      // a row without its recovery. A list row (phones) shows it on line 2 after
-      // Opens in: Opens is marked 'meta', so an unmarked column would never reach a list row (kit planList), and the row's
-      // recovery would be only in its inspector.
+      // a row without its recovery. In a list it sits with the destination and start time below the name.
       openCol.display({ id: 'action', header: t('col.action'), meta: { width: `${actionWidth}px`, priority: 1, list: 'meta' }, cell: (c) => <RowPrimary a={a} r={c.row.original} /> }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- actions go through a.latest
@@ -208,6 +236,7 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
       {
         id: 'f',
         label: t('filter.state'),
+        display: 'segmented' as const,
         value: (r: OpenApp) => OPEN_FILTERS.filter((f) => openMatches(r, f)),
         options: OPEN_FILTERS.map((f) => ({ value: f, label: t(`filter.${f}` as 'filter.running') })),
       },
@@ -215,7 +244,8 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
     [t],
   );
   const view = useDataView<OpenApp>({
-    rows,
+    // Keep rows undefined while loading or failed with no cached rows so filter segments omit 0 counts until known.
+    rows: rows.length === 0 && (opened.isPending || opened.error) ? undefined : rows,
     columns,
     getRowId: (r) => r.key,
     search: (r) => [r.name, r.app ?? ''],
@@ -335,21 +365,24 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
         storageKey="apps"
         selectionParam={APP_SEL}
         header={pageHeader}
-        toolbar={toolbar}
+        {...(views ? { views, viewsBelongToList: true } : {})}
         list={list}
+        // The open app's one primary (Open, Check again…) in the detail's sticky footer; none when it would draw no button.
+        detailFooter={current && cv && detailAccent ? <InspectorFooter app={current} v={cv} href={curHref} busy={patchOf?.busy} onPrimary={() => cv.primary && a.act(current, cv.primary)} /> : undefined}
         detail={
           selected === undefined ? null : current && cv ? (
             <Inspector
               app={current}
+              onLaunch={() => showFind()}
               v={cv}
               accessCode={patchOf?.accessCode}
               busy={patchOf?.busy}
               note={note ? t(`note.${note}` as 'note.held') : undefined}
               href={curHref}
               board={boardOf(current)}
-              onPrimary={() => cv.primary && a.act(current, cv.primary)}
               onCheck={() => void a.check(current)}
               onRestart={() => void a.restart(current)}
+              onRetry={cv.tone === 'bad' && cv.more.includes('openAgain') ? () => a.act(current, 'openAgain') : undefined}
               held={heldOpen(current)}
               onForget={() => a.askForget(current)}
               onStop={stoppableOf(current) ? () => a.setStopping(current) : undefined}
@@ -368,14 +401,16 @@ export function AppsSection({ header, toolbar, target }: AppsSectionProps) {
         isOpen={launching && !a.options}
         onOpenChange={(o) => !o && closeFind()}
         title={tl('launch.title')}
+        subtitle={launching && !a.options ? <LaunchSubtitle target={target} /> : undefined}
+        reasonIcon={canOpen ? 'check' : 'info'}
         size="md"
         // From GitHub is a step: its Back returns to Find an app, and its own steps carry their actions.
         onBack={ghStep ? backToFind : undefined}
         backLabel={ghStep ? tl('pick.back') : undefined}
-        reason={ghStep ? undefined : pickReason}
+        reason={ghStep || !shownPick ? undefined : pickReason}
         primary={
-          ghStep ? undefined : (
-            <Button variant="primary" isDisabled={!canOpen} disabledReason={canOpen ? undefined : pickReason} onPress={() => shownPick && pickHost.canRun(shownPick) && runPick.current?.(shownPick)}>
+          ghStep || !shownPick ? undefined : (
+            <Button variant="primary" icon="play" isDisabled={!canOpen} disabledReason={canOpen ? undefined : pickReason} onPress={() => shownPick && pickHost.canRun(shownPick) && runPick.current?.(shownPick)}>
               {t('pick.open')}
             </Button>
           )

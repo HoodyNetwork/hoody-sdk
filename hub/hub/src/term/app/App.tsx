@@ -42,6 +42,7 @@ function PageRoot({ children, keymap }: { children?: ReactNode; keymap?: ShellKe
   return <FocusRoot active={useLayerCount({ trapping: true }) === 0} {...(keymap ? { guard: keymap.guard } : {})}>{children}</FocusRoot>;
 }
 
+/** Creates the root component for a terminal Hub session. */
 export function createTermApp(o: TermAppOptions): { element: ReactNode; router: ReturnType<typeof buildTermRouter>; keymap: ShellKeymap } {
   // The terminal's own wording in the shared string tables (termWords.ts), before any page draws.
   applyTermWords();

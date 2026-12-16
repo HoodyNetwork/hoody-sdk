@@ -3,7 +3,6 @@
  Full machines that run inside atlas.
   VMs   Images   KVM on computers
  ━━━━━─────────────────────────────────────────────────────────────────────────
- │ i atlas is stopped. Start it to see the VMs inside it.
  ── VMs ──────────────────────────────────────────────────────────────────────█
  · Start atlas to see its VMs.                                                █
    VMs and their images are read from the computer                            █
@@ -12,13 +11,14 @@
     Open Computers                                                            █
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- KVM                                                                          █
- ─────────────────────────────────────────────────────────────────────────────▀
+ Run VMs on this computer        [□ off]                                      █
+ KVM is off, so no VM can                                                     █
+ start. VMs can still be made                                                 █
+ and changed.                                                                 ▀
 
- Run VMs on this computer        [□ off]
- KVM is off, so no VM can
- start. VMs can still be made
- and changed.
 
+ Questions
+ ▸ What is a VM?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

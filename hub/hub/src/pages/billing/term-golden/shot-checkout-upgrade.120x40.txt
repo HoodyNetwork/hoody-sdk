@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Upgrade a server                                                                     [× Close]
- Computers             │ 1 Choose plan 2 Review 3 Confirm
+ Computers             │ 1 Choose plan │ 2 Review │ 3 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │ Upgrade n12 to Medium $29.00 / month                                                         █
- Demo                  │                                                                                              █
- Vault                 │ What you get                                                                                 █
-                       │ Computers                                                                                   8█
-On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │ vCPU cores                                                                                  4█
- Schedules             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │ Memory                                                                                   8 GB█
- Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │ Disk                                                                                   160 GB█
- Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │ Disk speed                                                    800 MiB/s read, 400 MiB/s write█
- VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Network                                                                             1000 Mbps█
-Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-▌Plans & Billing       │ Snapshots per computer                                                                      3█
- Referrals             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │ Custom computer URLs                                                                       16█
- API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │ Bot URLs                                                                                    8█
- Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Free AI                                                                                   10×█
- + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │                                                                                              █
- Support               │  Upgrade difference                                                                   $17.10 █
-                       │  Charged now                                                                          $17.10 █
-                       │  Wallet balance                                                                       $42.50 █
-                       │                                                                                              █
-                       │ !   • n12 stops, changes and starts again. That takes a few minutes.
-                       │     • Upgrades can't be undone: n12 can't move back to a smaller plan later.
+ Bots                  │
+ Email               3 │
+ Domains               │   ↑ New plan                                                                     Charged now
+ Board                 │   Upgrade n12 to Pro                                                             $17.10
+ Demo                  │   Plan rate · $25.00 / month
+ Vault                 │   n12 stops, changes and starts again. That takes a few minutes.
+                       │   Upgrades can't be undone: n12 can't move back to a smaller plan later.
+On atlas ▾             │
+ Programs              │
+ Schedules             │ Charged now                                                                             $17.10
+ Scripts               │ Wallet balance                                                                          $42.50
+ Logs                  │
+ Tunnels               │ ▸ What you get
+ Notes                 │
+ AI                    │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
+ VMs                   │ n12 stays in Singapore. A server's location can't be changed.
                        │
-                       │ This pays the difference until Nov 22, 2026. Then $29.00 a month from your wallet.
+                       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+                       │     the Terms of Service and Privacy Policy.
+                       │
+                       │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                    [Cancel]   Upgrade and pay
+hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Upgrade and pay
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

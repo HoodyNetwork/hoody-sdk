@@ -1,0 +1,164 @@
+.ways {
+  container: pay / inline-size;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.singleCard {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-raised);
+}
+
+.singleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.singleName {
+  font: var(--t-group);
+  color: var(--hx-ink);
+}
+
+/* The marks are information inside a provider card (the person picks on the provider's page), never buttons. */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.method {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--sp-7);
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  background-color: var(--hx-card);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+}
+
+.chipWord { font-weight: var(--fw-semibold); }
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.face, .wallet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+
+.wallet {
+  font: var(--t-body-strong);
+  gap: var(--sp-half);
+}
+
+.wallet svg { block-size: var(--sp-4); }
+.mc { block-size: var(--sp-5); }
+.visa { inline-size: var(--sp-8); }
+.amex { font-weight: var(--fw-bold); }
+.link { font: var(--t-body-strong); font-weight: var(--fw-bold); }
+.coin { inline-size: var(--sp-5); }
+.coinName { font: var(--t-small); }
+
+.ticker { display: none; }
+
+@container pay (inline-size < 600px) {
+  .coinName { display: none; }
+  .ticker { display: inline; font: var(--t-small); font-weight: var(--fw-medium); }
+  .visa { inline-size: var(--sp-7); }
+}
+
+.amount {
+  /* A neutral selection pip keeps yuzu for Continue. */
+  --hx-acc: var(--hx-ink);
+  --font-text: var(--font-head);
+  font-family: var(--font-head);
+}
+
+.summary {
+  container: funds / inline-size;
+}
+
+/* The funds sheet and a receipt: feature plates in a CutFrame. Its edge is --hx-feature-frame (the olive line in light,
+   the plate itself in dark); the frame mirrors with the cut in right to left. */
+.plateFrame { --cut-edge: var(--hx-feature-frame); }
+.plateFrame:dir(rtl) > svg { transform: scaleX(-1); }
+.plateFrame > .sheet { display: grid; }
+.sheet, .receipt {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--card-cut)), calc(100% - var(--card-cut)) 100%, 0 100%);
+}
+.sheet:dir(rtl), .receipt:dir(rtl) { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--card-cut) 100%, 0 calc(100% - var(--card-cut))); }
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(min-content, 38%);
+  row-gap: var(--sp-2);
+  align-items: center;
+  column-gap: var(--sp-5);
+  background-color: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-top);
+  --hx-warn: var(--hx-feature-ink);
+  padding: var(--sp-4) var(--sp-5);
+}
+.total {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: end;
+  border-inline-start: var(--bw) solid var(--hx-feature-seg);
+  text-align: end;
+  padding-inline-start: var(--sp-3);
+  font: var(--t-small);
+}
+.amountAfter { font: var(--t-readout); font-variant-numeric: tabular-nums; }
+
+@container funds (inline-size < 460px) {
+  .sheet { column-gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+  .amountAfter { font: var(--t-stat); }
+}
+
+/* Fit long amounts or a narrow drawer by putting the result on its own row. */
+@container funds (inline-size < 480px) {
+  .plateFrame[data-long] > .sheet { grid-template-columns: minmax(0, 1fr); }
+  .plateFrame[data-long] .total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-block-start: var(--bw) solid var(--hx-feature-seg);
+    padding-block-start: var(--sp-2);
+  }
+}
+
+@container funds (inline-size < 340px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); }
+  .total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-block-start: var(--bw) solid var(--hx-feature-seg);
+    padding-block-start: var(--sp-2);
+  }
+}
+.heldTitle { font: var(--t-group); }
+.credit { display: grid; gap: var(--sp-1); padding-block-start: var(--sp-2); }

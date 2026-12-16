@@ -104,16 +104,17 @@ describe('computer SSH keys', () => {
     }
   });
 
-  it('the key cell: type and last characters on line one, the comment on its own muted line', async () => {
+  it('the key type and tail share a line with a separate, wrapping comment', async () => {
     await renderPage(page);
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     const note = await within(table).findByText('ada@laptop');
     const row = note.closest('tr') as HTMLElement;
-    const top = within(row).getByText('ED25519').parentElement as HTMLElement;
-    expect(top.textContent).toContain('AcctKey1');
-    expect(top.contains(note)).toBe(false);
-    // The bdi sits in a RowNote (the kit's muted row text), beside line one in the same cell box.
-    expect(note.parentElement?.parentElement).toBe(top.parentElement);
+    const key = within(row).getByText('ED25519 …AcctKey1', { selector: 'bdi' });
+    const comment = note.closest('[data-meta-wraps]');
+    expect(comment).not.toBeNull();
+    expect(comment?.previousElementSibling).toContainElement(key);
+    expect(comment).not.toContainElement(key);
+    expect(note.parentElement).toHaveClass('rowNote');
   });
 
   it('no computers says so, naming the realm when one is selected', async () => {
@@ -154,6 +155,12 @@ describe('computer SSH keys', () => {
     await renderPage(page, { state: 'keys-partial' });
     expect(await screen.findByText(strings['k.partialRealm'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['k.realmNoteSwitch'])).not.toBeInTheDocument();
+  });
+
+  it('an empty first read of a longer list says only part is shown, beside "No computers"', async () => {
+    await renderPage(page, { state: 'keys-empty-partial' });
+    expect(await screen.findByText(strings['k.emptyRealm'], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByText(strings['k.partialRealm'])).toBeInTheDocument();
   });
 
   it('in All realms the partial note does not name a realm', async () => {

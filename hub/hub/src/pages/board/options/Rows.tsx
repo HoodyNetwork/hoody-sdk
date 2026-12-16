@@ -53,7 +53,7 @@ export function FieldRow({ id, label, help, changed, onReset, children, c }: { i
 }
 
 function help(c: RowCtx, r: Row, disabled: boolean): string | undefined {
-  if (disabled) return c.t('panel.needsPage');
+  if (disabled) return c.t('panel.pageHint');
   const k = r.key + '.help';
   return hasKey(k) ? c.t(k) : undefined;
 }

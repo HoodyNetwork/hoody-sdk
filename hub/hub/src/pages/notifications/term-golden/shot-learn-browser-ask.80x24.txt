@@ -13,12 +13,12 @@
  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/
  notifications/learn#browser
  ── On your phone ────────────────────────────────────────────────────────────
- The Hub works in your phone’s browser. The bell and the Inbox can show
- new notices while the Hub is open and in front.
-
- Browser alerts depend on your phone’s browser. A test alert, where
- offered above, shows what yours does.                                        █
+ The Hub works in your phone’s browser. The bell and the Inbox can show new
+ notices while the Hub is open and in front.
+ Browser alerts depend on your phone’s browser. A test alert, where offered
+ above, shows what yours does.                                                █
+ iPhone and iPad Android                                                      █
                                                                               █
- iPhone and iPad · Android                                                    ▀
-
+ Questions                                                                    ▀
+ ▸ What am I notified about?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -42,13 +42,13 @@ describe('programs: a confirmed per-port action keeps its port', () => {
 
   it('Stop port 16000 of a system range program sends port 16000 after the confirm', async () => {
     await renderPage(page, { state: 'system-range', path: '/programs?sel=prog%3A130' });
-    // Stop is in the port's row menu of the inspector's Ports table.
+    // Stop is in the port's frameless ⋯ menu of the inspector's Ports list.
     const row = await waitFor(() => {
-      const r = screen.getAllByRole('row').find((x) => x.querySelector('td')?.textContent?.trim() === '16000');
+      const r = document.querySelector('[data-hub-item="16000"]') as HTMLElement | null;
       if (!r) throw new Error('no Ports row for 16000');
       return r;
     });
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'More actions' }));
     await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /^Stop port 16000 of hoody-pool/ }));
     const dialog = await screen.findByRole('alertdialog');
     await userEvent.click(within(dialog).getByRole('button', { name: strings['ask.stopGo'] }));

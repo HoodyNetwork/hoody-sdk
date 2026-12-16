@@ -79,7 +79,8 @@ const of = (key: 'ed.done' | 'ed.unk' | 'ed.refused' | 'ed.title', name = 'web')
 
 const pane = () => screen.getByRole('region', { name: 'Details' });
 async function moreActions() {
-  await userEvent.click(within(pane()).getByRole('button', { name: 'More actions' }));
+  const head = pane().querySelector('header') as HTMLElement;
+  await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
   return screen.findByRole('menu');
 }
 const EDIT_WEB = /^Edit web/;

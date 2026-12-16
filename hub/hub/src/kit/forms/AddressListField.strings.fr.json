@@ -1,0 +1,13 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Retirer {{address}}",
+  "invalidChip": "Adresse e-mail non valide",
+  "markedChip": "Signalée : la raison est indiquée sous le champ",
+  "invalid_one": "{{count}} adresse n’est pas une adresse e-mail valide. Retirez cette adresse et recommencez la saisie.",
+  "invalid_many": "{{count}} adresses ne sont pas des adresses e-mail valides. Retirez ces adresses et recommencez la saisie.",
+  "invalid_other": "{{count}} adresses ne sont pas des adresses e-mail valides. Retirez ces adresses et recommencez la saisie.",
+  "left_one": "{{count}} adresse a été laissée de côté : il y a de la place pour {{max}} au total.",
+  "left_many": "{{count}} adresses ont été laissées de côté : il y a de la place pour {{max}} au total.",
+  "left_other": "{{count}} adresses ont été laissées de côté : il y a de la place pour {{max}} au total.",
+  "full": "Nombre d’adresses possibles au total : {{max}}."
+}

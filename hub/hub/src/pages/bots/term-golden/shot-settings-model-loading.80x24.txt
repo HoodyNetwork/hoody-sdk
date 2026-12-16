@@ -1,20 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Model ───────────────────────── [Helpers' models] ─
- │▌Model                 The model the Bot itself answers you with. Helpers it
- │ Runs on               starts don't use it.
- │ Behaviour             Checking models…
- │ Voice
- │ The helpers it        │ / Search models and providers
- │ starts
- │ Helpers                ( ) Agent's default
- │ Guardrails and             Uses the agent's configured model, also when tha…
- │ limits                 (•) Hoody Free Current · Recommended · Checking
+                                                                              █
+   Settings sections                                                 Model ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │▌Model                                                                      █
+ │ Behaviour                                                                  █
+ │ Voice                                                                      ▀
+ │
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
  │ Advanced
-                         ◷ Loading…
-                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                         ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 
-                         ▸ Do the Bot's helpers use this model?
+   ── Model ────────────────────────────────────────────────────────────────
+   Choose a model or use an account on this computer. Account changes apply
+   when the conversation restarts.

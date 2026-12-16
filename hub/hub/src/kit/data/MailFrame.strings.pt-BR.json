@@ -1,0 +1,16 @@
+{
+  "loading": "Carregando o e-mail…",
+  "slow": "Este e-mail está demorando mais que o normal para carregar.",
+  "failed": "Não foi possível mostrar este e-mail",
+  "tryAgain": "Tentar de novo",
+  "openTab": "Abrir em uma nova guia",
+  "openFormatted": "Abrir a visualização formatada em uma nova guia",
+  "openFailed": "Não foi possível abrir este e-mail em uma nova guia",
+  "blocked": "Seu navegador não abriu uma nova guia. Permita pop-ups para esta página e tente de novo.",
+  "fileNote": "Este arquivo do Hub mostra o texto simples deste e-mail. A visualização formatada abre em uma nova guia.",
+  "noText": "Este e-mail não tem versão em texto simples.",
+  "termReason": "A visualização formatada de um e-mail precisa de um navegador.",
+  "termWhat": "visualização formatada",
+  "openReady": "O e-mail está pronto para abrir.",
+  "openNow": "Abrir"
+}

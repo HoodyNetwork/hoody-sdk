@@ -52,6 +52,7 @@ function withHover(own: BoxProps['raw'], h: Hover['raw']): Record<string, unknow
   return { ...own, onMouseMove: chain('onMouseMove'), onMouseOut: chain('onMouseOut'), onMouseOver: chain('onMouseOver') };
 }
 
+/** Binds terminal activation to a focusable control. */
 export function Pressable({ onPress, disabled, onKey, autoFocus, handle, tabStop, onFocusChange, sem, children, focusPaint, focusFill, hoverFill, domId, aside, guarded, ...box }: PressableProps): ReactElement {
   const f = useFocusable({
     disabled,

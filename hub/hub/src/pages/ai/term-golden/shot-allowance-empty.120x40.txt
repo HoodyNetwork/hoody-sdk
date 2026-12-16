@@ -3,38 +3,38 @@
  Computers             │  Models & keys                                                           + Connect an account
  Files                 │  atlas uses Hoody Free for everything.
  Bots                  │
- Board                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
- Demo                  │  ──────────────────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────
- Vault                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
-                       │  Each server you own has its own free AI allowance, shared by every
-On this computer       │  computer on it.
- Programs              │
- Schedules             │  Your servers
- Scripts               │  · No server yet
- Logs                  │    You don't own a server yet, so there is no
- Tunnels               │    allowance to show. A server plan comes with its
- Notes                 │    own free AI.
-▌AI                    │    [See server plans]
- VMs                   │
-                       │  AI credit
-Account                │  ─────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Add AI credit                    Coming soon                              [Add AI credit]█
- Keys and tokens       │  Buying AI credit on its own is                                                           █
- API                   │  planned. Until then, your AI                                                             █
- Notifications         │  comes with each server's                                                                 █
- Account               │  allowance.                                                                               █
-                       │                                                                                           █
- + Rent servers        │                                                                                           █
- Guide                 │                                                                                           █
- Support               │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+ Email                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+ Board                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+ Demo                  │  Each server you own has its own free AI allowance, shared by every
+ Vault                 │  computer on it.
+                       │
+On this computer       │  Your servers
+ Programs              │  · No server yet
+ Schedules             │    You don't own a server yet, so there is no
+ Scripts               │    allowance to show. A server plan comes with its
+ Logs                  │    own free AI.
+ Tunnels               │    [See server plans]
+ Notes                 │
+▌AI                    │  AI credit
+ VMs                   │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.
+                       │  See server plans
+                       │
+                       │
+                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────▄
                        │  What each model has cost, as this computer recorded it.                                  █
-                       │  (•) 7 days  ( ) 30 days  ( ) All time
-                       │  Credit unavailable
-                       │
-                       │  · No AI calls recorded in this period.
-                       │
-                       │  Recorded total No cost recorded. Your provider's own bill is the final word.
-                       │
-                       │
+                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
+Account                │  Recorded total No cost recorded. Your provider's own bill is the final word. · Credit    █
+ Plans & Billing       │  unavailable                                                                              █
+ Referrals             │                                                                                           █
+ Keys and tokens       │  · No AI calls recorded in this period.                                                   █
+ API                   │                                                                                           █
+ Notifications         │                                                                                           █
+ Account               │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
+                       │  ▸ Show advanced                                                                          ▀
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │  Questions
+hub.example.test       │  ▸ What changes when I pick a default model?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

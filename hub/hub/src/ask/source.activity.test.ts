@@ -36,7 +36,7 @@ async function setup(o: Partial<FakeOptions> = {}, store = memStore()) {
   return { clock, agent, eng, store, flush };
 }
 const view = (s: Snapshot) => convSnapshot(s, HOST, 0);
-const replies = (s: Snapshot): string[] => C.blocks(s.conv, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
+const replies = (s: Snapshot): string[] => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
 const userRows = (s: Snapshot) => C.blocks(s.conv, 0).filter((b) => b.k === 'user');
 /** Every published view, from now on. */
 function record(eng: AskEngine) {
@@ -81,7 +81,7 @@ describe('convSnapshot carries the engine\'s activity (loadPhase)', () => {
     }
     const end = view(eng.getSnapshot());
     expect(end.activity).toBeUndefined();
-    expect(replies(eng.getSnapshot())).toEqual([REPLY]);
+    expect(eng.getSnapshot().conv.saved?.closed.filter(b => b.k === 'reply').map(b => b.text)).toEqual([REPLY]);
   });
   it('while the transcript of a turn that ended unseen is being read back, the view says catching up (and nothing runs)', async () => {
     const store = memStore();

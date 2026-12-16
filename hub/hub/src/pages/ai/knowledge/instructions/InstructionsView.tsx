@@ -13,8 +13,8 @@
 // the FormFooter, a Section for Compare.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  Band, Button, CodeBlock, ComputerRequired, ConfirmDialog, DetailPage, ErrorState, Facts, Form, FormFooter, LeaveGuard, Section,
-  IconButton, SettingSwitch, Skeleton, StatusPill, TextButton, TextField, diffRows, useStrings,
+  Band, Button, CodeBlock, ComputerRequired, ConfirmDialog, DetailPage, ErrorState, Facts, Form, FormFooter, FormSection, LeaveGuard, Section,
+  IconButton, SettingSwitch, Skeleton, StatusPill, TextButton, TextField, diffRows, useContainerNarrow, useStrings,
 } from '@kit';
 import { useCurrentComputer } from '@core';
 import { useAiRealm } from '../../aiRealm';
@@ -72,6 +72,7 @@ function Edit({ id, at }: { id: string; at: InstructionsAt }) {
 
 function Shown({ t, v, store }: { t: T; v: EditView; store: EditStore }) {
   const base = v.base!;
+  const narrow = useContainerNarrow(480);
   const [reloadAsk, setReloadAsk] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [leave, setLeave] = useState<{ proceed: () => void; reset: () => void } | null>(null);
@@ -98,23 +99,28 @@ function Shown({ t, v, store }: { t: T; v: EditView; store: EditStore }) {
           onChange={(on) => store.setEnabled(on)}
           isDisabled={locked}
         />
-        <TextField
-          label={t('text.label')}
-          description={t('effect.running')}
-          multiline
-          rows={10}
-          value={v.draft.text}
-          onChange={(text) => store.setText(text)}
-          isDisabled={locked}
-        />
-        <FormFooter
-          /* noDetails: every refusal and unknown outcome is a band above the form, in fixed words */
-          dirty={v.dirty}
-          outcome={v.save === 'saved' ? 'done' : undefined}
-          submitLabel={t('save')}
-          busyLabel={t('saving')}
-          onDiscard={() => store.discard()}
-        />
+        <FormSection label={t('text.label')}>
+          <TextField
+            label={t('text.label')}
+            description={t('effect.running')}
+            multiline
+            rows={narrow ? 7 : 8}
+            value={v.draft.text}
+            onChange={(text) => store.setText(text)}
+            isDisabled={locked}
+          />
+        </FormSection>
+        {(v.dirty || v.save === 'saving' || v.save === 'saved') && v.save !== 'conflict' && (
+          <FormFooter
+            /* noDetails: every refusal and unknown outcome is a band above the form, in fixed words */
+            nativeReason
+            dirty={v.dirty}
+            outcome={v.save === 'saved' ? 'done' : undefined}
+            submitLabel={t('save')}
+            busyLabel={t('saving')}
+            onDiscard={() => store.discard()}
+          />
+        )}
       </Form>
       <ConfirmDialog
         overlayId="ai-instructions-reload"
@@ -214,6 +220,7 @@ function SaveNotice({ t, v, store, onDrop, onAbandon }: { t: T; v: EditView; sto
         <Band
           tone="warn"
           size="table"
+          held
           /* noDetails: an unknown outcome has no error to show; Check what is saved reads them back */
           actions={(
             <>
@@ -244,6 +251,8 @@ function Compare({ t, v }: { t: T; v: EditView }) {
   return (
     <Section title={t('diff.title')}>
       <Facts
+        layout="spec"
+        featured={0}
         columns={1}
         items={[
           { label: t('diff.switch'), value: i.enabled === v.draft.enabled ? t('diff.switch.same', { state: onOff(i.enabled) }) : t('diff.switch.changed', { theirs: onOff(i.enabled), mine: onOff(v.draft.enabled) }) },

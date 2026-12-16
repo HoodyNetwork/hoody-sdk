@@ -26,7 +26,7 @@ describe('RadioGroup cards: the option count bounds the columns', () => {
   });
   it('the columns are at least 180 px and at most one per card', () => {
     expect(css).toMatch(
-      /\.radioCards\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(180px, calc\(\(100% - \(var\(--radio-cards, 99\) - 1\) \* var\(--sp-2\)\) \/ var\(--radio-cards, 99\)\)\), 1fr\)\)/,
+      /\.radioCards\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, max\(180px, calc\(\(100% - \(var\(--radio-cards, 99\) - 1\) \* var\(--sp-2\)\) \/ var\(--radio-cards, 99\)\)\)\), 1fr\)\)/,
     );
   });
 });

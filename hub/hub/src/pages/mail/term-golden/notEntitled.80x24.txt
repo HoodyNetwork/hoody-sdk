@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Usage ▾
+ Usage
+ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ ── Sending today ────────────────────────────────────────────────────────────█
+ i Sending isn't part of your plan.                                           █
+ ── Storage ──────────────────────────────────────────────────────────────────█
+ Account storage                                                   up to 10 GB█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Fast-reading space                                500 MB of 500 MB ██████████▀
+ ─────────────────────────────────────────────────────────────────────────────
+
+
+ Storage per mailbox
+ ada@hoody.email                                     174 MB of 2 GB █░░░░░░░░░
+ ─────────────────────────────────────────────────────────────────────────────
+ work@ada.hoody.email                                 61 MB of 2 GB █░░░░░░░░░
+ ─────────────────────────────────────────────────────────────────────────────
+ orders@hoodymail.test                               174 MB of 2 GB █░░░░░░░░░
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Recent mail kept ready to open. Being full is normal. The account total is
+ shown in All realms.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

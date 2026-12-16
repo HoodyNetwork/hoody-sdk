@@ -5,20 +5,20 @@
  ━━━━━─────────────────────────────────────────────────────────────────────────
  ── VMs ──────────────────────────────────────────────────────────────────────█
  / Search               Filters ▾           3 VMs  [↻ Refresh]  View options ▾█
-   Name                    State ↑                     Memory                 █
-   build                   ● Creating                       —                 █
-   web-1                   ● Running                     2 GB    [Shut down] ⋯█
-   win11                   ● Stopped                     4 GB        [Start] ⋯█
+   Name                    State ↑                     Memory        CPUs     █
+     build                 ● Creating                       —           —     █
+     web-1                 ● Running                     2 GB           2    ⋯█
+     win11                 ● Stopped                     4 GB           2    ⋯█
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- KVM                                                                          █
- ─────────────────────────────────────────────────────────────────────────────
-
- Run VMs on this computer        [■ on ]
+ Run VMs on this computer        [■ on ]                                      ▀
  KVM is on for this computer.
 
 
  Room for VMs
  Server               Bare metal
+ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use
+ Largest VM to start  8 GB
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

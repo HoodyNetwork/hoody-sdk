@@ -1,12 +1,14 @@
-// The inspector of one open app (the detail-pane archetype): the header holds the name, its state and the one primary;
-// the body is the verdict (what is true now), the row's notes, the facts that are known with the web address, the
+// The inspector of one open app (the detail-pane archetype): the header holds the name and its state, the sticky footer
+// (InspectorFooter, AppsSection's detailFooter) the one primary; the body is the verdict (what is true now), the row's notes, the facts that are known with the web address, the
 // command, the Board row (Put on Board, or why not and Open in a new tab), the access code, and last the one danger
 // group: Stop (a running app) and taking the row off the list, each said once with what it leaves alone.
-import { AddressField, Button, CodeBlock, LinkButton, DetailBody, DetailHeader, Facts, OutcomeBanner, SecretField, SettingGroup, SettingRow, Stack, StatusPill, Verdict, formatDateTime, useStrings, type Fact, type Translate } from '@kit';
+import { AddressField, Band, Button, CodeBlock, LinkButton, DetailBody, DetailFooter, DetailHeader, Facts, OutcomeBanner, Row, SecretField, SettingGroup, SettingRow, Stack, StatusPill, When, maskId, useDetailPane, useStrings, type Fact, type Translate } from '@kit';
 import { marked, type OpenApp, type LaunchView } from '../logic';
 import type { Words } from '../launch/openWith/facts';
 import owStrings from '../launch/openWith/strings.en.json';
 import { rowWords } from '../launch/openWith/useOpenWith';
+import { LaunchProgress } from './LaunchProgress';
+import { useArrival } from './arrival';
 import type { BoardOffer } from './board';
 import strings from '../strings.en.json';
 import s from './parts.module.css';
@@ -16,6 +18,7 @@ const LINKS: ReadonlySet<string> = new Set(['open', 'terminal', 'screen', 'addre
 
 export interface InspectorProps {
   app: OpenApp;
+  onLaunch?: () => void;
   v: LaunchView;
   /** The access code of this launch, held in memory only. */
   accessCode: string | undefined;
@@ -28,9 +31,9 @@ export interface InspectorProps {
   /** Put on Board (parts/board.ts): the Board's link for this launch's place, or the place it refuses (say why and
    *  offer it in a new tab), or none. */
   board?: BoardOffer;
-  onPrimary: () => void;
   onCheck: () => void;
   onRestart: () => void;
+  onRetry?: (() => void) | undefined;
   /** The Open may still be going through: the remove action reads Dismiss and asks first. */
   held?: boolean;
   onForget: () => void;
@@ -58,11 +61,11 @@ export function facts(t: T, a: OpenApp): Fact[] {
     { label: t('insp.opensIn'), value: opensWord(t, a.opensIn) },
     // Only what is known: an app with no terminal, an unnamed source or no settings shows no row for it.
     ...(a.terminal === null ? [] : [{ label: t('insp.where'), value: t('det.whereV', { n: a.terminal }) }]),
-    { label: t('insp.started'), value: formatDateTime(new Date(a.startedAt).toISOString()) },
+    { label: t('insp.started'), value: <When at={a.startedAt} /> },
     ...(a.source && a.source !== t('src.other') ? [{ label: t('insp.source'), value: a.source }] : []),
-    ...(a.settings.length ? [{ label: t('insp.settings'), value: a.settings.join(', '), mono: true }] : []),
-    // The launch's tag, masked like every id (kit IdChip: last 4 with Copy); "Nothing yet" until the computer admits it.
-    a.handle ? { label: t('insp.handle'), id: a.handle } : { label: t('insp.handle'), value: t('insp.none') },
+    ...(a.settings.length ? [{ label: t('insp.settings'), value: a.settings.join(', ') }] : []),
+    // The launch's tag, masked like every id with copy, plain body text; "Nothing yet" until the computer admits it.
+    a.handle ? { label: t('insp.handle'), value: maskId(a.handle), copy: a.handle } : { label: t('insp.handle'), value: t('insp.none') },
   ];
 }
 
@@ -82,27 +85,57 @@ export function wordsSentence(owT: Translate<typeof owStrings>, w: Words): strin
   return owT(`w.${w.key.slice(2)}` as 'w.ready', w.vars);
 }
 
-/** The action the detail header draws as its accent button, or null: an unknown row's Check lives in its banner. */
+/** The action the detail footer draws as its accent button, or null: an unknown row's Check lives in its banner. */
 export function headActionOf(a: Pick<OpenApp, 'state' | 'code'>, v: LaunchView): NonNullable<LaunchView['primary']> | null {
   const primary = v.primary;
   return primary && primary !== 'wait' && !(bannerOf(a) && primary === 'check') ? primary : null;
 }
 
-/** True while the detail header shows an accent button: an action that is a link draws only with its address. */
+/** True while the detail footer shows an accent button: an action that is a link draws only with its address. The
+ *  page passes InspectorFooter only then, so no empty footer bar shows. */
 export function headHasAccent(a: Pick<OpenApp, 'state' | 'code'>, v: LaunchView, href: string | undefined): boolean {
   const act = headActionOf(a, v);
   return act !== null && (!LINKS.has(act) || href !== undefined);
 }
 
-export function Inspector({ app: a, v, accessCode, busy, note, href, board, onPrimary, onCheck, onRestart, held, onForget, onStop, leftover, onCodeGone }: InspectorProps) {
+export interface InspectorFooterProps extends Pick<InspectorProps, 'app' | 'v' | 'href' | 'busy'> {
+  onPrimary: () => void;
+}
+
+/** The detail's sticky footer (ListDetailPage detailFooter): the row's one primary (Open, Check again, Restart…). An
+ *  unknown row's Check lives in its banner, not here. Each action carries its own key: one replaces another as the
+ *  row's state moves on, and focus must not carry onto a button the person did not press. */
+export function InspectorFooter({ app: a, v, href, busy, onPrimary }: InspectorFooterProps) {
+  const t = useStrings(strings);
+  const act = headActionOf(a, v);
+  if (act === null) return null;
+  return (
+    <DetailFooter>
+      {LINKS.has(act) ? (
+        href ? (
+          <LinkButton key={act} variant="primary" href={href} iconEnd="external">
+            {t(ACTION_KEY[act] as 'act.open')}
+          </LinkButton>
+        ) : null
+      ) : (
+        <Button key={act} variant="primary" busy={busy !== undefined} onPress={onPrimary}>
+          {t(ACTION_KEY[act] as 'act.open')}
+        </Button>
+      )}
+    </DetailFooter>
+  );
+}
+
+export function Inspector({ app: a, onLaunch, v, accessCode, busy, note, href, board, onCheck, onRestart, onRetry, held, onForget, onStop, leftover, onCodeGone }: InspectorProps) {
   const t = useStrings(strings);
   const banner = bannerOf(a);
+  const onePane = useDetailPane()?.onePane;
   // A Files launch says what its tile and hold card say; a Stop that may have gone through keeps its own words.
   const owT = useStrings(owStrings);
   const ow = marked(a) ? wordsSentence(owT, rowWords(a)) : null;
   const headerAction = headActionOf(a, v);
-  // A place the Board refuses opens in a new tab instead: its own link here, unless the header's link already opens
-  // that same place (a running app's Open display). A header link to another place (Open terminal on a started screen
+  // A place the Board refuses opens in a new tab instead: its own link here, unless the footer's link already opens
+  // that same place (a running app's Open display). A footer link to another place (Open terminal on a started screen
   // app) or none (Check, nothing) leaves it here. With no address for the place, the note promises no new tab.
   const refused = board && 'refused' in board ? board.refused : null;
   const refusedUrl = refused ? (refused.kind === 'display' ? a.urls.screen : refused.kind === 'terminal' ? a.urls.terminal : undefined) : undefined;
@@ -111,47 +144,49 @@ export function Inspector({ app: a, v, accessCode, busy, note, href, board, onPr
   const noTileWords = refused && refused.kind === 'terminal' && a.opensIn !== 'terminal' ? 'launcher.noTileTerminal' : 'launcher.noTile';
   const stopRow = onStop !== undefined && headerAction !== 'stop';
   const running = a.state === 'running' || a.state === 'ready' || a.state === 'started';
+  const since = useArrival(a.key);
+  const arriving = v.key === 'st.arriving' && since !== undefined;
+  const opening = a.state === 'starting' || a.state === 'started' || arriving || v.key === 'find.warming';
+  const status = ow ?? (arriving ? t(a.opensIn === 'web' ? 'card.waitWeb' : 'card.waitScreen') : viewSentence(t, v.key, a.name));
+  const errorLine = a.state === 'exited' && a.exitCode !== undefined && v.tone === 'bad' ? t('launch.exit', { code: a.exitCode }) : status;
+  const showErrorBand = !banner && !opening && v.tone === 'bad';
   return (
     <>
       <DetailHeader
         title={a.name}
+        meta={!banner && !opening && !showErrorBand ? status : undefined}
         status={
           <StatusPill tone={TONE[v.tone]} dot>
             {shortState(t, v.key)}
           </StatusPill>
         }
-        actions={
-          <>
-          {/* An unknown row's Check lives in its banner; the header does not repeat it. */}
-          {headerAction ? (
-            LINKS.has(headerAction) ? (
-              href ? (
-                <LinkButton variant="primary" href={href} iconEnd="external">
-                  {t(ACTION_KEY[headerAction] as 'act.open')}
-                </LinkButton>
-              ) : null
-            ) : (
-              <Button variant="primary" busy={busy !== undefined} onPress={onPrimary}>
-                {t(ACTION_KEY[headerAction] as 'act.open')}
-              </Button>
-            )
-          ) : null}
-          </>
-        }
+        // The list header is hidden while the detail occupies the whole page: Launch an app moves here (a page action,
+        // not one of the app's), plain while the footer carries the accent.
+        actions={onePane && onLaunch ? <Button variant={headHasAccent(a, v, href) ? 'secondary' : 'primary'} icon="plus" onPress={onLaunch}>{t('launch.action')}</Button> : undefined}
       />
       <DetailBody>
         <Stack gap={5}>
-          {/* The banner says it all for an unknown row: no verdict repeating it. */}
-          {banner ? null : (
-            <Verdict label={t('insp.now')}>{ow ?? viewSentence(t, v.key, a.name)}</Verdict>
-          )}
+          {/* The banner says it all for an unknown row: no summary repeating it. */}
+          {opening ? <LaunchProgress row={a} status={status} since={since} showLogs={headerAction !== 'terminal' || !href} /> : null}
+          {showErrorBand ? (
+            <Band
+              tone="danger"
+              icon="warn"
+              /* noDetails: the launch's own state from the computer; no failed Hub request */
+              actions={onRetry ? <Button size="sm" onPress={onRetry} busy={busy !== undefined}>{t('act.retry')}</Button> : undefined}
+            >
+              {errorLine}
+            </Band>
+          ) : onRetry ? (
+            <Row><Button onPress={onRetry} busy={busy !== undefined}>{t('act.retry')}</Button></Row>
+          ) : null}
           {note ? (
             <p className={s.rowNote} role="status" /* reason: a one-line hint (held Open, restart note), no outcome or retry of its own */>
               {note}
             </p>
           ) : null}
           {banner ? <OutcomeBanner kind="pending" title={ow && banner !== 'stop' ? ow : t(`outcome.${banner}.title`, { name: a.name })} body={t(`outcome.${banner}.body`)} onCheck={banner === 'unread' ? undefined : onCheck} checking={busy === 'check'} /> : null}
-          <Facts items={facts(t, a)} columns={2} />
+          <Facts layout="spec" items={facts(t, a)} columns={1} />
           {a.command ? <CodeBlock label={t('insp.command')} code={a.command} lang="shell" prompt /> : null}
           {/* The Board, one row: its link for this app's place, or why the Board can't show it and the new-tab link. */}
           {refused || (board && 'to' in board) ? (
@@ -188,10 +223,10 @@ export function Inspector({ app: a, v, accessCode, busy, note, href, board, onPr
               />
             </SettingGroup>
           ) : null}
-          {/* The danger group, last, each action once. Stop where the row's menu offers it (the header's own Stop is not
+          {/* The danger group, last, each action once. Stop where the row's menu offers it (the footer's own Stop is not
               repeated). Taking the row off the list says what it leaves alone; a row whose Open may still be going
               through reads Stop tracking and says what that risks; the page asks before it acts. */}
-          <SettingGroup tone="danger" {...(stopRow ? { title: t('insp.end') } : { label: t('insp.end') })}>
+          <SettingGroup {...(stopRow ? { title: t('insp.end') } : { label: t('insp.end') })}>
             {stopRow ? (
               <SettingRow
                 label={t('insp.stopRow', { name: a.name })}

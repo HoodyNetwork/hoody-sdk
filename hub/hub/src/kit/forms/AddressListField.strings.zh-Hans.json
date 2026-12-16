@@ -1,0 +1,9 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "移除 {{address}}",
+  "invalidChip": "不是有效的邮件地址",
+  "markedChip": "已标记：原因见输入框下方",
+  "invalid_other": "有 {{count}} 个地址不是有效的邮件地址。请移除后重新输入。",
+  "left_other": "有 {{count}} 个地址未加入：总共只能容纳 {{max}} 个。",
+  "full": "总共可容纳 {{max}} 个地址。"
+}

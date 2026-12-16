@@ -14,21 +14,26 @@ import { MAX_PAGES, type StopRun, type StopView } from './stop';
 import strings from './StopAll.strings.en.json';
 import s from './StopAll.module.css';
 
+/** Read the progress and result of a stop request. */
 export function useStopView(run: StopRun): StopView {
   return useSyncExternalStore(run.subscribe, run.view, run.view);
 }
 
 export interface StopAllProps {
+  /** Start the requested operation. */
   run: StopRun;
   /** The realm's name as the person knows it, and the computer's. */
   realm: string;
+  /** Computer the selection applies to. */
   computer: string;
   /** What looks to be running now, if known: shown in the confirm as an estimate. */
   estimate?: number | null;
 }
 
 export interface StopAllConfirmProps extends StopAllProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
 }
 

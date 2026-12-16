@@ -119,7 +119,7 @@ test('p opens the folded problem strip while the Ask dock narrows the page', asy
   await p.keys.press('j', ALT);
   frame = await until(p, () => !p.frame.includes(strings['g.title']), 12);
   expect(frame).not.toContain(strings['g.title']);
-  expect(frame).toMatch(/kinds of problem\. ▸/);
+  expect(frame).toMatch(/kinds? of problem/);
   // Folded, the strip's line is the one place the kinds are counted (the header had said it a second time).
   expect(flat(frame).match(/kinds? of problem/g)?.length).toBe(1);
   // Back on the page (the dock took the focus): p is a page key.
@@ -140,7 +140,7 @@ test('p opens the folded problem strip while the Ask dock narrows the page', asy
 test('a short terminal folds the strip to one line, p opens it; a tall one starts open', async () => {
   s = await renderPage({ page: 'logs', cols: 80, rows: 24, path: EVERYTHING });
   let p = s;
-  const kinds = /\d+ kinds of problem\. ▸/;
+  const kinds = /\d+ kinds? of problem/;
   let frame = await until(p, () => kinds.test(p.frame));
   expect(frame).toMatch(kinds);
   expect(frame).not.toContain(strings['g.title']);
@@ -159,13 +159,14 @@ test('a short terminal folds the strip to one line, p opens it; a tall one start
 test('nothing happened: the state is the kit\'s own block, each sentence whole on its line', async () => {
   s = await renderPage({ page: 'logs', fx: 'empty', cols: 120, rows: 40, path: EVERYTHING });
   const p = s;
-  const frame = await until(p, () => p.frame.includes(head(strings['lk.empty'], 3)));
-  // Whole on its line (it wrapped after "Bots and" in a 41-cell column), with its action a row apart, not glued under it.
+  const frame = await until(p, () => p.frame.includes(strings['st.emptyTitle']));
+  // The kit's own empty block: title, body sentences whole across the measure, with its action a row apart.
+  expect(flat(frame)).toContain(strings['st.emptyTitle']);
+  expect(flat(frame)).toContain(strings['lk.empty']);
   const lines = frame.split('\n');
-  const at = lines.findIndex((l) => l.includes(strings['lk.empty']));
-  expect(at).toBeGreaterThan(0);
-  expect(lines[at + 1]).not.toContain(strings['lk.openPrograms']);
-  expect(lines.slice(at + 1, at + 4).join('\n')).toContain(strings['lk.openPrograms']);
+  const actAt = lines.findIndex((l) => l.includes(strings['lk.openPrograms']));
+  expect(actAt).toBeGreaterThan(0);
+  expect(lines[actAt - 1]!.slice(lines[actAt - 1]!.indexOf('│') + 1).trim()).toBe('');
   expect(p.failures).toEqual([]);
 }, 240_000);
 
@@ -241,10 +242,10 @@ test('Explain, Change: the focus goes into the model chooser, which is on the sc
 }, 240_000);
 
 test('Explain, Change, then Ask with no answer: the outcome is brought back on screen at 80x24', async () => {
-  // Change scrolls the drawer down to the chooser; the outcome of the request stands first in the drawer.
+  // Change opens the chooser; the outcome of the request stands first in the drawer.
   const p = await shot('explain-model', 'explainLost', 80, 24);
   const lost = head(strings['explain.out.lost'], 4);
-  expect(p.frame).not.toContain(strings['explain.exactly']);
+  expect(p.frame).toContain('Set up a provider');
   const ask = buttons(p, strings['explain.ask'])[0];
   expect(ask).toBeDefined();
   act(ask!, 'press');

@@ -6,6 +6,8 @@
   "mount.pc": "ターミナルやコードで操作しますか？",
   "mount.pcLink": "PCから使う",
   "mount.address": "ファイルのアドレス",
+  "mount.addressLabel": "ファイルのアドレス",
+  "mount.copyAddress": "ファイルのアドレスをコピー",
   "mount.copyDavs": "Linux用アドレスをコピー",
   "mount.copyKde": "KDE用アドレスをコピー",
   "mount.system": "端末",

@@ -2,9 +2,11 @@
  Home                  │ New Bot                                                                              [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
-▌Bots                  │  ✓  Bot
+▌Bots                  │ │ ✓ The Bot is ready
+ Email               3 │ │   plucky-ruby-cobra · atlas
+ Domains               │
  Board                 │
- Demo                  │ │ ✓ The Bot is ready
+ Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Close]  Open the Bot
+hub.example.test       │                                                                         [Close]  Open the Bot
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

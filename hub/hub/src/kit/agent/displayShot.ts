@@ -20,6 +20,7 @@ export const SHOT_DISPLAYS = 50;
 const TITLES = 2;
 const TITLE_CHARS = 60;
 
+/** Map captured screen content to its available routes. */
 export const shotRoutes = {
   /** A new capture of display N (the index): the whole screen, as PNG bytes. No query: no region, no pointer, no base64. */
   capture: defineRoute<unknown>({

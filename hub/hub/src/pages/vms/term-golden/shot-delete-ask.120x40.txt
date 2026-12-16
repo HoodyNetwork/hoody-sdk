@@ -3,38 +3,38 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
-                       │ ┌────────────────────────────────────────────────────────────────────┐ VirtIO
-On atlas ▾             │ │ ! Delete win11?                                              Esc × │ On
- Programs              │ │ ────────────────────────────────────────────────────────────────── │ 0
- Schedules             │ │ This deletes the VM win11 inside atlas.                            │ No
- Scripts               │ │                                                                    │
- Logs                  │ │ • Its disk and everything on it are deleted.                       │
- Tunnels               │ │ • Its snapshots are deleted.                                       │
- Notes                 │ │ • This cannot be undone.                                           │
- AI                    │ │                                                                    │
-▌VMs                   │ │ Type win11 to confirm                                              │
-                       │ │ ┌────────────────────────────────────────────────────────────────┐ │
-Account                │ │ │                                                                │ │
- Plans & Billing       │ │ └────────────────────────────────────────────────────────────────┘ │
- Referrals             │ │                                                                    │
- Keys and tokens       │ │                                              [Cancel]  [Delete VM] │
- API                   │ └────────────────────────────────────────────────────────────────────┘
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐                  VirtIO
+ Vault                 │ │ ! Delete win11?                                              Esc × │────────────────────────
+                       │ │ ────────────────────────────────────────────────────────────────── │                    On ›
+On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │────────────────────────
+ Programs              │ │                                                                    │                     0 ›
+ Schedules             │ │ • Its disk and everything on it are deleted.                       │────────────────────────
+ Scripts               │ │ • Its snapshots are deleted.                                       │                      No
+ Logs                  │ │ • This cannot be undone.                                           │────────────────────────
+ Tunnels               │ │                                                                    │
+ Notes                 │ │ Type win11 to confirm                                              │
+ AI                    │ │ ┌────────────────────────────────────────────────────────────────┐ │
+▌VMs                   │ │ │                                                                │ │
+                       │ │ └────────────────────────────────────────────────────────────────┘ │
+                       │ │                                                                    │
+                       │ │                                              [Cancel]  [Delete VM] │
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

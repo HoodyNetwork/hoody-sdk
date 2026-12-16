@@ -129,5 +129,6 @@
   "held.elsewhere": "此操作是从其他标签页或页面发出的，只能在那里停止跟踪。",
   "held.inFlight": "仍在等待响应。",
   "rule.met": "已满足",
-  "rule.unmet": "尚未满足"
+  "rule.unmet": "尚未满足",
+  "mark.unread": "未读"
 }

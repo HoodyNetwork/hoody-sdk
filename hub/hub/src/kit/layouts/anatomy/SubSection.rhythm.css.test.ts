@@ -35,9 +35,9 @@ describe('SubSection rhythm', () => {
     expect(group).not.toBeNull();
     const label = rule(FIELDS, '.label');
     expect(label['font-size']).toBe('var(--fs-sm)');
-    expect(label['font-weight']).toBe('var(--fw-medium)');
+    expect(label['font-weight']).toBe('var(--fw-semibold)');
     expect(Number(group![2])).toBeGreaterThan(px('--fs-sm'));
-    expect(Number(group![1])).toBeGreaterThan(px('--fw-medium'));
+    expect(Number(group![1])).toBe(px('--fw-semibold'));
   });
 
   it('keeps the description on the title', () => {

@@ -28,6 +28,12 @@ import * as attachio from './attachio';
 import * as pauseBus from './pauseBus';
 
 const T = { project: { id: 'a'.repeat(24) }, container: { id: 'b'.repeat(24) } } as never;
+it('a View request cannot be answered or skipped as a text question', () => {
+  for (const p of [{ category: 'frame_request' }, { frame_request: {} }]) {
+    expect(logic.gateOf({ id: 'q', generation: 1 }, 'question', p).blocked).toBe('policy');
+  }
+});
+
 const bytes = (o: unknown) => JSON.stringify(o);
 const last = () => sent.calls[sent.calls.length - 1]!;
 
@@ -52,6 +58,10 @@ describe('Ask\'s existing requests are unchanged, byte for byte', () => {
     expect(last().opts.params).toEqual({ id: 's1' });
     expect(last().opts.idem).toBe('k3');
     expect(bytes(last().opts.body)).toBe('{"kind":"message","text":"hi","on_gate":"wait"}');
+    await live.command('s1', 'No id', 'k4', 'global', undefined, 'deny');
+    expect(bytes(last().opts.body)).toBe('{"kind":"message","text":"No id","on_gate":"wait"}');
+    await live.command('s1', 'Skip it', 'k5', 'global', undefined, 'deny', 'question-1');
+    expect(bytes(last().opts.body)).toBe('{"kind":"message","text":"Skip it","on_gate":"deny","decline_gate_id":"question-1"}');
   });
 });
 
@@ -82,7 +92,8 @@ describe('the explicit create body', () => {
     expect(full({ agent: 'chat', claude: { model: '' }, helperGates: true })).toBe(
       '{"realm":"global","computer":"c1","agent":"chat","tool_mode":"standard","dir_scope":"home","backend":"acp","delegated_agent":"claude","approval":{"mode":"default"},"helper_gates":true,"expected_binding":{"realm":"global","computer":"c1"}}',
     );
-    expect(logic.createBody('global', 'c1', { claude: { model: 'anthropic/claude-sonnet-5-5' } })).toMatchObject({ backend: 'acp', delegated_agent: 'claude', delegated_model: 'anthropic/claude-sonnet-5-5' });
+    expect(logic.createBody('global', 'c1', { claude: { model: 'anthropic/claude-sonnet-5-5' } })).toMatchObject({ backend: 'acp', delegated_agent: 'claude', model: 'anthropic/claude-sonnet-5-5' });
+    expect('delegated_model' in logic.createBody('global', 'c1', { claude: { model: 'anthropic/claude-sonnet-5-5' } })!).toBe(false);
     expect(logic.createBody('global', 'c1', { claude: { model: '' }, model: 'hoody-ai/hoody-free' })).toBeNull();
   });
   it('every field it can send is on the create route\'s body list', () => {

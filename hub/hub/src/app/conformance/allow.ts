@@ -14,6 +14,7 @@ export const FILE_RULES = ['std.pageKeys', 'std.viewport', 'std.deepImport'] as 
 export const COUNT_RULES = [
   'std.pageLink',
   'std.flag',
+  'std.flagText',
   'std.locator',
   'std.copy',
   'std.states',
@@ -173,15 +174,20 @@ function byPage<T>(id: 'dataView' | 'dataTable.noRefresh' | 'noarg.allowed' | 'n
   return out;
 }
 
+/** Lists the files covered by a file-level rule exception. */
 export const allowFiles = (id: FileRule): Set<string> => new Set(Object.keys(merged<true>(id)));
+/** Reads per-file ceilings for a counted rule. */
 export const allowCounts = (id: CountRule): Record<string, number> => merged<number>(id);
 /** literal.hubText as counts (the why stays in the row file). */
 export const allowHubText = (): Record<string, number> => Object.fromEntries(Object.entries(merged<readonly [number, string]>('literal.hubText')).map(([f, [n]]) => [f, n]));
+/** Lists the pages covered by a page-level exception. */
 export const allowPages = (id: PageRule): Set<string> => new Set(pageAllows.filter(({ allow }) => allow[id] === true).map(({ page }) => page));
 /** `<page>/<file>: <function>` entries. */
 export const allowDataView = (): Set<string> =>
   new Set(Object.entries(byPage<readonly string[]>('dataView')).flatMap(([f, fns]) => fns.map((fn) => `${f}: ${fn}`)));
 /** `<page>/<file>:<line>` entries. */
 export const allowNoRefresh = (): Set<string> => new Set(Object.keys(byPage<string>('dataTable.noRefresh')));
+/** Returns the no-argument calls approved by each page. */
 export const allowNoargAllowed = (): Record<string, Readonly<Record<string, string>>> => byPage('noarg.allowed');
+/** Lists pending no-argument calls and their owners. */
 export const allowNoargPending = (): Record<string, { readonly owner: string; readonly calls: readonly string[] }> => byPage('noarg.pending');

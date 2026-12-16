@@ -5,11 +5,12 @@ import { useStrings } from '../strings';
 import strings from './JumpToNewest.strings.en.json';
 import s from './JumpToNewest.module.css';
 
+/** Return the transcript to its latest entry. */
 export function JumpToNewest({ onPress }: { onPress: () => void }) {
   const t = useStrings(strings);
   return (
     <div className={s.row}>
-      <Button size="sm" variant="secondary" icon="arrow-down" onPress={onPress}>{t('jump.label')}</Button>
+      <Button size="sm" variant="secondary" chip={false} icon="arrow-down" onPress={onPress}>{t('jump.label')}</Button>
     </div>
   );
 }

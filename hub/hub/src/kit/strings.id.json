@@ -129,5 +129,6 @@
   "held.elsewhere": "Tindakan ini dikirim dari tab atau halaman lain. Pelacakan hanya dapat dihentikan dari sana.",
   "held.inFlight": "Masih menunggu respons.",
   "rule.met": "Terpenuhi",
-  "rule.unmet": "Belum"
+  "rule.unmet": "Belum",
+  "mark.unread": "Belum dibaca"
 }

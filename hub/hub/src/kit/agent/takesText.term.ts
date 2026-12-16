@@ -5,8 +5,10 @@
 import { useCallback, useState } from 'react';
 import type * as Web from './takesText';
 
+/** Terminal takesText — check whether the current input target accepts text. */
 export const takesText: typeof Web.takesText = () => false;
 export const windowLeft: typeof Web.windowLeft = () => false;
+/** Terminal useEditing — track whether focus should stay with the current editor. */
 export const useEditing: typeof Web.useEditing = () => {
   const [editing, setEditing] = useState(false);
   const onFocus = useCallback(() => setEditing(true), []);

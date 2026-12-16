@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │  ▌Skills   Instructions   Memory
- Files                 │  Skills                                                                [↓ Import]  [Skill Hub]
- Bots                  │
- Board                 │  ‹ Skills  Esc
- Demo                  │  deploy-check  ● On
- Vault                 │  Check a deploy before it goes out.
-                       │
-On atlas ▾             │  Use
- Programs              │  [■ on ] Agents can use this skill
- Schedules             │          Turns deploy-check on or off for every agent in this realm. It does not change trust.
- Scripts               │  On, but not trusted: agents see its name only and its commands do not run.
- Logs                  │  What on and trusted mean
- Tunnels               │
- Notes                 │  ── Trust ────────────────────────────────────────────────────────────────────────────────────
-▌AI                    │
- VMs                   │  ! Not trusted                                                             [Review and trust…]
-                       │  Installed and not trusted: its
-Account                │  description and instructions
- Plans & Billing       │  are withheld and its commands
- Referrals             │  do not run.
- Keys and tokens       │
- API                   │
- Notifications      26 │  ── Files in this skill ⓘ ────────────────────────────────────────────────────────────────────
- Account               │  SKILL.md                                                                               [Read]
-                       │    Markdown
- + Rent servers        │  This skill has no other files.
- Guide                 │
- Support               │  Details
-                       │  Installed from          skill hub · hoody/deploy-check
-                       │  Where                   Your skills
-                       │  Tools it asks for (a    None
-                       │  hint)
-                       │
-                       │  Folder                  /home/ada/.hoody/skills/deploy-check  ⧉ copy
-                       │  Runs when it loads      git status --short
-                       │  (once trusted)
-                       │
+ Files                 │  ‹ Skills  Esc
+ Bots                  │  deploy-check  ● On
+ Email               3 │  Check a deploy before it goes out.
+ Domains               │
+ Board                 │  Use                                                                                         █
+ Demo                  │  [■ on ] Agents can use this skill                                                           █
+ Vault                 │          Turns deploy-check on or off for every agent in this realm. It does not change      █
+                       │          trust.                                                                              █
+On atlas ▾             │  On, but not trusted: agents see its name only and its commands do not run.                  █
+ Programs              │  What on and trusted mean                                                                    █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Trust ───────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │                                                                                              █
+ Notes                 │  ● Not trusted                                                            [Review and trust…]█
+▌AI                    │  Installed and not trusted: its                                                              █
+ VMs                   │  description and instructions                                                                █
+                       │  are withheld and its commands                                                               █
+                       │  do not run.                                                                                 █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │  Files in this skill                                                                         █
+ Plans & Billing       │  This skill has no other files.                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  SKILL.md                                                                              [Read]█
+ API                   │    Markdown                                                                                  █
+ Notifications      26 │                                                                                              █
+ Account               │  Details                                                                                     █
+                       │  Installed from                                                skill hub · hoody/deploy-check▀
+ + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │  Where                                                                            Your skills
+ Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Tools it asks for (a hint)                                                              None
+hub.example.test       │  ────────────────────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

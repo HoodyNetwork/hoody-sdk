@@ -95,8 +95,8 @@ export function fieldActionProblems(files: Files): string[] {
   const row = '.field > .row:not(.switchRow, .noValue) > .action';
   const out: string[] = [];
   if (decl(row, 'align-self') !== 'start') out.push(`${row}: align-self ${decl(row, 'align-self') ?? 'missing'}`);
-  if (decl(row, 'min-block-size') !== 'var(--ctl-h)') out.push(`${row}: min-block-size ${decl(row, 'min-block-size') ?? 'missing'}`);
-  const drop = '.fieldWrap > .field > .row[data-sg-drop]:not(.switchRow, .noValue) > .action';
+  if (decl(row, 'min-block-size') !== 'var(--ctl-h-md)') out.push(`${row}: min-block-size ${decl(row, 'min-block-size') ?? 'missing'}`);
+  const drop = '.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .action';
   if (decl(drop, 'min-block-size') !== '0') out.push(`${drop}: min-block-size ${decl(drop, 'min-block-size') ?? 'missing'}`);
   return out;
 }
@@ -148,7 +148,7 @@ describe('SettingGroup CSS contracts', () => {
     it('a field row whose actions centre on the whole row, or a dropped row that keeps the line height, is caught', () => {
       const f = 'kit/forms/SettingGroup.module.css';
       expect(fieldActionProblems(swap(f, /(\.field > \.row:not\(\.switchRow, \.noValue\) > \.action \{[^}]*?)align-self: start;/, '$1align-self: center;'))).toHaveLength(1);
-      expect(fieldActionProblems(swap(f, /(\.field > \.row:not\(\.switchRow, \.noValue\) > \.action \{[^}]*?)min-block-size: var\(--ctl-h\);/, '$1'))).toHaveLength(1);
+      expect(fieldActionProblems(swap(f, /(\.field > \.row:not\(\.switchRow, \.noValue\) > \.action \{[^}]*?)min-block-size: var\(--ctl-h-md\);/, '$1'))).toHaveLength(1);
       expect(fieldActionProblems(swap(f, /(\[data-sg-drop\]:not\(\.switchRow, \.noValue\) > \.action \{[^}]*?)min-block-size: 0;/, '$1'))).toHaveLength(1);
     });
 

@@ -37,6 +37,7 @@ import { setDemoMounted } from './demo-flag';
 export const DEMO_PROXY_DOMAIN = 'demo.invalid';
 /** The mark of a demo client (a registered symbol: the host's module and the bundle's see the same one). */
 export const DEMO_CLIENT = Symbol.for('hoody.term.demoClient');
+/** Detects whether the supplied client belongs to the demo. */
 export const isDemoClient = (c: HoodyClient): boolean => (c as unknown as Record<symbol, unknown>)[DEMO_CLIENT] === true;
 
 /** The marks of the sample realms, in list order (a real account's come from the device's own choices). */
@@ -47,6 +48,7 @@ const REALM_SELECTION_KEY = 'hub_realm_v1';
 
 const notSent = () => ({ status: 0, notSent: true, stale: true });
 
+/** Starts the terminal with demo data. */
 export function demoBoot(client: HoodyClient, context: HubTermContext, herePath: () => string): TermBoot {
   const gate = new AbortController();
   let started = false;

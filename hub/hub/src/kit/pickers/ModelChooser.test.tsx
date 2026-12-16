@@ -836,7 +836,7 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     });
   }
 
-  it("the browser's own Back while a step is checking ends the step: the late answer chooses nothing and opens nothing", async () => {
+  it("Back to models while checking restores the opener and ignores the late answer", async () => {
     const m = await mount({});
     await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
     await userEvent.click(screen.getByRole('button', { name: /models from OpenAI/ }));
@@ -844,24 +844,23 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toBeInTheDocument();
     await save();
     expect(stepText()).toBe('Key saved. Checking OpenAI…');
-    await userEvent.click(document.getElementById('mc-back')!);
+    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
     expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    // Back owns the focus it asked for (its opener), not the closed step's restore.
-    expect(screen.getByRole('button', { name: /models from OpenAI/ })).toHaveFocus();
+    expect(screen.getByRole('option', { name: /gpt-5/ })).toHaveFocus();
     const focused = document.activeElement;
     await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
     expect(m.onChoose).not.toHaveBeenCalled();
-    // The ended step moves focus nowhere. OpenAI being ready drops its needs-setup row from the directory, so
-    // the focused row may be gone: focus then moves to the row now in its place or the view heading, never
-    // the body and never anything this chooser picked.
+    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
     const now = document.activeElement;
     expect(now).not.toBe(document.body);
     expect(now === focused || now === screen.getByRole('heading', { level: 3 }) || !!now?.closest('[data-mc-row]')).toBe(true);
   });
 
-  it('typing in the search while a step is checking ends the step: the late answer chooses nothing', async () => {
+  it('search after Back to models keeps focus when the late check arrives', async () => {
     const m = await openChoose();
     await save();
+    expect(stepText()).toBe('Key saved. Checking OpenAI…');
+    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
     const box = screen.getByRole('searchbox', { name: strings['mc.search'] });
     await userEvent.type(box, 'gpt');
     expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
@@ -873,8 +872,9 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     expect(box).toHaveFocus();
   });
 
-  it("focus: after a search ended one step, the next step's own Back to models still returns focus to its opener", async () => {
+  it("focus: after leaving a step to search, the next step's own Back to models still returns focus to its opener", async () => {
     await openChoose();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
     const box = screen.getByRole('searchbox', { name: strings['mc.search'] });
     await userEvent.type(box, 'g');
     expect(box).toHaveFocus();
@@ -884,8 +884,7 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
     expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement).not.toBe(box);
+    expect(screen.getByRole('button', { name: 'Set up OpenAI' })).toHaveFocus();
   });
 
   it('ready but no longer eligible for these rules (Explain, no output cap): nothing is chosen, and the step says so', async () => {
@@ -930,7 +929,11 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     await mount({ openai: 'needs_key' }, { restore: h });
     await flush();
     await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
-    expect(screen.getByRole('heading', { level: 3, name: /OpenAI/ })).toHaveFocus();
+    const heading = screen.getByRole('heading', { level: 3, name: /OpenAI/ });
+    expect(heading).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
+    expect(heading).toHaveFocus();
+    expect(screen.getByRole('searchbox')).toBeEnabled();
   });
 
   it("restore without a provider, the origin's control missing: focus goes to the view's heading", async () => {
@@ -1031,9 +1034,7 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     expect(screen.getByText(/may have been saved/)).toBeInTheDocument();
   });
 
-  // The browser above the step (its search, its Back, a drill-in's Set up) and a trip that arrives
-  // as a prop wait for the held save too.
-  it("in flight: the browser's search and Back wait, and the step stays", async () => {
+  it('in flight: Back to models waits and search returns only after leaving the step', async () => {
     let answer!: (r: Settled<unknown>) => void;
     const w = world();
     const api = fakeApi({ keyPut: () => new Promise<Settled<unknown>>((res) => { answer = res; }) });
@@ -1042,15 +1043,14 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
     await sendKey();
-    const search = screen.getByRole('searchbox');
-    const browserBack = document.querySelector<HTMLButtonElement>('[id$="-back"]:not([id$="-setup-back"])')!;
-    await waitFor(() => expect(search).toBeDisabled());
-    expect(browserBack).toBeDisabled();
-    await userEvent.type(search, 'gpt');
-    await userEvent.click(browserBack);
+    await waitFor(() => expect(back()).toBeDisabled());
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    await userEvent.click(back());
     expect(screen.getByRole('heading', { level: 4, name: 'Set up OpenAI' })).toBeInTheDocument();
     await act(async () => { answer(ok({ check: 'valid' })); });
     await waitFor(() => expect(stepText()).toMatch(/^Key saved\./));
+    expect(back()).toBeEnabled();
+    await userEvent.click(back());
     expect(screen.getByRole('searchbox')).toBeEnabled();
   });
 
@@ -1067,9 +1067,10 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     await userEvent.click(document.querySelector<HTMLButtonElement>('[id$="-drill-setup"]')!);
     await sendKey();
     await waitFor(() => expect(keyPut).toHaveBeenCalledTimes(1));
-    const header = document.querySelector<HTMLButtonElement>('[id$="-drill-setup"]')!;
-    await waitFor(() => expect(header).toBeDisabled());
-    await userEvent.click(header);
+    expect(document.querySelector('[id$="-drill-setup"]')).toBeNull();
+    await waitFor(() => expect(back()).toBeDisabled());
+    await userEvent.click(back());
+    expect(keyPut).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText(/OpenAI API key/)).toBeDisabled();
   });
 
@@ -1088,7 +1089,7 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     };
     m.withRestore(h);
     await flush();
-    // Not opened: the key step stays, and the trip's drill-in has not replaced the view.
+    expect(back()).toBeDisabled();
     expect(screen.getByLabelText(/OpenAI API key/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3, name: /OpenAI/ })).toBeNull();
     await act(async () => { answer(ok({ check: 'valid' })); });

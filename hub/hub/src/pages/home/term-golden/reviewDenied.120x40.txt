@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your free server was not approved ───────────────────────────────────────────────────────█
- Board                 │  The Hoody team did not approve a free server for your account. You can                      █
- Demo                  │  still use an invite code here, or rent a server.                                            █
+ Bots                  │  ── Your request wasn’t approved ────────────────────────────────────────────────────────────█
+ Email               3 │  You can still use an invite code or rent a server.                                          █
+ Domains               │                                                                                              █
+ Board                 │  The team gave this reason. We could not confirm this account. An invite                     █
+ Demo                  │  code still works.                                                                           █
  Vault                 │                                                                                              █
-                       │  │ ! Reason given by the Hoody team: We could not confirm this account.                      █
-On this computer       │  │   An invite code still works.                                                             █
- Programs              │                                                                                              █
- Schedules             │  Invite code                                                                                 █
- Scripts               │  │ ______________ [Show what you typed]                                                      █
- Logs                  │   Redeem code                                                                                █
- Tunnels               │                                                                                              █
- Notes                 │  [Rent a server]                                                                             █
- AI                    │                                                                                              █
- VMs                   │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  Your own computers in the cloud, each with an                                       [× Hide]█
-Account                │  AI agent. Reach them from anywhere.                                                         █
+                       │  Invite code                                                                                 █
+On this computer       │  │ ___________________________________________  Redeem code                                  █
+ Programs              │  [Rent a server]                                                                             █
+ Schedules             │                                                                                              █
+ Scripts               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Tunnels               │  AI agent. Reach them from anywhere.                                                         █
+ Notes                 │                                                                                              █
+ AI                    │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ VMs                   │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+                       │                                                                                              █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+Account                │  HOW HOODY FITS TOGETHER                                                                     █
  Plans & Billing       │                                                                                              █
- Referrals             │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]        █
- Keys and tokens       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Referrals             │  1. Realms                                                                                   █
+ Keys and tokens       │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
  API                   │                                                                                              █
- Notifications      26 │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │  HOW HOODY FITS TOGETHER                                                                     █
+ Notifications      26 │  2. Computers                                                                                █
+ Account               │     Real Linux machines that you own, each with its own address.                             █
                        │                                                                                              █
- + Rent servers        │  1. Realms                                                                                   █
- Guide                 │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Support               │                                                                                              █
-                       │  2. Computers                                                                                █
-                       │     Real Linux machines that you own, each with its own address.                             █
-                       │                                                                                              █
-                       │  3. On each computer                                                                         █
-                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
-                       │     there.
+ + Rent servers        │  3. On each computer                                                                         ▀
+ Guide                 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+ Support             2 │     there.
                        │
-                       │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+hub.example.test       │  4. Bots
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

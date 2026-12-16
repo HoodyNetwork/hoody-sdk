@@ -13,6 +13,7 @@ import type * as Web from './ConversationView';
 import type { ConversationViewProps } from './ConversationView';
 import { Box, useBoxSize } from '@term/prim';
 import { useFocusControl, useFocusedNode, type BoxRenderable } from '@term/kit';
+import { EmptyState } from '../states/States';
 import { ConvHeader } from './ConvHeader';
 import { DetailsPanel, type DetailsTab } from './DetailsPanel';
 import { GateBringContext, type GateBring } from './gateBring';
@@ -27,11 +28,15 @@ export type { ConversationViewProps } from './ConversationView';
 const CELL_PX = 8;
 const waitingIds = (gates: readonly GateEntry[]): Set<string> => new Set(gates.filter((g) => g.decision === null).map(gateIdOf));
 
+/** Terminal ConversationView — render a conversation and the controls that apply to it. */
 export const ConversationView: typeof Web.ConversationView = (p: ConversationViewProps) => {
   const { source, detailsOpen, onDetails } = p;
   const [measured, onSize] = useBoxSize();
   const size = sizeClassOf((measured?.width ?? 120) * CELL_PX, 'l');
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
+  const empty = p.empty ?? (p.emptyReady && snap.facts.state === 'idle' && snap.facts.reach === 'ok' && !snap.facts.turn
+    ? <EmptyState icon="logs" size="sm" {...p.emptyReady} />
+    : undefined);
   // Editing: the focus is on a text field drawn inside this frame. Read on every focus change, and once after mount: a
   // field that took the focus on mount (autoFocus) did so in its own effect, before this frame subscribed.
   const frame = useRef<BoxRenderable | null>(null);
@@ -75,11 +80,11 @@ export const ConversationView: typeof Web.ConversationView = (p: ConversationVie
           main={(
             <Box dir="column" grow={1} shrink={1}>
               <ConvHeader size={size} title={snap.title} meta={snap.meta} detailsOpen={detailsOpen} onDetails={toggle} onBack={p.onBack} actions={p.actions} capability={p.capability} model={p.model} onModel={p.onModel} />
-              <SessionView source={source} size={size} typing={p.typing || editing} empty={p.empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} />
+              <SessionView source={source} size={size} typing={p.typing || editing} empty={empty} top={p.top} turnMenu={p.turnMenu} onTakeBack={p.onTakeBack} takeBackFiles={p.takeBackFiles} onReview={review} stop={p.stop} onSwitchModel={p.onSwitchModel} upgradeHref={p.upgradeHref} />
               {p.composer}
             </Box>
           )}
-          details={<DetailsPanel snapshot={snap} onClose={close} activityExtra={p.activityExtra} session={p.session} usage={p.usage} tab={p.tab ?? tabHere} onTab={pickTab} onShowGate={showGate} />}
+          details={<DetailsPanel snapshot={snap} onClose={close} activityExtra={p.activityExtra} session={p.session} usage={p.usage} reviews={p.reviews} tab={p.tab ?? tabHere} onTab={pickTab} onShowGate={showGate} />}
         />
       </GateBringContext.Provider>
     </Box>

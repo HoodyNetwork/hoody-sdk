@@ -574,7 +574,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, o
       <Verdict
         label={t(phase === 'running' ? 'import.verdictRunning' : 'import.verdictDone')}
         {...(resultNext ? { next: resultNext } : {})}
-        {...(phase !== 'running' && facts.length > 0 ? { facts: <Facts label={t('import.factsLabel')} items={facts} /> } : {})}
+        {...(phase !== 'running' && facts.length > 0 ? { facts: <Facts layout="spec" featured={Math.min(4, facts.length)} label={t('import.factsLabel')} items={facts} /> } : {})}
       >
         {resultLine}
       </Verdict>

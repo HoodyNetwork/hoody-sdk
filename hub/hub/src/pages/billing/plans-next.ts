@@ -44,6 +44,8 @@ export interface BareFacts {
   netMbps: Span | null;
   /** How many countries the machines are in (0 when no listing names one). */
   countries: number;
+  /** Those countries' ISO codes, sorted (for the flags). */
+  countryCodes?: readonly string[];
 }
 
 const span = (xs: readonly (number | null)[]): Span | null => {
@@ -68,5 +70,6 @@ export function bareFacts(read: { listings: readonly Listing[]; failed: readonly
     diskGb: span(month.map((l) => l.diskGb)),
     netMbps: span(month.map((l) => l.bandwidthMbps)),
     countries: new Set(month.map((l) => l.country).filter(Boolean)).size,
+    countryCodes: [...new Set(month.map((l) => l.country).filter((c): c is string => !!c))].sort(),
   };
 }

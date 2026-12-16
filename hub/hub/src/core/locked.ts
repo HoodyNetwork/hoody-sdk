@@ -199,6 +199,7 @@ export interface LockedOptions<V> {
   secret?: boolean;
 }
 
+/** Runs a change under its lock and exposes any retained outcome. */
 export function useLockedChange<V, R>(
   run: (vars: V, idem: string, ctx: Ctx) => Promise<R>, reads: readonly LockedRead[], id?: string, o?: LockedOptions<V>,
 ): LockedChange<V, R> {

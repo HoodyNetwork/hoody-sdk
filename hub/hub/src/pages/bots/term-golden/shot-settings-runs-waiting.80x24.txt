@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Runs on ───────────────────────────────────────────
- │ Model                 What the Bot's own conversation runs on. A change
- │▌Runs on               applies when its conversation restarts.
- │ Behaviour             i The current conversation still runs on Claude Code.
- │ Voice                   Hoody AI models take over when the conversation
- │ The helpers it          restarts.
- │ starts                  [Restart the conversation]
- │ Helpers               ──────────────────────────────────────────────────────
- │ Guardrails and
- │ limits                Runs on
- │ Advanced              The Bot thinks with its model from Settings, under
-                         Model.
-                         (•) Hoody AI models  ( ) Claude Code
+                                                                              █
+   Settings sections                                                 Model ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │▌Model                                                                      █
+ │ Behaviour
+ │ Voice
+ │
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
 
-                         ▸ What changes when a Bot runs on Claude Code?
-
-
-
-
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Model ────────────────────────────────────────────────────────────────
+   Choose a model or use an account on this computer. Account changes apply
+   when the conversation restarts.

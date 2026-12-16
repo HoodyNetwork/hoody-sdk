@@ -103,5 +103,17 @@
   "need.to": "Scegli il computer su cui copiare.",
   "need.path": "Inserisci il percorso del file o della cartella da copiare.",
   "need.file": "Questa è una cartella. Scegli un file al suo interno o seleziona “Cartella” qui sopra.",
-  "need.consent": "Seleziona prima la casella per sostituire l'accesso su {{to}}."
+  "need.consent": "Seleziona prima la casella per sostituire l'accesso su {{to}}.",
+  "agy.login.help": "Copia i dati di accesso di Antigravity da un computer su cui l'accesso funziona a un altro della stessa area.",
+  "agy.login.title": "Copia accesso di Antigravity",
+  "agy.login.subject": "copia dell'accesso di Antigravity su {{to}}",
+  "agy.login.done": "Copiato. Il file di accesso di Antigravity ora è su {{to}}.",
+  "agy.login.absent": "{{to}} non ha ancora dati di accesso per Antigravity.",
+  "agy.login.present": "{{to}} ha già dati di accesso per Antigravity. La copia li sostituisce.",
+  "agy.login.unknown": "Impossibile verificare se {{to}} ha già dati di accesso per Antigravity. La copia li sostituisce se sono presenti.",
+  "agy.why.source_empty": "Non ci sono dati di accesso da copiare. Accedi prima ad Antigravity su quel computer.",
+  "agy.why.notAllowed": "Le impostazioni di accesso di questo computer non consentono di copiare i dati di accesso di Antigravity.",
+  "pending.replaced.login": "I dati di accesso su {{to}} potrebbero essere stati sostituiti. Un'anteprima non distingue quelli vecchi da quelli copiati.",
+  "pending.stopBody": "Smetti di seguirla solo se sai cosa c'è ora su {{to}}. Copiare di nuovo potrebbe sostituirlo ancora.",
+  "agy.login.doneReplaced": "Copiato. Il file di accesso di Antigravity su {{to}} è stato sostituito."
 }

@@ -126,11 +126,11 @@ test('row menu: Show details first, Download Markdown off with where to download
   clean(s);
 }, 180_000);
 
-test('no address: Show details is off like Open note, and the open note offers Refresh and Open Computers', async () => {
+test('no address: menu shows the single reason line, and the open note offers Refresh and Open Computers', async () => {
   s = await renderPage({ page: 'notes', fx: 'noAddress', cols: 140, rows: 60 });
   await s.settle();
   await rowMenu();
-  expect(all('menuitem', strings['action.showDetails'])[0]!.states.disabled).toBe(true);
+  expect(all('menuitem', strings['action.noAddress'])[0]!.states.disabled).toBe(true);
   await s.keys.press('escape');
   await s.settle();
   // Enter on the row still opens it beside the list.
@@ -206,24 +206,26 @@ test('nine: the notice says how many of how many, with Open Computers', async ()
 test('missing: a note whose computer is not in the list offers Refresh and Open Computers', async () => {
   s = await renderPage({ page: 'notes', path: '/notes?sel=nocomputer~0a1b2c3d4e5f6a7b8c9d0e1fff', cols: 120, rows: 40 });
   await s.settle();
-  expect(said(strings['note.noComputer'])).toBeGreaterThan(0);
+  expect(said(strings['note.noComputerTitle'])).toBeGreaterThan(0);
   expect(all('button', strings['action.refresh'])).toHaveLength(1);
   expect(all('button', strings['action.openComputers'])).toHaveLength(1);
   clean(s);
 }, 180_000);
 
-test('group rows: actions apart with the new-tab mark, no repeated Computers, warnings marked, no time is a dash', async () => {
+test('group rows: Open Notes with the new-tab mark, no repeated Computers, warnings marked, no time is a dash', async () => {
   s = await renderPage({ page: 'notes', cols: 120, rows: 40 });
   let frame = await s.settle();
-  expect(frame).toContain(`${strings['action.openNotes']} ⇗ · ${strings['action.newHere']}`);
+  expect(frame).toContain(`${strings['action.openNotes']} ⇗`);
+  // New note lives once in the header, not repeated on every computer group row.
+  expect(all('button', strings['action.new'])).toHaveLength(1);
   // The mark is drawn after the link, not named with it.
   const opens = all('link', /Open Notes/);
   expect(opens.length).toBeGreaterThan(0);
   for (const l of opens) expect(l.name).toBe(strings['action.openNotes']);
   expect(frame).toContain(`cedar ${strings['state.stoppedHere']} ${strings['action.computers']}`);
   expect(frame).not.toContain(strings['state.stopped']);
-  // borealis's Open questions has no time: its Changed cell is a dash, as an untitled note's title is.
-  expect(frame).toMatch(/Open questions\s+Work\s+—/);
+  // borealis's Open questions has no time: omit the dash rather than showing an orphan em-dash.
+  expect(frame).toMatch(/Open questions\s+Work/);
   s.close();
   s = await renderPage({ page: 'notes', fx: 'long', cols: 120, rows: 40 });
   frame = await s.settle();

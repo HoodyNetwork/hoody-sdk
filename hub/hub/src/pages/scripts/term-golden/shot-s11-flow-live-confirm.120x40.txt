@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Write it  ✓4 Check it  ▌5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ WHAT GOES LIVE                                                                            │
-                       │  │ /notes answers on atlas once it is live.                                                  │
-On atlas ▾             │  │ It answers at once. Turn it off or delete it from Scripts.                                │
- Programs              │  │ At    /notes                                  Runs  Only when its address is called       │
- Schedules             │  │ On    atlas                                   Link  No public link                        │
-▌Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │
- Notes                 │  Questions
- AI                    │  ▸ What is a script?
- VMs                   │  ▸ Do I need to know how to code?
-                       │  ▸ What can a script do?
-Account                │  ▸ How does the assistant write a script?
- Plans & Billing       │  ▸ How do I make a script run on a schedule?
- Referrals             │  ▸ What is a public link, and how is its name chosen?
- Keys and tokens       │  ▸ How does a script key work?
- API                   │  ▸ Where do I keep secrets such as passwords or API keys?
- Notifications      26 │  ▸ What are magic comments, and what do the settings do?
- Account               │  ▸ Can I undo a change or bring back a deleted script?
+ Email               3 │  ── Make it live ─────────────────────────────────────────────────────────────────────────────
+ Domains               │  WHAT GOES LIVE
+ Board                 │  /notes answers on atlas once it is live.
+ Demo                  │  It answers at once. Turn it off or delete it from Scripts.
+ Vault                 │  At    /notes
+                       │  On    atlas
+On atlas ▾             │  Runs  Only when its address is called
+ Programs              │  Link  No public link
+ Schedules             │
+▌Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What is a script?
+ Notes                 │  ▸ Do I need to know how to code?
+ AI                    │  ▸ What can a script do?
+ VMs                   │  ▸ How does the assistant write a script?
+                       │  ▸ How do I make a script run on a schedule?
+                       │  ▸ What is a public link, and how is its name chosen?
+                       │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ What are magic comments, and what do the settings do?
+                       │  ▸ Can I undo a change or bring back a deleted script?
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  The check covers exactly this code. Back to change anything.
-                       │  [Back]                                                               [Cancel]   Make it live
+hub.example.test       │  [Back]                                                               [Cancel]   Make it live
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

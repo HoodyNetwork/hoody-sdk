@@ -34,7 +34,7 @@ describe('LogList visitor countries', () => {
   beforeEach(() => { boot(); platform(); });
   afterEach(cleanup);
 
-  it('asks for the countries of the drawn rows only, in batches of at most 25, and shows a flag and a code for a known one', async () => {
+  it('asks for the countries of the drawn rows only, in batches of at most 25, and shows a flag without repeating the code', async () => {
     const items = Array.from({ length: 300 }, (_, i) => visit(i, ipOf(i)));
     const { container } = render(<LogList {...props} snap={snap(items, 'visits')} />);
     await waitFor(() => expect(container.querySelector('[role="img"][aria-label="From France"]')).toBeTruthy(), { timeout: 5000 });
@@ -45,17 +45,17 @@ describe('LogList visitor countries', () => {
     expect(asked().length).toBeGreaterThan(0);
     for (const ip of asked()) expect(drawn.has(ip)).toBe(true);
     for (const c of lookups()) expect((new URL(c.url, 'https://api.test').searchParams.get('ip') ?? '').split(',').length).toBeLessThanOrEqual(25);
-    expect(screen.getAllByText('FR').length).toBeGreaterThan(5);
-    // The first row's cell: flag slot, address, code.
+    expect(screen.queryByText('FR')).toBeNull();
     const first = container.querySelector('button[data-key="k0"]') as HTMLElement;
-    expect(first.children[4]?.textContent).toBe(`🇫🇷${ipOf(0)}FR`);
+    // The flag follows its address after a no-break space: never glued to it, never wrapped away from it.
+    expect(first.textContent).toContain(`${ipOf(0)} 🇫🇷`);
   });
 
   it('an address the platform holds no country for stays bare, with the hover note', async () => {
     const { container } = render(<LogList {...props} snap={snap([visit(1, '93.184.216.7'), visit(2, '93.184.216.8')], 'visits')} />);
     await waitFor(() => expect(container.querySelector('button[data-key="k2"] [role="img"]')).toBeTruthy(), { timeout: 5000 });
     const bare = container.querySelector('button[data-key="k1"]') as HTMLElement;
-    expect(bare.children[4]?.textContent).toBe('93.184.216.7');
+    expect(bare.textContent).toContain('93.184.216.7');
     expect(bare.querySelector('[title="Country unknown"]')).toBeTruthy();
     expect(bare.querySelector('[role="img"]')).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('LogList visitor countries', () => {
     await settle();
     expect(asked()).not.toContain(ipOf(500, 185));
     const box = container.querySelector('[role="region"]') as HTMLElement;
-    fireEvent.scroll(box, { target: { scrollTop: 500 * 32 } });
+    fireEvent.scroll(box, { target: { scrollTop: 500 * 52 } });
     await waitFor(() => expect(asked()).toContain(ipOf(500, 185)), { timeout: 5000 });
     expect(asked()).not.toContain(ipOf(300, 185));
   });

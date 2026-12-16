@@ -1,8 +1,8 @@
  Edit item                                                            [× Close]
+ The new name will appear in the list and in item details.
  ──────────────────────────────────────────────────────────────────────────────
  Name
  │ atlas-2
-
 
 
 

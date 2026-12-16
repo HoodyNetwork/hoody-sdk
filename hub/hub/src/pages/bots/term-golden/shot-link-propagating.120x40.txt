@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                                             [Bot settings] [⋯]█
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2                                      █
- Demo                  │                                                                                              █
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open                               █
-                       │  ───────────━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │    ── At a glance ─────────────────────────────────────────────────────────────────────────  █
- Schedules             │    Link                   ● Active                                                           █
- Scripts               │    Keys                   3 of 20 ██░░░░░░░░                                                 █
- Logs                  │    Limits                 60 / min per key, 120 / min in all                                 █
- Tunnels               │    Other websites (CORS)  Allowed                                                            █
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+▌Bots                  │                                                                                              █
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
+ Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Board                 │                                                                                              █
+ Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+ Vault                 │                                                                                              █
+                       │      Bot address ● Link on                                                 ⧉ Copy address    █
+On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
+ Logs                  │        Applying changes          person or program                 their tool                █
+ Tunnels               │                                  ✓ 1 active key                    Applying changes          █
  Notes                 │                                                                                              █
- AI                    │    Your last change       Applying: 1 of 3 computers done                                    █
- VMs                   │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │      Keys              ██░░░░░░░░ 3 of 20                                                    █
+                       │      Visitors          On, access unconfirmed                                                █
+                       │      Your last change  Applying: 1 of 3 computers done                                       █
                        │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
- Referrals             │    Whoever holds a key can use this Bot through its link. Give each person                   █
- Keys and tokens       │    or program its own.                                                                       █
- API                   │      Key                  Prefix           State            Allowed addresses                █
- Notifications      26 │      website widget       hk_d5e6…         ● Active         1 address              [Edit] ⋯  █
- Account               │      ci checks            hk_w5v4…         ● Paused         Any address            [Edit] ⋯  █
-                       │      old demo             hk_o9p0…         ✗ Expired        Any address            [Edit] ⋯  █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─  █
-                       │    Where apps and people reach this Bot. Every call to the Bot needs a key.                  █
-                       │      Address for           Address                                 Works with                █
-                       │      Chat page             https://chief-shop-bot.hoody.bot/        Browser        [Copy] ⋯  █
-                       │      OpenAI-compatible     https://chief-shop-bot.hoody.bot/v1      OpenAI SDK     [Copy] ⋯  █
-                       │      Anthropic-compatible  https://chief-shop-bot.hoody.bot                        [Copy] ⋯  █
-                       │      MCP                   https://chief-shop-bot.hoody.bot/mcp                    [Copy] ⋯  █
-                       │      Skill file            https://chief-shop-bot.hoody.bot/SKIL…   Agents         [Copy] ⋯
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+Account                │    Each key can be paused or revoked separately.
+ Plans & Billing       │      …                                                                                    ⋯
+ Referrals             │
+ Keys and tokens       │      …                                                                                    ⋯
+ API                   │
+ Notifications      26 │      …                                                                                    ⋯
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ Support             2 │    Send the address and key separately.
+                       │      Limits                 60 / min per key, 120 / min in all
+hub.example.test       │      Other websites (CORS)  Allowed
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

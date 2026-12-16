@@ -1,0 +1,174 @@
+/* Only the subject sticks. The letter and its actions share the pane's scroll area. */
+.conversation :where(button, a, input, [tabindex]), .message {
+  scroll-margin-block-start: calc(var(--detail-head-live, var(--detail-head-h)) + var(--sp-4));
+  scroll-margin-block-end: var(--sp-4);
+}
+
+.participants, .quick {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--sp-2);
+}
+
+.names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A folded email's writer and preview: one line that ends on a whole word, never a word cut mid-glyph. */
+.snippet, .writer {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex: none;
+  padding-inline-start: var(--sp-2);
+  border-inline-start: var(--bw) solid var(--hx-panel-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.reader {
+  background: var(--hx-bg);
+}
+
+.conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  max-inline-size: 820px;
+  inline-size: 100%;
+  justify-self: center;
+  align-self: center;
+  container: conversation / inline-size;
+}
+
+.collapsed, .message {
+  background: var(--hx-card);
+}
+
+.collapsed {
+  border: var(--bw) solid var(--hx-panel-line);
+}
+
+.message {
+  padding: var(--sp-4);
+}
+
+.summary.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: 100%;
+  min-block-size: max(var(--ctl-h), 44px);
+  padding: var(--sp-2) var(--sp-4);
+  text-decoration: none;
+  font: var(--t-small);
+  color: var(--hx-muted);
+  text-align: start;
+  transition: background var(--dur-hover);
+}
+
+.summary[data-hovered] {
+  background: var(--hx-hover);
+}
+
+.summary[data-pressed] {
+  background: var(--hx-selected);
+}
+
+.writer {
+  max-inline-size: 36%;
+  font: var(--t-body);
+  font-weight: var(--fw-bold);
+  color: var(--hx-ink);
+}
+
+.snippet {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.byline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  padding-block-end: var(--sp-3);
+}
+
+.author {
+  display: grid;
+  gap: var(--sp-half);
+  overflow-wrap: anywhere;
+}
+
+/* Each message's sender in a conversation (one byline per message): body font, a step above the address. */
+.name {
+  font: var(--t-group);
+}
+
+.address, .date {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.date {
+  align-self: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* The kit frame owns loading, failure and retry. No picture prompt until a document has loaded. */
+.paper:not(:has([data-mail-frame="loaded"])) .pictureNotice {
+  display: none;
+}
+
+.letter {
+  max-inline-size: 70ch;
+  padding-block: var(--sp-5);
+  line-height: var(--lh-normal);
+  color: var(--hx-ink);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.quick {
+  flex-wrap: wrap;
+}
+
+.actions {
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+@container conversation (width < 480px) {
+  .message {
+    padding: var(--sp-3);
+  }
+
+  .summary.summary {
+    padding-inline: var(--sp-3);
+  }
+
+  .byline {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--sp-1);
+  }
+
+  .date {
+    grid-column: 2;
+  }
+}

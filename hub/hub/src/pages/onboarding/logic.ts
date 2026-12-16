@@ -59,8 +59,12 @@ export type Stage =
   | { kind: 'unread' }
   /** No computer row yet and nothing says why: the setup state is unread, unreadable, or says nothing either way. */
   | { kind: 'looking' }
-  /** No computer row yet; the account's server is claimed. */
-  | { kind: 'reserved' }
+  /** No computer row yet; the account has a server to add one on: its free server, claimed, or (paid) the server of a
+   *  paid plan, where nothing says a free server is claimed and no free-server wording fits. */
+  | { kind: 'reserved'; paid?: true }
+  /** No computer row yet; a paid plan was bought and its server is still being set up (core 'paidSetup'): the server
+   *  step is under way, and the first computer can be added once it is ready. Never a free-server word. */
+  | { kind: 'planSetup' }
   /** A row exists and is being made. */
   | { kind: 'making'; computer: Row }
   | { kind: 'ready'; computer: Row }
@@ -131,13 +135,17 @@ export function stageOf(r: Reads): Stage {
   if (r.whole && r.setup === null) return { kind: 'unread' };
   // Rows beyond the first page may exist, or the setup state is not read yet: no claim either way.
   if (!r.whole || !r.setup) return { kind: 'looking' };
+  // A paid plan being set up: its own wait, never a free-server block.
+  if (r.setup.kind === 'paidSetup') return { kind: 'planSetup' };
   const why = blockOf(r.setup);
   if (why) return { kind: 'blocked', why };
   if (r.setup.kind === 'empty') {
     if (r.setup.accountComputers === true) return { kind: 'elsewhere' };
     // All realms: 'empty' without free setup is the free-tier status saying the server is claimed. In a realm that
     // answer says nothing about the server (accountComputers false or unknown): keep looking.
-    if (r.setup.freeSetup === false && r.setup.accountComputers === undefined) return { kind: 'reserved' };
+    // Only an answer that says the free server is owned (claimed) is the free server; without it the state comes from a
+    // live paid plan (core/setup.ts), and the page says so in the plan's words.
+    if (r.setup.freeSetup === false && r.setup.accountComputers === undefined) return r.setup.claimed === true ? { kind: 'reserved' } : { kind: 'reserved', paid: true };
   }
   return { kind: 'looking' };
 }
@@ -160,6 +168,8 @@ export function stepsOf(stage: Stage): Step[] {
     case 'shared':
       return line('done', 'next', 'next', 'next');
     case 'looking':
+    // A paid plan's server is being set up: the server step is under way by itself.
+    case 'planSetup':
       return line('done', 'now', 'next', 'next');
     // The read failed: nothing past the account is known, and nothing moves until the person tries again.
     case 'unread':
@@ -190,10 +200,10 @@ export function stepsOf(stage: Stage): Step[] {
   }
 }
 
-/** The stages a later read can still move without the person doing anything: no row yet (looking, or a reserved
- *  server whose computer is still to come) or a row being made. */
+/** The stages a later read can still move without the person doing anything: no row yet (looking, a reserved
+ *  server whose computer is still to come, or a paid plan's server being set up) or a row being made. */
 export function waits(stage: Stage): boolean {
-  return stage.kind === 'looking' || stage.kind === 'reserved' || stage.kind === 'making';
+  return stage.kind === 'looking' || stage.kind === 'reserved' || stage.kind === 'planSetup' || stage.kind === 'making';
 }
 
 /** The step setup stopped on for good: the computer did not start, or no free server has room. Only these get hazard
@@ -267,6 +277,8 @@ export function shownSteps(stage: Stage, polls: number): Step[] {
  *  usual" (with Get help) while the page reads slowly, then "stopped checking" once it stopped reading on its own. */
 export function waitNote(stage: Stage, polls: number): 'slow' | 'paused' | null {
   if (!waits(stage) || polls < FAST_POLLS) return null;
+  // A paid plan's server waits for the person to add a computer: nothing is being set up, so no note says setup goes on.
+  if (stage.kind === 'reserved' && stage.paid) return null;
   return polls < FAST_POLLS + SLOW_POLLS ? 'slow' : 'paused';
 }
 

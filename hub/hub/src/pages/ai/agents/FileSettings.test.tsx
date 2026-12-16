@@ -277,3 +277,107 @@ describe('a lost answer', () => {
     expect(held.at(-1)).toBe(false);
   });
 });
+
+// The agent's parallel-helpers keys (parallel_helpers auto | off, max_parallel_helpers 0 to 16): their own group, saved
+// like every row here (one line of the file, at the revision it was read at, sent once).
+describe('parallel helpers', () => {
+  const MODE = strings['parallel_helpers.label'], MAX = strings['max_parallel_helpers.label'];
+  const pick = async (label: string, option: string) => {
+    await userEvent.click(within(row(label)).getByRole('button', { name: new RegExp(words('parallel_helpers.field')) }));
+    await userEvent.click(screen.getByRole('option', { name: option }));
+  };
+  it('have a group of their own, and say the defaults: at the same time, no limit', async () => {
+    await show();
+    expect(screen.getByRole('group', { name: words('helpers.group', { name: 'helper' }) })).toBeTruthy();
+    expect(within(row(MODE)).getByText(words('parallel_helpers.default'))).toBeTruthy();
+    expect(within(row(MODE)).getByText(words('state.default'))).toBeTruthy();
+    expect(within(row(MAX)).getByText(words('max_parallel_helpers.default'))).toBeTruthy();
+  });
+  it('show the file\'s values: one at a time, a limit, and 0 as no limit', async () => {
+    await show({ content: '---\nname: helper\nparallel_helpers: off\nmax_parallel_helpers: 4\n---\n' });
+    expect(within(row(MODE)).getByText(words('parallel_helpers.off'))).toBeTruthy();
+    expect(within(row(MODE)).getByText(words('state.set'))).toBeTruthy();
+    expect(within(row(MAX)).getByText(words('max_parallel_helpers.value', { n: '4' }))).toBeTruthy();
+    cleanup();
+    f = fake();
+    await show({ content: '---\nname: helper\nparallel_helpers: auto\nmax_parallel_helpers: 0\n---\n' });
+    expect(within(row(MODE)).getByText(words('parallel_helpers.auto'))).toBeTruthy();
+    expect(within(row(MAX)).getByText(words('max_parallel_helpers.none'))).toBeTruthy();
+  });
+  it('a value the agent ignores is marked Check and shows the default it uses', async () => {
+    await show({ content: '---\nname: helper\nparallel_helpers: Off\nmax_parallel_helpers: 40\n---\n' });
+    expect(within(row(MODE)).getByText(words('state.ignored'))).toBeTruthy();
+    expect(within(row(MODE)).getByText(words('parallel_helpers.default'))).toBeTruthy();
+    expect(within(row(MAX)).getByText(words('state.ignored'))).toBeTruthy();
+  });
+  it('one at a time is saved as the one line parallel_helpers: off, once, at the read revision', async () => {
+    await show();
+    await edit(MODE);
+    await pick(MODE, words('parallel_helpers.off'));
+    await userEvent.click(saveButton(MODE));
+    await settle();
+    expect(f.q.puts).toHaveLength(1);
+    expect(f.q.puts[0]).toMatchObject({ content: FILE.replace('temperature: 0.4\n---', 'temperature: 0.4\nparallel_helpers: off\n---'), expected: 'r1' });
+    await act(async () => { f.q.puts[0]!.answer(ok({ path: '/home/agents/helper.md', revision: 'r2' })); });
+    await settle();
+    expect(within(row(MODE)).getByText(words('parallel_helpers.off'))).toBeTruthy();
+    expect(screen.getByText(words('saved'))).toBeTruthy();
+    expect(saved).toBe(1);
+  });
+  it('back to at the same time removes the line (the default), never writes a second one', async () => {
+    const file = '---\nname: helper\nparallel_helpers: off\n---\nYou help.\n';
+    await show({ content: file });
+    await edit(MODE);
+    await pick(MODE, words('parallel_helpers.auto'));
+    await userEvent.click(saveButton(MODE));
+    await settle();
+    expect(f.q.puts[0]!.content).toBe('---\nname: helper\n---\nYou help.\n');
+  });
+  it('the limit is checked before anything is sent: 0 to 16, whole', async () => {
+    await show();
+    await edit(MAX);
+    await type(words('max_parallel_helpers.field'), '17');
+    expect(screen.getByText(words('bad.tooHigh', { max: '16' }))).toBeTruthy();
+    expect(isOff(saveButton(MAX))).toBe(true);
+    await type(words('max_parallel_helpers.field'), '2.5');
+    expect(screen.getByText(words('bad.notWhole'))).toBeTruthy();
+    await type(words('max_parallel_helpers.field'), '-1');
+    expect(screen.getByText(words('bad.tooLow', { min: '0' }))).toBeTruthy();
+    expect(f.q.puts).toHaveLength(0);
+    await type(words('max_parallel_helpers.field'), '4');
+    await userEvent.click(saveButton(MAX));
+    await settle();
+    expect(f.q.puts[0]!.content).toBe(FILE.replace('temperature: 0.4\n---', 'temperature: 0.4\nmax_parallel_helpers: 4\n---'));
+  });
+  it('a refusal says nothing was written and keeps the file\'s value', async () => {
+    await show({ content: '---\nname: helper\nmax_parallel_helpers: 3\n---\n' });
+    await edit(MAX);
+    await type(words('max_parallel_helpers.field'), '8');
+    await userEvent.click(saveButton(MAX));
+    await settle();
+    await act(async () => { f.q.puts[0]!.answer(err('failed', { code: 'bad_request', status: 400 })); });
+    await settle();
+    expect(screen.getByText(words('refused', { code: 'bad_request' }))).toBeTruthy();
+    expect(within(row(MAX)).getByText(words('max_parallel_helpers.value', { n: '3' }))).toBeTruthy();
+    expect(saved).toBe(0);
+  });
+  it('a lost answer may have gone through: never sent again, Check again reads, the line in the file settles it', async () => {
+    await show();
+    await edit(MODE);
+    await pick(MODE, words('parallel_helpers.off'));
+    await userEvent.click(saveButton(MODE));
+    await settle();
+    await act(async () => { f.q.puts[0]!.answer(err('pending')); });
+    await settle();
+    expect(within(row(MODE)).getByText(new RegExp(`^${words('unsure').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: words('edit') })).toBeNull();
+    await userEvent.click(within(row(MODE)).getByRole('button', { name: 'Check again' }));
+    await settle();
+    expect(f.q.gets).toHaveLength(2);
+    await act(async () => { f.q.gets[1]!(doc(FILE.replace('temperature: 0.4\n---', 'temperature: 0.4\nparallel_helpers: off\n---'), 'r2')); });
+    await settle();
+    expect(f.q.puts).toHaveLength(1);
+    expect(within(row(MODE)).getByText(words('parallel_helpers.off'))).toBeTruthy();
+    expect(saved).toBe(1);
+  });
+});

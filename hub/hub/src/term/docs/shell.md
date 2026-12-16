@@ -10,7 +10,7 @@ A port of a page or a kit component does not touch the shell. Read this page to 
 | Region | What |
 |---|---|
 | Top bar (row 0) | The brand cell (the Hoody mark, HOODY, and HUB where the sidebar shows), the page title (only on a page that draws no page header of its own, `shell/headerShown.ts`), the realm switcher, the computer switcher, the account, a key hint. |
-| Sidebar | The navigation groups. Shown from 100 columns, 24 columns wide. Below that, `[` opens the page list as a menu. |
+| Sidebar | The navigation groups. Shown from 100 columns, 24 columns wide. Below that, `[` opens the page list as a menu. Main and Build scroll; Account, the foot (Rent servers, Help) and, when the host gave a web origin, the web Hub's address (a terminal hyperlink to the whole address) are pinned at the bottom (`src/term/shell/Sidebar.tsx`). |
 | Page | The page host, in the content pane (a `PaneSize`). |
 | Status line (last row) | One line: a realm switch in progress, a short note, a pending `g`, else the main keys. |
 

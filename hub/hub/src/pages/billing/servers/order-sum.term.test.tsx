@@ -28,9 +28,9 @@ for (const [cols, rows] of [[80, 24], [120, 40], [200, 50], [320, 90]] as const)
     const total = lines.find((l) => l.includes('Total first payment'));
     expect(rental).toMatch(/Rental\s+\$69\b/);
     expect(total).toMatch(/Total first payment\s+\$69\b/);
-    // "Your order" holds the chosen term, then the sum; the order comes before the grouped detail (its benchmark row
+    // "Choose a rental period" holds the chosen term, then the sum; the order comes before the grouped detail (its benchmark row
     // stands for it).
-    const order = lines.findIndex((l) => /\bYour order\b/.test(l));
+    const order = lines.findIndex((l) => /\bChoose a rental period\b/.test(l));
     const term = lines.findIndex((l) => /\(•\) \$69 for 30 days/.test(l));
     const sum = lines.findIndex((l) => l.includes('Total first payment'));
     const specs = lines.findIndex((l) => /\bGeekbench multi-core\s+46,000\b/.test(l));
@@ -65,7 +65,7 @@ test('120x40: a listing with no terms has no order block, its delivery fact then
   const specs = lines.findIndex((l) => /\bGeekbench multi-core\s+8,000\b/.test(l));
   expect(delivery).toBeGreaterThanOrEqual(0);
   expect(specs).toBeGreaterThan(delivery);
-  expect(lines.some((l) => /\bYour order\b/.test(l))).toBe(false);
+  expect(lines.some((l) => /\bChoose a rental period\b/.test(l))).toBe(false);
   expect(lines.some((l) => l.includes('Total first payment'))).toBe(false);
 }, 120_000);
 

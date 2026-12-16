@@ -7,7 +7,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, queryAllByText, semanticsOf } from '../../term/prim/semantics';
-import { INCIDENT } from './fixtures';
+import { CAMPAIGN, INCIDENT } from './fixtures';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -46,5 +46,39 @@ test('an address the Hub may not open stays plain text: no control, nothing to p
   expect(links.filter((l) => l.includes('example.org'))).toEqual([]);
   // Still there to read, in the sentence.
   expect(queryAllByText(tree, 'status.hoody.com.example.org/incidents').length).toBeGreaterThan(0);
+  expect(s.failures).toEqual([]);
+}, 240_000);
+
+/** Every OSC 8 link the renderer holds (kit/agent/Reply.links.term.test.tsx's reader). */
+function linksOf(node: unknown, out: string[] = []): string[] {
+  const spans = (x: unknown): void => {
+    const v = x as { _link?: { url?: unknown }; _children?: unknown[] } | null;
+    if (!v || typeof v !== 'object') return;
+    if (typeof v._link?.url === 'string') out.push(v._link.url);
+    for (const c of v._children ?? []) spans(c);
+  };
+  const n = node as { rootTextNode?: unknown; getChildren?: () => unknown[] };
+  try { spans(n.rootTextNode); } catch { /* not a text */ }
+  for (const k of n.getChildren?.() ?? []) linksOf(k, out);
+  return out;
+}
+
+// Hoody's official pages written in a notice: each a control named by its site ("Hoody on X"), its whole address a
+// terminal hyperlink (OSC 8), and Enter opens it outside the Hub. The notice's own two links are the footer's buttons.
+test("an official page in a notice is named by its site and opens its whole address", async () => {
+  const opened: string[] = [];
+  s = await renderPage({ page: 'notifications', fx: 'campaign', path: `/notifications?sel=${CAMPAIGN.both}`, cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
+  const frame = await s.settle();
+  const r = s.renderer as unknown as { root: never; stdin: never };
+  const tree = semanticsOf({ root: r.root, stdin: r.stdin });
+  const names = queryAllByRole(tree, 'link').map((l) => l.name);
+  expect(names).toEqual(expect.arrayContaining(['Hoody on X', 'Hoody on Telegram', 'Follow @Hoody_AI', 'Join us on Telegram']));
+  expect(frame).toContain('Hoody on X');
+  expect(linksOf(r.root)).toEqual(expect.arrayContaining(['https://x.com/Hoody_AI', 'https://t.me/hoody']));
+  const x = queryAllByRole(tree, 'link', { name: 'Hoody on X' });
+  expect(x.length).toBe(1);
+  act(x[0]!, 'press');
+  await s.settle();
+  expect(opened).toEqual(['https://x.com/Hoody_AI']);
   expect(s.failures).toEqual([]);
 }, 240_000);

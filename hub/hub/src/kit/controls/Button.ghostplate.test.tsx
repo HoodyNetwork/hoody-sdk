@@ -1,6 +1,4 @@
-// A ghost action with words is the family's grey plate (its fill, line, cut and states are the base rules; the ghost
-// restates only its ink); an icon-only ghost is frameless: no plate at rest, the plate's fill under the pointer. Read
-// from the rendered parts and the CSS source (the look lives in Button.module.css alone, kit.ownButtons).
+// Ghost actions share the same transparent resting state and the kit button focus treatment.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -32,7 +30,7 @@ function rule(css: string, sel: string): string {
 }
 const decl = (body: string, prop: string) => new RegExp(`(?:^|;|\\s)${prop.replace(/[-]/g, '\\-')}\\s*:\\s*([^;]+);`).exec(body)?.[1]?.trim();
 
-describe('ghost text actions are grey plates; icon-only ghosts are frameless', () => {
+describe('ghost actions rest on a transparent plate', () => {
   it('a ghost Button and a ghost LinkButton with words are marked data-words; icon-only ones (IconButton, or a Button or LinkButton with only an icon) are not', () => {
     render(
       <>
@@ -56,15 +54,16 @@ describe('ghost text actions are grey plates; icon-only ghosts are frameless', (
     }
   });
 
-  it('its CSS: the ghost restates only its ink, so a text ghost is the family\'s square plate, line and states', () => {
+  it('its CSS: a text ghost clears the base fill and frame, with hover and press steps', () => {
     const ghost = rule(button, '.ghost');
-    expect(ghost.split(';').map((d) => d.trim()).filter(Boolean)).toEqual(['color: var(--ghost-text, var(--hx-btn-text))']);
-    // No ghost rule with words: the plate is the base rule's, as a secondary's.
+    expect(ghost.split(';').map((d) => d.trim()).filter(Boolean)).toEqual(['color: var(--ghost-text, var(--hx-btn-text))', '--plate: transparent', '--plate-line: transparent']);
+    expect(decl(rule(button, '.ghost:is([data-hovered], [data-pressed])'), '--plate')).toBe('var(--hx-hover)');
+    expect(decl(rule(button, '.ghost[data-pressed]'), '--plate')).toBe('var(--hx-press)');
     expect(button).not.toMatch(/\.ghost\[data-words\]/);
     const base = rule(button, '.button');
     expect(decl(base, '--plate')).toBe('var(--hx-btn-plate)');
     expect(decl(base, '--plate-line')).toBe('var(--hx-btn-line)');
-    expect(decl(base, 'border-radius')).toBe('0');
+    expect(decl(base, 'border-radius')).toBe('var(--r-1)');
     expect(decl(rule(button, '.button[data-hovered]'), '--plate')).toBe('var(--hx-btn-plate-hover)');
     expect(decl(rule(button, '.button[data-pressed]'), '--plate')).toBe('var(--hx-btn-plate-press)');
   });
@@ -91,13 +90,13 @@ describe('ghost text actions are grey plates; icon-only ghosts are frameless', (
     expect([decl(framed, '--plate'), decl(framed, '--plate-line')]).toEqual(['var(--hx-btn-plate-press)', 'var(--hx-btn-line-hover)']);
   });
 
-  it('the tokens: #e3e3e3 plate, #7a7a7a line, #d6d6d6 hover, #1c1c1c text in light; the dark plate set; no ghost-only plate token', () => {
+  it('the tokens: #fff plate, #878383 line, #f4f3f3 hover, #1c1a1a text in light; the dark plate set; no ghost-only plate token', () => {
     const light = rule(tokens, ':root');
     const dark = rule(tokens, ':root[data-hx-theme="dark"]');
-    expect([decl(light, '--hx-btn-plate'), decl(light, '--hx-btn-line'), decl(light, '--hx-btn-plate-hover'), decl(light, '--hx-btn-text')]).toEqual(['#e3e3e3', '#7a7a7a', '#d6d6d6', '#1c1c1c']);
-    expect([decl(dark, '--hx-btn-plate'), decl(dark, '--hx-btn-line'), decl(dark, '--hx-btn-plate-hover'), decl(dark, '--hx-btn-text')]).toEqual(['#222225', '#6d6d70', '#2d2d31', '#ececec']);
+    expect([decl(light, '--hx-btn-plate'), decl(light, '--hx-btn-line'), decl(light, '--hx-btn-plate-hover'), decl(light, '--hx-btn-text')]).toEqual(['#fff', '#878383', '#f4f3f3', '#1c1a1a']);
+    expect([decl(dark, '--hx-btn-plate'), decl(dark, '--hx-btn-line'), decl(dark, '--hx-btn-plate-hover'), decl(dark, '--hx-btn-text')]).toEqual(['#383434', '#868080', '#433e3e', 'var(--hx-ink)']);
     expect(tokens).not.toMatch(/--hx-grey-plate-/);
-    expect(tokens).toMatch(/--hx-ink: #272727;/);
+    expect(decl(light, '--hx-ink')).toBe('#101010');
   });
 
   it('forced colours: a focused plate draws a Highlight outline, since the box-shadow ring is dropped (the rule every variant shares)', () => {

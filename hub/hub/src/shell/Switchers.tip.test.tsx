@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { flagged } from '@kit/format';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
@@ -18,6 +19,7 @@ const cap = vi.hoisted(() => ({ account: true }));
 vi.mock('@core', () => ({ useCan: () => cap.account }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
+const locationLabel = flagged('🇸🇬', 'Singapore · sg-2');
 const ONE = '6a00000000000000000000a1';
 const TWO = '6a00000000000000000000b2';
 const REALM = '6b00000000000000000000c3';
@@ -53,7 +55,7 @@ describe('computer trigger tooltip', () => {
     mount();
     await focusTrigger();
     await waitFor(() => expect(tip()).not.toBeNull());
-    expect(lines()).toEqual(['box-one', 'Lab', '🇸🇬 Singapore · sg-2', 'Running']);
+    expect(lines()).toEqual(['box-one', 'Lab', locationLabel, 'Running']);
     expect(screen.getByRole('tooltip')).toHaveTextContent('box-one');
   });
 
@@ -71,13 +73,13 @@ describe('computer trigger tooltip', () => {
     expect(tip()).toBeNull();
   });
 
-  it('screen readers get the same facts as the trigger description, less the name it already says, tooltip open or not', async () => {
+  it('the name includes state and the description adds realm and location with the tooltip open or closed', async () => {
     mount();
-    const button = screen.getByRole('button', { name: 'box-one Computer' });
-    expect(button).toHaveAccessibleDescription('Lab, 🇸🇬 Singapore · sg-2, Running');
+    const button = screen.getByRole('button', { name: 'box-one Running Computer' });
+    expect(button).toHaveAccessibleDescription(`Lab, ${locationLabel}`);
     await focusTrigger();
     await waitFor(() => expect(tip()).not.toBeNull());
-    expect(button).toHaveAccessibleDescription('Lab, 🇸🇬 Singapore · sg-2, Running');
+    expect(button).toHaveAccessibleDescription(`Lab, ${locationLabel}`);
   });
 
   it('no listed computer shown: the trigger text is in its name, so nothing describes it', () => {

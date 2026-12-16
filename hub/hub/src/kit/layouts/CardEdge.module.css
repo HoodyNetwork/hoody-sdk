@@ -5,6 +5,7 @@
    rule outranks a card's own state colours (.cards .selected, .panelDanger) whatever order the modules load in. */
 :global([data-card-cut][data-card-cut]:not(:has(table, [data-table-frame]))) {
   border-color: transparent;
+  border-radius: var(--r-0);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--card-cut)), calc(100% - var(--card-cut)) 100%, 0 100%);
 }
 
@@ -12,6 +13,7 @@
    a box around it still is not (the rule above). Its CardEdge (mark 'table') draws its line in the frame's own border colour. */
 :global([data-table-cut][data-table-cut]) {
   border-color: transparent;
+  border-radius: var(--r-0);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--table-cut)), calc(100% - var(--table-cut)) 100%, 0 100%);
 }
 

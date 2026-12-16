@@ -106,7 +106,7 @@ describe('the triggers name an unlisted realm by that rule', () => {
     for (const data of [{ realmId: UNLISTED }, { realms: [], realmId: UNLISTED }, { realmId: ALIASED }, { realmId: 'all' }, { realmId: 'global' }]) {
       const el = mount('context', data);
       expect(shown(el)).toEqual(['box-one']);
-      expect(el).toHaveAccessibleName(`box-one ${strings['top.context']}`);
+      expect(el).toHaveAccessibleName(`box-one ${strings['top.computerTipRunning']} ${strings['top.context']}`);
       cleanup();
     }
   });

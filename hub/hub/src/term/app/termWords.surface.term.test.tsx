@@ -54,6 +54,8 @@ const RELOAD_LEFT = new Set([
 // Strings of a swept table that a terminal never draws, each with the reason. They keep the web's words. A key that
 // stops naming the browser must leave this list (the last test fails on it).
 const NOT_DRAWN = new Set([
+  // SessionView.tsx draws the earlier browser copy. SessionView.term.tsx never draws it.
+  'kit/agent/SessionView.strings.en.json sv.older',
   // the "add a browser alert" hints (shell/notify/NotifyHint.tsx): shown only where browser alerts can be set up; a
   // host that is not a page reads as a browser without alerts (core/alerts.ts readEnv), so no hint is ever wanted
   'shell/strings.en.json hint.bot',
@@ -120,6 +122,10 @@ const NOT_DRAWN = new Set([
   // Customize.tsx reads it only where the layout is saved; a terminal keeps the layout until the Hub closes and draws
   // customize.body.term (parts/customizeWords.term.ts)
   'pages/home/strings.en.json customize.body',
+  // the line of a check that was switched off while it ran (parts/SetupPanel.tsx checkLineOf): read only where the
+  // check runs in this page (`checkWhere === 'here'`, a browser page); a terminal starts no check and draws the
+  // hand-off line in its place (parts/CheckElsewhere.term.tsx, pages/home/setup-check.term.test.tsx)
+  'pages/home/strings.en.json setup.check.off',
   // shown only when an added web widget is lost; a terminal has no Add form (widgets/AddWidget.term.tsx)
   'pages/home/widgets/strings.en.json add.lost',
   // read only by the Vault's export dialog (parts/ExportDialog.tsx), which a terminal never opens: its menu has no

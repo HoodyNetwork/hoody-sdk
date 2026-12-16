@@ -35,6 +35,14 @@ describe('Prose', () => {
     expect(hs.map((h) => h.classList.contains(cs.h3 as string))).toEqual([false, false, true, true]);
     expect(screen.getByText('body').getAttribute('role')).toBeNull();
   });
+  it('puts table headers and cells in a named, keyboard-reachable horizontal region', () => {
+    render(<Prose text={'| Check | Duration |\n| --- | --- |\n| Complete | 11 ms |'} />);
+    const region = screen.getByRole('region', { name: strings['agent.table'] });
+    expect(region).toHaveAttribute('data-axis', 'inline');
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('columnheader', { name: 'Duration' })).toHaveAttribute('scope', 'col');
+    expect(screen.getByRole('cell', { name: '11 ms' })).toBeVisible();
+  });
   it('the caret follows the last paragraph while streaming', () => {
     const { container } = render(<Prose text="Streaming" caret />);
     expect(container.querySelector('p > span[aria-hidden="true"]')).not.toBeNull();
@@ -49,6 +57,14 @@ describe('FoldedCode', () => {
     expect(more.textContent).toMatch(/18 more lines/);
     fireEvent.click(more);
     expect(screen.getByRole('button', { name: strings['agent.showLess'] })).toBeTruthy();
+  });
+  it('keeps the copy action in the header and leaves the wrapped code in reading order', () => {
+    render(<FoldedCode text="some code" lang="text" />);
+    const figure = screen.getByRole('figure');
+    const code = figure.querySelector('pre');
+    expect(code).toHaveAttribute('dir', 'ltr');
+    expect(code).not.toHaveAttribute('tabindex');
+    expect(figure.firstElementChild).toContainElement(screen.getByRole('button', { name: 'Copy code' }));
   });
   it('a short block has no fold control', () => {
     render(<FoldedCode text={'a\nb'} lang="text" />);

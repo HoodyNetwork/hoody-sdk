@@ -129,7 +129,9 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     // What blocking stops sits behind the section's info tip.
     expect(screen.getByRole('button', { name: `About ${strings['ni.title']}` })).toBeInTheDocument();
     // What it blocks, and what the host lets through anyway (open connections, inbound, DNS/DHCP with the host).
-    for (const words of [/new outbound/, /TCP and UDP on every port/, /IPv4 and IPv6/, /IPv4 ping/, /connections already open/, /inbound traffic/, /DNS/, /DHCP/]) expect(strings['ni.what']).toMatch(words);
+    for (const words of [/new outbound/, /TCP and UDP on every port/, /ping/, /connections already open/, /inbound traffic/, /DNS/, /DHCP/]) expect(strings['ni.what']).toMatch(words);
+    // The Hub offers no IPv6: neither text names an IP version.
+    for (const k of ['ni.what', 'ni.ask.body'] as const) expect(strings[k]).not.toMatch(/IPv[46]/);
     expect(strings['ni.now.on']).toMatch(/reachable through their URLs/);
   });
 
@@ -183,7 +185,7 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     const h = boot({ egress: [TCP] });
     mount();
     expect(await screen.findByText(strings['ni.partial'].replace('{{name}}', 'atlas').replace('{{have}}', '1').replace('{{total}}', '3'))).toBeInTheDocument();
-    await isHeld();
+    expect(screen.queryByRole('button', { name: opening(strings['ni.blockGo']) })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['ni.finish'] }));
     await confirm();
     await waitFor(() => expect(writes(h)).toEqual(['POST egress udp', 'POST egress icmp4']));
@@ -213,7 +215,15 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     await confirm();
     await waitFor(() => expect(screen.getByText(new RegExp(strings['ni.stoppedUnknown'].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument());
     expect(writes(h)).toEqual(['POST egress tcp', 'POST egress udp']);
-    await isHeld();
+    // Partly blocked and held: no head action (the state is partial), and the group's own ways on, Finish and Remove,
+    // are off with their reason until the lost answer is known.
+    expect(screen.queryByRole('button', { name: opening(strings['ni.blockGo']) })).toBeNull();
+    expect(screen.queryByRole('button', { name: opening(strings['ni.allowGo']) })).toBeNull();
+    for (const k of ['ni.finish', 'ni.remove'] as const) {
+      const b = await screen.findByRole('button', { name: strings[k] });
+      expect(isOff(b)).toBe(true);
+      expect(b).toHaveAccessibleDescription(/.+/);
+    }
     expect(writes(h)).toHaveLength(2);
   });
 
@@ -277,7 +287,8 @@ describe('Internet access: one choice, three marked outbound blocks', () => {
     boot({ egress: [TCP, UDP, PING, { ...TCP }] });
     mount();
     expect(await screen.findByText(strings['ni.partial'].replace('{{name}}', 'atlas').replace('{{have}}', '3').replace('{{total}}', '3'))).toBeInTheDocument();
-    await isAllowed();
+    expect(screen.queryByRole('button', { name: opening(strings['ni.allowGo']) })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['ni.finish'] })).toBeInTheDocument();
   });
 
   it('Finish with a marked stray the host would match against one of the three first: that one goes, the stray goes, it comes back; mail kept', async () => {

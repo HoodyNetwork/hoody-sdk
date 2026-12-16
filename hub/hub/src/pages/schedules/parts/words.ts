@@ -204,11 +204,23 @@ export function lastShort(t: T, l: Last, when: (at: number) => string): string {
 
 /** One line for a next run: "in 4 min · 05:18", with "· your 04:18" only when the two clocks differ. */
 export function runLine(t: T, when: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system'): string {
+  const { rel, at, local } = runTimes(when, now, zone, source);
+  return local ? t('next.rowMine', { rel, at, local }) : t('next.row', { rel, at });
+}
+
+/** Keep relative time and the schedule's clock aligned across runs in body font (exact local time sits on hover via When). */
+export function runFact(t: T, when: number, now: number, zone: Zone, source: 'system' | 'utc' = 'system') {
+  void t;
+  const { rel, at } = runTimes(when, now, zone, source);
+  return { label: rel, value: at };
+}
+
+function runTimes(when: number, now: number, zone: Zone, source: 'system' | 'utc') {
   const rel = relText(when, now, zoneOf(zone, source));
   const far = Math.abs(when - now) >= 20 * 3600000;
   const at = clock(when, zoneOf(zone, source), hubLocale(), far) ?? '';
   const local = clock(when, zone.mine, hubLocale(), far);
-  return local !== null && local !== at && source !== 'utc' ? t('next.rowMine', { rel, at, local }) : t('next.row', { rel, at });
+  return { rel, at, local: local !== at && source !== 'utc' ? local : null };
 }
 
 /** "Today 06:14", "Yesterday 06:14", "Oct 21 06:14" on the clock the row's next runs are written on (`source`: UTC for

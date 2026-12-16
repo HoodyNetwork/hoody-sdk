@@ -1,8 +1,9 @@
-// The script's magic comments, by hand: one panel drawn from the computer's own field list (magic-comments/schema), filled from
-// its own read (magic-comments/read), checked by a dry run of the same update, and saved by that update (ifRevision, opId).
-// Turning the script on or off, its schedule and its key are three of these fields, not separate editors. A secret is never
-// prefilled or shown: the page can set or remove it, and a key it makes is shown once, after the change is known to have gone through.
-import { Band, Button, Dialog, Disclosure, EmptyState, ErrorState, ItemList, Panel, ProblemList, ReasonButton, Row, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem } from '@kit';
+// The script's magic comments, by hand: one section drawn from the computer's own field list (magic-comments/schema), filled from
+// its own read (magic-comments/read), checked by a dry run of the same update on Save, and saved from its confirm dialog
+// (ifRevision, opId). Turning the script on or off, its schedule and its key are three of these fields, not separate editors.
+// A secret is never prefilled or shown: the page can set or remove it, and a key it makes is shown once, after the change is
+// known to have gone through.
+import { ActionMenu, Band, Button, Dialog, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, ProblemList, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCommentsCheck, useCommentsRead, useCommentsSchema, useSetComments } from '../data';
 import { folderOf, isRevisionClash, itemKey, newKey, newOpId } from '../logic';
@@ -18,7 +19,7 @@ const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n)
 const table = strings as Record<string, string>;
 /** A listed value in the Hub's words when it has some (`magic.e.<key>.<value>`), else as the computer names it. */
 const choiceOf = (key: string, value: string): string => table[`magic.e.${key}.${value}`] ?? value;
-/** The categories a person looks at first are open groups; the rest sit together under one More settings fold. */
+/** The categories a person looks at first are open groups; the rest sit together under one More settings toggle. */
 const OPEN = ['execution', 'auth'];
 
 interface Reviewed {
@@ -27,8 +28,8 @@ interface Reviewed {
   dry: CommentsDry;
 }
 
-/** `faq`: the page's answer about these settings; the link shows only when it is given (the page gives it). */
-/** `focusSchedule`: Overview's pending "Set schedule" ask (0 = none); once the fields show, focus moves to the schedule and
+/** `faq`: the page's answer about these settings; the link shows only when it is given (the page gives it).
+ *  `focusSchedule`: Overview's pending "Set schedule" ask (0 = none); once the fields show, focus moves to the schedule and
  *  `onScheduleFocused` answers it. */
 export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule = 0, onScheduleFocused }: { item: ScriptItem; comp: CompScripts; editable: boolean; onChanged: () => unknown; faq?: FaqItem; focusSchedule?: number; onScheduleFocused?: () => void }) {
   const t = useStrings(strings);
@@ -45,7 +46,9 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [note, setNote] = useState<'refused' | 'unavailable' | 'conflict' | null>(null);
-  // The secret whose buttons were pressed last: its state is read out below the groups as it changes.
+  // null follows default (expanded only when no open category exists); a press toggles explicitly at the same column level.
+  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
+  // The secret whose actions were pressed last: its state is read out below the groups as it changes.
   const [said, setSaid] = useState<string | null>(null);
   // A new picker for each fresh draft, so a kind picked in the last one (custom) does not outlive it.
   const [pickerGen, setPickerGen] = useState(0);
@@ -165,6 +168,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
       sentBeside.current = before.beside;
       sentWhole.current = before.whole;
       sentRev.current = before.rev;
+      setReviewed(null);
       return;
     }
     if (r?.outcome === 'done') applied();
@@ -180,6 +184,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
       setReviewed(null);
       void read.refetch();
     } else if (r?.outcome === 'pending') {
+      setReviewed(null);
       setKeyUnseen(!!sentKey.current);
       // Kept past a remount: the hold outlives this panel's record of what it sent.
       if (sentKey.current) heldKeyPlaces.set(place, { kind: sentBeside.current ? 'beside' : 'whole', sentRev: rev });
@@ -323,39 +328,34 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
     return <SecretInput aria-label={labelOf(f.key)} description={state} value={typeof raw === 'string' ? raw : ''} onChange={(v) => clearMade(f, v, true)} isDisabled={off} reveal={false} errorMessage={problems[f.key] ? t(`magic.problem.${problems[f.key]}` as never) : undefined} resetKey={itemKey(item)} />;
   };
 
-  // The row's actions: make a key or type a value, remove what is set, undo the edit. A key that cannot be made keeps its
-  // button, which says why when it is focused, pointed at or pressed. None of them leaves the row, so none draws the
-  // forward glyph.
+  // The row's actions: one frameless ⋯ menu on the value's baseline (New key / Set / Replace, Remove, Undo).
   const secretActions = (f: Field, off: boolean) => {
     const { raw, typable, many, noMake, isSet } = secretOf(f);
+    const items: MenuEntry[] = [];
+    if (f.key !== 'token') {
+      if (typable && !typing[f.key] && typeof raw !== 'string') {
+        items.push({ id: 'set', label: t(isSet ? 'magic.secretReplace' : 'magic.secretAdd'), onAction: () => clearMade(f, '', true) });
+      }
+    } else if (noMake !== null) {
+      items.push({ id: 'make', label: t('key.replace'), isDisabled: true, disabledReason: noMake, onAction: () => undefined });
+    } else {
+      items.push({ id: 'make', label: t('key.replace'), onAction: () => makeKey(f) });
+    }
+    if (raw !== undefined || typing[f.key]) {
+      items.push({ id: 'undo', label: t('magic.undo'), onAction: () => clearMade(f, '') });
+    }
+    if (isSet && raw !== null) {
+      items.push({ id: 'remove', label: many ? t('magic.keysRemove', { count: many }) : t('magic.secretRemove'), tone: 'danger', onAction: () => clearMade(f, null) });
+    }
+    if (items.length === 0) return undefined;
+    const menuLabel = t('magic.secretMenu', { name: labelOf(f.key) });
+    const offReason = t('magic.readonly');
     return (
-      <>
-        {f.key !== 'token' ? (
-          typable && !typing[f.key] && typeof raw !== 'string' ? (
-            <Button size="sm" chip={false} isDisabled={off} onPress={() => clearMade(f, '', true)}>
-              {t(isSet ? 'magic.secretReplace' : 'magic.secretAdd')}
-            </Button>
-          ) : null
-        ) : noMake !== null ? (
-          <ReasonButton size="sm" dismiss reason={noMake}>
-            {t('key.replace')}
-          </ReasonButton>
-        ) : (
-          <Button size="sm" chip={false} isDisabled={off} onPress={() => makeKey(f)}>
-            {t('key.replace')}
-          </Button>
-        )}
-        {isSet && raw !== null ? (
-          <Button size="sm" chip={false} isDisabled={off} onPress={() => clearMade(f, null)}>
-            {many ? t('magic.keysRemove', { count: many }) : t('magic.secretRemove')}
-          </Button>
-        ) : null}
-        {raw !== undefined || typing[f.key] ? (
-          <Button size="sm" chip={false} isDisabled={off} onPress={() => clearMade(f, '')}>
-            {t('magic.undo')}
-          </Button>
-        ) : null}
-      </>
+      <ActionMenu
+        label={menuLabel}
+        trigger={<IconButton icon="dots" variant="ghost" size="sm" label={menuLabel} isDisabled={off} />}
+        items={off ? items.map((entry) => (entry === '-' ? entry : { ...entry, isDisabled: true, disabledReason: entry.disabledReason ?? offReason })) : items}
+      />
     );
   };
 
@@ -387,39 +387,41 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
 
   if (schemaQ.isPending || read.isPending) {
     return (
-      <Panel title={t('magic.title')}>
+      <SubSection title={t('magic.title')}>
         <Stack gap={3}>
           {faqLink}
           <Skeleton rows={4} />
         </Stack>
-      </Panel>
+      </SubSection>
     );
   }
   if (schemaQ.isError || read.isError) {
     return (
-      <Panel title={t('magic.title')}>
+      <SubSection title={t('magic.title')}>
         <Stack gap={3}>
           {faqLink}
           <ErrorState size="sm" onRetry={() => { void schemaQ.refetch(); void read.refetch(); }} />
         </Stack>
-      </Panel>
+      </SubSection>
     );
   }
   if (!schema) {
     return (
-      <Panel title={t('magic.title')}>
+      <SubSection title={t('magic.title')}>
         <Stack gap={3}>
           {faqLink}
           <EmptyState size="sm" icon="info" title={t('magic.noSchema')} body={t('magic.noSchemaBody')} />
         </Stack>
-      </Panel>
+      </SubSection>
     );
   }
 
   // The unseen-key line: this panel's held send first, then a held send it was remounted over, then a key a warned close left.
   const heldMark = setting.out?.kind === 'pending' ? (heldKeyPlaces.get(place)?.kind ?? null) : null;
   const unseen: UnseenKind | null = keyUnseen ? (sentBeside.current ? 'beside' : 'whole') : (heldMark ?? (liveUnseen && keys !== 0 ? liveUnseen.kind : null));
-  const lines = ready && reviewed ? reviewed.dry.changes.map((k) => changeLine(k, reviewed.dry.current, reviewed.dry.proposed)) : [];
+  const lines = reviewed ? reviewed.dry.changes.map((k) => changeLine(k, reviewed.dry.current, reviewed.dry.proposed)) : [];
+  // An empty preview still names the settings sent for review. Values in the patch can be secrets.
+  const noPreview = reviewed !== null && lines.length === 0 && reviewed.dry.ignored.length === 0;
   const warnings = read.data?.warnings ?? [];
   const count = patch ? Object.keys(patch).length : 0;
   // Each category is one titled group of its settings in the Hub's order; a setting that changes nothing is never a control,
@@ -428,6 +430,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const shown = schema.categories.filter((c) => fieldsOf(c).length > 0);
   const open = shown.filter((c) => OPEN.includes(c));
   const folded = shown.filter((c) => !OPEN.includes(c));
+  const showMore = moreOpen ?? (open.length === 0);
   const group = (c: string) => (
     <SettingGroup key={c} variant="field" title={categoryOf(c)}>
       {fieldsOf(c).map(row)}
@@ -437,7 +440,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const retired = schema.fields.filter((f) => isRetired(f) && stored[f.key] !== undefined && stored[f.key] !== null);
 
   return (
-    <Panel title={t('magic.title')} description={t('magic.body')}>
+    <SubSection title={t('magic.title')} description={t('magic.body')}>
       <Stack gap={3}>
         {faqLink}
         {warnings.length > 0 ? (
@@ -450,63 +453,85 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         {unseen ? <Band size="table">{t(unseen === 'beside' ? 'key.unseenBeside' : 'key.unseen')}</Band> : null}
         {open.map(group)}
         {folded.length > 0 ? (
-          <Disclosure title={t('magic.more')} defaultExpanded={open.length === 0}>
-            <Stack gap={4}>{folded.map(group)}</Stack>
-          </Disclosure>
+          <>
+            <Row>
+              <Button variant="ghost" size="sm" icon={showMore ? 'chevron-down' : 'chevron-right'} aria-expanded={showMore} onPress={() => setMoreOpen(!showMore)}>
+                {t('magic.more')}
+              </Button>
+            </Row>
+            {showMore ? <Stack gap={4}>{folded.map(group)}</Stack> : null}
+          </>
         ) : null}
         {retired.length > 0 ? (
           <SettingGroup variant="field" title={t('magic.retired')}>
             {retired.map((f) => (
               <SettingRow key={f.key} label={labelOf(f.key)} help={t('magic.retiredHelp')} code={f.directive}>
-                {t(stored[f.key] === true ? 'magic.on' : stored[f.key] === false ? 'magic.off' : 'magic.retiredSet')}
+                <StatusPill plain dot tone="neutral">
+                  {t(stored[f.key] === true ? 'magic.on' : stored[f.key] === false ? 'magic.off' : 'magic.retiredSet')}
+                </StatusPill>
               </SettingRow>
             ))}
           </SettingGroup>
         ) : null}
-        {/* A made key the latest read has no room for holds the check and the save: said beside them, with the way out. */}
-        {keyHeld ? <Band size="table" tone="warn" /* noDetails: nothing was refused; the latest read has no room for the key made here, and Undo is the way out */>{t('key.held')}</Band> : null}
-        {/* What became of the last check or save: one line that stays in place and changes its words. */}
-        <StatusLine>{note ? t(`magic.note.${note}` as never) : null}</StatusLine>
-        {/* A secret's row states where it stands; this line reads the change out when one of the row's buttons is pressed. */}
+        {/* A secret's row states where it stands; this line reads the change out when one of the row's actions is pressed. */}
         <StatusLine>{saidField ? t('magic.secretSaid', { name: labelOf(saidField.key), state: secretState(saidField) }) : null}</StatusLine>
-        {ready && reviewed ? (
-          <SubSection title={t('magic.changes')} state={{ kind: 'ready' }}>
-            <ItemList
-              label={t('magic.changes')}
-              items={[
-                ...lines.map((l) => ({
-                  id: l.key,
-                  title: l.before === null && l.after === null ? t('magic.line.hidden', { name: labelOf(l.key) }) : t('magic.line.change', { name: labelOf(l.key), before: l.before ?? t('magic.unset'), after: l.after ?? t('magic.unset') }),
-                })),
-                ...(reviewed.dry.ignored.length > 0 ? [{ id: 'ignored', title: t('magic.ignored', { names: reviewed.dry.ignored.join(', ') }) }] : []),
-              ]}
-            />
-          </SubSection>
+        {dirty || note !== null ? (
+          <Stack gap={2}>
+            {/* A made key the latest read has no room for holds the check and the save: said beside them, with the way out. */}
+            {keyHeld ? <OutcomeBanner kind="not_sent" title={t('key.held')} /* noDetails: nothing was refused; the latest read has no room for the key made here, and Undo is the way out */ /> : null}
+            {/* What became of the last check or save: danger line inside the unsaved-change row. */}
+            {note ? <OutcomeBanner kind="failed" title={t(`magic.note.${note}` as never)} /* noDetails: dry-run check or save refused; wording states next step */ /> : null}
+            <Row gap={3} wrap align="center">
+              <RowNote>{count > 0 ? t('magic.unsaved', { count }) : t('magic.unsavedSome')}</RowNote>
+              <Button variant="ghost" isDisabled={!dirty || locked} onPress={discard}>
+                {t('magic.discard')}
+              </Button>
+              <Button variant="primary" isDisabled={!free || !dirty || !patch || locked || !scheduleOk} busy={reviewing || setting.busy} onPress={() => void review()}>
+                {t('magic.saveAct')}
+              </Button>
+            </Row>
+          </Stack>
         ) : null}
-        <Row gap={3} wrap>
-          <Button variant="ghost" isDisabled={!dirty || locked} onPress={discard}>
-            {t('magic.discard')}
-          </Button>
-          <Button isDisabled={!free || !dirty || !patch || locked || ready || !scheduleOk} busy={reviewing} onPress={() => void review()}>
-            {t('magic.review')}
-          </Button>
-          <Button variant="primary" isDisabled={!free || !ready || locked || !scheduleOk} busy={setting.busy} onPress={() => void save()}>
-            {t('magic.save', { n: String(count) })}
-          </Button>
-        </Row>
       </Stack>
       <Dialog
+        overlayId="scripts-magic-save"
+        isOpen={reviewed !== null}
+        onOpenChange={(o) => { if (!o && !setting.busy) setReviewed(null); }}
+        title={t('magic.changes')}
+        body={noPreview ? t('magic.noPreview') : undefined}
+        primaryLabel={t('magic.save', { count })}
+        primaryDisabled={!free || !ready || locked || !scheduleOk}
+        busy={setting.busy}
+        onPrimary={() => void save()}
+      >
+        {reviewed ? (
+          <ItemList
+            label={t('magic.changes')}
+            items={noPreview ? Object.keys(reviewed.patch).map((key) => ({ id: key, title: labelOf(key) })) : [
+              ...lines.map((l) => ({
+                id: l.key,
+                title: l.before === null && l.after === null ? t('magic.line.hidden', { name: labelOf(l.key) }) : t('magic.line.change', { name: labelOf(l.key), before: l.before ?? t('magic.unset'), after: l.after ?? t('magic.unset') }),
+              })),
+              ...(reviewed.dry.ignored.length > 0 ? [{ id: 'ignored', title: t('magic.ignored', { names: reviewed.dry.ignored.join(', ') }) }] : []),
+            ]}
+          />
+        ) : null}
+      </Dialog>
+      <Dialog
+        overlayId="scripts-key-shown"
         isOpen={shownKey !== null}
         onOpenChange={(o) => !o && setShownKey(null)}
         title={t('key.shownTitle')}
         body={t('key.shownBody')}
         primaryLabel={t('key.done')}
         onPrimary={() => { setShownKey(null); showToast({ title: t('magic.saved'), tone: 'ok' }); }}
+        centered
+        primaryIcon="check"
         hideCancel
         isDismissable={false}
       >
         {shownKey ? <SecretField label={t('key.label')} value={shownKey} description={t('key.once')} onWipe={() => setShownKey(null)} /> : null}
       </Dialog>
-    </Panel>
+    </SubSection>
   );
 }

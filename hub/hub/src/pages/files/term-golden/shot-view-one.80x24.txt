@@ -6,10 +6,10 @@
  [Up one folder] │ ● SG atlas  ▾ / › srv › app [Find] [New folder] [Upload] [⋯]
 
  / Search               Filters ▾          3 items  [↻ Refresh]  View options ▾
-   [ ] Name                       Size Modified                Kind ↑
- ▌ [ ] public                          Oct 23, 2025, 6:13 AM   Folder         ⋯
-   [ ] package.json              612 B Oct 23, 2025, 5:13 AM   File           ⋯
-   [ ] server.js                9.6 KB Oct 23, 2025, 6:13 AM   File           ⋯
+   [ ] Name                        Size Modified               Kind ↑
+ ▌ [ ] Folder public                    Oct 23, 2025, 6:13 AM  Folder         ⋯
+   [ ] Text or code package.json  612 B Oct 23, 2025, 5:13 AM  Text or code   ⋯
+   [ ] Text or code server.js    9.8 KB Oct 23, 2025, 6:13 AM  Text or code   ⋯
 
  Questions
  ▸ How do I open a computer's files on my own device?

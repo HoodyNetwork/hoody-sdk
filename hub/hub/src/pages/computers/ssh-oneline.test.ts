@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { checkSshKey } from './ssh-logic';
 
 const line = (n: number): string => `FAKEnotAkeyLINE${n}`.padEnd(70, 'x');
-const PUB = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ana@laptop';
-const PUB2 = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABFakeFixtureKeyOnly1111111111111111 ana@desk';
+const PUB = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop';
+const PUB2 = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAHRWp00FakeFixtureKeyOnly1111111111111111 ana@desk';
 
 describe('computers: one public key is one line', () => {
   it('takes one line, with blank lines and spaces around it', () => {

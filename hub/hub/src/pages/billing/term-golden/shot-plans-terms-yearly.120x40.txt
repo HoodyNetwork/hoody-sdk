@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
-On atlas ▾             │                   ( ) Monthly  ( ) Quarterly (Up to 5% off)  (•) Yearly (Up to 2 months free)█
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+                       │  ( ) Monthly  ( ) Quarterly (Up to 5% off)  (•) Yearly (2 months free)                       █
+On atlas ▾             │                                                                                              █
  Programs              │                                                                                              █
- Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Scripts               │  │ Free                          ✓ Your plan │  │ Small                 ✓ 2 of your servers │█
- Logs                  │  │ $0 / month                                │  │ $10.00 / month Usually $12.00             │▀
- Tunnels               │  │ Your free server: ash-3                   │  │ $120.00 billed yearly                     │
- Notes                 │  │ ✓ You keep it when you buy more.          │  │ 2 months free                 Save $24.00 │
- AI                    │  │ Free server details                       │  │ [Choose Small]                            │
- VMs                   │  │ Computers                               3 │  │ Computers                               3 │
-                       │  │ Hardware                  Shared hardware │  │ vCPU cores                              2 │
-Account                │  │ Free AI                        Free 1×    │  │ Memory                               4 GB │
-▌Plans & Billing       │  │                                █░░░░░░░░░ │  │ Disk                                60 GB │
- Referrals             │  │ Locations                                 │  │ Hardware                  Shared hardware │
- Keys and tokens       │  │ No choice of location                     │  │ Free AI                        Plus 4×    │
- API                   │  │ Next: Small. When you need more than 3    │  │                                ██░░░░░░░░ │
- Notifications      26 │  │ computers.                                │  │ Locations                                 │
- Account               │  │                                           │  │ DE Frankfurt, Germany                     │
-                       │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
- + Rent servers        │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
- Guide                 │  │                                           │  │ computers get tight.                      │
- Support               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
-                       │
-                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
-                       │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
-                       │  │ $24.16 / month Usually $29.00             │  │ $59.00 / month                            │
-                       │  │ $290.00 billed yearly                     │  │ Paid monthly from your wallet             │
-                       │  │ 2 months free                 Save $58.00 │  │ Monthly only                              │
-                       │  │ [Choose Medium]                           │  │ [Choose Large]                            │
-                       │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
+ Schedules             │                                                                                              █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Logs                  │  │ ✦ Recommended · 2 on this plan                                                           │
+ Tunnels               │  │ Plus                                                                                     │
+ Notes                 │  │ $8.33 / month                                                                            │
+ AI                    │  │ $100.00 billed yearly                                                                    │
+ VMs                   │  │ $10.00 2 months free Save $20.00                                                         │
+                       │  │                                                                                          │
+                       │  │                      │                      │                     │                      │
+                       │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+                       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+                       │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+Account                │  │ Host a site or keep a bot running.                                                       │
+▌Plans & Billing       │  │ Up to 12 computers                                                                       │
+ Referrals             │  │ @ 10 mailboxes · 50 emails a day                                                         │
+ Keys and tokens       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ API                   │  │ ✦ 2× the Free AI allowance                                                               │
+ Notifications      26 │  │ 25 Bot URLs to share your Bots                                                           │
+ Account               │  │ 50 custom URLs for sites and domains                                                     │
+                       │  │ 25 snapshots per computer                                                                │
+ + Rent servers        │  │ DE FI SG 3 locations                                                                     │
+ Guide                 │  │                                                                                          │
+ Support             2 │  │ Best rate per computer if you use all the slots.                                         │
+                       │  │                                                                                          │
+hub.example.test       │  │                                                                           Choose Plus →  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

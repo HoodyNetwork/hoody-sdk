@@ -3,38 +3,38 @@
  Computers             │  ▌✦ Chats ●     Agents     Automations     Knowledge     Settings
  Files                 │  / Search                   Filters ▾
  Bots                  │  6 chats  (•) This computer  ( ) All computers  [↻ Refresh]
- Board                 │
- Demo                  │  ▾ Needs you · 1
- Vault                 │        Deploy the staging site                                                    last month ⋯
+ Email               3 │
+ Domains               │  ▾ Needs you · 1
+ Board                 │        Deploy the staging site                                                               ⋯
+ Demo                  │        last month
+ Vault                 │
+                       │  ▾ Today · 3
+On atlas ▾             │        Build the status page                                                                 ⋯
+ Programs              │        now
+ Schedules             │        Fix the failing checkout tests                                                        ⋯
+ Scripts               │        2 minutes ago
+ Logs                  │       Review the release notes                                                               ⋯
+ Tunnels               │       3 hours ago ·  Claude Code
+ Notes                 │
+▌AI                    │  ▾ Yesterday · 1
+ VMs                   │       Answer the support ticket                                                              ⋯
+                       │       yesterday ·  Bot support-desk
                        │
-On atlas ▾             │  ▾ Today · 3
- Programs              │        Build the status page                                                             now ⋯
- Schedules             │        Fix the failing checkout tests                                          2 minutes ago ⋯
- Scripts               │        Review the release notes                                                  3 hours ago ⋯
- Logs                  │         Claude Code
- Tunnels               │
- Notes                 │  ▾ Yesterday · 1
-▌AI                    │        Answer the support ticket                                                   yesterday ⋯
- VMs                   │         Bot support-desk
+                       │  ▾ Older · 1
+                       │       Plan the backup job                                                                    ⋯
+                       │       last month
                        │
-Account                │  ▾ Older · 1
- Plans & Billing       │        Plan the backup job                                                        last month ⋯
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │  i Some chats may not be shown                                                         Refresh
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ───────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  i Some chats may not be shown                                                         Refresh
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ───────────────────────────────────────────────────────────────────────────────────────────────
                        │  atlas · Personal                                                                [AI settings]
-                       │  1 needs you
+hub.example.test       │  1 needs you
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

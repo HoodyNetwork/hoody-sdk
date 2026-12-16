@@ -3,38 +3,38 @@
  Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
  Files                 │
  Bots                1 │  │ ! Needs you                                                                               █
- Board                 │  │ ember needs a look  [Open ember]                                                          █
- Demo                  │  │ 1 Bot is waiting for you  [Review]                                                        █
- Vault                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  │ Ask atlas to…                                                                         Ask █
+ Email               3 │  │ ember needs a look  [Open ember]                                                          █
+ Domains               │  │ 1 Bot is waiting for you  [Review]                                                        █
+ Board                 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │  │ Ask atlas to…                                                                         Ask █
+ Vault                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
+                       │  [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]                 █
 On atlas ▾             │                                                                                              █
- Programs              │  [Install the popular coding agents] [Keep my app running after restarts]                    █
- Schedules             │  [What is running on atlas?] [Back up my files daily] [Create a bot that…]                   █
+ Programs              │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Schedules             │  atlas ● Running · SG Singapore                                                              █
  Scripts               │                                                                                              █
- Logs                  │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
- Tunnels               │  atlas ● Running · SG n12                                                                    █
- Notes                 │                                                                                              █
- AI                    │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- VMs                   │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
-                       │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
-Account                │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │  Programs: 0 running ! 2 need a look                                                         █
- Keys and tokens       │                                                                                              █
- API                   │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
- Notifications      26 │                                                   Chief · atlas    ◆ Waiting for you [Review]█
- Account               │  New Bot                 Open the Board           Support · atlas                   i Working█
-                       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
- + Rent servers        │  on your computers       and displays side by     Ledger · cinder                    ! Paused▀
- Guide                 │                          side                     Scout · cinder                       · Idle
- Support               │
-                       │  New script              New schedule
-                       │  Saved commands you can  Run something every
-                       │  run again               hour, day or week
-                       │
+ Logs                  │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
+ Tunnels               │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
+ Notes                 │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
+ AI                    │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ VMs                   │                                                                                              █
+                       │  Programs: 0 running ! 2 need a look                                                         █
+                       │                                                                                              █
+                       │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
+                       │                                                   Chief · atlas    ◆ Waiting for you [Review]█
+                       │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
+                       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting
+Account                │  on your computers       and displays side by     Ledger · cinder                    ! Paused
+ Plans & Billing       │                          side                     Scout · cinder                       · Idle
+ Referrals             │
+ Keys and tokens       │  New script              New schedule
+ API                   │  Saved commands you can  Run something every
+ Notifications      26 │  run again               hour, day or week
+ Account               │
                        │  MORE
-                       │  Open Keys and tokens  Open Vault
-                       │  Connect an AI model  Get another computer
-                       │
+ + Rent servers        │  Open Keys and tokens  Open Vault
+ Guide                 │  Connect an AI model  Get another computer
+ Support             2 │
                        │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
+hub.example.test       │  $42.50                                         ✗ Computer atlas stopped          19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

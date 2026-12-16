@@ -4,6 +4,7 @@ import {
   answers,
   defineFixtures,
   fixtureWorld,
+  worldColours,
   reply,
   type FixtureAnswer,
   type FixtureRule,
@@ -291,7 +292,7 @@ const computer: TopComputer = {
   name: "atlas",
   ssh_hostname: "atlas.ssh.cloud.example",
   ssh_public_key:
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 ana@laptop",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop",
 };
 const computerNoKey: TopComputer = { ...computer, ssh_public_key: "" };
 
@@ -501,14 +502,16 @@ export const isRealmComputersRead = (req: { query: Readonly<Record<string, strin
  *  address card) is never given Keys' answer, whichever page booted first. */
 export const isKeysComputerRead = (req: { query: Readonly<Record<string, string>> }): boolean => req.query.runtime === undefined;
 /** GET /computers?realm_id=: the world's computers in that realm, as the base list answers them. */
-const realmComputers = (query: Readonly<Record<string, string>>): FixtureAnswer => ({
+const realmComputers = (query: Readonly<Record<string, string>>, wholeWorld = false): FixtureAnswer => ({
   status: 200,
   body: {
     data: {
       computers: world.computers
-        .filter((c) => c.realm_ids.includes(query.realm_id ?? ""))
+        .filter((c) => c.realm_ids.includes(query.realm_id ?? "") || (wholeWorld && query.realm_id === REALM_A))
         .map((c) => ({
           ...c,
+          color: worldColours[c.name],
+          realm_ids: wholeWorld ? [...new Set([...c.realm_ids, REALM_A])] : c.realm_ids,
           project_name: world.projects.find((p) => p.id === c.project_id)?.name ?? "",
         })),
     },
@@ -623,6 +626,12 @@ function state(o: Opts = {}): FixtureRule[] {
 }
 
 const withShares = (rows: RawToken[]) => [...many.slice(0, 7), ...rows];
+const teamShares = [
+  managedShare(1, 156, { alias: "hoody share bcdefghijklm Robin" }),
+  managedShare(2, 16, { permissions: { computers: { read: true }, projects: { read: true } } }),
+  managedShare(3, 72, { alias: "hoody share defghijklmno Sam", is_enabled: false }),
+  managedShare(4, 94, { alias: "hoody share efghijklmnop Alex", permissions: { computers: { read: true, actions: { logs: true } }, projects: { read: true } } }),
+];
 
 // The list a lost create may or may not have changed: reads before the create was sent (page load, the
 // snapshot before the send, however many a layout makes) show seven keys; reads after it (the read-back) show
@@ -1132,6 +1141,17 @@ export default defineFixtures({
         remove: pending(),
       }),
     ],
+    /** Tests: a share is made but its text does not come back; once made, the list holds it (by its id). */
+    shareTextLostListed: (() => {
+      let made = false;
+      return state({
+        list: () => okList(withShares(made ? [{ ...managedShare(9, 7 * 24), id: SHARE_MADE.data.id, alias: SHARE_MADE.data.alias }] : [])),
+        create: () => {
+          made = true;
+          return done({ data: { ...SHARE_MADE.data, token: null } });
+        },
+      });
+    })(),
     /** Tests: after the page load, every read of the list is slow and shows 12 keys. */
     slowLater: [
       reply(routes.list, okList(many.slice(0, 7)), { times: 1 }),
@@ -1185,6 +1205,14 @@ export default defineFixtures({
           prefix: "hdy_f00d",
           permissions: { computers: { read: true }, projects: FULL.projects as Tree },
         }),
+        ...keys,
+      ],
+    }),
+    /** A catalogue with Email (Full gives read and manage, never send) and a key holding Full plus Send email. */
+    fullPlusSend: state({
+      templates: done({ data: [{ name: "full_access", permissions: { ...FULL, mail: { read: true, manage: true, send: false } } }, ...templates.slice(1)] }),
+      rows: [
+        keyRow(32, { alias: "full-and-send", prefix: "hdy_5e4d", permissions: { ...FULL, mail: { read: true, manage: true, send: true } } }),
         ...keys,
       ],
     }),
@@ -1269,6 +1297,16 @@ export default defineFixtures({
         const row = sharedServer.rows.find((r) => req.path.includes(r.id));
         return row ? done({ data: row }) : refused("NOT_FOUND", 404);
       },
+    }),
+    /** A larger realm, with different rights, names and lifetimes for the shared list and preview. */
+    sharedTeam: [
+      reply(routes.realmComputers, (req) => realmComputers(req.query, true), { when: isRealmComputersRead }),
+      ...state({ rows: withShares(teamShares) }),
+    ],
+    /** Stop one share and check its recovery controls alongside the other four menus. */
+    sharedTeamPending: state({
+      rows: withShares([...teamShares, managedShare(5, 120, { alias: "hoody share fghijklmnopq Jamie" })]),
+      remove: () => pending(),
     }),
     /** Shots: two shares this page manages, one of them paused, beside two it does not manage. */
     sharedManaged: state({

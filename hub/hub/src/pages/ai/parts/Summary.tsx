@@ -12,14 +12,16 @@ export function Summary() {
   const [, setPick] = useSearchParam('pick');
   if (m.firstLoad) return <Skeleton variant="card" rows={3} />;
   const d = m.defaults;
-  const via = d ? defaultVia({ ...d, ...(m.claude?.selected ? { helperBackend: 'claude_code' } : {}) }, m.models) : '';
+  // Antigravity as the realm's default is said as Claude Code is: by its name and how it is paid for.
+  const agy = !m.claude?.selected && m.antigravity?.selected === true;
+  const via = d ? defaultVia({ ...d, ...(m.claude?.selected ? { helperBackend: 'claude_code' as const } : agy ? { helperBackend: 'antigravity' as const } : {}) }, m.models) : '';
   const p = m.problem;
   const canFree = (p?.kind === 'needs_key' || p?.kind === 'model_gone') && m.models.some((x) => x.spec === FREE) && d?.helper.effective !== FREE;
   return (
     <div className={s.summary}>
       <div>
         <div className={`${s.muted} ${s.small}`}>{t('now.title')}</div>
-        <div className={s.summaryName}>{d ? (m.claude?.selected ? t('now.claude') : modelLabel(m.models, d.helper.effective)) : t('now.unknown')}</div>
+        <div className={s.summaryName}>{d ? (m.claude?.selected ? t('now.claude') : agy ? t('now.agy') : modelLabel(m.models, d.helper.effective)) : t('now.unknown')}</div>
         {via && <Tag>{via}</Tag>}
       </div>
       {p && (
@@ -48,12 +50,18 @@ export function Summary() {
                   {t('now.fixClaude')}
                 </Button>
               )}
+              {p.kind === 'agy' && (
+                <Button size="sm" variant="primary" onPress={() => goto('antigravity')}>
+                  {t('now.fixAgy')}
+                </Button>
+              )}
             </>
           }
         >
           {p.kind === 'needs_key' && t('now.needsKey', { provider: p.provider, model: p.model })}
           {p.kind === 'model_gone' && t('now.modelGone')}
           {p.kind === 'claude' && t('now.claudeNot')}
+          {p.kind === 'agy' && t('now.agyNot')}
           {p.kind === 'checker' && t('now.checker')}
         </Band>
       )}

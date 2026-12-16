@@ -12,6 +12,12 @@ const CAT = catalog as unknown as Catalog;
 const T = { id: 'c0ffee', project_id: 'p1a2b3', server_name: 'n12' };
 const D = { computersDomain: 'computers.hoody.com', origin: 'https://api.hoody.com' };
 
+it.each([undefined, 'display'])('opens a %s Browser embed without sending a start', (view) => {
+  const result = tileUrl(CAT, { program: 'browser', session: 1, ...(view ? { view } : {}) }, T, D);
+  expect('url' in result && new URL(result.url).searchParams.get('start')).toBe('false');
+  expect('url' in result && new URL(result.url).searchParams.get('noViewport')).toBe('true');
+});
+
 describe('every option of every tile program is placed', () => {
   it.each(TILE_PROGRAMS.map((p) => [p]))('%s: the placement names exactly the catalogue options, once each', (p) => {
     const placed = placedIds(PLACEMENT[p]).map(([id]) => id);

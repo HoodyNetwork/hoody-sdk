@@ -62,6 +62,18 @@ const group = (extra: Partial<SettingGroupProps> = {}) => (
 const wrap = () => document.querySelector('[data-setting-group]')!;
 
 describe('a row whose actions crowd the label', () => {
+  it.each(['value', 'field'] as const)('drops a crowded %s action cluster below its value', (variant) => {
+    layout(390);
+    render(group({ variant }));
+    expect(wrap().querySelector('[data-sg-row]')).toHaveAttribute('data-sg-drop');
+  });
+
+  it.each(['value', 'field'] as const)('keeps short %s actions on the value line', (variant) => {
+    layout(390, 50);
+    render(group({ variant }));
+    expect(wrap().querySelector('[data-sg-row]')).not.toHaveAttribute('data-sg-drop');
+  });
+
   it('goes under only when the label fits beside the field without them', () => {
     const m = { content: 900, padStart: 16, padEnd: 16, value: 360, gap: 24 };
     expect(actionsGoUnder({ ...m, action: 308, kept: 0 })).toBe(true);

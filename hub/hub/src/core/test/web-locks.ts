@@ -7,6 +7,7 @@ import { createMemoryLocks, type MemoryLocks } from '../host-locks-memory';
 
 export type WebLocks = Pick<MemoryLocks, 'asClient' | 'closeClient' | 'held'>;
 
+/** Installs the test implementation of Web Locks. */
 export function installWebLocks(o: { noQuery?: boolean } = {}): WebLocks {
   const m = createMemoryLocks(o);
   Object.defineProperty(globalThis.navigator, 'locks', { configurable: true, writable: true, value: m.locks });

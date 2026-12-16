@@ -16,12 +16,15 @@ import type { AskRecord } from '../logic';
 export type Entry = J.Entry;
 export type { AskRecord };
 export { J };
+/** Creates an isolated journal for an acceptance case. */
 export const newJournal = (): J.Journal => new J.Journal();
 
 // ---- reading the stores ----
 /** Every entry, or null when the store could not be read (an unreadable store is not an empty one). */
 export const entriesSure = (j: J.Journal): Entry[] | null => { const s = j.scan(); return s.s === 'ok' ? [...s.entries] : null; };
+/** Checks whether the journal retains the target request. */
 export const hasEntry = (j: J.Journal, h: string, k: string): boolean => { const s = j.scan(h); return s.s === 'ok' && s.entries.some((e) => e.k === k); };
+/** Looks up a chat record in the test journal. */
 export const findRecord = (j: J.Journal, h: string, realm: string, sid: string) => j.find(h, realm, sid);
 
 // ---- writing ----
@@ -30,24 +33,32 @@ export const writeEntry = (j: J.Journal, e: Entry): 'ok' | 'full' | 'lost' => {
   const r = seedEntryForTests(j, e);
   return r === 'ok' ? 'ok' : r === 'full' ? 'full' : 'lost';
 };
+/** Seeds a chat record for the next test step. */
 export const putRecord = (j: J.Journal, h: string, rec: AskRecord): Promise<string> => j.put(h, rec);
+/** Removes a chat record to simulate its absence. */
 export const dropRecord = (j: J.Journal, h: string, realm: string, sid: string | null, k1: string): Promise<boolean> => j.drop(h, realm, sid, k1);
 
 // ---- removal: only a person's dismissal is available to a test without a reply to prove it ----
 /** true when the entry is gone now (the person's dismissal was accepted and its removal done); false when refused or when the removal is
  *  owed (the store would not take it). */
 export const dismiss = (j: J.Journal, e: { h: string; k: string }): boolean => { const before = j.owed(); return j.dismiss(e.h, e.k, dismissal()) && j.owed() === before; };
+/** Counts operations the journal still owes. */
 export const owed = (j: J.Journal): number => j.owed();
+/** Runs the journal sweep for the current case. */
 export const sweep = (j: J.Journal): Promise<void> => j.sweep();
 
 // ---- the old session lease id store (test-only adapter, journal/testing.ts; no production code uses it) ----
 const leaseStore = new Leases();
+/** Records the test attachment owner. */
 export const leaseSet = (_j: J.Journal, h: string, s: string, id: string): boolean => leaseStore.set(h, s, id);
+/** Reads the test attachment owner. */
 export const leaseGet = (_j: J.Journal, h: string, s: string): string | null => leaseStore.get(h, s);
+/** Releases an attachment in the test store. */
 export const leaseDrop = (_j: J.Journal, h: string, s: string): boolean => leaseStore.drop(h, s);
 
 // ---- migration ----
 export const migrate = (j: J.Journal, recs: readonly AskRecord[], handleOf: (c: string) => string | null): number => j.migrate({ s: 'ok', v: recs, acct: J.currentAccount() ?? '' }, handleOf);
+/** Checks whether the test journal finished migration. */
 export const migrationDone = (j: J.Journal): boolean => j.migrationDone() === true;
 
 // ---- the send door ----

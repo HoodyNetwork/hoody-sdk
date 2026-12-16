@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit records as text                                                                 [× Close]
+ Computers             │ Your own records for ada.dev, one per line.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Records
+▌Domains               │ │ @ MX 10 mx1.example.net
+ Board                 │   @ MX 20 mx2.example.net
+ Demo                  │   api┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ ! Delete 4 records?                                Esc × │
+                       │      │ ──────────────────────────────────────────────────────── │
+On atlas ▾             │      │ These records of yours are deleted and stop answering    │
+ Programs              │      │ once the change is published, usually within a minute.   │
+ Schedules             │      │ Point and Email records don't change.                    │
+ Scripts               │      │                                                          │
+ Logs                  │      │ • @ TXT "v=spf1 include:example.net -all"                │
+ Tunnels               │      │ • _dmarc 86400 TXT "v=DMARC1; p=quarantine"              │
+ Notes                 │      │ • api AAAA 2001:db8::10                                  │
+ AI                    │ Name,│ • _sip._tcp SRV 10 5 5060 sip.example.net                │t.
+ VMs                   │ ─────│                                                          │─────────────────────────────
+                       │ To de│                           [Cancel]  [Replace and delete] │                    3 records
+                       │ ─────└──────────────────────────────────────────────────────────┘─────────────────────────────
+                       │ To add                               0 records   Locked (Point at a        1 record, unchanged
+                       │ ──────────────────────────────────────────────   computer, Email)
+                       │ New cache time                       0 records   ─────────────────────────────────────────────
+                       │ ──────────────────────────────────────────────
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                               [Cancel]   Replace your records
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

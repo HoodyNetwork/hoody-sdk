@@ -8,6 +8,7 @@ import { Flow } from './termFlow';
 
 export type { ActionCard, ActionCardsProps } from './ActionCards';
 
+/** Terminal ActionCards — present a short set of actions with descriptions. */
 export const ActionCards: typeof Web.ActionCards = ({ label, cards }) => {
   const level = Math.min(6, useHeadingLevel() + 1);
   return (

@@ -1,0 +1,24 @@
+ Renewal settings for ada.dev                                         [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ [■ on ] Auto-renew
+         Renews from your wallet before it expires.
+
+ Renew this many days before it expires
+ │ [−] 35                                                                   [+]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes yet.                                               [Cancel]   Save

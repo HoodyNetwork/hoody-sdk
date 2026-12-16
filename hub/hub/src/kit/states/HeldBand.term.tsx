@@ -15,6 +15,7 @@ import { useStopQuestion } from './stopQuestion';
 
 export type { HeldBandProps } from './HeldBand';
 
+/** Terminal HeldBand — offer safe recovery while a change’s outcome is unknown. */
 export const HeldBand: typeof Web.HeldBand = ({ text, readOnly, onCheck, onDismiss, overlayId, dismissTitle, dismissBody, dismissGo, elsewhere, note, inFlight = false, attempt, dismissOnly = false }) => {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);

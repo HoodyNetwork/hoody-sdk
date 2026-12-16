@@ -19,6 +19,7 @@ export interface StopApi {
   stop(after?: string, realm?: string): Promise<Settled<unknown>>;
 }
 
+/** Supplies the stop operations for a running agent turn. */
 export function stopApi(target?: Target): StopApi {
   return {
     stop: (after, realm) => {

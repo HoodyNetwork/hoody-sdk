@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New Bot                                                                              [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │ ── The Bot ──────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                                                                                              ▄
- Board                 │ Computer                        │ ● SG atlas · Acme client ▾                                 █
- Demo                  │ The Bot runs here and starts                                                                 █
- Vault                 │ its tasks here.                                                                              █
-                       │                                                                                              █
-On atlas ▾             │ Name                            │ calm-olive-panda   [Suggest another name]                  █
- Programs              │                                                                                              █
- Schedules             │ Model                           Hoody Free  Included                                 [Change]█
- Scripts               │ The model that answers you.                                                                  █
- Logs                  │ You can change it later in the                                                               █
- Tunnels               │ Bot's Settings, under Model.                                                                 █
- Notes                 │                                                                                              █
- AI                    │ Runs on                         (•) Hoody AI models  ( ) Claude Code                         █
- VMs                   │ The Bot thinks with its model                                                                █
-                       │ from Settings, under Model.                                                                  █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │ ── Permissions and access ───────────────────────────────────────────────────────────────────█
- Notifications      26 │                                                                                              █
- Account               │ Allow everything                [■ on ]                                                      █
-                       │ On: it runs commands and edits                                                               █
- + Rent servers        │ files without asking. Change                                                                 █
- Guide                 │ it on the Bot's page.                                                                        █
- Support               │                                                                                              █
-                       │ Public link                     [□ off]                                                      ▀
-                       │ Off: you talk to it in the
-                       │ Hub. Add one in Link and keys.
+ Computers             │ A Bot is an assistant on one of your computers.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ Computer                                        Name
+ Domains               │ │ ● SG atlas ▾                                  │ plucky-ruby-cobra     [Suggest another name]
+ Board                 │ This Bot will belong only to the Personal
+ Demo                  │ realm.
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Permissions and access
+On atlas ▾             │
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │ Allow everything                [■ on ]
+ Logs                  │ Runs commands and edits files
+ Tunnels               │ without asking. Change later
+ Notes                 │ in Settings → Behaviour.
+ AI                    │
+ VMs                   │ Public link                     [□ off]
+                       │ Chat in the Hub. Add a link
+                       │ later under Link and keys.
                        │
                        │
+                       │ Model
+                       │ Hoody Free  ·  Included                                                               [Change]
+Account                │
+ Plans & Billing       │ ▾ More options
+ Referrals             │   Instructions
+ Keys and tokens       │   │
+ API                   │
+ Notifications      26 │
+ Account               │   For example, ask for short replies.
                        │
-                       │ ▾ More options  Instructions for how it works and talks.
+ + Rent servers        │   Edit later in Settings with guardrails and allowed computers.
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                          [Cancel]  Create Bot
+hub.example.test       │                                                                          [Cancel]  Create Bot
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

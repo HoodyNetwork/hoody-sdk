@@ -15,13 +15,14 @@ import s from './SentMessage.module.css';
 
 /** Who wrote what follows: "You" at the end edge, the Agent (as the host names it) at the start edge, the time quiet. The time is
  *  when the message was sent for "You" and when the answer was finished for the Agent; its title says which. */
-export function Author({ who, name, at }: { who: 'you' | 'agent'; name?: string; at?: number }) {
+export function Author({ who, name, at, fallbackTime }: { fallbackTime?: string; who: 'you' | 'agent'; name?: string; at?: number }) {
   const t = useStrings(strings);
   const d = at !== undefined && at > 0 ? new Date(at) : null;
   return (
     <p className={cx(s.author, who === 'you' && s.authorYou)} data-author={who}>
-      {who === 'agent' && <Icon name="sparkle" size="sm" className={s.authorMark} />}
+      {who === 'agent' && <Icon name="hoody-ai" className={s.authorMark} />}
       <span className={s.authorName}>{who === 'you' ? t('sent.you') : name || t('sent.agent')}</span>
+      {!d && fallbackTime && <span data-visit-time="">{fallbackTime}</span>}
       {d && Number.isFinite(d.getTime()) && (
         <time className={s.authorTime} dateTime={d.toISOString()} title={t(who === 'you' ? 'sent.atSent' : 'sent.atAnswered', { when: formatDateTime(d) })}>{formatTime(d)}</time>
       )}

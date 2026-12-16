@@ -6,7 +6,7 @@
 // - The console line is sent once. A line whose answer is not known is held (one per VM, apart from the VM's power
 //   changes): Check again reads the console, Stop tracking frees it; the page never sends it again on its own.
 import { isFramed, useChangesVersion } from '@core';
-import { AnatomySection, CodeBlock, HeldBand, Outcome, SegmentedControl, TextField, useSearchParam, useStrings, type SectionState } from '@kit';
+import { AnatomySection, CodeBlock, HeldBand, Outcome, SegmentedControl, SubSection, TextField, useSearchParam, useStrings, type SectionState } from '@kit';
 import { useMemo, useState } from 'react';
 import { useHost } from '../data';
 import type { VmReady } from '../logic';
@@ -15,6 +15,7 @@ import { CONSOLE_WRITE_MAX_BYTES } from '../routes';
 import strings from '../strings.en.json';
 import { isVmUnsure, useVmUnsure } from './unsure';
 
+/** The Logs tab of one VM: log source switcher, bounded plain-text tail and console line input. */
 export function Logs({ vm }: { vm: VmReady }) {
   const t = useStrings(strings);
   const host = useHost();
@@ -46,14 +47,15 @@ export function Logs({ vm }: { vm: VmReady }) {
     }
   };
 
-  // The read: the first one, a failed one, or the log (none yet is a note on a ready section).
+  // The read: the first one, a failed one, or the log (none yet shows an empty state in the log area).
   const state: SectionState = log.loading
     ? { kind: 'loading', rows: 6 }
     : log.failed
       ? { kind: 'failed', error: log.error, onRetry: log.refresh, busy: log.fetching }
       : { kind: 'ready' };
   const shown = log.log;
-  const note = log.none ? t('logs.none') : shown && shown.lines.length === 0 ? t('logs.empty') : shown?.cut ? t('logs.cut', { count: LOG_TAIL }) : undefined;
+  const emptyLog = log.none || (shown !== undefined && shown.lines.length === 0);
+  const note = shown?.cut ? t('logs.cut', { count: LOG_TAIL }) : undefined;
   const items = useMemo(() => sources.map((s) => ({ id: s, label: t(`logs.src.${s}`) })), [sources.join(','), t]); // eslint-disable-line react-hooks/exhaustive-deps
   const reason = line.outcome === 'pending' ? lineHeldReason(line.error) : null;
 
@@ -84,7 +86,7 @@ export function Logs({ vm }: { vm: VmReady }) {
         ) : null
       }
     >
-      <SegmentedControl label={t('logs.source')} param="log" value={source} items={items} />
+      <SegmentedControl variant="underline" fit="content" label={t('logs.source')} param="log" value={source} items={items} />
       {shown && shown.lines.length > 0 ? (
         <CodeBlock
           label={t('logs.label', { source: t(`logs.src.${source}`), vm: vm.name })}
@@ -92,6 +94,11 @@ export function Logs({ vm }: { vm: VmReady }) {
           wrap
           maxHeight="md"
           lang="plain" // reason: text the VM wrote, shown as plain text; colouring could make it read as something else
+        />
+      ) : emptyLog ? (
+        <SubSection
+          title={t(`logs.src.${source}`)}
+          state={{ kind: 'notHere', icon: 'logs', title: t(log.none ? 'logs.none.title' : 'logs.empty'), body: log.none ? t('logs.none') : '' }}
         />
       ) : null}
       {source === 'console' ? (
@@ -104,7 +111,7 @@ export function Logs({ vm }: { vm: VmReady }) {
           errorMessage={problem === 'tooLong' ? t('logs.send.tooLong', { max: CONSOLE_WRITE_MAX_BYTES, n: lineBytes(text) }) : undefined}
           isDisabled={block === 'framed' || block === 'noInput'}
           onKeyDown={(e) => { if (e.key === 'Enter') void send(); }}
-          action={{ id: 'logs-send', label: t('logs.send.go'), onPress: () => void send(), busy: line.running, ...(why ? { disabledReason: why } : {}) }}
+          action={text.trim() !== '' ? { id: 'logs-send', label: t('logs.send.go'), onPress: () => void send(), busy: line.running, ...(why ? { disabledReason: why } : {}) } : undefined}
         />
       ) : null}
     </AnatomySection>

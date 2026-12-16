@@ -1,0 +1,24 @@
+ Add a record                                                         [× Close]
+ DNS record for ada.dev.
+ ──────────────────────────────────────────────────────────────────────────────
+ Type
+ ┃ A: an IPv4 address ▾
+
+ Name
+ │ @
+ Empty or @ is ada.dev, www is www.ada.dev
+
+ IPv4 address
+ │ ____________________________________________________________________________
+ For example 192.0.2.10
+
+ Cache time (TTL)
+ │ 1 hour (default) ▾
+
+
+
+
+
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Fill in the record.                                     [Cancel]   Add record

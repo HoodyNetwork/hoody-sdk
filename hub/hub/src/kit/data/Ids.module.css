@@ -296,7 +296,7 @@ button.codeCopy {
   font-size: var(--fs-sm);
 }
 
-/* CodeBlock with steps: captioned boxed lines of --codeline-h, each with its copy cell always shown, Copy all. */
+/* Captioned commands share a surface and keep a copy button per line. */
 .steps {
   background: var(--hx-fill);
 }
@@ -313,17 +313,41 @@ button.codeCopy {
 .stepsTitle {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-overflow: ellipsis;
-  text-transform: var(--case-caps);
-  white-space: nowrap;
+  color: var(--hx-ink);
+  font: var(--t-group);
+  overflow-wrap: anywhere;
 }
 
 .copyAll {
   margin-inline-start: auto;
+}
+
+.withHeader {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.withHeader .pre { tab-size: 2; }
+
+/* Keep short options together. A long value still breaks inside its own line. */
+.wrap .sh_flag {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 600px) {
+  .phoneWrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .phoneWrap .sh_flag {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
 }
 
 .stepList {
@@ -331,7 +355,8 @@ button.codeCopy {
   flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding: var(--sp-3) var(--sp-1) var(--sp-3) var(--sp-3);
+  padding-block: var(--sp-3);
+  padding-inline: var(--sp-3) var(--sp-1);
   list-style: none;
 }
 
@@ -347,21 +372,18 @@ button.codeCopy {
   line-height: var(--lh-box-small);
 }
 
-/* A step line is a box (white in light) with its copy button attached at the right end as a cell, so each copy
-   button sits beside the line it copies. One line of code is --codeline-h tall; a wrapped line grows. */
+/* The copy target sits beside the command, including on wrapped lines. */
 .stepLine {
   display: flex;
   align-items: stretch;
   min-block-size: var(--codeline-h);
-  border: var(--bw) solid var(--hx-codeline-line);
-  background: var(--hx-codeline-bg);
 }
 
 .stepCode {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
-  padding: calc((var(--codeline-h) - 2 * var(--bw) - var(--lh-box-body)) / 2) var(--sp-3);
+  padding-block: calc((var(--codeline-h) - var(--lh-box-body)) / 2);
   scrollbar-color: var(--hx-faint) transparent;
   color: var(--hx-ink);
   font-family: var(--font-mono);
@@ -380,7 +402,6 @@ button.codeCopy {
   inline-size: var(--codeline-copy-w);
   block-size: auto;
   min-block-size: calc(var(--codeline-h) - 2 * var(--bw));
-  border-inline-start: var(--bw) solid var(--hx-codeline-line);
 }
 
 /* A coarse pointer keeps the copy cell at --touch-min both ways; the line grows to it. */
@@ -397,7 +418,7 @@ button.codeCopy {
    each state, in either file order. */
 .stepLine > button.copyCell.lineCopy,
 .codeInline > button.copyCell.codeInlineCopy {
-  --plate: var(--hx-codeline-copy-bg);
+  --plate: transparent;
 }
 
 .stepLine > button.copyCell.lineCopy[data-hovered],
@@ -418,43 +439,46 @@ button.codeCopy {
 }
 
 .stepLine > button.copyCell.lineCopy[aria-disabled='true'][data-hovered] {
-  --plate: var(--hx-codeline-copy-bg);
+  --plate: transparent;
 }
 
-/* A missing fact inside a command, never copied: a neutral chip (hairline on the raised surface);
-   the accent stays for act-here / needs-you. */
+/* Delimit an unresolved value without changing the text of the surrounding command. */
 .placeholder {
-  display: inline-block;
-  padding-inline: var(--sp-half);
-  border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-1);
-  background: var(--hx-raised);
-  color: var(--hx-ink);
-  font-family: var(--font-mono);
-  line-height: 18px;
+  color: var(--hx-code-purple);
+  font-style: italic;
 }
 
-/* CodeLine: a step line inline in a sentence, at the icon hit height, with its copy cell. A long value ends in an
-   ellipsis (whole in its title); a coarse pointer gets a --touch-min copy cell and the line grows to it. */
+.placeholder::before { content: "<"; }
+.placeholder::after { content: ">"; }
+
+.copyHint {
+  margin-inline-start: auto;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* Inline code wraps inside its sentence and leaves room for the full touch target. */
 .codeInline {
   display: inline-flex;
   align-items: stretch;
   max-width: 100%;
   min-block-size: var(--icon-hit);
-  border: var(--bw) solid var(--hx-codeline-line);
-  background: var(--hx-codeline-bg);
   vertical-align: middle;
 }
 
 .codeInlineText {
   min-width: 0;
-  overflow: hidden;
   align-self: center;
-  padding-inline: var(--sp-2);
   color: var(--hx-ink);
   font: var(--t-mono);
-  text-overflow: ellipsis;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.codeInline > .codeInlineText {
+  padding-inline: var(--sp-2);
 }
 
 .codeInline > button.codeInlineCopy {
@@ -462,7 +486,6 @@ button.codeCopy {
   inline-size: var(--icon-hit);
   block-size: auto;
   min-block-size: calc(var(--icon-hit) - 2 * var(--bw));
-  border-inline-start: var(--bw) solid var(--hx-codeline-line);
 }
 
 @media (pointer: coarse) {

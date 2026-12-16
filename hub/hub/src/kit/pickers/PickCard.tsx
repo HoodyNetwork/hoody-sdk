@@ -48,6 +48,7 @@ export interface PickCardProps {
   /** The standalone card's button, so a page can return focus to it (a drawer opened from the card). Unused in a
    * CardGrid: the grid row holds the focus. */
   ref?: Ref<HTMLButtonElement>;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -62,6 +63,7 @@ function refusal(title: string, inner: Element) {
   return new Error(`hub PickCard: "${title}" holds a <${inner.tagName.toLowerCase()}> you can press or focus; a card is one press`);
 }
 
+/** Offer one selectable option with a description. */
 export function PickCard({ title, mark, end, endIcon, line, note, meta, metaParts, here, isSelected, isDisabled, disabledReason, onPress, ref, className }: PickCardProps) {
   const row = useContext(PickCardRow);
   // line, note and meta are text; mark and end are nodes (a Monogram, a StatusPill), so in development a card that

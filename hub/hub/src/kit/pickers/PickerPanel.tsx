@@ -25,13 +25,15 @@
 //     It stays at the bottom while the list scrolls. Escape and focus return are the host's (popover, drawer).
 //   - Errors: `status.error` shows a compact ErrorState with `status.onRetry`, the rejection's mapped words and its
 //     Details; `status.details` is extra content under it. Already loaded rows stay visible under the error.
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { memo, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memoGroups, sameListProps } from '../listMemo';
 import { TextButton } from '../controls/Link';
 import { Icon } from '../icons';
 import { SearchField } from '../forms/fields';
 import { useFieldLock } from '../forms/lock';
 import { useContainerNarrow } from '../media';
 import { cx } from '../controls/Button';
+import { CountryFlag } from '../controls/CountryFlag';
 import { useInnerWheel } from '../overlays/innerWheel';
 import { type FooterAction, type FooterActions, MenuFooter } from '../overlays/MenuFooter';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
@@ -53,14 +55,19 @@ export interface PickerPanelProps {
   showLabel?: boolean;
   /** Text about the whole list (a Band given the panel as its `attach` sets it); it describes the list. */
   'aria-describedby'?: string;
+  /** Entries in display order. */
   items: readonly PickerItem[] | undefined;
+  /** Allow one selection or several. */
   mode: 'single' | 'multi';
+  /** Selected item identifiers in selection order. */
   value: readonly string[];
+  /** Receive the next value after a user edit. */
   onChange: (ids: string[]) => void;
   /** Multi: the fewest picks allowed (1 for "at least one realm"). */
   minPicked?: number;
   /** Always show the search box, or never (false); by default above SEARCH_ABOVE rows. */
   searchable?: boolean;
+  /** Accessible name of the search field. */
   searchLabel?: string;
   /** The sentence for an empty list. */
   emptyText?: string;
@@ -71,6 +78,7 @@ export interface PickerPanelProps {
   collapsible?: readonly string[];
   /** Keep the caller's order of groups and rows: picked rows and their group are not moved first. */
   keepOrder?: boolean;
+  /** Current availability of the choices. */
   status?: { error?: unknown; onRetry?: () => void; title?: string; details?: ReactNode };
   /** Multi mode: replaces the "n selected" line. */
   summary?: (count: number) => string;
@@ -78,6 +86,7 @@ export interface PickerPanelProps {
   onConfirm?: () => void;
   /** At most two actions kept at the bottom, the primary first, after the list and the create slot. */
   footer?: FooterActions<FooterAction>;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** A long list keeps its height: past this many rows the rows scroll inside the panel (about this many shown, the next
    *  one peeking), while the search box, the "n selected" line, the create slot and the footer stay put. Off by
@@ -87,6 +96,7 @@ export interface PickerPanelProps {
   onQuery?: (query: string) => void;
   /** Replaces the search tally ("3 of 12 shown") while a search is typed, for a caller whose rows change with the search. */
   searchTally?: (shown: number) => string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -111,7 +121,96 @@ const usable = (el: HTMLElement) =>
   !(el instanceof HTMLInputElement && el.type === 'hidden') &&
   !(el.hasAttribute('tabindex') && Number(el.getAttribute('tabindex')) < 0);
 
-export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, summary, onConfirm, footer, isDisabled: disabledProp, maxRows, onQuery, searchTally, className }: PickerPanelProps) {
+interface PickerRowProps {
+  i: PickerItem;
+  mode: PickerPanelProps['mode'];
+  id: string;
+  on: boolean;
+  isDisabled: boolean;
+  hintId: string | undefined;
+  tabIndex: number;
+  rows: RefObject<Map<string, HTMLElement>>;
+  heldEl: RefObject<HTMLElement | null>;
+  heldRow: RefObject<string | null>;
+  setActive: (key: string) => void;
+  events: RefObject<{ press: (item: PickerItem) => void; onRowKey: (e: KeyboardEvent, stop: Stop) => void }>;
+}
+
+// A change to another row or to the panel's handlers leaves this row and its DOM ref intact.
+const PickerRow = memo(function PickerRow({ i, mode, id, on, isDisabled, hintId, tabIndex, rows, heldEl, heldRow, setActive, events }: PickerRowProps) {
+  const off = itemOff(i) || isDisabled;
+  const sub = off && i.disabledReason ? i.disabledReason : i.description;
+  return (
+    <div
+      ref={(el) => {
+        if (el) rows.current.set(i.id, el);
+        else rows.current.delete(i.id);
+      }}
+      id={`${id}-${i.id}`}
+      role={mode === 'multi' ? 'checkbox' : 'radio'}
+      aria-checked={on}
+      aria-disabled={off || undefined}
+      // The look reads these presence flags: a CSS module selector holds no attribute value (kitpure).
+      data-checked={on || undefined}
+      data-off={off || undefined}
+      aria-describedby={hintId}
+      tabIndex={tabIndex}
+      className={s.row}
+      onClick={() => { setActive(i.id); events.current.press(i); }}
+      onFocus={(e) => { if (!isDisabled) { setActive(i.id); heldRow.current = i.id; heldEl.current = e.currentTarget; } }}
+      onBlur={(e) => { if (e.currentTarget.isConnected && !e.currentTarget.contains(e.relatedTarget)) { heldRow.current = null; heldEl.current = null; } }}
+      onKeyDown={(e) => events.current.onRowKey(e, { key: i.id, item: i })}
+    >
+      {mode === 'multi' ? (
+        <span className={s.box} aria-hidden="true">{on ? <Icon name="check" size="sm" /> : null}</span>
+      ) : (
+        <span className={s.dot} aria-hidden="true">{on && <Icon name="check" size="sm" />}</span>
+      )}
+      <span className={cx(s.text, (i.note !== undefined || i.aside !== undefined || !!i.figures?.length) && s.line)}>
+        <span className={s.label}>
+          {i.lead ?? (i.icon && <Icon name={i.icon} size="sm" />)}
+          {i.flag !== undefined ? <CountryFlag code={i.flag}>{i.label}</CountryFlag> : i.label}
+        </span>
+        {/* Spaces keep the line's words apart in the row's text (its name); a flex box draws none. */}
+        {i.note && <>{' '}<span className={s.note}>{i.note}</span></>}
+        {i.aside !== undefined && <>{' '}<span className={s.aside}>{i.aside}</span></>}
+        {i.figures && i.figures.length > 0 && (
+          <>
+            {' '}
+            <span className={s.figures}>
+              {i.figures.map((value, column) => <span key={column}>{column > 0 && ' '}{value}</span>)}
+            </span>
+          </>
+        )}
+        {sub && <span className={s.desc}>{sub}</span>}
+        {i.facts && <span className={s.facts}>{i.facts}</span>}
+      </span>
+    </div>
+  );
+});
+
+type PickerRowsProps = Omit<PickerRowProps, 'i' | 'on' | 'hintId' | 'tabIndex'> & {
+  items: readonly PickerItem[];
+  picked: ReadonlySet<string>;
+  tabKey: string | undefined;
+  blockedKey: string | null;
+};
+
+// A replacement in one group leaves the other groups' row elements untouched.
+const PickerRows = memo(function PickerRows({ items, picked, tabKey, blockedKey, ...shared }: PickerRowsProps) {
+  return items.map(i => (
+    <PickerRow
+      key={i.id} i={i} {...shared} on={picked.has(i.id)}
+      tabIndex={tabKey === i.id ? 0 : -1}
+      hintId={blockedKey === i.id ? shared.id + '-hint' : undefined}
+    />
+  ));
+});
+
+/** Choose one or more rows, keeping the initial picks and keyboard order stable. */
+export const PickerPanel = memo(PickerPanelView, sameListProps) as typeof PickerPanelView;
+
+function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, summary, onConfirm, footer, isDisabled: disabledProp, maxRows, onQuery, searchTally, className }: PickerPanelProps) {
   const t = useStrings(strings);
   const id = useId();
   const hintId = `${id}-hint`;
@@ -150,12 +249,18 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
   const loading = items === undefined && !failed;
   const total = items?.length ?? 0;
   const hasSearch = items !== undefined && (searchable ?? total > SEARCH_ABOVE);
-  const groups = items ? arrange(filterItems(items, hasSearch ? query : ''), keepOrder ? NONE : (first ?? NONE)) : [];
-  const shown = groups.flatMap((g) => g.rows);
+  const filter = hasSearch ? query : '';
+  const group = useMemo(() => memoGroups<PickerItem>(
+    (rows) => arrange(rows, keepOrder ? NONE : (first ?? NONE)),
+    (a, b) => a.id === b.id && a.group === b.group && a.groupLabel === b.groupLabel,
+  ), [first, keepOrder]);
+  const groups = useMemo(() => items ? group(filter ? filterItems(items, filter) : items) : [], [items, filter, group]);
+  const pickedIds = useMemo(() => new Set(value), [value]);
+  const shown = groups.reduce((count, g) => count + g.rows.length, 0);
   // maxRows: the list is capped once it holds more rows than that. Its height is measured from the rows themselves
   // (the maxRows-th row's bottom plus half the next, so a row peeks and says the list goes on); until laid out (or
   // where nothing is laid out) CSS caps it at maxRows control heights.
-  const capped = typeof maxRows === 'number' && maxRows > 0 && shown.length > maxRows;
+  const capped = typeof maxRows === 'number' && maxRows > 0 && shown > maxRows;
   const listRef = useRef<HTMLDivElement>(null);
   const [capPx, setCapPx] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -176,7 +281,7 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
-    let width = -1;
+    let width = el.clientWidth;
     const ro = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
@@ -184,7 +289,7 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [capped, maxRows, shown.length]);
+  }, [capped, maxRows, shown]);
   // A capped list takes the wheel while the pointer is on it, also mid-run of the drawer's or page's scroll.
   useInnerWheel(listRef, capped);
   const capStyle = { '--pp-rows': maxRows, ...(capPx !== null ? { maxBlockSize: `${capPx}px` } : {}) } as CSSProperties;
@@ -195,8 +300,7 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
     // A row that cannot be picked is still a stop: its reason is read there. A disabled panel has no stops.
     return [...head, ...(open && !isDisabled ? g.rows.map((i) => ({ key: i.id, item: i })) : [])];
   });
-  const tab = stops.find((x) => x.key === active) ?? stops.find((x) => x.item && value.includes(x.item.id)) ?? stops[0];
-  const picked = (i: PickerItem) => value.includes(i.id);
+  const tab = stops.find((x) => x.key === active) ?? stops.find((x) => x.item && pickedIds.has(x.item.id)) ?? stops[0];
   const changeQuery = (q: string) => {
     setQuery(q);
     setSearchFolded(new Set());
@@ -297,6 +401,10 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
     }
   };
 
+  // Rows read the latest committed callbacks, including a replacement onChange and the new keyboard order.
+  const events = useRef({ press, onRowKey });
+  useLayoutEffect(() => { events.current = { press, onRowKey }; });
+
   const slot = renderCreate && !loading ? (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- reason: ArrowUp from the slot's first control returns to the list
     <div
@@ -315,7 +423,7 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
 
   const count = mode === 'multi' ? (summary ? summary(value.length) : t('pp.selected', { count: value.length })) : null;
   const hint = minPicked > 0 && mode === 'multi' && (blocked || value.length < minPicked) ? t('pp.minPicked', { count: minPicked }) : null;
-  const live = [count, hasSearch && query.trim() !== '' ? (searchTally ? searchTally(shown.length) : t('pp.shown', { shown: shown.length, total })) : null].filter(Boolean).join(' · ');
+  const live = [count, hasSearch && query.trim() !== '' ? (searchTally ? searchTally(shown) : t('pp.shown', { shown: shown, total })) : null].filter(Boolean).join(' · ');
 
   return (
     <div ref={root} className={cx(s.panel, narrow && s.narrow, className)} data-narrow={narrow ? '' : undefined}>
@@ -357,75 +465,37 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
         </div>
       )}
       {items !== undefined && items.length === 0 && !failed && <EmptyState size="compact" icon="search" title={emptyText ?? t('pp.empty')} />}
-      {items !== undefined && items.length > 0 && shown.length === 0 && (
+      {items !== undefined && items.length > 0 && shown === 0 && (
         <p className={s.summary}>
           {t('pp.noMatch', { q: query.trim() })}{' '}
           <TextButton onPress={() => changeQuery('')}>{t('pp.clear')}</TextButton>
         </p>
       )}
-      {shown.length > 0 && (
+      {shown > 0 && (
         <div
           ref={listRef}
           role={mode === 'multi' ? 'group' : 'radiogroup'}
           aria-label={showLabel ? undefined : label}
           aria-labelledby={showLabel ? labelId : undefined}
           aria-describedby={describedBy}
-          className={cx(s.list, capped && s.capped)}
+          className={cx(s.list, capped && s.capped, mode === 'single' && s.single)}
           style={capped ? capStyle : undefined}
           data-capped={capped ? '' : undefined}
         >
-          {groups.map((g) => {
-            const body = g.rows.map((i) => {
-              const on = picked(i);
-              const off = itemOff(i) || isDisabled;
-              const sub = off && i.disabledReason ? i.disabledReason : i.description;
-              return (
-                <div
-                  key={i.id}
-                  ref={(el) => {
-                    if (el) rows.current.set(i.id, el);
-                    else rows.current.delete(i.id);
-                  }}
-                  id={`${id}-${i.id}`}
-                  role={mode === 'multi' ? 'checkbox' : 'radio'}
-                  aria-checked={on}
-                  aria-disabled={off || undefined}
-                  // The look reads these presence flags: a CSS module selector holds no attribute value (kitpure).
-                  data-checked={on || undefined}
-                  data-off={off || undefined}
-                  aria-describedby={hint && blocked && active === i.id ? hintId : undefined}
-                  tabIndex={!isDisabled && tab?.key === i.id ? 0 : -1}
-                  className={s.row}
-                  onClick={() => { setActive(i.id); press(i); }}
-                  onFocus={(e) => { if (!isDisabled) { setActive(i.id); heldRow.current = i.id; heldEl.current = e.currentTarget; } }}
-                  onBlur={(e) => { if (e.currentTarget.isConnected && !e.currentTarget.contains(e.relatedTarget)) { heldRow.current = null; heldEl.current = null; } }}
-                  onKeyDown={(e) => onRowKey(e, { key: i.id, item: i })}
-                >
-                  {mode === 'multi' ? (
-                    <span className={s.box} aria-hidden="true">{on ? <Icon name="check" size="sm" /> : null}</span>
-                  ) : (
-                    <span className={s.dot} aria-hidden="true" />
-                  )}
-                  <span className={cx(s.text, (i.note !== undefined || i.aside !== undefined) && s.line)}>
-                    <span className={s.label}>
-                      {i.lead ?? (i.icon && <Icon name={i.icon} size="sm" />)}
-                      {i.label}
-                    </span>
-                    {/* Spaces keep the line's words apart in the row's text (its name); a flex box draws none. */}
-                    {i.note && <>{' '}<span className={s.note}>{i.note}</span></>}
-                    {i.aside !== undefined && <>{' '}<span className={s.aside}>{i.aside}</span></>}
-                    {sub && <span className={s.desc}>{sub}</span>}
-                    {i.facts && <span className={s.facts}>{i.facts}</span>}
-                  </span>
-                </div>
-              );
-            });
+          {groups.map((g, index) => {
+            const body = foldable(g.title) && isFolded(g.title) ? null : (
+              <PickerRows
+                items={g.rows} id={id} mode={mode} picked={pickedIds} isDisabled={isDisabled}
+                tabKey={isDisabled ? undefined : tab?.key} blockedKey={hint && blocked ? active : null}
+                rows={rows} heldEl={heldEl} heldRow={heldRow} setActive={setActive} events={events}
+              />
+            );
             if (g.title === null) return <div key="none" className={s.group}>{body}</div>;
             if (foldable(g.title)) {
               const title = g.title;
               const key = foldKey(title);
               const open = !isFolded(title);
-              const bodyId = `${id}-fold-${groups.indexOf(g)}`;
+              const bodyId = `${id}-fold-${index}`;
               return (
                 <div key={`g:${title}`} role="group" aria-label={g.label ?? title} className={s.group}>
                   <button
@@ -448,7 +518,7 @@ export function PickerPanel({ label, showLabel, 'aria-describedby': describedBy,
                     {t('pp.groupCount', { title: g.label ?? title, n: g.rows.length })}
                   </button>
                   <div id={bodyId} className={s.group} hidden={!open}>
-                    {open ? body : null}
+                    {body}
                   </div>
                 </div>
               );

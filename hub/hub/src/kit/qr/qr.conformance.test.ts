@@ -184,6 +184,8 @@ export function qrKeyProblems(fileName: string, src: string): string[] {
 const SHOWN_UNKEYED = new Set([
   // The kit gallery's public and Bot sample rows.
   'kit/gallery/kit2.tsx',
+  // MainLink shares a public referral URL. It confers no account access.
+  'pages/referrals/parts/LinkCard.tsx',
   // A Bot's public address (its chat page, in the address's How to use it drawer): anyone may open it by design; its key
   // is shown by KeyShare, which wears the badge.
   'pages/bots/parts/LinkDoor.tsx',

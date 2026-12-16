@@ -62,7 +62,7 @@ export interface CliClientDeps {
   readonly wire: (req: WireRequest) => Promise<Response>;
 }
 
-type CallOpts = ClientCallControls & { base?: string; ifMatch?: string; ifNoneMatch?: '*'; onEtag?: (etag: string | null) => void; timeoutMs?: number };
+type CallOpts = ClientCallControls & { base?: string; ifMatch?: string; ifNoneMatch?: '*'; idempotencyKey?: string; onEtag?: (etag: string | null) => void; timeoutMs?: number };
 
 const notSent = (stale: boolean): Record<string, unknown> => (stale ? { status: 0, notSent: true, stale: true } : { status: 0, notSent: true });
 const superseded = (): Record<string, unknown> => ({ status: 401, superseded: true, notSent: true });
@@ -89,6 +89,7 @@ function refusalOf(status: number, text: string, headers: Headers): Record<strin
   return out;
 }
 
+/** Adapts the command-line client for use by the terminal Hub. */
 export function cliHoodyClient(d: CliClientDeps): HoodyClient {
   const origin = /^https?:\/\/[^/?#@]+$/.test(d.apiOrigin) ? d.apiOrigin : null;
 
@@ -129,6 +130,7 @@ export function cliHoodyClient(d: CliClientDeps): HoodyClient {
       if (bytes) headers['content-type'] = 'application/json';
       if (o.ifMatch !== undefined) headers['if-match'] = o.ifMatch;
       if (o.ifNoneMatch === '*') headers['if-none-match'] = '*';
+      if (o.idempotencyKey !== undefined) headers['idempotency-key'] = o.idempotencyKey;
       const signal = o.timeoutMs !== undefined ? AbortSignal.any([o.signal, AbortSignal.timeout(o.timeoutMs)]) : o.signal;
       // The last checks, then the attempt: nothing may run between beforeWire and the send.
       if (d.currentSid() !== o.session.sid) throw superseded();

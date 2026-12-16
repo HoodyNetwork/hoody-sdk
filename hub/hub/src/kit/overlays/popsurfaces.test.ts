@@ -235,7 +235,7 @@ describe('group labels: one shape', () => {
         if (sel !== `.${cls}` && new RegExp(`\\.${cls}\\b`).test(sel)) expect(m[2] ?? '', `${f} ${sel}`).not.toMatch(/padding/);
       }
   });
-  const SHAPE = ['color', 'font', 'letter-spacing', 'text-transform', 'padding'];
+  const SHAPE = ['color', 'font', 'letter-spacing', 'text-transform', 'padding', 'background'];
   const labels: Array<[string, string]> = [
     ['forms/more.module.css', '.sectionHead'],
     ['pickers/PickerPanel.module.css', '.groupTitle'],
@@ -244,6 +244,6 @@ describe('group labels: one shape', () => {
   it('Select sections, PickerPanel groups and table menu heads declare the same label', () => {
     const shapes = labels.map(([f, sel]) => SHAPE.map((p) => rule(f, sel)?.get(p)));
     for (const s of shapes) expect(s).toEqual(shapes[0]);
-    expect(shapes[0]).toEqual(['var(--hx-muted)', 'var(--t-label)', 'var(--tracking-caps)', 'var(--case-caps)', 'var(--sp-2) var(--pop-row-x) var(--sp-1)']);
+    expect(shapes[0]).toEqual(['var(--hx-ink)', 'var(--t-group)', undefined, undefined, 'var(--sp-2) var(--pop-row-x) var(--sp-1)', 'var(--hx-table-head-bg)']);
   });
 });

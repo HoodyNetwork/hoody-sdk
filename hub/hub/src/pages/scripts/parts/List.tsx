@@ -1,23 +1,24 @@
 // The scripts table: one row per script across every ready computer. Search, filters, grouping by computer
-// (only when more than one computer shows), a ⋯ menu per row, and the computers that could not be read
-// listed above with the way to fix each.
-import { hubLocale, Button, ComputerMark, DataTable, EmptyState, GroupNotes, Icon, IconButton, InlineActions, Link, StatusPill, Tag, createColumnHelper, useDataView, usePageLink, useStrings, type DataView, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
+// (only when more than one computer shows), a frameless ⋯ menu per row, and each unreadable computer's note
+// folded into its own group header.
+import { Button, ComputerMark, DataTable, EmptyState, GroupNotes, Icon, InfoTip, InlineActions, RowNote, StatusPill, Tag, createColumnHelper, useDataView, useStrings, type DataView, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
 import { useMemo, type ReactNode } from 'react';
 import { TEMPLATES, writable } from '../logic';
 import { cronOf, schedText } from './schedWords';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem } from '../types';
-import { links as computersLinks } from '../../computers/links';
 import s from './parts.module.css';
 
 const col = createColumnHelper<ScriptItem>();
+/** Status tones shared by the list and script detail. */
 export const TONE: Record<NonNullable<ScriptItem['status']>, Tone> = { failing: 'danger', working: 'ok', off: 'neutral' };
 
+/** Show a script’s latest status with its tone and label. */
 export function StatusChip({ status }: { status: ScriptItem['status'] }) {
   const t = useStrings(strings);
   if (!status) return <span className={s.faint}>—</span>;
   return (
-    <StatusPill tone={TONE[status]} dot>
+    <StatusPill tone={TONE[status]} dot columnLabels={[t('status.working'), t('status.failing'), t('status.off')]}>
       {t(`status.${status}`)}
     </StatusPill>
   );
@@ -29,67 +30,87 @@ export type RowVerb = 'open' | 'test' | 'delete' | 'toggle' | 'run' | 'ai';
 export function useScriptsView(items: ScriptItem[] | undefined, computers: CompScripts[], loading: boolean, error: unknown) {
   const t = useStrings(strings);
   const ready = computers.filter((c) => c.state === 'on' && !c.err);
-  // Read once for the computer cell, which is a kit Link written straight into the cell (a page-local wrapper there would
-  // render a name the slot check cannot read), or the plain name when Computers does not resolve.
-  const computersLink = usePageLink('computers');
-  const multi = ready.length > 1;
 
   const columns = useMemo(
     () => [
       col.accessor('name', {
         header: t('col.name'),
-        meta: { pinned: true, list: 'primary' },
+        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, minWidth: 220 },
         cell: (c) => (
-          <span className={s.nameCell}>
-            <span className={s.nameMain}>{c.getValue()}</span>
-            {c.row.original.managed ? <Tag>{t('tag.idea')}</Tag> : null}
-            {c.row.original.group === 'old' ? <Tag>{t('tag.readOnly')}</Tag> : null}
+          <span className={s.tool}>
+            <Icon
+              name={c.row.original.schedule ? 'schedules' : c.row.original.keyed ? 'key' : 'scripts'}
+              size="sm"
+              tone="muted"
+            />
+            <span className={s.toolText}>
+              <span className={s.nameCell}>
+                <bdi><strong>{c.getValue()}</strong></bdi>
+                {c.row.original.managed ? <Tag>{t('tag.idea')}</Tag> : null}
+                {c.row.original.group === 'old' ? <Tag>{t('tag.readOnly')}</Tag> : null}
+              </span>
+              {c.row.original.description && <RowNote>{c.row.original.description}</RowNote>}
+            </span>
           </span>
         ),
       }),
-      col.accessor((r) => r.status ?? 'none', { id: 'status', header: t('col.status'), meta: { width: '116px', priority: 1, list: 'status' }, cell: (c) => <StatusChip status={c.row.original.status} /> }),
-      col.accessor('pattern', { header: t('col.address'), meta: { width: '200px', priority: 1 }, cell: (c) => (c.row.original.served ? <span className={s.mono} title={c.row.original.routeTip}>{c.getValue()}</span> : <span className={s.faint} title={c.row.original.routeTip}>{t('route.notServed')}</span>) }),
+      col.accessor((r) => r.status ?? 'none', { id: 'status', header: t('col.status'), meta: { width: '154px', priority: 1, list: 'status', wraps: true, listWraps: true },
+        cell: ({ row: { original: item } }) => (
+          <span className={s.toolText}>
+            <StatusChip status={item.status} />
+            {item.lastRun && <RowNote><bdi className={item.lastRun === 'failed' ? s.failedN : undefined}>{t(`lastRun.${item.lastRun}`)}</bdi></RowNote>}
+          </span>
+        ) }),
+      col.accessor('pattern', {
+        header: t('col.address'),
+        meta: { width: '166px', priority: 1, wraps: true },
+        // The tip says which file is behind the pattern and what `:id` or `*` stand for, or why the file is not served.
+        cell: (c) =>
+          c.row.original.served ? (
+            <InfoTip text={c.row.original.routeTip} subject={c.getValue()}>
+              <span className={s.mono}>{c.getValue()}</span>
+            </InfoTip>
+          ) : (
+            <InfoTip text={c.row.original.routeTip} subject={t('route.notServed')}>
+              <span className={s.faint}>{t('route.notServed')}</span>
+            </InfoTip>
+          ),
+      }),
       col.accessor('calls', {
         header: t('col.calls'),
-        meta: { align: 'end', width: '140px', priority: 2 },
+        meta: { align: 'end', width: '176px', priority: 2 },
         cell: (c) => {
           const v = c.getValue();
           if (v === null) return <span className={s.faint}>—</span>;
           const f = c.row.original.failed ?? 0;
           return (
-            <span title={t('calls.title', { calls: v, failed: f })}>
-              {v.toLocaleString(hubLocale())}
+            <span>
+              {t('calls.today', { count: v })}
               {f > 0 ? <span className={s.failedN}> · {t('calls.failedN', { count: f })}</span> : null}
             </span>
           );
         },
       }),
-      col.accessor((r) => (r.keyed ? 'key' : 'open'), { id: 'access', header: t('col.access'), meta: { width: '120px', priority: 3 }, cell: (c) => t(c.row.original.keyed ? 'access.key' : 'access.open') }),
+      col.accessor((r) => (r.keyed ? 'key' : 'open'), { id: 'access', header: t('col.access'), meta: { width: '92px', priority: 3 }, cell: (c) => t(c.row.original.keyed ? 'access.key' : 'access.open') }),
       col.accessor((r) => r.schedule ?? '', {
         id: 'runs',
         header: t('col.runs'),
-        meta: { width: '176px', priority: 4 },
+        meta: { width: '148px', priority: 4, wraps: true },
         cell: (c) => {
           // In words on the shared preset model; any other expression as written.
           const cron = cronOf(c.row.original.schedule);
           return cron ? <span className={schedText(t, cron) ? undefined : s.mono}>{schedText(t, cron) ?? cron}</span> : <span className={s.faint}>—</span>;
         },
       }),
-      ...(multi ? [] : [col.accessor('compName', { header: t('col.computer'), meta: { width: '120px', priority: 3 }, cell: (c) => {
-            const href = computersLinks.item(c.row.original.compHandle);
-            return computersLink ? <Link variant="nav" href={href}>{c.getValue()}</Link> : c.getValue();
-          },
-        }),
-      ]),
     ],
-    [t, multi, computersLink],
+    [t],
   );
 
   const view = useDataView<ScriptItem>({
     rows: items,
     columns,
     getRowId: (r) => r.id,
-    search: ['name', 'route', 'pattern', 'compName'],
+    search: ['name', 'route', 'pattern', 'compName', 'description'],
     filters: [
       {
         id: 'status',
@@ -127,32 +148,29 @@ export interface ListProps {
   exec: number;
   /** Below the table: the Advanced section (folder switch). */
   foot?: ReactNode;
-  /** A line above the list about the page itself (an address naming a folder it cannot open), or null. */
-  notice?: string | null;
   /** At the top, while no script is open: this browser's New script builds (parts/Building). */
   building?: ReactNode;
 }
 
+/** Group scripts by computer and keep inaccessible computers visible. */
 export function ScriptsList(p: ListProps) {
   const t = useStrings(strings);
-  // Grouped by computer once the page lists more than one: a computer that could not be read (off, private, no answer)
-  // gets its group, with what it says as the group's first row (a note lives in
-  // its computer's category); one that reads lists its scripts there. As on Bots, a computer with no note and no
-  // script shown has no group (a search that leaves it nothing hides it).
+  // Grouped by computer once the page lists more than one: an unreadable computer's reason sits in its own
+  // group header (no band wedged between header and rows). A computer with neither scripts nor a problem is hidden.
   const multi = p.computers.length > 1;
 
   const actions = (i: ScriptItem): readonly RowActionEntry[] => {
     const w = writable(i, p.computers.find((c) => c.id === i.compId)?.caps ?? null);
     return [
       { id: 'open', label: t('menu.open'), icon: 'arrow-right', onAction: () => p.onAction(i, 'open') },
-      { id: 'test', label: t('menu.test'), icon: 'play', hover: true, key: 't', onAction: () => p.onAction(i, 'test') },
+      { id: 'test', label: t('menu.test'), icon: 'play', key: 't', onAction: () => p.onAction(i, 'test') },
       ...(i.served ? [{ id: 'copy', label: t(i.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: `${p.computers.find((c) => c.id === i.compId)?.origin ?? ''}${i.pattern}`, onAction: () => undefined }] : []),
       ...(w === 'ok'
         ? ([
             { id: 'toggle', label: t(i.status === 'off' ? 'menu.on' : 'menu.off'), icon: i.status === 'off' ? 'play' : 'pause', onAction: () => p.onAction(i, 'toggle') },
             // A run sends no caller key and no force (parts/runScript.ts): a script with a key is refused there, so its Run is off
             // with the Overview's reason, never sent to be refused.
-            ...(i.schedule ? [{ id: 'run', label: t('menu.run'), icon: 'reload', ...(i.keyed ? { isDisabled: true, disabledReason: t('overview.runWhy.keyed') } : {}), onAction: () => p.onAction(i, 'run') }] : []),
+            ...(i.schedule ? [{ id: 'run', label: t('menu.run'), icon: 'play', ...(i.keyed ? { isDisabled: true, disabledReason: t('overview.runWhy.keyed') } : {}), onAction: () => p.onAction(i, 'run') }] : []),
             { id: 'ai', label: t('ai.primary'), icon: 'sparkle', onAction: () => p.onAction(i, 'ai') },
           ] as RowActionEntry[])
         : []),
@@ -163,35 +181,36 @@ export function ScriptsList(p: ListProps) {
 
   const anyReady = p.computers.some((c) => c.state === 'on' && !c.err);
   const problemOf = (c: CompScripts): string | null => (c.state !== 'on' ? c.state : c.err ? c.err : !c.caps?.revisions ? 'old' : null);
-  const notesOf = (c: CompScripts, named = false) => {
-    const why = problemOf(c);
-    return why ? <GroupNotes name={c.name} named={named} notes={[{ id: why, text: t(`group.problem.${why}` as never) }]} /> : null;
-  };
   const groups: TableGroup[] | undefined = multi
     ? p.computers.map((c) => {
-        const note = p.items ? notesOf(c) : null;
-        return { id: c.handle, label: c.name, ...(note ? { note } : {}) };
+        const why = p.items ? problemOf(c) : null;
+        return {
+          id: c.handle,
+          label: c.name,
+          ...(why ? { text: t(`group.problem.${why}` as never), showEmpty: true } : {}),
+        };
       })
     : undefined;
-  // No script at all: the table draws its empty state, no group, so each computer's note names it above the list
-  // instead. One computer: no group to hold its note, so it names the computer above the table.
+  // No script at all: the table draws its empty state and no group, so each computer's note names it above the list
+  // (the kit's GroupNotes). One computer with scripts and a note (e.g. old kit): no group header exists, so the note
+  // names the computer in toolbarNote.
   const none = p.items !== undefined && p.items.length === 0;
   const above: GroupNote[] = none && !p.view.activeId ? p.computers.flatMap((c) => { const why = problemOf(c); return why ? [{ id: c.id, of: c.name, text: t(`group.problem.${why}` as never) }] : []; }) : [];
-  const lone = !none && !multi && p.computers[0] && p.items && !p.view.activeId ? notesOf(p.computers[0], true) : null;
+  const loneComp = !none && !multi && p.computers[0] && p.items && !p.view.activeId ? p.computers[0] : null;
+  const loneWhy = loneComp ? problemOf(loneComp) : null;
+  const lone = loneComp && loneWhy ? <GroupNotes name={loneComp.name} named notes={[{ id: loneWhy, text: t(`group.problem.${loneWhy}` as never) }]} /> : null;
 
   return (
     <div className={s.listWrap}>
       {p.view.activeId ? null : p.building}
-      {p.notice && !p.view.activeId ? (
-        <ul className={s.problems} aria-label={t('folder.noticeLabel')}>
-          <li>
-            <Icon name="info" size="sm" />
-            <span>{p.notice}</span>
-          </li>
-        </ul>
+      {above.length > 0 ? (
+        <div data-group-notes-empty="">
+          <GroupNotes notes={above} />
+        </div>
       ) : null}
-      {above.length > 0 ? <div data-group-notes-empty=""><GroupNotes notes={above} /></div> : null}
       <DataTable
+        fill={!none}
+        railLayout={{ omitEmptyLead: true }}
         label={t('title')}
         columns={p.columns}
         view={p.view}
@@ -203,14 +222,13 @@ export function ScriptsList(p: ListProps) {
         {...(lone ? { toolbarNote: lone } : {})}
         actions={actions}
         countLabel={(n) => t('count', { count: n })}
-        toolbarEnd={
-          p.deletedCount > 0 ? (
-            <IconButton size="sm" icon="clock" label={t('action.deleted', { count: p.deletedCount })} onPress={p.onDeleted} />
-          ) : undefined
-        }
+        toolbarActions={p.deletedCount > 0 ? [
+          { id: 'deleted', icon: 'clock', iconOnly: true, label: t('action.deleted', { count: p.deletedCount }), onPress: p.onDeleted },
+        ] : []}
         empty={
           anyReady ? (
             <EmptyState
+              size="sm"
               icon="scripts"
               title={t('empty.title')}
               body={t('empty.body')}

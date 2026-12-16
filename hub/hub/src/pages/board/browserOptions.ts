@@ -2,9 +2,8 @@
 // core's Board route checks them (core/run-open/kitRoutes.ts BROWSER_START_QUERY), and the start request they make.
 //
 // Contract:
-//   - Defaults are the browser kit's own (Chromium, stealth on, DNS over HTTPS on, fingerprint profile "default"), so a
-//     start with nothing changed equals the Board's start today. Only what differs from a default is sent, plus
-//     start=true and showBrowser=true (the tile shows the browser's display).
+//   - New browsers start with a responsive viewport so the page follows the display size. Other defaults come from
+//     the kit. The start request also sets start=true and showBrowser=true for the tile's live display.
 //   - The fingerprint profile is a free id (a profile file on the computer; there is no list): the two shipped ones are
 //     offered as suggestions.
 //   - No launch arguments: they could hide the browser, move its display or open a debugging port, which core's
@@ -50,7 +49,7 @@ export const FINGERPRINT_SUGGESTIONS = ['default', 'kiosk-1080p'] as const;
 
 export const BROWSER_DEFAULTS: BrowserOptions = {
   engine: 'chromium', fingerprint: '', stealth: true, sessionName: '', userAgent: '', locale: '', timezone: '',
-  width: NaN, height: NaN, fitTile: false, latitude: NaN, longitude: NaN, accuracy: NaN,
+  width: NaN, height: NaN, fitTile: true, latitude: NaN, longitude: NaN, accuracy: NaN,
   proxyServer: '', proxyUser: '', proxyPassword: '', proxyBypass: '', quic: false, doh: true, dohUrl: '',
   storeIds: '', extensionDirs: '', devtools: false, chromiumVersion: '',
 };
@@ -103,7 +102,7 @@ export function browserProblems(o: BrowserOptions): Partial<Record<BrowserField,
   return p;
 }
 
-/** The start request's query: what differs from the defaults, plus start and showBrowser. Options with problems: null. */
+/** The start request's query. Options with problems return null. */
 export function startQuery(o: BrowserOptions): Record<string, string | boolean> | null {
   if (Object.keys(browserProblems(o)).length) return null;
   const chromium = o.engine === 'chromium';

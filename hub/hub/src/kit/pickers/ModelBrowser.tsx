@@ -14,12 +14,13 @@
 //   - Each view has an h3 (tabIndex -1) that takes focus on a view change; Back returns focus to the control that
 //     opened the view, by stored id, or to the heading.
 //   - Every section pages with replacement pages; no view draws more than VIEW_ROWS rows (modelPaging.ts).
-import { providers } from '@core';
+import { capture, providers, type Target } from '@core';
 import { type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '../controls/Button';
+import { Button, IconButton } from '../controls/Button';
 import { ListItemButton } from '../controls/ListItemButton';
 import { fold as kitFold } from '../data/DataTableViewLogic';
 import { SearchField } from '../forms/fields';
+import { PanelSummary } from '../states/PanelSummary';
 import { Band } from '../states/Band';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
 import { useStrings } from '../strings';
@@ -49,6 +50,7 @@ import {
   type ViewOptions,
 } from './modelViews';
 import { ageText, NO_PAGES, ProviderDirectory, type DirPages } from './ProviderDirectory';
+import { MembershipOptions, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
@@ -67,8 +69,17 @@ export interface SetupRequest {
 export type OtherWayOrAi = providers.OtherWay | 'ai';
 
 export interface ModelBrowserProps {
+  /** Sign-in options for accounts on this computer. */
+  accounts?: Memberships;
+  /** Read-only browsers (New Chat) send setup to their host and open usable models here. */
+  accountTarget?: Target | null;
+  /** Content above the main region. */
+  header?: { valueLabel: string; state?: string; hideSummary?: boolean; help?: ReactNode; action?: ReactNode };
+  /** The inheritance choice when its meaning differs from the agent’s configured model. */
+  inheritText?: { label: string; description: string } | undefined;
   /** Id prefix for every control (one browser per id). */
   id?: string;
+  /** Latest catalogue and availability for this computer. */
   evidence: Evidence | null;
   /** No computer chosen (New Bot): nothing is read and nothing can be chosen. */
   noComputer?: boolean;
@@ -76,21 +87,30 @@ export interface ModelBrowserProps {
   computerName?: string;
   /** The caller's value: a spec, or '' (the Agent's default when `rules.inherit`). */
   value: string;
+  /** Constraints on which models the caller can use. */
   rules: providers.JudgeRules;
+  /** How the caller plans to use the selected model. */
   purpose: providers.Purpose;
+  /** Model specification to inherit when no override is set. */
   defaultSpec?: string | null;
+  /** Additional ways to connect a model. */
   offer?: { endpoint?: boolean; claude?: boolean };
   /** The computer's agent lists Claude Code (claudePlan.ts planOffered, the caller's own read): Anthropic's setup words
    *  say "Claude plan or API key". Words only: what the setup step then offers is its caller's (ModelChooser passes ProviderSetup its `plan`). */
   hasClaudePlan?: boolean;
+  /** Choices to offer when the catalogue is unavailable. */
   fallback?: readonly FallbackRow[];
   /** The caller's generic word for a provider without a public label. */
   providerWord?: string;
   /** The caller is saving: the listbox is locked, link-outs are disabled. */
   locked?: boolean;
+  /** Commit a model choice. */
   onChoose: (c: Choice) => void;
+  /** Start setup for the requested provider. */
   onSetup: (req: SetupRequest) => void;
+  /** Open another way to connect a model. */
   onOtherWay: (way: OtherWayOrAi) => void;
+  /** Retry the last unsuccessful read. */
   onRetry: () => void;
   /** The read a press of Try again asked for is still running: the button shows pending. */
   retrying?: boolean;
@@ -107,7 +127,9 @@ export interface ModelBrowserProps {
   facts?: (spec: string) => string | null;
   /** Test seams. */
   now?: () => number;
+  /** Normalize text for matching against the query. */
   fold?: (s: string) => string;
+  /** Observe renders for performance measurements. */
   renderProbe?: (spec: string) => void;
 }
 
@@ -175,6 +197,7 @@ function useModelIndex(ev: Evidence | null, urgent: boolean, modelWord: string):
   return ix && snap && ix.identity === want ? ix : null;
 }
 
+/** Browse and search the model catalogue without owning the save operation. */
 export function ModelBrowser(p: ModelBrowserProps) {
   const t = useStrings(strings);
   const base = p.id ?? 'mc';
@@ -290,6 +313,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
       if (!pf.toFirst(focusAsk.id, 'button:not([disabled])')) pf.toEl(headingRef.current);
     }
   }, [focusAsk, pf]);
+  const accountApi = useMemo(() => {
+    const target = p.accountTarget;
+    return target ? providers.providersApi(target, { ctx: capture(target) }) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the auth read belongs to this catalogue scope
+  }, [p.accountTarget, scopeKey]);
   const opened = useRef(0);
   const openAsk = p.openProvider ?? null;
   useEffect(() => {
@@ -411,6 +439,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   // No answer yet (every read starts with no evidence): only what is real shows, never the fallback rows.
   const loading = !ev || ev.catalogue.state === 'loading';
   const claudePlan = p.hasClaudePlan === true;
+  const googleAccount = !!p.accounts?.antigravity;
 
   // ── option rows ───────────────────────────────────────────────────────────────────────
 
@@ -427,7 +456,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         if (r.provider === 'fusion') state = t('search.setup');
         else {
           const name = cat ? providerLabel(cat, r.provider, word) : word;
-          const how = t(`dir.how.${cat ? howOf(cat, r.provider, claudePlan) : 'ai'}`);
+          const how = r.provider === 'google' && googleAccount ? t('dir.how.google') : r.provider === 'anthropic' && claudePlan ? t('dir.how.anthropic') : t(`dir.how.${cat ? howOf(cat, r.provider, claudePlan) : 'ai'}`);
           state = t('setup.needs', { how });
           hint = t('setup.enter', { provider: name });
         }
@@ -446,7 +475,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         ...extra,
       };
     },
-    [t, ev, loading, cat, word, value, factsOf, claudePlan],
+    [t, ev, loading, cat, word, value, factsOf, claudePlan, googleAccount],
   );
 
   // ── the Ready view ────────────────────────────────────────────────────────────────────
@@ -500,13 +529,13 @@ export function ModelBrowser(p: ModelBrowserProps) {
       out.push({
         id: '__inherit',
         header: null,
-        label: t('mc.inherit'),
+        label: p.inheritText?.label ?? t('mc.inherit'),
         options: [
           {
             spec: '',
-            label: t('mc.inherit'),
-            state: t('mc.inheritDesc'),
-            selected: p.value === '',
+            label: p.inheritText?.label ?? t('mc.inherit'),
+            state: p.inheritText?.description ?? t('mc.inheritDesc'),
+            selected: !p.accounts?.selected && p.value === '',
           },
         ],
       });
@@ -552,7 +581,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
         options: rv.claude.options.map((r) => optionOf(r)),
       });
     return out;
-  }, [ev, loading, o, cat, rv, fb, p.rules.inherit, p.value, optionOf, t]); // eslint-disable-line react-hooks/exhaustive-deps -- groupHead is pure over t
+  }, [ev, loading, o, cat, rv, fb, p.rules.inherit, p.inheritText, p.value, p.accounts?.selected, optionOf, t]); // eslint-disable-line react-hooks/exhaustive-deps -- groupHead is pure over t
 
   // ── the drill-in ──────────────────────────────────────────────────────────────────────
 
@@ -673,7 +702,17 @@ export function ModelBrowser(p: ModelBrowserProps) {
 
   // ── keyboard bridges ──────────────────────────────────────────────────────────────────
 
-  const focusSearch = () => void pf.toFirst(searchRef.current, 'input');
+  // A small helper list fits at a glance. Keep the full catalogue one click or keystroke away.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const compactList = p.purpose === 'explain' && view.v === 'ready' && !!rv && rv.readyTotal > 0 && rv.readyTotal <= 5 && !query;
+  const compactSearch = compactList && !searchOpen;
+  useLayoutEffect(() => {
+    if (searchOpen) pf.toFirst(searchRef.current, 'input');
+  }, [searchOpen, pf]);
+  const focusSearch = () => {
+    if (compactSearch) setSearchOpen(true);
+    else pf.toFirst(searchRef.current, 'input');
+  };
   const onType = (ch: string) => {
     setQuery(query + ch);
     focusSearch();
@@ -723,7 +762,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
   );
 
   const search = (label: string) => (
-    <div className={s.searchRow} ref={searchRef}>
+    <div className={s.searchRow} ref={searchRef} onFocus={() => { if (p.purpose === 'explain') setSearchOpen(true); }}>
       <SearchField
         className={s.searchField}
         label={label}
@@ -835,9 +874,28 @@ export function ModelBrowser(p: ModelBrowserProps) {
     );
   }
 
+  // Search can hide the chosen row. Only claim a provider or payment method from the ready catalogue.
+  const source = p.header && rv?.groups.find((g) => g.kind === 'ready' && g.options.some((r) => r.spec === p.value));
+  const panel = p.header && (
+    <>
+      {!p.header.hideSummary && !p.header.state && (
+        <PanelSummary
+          tone="selection"
+          label={t('mc.current')}
+          value={p.header.valueLabel}
+          icon={source?.id.startsWith('hoody-ai') ? 'logo' : 'ai'}
+          meta={source && { value: [source.label, source.pay && t(`mc.via.${source.pay}`)].filter(Boolean).join(' · ') }}
+        />
+      )}
+      {p.header.state && <p className={s.state}>{p.header.state}</p>}
+      {(p.header.help || p.header.action) && <div className={s.tools}>{p.header.help}{p.header.action && <div>{p.header.action}</div>}</div>}
+    </>
+  );
+
   if (p.noComputer) {
     return (
-      <div className={s.browser}>
+      <div className={s.browser} data-compact={compactList || undefined} data-panel={p.header ? true : undefined}>
+        {panel}
         {heading(t('mc.ready'))}
         <p className={s.state}>{t('mc.noComputer')}</p>
       </div>
@@ -887,6 +945,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
   );
 
   let body: ReactNode;
+  let headCount: ReactNode;
+  const count = (node: ReactNode) => {
+    headCount = node;
+    return null;
+  };
   // One head shape for every view (Back, heading, extras, search at fixed places), so typing never remounts the field.
   let backLabel: string | null = null;
   let title = t('mc.ready');
@@ -903,7 +966,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
     const dp = view.kind === 'provider' && cat ? cat.byId[view.pid] : undefined;
     const dirState = dp ? connectDir : null;
     const row = dirState ? [...dirState.attention, ...dirState.connected, ...dirState.suggested, ...dirState.all].find((x) => x.id === view.pid) : undefined;
-    const state = row ? drillStateWords(t, cat!, row, claudePlan) : null;
+    const state = row ? drillStateWords(t, cat!, row, claudePlan, googleAccount) : null;
     const canSetup = !!row && (row.state === 'needs_key' || row.state === 'unknown' || row.state === 'not_checked' || row.state === 'stored');
     title = name;
     mark = view.kind === 'provider' ? <ProviderMark id={view.pid} name={name} size="md" /> : null;
@@ -966,6 +1029,7 @@ export function ModelBrowser(p: ModelBrowserProps) {
           defaultSpec={p.defaultSpec}
           offer={p.offer}
           hasClaudePlan={claudePlan}
+          hasGoogleAccount={googleAccount}
           providerWord={word}
           locked={p.locked}
           idBase={`${base}-dir`}
@@ -981,13 +1045,15 @@ export function ModelBrowser(p: ModelBrowserProps) {
 
   const head = (
     <>
-      {backLabel !== null ? backButton(backLabel) : null}
-      <div className={s.head}>
-        {mark}
+      {!p.setup && backLabel !== null ? backButton(backLabel) : null}
+      <div className={p.setup ? s.setupHead : s.head}>
+        {!p.setup && mark}
         {heading(title)}
+        {!p.setup && headCount}
+        {!p.setup && compactSearch && <IconButton icon="search" label={searchLabel} variant="ghost" size="sm" onPress={focusSearch} />}
       </div>
-      {extras}
-      {search(searchLabel)}
+      {!p.setup && extras}
+      {!p.setup && !p.accounts?.inheritOnly && !compactSearch && search(searchLabel)}
     </>
   );
 
@@ -1044,9 +1110,9 @@ export function ModelBrowser(p: ModelBrowserProps) {
       ) : null;
     return (
       <>
-        <p id={markCount()} className={s.count} {...RESULTS_TIMING} key={deferred}>
+        {count(<p id={markCount()} className={s.count} {...RESULTS_TIMING} key={deferred}>
           {t('mc.showing', { shown, total })}
-        </p>
+        </p>)}
         {result.providers.length > 0 && (
           <section className={s.section} aria-labelledby={`${base}-sh-p`}>
             <h4 id={`${base}-sh-p`} className={s.sectionTitle}>
@@ -1252,11 +1318,11 @@ export function ModelBrowser(p: ModelBrowserProps) {
             )}
           </div>
         )}
-        <p id={markCount()} className={s.count}>
+        {count(<p id={markCount()} className={compactSearch ? s.srOnly : s.count}>
           {t('mc.showing', { shown, total: shown })}
-        </p>
+        </p>)}
         {readyGroups.length > 0 && listbox(readyGroups)}
-        {rv.readyTotal === 0 && <p className={s.state}>{t('mc.nothing')}</p>}
+        {rv.readyTotal === 0 && !(p.accounts && p.rules.inherit) && <p className={s.state}>{t('mc.nothing')}</p>}
         {allButtons.length > 0 && <ul className={s.actions}>{allButtons}</ul>}
         {rv.groupPager.pages > 1 && (
           <ModelPager
@@ -1273,11 +1339,13 @@ export function ModelBrowser(p: ModelBrowserProps) {
             onPage={(pg) => pageTo(pg, rv.groupPager.total, PAGE.readyGroups, { group: '' }, undefined, 'page.groupsLive')}
           />
         )}
-        <section className={s.more} aria-labelledby={`${base}-more`}>
-          <h4 id={`${base}-more`} className={s.sectionTitle}>
-            {t('mc.more')}
-          </h4>
-          <p className={s.cardFacts}>{t('mc.moreLine')}</p>
+        {!p.accounts?.inheritOnly && <section className={s.more} aria-label={t('mc.more')}>
+          {!(p.accounts?.claude || p.accounts?.antigravity) && (
+            <>
+              <h4 className={s.sectionTitle}>{t('mc.more')}</h4>
+              <p className={s.cardFacts}>{t('mc.moreLine')}</p>
+            </>
+          )}
           {/* One wrapping row: the suggested providers, then the whole directory. */}
           <ul className={s.actions}>
             {dir.suggested.map((sp) => {
@@ -1286,29 +1354,45 @@ export function ModelBrowser(p: ModelBrowserProps) {
               return (
                 <li key={sp.id} data-mc-row="">
                   {/* The name alone: a letter mark in the button's mono capitals reads as a count ('0 OPENAI'). */}
-                  <Button variant="secondary" size="sm" id={bid} onPress={() => open({ v: 'drill', kind: 'provider', pid: sp.id }, bid)}>
+                  <Button variant="ghost" size="sm" id={bid} onPress={() => open({ v: 'drill', kind: 'provider', pid: sp.id }, bid)}>
                     {name}
                   </Button>
                 </li>
               );
             })}
             <li data-mc-row="">
-              <Button variant={rv.readyTotal === 0 ? 'primary' : 'secondary'} size="sm" id={`${base}-open-dir`} onPress={() => open({ v: 'directory' }, `${base}-open-dir`)}>
+              <Button variant={rv.readyTotal === 0 && !p.accounts ? 'primary' : 'ghost'} size="sm" id={`${base}-open-dir`} onPress={() => open({ v: 'directory' }, `${base}-open-dir`)}>
                 {t('mc.setupOpen')}
               </Button>
             </li>
           </ul>
-        </section>
+        </section>}
       </>
     );
   }
 
   return (
-    <div ref={rootRef} className={s.browser} onFocus={keep.onFocus} onBlur={keep.onBlur}>
+    <div ref={rootRef} className={s.browser} data-compact={compactList || undefined} data-panel={p.header ? true : undefined} onFocus={keep.onFocus} onBlur={keep.onBlur}>
+      {panel}
       {head}
       {bands}
       {p.setup ?? body}
       {!p.setup && consentBar}
+      {!p.setup && view.v === 'ready' && p.accounts && (
+        <MembershipOptions
+          key={scopeKey}
+          accounts={accountApi && !cat?.byId.openai?.custom ? {
+            ...p.accounts,
+            chatgpt: {
+              api: accountApi,
+              onSignIn: () => setupFor({ provider: 'openai', intent: 'browse' }, null),
+              onModels: () => open({ v: 'drill', kind: 'provider', pid: 'openai' }, null),
+              refresh: p.onRetry,
+            },
+          } : p.accounts}
+          computer={p.computerName} locked={p.locked} query={query}
+        />
+      )}
       {liveRegion}
     </div>
   );
@@ -1342,13 +1426,13 @@ function firstOfGroup(groups: readonly ListGroup[], group: string | undefined): 
   return g?.options[0]?.spec ?? null;
 }
 
-function drillStateWords(t: T, cat: providers.Catalogue, row: providers.DirProvider, claudePlan: boolean): string {
+function drillStateWords(t: T, cat: providers.Catalogue, row: providers.DirProvider, claudePlan: boolean, googleAccount: boolean): string {
   if (row.state === 'not_checked') return t('dir.notChecked');
   if (row.state === 'stored') return t('dir.keyStored');
   if (row.state === 'unknown') return t('prov.state.unknown');
   if (row.state === 'needs_key')
     return t('prov.state.needs_key', {
-      how: t(`dir.how.${howOf(cat, row.id, claudePlan)}`),
+      how: row.id === 'google' && googleAccount ? t('dir.how.google') : row.id === 'anthropic' && claudePlan ? t('dir.how.anthropic') : t(`dir.how.${howOf(cat, row.id, claudePlan)}`),
     });
   return row.pay
     ? t('prov.state.readyVia', {

@@ -93,6 +93,10 @@ export function SandboxFields({ form, known, used, busy, set, errOf, onPreset, l
 
       <SubSection title={t('sb.ed.network')}>
         <RadioGroup
+          variant="cards"
+          orientation="vertical"
+          columns={2}
+          fullRow="full"
           label={t('sb.ed.mode')}
           value={form.mode}
           onChange={set('mode')}
@@ -108,6 +112,8 @@ export function SandboxFields({ form, known, used, busy, set, errOf, onPreset, l
           label={t('sb.ed.bindMode')}
           value={form.bindMode}
           onChange={set('bindMode')}
+          variant="cards"
+          columns={2}
           orientation="horizontal"
           {...held}
           options={[

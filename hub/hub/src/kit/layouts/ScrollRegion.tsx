@@ -7,6 +7,7 @@ import s from './ScrollRegion.module.css';
 export interface ScrollRegionProps {
   /** The region's accessible name ("Plans", the document's name). */
   label: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
   /** The direction it scrolls: `block` (down, the default), `inline` (sideways, a wide table) or `both`. */
   axis?: 'block' | 'inline' | 'both';
@@ -16,6 +17,7 @@ export interface ScrollRegionProps {
   className?: string;
 }
 
+/** Give overflowing content an accessible scroll region. */
 export function ScrollRegion({ label, children, axis = 'block', framed = false, className }: ScrollRegionProps) {
   if (import.meta.env.DEV && label.trim() === '') throw new Error('hub ScrollRegion: a region needs a label (its accessible name)');
   return (

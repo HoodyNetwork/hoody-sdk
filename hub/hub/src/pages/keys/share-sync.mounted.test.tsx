@@ -53,7 +53,7 @@ describe("Shared tab: a delayed hold sync never undoes a row cleared meanwhile",
     const row = await rowOf("Robin");
     await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
     await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: strings["share.pause"] }));
-    await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     // A list read starts the sync; its held-change answer (still held) is taken now and delivered later.
     let release = () => {};
     gate.wait = new Promise<void>((r) => (release = r));
@@ -64,16 +64,17 @@ describe("Shared tab: a delayed hold sync never undoes a row cleared meanwhile",
     // Meanwhile the person stops tracking it on the page (the warned Dismiss): the row is cleared locally, and the list
     // read the sync answers for stays the current one (a Check again would read the list anew and end the sync).
     gate.wait = null;
-    await userEvent.click(within(await rowOf("Robin")).getByRole("button", { name: strings["dismiss.act"] }));
+    await userEvent.click(within(await rowOf("Robin")).getByRole("button", { name: /^More for the / }));
+    await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
     const ask = await screen.findByRole("alertdialog");
     await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
-    await waitFor(() => expect(within(screen.getByRole("row", { name: /Robin/ })).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(within(screen.getByRole("row", { name: /Robin/ })).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
     // The older answer arrives: the row stays as the page left it.
     await act(async () => {
       release();
       await new Promise((r) => setTimeout(r, 200));
     });
-    expect(within(screen.getByRole("row", { name: /Robin/ })).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull();
+    expect(within(screen.getByRole("row", { name: /Robin/ })).queryByText(strings["state.unknown"])).toBeNull();
     expect(sharedServer.sent).toHaveLength(1);
   }, 40000);
 });

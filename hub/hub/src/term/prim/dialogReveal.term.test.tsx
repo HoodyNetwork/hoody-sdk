@@ -1,8 +1,5 @@
 // The kit's dialog, drawn alone (here, beside the prims it is mounted with: FocusRoot, OverlayHost).
-// A dialog whose body is taller than the screen scrolls it. A note that appears at the end of the body after a press
-// (the dialog's own outcome, or an OutcomeBanner the page puts in the body) was drawn below the fold and the body did
-// not move, so the press looked as if it did nothing. A note that appears after the action was pressed is now brought
-// into view (kit/overlays/termReveal.ts).
+// If an action adds an outcome at the end of a tall dialog, its scroll area reveals the new note.
 //
 // | # | Behaviour | Test |
 // |---|---|---|

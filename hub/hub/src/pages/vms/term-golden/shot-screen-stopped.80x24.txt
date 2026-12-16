@@ -4,10 +4,10 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ───────────━━━━━━━━───────────────────────────────────────────────────────────
- ── Screen ⓘ ───────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
- The screen shows while the VM runs. Start the VM to see it.
-
-
+ ── Screen ────────────────────────────────────────────────────────────────────
+ · Start the VM to see its screen
+   The screen shows while the VM runs. Start the VM
+   to see it.
 
 
 

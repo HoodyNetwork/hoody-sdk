@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  Only part of these logs could be read.
+ Computers             │  206+ events.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  ! This computer needs an update before the Hub can show all of  [Open the Guide]  [Try again]
-                       │    its logs. The Guide shows how to update it.
-On atlas ▾             │
- Programs              │    Time     Result              From    What happened                                    Took
- Schedules             │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       295 ms█
- Scripts               │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms░
-▌Logs                  │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health              221 ms░
- Tunnels               │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                184 ms░
- Notes                 │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                   147 ms░
- AI                    │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada               110 ms░
- VMs                   │    08:58:43 ● OK                Visits  GET 200 Terminal: opened /session/resize        73 ms░
-                       │    08:58:33 ● OK                Visits  GET 200 Terminal: opened /session               36 ms░
-Account                │    08:58:22 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      479 ms░
- Plans & Billing       │    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1                442 ms░
- Referrals             │  [Show older]
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Domains               │                                                                     [□ off] Live [Refresh] [⋯]
+ Board                 │  ! This computer needs an update before the Hub can show all of  [Open the Guide]  [Try again]
+ Demo                  │    its logs. The Guide shows how to update it.
+ Vault                 │
+                       │    Time     Result              From    What happened                                    Took
+On atlas ▾             │    ── Today ──                                                                               █
+ Programs              │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize       295 ms█
+ Schedules             │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session              258 ms█
+ Scripts               │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health              221 ms█
+▌Logs                  │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                184 ms░
+ Tunnels               │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                   147 ms░
+ Notes                 │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada               110 ms░
+ AI                    │    08:58:43 ● OK                Visits  GET 200 Terminal: opened /session/resize        73 ms░
+ VMs                   │    08:58:33 ● OK                Visits  GET 200 Terminal: opened /session               36 ms░
+                       │    08:58:22 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      479 ms░
+                       │    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1                442 ms░
+                       │    08:58:00 ● OK                Visits  POST 200 Screen: sent /input                   405 ms░
+                       │    08:57:49 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  368 ms░
+                       │    08:57:38 ● OK                Visits  GET 200 Terminal: opened /session/resize       331 ms░
+                       │    08:57:27 ● OK                Visits  GET 200 Terminal: opened /session              294 ms░
+Account                │    08:57:16 ● Too many requests Visits  DELETE 429 Agent: tried to remove /health      257 ms░
+ Plans & Billing       │    08:57:06 ✗ Failed            Visits  PUT 500 Browser: tried to change /tab/1        220 ms░
+ Referrals             │    08:56:55 ● OK                Visits  POST 200 Screen: sent /input                   183 ms░
+ Keys and tokens       │    08:56:44 ● OK                Visits  GET 200 Files: opened /list                    146 ms░
+ API                   │    08:56:33 ● OK                Visits  GET 200 Terminal: opened /session/resize       109 ms░
+ Notifications      26 │    08:56:22 ● Not found         Visits  GET 404 Terminal: tried to open /session        72 ms░
+ Account               │    08:56:11 ● OK                Visits  DELETE 200 Agent: removed /health               35 ms░
+                       │    08:56:00 ● OK                Visits  PUT 200 Browser: changed /tab/1                478 ms░
+ + Rent servers        │    08:55:49 ● Refused           Visits  POST 403 Screen: tried to send /input          441 ms░
+ Guide                 │    08:55:39 ● OK                Visits  GET 200 Files: opened /upload                  404 ms░
+ Support             2 │    08:55:28 ● OK                Visits  GET 200 Terminal: opened /session/resize       367 ms░
+                       │    08:55:17 ● OK                Visits  GET 200 Terminal: opened /session              330 ms░
+hub.example.test       │  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

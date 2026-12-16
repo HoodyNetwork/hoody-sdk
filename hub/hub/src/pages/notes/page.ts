@@ -10,6 +10,7 @@ export default definePage({
   description: 'The recent notes on your computers, each opened right here or in its own tab, a Markdown download, a New note, and a link to open Notes itself.',
   nav: { group: 'build', order: 30, icon: 'hoody-notes', label: 'nav' },
   layout: 'list-detail',
+  screens: [{ id: 'list', path: '' }],
   load: () => import('./view'),
   status: 'ready',
   sensitive: false,

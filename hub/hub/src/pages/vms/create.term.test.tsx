@@ -126,7 +126,7 @@ test('a create whose answer is lost is held: it says so, cannot be sent again, a
 test('a refused create says why and keeps the form', async () => {
   await open('create-refused');
   await fillAndSend('new-1');
-  const why = 'A VM with this name exists already';
+  const why = strings['create.error.nameTaken'];
   for (let i = 0; i < 5 && !says(why); i++) await s!.settle();
   clean();
   expect(names()).toEqual(['new-1']);

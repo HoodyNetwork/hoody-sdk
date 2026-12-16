@@ -4,21 +4,21 @@
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  · No computers here yet
-   Get your first computer to begin.
-    + Get your first computer
+   Get a computer to begin.
+    + Get a computer
 
  Questions
  ▸ What does a new computer come with?
  ▸ What are realms and projects?
+ ▸ What does First project mean?
+ ▸ How do People and Access rules work together?
+ ▸ What can I do in a project shared with me?
+ ▸ Why is a project marked “Not in this realm”?
  ▸ Who can open my computer's programs?
  ▸ How does the firewall work, and what does No internet block?
  ▸ How do I use a computer as a proxy, and what is an exit?
  ▸ How do I use my own domain for a web address?
  ▸ How do I get a shell on my computer?
  ▸ What is the difference between a snapshot and a zip backup?
-
-
-
-
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

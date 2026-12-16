@@ -10,10 +10,12 @@ import { notifyAlert } from './alert';
 
 export interface WaitSeen { scope: string; count: number | undefined }
 
+/** Detects an increase in the waiting count within the same scope. */
 export function botWaitRose(seen: WaitSeen | null, scope: string, count: number | undefined): boolean {
   return seen !== null && seen.scope === scope && seen.count !== undefined && count !== undefined && count > seen.count;
 }
 
+/** Offers a browser alert when more Bots need attention. */
 export function useBotWaitingAlert(count: number | undefined, scope: string): void {
   const t = useStrings(strings);
   const seen = useRef<WaitSeen | null>(null);

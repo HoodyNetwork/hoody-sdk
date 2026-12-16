@@ -1,8 +1,7 @@
-// The Overview's structure: Open on first, then its summary as six sections in reading order (Status and usage, On
-// <name>, Access, Where it runs, Features, Details), each a kit Section; Features holds one row per feature, the others a Facts list; the other pages are rows of "On
-// <name>" (never a loose "Also:" line of links), and every value comes from the computer's row.
-import { describe, expect, it } from 'vitest';
-import { renderPage, screen, within } from '@app/testing';
+// The Overview's structure: Status and usage plate first, then Open on, then its groups in reading order (On <name>,
+// Features, Access, Where it runs, Details); every value comes from the computer's row.
+import { describe, expect, it, vi } from 'vitest';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { interpolate } from '@kit';
 import page from './page';
 import strings from './strings.en.json';
@@ -12,13 +11,13 @@ const sectionOf = (name: string) => screen.getByRole('heading', { name }).closes
 const valueOf = (scope: HTMLElement, label: string) => within(scope).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
 
 describe('computers: Overview layout', () => {
-  it('Open on, then Status and usage, On <name>, Access, Where it runs, Features, Details, in that reading order', async () => {
+  it('Status and usage, Open on, On <name>, Features, Access, Where it runs, Details, in that reading order', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const uses = await screen.findByRole('heading', { name: interpolate(strings['uses.title'], { name: 'atlas' }) }, { timeout: 8000 });
-    const order = [strings['ov.status'], interpolate(strings['on.title'], { name: 'atlas' }), strings['fact.access'], strings['ov.where'], strings['feat.title'], strings['facts.title']].map((n) =>
+    const status = await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
+    const order = [interpolate(strings['uses.title'], { name: 'atlas' }), interpolate(strings['on.title'], { name: 'atlas' }), strings['feat.title'], strings['fact.access'], strings['ov.where'], strings['facts.title']].map((n) =>
       screen.getByRole('heading', { name: n }),
     );
-    let prev: Element = uses;
+    let prev: Element = status;
     for (const h of order) {
       expect(after(prev, h)).toBe(true);
       prev = h;
@@ -27,10 +26,25 @@ describe('computers: Overview layout', () => {
     expect(screen.queryByText(/^Also:/)).toBeNull();
   }, 40000);
 
+  it('opens desktop 1 from the Desktop tile', async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
+    const desktop = await screen.findByRole('button', { name: /^Desktop New tab/ });
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    try {
+      await userEvent.click(desktop);
+      const href = open.mock.calls[0]?.[0];
+      expect(typeof href).toBe('string');
+      expect(new URL(String(href)).hostname).toMatch(/-desktop-1\./);
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   it('each section holds its facts: state and size in Status, access and SSH key in Access, server and realms in Where it runs', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
-    const status = sectionOf(strings['ov.status']);
+    const status = screen.getByRole('group', { name: strings['ov.status'] });
+    expect(status).toHaveAttribute('id', 'status');
     expect(within(status).getByText(strings['ov.state'], { selector: 'dt' })).toBeInTheDocument();
     expect(valueOf(status, strings['ov.cpu'])).toHaveTextContent('4 dedicated cores');
     // The disk limit is the server's specs.disk_gb (n12: 200 GB), shown as stored, never a guess.

@@ -1,20 +1,20 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
- Only part of these logs could be read.
+ 6 changes.
  │ Everything ▾                                                        [More ▾]
- │ The computer list could not be read ▾ Result ▾  When: 1 hour
- │ / Search                                          [□ off] Live [Refresh] [⋯]
+ │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
+                                                     [□ off] Live [Refresh] [⋯]
  ! Some of these logs could not be read. The rows below are only    [Try again]
    the changes made to this computer.
    Time     Result   From    What happened
+   ── Today ──
  ▌ 08:35:00          Changes Computer started
    06:25:00          Changes Computer renamed
    04:15:00          Changes Realm assigned
    02:05:00          Changes SSH key replaced
-   ── Tuesday, November 10 ──
+   ── Yesterday ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

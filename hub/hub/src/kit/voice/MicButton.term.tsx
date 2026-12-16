@@ -20,6 +20,7 @@ export type { MicReason, MicButtonProps } from './MicButton';
 /** The Talk entry's id. TalkBar.term.tsx holds the same literal (pinned by talkKey.term.test.tsx). */
 const TALK_ENTRY = 'hub-talk-entry';
 
+/** Terminal MicButton — start or stop microphone input. */
 export const MicButton: typeof Web.MicButton = ({ reason }) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

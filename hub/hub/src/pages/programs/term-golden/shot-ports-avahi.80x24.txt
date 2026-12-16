@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
+ Programs                                                 [Use with your agent]
  Open ports and aliases on atlas
   Running programs   Apps   Ports & aliases
  ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
  ── Open ports ───────────────────────────────────────────────────────────────█
  Every port a program listens on. Web ports get an address you can open       █
  or share.                                                                    █
-   Port              Program          Address                                 █
- ▌ 3000              node             Open port 3000          [Create alias] ⋯█
+   Port             Program         Kind  Address               Aliases       █
+ ▌ 3000             node             Web  Open port 3000        shop-front   ⋯█
  4 ports Hoody uses itself are not shown.                                     █
  ── Aliases and domains ───────────────────────────────────── [Create alias] ─█
  Short addresses that point to a web port or a program. Each one can also     █

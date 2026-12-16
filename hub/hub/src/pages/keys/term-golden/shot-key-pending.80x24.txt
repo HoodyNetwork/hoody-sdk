@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                      [Stop tracking]  [Close]   ↻ Check again
+                                               [Stop tracking]   ↻ Check again

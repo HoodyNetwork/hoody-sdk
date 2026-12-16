@@ -15,6 +15,7 @@ import stateStrings from './strings.en.json';
 
 export type { UnreachableStateProps } from './Unreachable';
 
+/** Terminal UnreachableState — explain an unreachable computer and offer the available next action. */
 export const UnreachableState: typeof Web.UnreachableState = ({ computer, lastSeen, onRetry, retrying, secondary, error, size = 'md', now }) => {
   const t = useStrings(stateStrings);
   const info = useErrorInfo(error);

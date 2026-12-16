@@ -120,6 +120,7 @@ export interface RunCheck {
   skipped: number;
 }
 
+/** Runs a page search proof against its expected destination. */
 export function searchProofRunCheck(report: unknown, scope: RunScope = {}, rows: readonly ProofRow[] = SEARCH_PROOF_TESTS): RunCheck {
   const mapBad = scope.fileMap ? templateMapProblems(scope.fileMap) : [];
   if (mapBad.length) return { problems: mapBad, checked: 0, skipped: 0 };
@@ -199,6 +200,7 @@ export function searchProofReport(read: () => string, where: string, scope: RunS
   return searchProofRunCheck(report, scope, rows);
 }
 
+/** Collects failures from a search proof report. */
 export const searchProofReportProblems = (read: () => string, where: string, scope: RunScope = {}, rows: readonly ProofRow[] = SEARCH_PROOF_TESTS): string[] =>
   searchProofReport(read, where, scope, rows).problems;
 

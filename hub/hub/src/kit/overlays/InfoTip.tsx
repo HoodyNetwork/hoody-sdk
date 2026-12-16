@@ -7,7 +7,7 @@
 //   role="dialog" labelled by the trigger, with no focus trap and no focus move; while it is open its text is the
 //   trigger's aria-describedby. Placement is logical: `end`, else `bottom` (always `bottom` below 600 px), clamped 8 px
 //   inside the viewport.
-import { type KeyboardEvent, type PointerEvent, type ReactNode, isValidElement, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
 import { cx } from '../controls/Button';
 import { Link } from '../controls/Link';
@@ -60,6 +60,7 @@ export function plainText(node: ReactNode): string {
   return '';
 }
 
+/** Reveal contextual help by pointer or keyboard. */
 export function InfoTip({ text, subject, faq, children, name: termName, link }: InfoTipProps) {
   // The limit is on the English a page writes; a translation of it may run longer.
   if (import.meta.env.DEV && hubLanguage() === HUB_SOURCE_LANGUAGE && text.length > INFO_TIP_MAX) {
@@ -270,20 +271,24 @@ export function InfoTip({ text, subject, faq, children, name: termName, link }: 
 }
 
 export interface InfoLineProps {
-  /** The InfoTip text; without it the label renders alone, exactly as before. */
-  tip?: string;
+  /** The InfoTip text; without it the label renders alone, exactly as before. An element instead: the page's own help
+   *  button (a `?` that opens a Popover), for an explanation longer than an InfoTip takes; it sits beside the label,
+   *  outside the label's element, so the control the label names keeps the label's words as its name. */
+  tip?: string | ReactElement;
   /** The InfoTip subject (the label's words). */
   subject: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
-/** Kit-internal: a label followed by its icon-form InfoTip on one line. No tip, no wrapper: the label's markup is unchanged. */
+/** Kit-internal: a label followed by its icon-form InfoTip (or the page's help button) on one line. No tip, no wrapper:
+ *  the label's markup is unchanged. */
 export function InfoLine({ tip, subject, children }: InfoLineProps) {
   if (!tip) return <>{children}</>;
   return (
     <span className={s.line}>
       {children}
-      <InfoTip text={tip} subject={subject} />
+      {typeof tip === 'string' ? <InfoTip text={tip} subject={subject} /> : tip}
     </span>
   );
 }

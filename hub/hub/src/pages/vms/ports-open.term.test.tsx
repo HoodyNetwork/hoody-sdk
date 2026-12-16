@@ -15,7 +15,7 @@ test('Open on a running VM\'s port hands the port\'s address to the host browser
   s = await renderPage({ page: 'vms', path: '/vms/web-1?tab=ports', cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
   await s.settle();
   const r = s.renderer as unknown as { root: never; stdin: never };
-  const open = queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name: strings['ports.openShort'] })[0];
+  const open = queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name: strings['ports.row'].replace('{{host}}', '8080').replace('{{guest}}', '80') })[0];
   expect(open).toBeDefined();
   act(open!, 'press');
   await s.settle();

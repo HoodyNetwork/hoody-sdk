@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Keys and tokens                                     [Use with your agent]   Share this realm
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
- Files                 │  own key, with an end date.
- Bots                  │   API keys 9 keys   SSH keys   Shared access 4 shares
- Board                 │  ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
- Demo                  │
- Vault                 │  People you share a realm with can reach every computer in it. That
-                       │  includes computers added later. They get the rights you chose for that
-On atlas ▾             │  share. Program addresses saved from them keep working after the share
- Programs              │  ends.
- Schedules             │
- Scripts               │  SHARED NOW
- Logs                  │
- Tunnels               │  / Search                                                4 shares  [↻ Refresh]  View options ▾
- Notes                 │
- AI                    │    Shared with ↓    Ends                     Can           Stop sharing
- VMs                   │    Anyone you send… 2026-11-14 07:00 UTC                   Not managed here. [Stop sharing…]
-                       │    Anyone you send… 2026-11-12 05:00 UTC                   Not managed here. [Stop sharing…]
-Account                │    Robin · 2026-11… 2026-11-14 07:00 UTC     Start and st… [⋯] [Stop sharing…]
- Plans & Billing       │    Sam · 2026-11-1… · Paused                 Start and st… [⋯] [Stop sharing…]
- Referrals             │                     2026-11-12 15:00 UTC
+ Computers             │  Give someone temporary access to a realm. You can pause or stop it at
+ Files                 │  any time.
+ Bots                  │
+ Email               3 │   API keys 9 keys   SSH keys   Shared access 4 shares
+ Domains               │  ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                                                4 shares  [↻ Refresh]  View options ▾
+ Vault                 │
+                       │    Shared with ↓                        Realm      Ends               State         Actions
+On atlas ▾             │      Access link                        Personal   Nov 14, 2026       ● Active      [⋯]
+ Programs              │      Created today
+ Schedules             │      Access link                        Personal   Tomorrow 05:00 AM  ● Ending soon [⋯]
+ Scripts               │      Created yesterday
+ Logs                  │    R Robin                              Personal   Nov 14, 2026       ● Active      [⋯]
+ Tunnels               │      Start and stop · Created yesterday
+ Notes                 │    S Sam                                Personal   Nov 12, 2026       ● Paused      [⋯]
+ AI                    │      Start and stop · Created yesterday
+ VMs                   │
+                       │  Questions
+                       │  ▸ Can I see a key's secret again?
+                       │  ▸ What is an API key for?
+                       │  ▸ Which realms does a key work in?
+                       │  ▸ What can a key do, and what does Full mean?
+                       │  ▸ When does a key stop working, and can I limit where it works from?
+Account                │  ▸ How does the SSH key work?
+ Plans & Billing       │  ▸ What does sharing a realm give someone?
+ Referrals             │  ▸ What do I send to the person I share with?
 ▌Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │  Questions
-                       │  ▸ Can I see a key's secret again?
- + Rent servers        │  ▸ What is an API key for?
- Guide                 │  ▸ Which realms does a key work in?
- Support               │  ▸ What can a key do, and what does Full mean?
-                       │  ▸ When does a key stop working, and can I limit where it works from?
-                       │  ▸ How does the SSH key work?
-                       │  ▸ What does sharing a realm give someone?
-                       │  ▸ What do I send to the person I share with?
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

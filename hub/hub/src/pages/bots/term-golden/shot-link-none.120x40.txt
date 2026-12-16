@@ -1,22 +1,29 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
-                       │  ───────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━───────────────────────────────────────
+ Board                 │
+ Demo                  │    ── Access by link ───────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │      Suggested address · No link yet               https://quiet-amber-heron-bot.hoody.bot
 On atlas ▾             │
- Programs              │    ── Addresses ────────────────────────────────────────────────────────────────────────────
- Schedules             │    A public address people and programs can call, protected by keys.
- Scripts               │    · No link yet
- Logs                  │      A link gives this Bot its own address that apps
- Tunnels               │      and people can call with a key. Nothing is
- Notes                 │      public until you make a key.
- AI                    │      It will look like:
- VMs                   │      https://quiet-amber-heron-bot.hoody.bot
-                       │       + Give it a link
+ Programs              │
+ Schedules             │      1 Turn the link on        2 Create a key for each            3 Share the address for
+ Scripts               │         + Give it a link         person or program                  their tool
+ Logs                  │                                  Create the link first              Needs an active key
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │    ── Other Bots ───────────────────────────────────────────────────────────────────────────
+                       │    Messaging isn't available for this Bot.
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

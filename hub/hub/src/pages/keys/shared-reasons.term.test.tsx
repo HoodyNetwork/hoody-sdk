@@ -1,35 +1,36 @@
-// Shared access in a terminal: a share this page cannot manage says why in its row and still shows Stop sharing on that
-// one line. A whole reason must never wrap above the row's line (only its tail drawn) or push Stop sharing out of the
-// cell, so the row's one action was gone. ShareNote.term.tsx draws the reason's short words ("Not managed here.")
-// before Stop sharing, and keeps the whole sentence as the row's name.
+// Shared access in a terminal: every share row exposes a consistent ⋯ menu button without wrapping long sentences
+// inline in the table cell; an unmanaged share's ⋯ menu offers Stop sharing with the not-managed explanation.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { semanticsOf, type SemNode } from '../../term/prim/semantics';
+import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-const STOP = `[${strings['share.stop']}]`;
-const SHORT = strings['share.notManagedShort'];
-const FULL = strings['share.notManaged'];
+const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => {
+  for (const n of ns) { out.push(n); flat(n.children, out); }
+  return out;
+};
+const tree = (): SemNode[] => {
+  const r = s!.renderer as unknown as { root: never; stdin: never };
+  return flat(semanticsOf({ root: r.root, stdin: r.stdin }));
+};
 
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
-  test(`${cols}x${rows}: each unmanaged share's line says Not managed here, then Stop sharing; its row is named with the whole reason`, async () => {
+  test(`${cols}x${rows}: every share row has one ⋯ menu and unmanaged shares keep Stop sharing with the full reason inside`, async () => {
     s = await renderPage({ page: 'keys', fx: 'sharedManaged', path: '/keys/shared', cols, rows });
     const frame = await s.settle();
     expect(s.failures).toEqual([]);
-    const lines = frame.split('\n').filter((l) => l.includes(SHORT));
-    // sharedManaged holds two shares with settings the page does not manage.
-    expect(lines.length).toBe(2);
-    for (const l of lines) expect(l.indexOf(STOP)).toBeGreaterThan(l.indexOf(SHORT));
-    // No line carries the sentence's tail alone (the wrapped sentence's last line).
+    // No inline sentence wrapping in the table cells.
     expect(frame.split('\n').filter((l) => l.includes("doesn't manage"))).toEqual([]);
-    // The whole reason stays reachable: each of those rows is named with the sentence (once), the short words not added.
-    const named: string[] = [];
-    const walk = (n: SemNode): void => { if (n.role === 'row' && (n.name ?? '').includes(FULL)) named.push(n.name ?? ''); n.children?.forEach(walk); };
-    semanticsOf(s!.renderer as never).forEach(walk);
-    expect(named.length).toBe(2);
-    for (const r of named) expect(r).not.toContain(SHORT);
+    const menus = tree().filter((n) => n.role === 'button' && /^More for the /.test(n.name));
+    expect(menus.length).toBeGreaterThanOrEqual(2);
+    // Open the last row's menu (an unmanaged share in sharedManaged) and verify Stop sharing is the only item.
+    const unmanaged = menus[menus.length - 1]!;
+    act(unmanaged, unmanaged.actions.includes('press') ? 'press' : 'click');
+    await s.settle();
+    const items = tree().filter((n) => n.role === 'menuitem');
+    expect(items.some((i) => i.name.includes(strings['share.stopGo']))).toBe(true);
   }, 120_000);
 }

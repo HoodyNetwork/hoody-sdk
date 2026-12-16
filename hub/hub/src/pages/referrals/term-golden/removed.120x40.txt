@@ -3,38 +3,38 @@
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
  Bots                  │  │ ! This account can no longer refer people. Contact support if you think     [Open Support]
- Board                 │  │   this is a mistake.
- Demo                  │
- Vault                 │  Available $12.40   On hold $8.00   Level Referrer · 5%                                      █
-                       │                                                                                              █
-On atlas ▾             │  ── Your codes ──────────────────────────────────────────────────────────────────────────────█
- Programs              │  Your codes don't refer anyone while this account isn't earning.                             █
- Schedules             │                                                                                              █
- Scripts               │  Main code                                                                                   █
- Logs                  │  k7m2q9xa  Main                                                                              █
- Tunnels               │                                                                                              █
- Notes                 │  Your own codes                                                                              █
- AI                    │  maya-builds  Your own                                                                       █
- VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │  ── Referral credit ─────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │  Available                                         $12.40                                    █
-▌Referrals             │    Spent first on servers.                                                                   █
- Keys and tokens       │  On hold                                            $8.00                                    █
- API                   │    Credit on hold waits while this account can't refer                                       █
- Notifications      26 │    people, and can still be reversed.                                                        █
- Account               │  Reversed                                           $0.00                                    █
-                       │  Level  Referrer · 5%                                                                        █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │  ── People you invited ──────────────────────────────────────────────────────────────────────█
-                       │  One or two people show as "Fewer than 3"; from 3 the exact number shows.                    █
-                       │  Never who.                                                                                  █
-                       │  Signed up                 Paying                       Active                               ▀
-                       │  7                         Fewer than 3                 Fewer than 3
-                       │  used one of your codes    made a qualifying payment    earned you credit recently
+ Email               3 │  │   this is a mistake.
+ Domains               │
+ Board                 │  Available $12.40   On hold $8.00   Level Referrer · 5%                                      █
+ Demo                  │                                                                                              █
+ Vault                 │  ── Your codes ──────────────────────────────────────────────────────────────────────────────█
+                       │  Your codes don't refer anyone while this account isn't earning.                             █
+On atlas ▾             │                                                                                              █
+ Programs              │  Main code                                                                                   █
+ Schedules             │  k7m2q9xa  Main                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  Your own codes                                                                              █
+ Tunnels               │  maya-builds  Your own                                                                       █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  ── Referral credit ─────────────────────────────────────────────────────────────────────────█
+                       │  Available                                         $12.40                                    █
+                       │    Spent first on servers.                                                                   █
+                       │  On hold                                            $8.00                                    █
+                       │    Credit on hold waits while this account can't refer                                       █
+                       │    people, and can still be reversed.                                                        █
+                       │  Reversed                                           $0.00                                    █
+Account                │  Level  Referrer · 5%                                                                        █
+ Plans & Billing       │                                                                                              █
+▌Referrals             │                                                                                              ▀
+ Keys and tokens       │  ── People you invited ──────────────────────────────────────────────────────────────────────
+ API                   │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │
+ Account               │  Signed up ⓘ                     7
+                       │  used one of your codes
+ + Rent servers        │
+ Guide                 │  Paying ⓘ                        Fewer than 3
+ Support             2 │  made a qualifying payment
                        │
-                       │
-                       │  ── Monthly ─────────────────────────────────────────────────────────────────────────────────
-                       │  The last 12 months, including credit still on hold. Months without
+hub.example.test       │  Active ⓘ                        Fewer than 3
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

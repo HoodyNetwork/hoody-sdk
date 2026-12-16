@@ -33,7 +33,9 @@ export function compactDrops(file: string, text: string): string[] {
               ? init.expression.text
               : null);
         if (lit === 'compact') {
-          const dropped = attrs.map((a) => a.name.getText(sf)).filter((n) => DROPPED[tag]!.includes(n));
+          // body={null} passes nothing: it only stops a compact ErrorState adding its error's sentence to the one line.
+          const passesNothing = (a: ts.JsxAttribute) => !!a.initializer && ts.isJsxExpression(a.initializer) && a.initializer.expression?.kind === ts.SyntaxKind.NullKeyword;
+          const dropped = attrs.filter((a) => !passesNothing(a)).map((a) => a.name.getText(sf)).filter((n) => DROPPED[tag]!.includes(n));
           const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
           if (dropped.length) out.push(`${file}:${line} ${tag} ${dropped.join(',')}`);
         }

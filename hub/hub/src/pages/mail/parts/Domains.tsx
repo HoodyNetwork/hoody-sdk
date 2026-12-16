@@ -1,0 +1,430 @@
+// Custom domains: the list, the add drawer, and one domain's detail (the proof and record steps with their own state,
+// Check now, catch-all and Remove). A realm-limited key sees the reduced view (name and state only).
+// The list says per domain what is left and how many addresses use it, and under it the domains Hoody provides
+// (parts/domains/Provided.tsx). A domain's page leads with one plate (does it work, what is next), then its steps in the
+// docs' order (ownership, signing, mail), each record a card to copy from (parts/domains/Records.tsx).
+import {
+  AnatomySection, Band, Button, ConfirmDialog, DataTable, DetailPage, Drawer, EmptyState, Facts, FormSection, Link, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
+  TablePage, TextField, Track, TrackStep, createColumnHelper, formatRelative, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useShellData, useStrings, type Tone,
+} from '@kit';
+import { useEffect, useMemo, useState } from 'react';
+import { source, useAllPages, useWrite } from '../data';
+import { DOMAIN_STATES, ROUTING_DOMAIN_STATES, allows, domainNameProblem, type Address, type Domain, type DomainState } from '../logic';
+import { links as supportLinks } from '../../support/links';
+import { links } from '../links';
+import strings from '../strings.en.json';
+import { manageOff } from './access.pure';
+import { HeldWrites, LimitBand, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
+import { useUpgrade } from './upgrade';
+import local from './domains/Domains.strings.en.json';
+import { ProvidedDomains } from './domains/Provided';
+import { StepRecords } from './domains/Records';
+import { DomainHelp } from './domains/Help';
+import { DomainSummary } from './domains/Summary';
+import { addressesOn, leftOf, needsSetup, recordsOf, stepStatesOf, type StepId } from './domains/summary';
+
+const col = createColumnHelper<Domain>();
+// Verified is proved but not receiving yet (mail records missing): a warning, never read as done.
+const TONE: Record<DomainState | 'other', Tone> = { pending_proof: 'info', review: 'neutral', verified: 'warn', active: 'ok', failing: 'warn', lost: 'danger', suspended: 'danger', other: 'neutral' };
+
+/** List account domains above the domains that come with the plan. */
+export function Domains() {
+  const t = useStrings(strings);
+  const tl = useStrings(local);
+  const go = useGo();
+  const ctx = useMailCtx();
+  // Every page: a domain past the first page still shows (up to the page bound, then the capped notice).
+  const list = useAllPages<Domain, undefined>('domains', undefined);
+  // The addresses on each domain (the Addresses page's own read, shared): counted by the name after @.
+  const addrs = useAllPages<Address, undefined>('addresses', undefined);
+  const addresses = addrs.data;
+  const [adding, openAdd, closeAdd] = useDrawerParam('new');
+  const columns = useMemo(
+    () => [
+      // The name is a link at rest, so a row shows that it opens the domain's page (its setup steps, Check now, catch-all).
+      col.accessor('name', { header: t('col.domain'), meta: { pinned: true }, cell: (c) => <Link href={`/mail/domains/${encodeURIComponent(c.row.original.id)}`} variant="nav">{c.getValue()}</Link> }),
+      // Sized to its longest state's pill ("Waiting for verification"), never cut: its floor keeps the whole pill, so a
+      // narrower table drops Catch-all first.
+      col.accessor('state', {
+        header: t('col.state'), meta: { size: 'fit', minWidth: 220, fitMetrics: statusPillMetrics(true), fitText: (r) => t(`domain.state.${r.state}`), priority: 1, list: 'status' },
+        cell: (c) => <StatusPill tone={TONE[c.getValue()]} dot>{t(`domain.state.${c.getValue()}`)}</StatusPill>,
+      }),
+      // What is left to add, from the row's own check states (a list row carries no records): the step's records by name.
+      col.accessor((r) => leftOf(r) ?? '', {
+        id: 'left', header: tl('col.left'), meta: { width: '200px', priority: 2, listLabel: true },
+        cell: (c) => (c.getValue() === '' ? '' : tl(`left.${c.getValue() as Exclude<ReturnType<typeof leftOf>, null>}`)),
+      }),
+      col.accessor((r) => (addresses === undefined ? -1 : addressesOn(addresses, r.name)), {
+        id: 'addresses', header: tl('col.addresses'), meta: { width: '130px', priority: 3, listLabel: true },
+        cell: (c) => (c.getValue() < 0 ? '' : c.getValue() === 0 ? tl('addr.none') : tl('addr.count', { count: c.getValue() })),
+      }),
+      // As a list (a phone) line 2 names each value ("Catch-all: Off"), never a bare "Off".
+      col.accessor((r) => (r.catchAll ? 1 : 0), { id: 'catchAll', header: t('col.catchAll'), meta: { width: '110px', priority: 4, listLabel: true }, cell: (c) => (c.row.original.reduced ? '' : t(c.getValue() ? 'domain.on' : 'domain.off')) }),
+      col.accessor((r) => r.lastCheckAt ?? 0, { id: 'checked', header: t('col.checked'), meta: { width: '140px', priority: 4, listLabel: true }, cell: (c) => (c.getValue() ? formatRelative(c.getValue()) : '') }),
+    ],
+    [t, tl, addresses],
+  );
+  const view = useDataView<Domain>({
+    rows: list.data,
+    columns,
+    getRowId: (r) => r.id,
+    search: ['name'],
+    filters: [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DOMAIN_STATES.map((s) => ({ value: s, label: t(`domain.state.${s}`) })) }],
+    sort: 'name',
+    pageSize: 6,
+    more: true,
+    isLoading: list.isPending,
+    error: list.error ?? undefined,
+  });
+  const allowed = ctx.usage === undefined || allows(ctx.usage, 'custom_domains_allowed');
+  const none = list.data !== undefined && list.data.length === 0;
+  // With no upgrade button to press here, the band on a plan without own domains says where the plan changes.
+  const up = useUpgrade();
+  // Email not offered to this account yet: the calm sentence under the title, no Add domain that could only be refused.
+  if (mailNotYet(ctx))
+    return (
+      <TablePage header={{ title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
+        <NotYetState />
+      </TablePage>
+    );
+  // A plan without own domains still has the ones Hoody provides: match full card width with the section below.
+  if (!allowed && none)
+    return (
+      <TablePage header={{ title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
+        <AnatomySection id="mail-domains-plan" title={t('domain.listTitle')} headless state={{ kind: 'ready' }}>
+          <NotIncluded feature="custom_domains_allowed" size="sm" />
+        </AnatomySection>
+        <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} />
+      </TablePage>
+    );
+  const off = !allowed ? t('ent.custom_domains_allowed.off') : ctx.realmLimited ? t('tok.realm') : (manageOff(t, ctx) ?? limitReason(t, ctx.usage, 'max_custom_domains'));
+  return (
+    <>
+      <TablePage
+        // Add domain stays in the header (a phone's floating button would cover the rows).
+        header={{ title: t('tab.domains'), subtitle: t('domain.subtitle'), primaryAsFab: false, primary: none ? undefined : { label: t('domain.add'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: off !== undefined, disabledReason: off } }}
+        notice={
+          <>
+            <StoppedBand />
+            {/* Why Add domain is off, said where touch reads it (no hover): a plan without own domains, or a key for one realm. */}
+            {!allowed ? (
+              <Band tone="neutral" icon="info" actions={<UpgradeButton />}>{up === null ? `${t('ent.custom_domains_allowed.off')} ${t('ent.next')}` : t('ent.custom_domains_allowed.off')}</Band>
+            ) : ctx.realmLimited ? <Band tone="neutral" icon="info">{t('tok.realm')}</Band> : null}
+            {/* Without own domains in the plan the band above already offers the upgrade. */}
+            {allowed ? <LimitBand usage={ctx.usage} k="max_custom_domains" /> : null}
+            {list.capped === true ? <Band tone="neutral" icon="info">{t('list.capped', { count: list.data?.length ?? 0 })}</Band> : null}
+          </>
+        }
+      >
+        {/* The section is the list's state home (the kit draws loading and failure there); flush, so the table is not boxed twice. */}
+        <AnatomySection id="mail-domains" title={t('domain.listTitle')} state={{ kind: 'ready' }} flush>
+        <DataTable
+          fill={false}
+          label={t('tab.domains')}
+          columns={columns}
+          view={view}
+          onRetry={() => void list.refetch()}
+          onRefresh={() => void list.refetch()}
+          noMatch={t('domain.noMatch')}
+          countLabel={(n) => t('domain.count', { count: n })}
+          // The row's open is an action of its own, so a touch row shows that it opens (the kit's open cue). A domain with
+          // records still to add also says so as its one inline action (it opens the same page, at the step to do).
+          actions={(r) => [
+            { id: 'open', label: t('row.open', { name: r.name }), rowOpen: true, onAction: () => go(`/mail/domains/${encodeURIComponent(r.id)}`) },
+            ...(needsSetup(leftOf(r)) ? [{ id: 'finish', label: tl('row.finish', { name: r.name }), short: tl('row.finishShort'), inline: true, onAction: () => go(`/mail/domains/${encodeURIComponent(r.id)}`) }] : []),
+          ]}
+          storageKey="mail-domains"
+          empty={
+            <EmptyState size="sm" icon="globe" title={t('empty.domains.title')} body={t('empty.domains.body')} action={<Button variant="primary" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={() => openAdd('1')}>{t('domain.add')}</Button>} />
+          }
+        />
+        </AnatomySection>
+        <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} />
+      </TablePage>
+      {adding === '1' && <AddDomain onClose={closeAdd} off={off} />}
+    </>
+  );
+}
+
+/** `off`: why no domain can be added now (the plan, the key, the account or the limit), as the list's Add domain says
+ *  it: the drawer opened straight from its address (?new=1) keeps Add off with that reason. */
+function AddDomain({ onClose, off }: { onClose: () => void; off?: string }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  const [name, setName] = useState('');
+  const add = useWrite<{ name: string; realms?: readonly string[] }, unknown>('domainAdd');
+  // Made in one realm's view, the domain joins that realm, so its page opens in the view it was made in (a domain in
+  // no realm shows in All realms only).
+  const { realmId } = useShellData();
+  const realms = realmId && realmId !== 'all' ? [realmId] : undefined;
+  const bad = name !== '' && domainNameProblem(name);
+  const held = add.held.length > 0;
+  // What Add waits for, said in the footer (touch has no hover): a name, then one that is a domain.
+  const reason = held || off !== undefined ? undefined : !name ? t('domain.reason.empty') : bad ? t('domain.reason.bad') : undefined;
+  // The new domain's page takes the drawer's place in history (one entry, so Back leads to the list, never to the
+  // drawer again). It is opened once the drawer holds nothing to keep, so no "discard" ask stands in its way.
+  const [goTo, setGoTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (goTo !== null) go(goTo, { replace: true });
+  }, [goTo, go]);
+  const submit = async () => {
+    const r = await add.run({ name, ...(realms ? { realms } : {}) });
+    if (!tell(t, t('domain.addFailed'), r, () => add.check())) return;
+    const id = (r.data as { id?: unknown } | undefined)?.id;
+    if (typeof id !== 'string') return onClose();
+    setName('');
+    setGoTo(`/mail/domains/${encodeURIComponent(id)}`);
+  };
+  // Check again proved the lost add made: as an answered add, the new domain's page (by the receipt's id), else close.
+  const proved = add.lastCheck?.verdict === 'applied';
+  const provedId = add.lastResource;
+  useEffect(() => {
+    if (!proved) return;
+    setName('');
+    if (provedId) setGoTo(`/mail/domains/${encodeURIComponent(provedId)}`);
+    else onClose();
+  }, [proved, provedId, onClose]);
+  return (
+    <Drawer resizeKey="mail-domain-add" overlayId="mail-domain-add" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('domain.add')} subtitle={t('domain.subtitle')} dirty={name !== ''} busy={add.running}
+      reasonIcon="info" reason={reason}
+      primary={<Button variant="primary" busy={add.running} isDisabled={!name || bad || held || off !== undefined} disabledReason={held ? t('held.create') : off ?? reason} onPress={() => void submit()}>{t('domain.addGo')}</Button>}
+    >
+      <HeldWrites write={add} text={t('held.create')} overlay="mail-dom-held" />
+      <FormSection>
+        {off !== undefined && !held ? <Band tone="neutral" icon="info" /* noDetails: a state of the plan, key or account, not a failed request */>{off}</Band> : null}
+        {/* While the add is held, the name stays as it was pressed (Check again may prove it made). */}
+        <TextField label={t('domain.name')} value={name} isReadOnly={held} onChange={(v) => setName(v.trim().toLowerCase())} placeholder={t('domain.placeholder')} errorMessage={bad ? t('domain.nameBad') : undefined} description={t('domain.nameHelp')} />
+      </FormSection>
+    </Drawer>
+  );
+}
+
+export function DomainDetail({ id }: { id: string }) {
+  const t = useStrings(strings);
+  const tl = useStrings(local);
+  const go = useGo();
+  const ctx = useMailCtx();
+  const q = source.useQuery<Domain, string>('domain', id);
+  const check = useWrite<{ id: string; before: number | null }>('domainCheck');
+  const setW = useWrite<{ id: string; catchAll?: boolean; target?: string | null }>('domainSet');
+  const removeW = useWrite<{ id: string; withMailboxes?: boolean; mailboxIds?: readonly string[] }>('domainRemove');
+  // The addresses the removal confirm was opened (or last refreshed) with; null while it is closed.
+  const [asked, setAsked] = useState<readonly string[] | null>(null);
+  const [changed, setChanged] = useState(false);
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  // Refused once as in use while no mailbox of it was listed: the next confirm takes the hidden ones along.
+  const [forceWith, setForceWith] = useState(false);
+  // The mailboxes the API named as on the domain when it refused (MAIL_DOMAIN_IN_USE): the next confirm sends these.
+  const [apiIds, setApiIds] = useState<readonly string[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  // The domain's mailboxes can sit in any realm: Remove is offered only where all of them show.
+  const { realmId, setRealm } = useShellData();
+  const allRealms = realmId === 'all';
+  // The setup step the person opened, kept while the steps' states stay as they were; once a check moves them, the
+  // first step still to do opens again (a proved domain moves on to its mail records, never stays on the proof).
+  const [picked, setPicked] = useState<{ states: string; id: string | null } | null>(null);
+  // Check again comes back once the wait is over (a render is scheduled for that moment).
+  useEffect(() => {
+    if (waitUntil === null) return;
+    const h = setTimeout(() => setWaitUntil(null), Math.max(0, waitUntil - Date.now()));
+    return () => clearTimeout(h);
+  }, [waitUntil]);
+  // Loading or failed, the way back to the list stays (a phone shows no section strip on a domain's page, and its trail
+  // folds to "‹ Domains", drawn only with an item after it).
+  const crumbs = [{ label: t('tab.domains'), href: '/mail/domains' }, { label: t('domain.name') }];
+  if (q.isPending) return <DetailPage header={{ title: t('tab.domains'), breadcrumbs: crumbs }} state={{ kind: 'loading' }}>{null}</DetailPage>;
+  if (q.error || !q.data) return <DetailPage header={{ title: t('tab.domains'), breadcrumbs: crumbs }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }}>{null}</DetailPage>;
+  const d = q.data;
+  const onIt = ctx.mailboxes && ctx.mailboxesComplete ? mailboxesOn(ctx.mailboxes, d.name) : undefined;
+  const onItNow = (onIt ?? []).map((m) => m.address ?? '');
+  const shownIds = (onIt ?? []).map((m) => m.id);
+  // Named by the API but not listed here (being deleted, or not shown in this view): said as such in the confirm.
+  const unlisted = forceWith && (apiIds === null || apiIds.some((id) => !shownIds.includes(id)));
+  const baseBody = onItNow.length > 0 ? t('domain.removeBodyWith', { count: onItNow.length }) : t('domain.removeBody');
+  const fullBody = unlisted ? t('remove.hiddenToo', { text: baseBody }) : baseBody;
+  const removeBody = changed ? t('remove.changedThen', { text: fullBody }) : fullBody;
+  const manage = ctx.canManage && !ctx.realmLimited && !d.reduced;
+  // The steps in the docs' order (ownership, signing, mail; any record kind this page does not know last).
+  // The steps in the docs' order: ownership, signing, mail (any record kind this page does not know last).
+  const { prove: stepProve, sign: stepSign, receive: stepReceive, send: stepSend } = stepStatesOf(d);
+  const hasSend = recordsOf(d, 'send').length > 0;
+  const stepStates = `${stepProve} ${stepSign} ${stepReceive} ${hasSend ? stepSend : '-'}`;
+  const firstToDo = ([['prove', stepProve], ['sign', stepSign], ['receive', stepReceive], ...(hasSend ? [['send', stepSend]] : [])] as const).find(([, st]) => st === 'now')?.[0] ?? null;
+  const openStep = picked !== null && picked.states === stepStates ? picked.id : firstToDo;
+  // A failing domain's steps still to do carry the warning on the step itself.
+  const failingTone = (st: string): 'warn' | undefined => (d.state === 'failing' && st === 'now' ? 'warn' : undefined);
+  // A done step's row ends in what was found ("2 found"), so it reads as checked, not only ticked.
+  const foundOf = (step: StepId): string | undefined => {
+    const n = recordsOf(d, step).length;
+    return n === 0 ? undefined : tl('step.found', { count: n });
+  };
+  const checkNow = async () => {
+    const r = await check.run({ id: d.id, before: d.lastCheckAt ?? null });
+    if (r.outcome === 'failed' && r.retryAfter) {
+      // Checked a moment ago, or the account's own pace for changes: Check now turns off until then, and the toast says
+      // which (touch has no hover). Only MAIL_CHECK_TOO_SOON is about this domain.
+      const until = Date.now() + r.retryAfter * 1000;
+      setWaitUntil(until);
+      showToast({ title: t(r.code === 'MAIL_CHECK_TOO_SOON' ? 'domain.checkSoon' : 'domain.checkPaced', { name: d.name }), body: t('wait.until', { when: when(until) }), tone: 'info', id: 'mail-domain-wait' });
+    } else if (tell(t, t('domain.checkFailed'), r, () => check.check())) showToast({ title: t('domain.checked', { name: d.name }), tone: 'ok', id: 'mail-domain-checked' });
+  };
+  const waiting = waitUntil !== null && waitUntil > Date.now();
+  // A paused domain or one under review waits on support and a lost one is retired: a new check changes none of them, so
+  // the action is off and says why.
+  const settled = d.state === 'suspended' ? t('domain.checkPaused') : d.state === 'review' ? t('domain.checkReview') : d.state === 'lost' ? t('domain.checkLost') : undefined;
+  const routes = ROUTING_DOMAIN_STATES.includes(d.state);
+  // Catch-all: the mailbox it delivers to is chosen first; turning it on sends both. Off stays possible after a downgrade.
+  const targets = (ctx.mailboxes ?? []).filter((m) => m.role === 'owner' && m.state === 'active');
+  // The mailbox the domain delivers to is not among this view's own (another realm's, or one no longer here): while
+  // catch-all is on it stays the one sent; off, a mailbox the picker can show is picked instead (never a hidden one).
+  const targetHidden = d.catchAllMailboxId != null && ctx.mailboxes !== undefined && !targets.some((m) => m.id === d.catchAllMailboxId);
+  // The account's default mailbox is picked when it is one of them, and the only mailbox there is needs no choosing.
+  const chosen = target ?? (d.catchAll || !targetHidden ? d.catchAllMailboxId : null) ?? targets.find((m) => m.id === ctx.account?.defaultMailboxId)?.id ?? (targets.length === 1 ? targets[0]!.id : null);
+  const catchAllOff = ctx.usage?.items.get('catch_all_allowed')?.allowed === false;
+  const noBoxWhy = ctx.mailboxes !== undefined && targets.length === 0 ? t('compose.noBoxYet') : undefined;
+  const onReason = !manage ? undefined : catchAllOff ? t('ent.catch_all_allowed.off') : d.state === 'suspended' ? t('domain.catchAllPaused') : d.state === 'lost' ? t('domain.catchAllLost') : !routes ? t('domain.catchAllNotYet') : noBoxWhy ?? (chosen === null ? t('domain.catchAllPick') : undefined);
+  const setCatchAll = async (on: boolean) => {
+    const r = await setW.run(on ? { id: d.id, catchAll: true, target: chosen } : { id: d.id, catchAll: false });
+    tell(t, t('domain.setFailed'), r, () => setW.check());
+  };
+  const setTargetTo = async (v: string) => {
+    setTarget(v);
+    if (!d.catchAll) return;
+    const r = await setW.run({ id: d.id, target: v });
+    // Not done (refused, or no answer yet): the picker shows the mailbox the domain is known to deliver to.
+    if (r.outcome !== 'done') setTarget(null);
+    tell(t, t('domain.setFailed'), r, () => setW.check());
+  };
+  const confirmRemove = async () => {
+    // The set shown must be the set now: a mailbox that came or went since the confirm opened is shown again first.
+    if (onIt === undefined) return;
+    if (asked === null || !sameSet(asked, onItNow)) {
+      setAsked(onItNow);
+      setChanged(true);
+      return;
+    }
+    // The mailboxes confirmed go along by id: the API removes the domain only when they are still the ones on it.
+    // An empty confirmed list sends no ids, so the API would compare nothing: mailboxes go along only with a list to
+    // compare, or when the API's refusal named none it could send.
+    const ids = apiIds ?? shownIds;
+    const r = await removeW.run({ id: d.id, withMailboxes: ids.length > 0 || (forceWith && apiIds === null), mailboxIds: ids });
+    if (r.outcome === 'failed' && r.code === 'MAIL_DOMAIN_IN_USE') {
+      // The domain's mailboxes are not the ones shown (one came, went, or is not listed here): read them again and ask
+      // once more; that confirm sends the ones the API named.
+      setRefreshing(true);
+      setAsked([]);
+      setChanged(true);
+      setApiIds(r.refusalData?.mailbox_ids ?? null);
+      try { await ctx.refetchMailboxes(); } finally { setRefreshing(false); }
+      setForceWith(true);
+      return;
+    }
+    setForceWith(false);
+    setApiIds(null);
+    setAsked(null);
+    setChanged(false);
+    if (tell(t, t('domain.removeFailed'), r)) go('/mail/domains');
+  };
+  return (
+    <DetailPage
+      header={{
+        title: d.name,
+        breadcrumbs: [{ label: t('tab.domains'), href: '/mail/domains' }, { label: d.name, literal: true }],
+        meta: <StatusPill tone={TONE[d.state]} dot>{t(`domain.state.${d.state}`)}</StatusPill>,
+        // Checking the records again is what a person comes back here to do: the page's one primary action, the accent
+        // only while something is missing. A working domain (or one a check can't change) keeps it, quiet.
+        primaryAsFab: false,
+        primaryQuiet: d.state === 'active' || settled !== undefined,
+        primary: manage ? { label: t('domain.check'), icon: 'reload', onPress: () => void checkNow(), busy: check.running, isDisabled: settled !== undefined || waiting || check.held.length > 0, disabledReason: settled ?? (waiting ? t('wait.until', { when: when(waitUntil) }) : t('held.setting')) } : undefined,
+      }}
+      banner={
+        <>
+          <HeldWrites write={setW} text={t('held.setting')} overlay="mail-domset-held" />
+          <HeldWrites write={check} text={t('held.domainCheck')} overlay="mail-domcheck-held" />
+          <HeldWrites write={removeW} text={t('held.domainRemove')} overlay="mail-domremove-held" dismissOnly />
+          <StoppedBand />
+          {d.state === 'lost' && <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn">{t('domain.lost')}</Band>}
+          {/* Only support lifts this pause: the band says so and carries the way to them (nothing where Support is not served). */}
+          {d.state === 'suspended' && <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>}>{t('domain.suspended')}</Band>}
+          {d.reduced ? <Band tone="neutral" icon="info">{t('tok.realm')}</Band> : null}
+          {/* A failing, reviewed or not yet working domain says so on its plate (parts/domains/Summary.tsx), with what is
+              next: support reviewing it, setup incomplete (mail arrives once the MX records are found; after that only the
+              signing records are left), or every record found (Check now finishes it; without Check now, the next check). */}
+        </>
+      }
+      // Remove retires the domain's addresses: the page's menu, last, confirmed; never a button beside Check now.
+      menu={[{ id: 'remove', label: t('domain.remove'), icon: 'trash', tone: 'danger', isDisabled: !manage || !allRealms || onIt === undefined || d.state === 'suspended', disabledReason: !manage ? (manageOff(t, ctx) ?? t('tok.realm')) : d.state === 'suspended' ? t('domain.suspendedRemove') : !allRealms ? t('domain.allRealmsOnly') : t('mailboxes.reading'), onAction: () => { setAsked(onItNow); setChanged(false); } }]}
+      state={{ kind: 'ready' }}
+    >
+      {!d.reduced && (
+        <>
+          <DomainSummary d={d} manage={manage} />
+          {/* A lost domain's one thing left to do comes first, right under its band: export the mailboxes on it. */}
+          {d.state === 'lost' && onIt !== undefined && onIt.length > 0 && (
+            <Facts
+              layout="spec"
+              columns={1}
+              label={t('domain.lostExport')}
+              items={onIt.map((m) => ({ label: m.address ?? '', value: t('domain.lostOpen'), href: `/mail/addresses/${encodeURIComponent(m.id)}?section=data` }))}
+            />
+          )}
+          <Track label={t('domain.steps')} open={openStep} onOpen={(id) => setPicked({ states: stepStates, id })} onClose={() => setPicked({ states: stepStates, id: null })}>
+            <TrackStep id="prove" state={stepProve} tone={failingTone(stepProve)} name={t('domain.step.prove')} why={t('domain.why.prove')} result={foundOf('prove')}>
+              <StepRecords d={d} step="prove" purpose={tl('purpose.prove')} />
+            </TrackStep>
+            <TrackStep id="sign" state={stepSign} tone={failingTone(stepSign)} name={t('domain.step.sign')} why={t('domain.why.sign')} result={foundOf('sign')}>
+              <StepRecords d={d} step="sign" purpose={tl('purpose.sign')} />
+            </TrackStep>
+            <TrackStep id="receive" state={stepReceive} tone={failingTone(stepReceive)} name={t('domain.step.receive')} why={t('domain.why.receive')} result={foundOf('receive')}>
+              <StepRecords d={d} step="receive" purpose={tl('purpose.receive', { domain: d.name })} />
+            </TrackStep>
+            {hasSend && (
+              <TrackStep id="send" state={stepSend} tone={failingTone(stepSend)} name={t('domain.step.send')} why={tl('why.send')} result={foundOf('send')}>
+                <StepRecords d={d} step="send" purpose={tl('purpose.send')} />
+              </TrackStep>
+            )}
+          </Track>
+          {firstToDo !== null && <RowNote>{t('domain.dnsHint', { domain: d.name })}</RowNote>}
+          <DomainHelp d={d} setup={firstToDo !== null} />
+          {/* Remove is offered in All realms only: in one realm's view the way there, with why, below the setup steps. */}
+          {manage && !allRealms && setRealm && d.state !== 'suspended' ? <Band tone="neutral" icon="info" actions={<ShowAllRealms />}>{t('domain.allRealmsNote')}</Band> : null}
+          <SubSection title={t('domain.catchAllTitle')} description={tl('catchAll.line')}>
+          <SettingGroup variant="field">
+            {/* The mailbox is picked first, then the switch: the picker is off while catch-all cannot be turned on
+                (a choice made then would be kept nowhere). */}
+            {/* On one realm's view the mailbox it delivers to can be another realm's: said, so the empty picker is not read as none. */}
+            <SettingRow label={t('domain.catchAllTarget')} help={d.catchAll && targetHidden && !allRealms ? t('domain.catchAllElsewhere') : t('domain.targetHelp')}>
+              <Select aria-label={t('domain.catchAllTarget')} value={chosen ?? undefined} isDisabled={!manage || setW.running || targets.length === 0 || (!d.catchAll && (!routes || catchAllOff))}
+                onChange={(v: string) => void setTargetTo(v)}
+                options={targets.map((m) => ({ value: m.id, label: m.address ?? '' }))} />
+            </SettingRow>
+            <SettingSwitch
+              label={t('domain.catchAll')}
+              // No mailbox yet: the catch-all has nowhere to deliver; the reason is the way to make one.
+              help={d.catchAll ? t('domain.catchHelp') : onReason !== undefined && onReason === noBoxWhy ? <Link href={links.newMailbox}>{onReason}</Link> : onReason ?? t('domain.catchHelp')}
+              isSelected={d.catchAll === true}
+              isDisabled={!manage || setW.running || (!d.catchAll && onReason !== undefined)}
+              onChange={(on) => void setCatchAll(on)}
+            />
+          </SettingGroup>
+          </SubSection>
+        </>
+      )}
+      <ConfirmDialog
+        overlayId="mail-domains-confirm-1"
+        tone="danger"
+        isOpen={asked !== null}
+        onOpenChange={(o) => { if (!o) { setAsked(null); setChanged(false); setForceWith(false); setApiIds(null); } }}
+        title={t('domain.removeTitle', { domain: d.name })}
+        body={removeBody}
+        consequences={onItNow}
+        confirmLabel={t('domain.remove')}
+        busy={removeW.running || refreshing}
+        confirmDisabled={onIt === undefined || refreshing || removeW.held.length > 0}
+        confirmDisabledReason={removeW.held.length > 0 ? t('held.domainRemove') : t('mailboxes.reading')}
+        onConfirm={() => void confirmRemove()}
+      />
+    </DetailPage>
+  );
+}

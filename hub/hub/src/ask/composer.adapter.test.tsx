@@ -16,7 +16,7 @@ function mount(draft: string, o: { accept?: boolean; snap?: Record<string, unkno
   const setDraft = vi.fn();
   const eng = { autoShown: () => false, send, setAuto: () => {}, attBlock: () => null, clearAttNotes: vi.fn() } as unknown as AskEngine;
   const snap = {
-    auto: { cap: false, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null,
+    auto: { cap: false, on: false, busy: false, err: '', note: '' }, conv: C.emptyConv(), dup: null, followUps: true, gate: null, gates: [],
     needLogin: false, sendable: true, att: { items: [], refused: [], dropped: false }, ...(o.snap ?? {}),
   } as unknown as Snapshot;
   render(<Composer eng={eng} snap={snap} computer="box" draft={draft} setDraft={setDraft} note={o.note ?? null} onDismissNote={() => {}} flash={false} inputRef={{ current: null }} onTyping={() => {}} />);
@@ -113,7 +113,15 @@ describe('Send while an earlier message is in flight', () => {
     mount('next', { snap: { conv, gate: { id: 'g1' } } });
     expect(screen.getByText(strings['ask.afterGateNote'])).toBeTruthy();
   });
-  it('a QUESTION waiting on the person says the message is read after the answer, and never names Deny (a question card has none)', () => {
+  it.each(['next', '/home/ada/reports/weekly.csv'])('warns that sending %s skips a single actionable question', (draft) => {
+    const conv = C.addTurn(C.emptyConv('s1'), { turnId: 't1', user: '1', now: 1000 });
+    const gate = { id: 'g1', kind: 'question' };
+    const { send } = mount(draft, { snap: { conv, gate, skipQuestion: 'next_step', gates: [{ gate, decidable: true }] } });
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(strings['ask.skipQuestion']);
+    fireEvent.click(sendBtn());
+    expect(send).toHaveBeenCalledWith(draft, false);
+  });
+  it('a question that cannot be answered here keeps the waiting note', () => {
     let conv = C.addTurn(C.emptyConv('s1'), { turnId: null, user: '1', now: 1000 });
     conv = C.addUser(conv, userMsg('2', 'more', 'sending', 'command'));
     mount('next', { snap: { conv, gate: { id: 'g1', kind: 'question' } } });

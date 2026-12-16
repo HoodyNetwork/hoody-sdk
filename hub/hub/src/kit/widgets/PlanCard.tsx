@@ -6,6 +6,7 @@
 import { Children, isValidElement, useId, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { Disclosure } from '../controls/Disclosure';
 import { SR_ONLY } from '../controls/SrOnly';
+import { CountryFlag } from '../controls/CountryFlag';
 import { Icon } from '../icons';
 import { Heading, useHeadingLevel } from '../layouts/anatomy/Heading';
 import { CutFrame } from '../layouts/CutFrame';
@@ -131,6 +132,7 @@ export interface PlanCardProps {
    *  `plan-note` over the sibling cards: the element holding a group of them sets `counter-reset: plan-note`, so each
    *  group counts from 01). The content and its order are unchanged. */
   presentation?: 'tier-ticket' | 'standing-ticket' | 'numbered-note';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -371,8 +373,7 @@ export function PlanCard({
                     <ul className={s.regionTags} aria-labelledby={regionsId}>
                       {regions.items.map((r) => (
                         <li key={r.id} className={s.region} data-full={r.full || undefined} dir="auto">
-                          {r.flag && <span aria-hidden="true">{r.flag}</span>}
-                          <span>{r.name}</span>
+                          <CountryFlag code={r.flag}>{r.name}</CountryFlag>
                           {r.full && <span className={SR_ONLY}>{t('planCard.fullSuffix')}</span>}
                         </li>
                       ))}
@@ -438,7 +439,9 @@ export interface PlanGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'sty
    *  folds to its Select when it does not fit, or a quiet line). In a narrow grid the switch takes a row of its own, its
    *  options sharing the width, and the note and the end share the row under it. Not with `arrangement`. */
   bar?: ReactNode;
+  /** Supporting text in the plan toolbar. */
   barNote?: ReactNode;
+  /** Content at the end of the plan toolbar. */
   barEnd?: ReactNode;
   /** One notice between the switch row and the cards (a kit Band about what the row shows), marked data-plan-part="notice". */
   notice?: ReactNode;

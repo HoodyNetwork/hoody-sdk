@@ -25,6 +25,7 @@ const arrows = (go: (dir: 1 | -1) => void) => (e: Arrows) => {
   } else e.continuePropagation();
 };
 
+/** Terminal DateTimeField — edit a date and time as a single value. */
 export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange, description, errorMessage, step = 15, isDisabled, isRequired }) => {
   const t = useStrings(strings);
   const locked = useFieldLock(isDisabled);

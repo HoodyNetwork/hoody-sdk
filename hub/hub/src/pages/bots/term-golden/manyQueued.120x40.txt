@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                       [Use with your agent]   + New Bot
- Computers             │  Every Bot on your running computers, and the page of each one.
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
-▌Bots                  │  Bots              Working now    ! Need you    In chat apps
- Board                 │  23                1              2             3
- Demo                  │  on 2 computers    Show           Show          Show
- Vault                 │
-                       │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
-On atlas ▾             │                                                                                              █
- Programs              │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
- Schedules             │      Asked you something: answer to let it go on                                            ██
- Scripts               │       · Runs the team day: triage, approvals and summaries · atlas · Acme client            ██
- Logs                  │       · Model Hoody Free                                                                    ██
- Tunnels               │      Telegram Slack Discord  Public link                                                    ██
- Notes                 │    L Ledger                                                              ● Paused  [Write] ⋯██
- AI                    │      Stopped at its limit until you write to it · Keeps the monthly numbers tidy            ██
- VMs                   │       · cinder · Personal · Model Hoody Free                                                ░█
-                       │      Only here in the Hub                                                                   ░█
-Account                │    S Support                                                            ● Working          ⋯░█
- Plans & Billing       │      … Working on it now · Answers questions about the shop and drafts replies              ░█
- Referrals             │       · atlas · Acme client · Model Hoody Free                                              ░█
- Keys and tokens       │      Discord                                                                                ░█
- API                   │    D Digest                                                         ● 120 waiting          ⋯░█
- Notifications      26 │      120 messages to read next · Writes the daily summary of what changed                   ░█
- Account               │       · atlas · Acme client · Model Hoody Free                                              ░█
-                       │      Only here in the Hub                                                                   ░█
- + Rent servers        │    N Notes                                                         ● 4321 waiting          ⋯░█
- Guide                 │      4321 messages to read next · Files meeting notes where they belong · atlas · Personal  ░█
- Support               │       · Model Hoody Free                                                                    ░█
-                       │      Only here in the Hub                                                                   ░
-                       │    R Relay                                                  ● 99 messages waiting          ⋯░
-                       │      99 messages to read next · General helper for every realm · cinder · Global            ░
+▌Bots                  │  Bots              ! Need you    Working now    In chat apps
+ Email               3 │  23                2             1              3
+ Domains               │  on 2 computers    Show          Show           Show
+ Board                 │
+ Demo                  │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
+ Vault                 │                                                                                              █
+                       │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
+On atlas ▾             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries ██
+ Programs              │       · atlas · Acme client · Model Hoody Free                                              ██
+ Schedules             │      Telegram Slack Discord                                                                 ██
+ Scripts               │       Public link                                                                           ██
+ Logs                  │    L Ledger                                                              ● Paused  [Write] ⋯██
+ Tunnels               │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy                 ██
+ Notes                 │       · cinder · Personal · Model Hoody Free                                                ░█
+ AI                    │      Hub only                                                                               ░█
+ VMs                   │    S Support                                                            ● Working          ⋯░█
+                       │      … Working on a reply · Answers questions about the shop and drafts replies             ░█
+                       │       · atlas · Acme client · Model Hoody Free                                              ░█
+                       │      Discord                                                                                ░█
+                       │    D Digest                                                         ● 120 waiting          ⋯░█
+                       │      120 messages to read next · Writes the daily summary of what changed                   ░█
+                       │       · atlas · Acme client · Model Hoody Free                                              ░█
+Account                │      Hub only                                                                               ░█
+ Plans & Billing       │    N Notes                                                         ● 4321 waiting          ⋯░█
+ Referrals             │      4321 messages to read next · Files meeting notes where they belong · atlas · Personal  ░█
+ Keys and tokens       │       · Model Hoody Free                                                                    ░█
+ API                   │      Hub only                                                                               ░
+ Notifications      26 │    R Relay                                                  ● 99 messages waiting          ⋯░
+ Account               │      99 messages to read next · General helper for every realm · cinder · Global            ░
                        │       · Model Hoody Free                                                                    ░
-                       │      Only here in the Hub                                                                   ░
+ + Rent servers        │      Hub only                                                                               ░
+ Guide                 │
+ Support             2 │  1–20 of 23 ‹ ›
                        │
-                       │  1–20 of 23 ‹ ›
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

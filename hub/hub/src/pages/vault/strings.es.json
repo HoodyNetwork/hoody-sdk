@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Guardar en {{partition}}",
+  "edit.protection": "Protección del valor",
   "title": "Bóveda",
   "nav": "Bóveda",
   "subtitle": "Valores que tus herramientas y agentes leen por nombre: tokens de acceso, contraseñas y ajustes. La lista solo muestra los nombres.",
@@ -22,11 +24,13 @@
   "stats.size": "Tamaño de esta bóveda",
   "stats.used": "Almacenamiento de la cuenta",
   "stats.usedDetail": "de {{limit}} MB",
+  "stats.usedValue": "{{percent}} % {{detail}}",
   "col.name": "Nombre",
   "col.lock": "Cifrado",
   "col.kind": "Tipo",
   "col.size": "Tamaño",
   "col.updated": "Actualizada",
+  "col.updatedInline": "actualizada",
   "lock.yes": "Cifrada",
   "lock.no": "Sin marcar",
   "lock.noLong": "Sin marcar como cifrada",
@@ -384,5 +388,13 @@
   "import.sum.notSent_many": "{{count}} sin enviar",
   "import.sum.notSent_other": "{{count}} sin enviar",
   "import.report": "La importación a {{partition}} se detuvo antes de terminar: {{summary}}.",
-  "import.reportUnread": "La importación a {{partition}} llegó a la última entrada, pero no se volvió a leer el resultado. No se confirmó el guardado de ninguna entrada: {{summary}}."
+  "import.reportUnread": "La importación a {{partition}} llegó a la última entrada, pero no se volvió a leer el resultado. No se confirmó el guardado de ninguna entrada: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "La usa Hoody · solo lectura",
+  "edit.plain": "Sin cifrar",
+  "edit.plainDesc": "Se guarda tal como lo escribes y tus herramientas y agentes pueden leerlo.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Volver a revisar",
+  "hold.checking": "Revisando…",
+  "hold.stopTracking": "Dejar de seguir"
 }

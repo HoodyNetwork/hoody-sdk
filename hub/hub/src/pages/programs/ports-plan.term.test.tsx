@@ -10,6 +10,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import strings from './strings.en.json';
+import sb from './sandbox/strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -36,30 +37,33 @@ test('kind stays', async () => {
   expect(local, f.join('\n')).toContain(strings['pa.ports.kind.local']);
 }, 240_000);
 
-const QUIET = `[+ ${strings.runApp}]`;
+const QUIET_LAUNCH = `[+ ${strings.runApp}]`;
+const QUIET_NEW = `[+ ${sb['np.new']}]`;
 for (const cols of [80, 120, 200]) {
   test(`start a port: ${cols} columns`, async () => {
     const f = await draw({ path: '/programs?sel=prog%3A2', cols, rows: 50 });
     const all = f.join('\n');
     expect(all).toContain(strings['port.startA']);
-    // The accent is Start a port: no brackets on it, and the header's own primary is the bracketed, quiet one.
+    // The accent is Start a port: no brackets on it, and the header's own creation button is the bracketed, quiet one.
     expect(all).not.toContain(`[${strings['port.startA']}]`);
-    if (cols > 80) expect(all).toContain(QUIET);
+    if (cols === 120) expect(all).toContain(QUIET_LAUNCH);
+    if (cols === 200) expect(all).toContain(QUIET_NEW);
   }, 240_000);
 }
 
 test('start a port: no range', async () => {
   const f = await draw({ path: '/programs?sel=prog%3A1', cols: 120, rows: 40 });
   expect(f.join('\n')).toContain(strings.runApp);
-  expect(f.join('\n')).not.toContain(QUIET);
+  expect(f.join('\n')).not.toContain(QUIET_LAUNCH);
 }, 240_000);
 
 test('alias column', async () => {
   const none = await draw({ fx: 'big-range', path: '/programs?sel=prog%3A41', cols: 120, rows: 40 });
-  expect(none.some((l) => l.includes(strings['address.openIdle'].replace('{{port}}', '9100'))), none.join('\n')).toBe(true);
-  expect(none.some((l) => head(strings['col.part'], strings['col.state'], strings['col.address'], strings['col.alias']).test(l))).toBe(false);
+  expect(none.some((l) => l.includes('9100') && l.includes(strings['address.notStarted'])), none.join('\n')).toBe(true);
+  expect(none.some((l) => l.includes(strings['address.idlePlain'])), none.join('\n')).toBe(true);
+  expect(none.some((l) => l.includes(strings['address.showAll'].replace('{{n}}', '40'))), none.join('\n')).toBe(true);
+  expect(none.some((l) => l.includes(strings['pa.ports.col.aliases']))).toBe(false);
   s!.close(); s = null;
   const some = await draw({ path: '/programs?sel=prog%3A1', cols: 120, rows: 40 });
-  expect(some.some((l) => head(strings['col.part'], strings['col.state'], strings['col.address'], strings['col.alias']).test(l)), some.join('\n')).toBe(true);
-  expect(some.some((l) => l.includes('shop-front'))).toBe(true);
+  expect(some.some((l) => l.includes(strings['pa.ports.col.aliases']) && l.includes('shop-front')), some.join('\n')).toBe(true);
 }, 240_000);

@@ -3,19 +3,19 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search ┌──────────────────────────────────────────────────────────┐options ▾
-     Title│ New note                                           Esc × │
+     Title│ New note                                           Esc × │ed ↓
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
-     Weekl│ computer will see it.                                    │       ⋯█
-     Deplo│                                                        █ │       ⋯█
-     Readi│ Title (unavailable)                                    █ │       ⋯█
-     Meeti│ │ Q4 plan                                              █ │       ⋯█
-     Trip │                                                        █ │       ⋯█
-     Backu│ ◷ This may have gone through                           █ │       ⋯█
+     W Wee│ it.                                                      │ ago   ⋯█
+     D Dep│                                                        █ │ ago   ⋯█
+     R Rea│ Title (unavailable)                                    █ │ ago   ⋯█
+     M Mee│ │ Q4 plan                                              █ │rday   ⋯█
+     T Tri│                                                        █ │ ago   ⋯█
+     B Bac│ ◷ This may have gone through                           █ │ ago   ⋯█
  ▾ boreali│ Not confirmed yet. It may still arrive, or it may not  █ │        █
-     Stagi│ have gone through. Keep the Hub open until it is       █ │       ⋯█
-     Custo│ confirmed. Once the Hub is closed it can no longer     █ │       ⋯█
-     Launc│ check this note, so it could be created twice.         █ │       ⋯█
-     Open │                                                        █ │       ⋯█
+     S Sta│ have gone through. Keep the Hub open until it is       █ │ ago   ⋯█
+     C Cus│ confirmed. Once the Hub is closed it can no longer     █ │ ago   ⋯█
+     L Lau│ check this note, so it could be created twice.         █ │ ago   ⋯█
+     O Ope│                                                        █ │       ⋯█
    cedar T│ [Check again]                                          █ │        █
    dune Th│ Stop tracking this note                                █ │mputers █
    ember T│                                                          │omputers█

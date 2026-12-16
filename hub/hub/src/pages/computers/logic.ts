@@ -1,8 +1,8 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { commerceRules, computerDisplayState, type ComputerDisplayState } from '@core';
-import { hubLocale, formatPercent, formatStorage } from '@kit';
+import { commerceRules, computerDisplayState, paidPlaceable, type ComputerDisplayState } from '@core';
+import { hubLocale, formatMemory, formatPercent } from '@kit';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 
 /** The state words of the API folded into the few the page draws: core's display states, which Home's cards share. */
@@ -205,17 +205,18 @@ export function specsText(cpu: number, ram: string, kind: CpuKind, t: (k: 'serve
 }
 
 /** "4 vCPU · 16 GB RAM" (or "8 dedicated cores" on a whole machine, "8 cores" when the kind is not known), either part
- *  left out when the computer does not say (never "0 GB"); sizes by formatStorage. */
+ *  left out when the computer does not say (never "0 GB"); memory by formatMemory. */
 export function sizeText(sz: { cores: number | null; ramGb: number | null; kind?: CpuKind }, t: (k: 'size.cores' | 'size.vcpu' | 'size.dedicated' | 'size.ram', v: Record<string, string | number>) => string): string {
-  return [sz.cores !== null ? coresText(sz.cores, sz.kind ?? 'unknown', t) : null, sz.ramGb !== null ? t('size.ram', { size: formatStorage(sz.ramGb) }) : null].filter(Boolean).join(' · ');
+  return [sz.cores !== null ? coresText(sz.cores, sz.kind ?? 'unknown', t) : null, sz.ramGb !== null ? t('size.ram', { size: formatMemory(sz.ramGb) }) : null].filter(Boolean).join(' · ');
 }
 
 export function projectName(projects: readonly Project[] | undefined, id: string): string {
   return projects?.find((p) => p.id === id)?.name ?? '';
 }
 
+/** No room: the API's used/max says every place is taken, or the server takes none now (max 0: paused). */
 export function serverFull(s: Pick<Server, 'cap'>): boolean {
-  return !!s.cap && s.cap.max > 0 && s.cap.used >= s.cap.max;
+  return !!s.cap && (s.cap.max <= 0 || s.cap.used >= s.cap.max);
 }
 
 /** The page's paid subscription of a server: the one that names the server's id. Never by name (a name can come back
@@ -245,6 +246,105 @@ export function subServer(sub: Pick<Subscription, 'state' | 'server_id' | 'serve
   return { id: sub.server_id, name: sub.server_name, place: sub.region?.city ?? '', ...(cc ? { cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' };
 }
 
+/** The server a paid subscription pays for, as a Servers row (subServer), when it takes a new computer now (core's
+ *  paidPlaceable: live, no change of the plan running, paid period not ended; being set up, on hold, owing, closed or
+ *  any other state is not offered, as a rental that is not active is not). null otherwise. */
+function placeSub(sub: Subscription, now: number): Server | null {
+  return paidPlaceable(sub, now) ? subServer(sub) : null;
+}
+
+/** The ids of the live paid servers the servers list does not hold: each is read by its id for its size and room. */
+export function paidPlaceIds(list: readonly Pick<Server, 'id'>[] | undefined, subs: readonly Subscription[] | undefined, now = Date.now()): string[] {
+  const have = new Set((list ?? []).map((x) => x.id));
+  const out: string[] = [];
+  for (const s of subs ?? []) {
+    const r = placeSub(s, now);
+    if (r && !have.has(r.id) && !out.includes(r.id)) out.push(r.id);
+  }
+  return out;
+}
+
+/** A plan being set up that names no server yet (the first moments after it is bought): its server is on its way. */
+export function subUnplaced(sub: Pick<Subscription, 'state' | 'server_id'>): boolean {
+  return sub.state === 'provisioning' && !sub.server_id;
+}
+
+/** Why a placed paid server takes no new computer now, as its row's status (placeServers): being set up, a change of
+ *  the plan running, a change that did not finish (stuck: the team is on it, so it is not "a few minutes"), on hold, or
+ *  a payment due. A row with one of these is listed but never offered (offered() takes
+ *  only active rows), so a picker can say why instead of "no server". */
+export const PAID_WAIT = { paid_setting_up: 'settingUp', paid_busy: 'busy', paid_stuck: 'stuck', paid_ended: 'ended', paid_held: 'held', paid_past_due: 'pastDue' } as const;
+export type PaidWait = (typeof PAID_WAIT)[keyof typeof PAID_WAIT];
+/** The wait of a placed paid subscription that takes no computer now; null when it takes one, or names no server
+ *  (never placed, closed, deleted, never delivered). */
+function paidWaitOf(sub: Subscription, now: number): keyof typeof PAID_WAIT | null {
+  // Just bought: the plan is being set up and names no server yet. It is still a server to wait for.
+  if (subUnplaced(sub)) return 'paid_setting_up';
+  // Being wiped: the server is going away for good, so it is not a server to wait for (the way to a new one stays).
+  if (!subServerId(sub) || paidPlaceable(sub, now) || sub.state === 'wiping') return null;
+  if (sub.state === 'provisioning') return 'paid_setting_up';
+  // A change that did not finish is being looked at by the team: no promise of minutes, nothing to press.
+  if (sub.state === 'change_stuck') return 'paid_stuck';
+  // Live, nothing running, and its paid period has just ended: it is renewed or stopped within minutes. Nothing is
+  // being changed and nothing can be paid yet, so it has its own words.
+  const until = sub.paid_through ? Date.parse(sub.paid_through) : NaN;
+  if (sub.state === 'active' && !sub.active_operation_id && !Number.isNaN(until) && until <= now) return 'paid_ended';
+  // The reason follows what Billing offers for the row (its Pay now, its Try again, or nothing to press), so the next
+  // step named here is one the person finds there.
+  const fix = paidFix(sub);
+  return fix === 'pay' ? 'paid_past_due' : fix === 'retry' ? 'paid_held' : 'paid_busy';
+}
+/** What Billing offers for a paid subscription that takes no computer now, by Billing's own rule: `pay` where a payment
+ *  is owed and can be made (payment due with nothing running, or an unpaid hold: commerceRules.owesPayment), `retry`
+ *  where a paid hold's start did not finish (Start it again), `wait` where there is nothing to press: a hold that is
+ *  being started again, a stop or a change that is running, a renewal being taken. Pointing those at Billing would send
+ *  the person to a row with no action. */
+function paidFix(sub: Subscription): 'pay' | 'retry' | 'wait' {
+  const running = !!sub.active_operation_id;
+  if (sub.state === 'past_due') return running ? 'wait' : 'pay';
+  if (sub.state === 'held') return commerceRules.owesPayment(sub) ? 'pay' : running ? 'wait' : 'retry';
+  return 'wait';
+}
+/** The first reason a listed paid server takes no computer now (PAID_WAIT), when no server is offered; else null. */
+export function paidWaitIn(servers: readonly Server[] | undefined): PaidWait | null {
+  for (const x of servers ?? []) if (Object.hasOwn(PAID_WAIT, x.status)) return PAID_WAIT[x.status as keyof typeof PAID_WAIT];
+  return null;
+}
+
+/** What a server's own read (GET /servers/:id) gives a paid row: its size and its room. */
+export type PlaceFacts = Pick<Server, 'cpu' | 'ram' | 'disk' | 'cap'>;
+
+/**
+ * Every server a computer may be placed on (a new one, a copy, a copy from a snapshot): the servers list (rentals and
+ * the free slice) and the server of each live paid subscription, which that list never holds (it has no rental). A paid
+ * row is the subscription's (subServer: id, name, place) with the size and room its own read gave (`facts`, by server id);
+ * a read that has not answered leaves them unknown, and an unknown room is never full (the API answers if it is). A
+ * server in both is the list's row, once. Order: the list's rows that are not free, the paid servers, then the free
+ * ones. A placed paid server that takes no computer now is listed with its wait as its status (PAID_WAIT): never
+ * offered, never re-offered by a copy (copyRoom), and the pickers' reason. `subs` undefined (not read, or the read
+ * failed): the list alone.
+ */
+export function placeServers(list: readonly Server[], subs: readonly Subscription[] | undefined, facts: ReadonlyMap<string, PlaceFacts> = new Map(), now = Date.now()): Server[] {
+  const have = new Set(list.map((x) => x.id));
+  const paid: Server[] = [];
+  for (const s of subs ?? []) {
+    const r = placeSub(s, now);
+    // A server being wiped is listed as such (never offered, never a wait), so a copy cannot rebuild it from its row.
+    const wait = r ? null : s.state === 'wiping' && subServerId(s) ? 'wiping' : paidWaitOf(s, now);
+    // A plan that names no server yet has no server id: its row is keyed by the subscription (never a server's id, so
+    // no computer, link or copy matches it), only so the pickers can say the server is being set up.
+    const blank = { id: s.server_id ?? `plan:${s.id}`, name: s.server_name ?? '', place: '', cpu: null, ram: null, disk: null, free: false, days: null, cap: null, kind: 'subserver' as const };
+    const w = wait && (s.server_id || subUnplaced(s)) ? { ...((s.server_id ? subServer({ ...s, state: 'active' }) : null) ?? blank), status: wait } : null;
+    const row = r ?? w;
+    if (!row || have.has(row.id)) continue;
+    have.add(row.id);
+    const f = r ? facts.get(r.id) : undefined;
+    paid.push(f ? { ...row, cpu: f.cpu, ram: f.ram, disk: f.disk, cap: f.cap } : row);
+  }
+  if (!paid.length) return [...list];
+  return [...list.filter((x) => !x.free), ...paid, ...list.filter((x) => x.free)];
+}
+
 /** Days left as a rank: none given (a current free slice or a paid subserver), or not a number, ranks above any count. */
 const daysRank = (d: number | null): number => (d === null || Number.isNaN(d) ? Infinity : d);
 
@@ -266,15 +366,30 @@ export function offered(servers: readonly Server[] | undefined): Server[] {
 /** Servers a copy of a computer may land on: only the computer's own server. A copy stays on the machine its computer
  *  runs on, and the server list does not say which servers share a machine, so no other server is offered (the API
  *  refuses a copy to another machine). A listed own server is offered while it is active with room. One the list does
- *  not show (a server the person does not rent, or the list not read yet) is offered as the computer row names it: the
+ *  not show (a server the person does not rent) is offered as the computer row names it, once the list is read: the
  *  API places the copy there exactly as for a copy that names no server, and answers if it cannot. */
 export function copyRoom(servers: readonly Server[] | undefined, source: Pick<Computer, 'server_id' | 'server_name' | 'server'>): Server[] {
-  const id = source.server_id;
-  if (!id) return [];
+  const id = ownServerId(source);
+  // Not read yet: nothing is offered until the servers are known (a held paid server must never be offered meanwhile).
+  if (!id || servers === undefined) return [];
   const listed = (servers ?? []).find((x) => x.id === id);
   if (listed) return offered([listed]);
   const shown = serverLabel(source); // named, placed and flagged as the Computers list shows the row's server
   return [{ id, name: shown.name, place: shown.place, ...(shown.cc ? { cc: shown.cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null }];
+}
+
+/** Why the computer's own server takes no copy now, when it is a paid server that waits (PAID_WAIT: being set up, being
+ *  changed, on hold, a payment due): the reason a copy's Server field gives, never "no room" (the server may have room).
+ *  Null when the own server is not listed, not read yet, or waits for nothing. */
+export function copyWait(servers: readonly Server[] | undefined, source: Pick<Computer, 'server_id' | 'server'>): PaidWait | null {
+  const id = ownServerId(source);
+  const own = id ? (servers ?? []).find((x) => x.id === id) : undefined;
+  return own ? paidWaitIn([own]) : null;
+}
+/** The id of the server a computer runs on, as its row gives it: `server_id`, or the nested server's id on a row that
+ *  carries only that (the Overview reads it the same way). */
+function ownServerId(source: Pick<Computer, 'server_id' | 'server'>): string | undefined {
+  return source.server_id ?? source.server?.id ?? undefined;
 }
 
 // ── program links of a computer ────────────────────────────────────────────────────────
@@ -412,9 +527,11 @@ export function pct(v: { used: number; total: number } | null | undefined): numb
 /** A percentage as shown everywhere on this page: the kit's formatPercent (the caller adds the %). */
 export const pctText = formatPercent;
 
-/** "1.2 GB of 6 GB", "900 GB of 1.95 TB": each side in its own unit (formatStorage); a negative reading is 0. */
-export function usageOfText(v: { used: number; total: number }, t: (k: 'usage.of', v: Record<string, string>) => string): string {
-  const one = (n: number) => formatStorage(Number.isFinite(n) ? Math.max(0, n) : n);
+/** "1.2 GB of 6 GB", "900 GB of 2 TB": each side in its own unit. Memory and a computer's own disk are both sized in
+ *  1024s, and the sample's GB are on that step (data.ts), so both read by formatMemory and a disk total matches the
+ *  size its plan names; a negative reading is 0. */
+export function usageOfText(_kind: 'mem' | 'disk', v: { used: number; total: number }, t: (k: 'usage.of', v: Record<string, string>) => string): string {
+  const one = (n: number) => formatMemory(Number.isFinite(n) ? Math.max(0, n) : n);
   return t('usage.of', { used: one(v.used), total: one(v.total) });
 }
 
@@ -438,6 +555,12 @@ export const PROGRAM_ATTENTION: ReadonlySet<string> = new Set(['failed', 'ended'
 /** `3d 2h`, `5h 12m`, `42s`: how long a program has been up. */
 export function uptimeParts(seconds: number): { d: number; h: number; m: number; s: number } {
   return { d: Math.floor(seconds / 86400), h: Math.floor((seconds % 86400) / 3600), m: Math.floor((seconds % 3600) / 60), s: seconds % 60 };
+}
+
+/** "2 d 3 h" / "3 h 12 m" / "12 m" / "40 s": how long the computer has run, in the Programs tab's words. */
+export function upText(seconds: number, t: (k: 'prog.up.dh' | 'prog.up.hm' | 'prog.up.m' | 'prog.up.s', v: Record<string, number>) => string): string {
+  const u = uptimeParts(seconds);
+  return u.d ? t('prog.up.dh', { d: u.d, h: u.h }) : u.h ? t('prog.up.hm', { h: u.h, m: u.m }) : u.m ? t('prog.up.m', { m: u.m }) : t('prog.up.s', { s: u.s });
 }
 
 /** The ids of the listed computers' projects that the realm's projects list lacks (empty while either is loading). */

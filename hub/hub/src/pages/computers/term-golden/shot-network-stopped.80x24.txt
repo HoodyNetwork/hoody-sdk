@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  cedar  ● Stopped                                   ▷ Start  [Make current] [⋯]
- SG n12 · Home base · █  Personal
+ SG n12 · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ───────────────━━━━━━━━━──────────────────────────────────────────────────────
- ── At a glance ──────────────────────────────────────────────────────────────█
- Internet access      Allowed            Firewall             4 of 500        █
-                                                              █░░░░░░░░░      █
-                                                                              █
- Traffic leaves from  Not read while cedar is stopped                         ▀
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ ✓Internet access Allowed                                                  │█
+ │ Traffic leaves from Not read while cedar is stopped                       │█
+ │ Firewall 4 of 500 █░░░░░░░░░                                              │█
+ └───────────────────────────────────────────────────────────────────────────┘▀
 
- ── Internet access ⓘ ──────────────────────────────  Block internet access  ─
+ ── Internet access ⓘ ────────────────────────────── [Block internet access] ─
  Whether cedar can open new connections to the internet.
- ✓ Allowed cedar can open connections to the internet.
+     ✓ Allowed cedar can open connections to the internet.
 
- ── Where your traffic comes out ─────────────────────────────────────────────
-                          [Exit addresses in the docs] [VPN inside a computer]
+ ── Where your traffic comes out ─────────────────────────────────────────   ─
  Sites see the exit, not you. A change applies to everyone who uses
+ cedar's proxy.
+                                           Exit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

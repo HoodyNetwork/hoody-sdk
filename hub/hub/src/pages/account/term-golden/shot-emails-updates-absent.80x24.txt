@@ -14,11 +14,11 @@
  shows none of its text.
 
  ── Elsewhere ────────────────────────────────────────────────────────────────
- Other places that act on your account.                                       ▄
-                                                                              █
- API keys                        [Open]                                       ▀
- Make, rename and remove the
- keys your tools sign in with.
-
- Billing                         [Open]
+ Other places that act on your account.
+ API keys                                                                     █
+   Make, rename and remove the keys your tools sign in with.                  █
+ Billing
+   Your plan, balance and payments.
+ Referrals
+   Your link, codes and Referral credit.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

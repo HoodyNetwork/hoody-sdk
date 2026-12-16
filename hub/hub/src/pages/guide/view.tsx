@@ -1,7 +1,7 @@
 // Guide: how to use Hoody. A sticky section index, a reading column, and a rail of the facts that
 // fill the commands and addresses. Sections are anchor links (#connect), Connect remembers its door
 // in the URL, and J / K move between sections. Nothing here changes data.
-import { PageFrame, PageHeader, useAskDock, useGo, useLocationHash, usePageShortcuts, useSearchParam, useStrings } from '@kit';
+import { DetailPage, useAskDock, useGo, useLocationHash, usePageShortcuts, useSearchParam, useStrings } from '@kit';
 import { useMemo, useRef } from 'react';
 import { useGuideFacts, useGuideTopics } from './data';
 import { BOT_DOORS, CONNECT_DOORS, isDoor, isSection, SECTIONS, stepSection, type DoorId, type SectionId } from './logic';
@@ -71,26 +71,29 @@ export default function GuidePage() {
 
   const f = facts.data;
   return (
-    <PageFrame className={s.layout}>
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <div className={s.grid}>
-        <SectionNav sections={visible} current={current} onPick={pick} />
-        <div className={s.content}>
-          <AskSection onOpenAsk={() => dock.open({ text: '', source: 'guide' })} />
-          <ConnectSection facts={f} door={door} onDoor={(id) => setDoor(id === 'ai' ? undefined : id, { replace: true })} />
-          <SkillsSection />
-          <BuildSection />
-          <LinksSection facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
-          <BotsSection facts={f} door={botDoor} onDoor={(id) => setBotDoor(id === 'boturl' ? undefined : id, { replace: true })} />
-          <ToolsSection facts={f} />
-          <TrySection />
-          <RealmsSection facts={f} />
-          {visible.includes('topics') && <TopicsSection topics={topics.data} />}
-          <KeysSection />
-          <LookSection />
+    // The kit's detail page (header, page padding and width). Its body is the guide's own three columns: the index, the
+    // reading column and the facts rail (a named complementary landmark of its own, so not the layout's unnamed aside).
+    <DetailPage header={{ title: t('title'), subtitle: t('subtitle') }}>
+      <div className={s.layout}>
+        <div className={s.grid}>
+          <SectionNav sections={visible} current={current} onPick={pick} />
+          <div className={s.content}>
+            <AskSection onOpenAsk={(text) => dock.open({ text, source: 'guide' })} />
+            <ConnectSection facts={f} door={door} onDoor={(id) => setDoor(id === 'ai' ? undefined : id, { replace: true })} />
+            <SkillsSection />
+            <BuildSection />
+            <LinksSection facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
+            <BotsSection facts={f} door={botDoor} onDoor={(id) => setBotDoor(id === 'boturl' ? undefined : id, { replace: true })} />
+            <ToolsSection facts={f} />
+            <TrySection />
+            <RealmsSection facts={f} />
+            {visible.includes('topics') && <TopicsSection topics={topics.data} />}
+            <KeysSection />
+            <LookSection />
+          </div>
+          <FactsRail facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
         </div>
-        <FactsRail facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
       </div>
-    </PageFrame>
+    </DetailPage>
   );
 }

@@ -62,14 +62,11 @@ export function mintPhaseView(
         />
       ),
       foot: {
-        // Settled: nothing is left to check, so Close is the primary.
-        cancel: phase.settled ? false : t("pd.close"),
-        // The person can always end it, warned that a key may have been made: whatever the reads show (a
-        // namesake listed, a read that failed), Check again may not prove it.
-        // A read proved it here (settled): nothing is left to check or dismiss.
+        // Drawer × closes; footer stays two controls (Check again primary + quiet Stop tracking).
+        cancel: false,
         secondary:
           !phase.reading && !phase.settled ? (
-            <DismissButton key={phase.hold ?? ""} onDismiss={() => flow.dismiss(phase)} body={t("dismiss.bodyMint")} variant="secondary" size="md" />
+            <DismissButton key={phase.hold ?? ""} onDismiss={() => flow.dismiss(phase)} body={t("dismiss.bodyMint")} variant="ghost" size="sm" />
           ) : undefined,
         primary: phase.settled ? (
           <DrawerCancel variant="primary" label={t("pd.close")} />

@@ -105,6 +105,7 @@ function WorkflowsIn({ computer, realm, runsRealm, chatHref, listRead }: { compu
       toolbar={<HeldCreates computer={computer} realm={realm} onCreated={(name) => view.open(name)} />}
       list={
         <DataTable
+          railLayout={{ mark: 'reload' }}
           label={t('wf.title')}
           columns={columns}
           view={view}

@@ -28,7 +28,8 @@ test('Home "Your computer": the Desktop tile puts the display on the Board', asy
 test('computer Overview: Put Browser on Board beside its use tile', async ({ page }) => {
   await gotoHub(page, '/computers?sel=atlas.00a1');
   await hoverPress(page, /^Browser /, 'Put Browser on Board'); // the Overview tile's name is its name, then its action word
-  await expect(tile(page, 'browser-1')).toBeAttached();
+  await expect(tile(page, 'browser-1')).toHaveAttribute('src', /[?&]noViewport=true/);
+  await expect(tile(page, 'browser-1')).toHaveAttribute('src', /[?&]view=display/);
 });
 
 test('computer Connect: each program row offers Put on Board (Files)', async ({ page }) => {

@@ -36,6 +36,7 @@ type Mode = 'glance' | 'pinned';
 /** The shown InfoTip, if any: showing another hides it. */
 let current: { hide: () => void } | null = null;
 
+/** Terminal InfoTip — reveal contextual help by pointer or keyboard. */
 export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, link }) => {
   const t = useStrings(strings);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -111,12 +112,14 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, link
   );
 };
 
+// The line wraps: a page's help button is drawn as its words here (Computers' "How programs use Hoody AI" is 27 cells),
+// and in a 30-cell label column it took the row and squeezed the label to one cell a line; now it goes under the label.
 export const InfoLine: typeof Web.InfoLine = ({ tip, subject, children }) => {
   if (!tip) return <>{children}</>;
   return (
-    <Box dir="row" gap={1}>
+    <Box dir="row" gapX={1} wrap>
       {typeof children === 'string' ? <Text>{children}</Text> : children}
-      <InfoTip text={tip} subject={subject} />
+      {typeof tip === 'string' ? <InfoTip text={tip} subject={subject} /> : tip}
     </Box>
   );
 };

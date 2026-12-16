@@ -10,6 +10,7 @@ export type { LoadAsk, LoadCard, LoadScreenProps, LoadStage, LoadStageState, Loa
 /** How long the web shows each card (the web module's value; a sibling exports every runtime name of its module). */
 export const LOAD_CARD_MS = 7200;
 
+/** Terminal LoadScreen — show setup progress while the Hub starts. */
 export const LoadScreen: typeof Web.LoadScreen = () => {
   const t = useStrings(strings);
   return <Handoff size="block" what={t('load.term.what')} reason={t('load.term.reason')} />;

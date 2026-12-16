@@ -1,9 +1,9 @@
 // The notes page: one table of the recent notes of your computers, grouped by computer, with the selected note open beside it
 // (over it on a phone; layout `list-detail`). useDataView owns search, the Computer filter, sort and the URL (?q, ?computer, ?sort,
-// ?sel). Each computer's group row carries what Notes there said (and Try again), Open Notes and New note. The Hub reads titles
-// only: the note itself is the Notes program's own page for it, shown in a frame (parts/NoteFrame.tsx) or opened in a new tab.
+// ?sel). Each computer's group row carries what Notes there said (and Try again) and Open Notes; the empty card or the page header owns New note.
+// The Hub reads titles only: the note itself is the Notes program's own page for it, shown in a frame (parts/NoteFrame.tsx) or opened in a new tab.
 import { computerHandle, filterComputer, hostEnv, isFramed, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
-import { AgentHint, Button, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
+import { AgentHint, Button, Disclosure, Facts, MarkCell, Monogram, Stack, StatusPill, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
 import { shownOf, useApi, useComputers, useLinkedComputer, useNotes } from './data';
@@ -13,7 +13,7 @@ import { DeleteNote } from './parts/DeleteNote';
 import { GroupNote } from './parts/GroupNote';
 import { NoteDetail, NoteMissing } from './parts/NoteDetail';
 import { NewNote, notesUrl } from './parts/NewNote';
-import { DOWNLOAD_ELSEWHERE, EMPTY_CARD_OWNS_NEW, OPEN_HERE_LABEL, STATE_FIRST_FOCUS } from './parts/notesPlan';
+import { DOWNLOAD_ELSEWHERE, OPEN_HERE_LABEL, STATE_FIRST_FOCUS } from './parts/notesPlan';
 import { removeAttempts, type OnRemoveEnd, type RemoveTarget } from './remove';
 import strings from './strings.en.json';
 import type { Computer, Me, Row } from './types';
@@ -125,16 +125,28 @@ function NotesBody() {
 
   const columns = useMemo(
     () => [
-      col.accessor('title', { header: t('col.title'), meta: { pinned: true, size: 'fill', label: t('col.title') }, cell: (c) => c.getValue() || '—' }),
+      col.accessor('title', {
+        header: t('col.title'),
+        meta: { pinned: true, size: 'fill', label: t('col.title'), list: 'primary' },
+        cell: (c) => (
+          <MarkCell mark={<Monogram size="md" name={c.getValue() || '—'} tintKey={c.row.original.id} />}>
+            {c.getValue() || '—'}
+          </MarkCell>
+        ),
+      }),
       // Measured columns: Section and Changed take their words' width (their declared widths
-      // stay their floors), the title takes the rest.
-      col.accessor('section', { header: t('col.section'), meta: { width: '180px', size: 'fit', priority: 2, label: t('col.section') } }),
+      // stay their floors), the title takes the rest. On narrow widths they join on line 2.
+      col.accessor('section', {
+        header: t('col.section'),
+        meta: { width: '180px', size: 'fit', fitText: (r: Row) => r.section, priority: 2, label: t('col.section'), list: 'meta' },
+        cell: (c) => c.getValue(),
+      }),
       col.accessor((r) => r.at ?? 0, {
         id: 'at',
         header: t('col.changed'),
-        meta: { width: '160px', size: 'fit', fitText: (r: Row) => (r.at === null ? '—' : formatRelative(r.at)), priority: 1, label: t('col.changed') },
-        // A note Notes gave no time for says so, as an empty title does: a blank cell read as a column not drawn.
-        cell: (c) => (c.row.original.at === null ? '—' : formatRelative(c.row.original.at)),
+        meta: { width: '160px', align: 'end', size: 'fit', fitText: (r: Row) => (r.at === null ? '' : formatRelative(r.at)), priority: 1, label: t('col.changed'), list: 'meta' },
+        // Omit unknown time so list rows don't show an orphan dash.
+        cell: (c) => (c.row.original.at === null ? null : <When at={c.row.original.at} />),
       }),
     ],
     [t],
@@ -213,8 +225,10 @@ function NotesBody() {
   // the agent asks which one (filterComputer).
   const agentFilter = filterComputer(pick, one?.id);
   const agentFacts = useAgentScopeFacts(agentFilter.computer, agentFilter.ask);
-  // New note goes to the filtered computer, else the current one, else the first that can take a note.
-  const target = one ?? (current ? shown.find((c) => c.id === current.container.id) : undefined) ?? shown.find((c) => placeOf(c));
+  // New note goes to the filtered computer if set; otherwise prefers the current computer if it can take a note,
+  // falling back to any computer that can take a note so the header action stays live whenever any computer accepts notes.
+  const pickedTarget = one ?? (current ? shown.find((c) => c.id === current.container.id) : undefined);
+  const target = (pickedTarget && placeOf(pickedTarget) ? pickedTarget : undefined) ?? (!one ? shown.find((c) => placeOf(c)) : undefined) ?? pickedTarget;
   const can = placeOf(target) !== null;
   // Why New note is off: the computer it would go to is not running or still being read, else its Notes gave no place
   // for a new note; with no such computer, none of them can take one.
@@ -234,25 +248,46 @@ function NotesBody() {
   // only when every computer was read (emptyNoneYet's `unread`: the page reads the first MAX_COMPUTERS).
   const toComputers = computersLink ? () => (computersLink.kind === 'hub' ? go(computersLinks.list) : followPageLink(computersLink, go)) : null;
   const kinds = emptyKinds(shown, notes.loads);
-  const names = (cs: readonly Computer[]): string => {
-    const [a = '', b = '', c = ''] = cs.map((x) => x.name);
-    if (cs.length === 1) return a;
-    if (cs.length === 2) return t('empty.n.two', { a, b });
-    if (cs.length === 3) return t('empty.n.three', { a, b, c });
-    return t('empty.n.more', { a, b, c, count: cs.length - 3 });
-  };
   const unread = (computers.data?.length ?? 0) - shown.length;
   const noneYet = emptyNoneYet(kinds, unread);
   // A failed read only when no note is listed: a partial list that still lists notes shows them, without the
   // table's stale-answer band.
   const failedAll = shown.length > 0 && rows.length === 0 && emptyIsError(kinds);
-  // Every blocked computer is one only its owner can open up: the empty list says to ask the owner (nothing here helps).
-  const allDenied = kinds.blocked.every((c) => isDenied(notes.loads[c.id]));
-  const emptyBody = !shown.length
+  const unreadComputers = [...kinds.failed, ...kinds.off, ...kinds.blocked, ...kinds.reading];
+  const reasonOf = (c: Computer): { word: string; tone: 'neutral' | 'warn' } => {
+    if (c.state !== 'running') return { word: t(c.state === 'starting' ? 'stateShort.starting' : c.state === 'attention' ? 'stateShort.attention' : 'stateShort.stopped'), tone: c.state === 'attention' ? 'warn' : 'neutral' };
+    const l = notes.loads[c.id];
+    if (!l || l.state === 'loading') return { word: t('note.reading'), tone: 'neutral' };
+    if (l.state !== 'ok') {
+      const tone = l.state === 'unreachable' || l.state === 'cantTell' || l.state === 'unexpected' || l.state === 'busy' ? 'warn' : 'neutral';
+      return { word: t(`stateShort.${l.state}` as 'stateShort.busy'), tone };
+    }
+    return { word: t('state.empty'), tone: 'neutral' };
+  };
+  const emptyLead = !shown.length
     ? t('empty.body')
     : noneYet
       ? t('empty.allNone')
-      : `${kinds.none.length ? `${t('empty.c.none', { names: names(kinds.none), count: kinds.none.length })} ` : ''}${kinds.reading.length ? `${t('empty.c.reading', { names: names(kinds.reading) })} ` : ''}${kinds.failed.length ? `${t('empty.c.failed', { names: names(kinds.failed) })} ` : ''}${kinds.off.length ? `${t('empty.c.off', { names: names(kinds.off), count: kinds.off.length })} ` : ''}${kinds.blocked.length ? t(allDenied ? 'empty.c.denied' : 'empty.c.blocked', { names: names(kinds.blocked) }) : ''}`.trim();
+      : unreadComputers.length === 1
+        ? t('empty.unreadOne')
+        : t('empty.unreadMany', { count: unreadComputers.length || shown.length });
+  const emptyBody = !shown.length || noneYet || unreadComputers.length === 0 ? (
+    emptyLead
+  ) : (
+    <Stack gap={2}>
+      <span>{emptyLead}</span>
+      <Disclosure title={t('empty.details')}>
+        <Facts
+          layout="spec"
+          columns={1}
+          items={shown.map((c) => {
+            const r = reasonOf(c);
+            return { label: c.name, value: <StatusPill tone={r.tone}>{r.word}</StatusPill> };
+          })}
+        />
+      </Disclosure>
+    </Stack>
+  );
   const openable = emptyOpenTarget(kinds, notes.loads, notesUrl);
   const openUrl = openable ? notesUrl(openable) : null;
   const onNew = can && !isFramed() ? () => startNew(target) : null;
@@ -291,12 +326,11 @@ function NotesBody() {
           return {
             id: c.id,
             label: c.name,
-            // While a search is typed, a running computer whose notes were read and hold no match stands back: the groups
-            // left are where it matched. One whose notes are unknown (stopped, busy, failed, still reading) stays, with its
-            // reason, since it was not searched.
-            showEmpty: view.q.trim() === '' || !(c.state === 'running' && l?.state === 'ok'),
+            extraEnd: true,
+            // Hide empty groups on web while searching; keep unreadable groups on terminal so unsearched computers stay visible.
+            showEmpty: hostEnv().browserPage === true ? view.q.trim() === '' : view.q.trim() === '' || l?.state !== 'ok',
             text: <GroupNote part="text" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={null} />,
-            extra: <GroupNote part="actions" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={placeOf(c) && !isFramed() ? () => startNew(c) : null} />,
+            extra: <GroupNote part="actions" computer={c} load={l} count={count} onRetry={() => notes.reload(c)} onNew={null} />,
           };
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- placeOf reads notes.loads
@@ -314,18 +348,22 @@ function NotesBody() {
   // No address (the computer's routing host or the proxy domain unknown): the item stays, disabled with this one reason,
   // which the menu says once for every item it disables.
   const noAddress = () => ({ isDisabled: true, disabledReason: t('action.noAddress') });
-  const linkItems = (r: Row): RowActionEntry[] => {
+  const linkItems = (r: Row, inDetail = false): RowActionEntry[] => {
     const base = baseOf(r);
     const link = noteLink(base, r.userId, r.note.id);
     const readOnly = noteLink(base, r.userId, r.note.id, true);
-    const no = noAddress();
+    if (!base) {
+      return inDetail
+        ? [{ id: 'no-address', label: t('action.noAddress'), icon: 'info', ...noAddress(), onAction: () => undefined }]
+        : [];
+    }
     return [
-      { id: 'copy', label: t('action.copyLink'), icon: 'link', ...(link ? { copy: link } : no), onAction: () => undefined },
-      { id: 'copyReadOnly', label: t('action.copyReadOnly'), icon: 'link', ...(readOnly ? { copy: readOnly, description: t('action.copyReadOnlyHint') } : no), onAction: () => undefined },
+      { id: 'copy', label: t('action.copyLink'), icon: 'link', ...(link ? { copy: link } : noAddress()), onAction: () => undefined },
+      { id: 'copyReadOnly', label: t('action.copyReadOnly'), icon: 'eye', ...(readOnly ? { copy: readOnly } : noAddress()), onAction: () => undefined },
     ];
   };
-  // Copy for an agent: the command an agent on the note's computer runs to read it; the item says what it copies
-  // and who can read it, and is disabled with its reason when an id cannot be written as a command (logic.ts agentCommand).
+  // Copy for an agent: the command an agent on the note's computer runs to read it; disabled with its reason when an id
+  // cannot be written as a command (logic.ts agentCommand).
   const agentOf = (r: Row): RowActionEntry[] => {
     const l = notes.loads[r.computerId];
     if (l?.state !== 'ok') return [];
@@ -334,7 +372,7 @@ function NotesBody() {
       id: 'agent',
       label: t('action.copyAgent'),
       icon: 'copy',
-      ...(cmd ? { copy: cmd, description: t('action.copyAgentHint', { computer: r.computer }) } : { isDisabled: true, disabledReason: t('action.copyAgentNo') }),
+      ...(cmd ? { copy: cmd } : { isDisabled: true, disabledReason: t('action.copyAgentNo') }),
       onAction: () => undefined,
     }];
   };
@@ -352,34 +390,44 @@ function NotesBody() {
   };
   const removeItems = (r: Row): RowActionEntry[] =>
     isFramed() || (notes.loads[r.computerId]?.state !== 'ok' && !removeAttempts.get(r.id)) ? [] : ['-', { id: 'delete', label: t('action.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => startRemove(r) }];
-  const actions = (r: Row): readonly RowActionEntry[] => {
+  const actions = (r: Row, inDetail = false): readonly RowActionEntry[] => {
+    const hasAddress = !!baseOf(r);
+    const opening: RowActionEntry[] = inDetail
+      ? []
+      : hasAddress
+        ? [
+            { id: 'here', label: t(OPEN_HERE_LABEL), icon: 'arrow-right', onAction: () => openHere(r) },
+            { id: 'open', label: t('action.openNote'), icon: 'external', onAction: () => openNote(r) },
+            '-' as const,
+          ]
+        : [
+            { id: 'no-address', label: t('action.noAddress'), icon: 'info', ...noAddress(), onAction: () => undefined },
+            '-' as const,
+          ];
     return [
-    // Off with no Notes address, like Open note: the note's place beside the list would only say it has none.
-    { id: 'here', label: t(OPEN_HERE_LABEL), icon: 'arrow-right', ...(baseOf(r) ? {} : noAddress()), onAction: () => openHere(r) },
-    // Open note opens the note's address, else the computer's Notes: with no Notes address there is nothing to open.
-    { id: 'open', label: t('action.openNote'), icon: 'external', ...(baseOf(r) ? {} : noAddress()), onAction: () => openNote(r) },
-    ...linkItems(r),
-    ...agentOf(r),
-    // Put on Board puts this note, not the whole Notes app: a notes tile on its page.
-    ...boardAdd(boardComputer(byId.get(r.computerId)), { program: 'notes', open: { view: 'node', userId: r.userId, nodeId: r.note.id } }),
-    // Download saves a file to the device, which only a web page can (core save): a terminal has no such item.
-    // Where there is no page to save from (the terminal: notesPlan DOWNLOAD_ELSEWHERE), the item is off and says where to download.
-    ...(r.note.hasBody && hostEnv().browserPage === true ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, onAction: () => void download(r) }] : []),
-    ...(r.note.hasBody && hostEnv().browserPage !== true && DOWNLOAD_ELSEWHERE ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, isDisabled: true, disabledReason: t('action.downloadElsewhere'), onAction: () => undefined }] : []),
-    ...(computersLink && byId.get(r.computerId)
-      ? [{
-          id: 'computer',
-          label: t('action.openComputer'),
-          icon: 'computer' as const,
-          onAction: () => {
-            const c = byId.get(r.computerId);
-            if (!c) return;
-            if (computersLink.kind === 'hub') go(computersLinks.item(computerHandle(c)));
-            else followPageLink(computersLink, go);
-          },
-        }]
-      : []),
-    ...removeItems(r),
+      ...opening,
+      ...linkItems(r, inDetail),
+      ...agentOf(r),
+      // Put on Board puts this note, not the whole Notes app: a notes tile on its page.
+      ...boardAdd(boardComputer(byId.get(r.computerId)), { program: 'notes', open: { view: 'node', userId: r.userId, nodeId: r.note.id } }),
+      // Download saves a file to the device, which only a web page can (core save): a terminal has no such item.
+      // Where there is no page to save from (the terminal: notesPlan DOWNLOAD_ELSEWHERE), the item is off and says where to download.
+      ...(r.note.hasBody && hostEnv().browserPage === true ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, onAction: () => void download(r) }] : []),
+      ...(r.note.hasBody && hostEnv().browserPage !== true && DOWNLOAD_ELSEWHERE ? [{ id: 'download', label: t('action.download'), icon: 'download' as const, isDisabled: true, disabledReason: t('action.downloadElsewhere'), onAction: () => undefined }] : []),
+      ...(computersLink && byId.get(r.computerId)
+        ? [{
+            id: 'computer',
+            label: t('action.openComputer'),
+            icon: 'computer' as const,
+            onAction: () => {
+              const c = byId.get(r.computerId);
+              if (!c) return;
+              if (computersLink.kind === 'hub') go(computersLinks.item(computerHandle(c)));
+              else followPageLink(computersLink, go);
+            },
+          }]
+        : []),
+      ...removeItems(r),
     ];
   };
   // A delete ended (from the dialog, or from Check again on the toast a closed dialog left). Told through a ref, so an
@@ -410,9 +458,8 @@ function NotesBody() {
   const onRemoveEnd = useCallback<OnRemoveEnd>((a, end) => removeEnd.current(a, end), []);
 
   const none = computers.data?.length === 0;
-  // While the list holds no note, its empty or error state carries the page's actions (New note among them): the
-  // header's New note stands back then, so the screen keeps one accent.
-  const listEmpty = rows.length === 0;
+  // Only a settled empty or error state has its own primary action. While loading, the header owns New note.
+  const listEmpty = rows.length === 0 && !computers.isPending && !reading;
   // The Computer filter on one computer with no search: what that computer's Notes answered, not the generic "nothing
   // matches these filters".
   const oneLine = (c: Computer): string => {
@@ -447,7 +494,7 @@ function NotesBody() {
   const selComputer = selRow ? byId.get(selRow.computerId) : undefined;
   const detail =
     selRow && selComputer ? (
-      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow).filter((a) => a === '-' || (a.id !== 'open' && a.id !== 'here'))} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} onRefresh={() => void computers.refetch()} onComputers={toComputers} />
+      <NoteDetail key={selRow.id} row={selRow} base={notesUrl(selComputer)} projectId={selComputer.projectId} onOpenTab={() => openNote(selRow)} menu={actions(selRow, true)} unlisted={!rows.some((r) => r.id === selRow.id)} focusFrame={fresh?.id === selRow.id} onRefresh={() => void computers.refetch()} onComputers={toComputers} />
     ) : sel !== undefined ? (
       <NoteMissing
         list={{ pending: (!computers.data && !computers.isError) || linked.pending, failed: (!computers.data && computers.isError) || linked.failed, error: !computers.data && computers.isError ? computers.error : linked.error }}
@@ -486,11 +533,11 @@ function NotesBody() {
       errorBody={view.error ? undefined : oneFailed && !failedAll ? oneLine(oneFailed) : emptyBody}
       {...(noMatch ? { noMatch } : {})}
       countLabel={(n) => t('count', { count: n })}
-      actions={actions}
+      actions={(row) => actions(row)}
       onRowAction={openHere}
       groupBy={(r) => r.computerId}
       groups={groups}
-      // One header line per computer: its name and count, what Notes said and Open Notes, New note at the end.
+      // One header line per computer: its name and count, what Notes said and Open Notes.
       storageKey="notes"
       // No note to list: the kit empty state says what each computer's Notes answered.
       empty={
@@ -500,11 +547,11 @@ function NotesBody() {
           body={emptyBody}
           action={
             !shown.length
-              ? toComputers && (
+              ? toComputers ? (
                   <Button variant="primary" onPress={toComputers}>
                     {t('action.getComputer')}
                   </Button>
-                )
+                ) : null
               : way(ways[0], true)
           }
           secondary={way(ways[1], false)}
@@ -521,10 +568,12 @@ function NotesBody() {
           title: t('title'),
           subtitle: t('subtitle'),
           actions: <AgentHint page="notes" facts={agentFacts} />,
-          // The empty card's own New note is the one way on: the header's stands back where the plan says so (the terminal).
-          primary: none || isFramed() || (EMPTY_CARD_OWNS_NEW && listEmpty && !failedAll && !view.isFiltered && (ways[0] === 'new' || ways[1] === 'new')) ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => startNew(target), isDisabled: !can, ...(can ? {} : { disabledReason: offReason() }) },
-          primaryQuiet: listEmpty,
-          primaryAsFab: !listEmpty,
+          // The header keeps New note on filtered and failed lists, where the empty card cannot offer it: a failed
+          // computers refetch (`view.error`) draws the list's error in the empty card's place.
+          primary: none || isFramed() || (listEmpty && !failedAll && !view.isFiltered && !view.error && (ways[0] === 'new' || ways[1] === 'new')) ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => startNew(target), isDisabled: !can, ...(can ? {} : { disabledReason: offReason() }) },
+          primaryQuiet: listEmpty && !failedAll && !view.error,
+          // The same header button owns the action before and after the computers answer on a phone.
+          primaryAsFab: false,
         }}
         {...(unread > 0
           ? {

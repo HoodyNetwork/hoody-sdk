@@ -2,39 +2,39 @@
  Home                  │  ▌Chats   Agents   Automations   Knowledge   Settings
  Computers             │
  Files                 │
- Bots                  │  What should we do?
- Board                 │  Give an agent a task on atlas, or just chat with a model. To use another
- Demo                  │  computer, pick it in the top bar.
- Vault                 │  ■ Personal · ✓ atlas (Running)
+ Bots                  │
+ Email               3 │         What should we do?
+ Domains               │  Give an agent a task on atlas, or just chat with a model. To use another
+ Board                 │  computer, pick it in the top bar.
+ Demo                  │  ■ Personal · ✓ atlas (Running)
+ Vault                 │
                        │
-On atlas ▾             │
- Programs              │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Schedules             │  │ Ask anything, or describe a task…                                                         │
- Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Logs                  │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
- Tunnels               │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
- Notes                 │
-▌AI                    │    Work on this            ✦                      Work in a folder        Do it every day
- VMs                   │    computer                Just chat              Pick a project          Ask your agent on
-                       │    Start with the          Start a chat with      folder: its chats,      atlas: "Schedule
-Account                │    General agent on        the Just chat          edits and               every morning at
- Plans & Billing       │    atlas.                  agent.                 repository in one       8, check my
- Referrals             │                                                   place.                  backups and tell
- Keys and tokens       │                                                                           me if one failed".
- API                   │                                                                           Or keep a TODO.
- Notifications      26 │                                                                           Ask the agent
- Account               │                                                                           New TODO
-                       │
- + Rent servers        │
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ Ask anything, or describe a task…                                                         │
+ Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
+ Logs                  │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+ Tunnels               │
+ Notes                 │  ┌────────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────┐
+▌AI                    │  │                            │ │                             │ │                            │
+ VMs                   │  │   ✓                        │ │   ✦                     →   │ │   →                        │
+                       │  │   Work on this computer    │ │   Just chat                 │ │   Work in a folder         │
+                       │  │   Start with the General   │ │   Start a chat with the     │ │   Pick a project folder:   │
+                       │  │   agent on atlas.          │ │   Just chat agent.          │ │   its chats, edits and     │
+                       │  │                            │ │                             │ │   repository in one        │
+                       │  │                            │ │                             │ │   place.                   │
+                       │  │                            │ │                             │ │                            │
+Account                │  └────────────────────────────┘ └─────────────────────────────┘ └────────────────────────────┘
+ Plans & Billing       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Referrals             │  │                                                                                           │
+ Keys and tokens       │  │   Do it every day                                                                         │
+ API                   │  │   Ask your agent on atlas: "Schedule every morning at 8, check my backups and tell me     │
+ Notifications      26 │  │   if one failed". Or keep a TODO.                                                         │
+ Account               │  │   Ask the agent New TODO                                                                  │
+                       │  │                                                                                           │
+ + Rent servers        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

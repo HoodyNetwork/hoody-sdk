@@ -6,6 +6,8 @@
   "mount.pc": "هل تفضل استخدام الطرفية أو الكود؟",
   "mount.pcLink": "الاستخدام من جهازك",
   "mount.address": "عنوان الملفات",
+  "mount.addressLabel": "عنوان الملفات",
+  "mount.copyAddress": "انسخ عنوان الملفات",
   "mount.copyDavs": "انسخ عنوان Linux",
   "mount.copyKde": "انسخ عنوان KDE",
   "mount.system": "جهازك",

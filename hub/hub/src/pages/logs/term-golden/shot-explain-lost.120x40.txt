@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Explain with your AI helper                                                          [× Close]
  Computers             │ Asks your chosen model about this text. On atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ No answer came back. Your AI helper may still have used some of its budget.
+ Email               3 │ │ ◷ No answer came back. Your AI helper may still have used some of its budget.
+ Domains               │
+ Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │ Your AI helper will read exactly this
-                       │ What I am looking at:                                                                        │
-On atlas ▾             │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
- Programs              │                                                                                              │
- Schedules             │ 1 log entry, newest first:                                                                   │
- Scripts               │ <<<LOG DATA                                                                                  │
-▌Logs                  │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
- Tunnels               │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
- Notes                 │ LOG DATA>>>                                                                                  │
- AI                    │ What happened here?                                                                          │
- VMs                   │ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+ Vault                 │ Model                           Hoody Free · Free.                                      Change
                        │
-Account                │ ▸ Instructions sent with it
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │ Your AI helper will read exactly this
+▌Logs                  │ What I am looking at:                                                                        │
+ Tunnels               │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
+ Notes                 │                                                                                              │
+ AI                    │ 1 log entry, newest first:                                                                   │
+ VMs                   │ <<<LOG DATA                                                                                  │
+                       │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
+                       │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
+                       │ LOG DATA>>>                                                                                  │
+                       │ What happened here?                                                                          │
+                       │ │
+                       │ │  Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+Account                │ │
  Plans & Billing       │
- Referrals             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ ▸ Instructions sent with it
  Keys and tokens       │
- API                   │ Model                           Hoody Free                                              Change
- Notifications      26 │ Free.
- Account               │
+ API                   │ │
+ Notifications      26 │ │  i Sends a new request and may use more of your AI helper's budget.
+ Account               │ │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Sends a new request and may use more of your AI helper's budget.          [Close]  [Ask again]
+hub.example.test       │                                                                         [Close]   ✦ Ask again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,7 +1,6 @@
-// Vitest: the wallet. The main code is one ticket with Copy link in its stub; the main list carries
-// data-w5-slots (the 3 custom-code slots) and data-w5-active (active custom codes, at most the slots), read from the
-// code list, and the ticket draws one ticket behind per slot, the active ones filled nearest first. No wallet (and no
-// attributes) where nothing can be copied. New code is the next blank ticket.
+// Vitest: the main link card and Your own codes counter/form across code counts.
+// Earning accounts show Copy link on the main link and the active-code counter on Your own codes;
+// full or non-earning accounts hide the New code form.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
@@ -12,41 +11,38 @@ const ready = async (state?: string, title: string = strings['link.title']) => {
   await renderPage(page, { path: '/referrals', ...(state ? { state } : {}) });
   await screen.findByRole('heading', { name: title }, { timeout: T });
 };
-const mainList = () => screen.getByRole('list', { name: strings['link.main'] });
-const marks = () => [mainList().getAttribute('data-w5-slots'), mainList().getAttribute('data-w5-active')];
-const backs = () =>
-  [...document.querySelectorAll('#referral-main [data-stack-slots]')].map((s) => [s.getAttribute('data-stack-slots'), s.getAttribute('data-stack-active')]);
 
-describe('the wallet', () => {
+describe('referral link and custom code slots', () => {
   it.each([
-    ['walletEmpty', '0'],
-    [undefined, '1'],
-    ['walletTwoActive', '2'],
-  ])('%s: 3 slots, %s active, on the list and on the ticket behind it', async (state, active) => {
+    ['walletEmpty', '0 of 3 active · 3 more can be made now'],
+    [undefined, '1 of 3 active · 2 more can be made now'],
+    ['walletTwoActive', '2 of 3 active · 1 more can be made now'],
+  ])('%s: main link shows Copy link and full signup address; Your own codes shows "%s"', async (state, counter) => {
     await ready(state);
-    expect(marks()).toEqual(['3', active]);
-    expect(backs()).toEqual([['3', active]]);
-    const ticket = mainList().querySelector('[data-ticket=wallet]') as HTMLElement;
-    expect(ticket.hasAttribute('data-owned')).toBe(true);
-    // the page's one primary, Copy link, is in the ticket's stub; the link shows whole in the ticket
-    const stub = ticket.querySelector('[data-ticket-seam]') as HTMLElement;
-    expect(within(stub).getByRole('button', { name: strings['link.copyMain'] })).toBeInTheDocument();
-    expect(within(ticket).getByRole('link', { name: /api\.hoody\.com\/auth\/signup\?ref=k7m2q9xa/ })).toBeInTheDocument();
-  }, 20000);
-
-  it('earning paused: the codes are listed alone, no wallet and no slot marks', async () => {
-    await ready('earningPaused', strings['link.codes']);
-    expect(marks()).toEqual([null, null]);
-    expect(document.querySelector('[data-ticket=wallet]')).toBeNull();
-  }, 20000);
-
-  it('New code is a blank ticket with Create and its tip in the stub', async () => {
-    await ready('walletEmpty');
+    const main = document.getElementById('referral-main') as HTMLElement;
+    expect(within(main).getByText('k7m2q9xa')).toBeInTheDocument();
+    expect(within(main).getByRole('button', { name: strings['link.copyMain'] })).toBeInTheDocument();
+    expect(within(main).getByRole('link', { name: /api\.hoody\.com\/auth\/signup\?ref=k7m2q9xa/ })).toBeInTheDocument();
     const own = document.getElementById('referral-custom') as HTMLElement;
-    const blank = own.querySelector('[data-ticket=blank]') as HTMLElement;
-    expect(within(blank).getByRole('textbox', { name: strings['create.label'] })).toBeInTheDocument();
-    const stub = blank.querySelector('[data-ticket-seam]') as HTMLElement;
-    expect(within(stub).getByRole('button', { name: strings['create.action'] })).toBeInTheDocument();
-    expect(within(own).getByText('0 of 3 active · 3 more can be made now')).toBeInTheDocument();
+    expect(within(own).getByText(counter)).toBeInTheDocument();
+    expect(within(own).getByRole('textbox', { name: strings['create.label'] })).toBeInTheDocument();
+    expect(within(own).getByRole('button', { name: strings['create.action'] })).toBeInTheDocument();
+  }, 20000);
+
+  it('walletFull: 3 of 3 active hides the New code form and states the limit once in the header', async () => {
+    await ready('walletFull');
+    const own = document.getElementById('referral-custom') as HTMLElement;
+    expect(within(own).getByText('3 of 3 active · No more codes of your own can be made now.')).toBeInTheDocument();
+    expect(within(own).queryByRole('textbox', { name: strings['create.label'] })).toBeNull();
+  }, 20000);
+
+  it('earning paused: all codes sit in one Your codes card with no Copy or New code form', async () => {
+    await ready('earningPaused', strings['link.codes']);
+    const card = document.getElementById('referral-link') as HTMLElement;
+    expect(within(card).getByText('k7m2q9xa')).toBeInTheDocument();
+    expect(within(card).getByText('maya-builds')).toBeInTheDocument();
+    expect(document.getElementById('referral-custom')).toBeNull();
+    expect(within(card).queryByRole('button', { name: strings['link.copyMain'] })).toBeNull();
+    expect(within(card).queryByRole('textbox', { name: strings['create.label'] })).toBeNull();
   }, 20000);
 });

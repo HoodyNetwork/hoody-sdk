@@ -11,7 +11,7 @@ export type KindId = 'computers' | 'servers' | 'billing' | 'security' | 'support
 
 export const KINDS: readonly KindId[] = ['computers', 'servers', 'billing', 'security', 'support', 'projects', 'account', 'news', 'other'];
 
-/** Where a notice's action goes: a place in the Hub, or the notice's own link. */
+/** Where a notice's action goes: a place in the Hub, or the notice's own link ('link', and 'link2' its second). */
 export type ActionId =
   | 'computers'
   | 'projects'
@@ -27,7 +27,8 @@ export type ActionId =
   | 'account'
   | 'sessions'
   | 'support'
-  | 'link';
+  | 'link'
+  | 'link2';
 
 /** How loudly a notice speaks. 'needs': it waits for the person, so it sits in the first group with its level;
  *  'shown': it keeps its level beside the title but files by its time; 'quiet': no level at all. */
@@ -133,7 +134,13 @@ const matches = (r: Rule, title: string, message: string): boolean =>
 const marked = (n: Pick<Notice, 'severity'>): boolean => n.severity === 'WARNING' || n.severity === 'ERROR';
 
 /** What a notice is about and where it leads (see the file header). */
-export function eventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link'> & { message?: string }): NoticeEvent {
+export function eventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'secondaryLink'> & { message?: string }): NoticeEvent {
+  const ev = baseEventOf(n);
+  // The notice's own second link (only ever beside its own first, core notificationRow) is its quieter action.
+  return n.link && n.secondaryLink ? { ...ev, secondary: 'link2' } : ev;
+}
+
+function baseEventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link'> & { message?: string }): NoticeEvent {
   // News first: a notice written for every account is from Hoody, whatever its title says.
   const rule = n.global ? undefined : RULES.find((r) => matches(r, n.title, n.message ?? ''));
   if (rule) {
@@ -162,7 +169,7 @@ export function eventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global'
   return { kind: 'other', level: marked(n) ? 'shown' : 'quiet', security: false, ...own, folds: false };
 }
 
-/** The Hub page an action opens (the id its link is asked by), or null for the notice's own link. */
+/** The Hub page an action opens (the id its link is asked by), or null for the notice's own links. */
 export const ACTION_PAGE: Readonly<Record<ActionId, string | null>> = {
   computers: 'computers',
   projects: 'computers',
@@ -179,6 +186,7 @@ export const ACTION_PAGE: Readonly<Record<ActionId, string | null>> = {
   sessions: 'account',
   support: 'support',
   link: null,
+  link2: null,
 };
 
 /** The token's name as a token notice writes it (`API token "ci-deploy" ...`, `... a new token "ci-deploy"`), or null.

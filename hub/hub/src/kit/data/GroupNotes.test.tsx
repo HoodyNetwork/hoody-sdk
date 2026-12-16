@@ -19,10 +19,11 @@ const notes = (retry = () => undefined) => [
 ];
 
 describe('GroupNotes', () => {
-  it('in a group: one flush Band per note, no computer name in the words, the action named for the computer', async () => {
+  it('in a group: one flush Band for the warning and one plain note, no computer name in the words, the action named for the computer', async () => {
     const retry = vi.fn();
     const { container } = render(<GroupNotes name="atlas" notes={notes(retry)} />);
-    expect(container.querySelectorAll(':scope > [data-band-flush]')).toHaveLength(2);
+    expect(container.querySelectorAll(':scope > [data-band-flush]')).toHaveLength(1);
+    expect(container.querySelector(':scope > [data-group-meta]')).toHaveTextContent('It has more than the list shows.');
     expect(container.textContent).not.toContain('atlas');
     const b = screen.getByRole('button', { name: strings['groupNotes.actionOn'].replace('{{action}}', 'Try again').replace('{{name}}', 'atlas') });
     expect(b).toHaveTextContent(/^Try again$/);

@@ -195,6 +195,7 @@ function openDock(draft?: AskDraft | string): boolean {
   return false;
 }
 
+/** Read the current Ask panel controls. */
 export function useAskDock(): AskDock {
   const s = useSyncExternalStore(subscribe, cur, cur);
   return {

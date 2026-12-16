@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New Bot                                                                              [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │                                                                                              █
-▌Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │ ── The Bot ──────────────────────────────────────────────────────────────────────────────────█
- Demo                  │                                                                                              █
- Vault                 │ Computer                        ┃ ● SG atlas · Acme client ▾                                 █
-                       │ The Bot runs he┌─ Computer ───────────────────────────────────────────────────────────────────┐
-On atlas ▾             │ its tasks here.│ ┃ /  Find a computer                                                         │
- Programs              │                │  Personal                                                                    │
- Schedules             │ Name           │  ( ) ● US cinder                                                  a2 Ashburn │
- Scripts               │                │  Acme client                                                                 │
- Logs                  │ Model          │  (•) ● SG atlas                                                n12 Singapore │
- Tunnels               │ The model that └──────────────────────────────────────────────────────────────────────────────┘
- Notes                 │ You can change it later in the                                                               █
- AI                    │ Bot's Settings, under Model.                                                                 █
- VMs                   │                                                                                              █
-                       │ Runs on                         (•) Hoody AI models  ( ) Claude Code                         █
-Account                │ The Bot thinks with its model                                                                █
- Plans & Billing       │ from Settings, under Model.                                                                  █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │ ── Permissions and access ───────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
- + Rent servers        │ Allow everything                [■ on ]                                                      █
- Guide                 │ On: it runs commands and edits                                                               █
- Support               │ files without asking. Change                                                                 █
-                       │ it on the Bot's page.                                                                        █
-                       │                                                                                              █
-                       │ Public link                     [□ off]                                                      █
-                       │ Off: you talk to it in the                                                                   █
-                       │ Hub. Add one in Link and keys.                                                               █
+ Computers             │ A Bot is an assistant on one of your computers.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ Computer                                        Name
+ Domains               │ ┃ ● SG atlas ▾                                  │ plucky-ruby-cobra     [Suggest another name]
+ Board                 │ ┌─ Computer ───────────────────────────────────────────────────────────────────┐
+ Demo                  │ │ ┃ /  Find a computer                                                         │
+ Vault                 │ │  (•) ● SG atlas                                                n12 Singapore │──────────────
+                       │ │  ( ) ● US cinder                                                  a2 Ashburn │
+On atlas ▾             │ └──────────────────────────────────────────────────────────────────────────────┘
+ Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │ Allow everything                [■ on ]
+ Logs                  │ Runs commands and edits files
+ Tunnels               │ without asking. Change later
+ Notes                 │ in Settings → Behaviour.
+ AI                    │
+ VMs                   │ Public link                     [□ off]
+                       │ Chat in the Hub. Add a link
+                       │ later under Link and keys.
                        │
                        │
+                       │ Model
+                       │ Hoody Free  ·  Included                                                               [Change]
+Account                │
+ Plans & Billing       │ ▸ More options  Give your Bot instructions
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                          [Cancel]  Create Bot
+hub.example.test       │                                                                          [Cancel]  Create Bot
  Typing · Esc leaves the field · Ctrl+K commands

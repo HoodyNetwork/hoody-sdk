@@ -1,7 +1,8 @@
 // The Jump to deep index: hub/src/pages sources → the virtual module
 // virtual:hub-search-index (vite.config.mts searchIndexPlugin), which the palette loads on its first open.
 // The palette holds the page titles and manifest commands from the manifests; this adds what only the views render:
-// settings sections (SettingsPage), their setting rows (SettingRow), the page tabs, and the FAQ questions (faq.ts). Each
+// settings sections (SettingsPage), their setting rows (SettingRow, SettingSwitch, and ItemList rows titled by a text
+// key or a row list), the page tabs, and the FAQ questions (faq.ts). Each
 // entry names its page and the tail the palette appends to the page path (?section=, ?tab=, #faq-, a sub-path).
 //
 // Read from the shared sources, never a hand list: the section objects, rows, tab items and FAQ items are read where the
@@ -12,7 +13,8 @@
 //
 // Fails closed: a SettingsPage, FAQ list or Tabs in a file not listed, a section, row, tab or question whose text is not a
 // literal string key, a call that looks like a translator this script cannot resolve, a key its table lacks, an object
-// that looks like a section but was not read, a listed file that is gone: throws, and nothing is served.
+// that looks like a section but was not read, a kit setting tag it does not read, a listed file or state label that is
+// gone: throws, and nothing is served.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,20 +23,28 @@ import type { DeepEntry, DeepRef } from '../src/shell/search/types.ts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SRC_DIR = path.join(HERE, '../src');
 
-/** Where a file that draws a SettingsPage or a page's whole FAQ is shown: the tail after its page's path. */
-export const HOSTS: Readonly<Record<string, string>> = {
+/**
+ * Where a file that draws a SettingsPage or a page's whole FAQ is shown: the tail after its page's path. null: the file
+ * is drawn only for one item (its path carries the item's id, as one mailbox's settings do), so it is no place in Jump
+ * to; its sections are left out, and a page FAQ drawn there still needs a real host.
+ */
+export const HOSTS: Readonly<Record<string, string | null>> = {
   'pages/account/view.tsx': '',
   // Settings → Models & keys: the AI tab's tab.tsx routes view.tsx at /ai/models.
   'pages/ai/view.tsx': '/models',
   'pages/billing/view.tsx': '',
   'pages/bots/view.tsx': '',
   'pages/computers/view.tsx': '',
+  // Domains: the list (the page path) draws the page FAQ.
+  'pages/domains/parts/List.tsx': '',
   'pages/files/view.tsx': '',
   // Home: its one FAQ (the free-server check's phone step) is drawn only while that step is on screen.
   'pages/home/view.tsx': '',
   // The API keys tab (the page path); Frame draws the same FAQ on the SSH and Shared tabs too.
   'pages/keys/parts/KeysTab.tsx': '',
   'pages/keys/parts/Frame.tsx': '',
+  // One mailbox's settings, drawn at /mail/mailbox/<its id> only.
+  'pages/mail/parts/MailboxSettings.tsx': null,
   'pages/notifications/parts/Learn.tsx': '/learn',
   'pages/programs/view.tsx': '',
   // New realm (/realms/new) draws its page FAQ under the wizard, at the page path.
@@ -51,8 +61,7 @@ export const HOSTS: Readonly<Record<string, string>> = {
  *  to jump to (they belong to one item, or sit in a drawer or a card). */
 export const TAB_HOSTS: Readonly<Record<string, Readonly<Record<string, string>> | null>> = {
   'pages/files/view.tsx': { browse: '', storage: '?tab=storage', transfers: '?tab=transfers', pc: '?tab=pc' },
-  'pages/programs/parts/NameCell.tsx': { running: '', apps: '?tab=apps', ports: '?tab=ports' }, // TabsBlock (moved out of view.tsx for the terminal)
-  'pages/programs/parts/NameCell.term.tsx': null, // the terminal sibling of TabsBlock: the web file above holds the places
+  'pages/programs/view.tsx': { running: '', apps: '?tab=apps', ports: '?tab=ports' },
   'pages/notifications/parts/PageTabs.tsx': { inbox: '', notices: '/notices', learn: '/learn' },
   'pages/keys/parts/Frame.tsx': { keys: '', ssh: '/ssh', shared: '/shared' },
   'pages/bots/parts/BotPane.tsx': null, // one Bot's tabs
@@ -74,7 +83,7 @@ export type Read = (rel: string) => string | undefined;
 
 /** The two host tables (tests pass their own). */
 export interface Hosts {
-  hosts: Readonly<Record<string, string>>;
+  hosts: Readonly<Record<string, string | null>>;
   tabHosts: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 }
 
@@ -314,10 +323,38 @@ interface Row {
   words: string[];
 }
 
-/** The setting rows a section's content draws: in its own text and in the page's components it uses, three deep. */
-function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Source>, pageDir: string): Row[] {
+/** Kit setting tags: the rows rowsOf reads (SettingRow, SettingSwitch) and the frames around them that name no row. */
+const KIT_SETTING_TAGS: ReadonlySet<string> = new Set(['SettingRow', 'SettingSwitch', 'SettingGroup', 'SettingGroupFilter', 'SettingsPage']);
+
+/** The names a source imports from the kit barrel or a kit module. */
+function kitNames(src: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of src.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]@kit(?:\/[^'"]*)?['"]/g)) {
+    for (const name of m[1]!.split(',')) {
+      const local = name.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()!.trim();
+      if (local) out.add(local);
+    }
+  }
+  return out;
+}
+
+/** Row labels that name the section's one row by its state (the Password row reads "Password set" or "No password
+ *  set" on the web): read as the section itself, like a row named as its section, so Jump to holds one place for it.
+ *  `<file>|<key>`; a listed label that no row draws fails. */
+export const STATE_LABELS: ReadonlySet<string> = new Set([
+  'pages/account/parts/PasswordSection.tsx|pw.setStatus',
+  'pages/account/parts/PasswordSection.tsx|pw.noneStatus',
+]);
+
+/** The STATE_LABELS entries read while the index in hand was built. */
+let statesSeen = new Set<string>();
+
+/** The setting rows a section's content draws: in its own text and in the page's components it uses, three deep. A
+ *  STATE_LABELS row is not a row: its label and words come back as `state`, the section's own words. */
+function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Source>, pageDir: string): { rows: Row[]; state: string[] } {
   const rows: Row[] = [];
   const seen = new Set<string>();
+  const stateWords: string[] = [];
   const add = (value: string, words: string[]) => {
     // A label with a placeholder names one item ("Model of {{agent}}"): no place of its own.
     if (value.includes('{{')) return;
@@ -325,32 +362,56 @@ function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Sourc
     if (prev) prev.words.push(...words);
     else rows.push({ label: value, words });
   };
+  // Rows drawn from a list (label={r.label}, title: kinds[id].label): the file's own row objects, each
+  // { label: t('…'), help/hint/info: … }.
+  const rowList = (s: Source, tagName: string, label: string) => {
+    let n = 0;
+    for (const o of s.src.matchAll(new RegExp(String.raw`\blabel:\s*${CALL}\s*\)`, 'g'))) {
+      const open = s.src.lastIndexOf('{', o.index);
+      const obj = s.src.slice(open, groupEnd(s.src, open));
+      const words = [...obj.matchAll(/\b(?:help|hint|info):\s*([^\n]*?)(?=,\s*\w+:|\s*\}$)/g)].flatMap((e) => literalTexts(s, e[1]!));
+      add(keyText(s, o[1]!, o[2]!, 'row list label'), words);
+      n++;
+    }
+    if (n === 0) fail(`${s.rel}: ${tagName} label {${label.trim()}} names a row list this script cannot read`);
+  };
   const visit = (s: Source, text: string, depth: number) => {
-    for (const m of text.matchAll(/<SettingRow\b/g)) {
+    // A kit setting tag this script does not read (a new row kind) fails, so its rows never drop out unseen.
+    const kit = kitNames(s.src);
+    for (const m of text.matchAll(/<((?:Setting|GroupRow)\w*)\b/g)) {
+      if (kit.has(m[1]!) && !KIT_SETTING_TAGS.has(m[1]!)) fail(`${s.rel}: <${m[1]}> is a kit setting tag this script does not read: teach rowsOf its label`);
+    }
+    for (const m of text.matchAll(/<(SettingRow|SettingSwitch)\b/g)) {
+      const tagName = m[1]!;
       const tag = tagText(text, m.index);
-      const label = propExpr(tag, 'label') ?? fail(`${s.rel}: a SettingRow without a label`);
+      const label = propExpr(tag, 'label') ?? fail(`${s.rel}: a ${tagName} without a label`);
       const lit = new RegExp(String.raw`^\s*${CALL}\s*(,[\s\S]*)?\)\s*$`).exec(label);
       if (lit) {
-        add(
-          keyText(s, lit[1]!, lit[2]!, 'SettingRow label'),
-          ['help', 'hint', 'info'].flatMap((p) => {
-            const e = propExpr(tag, p);
-            return e ? literalTexts(s, e) : [];
-          }),
-        );
+        const value = keyText(s, lit[1]!, lit[2]!, `${tagName} label`);
+        const words = ['help', 'hint', 'info'].flatMap((p) => {
+          const e = propExpr(tag, p);
+          return e ? literalTexts(s, constExpr(s.src, e)) : [];
+        });
+        const state = `${s.rel}|${lit[2]!}`;
+        if (STATE_LABELS.has(state)) {
+          statesSeen.add(state);
+          stateWords.push(value, ...words);
+        } else add(value, words);
         continue;
       }
-      // Rows drawn from a list (label={r.label}): the list's own objects, each { label: t('…'), help/hint: … }.
-      if (!/^\s*\w+\.label\s*$/.test(label)) fail(`${s.rel}: SettingRow label {${label.trim()}} is neither a literal string key nor a row list's label`);
-      let n = 0;
-      for (const o of s.src.matchAll(new RegExp(String.raw`\blabel:\s*${CALL}\s*\)`, 'g'))) {
-        const open = s.src.lastIndexOf('{', o.index);
-        const obj = s.src.slice(open, groupEnd(s.src, open));
-        const words = [...obj.matchAll(/\b(?:help|hint|info):\s*([^\n]*?)(?=,\s*\w+:|\s*\}$)/g)].flatMap((e) => literalTexts(s, e[1]!));
-        add(keyText(s, o[1]!, o[2]!, 'row list label'), words);
-        n++;
+      if (!/^\s*\w+\.label\s*$/.test(label)) fail(`${s.rel}: ${tagName} label {${label.trim()}} is neither a literal string key nor a row list's label`);
+      rowList(s, tagName, label);
+    }
+    // A list of rows (ItemList) whose titles are text keys or a row list's labels: each title is a row. A title read
+    // from data (a session's device, a key's name) names one item, not a place, and is left out.
+    for (const m of text.matchAll(/<ItemList\b/g)) {
+      const items = propExpr(tagText(text, m.index), 'items') ?? fail(`${s.rel}: an ItemList without items`);
+      for (const t of constExpr(s.src, items).matchAll(/\btitle:\s*([^,\n]+?)\s*(?=,|\n|\}|$)/g)) {
+        const expr = t[1]!;
+        const lit = new RegExp(String.raw`^${CALL}\s*\)$`).exec(expr);
+        if (lit) add(keyText(s, lit[1]!, lit[2]!, 'ItemList title'), []);
+        else if (/^[\w.]+(?:\[\w+\])?\.label$/.test(expr)) rowList(s, 'ItemList', expr);
       }
-      if (n === 0) fail(`${s.rel}: SettingRow label {${label.trim()}} names a row list this script cannot read`);
     }
     if (depth === 3) return;
     for (const m of text.matchAll(/<([A-Z]\w*)\b/g)) {
@@ -364,12 +425,34 @@ function rowsOf(host: Source, span: string, read: Read, cache: Map<string, Sourc
     }
   };
   visit(host, span, 0);
-  return rows;
+  return { rows, state: stateWords };
+}
+
+/** A prop's expression, or, when it is one name (help={emailHelp}, items={items}), the text the file assigns that name
+ *  with `const`: what the tag draws. */
+function constExpr(src: string, expr: string): string {
+  const named = /^\s*(\w+)\s*$/.exec(expr)?.[1];
+  const def = named ? new RegExp(String.raw`\bconst\s+${named}\b[^=]*=\s*`).exec(src) : null;
+  return def ? src.slice(def.index + def[0].length, statementEnd(src, def.index + def[0].length)) : expr;
+}
+
+/** The end of the expression statement that starts at `at`: its brackets balanced, up to the first `;` or blank-line
+ *  break outside them. */
+function statementEnd(src: string, at: number): number {
+  let depth = 0;
+  for (let i = at; i < src.length; i++) {
+    const c = src[i]!;
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth === 0 && (c === ';' || (c === '\n' && src[i + 1] === '\n'))) return i;
+  }
+  return src.length;
 }
 
 const hostOf = (h: Hosts, rel: string, what: string): string => h.hosts[rel] ?? fail(`${rel} draws ${what}: add where it is shown to HOSTS`);
 
 function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, page: string, out: DeepEntry[]): void {
+  if (h.hosts[rel] === null) return;
   const tail = hostOf(h, rel, 'a SettingsPage');
   const s = loadSource(rel, read, cache);
   if (/<SettingsPage\b[^>]*\ssectionParam=/.test(s.src)) fail(`${rel}: a SettingsPage with its own sectionParam`);
@@ -385,7 +468,13 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
     const told = description ? [keyText(s, description[1]!, description[2]!, 'section description')] : [];
     const section: DeepEntry = { page, kind: 'section', label: title, to, words: wordsOf(...told), refs: { label: refOf(title), ...refsOf(told) } };
     out.push(section);
-    for (const r of rowsOf(s, span, read, cache, path.posix.join('pages', page))) {
+    const { rows, state } = rowsOf(s, span, read, cache, path.posix.join('pages', page));
+    if (state.length > 0) {
+      section.words = wordsOf(section.words, ...state);
+      told.push(...state);
+      section.refs = { label: refOf(title), ...refsOf(told) };
+    }
+    for (const r of rows) {
       // A row named as its section (Password in Password) is the section: its words join the section's.
       if (fold(r.label) === fold(title)) {
         section.words = wordsOf(section.words, ...r.words);
@@ -403,14 +492,30 @@ function sections(h: Hosts, rel: string, read: Read, cache: Map<string, Source>,
   }
 }
 
+// URL-backed PageViews use either inline items or one id list shared by
+// several layouts. Feed both through the same literal item checks as Tabs.
+function viewItems(s: Source): string {
+  const inline = /\bitems:\s*\[([^\]]+)\]/.exec(s.src);
+  if (inline && !s.src.includes('TAB_IDS.map')) return inline[1]!;
+  const ids = /\bconst TAB_IDS\b[^=]*=\s*\[([^\]]+)\]/.exec(s.src)?.[1];
+  if (!ids || !/\bitems:\s*TAB_IDS\.map\(\(id\) => \(\{ id, label: t\(`tab\.\$\{id\}`\)/.test(s.src)) {
+    return fail(`${s.rel}: cannot read the PageViews tab labels`);
+  }
+  return ids.split(',').map((value) => {
+    const id = /^\s*['"]([a-z0-9-]+)['"]\s*$/.exec(value)?.[1] ?? fail(`${s.rel}: expected a literal tab id`);
+    return `{ id: '${id}', label: t('tab.${id}') }`;
+  }).join(',');
+}
+
 function tabs(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, page: string, out: DeepEntry[]): void {
   if (!(rel in h.tabHosts)) fail(`${rel} draws Tabs: add it to TAB_HOSTS (its tabs' tails, or null when they are no place)`);
   const tails = h.tabHosts[rel];
   if (!tails) return;
   const s = loadSource(rel, read, cache);
-  const items = [...s.src.matchAll(/<Tabs\b/g)].map((m) => propExpr(tagText(s.src, m.index), 'items') ?? '').join('\n');
+  const tags = [...s.src.matchAll(/<Tabs\b/g)];
+  const items = tags.length ? tags.map((m) => propExpr(tagText(s.src, m.index), 'items') ?? '').join('\n') : viewItems(s);
   const found = new Set<string>();
-  // `{ id: 'x', label: t('…') }`, or a local helper `item('x', t('…'))` (keys' Frame).
+  // `{ id: 'x', label: t('…') }`, or a local helper `item('x', t('…'))`.
   const rx = new RegExp(String.raw`(?:\{\s*id:\s*|\b\w+\s*\(\s*)['"]([a-z0-9-]+)['"],\s*(?:label:\s*)?${CALL}\s*\)`, 'g');
   for (const m of items.matchAll(rx)) {
     const tail = tails[m[1]!] ?? fail(`${rel}: tab "${m[1]}" has no tail in TAB_HOSTS`);
@@ -427,14 +532,21 @@ function tabs(h: Hosts, rel: string, read: Read, cache: Map<string, Source>, pag
   if (again || /\bid:|\b\w+\(\s*['"][a-z0-9-]+['"]\s*,/.test(rest)) fail(`${rel}: a tab this script cannot read (each as { id: '…', label: t('…') })`);
 }
 
-/** A file draws the page's whole FAQ: faq={{ items }}, faq={cond ? { items: … } : …}, <Faq faq={{ items: … }} />. */
-const WHOLE_FAQ = /\bfaq=\{[^}]*?\{\s*items\b/;
+/** A page supplies the whole list inline or passes the complete result of pageFaq. */
+function drawsFaq(src: string): boolean {
+  if (/\bfaq=\{[^}]*?\{\s*items\b/.test(src)) return true;
+  for (const [, name] of src.matchAll(/\bconst\s+(\w+)\s*=\s*pageFaq\(\w+\)\s*;/g)) {
+    const prop = new RegExp(String.raw`\bfaq=\{\s*(?:\w+\s*\?\s*${name}\s*:\s*undefined|${name})\s*\}`);
+    if (prop.test(src)) return true;
+  }
+  return false;
+}
 
 function faq(h: Hosts, page: string, files: readonly string[], read: Read, cache: Map<string, Source>, out: DeepEntry[]): void {
   const rel = `pages/${page}/faq.ts`;
   if (read(rel) === undefined) return;
   const s = loadSource(rel, read, cache);
-  const drawn = files.filter((f) => f.startsWith(`pages/${page}/`) && f.endsWith('.tsx') && WHOLE_FAQ.test(read(f) ?? ''));
+  const drawn = files.filter((f) => f.startsWith(`pages/${page}/`) && f.endsWith('.tsx') && drawsFaq(read(f) ?? ''));
   if (drawn.length === 0) fail(`${rel}: no file of the page draws its questions as a list (faq={{ items }})`);
   const tails = [...new Set(drawn.map((f) => hostOf(h, f, 'the page FAQ')))];
   // The page path when one of them is shown there, else the one place they are shown.
@@ -473,21 +585,25 @@ export function searchIndex(files: readonly string[], read: Read, h: Hosts = LIS
   const cache = new Map<string, Source>();
   const out: DeepEntry[] = [];
   const pages = [...new Set(files.filter((f) => /^pages\/[^/]+\/page\.ts$/.test(f)).map((f) => f.split('/')[1]!))].sort();
+  statesSeen = new Set();
   for (const page of pages) {
     refs = new Map();
     for (const rel of files.filter((f) => f.startsWith(`pages/${page}/`))) {
       const src = read(rel) ?? '';
       if (/<SettingsPage\b/.test(src)) sections(h, rel, read, cache, page, out);
-      if (/<Tabs\b/.test(src)) tabs(h, rel, read, cache, page, out);
+      if (/<Tabs\b/.test(src) || (rel in h.tabHosts && /\bPageViews\b/.test(src))) tabs(h, rel, read, cache, page, out);
     }
     faq(h, page, files, read, cache, out);
+  }
+  for (const state of STATE_LABELS) {
+    if (files.includes(state.split('|')[0]!) && !statesSeen.has(state)) fail(`STATE_LABELS names ${state}, which no section row draws as a literal label`);
   }
   return out;
 }
 
 /** A host named here whose file is gone: the plugin and the command line refuse it, so the tables stay true. */
 export function checkHosts(files: readonly string[]): void {
-  for (const f of [...Object.keys(HOSTS), ...Object.keys(TAB_HOSTS), ...[...VALUE_TEXT].map((x) => x.split('|')[0]!)])
+  for (const f of [...Object.keys(HOSTS), ...Object.keys(TAB_HOSTS), ...[...VALUE_TEXT, ...STATE_LABELS].map((x) => x.split('|')[0]!)])
     if (!files.includes(f)) fail(`${f} is named here but is gone`);
 }
 
@@ -499,15 +615,23 @@ export function searchIndexModule(entries: readonly DeepEntry[]): string {
     if (!files.includes(file)) files.push(file);
     return [files.indexOf(file), key];
   };
-  const short = entries.map((e) => (e.refs ? { ...e, refs: { label: at(e.refs.label), ...(e.refs.under ? { under: at(e.refs.under) } : {}), ...(e.refs.words ? { words: e.refs.words.map(at) } : {}) } } : e));
+  // Store fixed fields by position so the chunk pays for their names only once.
+  // Keep every source reference for localized labels and search words.
+  const rows = entries.map(({ page, kind, label, to, words, under, refs }) => [
+    page, kind, label, to, words, under, refs && at(refs.label), refs?.under && at(refs.under), refs?.words?.map(at),
+  ]);
   return [
     `const F = ${JSON.stringify(files)};`,
-    'const f = (r) => [F[r[0]], r[1]];',
-    `export const DEEP = Object.freeze(${JSON.stringify(short)}.map((e) => (e.refs ? { ...e, refs: { label: f(e.refs.label), ...(e.refs.under ? { under: f(e.refs.under) } : {}), ...(e.refs.words ? { words: e.refs.words.map(f) } : {}) } } : e)));`,
+    'const ref = ([i, key]) => [F[i], key];',
+    `export const DEEP = Object.freeze(${JSON.stringify(rows)}.map(([page, kind, label, to, words, under, l, u, w]) => ({`,
+    '  page, kind, label, to, words, ...(under != null && { under }),',
+    '  ...(l && { refs: { label: ref(l), ...(u && { under: ref(u) }), ...(w && { words: w.map(ref) }) } }),',
+    '})));',
     '',
   ].join('\n');
 }
 
+/** Read a source relative to the Hub, returning undefined for a missing module. */
 export function readSrc(rel: string): string | undefined {
   try {
     return fs.readFileSync(path.join(SRC_DIR, rel), 'utf8');

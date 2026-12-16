@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export type Table = Record<string, Record<string, number>>;
+/** Reads the recorded ceilings for a conformance check. */
 export const readTable = (path: string): Table => JSON.parse(readFileSync(path, 'utf8')) as Table;
 
 export interface Judged { grew: string[]; stale: string[] }
@@ -41,6 +42,7 @@ export function lowered(counts: Table, rows: Table): Table | null {
   return changed ? out : null;
 }
 
+/** Reports whether this run also rejects unused allowances. */
 export const strict = () => process.env.HUB_RATCHET_STRICT === '1';
 /** Under HUB_RATCHET_LOWER=1, writes the lowered table back; returns whether it wrote. */
 export function lowerOnDisk(path: string, counts: Table, rows: Table): boolean {

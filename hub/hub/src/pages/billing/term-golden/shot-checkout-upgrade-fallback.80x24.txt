@@ -1,24 +1,24 @@
  Upgrade a server                                                     [× Close]
- 1 Choose plan 2 Review 3 Confirm
+ 1 Choose plan │ 2 Review │ 3 Confirm
  ──────────────────────────────────────────────────────────────────────────────
- Upgrade n12 to Large $59.00 / month                                          █
                                                                               █
- What you get                                                                 █
- Computers                                                                  16█
- ─────────────────────────────────────────────────────────────────────────────█
- vCPU cores                                                                  8█
- ─────────────────────────────────────────────────────────────────────────────█
- Memory                                                                  16 GB█
- ─────────────────────────────────────────────────────────────────────────────█
- Disk                                                                   320 GB
- ─────────────────────────────────────────────────────────────────────────────
- Disk speed                                   1600 MiB/s read, 800 MiB/s write
- ─────────────────────────────────────────────────────────────────────────────
- Network                                                             2000 Mbps
- ─────────────────────────────────────────────────────────────────────────────
- Snapshots per computer                                                      3
- ─────────────────────────────────────────────────────────────────────────────
- Custom computer URLs                                                       32
- ─────────────────────────────────────────────────────────────────────────────
+   ↑ New plan                                                    Charged now  █
+   Upgrade n12 to Pro                                            $17.20       █
+   Plan rate · $25.00 / month                                                 █
+   This plan doesn't offer yearly billing. Your current rate runs until Nov   █
+   22, 2026; after that it renews monthly ($59.00 at today's rate).           █
+   n12 stops, changes and starts again. That takes a few minutes.             █
+   Upgrades can't be undone: n12 can't move back to a smaller plan later.     █
+                                                                              █
+                                                                              █
+ Charged now                                                            $17.20█
+ Wallet balance                                                         $42.50█
+                                                                              █
+ ▸ What you get                                                               █
+                                                                              █
+ This pays the difference until Nov 22, 2026. Then $59.00 a month from your   █
+ wallet.                                                                      █
+ n12 stays in Singapore. A server's location can't be changed.
+
  ──────────────────────────────────────────────────────────────────────────────
-                                                    [Cancel]   Upgrade and pay
+ Tick the box to agree to the terms first.          [Cancel]   Upgrade and pay

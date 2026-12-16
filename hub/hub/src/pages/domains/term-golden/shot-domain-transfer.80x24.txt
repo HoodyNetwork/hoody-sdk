@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › ada.dev
+ ada.dev  ● Active
+ Auto-renews Nov 25, 2026
+  Overview   DNS   Point at a computer   Orders   Transfer
+ ────────────────────────────────────────────────━━━━━━━━━━────────────────────
+ ── Transfer · ada.dev ───────────────────────────────────────────────────────█
+                                                                              █
+ Transfer lock                                                                █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Transfer lock                   ● On                                 [Unlock]█
+ Keep it on to prevent                                                        █
+ transfers.                                                                   █
+                                                                              █
+                                                                              █
+ Move to another provider                              [Get the transfer code]█
+ Hoody charges nothing for leaving.                                           █
+  1  ┌───────────────────────────────────────────────────────────────────────┐█
+     │ Unlock the domain                                                     │
+     │ Unlock it above.                                                      │
+     │ ───────────────────────────────────────────────────────────────────── │
+     │ Hoody's DNS stops serving this domain when the         [→ Export DNS] │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

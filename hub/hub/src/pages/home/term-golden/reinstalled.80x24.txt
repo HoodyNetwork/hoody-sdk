@@ -2,7 +2,7 @@
  Good morning, Ada                                           [i What is Hoody?]
  ■ All realms
 
- ── Your server was reinstalled ──────────────────────────────────────────────█
+ ── Server reinstalled ───────────────────────────────────────────────────────█
  The computers on it are gone. Delete them in Projects, then create a new     █
  computer.                                                                    █
                                                                               █

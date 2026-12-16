@@ -77,16 +77,19 @@ describe('the code with the key is the Bot\'s address with #key=', () => {
     expect(fig.contains(screen.getByRole('img', { name: strings['keyShare.qrHiddenLabel'] }))).toBe(false);
   });
 
-  it('the two codes sit side by side, each under its own words; the keyed one wears the key badge, hidden or shown', async () => {
+  it('the two codes sit side by side, each under its own words; the keyed one carries its warning caption, hidden or shown', async () => {
     render(<KeyShare secret={SECRET} url={ORIGIN} />);
     const plainFig = figureOf(strings['keyShare.qrPlain']);
     const keyedFig = figureOf(strings['keyShare.qrKeyed']);
     expect(plainFig.parentElement).toBe(keyedFig.parentElement);
-    expect(within(keyedFig).getByRole('img', { name: strings['keyShare.qrHiddenLabel'] })).toBeInTheDocument();
-    expect(badge(keyedFig)).not.toBeNull();
+    const hiddenImg = within(keyedFig).getByRole('img', { name: strings['keyShare.qrHiddenLabel'] });
+    expect(hiddenImg).toBeInTheDocument();
+    expect(hiddenImg).toHaveAttribute('aria-describedby');
+    expect(within(keyedFig).getByText(strings['keyShare.qrWarn'])).toBeInTheDocument();
     await press();
-    expect(within(keyedFig).getByRole('img', { name: strings['keyShare.qrLabel'] })).toBeInTheDocument();
-    expect(badge(keyedFig)).not.toBeNull();
+    const shownImg = within(keyedFig).getByRole('img', { name: strings['keyShare.qrLabel'] });
+    expect(shownImg).toBeInTheDocument();
+    expect(shownImg).toHaveAttribute('aria-describedby');
     expect(badge(plainFig)).toBeNull();
   });
 

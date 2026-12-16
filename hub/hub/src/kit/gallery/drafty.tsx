@@ -5,8 +5,11 @@
 // Verdict with no progress, a Track with every state (done, now in warn, later and optional, wait, unknown) whose open
 // step holds the StepList, and a flat Track. kit3.tsx mounts it; kit/data/StepList.spec.ts and kit/data/Track.spec.ts
 // read it.
+import { useState } from 'react';
+import { ChoiceCards } from '../forms/ChoiceCards';
+import { FeaturePlate, PlateSentence } from '../states/FeaturePlate';
 import { Button } from '../controls/Button';
-import { Facts, Tag } from '../data/Display';
+import { Facts, Tag, ThreadItem } from '../data/Display';
 import { CodeLine } from '../data/Ids';
 import { StepList } from '../data/StepList';
 import { Track, TrackStep } from '../data/Track';
@@ -18,10 +21,12 @@ import strings from './drafty.strings.en.json';
 
 /** Gallery-only: the bot handle and the command the rows use. */
 const BOT = '@shop_atlas_bot';
-/** Gallery-only: a value too long for a phone row, so its CodeLine ends in an ellipsis. */
+/** Gallery-only: a value too long for a phone row, so its CodeLine wraps. */
 const CNAME = 'shop-atlas-7f3c9a.edge-routes.example-hosting.net';
 
+/** Exercise setup summaries, grouped steps and choices with interactive details. */
 export function DraftyPieces() {
+  const [where, setWhere] = useState<'app' | 'here'>('app');
   const t = useStrings(strings);
   const bold = (text: string) => {
     const [before, word, after] = text.split('**');
@@ -80,6 +85,15 @@ export function DraftyPieces() {
   );
   return (
     <AnatomySection id="panel-steps" title={t('title')} state={{ kind: 'ready' }}>
+      <ChoiceCards
+        label={t('steps.label')}
+        value={where}
+        onChange={setWhere}
+        options={[
+          { value: 'app', name: t('where.app'), detail: <CodeLine value="/setprivacy" /> },
+          { value: 'here', name: t('where.here'), detail: <Button>{t('s.check.act')}</Button> },
+        ]}
+      />
       <div data-specimen="verdict">
         <Verdict
           label={t('verdict.label')}
@@ -98,6 +112,9 @@ export function DraftyPieces() {
           <VerdictMark tone="danger">{t('state.mark')}</VerdictMark>
           {t('state.s2')}
         </Verdict>
+        <FeaturePlate label={t('facts.label')} items={[{ label: t('f.people'), value: t('f.people.v') }]}>
+          <PlateSentence>{t('f.mode')} · {t('f.mode.v')}</PlateSentence>
+        </FeaturePlate>
         {/* The CutFrame edge hook, with the values the state plate gives it. */}
         <Facts
           layout="spec"
@@ -191,6 +208,10 @@ export function DraftyPieces() {
           ]}
         />
       </div>
+      <ol data-specimen="thread" aria-label={t('why.faq.label')}>
+        <ThreadItem label={t('thread.you')} author={t('thread.you')} time="10:12" mine>{t('why.faq.q')}</ThreadItem>
+        <ThreadItem label={t('thread.support')} author={t('thread.support')} time="10:14">{t('why.faq.a')}</ThreadItem>
+      </ol>
     </AnatomySection>
   );
 }

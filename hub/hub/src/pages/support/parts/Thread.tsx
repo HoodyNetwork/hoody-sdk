@@ -11,18 +11,21 @@
 import {
   Button,
   ConfirmDialog,
+  DetailFooter,
   DetailPage,
   EmptyState,
   ErrorState,
+  Facts,
   NoAccessState,
-  Notice,
   OutcomeBanner,
+  Row,
+  RowNote,
   Skeleton,
-  maskId,
   useStrings,
   type MenuEntry,
   formatTime,
 } from '@kit';
+import { hostEnv } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { closeLanded, closeLock, closeTicket, replyLock, stopTracking, useCloseWait, useHeld, useStopping, useThread, type CloseResult, type SendResult } from '../data';
 import { closedForGood, noAccessOf, type Ticket } from '../logic';
@@ -31,6 +34,7 @@ import { AttemptBanner, answerOwed } from './Attempt';
 import { MessageItem } from './Message';
 import { ReplyBox, type ReplyEnd } from './ReplyBox';
 import s from './parts.module.css';
+import { CategoryMark } from './CategoryMark';
 import { CategoryWord, TicketStatus } from './Status';
 import { busyUntil, refusalWords } from './words';
 
@@ -41,6 +45,7 @@ const sendOf = (r: Exclude<CloseResult, { outcome: 'done' }>): SendResult => ({ 
 
 export function Thread({ id, onBack, onNewTicket, covered = false }: { id: string; onBack: () => void; onNewTicket: (followUp?: Ticket) => void; covered?: boolean }) {
   const t = useStrings(strings);
+  const isBrowser = hostEnv().browserPage === true;
   const th = useThread(id, { paused: covered });
   const [end, setEnd] = useState<{ id: string; end: ReplyEnd } | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -186,34 +191,32 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
       <DetailPage
         header={{
           title: ticket.subject,
-          // The status is the one pill beside the title; the category and the reference are the meta line under it,
-          // spaced by the kit.
-          meta: <TicketStatus ticket={ticket} />,
+          leading: <CategoryMark category={ticket.category} />,
+          // Category and status sit together on the header's meta line (Copy reference lives in the ⋯ menu).
           subtitle: (
             <>
               <CategoryWord category={ticket.category} />
-              <span className={s.ref}>{maskId(ticket.id)}</span>
+              <TicketStatus ticket={ticket} />
             </>
           ),
         }}
         menu={menu}
-        // With no reply box the footer's button is the way on, so it is the filled one (the page header's New ticket is
-        // quiet while a ticket is open). At the message cap it starts a follow-up of this ticket, and says so.
+        // The kit DetailFooter, whatever the state: the reply box draws one (its field over Send). With no reply box the
+        // footer says why on its notice line and its button is the way on, so it is the filled one (the page header's New
+        // ticket is quiet while a ticket is open). At the message cap it starts a follow-up of this ticket, and says so.
         footer={
           forGood ? (
-            <div className={s.endState}>
-              <p>{t('thread.closedForGood')}</p>
+            <DetailFooter notice={t('thread.closedForGood')}>
               <Button variant="primary" icon="plus" onPress={() => onNewTicket()}>
                 {t('action.new')}
               </Button>
-            </div>
+            </DetailFooter>
           ) : cap ? (
-            <div className={s.endState}>
-              <p>{t('thread.messageCap')}</p>
+            <DetailFooter notice={t('thread.messageCap')}>
               <Button variant="primary" icon="plus" onPress={() => onNewTicket(ticket)}>
                 {t('action.followUp')}
               </Button>
-            </div>
+            </DetailFooter>
           ) : (
             <ReplyBox ticket={ticket} onEnd={(e) => setEnd({ id, end: e })} onShowMessage={showMessage} onDraft={setDrafting} />
           )
@@ -241,31 +244,38 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
             /* noDetails: a held close is read from storage (another tab, a reload); this tab's lost answer passes its error above */
           />
         )}
-        {/* No reply box (closed for good, or the message cap): a reply still held shows here, never nowhere. */}
-        {(forGood || cap) && heldReplies.filter(answerOwed).map((h) => <AttemptBanner key={h.id} held={h} onShowMessage={showMessage} />)}
+        {/* On the terminal, a closed/capped ticket has no reply box so held replies stay above the messages. */}
+        {!isBrowser && (forGood || cap) && heldReplies.filter(answerOwed).map((h) => <AttemptBanner key={h.id} held={h} onShowMessage={showMessage} />)}
         {closing && closing.outcome !== 'pending' && closing.outcome !== 'done' && (
           <OutcomeBanner kind={closing.outcome === 'failed' ? 'failed' : closing.outcome} {...(closeWords ? { body: closeWords } : {})} error={closing.error} attempt={closing} onDismiss={() => setClosing(null)} />
         )}
         {th.olderError && <ErrorState size="compact" title={t('thread.olderFailed')} error={th.olderError} onRetry={th.showOlder} />}
-        {/* Above the first message shown: how many are shown and a way to older ones, or, once older ones were read, that
-            this is where the ticket starts. */}
+        {/* Above the first message shown: how many are shown and a way to older ones, or a quiet start divider. */}
         {th.hasOlder ? (
           !th.olderError && (
-            <div className={s.older}>
-              <Notice icon={null}>{t('thread.newest', { count: th.messages.length })}</Notice>
-              <Button size="sm" onPress={th.showOlder} busy={th.loadingOlder}>
+            <Row gap={2} wrap align="center" justify="center">
+              <RowNote>{t('thread.newest', { count: th.messages.length })}</RowNote>
+              <Button size="sm" variant="ghost" onPress={th.showOlder} busy={th.loadingOlder}>
                 {t('action.showOlder')}
               </Button>
-            </div>
+            </Row>
           )
         ) : (
-          th.olderLoaded && <Notice icon={null}>{t('thread.start')}</Notice>
+          th.olderLoaded && (
+            <Row justify="center">
+              <RowNote>{t('thread.startDivider')}</RowNote>
+            </Row>
+          )
         )}
         <ol className={s.messages}>
           {th.messages.map((m) => (
             <MessageItem key={m.seq} m={m} itemRef={itemRef(m.id)} />
           ))}
         </ol>
+        {/* On the web, unconfirmed replies sit directly at the end of the thread rather than wedged into the footer. */}
+        {isBrowser && heldReplies.filter(answerOwed).map((h) => (
+          <AttemptBanner key={h.id} held={h} onShowMessage={showMessage} showDraft />
+        ))}
       </DetailPage>
       <ConfirmDialog
         overlayId="support-close"
@@ -275,11 +285,17 @@ export function Thread({ id, onBack, onNewTicket, covered = false }: { id: strin
         body={t('close.body')}
         confirmLabel={t('close.confirm')}
         confirmDisabled={closingNow || closeWait}
-        // The wait is kept per account and ticket, so a thread opened again knows it even with no answer of its own.
-        {...(closeWait && closeTill !== undefined ? { confirmDisabledReason: refusalWords(t, { verdict: 'busy', retryAfterMs: Math.max(0, closeTill - Date.now()) }, Date.now(), closeTill) ?? undefined } : {})}
+        // Keep the original deadline and its UTC explanation. On a remount only the stored time is available.
+        {...(closeWait && closeTill !== undefined ? {
+          confirmDisabledReason: refusalWords(t,
+            closing?.outcome === 'failed' && closing.verdict === 'busy' ? sendOf(closing) : { verdict: 'busy', retryAfterMs: Math.max(0, closeTill - Date.now()) },
+            Date.now(), closeTill) ?? undefined,
+        } : {})}
         busy={closingNow}
         onConfirm={() => void doClose()}
-      />
+      >
+        <Facts layout="plain" items={[{ label: t('col.subject'), value: ticket.subject }]} />
+      </ConfirmDialog>
     </>
   );
 }

@@ -95,5 +95,17 @@
   "need.to": "选择要复制到的电脑。",
   "need.path": "输入要复制的文件或文件夹路径。",
   "need.file": "这是一个文件夹。选择其中的文件，或在上方选择“文件夹”。",
-  "need.consent": "先勾选替换 {{to}} 上登录信息的复选框。"
+  "need.consent": "先勾选替换 {{to}} 上登录信息的复选框。",
+  "agy.login.help": "将 Antigravity 的登录信息从可正常登录的电脑复制到同一领域中的另一台电脑。",
+  "agy.login.title": "复制 Antigravity 登录信息",
+  "agy.login.subject": "复制 Antigravity 登录信息到 {{to}}",
+  "agy.login.done": "已复制。Antigravity 的登录信息文件现在位于 {{to}}。",
+  "agy.login.absent": "{{to}} 上还没有 Antigravity 的登录信息。",
+  "agy.login.present": "{{to}} 上已有 Antigravity 的登录信息，复制后会将其替换。",
+  "agy.login.unknown": "无法检查 {{to}} 上是否已有 Antigravity 的登录信息。如果已有，复制后会将其替换。",
+  "agy.why.source_empty": "来源电脑上没有可复制的登录信息。先在该电脑上登录 Antigravity。",
+  "agy.why.notAllowed": "这台电脑的访问设置不允许复制 Antigravity 的登录信息。",
+  "pending.replaced.login": "{{to}} 上的登录信息可能已被替换。预览无法区分原有的登录信息和复制过去的登录信息。",
+  "pending.stopBody": "确认知道 {{to}} 上现在是什么后再停止跟踪。再次复制可能会再次替换它。",
+  "agy.login.doneReplaced": "已复制。{{to}} 上的 Antigravity 登录信息文件已替换。"
 }

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Board                 │
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ Internet access Can't tell                                                               │█
+ Programs              │  │ Traffic leaves from atlas's own address                                                  │█
+ Schedules             │  │ Firewall Can't tell                                                                      │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Notes                 │  Whether atlas can open new connections to the internet.                                     █
+ AI                    │  ! Can't tell if internet access is blocked on atlas: its rules could not all   [Check again]█
+ VMs                   │    be read.                                                                                  █
+                       │      ! Can't tell                                                                            █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │  atlas's proxy.                                                                              █
+Account                │                                   Exit                                                       █
+ Plans & Billing       │    Your app  →  atlas's proxy  →    atlas's own address (now)      →  The internet           █
+ Referrals             │                                   (current exit)                      websites and services  █
+ Keys and tokens       │                                                                                              █
+ API                   │  Requests leave from atlas's own address.                                                    █
+ Notifications      26 │  Exit addresses in the docs  VPN inside a computer
+ Account               │
+                       │
+ + Rent servers        │  ── Firewall ⓘ ──────────────────────────────────────────────────────────────────────────   ─
+ Guide                 │  Anything not blocked is allowed. A block always wins over an allow,
+ Support             2 │  whatever the order.
+                       │  ✗ This didn't load
+hub.example.test       │    The server had a problem. Try again in a moment.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

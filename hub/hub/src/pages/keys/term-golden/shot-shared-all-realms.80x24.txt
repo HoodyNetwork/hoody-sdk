@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
- Keys and tokens                        [Use with your agent]   Share a realm  █
- A key lets your agent, the CLI or the SDK act for you. Give each one its      █
- own key, with an end date.                                                    █
-  API keys 9 keys   SSH keys   Shared access 2 shares                          █
- ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━──────────────────────── █
-                                                                               █
- People you share a realm with can reach every computer in it. That            █
- includes computers added later. They get the rights you chose for that        █
- share. Program addresses saved from them keep working after the share         █
- ends.                                                                         █
-                                                                               █
- SHARED NOW                                                                    █
-                                                                               █
- / Search                                2 shares  [↻ Refresh]  View options ▾ █
-   Ends                    Realm           Stop sharing                        █
-   2026-11-14 07:00 UTC    Personal        Not managed here. [Stop sharing…]   ▀
-   2026-11-12 05:00 UTC    Personal        Not managed here. [Stop sharing…]
-
-
+ Keys and tokens                         [Use with your agent]   Share a realm
+ Give someone temporary access to a realm. You can pause or stop it at
+ any time.
+  API keys 9 keys   SSH keys   Shared access 2 shares
+ ─────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────
+ / Search                                 2 shares  [↻ Refresh]  View options ▾
+   Shared with ↓             Ends                State            Actions
+     Access link             Nov 14, 2026        ● Active         [⋯]
+     Created today
+     Access link             Tomorrow 05:00 AM   ● Ending soon    [⋯]
+     Created yesterday
 
  Questions
  ▸ Can I see a key's secret again?
+ ▸ What is an API key for?
+ ▸ Which realms does a key work in?
+ ▸ What can a key do, and what does Full mean?
+ ▸ When does a key stop working, and can I limit where it works from?
+ ▸ How does the SSH key work?
+ ▸ What does sharing a realm give someone?
+ ▸ What do I send to the person I share with?
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

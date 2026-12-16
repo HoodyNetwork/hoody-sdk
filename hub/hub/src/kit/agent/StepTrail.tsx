@@ -1,5 +1,5 @@
 // StepTrail: a turn's activity ledger in the conversation column and in the side dock. A summary row (how many steps, how long,
-// the outcome; closed, also the step that matters now: the first that failed or has no result, else the newest), then one row
+// the outcome; closed, also the active step or the most relevant completed one), then one row
 // per step on one grid: outcome mark, kind, what it worked on (two lines at most), how long. The agent's own words between
 // steps (kind `note`) are a line of prose, not a step. A row opens only when there is more than it shows: text the two
 // lines cut, more than one line, or a text that was shortened before it got here (said so, and then never offered to copy).
@@ -23,12 +23,12 @@ const STATE_WORD: Record<StepView['state'], 'sv.step.running' | 'sv.step.ok' | '
 };
 
 /** A step's mark, with its outcome as text for a screen reader (the icon and the dots are hidden). */
-export function StepMark({ state }: { state: StepView['state'] }) {
+export function StepMark({ state, visible = false }: { state: StepView['state']; visible?: boolean }) {
   const t = useStrings(strings);
   const mark = state === 'running' ? <Spinner />
-    : state === 'unknown' ? <Icon name="info" size="sm" className={s.infoMark} />
-      : <Icon name={state === 'ok' ? 'check' : 'x'} size="sm" className={state === 'ok' ? s.ok : s.bad} />;
-  return <>{mark}<span className={SR_ONLY}>{t(STATE_WORD[state])}</span></>;
+    : state === 'ok' ? <Icon name="check" size="sm" className={s.ok} />
+      : <span className={s.dot} data-state={state} aria-hidden="true" />;
+  return <>{mark}<span className={visible ? undefined : SR_ONLY}>{t(STATE_WORD[state])}</span></>;
 }
 
 /** How a step's recorded text reads: a command is carried as `$ …`, one started in the background as `[bg] $ …`. */
@@ -49,6 +49,7 @@ function StepRow({ r }: { r: StepView }) {
   // The whole text as recorded (line breaks kept) when the host carries it, else the row's own line.
   const whole = stepText(r.text ?? r.summary).text;
   const cut = !!r.cut;
+  const title = t(x.command ? (cut ? 'sv.step.commandStart' : 'sv.step.command') : (cut ? 'sv.step.textStart' : 'sv.step.text'), { step: r.verb });
   // Whether the two lines cut the text is a fact of the layout: read from the box, again whenever its size changes.
   useLayoutEffect(() => {
     const el = sum.current;
@@ -73,6 +74,7 @@ function StepRow({ r }: { r: StepView }) {
         {x.text && <span ref={sum} className={s.stepSum} translate="no">{x.command ? `$ ${x.text}` : x.text}</span>}
         {x.background && <span className={s.stepHint}>{t('sv.step.background')}</span>}
         {/* Why it failed (or that it may have run) is in the row, whole: a failure is never behind a click. */}
+        {(r.state === 'failed' || r.state === 'unknown') && <span className={cx(s.stepErr, r.state === 'unknown' && s.stepUnknown)} aria-hidden="true">{t(STATE_WORD[r.state])}</span>}
         {r.note && <span className={cx(s.stepErr, r.state === 'unknown' && s.stepUnknown)}>{r.note}</span>}
       </span>
       <span className={s.stepTime}>{r.time}</span>
@@ -92,7 +94,8 @@ function StepRow({ r }: { r: StepView }) {
               as that and has no Copy: it is not what ran. Anything else is what the step worked on, never called its input. */}
           {textMore && <CodeBlock
             code={whole}
-            label={t(x.command ? (cut ? 'sv.step.commandStart' : 'sv.step.command') : (cut ? 'sv.step.textStart' : 'sv.step.text'), { step: r.verb })}
+            label={title}
+            header={title}
             wrap
             prompt={x.command}
             noCopy={cut}
@@ -108,11 +111,11 @@ function StepRow({ r }: { r: StepView }) {
 
 export function StepTrail({ b }: { b: Extract<ConvBlock, { k: 'steps' }> }) {
   const [open, setOpen] = useState(false);
-  // Closed, the row previews one step (its tool and what it worked on), so a closed trail still says what ran: the first
-  // that failed or whose result never came back, else the newest. A step still running is previewed by its kind alone: the
-  // working bar under the transcript already shows its command. The agent's own words between steps are not a step.
-  const steps = b.rows.filter((r) => r.kind !== 'note');
-  const peek = open ? undefined : (steps.find((r) => r.state === 'failed' || r.state === 'unknown') ?? steps[steps.length - 1]);
+  const steps = b.rows.filter(r => r.kind !== 'note');
+  const failed = steps.some(r => r.state === 'failed');
+  const unknown = steps.some(r => r.state === 'unknown');
+  const peek = open ? undefined : (steps.findLast(r => r.state === 'running') ??
+    steps.find(r => r.state === 'failed' || r.state === 'unknown') ?? steps.at(-1));
   const peekText = peek ? stepText(peek.summary) : null;
   return (
     <div className={s.trail}>
@@ -121,12 +124,16 @@ export function StepTrail({ b }: { b: Extract<ConvBlock, { k: 'steps' }> }) {
             label) and the outcome; aria-expanded says open or closed. The preview beside it is text, outside the button's name. */}
         <TextButton literal icon={open ? 'chevron-down' : 'chevron-right'} aria-expanded={open} onPress={() => setOpen((v) => !v)} className={s.trailRow}>
           <span className={s.trailText}>{b.count ?? b.label}</span>
-          <span className={s.trailMark}><StepMark state={b.state} /></span>
+          <span className={s.trailMark}>
+            <StepMark state={b.state} visible={b.state === 'failed' || b.state === 'unknown'} />
+            {failed && b.state !== 'failed' && <StepMark state="failed" visible />}
+            {unknown && b.state !== 'unknown' && <StepMark state="unknown" visible />}
+          </span>
         </TextButton>
         {peek && (
           <span className={s.trailPeek} data-trail-peek="">
             <span className={s.peekTool}>{peek.verb}</span>
-            {peekText?.text && peek.state !== 'running' && <span className={s.peekSum} translate="no">{peekText.command ? `$ ${peekText.text}` : peekText.text}</span>}
+            {peekText?.text && <span className={s.peekSum} translate="no">{peekText.command ? `$ ${peekText.text}` : peekText.text}</span>}
           </span>
         )}
       </div>

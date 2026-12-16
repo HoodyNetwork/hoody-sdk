@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  At least 13 schedules on atlas · next: queue-drain in 4 minutes
- Files                 │  3 failed today · Computers › · 9 programs running ›
- Bots                  │
- Board                 │  ! Web request schedules couldn't be checked right now.                            Check again
- Demo                  │
- Vault                 │  / Search schedules
-                       │  (•) Any  ( ) Commands 7  ( ) Scripts 3  ( ) Web requests 0  ( ) Agent 3  Status ▾
-On atlas ▾             │  At least 13 schedules  [↻ Refresh]  View options ▾
- Programs              │
-▌Schedules             │    Name                             Next run ↑                Last result              On
- Scripts               │  ▌ ! queue-drain   Script           in 4 minutes              ✗ Failed                  −    ⋯
- Logs                  │      Watch the build   Agent loop   in 4 minutes              ✓ Worked           [■ on ]     ⋯
- Tunnels               │    ! sync-photos   Command          in 8 minutes              ✗ Failed           [■ on ]     ⋯
- Notes                 │      Nightly backup   Command       in 9 hours                ✓ Worked           [■ on ]     ⋯
- AI                    │      nightly-digest   Script        in 13 hours               ✓ Worked                  −    ⋯
- VMs                   │      morning-check   Agent timer    in 15 hours               · In chat          [■ on ]     ⋯
-                       │      rotate-logs   Command          in 3 days                 ✓ Worked           [■ on ]     ⋯
-Account                │      cleanup-tmp   Command          in 9 days                 · Not run yet      [■ on ]     ⋯
- Plans & Billing       │    ! Unnamed loop   Agent loop      Paused after failed runs  ✗ Failed           [□ off]     ⋯
- Referrals             │      archive   Script               Script is turned off      ! Skipped                 −    ⋯
- Keys and tokens       │      old-report   Command           Paused                    ✓ Worked           [□ off]     ⋯
- API                   │      poll.sh   Hand-written         Can't tell                · No results              −
- Notifications      26 │      warm-cache   Command           At start                  · Not run yet      [■ on ]     ⋯
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
+ Computers             │  On atlas · next: queue-drain in 4 minutes · 3 failed today
+ Files                 │
+ Bots                  │  Web request schedules couldn't be checked right now. Check again
+ Email               3 │
+ Domains               │  / Search schedules
+ Board                 │  (•) Any  ( ) Commands 7  ( ) Scripts 3  ( ) Web requests 0  ( ) Agent 3  Status ▾
+ Demo                  │  At least 13 schedules  [↻ Refresh]  View options ▾
+ Vault                 │
+                       │    Next run ↑                 Name                             Last result             On
+On atlas ▾             │  ▌ in 4 minutes               ! queue-drain   Script           ✗ Failed                 −    ⋯
+ Programs              │    in 4 minutes                 Watch the build   Agent loop   ✓ Worked          [■ on ]     ⋯
+▌Schedules             │    in 8 minutes               ! sync-photos   Command          ✗ Failed          [■ on ]     ⋯
+ Scripts               │    in 9 hours                   Nightly backup   Command       ✓ Worked          [■ on ]     ⋯
+ Logs                  │    in 13 hours                  nightly-digest   Script        ✓ Worked                 −    ⋯
+ Tunnels               │    in 15 hours                  morning-check   Agent timer    · In chat         [■ on ]     ⋯
+ Notes                 │    in 3 days                    rotate-logs   Command          ✓ Worked          [■ on ]     ⋯
+ AI                    │    in 9 days                    cleanup-tmp   Command          · Not run yet     [■ on ]     ⋯
+ VMs                   │    Paused after failed runs   ! Unnamed loop   Agent loop      ✗ Failed          [□ off]     ⋯
+                       │    Script is turned off         archive   Script               ! Skipped                −    ⋯
+                       │    Paused                       old-report   Command           ✓ Worked          [□ off]     ⋯
+                       │    Can't tell                   poll.sh   Hand-written         · No results             −
+                       │    At start                     warm-cache   Command           · Not run yet     [■ on ]     ⋯
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

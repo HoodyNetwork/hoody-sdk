@@ -1,0 +1,273 @@
+.sections, .showroom {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--gap-between-sections);
+  container: billing / inline-size;
+}
+
+.showroom { gap: var(--sp-4); }
+
+.controls, .free, .metal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  min-inline-size: 0;
+}
+
+.selector { min-inline-size: 0; max-inline-size: 100%; }
+.upgradeSelect { min-inline-size: min(100%, 260px); max-inline-size: 100%; }
+.grid {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+}
+
+.model, .feature, .body {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 6;
+  row-gap: 0;
+}
+
+.feature {
+  --cut-edge: var(--hx-feature-edge);
+  --surface: var(--hx-feature-bg);
+  --primary: var(--hx-feature-ink);
+  --secondary: var(--hx-feature-next);
+  --rule: var(--hx-feature-seg);
+}
+
+.body {
+  --inset: var(--sp-6);
+  padding: var(--inset);
+  background: var(--surface, var(--hx-card));
+  color: var(--primary, var(--hx-ink));
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.product {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.machine {
+  flex: 0 0 39%;
+  max-inline-size: 150px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.machine::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--sp-4));
+  background-image: radial-gradient(currentcolor var(--sp-px), transparent var(--sp-px));
+  background-size: var(--sp-3) var(--sp-3);
+  opacity: .12;
+}
+
+.machine svg { position: relative; max-inline-size: 150px; }
+.copy { flex: 1; min-inline-size: 0; }
+.eyebrow, .rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--sp-2);
+}
+
+.eyebrow { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
+.feature .eyebrow, .feature .saving { color: var(--hx-feature-accent); }
+.feature > .body { box-shadow: var(--sh-feature-top); }
+.name { padding-block: var(--sp-3) var(--sp-2); font: var(--t-readout); }
+.rate { align-items: baseline; }
+.amount { font: var(--t-readout); font-weight: var(--fw-head); }
+.per, .billing, .rationale { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
+.billing { display: grid; gap: var(--sp-1); padding-block-start: var(--sp-1); padding-block-end: var(--sp-4); }
+.saving { font-weight: var(--fw-semibold); color: var(--hx-ok); }
+.details { border-block-start: var(--sp-px) solid var(--rule, var(--hx-line)); padding-block: var(--sp-4); }
+.use { font: var(--t-group); }
+.specs, .technical { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
+.rationale { display: flex; flex-wrap: wrap; column-gap: var(--sp-2); }
+.cta { padding-block-start: var(--sp-4); align-self: end; }
+.nonAction { display: block; color: var(--secondary, var(--hx-muted)); font: var(--t-small); }
+.metal, .free {
+  padding-inline: var(--inset, var(--sp-4));
+  padding-block: var(--sp-3);
+  background: var(--hx-card);
+  border: var(--sp-px) solid var(--hx-panel-line);
+}
+.more { min-inline-size: 0; }
+
+/* Bare metal tab: why a whole machine, always shown, full width. */
+.why { display: grid; gap: var(--sp-3); min-inline-size: 0; inline-size: 100%; }
+.whyHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.whyTitle { margin: 0; font: var(--t-group); }
+
+/* A plan's hardware: four figures under the price, the number in Oxanium, its unit and label small. */
+.specStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-block-start: var(--sp-px) solid var(--rule, var(--hx-line));
+}
+.specCell {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  padding-block: var(--sp-3);
+  padding-inline: var(--sp-3);
+  min-inline-size: 0;
+}
+.specCell:first-child { padding-inline-start: 0; }
+.specCell + .specCell { border-inline-start: var(--sp-px) solid var(--rule, var(--hx-line)); }
+.specLabel { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
+.specValue { margin: 0; color: var(--primary, var(--hx-ink)); white-space: nowrap; }
+.specFigure { font: var(--t-stat); font-variant-numeric: tabular-nums; }
+.specUnit { font: var(--t-small); color: var(--secondary, var(--hx-muted)); }
+.feature .specFigure { color: var(--hx-feature-ink); }
+
+@container billing (inline-size < 950px) {
+  .specCell { padding-inline: var(--sp-2); }
+  .specFigure { font: var(--t-group); }
+}
+
+@container billing (inline-size < 600px) {
+  .specStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .specCell:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+  .specCell:nth-child(n + 3) { border-block-start: var(--sp-px) solid var(--rule, var(--hx-line)); }
+}
+
+/* Included with every plan: six short tiles, 3 x 2 (2 x 3, then 1 column, on narrower widths). */
+.included { display: grid; gap: var(--sp-3); padding-block-start: var(--sp-4); }
+.includedTitle { margin: 0; font: var(--t-group); }
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-px);
+  background: var(--hx-panel-line);
+  border: var(--sp-px) solid var(--hx-panel-line);
+}
+.tile { display: grid; gap: var(--sp-1); align-content: start; padding: var(--sp-4); background: var(--hx-card); }
+
+/* A plan's or Bare metal's countries, one flag each (the kit CountryFlag: its own size). */
+.flags { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); line-height: 1; }
+
+/* Bare metal: the fourth offer, a wide card under the plans. */
+.bare { --cut-edge: var(--hx-panel-line); }
+.bareBody {
+  --inset: var(--sp-6);
+  display: grid;
+  gap: var(--sp-5);
+  padding: var(--inset);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font-variant-numeric: tabular-nums;
+}
+.bareHead {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-5);
+}
+.bareArt { position: relative; display: flex; }
+.bareArt::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--sp-2));
+  background-image: radial-gradient(currentcolor var(--sp-px), transparent var(--sp-px));
+  background-size: var(--sp-3) var(--sp-3);
+  opacity: .12;
+}
+.bareArt { justify-content: center; }
+.bareArt svg { position: relative; max-inline-size: 104px; max-block-size: 150px; }
+.bareHead .copy { min-inline-size: 0; }
+.bareHead .name { padding-block: var(--sp-2) var(--sp-1); }
+.bareLede { display: block; color: var(--hx-muted); max-inline-size: 62ch; }
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  padding-block-start: var(--sp-5);
+  border-block-start: var(--sp-px) solid var(--hx-line);
+}
+.pillar { display: grid; gap: var(--sp-1); align-content: start; }
+
+@container billing (inline-size < 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container billing (inline-size < 480px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+
+@container billing (inline-size < 950px) {
+  .bareBody { --inset: var(--sp-4); }
+  .bareHead { grid-template-columns: 96px minmax(0, 1fr); }
+}
+
+@container billing (inline-size < 600px) {
+  .bareHead { grid-template-columns: minmax(0, 1fr); }
+  .bareArt { display: none; }
+}
+
+@container billing (inline-size < 950px) {
+  .body { --inset: var(--sp-4); }
+  .grid { gap: var(--sp-3); }
+}
+
+@container billing (inline-size < 770px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .machine { max-inline-size: 140px; }
+}
+
+.noteLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1); }
+.marketPrice { display: flex; align-items: center; gap: var(--sp-3); }
+
+@container billing (inline-size < 770px) {
+  .body { padding-block: var(--sp-4); }
+  .details { padding-block: var(--sp-3); }
+  .name { padding-block: var(--sp-2) var(--sp-1); }
+  .billing { padding-block-end: var(--sp-3); }
+  .cta { padding-block-start: var(--sp-3); }
+  .showroom { gap: var(--sp-3); }
+}
+.options, .catalogue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+}
+.catalogue {
+  background: var(--hx-verdict-bg);
+  color: var(--hx-verdict-ink);
+  padding-inline: var(--sp-4) var(--sp-5);
+  padding-block: var(--sp-1);
+}
+.mini { inline-size: var(--sp-10); display: flex; }
+.bannerCopy { display: grid; gap: var(--sp-1); flex: 1; }
+.starting { font: var(--t-stat); color: var(--hx-acc); }
+
+.freeSummary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+
+@container billing (inline-size < 770px) {
+  .free { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); }
+  .freeSummary { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+}
+
+/* Leave space for the focus ring below the app bar. Give a wrapped help link its own line. */
+.anchor {
+  scroll-margin-block-start: var(--sp-6);
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-2);
+}

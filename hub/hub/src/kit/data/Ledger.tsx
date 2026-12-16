@@ -4,6 +4,7 @@
 // Both are dl lists; a row holds text only (an action goes in the section's actions, or in Ledger's attached strip).
 import { Fragment, type ReactNode, useId } from 'react';
 import { cx } from '../controls/Button';
+import { SR_ONLY } from '../controls/SrOnly';
 import { Kbd } from '../controls/Kbd';
 import { Icon } from '../icons';
 import { Heading } from '../layouts/anatomy/Heading';
@@ -37,24 +38,30 @@ export interface LedgerAttach {
 export interface LedgerProps {
   /** The list's accessible name (the section title, or what the amounts are). */
   label: string;
+  /** Rows to display in order. */
   rows: readonly LedgerRow[];
   /** The sum, after a rule, strong. */
   total?: { label: string; amount: ReactNode };
   /** A strip joined under the list, in the warning look, about its warn row: one sentence and one button. */
   attach?: LedgerAttach;
   /** `relaxed`: more air above and below each row (a ledger under a large headline amount, Referrals' credit). */
-  density?: 'relaxed';
+  density?: 'relaxed' | 'inline';
+  /** The total also appears in a PanelSummary. Keep it in calculation order for assistive tech. */
+  totalInSummary?: boolean;
+  /** Balance to show with the entries. */
+  balance?: boolean;
 }
 
 /** Money rows: a label and one end-aligned amount each, an optional total after a rule, and a strip for a shortfall.
  * Use Facts instead when the pairs are not amounts that add up, StatStrip for a few headline numbers. */
-export function Ledger({ label, rows, total, attach, density }: LedgerProps) {
+export function Ledger({ label, rows, total, attach, density, totalInSummary, balance }: LedgerProps) {
   const stripId = useId();
   const list = (
-    <dl className={cx(s.ledger, density === 'relaxed' && s.relaxed)} aria-label={label} aria-describedby={attach ? stripId : undefined}>
+    <dl className={cx(s.ledger, density === 'relaxed' && s.relaxed, density === 'inline' && s.inline)} aria-label={label} aria-describedby={attach ? stripId : undefined}>
       {rows.map((r) => (
         <div key={r.id} className={cx(s.row, r.tone === 'muted' && s.muted, r.tone === 'warn' && s.warn, r.tone === 'ok' && s.ok)} data-ledger-tone={r.tone}>
           <dt className={s.label}>
+            {balance && r === rows[0] && <Icon name="wallet" size="sm" className={s.mark} />}
             {r.tone === 'warn' && <Icon name="warn" size="sm" className={s.mark} />}
             {r.label}
           </dt>
@@ -63,7 +70,7 @@ export function Ledger({ label, rows, total, attach, density }: LedgerProps) {
         </div>
       ))}
       {total && (
-        <div className={cx(s.row, s.total)} data-ledger-total="">
+        <div className={totalInSummary ? SR_ONLY : cx(s.row, s.total)} data-ledger-total="">
           <dt className={s.label}>{total.label}</dt>
           <dd className={s.amount}>{total.amount}</dd>
         </div>
@@ -105,6 +112,7 @@ export interface ShortcutTableGroup {
 export interface ShortcutTableProps {
   /** The name of a group without a title. */
   label: string;
+  /** Related entries collected under a common heading. */
   groups: readonly ShortcutTableGroup[];
 }
 

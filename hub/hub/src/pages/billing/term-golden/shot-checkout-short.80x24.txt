@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
- Small · $12.00 / month
+ Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ YOUR PURCHASE                                                             │█
- │ This adds a new server to your account. Your free server ash-3            │█
- │ stays as it is.                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
- Plan                                                                   $12.00█
- ─────────────────────────────────────────────────────────────────────────────▀
- Charged now                                                            $12.00
+   Your purchase                                                 Charged now  █
+   Plus                                                          $10.00       █
+   You’re adding a separate server.                                           █
+                                                                              █
+   Your free server                                                           █
+   ash-3                                                                      █
+    stays as it is.                                                           █
+                                                                              █
+                                                                              █
+ Location                                                                     █
+ │ Automatic (best available) ▾                                               █
+ Right now that is Frankfurt, Germany. The location is set when you confirm.  █
 
+ Charged now                                                            $10.00
  Wallet balance                                                          $8.80
- ! Short by                                                              $3.20
-  ! Your wallet is $3.20 short for this purchase.                 [Add funds]
+ ! Short by                                                              $1.20
+   [Add funds]
 
- What you get
- Computers                                                                   3
- ─────────────────────────────────────────────────────────────────────────────
- vCPU cores                                                                  2
- ─────────────────────────────────────────────────────────────────────────────
  ──────────────────────────────────────────────────────────────────────────────
                                                    [Cancel]   Confirm purchase

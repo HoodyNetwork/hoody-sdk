@@ -2,7 +2,7 @@
 // (the browser clipboard, OSC 52) and not a callback; what both sides must do: a full id never shows, each copy control
 // is named for what it copies, a disabled copy is inert, a lazy value is read only on the press.
 import { scenarios } from '../scenario-types';
-import { CodeBlock, CodeLine, CopyButton, CopyField, IdChip } from './Ids';
+import { Code, CodeBlock, CodeLine, CopyButton, CopyField, IdChip } from './Ids';
 
 const ID = 'abcdef0123456789abcdef01';
 
@@ -63,6 +63,15 @@ const field = scenarios('CopyField', CopyField, {
   ],
 });
 
+const literal = scenarios('Code', Code, {
+  cases: [{
+    name: 'read-only text has no extra copy control',
+    props: { children: 'atlas' },
+    steps: [],
+    expect: { nodes: [{ target: { text: 'atlas' } }, { target: { role: 'button' }, absent: true }] },
+  }],
+});
+
 const line = scenarios('CodeLine', CodeLine, {
   ignored: { className: 'no CSS classes in a terminal' },
   unsupported: { copy: 'what Copy gives: a host effect, no callback' },
@@ -99,4 +108,4 @@ const block = scenarios('CodeBlock', CodeBlock, {
   ],
 });
 
-export default [button, chip, field, line, block];
+export default [button, chip, field, literal, line, block];

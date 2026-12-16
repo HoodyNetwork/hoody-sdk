@@ -13,7 +13,7 @@ import {
   SettingRow,
   Spinner,
   Stack,
-  Verdict,
+  PanelSummary,
   useStrings,
   type StringKey,
 } from '@kit';
@@ -179,7 +179,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     >
       <Stack gap={4}>
         {/* What a save does here: the drawer's one plate. */}
-        <Verdict label={t('sb.ed.verdict')}>{!restrictsNow ? (base ? t('sb.ed.noopRemove') : t('sb.ed.noop')) : enabled ? t('sb.ed.restart') : t('sb.ed.restartOff')}</Verdict>
+        <PanelSummary icon="lock" label={t('sb.ed.verdict')} value={!restrictsNow ? (base ? t('sb.ed.noopRemove') : t('sb.ed.noop')) : enabled ? t('sb.ed.restart') : t('sb.ed.restartOff')} />
         {facts === 'loading' && <Spinner label={t('sb.ed.loading')} />}
         {/* One Band: what stops a save, or what the Hub could not read; its tone is the worst of them. */}
         {(unsupported.length > 0 || programProblems.length > 0 || facts === null) && (
@@ -228,7 +228,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
             />
           </SettingGroup>
         )}
-        <ConfirmDialog overlayId="programs-sandbox-remove"
+        <ConfirmDialog overlayId="programs-sandbox-remove" confirmIcon="trash"
           isOpen={askRemove}
           onOpenChange={setAskRemove}
           title={t('sb.ed.removeT', { name })}

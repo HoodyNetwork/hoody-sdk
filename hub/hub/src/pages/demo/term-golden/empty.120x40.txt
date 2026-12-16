@@ -1,12 +1,14 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Demo
- Computers             │  Everything in one list, newest first.
- Files                 │
+ Home                  │  Demo                                                                 [⌘ Keyboard shortcuts ?]
+ Computers             │  Search by name or owner. Open an item to edit its name. Failed items
+ Files                 │  appear first by default.
  Bots                  │
- Board                 │  · Your items live here
-▌Demo                  │    An item keeps one thing you track. Create the first one to see it here.
- Vault                 │
-                       │     + New item
+ Email                 │
+ Domains               │  · Your items live here
+ Board                 │    An item keeps one thing you track. Create the first one to see it here.
+▌Demo                  │
+ Vault                 │     + New item
+                       │
 On this computer       │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

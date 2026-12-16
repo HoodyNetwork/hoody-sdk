@@ -4,7 +4,7 @@
 // Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
-import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';
+import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, Tag, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';
 import { refusal, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts } from './data';
@@ -19,9 +19,7 @@ const FAIL_WORDS: Record<string, 'add.expired' | 'add.denied' | 'add.rejected'> 
   github_token_rejected: 'add.rejected',
 };
 
-// The section is a Widget, the same frame as MCP servers beside it: one heading, the one primary action (Add a GitHub
-// account) in its head. The place choice is a SettingRow, the accounts a DataTable whose empty state is inside it, and the
-// add flow a dialog.
+/** Show the chosen place, its GitHub accounts and the device sign-in flow. */
 export default function GitHubAccounts() {
   const t = useStrings(strings);
   const at = useGitHubAt();
@@ -36,6 +34,7 @@ export default function GitHubAccounts() {
   return (
     <Widget
       size="l"
+      tall
       title={t('title')}
       description={t('subtitle')}
       actions={at ? <AddStart at={at} t={t} waits={flowOut === place} onPress={() => setAdding(place)} /> : undefined}
@@ -134,7 +133,7 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
         const help = [a.host !== 'github.com' ? a.host : '', facts ? t(`health.help.${facts.health}`) : '', facts?.noPush ? t('noPush') : ''].filter(Boolean).join(' ');
         return help ? <CellLines>{a.login}<RowNote>{help}</RowNote></CellLines> : a.login;
       },
-      meta: { pinned: true, list: 'primary' },
+      meta: { pinned: true, list: 'primary', listWraps: true },
     }),
     accountCol.display({
       id: 'state',
@@ -144,16 +143,27 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
         const isGone = goneKeys.includes(a.key);
         const facts = s && !isGone ? factsFor(s, a) : null;
         return (
-          <>
+          <CellLines>
             {isGone && <StatusPill tone="neutral">{t('logout.gone')}</StatusPill>}
-            {a.active && !isGone && <StatusPill tone="ok" dot>{t('active')}</StatusPill>}
+            {a.active && !isGone && <Tag>{t('active')}</Tag>}
             {facts && <StatusPill tone={HEALTH_TONE[facts.health]}>{t(`health.${facts.health}`)}</StatusPill>}
-          </>
+          </CellLines>
         );
       },
-      meta: { list: 'meta' },
+      meta: { list: 'status', listWraps: true },
     }),
   ], [t, s, goneKeys]);
+  const view = useDataView<GhAccount>({
+    rows: s?.accounts,
+    columns,
+    getRowId: (a) => a.key,
+    search: false,
+    param: 'github',
+    pageSize: 6,
+    more: true,
+    isLoading: status.isPending,
+    error: status.error ?? undefined,
+  });
   const useHeld = use.outcome?.kind === 'pending';
   const listed = !s || s.known;
   const heldLogin = String((use.held as { login?: unknown } | null)?.login ?? '');
@@ -172,15 +182,12 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
     <>
       <DataTable<GhAccount>
         label={t('title')}
-        // The table draws the read's own states: loading, and a failed read with Try again (never "no account").
-        data={s?.accounts}
-        isLoading={status.isPending}
-        error={status.error ?? undefined}
+        fill={false}
+        view={view}
         onRetry={() => void status.refetch()}
         onRefresh={() => void status.refetch()}
         countLabel={(n) => t('count', { count: n })}
         columns={columns}
-        getRowId={(a) => a.key}
         actions={actions}
         // An answer without a list is not "no account": it says the list was not read, offers the read again in place (the
         // empty table has no toolbar), and Add waits for a list.

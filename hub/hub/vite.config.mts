@@ -109,7 +109,6 @@ function devOnly(): Plugin {
  */
 export const KIT_IMPURE: readonly string[] = [
   'kit/agent/ConvHeader.tsx',
-  'kit/agent/SessionView.tsx',
   'kit/agent/SplitLayout.tsx',
   'kit/agent/approver-custody.ts',
   'kit/agent/code.ts',
@@ -132,13 +131,8 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/format.ts',
   'kit/forms/CodeEditor.tsx',
   'kit/forms/ColorPicker.tsx',
-  'kit/forms/Form.tsx',
-  'kit/forms/NumberField.tsx',
-  'kit/forms/PathField.tsx',
-  'kit/forms/RadioGroup.tsx',
   'kit/forms/Secret.tsx',
   'kit/forms/Select.tsx',
-  'kit/forms/TimeField.tsx',
   'kit/forms/sshKey.ts',
   'kit/icons.tsx',
   'kit/layouts/CardEdge.tsx',
@@ -381,6 +375,170 @@ function vitestWorkers(): number {
   return Number.isInteger(n) && n > 0 ? n : Math.max(2, Math.min(12, Math.floor(os.availableParallelism() / 2)));
 }
 
+/** The id of the page-chunk map in index.html (app/pageChunks.ts PAGE_CHUNKS_ID reads it: change both together). */
+const PAGE_CHUNKS_ID = 'hub-page-chunks';
+
+/**
+ * The first page's chunks load while the Hub boots. A built index.html carries one JSON data block (never run, so the
+ * page's CSP does not concern it): for each page, the files its view needs beyond the boot chunk (the view's chunk,
+ * the shared chunks it imports, and their CSS), as `{ base, files, pages: { <id>: [index into files] } }` (`base` the
+ * assets folder's address, `files` names in it). main.tsx reads it
+ * before it awaits @core's boot (identity, saved preferences) and adds a `modulepreload` (JS) or `preload` (CSS) link
+ * for the page the address names (app/pageChunks.ts), so those files arrive during that wait instead of after it.
+ * A preload only fetches: nothing runs until the router renders the page, as before. A page's view is the manifest's
+ * own top-level `load: () => import('./…')` line in its page.ts. Production and fixtures builds; nothing in dev, in
+ * vitest, or in the one-file Hub (one chunk: no page has a chunk of its own, so no block is written).
+ */
+function pageChunkMap(): Plugin {
+  const pagesDir = path.join(HUB, 'src', 'pages');
+  let base = '/';
+  let assets = 'assets/';
+  const views = (): Map<string, string> => {
+    const out = new Map<string, string>();
+    for (const id of fs.readdirSync(pagesDir)) {
+      const manifest = path.join(pagesDir, id, 'page.ts');
+      if (!fs.existsSync(manifest)) continue;
+      const load = /^ {2}load: \(\) => import\((['"])(\.\/[\w./-]+)\1\),?$/m.exec(fs.readFileSync(manifest, 'utf8'))?.[2];
+      if (!load) continue;
+      const stem = path.join(pagesDir, id, load);
+      const file = [`${stem}.tsx`, `${stem}.ts`, path.join(stem, 'index.tsx'), path.join(stem, 'index.ts')].find((f) => fs.existsSync(f));
+      if (file) out.set(file, id);
+    }
+    return out;
+  };
+  return {
+    name: 'hub-page-chunk-map',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base;
+      assets = `${config.build.assetsDir}/`;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const bundle = ctx.bundle;
+        if (!bundle) return undefined;
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+        const byName = new Map(chunks.map((c) => [c.fileName, c]));
+        // What the entry loads statically is on the page already.
+        const initial = new Set<string>();
+        const walk = (name: string, into: Set<string>, skip: Set<string>) => {
+          if (into.has(name) || skip.has(name)) return;
+          into.add(name);
+          for (const i of byName.get(name)?.imports ?? []) walk(i, into, skip);
+        };
+        for (const c of chunks) if (c.isEntry) walk(c.fileName, initial, new Set());
+        const viewOf = views();
+        const files: string[] = [];
+        const index = new Map<string, number>();
+        const at = (f: string) => {
+          let n = index.get(f);
+          if (n === undefined) {
+            n = files.push(f.slice(assets.length)) - 1;
+            index.set(f, n);
+          }
+          return n;
+        };
+        const pages: Record<string, number[]> = {};
+        for (const c of chunks) {
+          const page = c.facadeModuleId ? viewOf.get(c.facadeModuleId.split('?')[0]!) : undefined;
+          if (!page || c.isEntry) continue;
+          const need = new Set<string>();
+          walk(c.fileName, need, initial);
+          const list: number[] = [];
+          if ([...need].some((n) => !n.startsWith(assets))) continue;
+          for (const name of need) {
+            const chunk = byName.get(name);
+            for (const css of chunk?.viteMetadata?.importedCss ?? []) if (css.startsWith(assets)) list.push(at(css));
+            list.push(at(name));
+          }
+          pages[page] = [...new Set(list)];
+        }
+        if (Object.keys(pages).length === 0) return undefined;
+        // `<` never appears in a file name; escaped anyway so the block can not end early.
+        const json = JSON.stringify({ base: base + assets, files, pages }).replace(/</g, '\\u003c');
+        return [{ tag: 'script', attrs: { type: 'application/json', id: PAGE_CHUNKS_ID }, children: json, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
+/**
+ * Ask's engines (src/ask/engineBoot.ts) are their own chunk, which the Hub waits for before its first render
+ * (app/main.tsx, beside @core's boot). Their files are listed in the built index.html as `modulepreload` links, so they
+ * download beside the boot chunk instead of after it has run: one request time saved, the same files. Vite's own loader
+ * finds the links when the import runs and fetches nothing twice (`crossorigin` as it writes them). Builds with one chunk
+ * (the one-file Hub) have no such chunk and get no link.
+ */
+function askEnginePreload(): Plugin {
+  let base = '/';
+  let assets = 'assets/';
+  return {
+    name: 'hub-ask-engine-preload',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base;
+      assets = `${config.build.assetsDir}/`;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const bundle = ctx.bundle;
+        if (!bundle) return undefined;
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+        const byName = new Map(chunks.map((c) => [c.fileName, c]));
+        const walk = (name: string, into: Set<string>, skip: Set<string>) => {
+          if (into.has(name) || skip.has(name)) return;
+          into.add(name);
+          for (const i of byName.get(name)?.imports ?? []) walk(i, into, skip);
+        };
+        const initial = new Set<string>();
+        for (const c of chunks) if (c.isEntry) walk(c.fileName, initial, new Set());
+        const engine = chunks.find((c) => !c.isEntry && /[\\/]src[\\/]ask[\\/]engineBoot\.ts$/.test((c.facadeModuleId ?? '').split('?')[0]!));
+        if (!engine) return undefined;
+        const need = new Set<string>();
+        walk(engine.fileName, need, initial);
+        return [...need]
+          .filter((f) => f.startsWith(assets) && f.endsWith('.js'))
+          .map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href: base + f }, injectTo: 'head' as const }));
+      },
+    },
+  };
+}
+
+/**
+ * The modules Ask's engine chunk loads statically (src/ask/engineBoot.ts and the Hub modules it imports, not through the
+ * kit's or core's barrel), read from the module graph when the build has it all. They go in one `engine` chunk instead of
+ * about 16 small shared ones: all of them load before the first render (app/main.tsx) whatever page is shown, so a page or
+ * the dock that shares one fetches nothing it would not have fetched anyway. What boot holds stays in boot (its group
+ * comes first).
+ */
+function askEngineModules(): { plugin: Plugin; has: (id: string) => boolean } {
+  const ids = new Set<string>();
+  return {
+    has: (id) => ids.has(id),
+    plugin: {
+      name: 'hub-ask-engine-modules',
+      apply: 'build',
+      buildEnd() {
+        ids.clear();
+        const start = [...this.getModuleIds()].find((id) => /[\\/]src[\\/]ask[\\/]engineBoot\.ts$/.test(id));
+        if (!start) return;
+        const stack = [start];
+        while (stack.length) {
+          const id = stack.pop()!;
+          // Only the Hub's own modules, and never through a barrel (kit/index.ts, core's index files, ask/io.ts): an import
+          // of one name from a barrel keeps only that name's module, so walking every module a barrel lists would put
+          // most of the kit in this chunk. What the walk leaves out is placed as it would be without this group.
+          if (ids.has(id) || !/[\\/]hub[\\/]src[\\/]/.test(id) || /[\\/]src[\\/](?:kit|core)[\\/]index(?:\.\w+)?\.ts$|[\\/]src[\\/]ask[\\/]io\.ts$/.test(id.split('?')[0]!)) continue;
+          ids.add(id);
+          for (const next of this.getModuleInfo(id)?.importedIds ?? []) stack.push(next);
+        }
+      },
+    },
+  };
+}
+
 const PAGE_BOOT = '\0hub-page-boot:';
 
 /**
@@ -536,6 +694,36 @@ function devAuthAssets(): Plugin {
   };
 }
 
+/**
+ * Fixture mode only (hub:dev, shots, page specs): the dev server answers the Email page's formatted-view address
+ * (/api/v1/mail/public/view?t=fx…, what the fixture world mints) with one sample email, so the sandboxed frame shows
+ * a formatted email instead of the dev server's own index page (blank under the frame's sandbox). A real build never
+ * serves it: the API renders that page.
+ */
+function devMailView(fixtures: boolean): Plugin {
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Your invoice for October</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1f1f1f;font:15px/1.5 Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" style="max-width:560px;border-collapse:collapse">
+<tr><td style="padding:0 0 16px;font-size:20px;font-weight:bold;color:#0b3d91">Acme client</td></tr>
+<tr><td style="padding:0 0 12px">Hello Ada,</td></tr>
+<tr><td style="padding:0 0 12px">Here is your invoice for October. The total is <b>$42.00</b>, due on November 15.</td></tr>
+<tr><td style="padding:8px 0 16px"><a href="https://acme.example.test/orders/1042" style="display:inline-block;padding:10px 16px;background:#0b3d91;color:#ffffff;text-decoration:none">View invoice</a></td></tr>
+<tr><td style="padding:0;color:#6b6b6b;font-size:13px">Thanks,<br>Acme client</td></tr>
+</table></body></html>`;
+  return {
+    name: 'hub-dev-mail-view',
+    apply: 'serve',
+    configureServer(server) {
+      if (!fixtures) return;
+      server.middlewares.use((req, res, next) => {
+        if (!/^\/api\/v1\/mail\/public\/view\?t=fx[\w.-]+$/.test(req.url ?? '')) return next();
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(page);
+      });
+    },
+  };
+}
+
 function nmOutside(): boolean {
   try {
     const nm = fs.realpathSync(path.join(API_ROOT, 'node_modules'));
@@ -546,6 +734,7 @@ function nmOutside(): boolean {
 
 export default defineConfig(({ command, mode }) => {
   const fixtures = hubFixturesFor(command, mode);
+  const askEngine = askEngineModules();
   // node_modules linked from outside the repo (a working copy): the cache stays in the copy (hub/.term-cache).
   const cacheDir = process.env.HUB_CACHE_DIR ?? (nmOutside() ? path.join(HUB, '.term-cache', 'vite-hub') : path.join(API_ROOT, 'node_modules', '.vite-hub'));
   const define = {
@@ -562,7 +751,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig), flagCredit()],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages(), searchIndexPlugin(), vitestCacheKeys(define, tsconfig), flagCredit(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
     define,
     resolve: {
       alias: [
@@ -607,7 +796,11 @@ export default defineConfig(({ command, mode }) => {
           // build that imports each page's fixtures chunk), and those lazy chunks import boot, so with the entry inside boot each
           // would wait on the other and the Hub would never draw.
           codeSplitting: {
-            groups: [{ name: 'boot', tags: ['$initial'], test: (id: string) => !/index\.html|[\\/]src[\\/]app[\\/]main\.tsx$/.test(id.replace(/\?.*$/, '')), priority: 100 }],
+            groups: [
+              { name: 'boot', tags: ['$initial'], test: (id: string) => !/index\.html|[\\/]src[\\/]app[\\/]main\.tsx$/.test(id.replace(/\?.*$/, '')), priority: 100 },
+              // Ask's engines, loaded beside boot and awaited before the first render (askEngineModules).
+              { name: 'engine', test: askEngine.has, priority: 90 },
+            ],
           },
         },
       },

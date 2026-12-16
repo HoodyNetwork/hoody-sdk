@@ -3,10 +3,13 @@
 // stays its floor, the name/task/notes column takes the rest, and the widths add up to the table. jsdom has no layout:
 // the table's width is given, and a long translation is put into the page's own string table for the test.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, renderPage as renderPageRaw, screen, waitFor } from '@app/testing';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, renderPage as renderPageRaw, screen, waitFor, within } from '@app/testing';
 import { localSetting } from '@core';
 import { fitWidth } from '@kit';
 import page from './page';
+import words from './parts/link/Link.strings.en.json';
 import strings from './strings.en.json';
 
 const ROOM = 1600;
@@ -29,6 +32,20 @@ const long = (key: string, text: string) => {
   saved[key] ??= table[key]!;
   table[key] = text;
 };
+const wordTable = words as Record<string, string>;
+const savedWords: Record<string, string> = {};
+/** The same for the Link tab's own words. */
+const longWord = (key: string, text: string) => {
+  savedWords[key] ??= wordTable[key]!;
+  wordTable[key] = text;
+};
+const linkCss = readFileSync(join(import.meta.dirname, 'parts/link.module.css'), 'utf8');
+/** The body of the one rule in link.module.css whose selector is exactly `sel`. */
+const rule = (sel: string) => {
+  const m = new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(linkCss);
+  if (!m) throw new Error(`no rule ${sel}`);
+  return m[1]!.replace(/\s+/g, ' ').trim();
+};
 
 // These tests read the dense table: the page opens on cards, so each render picks List (the remembered choice; a
 // render starts with clean storage, so it is set once the page is up).
@@ -45,6 +62,8 @@ beforeAll(async () => {
 afterEach(() => {
   for (const [k, v] of Object.entries(saved)) table[k] = v;
   for (const k of Object.keys(saved)) delete saved[k];
+  for (const [k, v] of Object.entries(savedWords)) wordTable[k] = v;
+  for (const k of Object.keys(savedWords)) delete savedWords[k];
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -109,22 +128,34 @@ describe('Bots: measured columns', () => {
     expect(t.width(strings['col.computer'])).toBe(154);
   }, 30000);
 
-  it('the Link keys table: Addresses takes its long words whole, Notes takes the rest', async () => {
+  it('the Link keys list: one Name column, and each key\'s facts (a long translation of its addresses, its notes) show whole', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    long('keys.anyAddress', 'Any address on the internet, from anywhere');
+    // The Addresses fact as a long translation: it sits in the key's fact line, which wraps instead of cutting.
+    longWord('key.ipCount_one', 'Only {{count}} allowed address on the internet, from anywhere');
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-    await screen.findAllByText('Any address on the internet, from anywhere', undefined, { timeout: 10000 });
-    const t = await settled(strings['keys.col.addresses']);
-    expect(t.width(strings['keys.col.addresses'])).toBeGreaterThanOrEqual(fitWidth(['Any address on the internet, from anywhere']));
-    expect(t.width(strings['keys.col.expires'])).toBeGreaterThanOrEqual(130);
-    const notes = t.width(strings['keys.col.notes']);
-    expect(notes).toBeGreaterThan(t.width(strings['keys.col.addresses']));
+    const grid = await screen.findByRole('table', { name: /^3 keys$/ }, { timeout: 10000 });
+    expect([...grid.querySelectorAll('thead th')].map((th) => th.textContent?.trim())).toEqual([strings['keys.col.name']]);
+    const row = within(grid).getByText('website widget').closest('tr')!;
+    const facts = [...row.querySelectorAll('[data-key-state] > span:last-child > span')].map((f) => f.textContent);
+    expect(facts).toHaveLength(3);
+    expect(facts[0]).toBe('Only 1 allowed address on the internet, from anywhere');
+    expect(facts[2]).toBe('Used by the shop widget');
+    expect(within(row).getByText('Only 1 allowed address on the internet, from anywhere')).toBeInTheDocument();
+    expect(within(row).getByText('Used by the shop widget')).toBeInTheDocument();
+    // The fact line wraps, and nothing in it is cut to one line with an ellipsis.
+    const factsRule = rule('.keyFacts');
+    expect(factsRule).toMatch(/flex-wrap: wrap;/);
+    expect(rule('.keyFacts > span')).toMatch(/min-inline-size: 0;/);
+    for (const r of [factsRule, rule('.keyFacts > span'), rule('.key'), rule('.keyLabel')]) {
+      expect(r).not.toMatch(/text-overflow|white-space: nowrap|line-clamp/);
+    }
   }, 30000);
 
-  it('the Work table: Where keeps its floor, and the task takes the rest', async () => {
+  it('the Finished Work table: Where keeps its floor, and the task takes the rest', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
-    const t = await settled(strings['work.col.task']);
+    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&finished=1` });
+    await screen.findByRole('table', { name: strings['work.finishedTitle'] }, { timeout: 10000 });
+    const t = await settled(strings['work.col.where']);
     expect(t.width(strings['work.col.where'])).toBeGreaterThanOrEqual(160);
     expect(t.width(strings['work.col.started'])).toBeGreaterThanOrEqual(110);
     const task = t.width(strings['work.col.task']);

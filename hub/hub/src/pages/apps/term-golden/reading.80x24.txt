@@ -4,21 +4,21 @@
   Running programs   Apps   Ports & aliases
  ───────────────────━━━━━━─────────────────────────────────────────────────────
  / Search opened apps   Filters ▾                           9 apps  [↻ Refresh]
-   Name                    State             Opens in      Action
- ▌ JupyterLab Registry     ● Ready           Web           [Open]             ⋯
-   htop Installed          ● Ready           Terminal      [Open]             ⋯
-   Firefox Installed       ● Warming up      Display       [Open display]     ⋯
-   VS Code Registry        ● Starting        Web           Starting…          ⋯
-   Shared folder Registry  ● Stopped         Web           [Open again]       ⋯
-   btop Installed          ✗ Error           Terminal      [Open again]       ⋯
-   sqlite-web pkgx         ● Check needed    Web           [Check again]      ⋯
-   Open WebUI Registry     ✗ Port in use     Web           [See open apps]    ⋯
-   Gitea Registry          ● Checking        Web           Checking…          ⋯
-
-
-
-
-
-
-
+   Name                              State                 Action
+ ▌ J JupyterLab                      ● Ready               [Open]            ⋯█
+     Registry                                                                 █
+   H htop                            ● Ready               [Open]            ⋯█
+     Installed                                                                █
+   F Firefox                         ● Warming up          [Open display]    ⋯█
+     Installed                                                                █
+   V VS Code                         ● Starting                              ⋯█
+     Registry                                                                 █
+   S Shared folder                   ● Stopped             [Open again]      ⋯█
+     Registry                                                                 █
+   B btop                            ✗ Error               [Open again]      ⋯█
+     Installed                                                                █
+   S sqlite-web                      ● Check needed        [Check again]     ⋯█
+     pkgx                                                                     █
+   O Open WebUI                      ✗ Port in use         [See open apps]   ⋯░
+     Registry                                                                 ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

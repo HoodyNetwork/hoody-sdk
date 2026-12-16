@@ -20,14 +20,15 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60
 const table = () => screen.findByRole('table', { name: strings.title });
 
 describe('tunnels: the live view', () => {
-  it('groups the rows by session, with the masked connection address and the streams', async () => {
+  it('groups the rows by session, with the masked connection address and no raw id or stream cap', async () => {
     await renderPage(page);
     const tb = await table();
-    expect(await within(tb).findByText('Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024')).toBeInTheDocument();
-    expect(within(tb).getByText('Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024')).toBeInTheDocument();
-    expect(within(tb).getAllByText(strings['kind.expose']).length).toBeGreaterThanOrEqual(2);
+    expect(await within(tb).findByText('Device at 203.0.113.x')).toBeInTheDocument();
+    expect(within(tb).getByText('Device at 192.0.2.x')).toBeInTheDocument();
+    expect(within(tb).getAllByText(new RegExp(strings['kind.expose'])).length).toBeGreaterThanOrEqual(2);
     // The full connection address never shows in the list.
     expect(tb.textContent).not.toContain('203.0.113.42');
+    expect(tb.textContent).not.toMatch(/of 1024/);
   });
 
   it('keeps two PULL listeners on one port apart (session + bind id, never the port alone)', async () => {
@@ -54,20 +55,21 @@ describe('tunnels: the live view', () => {
     await userEvent.click(row);
     await waitFor(() => expect(String((router.state.location.search as Record<string, unknown>).sel ?? '')).toContain('~1'));
     expect(await screen.findByText(strings['access.line'])).toBeInTheDocument();
-    // The session's facts come first, then the web address; Board is in the detail's header, Computer
-    // visits and Make an alias in its menu, then a rule and Disconnect (danger) last.
+    // The web address comes first, then the session's facts; Copy address, Put on Board, Computer
+    // visits, Make an alias, Copy session ID and Disconnect (danger) last live in the header's menu.
     const head = (await screen.findByRole('heading', { name: `${strings['kind.expose']} :3000` })).closest('header') as HTMLElement;
-    expect(within(head).getByRole('button', { name: strings['action.board'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['action.visits'] })).toBeNull();
-    const sessionHead = screen.getByRole('heading', { name: strings['detail.facts'] });
     const webHead = screen.getByRole('heading', { name: strings['kind.expose'] });
-    expect(sessionHead.compareDocumentPosition(webHead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const sessionHead = screen.getByRole('heading', { name: strings['detail.facts'] });
+    expect(webHead.compareDocumentPosition(sessionHead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('button', { name: strings['access.settings'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['note.title'] })).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(within(head).getByRole('button', { name: /more/i }));
     const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent ?? '');
-    expect(items[0]).toMatch(new RegExp(`^${strings['action.visits']}`));
-    expect(items[1]).toMatch(new RegExp(`^${strings['action.alias']}`));
+    expect(items[0]).toMatch(new RegExp(`^${strings['action.copy']}`));
+    expect(items[1]).toMatch(new RegExp(`^${strings['action.board']}`));
+    expect(items[2]).toMatch(new RegExp(`^${strings['action.visits']}`));
+    expect(items[3]).toMatch(new RegExp(`^${strings['action.alias']}`));
     expect(items[items.length - 1]).toMatch(new RegExp(`^${strings['disc.menu']}`));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menuitem')).toBeNull());
@@ -146,7 +148,7 @@ describe('tunnels: read failures never render as empty', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read at /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -162,7 +164,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read at /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -183,7 +185,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     await act(async () => {
       vi.advanceTimersByTime(15_000);
     });
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read at /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -193,7 +195,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read at /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
   });
 
@@ -202,8 +204,8 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     expect(await screen.findByText(strings['pull.line'])).toBeInTheDocument();
     expect(screen.getByText(strings['status.connected'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    // The table's note and the inspector's own line.
-    await waitFor(() => expect(screen.getAllByText(/Showing what was read at /).length).toBe(2));
+    // One page-level stale warning banner (not duplicated in the inspector); inspector status drops Connected.
+    await waitFor(() => expect(screen.getAllByText(/Showing what was read/).length).toBe(1));
     expect(screen.queryByText(strings['status.connected'])).toBeNull();
   });
 });
@@ -231,7 +233,7 @@ describe('tunnels: shared access', () => {
   it('a token session never sees the connection address', async () => {
     await renderPage(page, { state: 'token' });
     const tb = await table();
-    expect(await within(tb).findByText('Session 4f2a9c… · 3 streams of 1024')).toBeInTheDocument();
+    expect((await within(tb).findAllByText(strings['group.deviceHidden'])).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/203\.0\.113|192\.0\.2\.44/);
     const row = (await within(tb).findAllByRole('row')).find((r) => /\b3000\b/.test(r.textContent ?? ''));
     if (!row) throw new Error('no :3000 row');

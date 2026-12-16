@@ -108,6 +108,13 @@ describe('the POST reply', () => {
     expect(classifyReply(reply('turn'), err(302, 'forbidden')).t, 'nor does a code on a non-error status').toBe('unknown');
     expect(classifyReply(reply('create'), err(0, '')).t).toBe('unknown');
     expect(classifyReply(reply('create'), err(400, 'some_new_code')).t, 'no broad 4xx rule').toBe('unknown');
+    // A start refused for its automatic-review settings created nothing.
+    expect(classifyReply(reply('create'), err(400, 'auto_review_invalid')).t).toBe('notAdmitted');
+    expect(classifyReply(reply('create'), err(422, 'auto_review_refused_reviewer')).t).toBe('notAdmitted');
+    // Only at the status each is documented at: anywhere else it proves nothing.
+    expect(classifyReply(reply('create'), err(502, 'auto_review_invalid')).t).toBe('unknown');
+    expect(classifyReply(reply('create'), err(409, 'auto_review_invalid')).t).toBe('unknown');
+    expect(classifyReply(reply('create'), err(400, 'auto_review_refused_reviewer')).t).toBe('unknown');
     expect(classifyReply(reply('confirm'), err(409, 'gate_decision_pending')).t).toBe('unknown');
     expect(classifyReply(reply('turn'), { ok: false, e: { pending: true } }).t).toBe('unknown');
     expect(classifyReply(reply('turn'), { ok: false, e: new Error('boom') }).t).toBe('unknown');

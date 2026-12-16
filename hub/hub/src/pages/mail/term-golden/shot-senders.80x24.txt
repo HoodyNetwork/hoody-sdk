@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                            ◆ All realms ▾  ● atlas ▾  [A]  ^K · ?
+ │ Senders ▾
+ Senders                                                      + Block a sender
+  Blocked   Allowed   Unsubscribed
+ ━━━━━━━━━─────────────────────────────────────────────────────────────────────
+ ── Block list ────────────────────────────────────────────────────────────────
+ Rules that apply to every mailbox on your account.
+ / Search               Filters ▾         1 sender  [↻ Refresh]  View options ▾
+   Sender ↑             Matches          Applies to          Label
+ ▌ spam.example.test    Domain           All mailboxes                        ⋯
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

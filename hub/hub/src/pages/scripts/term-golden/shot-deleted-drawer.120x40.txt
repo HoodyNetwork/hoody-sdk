@@ -3,12 +3,14 @@
  Computers             │ Deleted scripts are kept for a while. Restore brings one back at its old
  Files                 │ address.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │   /scratch  atlas  · Kept until Nov 18, 2026, 2:25 PM                              [Restore]
- Vault                 │   /legacy/report  atlas  · Kept until Nov 2, 2026, 7:40 AM                         [Restore]
+ Email               3 │
+ Domains               │
+ Board                 │ Scratch                                                                            [↻ Restore]
+ Demo                  │ /scratch atlas Kept until in 7 days
+ Vault                 │
                        │
-On atlas ▾             │
- Programs              │
+On atlas ▾             │ Report                                                                             [↻ Restore]
+ Programs              │ /legacy/report atlas Kept until 9 days ago
  Schedules             │
 ▌Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

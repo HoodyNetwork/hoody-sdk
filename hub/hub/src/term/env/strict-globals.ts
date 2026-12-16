@@ -83,6 +83,7 @@ export function expectTraps(...names: string[]): void {
   if (names.includes('*')) { expected = '*'; return; }
   if (expected !== '*') for (const n of names) expected.add(n);
 }
+/** Clears the expected environment violations between checks. */
 export function resetExpectedTraps(): void { expected = new Set(); }
 
 /** The verdict a test teardown gives (the term test preload throws it): the undeclared traps since `mark`, or null. */
@@ -99,6 +100,7 @@ let probing = false;
 let lastVerdict: Error | null | undefined;
 /** The next teardown stores its verdict (verdictOfProbe) instead of failing the test. Tests of the enforcement only. */
 export function probeTrapVerdict(): void { probing = true; lastVerdict = undefined; }
+/** Classifies the result of an environment probe. */
 export function verdictOfProbe(): Error | null | undefined { return lastVerdict; }
 /** The teardown the term test preload runs after every test. */
 export function trapTeardown(mark: number): void {
@@ -113,6 +115,7 @@ export function trapTeardown(mark: number): void {
 }
 /** Whether the term test preload enforces (it sets this when it registers the teardown). */
 export let trapTeardownRegistered = false;
+/** Records that cleanup for the environment checks is registered. */
 export function markTrapTeardownRegistered(): void { trapTeardownRegistered = true; }
 /** Traps recorded since `mark` that the running test did not declare. */
 export function unexpectedTrapsSince(mark: number): LedgerRow[] {

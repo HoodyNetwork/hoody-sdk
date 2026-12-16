@@ -15,6 +15,7 @@ export interface HeldFromLinkProps {
   children: ReactNode;
 }
 
+/** Links a held change to its source page when the current session serves it. */
 export function HeldFromLink({ page, path, fallback = null, children }: HeldFromLinkProps) {
   const link = useServedPageLink(page);
   if (!page || !link) return <>{fallback}</>;

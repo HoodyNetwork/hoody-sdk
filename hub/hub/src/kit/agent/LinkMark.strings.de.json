@@ -27,7 +27,7 @@
   "program.sqlite": "SQLite",
   "program.notes": "Notizen",
   "kit.cron": "Zeitpläne",
-  "kit.logs": "Logs",
+  "kit.logs": "Protokolle",
   "kit.tunnel": "Tunnel",
   "kit.notifications": "Benachrichtigungen",
   "mark.local": "{{written}}, auf dem Computer, auf dem der Agent läuft",

@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 1   Password   Two-step sign-in   Passcode lock   Sign-in sessions   Agent sign-in    6 ›
- Board                 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
- Demo                  │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
- Vault                 │  │ ◷ Turning off two-step sign-in may have gone through
-                       │  │   The server didn't confirm the result. Don't send it again: check the current state
-On atlas ▾             │  │   first.
- Programs              │  │   [Check again]
- Schedules             │                                                                                           █
- Scripts               │  Two-step sign-in                ● On · Backup codes left: 8                              █
- Logs                  │  Signing in asks for a code                                                               █
- Tunnels               │  from your authenticator app,                                                             █
- Notes                 │  or a backup code.                                                                        █
- AI                    │                                                                                           ▀
- VMs                   │  Ask for a code when API keys    [■ on ]
-                       │  change
-Account                │  Creating an API key, or
- Plans & Billing       │  changing its access settings,
- Referrals             │  then needs a code from your
- Keys and tokens       │  authenticator app.
- API                   │  ▸ What changes when two-step sign-in is on?
- Notifications      26 │
-▌Account               │
-                       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
- + Rent servers        │
- Guide                 │  No passcode
- Support               │  The terminal Hub has no
-                       │  passcode lock.
+ Email               3 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+ Board                 │  │ ◷ Turning off two-step sign-in may have gone through
+ Demo                  │  │   The server didn't confirm the result. Don't send it again: check the current state
+ Vault                 │  │   first.
+                       │  │   [Check again]
+On atlas ▾             │                                                                                           ▄
+ Programs              │  Two-step sign-in                ● On · Backup codes left: 8                              █
+ Schedules             │  Signing in asks for a code                                                               █
+ Scripts               │  from your authenticator app,                                                             █
+ Logs                  │  or a backup code.                                                                        █
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │
+ AI                    │  Ask for a code when API keys    [■ on ]
+ VMs                   │  change
+                       │  Creating an API key, or
+                       │  changing its access settings,
+                       │  then needs a code from your
+                       │  authenticator app.
+                       │
+                       │  ▸ What changes when two-step sign-in is on?
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── Passcode lock ────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  No passcode
+ Notifications      26 │  The terminal Hub has no
+▌Account               │  passcode lock.
                        │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
-                       │  [c Copy link] [r QR code]
-                       │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
+ + Rent servers        │  [c Copy link] [r QR code]
+ Guide                 │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
+ Support             2 │
                        │
-                       │
-                       │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
-                       │  Each browser or device signed in to your account. End one you do not
-                       │  recognise.
+hub.example.test       │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

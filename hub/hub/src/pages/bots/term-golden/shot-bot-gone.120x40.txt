@@ -1,13 +1,15 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
  Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │
- Board                 │  ! This Bot isn't here any more
- Demo                  │    It may have been deleted, or its computer stopped. Pick another Bot from
- Vault                 │    the list.
+ Files                 │
+▌Bots                  │            ! This Bot isn't here any more
+ Email               3 │              It may have been deleted, or its computer stopped. Pick another Bot from
+ Domains               │              the list.
+ Board                 │
+ Demo                  │              [Back to the list]
+ Vault                 │
                        │
-On atlas ▾             │    [Back to the list]
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    [Back to the list]
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

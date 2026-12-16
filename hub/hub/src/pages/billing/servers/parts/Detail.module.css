@@ -1,3 +1,31 @@
+.inspector { container: inspector / inline-size; }
+.hardware {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: var(--bw);
+  background: var(--hx-panel-line);
+  border: var(--bw) solid var(--hx-panel-line);
+  margin: 0;
+}
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  background: var(--hx-card);
+}
+.term, .fact { font: var(--t-small); color: var(--hx-muted); }
+.hit { display: inline-flex; align-items: center; min-inline-size: var(--touch-min); min-block-size: var(--touch-min); }
+.fact { display: grid; margin: 0; gap: var(--sp-1); }
+.figure { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; color: var(--hx-ink); }
+
+@container inspector (inline-size < 445px) {
+  .hardware { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+  .hardware[data-narrow="rows"] { grid-template-columns: minmax(0, 1fr); }
+  .hardware[data-narrow="rows"] .metric { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .hardware[data-narrow="rows"] .fact { text-align: end; }
+}
+
 /* Several disk groups: one per line in the Disks value. */
 .lines {
   margin: 0;

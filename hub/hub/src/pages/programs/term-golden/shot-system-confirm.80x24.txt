@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
- 19 programs on atlas · 11 running · 4 need a look
+ ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- hoody-age┌──────────────────────────────────────────────────────────┐Stop] [⋯]
-          │ Restart hoody-agent?                               Esc × │
- ▸ Why be │ ──────────────────────────────────────────────────────── │        █
-          │ hoody-agent is one of the programs that keep this        │        █
- ── At a g│ computer and the Hub working.                            │────────█
- Kind     │ Bots and the agent stop answering until it runs again.   │        █
- State    │ It stops for a moment, then starts again.                │        █
- Up       │                                                          │        █
- Restarts │                                   [Cancel]   Restart it  │        █
- Startup  └──────────────────────────────────────────────────────────┘        █
-                                                                              █
- ── Ports ────────────────────────────────────────────────────────────────────▀
- No alias for system programs: their address still shows which computer
- they run on.
-     Port              State                      Address
-   ▸ 15000             ● Running                  Open port 15000
+ hoody-agent  ● Running                                    + Launch an app  [⋯]
+
+ ── At a g┌──────────────────────────────────────────────────────────┐────────█
+ Kind     │ Restart hoody-agent?                               Esc × │rogram ⓘ█
+ ─────────│ ──────────────────────────────────────────────────────── │────────█
+ Up       │ hoody-agent is one of the programs that keep this        │  5 days█
+ ─────────│ computer and the Hub working.                            │────────█
+ Restarts │                                                          │ it ends█
+ ─────────│ • Bots and the agent stop answering until it runs again. │────────█
+          │ • It stops for a moment, then starts again.              │        █
+ ── Ports │                                                          │────────▀
+ No alias │                                   [Cancel]   Restart it  │r
+ they run └──────────────────────────────────────────────────────────┘
+ 15000 ✓ Running                                                           [⋯]
 
  ── Sandbox ──────────────────────────────────────────────────────────────────
  Limits what this program can reach: files, network and resources.
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ RIGHT NOW                                                                 │
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -97,10 +97,12 @@ describe('framed Hub: a sensitive page is refused before anything of it loads', 
     expect(secret.load).not.toHaveBeenCalled();
     const runs: ((d: { timeRemaining: () => number }) => void)[] = [];
     const idle: IdleScheduler = { request: (r) => runs.push(r), cancel: vi.fn() };
-    preloadOnIdle([secret.page, plain.page], idle);
+    const warmDock = vi.fn();
+    preloadOnIdle([secret.page, plain.page], idle, warmDock);
     while (runs.length > 0) runs.shift()!({ timeRemaining: () => 50 });
     expect(plain.load).toHaveBeenCalledTimes(1);
     expect(secret.load).not.toHaveBeenCalled();
+    expect(warmDock).not.toHaveBeenCalled();
   });
 
   it('every sensitive page of the Hub is refused framed, its own view never loaded', async () => {

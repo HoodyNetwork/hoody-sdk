@@ -109,6 +109,7 @@ export function MessageTaskDrawer({ task, onClose, send, declines = false }: Pro
             <>
               {send.outcome === 'pending' && <OutcomeBanner kind="pending" /* noDetails: an unknown outcome has no rejection to show; the words say what to check */ title={t('task.msgMaybe')} body={t('task.msgMaybeBody')} attempt={heldAttempt(send)} onDismiss={() => send.dismiss()} />}
               {declines && !sent && send.outcome !== 'pending' && <Band tone="warn" size="table" /* noDetails: what a send does, not a rejection */>{t('say.declines')}</Band>}
+              {/* A drop whose delivery is unknown never arrives here as dropped: it stays held (pending, Stop tracking only). */}
               {dropped && <OutcomeBanner kind="failed" /* noDetails: the Bot's answer names its reason, and the words say it */ title={voiceWords('textDropped', send.data?.dropped)} />}
               {send.outcome === 'failed' && <OutcomeBanner kind="failed" /* noDetails: the change keeps only the refusal's code and details, not the rejection; the form says plainly that nothing was sent */ title={t('task.msgFailed')} />}
               {sent && <p className={s.help}>{t(send.data?.queued ? 'task.msgQueued' : 'task.msgSent')}</p>}

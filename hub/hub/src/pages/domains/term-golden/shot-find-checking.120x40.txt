@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Find a domain
+ Computers             │  Check up to 10 names at once, separated by commas or spaces. Prices are
+ Files                 │  per year, in US dollars.
+ Bots                  │
+ Email               3 │   Your domains   Find a domain   Prices   Contacts
+▌Domains               │  ───────────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │                                                                                              █
+ Vault                 │    What would you like to call it?                                                           █
+                       │                                                                                              █
+On atlas ▾             │    │ ada-studio                                         Check                                █
+ Programs              │                                                                                              █
+ Schedules             │    Enter a name without an ending to compare options.                                        █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │  Results                                                                                     █
+ Notes                 │  Price and availability are checked again when you register.                                 █
+ AI                    │                                                                                              █
+ VMs                   │  Filters ▾                                              10 names  [↻ Refresh]  View options ▾█
+                       │                                                                                              █
+                       │    ada-studio.studio                                                              ● Checking…█
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    ada-studio.com                                                                 ● Checking…█
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │    ada-studio.net                                                                 ● Checking…█
+ Referrals             │                                                                                              █
+ Keys and tokens       │
+ API                   │    ada-studio.org                                                                 ● Checking…
+ Notifications      26 │
+ Account               │
+                       │    ada-studio.ai                                                                  ● Checking…
+ + Rent servers        │
+ Guide                 │
+ Support             2 │    ada-studio.dev                                                                 ● Checking…
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

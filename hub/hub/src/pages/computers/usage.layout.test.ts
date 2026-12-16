@@ -19,8 +19,8 @@ describe('Usage fits the panel', () => {
     expect(r).toMatch(/min-width:\s*0/);
   });
 
-  it('the computer tiles and the server panel rows use the wrapping line', () => {
+  it('the computer tiles use the wrapping line and the server panel stacks label above full-width meter', () => {
     expect(here('./parts/Overview.tsx')).toMatch(/<span className=\{s\.tileBars\}>/);
-    expect(here('./parts/ServerDetail.tsx')).toMatch(/<div key=\{key\} className=\{s\.tileBars\}>/);
+    expect(here('./parts/ServerDetail.tsx')).toMatch(/<Stack key=\{key\} gap=\{1\}>/);
   });
 });

@@ -1,3 +1,4 @@
+// Checks which running computers supply Bot list targets.
 import { describe, expect, it } from 'vitest';
 import { runningTargets } from './bots';
 

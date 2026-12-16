@@ -2,39 +2,39 @@
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
- Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │  140             10 KB        3% of 50 MB
-On atlas ▾             │
- Programs              │  / Search                   Encryption ▾  Kind ▾     140 entries  [↻ Refresh]  View options ▾█
- Schedules             │                                                                                              █
- Scripts               │    Name ↑                   Encrypted     Kind             Size  Updated                     █
- Logs                  │  ▌ entry-001                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ██
- Tunnels               │    entry-002                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
- Notes                 │    entry-003                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
- AI                    │    entry-004                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
- VMs                   │    entry-005                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ██
-                       │    entry-006                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
-Account                │    entry-007                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
- Plans & Billing       │    entry-008                · Not marked  Yours            15 B  Oct 23, 2026, 4:40 PM      ██
- Referrals             │    entry-009                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ██
- Keys and tokens       │    entry-010                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ██
- API                   │    entry-011                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ██
- Notifications      26 │    entry-012                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ██
- Account               │    entry-013                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ░█
-                       │    entry-014                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░█
- + Rent servers        │    entry-015                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░█
- Guide                 │    entry-016                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░█
- Support               │    entry-017                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ░█
-                       │    entry-018                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░█
-                       │    entry-019                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░▀
-                       │    entry-020                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░
-                       │    entry-021                ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM      ░
-                       │    entry-022                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░
-                       │    entry-023                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░
-                       │    entry-024                · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM      ░
+ Bots                  │  Personal · 140 entries · 10 KB · 3% of 50 MB ⓘ
+ Email               3 │
+ Domains               │  / Search                   Encryption ▾  Kind ▾     140 entries  [↻ Refresh]  View options ▾█
+ Board                 │                                                                                              █
+ Demo                  │    Name ↑                Encrypted        Kind             Size                    Updated   █
+▌Vault                 │  ▌ E entry-001           ✓ Encrypted      Yours           251 B                19 days ago  ██
+                       │    E entry-002           · Not marked     Yours            15 B                19 days ago  ██
+On atlas ▾             │    E entry-003           · Not marked     Yours            15 B                19 days ago  ██
+ Programs              │    E entry-004           · Not marked     Yours            15 B                19 days ago  ██
+ Schedules             │    E entry-005           ✓ Encrypted      Yours           251 B                19 days ago  ██
+ Scripts               │    E entry-006           · Not marked     Yours            15 B                19 days ago  ██
+ Logs                  │    E entry-007           · Not marked     Yours            15 B                19 days ago  ██
+ Tunnels               │    E entry-008           · Not marked     Yours            15 B                19 days ago  ██
+ Notes                 │    E entry-009           ✓ Encrypted      Yours           251 B                19 days ago  ██
+ AI                    │    E entry-010           · Not marked     Yours            16 B                19 days ago  ██
+ VMs                   │    E entry-011           · Not marked     Yours            16 B                19 days ago  ██
+                       │    E entry-012           · Not marked     Yours            16 B                19 days ago  ██
+                       │    E entry-013           ✓ Encrypted      Yours           251 B                19 days ago  ██
+                       │    E entry-014           · Not marked     Yours            16 B                19 days ago  ██
+                       │    E entry-015           · Not marked     Yours            16 B                19 days ago  ██
+                       │    E entry-016           · Not marked     Yours            16 B                19 days ago  ██
+                       │    E entry-017           ✓ Encrypted      Yours           251 B                19 days ago  ░█
+Account                │    E entry-018           · Not marked     Yours            16 B                19 days ago  ░█
+ Plans & Billing       │    E entry-019           · Not marked     Yours            16 B                19 days ago  ░█
+ Referrals             │    E entry-020           · Not marked     Yours            16 B                19 days ago  ░█
+ Keys and tokens       │    E entry-021           ✓ Encrypted      Yours           251 B                19 days ago  ░█
+ API                   │    E entry-022           · Not marked     Yours            16 B                19 days ago  ░█
+ Notifications      26 │    E entry-023           · Not marked     Yours            16 B                19 days ago  ░
+ Account               │    E entry-024           · Not marked     Yours            16 B                19 days ago  ░
+                       │    E entry-025           ✓ Encrypted      Yours           251 B                19 days ago  ░
+ + Rent servers        │    E entry-026           · Not marked     Yours            16 B                19 days ago  ░
+ Guide                 │    E entry-027           · Not marked     Yours            16 B                19 days ago  ░
+ Support             2 │    E entry-028           · Not marked     Yours            16 B                19 days ago  ░
                        │
-                       │  1–50 of 140 ‹ ›
+hub.example.test       │  1–50 of 140 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

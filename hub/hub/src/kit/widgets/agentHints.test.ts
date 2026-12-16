@@ -1,3 +1,4 @@
+// The selected target, prompt text, task summaries and setup commands for each agent drawer.
 import { describe, expect, it } from 'vitest';
 import { makeT } from '../strings';
 import { AGENT_CAN_EVERYWHERE, AGENT_HINT_CAN, AGENT_HINT_PAGES, AGENT_HINT_REACH, AGENT_HINT_STARTERS, AGENT_KINDS, AGENT_SETUPS, agentHintScope, agentHintTarget, cliCommand, mainPrompt, starterPrompt, platformHosts, platformText, setupLines, type AgentHintFacts, type AgentHintPage } from './agentHints';
@@ -241,7 +242,13 @@ describe('agent hint prompts', () => {
     for (const page of AGENT_HINT_PAGES) {
       for (const s of ['ask', 'do', 'report', 'title.main', 'source']) expect(table[`hint.${page}.${s}`], `${page}.${s}`).toBeTruthy();
       expect(table[`hint.${page}.ask`], page).toMatch(/^Ask me .* Do nothing else until I answer\.$/);
-      for (const id of AGENT_HINT_STARTERS[page]) expect(table[`hint.${page}.task.${id}`], `${page}.${id}`).toBeTruthy();
+      for (const id of AGENT_HINT_STARTERS[page]) {
+        const task = table[`hint.${page}.task.${id}`];
+        const summary = table[`hint.${page}.summary.${id}`];
+        expect(task, `${page}.${id}`).toBeTruthy();
+        expect(summary, `${page}.${id}`).toMatch(/^[^\n]{1,72}$/);
+        expect(summary).not.toBe(task);
+      }
     }
     for (const [k, v] of Object.entries(table)) if (/^hint\.(tgt|stop|thing|why|p|rule)\./.test(k)) expect(v, k).not.toMatch(/server|node|\.last4|handle/i);
   });

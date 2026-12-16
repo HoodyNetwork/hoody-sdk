@@ -1,0 +1,11 @@
+{
+  "workspace": "Espace de travail",
+  "fullAI": "Ouvrir la page IA complète",
+  "fullAIOn": "Ouvrir la page IA complète sur {{name}}",
+  "dock": "Panneau IA",
+  "upgrade": "Mettre à niveau",
+  "rentSearch": "location serveurs dédiés marché",
+  "accountSearch": "profil compte paramètres",
+  "referralSearch": "parrainage gains affiliation",
+  "help": "Aide et services"
+}

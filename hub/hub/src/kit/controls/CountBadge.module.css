@@ -8,8 +8,8 @@
   block-size: var(--kbd-h);
   padding-inline: var(--sp-1);
   border-radius: var(--r-1);
-  background: var(--hx-fill);
-  color: var(--hx-muted-text);
+  background: var(--count-bg, var(--hx-fill));
+  color: var(--count-ink, var(--hx-muted-text));
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);

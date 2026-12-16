@@ -24,11 +24,16 @@ export function cutRingPath(w: number, h: number, cut: number, c = 2): string {
   return `M${c} ${c}H${w - c}V${h - cut - k}L${w - cut - k} ${h - c}H${c}Z`;
 }
 
-const InCard = createContext(false);
+const InCard = createContext<boolean | 'panel-sections'>(false);
 
-/** Marks its children as inside a card: a card among them draws no corner. */
-export function CardScope({ children }: { children: ReactNode }) {
-  return <InCard.Provider value>{children}</InCard.Provider>;
+/** A card or a settings drawer supplies the outer frame. A nested card or overlay starts its own scope. */
+export function CardScope({ children, panelSections }: { children: ReactNode; panelSections?: boolean }) {
+  return <InCard.Provider value={panelSections ? 'panel-sections' : true}>{children}</InCard.Provider>;
+}
+
+/** Top-level sections of a settings drawer share its reading column. */
+export function usePanelSection(): boolean {
+  return useContext(InCard) === 'panel-sections';
 }
 
 /** No list pane: an overlay's content is no page's list. */

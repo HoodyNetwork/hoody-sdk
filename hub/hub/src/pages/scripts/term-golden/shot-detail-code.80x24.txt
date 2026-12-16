@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Scripts                                  [Use with your agent]   + New script
+ ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
- Weather lookup  ● Working                 [▷ Try it] [✦ Ask the assistant] [⋯]
- /weather ·  atlas
+ Weather lookup  ● Working                                                  [⋯]
+ /weather  ·  atlas
 
   Overview   Code   Test   Settings
  ───────────━━━━━━─────────────────────────────────────────────────────────────
@@ -12,13 +11,14 @@
    // @description Current weather for a city.                                █
    export default async function (request: Request) {                         █
      const city = new URL(request.url).searchParams.get("city") ??            █
-   "Singapore";
+   "Singapore";                                                               █
      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?
    format=j1`);
      return Response.json(await res.json());
    }
 
 
+
  ──────────────────────────────────────────────────────────────────────────────
- [Discard changes]   ✓ Save Ctrl+S
+                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

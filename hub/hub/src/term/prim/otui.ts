@@ -49,6 +49,7 @@ if (typeof setHostTextFilter !== 'function') {
 setHostTextFilter(HOST_TEXT_FILTER);
 
 type Tag = 'box' | 'text' | 'span' | 'scrollbox' | 'input' | 'br';
+/** Creates a renderer element from its tag and props. */
 export function el(tag: Tag, props: Record<string, unknown> | null, ...children: ReactNode[]): ReactElement {
   return createElement(tag as string, props, ...children);
 }

@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: var(--section-menu-flow, column);
   gap: var(--section-menu-gap, 0);
-  border-inline-start: calc(var(--bw) * var(--section-menu-marks, 1)) dashed var(--hx-section-rail);
+  border-inline-start: calc(var(--bw) * var(--section-menu-marks, 1)) solid var(--hx-section-rail);
 }
 
 /* The 3 px bar sits over the 1 px rail: the item starts 2 px (bar less rail) before the list's content edge. In a column
@@ -20,10 +20,11 @@
   display: flex;
   flex: none;
   align-items: center;
+  position: relative;
   box-sizing: border-box;
   height: var(--section-menu-row, max(var(--section-row-h), var(--touch-min)));
   margin: 0;
-  margin-inline-start: calc((var(--bw) - var(--section-bar-w)) * var(--section-menu-marks, 1));
+  margin-inline-start: calc(-1 * var(--bw) * var(--section-menu-marks, 1));
   padding-block: 0;
   padding-inline: calc(var(--sp-3) + (var(--sp-4) - var(--sp-3)) * var(--section-menu-marks, 1)) var(--sp-3);
   border: 0;
@@ -39,6 +40,7 @@
 
 .item:where(:hover, [data-hovered]) {
   color: var(--hx-section-text-hover);
+  background: var(--hx-hover);
 }
 
 /* An anchor item never takes the global link underline (base.css a:hover): two classes beat it. */
@@ -53,10 +55,22 @@
 }
 
 .item.current {
-  border-inline-start-color: var(--hx-section-bar);
-  box-shadow: inset 0 calc(var(--bw-2) * -1) 0 var(--section-menu-current-line, transparent);
+  border-inline-start-color: var(--hx-selected-bar);
   color: var(--hx-section-bar);
   font-weight: var(--fw-semibold);
+}
+
+/* A strip's underline runs under the label (the item's inline padding is its inset), not under the padding: a strip that
+   starts its first label on the page edge (RailSubnav, the settings strip) then starts its line there too, instead of
+   reaching one padding into the margin. */
+.item.current::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: var(--sp-3);
+  block-size: var(--bw-2);
+  background: var(--section-menu-current-line, transparent);
+  content: '';
+  pointer-events: none;
 }
 
 /* A disabled item (button form): the kit's disabled opacity, and its rest fill and ink under the pointer too (two
@@ -68,14 +82,72 @@
   opacity: var(--ctl-off-opacity);
 }
 
-/* A focused current item shows the ring and keeps its mark. */
+/* A focused current item shows the ring and keeps its mark (the underline is its own layer). */
 .item.current:focus-visible {
-  box-shadow: var(--focus-ring), inset 0 calc(var(--bw-2) * -1) 0 var(--section-menu-current-line, transparent);
+  box-shadow: var(--focus-ring);
+}
+
+.item.detailed {
+  block-size: auto;
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  padding: var(--sp-2) var(--sp-3);
+  gap: var(--sp-2);
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+  white-space: normal;
+  color: var(--hx-ink);
+}
+
+.item.detailed:has(.detail) {
+  min-block-size: var(--drawer-head-h);
+}
+
+.detailed.current {
+  background: var(--hx-selected);
+}
+
+/* Dim just the unavailable action. Its explanation stays at reading contrast. */
+.item.detailed:disabled:has(.detail) {
+  opacity: 1;
+}
+
+.item.detailed:disabled:has(.detail) > svg,
+.item.detailed:disabled:has(.detail) .words > :first-child {
+  opacity: var(--ctl-off-opacity);
+}
+
+.detailed svg {
+  color: var(--hx-muted);
+  flex-shrink: 0;
+}
+
+.words {
+  flex: 1;
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--sp-1);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  unicode-bidi: plaintext;
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.state {
+  color: var(--hx-warn);
+  font-weight: var(--fw-semibold);
 }
 
 /* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the
    system Highlight colour instead (as Button's). */
 @media (forced-colors: active) {
+  .item.current::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
   .item:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);

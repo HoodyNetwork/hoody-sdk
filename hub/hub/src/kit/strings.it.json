@@ -135,5 +135,6 @@
   "held.elsewhere": "Puoi smettere di seguire l'operazione solo dalla scheda o dalla pagina da cui l'hai inviata.",
   "held.inFlight": "Ancora in attesa di risposta.",
   "rule.met": "Fatto",
-  "rule.unmet": "Non ancora"
+  "rule.unmet": "Non ancora",
+  "mark.unread": "Da leggere"
 }

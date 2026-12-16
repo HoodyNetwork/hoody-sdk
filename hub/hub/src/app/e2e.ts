@@ -13,6 +13,7 @@ export interface GotoOptions {
   latency?: 'instant' | 'normal' | 'slow' | 'late';
 }
 
+/** Builds the Hub address for a browser test. */
 export function hubUrl(path: string, opts: GotoOptions = {}): string {
   const base = process.env.HUB_BASE_URL ?? 'http://127.0.0.1:5173';
   const q = new URLSearchParams({ fxbar: '0', fxl: opts.latency ?? 'instant', theme: opts.theme ?? 'light' });

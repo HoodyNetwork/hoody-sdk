@@ -27,7 +27,7 @@ describe('computers: usage numbers are rounded the same everywhere', () => {
   it('the Overview usage tiles show rounded numbers, never the raw value', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const title = await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
-    const section = title.closest('section') as HTMLElement;
+    const section = title.closest('#status[role="group"]') as HTMLElement;
     await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));
     expect(await within(section).findByText('0.1%', {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(section).getByText('1.2 GB of 6 GB')).toBeInTheDocument();

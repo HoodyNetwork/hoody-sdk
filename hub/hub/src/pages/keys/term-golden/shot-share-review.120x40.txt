@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Share Personal                                                                       [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │                                                                                              █
- Bots                  │  ✓  Choose                                                                                   █
- Board                 │  2  Review                                                                                   █
+ Computers             │ Step 2 of 2 · Review access
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Domains               │ Check what you share                                                                         █
+ Board                 │ Send a private link or message. They review the access and confirm before signing in.        █
  Demo                  │                                                                                              █
- Vault                 │ Realm      Personal                                                                          █
-                       │ Ends       Nov 18, 2026, 9:00 AM your time (UTC) · 2026-11-18 09:00 UTC                      █
-On atlas ▾             │ Addresses  Any address                                                                       █
- Programs              │ For        Anyone you send it to                                                             █
- Schedules             │                                                                                              █
- Scripts               │                                                                                              █
- Logs                  │ They can                                                                                     █
- Tunnels               │ Computers                                                                                    █
- Notes                 │   See this realm's computers                                                                 █
- AI                    │ Projects                                                                                     █
- VMs                   │   See projects. Also shows your pending project invitations and the people in your projects  █
-                       │    Shows account details                                                                     █
-Account                │                                                                                              █
- Plans & Billing       │                                                                                              █
- Referrals             │ They can't                                                                                   █
-▌Keys and tokens       │ A share never holds money rights, your email or history, your vault, your sign-in history, or█
- API                   │ keys of its own.                                                                             █
- Notifications      26 │                                                                                              █
- Account               │   Start, stop or change anything                                                             █
-                       │   Delete computers or projects                                                               █
- + Rent servers        │   Read secrets through commands, logs or settings                                            ▀
- Guide                 │   Add anything that costs money
- Support               │ i The share's key stops working when it ends or you stop it. Program addresses they saved can
-                       │   keep working after that.
+ Vault                 │ Realm                                                                                Personal█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │ Permissions                                                                          See only█
+ Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │ Ends                                                    Nov 18, 2026, 9:00 AM your time (UTC)█
+ Scripts               │                                                         2026-11-18 09:00 UTC                 █
+ Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Addresses                                                                         Any address█
+ Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ AI                    │ For                                                                      Anyone with the link█
+ VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Check these before you share                                                                 ▀
                        │
-                       │ Computers they can reach
-                       │ 3 computers in this realm now
-                       │   atlas · Home base
-                       │   cedar · Home base
-                       │   fjord · Home base
+                       │   • Project access includes your pending invitations and the people in your projects.
+                       │
+Account                │
+ Plans & Billing       │ They can
+ Referrals             │ Computers
+▌Keys and tokens       │ • See this realm's computers
+ API                   │ Projects
+ Notifications      26 │ • See projects, pending invitations and project members
+ Account               │   i Shows account details
+                       │
+ + Rent servers        │
+ Guide                 │ They can't
+ Support             2 │ They can't manage billing, read your vault, email or history, or create keys.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Back]   Create share
+hub.example.test       │ 3 computers · See only · ends Nov 18                                    [Back]   Create share
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

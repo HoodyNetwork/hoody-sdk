@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "La suppression des messages suivants n’a pas pu être confirmée. Vérifiez à nouveau pour voir le dernier historique enregistré.",
   "conv.elsewhere": "Ce chat s’exécute sur {{computer}}. Affichez cet ordinateur dans la barre du haut pour lire le chat ici.",
   "conv.unavailable": "Ce chat ne peut pas être lu ici pour le moment.",
+  "conv.empty": "Aucun message pour le moment",
+  "conv.emptyBody": "Envoyez un message pour commencer la conversation.",
   "conv.reading": "Lecture du chat…",
   "conv.placeholder": "Écrire à votre agent",
   "slash.compact": "Résumer les messages précédents pour libérer de la place",
@@ -171,5 +174,7 @@
   "conv.add.url.checkAgain": "Revérifier",
   "conv.add.url.redirected": "Cette adresse redirige vers une adresse locale ou privée, ou comporte trop de redirections. Rien n’a été joint.",
   "conv.add.url.failed": "Impossible de lire cette adresse depuis votre ordinateur. Rien n’a été joint.",
-  "conv.add.url.failedMd": "Cet ordinateur n’a pas pu lire cette page en Markdown. Rien n’a été joint. Essayez Tel quel."
+  "conv.add.url.failedMd": "Cet ordinateur n’a pas pu lire cette page en Markdown. Rien n’a été joint. Essayez Tel quel.",
+  "conv.gate.skipQuestion": "Si vous envoyez un message, vous passez cette question.",
+  "conv.gate.skipTurnEnd": "Si vous envoyez un message, vous passez cette question. Claude Code lira votre message à la fin de cette réponse."
 }

@@ -1,4 +1,6 @@
 {
+  "edit.destination": "保存到 {{partition}}",
+  "edit.protection": "值保护",
   "title": "保险库",
   "nav": "保险库",
   "subtitle": "工具和智能体按名称读取这里的值，例如令牌、密码和设置。列表仅显示名称。",
@@ -22,11 +24,13 @@
   "stats.size": "当前大小",
   "stats.used": "账号存储空间",
   "stats.usedDetail": "总计 {{limit}} MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "名称",
   "col.lock": "加密状态",
   "col.kind": "类别",
   "col.size": "大小",
   "col.updated": "更新时间",
+  "col.updatedInline": "更新于",
   "lock.yes": "已加密",
   "lock.no": "未标记",
   "lock.noLong": "未标记为已加密",
@@ -340,5 +344,13 @@
   "import.sum.busy_other": "有 {{count}} 个因繁忙被拒绝，未保存",
   "import.sum.notSent_other": "未发送 {{count}} 个",
   "import.report": "导入到 {{partition}} 的操作提前停止：{{summary}}。",
-  "import.reportUnread": "导入到 {{partition}} 的操作已处理到最后一个条目，但未能重新读取该条目的结果，因此尚未确认任何条目保存成功：{{summary}}。"
+  "import.reportUnread": "导入到 {{partition}} 的操作已处理到最后一个条目，但未能重新读取该条目的结果，因此尚未确认任何条目保存成功：{{summary}}。",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "由 Hoody 使用 · 只读",
+  "edit.plain": "明文",
+  "edit.plainDesc": "按原样存储，你的工具和智能体可直接读取。",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "重新检查",
+  "hold.checking": "正在检查……",
+  "hold.stopTracking": "停止跟踪"
 }

@@ -1,21 +1,21 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            [Use with your agent]   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on
- your laptop. 2 sessions connected to atlas · tunnel program running
- since 06:00 AM
+ ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
- Inside this computer :6379  ● Connected                                    [⋯]
+ :6379 inside this computer  ● Connected                                    [⋯]
 
- ── Session ───────────────────────────────────────────────────────────────────
- Session             9b1d7e…  ⧉ copy
- Connection address  192.0.2.x Show  ⧉ copy
- Streams             0 streams of 1024
- Protocol            v2
 
- ── Inside this computer ──────────────────────────────────────────────────────
- Programs on this computer connect here to reach the laptop's service; it
- gets no public address.
- Inside this computer  127.0.0.1:6379  ⧉ copy
+ Address
+ Programs on this computer use this address to reach the service on your
+ device. The address is private.
+ 127.0.0.1:6379 ⧉ copy
+
+
+ Session
+
+ Connection address              192.0.2.x ⧉ copy                          Show
+ Streams                                                              0 streams
+ ──────────────────────────────────────────────────────────────────────────────
+ Protocol                                                                    v2
+ ──────────────────────────────────────────────────────────────────────────────
 
 
 

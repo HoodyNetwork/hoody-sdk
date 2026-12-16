@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Scripts                                  [Use with your agent]   + New script
+ ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
- Weather lookup  ● Working                 [▷ Try it] [✦ Ask the assistant] [⋯]
- /wea┌────────────────────────────────────────────────────────────────────┐
-     │ Make a public link                                           Esc × │
-  Ove│ ────────────────────────────────────────────────────────────────── │
- ━━━━│ Anyone who has the link can run this script without signing in.    │────
-     │                                                                    │
- Comp│ Link name                                                          │
- File│ ┃ brave-breeze-wt2vse5bosm1i3r2             [Suggest another name] │
- Sche│ 3 to 61 lowercase letters, numbers and dashes, not starting or     │   █
- Key │ ending with a dash.                                                │   █
-     │ The random ending keeps the address from being guessed. A short    │   █
- ── L│ name of your own can be found by anyone who tries it.              │s ─█
-  Cal│                                                                    │   █
-  412│                                              [Cancel]   Make link  │   █
- ▃▇▅▃└────────────────────────────────────────────────────────────────────┘   ▀
-
- ── Schedule ────────────────────────────────────────────── [◷ Set schedule] ─
- Runs  No schedule. It runs only when something calls it.
-
- ── Public links ─────────────────────────────────────────── [+ Make a link] ─
+ Weather lookup  ● Working                                                  [⋯]
+ /weather  ·  atlas
+     ┌────────────────────────────────────────────────────────────────────┐
+  Ove│ Make a public link                                           Esc × │
+ ━━━━│ ────────────────────────────────────────────────────────────────── │────
+ Last│ weather.ts                                                         │gs]
+  Cal│ Anyone who has the link can run this script without signing in.    │
+  412│                                                                    │
+ ▃▇▅▃│ Link name                                                          │
+     │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │
+     │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │   ▄
+ Sche│ ending with a dash. The random ending keeps the address from being │le]█
+ Runs│ guessed. A short name of your own can be found by anyone who tries │it.█
+ ────│ it.                                                                │───█
+     │                                                                    │   █
+     │                                              [Cancel]   Make link  │
+ Publ└────────────────────────────────────────────────────────────────────┘
+ A link anyone can open, without signing in, that runs this script.
+ [+ Make a link]
+ ──────────────────────────────────────────────────────────────────────────────
+                                              [▷ Try it]  [✦ Ask the assistant]
  Typing · Esc leaves the field · Ctrl+K commands

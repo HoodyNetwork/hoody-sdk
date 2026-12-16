@@ -2,39 +2,39 @@
  Home                  │ Connect an account                                                                   [× Close]
  Computers             │ Pick a provider. Your key stays on this computer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ Connected
- Demo                  │
- Vault                 │  H Hoody AI                             [View]   O OpenAI                            [Set up]
-                       │  2 models · Included with Hoody                  2 models · ChatGPT sign-in or API key
-On atlas ▾             │
- Programs              │
- Schedules             │ Suggested
- Scripts               │
- Logs                  │  A Anthropic                          [Set up]   G Google Gemini                     [Set up]
- Tunnels               │  1 model · Claude plan or API key                1 model · API key
- Notes                 │
-▌AI                    │
- VMs                   │  O OpenRouter                         [Set up]   X Xiaomi MiMo                       [Set up]
-                       │  1 model · OpenRouter sign-in or API key         1 model · API key
-Account                │
- Plans & Billing       │
- Referrals             │ Other ways
- Keys and tokens       │ [Your own endpoint]
- API                   │
- Notifications      26 │
- Account               │
+ Bots                  │                                                                                              █
+ Email               3 │ Use your account                                                                             █
+ Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Board                 │ │ ( ) Claude account                         │ │ ( ) ChatGPT account                        │█
+ Demo                  │ │     via Claude Code on atlas               │ │     ChatGPT sign-in                        │█
+ Vault                 │ │     Not set up on this computer            │ │     Signed out                             │█
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+On atlas ▾             │                                                                                              █
+ Programs              │ [Sign in with ChatGPT]                                                                       █
+ Schedules             │                                                                                              █
+ Scripts               │ Connected                                                                                    █
+ Logs                  │                                                                                              █
+ Tunnels               │  H   Hoody AI                                                                         [View] █
+ Notes                 │  2 models · Included with Hoody                                                              █
+▌AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  O   OpenAI                                                                         [Set up] █
+                       │  2 models · ChatGPT sign-in or API key                                                       █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │ Suggested                                                                                    █
+                       │                                                                                              █
+Account                │  A   Anthropic                                                                      [Set up] █
+ Plans & Billing       │  1 model · Claude account or API key                                                         █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │  G   Google Gemini                                                                  [Set up] █
+ Notifications      26 │  1 model · API key                                                                           █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │  O   OpenRouter                                                                     [Set up] ▀
+ Guide                 │  1 model · OpenRouter sign-in or API key
+ Support             2 │
                        │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │  X   Xiaomi MiMo                                                                    [Set up]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

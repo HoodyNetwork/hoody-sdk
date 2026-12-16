@@ -65,11 +65,11 @@ describe('snapshotRules (preview)', () => {
     mount();
     await screen.findByText('before-upgrade');
     // Newest names it already; Last used does not yet.
-    expect(glance().getAllByText(/\(before-upgrade\)$/)).toHaveLength(1);
+    expect(glance().getAllByText(/^before-upgrade · /)).toHaveLength(1);
     await userEvent.click(within(rowOf('before-upgrade')).getByRole('button', { name: 'Restore before-upgrade' }));
     await userEvent.click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
     // The glance's Last used now names it.
-    await waitFor(() => expect(glance().getAllByText(/\(before-upgrade\)$/).length).toBeGreaterThan(1));
+    await waitFor(() => expect(glance().getAllByText(/^before-upgrade · /).length).toBeGreaterThan(1));
     await userEvent.click(await menuItem('before-upgrade', strings['snap.row.rename']));
     const label = await screen.findByRole('textbox', { name: strings['field.label'] });
     await userEvent.clear(label);

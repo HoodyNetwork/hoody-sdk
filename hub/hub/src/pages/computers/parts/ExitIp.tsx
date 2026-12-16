@@ -17,10 +17,10 @@ import { EXIT_LOCK, DOCS_EXIT, DOCS_VPN, SCHEMES, isScheme, proxyLabel, viaOf, v
 export { EXIT_LOCK, SCHEMES, exitStateOf, proxyLabel, viaOf, looksLocal, validHost, validPort, formProblem, formReady, upstreamLine, setProved, clearProved, exitTable, useExitGlance } from './ExitIp.pure';
 export type { Scheme, ExitState, ExitForm, FormProblem, SetVars, ClearVars, ExitGlance } from './ExitIp.pure';
 import type { Scheme, ExitState, ExitForm, SetVars, ClearVars } from './ExitIp.pure';
-import { AnatomySection, Band, ComputerPicker, ConfirmDialog, Drawer, ErrorState, FormFooter, HeldBand, Icon, Outcome, Notice, PickerField, RadioGroup, SecretInput, Select, Skeleton, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ErrorState, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { subjectOf, useComputers } from '../data';
-import { bucket, serverLabel } from '../logic';
+import { bucket } from '../logic';
 import type { Computer } from '../types';
 import { proxyUrl } from './ConnectProxy';
 import type { NoInternetHandle } from './NoInternet.logic';
@@ -30,6 +30,8 @@ import pageStrings from '../strings.en.json';
 import strings from './ExitIp.strings.en.json';
 import s from './parts.module.css';
 import n from './Network.module.css';
+import { serverWordsOf } from './serverShown';
+import { QuietNote } from './TabA';
 /** 'off': not an exit but no internet at all, asked of Internet access above; the exit stays as it is. */
 type Choice = 'own' | 'computer' | 'proxy' | 'off';
 
@@ -182,12 +184,13 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
 
   return (
     <AnatomySection
+      headingStyle="group"
       id="net-exit"
       title={t('exit.title')}
       description={t('exit.lede', { name: c.name })}
       actions={{
-        ...(eligible ? { primary: { id: 'exit-change', label: t('exit.change'), opens: 'dialog' as const, onPress: open, ...(canOpen ? {} : { disabledReason: t(!st || st.kind === 'unknown' ? 'exit.reason.unread' : 'exit.reason.wait', { name: c.name }) }) } } : {}),
-        secondary: [{ id: 'exit-docs', label: t('exit.docs'), href: DOCS_EXIT }, { id: 'exit-vpn', label: t('exit.vpn.docs'), href: DOCS_VPN }],
+        // Secondary: the tab's one decisive action is the firewall's Add a rule. The docs are two quiet links under the route.
+        ...(eligible ? { secondary: [{ id: 'exit-change', label: t('exit.change'), opens: 'dialog' as const, onPress: open, ...(canOpen ? {} : { disabledReason: t(!st || st.kind === 'unknown' ? 'exit.reason.unread' : 'exit.reason.wait', { name: c.name }) }) }] } : {}),
         ...(eligible && current ? { menu: [{ id: 'exit-own', label: t('exit.clear'), opens: true, isDisabled: locked, ...(locked ? { disabledReason: t('exit.reason.wait', { name: c.name }) } : {}), onAction: () => setAsking(true) }] } : {}),
       }}
       notices={
@@ -208,10 +211,10 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
       {!running ? (
         <>
           <Diagram name={c.name} st={undefined} stopped />
-          <Notice>{t('exit.stopped', { name: c.name })}</Notice>
+          <QuietNote>{t('exit.stopped', { name: c.name })}</QuietNote>
         </>
       ) : !placed(subject) ? (
-        <Notice>{t('exit.noAddress', { name: c.name })}</Notice>
+        <QuietNote>{t('exit.noAddress', { name: c.name })}</QuietNote>
       ) : (
         <div className={s.stack}>
           {!up.isPending && (!st || st.kind === 'unknown' || up.isError) ? (
@@ -220,12 +223,12 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
           <Diagram name={c.name} st={up.isPending ? 'pending' : up.isError ? undefined : st} label={exitName} />
           <div role="status" /* reason: the exit setting in words, announced when it changes */>
             {up.isPending || !st || st.kind === 'unknown' || up.isError ? null : st.kind === 'direct' ? (
-              <p className={n.srOnly}>{t('exit.direct', { name: c.name })}</p>
+              <p className={SR_ONLY}>{t('exit.direct', { name: c.name })}</p>
             ) : (
               <>
-                <p className={n.srOnly}>{t(!st.host ? 'exit.unnamed' : st.kind === 'active' ? 'exit.active' : st.kind === 'unavailable' ? 'exit.unavailable' : 'exit.setOld', { proxy: exitName(st), name: c.name })}</p>
-                {st.login ? <p className={n.srOnly}>{t('exit.login')}</p> : null}
-                {st.kind === 'set' && st.host ? <Notice>{t('net.exit.notReported', { name: c.name })}</Notice> : null}
+                <p className={SR_ONLY}>{t(!st.host ? 'exit.unnamed' : st.kind === 'active' ? 'exit.active' : st.kind === 'unavailable' ? 'exit.unavailable' : 'exit.setOld', { proxy: exitName(st), name: c.name })}</p>
+                {st.login ? <p className={SR_ONLY}>{t('exit.login')}</p> : null}
+                {st.kind === 'set' && st.host ? <QuietNote>{t('net.exit.notReported', { name: c.name })}</QuietNote> : null}
                 {!st.host || st.kind === 'unavailable' ? (
                   <p className={s.help} aria-hidden /* reason: the sentence above says it in full */>
                     {t(!st.host ? 'net.refused.unnamed' : 'net.refused', { name: c.name })}
@@ -238,12 +241,20 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
 
         </div>
       )}
+      <p className={n.more}>
+        <Link href={DOCS_EXIT} variant="nav" iconEnd="external">
+          {t('exit.docs')}
+        </Link>
+        <Link href={DOCS_VPN} variant="nav" iconEnd="external">
+          {t('exit.vpn.docs')}
+        </Link>
+      </p>
       <Drawer overlayId="computers-exit-ip" resizeKey="computers-exit-ip"
         isOpen={eligible && editing}
         onOpenChange={(o) => !o && close()}
         title={t('exit.form.title')}
         subtitle={t('exit.form.why', { name: c.name })}
-        size="md"
+        size="md" height="fit"
         dirty={fields}
         busy={set.busy || clear.busy}
         footer={
@@ -266,68 +277,75 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
         {/* A group, not a <form>: the footer's button is the one way to send, so one press is one send. */}
         <div className={s.stack} role="group" aria-label={t('exit.form.title')}>
           {stale ? <Band /* noDetails: the failed read shows its Details in the section */ tone="warn" size="table">{t('exit.reason.unread')}</Band> : null}
-          <RadioGroup<Choice>
+          <ChoiceCards<Choice>
             label={t('exit.pick.label')}
-            description={choice === 'off' ? t('exit.off.body', { name: c.name }) : choice === 'own' ? (lastLogin ? t('exit.clear.bodyLogin', { name: c.name }) : t('exit.clear.body', { name: c.name })) : lastLogin ? t('exit.form.replaceLogin') : undefined}
             isDisabled={set.busy || clear.busy || heldAny}
             value={choice}
             onChange={setChoice}
             options={[
-              { value: 'own', label: current || stale ? t('exit.pick.own', { name: c.name }) : `${t('exit.pick.own', { name: c.name })} (${t('net.exit.now')})`, description: t('exit.pick.own.desc', { name: c.name }), isDisabled: !current },
-              // Each choice's own fields sit under it while it is picked.
+              {
+                value: 'own',
+                icon: 'computer',
+                name: t('exit.pick.own', { name: c.name }),
+                flag: !current && !stale ? <Tag>{t('net.exit.now')}</Tag> : undefined,
+                line: t('exit.pick.own.desc', { name: c.name }),
+                isDisabled: !current,
+                detail: <QuietNote>{lastLogin ? t('exit.clear.bodyLogin', { name: c.name }) : t('exit.clear.body', { name: c.name })}</QuietNote>,
+              },
+              // Each choice's own fields and notes sit inside its card while it is picked.
               {
                 value: 'computer',
-                label: t('exit.pick.computer'),
-                description: t('exit.pick.computer.desc'),
-                reveal: others.length ? (
-                  <>
+                icon: 'server',
+                name: t('exit.pick.computer'),
+                line: t('exit.pick.computer.desc'),
+                detail: others.length ? (
+                  <Stack gap={2}>
+                    {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
                     {/* The kit's computer picker: each row shows its state, place (city · server) and flag. */}
                     <PickerField label={t('exit.computer.label')} description={t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
                       <ComputerPicker
                         label={t('exit.computer.label')}
-                        computers={others.map((x) => choiceOf({ ...x, server_label: serverLabel(x).name, city: x.server?.city, country: x.server?.country }))}
+                        computers={others.map((x) => choiceOf({ ...x, server_label: serverWordsOf(x, undefined), city: x.server?.city, country: x.server?.country }))}
                         value={viaPick}
                         onChange={setViaPick}
                       />
                     </PickerField>
-                    {/* The one warning of this choice sits under the picker it is about. */}
-                    <Band tone="warn" size="table" /* noDetails: a caution about the chosen exit, not a failed request */>
+                    <QuietNote>
                       {t('exit.form.permissions', { name: c.name })} {t('exit.form.refuse', { name: c.name })}
-                    </Band>
-                  </>
+                    </QuietNote>
+                  </Stack>
                 ) : (
-                  <Notice>{t('exit.computer.none', { name: c.name })}</Notice>
+                  <QuietNote>{t('exit.computer.none', { name: c.name })}</QuietNote>
                 ),
               },
               {
                 value: 'proxy',
-                label: t('exit.pick.proxy'),
-                description: t('exit.pick.proxy.desc'),
-                reveal: (
-                  <>
+                icon: 'globe',
+                name: t('exit.pick.proxy'),
+                line: t('exit.pick.proxy.desc'),
+                detail: (
+                  <Stack gap={3}>
+                    {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
                     <Select<Scheme>
                       label={t('exit.form.scheme')}
                       options={SCHEMES.map((v) => ({ value: v, label: t(`exit.form.scheme.${v}`) }))}
                       value={form.scheme}
                       onChange={(v) => setForm((f) => ({ ...f, scheme: v }))}
                     />
-                    {/* The warning is about the proxy typed here, so it rides the host field. */}
-                    <Band
-                      tone="warn" /* noDetails: a caution about the proxy typed here, not a failed request */
-                      attach={
-                        <TextField
-                          label={t('exit.form.host')}
-                          description={t('exit.form.host.help')}
-                          value={form.host}
-                          onChange={(v) => setForm((f) => ({ ...f, host: v }))}
-                          errorMessage={problem === 'host' ? t('exit.form.host.bad') : undefined}
-                          mono
-                          isRequired
-                        />
-                      }
-                    >
-                      {t('exit.form.permissions', { name: c.name })} {t('exit.form.refuse', { name: c.name })}
-                    </Band>
+                    <Stack gap={1}>
+                      <TextField
+                        label={t('exit.form.host')}
+                        description={t('exit.form.host.help')}
+                        value={form.host}
+                        onChange={(v) => setForm((f) => ({ ...f, host: v }))}
+                        errorMessage={problem === 'host' ? t('exit.form.host.bad') : undefined}
+                        mono
+                        isRequired
+                      />
+                      <QuietNote>
+                        {t('exit.form.permissions', { name: c.name })} {t('exit.form.refuse', { name: c.name })}
+                      </QuietNote>
+                    </Stack>
                     <TextField
                       label={t('exit.form.port')}
                       inputMode="numeric"
@@ -346,14 +364,17 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
                       errorMessage={problem === 'needsUser' ? t('exit.form.password.needsUser') : undefined}
                       resetKey={c.id}
                     />
-                  </>
+                  </Stack>
                 ),
               },
               ...(noInternet ? [{
                 value: 'off' as const,
-                label: noInternet.state === 'on' ? `${t('exit.pick.off')} (${t('net.exit.now')})` : t('exit.pick.off'),
-                description: noInternet.state === 'on' ? t('exit.pick.off.on', { name: c.name }) : t('exit.pick.off.desc', { name: c.name }),
+                icon: 'lock' as const,
+                name: t('exit.pick.off'),
+                flag: noInternet.state === 'on' ? <Tag>{t('net.exit.now')}</Tag> : undefined,
+                line: noInternet.state === 'on' ? t('exit.pick.off.on', { name: c.name }) : t('exit.pick.off.desc', { name: c.name }),
                 isDisabled: !canBlock,
+                detail: <QuietNote>{t('exit.off.body', { name: c.name })}</QuietNote>,
               }] : []),
             ]}
           />
@@ -434,7 +455,7 @@ function Diagram({ name, st, stopped = false, label = proxyLabel }: { name: stri
         <li className={`${n.box} ${n.exit} ${refused ? n.danger : ''}`}>
           <span className={n.caption}>{t('net.exit.label')}</span>
           {exit}
-          {known ? <> <span className={n.srOnly}>{t('net.exit.current')}</span></> : null}
+          {known ? <> <span className={SR_ONLY}>{t('net.exit.current')}</span></> : null}
         </li>
         {refused ? (
           <li className={n.broken} aria-hidden /* reason: the line under the diagram says requests are refused */>

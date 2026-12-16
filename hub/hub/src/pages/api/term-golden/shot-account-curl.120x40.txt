@@ -1,25 +1,32 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     [Use with your agent]
- Computers             │
- Files                 │   Endpoints   Overview
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ‹ API  Esc
- Vault                 │  GET /api/v1/auth/tokens
-                       │  List auth tokens
-On atlas ▾             │
- Programs              │  ── Authorisation ────────────────────────────────────────────────────────────────────────────
- Schedules             │  Sends your account token: set HOODY_TOKEN to a key from Keys and tokens.
- Scripts               │
- Logs                  │  ── How to call it ───────────────────────────────────────────────────────────────────────────
- Tunnels               │  (•) cURL  ( ) JavaScript  ( ) Python (requests)  ( ) CLI
- Notes                 │  cURL example                                                                       ⧉ Copy all
- AI                    │   curl -X GET 'https://api.hoody.com/api/v1/auth/tokens' \                             ⧉ copy
- VMs                   │     -H "Authorization: Bearer $HOODY_TOKEN"
+ ▐━┓ HOODY HUB            Connect agents and tools               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Connect agents and tools  Esc
+ Computers             │  GET /api/v1/auth/tokens
+ Files                 │  List auth tokens
+ Bots                  │
+ Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
+ Domains               │  (•) cURL  ( ) JavaScript  ( ) Python (requests)  ( ) CLI
+ Board                 │   cURL example                                                                         ⧉ copy
+ Demo                  │   curl -X GET 'https://api.hoody.com/api/v1/auth/tokens' \
+ Vault                 │     -H "Authorization: Bearer $HOODY_TOKEN"
                        │
-Account                │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Plans & Billing       │  Operation ID  api_listAuthTokens  ⧉ copy        Docs          https://docs.hoody.com/api/
- Referrals             │  Service       Account API                                     auth-tokens/
+On atlas ▾             │  ── About this endpoint ───────────────────────────────────────────────────── [Create a key] ─
+ Programs              │  Operation ID                                                       api_listAuthTokens  ⧉ copy
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  Service                                                                           Account API
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  Docs                                                  https://docs.hoody.com/api/auth-tokens/
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+ VMs                   │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call
+                       │                 needs.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
 ▌API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │  ── About this endpoint ────────�
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

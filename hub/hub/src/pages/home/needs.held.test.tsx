@@ -88,7 +88,7 @@ describe('needs you, held changes', () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName(strings['needs.held.action']);
     expect(links[0]).toHaveAttribute('href', line.href);
-    expect(links[0]).toHaveAttribute('data-variant', 'secondary');
+    expect(links[0]).toHaveAttribute('data-variant', 'ghost');
   });
 
   it("names another page's change and checks it there", () => {

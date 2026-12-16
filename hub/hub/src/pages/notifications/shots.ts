@@ -20,10 +20,10 @@ export default [
   // the fold of token notices opened on its newest one, and news from Hoody with its link.
   { name: 'feed', state: 'feed', waitForText: 'Computer failed', extra: ['390-dark'] },
   { name: 'feed-notice', state: 'feed', path: '?sel=5e0000000000000000000000', act: [{ waitFor: 'Computer failed' }] },
-  { name: 'feed-security', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'This row stands for' }] },
-  // "Show each one" pressed: beside the list the band says so and offers the way back; where the notice covers the
+  { name: 'feed-security', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'Newest of 3 alike' }] },
+  // "Show each one" pressed: beside the list the meta row says so and offers the way back; where the notice covers the
   // list it closes, and the three rows are what shows.
-  { name: 'feed-security-each', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'This row stands for' }, { click: 'Show each one' }] },
+  { name: 'feed-security-each', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'Newest of 3 alike' }, { click: 'Show each one' }] },
   { name: 'feed-news', state: 'feed', path: '?sel=5e0002000000000000000000', act: [{ waitFor: 'Hoody SDK and CLI 1.0.2' }] },
   { name: 'feed-archive', state: 'feed', path: '?box=archive', waitForText: 'Password changed' },
   // An empty archive beside unread notices: its way back to them. A notice for every account that the platform marked
@@ -31,6 +31,14 @@ export default [
   { name: 'archive-empty', state: 'no-archive', path: '?box=archive', waitForText: 'Back to unread' },
   { name: 'feed-incident', state: 'incident', path: '?sel=5e0200000000000000000000', act: [{ waitFor: 'Network incident in Frankfurt' }] },
   { name: 'archive', path: '?box=archive', waitForText: 'Payment received' },
+  // Hoody's campaign notices (state `campaign`; ids fixtures.ts CAMPAIGN): the list with its lead buttons; the notice
+  // with a picture (its dark variant in the dark theme), linked X and Telegram addresses and two buttons, also in
+  // Arabic; a picture with no dark variant; a picture that does not load (its words show).
+  { name: 'campaign', state: 'campaign', waitForText: 'Follow @Hoody_AI', extra: ['390-dark'] },
+  { name: 'campaign-detail', state: 'campaign', path: '?sel=5e0400000000000000000000', act: [{ waitFor: 'Join us on Telegram' }], extra: ['390-dark', '1350-dark'] },
+  { name: 'campaign-detail-ar', state: 'campaign', lang: 'ar', path: '?sel=5e0400000000000000000000', act: [{ waitFor: 'Join us on Telegram' }] },
+  { name: 'campaign-no-dark', state: 'campaign', path: '?sel=5e0401000000000000000000', act: [{ waitFor: 'Hoody on GitHub' }], extra: ['390-dark'] },
+  { name: 'campaign-picture-words', state: 'campaign', path: '?sel=5e0402000000000000000000', act: [{ waitFor: 'Picture: ' }] },
   {
     name: 'needs-a-look',
     path: '?look=1',
@@ -38,7 +46,7 @@ export default [
   },
   { name: 'empty', state: 'empty', waitForText: 'No notifications yet' },
   { name: 'caught-up', state: 'caught-up', waitForText: 'all caught up' },
-  { name: 'capped', state: 'capped', waitForText: 'Showing the newest' },
+  { name: 'capped', state: 'capped', waitForText: 'of 312 unread' },
   { name: 'loading', state: 'loading' },
   { name: 'error', state: 'error' },
   {
@@ -46,21 +54,21 @@ export default [
     state: 'ack-lost',
     path: '?sel=4e0000000000000000000000',
     // Text only the inspector shows: below 846 px of the page's own width the list behind it is hidden and holds the title too.
-    waitForText: 'Check again before trying it twice',
+    waitForText: 'Read · not confirmed',
   },
   {
     name: 'ack-error',
     state: 'ack-failed',
     path: '?sel=4e0000000000000000000000',
-    waitForText: 'as read.',
+    waitForText: 'Not marked read',
   },
   { name: 'notices', path: '/notices', waitForText: 'Outgoing spam reported' },
   {
     name: 'notice-detail',
     path: '/notices?sel=ab0000000000000000000000',
-    waitForText: 'Resolving this notice does not lift that suspension.',
+    waitForText: 'Resolving this notice does not lift it.',
   },
-  { name: 'notice-resolved', path: '/notices?sel=ab0002000000000000000000', waitForText: 'it takes no more replies' },
+  { name: 'notice-resolved', path: '/notices?sel=ab0002000000000000000000', waitForText: 'No more replies' },
   { name: 'notices-empty', path: '/notices', state: 'notices-empty', waitForText: 'No notices about your servers' },
   { name: 'notices-loading', path: '/notices', state: 'notices-loading' },
   { name: 'notices-error', path: '/notices', state: 'notices-error' },
@@ -68,8 +76,8 @@ export default [
     name: 'notice-reply-unknown',
     path: '/notices?sel=ab0001000000000000000000',
     state: 'notice-reply-unknown',
-    // The box is there first; the act sends, and the shot waits for the pending Outcome line its name promises.
-    waitForText: 'Send reply',
+    // The notice opens to the thread before filling and submitting the held reply.
+    waitForText: 'Port scanning reported',
     act: [{ fill: 'Your reply', text: 'Removed the script and rotated the keys.' }, { click: 'Send reply' }],
   },
   { name: 'learn', path: '/learn', waitForText: 'Hoody writes a notice' },

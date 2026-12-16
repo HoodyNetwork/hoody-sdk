@@ -104,5 +104,18 @@
   "fs.note": "Catatan untuk pemegang kunci",
   "fs.sum": "Link ini",
   "fs.sumKeys": "Kunci",
-  "fs.sumKeysValue": "3 dari 20"
+  "fs.sumKeysValue": "3 dari 20",
+  "al.title": "Chip alamat",
+  "al.desc": "Alamat email sebagai chip: banyak alamat dapat diketik atau ditempel sekaligus, dan bentuk setiap alamat diperiksa; pemanggil dapat menandai salah satunya dengan alasan.",
+  "al.to": "Kepada",
+  "al.toHelp": "Ketik atau tempel alamat, dipisahkan dengan koma, spasi, atau baris baru.",
+  "al.markReason": "Di luar domain contoh: ditandai oleh pemanggil, dengan alasan ini.",
+  "mf.title": "Bingkai email",
+  "mf.desc": "Tampilan berformat sebuah email di atas kertas putih dalam bingkai terkunci, dengan baris status dan Buka di tab baru; setiap pemuatan dan setiap tab baru mendapat tautan baru.",
+  "mf.frameTitle": "Email contoh",
+  "mf.text": "Halo Ada, ini bagian teks biasa dari email contoh.",
+  "am.title": "Model Hoody AI",
+  "am.desc": "Model dari katalog Hoody AI untuk fitur yang dibayar dengan kredit AI: tanpa komputer, tanpa langkah penyiapan, dan tidak ada yang terpilih sampai orangnya memilih.",
+  "am.label": "Model",
+  "am.help": "Dipakai untuk filter AI, dibayar dari kredit AI Anda."
 }

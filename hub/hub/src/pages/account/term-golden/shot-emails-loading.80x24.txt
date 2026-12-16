@@ -13,9 +13,9 @@
  email names no ticket and
  shows none of its text.
 
- Product updates                 [■ on ]                                      ▄
+ Product updates                 [■ on ]
  Email me about new features                                                  █
- and announcements from Hoody.                                                ▀
+ and announcements from Hoody.                                                █
  Sign-in, security and service
  emails always arrive, whatever
  you choose here.

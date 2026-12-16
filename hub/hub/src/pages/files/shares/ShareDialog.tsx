@@ -4,13 +4,14 @@
 // again, which only reads. Share folder first reads, fresh and whole, what the computer already shares: a folder
 // already shared with that computer is not sent, an unreadable list sends nothing, and the shares of that folder to
 // that computer go with the send (`before`), so its read-back is proved only by a share that was not there. The
-// section's write gate (`wait`) is checked on the button and again right before the send. The server stays the judge of the path; the Hub only says early what it would refuse
-// (pathProblem.ts): under the folder field, and as the reason on Share folder while it cannot be sent. The folder field
-// is the kit's path field over the source computer's own folders (folderReads.ts), rooted at its top folder. Read and
-// write is offered with its warning: the other computer can change and delete the files.
+// section's write gate (`wait`) is checked on the button and again right before the send. The server stays the judge of
+// the path; the Hub only says early what it would refuse (pathProblem.ts): under the folder field, and as the reason on
+// Share folder while it cannot be sent. The folder field is the kit's path field over the source computer's own folders
+// (folderReads.ts), rooted at its top folder. Read and write is offered through ChoiceCards with its warning inside the
+// selected card: the other computer can change and delete the files.
 import { refusal, type useRunner } from '@core';
-import { Band, Button, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, SegmentedControl, SettingGroup, SettingRow, useComputerChoice, useStrings, type ComputerChoice } from '@kit';
-import { useEffect, useRef, useState } from 'react';
+import { Band, Button, ChoiceCards, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, RowNote, SettingGroup, SettingRow, SubSection, useComputerChoice, useStrings, type ChoiceCard, type ComputerChoice } from '@kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useKnownMounts, type FilesComputer } from '../data';
 import { beforeOf, refusalOf, type CreateVars } from './changes';
 import { useFolderReads } from './folderReads';
@@ -42,6 +43,7 @@ export interface ShareDialogProps {
   onShared: () => void;
 }
 
+/** Drawer for sharing a folder from one computer with another of the person's computers. */
 export function ShareDialog({ isOpen, onClose, source, path: given0, computers, given, readGiven, create, wait, own, onShared }: ShareDialogProps) {
   const t = useStrings(strings);
   // The field's value: the path below the top folder, without its leading "/".
@@ -67,13 +69,16 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
     setUnread(null);
   }, [isOpen, given0]);
 
-  const others = computers.filter((c) => c.id !== source.id);
+  const others = useMemo(() => computers.filter((c) => c.id !== source.id), [computers, source.id]);
   // The kit's one mapping of a computer to a picker row (its state in words, its place). A stopped computer can be
   // chosen: the folder appears on it when it starts. Built in a loop, not a map: the rows hold computer names and the
   // kit's own state words, no text of this page, and the anatomy check cannot read a mapped list of picker rows.
   const choice = useComputerChoice();
-  const choices: ComputerChoice[] = [];
-  for (const c of computers) if (c.id !== source.id) choices.push(choice(c));
+  const choices = useMemo(() => {
+    const out: ComputerChoice[] = [];
+    for (const c of computers) if (c.id !== source.id) out.push(choice(c));
+    return out;
+  }, [computers, source.id, choice]);
   const to = others.find((c) => c.id === target);
   const typed = path.trim();
   const clean = sharePathOf(typed);
@@ -113,16 +118,22 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
   };
   const check = async () => { if (await create.check()) { onShared(); return true; } return false; };
 
-  const access = (
-    <SegmentedControl<ShareMode>
-      label={t('new.access')}
-      value={mode}
-      onChange={(m) => { setTouched(true); setMode(m); }}
-      // Held still while the read before the send is out: the access sent is the one captured at the press.
-      isDisabled={working}
-      items={[{ id: 'readonly', label: t('access.readonly') }, { id: 'readwrite', label: t('access.readwrite') }]}
-    />
-  );
+  const accessOptions = useMemo((): readonly ChoiceCard<ShareMode>[] => [
+    {
+      value: 'readonly',
+      name: t('access.readonly'),
+      line: t('new.readHelp'),
+    },
+    {
+      value: 'readwrite',
+      name: t('access.readwrite'),
+      detail: (
+        <RowNote>
+          {to ? t('new.rwWarn', { to: to.name, from: source.name }) : t('new.rwWarnNoTarget', { from: source.name })}
+        </RowNote>
+      ),
+    },
+  ], [t, to, source.name]);
 
   return (
     <Drawer
@@ -132,7 +143,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
       onOpenChange={(o) => { if (!o && !working) onClose(); }}
       title={t('new.title')}
       subtitle={t('new.subtitle', { name: source.name })}
-      size="sm" height="fit"
+      size="md"
       dirty={touched && !held && !working}
       busy={working}
       outcome={held || !create.outcome ? undefined : (
@@ -147,7 +158,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
       )}
       primary={held ? undefined : reason !== null
         ? <ReasonButton variant="primary" reason={reason}>{t('new.go')}</ReasonButton>
-        : <Button variant="primary" busy={working} onPress={() => void send()}>{working ? t('new.busy') : t('new.go')}</Button>}
+        : <Button variant="primary" icon="link" busy={working} onPress={() => void send()}>{working ? t('new.busy') : t('new.go')}</Button>}
     >
       {held ? (
         <HeldBand
@@ -182,14 +193,17 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
             <SettingRow label={t('new.with')} help={exists && to ? t('why.exists', { to: to.name }) : t('new.at')}>
               <ComputerPicker label={t('new.with')} placeholder={t('new.withPick')} computers={choices} value={target} onChange={(id) => { setTouched(true); setTarget(id); }} isDisabled={working} />
             </SettingRow>
-            <SettingRow label={t('new.access')}>
-              {/* The band stays mounted and says its sentence only for read and write, so the choice never remounts (and
-                  keeps the focus) when it is made. */}
-              <Band tone="warn" attach={access} /* noDetails: a warning about what read and write allows, not a rejection */>
-                {mode !== 'readwrite' ? null : to ? t('new.rwWarn', { to: to.name, from: source.name }) : t('new.rwWarnNoTarget', { from: source.name })}
-              </Band>
-            </SettingRow>
           </SettingGroup>
+          <SubSection title={t('new.access')}>
+            {/* Held still while the read before the send is out: the access sent is the one captured at the press. */}
+            <ChoiceCards<ShareMode>
+              label={t('new.access')}
+              value={mode}
+              onChange={(m) => { setTouched(true); setMode(m); }}
+              isDisabled={working}
+              options={accessOptions}
+            />
+          </SubSection>
         </>
       )}
     </Drawer>

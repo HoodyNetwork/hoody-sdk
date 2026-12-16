@@ -6,7 +6,7 @@
   "field.linkHint": "Der Computer lädt die Datei über den Link selbst herunter. Du kannst diese Seite schließen. Der Download läuft weiter. Ein Download darf bis zu 100 GiB groß sein und bis zu 12 Stunden dauern. Der Computer speichert den Link im Download-Verlauf und in den Logs.",
   "field.name": "Speichern als",
   "field.nameHint": "Ist der Name schon vergeben, behält der Computer beide Dateien und fügt dem neuen Namen eine Nummer hinzu.",
-  "send": "Download",
+  "send": "Herunterladen",
   "bad.scheme": "Füge einen Link ein, der mit http:// oder https:// beginnt.",
   "bad.computer": "Das Kopieren von einem deiner Computer ist hier noch nicht möglich. Füge einen Link von einer anderen Website ein.",
   "bad.unknown": "Dieser Link lässt sich gerade nicht prüfen.",

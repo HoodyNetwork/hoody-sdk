@@ -13,20 +13,42 @@ import { access, bucket, serverLabel } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Realm } from '../types';
 import s from './parts.module.css';
+import { useServerName } from './useServerName';
 
-/** Server name with its flag and place: `🇸🇬 n12 · Singapore`. */
-export function ServerLabel({ computer, place = true }: { computer: Computer; place?: boolean }) {
-  const sv = serverLabel(computer);
-  if (!sv.name) return null;
+/** The computer's server: `name` (its own name, which the caller resolves: serverShown, useServerName), else the row's
+ *  server name; its flag and, with `place`, its city. With `cityOnly`, prefers the city and keeps the node code for
+ *  a tooltip when present. Display only: it reads nothing. */
+export function ServerLabel({ computer, place = true, cityOnly = false, name }: { computer: Computer; place?: boolean; cityOnly?: boolean; name?: string }) {
+  const sv = { ...serverLabel(computer), ...(name !== undefined ? { name } : {}) };
+  const city = sv.place ? sv.place.split(',')[0]?.trim() : '';
+  if (cityOnly && city) {
+    const label = (
+      <span className={s.serverLabel}>
+        <Flag cc={sv.cc}>
+          <span>{city}</span>
+        </Flag>
+      </span>
+    );
+    return sv.name ? <Tooltip content={sv.name}>{label}</Tooltip> : label;
+  }
+  // No name known (a paid plan's server before its own name is read): its place alone, when shown and known.
+  if (!sv.name && !(place && sv.place)) return null;
   return (
     <span className={s.serverLabel}>
-      <Flag cc={sv.cc} />
-      <span>
-        {sv.name}
-        {place && sv.place ? <span className={s.faint}> · {sv.place}</span> : null}
-      </span>
+      <Flag cc={sv.cc}>
+        <span>
+          {sv.name}
+          {place && sv.place ? <span className={s.faint}>{sv.name ? ` · ${sv.place}` : sv.place}</span> : null}
+        </span>
+      </Flag>
     </span>
   );
+}
+
+/** ServerLabel for one computer shown alone (the widget): it resolves the server's own name itself (useServerName). A
+ *  list resolves the names once for all its rows and passes `name`. */
+export function OwnServerLabel({ computer, place = true, cityOnly = false }: { computer: Computer; place?: boolean; cityOnly?: boolean }) {
+  return <ServerLabel computer={computer} place={place} cityOnly={cityOnly} name={useServerName(computer)} />;
 }
 
 /** A realm's dot and name as one press (RealmChips with `open`, RealmsLine with Manage): it opens the computer's Realms
@@ -44,7 +66,8 @@ export function RealmButton({ color, label, mono, aria, onPress }: { color: stri
 
 /** `open` (a computer's head, when the session may change its realms): each realm is a button that opens that
  *  computer's Realms drawer, the one its menu's Realms item opens. Without it the realms are plain labels. */
-export function RealmChips({ ids, realms, max = 2, open }: { ids: readonly string[]; realms: readonly Realm[] | undefined; max?: number; open?: { name: string; onPress: () => void } }) {
+/** `plain` (a rail row's quiet line 2): each realm as its dot and name, no box, as RealmButton draws it. */
+export function RealmChips({ ids, realms, max = 2, open, plain }: { ids: readonly string[]; realms: readonly Realm[] | undefined; max?: number; open?: { name: string; onPress: () => void }; plain?: boolean }) {
   const t = useStrings(strings);
   if (!ids.length) return <span className={s.faint}>{t('realm.none')}</span>;
   const shown = ids.slice(0, max);
@@ -54,32 +77,49 @@ export function RealmChips({ ids, realms, max = 2, open }: { ids: readonly strin
         const r = realms?.find((x) => x.id === id);
         const label = r?.name ?? t('realm.unnamed');
         if (open) return <RealmButton key={id} color={r?.color} label={label} aria={t('realm.open', { realm: label, name: open.name })} onPress={open.onPress} />;
+        if (plain) {
+          return (
+            <span key={id} className={s.realmItem}>
+              <RealmDot color={r?.color} />
+              <span className={s.realmItemName}>{label}</span>
+            </span>
+          );
+        }
         return (
           <Tag key={id} className={s.realmTag}>
             <RealmDot color={r?.color} />
-            <span className={s.realmName} title={r?.name ?? t('realm.unnamed')}>{r?.name ?? t('realm.unnamed')}</span>
+            <span className={s.realmName}>{label}</span>
           </Tag>
         );
       })}
-      {ids.length > shown.length ? <MoreRealms names={ids.slice(max).map((id) => realms?.find((x) => x.id === id)?.name ?? t('realm.unnamed'))} /> : null}
+      {ids.length > shown.length ? <MoreRealms names={ids.slice(max).map((id) => realms?.find((x) => x.id === id)?.name ?? t('realm.unnamed'))} all={ids.map((id) => ({ id, realm: realms?.find((x) => x.id === id) }))} /> : null}
     </span>
   );
 }
 
-/** The "+N" after the realm chips names the other realms ("2 more realms: Acme client, Lab"): in the kit tooltip on
- *  hover or keyboard focus, and in a popover on a press (tap, click, Enter), as kit/data/IpInfo does. Its accessible
- *  name starts with the shown "+2" and says the same words ("+2 more realms: Acme client, Lab"). */
-function MoreRealms({ names }: { names: readonly string[] }) {
+/** The "+N" after the first realms (a row's chips, a card's first realm) names the other realms ("2 more realms: Acme
+ *  client, Lab"): in the kit tooltip on hover or keyboard focus, and in a popover on a press (tap, click, Enter), as
+ *  kit/data/IpInfo does, which lists every realm of the computer with its colour. Its accessible name starts with the
+ *  shown "+2" and says the same words ("+2 more realms: Acme client, Lab"). One control for the list and the card. */
+export function MoreRealms({ names, all, className }: { names: readonly string[]; all: readonly { id: string; realm: Realm | undefined }[]; className?: string }) {
   const t = useStrings(strings);
   const vars = { count: names.length, names: names.join(', ') };
   const words = t('realm.moreTip', vars);
   return (
     <Tooltip content={words}>
-      <Popover label={words} placement="bottom start" width="sm" trigger={<TextButton aria-label={t('realm.moreName', vars)}>{t('realm.moreShort', { count: names.length })}</TextButton>}>
+      <Popover label={words} placement="bottom start" width="sm" trigger={<TextButton className={className} aria-label={t('realm.moreName', vars)}>{t('realm.moreShort', { count: names.length })}</TextButton>}>
         {/* React passes the popover's clicks up to the row it was opened from; data-row-actions is the kit row's own
             "not a row click" mark, so pressing the text never opens the computer. */}
         <div className={s.popBody} data-row-actions="">
-          <p>{words}</p>
+          <p className={s.popTitle}>{words}</p>
+          <ul className={s.popRealms}>
+            {all.map(({ id, realm }) => (
+              <li key={id}>
+                <RealmDot color={realm?.color} />
+                {realm?.name ?? t('realm.unnamed')}
+              </li>
+            ))}
+          </ul>
         </div>
       </Popover>
     </Tooltip>
@@ -106,11 +146,11 @@ export function ComputerDot({ computer }: { computer: Pick<Computer, 'color'> })
   return <ComputerMark color={computer.color} />;
 }
 
-export function StatePill({ status }: { status: string | undefined }) {
+export function StatePill({ status, columnLabels, plain }: { status: string | undefined; columnLabels?: readonly string[]; plain?: boolean }) {
   const t = useStrings(strings);
   const b = bucket(status);
   return (
-    <StatusPill tone={STATE_TONE[b] ?? 'neutral'} dot>
+    <StatusPill columnLabels={columnLabels} tone={STATE_TONE[b] ?? 'neutral'} dot live={b === 'running'} plain={plain}>
       {t(`state.${b}`)}
     </StatusPill>
   );

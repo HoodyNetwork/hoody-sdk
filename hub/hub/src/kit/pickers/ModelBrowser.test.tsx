@@ -32,6 +32,24 @@ const option = (name: RegExp | string) => screen.getByRole('option', { name });
 const rows = () => document.querySelectorAll('[data-mc-row]').length;
 
 describe('Ready view', () => {
+  it('keeps search within reach when the helper has just one ready model', async () => {
+    render(<Host purpose="explain" rules={providers.rulesFor('explain')} />);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /search models/i }));
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('keeps a focused search field when a refresh leaves five or fewer ready models', () => {
+    const props = { purpose: 'explain' as const, rules: providers.rulesFor('explain') };
+    const { rerender } = render(<Host {...props} evidence={evidence7k('manyReady')} />);
+    const search = screen.getByRole('searchbox');
+    act(() => search.focus());
+    rerender(<Host {...props} evidence={evidence7k('freeOnly')} />);
+    expect(screen.getByRole('searchbox')).toBe(search);
+    expect(search).toHaveFocus();
+  });
+
   it("one Hoody AI group with Hoody Free (Recommended) and the More models card; nothing to scroll", () => {
     render(<Host />);
     expect(screen.getByRole('heading', { level: 3, name: 'Ready to use' })).toBeInTheDocument();
@@ -254,13 +272,17 @@ describe('views and focus', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Anthropic' })).toBeInTheDocument();
   });
 
-  it('while the setup step stands in for the body, the search field points at no list or count line', () => {
+  it('setup replaces search and restores its valid list and count references on return', () => {
     const { rerender } = render(<Host />);
     const field = () => screen.getByRole('searchbox');
     const ids = () => [field().getAttribute('aria-controls'), field().getAttribute('aria-describedby')];
     expect(ids().every((id) => id === null || document.getElementById(id) !== null)).toBe(true);
+    const heading = screen.getByRole('heading', { level: 3 });
     rerender(<Host setup={<p>step</p>} />);
-    expect(ids()).toEqual([null, null]);
+    expect(screen.getByRole('heading', { level: 3 })).toBe(heading);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    rerender(<Host />);
+    expect(ids().every((id) => id === null || document.getElementById(id) !== null)).toBe(true);
   });
 
   it('openProvider opens that drill-in once per token, focus on its heading; Back returns to where it was', async () => {
@@ -610,13 +632,16 @@ describe('a focused directory row that leaves', () => {
   it("a card's Set up opens the setup step in place of the rows: focus waits on the view heading, not the body", async () => {
     function WithSetup() {
       const [open, setOpen] = useState(false);
-      return <Host onSetup={() => setOpen(true)} setup={open ? <p>step</p> : undefined} />;
+      const step = open ? <button type="button" onClick={() => setOpen(false)}>Back to models</button> : undefined;
+      return <Host onSetup={() => setOpen(true)} setup={step} />;
     }
     render(<WithSetup />);
     await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
     await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
-    expect(screen.getByText('step')).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Set up a provider' }));
+    const back = screen.getByRole('button', { name: 'Back to models' });
+    expect(screen.getByRole('heading', { level: 3, name: 'Set up a provider' })).toHaveFocus();
+    await userEvent.click(back);
+    expect(screen.getByRole('button', { name: 'Set up OpenAI' })).toHaveFocus();
   });
 
   it('rows before the focused one change first: focus still goes to the row that followed it', async () => {

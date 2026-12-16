@@ -14,12 +14,13 @@ export function readIpFrom(q: { refetch: () => Promise<{ isError: boolean; data?
 
 /** What an "Add my IP" answer does to the list `cur`: the note to show (an ipf.* string key) and whether the address is
  *  shown. An answer that is neither IPv6 nor one plain IPv4 address is no address: nothing is shown or added. */
-export function myIpOutcome(me: IpDetails | null, cur: string): { note: 'failed' | 'v6' | 'private' | 'have' | 'added'; show: boolean } {
+export function myIpOutcome(me: IpDetails | null, cur: string): { note: 'failed' | 'useV4' | 'private' | 'have' | 'added'; show: boolean } {
   const ip = me?.ip;
   if (!me || !ip) return { note: 'failed', show: false };
   if (me.version !== 6 && (ipv4Problem(ip) !== null || ip.includes('/'))) return { note: 'failed', show: false };
-  // The list takes IPv4 only: an IPv6 address is shown, never added (the field would refuse it).
-  if (me.version === 6) return { note: 'v6', show: true };
+  // The list takes IPv4 only and the Hub offers no IPv6: an IPv6 answer only asks for an IPv4 address. It is neither
+  // shown nor added (the field would refuse it).
+  if (me.version === 6) return { note: 'useV4', show: false };
   if (privateV4(ip)) return { note: 'private', show: true };
   if (appendIp(cur, ip) === cur) return { note: 'have', show: true };
   return { note: 'added', show: true };

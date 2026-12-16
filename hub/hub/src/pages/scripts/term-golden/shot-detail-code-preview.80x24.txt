@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- S┌──────────────────────────────────────────────────────────────────────────┐
- ‹│ Version from Oct 22, 2026, 9:12 AM                                 Esc × │
- W│ ──────────────────────────────────────────────────────────────────────── │]
- /│ This is what restoring it would change in the code. Nothing is restored█ │
-  │ until you press Restore this version.                                  █ │
-  │                                                                        █ │
- ─│                                                                 ⧉ copy █ │─
-  │  + // An earlier take                                                  █ │
-  │                                                                        █ │
-  │                                                                        █ │
-  │                                                                        █ │
-  │                                                                        █ │▄
-  │                                                                        █ │█
-  │                                                                        █ │█
- E│                                                                        █ │█
-  │                                                                        █ │█
- ─│                                                                          │█
- E│                                                                          │▀
- n│                                                                          │
- O│                                                                          │
- ─│                                          [Close]   Restore this version  │─
- [└──────────────────────────────────────────────────────────────────────────┘
+ ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹┌──────────────────────────────────────────────────────────────────────────┐
+ W│ Version from Oct 22, 2026, 9:12 AM                                 Esc × │]
+ /│ ──────────────────────────────────────────────────────────────────────── │
+  │ This is what restoring it would change in the code. Nothing is restored  │
+  │ until you press Restore this version.                                    │
+ ─│                                                                          │─
+  │ ┌──────────────────────────────────────────────────────────────────────┐ │
+  │ │                                                                      │ │
+  │ │         Script code                                                  │ │
+  │ │         +1 −0 lines                                                  │ │
+  │ │                                                                      │ │▄
+  │ └──────────────────────────────────────────────────────────────────────┘ │█
+  │                                                                          │█
+ E│                                                                  ⧉ copy  │█
+  │  + // An earlier take                                                    │█
+  │                                                                          │█
+ V│                                          [Close]   Restore this version  │█
+ E└──────────────────────────────────────────────────────────────────────────┘▀
+ save.
+ 20 days ago                                                         [Preview]
+ ──────────────────────────────────────────────────────────────────────────────
+                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,9 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "{{address}}を削除",
+  "invalidChip": "有効なメールアドレスではありません",
+  "markedChip": "要確認：理由は入力欄の下に表示されています",
+  "invalid_other": "{{count}}件のアドレスは有効なメールアドレスではありません。削除して、もう一度入力してください。",
+  "left_other": "{{count}}件のアドレスは追加されませんでした。入力できるのは合計{{max}}件までです。",
+  "full": "入力できるアドレスは合計{{max}}件までです。"
+}

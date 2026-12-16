@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
-                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Default model ────────────────────────────────────────────────────────────────────────█
- Programs              │  The model your AI helper and your Bots use unless told otherwise.                        █
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │                                                                                           █
- Logs                  │  AI helper and tasks             Hoody Free  Included                             [Change]█
- Tunnels               │  The model for chat and                                                                   █
- Notes                 │  everyday work on this
-▌AI                    │  computer.
- VMs                   │
-                       │  Bots                            Hoody Free  Included                             [Change]
-Account                │  Bots follow the default.
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
- Notifications      26 │  The AI providers this computer can use, and how each one connects.
- Account               │  / Search                                                         30 accounts  [↻ Refresh]
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
+                       │  The model your AI helper and your Bots use unless told otherwise.                        █
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │                                                                                           █
+ Schedules             │  AI helper and tasks             Hoody Free  Included                             [Change]█
+ Scripts               │  The model for chat and                                                                   █
+ Logs                  │  everyday work on this                                                                    █
+ Tunnels               │  computer.
+ Notes                 │
+▌AI                    │  Bots                            Hoody Free  Included                             [Change]
+ VMs                   │  Bots follow the default.
                        │
- + Rent servers        │    Provider         How it connects                Status           Used by
- Guide                 │    H Hoody AI       Included with Hoody            ● Ready          14 Bots
- Support               │    A AI21 Labs      Your key                       ● Ready          0 Bots               ⋯
-                       │    A Alibaba Qwen   Your key                       ● Ready          0 Bots               ⋯
-                       │    A Anthropic      Your key                       ● Ready          0 Bots               ⋯
-                       │    B Baidu Ernie    Your key                       ● Ready          1 Bot                ⋯
-                       │    C Cerebras       Your key                       ● Ready          2 Bots               ⋯
-                       │    C Cohere         Your key                       ● Ready          2 Bots               ⋯
-                       │    D DeepSeek       Your key                       ● Ready          2 Bots               ⋯
-                       │    F Fireworks      Your key                       ● Ready          0 Bots               ⋯
-                       │    G Google Gemini  Your key                       ● Ready          0 Bots               ⋯
-                       │    G Groq           Your key                       ● Ready          2 Bots               ⋯
+                       │
+                       │
+                       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
+                       │  The AI providers this computer can use, and how each one connects.
+                       │  / Search                                                         30 accounts  [↻ Refresh]
+Account                │
+ Plans & Billing       │    Provider                 How it connects         Status               Used by
+ Referrals             │    H Hoody AI               Included with Hoody     ● Ready              14 Bots
+ Keys and tokens       │    A AI21 Labs              Your key                ● Ready              0 Bots          ⋯
+ API                   │    A Alibaba Qwen           Your key                ● Ready              0 Bots          ⋯
+ Notifications      26 │    A Anthropic              Your key                ● Ready              0 Bots          ⋯
+ Account               │    B Baidu Ernie            Your key                ● Ready              1 Bot           ⋯
+                       │    C Cerebras               Your key                ● Ready              2 Bots          ⋯
+ + Rent servers        │
+ Guide                 │  Showing 6 of 30  Show more
+ Support             2 │
+                       │
+hub.example.test       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -27,6 +27,7 @@ export interface SetupSheetProps {
   onOn: () => void;
 }
 
+/** Two-step drawer to enable two-step sign-in and reveal its setup key and backup codes once. */
 export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
   const t = useStrings(strings);
   const start = useStartSetup();
@@ -219,7 +220,8 @@ export function SetupSheet({ open, onClose, onOn }: SetupSheetProps) {
       }}
       title={t('2fa.setupTitle')}
       subtitle={noPassword ? undefined : t(secrets ? '2fa.step2of2' : '2fa.step1of2')}
-      size="md"
+      size={secrets ? 'md' : 'sm'}
+      height={secrets ? 'full' : 'fit'}
       dirty={!locked && !noPassword && Boolean(held || password || code)}
       busy={start.running || verify.running}
       // Locked: Close and Check again only (the drawer's own Cancel and primary are gone with the form's send).

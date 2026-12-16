@@ -14,6 +14,7 @@ import { REALM_A, managedShare, sharedServer } from "./fixtures";
 import { ledgerFor, resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { itemOff } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
 
@@ -56,52 +57,63 @@ describe("Shared tab: a Check again that is out turns the Dismiss of the same ch
     sharedServer.beforeList = null;
   });
 
-  it("a row's pause that may have gone through: its Check again is busy and its Dismiss is off until the read answers", async () => {
+  it("a row's pause that may have gone through: while Check again is reading, Check again and Stop tracking are off in the row menu until the read answers", async () => {
     sharedServer.reset([robin()]);
     sharedServer.setEnabled = "lost";
     await openShared();
-    await userEvent.click(within(await rowOf()).getByRole("button", { name: /^More for the / }));
-    await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
-    const check = await within(await rowOf()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
-    const dismiss = async () => within(await rowOf()).getByRole("button", { name: strings["dismiss.act"] });
-    expect(await dismiss()).toBeEnabled();
+    const openMenu = async () => {
+      await userEvent.click(within(await rowOf()).getByRole("button", { name: /^More for the / }));
+      return screen.findByRole("menu");
+    };
+    await userEvent.click(within(await openMenu()).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
+    await within(await rowOf()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    let menu = await openMenu();
+    expect(itemOff(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }))).toBe(false);
     gate = holdNextList();
-    await userEvent.click(check);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }));
     await waitFor(() => expect(gate?.out()).toBe(true));
-    await waitFor(async () =>
-      expect(within(await rowOf()).getByRole("button", { name: strings["state.checkAgain"] })).toHaveAttribute("data-pending"),
-    );
-    expect(await dismiss()).toBeDisabled();
+    menu = await openMenu();
+    expect(itemOff(within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }))).toBe(true);
+    expect(itemOff(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }))).toBe(true);
+    await userEvent.keyboard("{Escape}");
     gate.release();
-    // The share is still live: the read proved nothing, and the row keeps both ways out.
-    await waitFor(async () => expect(await dismiss()).toBeEnabled(), { timeout: 8000 });
-    expect(within(await rowOf()).getByRole("button", { name: strings["state.checkAgain"] })).not.toHaveAttribute("data-pending");
+    // The share is still live: the read proved nothing, and the row menu keeps both ways out enabled again.
+    await waitFor(
+      async () => {
+        const m = await openMenu();
+        const off = itemOff(within(m).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
+        await userEvent.keyboard("{Escape}");
+        expect(off).toBe(false);
+      },
+      { timeout: 8000 },
+    );
     expect(sharedServer.sent.filter((x) => x.kind === "setEnabled")).toHaveLength(1);
   }, 40000);
 
-  it("a Dismiss confirmed while the row's Check is out frees nothing", async () => {
+  it("while the row's Check is out, Stop tracking stays disabled and sends nothing", async () => {
     sharedServer.reset([robin()]);
     sharedServer.setEnabled = "lost";
     await openShared();
-    await userEvent.click(within(await rowOf()).getByRole("button", { name: /^More for the / }));
-    await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
-    const check = await within(await rowOf()).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
-    // The warning is opened first, then the Check starts under it (a key press reaches the row's button).
-    await userEvent.click(within(await rowOf()).getByRole("button", { name: strings["dismiss.act"] }));
-    const ask = await screen.findByRole("alertdialog");
+    const openMenu = async () => {
+      await userEvent.click(within(await rowOf()).getByRole("button", { name: /^More for the / }));
+      return screen.findByRole("menu");
+    };
+    await userEvent.click(within(await openMenu()).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
+    await within(await rowOf()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     gate = holdNextList();
-    act(() => check.click());
+    await userEvent.click(within(await openMenu()).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }));
     await waitFor(() => expect(gate?.out()).toBe(true));
-    await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    const menu = await openMenu();
+    const dismissItem = within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) });
+    expect(itemOff(dismissItem)).toBe(true);
+    await userEvent.click(dismissItem);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await userEvent.keyboard("{Escape}");
     gate.release();
-    // Still unconfirmed: the row keeps Check again (the Dismiss was refused; the read proved nothing).
-    await waitFor(async () =>
-      expect(within(await rowOf()).getByRole("button", { name: strings["dismiss.act"] })).toBeEnabled(),
-      { timeout: 8000 },
-    );
-    expect(within(await rowOf()).getByRole("button", { name: strings["state.checkAgain"] })).toBeInTheDocument();
-    expect(within(await rowOf()).queryByRole("button", { name: /^More for the / })).toBeNull();
+    // Still unconfirmed: the row keeps Check again (the read proved nothing).
+    await within(await rowOf()).findByText(strings["said.notYet"], {}, { timeout: 8000 });
+    const after = await openMenu();
+    expect(within(after).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) })).toBeInTheDocument();
   }, 40000);
 
   it("the banner over unresolved shares: while its Check is out, its Dismiss is off", async () => {

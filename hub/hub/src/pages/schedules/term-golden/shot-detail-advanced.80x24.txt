@@ -1,10 +1,5 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- 15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
+ ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
-     Oct 21 02:00            ✓ Worked                            1 min 35 s
-     Oct 20 02:00            ✓ Worked                            1 min 38 s
      Oct 19 02:00            ✓ Worked                            1 min 36 s
    ▸ Oct 18 02:00            ✗ Failed · exit 1                   1 min 39 s
      Oct 17 02:00            ✓ Worked                            1 min 37 s
@@ -13,12 +8,17 @@
      Oct 14 02:00            ✓ Worked                            1 min 35 s
  [Show more]
 
- Advanced                                                                     █
- The saved command, with the secrets we recognise hidden.                     █
- Cron expression  0 2 * * *                                                   █
+
+ Advanced
+ The saved command, with the secrets we recognise hidden.
+ Cron expression                                              0 2 * * * ⧉ copy
+                                                            Every day at 02:00█
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                        ⧉ copy █
   restic backup /home --password-file /root/.pw --token=••••                  █
- ! We hide the secrets we recognise, but some may still show. Anyone who can  █
-   see this screen can see the command.                                       █
+ We hide the secrets we recognise, but some may still show. Anyone who can see█
+ this screen can see the command.                                             █
  ⧉ Copy ⧉ Copy exactly [Hide]                                                 █
+ ──────────────────────────────────────────────────────────────────────────────
+                                                              [Edit]  [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

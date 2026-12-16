@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  ( ) From  (•) To
  Board                 │
- Demo                  │  ( ) From  (•) To
- Vault                 │
-                       │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
-On atlas ▾             │                ┌─ To: computer ───────────────────────────────────────────────────────────────┐
- Programs              │  / Search      │ ┃ /  Find a computer                                                         │
- Schedules             │                │  (•) ● SG atlas                                  Singapore · n12  █ Personal │
- Scripts               │    [ ] Name    │  ( ) ○ SG cedar Stopped                          Singapore · n12  █ Personal │
- Logs                  │    [ ] bin     │  ( ) ○ US fjord Paused                           Ashburn · ash-3  █ Personal │
- Tunnels               │    [ ] copy Can└──────────────────────────────────────────────────────────────────────────────┘
- Notes                 │    [ ] etc                                          Oct 21, 2025, 6:13 AM    Folder          ⋯
- AI                    │    [ ] home                                         Oct 20, 2025, 6:13 AM    Folder          ⋯
- VMs                   │    [ ] root                                         Oct 19, 2025, 6:13 AM    Folder          ⋯
-                       │    [ ] srv                                          Oct 18, 2025, 6:13 AM    Folder          ⋯
-Account                │    [ ] tmp                                          Oct 17, 2025, 6:13 AM    Folder          ⋯
- Plans & Billing       │    [ ] usr                                          Oct 16, 2025, 6:13 AM    Folder          ⋯
- Referrals             │    [ ] var                                          Oct 15, 2025, 6:13 AM    Folder          ⋯
- Keys and tokens       │
- API                   │
- Notifications      26 │  Questions
- Account               │  ▸ How do I open a computer's files on my own device?
-                       │  ▸ How do I mount the files on Linux without a desktop?
- + Rent servers        │  ▸ Can I mount from the command line or from my code?
- Guide                 │  ▸ What do I need to use a computer's files from my PC?
- Support               │  ▸ How do I put a folder from my PC into a computer?
-                       │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
-                       │  ▸ What happens to files I write into a storage folder?
-                       │  ▸ How much can I upload, copy or download at once?
+ Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
+ Vault                 │                ┌─ To: computer ───────────────────────────────────────────────────────────────┐
+                       │  / Search      │ ┃ /  Find a computer                                                         │
+On atlas ▾             │                │  (•) ● SG atlas                                  Singapore · n12  █ Personal │
+ Programs              │    [ ] Name    │  ( ) ○ SG cedar Stopped                          Singapore · n12  █ Personal │
+ Schedules             │    [ ] Folder b│  ( ) ○ US fjord Paused                           Ashburn · ash-3  █ Personal │
+ Scripts               │    [ ] Folder c└──────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
+ Tunnels               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
+ Notes                 │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
+ AI                    │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
+ VMs                   │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
+                       │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
+                       │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
                        │
                        │
+                       │  Questions
+                       │  ▸ How do I open a computer's files on my own device?
+Account                │  ▸ How do I mount the files on Linux without a desktop?
+ Plans & Billing       │  ▸ Can I mount from the command line or from my code?
+ Referrals             │  ▸ What do I need to use a computer's files from my PC?
+ Keys and tokens       │  ▸ How do I put a folder from my PC into a computer?
+ API                   │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Notifications      26 │  ▸ What happens to files I write into a storage folder?
+ Account               │  ▸ How much can I upload, copy or download at once?
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

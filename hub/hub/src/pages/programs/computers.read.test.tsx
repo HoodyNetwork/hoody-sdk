@@ -1,5 +1,5 @@
-// Vitest: with no computer shown, a computer list the shell does not know yet never reads as "no computer" (the
-// knc rule). Loading reads as loading, a failed read as not loaded with the shell's Try again, and "No computer
+// Vitest: with no computer shown, a computer list the shell does not know yet never reads as "no computer".
+// Loading reads as loading, a failed read as not loaded with the shell's Try again, and "No computer
 // selected" with "Pick a computer" only once the list is known. renderPage mounts no shell, so the shell's data is
 // replaced; the page and the shared ComputerRequired read the same replacement.
 import { afterEach, describe, expect, it, vi } from 'vitest';

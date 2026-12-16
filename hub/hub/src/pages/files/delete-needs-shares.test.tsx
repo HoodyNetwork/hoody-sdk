@@ -15,8 +15,9 @@ const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/
 
 describe('files: Delete without the right to see shared folders', () => {
   it('Delete selected is off with its reason, while Copy stays on', async () => {
-    await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada', state: 'tokenRead' });
-    const table = await screen.findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
+    await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'tokenRead' });
+    const pane = await screen.findByRole('region', { name: strings['pane.a'] });
+    const table = await within(pane).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
     act(() => seedCapsForFixtures(['computers.read', 'computers.actions.exec']));
     const row = (await within(table).findAllByRole('row')).find((r) => /notes\.txt/.test(r.textContent ?? ''))!;
     await userEvent.click(await within(row).findByRole('checkbox'));

@@ -1,17 +1,19 @@
-// Activity: the Bot's conversation as it is written. Messages are bubbles (markdown drawn by the kit
-// Prose as React text, secrets hidden, never HTML); runtime rows are compact 28 px lines that say the consequence in plain
-// words, with the raw line only under Advanced details. The Bot's status facts, its running tasks and its settings summary
-// are the Details panel, opened from the header's Details button (the AI page's pattern): a column beside the
-// log on a wide pane, above the log below that, and never a disclosure in the flow.
-import { Band, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, Prose, SettingGroup, SettingRow, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, formatRelative, useSearchParam, useStrings, type GateEntry } from '@kit';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+// Messages and task events share the thread. Web Details has its own scroll and never changes the log's contents.
+import { taskTitle } from './Team';
+import { BotMark } from './BotMark';
+import { hostEnv } from '@core';
+import { Band, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, useSearchParam, useStrings, type GateEntry } from '@kit';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useBotModelLabel, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
-import { claudeFailOf, claudeSessionOf, isTaskUpdate, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
+import { activityBotName, agyFailKeys, claudeFailOf, claudeSessionOf, isTaskUpdate, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
-import { ownChoice } from '../channelLog';
-import { atEnd, bringTopIntoView, isScrollOf, keepRowInPlace, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
+import { ownChoice, stripChannelTag } from '../channelLog';
+import { atEnd, bringTopIntoView, fitThread, isScrollOf, keepRowInPlace, noteSeen, observeLogResize, onAnyScroll, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf } from './activityScroll';
 import { ChatBoxProvider, type ChatBoxHandle } from './chatBox';
+import type { PeerMark } from '../peers.logic';
+import { PeerLine, usePeerLabel } from './PeerRow';
 import { notesInDock } from './paneLayout';
+import { FileCards } from './FileCards';
 import s from './pane.module.css';
 
 const RUNTIME_TONE: Record<LogRow['kind'], '' | 'warn' | 'bad'> = {
@@ -23,27 +25,38 @@ const RUNTIME_TONE: Record<LogRow['kind'], '' | 'warn' | 'bad'> = {
   stop: 'warn',
   provider: 'warn',
   error: 'bad',
-  // Claude Code compacted the Bot's conversation on its own: a quiet note, never a failure.
+  // A compaction is a quiet note.
   compaction: '',
   // A chat app's update or reply that was not sent (channelLog: only its failure rows have this kind; an update the owner
   // stopped by a setting is calm, ownChoice).
   channel: 'warn',
+  // A file the Bot shared whose delivery could not be confirmed: the person looks before asking again.
+  fileUnknown: 'warn',
 };
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
-/** Who sent a message and the door; a chat app's logo sits right before the app's name. */
-function SenderLine({ line }: { line: ReturnType<typeof senderLine> }) {
+/** Who sent a message and the door; a chat app's logo sits right before the app's name. A row of an exchange with
+ *  another Bot says which Bot asked instead (PeerLine). */
+function SenderLine({ line, peer }: { line?: ReturnType<typeof senderLine>; peer?: LogRow & { peer: PeerMark } }) {
   return (
-    <span className={s.sender}>
-      {line.before}
-      {line.mark && (
-        <>
-          <Icon name={line.mark} size="sm" className={s.senderMark} />
-          {line.door}
-        </>
+    <span className={s.sender} data-peer-line={peer ? '' : undefined}>
+      {peer ? (
+        <PeerLine row={peer} />
+      ) : (
+        line && (
+          <>
+            {line.before}
+            {line.mark && (
+              <>
+                <Icon name={line.mark} size="sm" className={s.senderMark} />
+                {line.door}
+              </>
+            )}
+            {line.after}
+          </>
+        )
       )}
-      {line.after}
     </span>
   );
 }
@@ -61,29 +74,40 @@ function placeText(t: T, p: RowPlace): string {
 
 /** `claudeSession`: the Bot's current conversation when it runs on Claude Code (claudeSessionOf), else null: a row of it whose
  *  error_code a native turn shares (auth, context_overflow, rate_limit) is Claude Code's. */
-function RuntimeRow({ row, place, claudeSession }: { row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null }) {
+function RuntimeRow({ row, place, claudeSession, agyLead = false, grouped = false }: { row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean }) {
   const t = useStrings(strings);
+  const peerLabel = usePeerLabel();
   const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, Boolean(claudeSession) && row.sessionId === claudeSession) : null;
+  // A row of the Bot's current conversation while it runs on Antigravity: Antigravity's words, never Claude Code's.
+  const agy = agyLead && Boolean(claudeSession) && row.sessionId === claudeSession;
   const tone = row.kind === 'channel' && ownChoice(row.say) ? '' : RUNTIME_TONE[row.kind];
   const named = row.delegateTitle || place?.title;
   const title = named ? plainLine(scrubSecrets(named), 80) : null;
   const href = place?.href;
   const own = fail
     ? // A lost process or connection: its next step already says to check what the prompt did (log.claude.next.checkFirst).
-      [t(`log.claude.cause.${fail.code}`), t(`log.claude.next.${fail.next}`), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
+      agy
+      ? [t(agyFailKeys(fail).cause), t(agyFailKeys(fail).next), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
+      : [t(`log.claude.cause.${fail.code}`), t(`log.claude.next.${fail.next}`), ...(fail.next === 'checkFirst' ? [] : [t('log.claude.done')])].join(' ')
     : row.kind === 'compaction'
       ? t('log.compaction')
-      : null;
+      : row.kind === 'fileUnknown'
+        ? t('log.fileUnknown')
+        : null;
   const raw = own !== null ? row.text : row.raw;
-  // A chat app's failure row the page knows is said in its words (channelLog); any other row as the agent wrote it.
-  // A setting the row names is said by its label in Settings (set.n.*), never by its key.
-  const said = row.say ? t(row.say.key, 'setting' in row.say ? { setting: t(`set.n.${row.say.setting}`) } : undefined) : plainLine(scrubSecrets(row.text), 300);
+  const channelInfo = row.kind === 'channel' || row.text.startsWith('[channel] ') ? stripChannelTag(row.text) : null;
+  const displayKind = channelInfo?.app ?? t(`log.kind.${row.kind}`);
+  // A chat app's failure row the page knows is said in its words (channelLog); strip raw "[channel] " tags everywhere.
+  const said = row.say
+    ? t(row.say.key, 'setting' in row.say ? { setting: t(`set.n.${row.say.setting}`) } : undefined)
+    : plainLine(scrubSecrets(channelInfo ? channelInfo.body : row.text), 300);
   return (
-    <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''}`} data-seq={row.seq} data-tone={tone || undefined}>
+    <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''} ${grouped ? s.runtimeGrouped : ''}`} data-seq={row.seq} data-kind={row.kind} data-tone={tone || undefined}>
       {/* The tone on the Icon itself: a colour inherited from the row (the web's CSS) does not reach a terminal glyph. */}
       <Icon name={tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info'} size="sm" className={s.runtimeIcon} {...(tone === 'bad' ? { tone: 'danger' as const } : tone === 'warn' ? { tone: 'warn' as const } : {})} />
       <span className={s.runtimeKind}>
-        {t(`log.kind.${row.kind}`)}
+        {displayKind}
+        {row.peer && ` · ${peerLabel('runtime', row.peer)}`}
         {title && ' · '}
         {/* The task's title is the link to its chat (a row title, not an action). */}
         {title && href ? (
@@ -95,9 +119,8 @@ function RuntimeRow({ row, place, claudeSession }: { row: LogRow; place?: RowPla
         )}
         {place ? ` · ${placeText(t, place)}` : ''}
       </span>
-      {/* A row the page has its own words for (a Claude Code turn's cause and next step, a compaction note, a chat app's failure row) says them, and keeps the agent's sentence under Advanced. */}
+      <span className={s.time}><When at={row.at} /></span>
       <span className={s.runtimeText}>{own ?? said}</span>
-      <span className={s.time}>{formatRelative(row.at)}</span>
       {raw && (
         <div className={s.runtimeRaw}>
           <Disclosure heading={false} title={t('ui.advanced')}>
@@ -109,32 +132,36 @@ function RuntimeRow({ row, place, claudeSession }: { row: LogRow; place?: RowPla
   );
 }
 
-function summaryLine(t: T, section: SettingsSection, bot: BotView, modelLabel: string): string {
+// One model fact. While a change waits for restart, keep the actual conversation and the saved choice distinct.
+function modelFact(t: T, bot: BotView, label: string): string {
+  const direct = bot.provider.ready === 'needs_key' ? t('about.model.needsKey', { model: label, provider: bot.provider.label }) : label;
+  const lead = bot.lead;
+  if (!lead) return direct;
+  const account = (google: boolean, model: string | null) => t('details.modelName', {
+    account: t(google ? 'model.member.antigravity' : 'model.member.claude'),
+    model: model === null ? t('details.modelMissing') : model || t('runs.tag.default'),
+  });
+  const saved = lead.backend === 'llm' ? direct : account(leadAgentOf(lead) === 'antigravity', lead.delegatedModel);
+  const now = leadNow(bot);
+  if (now === null) return saved;
+  const current = now === 'llm' ? direct : account(lead.sessionAgent === 'antigravity', leadModelNow(bot));
+  return leadWaiting(bot) || leadAgentWaiting(bot) || leadModelWaiting(bot) !== null
+    ? t('details.after', { current, next: saved })
+    : current;
+}
+
+const SECTION_ROWS = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
+
+function summaryLine(t: T, section: typeof SECTION_ROWS[number], bot: BotView, modelLabel: string): string {
   switch (section) {
-    case 'runs': {
-      if (!bot.lead) return t('about.runs.unknown');
-      const next = leadWaiting(bot);
-      const now = leadNow(bot);
-      if (next !== null && now !== null) return t(`about.runs.switching.${next}`);
-      // What runs now is the current conversation's (its reported model); a saved model waiting for a restart is said beside it.
-      const modelNext = leadModelWaiting(bot);
-      const def = t('runs.tag.default');
-      if (modelNext !== null) return t('about.runs.switchingModel', { now: leadModelNow(bot) || def, next: modelNext || def });
-      if (bot.lead.backend !== 'acp') return t('runs.on.llm');
-      // A Claude Code conversation that has not reported its model: unknown, never the saved one. With no conversation, the saved
-      // model is the one the next conversation takes.
-      if (now === 'acp') {
-        const model = leadModelNow(bot);
-        return model === null ? t('about.runs.acpNoModel') : t('about.runs.acp', { model: model || def });
-      }
-      return t('about.runs.acp', { model: bot.lead.delegatedModel || def });
-    }
     case 'model':
-      return bot.provider.ready === 'needs_key' ? t('about.model.needsKey', { model: modelLabel, provider: bot.provider.label }) : modelLabel;
+      return modelFact(t, bot, modelLabel);
     case 'behaviour':
       return bot.yolo ? t('about.behaviour.auto') : t('about.behaviour.ask');
     case 'workers':
-      return bot.workers.known ? t(`about.workers.${bot.workers.backend}`) : t('about.workers.unknown');
+      if (!bot.workers.known) return t('about.workers.unknown');
+      if (bot.workers.backend === 'llm') return bot.workers.options?.model || t('details.helperDefault');
+      return t(bot.workers.agent === 'antigravity' ? 'model.member.antigravity' : 'model.member.claude');
     case 'guardrails':
       return t('about.guardrails', { count: bot.guardrails.length, mode: t(`guard.mode.${bot.guardrailCheck}`) });
     case 'voice':
@@ -143,8 +170,6 @@ function summaryLine(t: T, section: SettingsSection, bot: BotView, modelLabel: s
       return t(`advanced.routing.${bot.routing}`);
   }
 }
-
-const SECTION_ROWS: readonly SettingsSection[] = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'];
 
 interface RailProps {
   bot: BotView;
@@ -155,62 +180,41 @@ interface RailProps {
   onGiveLink?: () => void;
   /** Opens the Link and keys tab; the link's status becomes this button. */
   onOpenLink?: () => void;
+  onOpenApps?: () => void;
+  appsPaused?: boolean;
   /** The Bot's tasks as listed; undefined while they are not known (nothing is claimed then). */
   tasks?: readonly Delegate[];
   /** Opens the message form for a task; without it the tasks are only listed. */
   onMessageTask?: (task: Delegate) => void;
 }
 
-/** Status facts, the running tasks and the settings summary: the body of the Details panel. The header already shows the Bot's
- *  state and computer, so the status holds only what it lacks: when the Bot was last active and its identifier, one Facts list
- *  in the spec layout, and the link as a setting row under it (it carries an action; a Facts list holds no control). The
- *  settings summary is a SettingGroup: a row per section, its current value, Open at its end. */
-function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, tasks, onMessageTask }: RailProps) {
+/** The Details rail: four groups under the kit's quiet group heading (SubSection `eyebrow`), one rule and one gap between
+ *  each: Bot information (last active, the masked id with its Copy), Open tasks, Access (the link, the chat apps) and
+ *  Settings, one openable row per section (its name, its current value under it, a chevron) that opens that section. */
+function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenApps, appsPaused, tasks, onMessageTask }: RailProps) {
+  // A working link with its visitors off answers only the owner's other Bots: said instead of "Active".
+  const linkPrivate = link?.status === 'active' && link.visitors === false;
   const t = useStrings(strings);
-  const id = useId();
   const running = tasks?.filter((d) => d.state !== 'closed');
   const modelLabel = useBotModelLabel(bot.key, bot);
+  const apps = row.chatApps?.map((k) => CHAT_SLOTS[k]).join(' ');
+  const access = linkPrivate ? t('link.private') : link ? t(`link.status.${link.status}`) : t('link.status.none');
   return (
     <div className={s.rail}>
-      <section aria-labelledby={`${id}-status`}>
-        <h3 id={`${id}-status`} className={s.railTitle}>
-          {t('rail.status')}
-        </h3>
+      <SubSection title={t('rail.status')} headingStyle="eyebrow">
+        {/* The state and the computer are the header's; the panel adds what the header lacks. */}
         <Facts
           label={t('rail.status')}
           columns={1}
           layout="spec"
           items={[
-            { label: t('rail.lastActive'), value: row.lastActivityAt ? formatRelative(row.lastActivityAt) : t('col.never') },
+            { label: t('rail.lastActive'), value: row.lastActivityAt ? <When at={row.lastActivityAt} /> : t('col.never') },
             { label: t('rail.id'), id: bot.uid },
           ]}
         />
-        {/* The link carries an action, so it is a setting row, not a fact (a Facts list holds no control). */}
-        <SettingGroup label={t('rail.link')}>
-          <SettingRow label={t('rail.link')}>
-            {link ? (
-              onOpenLink ? (
-                <Tooltip content={t('rail.linkOpenTip')}>
-                  <TextButton onPress={onOpenLink} aria-label={t('rail.linkOpen', { status: t(`link.status.${link.status}`) })}>
-                    {t(`link.status.${link.status}`)}
-                  </TextButton>
-                </Tooltip>
-              ) : (
-                t(`link.status.${link.status}`)
-              )
-            ) : onGiveLink ? (
-              <TextButton onPress={onGiveLink}>{t('rail.linkGive')}</TextButton>
-            ) : (
-              t('link.status.none')
-            )}
-          </SettingRow>
-        </SettingGroup>
-      </section>
+      </SubSection>
       {running && (
-        <section aria-labelledby={`${id}-tasks`}>
-          <h3 id={`${id}-tasks`} className={s.railTitle}>
-            {t('rail.tasks')}
-          </h3>
+        <SubSection title={t('rail.tasks')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
           {running.length === 0 ? (
             <p className={s.help}>{t('rail.tasksNone')}</p>
           ) : (
@@ -227,29 +231,43 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, tasks, o
               })}
             />
           )}
-        </section>
+        </SubSection>
       )}
-      <section aria-labelledby={`${id}-settings`}>
-        <h3 id={`${id}-settings`} className={s.railTitle}>
-          {t('rail.settings')}
-        </h3>
-        <SettingGroup label={t('rail.settings')}>
-          {SECTION_ROWS.map((r) => (
-            <SettingRow
-              key={r}
-              label={t(`about.${r}`)}
-              actions={
-                <TextButton onPress={() => onOpenSettings(r)} aria-label={t('rail.openSection', { section: t(`about.${r}`) })}>
-                  {t('rail.open')}
-                </TextButton>
-              }
-            >
-              {/* the section's current value, a setting's value, not an explanation */}
-              {summaryLine(t, r, bot, modelLabel)}
-            </SettingRow>
-          ))}
-        </SettingGroup>
-      </section>
+      <SubSection title={t('details.reach')} headingStyle="eyebrow">
+        <div className={s.railRows}>
+          <div role="group" aria-label={t('rail.link')}>
+            <Row justify="between" wrap>
+              <span className={s.help}>{t('rail.link')}</span>
+              {link && onOpenLink ? (
+                <Tooltip content={t('rail.linkOpenTip')}>
+                  <TextButton literal onPress={onOpenLink} aria-label={t('rail.linkOpen', { status: access })}>{access}</TextButton>
+                </Tooltip>
+              ) : !link && onGiveLink ? (
+                <TextButton onPress={onGiveLink}>{t('rail.linkGive')}</TextButton>
+              ) : access}
+            </Row>
+          </div>
+          {onOpenApps && (
+            <Row justify="between" wrap>
+              <span className={s.help}>{t('tab.apps')}</span>
+              <TextButton literal onPress={onOpenApps} aria-label={t('details.appsOpen')}>
+                {appsPaused ? t('details.appsPaused') : apps ? <span><ChatNames text={apps} /></span> : t('details.appsNone')}
+              </TextButton>
+            </Row>
+          )}
+        </div>
+      </SubSection>
+      <SubSection title={t('rail.settings')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
+        {/* One openable row per settings section: the row itself opens that section of the Settings drawer. */}
+        <ItemList
+          label={t('rail.settings')}
+          items={SECTION_ROWS.map((r) => {
+            const section = t(`about.${r}`);
+            const value = summaryLine(t, r, bot, modelLabel);
+            return { id: r, title: section, meta: [value] as const, name: t('rail.openSection', { section, value }), onOpen: () => onOpenSettings(r) };
+          })}
+        />
+      </SubSection>
     </div>
   );
 }
@@ -262,24 +280,34 @@ function voiceMarkText(t: T, voice: NonNullable<LogRow['voice']>): string {
 }
 
 /** One row of a log: a message bubble, or a runtime line (the Activity log and the archive draw rows the same way). */
-export function LogItem({ row: r, place, claudeSession }: { row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null }) {
+type FileBot = { key: string; uid: string; editable: boolean };
+
+export function LogItem({ row: r, place, claudeSession, agyLead, botName, fileBot, grouped = false }: { botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean }) {
   const t = useStrings(strings);
   return r.kind === 'user' || r.kind === 'bot' ? (
-    <li className={`${s.bubble} ${r.kind === 'user' ? s.bubbleUser : s.bubbleBot}`} dir="auto" data-seq={r.seq}>
-      {r.kind === 'user' && <SenderLine line={senderLine((k, p) => t(k as never, p), r.sender)} />}
-      <div dir="auto"><Prose text={messageText(r.text)} /></div>
-      <span className={s.time}>{r.kind === 'user' && r.voice ? `${voiceMarkText(t, r.voice)} · ` : ''}{formatRelative(r.at)}</span>
+    <li className={`${s.bubble} ${r.kind === 'user' && !r.peer ? s.bubbleUser : s.bubbleBot}`} dir="auto" data-seq={r.seq} data-peer={r.peer ? (r.peer.dir ?? 'unknown') : undefined}>
+      {/* A row of an exchange with another Bot is drawn on the Bot side whatever its role, and says so in place of the sender line. */}
+      <div className={s.byline}>
+        {r.peer ? <SenderLine peer={{ ...r, peer: r.peer }} /> : r.kind === 'user'
+          ? <SenderLine line={senderLine((k, p) => t(k as never, p), r.sender)} />
+          : <bdi className={s.author}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="bot" size="sm" />}{botName || t('activity.bot')}</bdi>}
+        <span className={s.time}>{r.kind === 'user' && r.voice && !r.peer ? `${voiceMarkText(t, r.voice)} · ` : ''}<When at={r.at} /></span>
+      </div>
+      {/* A message of files only has no text line. */}
+      {r.text && <div className={s.message} dir="auto"><Prose text={messageText(r.text)} /></div>}
+      {(r.files === null || !!r.files?.length) && <FileCards files={r.files} bot={fileBot} />}
     </li>
   ) : (
-    <RuntimeRow row={r} place={place} claudeSession={claudeSession} />
+    <RuntimeRow row={r} place={place} claudeSession={claudeSession} agyLead={agyLead === true} grouped={grouped} />
   );
 }
 
 /** The Bot's reply as its session writes it: read-only, from the Bot's current session only; the log row replaces it. */
-function LiveReply({ text }: { text: string }) {
+function LiveReply({ text, botName }: { text: string; botName?: string }) {
   const t = useStrings(strings);
   return (
     <div className={`${s.bubble} ${s.bubbleBot}`} dir="auto" role="group" aria-label={t('activity.liveReply')}>
+      <bdi className={s.author}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="bot" size="sm" />}{botName ? t('activity.replying', { name: botName }) : t('activity.bot')}</bdi>
       <div dir="auto"><Prose text={messageText(text)} caret /></div>
     </div>
   );
@@ -298,6 +326,7 @@ function LagBand({ page, error, onRetry }: { page: LogPage | undefined; error: b
 }
 
 interface LogProps {
+  botName?: string;
   /** Opens the archive (the Activity tab only; a Board tile has none). */
   onOpenArchive?: () => void;
   page: LogPage | undefined;
@@ -314,6 +343,7 @@ interface LogProps {
 interface Props extends RailProps, LogProps {
   /** The Details panel is open (the header's Details button; `?details=1`). */
   details?: boolean;
+  detailsSheet?: boolean;
   /** Closes the Details panel (its Close button; the keyboard goes back to the header's Details button). */
   onDetails?: (open: boolean) => void;
   /** Filled with the log's reveal (FollowProps.revealRef): the host brings the panel it opened on screen. */
@@ -335,7 +365,7 @@ interface Props extends RailProps, LogProps {
   placeOf?: (row: LogRow) => RowPlaceView | null;
 }
 
-export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, notes, waiting, working, details = false, onDetails, revealRef, ...rail }: Props) {
+export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, placeOf, card, notes, waiting, working, details = false, detailsSheet = false, onDetails, revealRef, bot, ...rail }: Props) {
   const t = useStrings(strings);
   const [tasks, setTasks] = useSearchParam('tasks');
   const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
@@ -349,36 +379,64 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   const chatBox = useRef<ChatBoxHandle | null>(null);
   // Live updates unavailable, or a read that failed under a log already shown: with the pane's notices in the dock, this
   // one goes there too (it was under the log's head, off the first screen of a thread that opens at its end).
-  const lagDocked = composer != null && notesInDock(true);
+  // Also keep reconnection in sight on web when the thread opens at its latest message.
+  const lagDocked = composer != null && (notesInDock(true) || page?.live === 'reconnecting');
+  const task = working && hostEnv().browserPage ? rail.tasks?.find((d) => d.state === 'working') : undefined;
+  const web = hostEnv().browserPage === true;
+  const inspector = details && web && !detailsSheet;
+  const facts = details && <Rail bot={bot} {...rail} />;
+  // On a phone the thread scrolls in its own box: the tab takes the height left on screen (activityScroll.ts fitThread).
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => fitThread(root.current), []);
   return (
-    <div className={`${s.activity} ${details ? s.activityDetails : ''}`} data-activity="">
-      {/* Before the log in the document (a phone-wide pane shows it above the log); a wide pane puts it in its own column. */}
-      {details && (
-        <aside className={s.details} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
-          <SubSection title={t('rail.details')} actions={{ secondary: [{ id: 'details-close', label: t('details.closeShort'), name: t('details.close'), icon: 'x', dismiss: true, onPress: () => onDetails?.(false) }] }}>
-            <Rail {...rail} />
-          </SubSection>
+    <div ref={root} className={s.activity} data-activity="" data-inspecting={inspector || undefined}>
+      <div className={s.thread}>
+        {details && !web && (
+          <aside className={s.details} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
+            <SubSection title={t('rail.details')} actions={{ secondary: [{ id: 'details-close', label: t('details.closeShort'), name: t('details.close'), icon: 'x', dismiss: true, onPress: () => onDetails?.(false) }] }}>
+              {facts}
+            </SubSection>
+          </aside>
+        )}
+        <ActivityLog
+          {...log}
+          botName={activityBotName(bot)}
+          fileBot={{ key: bot.key, uid: bot.uid, editable: bot.caps.botExpect }}
+          claudeSession={claudeSessionOf(bot)}
+          agyLead={bot.lead?.sessionAgent === 'antigravity'}
+          hideTasks={tasks === 'hide'}
+          onHideTasks={(v) => setTasks(v ? 'hide' : undefined, { replace: true })}
+          tail={tail}
+          placeOf={placeOf}
+          working={working}
+          taskName={task?.title ? t('activity.currentTask', { task: taskTitle(task) }) : undefined}
+          card={card}
+          lagBand={!lagDocked}
+          onBehind={setBehind}
+          onCardSeen={setCardSeen}
+          jumpRef={jump}
+          chatBox={chatBox}
+          showCardRef={showCard}
+          revealRef={revealRef}
+        />
+      </div>
+      {inspector && (
+        <aside className={s.inspector} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
+          <PanelFrame
+            title={t('rail.details')}
+            actions={<IconButton icon="x" label={t('details.close')} onPress={() => onDetails?.(false)} />}
+          >
+            {facts}
+          </PanelFrame>
         </aside>
       )}
-      <ActivityLog
-        {...log}
-        claudeSession={claudeSessionOf(rail.bot)}
-        hideTasks={tasks === 'hide'}
-        onHideTasks={(v) => setTasks(v ? 'hide' : undefined, { replace: true })}
-        tail={tail}
-        placeOf={placeOf}
-        working={working}
-        card={card}
-        lagBand={!lagDocked}
-        onBehind={setBehind}
-        onCardSeen={setCardSeen}
-        jumpRef={jump}
-        chatBox={chatBox}
-        showCardRef={showCard}
-        revealRef={revealRef}
-      />
-      {/* The chat box: its own dock at the bottom of the tab, under the log and the rail, full width; held at the
-          bottom of the one scroll (the log no longer scrolls in its own box). */}
+      {details && web && detailsSheet && (
+        <Drawer overlayId="bots-details-drawer" resizeKey="bots-details" size="sm" title={t('rail.details')} subtitle={bot.name}
+          isOpen onOpenChange={(open) => onDetails?.(open)}>
+          <div data-details-panel="">{facts}</div>
+        </Drawer>
+      )}
+      {/* Keep the composer last in the tab order, aligned with the thread beside the inspector. */}
       {composer && (
         <div className={s.sayDock} data-say-dock="">
           {notes}
@@ -386,6 +444,9 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
           {card && waiting && !cardSeen && <NeedsBar gates={[waiting]} onShow={() => showCard.current?.()} />}
           {behind && <JumpToNewest onPress={() => jump.current?.()} />}
           <ChatBoxProvider value={chatBox}>{composer}</ChatBoxProvider>
+          {lagDocked && page?.live === 'reconnecting' && (
+            <StatusPill tone="warn" dot>{t('activity.live.reconnecting')}</StatusPill>
+          )}
         </div>
       )}
     </div>
@@ -403,6 +464,8 @@ interface FollowProps {
   lagBand?: boolean;
   /** A turn runs: with no reply text yet, a working row ends the thread. */
   working?: boolean;
+  /** A running task from the same Bot's open tasks, when known. */
+  taskName?: string;
   /** The waiting card, drawn at the end of the thread (the Activity tab; a Board tile draws its own above the log). */
   card?: ReactNode;
   /** Whether the reader is behind: scrolled up when something new arrived at the end (the host shows Jump to newest). */
@@ -421,7 +484,7 @@ interface FollowProps {
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
 }
 
-export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, claudeSession = null }: LogProps & FollowProps & { hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
+export function ActivityLog({ botName, fileBot, page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, taskName, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, claudeSession = null, agyLead = false }: LogProps & FollowProps & { agyLead?: boolean; fileBot?: FileBot; hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
   const t = useStrings(strings);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -514,7 +577,7 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
     const sc = scrollerOf(colRef.current);
     if (!sc) return;
     if (wasEnd.current) {
-      toEnd(sc);
+      toEnd(sc, colRef.current);
       noteSeen(last, sc);
       setBehind(false);
     } else setBehind(true);
@@ -563,7 +626,7 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
         noteSeen(last, sc);
       }
       if (sc && wasEnd.current) {
-        toEnd(sc);
+        toEnd(sc, colRef.current);
         noteSeen(last, sc);
       }
       measureCard();
@@ -573,7 +636,7 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
     jumpRef.current = () => {
       const sc = scrollerOf(colRef.current);
       if (!sc) return;
-      toEnd(sc);
+      toEnd(sc, colRef.current);
       noteSeen(last, sc);
       wasEnd.current = true;
       setBehind(false);
@@ -618,13 +681,30 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
       measureCard();
     };
   }
+  // Native focus scrolling knows the scrollport, but the sticky tabs and composer can cover a task or disclosure.
+  // Wait for that scroll to finish, then move only a focused control outside the visible part of the thread.
+  function revealControl(target: HTMLElement) {
+    if (hostEnv().browserPage !== true || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      const col = colRef.current;
+      if (!col?.contains(target) || target.ownerDocument.activeElement !== target) return;
+      const view = visibleOf(col);
+      const sc = scrollerOf(col);
+      if (!view || !sc) return;
+      const r = target.getBoundingClientRect();
+      if (r.top < view.top + SHOW_GAP || r.bottom > view.bottom - SHOW_GAP) {
+        sc.scrollTop += (r.top + r.bottom - view.top - view.bottom) / 2;
+      }
+    });
+  }
+
   const live = page?.live;
 
   return (
       <div ref={colRef} className={s.logCol}>
         <div className={s.logHead}>
-          <h3 className={s.logTitle}>{t('activity.title')}</h3>
-          {live && live !== 'no_stream' && (
+          <SrOnly><h3>{t('activity.title')}</h3></SrOnly>
+          {live && live !== 'no_stream' && (lagBand || live !== 'reconnecting') && (
             <StatusPill tone={live === 'up_to_date' ? 'ok' : 'warn'} dot>
               {t(`activity.live.${live}`)}
             </StatusPill>
@@ -642,8 +722,20 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
         </div>
         {lagBand && <LagBand page={page} error={error} onRetry={onRetry} />}
         {loading && <Skeleton rows={6} />}
-        {error && !page && <ErrorState size="sm" title={t('activity.error')} error={errorDetail} onRetry={onRetry} />}
-        {page && page.rows.length === 0 && <EmptyState size="sm" icon="logs" title={t('activity.empty')} body={t('activity.emptyBody')} />}
+        {error && !page && (
+          <div className={s.centeredState}>
+            <CardScope>
+              <ErrorState size="sm" title={t('activity.error')} error={errorDetail} onRetry={onRetry} />
+            </CardScope>
+          </div>
+        )}
+        {page && page.rows.length === 0 && !tail && !workingRow && !hasCard && (
+          <div className={s.centeredState}>
+            <CardScope>
+              <EmptyState size="sm" icon="logs" title={t('activity.empty')} body={t('activity.emptyBody')} />
+            </CardScope>
+          </div>
+        )}
         {page && page.rows.length > 0 && (
           <>
             {page.hasOlder && (
@@ -654,19 +746,29 @@ export function ActivityLog({ page, loading, error, errorDetail, onRetry, onLoad
                 {olderFailed && <span className={s.help}>{t('activity.olderFailed')}</span>}
               </div>
             )}
-            <ol className={s.log} aria-label={t('activity.title')}>
-              {(shown ?? []).map((r) => (
-                <LogItem key={r.seq} row={r} place={placeOf?.(r)} claudeSession={claudeSession} />
+            <ol className={s.log} aria-label={t('activity.title')} onFocus={(e) => revealControl(e.target)}>
+              {(shown ?? []).map((r, i) => (
+                <LogItem
+                  key={r.seq}
+                  botName={botName}
+                  fileBot={fileBot}
+                  row={r}
+                  place={placeOf?.(r)}
+                  claudeSession={claudeSession}
+                  agyLead={agyLead}
+                  grouped={i > 0 && r.kind === 'channel' && shown?.[i - 1]?.kind === 'channel'}
+                />
               ))}
             </ol>
           </>
         )}
-        {tail ? <LiveReply text={tail} /> : null}
-        {workingRow && (
+        {tail ? <LiveReply botName={botName} text={tail} /> : workingRow ? (
           <div className={s.working}>
             <Spinner label={t('activity.working')} />
+            <bdi aria-hidden="true">{botName ? t('activity.progress', { name: botName }) : t('activity.working')}</bdi>
+            {taskName && <bdi>{taskName}</bdi>}
           </div>
-        )}
+        ) : null}
         {card != null && (
           <div ref={cardRef} className={s.cardEnd} data-card-end="">
             {card}

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Connect agents and tools                                                [Use with your agent]
+ Computers             │  Search by path, name or operation ID. Open an endpoint for examples and
+ Files                 │  documentation.
+ Bots                  │
+ Email               3 │   Connect   Endpoints
+ Domains               │  ──────────━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search endpoints         Filters ▾                              1402 endpoints  [↻ Refresh]
+ Vault                 │
+                       │  ▸ Agent · 26 resources · 352 endpoints Agent · Agents · Audio                               █
+On atlas ▾             │                                                                                              █
+ Programs              │  ▸ Account API · 38 resources · 397 endpoints Abuse Notices · Activity Logs · AI             █
+ Schedules             │                                                                                              █
+ Scripts               │  ▸ Brows… · 8 resources · 43 endpoints Browser Interaction · Browser State · Browsing History█
+ Logs                  │                                                                                              █
+ Tunnels               │  ▸ Code · 4 resources · 11 endpoints extensions · health · static                            █
+ Notes                 │                                                                                              █
+ AI                    │  ▸ Cron · 4 resources · 16 endpoints crontab · entries · events                              █
+ VMs                   │                                                                                              █
+                       │  ▸ cURL · 7 resources · 24 endpoints curl · events · jobs                                    █
+                       │                                                                                              █
+                       │  ▸ Daemon · 5 resources · 25 endpoints Control · Health · Programs                           █
+                       │                                                                                              █
+                       │  ▸ Display · 5 resources · 48 endpoints Display · Health · Input                             █
+                       │                                                                                              █
+Account                │  ▸ Egress · 1 resource · 6 endpoints egress                                                  █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ▸ Exec · 22 resources · 84 endpoints Cache · Dependencies · Env                             █
+ Keys and tokens       │                                                                                              █
+▌API                   │  ▸ Files · 15 resources · 127 endpoints Archives · Authentication · Backends                 █
+ Notifications      26 │                                                                                              ░
+ Account               │  ▸ Notes · 16 resources · 63 endpoints avatars · collaborators · comments                    ░
+                       │                                                                                              ░
+ + Rent servers        │  ▸ Notifications · 5 resources · 13 endpoints Health · Icons · Notifications                 ░
+ Guide                 │                                                                                              ░
+ Support             2 │  ▸ Pipe · 2 resources · 8 endpoints info · pipe                                              ░
+                       │                                                                                              ░
+hub.example.test       │  ▸ Proxy logs · 1 resource · 3 endpoints logs                                                ░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

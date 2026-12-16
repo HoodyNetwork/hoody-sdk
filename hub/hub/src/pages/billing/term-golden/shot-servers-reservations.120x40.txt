@@ -1,22 +1,29 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing               ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Computers             │  Open a reservation for delivery details and a receipt.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
-                       │  ( ) Listings  (•) Reservations
-On atlas ▾             │
- Programs              │  / Search reservations      (•) Any  ( ) Pending 2  ( ) Fulfilled 2  ( ) Refunded 1
- Schedules             │  5 reservations  [↻ Refresh]
- Scripts               │
- Logs                  │    Server             State              Ready by ↓                    Paid
- Tunnels               │  ▌ Frankfurt XL       ● Pending          in 3 days                     $178
- Notes                 │    Ashburn XL         ● Pending          2 days late                   $849
- AI                    │    Singapore XL       ● Fulfilled        —                              $83   [View computers]
- VMs                   │    Frankfurt XL       ● Refunded         —                             $419
-                       │    Tokyo L            ● Fulfilled        —                                —   [View computers]
+ Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │  ( ) Rent a server  (•) Your reservations
+ Vault                 │
+                       │  / Find an order            (•) All  ( ) Pending 2  ( ) Delivered 2  ( ) Refunded 1
+On atlas ▾             │  5 reservations  [↻ Refresh]
+ Programs              │
+ Schedules             │    Server                     State        Delivery ↓
+ Scripts               │  ▌ Frankfurt XL               · Pending    Arrives in 3 days (Nov 14,…          [View details]
+ Logs                  │    DE Frankfurt, Germany
+ Tunnels               │    Ashburn XL                 ! 2 days l…  Due Nov 9, 2026                 [What happens next]
+ Notes                 │    US Ashburn, United States
+ AI                    │    Singapore XL               ✓ Delivered  Promised by Nov 6, 2026            [View computers]
+ VMs                   │    SG Singapore
+                       │    Frankfurt XL               · Refunded   —                                    [View details]
+                       │    DE Frankfurt, Germany
+                       │    Tokyo L                    ✓ Delivered  —                                  [View computers]
+                       │    JP Tokyo, Japan
+                       │
+                       │
 Account                │
 ▌Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,11 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ Plans & Billing           ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Choose a machine by location, hardware and first payment.
   Plans   Bare metal   Wallet & usage
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
- (•) Listings  ( ) Reservations
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ (•) Rent a server  ( ) Your reservations
  / Search servers       Filters ▾                                   [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -17,8 +16,9 @@
 
 
 
+ Only yours                               No default computer limit
+ No other tenants on the machine          By default, as many as it holds
 
-
-
-
+ Virtual machines                         Managed by Hoody
+ With KVM, inside your computers          Installed, run and updated for you
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

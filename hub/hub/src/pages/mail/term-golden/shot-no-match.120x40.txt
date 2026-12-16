@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
+ Bots                  │     Domains             │ ───────────────────────────────────────────━━━━━━━━━────────────────
+▌Email               3 │     Forwarding          │
+ Domains               │     Webhooks            │
+ Board                 │     Senders             │ · Nothing in Archive
+ Demo                  │     Usage               │   Email you archive shows here.
+ Vault                 │                         │
+                       │   Inboxes               │    Open Inbox
+On atlas ▾             │   Aada@hoody.email2     │
+ Programs              │   Awork@ada.hoody.ema…  │
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

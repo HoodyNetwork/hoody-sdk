@@ -8,9 +8,12 @@ import { realmCapMore } from '@core/realmLimit';
 import { lockNow, lockSettings } from '@core/shell';
 import { Shortcut } from '@kit/controls/Kbd';
 import { cx } from '@kit/controls/Button';
+import { CountryFlag } from '@kit/controls/CountryFlag';
+import { flagged } from '@kit/format';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { IconButton } from '@kit/controls/Button';
 import { ComputerMark } from '@kit/data/ComputerMark';
+import { RowNote, StatusPill } from '@kit/data/Display';
 import { SearchField } from '@kit/forms/fields';
 import { Icon } from '@kit/icons';
 import { menuFooterSectionClass, menuSearchClass } from '@kit/overlays/Menu';
@@ -34,6 +37,17 @@ import { OPEN_REALM } from './realmParam';
 import { useRenameRealms } from './RenameRealms';
 import strings from './strings.en.json';
 import s from './Switchers.module.css';
+
+/** The name includes a confirmed state even when the narrow layout only draws its mark. */
+function ComputerState({ running, id }: { running?: boolean; id: string }) {
+  const t = useStrings(strings);
+  if (typeof running !== 'boolean') return null;
+  return (
+    <StatusPill tone={running ? 'ok' : 'neutral'} dot>
+      <span className={s.stateText} id={id}>{t(running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}</span>
+    </StatusPill>
+  );
+}
 
 /** `link` with a query or hash added. */
 const withTail = (link: PageLink | null, tail: string): PageLink | null => (link ? { kind: 'hub', href: link.href + tail } : null);
@@ -195,6 +209,7 @@ function RealmCount({ n }: { n: number }) {
   );
 }
 
+/** Opens the realm menu with the current selection and realm actions. */
 export function RealmSwitcher() {
   const t = useStrings(strings);
   const data = useShellData();
@@ -402,6 +417,7 @@ export function RealmSwitcher() {
   );
 }
 
+/** Opens the computer menu and handles unavailable lists. */
 export function ComputerSwitcher() {
   const t = useStrings(strings);
   const data = useShellData();
@@ -449,35 +465,37 @@ export function ComputerSwitcher() {
   };
   // The shown computer's facts on hover or focus: name, its realm when one realm is shown (All realms
   // lists computers of several), where it runs, and whether it runs. None while no listed computer is shown.
-  // The same facts, less the name the trigger already says, are its description, tooltip open or not: its own
-  // describedby wins over the tooltip's. Its name is the words it shows, then "Computer" (Label in Name).
+  // The visible name and state precede "Computer". The description adds the realm and location.
   const realm = data.realmId === 'all' ? undefined : data.realms.find((r) => r.id === data.realmId);
-  const place = current && [current.flag, current.location].filter(Boolean).join(' ');
-  const facts = current ? [current.name, realm?.name, place, t(current.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')].filter((f): f is string => !!f) : [];
+  const place = current && flagged(current.flag, current.location);
+  const location = [realm?.name, place].filter((f): f is string => !!f);
+  const known = typeof current?.running === 'boolean';
+  const facts = current ? [current.name, ...location, ...(known ? [t(current.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')] : [])] : [];
   const trigger = (
     <AriaButton
       id={selfId}
       className={cx(s.trigger, s.computerPart)}
-      {...labelInNameProps({ shownId: textId, selfId, label: t('top.computer') })}
-      aria-describedby={current ? tipId : undefined}
+      {...labelInNameProps({ shownId: known ? `${textId} ${textId}-state` : textId, selfId, label: t('top.computer') })}
+      aria-describedby={current && location.length ? tipId : undefined}
       ref={keys}
       data-hub-switch="computer"
     >
-      {current && <span className={cx(s.live, current.running && s.liveOn)} aria-hidden="true" />}
       {current?.color && <ComputerMark color={current.color} />}
       {current?.flag && (
         <span className={s.flag} aria-hidden="true">
-          {current.flag}
+          <CountryFlag code={current.flag} />
         </span>
       )}
       <span id={textId} className={cx(s.triggerText, s.computerName)}>
-        {current?.name ??
+        {current ? <bdi>{current.name}</bdi> :
           t(read === 'loading' ? 'top.computerLoading' : read === 'unknown' ? 'top.computerNotLoaded' : !any ? 'top.computerNoneYet' : data.computerId ? 'top.computerUnlisted' : 'top.computerAll')}
       </span>
+      {known && ' '}
+      <ComputerState running={current?.running} id={`${textId}-state`} />
       {read === 'loading' ? <ListBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       {current && (
         <span id={tipId} className={SR_ONLY}>
-          {facts.slice(1).join(', ')}
+          {location.join(', ')}
         </span>
       )}
     </AriaButton>
@@ -512,19 +530,25 @@ export function ComputerSwitcher() {
               )}
             </MenuItem>
           )}
-          {data.computers.map((c) => (
-            <MenuItem key={c.id} id={c.id} className={s.item} textValue={c.name}>
+          {data.computers.map((c, index) => (
+            <MenuItem key={c.id} id={c.id} className={s.item} textValue={c.name}
+              aria-describedby={typeof c.running === 'boolean' ? `${textId}-status-${index}` : undefined}>
               {({ isSelected }) => (
                 <>
-                  <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />
+                  {typeof c.running === 'boolean' && <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />}
                   {c.color && <ComputerMark color={c.color} />}
                   <span className={s.flag} aria-hidden="true">
-                    {c.flag}
+                    <CountryFlag code={c.flag} />
                   </span>
                   <span className={s.itemText}>
                     <span>{c.name}</span>
                     {c.location && <span className={s.itemSub}>{c.location}</span>}
                   </span>
+                  {typeof c.running === 'boolean' && (
+                    <span id={`${textId}-status-${index}`} aria-hidden="true" className={s.running}>
+                      {t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}
+                    </span>
+                  )}
                   {isSelected && <Icon name="check" size="sm" className={s.check} />}
                 </>
               )}
@@ -573,7 +597,8 @@ function LockNowItem({ label }: { label: string }) {
   );
 }
 
-export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void }) {
+/** Collects account links, preferences and session actions in one menu. */
+export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: () => void; compact?: boolean }) {
   const t = useStrings(strings);
   const data = useShellData();
   const prefs = useShellPrefs();
@@ -587,11 +612,11 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
   const earnLink = usePageLink('referrals');
   // The guide's Ways to connect section (CLI, SDK, MCP, API keys, SSH): the content lives there, not here.
   const connectLink = withTail(usePageLink('guide'), '#connect');
-  // Support: the support page's own nav entry (label, icon, link), as in the sidebar's Help
-  // group; none while this load does not serve the page.
-  const supportPage = useServedPage('support');
-  const supportLink = usePageLink('support');
-  const supportLabel = supportPage ? makeT(supportPage.strings)(supportPage.nav?.label ?? supportPage.title) : '';
+  const support = useServedPage('support');
+  const keys = useServedPage('keys');
+  const vault = useServedPage('vault');
+  const demo = useServedPage('demo');
+  const extra = [support, keys, vault, demo].filter((p) => !!p);
   const onAction = (k: Key) => {
     if (k === 'signout') data.signOut?.();
     else if (k === 'lock') lockNow();
@@ -603,6 +628,7 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
         <span className={s.avatar} aria-hidden="true">
           {initial}
         </span>
+        {!compact && <Icon name="chevron-down" size="sm" />}
       </AriaButton>
       <Popover className={cx(s.popover, s.accountPop)} placement="bottom end">
         {/* The name/email head opens Account: the menu's first item, named by the name and
@@ -616,6 +642,7 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
         <Menu className={s.menu} aria-label={t('top.account')} onAction={onAction}>
           {data.account && settingsLink && (
             <MenuItem id="head" href={settingsLink.href} className={cx(s.item, s.accountHeadItem)} textValue={data.account.name}>
+              <span className={s.avatar} aria-hidden="true">{initial}</span>
               <Text slot="label" className={s.accountName}>
                 {data.account.name}
               </Text>
@@ -651,13 +678,16 @@ export function AccountMenu({ onOpenShortcuts }: { onOpenShortcuts?: () => void 
               <span className={s.itemText}>{t('account.connect')}</span>
             </MenuItem>
           )}
-          {supportPage && supportLink && (
-            <MenuItem id="support" href={supportLink.href} className={s.item} textValue={supportLabel}>
-              <Icon name={supportPage.nav?.icon ?? 'apps'} size="sm" />
-              <span className={s.itemText}>{supportLabel}</span>
-            </MenuItem>
-          )}
-          {(settingsLink || billingLink || earnLink || connectLink || (supportPage && supportLink)) && <Separator className={s.separator} />}
+          {extra.map((page) => {
+            const label = makeT(page.strings)(page.nav?.label ?? page.title);
+            return (
+              <MenuItem key={page.id} id={`page-${page.id}`} href={page.path} className={s.item} textValue={label}>
+                <Icon name={page.nav?.icon ?? 'apps'} size="sm" />
+                <span className={s.itemText}>{label}</span>
+              </MenuItem>
+            );
+          })}
+          {(settingsLink || billingLink || earnLink || connectLink || extra.length > 0) && <Separator className={s.separator} />}
           {/* The theme: one of Light, Dark and System, checked as chosen (System when nothing is saved). */}
           <MenuSection
             selectionMode="single"
@@ -773,7 +803,7 @@ export function PhoneContext() {
         id={selfId}
         className={s.phoneChip}
         // Named by the computer or realm it shows, then what it is for (Label in Name).
-        {...labelInNameProps({ shownId, selfId, label: !going ? t('top.context') : going.name !== null ? t('top.contextSwitching', { realm: going.name }) : t('top.contextSwitchingUnnamed') })}
+        {...labelInNameProps({ shownId: typeof computer?.running === 'boolean' ? `${shownId} ${uid}-current` : shownId, selfId, label: !going ? t('top.context') : going.name !== null ? t('top.contextSwitching', { realm: going.name }) : t('top.contextSwitchingUnnamed') })}
         onPress={() => {
           setOpen(true);
           data.refreshRealms?.();
@@ -781,14 +811,15 @@ export function PhoneContext() {
         data-hub-switch="context"
       >
         {realm ? <span className={cx(s.realmDot, realm.color && `rc-${realm.color}`)} aria-hidden="true" /> : <Icon name="realm" size="sm" />}
-        {computer && <span className={cx(s.live, computer.running && s.liveOn)} aria-hidden="true" />}
         {computer?.color && <ComputerMark color={computer.color} />}
         {computer?.flag && (
           <span className={s.flag} aria-hidden="true">
-            {computer.flag}
+            <CountryFlag code={computer.flag} />
           </span>
         )}
         <span id={shownId} className={cx(s.triggerText, s.computerName)}>{computer?.name ?? realmName}</span>
+        {typeof computer?.running === 'boolean' && ' '}
+        <ComputerState running={computer?.running} id={`${uid}-current`} />
         {going ? <SwitchBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       </AriaButton>
       <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={s.sheetScrim}>
@@ -872,16 +903,24 @@ export function PhoneContext() {
                 )}
                 {data.computers.map((c) => (
                   <li key={c.id}>
-                    <AriaButton className={cx(s.sheetItem, c.id === data.computerId && s.sheetCurrent)} aria-current={c.id === data.computerId ? 'true' : undefined} onPress={() => pick(data.setComputer, c.id)}>
-                      <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />
+                    <AriaButton
+                      className={cx(s.sheetItem, c.id === data.computerId && s.sheetCurrent)} aria-current={c.id === data.computerId ? 'true' : undefined} onPress={() => pick(data.setComputer, c.id)}>
+                      {typeof c.running === 'boolean' && <span className={cx(s.live, c.running && s.liveOn)} aria-hidden="true" />}
                       {c.color && <ComputerMark color={c.color} />}
                       <span className={s.flag} aria-hidden="true">
-                        {c.flag}
+                        <CountryFlag code={c.flag} />
                       </span>
                       <span className={s.itemText}>
                         <span>{c.name}</span>
+                        {c.location && ' '}
                         {c.location && <span className={s.itemSub}>{c.location}</span>}
                       </span>
+                      {typeof c.running === 'boolean' && ' '}
+                      {typeof c.running === 'boolean' && (
+                        <span className={s.running}>
+                          {t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning')}
+                        </span>
+                      )}
                       {c.id === data.computerId && <Icon name="check" size="sm" className={s.check} />}
                     </AriaButton>
                   </li>
@@ -891,13 +930,13 @@ export function PhoneContext() {
                     <span className={s.busy} data-hub-list-busy="" aria-hidden="true">
                       <Spinner />
                     </span>
-                    <span className={s.itemText}>{t('top.computerLoading')}</span>
+                    <RowNote>{t('top.computerLoading')}</RowNote>
                   </li>
                 )}
                 {listRead === 'unknown' && (
                   <li className={s.sheetNote}>
                     <Icon name="warn" size="sm" />
-                    <span className={s.itemText}>{t('top.computerNotLoaded')}</span>
+                    <RowNote>{t('top.computerNotLoaded')}</RowNote>
                   </li>
                 )}
                 {retry && (

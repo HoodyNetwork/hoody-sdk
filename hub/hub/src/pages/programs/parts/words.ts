@@ -5,8 +5,9 @@ import type strings from '../strings.en.json';
 
 type T = Translate<typeof strings>;
 
+/** Human-readable state wording for list rows and headers (exit codes stay in the detail problem/stop lines). */
 export function stateLabel(t: T, state: StateKey, exitCode: number | null): string {
-  if (state === 'ended') return exitCode === null ? t('state.endedPlain') : t('state.ended', { n: exitCode });
+  if (state === 'ended') return exitCode === null ? t('state.endedPlain') : t('state.endedError');
   return t(`state.${state}` as StringKey<typeof strings>);
 }
 

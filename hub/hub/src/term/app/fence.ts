@@ -153,6 +153,7 @@ export function wipeAnswer(v: unknown): WipeResult {
   return res;
 }
 
+/** Marks outstanding requests stale when their mount ends. */
 export function createFence(): Fence {
   const ac = new AbortController();
   const waiting = new Set<() => void>();

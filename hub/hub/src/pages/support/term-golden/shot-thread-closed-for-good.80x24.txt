@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Support                                                         [+ New ticket]
+ ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
- Old question about bots  · Closed for good                                 [⋯]
- Bots 0000…a1b7
+ Old question about bots                                                    [⋯]
+ Bots · Closed for good
 
  You · Sep 1, 2026, 12:20 AM
  Can a bot have two keys?
@@ -18,7 +17,8 @@
 
 
 
+
  ──────────────────────────────────────────────────────────────────────────────
  This ticket is closed for good. Open a new ticket for anything else.
-  + New ticket
+                                                                  + New ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

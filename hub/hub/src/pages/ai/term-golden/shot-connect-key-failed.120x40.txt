@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect an account
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ Google Gemini API key * (required)
- Demo                  │ ┃
- Vault                 │ ✗ Google Gemini did not accept this key.
-                       │
-On this computer       │ ✗ Didn't go through
- Programs              │ The key was refused. Nothing was saved.                          [Cancel]  Check and save
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ Google Gemini API key * (required)
+ Board                 │ ┃
+ Demo                  │ ✗ Google Gemini did not accept this key.
+ Vault                 │
+                       │ ✗ Didn't go through
+On this computer       │ The key was refused. Nothing was saved.                          [Cancel]  Check and save
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On this computer       │ ✗ Didn't go through
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -68,6 +68,12 @@
   min-width: 0;
 }
 
+/* Notices that all rendered nothing (a held-write band while idle) leave no empty box and no gap behind. */
+.notices:empty,
+.keep:empty {
+  display: none;
+}
+
 .promise,
 .note {
   color: var(--hx-muted);
@@ -131,6 +137,16 @@
   gap: var(--gap-actions);
   min-width: 0;
   max-width: 100%;
+}
+
+/* A bar of full-size buttons draws its ⋯ at their height and cut (the three-dot button is a small plate whatever size it
+   was asked for, which left it 4 px shorter than the button beside it); a small bar (a sub-section's) keeps the small plate.
+   Through the plate's own properties, so the touch floor and the focus ring stay the Button's. The attribute chain outweighs
+   the Button's `.iconOnly.more` rule (the element name makes it one step heavier, whatever the load order). */
+/* stylelint-disable-next-line selector-attribute-quotes -- ActionBar.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.bar[data-size=md] > button[data-more] {
+  --plate-h: var(--group-control-h, var(--btn-h));
+  --plate-cut: var(--btn-cut);
 }
 
 /* InlineActions: never folded, so a row that runs out of room wraps; the same action-row gap. --inline-touch is the
@@ -253,6 +269,17 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+/* The list's own first and last row add no space of their own: the card, the sub-section or the field above it already
+   gives that (a row's padding belongs to the hairlines between rows). A nested list keeps its first row's padding, under
+   the rule that starts its branch. */
+.items:not(.itemsNested) > .item:first-child {
+  padding-block-start: 0;
+}
+
+.items:not(.itemsNested) > .item:last-child {
+  padding-block-end: 0;
+}
+
 /* Nested rows (a branch's steps): a row's nested list takes a line of its own under the row and moves in, its first
    hairline included, so the rule shows where the branch starts. The parent's bottom space is the nested list's own. */
 .itemParent {
@@ -281,7 +308,6 @@
   min-width: 2ch;
   color: var(--hx-muted);
   font: var(--t-body-strong);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -307,6 +333,7 @@
   min-width: 0;
   color: var(--hx-ink);
   font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -324,6 +351,47 @@
   text-align: start;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* A row that opens something shows it at rest: a quiet chevron at the end of the title line, after the status (the title
+   alone read as plain text, and a chevron before the status read as part of the name). It stays inside the control, so it
+   takes the title's hover and press, and it mirrors in a right-to-left page (the icon does). The line keeps room for it. */
+.itemTitleLine:has(> .itemOpen) {
+  position: relative;
+  padding-inline-end: calc(var(--icon-sm) + var(--sp-2));
+}
+
+.itemCue {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  color: var(--hx-muted);
+  translate: 0 -50%;
+}
+
+/* A row that only opens (no actions of its own, no nested rows) opens from anywhere on it: its title's control stretches
+   its hit area over the whole row, and the chevron is centred on the row, clear of the meta line under the title. A
+   status tip or a fact's link stays above the stretched area and keeps its own press. */
+.item:not(.itemParent, :has(> .itemActions)):has(> .itemMain > .itemTitleLine > .itemOpen) {
+  position: relative;
+  padding-inline-end: calc(var(--icon-sm) + var(--sp-2));
+
+  & > .itemMain > .itemTitleLine {
+    position: static;
+    padding-inline-end: 0;
+  }
+
+  & .itemOpen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  & .itemTitleLine > :not(.itemOpen),
+  & .itemMain > :not(.itemTitleLine, .itemMeta) {
+    position: relative;
+    z-index: var(--z-raised);
+  }
 }
 
 .itemOpen[data-hovered] {
@@ -346,10 +414,16 @@
 .itemMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-3);
+  gap: var(--sp-1) var(--sp-2);
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
+}
+
+/* The pieces of a line read as separate things, not one phrase: a middot between them (no spoken text). */
+.itemMeta > span + span::before {
+  content: '·' / '';
+  margin-inline-end: var(--sp-2); /* the dot has the column gap on its start side and this on its end: 8 + dot + 8 */
 }
 
 /* A row's actions: an action row (--gap-actions). */
@@ -385,6 +459,11 @@
   .itemActions {
     flex-basis: 100%;
   }
+
+  /* A lone control (a row's ⋯) stays at the row's end beside the title: it takes no line of its own. */
+  .itemActions:has(> :only-child) {
+    flex-basis: auto;
+  }
 }
 
 /* Touch: the row's open control is a full-height target. */
@@ -401,6 +480,16 @@
   align-items: center;
   gap: var(--sp-2);
   font-variant-numeric: tabular-nums;
+}
+
+/* A set of related sections shares the tint and type of table groups. */
+header.groupBand {
+  background: var(--hx-sec-bg);
+  border-block-end-color: var(--hx-line);
+}
+
+.groupBand .titleLine > :is([data-hub-heading], .count) {
+  font: var(--t-group);
 }
 
 /* headingStyle="feature": a feature page's section head (Referrals): the title a step larger (22 px Oxanium semibold),
@@ -436,4 +525,18 @@ p.featureDesc {
   letter-spacing: var(--tracking-ticket);
   text-transform: var(--case-caps);
   overflow-wrap: anywhere;
+}
+
+/* A headless section (the page or tab above names the list): the title stays as the section's heading for assistive
+   technology and deep links, drawn visually hidden; a head band that still holds a count, About or actions keeps them. */
+.titleHidden,
+.headless .titleLine > [data-hub-heading] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: calc(-1 * var(--bw));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

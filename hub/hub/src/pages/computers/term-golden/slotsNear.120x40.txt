@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3                    █
- Vault                 │  Slots 7 of 8 · [ Running low: Get more room]                                                █
+ Email               3 │
+ Domains               │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3                    █
+ Board                 │  Slots 7 of 8 · [ Running low: Get more room]                                                █
+ Demo                  │                                                                                              █
+ Vault                 │  / Search computers         Filters ▾                                                        █
+                       │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
+On atlas ▾             │                                                                                              █
+ Programs              │  ▌ █ atlas · Home base  Current                                                  ● Running  ⋯█
+ Schedules             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                          █
+ Scripts               │                                                                                              █
+ Logs                  │    █ borealis · Acme storefront                                                  ● Running  ⋯█
+ Tunnels               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
+ Notes                 │                                                                                              █
+ AI                    │    █ cedar · Home base                                                           ● Stopped  ⋯█
+ VMs                   │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                          █
                        │                                                                                              █
-On atlas ▾             │  / Search computers         Filters ▾                                                        █
- Programs              │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
- Schedules             │                                                                                              █
- Scripts               │  ▌ █ atlas · Home base · Current                                                 ● Running  ⋯█
- Logs                  │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                          █
- Tunnels               │                                                                                              █
- Notes                 │    █ borealis · Acme storefront                                                  ● Running  ⋯█
- AI                    │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
- VMs                   │                                                                                              █
-                       │    █ cedar · Home base                                                           ● Stopped  ⋯█
-Account                │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                          █
- Plans & Billing       │                                                                                              █
- Referrals             │    █ dune · Experiments                                                          ● Starting ⋯█
- Keys and tokens       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                          █
- API                   │                                                                                              █
- Notifications      26 │    █ ember · Acme storefront                                                     ✗ Failed   ⋯█
- Account               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
+                       │    █ dune · Experiments                                                          ● Starting ⋯█
+                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                          █
                        │                                                                                              █
- + Rent servers        │    █ fjord · Home base                                                           ● Paused   ⋯█
- Guide                 │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                     █
- Support               │                                                                                              █
-                       │    █ granite · Acme storefront                                                   ● Running  ⋯█
-                       │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                      █
-                       │                                                                                              ▀
+                       │    █ ember · Acme storefront                                                     ✗ Failed   ⋯█
+                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
+Account                │                                                                                              █
+ Plans & Billing       │    █ fjord · Home base                                                           ● Paused   ⋯█
+ Referrals             │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                     █
+ Keys and tokens       │                                                                                              █
+ API                   │    █ granite · Acme storefront                                                   ● Running  ⋯
+ Notifications      26 │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
+ Account               │
                        │    █ harbor · Experiments                                                        ● Running  ⋯
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
+ + Rent servers        │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │  Questions
+hub.example.test       │  Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

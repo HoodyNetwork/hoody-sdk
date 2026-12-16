@@ -168,6 +168,7 @@ export function ClosedBoardsDialog(p: {
         onOpenChange={(o) => { if (!o) setClearing(null); }}
         title={t('closed.clearTitle', { count: clearing?.length ?? 0 })}
         body={t('closed.clearBody')}
+        confirmIcon="trash"
         confirmLabel={t('closed.clearConfirm')}
         tone="danger"
         onConfirm={() => { if (clearing) void clear(clearing); }}

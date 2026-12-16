@@ -4,12 +4,11 @@
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask production-build-runner-singapore-01 to…                           Ask █
-                                                                              █
- [Install the popular coding agents] [Keep my app running after restarts]     █
- [What is running on production-build-runner-singapore-01?]                   █
- [Back up my files daily] [Create a bot that…]                                █
- ── Your computer ─────────────────────────────────────────────── View all › ─
- production-build-runner-singapore-01 ● Running · SG n12 · Up 5d 0h
+ [Install the popular coding agents] [↻ Keep my app running after restarts]   █
+ [What is running on production-build-…?] [◷ Back up my files daily]          █
+ [Create a bot that…]                                                         █
+ ── Your computer ─────────────────────────────────────────────── View all › ─█
+ production-build-runner-singapore-01 ● Running · SG Singapore · Up 5d 0h     ▀
 
  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
@@ -21,4 +20,5 @@
  █████░░░░░ 1 of 2
    You have a computer           ✓ Done New Bot             Open the Board
  · Make an API key                      Assistants that     Programs,
+                                        work on your        terminals and
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

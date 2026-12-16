@@ -1,16 +1,16 @@
 // Chat apps, Chats: the chats the Bot is in on one app. Approve or mute a chat, choose where the Bot's updates go (the home chat),
 // and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies.
-import { AnatomySection, Band, Button, CellLines, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
+import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { homeInForce, ownerless, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
-import { homeCanTake, homeLack } from '../chatFlow';
+import { homeCanTake, homeLack, privacyOn } from '../chatFlow';
 import strings from '../strings.en.json';
 import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
 import { GroupHowTo, PrivacyBand, ReadLine, RequestedLine } from './ChatFlow';
 import { homeListFields } from './HomeField';
 import { DiscardAsk, SettingsForm, draftAfterSave, draftDirty, draftSendable, emptyDraft, refusalDetail, useRefusal, withRefusal, type SettingsDraft } from './ChatSettings';
-import s from './pane.module.css';
+import l from './link.module.css';
 
 const colC = createColumnHelper<ChatRow>();
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -19,18 +19,6 @@ const stateWord = (st: string, t: T) => (st === 'approved' ? t('chan.chat.approv
 type ChangeT = Change<ChannelChange, ChannelVars>;
 // The settings dialog keeps only the chat's id: what it shows is resolved from the current list, so a save that refreshes the chat is seen.
 type Dlg = { kind: 'approve'; chat: ChatRow } | { kind: 'forget'; chat: ChatRow } | { kind: 'settings'; id: string } | null;
-
-/** The app's home chat is marked under its name, in the pinned cell (CellLines lines), so no width of the table or the list
- *  drops the mark: the short Home chat tag, and for the automatic one (the owner's direct message while nobody chose a home)
- *  a row note that says so, which wraps where a longer tag would not be drawn (a terminal column). Nothing for any other chat. */
-function HomeMark({ home }: { home: 'set' | 'auto' | null }) {
-  const t = useStrings(strings);
-  return home === null ? null : <Tag>{t('chan.chat.home')}</Tag>;
-}
-function HomeAutoLine({ home }: { home: 'set' | 'auto' | null }) {
-  const t = useStrings(strings);
-  return home === 'auto' ? <RowNote>{t('chan.chat.homeAuto')}</RowNote> : null;
-}
 
 /** The home chat in force for a row (homeInForce): the agent's, automatic or set; on an agent that does not say, the one the
  *  setting names while the app has it; none while the agent says there is none. */
@@ -157,45 +145,41 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
   const rows = useMemo(() => [...channel.chatRows].sort((a, b) => Number(b.state === 'requested') - Number(a.state === 'requested')), [channel.chatRows]);
   const columns = useMemo(
     () => [
-      // The chat's name, then what its row says about it (a group asking to join, a group the Bot cannot read): notes wrap in the cell.
       colC.accessor((c) => chatName(c, t), {
         id: 'chat',
         enableSorting: false,
         header: t('chats.col.chat'),
-        meta: { pinned: true, list: 'primary', label: t('chats.col.chat') },
-        // The name, then each mark or note that applies on its own line (kit CellLines: no line break written in the cell).
-        cell: (x) => (
-          <CellLines>
-            {chatName(x.row.original, t)}
-            <HomeMark home={homeOfRow(channel, x.row.original)} />
-            <HomeAutoLine home={homeOfRow(channel, x.row.original)} />
-            <RequestedLine channel={channel} kind={x.row.original.kind} state={x.row.original.state} />
-            <ReadLine channel={channel} kind={x.row.original.kind} canRead={x.row.original.canRead} />
-          </CellLines>
-        ),
+        meta: { pinned: true, list: 'primary', listWraps: true, label: t('chats.col.chat') },
+        cell: (x) => {
+          const c = x.row.original;
+          const home = homeOfRow(channel, c);
+          // The home chat is marked in the row itself, so no width drops the mark: the short Home chat tag after the name,
+          // and for the automatic one (the owner's direct message while nobody chose a home) a note that says so.
+          return (
+            <div className={l.doorRow}>
+              <div className={l.doorHead}>
+                <span className={l.name}>{chatName(c, t)}</span>
+                {home !== null && <Tag>{t('chan.chat.home')}</Tag>}
+                <StatusPill tone={c.state === 'approved' ? 'ok' : c.state === 'requested' ? 'warn' : 'neutral'} dot>
+                  {stateWord(c.state, t)}
+                </StatusPill>
+              </div>
+              <RowNote>{t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm')}</RowNote>
+              {home === 'auto' && <RowNote>{t('chan.chat.homeAuto')}</RowNote>}
+              <RequestedLine channel={channel} kind={c.kind} state={c.state} />
+              <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} />
+            </div>
+          );
+        },
       }),
-      // The terminal's list rows draw the name cell on one line: the home mark is a line-2 field there (HomeField.term).
       ...homeListFields((c) => homeOfRow(channel, c), { set: t('chan.chat.home'), auto: t('chan.chat.homeAutoField'), label: t('chan.chat.home') }),
-      colC.accessor('kind', { id: 'kind', enableSorting: false, header: t('chats.col.kind'), meta: { size: 'fit', priority: 1, fitPad: 4, list: 'meta', listLabel: true, fitText: (c: ChatRow) => t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }, cell: (x) => t(x.getValue() === 'group' ? 'chan.chat.group' : 'chan.chat.dm') }),
-      colC.accessor('state', {
-        id: 'state',
-        enableSorting: false,
-        header: t('chats.col.state'),
-        meta: { size: 'fit', priority: 1, fitPad: 28, list: 'status', fitText: (c: ChatRow) => stateWord(c.state, t) },
-        cell: (x) => (
-          <StatusPill tone={x.getValue() === 'approved' ? 'ok' : x.getValue() === 'requested' ? 'warn' : 'neutral'} dot>
-            {stateWord(x.getValue(), t)}
-          </StatusPill>
-        ),
-      }),
     ],
     [t, channel],
   );
-  // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost (check it
-  // first). The one drawn inline stays a plain disabled button.
+  // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost.
   const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const entries = (c: ChatRow): RowActionEntry[] => {
-    const settings: RowActionEntry = { id: 'settings', label: t('set.chat.open'), opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); gen.current += 1; onDraft(emptyDraft); setDlg({ kind: 'settings', id: c.id }); } };
+    const settings: RowActionEntry = { id: 'settings', label: t('set.chat.open'), icon: 'settings', opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); gen.current += 1; onDraft(emptyDraft); setDlg({ kind: 'settings', id: c.id }); } };
     const toggle: RowActionEntry =
       c.state === 'approved'
         ? { id: 'mute', label: t('chan.chat.mute'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'chatMute', target: c.id }) }
@@ -205,23 +189,49 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
         ? { id: 'home', label: t('chan.chat.clearHome'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'homeClear' }) }
         : { id: 'home', label: t('chan.chat.makeHome'), isDisabled: busy || homeChatOptions([c]).length === 0, ...(homeChatOptions([c]).length === 0 ? { disabledReason: t('chan.chat.homeNeedsApproval') } : busyWhy), onAction: () => void run({ action: 'homeSet', target: c.id }) };
     const forget: RowActionEntry = { id: 'forget', label: t('chan.chat.forget'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); setDlg({ kind: 'forget', chat: c }); } };
-    // Approve is the fix while a chat asks to join; otherwise its settings are the one thing to do inline.
-    const inline = (e: RowActionEntry): RowActionEntry => {
-      if (e === '-') return e;
-      const { disabledReason: _inMenuOnly, ...rest } = e;
-      return { ...rest, inline: true };
-    };
-    return c.state === 'requested' ? [inline(toggle), settings, home, '-', forget] : [inline(settings), toggle, home, '-', forget];
+    // Approve stays inline while a chat asks to join; all other actions live inside the frameless ⋯ menu.
+    if (c.state === 'requested') {
+      const { disabledReason: _inMenuOnly, ...approveInline } = toggle as Exclude<RowActionEntry, '-'>;
+      return [{ ...approveInline, inline: true }, settings, home, '-', forget];
+    }
+    return [settings, toggle, home, '-', forget];
   };
 
+  // The home-chat notice and the Telegram privacy warning each decide for themselves; both show when both apply.
+  const hasHomeNotice = homeLack(channel) !== null && !ownerless(channel);
+  const chatsNotice =
+    hasHomeNotice || privacyOn(channel) ? (
+      <>
+        <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onSettings} />
+        <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
+      </>
+    ) : undefined;
+
   return (
-    <div className={s.tabBody}>
-      <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onSettings} />
-      <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
-      <GroupHowTo channel={channel} onSettings={onSettings} />
-      <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} state={{ kind: 'ready' }} flush={rows.length > 0}>
-        <DataTable bare fill={false} label={t('chan.chats.list', { name: channel.label })} data={rows} columns={columns} getRowId={(c) => c.id} noViewMenu sortParam={false} onRowAction={false} actions={entries} empty={<EmptyState size="sm" icon="mail" title={t('chan.chats.empty')} />} />
+    <Stack gap={4}>
+      <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} notices={chatsNotice} state={{ kind: 'ready' }} flush={rows.length > 0}>
+        <DataTable
+          bare
+          fill={false}
+          label={t('chan.chats.list', { name: channel.label })}
+          presentation="list"
+          data={rows}
+          columns={columns}
+          getRowId={(c) => c.id}
+          noViewMenu
+          sortParam={false}
+          onRowAction={(c) => {
+            if (busy) return;
+            setLast('');
+            gen.current += 1;
+            onDraft(emptyDraft);
+            setDlg({ kind: 'settings', id: c.id });
+          }}
+          actions={entries}
+          empty={<EmptyState size="sm" icon="mail" title={t('chan.chats.empty')} />}
+        />
       </AnatomySection>
+      <GroupHowTo channel={channel} onSettings={onSettings} />
 
       {settingsChat && (
         <Dialog
@@ -287,6 +297,6 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
           onConfirm={() => void run({ action: 'chatForget', target: dlg.chat.id }).then(done)}
         />
       )}
-    </div>
+    </Stack>
   );
 }

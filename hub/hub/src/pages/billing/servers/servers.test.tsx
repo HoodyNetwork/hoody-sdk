@@ -1,7 +1,7 @@
 // Vitest: the Bare metal view of Plans & billing in its fixture states: the listings, the
 // inspector and its order box, the failed and empty states, a suspended account, and the reservations.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { listingRules } from '@core';
 import page from '../page';
 import billingStrings from '../strings.en.json';
@@ -50,7 +50,8 @@ describe('the Bare metal view', () => {
   it('says how short the balance is', async () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-balance-short' });
     expect(await screen.findByText(/short$/)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['buy.addFunds'] }).length).toBeGreaterThan(1);
+    expect(screen.getByRole('button', { name: billingStrings['addFunds.name'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['buy.addFunds'] })).toBeInTheDocument();
   });
 
   it('shows a warning when one source failed and keeps the rows', async () => {
@@ -77,26 +78,90 @@ describe('the Bare metal view', () => {
     expect(screen.queryByRole('button', { name: strings['buy.rent'] })).toBeNull();
   });
 
-  it('lists reservations with state and overdue', async () => {
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations' });
-    const table = await screen.findByRole('table', { name: strings['res.title'] });
-    expect(await within(table).findByText(/2 days late/)).toBeInTheDocument();
-    expect(within(table).getByText(strings['res.state.refunded'])).toBeInTheDocument();
-    expect(within(table).getAllByRole('button', { name: strings['res.viewRow'] }).length).toBeGreaterThan(0);
+  it('shows the place, promise, price and one action on each reservation, including a late order', async () => {
+    const { router } = await renderPage(page, { path: '/billing?view=servers&tab=reservations' });
+    const table = within(await screen.findByRole('table', { name: strings['res.title'] }));
+    const late = within(await table.findByRole('row', { name: /Ashburn XL/ }));
+    expect(late.getByText(/Ashburn, United States/)).toBeVisible();
+    expect(late.getByText(/2 days late/)).toBeVisible();
+    expect(late.getByText(/^Due /).closest('time')).toHaveAttribute('datetime');
+    expect(late.getByText('90 days')).toBeVisible();
+    expect(late.getByText('$849')).toBeVisible();
+    expect(table.getByText(/^Arrives in 3 days/).closest('time')).toHaveAttribute('datetime');
+    expect(table.getByText(strings['res.state.refunded'])).toBeVisible();
+    expect(table.getAllByRole('button', { name: strings['res.viewRow'] })).toHaveLength(2);
+    expect(table.getAllByRole('button', { name: strings['res.details'] })).toHaveLength(2);
+    for (const row of table.getAllByRole('row').slice(1)) expect(within(row).getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(late.getByRole('button', { name: strings['res.next'] }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ rsel: 'r02' }));
+    expect(await screen.findByText(strings['res.lateHint'])).toBeVisible();
+    expect(screen.getByText(billingStrings['mkt.preorderProtect'])).toBeVisible();
   });
 
   it('shows the empty reservations state', async () => {
     await renderPage(page, { path: '/billing?view=servers&tab=reservations', state: 'servers-res-empty' });
     expect(await screen.findByText(strings['res.empty.title'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['res.empty.action'] }));
+    expect(await screen.findByRole('table', { name: strings['tab.listings'] })).toBeInTheDocument();
   });
 });
 
 describe('bare metal reservations', () => {
-  it('filter by status with chips', async () => {
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations' });
+  it('filters by status and opens Computers directly for a delivered server', async () => {
+    const { router } = await renderPage(page, { path: '/billing?view=servers&tab=reservations' });
     await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(2));
     const total = screen.getAllByRole('row').length;
-    await userEvent.click(await screen.findByRole('radio', { name: strings['res.state.fulfilled'] }));
+    const radio = screen.queryByRole('radio', { name: strings['res.state.fulfilled'] });
+    if (radio) {
+      await userEvent.click(radio);
+    } else {
+      await userEvent.click(screen.getByRole('button', { name: /filters/i }));
+      const panel = await screen.findByRole('dialog', { name: /filters/i });
+      await userEvent.click(within(panel).getByRole('button', { name: new RegExp(strings['res.filter.state']) }));
+      await userEvent.click(await screen.findByRole('menuitemradio', { name: strings['res.state.fulfilled'] }));
+    }
     await waitFor(() => expect(screen.getAllByRole('row').length).toBeLessThan(total));
+    expect(router.state.location.search).toMatchObject({ rstate: 'fulfilled' });
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByRole('row', { name: /Tokyo L/ })).toBeInTheDocument();
+    const delivered = within(screen.getByRole('row', { name: /Singapore XL/ }));
+    expect(delivered.getByText(/^Promised by /)).toBeVisible();
+    await userEvent.click(delivered.getByRole('button', { name: strings['res.viewRow'] }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
+  });
+
+  it('searches by the order location and distinguishes no match from no orders', async () => {
+    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rq=Germany' });
+    await screen.findByRole('row', { name: /Frankfurt XL.*Refunded/ });
+    expect(screen.queryByText('Ashburn XL')).toBeNull();
+    const search = screen.getByRole('searchbox');
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzzz');
+    expect(await screen.findByText(strings['res.noMatch'])).toBeVisible();
+    expect(screen.queryByText(strings['res.empty.title'])).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Ashburn XL')).toBeVisible();
+  });
+
+  it('expands a long history by whole sets of rows and keeps the order selected by keyboard', async () => {
+    const { router } = await renderPage(page, { path: '/billing?view=servers&tab=reservations', state: 'servers-res-many' });
+    const table = within(await screen.findByRole('table', { name: strings['res.title'] }));
+    await screen.findByText('Showing 10 of 450');
+    expect(table.getAllByRole('row')).toHaveLength(11);
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    await screen.findByText('Showing 20 of 450');
+    const rows = table.getAllByRole('row');
+    expect(rows).toHaveLength(21);
+    act(() => rows[20]!.focus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ rpage: '2', rsel: 'm431' }));
+    expect(await screen.findByRole('list', { name: strings['res.timeline'] })).toBeInTheDocument();
+  }, 20_000);
+
+  it('shows a retry for an unreadable reservation list', async () => {
+    await renderPage(page, { path: '/billing?view=servers&tab=reservations', state: 'servers-res-error' });
+    expect(await screen.findByText(strings['res.error'])).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    expect(screen.queryByText(strings['res.empty.title'])).toBeNull();
   });
 });

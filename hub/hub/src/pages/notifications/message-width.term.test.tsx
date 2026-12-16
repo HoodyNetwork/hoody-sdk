@@ -11,7 +11,7 @@ test('at 120x40 a sentence reads whole under its title, wrapped and never cut', 
   const screen = await s.settle();
   // The page's pane (right of the sidebar's rule), its scrollbar and marks dropped, as one run of words.
   const flat = screen.split('\n').map((l) => (l.split('│').pop() ?? '').replace(/[█░▌]/g, ' ')).join(' ').replace(/\s+/g, ' ');
-  expect(flat).toContain('atlas stopped after running out of memory on n12. Start it again from Computers, or open the logs to see what happened.');
+  expect(flat).toContain('atlas stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.');
   expect(flat).toContain('Your rental of cedar ends on Oct 26. Extend it from Market to keep your computers running.');
   // The first line of a sentence is longer than the 28 cells a phrase needs.
   const first = screen.split('\n').find((l) => l.includes('atlas stopped after running out of memory'));

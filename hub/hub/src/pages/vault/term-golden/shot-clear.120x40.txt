@@ -2,39 +2,39 @@
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
- Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │ ┌────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │ │ ! Clear Personal?                                            Esc × │
- Programs              │ │ ────────────────────────────────────────────────────────────────── │Refresh]  View options ▾
- Schedules             │ │ Every entry of Personal is removed. Entries of other realms and of │
- Scripts               │ │ Global stay.                                                       │ted
- Logs                  │ │                                                                    │23, 2026, 4:40 PM
- Tunnels               │ │ • 3 entries are removed.                                           │23, 2026, 4:40 PM
- Notes                 │ │                                                                    │23, 2026, 4:40 PM
- AI                    │ │ Type Personal to confirm                                           │
- VMs                   │ │ ┌────────────────────────────────────────────────────────────────┐ │
-                       │ │ │                                                                │ │
-Account                │ │ └────────────────────────────────────────────────────────────────┘ │
- Plans & Billing       │ │                                                                    │
- Referrals             │ │                                            [Cancel]  [Clear vault] │
- Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘
- API                   │  ▸ What can I put in a name and a value?
- Notifications      26 │  ▸ What is metadata?
- Account               │  ▸ What does Export vault do?
+ Bots                  │  Personal · 3 entries · 327 B · 3% of 50 MB ⓘ
+ Email               3 │
+ Domains               │  / Search                   Encryption ▾  Kind ▾        3 entries  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐              Updated
+▌Vault                 │ │ ! Clear Personal?                                            Esc × │          19 days ago
+                       │ │ ────────────────────────────────────────────────────────────────── │          19 days ago
+On atlas ▾             │ │ Every entry of Personal is removed. Entries of other realms and of │          19 days ago
+ Programs              │ │ Global stay.                                                       │
+ Schedules             │ │                                                                    │
+ Scripts               │ │ • 3 entries are removed.                                           │
+ Logs                  │ │                                                                    │
+ Tunnels               │ │ Type Personal to confirm                                           │
+ Notes                 │ │ ┌────────────────────────────────────────────────────────────────┐ │
+ AI                    │ │ │                                                                │ │
+ VMs                   │ │ └────────────────────────────────────────────────────────────────┘ │
+                       │ │                                                                    │
+                       │ │                                            [Cancel]  [Clear vault] │
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

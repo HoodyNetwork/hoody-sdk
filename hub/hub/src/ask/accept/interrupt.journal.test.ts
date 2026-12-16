@@ -10,7 +10,7 @@ import { createBody } from '../logic';
 import { FakeAgent } from '../fake';
 import { SendToken, guardIO, matches, textDigest, type Op } from '../journal';
 import { bindDestForTests } from '../journal/testing';
-import { ACCOUNT, HANDLE, KEY, REALM, REQ, slot, storedEntries, storedKeys, world, type World } from './env';
+import { ACCOUNT, HANDLE, KEY, REALM, REQ, slot, storedEntries, storedKeys, seedChat, world, type World } from './env';
 
 let w: World | null = null;
 beforeEach(() => { resetApproversForTests(); });
@@ -25,6 +25,7 @@ const count = (x: World, m: string) => x.agent.log.filter((l) => l[0] === m).len
 /** A session with a turn running. */
 async function running(x: World): Promise<string> {
   const c = (await x.agent.create(createBody(REALM, 'c1')!, 'k-create', REALM)) as { session_id: string };
+  await seedChat(x, c.session_id);
   await x.agent.turn(c.session_id, 'go', 'k-turn');
   await x.flush(100);
   return c.session_id;
@@ -133,6 +134,7 @@ describe('a lost answer is recovered by the key, from another tab, and never sen
 describe('a queued interrupt reply keeps its entry until the agent says the command ended (by id, and by frame)', () => {
   /** Post an interrupt whose reply is `reply`; returns its key. */
   const sendQueued = async (x: World, reply: unknown): Promise<string> => {
+    await seedChat(x);
     const k = x.j.mint('command')!;
     const a = x.j.admit(op(k, 'sess-1', 'interrupt', 'plan B'), new SendToken()) as any;
     const io: any = bindDestForTests({ interrupt: () => Promise.resolve(reply) } as any, slot.computer);
@@ -158,6 +160,7 @@ describe('a queued interrupt reply keeps its entry until the agent says the comm
     w.j.observe(io, { type: 'command', r: REALM, sid: 'sess-1', kind: 'committed', ids: ['cmd-9'], state: 'committed' } as any);
     expect(storedKeys(w.fs), 'another command').toEqual([k]);
     w.j.observe(io, { type: 'command', r: REALM, sid: 'sess-1', kind: 'committed', ids: ['cmd-1'], state: 'committed' } as any);
+    await w.flush();
     expect(storedKeys(w.fs), 'its own command ended').toEqual([]);
   });
 });
@@ -176,6 +179,20 @@ describe('the ticket binds the exact body of an interrupt: its text (by digest) 
     const adm2 = w.j.admit(op(k2, sid, 'interrupt', 'plan B'), new SendToken()) as any;
     expect(await w.j.post(adm2, (t) => g.interrupt(sid, 'plan B', k2, REALM, [t]))).toMatchObject({ kind: 'sent' });
     expect(wire(w)).toHaveLength(1);
+  });
+  it('binds a decline ticket to one question, and keeps a wait ticket free of a gate id', () => {
+    const key = KEY('2');
+    const wait = op(key, 's1', 'message');
+    const skip = { ...wait, gate: 'question-1', gen: 1 };
+    const call = (body: unknown) => ({ route: routes.command, sid: 's1', idem: key, realm: REALM, body });
+    const message = { kind: 'message', text: 'Go on', on_gate: 'deny' };
+    const decline = { ...message, decline_gate_id: 'question-1' };
+    expect(matches(skip, call(decline))).toBe(true);
+    expect(matches(skip, call(message))).toBe(false);
+    expect(matches(skip, call({ ...decline, decline_gate_id: 'question-2' }))).toBe(false);
+    expect(matches(wait, call(decline))).toBe(false);
+    expect(matches(wait, call({ ...decline, on_gate: 'wait' }))).toBe(false);
+    expect(matches(wait, call({ ...message, on_gate: 'wait' }))).toBe(true);
   });
   it('at the issuer (matches, the check core makes on the body it actually sends): the exact {kind, text} matches; another text, an on_gate or any other field does not', () => {
     const key = KEY('1');

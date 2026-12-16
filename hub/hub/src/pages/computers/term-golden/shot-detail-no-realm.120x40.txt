@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                            ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base ·  Current computer
-On atlas ▾             │
- Programs              │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Schedules             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Scripts               │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
- Logs                  │                                                                                              █
- Tunnels               │    Terminal                                       Desktop                                    █
- Notes                 │    Outside the Hub ⇗                              Outside the Hub ⇗                          █
- AI                    │                                                                                              █
- VMs                   │      ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]       █
+ Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ Status and usage                                                                         │█
+ Programs              │  │ [□ off] Show usage                                                                       │█
+ Schedules             │  │ ✓State Running                                                                           │█
+ Scripts               │  │ CPU 4 dedicated cores                                                                    │█
+ Logs                  │  │ Memory 8 GB                                                                              │█
+ Tunnels               │  │ Disk 200 GB                                                                              │█
+ Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
+ AI                    │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │█
+ VMs                   │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │█
+                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
-Account                │
- Plans & Billing       │    Files                                          Browser
- Referrals             │    Outside the Hub ⇗                              Outside the Hub ⇗
- Keys and tokens       │
- API                   │      ⧉ copy [QR] [Put Files on Board]               ⧉ copy [QR] [Put Browser on Board]
- Notifications      26 │
- Account               │
-                       │    Agent                                          Website
- + Rent servers        │    New conversation ›                             Set up ›
+                       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
+                       │          Terminal                                       Desktop
+                       │          Outside the Hub ⇗                              Outside the Hub ⇗
+Account                │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
+ Plans & Billing       │          Files                                          Browser
+ Referrals             │          Outside the Hub ⇗                              Outside the Hub ⇗
+ Keys and tokens       │               ⧉ copy [QR] [Put Files on Board]            ⧉ copy [QR] [Put Browser on Board]
+ API                   │          Agent                                          Website
+ Notifications      26 │          New conversation ›                             Set up ›
+ Account               │          SSH
+                       │          Connect ›
+ + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │    SSH
-                       │    Connect ›
-                       │
-                       │
-                       │
-                       │
-                       │  ── Status and usage ────────────────────────────────────────────────────────────────────────
-                       │  CPU and memory are shared with the other computers on n12; none is
+ Support             2 │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+                       │   Programs                    1 of 3 running ›  [Access of atlas: Has access rules]
+hub.example.test       │  ◷ Backups                      See the list ›  Who can open its programs
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

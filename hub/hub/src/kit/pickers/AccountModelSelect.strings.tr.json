@@ -1,0 +1,7 @@
+{
+  "placeholder": "Bir model seçin",
+  "loading": "Modeller yükleniyor…",
+  "none": "Şu anda kullanılabilir model yok.",
+  "failed": "Modeller yüklenemedi",
+  "gone": "Artık sunulmuyor"
+}

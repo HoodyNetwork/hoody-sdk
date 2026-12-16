@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
-                       │  ────────────────━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Programs              │  Use your own Claude plan through Claude Code on this computer.
- Schedules             │  ✗ Could not read Claude Code · [Try again]
- Scripts               │
- Logs                  │
- Tunnels               │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
- Notes                 │  Each server you own has its own free AI allowance, shared by every
-▌AI                    │  computer on it.                                                                          ▄
- VMs                   │                                                                                           █
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Demo                  │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+                       │  Use your own Claude plan through Claude Code on this computer.
+On atlas ▾             │  ✗ Could not read Claude Code · [Try again]
+ Programs              │
+ Schedules             │
+ Scripts               │  ── Antigravity ──────────────────────────────────────────────────────────────────────────
+ Logs                  │  Use your own Antigravity sign-in on this computer.
+ Tunnels               │  ✗ Could not read Antigravity · [Try again]                                               ▄
+ Notes                 │                                                                                           █
+▌AI                    │                                                                                           █
+ VMs                   │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────█
+                       │  Each server you own has its own free AI allowance, shared by every                       █
+                       │  computer on it.                                                                          █
+                       │                                                                                           █
                        │  Your servers                                                                             █
-Account                │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]█
- Plans & Billing       │                                                                                           █
- Referrals             │    Server             Chat              Quick decisions   Web search      Speech          █
- Keys and tokens       │    atlas               30% ███░░░░░░░    10% █░░░░░░░░░     0% ░░░░░░░░░░ Not on this s…  █
- API                   │    build-box          100% ██████████ ✗  80% ████████░░ !  50% █████░░░░░   0% ░░░░░░░░…  █
- Notifications      26 │    spare              No reading        No reading        No reading      No reading      █
- Account               │    Can't read it now.                                                                     █
+                       │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]█
+                       │                                                                                           █
+Account                │    Server                Chat           Quick decisions    Web search     Speech
+ Plans & Billing       │    atlas                  30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
+ Referrals             │                                                                           server
+ Keys and tokens       │    build-box             100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
+ API                   │    spare
+ Notifications      26 │    Can't read it now.
+ Account               │    Try again
                        │
  + Rent servers        │  AI credit
- Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
- Support               │
-                       │  Add AI credit                    Coming soon                              [Add AI credit]
-                       │  Buying AI credit on its own is
-                       │  planned. Until then, your AI
-                       │  comes with each server's
-                       │  allowance.
+ Guide                 │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.
+ Support               │  See server plans
                        │
-                       │
-                       │
-                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

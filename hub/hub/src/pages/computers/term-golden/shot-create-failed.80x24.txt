@@ -1,22 +1,22 @@
  Get a computer                                                       [× Close]
- Everything is filled in for you. Change what you like, then get it.
+ It's ready to go. Press Get computer, or make it yours first.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
  │     Debian 13, set up below.       │ │     Same files as the computer you │█
  │                                    │ │     pick.                          │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
-                                                                              █
- ── Computer ─────────────────────────────────────────────────────────────────█
-
- Name                            │ noble-sage-raven   [Suggest another name]
- Suggested for you. Keep it or
- type your own.
-
- Server                          │ SG n12 · Singapore ▾
- Computers on a server share
- its cores, memory and disk.
-
+                                                                              ▀
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ You get                                                                   │
+ │ Debian 13                                                                 │
+ │ P                                                                       █ │
+ │ plucky-ruby-cobra                                                         │
+ │ SG A new computer on n12, Singapore.                                      │
+ │ dedicated cores 16                                                        │
+ │ RAM 64 GB                                                                 │
+ │ disk 1 TB                                                                 │
+ │ The server's size. Your computers on it share its cores, memory and disk. │
  ──────────────────────────────────────────────────────────────────────────────
  ✗ Didn't go through
  You already have a computer with that name. Pick

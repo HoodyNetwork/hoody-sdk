@@ -4,7 +4,7 @@
 //   X2  a Check under T whose read went stale while the other tab handed the record to its chat: the retire looks again and is not made
 //   X3  a create in flight when its engine ends keeps T through its late success: the record moves to the chat, then T is freed
 //   X4  a recovery opened for account A whose Check runs after the page switched to account B neither retires nor drops B's record
-//   X5  a press whose claim waits 61 s for the record lock keeps T the whole time: the other tab's Check retires nothing, the press opens (R5)
+// A press keeps the claim throughout a 61 s wait for the record lock, despite Check in another tab.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetApproversForTests } from '@kit/agent/approver-live';

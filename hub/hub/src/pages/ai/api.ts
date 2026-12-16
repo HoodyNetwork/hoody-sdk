@@ -33,7 +33,9 @@ export interface Api extends providers.ProvidersApi {
   customDelete(pid: string): Promise<Settled<unknown>>;
   agentModel(realm: string, agent: string, model: string, guard: { defaultAgent: string }): Promise<Settled<unknown>>;
   acpEnabled(realm: string, enabled: boolean): Promise<Settled<unknown>>;
-  acpDefaultPut(realm: string, agent: '' | 'claude'): Promise<Settled<unknown>>;
+  /** PUT /acp/agents/antigravity/enabled. */
+  acpAgyEnabled(realm: string, enabled: boolean): Promise<Settled<unknown>>;
+  acpDefaultPut(realm: string, agent: '' | 'claude' | 'antigravity'): Promise<Settled<unknown>>;
   jevPut(realm: string | null, guard: { realm: string; realmSettings: boolean }, body: { enabled?: boolean; model?: string }): Promise<Settled<unknown>>;
 
   // ── the computer's terminal program (Claude Code setup) ──

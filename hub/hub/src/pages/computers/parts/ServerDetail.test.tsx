@@ -115,7 +115,7 @@ describe('server detail', () => {
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
     expect(await screen.findByText(strings['srv.paid'])).toBeInTheDocument();
     expect(screen.getByText('Singapore · SIN-DC1')).toBeInTheDocument();
-    expect(screen.getByText(/64 cores · 256 GB RAM · 1.95 TB disk/)).toBeInTheDocument();
+    expect(screen.getByText(/64 cores · 256 GB RAM · 2 TB disk/)).toBeInTheDocument();
     expect(screen.getByText(/AMD EPYC 7763 \(64 cores, 128 threads\)/)).toBeInTheDocument();
     expect(screen.getByText('5 IPv4 addresses')).toBeInTheDocument();
     expect(kvmAnswer()).toBe('No');
@@ -140,10 +140,10 @@ describe('server detail', () => {
   });
 
   it('the disks read in the Hub units: each disk group by formatStorage, never the API summary words', async () => {
-    serve([row({ server: { ...row().server, specs: { ...row().server.specs, disks: { config: [{ count: 2, capacity_gb: 1024, type: 'NVMe', interface: 'PCIe' }, { count: 1, capacity_gb: 2000, type: 'HDD' }], total_gb: 4048, summary: '2x1.024TB NVMe + 1x2TB HDD' } } } })]);
+    serve([row({ server: { ...row().server, specs: { ...row().server.specs, disks: { config: [{ count: 2, capacity_gb: 1000, type: 'NVMe', interface: 'PCIe' }, { count: 1, capacity_gb: 1920, type: 'HDD' }], total_gb: 3920, summary: '2x1.024TB NVMe + 1x2TB HDD' } } } })]);
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
-    expect(await screen.findByText('2 × 1 TB NVMe + 1.95 TB HDD')).toBeInTheDocument();
-    expect(screen.getByText(/3.95 TB disk/)).toBeInTheDocument();
+    expect(await screen.findByText('2 × 1 TB NVMe + 1.92 TB HDD')).toBeInTheDocument();
+    expect(screen.getByText(/3\.92 TB disk/)).toBeInTheDocument();
     expect(screen.queryByText(/2x1\.024TB|1x2TB/)).toBeNull();
   });
 
@@ -151,7 +151,7 @@ describe('server detail', () => {
     serve([row({ server: { ...row().server, specs: { ...row().server.specs, disks: { total_gb: 2000, summary: '1x2TB NVMe' } } } })]);
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
     expect(await screen.findByText('1x2TB NVMe')).toBeInTheDocument();
-    expect(screen.getByText(/1.95 TB disk/)).toBeInTheDocument();
+    expect(screen.getByText(/· 2 TB disk/)).toBeInTheDocument();
   });
 
   it('usage is rounded the page way and says the resources are shared by every computer', async () => {
@@ -159,7 +159,7 @@ describe('server detail', () => {
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
     expect(await screen.findByText(interpolate(strings['usage.cpu'], { pct: '0.1' }))).toBeInTheDocument();
     expect(screen.getByText(interpolate(strings['usage.mem'], { pct: '42' }))).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings['usage.shared'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(screen.getByText(detail['sd.usageShared'])).toBeInTheDocument();
     expect(screen.getAllByRole('meter').length).toBeGreaterThanOrEqual(3);
   });
 
@@ -191,20 +191,17 @@ describe('server detail', () => {
     expect(screen.getByText(/8 cores · 16 GB RAM · 100 GB disk/)).toBeInTheDocument();
   });
 
-  it('VMs read as a capability, Yes in the ok tone, No neutral; a reason only where the data proves one', async () => {
+  it('VMs read as a plain body-font capability, with a reason only where the data proves one', async () => {
     serve([row({ server: { ...row().server, kvm_supported: true } })]);
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
     await screen.findByText(detail['sd.kvm']);
     expect(kvmAnswer()).toBe('Yes');
-    expect(kvmCell().querySelector('.ok')).not.toBeNull();
     cleanup();
     queryClient.clear();
     serve([row()]);
     await mount(<ServerDetailBody server={server} computers={computers} subs={[]} />);
     await screen.findByText(detail['sd.kvm']);
     expect(kvmAnswer()).toBe('No');
-    expect(kvmCell().querySelector('.neutral')).not.toBeNull();
-    expect(kvmCell().querySelector('.danger, .warn, .ok')).toBeNull();
     expect(screen.queryByText(detail['sd.kvmNoFree'], { exact: false })).toBeNull();
     cleanup();
     queryClient.clear();
@@ -212,8 +209,6 @@ describe('server detail', () => {
     await mount(<ServerDetailBody server={{ ...server, free: true, days: null }} computers={computers} subs={[]} />);
     await screen.findByText(detail['sd.kvm']);
     expect(kvmCell().textContent).toBe(`No ${detail['sd.kvmNoFree']}`);
-    expect(kvmCell().querySelector('.neutral')).not.toBeNull();
-    expect(kvmCell().querySelector('.danger, .warn, .ok')).toBeNull();
     expect(screen.queryByText(/Full virtual machines/)).toBeNull();
     // Not known (null, or no field at all): no row, never a guessed No.
     for (const srv of [{ ...row().server, kvm_supported: null }, (({ kvm_supported: _k, ...rest }) => rest)(row().server)]) {
@@ -273,8 +268,9 @@ describe('server detail', () => {
     const d = screen.getByRole('dialog', { name: 'node-7' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
     expect(screen.getByText(detail['sd.status']).nextElementSibling?.textContent).toBe(strings['sub.stPastDue']);
-    // Nothing renews on the past paid_through date: it says since when it is unpaid (no plan price in this answer: the date alone).
-    expect(screen.getByText(detail['sub.fact.unpaidSince']).nextElementSibling?.textContent).toBe('Oct 20, 2026');
+    // Nothing renews on the past paid_through date. Since when it is unpaid is said once, beside Pay now in the footer
+    // (below): the billing facts do not repeat it.
+    expect(screen.queryByText(detail['sub.fact.unpaidSince'])).toBeNull();
     expect(screen.queryByText(detail['sub.fact.nextRenewal'])).toBeNull();
     expect(screen.queryByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeNull();
     // Pay now is in the drawer's footer (in view at any scroll), once: the billing row no longer repeats it.
@@ -372,7 +368,8 @@ describe('server detail', () => {
       // One of the two facts, never both; the Renews words are not shown beside them.
       const other = label === detail['sub.fact.unpaidSince'] ? detail['sub.fact.nextRenewal'] : detail['sub.fact.unpaidSince'];
       expect(screen.queryByText(other), name).toBeNull();
-      expect(screen.queryByText(strings['srv.sub.renews']), name).toBeNull();
+      expect(screen.queryByText(detail['sub.fact.renews']), name).toBeNull();
+      expect(screen.queryByText(detail['sub.fact.ends']), name).toBeNull();
     }
   });
 

@@ -2,9 +2,12 @@
 // four tabs (Activity, Link and keys, Chat apps, Work). Settings and the other forms are drawers
 // that live in the URL (?settings=, ?drawer=), so Back closes them. Every fact is a link to where
 // it lives.
+import { BotMark } from './BotMark';
 import {
   Button,
+  CardScope,
   ConfirmDialog,
+  CountryFlag,
   DetailHeader,
   EmptyState,
   ErrorState,
@@ -16,18 +19,19 @@ import {
   NotifyHint,
   OutcomeBanner,
   PageLinkTo,
+  RowNote,
   Popover,
   Skeleton,
   StatusPill,
   Tabs,
-  TextButton,
+  Tag,
+  useContainerNarrow,
   useSearchParam,
   useSelection,
   useStringParts,
   useStrings,
   type GateEntry,
   type MenuEntry,
-  Tag,
   useDrawerParam,
   useGo,
   usePageShortcuts,
@@ -35,13 +39,15 @@ import {
   useSearch,
   useWipeOn,
 } from '@kit';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   useBotAction,
   useHeldLinkDeletes,
   DELETE_BOT_CODES,
   useBotLink,
   useBotView,
+  useFileCap,
+  useLeadFiles,
   useChannelChange,
   useChannelsPause,
   useChannels,
@@ -80,26 +86,38 @@ import { computerHandle, computerHref, hostEnv } from '@core';
 import { links as computerLinks } from '../../computers/links';
 import { useBotSource, usePageLink, useStopQuestion, type BotHome } from '@kit';
 import { chatLink } from '../../ai/links';
-import { claudeSessionOf, dialogOwnOutcome, heldAfter, leadDiffersFromNow, leadModelNow, leadModelWaiting, leadNow, leadWaiting, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
+import { claudeSessionOf, dialogOwnOutcome, heldAfter, leadAgentWaiting, leadDiffersFromNow, leadModelNow, leadModelWaiting, leadNow, leadWaiting, withOlder, parseBotKey, primaryOf, rowPlace, settingsSectionOf, statusOf, tabOf, type BotTab } from '../logic';
 import strings from '../strings.en.json';
 import { ActivityTab, bringTopIntoView, type RowPlaceView } from './ActivityTab';
 import { HeldDangerConfirm, STATUS_TONE, useComputerGoes } from './Bits';
-import { ChatAppsTab } from './ChatAppsTab';
 import { queuedLabel } from './queuedLabel';
 import { focusGate, GateCard } from './GateCard';
 import { notesInDock } from './paneLayout';
 import { detailsPanel, detailsToggle, focusLost, hiddenByPage, holdsFocus, keyboardHeld, moreTrigger, onDocumentFocus, openerNow, overlayOpen, takesKeyboard } from './paneFocus';
 import { gateViewOf } from '../model-adapters';
 import { useGateSent } from './gate-sent';
-import { ArchiveDrawer } from './ArchiveDrawer';
-import { GiveLinkDrawer, KeyDrawer, LimitsDrawer, RepointDrawer } from './LinkDrawers';
 import { MessageTaskHost, PendingMessages, openTaskOf } from './MessageTask';
 import { keysCueFor, LinkTab, type FreshKey, type KeysCue } from './LinkTab';
 import { AutoApprove, AutoApproveNote } from './AutoApprove';
-import { SettingsDrawer, useSettingsLastSaves } from './SettingsDrawer';
+import { useSettingsLastSaves } from './settingsLastSave';
 import { Say } from './Say';
 import { WorkTab } from './WorkTab';
 import s from './pane.module.css';
+
+// Bot-to-Bot permissions (the section, its reads and the SDK helper) only show on Link and keys: their own chunk, loaded
+// there. The tab asks whether a link carries a pair through peers.store.ts, which does not load them.
+const BotPeers = lazy(() => import('./Peers').then((m) => ({ default: m.BotPeers })));
+// The pane's drawers (Settings, the link and key drawers, the archive) are their own chunks too: still rendered with the
+// pane, as before, so their state, focus return and deep links (?settings=, ?drawer=) behave the same; only their code
+// arrives after the pane's first frame.
+const SettingsDrawer = lazy(() => import('./SettingsDrawer').then((m) => ({ default: m.SettingsDrawer })));
+const GiveLinkDrawer = lazy(() => import('./LinkDrawers').then((m) => ({ default: m.GiveLinkDrawer })));
+const KeyDrawer = lazy(() => import('./LinkDrawers').then((m) => ({ default: m.KeyDrawer })));
+const LimitsDrawer = lazy(() => import('./LinkDrawers').then((m) => ({ default: m.LimitsDrawer })));
+const RepointDrawer = lazy(() => import('./LinkDrawers').then((m) => ({ default: m.RepointDrawer })));
+const ArchiveDrawer = lazy(() => import('./ArchiveDrawer').then((m) => ({ default: m.ArchiveDrawer })));
+// Chat apps (the tab, its add flow, people, chats and settings drawers) loads when its tab is opened.
+const ChatAppsTab = lazy(() => import('./ChatAppsTab').then((m) => ({ default: m.ChatAppsTab })));
 
 interface Props {
   row: BotRow | undefined;
@@ -135,6 +153,9 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // keeps it; closed by default, as on the AI page. The toggle shows on the Activity tab only (the panel is that tab's).
   const [detailsParam, setDetailsParam] = useSearchParam('details');
   const detailsOpen = detailsParam === '1';
+  const sheet = useContainerNarrow(1140);
+  const [list, setList] = useSearchParam('list');
+  const foldedList = useRef(false);
   const detailsGo = useRef<'panel' | 'toggle' | null>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const revealDetails = useRef<((el: HTMLElement | null) => void) | null>(null);
@@ -150,33 +171,10 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     // keepScroll: the router's scroll reset would move the reader off their place in the thread.
     setDetailsParam(open ? '1' : undefined, { replace: true, keepScroll: true });
   }, [setDetailsParam, botKey]);
-  // The keyboard follows the panel the person opened or closed: into the panel on open, back to the Details button on close,
-  // or to the ⋯ when Details is in it (the panel's own Close details included: nothing else would take the keyboard).
-  useEffect(() => {
-    const why = detailsGo.current;
-    detailsGo.current = null;
-    const root = paneRef.current;
-    if (!root || !why) return;
-    // Into the panel, its top brought on screen: above the log (a narrow pane) it may start above the reader's place in a
-    // long thread. The log's reveal stops it following the end when that scroll leaves the end (its next resize would take
-    // the reader back down); two frames later once more, for the panel's own late layout. A wide pane's panel is held on
-    // screen (sticky): no scroll, and the log keeps following the end.
-    if (why === 'panel') {
-      const panel = detailsPanel(root);
-      panel?.focus({ preventScroll: true });
-      const reveal = () => (revealDetails.current ?? bringTopIntoView)(panel);
-      reveal();
-      // Frames are a web page's (the terminal has none: its layout is done when the effect runs).
-      if (hostEnv().browserPage !== true) return undefined;
-      let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(reveal);
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-    detailsToggle(root)?.focus({ preventScroll: true });
-    return undefined;
-  }, [detailsOpen]);
   const viewQ = useBotView(botKey);
+  const fileCap = useFileCap(botKey, viewQ.bot?.files !== undefined);
+  // Whether the Bot's current conversation takes files (read only while the composer would offer them).
+  const leadFiles = useLeadFiles(botKey, viewQ.bot?.sessionId, viewQ.bot?.uid ?? '', fileCap && viewQ.bot?.files?.accept_owner === true);
   const linkQ = useBotLink(botKey);
   const offerQ = useLinkOffer();
   const delegatesQ = useDelegates(botKey);
@@ -224,8 +222,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const [settingsLast, setSettingsLast] = useSettingsLastSaves();
   const createLink = useCreateLink(ctx);
   const patchLink = usePatchLink(linkId);
-  const panic = usePanic(linkId);
-  const revokeAll = useKeyRevokeAll(linkId, parseBotKey(botKey)?.computerId);
+  const panic = usePanic(linkId, botKey);
+  const revokeAll = useKeyRevokeAll(linkId, parseBotKey(botKey)?.computerId, botKey);
   const repoint = useRepoint({ ...ctx, linkId });
   const mint = useMintKey(linkId, parseBotKey(botKey)?.computerId);
   const rotate = useRotateKey(linkId);
@@ -294,6 +292,44 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       : t('bot.stopBody');
   const gateRef = useRef<HTMLDivElement>(null);
   const bot = viewQ.bot;
+  // A full conversation and inspector need the space of the master list at intermediate
+  // desktop widths. Give back only a list we folded. The header's list control stays independent.
+  const inspecting = hostEnv().browserPage === true && detailsOpen && tab === 'activity' && !sheet;
+  const inspectable = !!row && !!bot;
+  useLayoutEffect(() => {
+    if (hostEnv().browserPage !== true) return;
+    if (!inspecting) {
+      if (foldedList.current && list === '0') setList(undefined, { replace: true, keepScroll: true });
+      foldedList.current = false;
+      return;
+    }
+    if (foldedList.current && list !== '0') {
+      // Explicitly showing the list while the inspector owns its space.
+      foldedList.current = false;
+      setDetails(false, 'toggle');
+      return;
+    }
+    const pane = paneRef.current;
+    if (inspectable && list !== '0' && pane && pane.clientWidth > 0 && pane.clientWidth < 1140) {
+      foldedList.current = true;
+      setList('0', { replace: true, keepScroll: true });
+    }
+  }, [inspecting, inspectable, list, setList, setDetails]);
+  // A linked inspector can arrive after the route, once the Bot finishes loading.
+  // Give it the keyboard then too, without taking focus from a linked dialog.
+  useEffect(() => {
+    const why = detailsGo.current;
+    detailsGo.current = null;
+    const root = paneRef.current;
+    if (!root) return;
+    if (why === 'toggle') {
+      detailsToggle(root)?.focus({ preventScroll: true });
+    } else if (inspecting && inspectable && !overlayOpen()) {
+      detailsPanel(root)?.focus({ preventScroll: true });
+    } else if (why === 'panel' && hostEnv().browserPage !== true) {
+      (revealDetails.current ?? bringTopIntoView)(detailsPanel(root));
+    }
+  }, [detailsOpen, inspecting, inspectable, botKey]);
   const hasGate = bot?.gate != null;
   const gateKey = bot?.gate ? `${bot.gate.id}:${bot.gate.generation ?? 0}` : '';
   // The decision sent for the open gate outlives a tab change's remount of the card, and ends with its gate (gate-sent.ts).
@@ -437,9 +473,12 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // The current Claude Code conversation's model as it reported it (null: not reported, said as Claude Code alone); with no
   // conversation, the saved one the next conversation takes.
   const claudeModel: string | null = bot ? (leadNow(bot) === 'acp' ? leadModelNow(bot) : (bot.lead?.delegatedModel ?? '')) : '';
+  // Antigravity rather than Claude Code: the current conversation's agent, else the saved one the next conversation takes.
+  const onAgy = bot ? (leadNow(bot) === 'acp' ? bot.lead?.sessionAgent === 'antigravity' : bot.lead?.delegatedAgent === 'antigravity') : false;
   const switchesTo = bot ? leadWaiting(bot) : null;
   // A model-only save while a Claude Code conversation runs: the model the next conversation takes.
-  const modelNext = bot && switchesTo === null ? leadModelWaiting(bot) : null;
+  const agentNext = bot && switchesTo === null ? leadAgentWaiting(bot) : null;
+  const modelNext = bot && switchesTo === null && agentNext === null ? leadModelWaiting(bot) : null;
   // Settings' save is running or may have gone through: a restart now could start the conversation before the choice lands.
   const settingsBusy = save.running || save.outcome === 'pending';
   // A restart asked for from Settings > Runs on is for the conversation it saw and a choice that waited: checked again at the
@@ -451,12 +490,16 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   if (viewQ.isError) return <ErrorState title={t('bot.loadError')} error={viewQ.error} onRetry={() => void viewQ.refetch()} />;
   if (!row || !bot)
     return (
-      <EmptyState
-        icon="warn"
-        title={t('bot.gone')}
-        body={t('bot.goneBody')}
-        action={<Button onPress={() => select(undefined)}>{t('bot.backToList')}</Button>}
-      />
+      <div className={s.centeredState}>
+        <CardScope>
+          <EmptyState
+            icon="warn"
+            title={t('bot.gone')}
+            body={t('bot.goneBody')}
+            action={<Button onPress={() => select(undefined)}>{t('bot.backToList')}</Button>}
+          />
+        </CardScope>
+      </div>
     );
 
   // The waiting card, drawn once: at the end of the thread on the Activity tab, above the tabs on the others.
@@ -505,50 +548,22 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   const address = linkQ.link?.url || null;
   const goes: MenuEntry[] = [
     ...(address ? [{ id: 'copy', label: t('row.copyLink'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
+    ...(bot.uid ? [{ id: 'copy-id', label: t('bot.copyId'), icon: 'copy' as const, copy: bot.uid, onAction: () => undefined }] : []),
     ...(openComputer ? [{ id: 'computer', label: t('row.openComputer'), icon: 'computer' as const, onAction: openComputer }] : []),
     ...(openLogs ? [{ id: 'logs', label: t('row.logs'), icon: 'logs' as const, onAction: openLogs }] : []),
   ];
-  // A running Bot that needs a fix shows Stop and Fix, the two actions that
-  // matter then. Bot settings and the Details toggle lead this ⋯ instead (the same words, the same ?details=1; s still opens
-  // the settings, and the model chip links there), so the header keeps two rows at 1350 px with the list beside it: Details
-  // alone left the meta line 32 px short.
-  const actionsInMenu = bot.turnRunning && primary === 'fix';
-  // One choice, two places: header buttons, or the ⋯'s first entries (never both).
-  const settingsDetails: { settings: ReactNode; details: ReactNode; entries: MenuEntry[] } = actionsInMenu
-    ? {
-        settings: null,
-        details: null,
-        entries: [
-          { id: 'settings', label: t('bot.settingsButton'), icon: 'sliders', shortcut: 's', onAction: () => setSettings('model') },
-          ...(tab === 'activity'
-            ? [{ id: 'details', label: detailsOpen ? t('details.close') : t('details.open'), icon: 'panel-right' as const, onAction: () => setDetails(!detailsOpen, detailsOpen ? 'toggle' : 'panel') }]
-            : []),
-          '-',
-        ],
-      }
-    : {
-        settings: <IconButton data-header-fold icon="sliders" shortcut="s" label={t('bot.settingsButton')} onPress={() => setSettings('model')} />,
-        details:
-          tab === 'activity' ? (
-            <IconButton
-              // A new button per close in the terminal (its ask for the keyboard is made as it is drawn); one button on the web.
-              key={takesKeyboard(true) ? `details-${closedHere}` : 'details'}
-              data-details-toggle
-              data-header-fold
-              icon="panel-right"
-              label={detailsOpen ? t('details.close') : t('details.open')}
-              pressed={detailsOpen}
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- terminal only (takesKeyboard): the keyboard comes back to the button that opened Details
-              autoFocus={takesKeyboard(closedHere > 0)}
-              onPress={() => setDetails(!detailsOpen, detailsOpen ? 'toggle' : 'panel')}
-            />
-          ) : null,
-        entries: [],
-      };
-  // An agent too old for these says why on each item (the band above says it in full). Written on each entry, so the
-  // page anatomy reads it as the entry's text.
+  // Consistent header on every tab: one primary/secondary button, everything else in one frameless ⋯ menu.
+  const mainIsStop = bot.turnRunning;
+  const mainIsFix = !mainIsStop && primary === 'fix';
+  const mainIsLink = !mainIsStop && !mainIsFix && primary === 'link' && tab !== 'link';
+  const mainIsSettings = !mainIsStop && !mainIsFix && !mainIsLink;
+  const topEntries: MenuEntry[] = [
+    ...(!mainIsSettings ? [{ id: 'settings', label: t('bot.settingsButton'), icon: 'sliders' as const, shortcut: 's', onAction: () => setSettings('model') }] : []),
+    ...(!mainIsFix && primary === 'fix' ? [{ id: 'fix', label: fixInApps ? t('bot.primary.fixApps') : t('bot.primary.fix'), icon: 'warn' as const, onAction: () => (fixInApps ? setTabParam('apps') : setSettings('model')) }] : []),
+  ];
+  // An agent too old for these says why on each item (the band above says it in full).
   const menu: MenuEntry[] = [
-    ...settingsDetails.entries,
+    ...(topEntries.length > 0 ? [...topEntries, '-' as const] : []),
     ...(goes.length > 0 ? [...goes, '-' as const] : []),
     { id: 'reset', label: t('conv.reset'), icon: 'reload', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => { setRestartFor(null); setConfirm('reset'); } },
     { id: 'forget', label: t('conv.forget'), icon: 'x', isDisabled: !canExpect, disabledReason: canExpect ? undefined : t('menu.needsUpdate'), onAction: () => setConfirm('forget') },
@@ -574,11 +589,11 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   // The label is drawn by t() inside the button; count is read only by the waiting-groups plural.
   const fixButton = (full: 'bot.primary.fix' | 'bot.primary.fixApps' | 'bot.primary.groupWaiting', onPress: () => void, count = 1) =>
     why ? (
-      <Button onPress={onPress} aria-label={t(full, { count })}>
+      <Button key="primary" onPress={onPress} aria-label={t(full, { count })}>
         {t('bot.primary.fixShort')}
       </Button>
     ) : (
-      <Button onPress={onPress}>{t(full, { count })}</Button>
+      <Button key="primary" onPress={onPress}>{t(full, { count })}</Button>
     );
   const primaryButton =
     // The waiting card is on screen: it is the one place to decide, so the header offers no second button.
@@ -596,13 +611,12 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
       )
     ) : primary === 'link' && tab !== 'link' ? (
       // The Link tab offers its own Give it a link: the header does not say it twice.
-      <Button icon="link" onPress={() => setDrawer('link')}>
+      <Button key="primary" icon="link" onPress={() => setDrawer('link')}>
         {t('link.give')}
       </Button>
     ) : null;
 
-  // The meta fits one line. Its computer, model and Auto-approve show; the server and the realm, which a
-  // person reads less often, are behind "+N" with the words on where the Bot lives (the "+N" names them for a screen reader).
+  // The hosting popover names the server and realm, each a link to where it lives, then the computer in a sentence.
   const metaMore = [computer?.server || null, realm ? realm.name : null].filter((x): x is string => x !== null);
   const metaMoreBody = (
     <>
@@ -625,52 +639,54 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
           {/* One sentence with the name as text: a link inside it split it into columns in the terminal ("This Bot / runs on").
               The computer chip in the header is the link. */}
           <p className={s.help}>{tp('bot.hostingBody', { computer: computer.name })}</p>
-          <p className={s.help}>{t('bot.defaultHelp')}</p>
+          <RowNote>{t('bot.defaultHelp')}</RowNote>
         </>
       )}
     </>
   );
-  const metaMoreName = t('bot.metaMoreName', { count: metaMore.length, names: metaMore.join(', ') });
+  const hosting = (computer || realm) && (
+    <Popover
+      label={t('bot.hostingTitle')}
+      title={t('bot.hostingTitle')}
+      trigger={<IconButton icon="info" size="sm" label={t('bot.hostingTitle')} />}
+      className={s.hostingPopover}
+    >
+      {metaMoreBody}
+    </Popover>
+  );
+  const nextTag = switchesTo
+    ? switchesTo === 'acp' && bot?.lead?.delegatedAgent === 'antigravity' ? t('runs.tag.next.agent.antigravity') : t(`runs.tag.next.${switchesTo}`)
+    : agentNext !== null
+      ? t(`runs.tag.next.agent.${agentNext}`)
+      : modelNext !== null
+        ? t('runs.tag.next.model', { model: modelNext || t('runs.tag.default') })
+        : null;
+  const modelText = runsUnread
+    ? t('runs.tag.unknown')
+    : onClaude
+      ? onAgy
+        ? (claudeModel === null ? t('runs.tag.agyNoModel') : t('runs.tag.agy', { model: claudeModel || t('runs.tag.default') }))
+        : claudeModel === null ? t('runs.tag.noModel') : t('runs.tag', { model: claudeModel || t('runs.tag.default') })
+      : modelLabel;
   const meta = (
     <>
-      {computer && (
-        <PageLinkTo href={computerHref(computerHandle(computer))} variant="plain" plain>
-          <Tag>
-            <Icon name="computer" size="sm" /> {computer.flag} {computer.name}
-          </Tag>
-        </PageLinkTo>
-      )}
-      {runsUnread ? (
-        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag><Icon name="ai" size="sm" /> {t('runs.tag.unknown')}</Tag></Link>
-      ) : onClaude ? (
-        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag><Icon name="ai" size="sm" /> {claudeModel === null ? t('runs.tag.noModel') : t('runs.tag', { model: claudeModel || t('runs.tag.default') })}</Tag></Link>
-      ) : (
-        <Link href={botLinks.settings(botKey)} variant="plain"><Tag><Icon name="ai" size="sm" /> {modelLabel}</Tag></Link>
-      )}
+      {computer ? (
+        <span className={s.metaGroup}>
+          <PageLinkTo href={computerHref(computerHandle(computer))} variant="nav" plain>
+            <CountryFlag code={computer.flag}>{computer.name}</CountryFlag>
+          </PageLinkTo>
+          {hosting}
+        </span>
+      ) : hosting}
+      <Link href={botLinks.settings(botKey, runsUnread || onClaude || nextTag ? 'runs' : undefined)} variant="nav">
+        <Icon name="ai" size="sm" /> {modelText}
+      </Link>
       {/* A saved Runs on that waits for the next conversation: what it switches to, beside what runs now. */}
-      {switchesTo && (
-        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag>{t(`runs.tag.next.${switchesTo}`)}</Tag></Link>
+      {nextTag !== null && (
+        <Link href={botLinks.settings(botKey, 'runs')} variant="nav">{nextTag}</Link>
       )}
-      {modelNext !== null && (
-        <Link href={botLinks.settings(botKey, 'runs')} variant="plain"><Tag>{t('runs.tag.next.model', { model: modelNext || t('runs.tag.default') })}</Tag></Link>
-      )}
+      {/* Auto-approve: a pill that is also the switch, Mixed or Unknown while a helper has not confirmed. */}
       <AutoApprove bot={bot} save={autoSave} />
-      {(computer || realm) && (
-        <Popover
-          label={t('bot.hostingTitle')}
-          title={t('bot.hostingTitle')}
-          trigger={
-            metaMore.length > 0 ? (
-              <TextButton aria-label={metaMoreName}>{t('bot.metaMore', { count: metaMore.length })}</TextButton>
-            ) : (
-              <IconButton icon="info" size="sm" label={t('bot.hostingTitle')} />
-            )
-          }
-          className={s.hostingPopover}
-        >
-          {metaMoreBody}
-        </Popover>
-      )}
     </>
   );
 
@@ -688,7 +704,18 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         />
       )}
       {!canExpect && (
-        <Band size="table">{t('bot.needsUpdate')}</Band>
+        <Band
+          size="table"
+          actions={
+            computer ? (
+              <PageLinkTo page="computers" href={computerHref(computerHandle(computer))} variant="inline">
+                {t('row.openComputer')}
+              </PageLinkTo>
+            ) : undefined
+          }
+        >
+          {t('bot.needsUpdate')}
+        </Band>
       )}
       {action.outcome === 'pending' && <OutcomeBanner kind="pending" onCheck={() => action.readBack()} onDismiss={() => { const rows = action.held() ?? []; stopAction.ask(() => action.dismissShown(rows)); }} dismissWarned />}
       {stopTurn.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('bot.stopUnknown')} onCheck={() => stopTurn.readBack()} onDismiss={() => { const rows = stopTurn.held() ?? []; stopStop.ask(() => stopTurn.dismissShown(rows)); }} dismissWarned />}
@@ -698,23 +725,27 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
   );
 
   return (
-    <div ref={paneRef} className={s.pane}>
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc is handled before ListDetailPage would leave the Bot. Portalled dialogs own their keys.
+    <div ref={paneRef} className={s.pane} onKeyDown={(event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !inspecting || !event.currentTarget.contains(event.target as Node) || overlayOpen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setDetails(false, 'toggle');
+    }}>
       <DetailHeader
         className={s.head}
         title={bot.name}
+        leading={<BotMark name={bot.name} size="header" />}
         status={
           <>
             {/* A live state has a dot; a paused Bot's state is a warning, with its mark (the tone alone reads as neutral in mono). */}
-            <StatusPill tone={STATUS_TONE[status]} {...(STATUS_TONE[status] === 'warn' ? { icon: 'warn' as const } : { dot: true })}>
+            <StatusPill live={status === 'working'} tone={STATUS_TONE[status]} {...(STATUS_TONE[status] === 'warn' ? { icon: 'warn' as const } : { dot: true })}>
               {status === 'queued' ? queuedLabel(t, bot.queued) : t(`status.${status}`)}
             </StatusPill>
-            {/* Why the header offers Fix: on the name's line, the line the Fix button ends. */}
             {why && (
               <>
                 {' '}
-                {/* The warn mark: the tone alone does not say it in mono or in a light 16-colour terminal. */}
-                <Icon name="warn" size="sm" tone="warn" />
-                <Tag tone="warn">{why}</Tag>
+                <StatusPill tone="warn" icon="warn">{why}</StatusPill>
               </>
             )}
           </>
@@ -722,15 +753,31 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         meta={meta}
         actions={
           <>
-            {/* Short words, so the name, the meta and the actions fit two rows at 1350 px. */}
-            {bot.turnRunning && (
-              <Button icon="stop" onPress={() => setConfirm('stop')}>
+            {mainIsStop ? (
+              <Button key="stop" variant="secondary" chip={false} icon="stop" onPress={() => setConfirm('stop')}>
                 {t('bot.stop')}
               </Button>
+            ) : mainIsFix || mainIsLink ? (
+              primaryButton
+            ) : (
+              <Button key="settings" data-header-fold variant="secondary" chip={false} icon="sliders" aria-keyshortcuts="S" aria-label={t('bot.settingsButton')} onPress={() => setSettings('model')}>
+                {t('bot.settings')}
+              </Button>
             )}
-            {settingsDetails.settings}
-            {primaryButton}
-            {settingsDetails.details}
+            {/* Details stays on the header on the Activity tab, whatever else the header holds: the keyboard comes back to it. */}
+            {tab === 'activity' && (
+              <Button
+                // A new button per close in the terminal, one persistent button on the web.
+                key={takesKeyboard(true) ? `details-${closedHere}` : 'details'}
+                data-details-toggle
+                variant="ghost"
+                aria-label={detailsOpen ? t('details.close') : t('details.open')}
+                pressed={detailsOpen}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- terminal only (takesKeyboard): return to the button that opened Details
+                autoFocus={takesKeyboard(closedHere > 0)}
+                onPress={() => setDetails(!detailsOpen, detailsOpen ? 'toggle' : 'panel')}
+              >{t('details.open')}</Button>
+            )}
           </>
         }
         menu={menu}
@@ -752,9 +799,9 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         className={s.tabsInset}
         items={[
           { id: 'activity', label: t('tab.activity') },
+          { id: 'work', label: openTasks > 0 ? `${t('tab.work')} · ${openTasks}` : t('tab.work') },
+          { id: 'apps', label: appsWaiting > 0 ? `${t('tab.apps')} · ${appsWaiting}` : t('tab.apps') },
           { id: 'link', label: t('tab.link') },
-          { id: 'apps', label: t('tab.apps'), badge: appsWaiting > 0 ? appsWaiting : undefined, badgeUnit: () => t('tab.appsUnit') },
-          { id: 'work', label: t('tab.work'), badge: openTasks > 0 ? openTasks : undefined, badgeUnit: () => t('tab.workUnit') },
         ]}
       />
 
@@ -787,6 +834,8 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             onOpenSettings={setSettings}
             onGiveLink={() => setDrawer('link')}
             onOpenLink={() => setTabParam('link')}
+            onOpenApps={() => setTabParam('apps')}
+            appsPaused={appsPaused}
             tasks={delegatesQ.data ? delegatesQ.delegates : undefined}
             onMessageTask={(d) => openMsg(d.sessionId)}
             card={card ?? undefined}
@@ -794,9 +843,10 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             waiting={waiting}
             working={bot.turnRunning}
             details={detailsOpen}
+            detailsSheet={sheet}
             onDetails={(open) => setDetails(open, open ? 'panel' : 'toggle')}
             revealRef={revealDetails}
-            composer={<Say key={botKey} bot={bot} botKey={botKey} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onOpenVoiceSettings={() => setSettings('voice')} />}
+            composer={<Say key={`${botKey}:${bot.uid}`} bot={bot} botKey={botKey} fileCap={fileCap} leadFiles={leadFiles} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onOpenVoiceSettings={() => setSettings('voice')} />}
           />
         )}
         {tab === 'link' && (
@@ -804,6 +854,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             // One Bot's tab: a Bot change remounts it, so a cue taken for the last Bot (its mark, timer and focus job) ends there.
             key={botKey}
             bot={bot}
+            botKey={botKey}
             link={linkQ.link}
             loading={linkQ.isPending}
             offer={offerQ.data}
@@ -813,6 +864,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             panic={panic}
             revokeAll={revokeAll}
             heldDeletes={{ botKey, uid: ctx.uid, ids: heldLinkDeletes }}
+            linkHeld={repoint.running || repoint.outcome === 'pending' || deleteLink.running || deleteLink.outcome === 'pending'}
             rotate={rotate}
             keyChange={keyChange}
             onOpenLinkDrawer={() => setDrawer('link')}
@@ -826,9 +878,10 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             }}
             keysCue={keysCue !== null && keysCue.key === botKey ? keysCue : null}
             onKeysCueSeen={() => setKeysCue(null)}
+            peers={<Suspense fallback={null}><BotPeers bot={bot} botKey={botKey} computers={computers} /></Suspense>}
           />
         )}
-        {tab === 'apps' && <ChatAppsTab bot={bot} channels={chanQ.chat?.channels} settings={chanQ.chat?.settings} loading={chanQ.isPending} change={chanChange} pause={chanPause} />}
+        {tab === 'apps' && <Suspense fallback={null}><ChatAppsTab bot={bot} channels={chanQ.chat?.channels} settings={chanQ.chat?.settings} loading={chanQ.isPending} change={chanChange} pause={chanPause} /></Suspense>}
         {tab === 'work' && (
           <WorkTab
             delegates={delegatesQ.delegates}
@@ -844,35 +897,39 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         )}
       </div>
 
-      <SettingsDrawer
-        section={settings === undefined ? undefined : settingsSectionOf(settings)}
-        onSection={setSettings}
-        onClose={() => setSettings(undefined)}
-        bot={bot}
-        models={models}
-        computers={computers}
-        save={save}
-        saveRules={saveRules}
-        lastSave={settingsLast}
-        onSaveStart={setSettingsLast}
-        onRestart={
-          canExpect
-            ? () => {
-                // Checked again at the press: a save that started since the button drew holds the restart.
-                if (settingsBusy) return;
-                setRestartFor({ sessionId: bot.sessionId ?? null });
-                setSettings(undefined);
-                setConfirm('reset');
-              }
-            : undefined
-        }
-      />
+      <Suspense fallback={null}>
+        <SettingsDrawer
+          section={settings === undefined ? undefined : settingsSectionOf(settings)}
+          onSection={setSettings}
+          onClose={() => setSettings(undefined)}
+          bot={bot}
+          models={models}
+          computers={computers}
+          save={save}
+          saveRules={saveRules}
+          lastSave={settingsLast}
+          onSaveStart={setSettingsLast}
+          onRestart={
+            canExpect
+              ? () => {
+                  // Checked again at the press: a save that started since the button drew holds the restart.
+                  if (settingsBusy) return;
+                  setRestartFor({ sessionId: bot.sessionId ?? null });
+                  setSettings(undefined);
+                  setConfirm('reset');
+                }
+              : undefined
+          }
+        />
+      </Suspense>
       <MessageTaskHost botKey={botKey} task={msgTask} onClose={closeMsg} reads={[logQ]} declines={hasGate} />
-      <GiveLinkDrawer open={drawer === 'link'} onClose={closeDrawer} bot={bot} offer={offerQ.data} create={createLink} onDone={() => linkDone(botKey)} />
-      <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} />
-      <LimitsDrawer open={drawer === 'linkset'} onClose={closeDrawer} link={linkQ.link} patch={patchLink} remove={deleteLink} />
-      <RepointDrawer open={drawer === 'repoint'} onClose={closeDrawer} bot={bot} computers={computers} repoint={repoint} />
-      <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} claudeSession={claudeSessionOf(bot)} />
+      <Suspense fallback={null}>
+        <GiveLinkDrawer open={drawer === 'link'} onClose={closeDrawer} bot={bot} offer={offerQ.data} create={createLink} onDone={() => linkDone(botKey)} />
+        <KeyDrawer open={drawer === 'key' || keyId !== undefined} onClose={closeDrawer} editing={editingKey} editId={keyId} known={linkQ.data !== undefined && (linkQ.link?.keysKnown ?? true)} linkId={linkId} mint={mint} edit={keyChange} url={linkQ.link?.url} taken={(linkQ.link?.keys ?? []).filter((k) => k.id !== keyId).map((k) => k.name)} keyIds={linkQ.link?.keysKnown ? linkQ.link.keys.map((k) => k.id) : undefined} />
+        <LimitsDrawer open={drawer === 'linkset'} onClose={closeDrawer} link={linkQ.link} patch={patchLink} remove={deleteLink} />
+        <RepointDrawer open={drawer === 'repoint'} onClose={closeDrawer} bot={bot} computers={computers} repoint={repoint} />
+        <ArchiveDrawer open={drawer === 'archive'} onClose={closeDrawer} botKey={botKey} name={bot.name} uid={bot.uid} editable={bot.caps.botExpect} claudeSession={claudeSessionOf(bot)} agyLead={bot.lead?.sessionAgent === 'antigravity'} />
+      </Suspense>
 
       <ConfirmDialog
         overlayId="bots-pane-dismiss"
@@ -890,6 +947,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t('bot.stopTitle', { name: bot.name })}
         body={stopBody}
+        confirmIcon="stop"
         confirmLabel={t('bot.stopGo')}
         confirmDisabled={stopTurnId === null}
         busy={stopTurn.running}
@@ -910,7 +968,9 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             leaveAction();
           }}
           title={t(`conv.${k}.title`, { name: bot.name })}
-          body={k === 'reset' && restartGone ? t('runs.restartNotNeeded') : [t(`conv.${k}.what`), t('conv.tasksKeep')].join(' ')}
+          body={k === 'reset' && restartGone ? t('runs.restartNotNeeded') : t(`conv.${k}.what`)}
+          consequences={k === 'reset' && restartGone ? undefined : [t('conv.tasksKeep')]}
+          confirmIcon={k === 'reset' ? 'reload' : 'x'}
           confirmLabel={t(`conv.${k}`)}
           confirmDisabled={held === k || (k === 'reset' && (settingsBusy || restartGone))}
           busy={action.running}
@@ -949,7 +1009,9 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
         title={t('danger.delete.title', { name: bot.name })}
         // The Bot's link goes first (data.ts deleteBotFlow): said before the press when the page knows of one, and as a
         // maybe while the links are not read (the flow reads them fresh either way).
-        body={t(linkQ.link ? 'danger.delete.whatLink' : linkQ.data ? 'danger.delete.what' : 'danger.delete.whatLinkMaybe')}
+        body={t('delete.loss')}
+        consequences={[...(linkQ.link ? [t('delete.link')] : linkQ.data ? [] : [t('delete.maybeLink')]), t('delete.tasks')]}
+        consequenceIcons={linkQ.link || !linkQ.data ? ['link', 'stop'] : ['stop']}
         confirmText={bot.name}
         confirmLabel={t('danger.deleteGo')}
         busy={action.running}

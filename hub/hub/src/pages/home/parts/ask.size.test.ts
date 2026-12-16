@@ -25,9 +25,12 @@ describe('Home Ask field height', () => {
     // Primary while the computer runs; the quiet look while it does not (asking then has to wait).
     expect(strip, 'Ask is a kit Button at the toolbar size').toMatch(/<Button type="submit" variant=\{up \? 'primary' : 'secondary'\} size="toolbar" className=\{s\.askBtn\}>/);
     expect(css, 'Home sets no height on the Ask button').not.toMatch(/\.askBtn[^{]*\{[^}]*(?:block-size|height|--btn-|--plate)/);
-    expect(rule(button, '.button.toolbar')).toMatch(/--plate-h: var\(--tb-ctl-h\);/);
+    expect(rule(button, '.button.toolbar')).toMatch(/--plate-h: var\((?:--group-control-h, var\()?--tb-ctl-h\)\)?;/);
     expect(rule(button, '.button')).toMatch(/block-size: var\(--plate-h\);/);
-    expect([token(tokens, '--ctl-h'), token(tokens, '--tb-ctl-h-default')], 'with a mouse: field 40, button 40').toEqual(['40px', '40px']);
+    const ctl = token(tokens, '--ctl-h');
+    const tbRaw = token(tokens, '--tb-ctl-h-default');
+    const tb = tbRaw === 'var(--ctl-h)' ? ctl : tbRaw;
+    expect([ctl, tb], 'with a mouse: field 40, button 40').toEqual(['40px', '40px']);
     expect(tokens, 'a default toolbar control is the default toolbar height').toMatch(/^\s*--tb-ctl-h: var\(--tb-ctl-h-default\);/m);
     expect([token(coarse, '--ctl-h'), coarseTb], 'on a coarse pointer: field 44, button 44').toEqual(['44px', '44px']);
   });

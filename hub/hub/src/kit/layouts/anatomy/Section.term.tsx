@@ -17,10 +17,12 @@ import { headPrimary as hp, primaryMoved as pm } from './section.pure';
 export const headPrimary: typeof Web.headPrimary = hp;
 export const primaryMoved: typeof Web.primaryMoved = pm;
 
+/** Terminal focusSection — move focus to a named section when it becomes available. */
 export const focusSection: typeof Web.focusSection = (id) => {
   return landAnchor(id);
 };
 
+/** Terminal AnatomySection — group a heading, actions and content under a shared loading state. */
 export const AnatomySection: typeof Web.AnatomySection = ({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, children }) => {
   const member = useGroupMember(id, state, actions?.primary);
   if (member.collapsed) {
@@ -36,6 +38,7 @@ export const AnatomySection: typeof Web.AnatomySection = ({ id, title, count, de
   );
 };
 
+/** Terminal SubSection — group related content within the surrounding section. */
 export const SubSection: typeof Web.SubSection = ({ id, title, description, actions, state, empty, children }) => {
   const titleId = useId();
   // A tall terminal keeps one blank row between the description and the body it introduces, as under the page header

@@ -1,4 +1,5 @@
 {
+  "new.on": "{{computer}} bilgisayarındaki bir klasöre görev ekleyin.",
   "new": "Yeni görev",
   "new.title": "Yeni görev",
   "new.mode": "Oluşturma yöntemi",

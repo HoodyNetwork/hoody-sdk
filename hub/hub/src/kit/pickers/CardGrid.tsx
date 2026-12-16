@@ -11,6 +11,7 @@ import s from './CardGrid.module.css';
 export interface CardGridProps<T> {
   /** The grid's name for a screen reader ("Programs in Start here"). */
   label: string;
+  /** Entries in display order. */
   items: readonly T[];
   /** A key for each item, unique in the grid. */
   keyOf: (item: T) => string;
@@ -26,6 +27,7 @@ export interface CardGridProps<T> {
   focusKey?: string;
   /** Shown when there are no items (a kit empty or no-match state). */
   empty?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 

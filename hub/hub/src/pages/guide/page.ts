@@ -9,7 +9,9 @@ export default definePage({
   title: 'title',
   description: 'The Guide: what Hoody is, the programs on your computers and their addresses, how to install the CLI and SDK, and ways to connect your tools and agents.',
   nav: { group: 'help', order: 10, icon: 'hoody-docs', label: 'nav' },
-  layout: 'custom',
+  // A kit DetailPage: one screen, the reading page (its sections are anchors, #connect, not routes).
+  layout: 'detail',
+  screens: [{ id: 'guide', path: '' }],
   load: () => import('./view'),
   status: 'ready',
   sensitive: false,

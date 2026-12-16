@@ -3,38 +3,38 @@
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
  Bots                  │
- Board                 │  ✗ Builds started on this device can't be read right now. · [Try again]                      █
- Demo                  │                                                                                              █
+ Email               3 │  ✗ Builds started on this device can't be read right now. · [Try again]                      █
+ Domains               │                                                                                              █
+ Board                 │  / Search                   Status ▾  Computer ▾                                             █
+ Demo                  │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
  Vault                 │                                                                                              █
-                       │  / Search                   Status ▾  Computer ▾                                             █
-On atlas ▾             │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
- Programs              │                                                                                              █
- Schedules             │      Script ↑                    Status          Address                     Calls, 24 h     █
-▌Scripts               │  ▾ atlas · 7                                                                                 █
- Logs                  │  ▌   Daily digest  Idea          ● Working       /daily-digest                        30    ⋯█
- Tunnels               │      Health check                ● Working       /health                           5,120    ⋯█
- Notes                 │      Notify me  Idea             ● Working       /notify                               9    ⋯█
- AI                    │      Old report                  ● Turned off    /old-report                           —    ⋯█
- VMs                   │      Order status                ✗ Failing       /orders/:id           1,290 · 61 failed    ⋯█
-                       │      Stripe webhook              ● Working       /webhooks/stripe          88 · 2 failed    ⋯█
-Account                │      Weather lookup              ● Working       /weather                 412 · 3 failed    ⋯█
- Plans & Billing       │                                                                                              █
- Referrals             │  ▾ borealis · 3                                                                              █
- Keys and tokens       │      i Runs an older Scripts program. You can read and test its scripts. To change them,     █
- API                   │        update the computer.                                                                  █
- Notifications      26 │      ────────────────────────────────────────────────────────────────────────────────────────█
- Account               │      Daily digest  Read-only     —               /daily-digest                         —    ⋯█
-                       │      Order status  Read-only     —               /orders/:id                           —    ⋯█
- + Rent servers        │      Weather lookup  Read-only   —               /weather                              —    ⋯█
- Guide                 │                                                                                              █
- Support               │  ▾ cedar · 0                                                                                 ▀
-                       │      i Turned off. Start it to see its scripts.
-                       │      ────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  ▾ harbor · 0
-                       │      i Keeps its scripts private from the Hub. Allow access in the computer's settings to see
-                       │        them.
-                       │      ────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  ▸ Advanced
+                       │      Script ↑                                 Status               Address                   █
+On atlas ▾             │  ▾ atlas · 7                                                                                 █
+ Programs              │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
+ Schedules             │      Writes a summary of the day.             Last run succeeded                             █
+▌Scripts               │      Health check                             ● Working            /health                  ⋯█
+ Logs                  │      Answers ok.                              Last run succeeded                             █
+ Tunnels               │      Notify me  Idea                          ● Working            /notify                  ⋯█
+ Notes                 │      Sends a push notification.               Last run succeeded                             █
+ AI                    │      Old report                               ● Turned off         /old-report              ⋯█
+ VMs                   │      Turned off while we move to the digest.                                                 █
+                       │      Order status                             ✗ Failing            /orders/:id              ⋯█
+                       │      Look up one order by its id.             Last run failed                                █
+                       │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
+                       │      Receives payment events.                 Last run succeeded                             █
+                       │      Weather lookup                           ● Working            /weather                 ⋯█
+                       │      Current weather for a city.              Last run succeeded                             █
+Account                │                                                                                              █
+ Plans & Billing       │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change… █
+ Referrals             │      Daily digest  Read-only                  —                    /daily-digest            ⋯█
+ Keys and tokens       │      Writes a summary of the day.
+ API                   │      Order status  Read-only                  —                    /orders/:id              ⋯
+ Notifications      26 │      Look up one order by its id.
+ Account               │      Weather lookup  Read-only                —                    /weather                 ⋯
+                       │      Current weather for a city.
+ + Rent servers        │
+ Guide                 │    cedar Turned off. Start it to see its scripts.
+ Support             2 │
+                       │    harbor Keeps its scripts private from the Hub. Allow access in the computer's settings to…
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

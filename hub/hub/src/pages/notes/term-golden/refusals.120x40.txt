@@ -3,12 +3,14 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │
- Demo                  │  · No notes to show
- Vault                 │    borealis and granite gave no full list of notes. cedar, dune, ember and
-                       │    1 more aren't running. atlas and harbor can't be read here.
+ Email               3 │
+ Domains               │  · No notes to show
+ Board                 │    Notes couldn't be read on 8 computers.
+ Demo                  │    ▸ Status by computer
+ Vault                 │
+                       │     ↻ Try again   Computers
 On atlas ▾             │
- Programs              │     ↻ Try again   Computers
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

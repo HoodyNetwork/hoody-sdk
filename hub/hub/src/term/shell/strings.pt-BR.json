@@ -19,6 +19,7 @@
   "status.pending": "{{key}} … (depois, a letra da página)",
   "status.again": "Pressione Ctrl+C de novo para sair",
   "status.noSearch": "Esta página não tem campo de busca",
+  "status.stray": "Nada aqui aceita digitação. Tab leva a um campo.",
   "status.noComputers": "Nenhum computador para escolher",
   "status.noRealms": "Nenhum realm para escolher",
   "rename.go": "Renomear",

@@ -11,6 +11,7 @@ import strings from './FileButton.term.strings.en.json';
 
 export type { FileButtonProps } from './FileButton';
 
+/** Terminal FileButton — open the file chooser and report the selected files. */
 export const FileButton: typeof Web.FileButton = ({ label, isDisabled = false, disabledReason, busy }) => {
   // The hand-off names a web address from the current route: outside a router (a bare component harness) there is none.
   const routed = Boolean(useRouter({ warn: false }));

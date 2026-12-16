@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Webhooks ▾
+ Webhooks                                                        + New webhook
+ Send new email to your own programs.
+ ── Your webhooks ─────────────────────────────────────────────────────────────
+ / Search               Filters ▾       2 webhooks  [↻ Refresh]  View options ▾
+   Sends to ↑                                      Kind             State
+ ▌ atlas · port 8080, /mail                        Before delivery  ● Paused
+   https://hooks.example.test/mail                 After delivery   ● Active
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

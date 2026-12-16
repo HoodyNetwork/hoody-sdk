@@ -180,7 +180,7 @@ describe('adopting another incarnation moves the send token', () => {
   it('a proof that began before another tab\'s later send (released keeping its key) never drops that key', async () => {
     expect((await C.guarded('s', 'd', pendingWith('K1'), META2)).outcome).toBe('pending');
     const mark = C.pendingMark(), h0 = C.holdOfLock('s', 'd')!;
-    // Another tab: the first hold resolved, the change sent again and released keeping its key K2.
+    // A second tab resolves the hold, retries the change and releases it with the new key.
     const list = readChanges()!;
     const mine = list.find((x) => x.id.endsWith('s\u0000d'))!;
     const other: StoredChange = { ...mine, pending: false, key: 'K2', inc: 'another-incarnation', t: nextVersion(list) };

@@ -741,12 +741,13 @@ export function createLogs(d: Deps): Logs {
     const out: ListItem[] = [];
     let m = 0;
     let day = '';
+    const multiDay = new Set(all.map((it) => new Date(it.t).toDateString())).size > 1;
     // Just below the oldest kit row shown: where a loss older than every retained row is marked.
     let edge = 0;
     for (const it of all) {
       while (m < ms.length && it.kind === 'kit' && (it.row.id as number) <= (ms[m] as Mark).at) { out.push({ kind: 'div', k: (ms[m] as Mark).k, div: (ms[m] as Mark).div }); m++; }
       const dk = new Date(it.t).toDateString();
-      if (day && dk !== day) out.push({ kind: 'div', k: 'day' + it.t, div: 'day', t: it.t });
+      if (multiDay && dk !== day) out.push({ kind: 'div', k: 'day' + it.t, div: 'day', t: it.t });
       day = dk;
       out.push(fresh.has(it.k) ? { ...it, fresh: true } : it);
       if (it.kind === 'kit') edge = out.length;

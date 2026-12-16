@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
  Board                 │
- Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada [Find] [+ New folder] [Upload] [⋯]
- Vault                 │
-                       │  / Se┌──────────────────────────────────────────────────────────┐  [↻ Refresh]  View options ▾
-On atlas ▾             │      │ New folder                                         Esc × │
- Programs              │    [ │ ──────────────────────────────────────────────────────── │            Kind ↑
- Schedules             │    [ │ Make a folder in ada.                                    │ 6:13 AM    Folder          ⋯
- Scripts               │    [ │                                                          │ 6:13 AM    Folder          ⋯
- Logs                  │    [ │ Name                                                     │ 6:13 AM    Folder          ⋯
- Tunnels               │    [ │ ┃ notes.txt                                              │ 4:13 AM    File            ⋯
- Notes                 │    [ │ ✗ Something in this folder already has this name.        │ 3:13 AM    File            ⋯
- AI                    │    [ │                                                          │ 6:13 AM    File            ⋯
- VMs                   │    [ │                                       [Cancel]   Create  │ 5:13 AM    File            ⋯
-                       │      └──────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ How do I open a computer's files on my own device?
- Keys and tokens       │  ▸ How do I mount the files on Linux without a desktop?
- API                   │  ▸ Can I mount from the command line or from my code?
- Notifications      26 │  ▸ What do I need to use a computer's files from my PC?
- Account               │  ▸ How do I put a folder from my PC into a computer?
-                       │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- + Rent servers        │  ▸ What happens to files I write into a storage folder?
- Guide                 │  ▸ How much can I upload, copy or download at once?
- Support               │
+ Demo                  │  / Se┌──────────────────────────────────────────────────────────┐  [↻ Refresh]  View options ▾
+ Vault                 │      │ New folder                                         Esc × │
+                       │    [ │ ──────────────────────────────────────────────────────── │           Kind ↑
+On atlas ▾             │    [ │ Make a folder in ada.                                    │, 6:13 AM  Folder           ⋯
+ Programs              │    [ │                                                          │, 6:13 AM  Folder           ⋯
+ Schedules             │    [ │ Name                                                     │, 6:13 AM  Folder           ⋯
+ Scripts               │    [ │ ┃ notes.txt                                              │, 4:13 AM  Text document    ⋯
+ Logs                  │    [ │ ✗ Something in this folder already has this name.        │, 3:13 AM  File             ⋯
+ Tunnels               │    [ │                                                          │, 6:13 AM  Text document    ⋯
+ Notes                 │    [ │                                       [Cancel]   Create  │, 5:13 AM  PDF              ⋯
+ AI                    │      └──────────────────────────────────────────────────────────┘
+ VMs                   │
+                       │  Questions
+                       │  ▸ How do I open a computer's files on my own device?
+                       │  ▸ How do I mount the files on Linux without a desktop?
+                       │  ▸ Can I mount from the command line or from my code?
+                       │  ▸ What do I need to use a computer's files from my PC?
+                       │  ▸ How do I put a folder from my PC into a computer?
+Account                │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+ Plans & Billing       │  ▸ What happens to files I write into a storage folder?
+ Referrals             │  ▸ How much can I upload, copy or download at once?
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

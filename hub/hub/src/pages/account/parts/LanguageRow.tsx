@@ -3,6 +3,7 @@
 import { LanguageMenu, SettingRow, chooseLanguage, languageChangeReloads, useStrings } from '@kit';
 import strings from '../strings.en.json';
 
+/** Per-browser display language selector row. */
 export function LanguageRow() {
   const t = useStrings(strings);
   return (

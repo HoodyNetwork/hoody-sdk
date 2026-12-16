@@ -29,7 +29,7 @@ export function approvalModeOf(body: unknown): string {
   const m = typeof a === 'object' && a !== null ? (a as { mode?: unknown }).mode : undefined;
   return typeof m === 'string' ? m : '?';
 }
-const CREATE_FIELDS = ['realm', 'computer', 'agent', 'tool_mode', 'dir_scope', 'backend', 'delegated_agent', 'delegated_model', 'cwd', 'approval', 'helper_gates', 'expected_binding', 'model', 'fork', 'fork_turn_idx'] as const;
+const CREATE_FIELDS = ['realm', 'computer', 'agent', 'tool_mode', 'dir_scope', 'backend', 'delegated_agent', 'cwd', 'approval', 'helper_gates', 'expected_binding', 'model', 'model_settings', 'fork', 'fork_turn_idx', 'auto_review'] as const;
 export const routes = {
   health: defineRoute({ method: 'GET', path: '/health', scope: 'agent', realm: 'none' }),
   version: defineRoute({ method: 'GET', path: '/version', scope: 'agent', realm: 'none', maxBytes: 262144 }),
@@ -50,10 +50,10 @@ export const routes = {
   turn: defineRoute<unknown, { text: string; attachments?: WireImage[] }>({ method: 'POST', path: '/sessions/:id/turns', scope: 'agent', idem: true, body: ['text', 'attachments'], query: ['policy'], tickets: JOURNALED, ...SID }),
   turns: defineRoute({ method: 'GET', path: '/sessions/:id/turns', scope: 'agent', query: ['limit'] }),
   receipt: defineRoute({ method: 'GET', path: '/sessions/:id/turns/:turn', scope: 'agent' }),
-  // A message (Ask's follow-up; on_gate wait: it never declines a waiting approval, the agent reads it once the approval is answered),
+  // A message (wait behind approvals, deny to move past a question),
   // an interrupt (stops the running work, then sends the text as a new turn; it takes no on_gate) or a
   // stop (it carries no text; the GitHub install's Stop). Each is an effect under its key.
-  command: defineRoute<unknown, { kind: 'message'; text: string; on_gate: 'wait' } | { kind: 'interrupt'; text: string } | { kind: 'stop' }>({ method: 'POST', path: '/sessions/:id/commands', scope: 'agent', idem: true, tickets: JOURNALED, body: ['kind', 'text', 'on_gate'] }),
+  command: defineRoute<unknown, { kind: 'message'; text: string; on_gate: 'wait' } | { kind: 'message'; text: string; on_gate: 'deny'; decline_gate_id: string } | { kind: 'interrupt'; text: string } | { kind: 'stop' }>({ method: 'POST', path: '/sessions/:id/commands', scope: 'agent', idem: true, tickets: JOURNALED, body: ['kind', 'text', 'on_gate', 'decline_gate_id'] }),
   commandGet: defineRoute({ method: 'GET', path: '/sessions/:id/commands/:cmd', scope: 'agent' }),
   /** Takes back a queued message (withdrawn | taken | ended in a 200). It has no key and no journal entry: repeating it changes nothing a
    *  second time, and a lost answer is read back with commandGet, never asked again. The two 503 codes listed in `refuses` say nothing
@@ -73,7 +73,7 @@ export const routes = {
   // parked approval off screen until the connection died.
   state: defineRoute({ method: 'GET', path: '/sessions/:id/state', scope: 'agent', timeoutMs: 20000 }),
   replay: defineRoute({ method: 'GET', path: '/sessions/:id/replay', scope: 'agent', maxBytes: 8388608, timeoutMs: 20000 }),
-  transcript: defineRoute({ method: 'GET', path: '/sessions/:id/transcript', scope: 'agent', maxBytes: 16777216 }),
+  transcript: defineRoute({ method: 'GET', path: '/sessions/:id/transcript', scope: 'agent', query: ['after_turn'], maxBytes: 16777216 }),
   confirm: defineRoute<unknown, L.ConfirmBody>({ method: 'POST', path: '/sessions/:id/confirm', scope: 'agent', tickets: DECIDED, body: ['gate_id', 'generation', 'approved', 'remember', 'request_id', 'session_scope', 'reason', 'lease_generation'] }),
   answer: defineRoute<unknown, L.AnswerBody>({ method: 'POST', path: '/sessions/:id/answer', scope: 'agent', tickets: DECIDED, body: ['gate_id', 'generation', 'answer', 'answers'] }),
   approval: defineRoute({ method: 'GET', path: '/sessions/:id/approval', scope: 'agent' }),
@@ -135,9 +135,9 @@ export interface AgentIO {
   /** `attachments`: images, the same bytes on every retry under one key. `policy`: Auto-approve this reply, bound to
    *  the key with the rest of the request (the agent answers 422 idempotency_key_reused for the same key with another policy). */
   turn(sid: string, text: string, key: string, realm: string, attachments?: WireImage[], policy?: 'auto_approve', tickets?: readonly Ticket[]): Promise<unknown>;
-  turns(sid: string, realm: string): Promise<unknown>;
+  turns(sid: string, realm: string, limit?: number): Promise<unknown>;
   receipt(sid: string, turnId: string, realm: string): Promise<unknown>;
-  command(sid: string, text: string, key: string, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
+  command(sid: string, text: string, key: string, realm: string, tickets?: readonly Ticket[], onGate?: 'wait' | 'deny', declineGateId?: string): Promise<unknown>;
   /** Stop and send now (POST /commands {kind:'interrupt'}) under its own key: the agent stops the work the chat was running, then takes
    *  the text as a new turn (its receipt says whether work was running). A lost answer is read back by the key, never sent under another. */
   interrupt(sid: string, text: string, key: string, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
@@ -158,6 +158,8 @@ export interface AgentIO {
   commandByKey(sid: string, key: string, realm: string): Promise<unknown>;
   commandKeyRetire(sid: string, key: string, realm: string): Promise<unknown>;
   state(sid: string, realm: string): Promise<unknown>;
+  /** /state gives delivery timing. The session summary identifies the delegated agent. */
+  claudeCode(sid: string, realm: string): Promise<boolean>;
   replay(sid: string, realm: string): Promise<unknown>;
   transcript(sid: string, realm: string): Promise<unknown>;
   confirm(sid: string, body: L.ConfirmBody, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
@@ -165,6 +167,11 @@ export interface AgentIO {
   approval(sid: string, realm: string): Promise<unknown>;
   yolo(sid: string, enabled: boolean, realm: string): Promise<unknown>;
   cancel(sid: string, turnId: string, realm: string): Promise<unknown>;
+  /** The reports of the session's finished reviews (GET /auto-review/reports, core's route), newest first; `turnId`: only that one's. */
+  reviewReports(sid: string, realm: string, turnId?: string): Promise<unknown>;
+  /** Asks the agent to cancel one task of the session (POST /tasks/{tid}/cancel, core's route): the Stop of a review a person asked
+   *  for. Sent once, under no key: a lost answer is read back through reviewReports, never sent again. */
+  cancelTask(sid: string, taskId: string, realm: string): Promise<unknown>;
   /** `rank`: the stream budget's rank for it (default `dock`); one that gets no slot ends with error() like a lost connection. */
   /** `setRank`, when present, moves the open stream's budget rank in place (no reconnect; core RankedStream). */
   stream(sid: string, cursor: L.Cursor | null, realm: string, h: StreamHandlers, rank?: Rank): { close(): void; setRank?(r: Rank): void } | null;
@@ -205,6 +212,7 @@ export interface ShellJobsIO {
   list(chat: { realm: string; sid: string }): Promise<{ ok: true; body: unknown } | { ok: false }>;
   stop(target: { realm: string; sid: string; jobId: string }, key: string): Promise<unknown>;
 }
+/** Binds shell job operations to one project and computer. */
 export function shellJobsIO(at: { project: string; computer: string; server?: string }): ShellJobsIO {
   const jobs = agent.bashJobsApi(freezeTarget(at.project, at.computer, at.server));
   return {
@@ -262,9 +270,14 @@ export function liveIO(target: Target): AgentIO {
     create: (body, key, realm, t) => gatedCreate(() => api(routes.version, base), () => api(routes.create, { ...base, ...realmOf(realm), body, idem: key, ...tix(t) })),
     attach: (body, realm, t) => api(routes.attach, { ...base, ...realmOf(realm), body, ...tix(t) }),
     turn: (id, text, key, realm, attachments, policy, t) => api(routes.turn, { ...base, ...realmOf(realm), params: sid(id), body: attachments && attachments.length ? { text, attachments } : { text }, ...(policy ? { query: { policy } } : {}), idem: key, ...tix(t) }),
-    turns: (id, realm) => api(routes.turns, { ...base, ...realmOf(realm), params: sid(id) }),
+    turns: (id, realm, limit) => api(routes.turns, { ...base, ...realmOf(realm), params: sid(id), ...(limit ? { query: { limit } } : {}) }),
     receipt: (id, turn, realm) => api(routes.receipt, { ...base, ...realmOf(realm), params: { id, turn } }),
-    command: (id, text, key, realm, t) => api(routes.command, { ...base, ...realmOf(realm), params: sid(id), body: { kind: 'message', text, on_gate: 'wait' }, idem: key, ...tix(t) }),
+    command: (id, text, key, realm, t, onGate, declineGateId) => api(routes.command, {
+      ...base, ...realmOf(realm), params: sid(id), idem: key, ...tix(t),
+      body: onGate === 'deny' && L.seg(declineGateId)
+        ? { kind: 'message', text, on_gate: 'deny', decline_gate_id: declineGateId }
+        : { kind: 'message', text, on_gate: 'wait' },
+    }),
     interrupt: (id, text, key, realm, t) => api(routes.command, { ...base, ...realmOf(realm), params: sid(id), body: { kind: 'interrupt', text }, idem: key, ...tix(t) }),
     stop: (id, key, realm, t) => api(routes.command, { ...base, ...realmOf(realm), params: sid(id), body: { kind: 'stop' }, idem: key, ...tix(t) }),
     commandGet: (id, cmd, realm) => api(routes.commandGet, { ...base, ...realmOf(realm), params: { id, cmd } }),
@@ -276,14 +289,20 @@ export function liveIO(target: Target): AgentIO {
     turnKeyRetire: (id, key, realm) => api(routes.turnKeyRetire, { ...base, ...realmOf(realm), params: { id, key }, body: {} }),
     commandByKey: (id, key, realm) => api(routes.commandByKey, { ...base, ...realmOf(realm), params: { id, key } }),
     commandKeyRetire: (id, key, realm) => api(routes.commandKeyRetire, { ...base, ...realmOf(realm), params: { id, key }, body: {} }),
+    claudeCode: async (id, realm) => {
+      const body = await api(agent.agentRoutes.session, { ...base, ...realmOf(realm), params: sid(id) });
+      return agent.liveOf(id, { ok: true, body })?.fixed.backend === 'claude_code';
+    },
     state: (id, realm) => api(routes.state, { ...base, ...realmOf(realm), params: sid(id) }),
     replay: (id, realm) => api(routes.replay, { ...base, ...realmOf(realm), params: sid(id) }),
-    transcript: (id, realm) => api(routes.transcript, { ...base, ...realmOf(realm), params: sid(id) }),
+    transcript: (id, realm) => api(routes.transcript, { query: { after_turn: 0 }, ...base, ...realmOf(realm), params: sid(id) }),
     confirm: (id, body, realm, t) => api(routes.confirm, { ...base, ...realmOf(realm), params: sid(id), body, ...tix(t) }),
     answer: (id, body, realm, t) => api(routes.answer, { ...base, ...realmOf(realm), params: sid(id), body, ...tix(t) }),
     approval: (id, realm) => api(routes.approval, { ...base, ...realmOf(realm), params: sid(id) }),
     yolo: (id, enabled, realm) => api(routes.yolo, { ...base, ...realmOf(realm), params: sid(id), body: { enabled } }),
     cancel: (id, turnId, realm) => api(routes.cancel, { ...base, ...realmOf(realm), params: sid(id), body: { turn_id: turnId } }),
+    reviewReports: (id, realm, turnId) => api(agent.autoReviewRoutes.reports, { ...base, ...realmOf(realm), params: sid(id), ...(turnId ? { query: { turn_id: turnId } } : {}) }),
+    cancelTask: (id, tid, realm) => api(agent.reviewTaskRoutes.cancel, { ...base, ...realmOf(realm), params: { id, tid }, body: {} }),
     stream(id, cursor, realm, h, rank) {
       const query: Record<string, string | number> = {};
       if (cursor) { query.since = cursor.since; query.incarnation = cursor.incarnation; }

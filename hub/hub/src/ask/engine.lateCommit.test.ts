@@ -50,8 +50,8 @@ describe('a late commit for an earlier turn', () => {
     const b = c.turns.find((t) => t.s.turnId === 'turn-b')!;
     expect(b.users, 'the late follow-up was put into the turn shown now').not.toContain('u-late');
     expect(b.marks.map((m) => m.user)).not.toContain('u-late');
-    // Its place in turn A is read back from the history once B ends (the loose row would otherwise stay below B).
-    expect((eng as any).historyOwed, 'nothing will ever place the follow-up inside turn A').toBe(true);
+    expect(c.turns.find(t => t.s.turnId === a)?.users).toContain('u-late');
+    expect(c.loose).not.toContain('u-late');
   });
   it('names an earlier turn while nothing runs: the history is read at once (it shows the message in place)', async () => {
     const { eng, flush } = await withSession();
@@ -65,7 +65,7 @@ describe('a late commit for an earlier turn', () => {
     expect(C.running(C.current(conv(eng)))).toBe(false);
     const u: C.UserMsg = { id: 'u-late', text: 'and a chart', at: 0, key: 'hx-' + 'ef'.repeat(16), via: 'command', state: 'unknown', turnId: null, commandId: 'cmd-a', reason: '' };
     (eng as any).conv = C.addUser(conv(eng), u);
-    const reads = () => (eng as any).histN as number;
+    const reads = () => eng.conversation().request;
     const before = reads();
     (eng as any).commandCommitted('u-late', 'next_step', a);
     expect(reads(), 'no history read was asked for the late follow-up').toBe(before + 1);

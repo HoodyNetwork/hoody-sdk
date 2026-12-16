@@ -1,7 +1,8 @@
 // Vitest: the Details rail's Status is one fact list, a kit
 // Facts in the spec layout (label at the start, value at the end), with no hand-built dl beside it; the link, which carries an
-// action, is a setting row (a Facts list holds no control). The Settings summary is a kit SettingGroup: one row per settings
-// section, its summary as the row's value and an Open action that opens that section, never a hand-built button list.
+// action, is its own labelled row (a Facts list holds no control). Settings is a kit ItemList: one openable row per
+// settings section, its name with its current value under it, the whole row the control that opens that section (named
+// "Model: <value>, open settings"), and no separate Open link. Each group sits under its own heading.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import page from './page';
@@ -15,23 +16,18 @@ const sel = (id: string) => `c-atlas~a1b2c3d4e5f60718293a4b5c~${id}`;
 const open = (id = 'chief') => renderPage(page, { path: `/bots?sel=${encodeURIComponent(sel(id))}&details=1` });
 const panel = () => screen.findByRole('complementary', { name: strings['rail.details'] });
 const SECTIONS = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
-const openName = (r: (typeof SECTIONS)[number]) => strings['rail.openSection'].replace('{{section}}', strings[`about.${r}`]);
-// The fixture chief: asks before risky steps, helpers on Hoody models, two strict guardrails, default voices, routing off.
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The row's accessible name: the section, its value (the fixture's when known, else any) and "open settings".
+const openName = (r: (typeof SECTIONS)[number], value?: string) =>
+  new RegExp(`^${esc(strings['rail.openSection']).replace(esc('{{section}}'), esc(strings[`about.${r}`])).replace(esc('{{value}}'), value ? esc(value) : '.+')}$`);
+// The fixture chief: asks before risky steps, helpers on the agent's model, two strict guardrails, default voices, routing off.
 const CHIEF_SUMMARY: Partial<Record<(typeof SECTIONS)[number], string>> = {
   behaviour: strings['about.behaviour.ask'],
-  workers: strings['about.workers.llm'],
+  workers: strings['details.helperDefault'],
   guardrails: strings['about.guardrails_other'].replace('{{count}}', '2').replace('{{mode}}', strings['guard.mode.strict']),
   voice: strings['voice.rail.default'],
   advanced: strings['advanced.routing.off'],
 };
-// The setting row that holds a control: the nearest ancestor that also shows the section's label.
-const rowOf = (el: HTMLElement, label: string): HTMLElement => {
-  let n: HTMLElement | null = el;
-  while (n && !(n.textContent ?? '').includes(label)) n = n.parentElement;
-  if (!n) throw new Error(`no row for ${label}`);
-  return n;
-};
-
 describe('the Details rail', () => {
   it('Status holds one fact list, in the spec layout, with Last active and the Identifier, and no other dl', async () => {
     await open();
@@ -66,26 +62,50 @@ describe('the Details rail', () => {
     expect(within(status).getByRole('button', { name: strings['rail.linkGive'] })).toBeInTheDocument();
   }, 30000);
 
-  it('Settings is a SettingGroup: a row per section with its current value and a named Open action, and no list', async () => {
+  it('Settings is one list: a row per section whose whole row opens it, named with its current value, and no Open link', async () => {
     await open();
     const side = await panel();
-    const group = within(side).getByRole('group', { name: strings['rail.settings'] });
-    for (const r of SECTIONS) {
-      const row = rowOf(within(group).getByRole('button', { name: openName(r) }), strings[`about.${r}`]);
+    const list = within(side).getByRole('list', { name: strings['rail.settings'] });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(SECTIONS.length);
+    SECTIONS.forEach((r, i) => {
+      const row = rows[i] as HTMLElement;
       const want = CHIEF_SUMMARY[r];
+      // One control per row: the row's opener, named "<section>: <value>, open settings".
+      const buttons = within(row).getAllByRole('button');
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveAccessibleName(openName(r, want));
+      expect(row.textContent).toContain(strings[`about.${r}`]);
+      // The value shows under the name (the model's comes from the provider list).
       if (want) expect(row.textContent).toContain(want);
-      // the value is more than the label and the button
-      else expect((row.textContent ?? '').replace(strings[`about.${r}`], '').replace(strings['rail.open'], '').trim()).not.toBe('');
-    }
-    expect(group.closest('section')?.querySelector('ul')).toBeNull();
+      else expect((row.textContent ?? '').replace(strings[`about.${r}`], '').trim()).not.toBe('');
+    });
+    expect(within(side).queryByRole('button', { name: /^Open$/ })).toBeNull();
   }, 30000);
 
-  it.each(SECTIONS)('Open on the %s row opens that settings section', async (r) => {
+  it('each group has its own heading: Bot information, Open tasks, Access and Settings', async () => {
+    await open();
+    const side = await panel();
+    for (const k of ['rail.status', 'rail.tasks', 'details.reach', 'rail.settings'] as const) {
+      const h = within(side).getByRole('heading', { name: strings[k] });
+      expect(h.closest('section')?.getAttribute('aria-labelledby')).toBe(h.id);
+    }
+  }, 30000);
+
+  it.each(SECTIONS)('the %s row opens that settings section', async (r) => {
     const { router } = await open();
     const side = await panel();
-    const group = within(side).getByRole('group', { name: strings['rail.settings'] });
-    await userEvent.click(within(group).getByRole('button', { name: openName(r) }));
+    const list = within(side).getByRole('list', { name: strings['rail.settings'] });
+    await userEvent.click(within(list).getByRole('button', { name: openName(r, CHIEF_SUMMARY[r]) }));
     await waitFor(() => expect((router.state.location.search as Record<string, unknown>).settings).toBe(r));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  }, 30000);
+
+  it('the Bot ID shows masked with its Copy', async () => {
+    await open();
+    const side = await panel();
+    const dl = side.querySelector<HTMLElement>(`dl[aria-label="${strings['rail.status']}"]`) as HTMLElement;
+    expect(dl.textContent).toMatch(/0192…/);
+    expect(within(dl).getByRole('button', { name: /copy/i })).toBeInTheDocument();
   }, 30000);
 });

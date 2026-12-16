@@ -61,11 +61,11 @@ const NO_MONTHLY = {
   counts: { signed_up: '0', paying: '0', active: '0' },
   creator_customers: '0',
 };
-/** The wallet with no code of your own: three free slots behind the main ticket ("0 of 3"). */
+/** Only the main code. All three custom slots are free. */
 const WALLET_EMPTY = { ...NO_MONTHLY, codes: [code('k7m2q9xa', 'random')], vanity_codes_left: 3 };
-/** The wallet with two active codes of your own: the two nearest tickets behind are filled, one slot stays free. */
+/** One more custom code can be created. */
 const WALLET_TWO_ACTIVE = { ...WALLET_EMPTY, codes: [...WALLET_EMPTY.codes, code('maya-builds', 'vanity'), code('fresh-one', 'vanity')], vanity_codes_left: 1 };
-/** The full wallet: three active codes of your own, every ticket behind filled, no New code ticket. */
+/** Three active codes disable creation until one is retired. */
 const WALLET_FULL = { ...WALLET_TWO_ACTIVE, codes: [...WALLET_TWO_ACTIVE.codes, code('third-one', 'vanity')], vanity_codes_left: 0 };
 
 type Me = Record<string, unknown>;
@@ -89,6 +89,8 @@ const rules = (data: Me | 'error' | 'slow', o: Parameters<typeof check>[0] = {})
 
 type Mode = 'ok' | 'lost' | 'lostApplied' | readonly [number, string];
 interface WorldOpts {
+  /** Issued custom codes, including retired ones. Only the capacity is public. */
+  issued?: number;
   join?: Mode;
   create?: Mode;
   release?: Mode;
@@ -98,6 +100,15 @@ interface WorldOpts {
 /** One account that the writes change, starting again at each render's first program read. */
 function world(base: Me, o: WorldOpts = {}): FixtureRule[] {
   let w = { ...base, codes: [...(base.codes as unknown[])] } as Me & { codes: unknown[] };
+  let issued = o.issued;
+  const updateSlots = () => {
+    if (issued === undefined) return;
+    const active = w.codes.filter((c) => {
+      const item = c as ReturnType<typeof code>;
+      return item.kind === 'vanity' && item.state === 'active';
+    }).length;
+    w.vanity_codes_left = Math.max(0, Math.min(3 - active, 10 - issued));
+  };
   let wrote = false;
   const answer = (mode: Mode | undefined, apply: () => void, ok: () => unknown, status = 200) => {
     const m = mode ?? 'ok';
@@ -116,6 +127,8 @@ function world(base: Me, o: WorldOpts = {}): FixtureRule[] {
     reply(routes.me, (r) => {
       if (r.n === 1) {
         w = { ...base, codes: [...(base.codes as unknown[])] } as typeof w;
+        issued = o.issued;
+        updateSlots();
         wrote = false;
       }
       if (wrote && o.readBack === 'malformed') return answers.ok({ data: { enrolled: true, codes: w.codes } });
@@ -130,7 +143,9 @@ function world(base: Me, o: WorldOpts = {}): FixtureRule[] {
     ),
     reply(routes.create, (r) => {
       const c = String((r.body as { code?: unknown } | null)?.code ?? '');
+      if (issued !== undefined && w.vanity_codes_left === 0) return answers.refused(409, 'REFERRAL_CODE_LIMIT_REACHED');
       return answer(o.create, () => {
+        if (issued !== undefined) issued++;
         w = { ...w, codes: [...w.codes, code(c, 'vanity')], vanity_codes_left: Math.max(0, Number(w.vanity_codes_left) - 1) };
       }, () => ({ data: code(c, 'vanity') }), 201);
     }),
@@ -138,6 +153,7 @@ function world(base: Me, o: WorldOpts = {}): FixtureRule[] {
       const c = decodeURIComponent(r.path.split('/').pop() ?? '');
       return answer(o.release, () => {
         w = { ...w, codes: w.codes.filter((x) => (x as { code: string }).code !== c) };
+        updateSlots();
       }, () => ({ data: { code: c, released: true } }));
     }),
   ];
@@ -147,7 +163,7 @@ export default defineFixtures({
   default: 'default',
   states: {
     /** An earning member: link, codes, credit, level, counts and the months with earnings. Create and Release work. */
-    default: world(MEMBER),
+    default: world(MEMBER, { issued: 1 }),
     loading: rules('slow'),
     /** The program read fails. */
     error: rules('error'),
@@ -191,7 +207,7 @@ export default defineFixtures({
     removed: rules({ ...MEMBER, state: 'removed', vanity_codes_left: 0 }),
     /** The custom code was blocked: no link, no Copy. */
     blocked: rules({ ...MEMBER, codes: [code('k7m2q9xa', 'random'), code('maya-builds', 'vanity', 'blocked')] }),
-    /** No custom codes left (or issuance blocked): one neutral line, no reason guessed. */
+    /** The server reports no slots and does not give a reason. */
     noCustomCodes: rules({ ...MEMBER, vanity_codes_left: 0 }),
     /** Credit taken back after it was spent. */
     owed: rules({ ...MEMBER, credit: { ...MEMBER.credit, available: '0.00', owed: '3.00', reversed: '3.00' } }),
@@ -201,12 +217,11 @@ export default defineFixtures({
     bigCredit: rules({ ...MEMBER, credit: { ...MEMBER.credit, available: '9999999999999.99', pending: '8888888888888.88' } }),
     /** No earnings yet and no release scheduled. */
     noMonthly: rules(NO_MONTHLY),
-    /** The wallet at 0 of 3: three free slots behind the main ticket, New code as the next blank ticket. */
-    walletEmpty: world(WALLET_EMPTY),
-    /** The wallet at 2 of 3: two filled tickets behind, one free; Create fills the third. */
-    walletTwoActive: world(WALLET_TWO_ACTIVE),
-    /** The wallet at 3 of 3: every ticket behind filled, the form gone (the counter says the wallet is full). */
-    walletFull: world(WALLET_FULL),
+    walletEmpty: world(WALLET_EMPTY, { issued: 0 }),
+    walletTwoActive: world(WALLET_TWO_ACTIVE, { issued: 2 }),
+    walletFull: world(WALLET_FULL, { issued: 3 }),
+    /** One active code and nine previously retired. Retiring this one cannot reopen creation. */
+    walletLifetime: world(MEMBER, { issued: 10 }),
     /** An earning Referrer whose answer has no Creator number: the ladder names no figure. */
     noThreshold: rules({ ...MEMBER, creator_threshold_active_customers: null }),
     /** An earning Referrer whose answer sends no share: a dash, never a guessed number. */

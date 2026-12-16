@@ -10,6 +10,7 @@ export { OPEN_REALM } from './realmParam.shared';
 
 export const useRealmParam: typeof Web.useRealmParam = createUseRealmParam(() => () => {});
 
+/** Hold the terminal page until the shell selects the realm from the address. */
 export const RealmWait: typeof Web.RealmWait = () => (
   <Box dir="column" grow={1}>
     <Skeleton variant="detail" rows={8} />

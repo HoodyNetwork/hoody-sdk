@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Connect agents and tools                                 [Use with your agent]
+ Search by path, name or operation ID. Open an endpoint for examples and
+ documentation.
+  Connect   Endpoints
+ ──────────━━━━━━━━━━━─────────────────────────────────────────────────────────
+ / Search endpoints     Filters ▾                   1402 endpoints  [↻ Refresh]
+ ▸ Agent · 26 resources · 352 endpoints Agent · Agents · Audio                █
+ ▸ Account API · 38 resources · 397 endpoints Abuse Notices · Activity Logs ·…█
+ ▸ Browser · 8 resources · 43 endpoints Browser Interaction · Browser State ·…█
+ ▸ Code · 4 resources · 11 endpoints extensions · health · static             █
+ ▸ Cron · 4 resources · 16 endpoints crontab · entries · events               █
+ ▸ cURL · 7 resources · 24 endpoints curl · events · jobs                     █
+ ▸ Daemon · 5 resources · 25 endpoints Control · Health · Programs            █
+ ▸ Display · 5 resources · 48 endpoints Display · Health · Input              █
+ ▸ Egress · 1 resource · 6 endpoints egress                                   █
+ ▸ Exec · 22 resources · 84 endpoints Cache · Dependencies · Env              █
+ ▸ Files · 15 resources · 127 endpoints Archives · Authentication · Backends  █
+ ▸ Notes · 16 resources · 63 endpoints avatars · collaborators · comments     █
+ ▸ Notifications · 5 resources · 13 endpoints Health · Icons · Notifications  ░
+ ▸ Pipe · 2 resources · 8 endpoints info · pipe                               ░
+ ▸ Proxy logs · 1 resource · 3 endpoints logs                                 ░
+ ▸ Run · 6 resources · 35 endpoints Configuration · Jobs · Profiles           ░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

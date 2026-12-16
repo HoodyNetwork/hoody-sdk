@@ -3,19 +3,26 @@
  Computers             │  files-1  ● Stopped                                                                Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Vault                 │  ── Storage ───────────────────────────────────────────────────────  + Make the disk bigger  ─
-                       │  The VM's disk, its disc drives and its shared folder.
-On atlas ▾             │  │ ! The shared folder is over its size limit. The VM will not start until it is under the
- Programs              │  │   limit or the limit is raised in Settings.
- Schedules             │  Size    20 GB                                   In use  12 GB of 10 GB
- Scripts               │    Drive                               Disc
- Logs                  │    Drive 1                             Empty                                   [Insert a disc]
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
+ Board                 │  ── Storage ─────────────────────────────────────────────────────── [+ Make the disk bigger] ─
+ Demo                  │  The VM's disk, its disc drives and its shared folder.
+ Vault                 │  │ ! The shared folder is over its size limit. The VM will not start until it is under the
+                       │  │   limit or the limit is raised in Settings.
+On atlas ▾             │  Size                                    20 GB   In use                         12 GB of 10 GB
+ Programs              │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Schedules             │  Drive 1 · Empty                                                                           [⋯]
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

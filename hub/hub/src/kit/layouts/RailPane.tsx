@@ -22,18 +22,24 @@ export interface RailFrameProps extends Omit<ComponentPropsWithRef<'div'>, 'clas
   regionHeight: number | null;
   /** One slot, no rail column: a conversation's frame places the rail itself, or the rail and the page take turns. */
   single?: boolean;
+  /** The page beside the rail fills the region's height and scrolls its own panes (a ListDetailPage or a TablePage):
+   *  the frame is exactly the region's height, so the page's `height: 100%` holds. Without it the frame grows with its
+   *  content and the region scrolls as one document (a SettingsPage, a DashboardPage). */
+  fill?: boolean;
 }
 
-export function RailFrame({ width, regionHeight, single, children, ...rest }: RailFrameProps) {
+/** Lay out a navigation rail with its content. */
+export function RailFrame({ width, regionHeight, single, fill, children, ...rest }: RailFrameProps) {
   const style = { '--rail-width': `${width}px`, ...(regionHeight ? { '--rail-region-h': `${regionHeight}px` } : {}) } as React.CSSProperties;
   return (
-    <div {...rest} className={s.frame} data-rail-single={single ? '' : undefined} style={style}>
+    <div {...rest} className={s.frame} data-rail-single={single ? '' : undefined} data-rail-fill={fill ? '' : undefined} style={style}>
       {children}
     </div>
   );
 }
 
 export interface RailPaneProps {
+  /** Label that identifies this control. */
   label: string;
   /** The page's one primary action, above the nav. */
   head?: ReactNode;
@@ -47,18 +53,24 @@ export interface RailPaneProps {
   handle?: ReactNode;
   /** The rail is the whole screen: its nav goes two across in two rows and its foot stays above the bottom bar. */
   strip?: boolean;
+  /** Where the nav sits beside the page: under the head (default) or at the bottom, just above the foot, so the list
+   *  under the head is the pane's main column (the AI page: chats first, its other sections below). A strip keeps it on top. */
+  navAt?: 'top' | 'bottom';
 }
 
-export function RailPane({ label, head, nav, children, foot, handle, strip }: RailPaneProps) {
+/** Arrange a collapsible rail beside its active pane. */
+export function RailPane({ label, head, nav, children, foot, handle, strip, navAt = 'top' }: RailPaneProps) {
+  const low = navAt === 'bottom' && !strip;
   return (
     <nav className={cx(s.rail, strip && s.strip)} aria-label={label}>
       {head && <div className={s.head}>{head}</div>}
-      {nav}
+      {!low && nav}
       <div className={s.body}>
         <ListPaneContext.Provider value={RAIL_LIST}>
           <EmptyRail>{children}</EmptyRail>
         </ListPaneContext.Provider>
       </div>
+      {low && nav && <div className={s.navLow}>{nav}</div>}
       {foot}
       {handle && <div className={s.handle}>{handle}</div>}
     </nav>
@@ -156,7 +168,9 @@ function SubnavItems({ items }: { items: readonly RailSubnavItem[] }) {
 }
 
 export interface RailFootProps {
+  /** Kit icon to show with the label. */
   icon: IconName;
+  /** Title shown above the content. */
   title: string;
   /** The line under the title; nothing is drawn when empty. */
   note?: string;

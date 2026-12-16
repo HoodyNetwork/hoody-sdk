@@ -12,6 +12,7 @@ export const ICON_NAMES: typeof Web.ICON_NAMES = Object.keys(ICON_GLYPHS) as typ
 
 const TONE: Record<Web.IconTone, Colour> = { ink: 'ink', muted: 'muted', faint: 'faint', ok: 'ok', warn: 'warn', danger: 'danger', dangerQuiet: 'danger', warnQuiet: 'warn' };
 
+/** Terminal Icon — draw a named kit icon at the requested size and tone. */
 export const Icon: typeof Web.Icon = ({ name, label, tone }) => {
   const c = ICON_GLYPHS[name];
   const text = c && !(c.kind === 'label' && !label) ? iconText(c, label) : (label ?? '');
@@ -21,7 +22,7 @@ export const Icon: typeof Web.Icon = ({ name, label, tone }) => {
   return <Text shrink={0} colour={tone ? TONE[tone] : undefined} dim={c?.kind === 'label' && !tone} {...(label ? { sem: { role: 'img' as const, name: label } } : {})}>{text}</Text>;
 };
 
-export const PX_FROM_ICON: typeof Web.PX_FROM_ICON = { 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
+export const PX_FROM_ICON: typeof Web.PX_FROM_ICON = { 'arrow-up': 'up', 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
 
 export const PxIcon: typeof Web.PxIcon = ({ name }) => {
   const text = iconText(PX_GLYPHS[name]);

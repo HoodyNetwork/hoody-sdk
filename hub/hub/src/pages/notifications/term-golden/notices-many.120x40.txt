@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications                                                               [✓ Mark all read]
+ Home                  │  Notifications
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox 26   Notices   Get notified
  Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search                   Filters ▾
- Vault                 │  26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
-                       │
-On atlas ▾             │  ▾ Needs you · 10                                                                            █
- Programs              │  ▌•   Computer atlas stopped                                   19 days ago [Open Computers] ⋯█
- Schedules             │       ✗ Error  atlas stopped after running out of memory on n12. Start it again from         █
- Scripts               │       Computers, or open the logs to see what happened.                                      █
- Logs                  │                                                                                              █
- Tunnels               │   •   Server cedar rental ends in 3 days                       19 days ago   [Open Billing] ⋯█
- Notes                 │       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to keep your     █
- AI                    │       computers running.                                                                     █
- VMs                   │                                                                                              ░
-                       │   •   Storage share granite expires tomorrow                   19 days ago [Open Computers] ⋯░
-Account                │       ! Warning  The share "granite" expires tomorrow.                                       ░
- Plans & Billing       │                                                                                              ░
- Referrals             │   •   Computer golden-gazelle stopped                          20 days ago [Open Computers] ⋯░
- Keys and tokens       │       ✗ Error  golden-gazelle stopped after running out of memory on ash-3. Start it again   ░
- API                   │       from Computers, or open the logs to see what happened.                                 ░
-▌Notifications      26 │                                                                                              ░
- Account               │   •   Server proud-koala rental ends in 3 days                 20 days ago   [Open Billing] ⋯░
-                       │       ! Warning  Your rental of proud-koala ends on Oct 26. Extend it from Market to keep    ░
- + Rent servers        │       your computers running.                                                                ░
- Guide                 │                                                                                              ░
- Support               │   •   Storage share cosmic-bison expires tomorrow              20 days ago [Open Computers] ⋯░
-                       │       ! Warning  The share "cosmic-bison" expires tomorrow.                                  ░
+ Email               3 │
+ Domains               │  / Search                   Filters ▾
+ Board                 │  26 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │  ▾ Needs you · 10 Mark all read                                                              █
+                       │  ▌•   Computer atlas stopped                                   19 days ago [Open Computers] ⋯█
+On atlas ▾             │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or  █
+ Programs              │       open the logs to see what happened.                                                    █
+ Schedules             │                                                                                              █
+ Scripts               │   •   Server cedar rental ends in 3 days                       19 days ago   [Open Billing] ⋯█
+ Logs                  │       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to keep your     █
+ Tunnels               │       computers running.                                                                     █
+ Notes                 │                                                                                              █
+ AI                    │   •   Storage share granite expires tomorrow                   19 days ago [Open Computers] ⋯░
+ VMs                   │       ! Warning  The share "granite" expires tomorrow.                                       ░
                        │                                                                                              ░
-                       │   •   Computer quiet-ocelot stopped                            20 days ago [Open Computers] ⋯░
-                       │       ✗ Error  quiet-ocelot stopped after running out of memory on fra-7. Start it again from░
+                       │   •   Computer golden-gazelle stopped                          20 days ago [Open Computers] ⋯░
+                       │       ✗ Error  golden-gazelle stopped after running out of memory. Start it again from       ░
                        │       Computers, or open the logs to see what happened.                                      ░
                        │                                                                                              ░
-                       │  1–25 of 26 ‹ ›
-                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
-                       │   Notifications in the sidebar.
+                       │   •   Server proud-koala rental ends in 3 days                 20 days ago   [Open Billing] ⋯░
+Account                │       ! Warning  Your rental of proud-koala ends on Oct 26. Extend it from Market to keep    ░
+ Plans & Billing       │       your computers running.                                                                ░
+ Referrals             │                                                                                              ░
+ Keys and tokens       │   •   Storage share cosmic-bison expires tomorrow              20 days ago [Open Computers] ⋯░
+ API                   │       ! Warning  The share "cosmic-bison" expires tomorrow.                                  ░
+▌Notifications      26 │                                                                                              ░
+ Account               │   •   Computer quiet-ocelot stopped                            20 days ago [Open Computers] ⋯░
+                       │       ✗ Error  quiet-ocelot stopped after running out of memory. Start it again from         ░
+ + Rent servers        │       Computers, or open the logs to see what happened.                                      ░
+ Guide                 │                                                                                              ░
+ Support             2 │   •   Server steady-squid rental ends in 3 days                20 days ago   [Open Billing] ⋯░
+                       │       ! Warning  Your rental of steady-squid ends on Oct 26. Extend it from Market to keep   ░
+hub.example.test       │  1–25 of 26 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

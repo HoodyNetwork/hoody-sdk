@@ -1,0 +1,11 @@
+{
+  "workspace": "Workspace",
+  "fullAI": "Open the full AI page",
+  "fullAIOn": "Open the full AI page on {{name}}",
+  "dock": "AI panel",
+  "upgrade": "Upgrade",
+  "rentSearch": "rent servers bare metal market",
+  "accountSearch": "profile account settings",
+  "referralSearch": "referrals earn affiliates",
+  "help": "Help and services"
+}

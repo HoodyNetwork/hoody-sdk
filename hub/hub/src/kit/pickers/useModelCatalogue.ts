@@ -184,6 +184,7 @@ interface Live {
 const where = (t: Target | null): string => (t ? `${t.project.id}|${t.container.id}|${t.container.server_name ?? ''}` : '');
 const visitKeyOf = (key: string, claude: boolean): string => (key ? `${key}|${claude ? 'claude' : '-'}` : '');
 
+/** Read the available models and expose refresh state. */
 export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {}): ModelCatalogue {
   const claude = o.claude === true;
   const snap = useCore();

@@ -439,6 +439,7 @@ export function startLockReceiver(): () => void {
   return () => { stop(); if (receiverStop === stop) receiverStop = null; };
 }
 
+/** Reports whether the app is locked. */
 export function isLocked(): boolean { return locked; }
 
 /** Subscribe to lock/unlock (synchronous: the host sets the body attribute in the listener). */
@@ -460,6 +461,7 @@ export interface LockView {
   readonly tries: { readonly n: number; readonly until: number; readonly out: boolean } | null;
 }
 
+/** Returns the current lock screen state. */
 export function lockView(): LockView {
   const uid = env.uid();
   const r: RecordRead = uid ? readRecord(uid) : { state: 'none' };
@@ -468,6 +470,7 @@ export function lockView(): LockView {
 }
 
 const subscribe = (l: () => void): (() => void) => onLockChange(l);
+/** Follows the app's locked state in React. */
 export function useLocked(): boolean {
   return useSyncExternalStore(subscribe, isLocked, isLocked);
 }

@@ -180,7 +180,11 @@ test.each([[120, 40], [120, 60]])('the connect drawer at %ix%i: Send code is dra
   const foot = lines.findIndex((r) => r.includes('[Back]'));
   expect(at, g).toBeGreaterThan(-1);
   expect(foot, g).toBeGreaterThan(at);
-  expect(lines[at - 1], g).toContain('___');
+  // The row above it is the code field's. The press removed Sign in from under the focus, which was handed on to the
+  // step's first stop, the field: it is drawn focused (the heavy rail and a caret, not its idle fill).
+  expect(field!.box[1], g).toBe(at - 1);
+  expect(field!.states.focused, g).toBe(true);
+  expect(lines[at - 1], g).toMatch(/┃\s/);
   expect(s.failures).toEqual([]);
 }, 180_000);
 
@@ -209,7 +213,11 @@ test('the sign-in step at 77x24: Send code is on screen, right under the code fi
   const lines = g.split('\n');
   const at = lines.findIndex((r) => r.includes(`[${strings['claude.codeSend']}]`));
   expect(at, g).toBeGreaterThan(-1);
-  expect(lines[at - 1], g).toContain('___');
+  // The row above it is the code field's, focused (the focus of the removed Sign in button was handed on to it).
+  const [field] = nodes('textbox', strings['claude.code']);
+  expect(field!.box[1], g).toBe(at - 1);
+  expect(field!.states.focused, g).toBe(true);
+  expect(lines[at - 1], g).toMatch(/^┃\s/);
   expect(lines[at - 2], g).toContain(strings['claude.code']);
   const [send] = nodes('button', strings['claude.codeSend']);
   expect(send!.box[1], g).toBeLessThan(24);

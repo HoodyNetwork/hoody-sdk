@@ -23,7 +23,7 @@ import { SrOnly, Tag } from '../data/Display';
 import { CodeBlock, type CodeLang } from '../data/Ids';
 import { SearchField } from '../forms/fields';
 import { pathCrumbs } from '../forms/pathPick';
-import { formatBytes, formatRelative } from '../format';
+import { formatBinaryBytes, formatBytes, formatRelative } from '../format';
 import { Icon } from '../icons';
 import { Dialog } from '../overlays/Dialog';
 import { useInnerWheel } from '../overlays/innerWheel';
@@ -44,7 +44,9 @@ export type {
 } from './fileChooser';
 
 export interface FileChooserProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Request that this surface close. */
   onClose: () => void;
   /** The overlay's name (`data-hub-overlay`), unique on its page. */
   overlayId: string;
@@ -77,8 +79,10 @@ export interface FileChooserProps {
   places?: (computer: string | null) => readonly ChooserPlaceLink[];
   /** Why a file cannot be chosen, in words the row shows; null when it can. Asked for files only. */
   accept?: (entry: ChooserEntry) => string | null;
-  /** `files` mode: the most files taken, and one line stating the caller's own rules (sizes, kinds). */
-  limits?: { maxFiles?: number; note?: string };
+  /** `files` mode: the most files taken, and one line stating the caller's own rules (sizes, kinds). `sizes: 'binary'`
+   *  when that line's limits are kept in 1024s: every file's size here then reads on the same base, so a file of exactly
+   *  a limit reads the limit ("24 KB" beside "up to 24 KB", never "25 KB"). */
+  limits?: { maxFiles?: number; note?: string; sizes?: 'binary' };
   /** A short name (lowercase letters, digits, dashes): recent places and files, and the view, are kept on this device
    *  under it. Without it nothing is kept. */
   recents?: string;
@@ -97,6 +101,7 @@ export interface FileChooserProps {
 
 type Mode = FileChooserProps['mode'];
 
+/** Browse folders and choose files on a computer. */
 export function FileChooser(p: FileChooserProps): ReactNode {
   // Mounted only while open: each opening starts from the caller's computer and folder.
   return p.isOpen ? <Open {...p} /> : null;
@@ -135,6 +140,8 @@ function Open(p: FileChooserProps) {
     ...(reads.preview && mode !== 'folder' ? [{ id: 'preview', label: t('fc.previewShow'), checked: view.preview, onAction: () => c.setView({ preview: !view.preview }) }] : []),
   ];
   const max = limits?.maxFiles;
+  // One base for every size shown: the caller's limits' own when it says they are kept in 1024s.
+  const sizeText = limits?.sizes === 'binary' ? formatBinaryBytes : formatBytes;
 
   return (
     <Dialog
@@ -145,6 +152,11 @@ function Open(p: FileChooserProps) {
       size="xl"
       className={s.dialog}
       primaryLabel={takesFolder ? t('fc.useFolder') : (primaryLabel ?? t('fc.choose'))}
+      footer={mode === 'files' && (
+        <span className={s.trayCount} role="status">
+          {max !== undefined ? t('fc.trayOf', { count: tray.length, max }) : t('fc.trayCount', { count: tray.length })}
+        </span>
+      )}
       onPrimary={c.onPrimary}
       primaryDisabled={c.primaryOff}
       busy={working}
@@ -172,7 +184,7 @@ function Open(p: FileChooserProps) {
           )}
         </div>
       )}
-      <div className={cx(s.grid, previewOn && s.withPreview)} data-chooser="">
+      <div className={cx(s.grid, previewOn && s.withPreview)} data-chooser="" data-mode={mode}>
         {!phone && (
           <div className={s.side} role="group" aria-label={t('fc.side')}>
             {side.map((g) => (
@@ -282,7 +294,7 @@ function Open(p: FileChooserProps) {
                 const current = cursor === r.key && !r.e.dir;
                 const chosen = mode === 'files' && !r.e.dir && c.inTray(r);
                 const [head, tail] = nameParts(r.e.name);
-                const size = r.e.dir || r.e.size === null || r.e.size === undefined ? '' : formatBytes(r.e.size);
+                const size = r.e.dir || r.e.size === null || r.e.size === undefined ? '' : sizeText(r.e.size);
                 const when = r.e.modified === null || r.e.modified === undefined ? '' : formatRelative(r.e.modified);
                 const said = [r.e.dir ? t('fc.folderRow', { name: r.e.name }) : r.e.name, size, when, current ? t('fc.selected') : '', chosen ? t('fc.chosen') : '', r.why ?? ''].filter(Boolean).join(', ');
                 return (
@@ -312,6 +324,7 @@ function Open(p: FileChooserProps) {
 
         {previewOn && reads.preview && (
           <PreviewPane
+            sizeText={sizeText}
             t={t}
             file={cursorRow ? { name: cursorRow.e.name, size: cursorRow.e.size ?? null, modified: cursorRow.e.modified ?? null, full: fullPathOf(rootLabel, cursorRow.dirIn + cursorRow.e.name) } : null}
             state={previewFile && reads.preview.of && reads.preview.of.path === previewFile.path && reads.preview.of.computer === previewFile.computer ? reads.preview.state : { kind: 'loading' }}
@@ -319,9 +332,8 @@ function Open(p: FileChooserProps) {
           />
         )}
 
-        {mode === 'files' && (
+        {mode === 'files' && tray.length > 0 && (
           <div className={s.tray} role="group" aria-label={t('fc.tray')}>
-            <span className={s.trayCount} role="status">{max !== undefined ? t('fc.trayOf', { count: tray.length, max }) : t('fc.trayCount', { count: tray.length })}</span>
             {tray.map((x) => (
               <Tag key={(x.computer?.id ?? '') + '\n' + x.path} onRemove={() => c.untray(x)}>
                 {x.computer && x.computer.id !== computer ? `${x.computer.name}: ${x.fullPath}` : x.fullPath}
@@ -366,7 +378,7 @@ function ListNote({ t, noComputer, outside, rootLabel, at, finding, find, folder
 }
 
 /** The selected file: its name, size, time and whole path, then its first lines or its picture. */
-function PreviewPane({ t, file, state, onRetry }: { t: T; file: { name: string; size: number | null; modified: number | null; full: string } | null; state: NonNullable<ChooserReads['preview']>['state']; onRetry?: () => void }): ReactNode {
+function PreviewPane({ t, file, state, onRetry, sizeText }: { t: T; sizeText: (bytes: number) => string; file: { name: string; size: number | null; modified: number | null; full: string } | null; state: NonNullable<ChooserReads['preview']>['state']; onRetry?: () => void }): ReactNode {
   // A text file of no known kind shows as typed.
   const lang: CodeLang = state.kind === 'text' && state.lang ? state.lang : 'plain';
   return (
@@ -375,7 +387,7 @@ function PreviewPane({ t, file, state, onRetry }: { t: T; file: { name: string; 
       {file === null ? <div className={s.note}>{t('fc.previewHint')}</div> : (
         <>
           <div className={s.previewName} data-literal="">{file.name}</div>
-          <div className={s.previewMeta}>{[file.size === null ? t('fc.sizeUnknown') : formatBytes(file.size), file.modified === null ? '' : formatRelative(file.modified)].filter(Boolean).join(' · ')}</div>
+          <div className={s.previewMeta}>{[file.size === null ? t('fc.sizeUnknown') : sizeText(file.size), file.modified === null ? '' : formatRelative(file.modified)].filter(Boolean).join(' · ')}</div>
           <div className={cx(s.previewPath, s.mono)} data-literal="">{file.full}</div>
           {state.kind === 'loading' ? <Skeleton rows={4} />
             : state.kind === 'image' ? <img className={s.previewImage} src={state.url} alt={t('fc.previewOf', { name: file.name })} />

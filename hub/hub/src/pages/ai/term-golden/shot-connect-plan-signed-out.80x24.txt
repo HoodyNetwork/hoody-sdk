@@ -1,20 +1,20 @@
  ‹ Back                                                               [× Close]
  Connect Anthropic
+ On atlas
  ──────────────────────────────────────────────────────────────────────────────
 
  How do you want to use Claude on atlas?
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ (•) Use your Claude plan           │ │ ( ) Use an API key                 │
- │     Runs Claude Code, Anthropic's  │ │     Pay as you go on your own key  │
- │     own app, on atlas. You sign in │ │                                    │
- │     on Anthropic's page with your  │ │                                    │
- │     own account.                   │ │                                    │
- └────────────────────────────────────┘ └────────────────────────────────────┘
- Anthropic's terms for Claude Code
+ (•) Use your Claude account
+     via Claude Code on atlas
+     Anthropic's terms for Claude Code
 
- ── Claude Code on atlas ──────────────────────────────────────────────────────
+     ── Claude Code on atlas ──────────────────────────────────────────────────
 
- Not signed in to Claude Code     Open a terminal to sign in  Do it myself
+     Not signed in to Claude Code
+      Open a terminal to sign in  Do it myself
+
+ ( ) Use an API key
+     Pay as you go on your own key
 
 
 

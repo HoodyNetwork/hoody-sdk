@@ -15,7 +15,7 @@ import { factControls, type Fact } from './Display.pure';
 import { CopyButton, IdChip } from './Ids';
 import { InfoTip, plainText } from '../overlays/InfoTip';
 import { flagCode } from '../flag';
-import { useTagShown, useTagsWrap } from './tagYield';
+import { FactTagsWrap, useFactTagsWrap, useTagShown, useTagsWrap } from './tagYield';
 import idStrings from './Ids.strings.en.json';
 import { focusInk } from '@term/kit';
 
@@ -61,12 +61,14 @@ function Words({ node, colour, bold, before, bg }: { node: ReactNode; colour?: C
 }
 
 // A tip (what the state means) makes the pill an InfoTip term, as on the web.
-export const StatusPill: typeof Web.StatusPill = ({ tone = 'neutral', dot, children, tip }) => {
+export const StatusPill: typeof Web.StatusPill = ({ tone = 'neutral', dot, icon, children, tip, quiet }) => {
   // Plain words on a line of their own: the kit's status cell (the mark first, then the word). Inside running text, or
   // with a node for words, the same mark and words as a span or a row.
   const inText = useInText();
-  const word = tone !== 'accent' && !inText ? plain(children) : null;
-  const pill = word !== null && tone !== 'accent' ? <StatusCell tone={tone} word={word} dot={dot} /> : <Words node={children} colour={TONE[tone]} before={`${dot ? '●' : MARK[tone]} `} />;
+  const showMark = !quiet || dot || icon;
+  const word = showMark && tone !== 'accent' && !inText ? plain(children) : null;
+  const before = showMark ? `${dot ? '●' : MARK[tone]} ` : undefined;
+  const pill = word !== null && tone !== 'accent' ? <StatusCell tone={tone} word={word} dot={dot} /> : <Words node={children} colour={TONE[tone]} before={before} />;
   return tip ? <InfoTip text={tip} subject={plainText(children)}>{pill}</InfoTip> : pill;
 };
 
@@ -123,9 +125,10 @@ function BoxTag({ tone = 'neutral', children, onRemove, tip }: Parameters<typeof
   const boxRef = useCallback((n: BoxRenderable | null) => {
     if (n) n.renderBefore = function () { hook.current?.(n); };
   }, []);
-  const wraps = useTagsWrap();
-  // In a card's marks (TagsWrap) the tag never yields: its words wrap on the tint when the line is narrower (Words
-  // draws one line, so the words go as their own Text here).
+  const inFact = useFactTagsWrap();
+  const wraps = useTagsWrap() || (inFact && tone === 'warn');
+  // In a card's marks (TagsWrap), or as a warn in a fact's value, the tag never yields: its words wrap on the tint when
+  // the line is narrower (Words draws one line, so the words go as their own Text here).
   if (wraps && words !== null && !onRemove) {
     const lines = <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{words}</Text>;
     return <Box shrink={1} minWidth={0} maxWidth="100%">{tip ? <InfoTip text={tip} subject={plainText(children)}>{lines}</InfoTip> : lines}</Box>;
@@ -159,7 +162,9 @@ function BoxTag({ tone = 'neutral', children, onRemove, tip }: Parameters<typeof
 };
 
 /** Words for a screen reader only: nothing is drawn, and the words stay in the semantics tree, where a name with no
- *  role reads as text. The box that carries them is 0x0 and out of the flow, so a row's gap does not count it. */
+ *  role reads as text. The box that carries them is 0x0 and out of the flow, so a row's gap does not count it; it sits
+ *  at its parent's top-left corner, since a centred one-row line (the mail reader's "Hoody, Acme client │ 2 emails")
+ *  otherwise placed it a row below, past the line's box. */
 export const SrOnly: typeof Web.SrOnly = ({ children }) => {
   const words = plainText(children).trim();
   // Inside a text run (a text button's label: the Ask trail's step mark) there is no place for the box: a text node
@@ -169,7 +174,7 @@ export const SrOnly: typeof Web.SrOnly = ({ children }) => {
 };
 function SrWords({ words }: { words: string }) {
   const ref = useSem({ name: words }, {});
-  return <Box width={0} height={0} boxRef={ref as never /* contract-any: engine node type */} raw={{ position: 'absolute' }} />;
+  return <Box width={0} height={0} boxRef={ref as never /* contract-any: engine node type */} raw={{ position: 'absolute', top: 0, left: 0 }} />;
 }
 
 // Wraps whole, `cut` too: a terminal has no hover, so it follows the web's `(hover: none)` rule, where a cut note
@@ -264,10 +269,11 @@ function FactValue({ f, room = 0 }: { f: Fact; room?: number }): ReactElement {
     const p = plain(f.value);
     shown = p !== null ? <Text colour="ink">{p}</Text> : mixedValue(f.value) ? <MixedValue value={f.value} room={room} /> : f.value;
   }
-  if (f.copy === undefined) return <>{shown}</>;
+  // A warn tag in the value is the fact's state: it wraps rather than vanish (tagYield FactTagsWrap).
+  if (f.copy === undefined) return <FactTagsWrap>{shown}</FactTagsWrap>;
   return (
     <Box dir="row" gap={2} shrink={1}>
-      <Box shrink={1}>{shown}</Box>
+      <Box shrink={1}><FactTagsWrap>{shown}</FactTagsWrap></Box>
       <CopyButton text={f.copy} label={t('copy.value', { label: f.label })} />
     </Box>
   );
@@ -310,6 +316,7 @@ function plainCells(f: Fact): number {
   return p === null ? 0 : cellWidth(p) + (f.copy === undefined ? 0 : 8);
 }
 
+/** Terminal Facts — pair labels with values in a grid, list or single line. */
 export const Facts: typeof Web.Facts = ({ items, columns = 2, layout = 'grid' }) => {
   const [size, onSize] = useBoxSize();
   const spec = layout === 'spec';
@@ -405,7 +412,12 @@ function StatCell({ x, row, narrow, onDrawn }: { x: Web.Stat; row: boolean; narr
   return <Box dir="column" shrink={narrow ? 1 : 0} minWidth={narrow ? 0 : undefined}>{head}{val}</Box>;
 }
 
-export const StatStrip: typeof Web.StatStrip = ({ items, narrow = 'pairs' }) => {
+/** Terminal StatStrip — align summary figures, labels and supporting details. */
+export const StatStrip: typeof Web.StatStrip = ({ action, ...props }) => action == null
+  ? <StatValues {...props} />
+  : <Box dir="column" shrink={0} gap={1}><StatValues {...props} />{action}</Box>;
+
+const StatValues: typeof Web.StatStrip = ({ items, narrow = 'pairs' }) => {
   const [size, onSize] = useBoxSize();
   const [drawn, setDrawn] = useState<Drawn>({});
   const onDrawn = useCallback((k: string, w: number) => setDrawn((d) => (d[k] === w ? d : { ...d, [k]: w })), []);
@@ -482,3 +494,15 @@ export const ContextLine: typeof Web.ContextLine = ({ realm, computer, server })
     </Box>
   );
 };
+
+export type { ThreadItemProps } from './Display';
+/** Terminal ThreadItem — show one entry in a conversation thread. */
+export const ThreadItem: typeof Web.ThreadItem = ({ label, author, time, day, mine, children }) => (
+  <Box dir="column" shrink={0} sem={{ role: 'group', name: label }}>
+    {day && <Text colour="muted">{day}</Text>}
+    <Box dir="column" alignSelf={mine ? 'end' : 'start'} maxWidth="100%">
+      <Text colour="ink">{author} · {time}</Text>
+      {typeof children === 'string' ? <Text>{children}</Text> : children}
+    </Box>
+  </Box>
+);

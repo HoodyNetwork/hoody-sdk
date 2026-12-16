@@ -64,17 +64,13 @@ async function openPorts(state: string, add: { guest: string; host?: string }) {
 const savePorts = (d: HTMLElement) => userEvent.click(within(d).getByRole('button', { name: strings['ports.save'] }));
 
 describe('Ports', () => {
-  it('a running VM: its ports with a web link for tcp; editing says shut down first and opens nothing', async () => {
+  it('a running VM: its ports with a web link for tcp; editing says shut down first and is hidden', async () => {
     await renderPage(page, { path: '/vms/web-1?tab=ports' });
-    const table = await screen.findByRole('table', { name: say('ports.label', { vm: 'web-1' }) }, WAIT);
-    expect(within(table).getByText('8080')).toBeInTheDocument();
-    expect(within(table).getByText('2222')).toBeInTheDocument();
-    expect(within(table).getByRole('button', { name: say('ports.openLink', { port: 8080 }) })).toBeInTheDocument();
-    const edit = await button(strings['ports.edit']);
-    expect(edit).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(edit);
-    await pause();
-    expect(screen.queryByRole('dialog', { name: say('ports.drawer.title', { vm: 'web-1' }) })).toBeNull();
+    const list = await screen.findByRole('list', { name: say('ports.label', { vm: 'web-1' }) }, WAIT);
+    expect(within(list).getByRole('button', { name: say('ports.row', { host: 8080, guest: 80 }) })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: say('ports.row', { host: 2222, guest: 22 }) })).toBeInTheDocument();
+    expect(screen.getByText(strings['settings.chg.why.notStopped'], { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['ports.edit'] })).toBeNull();
     expect(changeLog).toEqual([]);
   });
 
@@ -82,17 +78,17 @@ describe('Ports', () => {
     const d = await openPorts('ports-saved', { guest: '8000' });
     // The port on the computer starts as the VM's port when the VM may take it there.
     expect(within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) })).toHaveValue('8000');
-    // The row reads as the table does: the computer's port, then the VM's.
-    const fields = within(d).getAllByRole('textbox').map((f) => f.getAttribute('aria-label'));
-    expect(fields.indexOf(say('ports.row.host', { n: 1 }))).toBeLessThan(fields.indexOf(say('ports.row.guest', { n: 1 })));
+    // The row reads as the list does: the computer's port, then the VM's.
+    const hostField = within(d).getByRole('textbox', { name: say('ports.row.host', { n: 1 }) });
+    const guestField = within(d).getByRole('textbox', { name: say('ports.row.guest', { n: 1 }) });
+    expect(hostField.compareDocumentPosition(guestField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await savePorts(d);
     await waitFor(() => expect(changeLog).toHaveLength(1), WAIT);
     expect(changeLog[0]).toMatchObject({ route: 'update', body: { ports: [{ proto: 'tcp', host: 8000, guest: 8000 }] } });
     expect(Object.keys(changeLog[0]!.body as object)).toEqual(['ports']);
     expect(await screen.findByText(strings['ports.saved'], undefined, WAIT)).toBeInTheDocument();
-    const table = await screen.findByRole('table', { name: say('ports.label', { vm: 'win11' }) }, WAIT);
-    // Both columns read 8000: the port on the computer and in the VM.
-    expect(await within(table).findAllByText('8000', undefined, WAIT)).toHaveLength(2);
+    const list = await screen.findByRole('list', { name: say('ports.label', { vm: 'win11' }) }, WAIT);
+    expect(await within(list).findByText(say('ports.row', { host: 8000, guest: 8000 }), undefined, WAIT)).toBeInTheDocument();
     expect(held()).toEqual([]);
   });
 
@@ -146,7 +142,7 @@ describe('Ports', () => {
     expect(held()).toHaveLength(1);
     expect(held()[0]).toMatchObject({ name: 'win11', op: 'ports' });
     expect(screen.queryByText(strings['ports.saved'])).toBeNull();
-    expect(await button(strings['ports.open'])).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: strings['ports.open'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /check again/i }));
     await pause(800);
     expect(screen.getByText(text)).toBeInTheDocument();
@@ -175,10 +171,11 @@ async function editCpus(state: string, value: string) {
 }
 
 describe('Settings', () => {
-  it('a running VM: says to shut it down, before anything is typed; the fields are locked', async () => {
+  it('a running VM: says to shut it down and shows read-only values instead of greyed controls', async () => {
     await renderPage(page, { path: '/vms/web-1?tab=settings' });
     expect(await screen.findByText(strings['settings.chg.why.notStopped'], undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: strings['settings.cpus'] })).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: strings['settings.cpus'] })).toBeNull();
+    expect(screen.getByText(strings['settings.cpus'])).toBeInTheDocument();
   });
 
   it('settings-saved: only the changed field is sent, once, and "Saved" shows', async () => {
@@ -224,6 +221,7 @@ describe('Settings', () => {
     expect(await screen.findByText(strings['power.held.other'], undefined, WAIT)).toBeInTheDocument();
     const start = await button(strings['power.start']);
     expect(start).toHaveAttribute('aria-disabled', 'true');
+    expect(start).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.held']));
     // The list: the same, naming the VM.
     // The header draws the crumb twice (full trail and the narrow "back" form); both open the list.
     await userEvent.click(screen.getAllByRole('link', { name: strings['vm.crumb'] })[0]!);
@@ -350,11 +348,11 @@ describe('Storage', () => {
 
   it('a stopped VM: ejecting asks first, then sends the drive list with that drive empty and the others in place', async () => {
     await renderPage(page, { state: 'storage-saved', path: '/vms/win11?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
     // Both discs and the next empty drive.
-    expect(within(table).getByText(say('storage.slot', { n: 3 }))).toBeInTheDocument();
-    const row = within(table).getByText(say('storage.slot', { n: 1 })).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    expect(within(list).getByText(new RegExp(`^${say('storage.slot', { n: 3 })}`))).toBeInTheDocument();
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.eject']}`) }, WAIT));
     const q = await screen.findByRole('alertdialog', { name: say('storage.disc.ejectTitle', { n: 1, vm: 'win11' }) }, WAIT).catch(() => screen.findByRole('dialog', { name: say('storage.disc.ejectTitle', { n: 1, vm: 'win11' }) }, WAIT));
     expect(within(q).getByText(strings['storage.disc.ejectBodyStopped'])).toBeInTheDocument();
@@ -365,10 +363,13 @@ describe('Storage', () => {
 
   it('storage-live-held: a disc swapped in place stays held after Check again (no read proves it); sent once', async () => {
     await renderPage(page, { state: 'storage-live-held', path: '/vms/web-1?tab=storage' });
-    await userEvent.click(await button(new RegExp(`^${strings['storage.disc.change']}`)));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.change']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
     expect(within(d).getByText(strings['storage.disc.subtitleLive'])).toBeInTheDocument();
-    await typeInto(within(d).getByRole('textbox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     const text = say('settings.chg.held.swap', { vm: 'web-1' });
     expect(await screen.findByText(text, undefined, WAIT)).toBeInTheDocument();
@@ -383,9 +384,9 @@ describe('Storage', () => {
 
   it('storage-live-held: an eject in place whose answer is lost is proved by the drive reading empty', async () => {
     await renderPage(page, { state: 'storage-live-held', path: '/vms/web-1?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
-    const row = within(table).getByText(say('storage.slot', { n: 1 })).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.eject']}`) }, WAIT));
     const q = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     await userEvent.click(within(q).getByRole('button', { name: strings['storage.disc.eject'] }));
@@ -397,13 +398,14 @@ describe('Storage', () => {
 
   it('storage-live-nodrive: a running VM\'s emptied drive is offered; the program\'s "no drive" refusal is said in the page\'s words, nothing held', async () => {
     await renderPage(page, { state: 'storage-live-nodrive', path: '/vms/web-1?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
-    expect(within(table).getByText(say('storage.slot', { n: 1 }))).toBeInTheDocument();
-    const insert = await button(new RegExp(`^${strings['storage.disc.insert']}`));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+    const insert = await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.insert']}`) }, WAIT);
     expect(insert).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(insert);
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
-    await typeInto(within(d).getByRole('textbox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['settings.chg.why.live.emptyAtStart']), WAIT);
     expect(within(footerOf(d)).getByRole('button', { name: 'Details' })).toBeInTheDocument();
@@ -412,11 +414,17 @@ describe('Storage', () => {
     expect(held()).toEqual([]);
   });
 
-  it('a running VM offers no empty drive (a disc goes in only while stopped)', async () => {
+  it('a running VM offers no empty drive (a disc goes in only while stopped); Make the disk bigger says to shut down first', async () => {
     await renderPage(page, { state: 'storage-live', path: '/vms/web-1?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
-    expect(within(table).getByText(say('storage.slot', { n: 1 }))).toBeInTheDocument();
-    expect(within(table).queryByText(say('storage.slot', { n: 2 }))).toBeNull();
-    expect(await button(strings['storage.grow'])).toHaveAttribute('aria-disabled', 'true');
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
+    expect(within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`))).toBeInTheDocument();
+    expect(within(list).queryByText(new RegExp(`^${say('storage.slot', { n: 2 })}`))).toBeNull();
+    const grow = await button(strings['storage.grow']);
+    expect(grow).toHaveAttribute('aria-disabled', 'true');
+    expect(grow).toHaveAccessibleDescription(expect.stringContaining(strings['settings.chg.why.notStopped']));
+    await userEvent.click(grow);
+    await pause();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(changeLog).toEqual([]);
   });
 });

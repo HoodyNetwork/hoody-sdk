@@ -75,7 +75,7 @@
 //     PUBLISHER.NAME and an optional name. Either adds a code tile (code-1) on the extension-only view through the
 //     catalogue's own checks (extensionParams), named after the extension (its NAME part for a typed id). Nothing is
 //     installed from here. A computer that stops while the list is open says so; the typed form stays.
-import { AnatomySection, CardGrid, PickCard, SideTabs, StatusPill, Tabs, useIsPhone, useMedia } from '@kit';
+import { AnatomySection, CardGrid, PickCard, SideTabs, StatusPill, SubSection, Tabs, useIsPhone, useMedia } from '@kit';
 import { TileMark } from './TileMark';
 import { FrameBody } from './FrameBody';
 import { Band, Button, ComputerMark, EmptyState, ErrorState, formatRelative, Icon, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
@@ -93,7 +93,7 @@ import { extensionParams, useCodeExtensions } from '../codeExtensions';
 import { cleanName, NAME_MAX, webUrl, type Tile, type TileRef } from '../model/boards';
 import { numberProblem, sessionMax } from '../sessionNumber';
 import { BrowserForm } from './BrowserForm';
-import { browserUp } from './browserStart';
+import { browserUp, startBrowser } from './browserStart';
 import { OUTSIDE_BROWSER, framedHere, openOutside, outsideHost } from './outside';
 import { VmCard, vmRowDesc } from './VmCard';
 import { SshForm, type SshPrefill } from './SshForm';
@@ -150,6 +150,7 @@ export interface PickHow { startView?: true }
 
 /** The programs a tile can open, each with the view a new tile starts on: one with none is not offered. */
 const OFFERED = TILE_PROGRAMS.flatMap((p) => { const view = startView(CATALOG, p); return view === undefined ? [] : [{ program: p, view }]; });
+// A Browser pick uses the full display. Its tile menu opens the kit’s Fit and Viewport controls.
 const viewOf = (p: TileProgram): string | undefined => OFFERED.find((o) => o.program === p)?.view;
 
 const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'files', browser: 'browser', code: 'scripts', sqlite: 'database', notes: 'hoody-notes' };
@@ -229,10 +230,38 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   // tile is gated like one made by Connect over SSH. An ssh session the computer lists without a user cannot be
   // checked that way; it stays a plain terminal tile named by its number.
   // `chosen`: the person picked this program's whole start view itself (the whole Notes app), not a session of it.
-  const pickTile = (c: { id: string; project_id: string }, p: TileProgram, session: number, name?: string, to?: SshTo | null, chosen = false) => {
+  const browserStarting = useRef(false);
+  const pickTile = (c: BoardComputer, p: TileProgram, session: number, name?: string, to?: SshTo | null, chosen = false) => {
     const view = viewOf(p);
     const ssh = p === 'terminal' ? sshOfSession(to) : null;
-    onPick({ project: c.project_id, computer: c.id, program: p, session, ...(view !== undefined ? { view } : {}), ...(ssh ? { ssh } : {}), ...(name ? { name } : {}) }, view !== undefined && !chosen ? { startView: true } : undefined);
+    const place = () => onPick({ project: c.project_id, computer: c.id, program: p, session, ...(view !== undefined ? { view } : {}), ...(ssh ? { ssh } : {}), ...(name ? { name } : {}) }, view !== undefined && !chosen ? { startView: true } : undefined);
+    if (p !== 'browser' || !running || programsOnly) return place();
+    if (browserStarting.current) return;
+    browserStarting.current = true;
+    void (async () => {
+      try {
+        const up = await browserUp(c, session);
+        if (!stillOpen.current) return;
+        const label = t('tile.name', { program: p, session });
+        if (up === null) showToast({ title: t('browser.readFailed', { name: label }), tone: 'info' });
+        if (up === 'down') {
+          const result = await startBrowser(c, session, { start: true, showBrowser: true, noViewport: true });
+          if (!stillOpen.current) return;
+          if (result !== 'started') {
+            const check = { label: t('outside.check'), onAction: () => browserUp(c, session).then((u) => u === 'up') };
+            if ('pending' in result) showToast({
+              title: t('browser.unknown', { name: label }),
+              tone: 'unknown' /* noDetails: the browser's start receipt did not arrive */,
+              action: check,
+            });
+            else showToast({ title: t('browser.pickFailed', { name: label }), tone: 'error', details: errorInfo(result.cause), action: check });
+          }
+        }
+        if (stillOpen.current) place();
+      } finally {
+        browserStarting.current = false;
+      }
+    })();
   };
   // One Notes page: the view 'node' with its ids and the notebook sidebar hidden (openTile: the
   // Board's default for one page, as a page put on the Board from Notes gets), named after the page (cut to the name
@@ -283,7 +312,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     setOutsideBusy(true);
     void openOutside(pc, raw).then((r) => {
       setOutsideBusy(false);
-      const tile: TileRef = { project: pc.project_id, computer: pc.id, program: 'browser', session: OUTSIDE_BROWSER, view: 'display', ...(name ? { name } : {}) };
+      const tile: TileRef = { project: pc.project_id, computer: pc.id, program: 'browser', session: OUTSIDE_BROWSER, view: viewOf('browser')!, ...(name ? { name } : {}) };
       const place = (x: Tile) => { if (stillOpen.current) onPick(x); };
       if (r === 'opened') { place(tile); return; }
       const v = { host, computer: pc.name };
@@ -739,7 +768,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                   // A listbox option: picked by click or by Enter from the panel's key handler.
                   // eslint-disable-next-line jsx-a11y/click-events-have-key-events
                   <li key={r.id} id={listId + r.id} role="option" aria-selected={i === at} aria-keyshortcuts={r.remove ? 'Delete' : undefined} aria-describedby={r.remove ? removeHint : undefined} className={s.option} onClick={r.act} onPointerMove={() => i !== at && setCursor(i)}>
-                    {r.icon && <Icon name={r.icon} />}
+                    {r.icon && <TileMark icon={r.icon} />}
                     <ComputerMark color={r.color} />
                     <span className={s.optionText}>
                       <span className={s.optionName}>{r.name}</span>
@@ -749,7 +778,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                     </span>
                     {r.meta && <span className={s.optionMeta}>{r.meta}</span>}
                     {/* The pointer's remove; keys use Delete on the option (an option holds no button). */}
-                    {r.remove && <span className={s.optionRemove} aria-hidden="true" title={t('picker.recentRemove')} onClick={(e) => { e.stopPropagation(); r.remove?.(); }}><Icon name="x" /></span>}
+                    {r.remove && <span className={s.optionRemove} aria-hidden="true" onClick={(e) => { e.stopPropagation(); r.remove?.(); }}><Icon name="x" /></span>}
                   </li>
                 );
               })}
@@ -836,7 +865,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         ))}
       </nav>
   );
-  const searchBox = searched && (
+  const searchBox = searched && !(step === 'computer' && (unread || (computers !== null && computers.length === 0))) && (
         <div ref={focusSearch} className={s.pickerSearch}>
         <SearchField
           label={onGitHub ? t('browse.github.search') : t(step === 'page' ? 'picker.searchPages' : step === 'extension' ? 'picker.searchExtensions' : merged ? (appsLive ? 'picker.searchPrograms' : 'picker.searchProgramsOnly') : 'picker.search')}
@@ -853,7 +882,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         </div>
       );
   const tileCard = (r: Row) => (
-    <PickCard title={r.name} mark={r.icon ? <TileMark icon={r.icon} /> : undefined} end={r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined} note={r.desc} />
+    <PickCard title={r.name} mark={<TileMark icon={r.icon} name={r.name} />} end={r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined} note={r.desc} />
   );
   const headBar = (
     <div className={s.browseHead}>
@@ -896,7 +925,11 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
           const tiles = g.rows.filter((r) => r.id !== 'r:clear');
           const clear = g.rows.find((r) => r.id === 'r:clear');
           return (
-            <AnatomySection key={g.key} id={'pick-' + g.key} title={g.key === 'computers' ? g.title ?? '' : t('browse.count', { title: g.title ?? '', count: tiles.length })} {...(clear ? { actions: { secondary: [{ id: 'clear', label: t('picker.recentClearShort'), name: t('picker.recentClear'), icon: 'trash' as IconName, onPress: clear.act }] as const } } : {})}>
+            <SubSection
+              key={g.key}
+              title={g.key === 'computers' ? g.title ?? '' : t('browse.count', { title: g.title ?? '', count: tiles.length })}
+              actions={clear ? { secondary: [{ id: 'clear', label: t('picker.recentClearShort'), name: t('picker.recentClear'), icon: 'trash', onPress: clear.act }] } : undefined}
+            >
               {/* Delete on a Recent tile removes it (a tile holds no button). */}
               {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
               <div onKeyDown={(e) => { if (e.key !== 'Delete') return; const k = (e.target as HTMLElement).closest<HTMLElement>('[data-card-key]')?.dataset.cardKey; const r = tiles.find((x) => x.id === k); if (r?.remove) { e.preventDefault(); r.remove(); } }}>
@@ -917,7 +950,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                   )}
                 />
               </div>
-            </AnatomySection>
+            </SubSection>
           );
         })}
       </FrameBody>

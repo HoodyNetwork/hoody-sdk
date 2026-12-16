@@ -1,6 +1,4 @@
-// The top bar's unread count sits on the bell's top end corner and leaves the bell whole: 5 px out on
-// both sides, 14 px tall, at least 14 wide, 3 px sides, 10 px digits, no clicks. The bell's button keeps the count in
-// its name; the sidebar's count keeps its own placement.
+// The bell remains a square kit button. Its count shares the AI corner treatment and never takes layout space.
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -17,20 +15,23 @@ describe('the bell count', () => {
     expect(tsx).toMatch(/<IconButton icon="bell" label=\{unread > 0 \? t\('top\.notificationsCount'/);
   });
 
-  it('sits 5 px out of the button on the top and end sides and takes no clicks', () => {
-    const r = rule(css, '.bellCount');
+  it('pins the count to the top end within the narrowest desktop gap and leaves the button square', () => {
+    const r = rule(css, '.count,\n.bellCount');
     expect(r).toMatch(/position:\s*absolute;/);
     expect(r).toMatch(/inset-block-start:\s*-5px;/);
-    expect(r).toMatch(/inset-inline-end:\s*-5px;/);
+    expect(r).toMatch(/inset-inline-end:\s*-3px;/);
     expect(r).toMatch(/pointer-events:\s*none;/);
+    expect(css).not.toMatch(/\.bell:has\(\.bellCount\)/);
+    expect(css).not.toMatch(/\.bell\s*>\s*button\s*\{[^}]*(?:inline-size|padding-inline):/);
   });
 
-  it('is a 14 px box, at least 14 wide, with 3 px sides and 10 px digits', () => {
-    const r = rule(css, '.bellCount > *');
-    expect(r).toMatch(/block-size:\s*14px;/);
-    expect(r).toMatch(/min-inline-size:\s*14px;/);
-    expect(r).toMatch(/padding-inline:\s*calc\(var\(--sp-half\) \+ var\(--bw\)\);/);
-    expect(r).toMatch(/font-size:\s*10px;/);
+  it('uses the small icon height, compact digits and a ring matching the toolbar', () => {
+    const r = rule(css, '.count > *,\n.bellCount > *');
+    expect(r).toContain('block-size: var(--icon-sm);');
+    expect(r).toContain('min-inline-size: var(--icon-sm);');
+    expect(r).toContain('padding-inline: var(--sp-half);');
+    expect(r).toContain('var(--fs-xs)');
+    expect(r).toContain('box-shadow: 0 0 0 var(--bw) var(--hx-card);');
   });
 
   it('the sidebar count is not moved', () => {

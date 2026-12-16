@@ -15,7 +15,7 @@
 import { computerState, errorInfo, save, useCurrentComputer, useRealms, realmLabel } from '@core';
 import {
   Band, Button, ConfirmDialog, Dialog, Skeleton, TextField, showToast, useChromeHidden, openShortcutsSheet, useIsPhone, useMedia, usePageLink, useServedPageLink, usePageShortcuts,
-  useSearchParam, ActionMenu, IconButton, MenuThumb, PRESS_HOLD_MS, Splitter, cx, followPageLink, useGo, type MenuAction, type MenuEntry, type MenuList, type PageShortcut, type TabsEditHandle,
+  useSearchParam, ActionMenu, IconButton, MenuThumb, PRESS_HOLD_MS, Splitter, cx, followPageLink, hubLanguage, useGo, type MenuAction, type MenuEntry, type MenuList, type PageShortcut, type TabsEditHandle, lazyPanel,
 } from '@kit';
 import { ADD_WAIT_MS, useAddLinks, type AddLinks } from './addLinks';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
@@ -26,7 +26,7 @@ import {
   activeBoard, addTile, applyPreset, boardSlots, closeSlot, copyName, createBoard, duplicateBoard, equaliseBoard, filledCount,
   focusSlot, focusToward, importBoard, isRefusal, MAX_BOARDS, MAX_SLOTS, moveSlot, nextSession, onActive, pushRecent, renameBoard, reorderBoard,
   resizeActive, setActiveBoard, setBoardRatio, setKeepLoaded, setTile, splitAt, stepBoard, boardByNumber, swapSlots, swapToward, toggleMax, splitEnd, splitSideFor, PAGE_MAX,
-  isProgramTile, isRetiredTile, findTileSlot, tileComputer, clearRecents, dropRecent, restoreRecents, type Board, type RealmBoards, type Refusal, type Tile as TileKind, type TileRef,
+  isPortTile, isProgramTile, isRetiredTile, findTileSlot, tileComputer, clearRecents, dropRecent, restoreRecents, type Board, type RealmBoards, type Refusal, type Tile as TileKind, type TileRef,
   boardFor, keyedAddTile, type KeyedAdd, moveTileToBoard, NAME_MAX, type MoveTarget,
 } from '../model/boards';
 import { changedPick, pickEdit, sameTile } from './changePick';
@@ -54,7 +54,7 @@ import { recentScope } from './recentUndo';
 import { Tile } from './Tile';
 import { useHubScheme } from './scheme';
 import { boardHtml, htmlFileName, htmlTile, type HtmlText } from '../boardHtml';
-import { boardDefaults, boardInfo, browserTarget, shellShown, shellTarget, terminalMenu, tileName, type TileInfo } from './tileInfo';
+import { boardDefaults, boardInfo, browserTarget, browserViewMenu, shellShown, shellTarget, terminalMenu, tileName, type TileInfo } from './tileInfo';
 import { RestartDialog } from './RestartDialog';
 import { ShellDialog } from './ShellDialog';
 import { DevToolsDialog, type DevToolsTarget } from './DevToolsDialog';
@@ -64,7 +64,9 @@ import { useClosedBoards, type ClosedRefusal } from '../closed';
 import { tilesShowing, type ShellAt, type ShellTarget } from './shellChange';
 import { useCatalog } from './useCatalog';
 import { refusedParams } from '../embed/options';
-import { changedCount, OptionsPanel, type Saved } from '../options';
+import { changedCount, type Saved } from '../options/draft';
+// The program Options drawer (rows, preview, themes) arrives the first time it opens; the Board never waits for it.
+const OptionsPanel = lazyPanel(() => import('../options/Panel'), 'OptionsPanel');
 
 const DRAG_PX = 4;
 // The kit's hold time: its hold bar on the header fills over exactly this wait (kit/controls/pressFeedback.ts).
@@ -86,6 +88,8 @@ const rand = () => Math.random();
 const domId = (board: string, slot: string) => `board-${board}-${slot}`;
 /** Frames to wait for a fresh tile's iframe (or native body) before the keys fall back to the Board. */
 const ENTER_TRIES = 30;
+/** And at least this long: on a busy machine thirty frames pass before the new tile has mounted its frame. */
+const ENTER_WAIT_MS = 3000;
 const realmText = (id: string, t: T): string => {
   const n = realmLabel(id);
   return n.kind === 'alias' || n.kind === 'short' ? n.text : n.kind === 'all' ? t('view.allRealms') : t('realm.global');
@@ -372,22 +376,27 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     const f = frames.current.get(slot);
     if (f) { f.focus(); setInside(slot); } else if (!infoOf(slot)?.tile) openPicker(slot);
   };
-  // Enter a tile whose frame may not be mounted yet (a fresh pick, a tile that just became another): wait up to `tries` frames,
-  // then fall back to the Board surface (a stopped computer's card has no frame). The request is taken when it is
+  // Enter a tile whose frame may not be mounted yet (a fresh pick, a tile that just became another): wait up to `tries` frames
+  // and, when it waits at all, at least ENTER_WAIT_MS, then fall back to the Board surface (a stopped computer's card has
+  // no frame). The request is taken when it is
   // made (`later`: its first try waits one frame), never at its first try: its generation, the focus it began from and
   // its Board. Each try first checks that the request is still the newest, on the same Board, and that focus is
-  // unclaimed: where it was when the request was made, on the page body, the Board surface, or this tile. Focus the
-  // person moved elsewhere (another tile, a dialog, a field) wins.
+  // unclaimed: where it was when the request was made, on the page body, the page's title, the Board surface, or this
+  // tile. The title is where the kit returns focus when the control that opened a picker is gone (the empty slot's Add
+  // became the tile): a slow machine runs that return during this wait, and it is never the person's own choice. Focus
+  // the person moved elsewhere (another tile, a dialog, a field) wins.
   const enterSoon = (slot: string, tries: number, later = false) => {
     const gen = ++entryGen.current, from = document.activeElement, boardId = boardIdRef.current;
+    const until = tries > 0 ? performance.now() + ENTER_WAIT_MS : 0;
     const step = (left: number) => {
       if (gen !== entryGen.current || boardIdRef.current !== boardId) return;
       const a = document.activeElement;
-      const unclaimed = !a || a === from || a === document.body || a === surface.current || !!document.getElementById(domId(boardId, slot))?.contains(a);
+      const title = a instanceof HTMLElement && a.matches('h1[data-hub-title]');
+      const unclaimed = !a || a === from || a === document.body || title || a === surface.current || !!document.getElementById(domId(boardId, slot))?.contains(a);
       if (!unclaimed) return;
       const f = frames.current.get(slot);
       if (f?.element()) { f.focus(); setInside(slot); return; }
-      if (left > 0) requestAnimationFrame(() => step(left - 1));
+      if (left > 0 || performance.now() < until) requestAnimationFrame(() => step(left - 1));
       else focusSurface();
     };
     if (later) requestAnimationFrame(() => step(tries));
@@ -658,8 +667,11 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       } } });
     },
   }), [api, t]);
+  const recentTiles = state.recents.map((tile) => tile.program === 'browser'
+    ? { ...tile, view: startView(CATALOG, 'browser')! }
+    : tile);
   const pickerBase = {
-    computers: comps.rows, failed: comps.failed, complete: comps.complete, error: comps.error, onRetry: comps.retry, recents: state.recents, known: allTiles, onBoard: boardTiles, onBoardChats: boardChats,
+    computers: comps.rows, failed: comps.failed, complete: comps.complete, error: comps.error, onRetry: comps.retry, recents: recentTiles, known: allTiles, onBoard: boardTiles, onBoardChats: boardChats,
     realmName: realmId === 'all' ? null : realmName, onComputers: computersLink ? () => followPageLink(computersLink, go) : null,
     power, heldFrom: heldFromLink, onRecent,
   };
@@ -678,7 +690,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
             if (path) go(path + '&' + new URLSearchParams({ b: board.id }).toString(), { replace: true, keepScroll: true });
           },
         };
-  const recentChips = state.recents.slice(0, 3).map((r) => ({ tile: r, label: t('tile.label', { name: t('tile.name', { program: r.program, session: r.session }), computer: comps.rows?.find((c) => c.id === r.computer)?.name ?? t('tile.unknownComputer') }) }));
+  const recentChips = recentTiles.slice(0, 3).map((r) => ({ tile: r, label: t('tile.label', { name: t('tile.name', { program: r.program, session: r.session }), computer: comps.rows?.find((c) => c.id === r.computer)?.name ?? t('tile.unknownComputer') }) }));
 
   // ---- tile actions ----
   // A toast's Undo is for the change it names only: the step that change recorded (taken right after it, data.ts
@@ -776,8 +788,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     const target = shellTarget(i);
     return target
       ? [
-          { id: 'shell', label: t('tile.shell'), opens: true, onAction: () => setShellFor({ slot: i.slot, target }) },
-          { id: 'restart', label: t('tile.restart'), opens: true, onAction: () => setRestartFor(target) },
+          { id: 'shell', icon: 'terminal' as const, label: t('tile.shell'), opens: true, onAction: () => setShellFor({ slot: i.slot, target }) },
+          { id: 'restart', icon: 'reload' as const, label: t('tile.restart'), opens: true, onAction: () => setRestartFor(target) },
         ]
       : [];
   };
@@ -787,22 +799,24 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     // promises no new session.
     const prog = isProgramTile(i.tile);
     return [
-      { id: 'program', label: t('tile.changeProgram'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'program' }) },
-      ...(prog ? [{ id: 'session', label: t('tile.changeSession'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'session' }) } as MenuEntry] : []),
-      ...others.map((o): MenuEntry => ({ id: 'swap-' + o.slot, label: t('tile.swapWith', { label: o.label }), onAction: () => swapWith(i.slot, o.slot) })),
-      { id: 'split-r', label: t('tile.splitRight'), shortcut: 'S', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
-      { id: 'split-d', label: t('tile.splitDown'), shortcut: 'V', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
-      { id: 'dup', label: t(prog ? 'tile.duplicate' : 'tile.duplicateSame'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => duplicateTile(i.slot) },
-      ...(i.tile ? [{ id: 'move', label: t('tile.moveTo'), shortcut: 'B', opens: true, onAction: () => openMove(i.slot) } as MenuEntry] : []),
+      { id: 'program', icon: 'apps' as const, label: t('tile.changeProgram'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'program' }) },
+      ...(prog ? [{ id: 'session', icon: 'terminal' as const, label: t('tile.changeSession'), opens: true, onAction: () => setChangeFor({ slot: i.slot, step: 'session' }) } as MenuEntry] : []),
       '-',
-      ...(prog ? [{ id: 'options', label: t('tile.options'), shortcut: 'O', opens: true, onAction: () => setOptionsFor(i.slot) } as MenuEntry] : []),
-      ...(i.shareUrl ? [{ id: 'copy', label: t('tile.copyLink'), copy: i.shareUrl, onAction: () => undefined } as MenuEntry] : []),
+      ...others.map((o): MenuEntry => ({ id: 'swap-' + o.slot, icon: 'arrow-right', label: t('tile.swapWith', { label: o.label }), onAction: () => swapWith(i.slot, o.slot) })),
+      { id: 'split-r', icon: 'columns' as const, label: t('tile.splitRight'), shortcut: 'S', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'right') },
+      { id: 'split-d', icon: 'board' as const, label: t('tile.splitDown'), shortcut: 'V', isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => split(i.slot, 'down') },
+      { id: 'dup', icon: 'copy' as const, label: t(prog ? 'tile.duplicate' : 'tile.duplicateSame'), isDisabled: full, disabledReason: full ? t('board.full') : undefined, onAction: () => duplicateTile(i.slot) },
+      ...(i.tile ? [{ id: 'move', icon: 'board' as const, label: t('tile.moveTo'), shortcut: 'B', opens: true, onAction: () => openMove(i.slot) } as MenuEntry] : []),
+      '-',
+      ...(prog ? [{ id: 'options', icon: 'sliders' as const, label: t('tile.options'), shortcut: 'O', opens: true, onAction: () => setOptionsFor(i.slot) } as MenuEntry] : []),
+      ...(i.shareUrl ? [{ id: 'copy', icon: 'link' as const, label: t('tile.copyLink'), copy: i.shareUrl, onAction: () => undefined } as MenuEntry] : []),
+      ...browserViewMenu(i, t, (next) => saveOptions(i.slot, next)),
       ...terminalMenu(i, t),
       ...shellEntry(i),
-      ...(browserTarget(i) ? [{ id: 'devtools', label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(i)) } as MenuEntry] : []),
+      ...(browserTarget(i) ? [{ id: 'devtools', icon: 'browser' as const, label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(i)) } as MenuEntry] : []),
       ...computerLinks(i.computer, power(i.computer)),
       '-',
-      { id: 'close', label: t('tile.close'), shortcut: 'X', onAction: () => close(i.slot) },
+      { id: 'close', icon: 'x' as const, label: t('tile.close'), shortcut: 'X', onAction: () => close(i.slot) },
     ];
   };
 
@@ -833,13 +847,13 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const text: HtmlText = {
       saved: t('html.saved', { date }), notSynced: t('html.notSynced'), openHub: t('html.openHub'), openNew: t('tile.openNew'), empty: t('empty.chip'),
-      cardHub: t('html.cardHub'), cardNoAddress: t('html.cardNoAddress'),
+      cardHub: t('html.cardHub'), cardNoAddress: t('html.cardNoAddress'), frameHelp: t('html.frameHelp'),
     };
     const origin = hubOrigin();
     let ok = false;
     try {
       const html = await boardHtml({
-        board: labelOf(board), realm: realmId === 'all' ? null : realmName, hubUrl: origin ? `${origin}/auth/home#${links.board}` : '', text, layout: board.layout,
+        board: labelOf(board), language: hubLanguage(), realm: realmId === 'all' ? null : realmName, hubUrl: origin ? `${origin}/auth/home#${links.board}` : '', text, layout: board.layout,
         tiles: Object.fromEntries(infos.map((i) => [i.slot, htmlTile(i, text)])),
       });
       ok = 'ok' in save(htmlFileName(realmId === 'all' ? null : realmName, state.boards.map(labelOf), state.boards.findIndex((b) => b.id === board.id), now), [html], { maxBytes: 262144 }); // reason: the bytes of the downloaded page (8 tiles at most)
@@ -918,29 +932,31 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       current: 'b-' + board.id,
       items: state.boards.map((b, i) => ({ id: 'b-' + b.id, label: labelOf(b) + ' · ' + t('board.tileCount', { count: filledCount(b) }), ...(phone || i > 8 ? {} : { shortcut: String(i + 1) }), onAction: () => switchTo((st) => setActiveBoard(st, b.id)) })),
     },
-    { id: 'make', items: [{ id: 'new', label: t('board.new'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: createNew }] },
+    { id: 'make', items: [{ id: 'new', icon: 'plus' as const, label: t('board.new'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: createNew }] },
     {
       id: 'this',
-      label: labelOf(board),
+      ...(state.boards.length > 1 ? { label: labelOf(board) } : {}),
       items: [
         // Desktop: the rename in place on its tab (as F2 there); a phone has no tabs, so its dialog.
         phone
-          ? { id: 'rename', label: t('board.rename'), opens: true, onAction: () => { setRenaming({ id: board.id, draft: labelOf(board) }); onRenaming(true); } }
-          : { id: 'rename', label: t('board.rename'), shortcut: 'F2', onAction: () => { renameChosen.current = true; tabsRef.current?.rename(board.id); } },
-        { id: 'left', label: t('board.moveLeft'), isDisabled: at <= 0, disabledReason: at <= 0 ? t('board.alreadyFirst') : undefined, onAction: () => change((st) => reorderBoard(st, at, at - 1)) },
-        { id: 'right', label: t('board.moveRight'), isDisabled: at >= state.boards.length - 1, disabledReason: at >= state.boards.length - 1 ? t('board.alreadyLast') : undefined, onAction: () => change((st) => reorderBoard(st, at, at + 1)) },
-        { id: 'dup', label: t('board.duplicate'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: () => duplicate(board.id) },
-        { id: 'close', label: t('board.close'), isDisabled: !!closeReason(board), disabledReason: closeReason(board), onAction: () => closeBoard(board.id) },
-        ...(phone ? [{ id: 'undo', label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() }] : []),
+          ? { id: 'rename', icon: 'pen' as const, label: t('board.rename'), opens: true, onAction: () => { setRenaming({ id: board.id, draft: labelOf(board) }); onRenaming(true); } }
+          : { id: 'rename', icon: 'pen' as const, label: t('board.rename'), shortcut: 'F2', onAction: () => { renameChosen.current = true; tabsRef.current?.rename(board.id); } },
+        ...(state.boards.length > 1 ? [
+          { id: 'left', icon: 'arrow-left' as const, label: t('board.moveLeft'), isDisabled: at <= 0, disabledReason: at <= 0 ? t('board.alreadyFirst') : undefined, onAction: () => change((st) => reorderBoard(st, at, at - 1)) },
+          { id: 'right', icon: 'arrow-right' as const, label: t('board.moveRight'), isDisabled: at >= state.boards.length - 1, disabledReason: at >= state.boards.length - 1 ? t('board.alreadyLast') : undefined, onAction: () => change((st) => reorderBoard(st, at, at + 1)) },
+        ] : []),
+        { id: 'dup', icon: 'copy' as const, label: t('board.duplicate'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: () => duplicate(board.id) },
+        { id: 'close', icon: 'x' as const, label: t('board.close'), isDisabled: !!closeReason(board), disabledReason: closeReason(board), onAction: () => closeBoard(board.id) },
+        ...(phone ? [{ id: 'undo', icon: 'reply' as const, label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() }] : []),
       ],
     },
     {
       id: 'realm',
       items: [
-        { id: 'closed', label: t('closed.title'), opens: true, onAction: () => setClosedOpen(true) },
-        { id: 'export', label: t('board.export'), onAction: exportBoard },
-        { id: 'html', label: t('board.html'), opens: true, isDisabled: filledCount(board) === 0, disabledReason: filledCount(board) === 0 ? t('html.empty') : undefined, onAction: () => setHtmlFor(board.id) },
-        { id: 'import', label: t('board.import'), opens: true, isDisabled: boardsFull, disabledReason: importFull, onAction: () => fileInput.current?.click() },
+        { id: 'closed', icon: 'clock' as const, label: t('closed.title'), opens: true, onAction: () => setClosedOpen(true) },
+        { id: 'export', icon: 'download' as const, label: t('board.export'), onAction: exportBoard },
+        { id: 'html', icon: 'file' as const, label: t('board.html'), opens: true, isDisabled: filledCount(board) === 0, disabledReason: filledCount(board) === 0 ? t('html.empty') : undefined, onAction: () => setHtmlFor(board.id) },
+        { id: 'import', icon: 'upload' as const, label: t('board.import'), opens: true, isDisabled: boardsFull, disabledReason: importFull, onAction: () => fileInput.current?.click() },
       ],
     },
     // The shell keeps the Board loaded and hidden on other pages (view.tsx useKeepPage). A menu row
@@ -953,12 +969,12 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
         if (!apply((st) => setKeepLoaded(st, on))) showToast({ title: t(on ? 'board.keepLoadedOn' : 'board.keepLoadedOff'), tone: 'info' });
       } }],
     },
-    { id: 'help', items: [{ id: 'shortcuts', label: t('board.shortcuts'), opens: true, ...(phone ? {} : { shortcut: '?' }), onAction: openShortcutsSheet }] },
+    { id: 'help', items: [{ id: 'shortcuts', icon: 'command' as const, label: t('board.shortcuts'), opens: true, ...(phone ? {} : { shortcut: '?' }), onAction: openShortcutsSheet }] },
   ];
   const tabBoard = (id: string) => state.boards.find((b) => b.id === id);
   const tabMenu = (id: string): MenuEntry[] => [
-    { id: 'dup', label: t('board.duplicate'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: () => duplicate(id) },
-    { id: 'close', label: t('board.close'), isDisabled: !!(tabBoard(id) && closeReason(tabBoard(id) as Board)), disabledReason: tabBoard(id) ? closeReason(tabBoard(id) as Board) : undefined, onAction: () => closeBoard(id) },
+    { id: 'dup', icon: 'copy' as const, label: t('board.duplicate'), isDisabled: boardsFull, disabledReason: boardsFull ? fullRealmText : undefined, onAction: () => duplicate(id) },
+    { id: 'close', icon: 'x' as const, label: t('board.close'), isDisabled: !!(tabBoard(id) && closeReason(tabBoard(id) as Board)), disabledReason: tabBoard(id) ? closeReason(tabBoard(id) as Board) : undefined, onAction: () => closeBoard(id) },
   ];
 
   // ---- Layout menu ----
@@ -998,8 +1014,8 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
     {
       id: 'tidy',
       items: [
-        { id: 'equalise', label: t('layout.equalise'), shortcut: '=', onAction: () => onBoardOp(equaliseBoard, t('undo.equalise')) },
-        { id: 'undo', label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), shortcut: 'U', isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() },
+        { id: 'equalise', icon: 'columns' as const, label: t('layout.equalise'), shortcut: '=', onAction: () => onBoardOp(equaliseBoard, t('undo.equalise')) },
+        { id: 'undo', icon: 'reply' as const, label: api.undoLabel ? t('layout.undoWhat', { what: api.undoLabel }) : api.undoStale ? t('layout.undoStale') : t('layout.undo'), shortcut: 'U', isDisabled: !api.undoLabel, disabledReason: !api.undoLabel && !api.undoStale ? t('layout.nothingToUndo') : undefined, onAction: () => api.undo() },
       ],
     },
   ];
@@ -1407,6 +1423,11 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
               changed={phone ? 0 : changedOf(i)}
               onOptions={() => setOptionsFor(i.slot)}
               onSession={isProgramTile(i.tile) ? () => setChangeFor({ slot: i.slot, step: 'session' }) : undefined}
+              onLaunchPlaced={(place) => {
+                const tile = i.tile;
+                if (place.kind === 'port' && isPortTile(tile)) replaceTile(tile.tid, { ...tile, port: place.port, path: place.path });
+                if (place.kind !== 'port' && isProgramTile(tile)) replaceTile(tile.tid, { ...tile, program: place.kind, session: place.session });
+              }}
               onOpenedConv={(ref, name) => replaceTile(i.tile?.tid, convTile(hubOrigin(), ref, name))}
               onRetiredStart={isRetiredTile(i.tile) && i.computer ? () => {
                 if (replaceTile(i.tile?.tid, newConvTile(hubOrigin(), { computer: handleOf(i.computer!), realm: chatRealm }, t('picker.newConv')))) enterSoon(i.slot, ENTER_TRIES, true);
@@ -1495,7 +1516,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       pager={pager ? { page: pager.index, pages: pager.pages.length, onStep: stepPage } : null}
       dropTarget={drag?.on ? drag.chip : null}
       // The phone row starts with the same Boards menu, its button the open Board's name (a bottom tray).
-      start={phone ? <ActionMenu items={boardMenuItems} label={t('boards')} title={t('boards')} trigger={<Button variant="secondary" iconEnd="chevron-down">{labelOf(board)}</Button>} isOpen={boardMenu} onOpenChange={onBoardMenu} /> : undefined}
+      start={phone ? <ActionMenu items={boardMenuItems} label={t('boards')} title={t('boards')} trigger={<Button variant="ghost" literal iconEnd="chevron-down">{labelOf(board)}</Button>} isOpen={boardMenu} onOpenChange={onBoardMenu} /> : undefined}
       end={phone ? <IconButton icon="maximize" label={t('focus.on')} onPress={() => setFocus((f) => !f)} /> : undefined}
     />
   ) : null;
@@ -1589,6 +1610,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
         onConfirm={() => { void downloadHtml(); }}
       />
       <Dialog
+        overlayId="board-rename"
         isOpen={!!renaming}
         onOpenChange={(o) => { if (!o) { setRenaming(null); onRenaming(false); api.hold(false); } }}
         title={t('board.rename')}
@@ -1601,7 +1623,7 @@ function BoardReady({ api, adds, onRenaming }: { api: BoardsApi; adds: AddLinks;
       <ShellDialog target={shellFor?.target ?? null} onClose={() => setShellFor(null)} onChanged={(at) => reloadTerminal(at)} />
       <RestartDialog target={restartFor} onClose={() => setRestartFor(null)} onChanged={(at) => reloadTerminal(at)} />
       <DevToolsDialog target={devtoolsFor} onClose={() => setDevtoolsFor(null)} />
-      <Dialog isOpen={!!changeOpen} onOpenChange={(o) => { if (!o) setChangeFor(null); }} title={changeFor?.step === 'session' ? t('tile.changeSession') : t('tile.changeProgram')}>
+      <Dialog overlayId="board-change-tile" isOpen={!!changeOpen} onOpenChange={(o) => { if (!o) setChangeFor(null); }} title={changeFor?.step === 'session' ? t('tile.changeSession') : t('tile.changeProgram')}>
         {changeOpen && (
           <Picker
             {...pickerBase}

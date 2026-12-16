@@ -89,10 +89,10 @@ describe('ListDetailPage decides for its view strip', () => {
 describe('the drawn rule (CSS text; jsdom draws nothing)', () => {
   const css = readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8');
   const block = (sel: string) => css.match(new RegExp(`(?:^|\\n)${sel.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
-  it('every header: one --hx-rule line, 16 px above it, 12 px below', () => {
+  it('the header leaves a 4 px inset and 12 px margin without a second rule', () => {
     const b = block('.header');
-    expect(b).toContain('border-block-end: var(--bw) solid var(--hx-rule);');
-    expect(b).toContain('padding-block-end: var(--sp-4);');
+    expect(b).toContain('border-block-end: 0;');
+    expect(b).toContain('padding-block-end: var(--sp-1);');
     expect(b).toContain('margin-block-end: var(--sp-3);');
   });
   it('the content starts the same distance under the closing line, with a tab strip or without', () => {
@@ -102,17 +102,17 @@ describe('the drawn rule (CSS text; jsdom draws nothing)', () => {
     expect(underStrip, 'the strip pads its own end').toBeDefined();
     expect(underRule).toBe(underStrip);
   });
-  it('tabs follow: no line, 12 px, no margin', () => {
+  it('tabs follow: no line, 8 px, no margin', () => {
     const b = block('.tabsFollow');
     expect(b).toContain('border-block-end: 0;');
     expect(b).toContain('margin-block-end: 0;');
-    expect(b).toContain('padding-block-end: var(--sp-3);');
+    expect(b).toContain('padding-block-end: var(--sp-2);');
   });
   // The bubble line that also read it is gone (Home's Ask ideas are line-less plates now).
-  it('--hx-rule is #c4c4c4, dark rgb(255 255 255 / 24%)', () => {
+  it('--hx-rule is #dbd9d9, dark #454040', () => {
     const tokens = readFileSync(join(__dirname, '..', 'tokens.css'), 'utf8');
-    expect(tokens).toMatch(/--hx-rule: #c4c4c4;/);
-    expect(tokens).toMatch(/--hx-rule: rgb\(255 255 255 \/ 24%\);/);
+    expect(tokens).toMatch(/--hx-rule: #dbd9d9;/);
+    expect(tokens).toMatch(/--hx-rule: #454040;/);
   });
 });
 

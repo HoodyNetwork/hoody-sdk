@@ -93,14 +93,23 @@ export function initCore(o: { page: PageIdentity | null; tokenRealm?: string | n
   changed();
 }
 
+/** Returns the current page identity. */
 export const page = (): PageIdentity | null => st.page;
+/** Reads the active token session. */
 export const tokenSession = (): boolean => !!st.page && st.page.kind === 'token';
+/** Reads the realm associated with the token. */
 export const tokenRealm = (): string | null => st.tokenRealm;
+/** Returns the selected realm. */
 export const realm = (): string => st.realm;
+/** Reads the current session generation. */
 export const gen = (): number => st.gen;
+/** Returns the identity used for core calls. */
 export const identity = (): ShownIdentity | null => st.identity;
+/** Reports whether sign-out is in progress. */
 export const loggingOut = (): boolean => st.loggingOut;
+/** Returns the selected target. */
 export const target = (): Target | null => st.target;
+/** Reads the current view generation. */
 export const vgen = (): number => st.vgen;
 
 /** The identity the page shows, as a string, or null before GET /users/auth/me answered. */
@@ -115,6 +124,7 @@ let shownEpoch = 0;
 /** How many times the shown account changed (identityEpoch). */
 export const identityEpoch = (): number => shownEpoch;
 
+/** Updates the active identity. */
 export function setIdentity(id: ShownIdentity | null): void {
   const before = shownId();
   st.identity = id;
@@ -122,6 +132,7 @@ export function setIdentity(id: ShownIdentity | null): void {
   changed();
 }
 
+/** Updates the selected target. */
 export function setTarget(t: Target | null): void {
   st.target = t;
   changed();
@@ -162,15 +173,18 @@ export function bump(reason: BumpReason): number {
   return st.gen;
 }
 
+/** Subscribes to generation changes. */
 export function onBump(l: BumpListener): () => void {
   bumpListeners.add(l);
   return () => { bumpListeners.delete(l); };
 }
 
+/** Subscribes to core context changes. */
 export function subscribe(l: Listener): () => void {
   return listeners.add(l);
 }
 
+/** Returns the current context snapshot for external store readers. */
 export function snapshot(): CoreSnapshot {
   if (!snap) {
     snap = Object.freeze({

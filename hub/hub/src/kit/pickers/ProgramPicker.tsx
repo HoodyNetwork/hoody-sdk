@@ -34,12 +34,19 @@ export interface ProgramChoice {
 export interface ProgramPickerProps {
   /** What the picker is for ("Program"): the list's name, and the trigger's after the words it shows. */
   label: string;
+  /** Programs available for selection. */
   programs: readonly ProgramChoice[] | undefined;
+  /** Current controlled value. */
   value: string | undefined;
+  /** Receive the next value after a user edit. */
   onChange: (id: string) => void;
+  /** Hint shown while the field is empty. */
   placeholder?: string;
+  /** Current availability of the choices. */
   status?: { error?: unknown; onRetry?: () => void };
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -52,6 +59,7 @@ function Dot({ p }: { p: ProgramChoice }) {
   );
 }
 
+/** Choose a program from the available computers. */
 export function ProgramPicker({ label, programs, value, onChange, placeholder, status, isDisabled: disabledProp, className }: ProgramPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);

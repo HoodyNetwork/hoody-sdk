@@ -42,7 +42,7 @@ const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((
 
 describe('overlay surface tokens', () => {
   const table: Array<[string, string, string]> = [
-    ['--bar-bg', 'var(--hx-fill)', 'var(--hx-fill)'],
+    ['--bar-bg', 'var(--hx-table-head-bg)', 'var(--hx-table-head-bg)'],
     ['--pop-band', 'var(--hx-fill)', 'var(--hx-card)'],
     ['--pop-sep', 'var(--hx-line)', 'var(--hx-line-2)'],
     ['--pop-off', 'var(--hx-muted-fill)', 'var(--hx-frame)'],
@@ -64,13 +64,13 @@ describe('overlay surface tokens', () => {
   it('muted text keeps 4.5:1 on a band and on a bar, light and dark', () => {
     for (const d of [false, true]) for (const bg of ['--pop-band', '--bar-bg']) expect(ratio(hex('--hx-muted', d), hex(bg, d)), `${bg} ${d ? 'dark' : 'light'}`).toBeGreaterThanOrEqual(4.5);
   });
-  it('row metrics: 32 fine, 44 coarse; 12 inline padding; 2 between rows', () => {
-    expect(LIGHT.get('--pop-row-h')).toBe('32px');
+  it('row metrics: 36 fine, 44 coarse; 12 inline padding; 2 between rows', () => {
+    expect(LIGHT.get('--pop-row-h')).toBe('36px');
     expect(LIGHT.get('--pop-row-x')).toBe('12px');
     expect(LIGHT.get('--pop-row-gap')).toBe('2px');
     expect(decls(tokens, ':root', '(pointer: coarse)').get('--pop-row-h')).toBe('44px');
   });
-  it('Drawer bars read the shared bar token (pixel-equal: --bar-bg is the same --hx-fill)', () => {
+  it('Drawer bars read the shared bar token', () => {
     expect(drawer).toMatch(/--drawer-bar-bg:\s*var\(--bar-bg\);/);
   });
 });

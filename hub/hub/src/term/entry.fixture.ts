@@ -3,7 +3,7 @@
 // fixture world (the one the web's dev server and shots use) and sends nothing.
 import './env/preinstall';
 import { fixtureBoot } from './app/boot';
-import { mountWith, type MountExtras } from './entry.live';
+import { everyPage, mountWith, type MountExtras } from './entry.live';
 import type { HoodyClient, HubTermOptions, Receipt } from './host-types';
 
 export { createTermApp, type TermAppOptions } from './app/App';
@@ -20,6 +20,7 @@ export interface FixtureClient extends HoodyClient {
   readonly [FIXTURES]: { fx: string | null };
 }
 
+/** Creates the client used for terminal fixture runs. */
 export function fixtureClient(o: { fx?: string | null } = {}): FixtureClient {
   const notSent = () => Promise.reject({ status: 0, notSent: true });
   return {
@@ -37,5 +38,5 @@ const isFixtureClient = (c: HoodyClient): c is FixtureClient => typeof (c as Par
 export function mountFixtureHub(o: HubTermOptions & MountExtras): Promise<Receipt> {
   if (!isFixtureClient(o.client)) return Promise.reject(new Error('TERM_FIXTURE_CLIENT_REQUIRED'));
   const fx = o.client[FIXTURES].fx;
-  return mountWith(o, (route, pages) => fixtureBoot({ pageIds: pages.map((p) => p.id), page: route.page, fx }));
+  return mountWith({ ...o, pages: o.pages ?? everyPage() }, (route, pages) => fixtureBoot({ pageIds: pages.map((p) => p.id), page: route.page, fx }));
 }

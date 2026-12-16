@@ -1,5 +1,5 @@
-// Vitest: a plan's memory and disk go through the kit's formatStorage, the same words the Market tiers use for the
-// same catalogue (1024 GB and up read in TB).
+// Vitest: a plan's memory and disk go through the kit's formatMemory and formatStorage, the same words the Market tiers
+// use for the same catalogue (memory from 1024 GB in TB, disk from 1000 GB).
 import { describe, expect, it } from 'vitest';
 import { planRows } from './logic';
 import type { RawPlan } from './types';
@@ -8,13 +8,18 @@ const plan = (ram: number, disk: number) => ({ resources: { cpu_cores: 2, ram_gb
 const value = (p: RawPlan, id: string) => planRows(p).find((r) => r.id === id)?.value;
 
 describe('plan sizes', () => {
-  it('below 1024 GB in GB', () => {
+  it('below 1000 GB in GB', () => {
     expect(value(plan(4, 60), 'ram')).toBe('4 GB');
     expect(value(plan(4, 60), 'disk')).toBe('60 GB');
   });
-  it('from 1024 GB in TB', () => {
-    expect(value(plan(1024, 2048), 'ram')).toBe('1 TB');
-    expect(value(plan(4, 1536), 'disk')).toBe('1.5 TB');
+  it('memory from 1024 GB in TB, disk from 1000 GB in TB', () => {
+    expect(value(plan(1024, 2000), 'ram')).toBe('1 TB');
+    expect(value(plan(1024, 2000), 'disk')).toBe('2 TB');
+    expect(value(plan(4, 1500), 'disk')).toBe('1.5 TB');
+    expect(value(plan(4, 1920), 'disk')).toBe('1.92 TB');
+    expect(value(plan(4, 2880), 'disk')).toBe('2.88 TB');
+    expect(value(plan(1000, 480), 'ram')).toBe('1,000 GB');
+    expect(value(plan(1000, 480), 'disk')).toBe('480 GB');
   });
   it("memory and disk carry the catalogue's number in GB, whatever the text reads (the next-plan hint decides on it)", () => {
     const rows = planRows(plan(1024, 60));

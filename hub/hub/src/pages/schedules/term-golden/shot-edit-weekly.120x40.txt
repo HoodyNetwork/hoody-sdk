@@ -3,38 +3,38 @@
  Computers             │ Runs a command on a timer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Name
- Demo                  │ ┃ rotate-logs
- Vault                 │
-                       │ Command
-On atlas ▾             │ │ Unchanged
- Programs              │ Leave empty to keep the current command.
+ Email               3 │ Name
+ Domains               │ ┃ rotate-logs
+ Board                 │
+ Demo                  │ Command
+ Vault                 │ │ Unchanged
+                       │ Leave empty to keep the current command.
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ When
 ▌Schedules             │
- Scripts               │ Runs
- Logs                  │ │ Some days of the week ▾
+ Scripts               │ Runs                                                                      Time
+ Logs                  │ │ Some days of the week ▾                                                 │ 03:30
  Tunnels               │
- Notes                 │ Time
- AI                    │ │ 03:30
+ Notes                 │ Days
+ AI                    │ [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat
  VMs                   │
-                       │ Days
-Account                │ [ ] Sun  [x] Mon  [ ] Tue  [ ] Wed  [ ] Thu  [ ] Fri  [ ] Sat
- Plans & Billing       │
- Referrals             │ ┌────────────────────────────────────────────────────────────────────────────────────────┐
- Keys and tokens       │ │ NEXT RUNS                                                                              │
- API                   │ │ Every Monday at 03:30                                                                  │
- Notifications      26 │ │ Times are in the computer's time zone.                                                 │
- Account               │ │ in 3 days · Oct 26, 03:30 · your Oct 25, 19:30                                         │
-                       │ │ in 10 days · Nov 2, 03:30 · your Nov 1, 19:30                                          │
- + Rent servers        │ │ in 17 days · Nov 9, 03:30 · your Nov 8, 19:30                                          │
- Guide                 │ │ in 24 days · Nov 16, 03:30 · your Nov 15, 19:30                                        │
- Support               │ │ next month · Nov 23, 03:30 · your Nov 22, 19:30                                        │
-                       │ └────────────────────────────────────────────────────────────────────────────────────────┘
+                       │ Next runs
+                       │ Every Monday at 03:30 Times are in the computer's time zone.
+                       │ in 3 days                                                                    Oct 26, 03:30
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────
+                       │ in 10 days                                                                    Nov 2, 03:30
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────
+Account                │ in 17 days                                                                    Nov 9, 03:30
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ in 24 days                                                                   Nov 16, 03:30
+ Keys and tokens       │ ──────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ next month                                                                   Nov 23, 03:30
+ Notifications      26 │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Cancel]  Save
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

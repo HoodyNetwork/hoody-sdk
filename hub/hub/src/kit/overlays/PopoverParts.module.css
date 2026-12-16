@@ -1,0 +1,12 @@
+/* PopoverBody: the part of a popover's content that scrolls; PopoverFooter stays pinned under it, under a hairline. */
+.body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.footer {
+  flex: none;
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--pop-sep);
+  overflow-wrap: anywhere;
+}

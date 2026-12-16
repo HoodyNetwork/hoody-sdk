@@ -98,12 +98,12 @@ test('@no-match a search with no result shows the no-match state; Clear filters 
 
 test('each computer says what its Notes answered', async ({ page }) => {
   await gotoHub(page, '/notes');
-  await expect(page.getByText(strings['state.older'])).toBeVisible();
-  await expect(page.getByText(strings['state.stoppedHere']).first()).toBeVisible(); // several computers show this; one is enough
+  await expect(page.getByText(strings['stateShort.older'])).toBeVisible();
+  await expect(page.getByText(strings['stateShort.stopped']).first()).toBeVisible(); // several computers show this; one is enough
   await expect(page.getByText(strings['state.empty'])).toBeVisible();
 });
 
-test('a computer\'s header is one line: its name and count, Open Notes, and New note at the line\'s end', async ({ page }) => {
+test('a computer\'s header is one line: its name and count, and Open Notes (one New note in the page header)', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/notes');
@@ -113,30 +113,27 @@ test('a computer\'s header is one line: its name and count, Open Notes, and New 
     const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
     const name = await box(header.getByRole('button', { name: /atlas/i }));
     const open = await box(header.getByRole('button', { name: new RegExp(`^${strings['action.openNotes']}`) })); // a new-tab link drawn as a button
-    const add = await box(header.getByRole('button', { name: strings['action.newHere'] }));
-    const row = await box(header);
-    // All three share the line: each one's middle sits within the name button's height.
-    for (const b of [open, add]) {
-      expect(b.y + b.height / 2).toBeGreaterThan(name.y);
-      expect(b.y + b.height / 2).toBeLessThan(name.y + name.height);
-    }
-    // Open Notes follows the name, one gap (--sp-3) after it; New note ends the line (within the row's end padding).
+    // New note lives once in the page header, never duplicated in every computer group header.
+    await expect(header.getByRole('button', { name: strings['action.new'] })).toHaveCount(0);
+    // Name and Open Notes share the line: Open Notes' middle sits within the name button's height.
+    expect(open.y + open.height / 2).toBeGreaterThan(name.y);
+    expect(open.y + open.height / 2).toBeLessThan(name.y + name.height);
+    // Open Notes follows the name, one gap (--sp-3) after it.
     expect(open.x).toBeGreaterThan(name.x + name.width);
     expect(open.x - (name.x + name.width)).toBeLessThan(16);
-    expect(row.x + row.width - (add.x + add.width)).toBeLessThan(48);
     await noSideScroll(page);
   }
 });
 
 test('a computer\'s header with a state sentence: its actions keep the name\'s line at every width, only the sentence wraps', async ({ page }) => {
-  // harbor: "No notes yet." with Open Notes and New note; granite: Notes too old, Open Notes only; cedar: stopped, with
+  // harbor: "No notes yet." with Open Notes; granite: Notes too old, Open Notes only; cedar: stopped, with
   // Computers. At 1440 the sentence shares the name's line too; at 390 the kit's inline group header puts the sentence,
   // and only it, on a line of its own under the name, inside the header row: it wraps, never cut.
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/notes');
     await expect(dataRows(page).first()).toBeVisible(); // the first row stands for "the rows loaded"
-    for (const [name, actions] of [['harbor', [strings['action.openNotes'], strings['action.newHere']]], ['granite', [strings['action.openNotes']]], ['cedar', [strings['action.computers']]]] as const) {
+    for (const [name, actions] of [['harbor', [strings['action.openNotes']]], ['granite', [strings['action.openNotes']]], ['cedar', [strings['action.computers']]]] as const) {
       const header = table(page).locator('tbody tr').filter({ has: page.getByRole('button', { name: new RegExp(`^${name} \\d`, 'i') }) });
       await header.scrollIntoViewIfNeeded();
       const row = (await header.boundingBox())!;
@@ -152,7 +149,6 @@ test('a computer\'s header with a state sentence: its actions keep the name\'s l
         expect(b.y + b.height / 2).toBeGreaterThan(nameBox.y);
         expect(b.y + b.height / 2).toBeLessThan(nameBox.y + nameBox.height);
       }
-      if (name === 'harbor') expect(row.x + row.width - (boxes[1]!.x + boxes[1]!.width)).toBeLessThan(48);
       expect(sentence.y + sentence.height).toBeLessThanOrEqual(row.y + row.height);
       if (width === 1440) {
         expect(sentence.y + sentence.height / 2).toBeGreaterThan(nameBox.y);

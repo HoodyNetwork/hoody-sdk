@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ ada@hoody.email
+ Files                 │  ▌@ Addresses           │ ‹ 3   Sharing   Storage and data   PGP keys   Mail rules
+ Bots                  │     Domains             │ ─────────────────────────────────────────────━━━━━━━━━━━━───────────
+▌Email               3 │     Forwarding          │ i If two-step sign-in is on, you'll be asked for your authenticator
+ Domains               │     Webhooks            │   code.
+ Board                 │     Senders             │
+ Demo                  │     Usage               │
+ Vault                 │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─
+                       │   Inboxes               │ Storage                                              174 MB of 2 GB
+On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────
+ Programs              │   Awork@ada.hoody.ema…  │ Keep email for
+ Schedules             │   Oorders@hoodymail.t…  │ │ No limit ▾
+ Scripts               │                         │ Trash is emptied after
+ Logs                  │                         │ │ 30 days ▾
+ Tunnels               │                         │
+ Notes                 │                         │ Exports
+ AI                    │                         │ Export of Oct 23, 2026, 5:00 AM ✓ Ready       [↓ Download] [Remove]
+ VMs                   │                         │   1.4 MB · until Nov 12, 2026, 5:00 AM
+                       │                         │
+                       │                         │
+                       │                         │ ── PGP keys ───────────────────────────────────────────  Add key  ─
+                       │                         │ Let others find your public key and send you encrypted email.
+                       │                         │ 3F2A 9C0B 7D1E 4F6A 8B2C 5D9E 0F1A 2B3C 4D5E 6F70 ✓ Published   [⋯]
+                       │                         │   For ada@hoody.email
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │ ── Mail rules ─────────────────────────────────────────────────────
+ Keys and tokens       │                         │
+ API                   │                         │ Webhooks                                                           █
+ Notifications      26 │                         │ After delivery ✓ Active                                            █
+ Account               │                         │   https://hooks.example.test/mail · All mailboxes, all realms      █
+                       │                         │                                                                    █
+ + Rent servers        │                         │ Forwarding rules                                                   █
+ Guide                 │                         │ ada@hoody.email ✓ Active                                           █
+ Support             2 │                         │   Keep a copy · 1 forwarding address                               █
+                       │                         │                                                                    █
+hub.example.test       │                         │                                                                    █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

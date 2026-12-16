@@ -17,6 +17,7 @@ export interface TableMarkProps {
   width?: number;
 }
 
+/** Draws table decorations outside the selectable data. */
 export function TableMark(p: TableMarkProps): ReactElement {
   const props: Record<string, unknown> = { selectable: false, wrapMode: 'none', flexShrink: 0, attributes: (p.bold ? TextAttributes.BOLD : 0) | (p.underline ? TextAttributes.UNDERLINE : 0) };
   // A mark naming no colour (a ClipRow's "…") is ink where the Hub paints the ground, as a root Text is: the engine's

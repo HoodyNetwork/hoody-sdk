@@ -36,6 +36,16 @@ describe('Widget tall', () => {
     expect(body().className).toMatch(/widgetTall/);
   });
 
+  it('lets the actions in a tall widget wrap below its heading while dashboard rows stay level', () => {
+    render(<Widget tall title="Accounts" actions={<button type="button">Add account</button>}>Connections</Widget>);
+    const header = body().previousElementSibling!;
+    expect(header.className).toMatch(/widgetHead/);
+    expect(header.querySelector('button')).toHaveTextContent('Add account');
+    expect(rule('.widgetHead')).toMatch(/flex-wrap:\s*nowrap;/);
+    expect(css).toMatch(/\.widgetHead:has\(\+ \.widgetTall\)\s*\{\s*flex-wrap:\s*wrap;/);
+    expect(css).toMatch(/\.widgetHead:has\(\+ \.widgetTall\) \.widgetTitle\s*\{\s*white-space:\s*normal;/);
+  });
+
   it('lifts the height cap, after the rule that sets it', () => {
     expect(rule('.widgetBody')).toMatch(/max-height:\s*360px;/);
     expect(rule('.widgetTall')).toMatch(/max-block-size:\s*none;/);

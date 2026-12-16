@@ -60,6 +60,7 @@ export const useOneLine = (): boolean => useContext(OneLineCtx) !== false;
  * tile's spans): a block child is a line of its own there too. Installed by jsx/dom.ts; prim knows no DOM tags.
  */
 let joinRoot: ((children: ReactNode) => ReactNode) | null = null;
+/** Configures how the renderer joins adjacent text children. */
 export function setTextChildrenJoin(fn: ((children: ReactNode) => ReactNode) | null): void { joinRoot = fn; }
 /** True under a Text: children there must be inline. */
 export const useInText = (): boolean => useContext(InText);
@@ -77,6 +78,10 @@ function plainOf(c: ReactNode): string | null {
   return null;
 }
 
+/** The ClipRow around a part, asked to measure again (TableClip.ts ClipRemeasure, which documents it; null outside
+ *  one). Here because the end cut below asks, and TableClip.ts imports this file. */
+export const ClipRemeasure = createContext<(() => void) | null>(null);
+
 /** Engine id of a cut's OUTER box. `~cut` at its end declares that the box drops what does not fit (as Box `drops`):
  *  its inner box asks for the whole text's width on purpose, so the layout gate exempts what the outer edge clips
  *  (a label that grows after the first layout kept its full width inside a 37-cell switcher). */
@@ -92,6 +97,16 @@ function EndCut(p: TextProps & { plain: string }): ReactElement {
   const shown = w === null ? p.plain : cutCells(p.plain, w, 'end');
   const { plain: _plain, truncate: _t, width, grow, shrink, children: _c, ...rest } = p;
   const id = useCutId();
+  // In a ClipRow (a table cell of several parts), the row marks its own cut from the layout it reads when ITS boxes
+  // change size. This text is cut one commit after its box was measured, so at that read it still holds the string
+  // cut for the old width: a cell that had just grown read the shorter string, found nothing past its edge and drew
+  // no "…"; the longer string arrived a frame later, ran past the edge, and no box of the row changed size again, so
+  // the cell ended in a letter cut at the edge. A cell that had just shrunk read the longer string and kept its "…":
+  // which of the two a screen showed was the order of the widths its table passed through. So the drawn string sits
+  // in a box of exactly its width, and the row measures again whenever that width changes, after the layout that
+  // changed it. Outside a ClipRow nothing reads this text's layout, and the tree is as before.
+  const again = useContext(ClipRemeasure);
+  const body = createElement(TextBody, { ...rest, nowrap: true } as TextProps, shown);
   // Two boxes. The OUTER one is what the row or column gives: it shrinks, clips and is measured, capped by its parent
   // (maxWidth 100%: in a column the width is the cross size, which shrink never cuts). The INNER one asks for the WHOLE
   // text's width (`width`, never `flexBasis`: a basis is on the parent's MAIN axis, the height in a column), so in a row
@@ -106,7 +121,7 @@ function EndCut(p: TextProps & { plain: string }): ReactElement {
   // The line never wraps (nowrap): with word wrap and one row, any moment the shown text is wider than the line (no
   // measure yet, or Yoga rounding an 18-cell box to 17.99) wrapped after the first word and showed it plus blanks
   // ("This         ▾", "Personal           17"). Unwrapped, the cut decides what shows; the box clips the rest.
-  createElement(TextBody, { ...rest, nowrap: true } as TextProps, shown)));
+  again ? el('box', { flexDirection: 'row', flexShrink: 0, onSizeChange: again }, body) : body));
 }
 
 /**
@@ -147,6 +162,7 @@ function cutInk(p: TextProps): Record<string, unknown> {
   return out;
 }
 
+/** Draws text with the current terminal styles. */
 export function Text(p: TextProps): ReactElement {
   const inside = useInText();
   const one = useContext(OneLineCtx);

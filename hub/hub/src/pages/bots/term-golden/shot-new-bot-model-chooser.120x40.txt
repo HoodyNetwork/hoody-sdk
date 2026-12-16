@@ -3,38 +3,38 @@
  Computers             │ Choose a model
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ Ready to use
+ Email               3 │ Ready to use                                                                    Showing 5 of 5
+ Domains               │
+ Board                 │ │ / Search models and providers
  Demo                  │
- Vault                 │ │ / Search models and providers
-                       │
-On atlas ▾             │ Showing 5 of 5
- Programs              │
- Schedules             │  ( ) Agent's default
- Scripts               │      Uses the agent's configured model, also when that changes
+ Vault                 │  ( ) Agent's default
+                       │      Uses the agent's configured model, also when that changes
+On atlas ▾             │
+ Programs              │  H Hoody AI                                                                           Included
+ Schedules             │  (•) Hoody Free Current · Recommended
+ Scripts               │  ( ) Hoody Fast
  Logs                  │
- Tunnels               │  H Hoody AI Included
- Notes                 │  (•) Hoody Free Current · Recommended
- AI                    │  ( ) Hoody Fast
+ Tunnels               │  G Google                                                            Your key · Can't tell yet
+ Notes                 │  ( ) Gemini 3 Pro
+ AI                    │      Can't tell if it runs here
  VMs                   │
-                       │  G Google Your key · Can't tell yet
-Account                │  ( ) Gemini 3 Pro
- Plans & Billing       │      Can't tell if it runs here
- Referrals             │
- Keys and tokens       │  Ensembles
- API                   │  ( ) Best of three
- Notifications      26 │
+                       │  Ensembles
+                       │  ( ) Best of three
+                       │
+                       │
+                       │ [OpenAI] [Set up a provider]
+                       │
+Account                │ Use your account
+ Plans & Billing       │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Referrals             │ │ ( ) Claude account                         │ │ ( ) Google account                         │
+ Keys and tokens       │ │     via Claude Code on atlas               │ │     via Antigravity on atlas               │
+ API                   │ │     Ready                                  │ │     Ready                                  │
+ Notifications      26 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
  Account               │
-                       │  More models
- + Rent servers        │  More models are available once you set up a provider.
- Guide                 │  [OpenAI] [Set up a provider]
- Support               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -2,11 +2,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
-import { botWaiting, useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
+import { describe, expect, it, vi } from 'vitest';
+import { botsListRoute, botWaiting, useComputerBots, useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
 import { bootFixtureCore, fixtureSession } from './fixture-boot';
 import { containersRoute } from './computer';
-import { botsListRoute } from './bots';
 import { queryClient } from './query';
 import { answers, reply, type FixtureRule } from './transport';
 
@@ -43,6 +42,45 @@ describe('botWaiting: the one gate rule', () => {
 });
 
 describe('useBotsWaiting', () => {
+  it('waits for visibility and reuses the badge answer when the picker opens', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      let calls = 0;
+      const badge = harness([
+        reply(containersRoute, answers.ok({ data: { computers: [box('c1', 'running')] } })),
+        reply(botsListRoute, () => {
+          calls++;
+          return { status: 200, body: { items: [{ ...gate('a'), realm: 'global' }] } };
+        }),
+      ]);
+      await flush();
+      expect(calls).toBe(0);
+      visibility.mockReturnValue('visible');
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      await flush();
+      expect(badge.current()).toBe(1);
+      function Picker() {
+        const { bots } = useComputerBots({ project: { id: 'p-c1' }, container: { id: 'c1', server_name: 's-c1' } });
+        return <div>{bots?.[0]?.id}</div>;
+      }
+      const picker = render(<Picker />, { wrapper: wrap });
+      await flush();
+      expect(picker.getByText('ba')).toBeTruthy();
+      expect(calls).toBe(1);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it('a partial Bot list cannot establish zero', async () => {
+    const badge = harness([
+      reply(containersRoute, answers.ok({ data: { computers: [box('c1', 'running')] } })),
+      reply(botsListRoute, { status: 200, body: { items: [{}], meta: { total: 2 } } }),
+    ]);
+    await flush();
+    expect(badge.current()).toBeUndefined();
+  });
+
   it('sums the waiting Bots of every running computer; stopped computers are not read', async () => {
     const asked: string[] = [];
     const h = harness([

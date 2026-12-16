@@ -12,10 +12,13 @@ import { useBlocker, useRouter } from '@tanstack/react-router';
 import { onLifecycle } from '@core/shell';
 
 export interface LeaveGuardProps {
+  /** Intercept navigation while edits are at risk. */
   active: boolean;
+  /** Handle an action that cannot proceed. */
   onBlock: (proceed: () => void, reset: () => void) => void;
 }
 
+/** Confirm navigation when the current draft has unsaved changes. */
 export function LeaveGuard({ active, onBlock }: LeaveGuardProps) {
   const hasRouter = Boolean(useRouter({ warn: false }));
   return hasRouter && active ? <Blocker onBlock={onBlock} /> : null;

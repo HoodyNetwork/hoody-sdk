@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit record                                                                          [× Close]
+ Computers             │ DNS record for ada.dev.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Type
+▌Domains               │ ┃ MX: a mail server ▾
+ Board                 │
+ Demo                  │ Name
+ Vault                 │ │ @
+                       │ Empty or @ is ada.dev, www is www.ada.dev
+On atlas ▾             │
+ Programs              │ Mail server
+ Schedules             │ │ mx1.example.net
+ Scripts               │ For example mx1.example.net
+ Logs                  │
+ Tunnels               │ Priority
+ Notes                 │ │ [−] 10                                                                                   [+]
+ AI                    │ Lower numbers are tried first.
+ VMs                   │
+                       │ Cache time (TTL) (read only)
+                       │ │ 1 hour
+                       │ An MX record keeps its TTL. To change it, delete the record, wait until the change is
+                       │ published, then add it again with the TTL you want.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                        [Cancel]   Save record
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

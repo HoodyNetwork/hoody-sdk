@@ -3,25 +3,32 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  │ ! 1 ticket couldn't be shown.                                                  [↻ Refresh]
- Board                 │  │ i Some tickets could not be checked for new replies.
+ Email               3 │  │ i Some tickets could not be checked for new replies.
+ Domains               │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
+ Board                 │  7 tickets  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
-                       │  7 tickets  [↻ Refresh]  View options ▾
-On atlas ▾             │
- Programs              │    Subject                                      Status                   Last message
- Schedules             │  ▌ • Computer will not start after resize       ! Waiting for you        9 days ago
- Scripts               │      Invoice shows the wrong country            ◷ Waiting for support    9 days ago
- Logs                  │    • Refund for the October charge              · Closed                 9 days ago
- Tunnels               │      How do I add a domain?                     · Closed                 9 days ago
- Notes                 │      Old question about bots                    · Closed for good        9 days ago
- AI                    │      <b>bold</b> **subject**                    ◷ Waiting for support    9 days ago
- VMs                   │      A ticket with many messages                ◷ Waiting for support    9 days ago
+ Vault                 │    Subject                                          Last message  Status
+                       │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
+On atlas ▾             │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
+ Programs              │    • Refund for the October charge                    9 days ago  · Closed
+ Schedules             │      How do I add a domain?                           9 days ago  · Closed
+ Scripts               │      Old question about bots                          9 days ago  · Closed for good
+ Logs                  │      <b>bold</b> **subject**                          9 days ago  ◷ Waiting for support
+ Tunnels               │      A ticket with many messages                      9 days ago  ◷ Waiting for support
+ Notes                 │
+ AI                    │
+ VMs                   │  Questions
+                       │  ▸ What should I never put in a ticket?
+                       │  ▸ Why does my message look plain?
+                       │  ▸ Why is there a limit on tickets?
+                       │
+                       │
                        │
 Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ What should I never put in a ticket?
- Keys and tokens       │  ▸ Why does my message look plain?
- API                   │  ▸ Why is there a limit on tickets?
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
 ▌Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

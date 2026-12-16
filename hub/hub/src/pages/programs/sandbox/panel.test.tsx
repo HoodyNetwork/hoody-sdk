@@ -94,9 +94,22 @@ describe('status shapes', () => {
     expect(screen.getByText(t('sb.live.degraded'))).toBeInTheDocument();
   });
 
-  it.each(['tableMismatch', 'stateUnreadable', 'retirementPending', 'brokenInvariant'] as const)('degraded (%s): every problem verbatim', async (k) => {
+  it('degraded (tableMismatch): the live table changed outside the Hub, said plainly, with the raw line behind Details', async () => {
+    panel({ status: { '7': statusSamples.tableMismatch } });
+    expect(await screen.findByText(t('sb.problemsPlain'))).toBeInTheDocument();
+    expect(screen.queryByText(t('sb.problems'))).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: t('sb.problemsDetails') }));
+    for (const p of statusSamples.tableMismatch.problems) expect(await screen.findByText(p)).toBeInTheDocument();
+    expect(screen.getByText(t('sb.live.degraded'))).toBeInTheDocument();
+  });
+
+  it.each(['stateUnreadable', 'retirementPending', 'brokenInvariant'] as const)('degraded (%s): every problem verbatim, in view, under the neutral heading', async (k) => {
     panel({ status: { '7': statusSamples[k] } });
+    expect(await screen.findByText(t('sb.problems'))).toBeInTheDocument();
     for (const p of statusSamples[k].problems) expect(await screen.findByText(p)).toBeInTheDocument();
+    // Not the changed-outside sentence: re-applying cannot fix these.
+    expect(screen.queryByText(t('sb.problemsPlain'))).toBeNull();
+    expect(screen.queryByRole('button', { name: t('sb.problemsDetails') })).toBeNull();
     expect(screen.getByText(t('sb.live.degraded'))).toBeInTheDocument();
   });
 
@@ -104,6 +117,7 @@ describe('status shapes', () => {
     panel({ status: { '7': statusSamples.invalid } });
     expect(await screen.findByText(t('sb.effective.notValid'))).toBeInTheDocument();
     expect(screen.getByText(statusSamples.invalid.problems[0])).toBeInTheDocument();
+    expect(screen.queryByText(t('sb.problemsPlain'))).toBeNull();
   });
 
   it('a host without a needed part says which, only for an enabled program', async () => {

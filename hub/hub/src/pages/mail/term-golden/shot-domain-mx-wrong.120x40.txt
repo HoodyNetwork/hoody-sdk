@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Domains
+ Computers             │     Mail                │ mail.example.test  ● Setup incomplete             [⋯]   ↻ Check now
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │
+▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
+ Domains               │     Webhooks            │ │ SETUP                     2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ Board                 │     Senders             │ │ Ownership is verified. Email won't arrive until you add the     │█
+ Demo                  │     Usage               │ │ records below.                                                  │█
+ Vault                 │                         │ │ Next: step 3, Receive email.                                    │█
+                       │   Inboxes               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ ──────────────────── │█
+On atlas ▾             │   Aada@hoody.email2     │ └─────────────────────────────────────────────────────────────────┘█
+ Programs              │   Awork@ada.hoody.ema…  │  ✓  Prove it's yours                                          Found█
+ Schedules             │   Oorders@hoodymail.t…  │  ✓  Sign email                                              2 found█
+ Scripts               │                         │ ┌─────────────────────────────────────────────────────────────────┐█
+ Logs                  │                         │ │ Receive email                                                   │█
+ Tunnels               │                         │ │ Point your MX records at Hoody.                                 │█
+ Notes                 │                         │ │                                                                 │█
+ AI                    │                         │ │ They bring email for mail.example.test to Hoody. Remove any     │█
+ VMs                   │                         │ │ other MX record for this name.                                  │█
+                       │                         │ │                                                                 │█
+                       │                         │ │ ● MX not found yet                                              │█
+                       │                         │ │ Type                                                         MX │█
+                       │                         │ │ ─────────────────────────────────────────────────────────────── │
+                       │                         │ │ Priority                                                     10 │
+                       │                         │ │ ─────────────────────────────────────────────────────────────── │
+Account                │                         │ │ Name                                                            │
+ Plans & Billing       │                         │ │ mail.example.test                                        ⧉ copy │
+ Referrals             │                         │ │ Value                                                           │
+ Keys and tokens       │                         │ │ mx1.hoody.email                                          ⧉ copy │
+ API                   │                         │ │                                                                 │
+ Notifications      26 │                         │ │ ● MX not found yet                                              │
+ Account               │                         │ │ Type                                                         MX │
+                       │                         │ │ ─────────────────────────────────────────────────────────────── │
+ + Rent servers        │                         │ │ Priority                                                     20 │
+ Guide                 │                         │ │ ─────────────────────────────────────────────────────────────── │
+ Support             2 │                         │ │ Name                                                            │
+                       │                         │ │ mail.example.test                                        ⧉ copy │
+hub.example.test       │                         │ │ Value                                                           │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

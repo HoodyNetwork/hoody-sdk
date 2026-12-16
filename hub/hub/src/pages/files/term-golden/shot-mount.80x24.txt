@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ F┌──────────────────────────────────────────────────────────────────────────┐]
+ T│ Mount atlas on your device                                         Esc × │
+ 1│ ──────────────────────────────────────────────────────────────────────── │
+  │ Use this address as a network drive.                                     │
+ 2│                                                                          │
+  │                                                                          │
+ 3│ Files address                                                            │
+  │ The address is the key: anyone with it can open and change these files.  │
+ T│ You manage access in Keys and tokens.                                    │
+ ▸│ https://•••• ⧉ copy [QR] [Open Keys and tokens]                          │
+  │                                                                          │
+  │ Your device                                                              │
+  │ (•) Mac  ( ) Windows  ( ) Linux  ( ) Phone                               │
+ ─│ Finder opens the files as a read-only drive.                             │
+ T│ 01  In Finder, choose Go > Connect to Server (Command-K).                │▄
+ C│ 02  Paste the address in the Server Address field.                       │█
+ A│ 03  Click Connect.                                                       │█
+ T│ 04  Open the drive under Locations in the Finder sidebar.                │█
+  │                                                                          │█
+ ─│                                                                  [Close] │
+  └──────────────────────────────────────────────────────────────────────────┘
+ Files address                   https://••••              ⧉ copy [QR] [Mount]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1315,13 +1315,13 @@ describe('conformance: only writeRecordChecked writes hub_lock:, only it, Remove
 
   it('the files that look storage keys up in the registry (the only way to reach the family without naming it)', () => {
     const uses = files.filter((f) => /\b(storageEntry|registryEntry|authStorageEntry)\(|\bSTORAGE_REGISTRY\b/.test(readFileSync(f, 'utf8')));
-    // Each one: announcements/cryptStore/kit-io/notifications/prefs/realm write only keys shared() answers for (never hub_lock,
+    // Each one: announcements/cryptStore/kit-io/mail-summary/notifications/prefs/realm write only keys shared() answers for (never hub_lock,
     // see above; announcements.ts writes hub_notif:<uid>:bar_ack and hub_bar_session_v1 only); transport.ts removes only purge:true entries; fixture-boot.ts clears registered keys in the
     // fixtures build only; registry.ts and session.ts are the lookups; shared.js is checked line by line below;
     // term/env/client-shared.ts (the terminal's Shared) removes only purge:true entries of its own memory stores, like
     // transport.ts, and its authStorageEntry is the registry lookup.
     expect(uses.map((f) => relative(join(HERE, '../../..'), f)).sort()).toEqual([
-      'hub/src/core/announcements.ts', 'hub/src/core/cryptStore.ts', 'hub/src/core/fixture-boot.ts', 'hub/src/core/kit-io.ts', 'hub/src/core/notifications.ts',
+      'hub/src/core/announcements.ts', 'hub/src/core/cryptStore.ts', 'hub/src/core/fixture-boot.ts', 'hub/src/core/kit-io.ts', 'hub/src/core/mail-summary.ts', 'hub/src/core/notifications.ts',
       'hub/src/core/prefs.ts', 'hub/src/core/realm.ts', 'hub/src/core/registry.ts', 'hub/src/core/session.ts',
       'hub/src/core/transport.ts', 'hub/src/term/app/live-wire.ts', 'hub/src/term/env/client-shared.ts', 'public/auth/shared.js',
     ]);
@@ -1405,4 +1405,6 @@ const SHARED_STORAGE_SITES = [
   "try { localStorage.removeItem('hub_boot_token:' + s.uid); } catch (e3) {}",
   // purgeRemnant: an empty access token beside the remnant, a credential key.
   "try { if (localStorage.getItem('access_token') === '') localStorage.removeItem('access_token'); } catch (e5) {}",
+  // The sign-out's boot-token revoke (a token session's owner): advances that owner's boot-token epoch, a constant prefix + uid.
+  "try { localStorage.setItem('hub_boot_token_epoch:' + s.uid, freshEpochNonce()); } catch (e) {}",
 ].sort();

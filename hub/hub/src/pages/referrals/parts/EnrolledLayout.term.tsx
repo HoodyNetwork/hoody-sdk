@@ -11,7 +11,7 @@ import { Fragment } from 'react';
 import { BLOCK_GAP, ROW_A, SECTIONS, WALLET_ROW_PX } from '../layout';
 import { above0, type Me } from '../logic';
 import type * as Web from './EnrolledLayout';
-import { levelText } from './LevelLadder';
+import { levelText } from './levelText';
 import type { T } from './types';
 
 export type { EnrolledLayoutProps } from './EnrolledLayout';

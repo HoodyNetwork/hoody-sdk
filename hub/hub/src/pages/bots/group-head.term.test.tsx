@@ -1,5 +1,5 @@
 // Bots grouped by computer: a group header never gives a count that is not known or not true (for example
-// "mellow-canyon No Bots" above "Couldn't read this computer's Bots", and "No Bots · 1 paused").
+// "mellow-canyon No Bots" above "Couldn't read this computer's Bots", and "No Bots" beside paused Bots).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { localSetting } from '../../core/prefs';
@@ -33,11 +33,11 @@ test('a computer whose Bots could not be read is headed "Couldn\'t read Bots"', 
   expect(s.failures).toEqual([]);
 }, 180_000);
 
-test('a computer whose only Bots are paused shows no count, the pill says how many', async () => {
+test('a computer whose only Bots are paused is a line of the Paused group: its paused count, never "No Bots"', async () => {
   s = await renderPage({ page: 'bots', cols: 120, rows: 40, fx: 'railPaused', afterBoot: asList });
   const text = await s.settle();
   const head = await headOf(s, 'glad-silver-falcon');
-  expect(head).toContain('1 paused');
+  expect(head).toContain('1 Bot');
   expect(head).not.toContain('Bots');
   expect(text).not.toContain('No Bots');
   expect(s.failures).toEqual([]);

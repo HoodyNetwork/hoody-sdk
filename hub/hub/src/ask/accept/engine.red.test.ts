@@ -235,8 +235,10 @@ describe('storage events: another tab\'s change reaches this tab\'s engines', ()
     const tb = b.canDismiss(kb);
     expect(typeof tb).toBe('number');
     expect(w.asB(() => b.dismissDecision(kb, (tb as number) + 1)), 'a stale tok frees nothing, imported or not').toBe(false);
-    w.asB(() => b.dismissDecision(kb, tb as number));
-    await settleReal(5);
+    await w.fs.asTabAsync('B', async () => {
+      b.dismissDecision(kb, tb as number);
+      await settleReal(5);
+    });
     await w.flush(400);
     expect(w.fs.events.some((e) => e.key === REQ), 'A heard the request store change').toBe(true);
     expect(decisions(w)).toHaveLength(0);

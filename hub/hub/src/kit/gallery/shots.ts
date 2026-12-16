@@ -16,6 +16,8 @@ export default [
   { name: 'code-copy-column', path: '?tab=data', waitForText: 'web-1', click: 'role=region[name="Install command"]', extra: ['390-dark'] },
   { name: 'data-selected', path: '?tab=data', waitForText: 'web-1', click: 'css=tbody tr[data-index="2"]', keys: ['Space', 'j', 'Space'] },
   { name: 'forms', path: '?tab=forms' },
+  // Text and marks: tags, monograms (a keyed tint), IconMark tones with an unread badge, UnreadMark read and unread.
+  { name: 'text', path: '?tab=text', act: [{ hover: 'role=heading[name="Tags, marks and list rows"]' }] },
   // The QR surface open with the Hoody H (a public address) and with a Bot's B.
   { name: 'qr-open-h', path: '?tab=qr', click: 'role=button[name="QR code"] >> nth=1' },
   { name: 'qr-open-b', path: '?tab=qr', click: 'role=button[name="QR code"] >> nth=2' },
@@ -30,8 +32,8 @@ export default [
   { name: 'ov-drawer-sm', path: '?tab=overlays&open=drawer-sm' },
   { name: 'ov-drawer-md', path: '?tab=overlays&open=drawer-md' },
   { name: 'ov-drawer-lg', path: '?tab=overlays&open=drawer-lg' },
-  { name: 'ov-drawer-dirty', path: '?tab=overlays&open=drawer-dirty', keys: ['Escape'] },
-  { name: 'ov-drawer-pending', path: '?tab=overlays&open=drawer-pending' },
+  { name: 'ov-drawer-dirty', path: '?tab=overlays&open=drawer-dirty', act: [{ waitFor: 'role=dialog' }, { press: 'Escape' }, { waitFor: 'role=button[name=/Discard/i]' }] },
+  { name: 'ov-drawer-pending', path: '?tab=overlays&open=drawer-pending', act: [{ waitFor: 'role=button[name="Check again"]' }] },
   { name: 'ov-drawer-busy', path: '?tab=overlays&open=drawer-busy' },
   { name: 'ov-drawer-sub', path: '?tab=overlays&open=drawer-sub' },
   { name: 'ov-confirm', path: '?tab=overlays&open=confirm', keys: ['Tab', 'Shift+Tab'] },
@@ -106,7 +108,7 @@ export default [
   // The shared rail beside the page (head, places with the nested screen list, list, foot, handle), and as the whole screen.
   { name: 'layout-rail', path: '?layout=rail', extra: ['1024-light'] },
   { name: 'layout-rail-strip', path: '?layout=rail&strip=1' },
-  { name: 'layout-faq-peek', path: '?layout=faq', act: [{ click: 'role=button[name="Join"]' }, { click: 'role=button[name=/Why are payouts held/]' }] },
+  { name: 'layout-faq-peek', path: '?layout=faq', act: [{ click: 'role=button[name="Join"]' }, { click: 'role=link[name=/Why are payouts held/]' }] },
   // Tables, data view states, list presentation, both list/detail modes.
   { name: 'tbl-full', path: '?tab=table', waitForText: 'borealis' },
   { name: 'tbl-filtered', path: '?tab=table&gstate=running&gserver=n12,fra-7&gsort=-name', waitForText: 'borealis' },
@@ -119,7 +121,7 @@ export default [
   { name: 'tbl-select', path: '?tab=table', waitForText: 'borealis', click: 'css=tbody tr[data-index="1"] >> text=Frankfurt', keys: ['x', 'k', 'x'] },
   // The refresh bar sits on the table panel's top edge (.wrap is the positioned ancestor).
   { name: 'tbl-refreshing', path: '?tab=table&gfetch=1', waitForText: 'borealis' },
-  { name: 'tbl-narrow', path: '?tab=table', waitForText: 'borealis', click: 'role=radio[name="620"]' },
+  { name: 'tbl-narrow', path: '?tab=table', waitForText: 'borealis', act: [{ click: 'role=button[name="Full Box width"]' }, { click: 'role=option[name="620"]' }] },
   { name: 'tbl-viewmenu', path: '?tab=table', waitForText: 'borealis', click: 'role=button[name="View options"]' },
   // One active chip; the active row in list presentation (390) and table (1440).
   { name: 'tbl-onechip', path: '?tab=table&gstate=running', waitForText: 'borealis' },

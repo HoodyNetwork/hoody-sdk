@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ada.dev
+ Computers             │  ada.dev  ● Active
+ Files                 │  Auto-renews Nov 25, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ───────────━━━━━─────────────────────────────────────────────────────────────────────────────
+ Board                 │  ◷ Adding files A 192.0.2.21 may have gone through.             [Check again]  [Stop tracking]
+ Demo                  │
+ Vault                 │  ── Records ⓘ ───────────────────────────────────────── [Edit as text] [Export] [Add record] ─
+                       │  Published 2 days ago · TTL set per record, 1 hour unless you choose
+On atlas ▾             │  another. Changes can take a bit of time to reach everyone.
+ Programs              │  / Search                   Type ▾                      8 records  [↻ Refresh]  View options ▾
+ Schedules             │
+ Scripts               │    Name ↑                   Type        Value                               Cache time
+ Logs                  │    _dmarc                   TXT         v=DMARC1; p=quarantine              1 day            ⋯
+ Tunnels               │    _sip._tcp                SRV         10 5 5060 sip.example.net           1 hour           ⋯
+ Notes                 │    @ (the domain itself)    MX          10 mx1.example.net                  1 hour           ⋯
+ AI                    │    @ (the domain itself)    MX          20 mx2.example.net                  1 hour           ⋯
+ VMs                   │    @ (the domain itself)    TXT         v=spf1 include:example.net -all     1 hour           ⋯
+                       │    api                      A           192.0.2.10                          1 hour           ⋯
+                       │    api                      AAAA        2001:db8::10                        1 hour           ⋯
+                       │    www                      CNAME       p-7f3c2a.example.net                1 hour           ⋯
+                       │    Added by Point · locked
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 4   Sign-in sessions   Agent sign-in   Security history   SSH keys   Emails    3 ›
- Board                 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
- Demo                  │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- Vault                 │  Each browser or device signed in to your account. End one you do not
-                       │  recognise.
-On atlas ▾             │
- Programs              │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
- Schedules             │  / firefox                 Filters ▾     2 sessions  [End all other sessions]  [↻ Refresh]
- Scripts               │
- Logs                  │    Device              Signed in with     Last seen ↓  IP / country         Keys made
- Tunnels               │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
- Notes                 │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
- AI                    │                                                                                           █
+ Email               3 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
+ Domains               │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+ Board                 │  Each browser or device signed in to your account. End one you do not
+ Demo                  │  recognise.
+ Vault                 │
+                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+On atlas ▾             │  / firefox                 Filters ▾     2 sessions  [End all other sessions]  [↻ Refresh]
+ Programs              │
+ Schedules             │    Device              Signed in with     Last seen ↓  IP / country         Keys made
+ Scripts               │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
+ Logs                  │    Firefox on Linux    Password and code  19 days ago  198.51.100.7 · DE            0    ⋯
+ Tunnels               │
+ Notes                 │                                                                                           █
+ AI                    │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────█
  VMs                   │                                                                                           █
-                       │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────█
-Account                │                                                                                           █
- Plans & Billing       │  Days signed in                  │ 90                                                     █
- Referrals             │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time   █
- Keys and tokens       │  in from this device.            the agent's sign-in is renewed.
- API                   │
- Notifications      26 │
-▌Account               │  ── Security history ─────────────────────────────────────────────────────────────────────
-                       │  Sign-ins over the last 180 days, newest first.
- + Rent servers        │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
- Guide                 │
- Support               │    Event                                    When ↓       From                 Through
-                       │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
-                       │    Signed in                                20 days ago  192.0.2.88 · US      Browser
-                       │    Signed in                                20 days ago  198.51.100.130 · GB  Browser
+                       │  Days signed in                  │ 90                                                     █
+                       │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time   █
+                       │  in from this device.            the agent's sign-in is renewed.                          █
+                       │
+                       │
+                       │  ── Security history ─────────────────────────────────────────────────────────────────────
+Account                │  Sign-ins over the last 180 days, newest first.
+ Plans & Billing       │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
+ Referrals             │
+ Keys and tokens       │    Event                                    When ↓       From                 Through
+ API                   │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
+ Notifications      26 │    Signed in                                20 days ago  192.0.2.88 · US      Browser
+▌Account               │    Signed in                                20 days ago  198.51.100.130 · GB  Browser
                        │    Signed in                                20 days ago  203.0.113.24 · SG    Browser
-                       │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI
-                       │    Signed in                                21 days ago  198.51.100.130 · GB  Browser
-                       │    Signed in                                22 days ago  203.0.113.24 · SG    Browser
+ + Rent servers        │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI
+ Guide                 │    Signed in                                21 days ago  198.51.100.130 · GB  Browser
+ Support             2 │    Signed in                                22 days ago  203.0.113.24 · SG    Browser
                        │    Signed in                                22 days ago  192.0.2.88 · US      Browser
-                       │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
+hub.example.test       │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

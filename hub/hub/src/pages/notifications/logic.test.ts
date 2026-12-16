@@ -136,6 +136,38 @@ describe('a link written in a notice goes by the rule of a notice\'s own link', 
     expect(noticeBlocks(`- **${url}**`, noticeTextLink)).toEqual([{ kind: 'list', items: [[{ text: url, bold: true }]] }]);
   });
 
+  it("Hoody's official pages are links: in prose, in bold, in brackets and in list lines, a sentence's end left out", () => {
+    expect(hrefs('Follow https://x.com/Hoody_AI, join https://t.me/hoody/5 and star https://github.com/HoodyNetwork.')).toEqual([
+      'https://x.com/Hoody_AI', 'https://t.me/hoody/5', 'https://github.com/HoodyNetwork',
+    ]);
+    expect(noticeSegments('**https://x.com/Hoody_AI**', noticeTextLink)).toEqual([{ text: 'https://x.com/Hoody_AI', href: 'https://x.com/Hoody_AI', bold: true }]);
+    expect(noticeSegments('Our chat (https://t.me/hoody).', noticeTextLink)).toEqual([
+      { text: 'Our chat (' }, { text: 'https://t.me/hoody', href: 'https://t.me/hoody' }, { text: ').' },
+    ]);
+    expect(noticeBlocks('- X: https://x.com/Hoody_AI\n- Telegram: https://t.me/hoody', noticeTextLink)).toEqual([
+      { kind: 'list', items: [[{ text: 'X: ' }, { text: 'https://x.com/Hoody_AI', href: 'https://x.com/Hoody_AI' }], [{ text: 'Telegram: ' }, { text: 'https://t.me/hoody', href: 'https://t.me/hoody' }]] },
+    ]);
+  });
+
+  it.each([
+    'https://x.com/someoneelse',
+    'https://twitter.com/Hoody_AI',
+    'https://t.me/s/hoody',
+    'https://x.com/Hoody_AI?s=1',
+    'https://x.com/Hoody_AI/status/1',
+    'https://t.me/hoody/0',
+    'https://github.com/HoodyNetwork/other-repo',
+  ])('%s (not an official page as listed) stays plain text', (url) => {
+    expect(hrefs(`Follow ${url} now`)).toEqual([]);
+    expect(words(`Follow ${url} now`)).toBe(`Follow ${url} now`);
+  });
+
+  it('no part of a longer address is a link', () => {
+    for (const text of ['https://evil.example/https://x.com/Hoody_AI', 'https://x.com/Hoody_AIs', 'http://x.com/Hoody_AI', 'xhttps://x.com/Hoody_AI']) {
+      expect(hrefs(text), text).toEqual([]);
+    }
+  });
+
   it('an address that is not a link is still found: a ** inside it is no bold marker', () => {
     expect(noticeSegments('https://a.example/x**y**z', noticeTextLink)).toEqual([{ text: 'https://a.example/x**y**z' }]);
   });

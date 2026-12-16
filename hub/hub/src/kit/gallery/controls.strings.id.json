@@ -34,5 +34,13 @@
   "label.radio": "Paket",
   "label.tabs": "Bagian",
   "sec.tabsRow": "Tab sebaris dengan kontrol toolbar",
-  "sec.tabsRowDesc": "toolbarRow: tab berada di garis, kontrol sebelum dan sesudah tab berada 8 px di atas garis, dan label tab aktif sejajar dengan kontrol."
+  "sec.tabsRowDesc": "toolbarRow: tab berada di garis, kontrol sebelum dan sesudah tab berada 8 px di atas garis, dan label tab aktif sejajar dengan kontrol.",
+  "frame.title": "Ukuran kontrol",
+  "frame.meta": "Ubah ukuran seluruh baris. Area sentuh tetap penuh untuk kedua ukuran.",
+  "frame.regular": "Normal",
+  "frame.compact": "Ringkas",
+  "frame.reset": "Atur ulang contoh",
+  "filter.label": "Kontrol",
+  "filter.all": "Semua kontrol",
+  "filter.empty": "Tidak ada kontrol yang cocok. Ubah kontrol atau hapus pencarian."
 }

@@ -65,7 +65,7 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     const d = await dialog();
     await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
     expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: ts['copy.primary'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     // The band names it; a second copy of the same item is refused while it is held.
     expect(await screen.findAllByText(fill(ts['held.copy'], { name: 'notes.txt', dest: '/tmp/notes.txt' }))).not.toHaveLength(0);
@@ -92,13 +92,18 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
     const words = { name: 'notes.txt', folder: '/tmp', count: '22' };
     expect(await within(d).findByText(fill(ts['skipped.title'], words))).toBeInTheDocument();
-    // The program's own reasons become fixed words; 20 lines at most, then how many more.
-    expect(within(d).getByText(fill(ts['skipped.notRegular'], { path: '/tmp/notes.txt/pipe' }))).toBeInTheDocument();
-    expect(within(d).getByText(fill(ts['skipped.outside'], { path: '/tmp/notes.txt/out' }))).toBeInTheDocument();
-    expect(within(d).getByText(fill(ts['skipped.other'], { path: '/tmp/notes.txt/odd-18' }))).toBeInTheDocument();
-    expect(within(d).queryByText(fill(ts['skipped.other'], { path: '/tmp/notes.txt/odd-19' }))).toBeNull();
-    expect(within(d).getAllByRole('listitem')).toHaveLength(20);
-    expect(within(d).getByText(fill(ts['skipped.more'], { count: '2' }))).toBeInTheDocument();
+    // Grouped by reason in folded lists so the dialog stays short; expanding reveals each path (19 listed + 1 unlisted).
+    const gPipe = within(d).getByRole('button', { name: ts['skipped.group.notRegular_one'] });
+    const gOut = within(d).getByRole('button', { name: ts['skipped.group.outside_one'] });
+    const gOther = within(d).getByRole('button', { name: fill(ts['skipped.group.other_other'], { count: '19' }) });
+    expect(gPipe).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(gPipe);
+    expect(within(d).getByText('/tmp/notes.txt/pipe')).toBeVisible();
+    await userEvent.click(gOut);
+    expect(within(d).getByText('/tmp/notes.txt/out')).toBeVisible();
+    await userEvent.click(gOther);
+    expect(within(d).getByText('/tmp/notes.txt/odd-19')).toBeVisible();
+    expect(within(d).getByText(fill(ts['skipped.more'], { count: '1' }))).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBe(d);
     expect(within(d).queryByRole('button', { name: ts['copy.primary'] })).toBeNull();
     expect(within(d).getByRole('button', { name: (n, el) => n === ts.close && !el.hasAttribute('data-dialog-close') })).toBeInTheDocument();
@@ -135,7 +140,7 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     const d = await dialog();
     await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
     expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: ts['copy.primary'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     expect(await screen.findAllByText(fill(ts['held.copy'], { name: 'notes.txt', dest: '/tmp/notes.txt' }))).not.toHaveLength(0);
     // The copy was made: the band's Check again reads it there and lets it go.
@@ -222,7 +227,7 @@ describe('move to the other side', { timeout: LIMIT }, () => {
     await rowAction(/photo-001\.jpg/, ts['action.move']);
     const d = await dialog();
     expect(await within(d).findByText(fill(ts['move.places'], { from: 'Photos', to: 'atlas' }))).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: ts['move.primary'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: ts.copyInstead }));
     const go = await within(d).findByRole('button', { name: ts['copy.primary'] });
     await waitFor(() => expect(go).toBeEnabled());
@@ -248,7 +253,7 @@ describe('move to the other side', { timeout: LIMIT }, () => {
     await rowAction(/projects/, ts['action.move']);
     const d = await dialog();
     expect(await within(d).findByText(fill(ts['move.places'], { from: 'atlas', to: 'Photos' }))).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: ts['move.primary'] })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: ts.copyInstead }));
     expect(await within(d).findByText(fill(ts['walk.plan'], { name: 'projects', count: '4' }))).toBeInTheDocument();
     const go = within(d).getByRole('button', { name: ts['copy.primary'] });
@@ -394,7 +399,8 @@ describe('copy a folder', { timeout: LIMIT }, () => {
     await waitFor(() => expect(go).toBeEnabled());
     await userEvent.click(go);
     expect(await within(d).findByText(fill(ts['skipped.folderOne'], { name: 'projects', folder: '/tmp' }))).toBeInTheDocument();
-    expect(within(d).getByText(fill(ts['skipped.notRegular'], { path: '/home/ada/projects/site/run.pipe' }))).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: ts['skipped.group.notRegular_one'] }));
+    expect(within(d).getByText('/home/ada/projects/site/run.pipe')).toBeVisible();
     expect(within(d).getByRole('button', { name: (n, el) => n === ts.close && !el.hasAttribute('data-dialog-close') })).toBeInTheDocument();
     expect(sentChanges).toEqual(['copy:/home/ada/projects>/tmp/projects']);
   });
@@ -482,7 +488,8 @@ describe('copy a folder', { timeout: LIMIT }, () => {
     expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     const part = fill(ts['held.copyPart'], { count: '3', dest: '/tmp/projects' });
-    expect(await screen.findAllByText(`${held} ${part}`, {}, { timeout: 10_000 })).not.toHaveLength(0);
+    expect(await screen.findAllByText(held, {}, { timeout: 10_000 })).not.toHaveLength(0);
+    expect(await screen.findAllByText(part, {}, { timeout: 10_000 })).not.toHaveLength(0);
     finishCopy('/home/ada/projects', '/tmp/projects');
     await userEvent.click(screen.getAllByRole('button', { name: /check again/i })[0]!);
     await waitFor(() => expect(screen.queryAllByText(held, { exact: false })).toHaveLength(0), { timeout: 10_000 });

@@ -33,6 +33,7 @@ const WIDTHS = [62, 48, 70, 55, 41, 66, 52, 58, 45, 68] as const;
 const widthAt = (i: number): number => WIDTHS[i % WIDTHS.length] ?? 55;
 const bar = (cols: number, pct: number): string => '▁'.repeat(Math.max(3, Math.round((cols * pct) / 100)));
 
+/** Terminal Skeleton — reserve space for the requested content shape during loading. */
 export const Skeleton: typeof Web.Skeleton = ({ rows = 6, variant = 'rows', columns = 4, immediate }) => {
   const t = useStrings(kitStrings);
   const [shown, setShown] = useState(immediate === true);
@@ -111,6 +112,7 @@ const AIR_ROWS = 30;
  *  unreachable state), "·" for every other empty state; an icon's glyph is not drawn (one mark per tone, look.ts). */
 const emptyTone = (icon: IconName): 'warn' | 'empty' => (icon === 'warn' ? 'warn' : 'empty');
 
+/** Terminal EmptyState — describe an empty collection and its next available action. */
 export const EmptyState: typeof Web.EmptyState = ({ icon = 'sparkle', title, body, action, secondary, hint, size: asked }) => {
   const rail = useInRail();
   const { height } = useTermSize();
@@ -127,7 +129,10 @@ export const EmptyState: typeof Web.EmptyState = ({ icon = 'sparkle', title, bod
   );
 };
 
-export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retrying, secondary, pendingSecondary, size = 'md', error, errorWords }) => {
+/** Terminal ErrorState — explain a failed read and provide the available recovery action. */
+export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, error, errorWords }) => {
+  const rail = useInRail();
+  const size = asked ?? (rail ? 'sm' : 'md');
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   const info = useErrorInfo(error);
@@ -161,6 +166,7 @@ export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retryi
 
 const OUTCOME_TONE: Record<OutcomeKind, Colour> = { done: 'ok', pending: 'warn', failed: 'danger', not_sent: 'blueText', stale: 'blueText' };
 
+/** Terminal OutcomeBanner — present a change result and the actions still available. */
 export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: givenTitle, body: givenBody, known, checkLine, result, stopLine, onCheck, checking, onDismiss, dismissing, dismissWarned, attempt, actions: givenActions, error, errorWords }) => {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
@@ -213,7 +219,7 @@ export const OutcomeBanner: typeof Web.OutcomeBanner = ({ kind: given, title: gi
       </Box>
       {((kind === 'pending' && onCheck) || onDismiss || hasActions) && (
           <Box dir="row" gap={2} wrap pad={{ left: 2 }}>
-            {kind === 'pending' && onCheck && <Button size="sm" onPress={onCheck} busy={checking}>{t('outcome.pending.check')}</Button>}
+            {kind === 'pending' && onCheck && <Button size="sm" variant="ghost" onPress={onCheck} busy={checking}>{t('outcome.pending.check')}</Button>}
             {hasActions && actions}
             {onDismiss && <Button size="sm" variant="ghost" busy={kind === 'pending' && dismissing === true} onPress={warn ? () => { if (onDismiss) question.ask(onDismiss); } : onDismiss}>{kind === 'pending' ? ts('err.stopTracking') : ts('err.hide')}</Button>}
           </Box>

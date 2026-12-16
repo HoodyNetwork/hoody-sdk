@@ -7,6 +7,7 @@ import { Text } from '../../term/prim';
 
 export type { ProviderMarkProps } from './ProviderMark';
 
+/** Terminal ProviderMark — identify a provider by its mark. */
 export const ProviderMark: typeof Web.ProviderMark = ({ id, name }) => (
   <Text bold colour="acc" sem={{ hidden: true }}>{(Array.from((name || id).trim())[0] ?? '?').toUpperCase()}</Text>
 );

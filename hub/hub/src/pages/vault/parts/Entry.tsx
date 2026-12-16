@@ -1,37 +1,38 @@
 // One vault entry: its facts, its metadata, its value on an explicit press only, Replace value and Delete.
 //
-// Layout: the object's notices (a Hoody-owned entry, a refused delete, held changes), then one section each for the
-// facts, the person's metadata and the value. An entry with no encryption recorded gets a setting row under its facts
-// that says so and opens Replace value with "Encrypt with a password" ticked; the value section ends in one closed Why.
+// Layout: unframed sections separated by headings and rhythm inside the one detail pane — facts (with Encrypt… folded
+// into the Encryption row when unencrypted), optional user metadata, and the secret ValuePanel ending in one closed Why.
 //
-// The value: one kit SecretField with `load`. While it is masked this
-// page holds no copy of the plain value. Its eye reads the value once (data.ts readValue) into a HeldSecret bound to the
-// context and shows it; its eye-off drops every held copy. Copy on the unread box reads, copies and drops in one press,
-// never showing it (kit copyWhenRead: the clipboard write starts inside the press). An encrypted value asks its password;
-// decrypt runs here and the plaintext is held the same way, or with "Open and copy" goes only to the clipboard; the
-// password field is cleared right after, whatever happened. Every exit (eye-off, the tab going to the background, Cancel,
-// closing the entry, another entry, a partition change) bumps one read generation and aborts the attempt in flight, so a
-// read or decrypt that answers later keeps nothing; a realm switch and sign-out drop every held copy through core.
+// The value: one kit SecretField with `load`. While it is masked this page holds no copy of the plain value. Its eye
+// reads the value once (data.ts readValue) into a HeldSecret bound to the context and shows it; its eye-off drops every
+// held copy. Copy on the unread box reads, copies and drops in one press, never showing it (kit copyWhenRead). An
+// encrypted value replaces the masked value in place with its password prompt; decrypt runs here and the plaintext is
+// held the same way, or with "Open and copy" goes only to the clipboard; the password field is cleared right after,
+// whatever happened. Every exit (eye-off, the tab going to the background, Cancel, closing the entry, another entry, a
+// partition change) bumps one read generation and aborts the attempt in flight, so a read or decrypt that answers later
+// keeps nothing; a realm switch and sign-out drop every held copy through core.
 import {
-  AnatomySection,
   Band,
   Button,
   copyWhenRead,
   ConfirmDialog,
   CopyButton,
   DetailPage,
+  Disclosure,
   FaqLink,
   Facts,
   Form,
+  SettingRow,
+  Tag,
   Row,
   SecretField,
   SecretInput,
-  SettingGroup,
-  SettingRow,
   Stack,
+  SubSection,
+  TextButton,
+  When,
   Why,
-  formatBytes,
-  formatDateTime,
+  formatBinaryBytes,
   showToast,
   useStrings,
   type CopyAttempt,
@@ -44,6 +45,7 @@ import { pageFaq } from '../faq';
 import { deleteEntry, readValue, type Change, type Problem, type VaultHold } from '../data';
 import { ALIAS_KEY, isHoodyKey, looksEncrypted, metadataValueText, userMetadata, type Partition, type SeenEncrypted, type VaultRow } from '../logic';
 import strings from '../strings.en.json';
+import { EntryMark } from './EntryMark';
 import { Holds } from './Holds';
 import { changeText, problemText, rateUntil, useCountdown } from './words';
 
@@ -55,13 +57,13 @@ export interface EntryProps {
   partition: Partition;
   partitionName: string;
   seen: SeenEncrypted;
-  /** Held changes about this entry (shown here, not above the list). */
+  /** Held changes about this entry (shown as compact status rows at the top of the detail). */
   holds: readonly VaultHold[];
   nameOf: (partition: string) => string;
   /** A value was read: the entry, the read answer's own version and whether the value is an envelope. */
   onValueRead: (key: string, version: string, encrypted: boolean) => void;
   onReplace: () => void;
-  /** Replace value, opened with "Encrypt with a password" already ticked (nothing is sent by opening it). */
+  /** Replace value, opened with "Encrypt with a password" already selected (nothing is sent by opening it). */
   onEncrypt: () => void;
   onDeleted: () => void;
 }
@@ -70,6 +72,7 @@ export interface EntryProps {
 const META_SHOWN = 500;
 const cut = (s: string | null, deep: string): string => (s === null ? deep : s.length > META_SHOWN ? `${s.slice(0, META_SHOWN)}…` : s);
 
+/** Detail pane for a single vault entry. */
 export function Entry({ row, partition, partitionName, seen, holds, nameOf, onValueRead, onReplace, onEncrypt, onDeleted }: EntryProps) {
   const t = useStrings(strings);
   const hoody = isHoodyKey(row.key);
@@ -79,26 +82,29 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onVa
   const del = useDelete(row, partition, onDeleted);
   const delText = del.result ? changeText(t, del.result, del.left) : null;
   const rateOver = del.result?.outcome === 'failed' && del.result.problem.kind === 'rate' && del.left === 0;
-  const hasNotice = hoody || (!!delText && !rateOver) || holds.length > 0;
-  // A fact the vault did not give is left out, never drawn as a dash.
+  // Only include facts the vault supplies.
   const facts: Fact[] = [
     { label: t('fact.partition'), value: partitionName },
-    { label: t('fact.lock'), value: encrypted ? t('lock.yes') : t('lock.noLong') },
-    { label: t('fact.size'), value: formatBytes(row.size_bytes) },
-    ...(row.updated_at ? [{ label: t('fact.updated'), value: formatDateTime(row.updated_at) }] : []),
-    ...(row.created_at ? [{ label: t('fact.created'), value: formatDateTime(row.created_at) }] : []),
-    { label: t('fact.metadata'), value: others.length ? t('fact.metaCount', { count: others.length }) : t('fact.none') },
+    { label: t('fact.size'), value: formatBinaryBytes(row.size_bytes) },
+    ...(row.updated_at ? [{ label: t('fact.updated'), value: <When at={row.updated_at} /> }] : []),
+    ...(row.created_at ? [{ label: t('fact.created'), value: <When at={row.created_at} /> }] : []),
   ];
   return (
     <DetailPage
       // The partition is named once, in Facts (Belongs to); Delete is in the menu, not the header.
       header={{
         title: row.key,
+        ...(hoody ? { leading: <EntryMark name={row.key} /> } : {}),
+        ...(hoody
+          ? {
+              meta: <Tag tip={t('detail.hoodyNote')}>{t('detail.hoodyMeta')}</Tag>,
+            }
+          : {}),
         actions: (
           <Row gap={2}>
-            <CopyButton text={row.key} label={t('action.copyName')} />
+            <CopyButton size="md" text={row.key} label={t('action.copyName')} />
             {!hoody && (
-              <Button size="sm" icon="pen" onPress={onReplace}>
+              <Button icon="pen" onPress={onReplace}>
                 {t('action.replace')}
               </Button>
             )}
@@ -117,47 +123,37 @@ export function Entry({ row, partition, partitionName, seen, holds, nameOf, onVa
           onAction: () => del.setStep('confirm'),
         },
       ]}
-      {...(hasNotice
+      {...(delText && !rateOver
         ? {
             notice: (
-              <>
-                {hoody && <Band tone="neutral">{t('detail.hoodyNote')}</Band>}
-                {delText && !rateOver && <Band tone="warn" error={del.result?.outcome === 'failed' ? del.result.error : undefined} /* noDetails: only a failed delete (refused by the API, or by core before sending) carries a rejection; held and stale have none */>{delText}</Band>}
-                <Holds holds={holds} nameOf={nameOf} />
-              </>
+              <Band tone="warn" error={del.result?.outcome === 'failed' ? del.result.error : undefined} /* noDetails: only a failed delete carries a rejection; held and stale have none */>
+                {delText}
+              </Band>
             ),
           }
         : {})}
     >
-      <Stack gap={5}>
-        <AnatomySection id="vault-entry-facts" title={t('detail.facts')} state={{ kind: 'ready' }}>
-          <Stack gap={3}>
-            <Facts columns={2} items={facts} label={t('detail.facts')} />
-            {!hoody && !encrypted && (
-              // No encryption recorded: the way to add one sits beside the fact, not in a standing notice above the entry.
-              <SettingGroup>
-                <SettingRow
-                  label={t('protect.label')}
-                  help={t('detail.plainHint')}
-                  actions={
-                    <Button size="sm" onPress={onEncrypt}>
-                      {t('action.encrypt')}
-                    </Button>
-                  }
-                />
-              </SettingGroup>
-            )}
+      <Stack gap={3}>
+        {holds.length > 0 && <Holds compact holds={holds} nameOf={nameOf} />}
+        <SubSection title={t('detail.facts')}>
+          <Stack gap={1}>
+            <Facts layout="spec" columns={2} items={facts} label={t('detail.facts')} />
+            <SettingRow
+              fact
+              label={t('fact.lock')}
+              actions={!hoody && !encrypted ? <TextButton onPress={onEncrypt}>{t('action.encrypt')}</TextButton> : undefined}
+            >
+              {encrypted ? t('lock.yes') : t('lock.noLong')}
+            </SettingRow>
           </Stack>
-        </AnatomySection>
+        </SubSection>
         {others.length > 0 && (
-          <AnatomySection id="vault-entry-metadata" title={t('detail.metadata')} state={{ kind: 'ready' }}>
+          <SubSection title={t('detail.metadata')} {...(others.length > 1 ? { description: t('fact.metaCount', { count: others.length }) } : {})}>
             {/* The person's own details, as stored: not secret (never encrypted), shown in full up to a long cut. */}
-            <Facts columns={1} items={others.map((k) => ({ label: k, value: cut(metadataValueText(own[k]), t('fact.metaTooDeep')), mono: true }))} label={t('detail.metadata')} />
-          </AnatomySection>
+            <Facts layout="spec" columns={1} items={others.map((k) => ({ label: k, value: cut(metadataValueText(own[k]), t('fact.metaTooDeep')), mono: true }))} label={t('detail.metadata')} />
+          </SubSection>
         )}
-        <AnatomySection id="vault-entry-value" title={t('value.title')} state={{ kind: 'ready' }}>
-          <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
-        </AnatomySection>
+        <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
       </Stack>
       <DeleteConfirms row={row} partitionName={partitionName} del={del} />
     </DetailPage>
@@ -268,8 +264,6 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
       if (r.encrypted) {
         r.held.onDrop(() => {
           fence.current();
-          // The fence moved the generation, so the attempt it cut never clears its own busy state: clear it here, or
-          // the next read's Open stays "Opening…".
           setOpening(false);
           setReading(false);
           setShown((s) => (s && s.env === r.held ? null : s));
@@ -292,9 +286,6 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
   };
 
   // Copy on the unread box: read, copy, drop. An encrypted value opens the password row with "Open and copy" instead.
-  // The handoff checks again, in the step that gives the text to the clipboard, that the read's attempt is still the
-  // panel's (an exit, an unmount or a newer press moves the generation) and its context still in view: any of them after
-  // the read answered keeps the text off.
   const copy = () => {
     let ctx: Ctx | null = null;
     let mine = -1;
@@ -302,7 +293,7 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
       const r = await read(true);
       if (!r || r.encrypted) return null;
       ctx = r.ctx;
-      mine = r.mine; // the read's own attempt
+      mine = r.mine;
       const v = r.held.reveal(r.ctx);
       r.held.drop();
       helds.current.delete(r.held);
@@ -322,8 +313,6 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
         return null;
       }
       const text = await decrypt(env, pw);
-      // The plaintext leaves only for the same attempt, while its envelope is still held and its context still lives: a
-      // sign-out or realm switch that drops the envelope mid-decrypt keeps it off the screen and off the clipboard.
       return mine === gen.current && !s.env.dropped && alive(s.ctx) ? text : null;
     } catch (e) {
       if (mine === gen.current) setCryptoErr(t(`crypto.${e instanceof VaultCryptoError ? e.kind : 'unavailable'}`));
@@ -352,8 +341,6 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
     if (pw === null) return;
     const s = shown;
     const text = await decryptNow(s, pw);
-    // Checked again here: a drop, a context end or a view change since decryptNow's own check makes no new hold of the
-    // plaintext.
     if (text === null || s.env.dropped || !inView(s.ctx)) return;
     const plain = holdSecret(text, s.ctx);
     if (!plain) {
@@ -378,8 +365,6 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
         const text = await decryptNow(s, pw);
         return text === null || s.env.dropped ? null : text;
       },
-      // The handoff, in the step that gives the text to the clipboard: a drop, a context end or a view change at any point
-      // before it keeps the plaintext off. Every held copy is dropped there either way (the exit), after the check.
       () => {
         const ok = !s.env.dropped && inView(s.ctx);
         exitRef.current();
@@ -391,86 +376,83 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
   };
 
   const plainHeld = shown ? (shown.encrypted ? shown.plain : shown.env) : null;
-  // The password row: an encrypted value read and not opened yet. The field's eye and Copy wait while it is open.
+  // When an encrypted value awaits its password, the password field takes the masked value's place (one field, not three).
   const rowOpen = !!shown && shown.encrypted && !shown.plain;
   return (
-    <Stack gap={3}>
+    <Stack gap={shown ? 3 : 1}>
       {problem && problem.kind !== 'empty' && <Band tone="warn" error={readError}>{problem.kind === 'forbidden' ? t('problem.forbiddenRead') : problemText(t, problem)}</Band>}
-      <SecretField
-        label={t('value.field')}
-        held={plainHeld}
-        ctx={shown?.ctx}
-        once={false}
-        description={t('value.desc')}
-        format="text"
-        json
-        dropOnHide
-        emptyText={problem?.kind === 'empty' ? t('value.empty') : undefined}
-        onRead={() => void show()}
-        onReadCopy={copy}
-        isReading={reading}
-        isReadDisabled={rowOpen}
-        showLabel={t('value.showEye')}
-        hideLabel={t('value.hideEye')}
-        copyLabel={t('value.copy')}
-        readingLabel={t('value.showing')}
-        onWipe={exit}
-      />
-      {rowCopy && (
-        <Band tone={rowCopy === 'copied' ? 'neutral' : 'warn'} /* noDetails: a clipboard refusal is the browser's answer, with no error object */>{rowCopy === 'copied' ? t('value.openCopied') : t('value.openCopyRefused')}</Band>
-      )}
-      {rowOpen && (
+      {rowOpen ? (
         <Stack gap={2}>
           <div ref={pwBox}>
             {/* A form: Enter opens, as the button does, and the field is locked while the open is out. */}
             <Form layout="bare" busy={opening} onSubmit={shown.copy ? openAndCopy : () => void open()}>
-            <SecretInput
-              focusOnError
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- mounts only after the person asked to read an encrypted value: the password it needs is the next thing they type
-              autoFocus
-              label={t('value.password')}
-              description={t('value.encryptedNote')}
-              value={password}
-              onChange={(v) => {
-                setPassword(v);
-                setNeedPw(false);
-              }}
-              errorMessage={cryptoErr ?? (needPw ? t('value.passwordFirst') : undefined)}
-              reveal={false}
-            />
+              <SecretInput
+                focusOnError
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- mounts only after asking to read an encrypted value
+                autoFocus
+                label={t('value.password')}
+                description={t('value.encryptedNote')}
+                value={password}
+                onChange={(v) => {
+                  setPassword(v);
+                  setNeedPw(false);
+                }}
+                errorMessage={cryptoErr ?? (needPw ? t('value.passwordFirst') : undefined)}
+                reveal={false}
+              />
             </Form>
           </div>
           <Row gap={2}>
-            {/* Read for Copy: the row's button opens and copies, never showing it. */}
-            <Button variant="primary" icon={shown.copy ? 'copy' : undefined} onPress={shown.copy ? openAndCopy : () => void open()} isDisabled={opening}>
+            <Button variant="secondary" icon={shown.copy ? 'copy' : undefined} onPress={shown.copy ? openAndCopy : () => void open()} isDisabled={opening}>
               {opening ? t('value.opening') : shown.copy ? t('value.openCopy') : t('value.open')}
             </Button>
-            <Button chip={false} onPress={exit}>
+            <Button variant="ghost" onPress={exit}>
               {t('value.cancel')}
             </Button>
           </Row>
         </Stack>
+      ) : (
+        <SecretField
+          label={t('value.field')}
+          held={plainHeld}
+          ctx={shown?.ctx}
+          once={false}
+          format="text"
+          json
+          dropOnHide
+          emptyText={problem?.kind === 'empty' ? t('value.empty') : undefined}
+          onRead={() => void show()}
+          onReadCopy={copy}
+          isReading={reading}
+          showLabel={t('value.showEye')}
+          hideLabel={t('value.hideEye')}
+          copyLabel={t('value.copy')}
+          readingLabel={t('value.showing')}
+          onWipe={exit}
+        />
+      )}
+      {rowCopy && (
+        <Band tone={rowCopy === 'copied' ? 'neutral' : 'warn'} /* noDetails: a clipboard refusal is the browser's answer, with no error object */>{rowCopy === 'copied' ? t('value.openCopied') : t('value.openCopyRefused')}</Band>
       )}
       {shown?.encrypted && (
-        // The field's own Show reads it in: one press shows the encrypted form; its Copy copies it without showing it.
-        <SecretField
-          label={t('value.envelope')}
-          held={envShown ? shown.env : null}
-          ctx={shown.ctx}
-          once={false}
-          description={t('value.envelopeDesc')}
-          format="text"
-          onRead={() => setEnvShown(true)}
-          onReadCopy={() => {
-            const at = shown;
-            // An exit drops the envelope: a Copy pressed after it copies nothing (as the open-and-copy path).
-            return copyWhenRead(
-              async () => (at.env.dropped ? null : at.env.reveal(at.ctx)),
-              () => !at.env.dropped && inView(at.ctx),
-            );
-          }}
-          showLabel={t('value.copyEnvelope')}
-        />
+        <Disclosure title={t('value.envelope')}>
+          <SecretField
+            label={t('value.envelope')}
+            held={envShown ? shown.env : null}
+            ctx={shown.ctx}
+            once={false}
+            format="text"
+            onRead={() => setEnvShown(true)}
+            onReadCopy={() => {
+              const at = shown;
+              return copyWhenRead(
+                async () => (at.env.dropped ? null : at.env.reveal(at.ctx)),
+                () => !at.env.dropped && inView(at.ctx),
+              );
+            }}
+            showLabel={t('value.copyEnvelope')}
+          />
+        </Disclosure>
       )}
       <Why question={t('value.why.q')} faq={{ item: byId.showValue, label: t('value.more') }}>
         {t('value.why.a')}
@@ -521,6 +503,7 @@ function DeleteConfirms({ row, partitionName, del }: { row: VaultRow; partitionN
         tone="danger"
         title={t('delete.title', { key: row.key })}
         body={t('delete.body', { key: row.key, partition: partitionName })}
+        confirmIcon="trash"
         confirmLabel={t('delete.confirm')}
         busy={del.busy}
         onConfirm={() => (hoody ? del.setStep('hoody') : void del.run())}
@@ -532,6 +515,7 @@ function DeleteConfirms({ row, partitionName, del }: { row: VaultRow; partitionN
         tone="danger"
         title={t('delete.hoodyTitle')}
         body={row.key === ALIAS_KEY ? t('delete.aliasBody') : t('delete.hoodyBody', { key: row.key })}
+        confirmIcon="trash"
         confirmLabel={t('delete.hoodyConfirm')}
         busy={del.busy}
         onConfirm={() => void del.run()}

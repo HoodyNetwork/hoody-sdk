@@ -1,5 +1,6 @@
 // ScriptAddress: a script's address said once, on the web and in a terminal: what it is for, the whole address with Copy,
-// Open only where the caller asks and the address opens as it is, and what the exec-1 part is when the origin is known.
+// Open only where the caller asks and the address opens as it is, and what the exec-1 part is when the origin is known
+// (behind the address's InfoTip, which opens on a press).
 import { scenarios } from '../../../kit/scenario-types';
 import { ScriptAddress } from './ScriptAddress';
 import strings from '../strings.en.json';
@@ -13,7 +14,7 @@ export default scenarios('ScriptAddress', ScriptAddress, {
     {
       name: 'the address is said whole, with its words and Copy; no Open unless asked',
       props: { origin: ORIGIN, path: '/count', label: 'the address' },
-      steps: [],
+      steps: [{ press: { role: 'button', name: 'About the address' } }],
       expect: {
         nodes: [
           { target: { text: strings['address.what'] } },

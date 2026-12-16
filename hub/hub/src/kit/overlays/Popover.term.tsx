@@ -13,7 +13,7 @@
 // Not here: `anchor` (a DOM element ref: the terminal places against the trigger), `phone="sheet"` (see the narrow
 // rule), className.
 import { focusInk } from '../../term/prim/FocusInk';
-import { isValidElement, useState, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import type * as Web from './Popover';
 import { useStrings } from '../strings';
 import strings from './strings.en.json';
@@ -23,17 +23,20 @@ import { sideOf, withPress } from './trigger';
 
 export type { PopoverProps, PopoverWidth, SheetProps, TooltipProps } from './Popover';
 
+/** How much sooner than its neighbours a trigger that gives way shrinks (the web's picker: flex-shrink 100). */
+const GIVES_WAY = 100;
+
 /** Popover widths in columns (the web's px at 8 px a column). */
-const WIDTH: Readonly<Record<Web.PopoverWidth, number>> = { sm: 35, md: 40, lg: 45, picker: 55, wide: 80, browse: 115, bell: 50 };
+const WIDTH: Readonly<Record<Web.PopoverWidth, number>> = { sm: 35, md: 40, lg: 45, picker: 55, form: 60, wide: 80, browse: 115, bell: 50 };
 
 /** The panel's content, no taller than the room the layer can get: past it the content scrolls, following the focus
- *  (the web panel's `max-height` + `overflow: auto`). Was: the content kept its own height inside the clipped panel, so
- *  the end of a long list (30 realms at 80x24) was cut off and no key reached it. */
+ *  so the last item of a long list stays reachable by keyboard in a short terminal. */
 function PopBody({ children }: { children: ReactNode }) {
   const room = useLayer()?.room;
   return <Scroll followFocus {...(room !== undefined ? { maxHeight: room } : {})}>{children}</Scroll>;
 }
 
+/** Terminal Popover — anchor temporary content to an interactive trigger. */
 export const Popover: typeof Web.Popover = ({ trigger, label, title, placement = 'bottom start', width = 'md', flush, isOpen, onOpenChange, children }) => {
   const [own, setOwn] = useState(false);
   const open = isOpen ?? own;
@@ -45,11 +48,16 @@ export const Popover: typeof Web.Popover = ({ trigger, label, title, placement =
   const anchor = useAnchor();
   const { side, align } = sideOf(placement);
   // A trigger that can give way (a picker field whose name cuts with "…": `hxGivesWay`) lets its anchor shrink with the
-  // row, as the web's flex item does; any other trigger (a button) keeps its whole width (ComputerPicker.room.term.test).
+  // row, before its neighbours (the web's `flex: 0 100 auto` on a picker in a bar); any other trigger (a button) keeps
+  // its whole width (ComputerPicker.room.term.test).
   const givesWay = isValidElement(trigger) && (trigger.type as { hxGivesWay?: boolean }).hxGivesWay === true;
+  // Such a trigger reports its floor (`hxFloor`, the cells its lead, its shortest name and ▾ need): the anchor shrinks no
+  // further, so a row too short for both gives the rest of the cut to its other parts instead of drawing ▾ outside.
+  const [floor, setFloor] = useState(0);
+  const shown = givesWay ? cloneElement(trigger as ReactElement<{ hxFloor?: (cells: number) => void }>, { hxFloor: setFloor }) : trigger;
   return (
     <>
-      <Box boxRef={anchor.ref} dir="row" shrink={givesWay ? 1 : 0} minWidth={givesWay ? 0 : undefined}>{withPress(trigger, () => setOpen(!open))}</Box>
+      <Box boxRef={anchor.ref} dir="row" maxWidth="100%" shrink={givesWay ? GIVES_WAY : 0} minWidth={givesWay ? floor : undefined}>{withPress(shown, () => setOpen(!open))}</Box>
       <Layer
         open={open}
         kind="popover"
@@ -67,6 +75,7 @@ export const Popover: typeof Web.Popover = ({ trigger, label, title, placement =
   );
 };
 
+/** Terminal Sheet — present temporary content from the edge of the viewport. */
 export const Sheet: typeof Web.Sheet = ({ isOpen, onOpenChange, title, actions, footer, children }) => {
   const t = useStrings(strings);
   const close = () => onOpenChange(false);
@@ -85,6 +94,7 @@ export const Sheet: typeof Web.Sheet = ({ isOpen, onOpenChange, title, actions, 
   );
 };
 
+/** Terminal Tooltip — describe a trigger on hover or keyboard focus. */
 export const Tooltip: typeof Web.Tooltip = ({ children, content, lines, shortcut, placement = 'top', isDisabled }) => {
   const [hover, setHover] = useState(false);
   const [focusIn, setFocusIn] = useState(false);

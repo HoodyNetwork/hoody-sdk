@@ -1,12 +1,5 @@
-// OpenRouterSetup: OpenRouter's own sign-in in place (the AI page's step is an adapter over this). The agent runs OpenRouter's sign-in on the computer; OpenRouter then sends the browser to
-// localhost on the person's own machine, a page that does not load, so the person pastes that page's address here
-// (masked, never shown back) and the code in it is sent once. What was typed leaves the field the moment it is
-// accepted for sending and is dropped with the step; closing the step cancels this attempt's job, a start still on
-// its way included (a job followed from another attempt is left running), and a cancel whose answer and job's end stay
-// unknown leaves the unknown toast (signinLeave). "Signed in" comes only from the job's own end, or from the stored
-// sign-in when there was none before this attempt; a job that times out or disappears is "may have gone through",
-// never failed. Check again only reads: a start whose answer was lost is never sent again from it.
-// Offered only when the computer's agent lists `signin` for openrouter (ProviderSetup `signin`).
+// Provider sign-in accepts the return address once and clears the masked field immediately.
+// Leaving cancels only the attempt started here. An unknown result stays pending until a read confirms it.
 import { providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../controls/Button';
@@ -24,7 +17,9 @@ type St = 'starting' | 'waiting' | 'finishing' | 'busy' | 'unconfirmed' | 'faile
 type Why = 'empty' | 'no_code' | 'key' | null;
 
 export interface OpenRouterSetupProps {
+  /** Provider operations for this computer. */
   api: providers.ProvidersApi;
+  /** Context for the provider sign-in. */
   env: providers.Env;
   /** The caller's words for a refusal (a failed start, a refused code); the kit's sentence otherwise. */
   failedText?: (err: providers.Outcome) => string;
@@ -34,6 +29,7 @@ export interface OpenRouterSetupProps {
   onBack: () => void;
 }
 
+/** Guide the provider sign-in and report its completion. */
 export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: OpenRouterSetupProps) {
   const t = useStrings(strings);
   const [st, setSt] = useState<St>('starting');

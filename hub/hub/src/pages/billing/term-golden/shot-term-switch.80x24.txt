@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
-  Pla┌────────────────────────────────────────────────────────────────────┐
- ────│ Change billing term                                          Esc × │────
- │ ✗ │ ────────────────────────────────────────────────────────────────── │ow]
-     │ Server                                                         n12 │   █
-   WA│ ────────────────────────────────────────────────────────────────── │   █
-   $4│ Plan                                                         Small │   █
-   Pa│ ────────────────────────────────────────────────────────────────── │   ▀
-     │ Current term                                                Yearly │
-     │ ────────────────────────────────────────────────────────────────── │
-   GI│ Paid until                                            Nov 22, 2026 │
-   [C│ ────────────────────────────────────────────────────────────────── │
-   Li│                                                                    │
-     │ Billing term                                                       │
-     │ │ Yearly ▾                                                         │
-     │                                                                    │
- Serv│ This is your current billing term.                                 │
- What│                                                                    │
- What│                                         [Close]   Schedule switch  │
-     └────────────────────────────────────────────────────────────────────┘
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ See what’s due, pay for your servers and track Free AI.
+  Plans   Bare metal   Wallet & usage
+ ────┌────────────────────────────────────────────────────────────────────┐────
+ │ ✗ │ Change billing term                                          Esc × │ow]
+ ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
+ │   │                                                                    │  │█
+ │   │   Server                                                    Plan   │  │█
+ │   │   n12                                                       Plus   │  │
+ │   │   Nothing is charged today. Your choice applies at renewal.        │  │
+ │   │   Paid until: Nov 22, 2026                                         │  │
+ │   │                                                                    │  │
+ │   │                                                                    │  │
+ │   │ Billing term                                                       │  │
+ │   │ │ Yearly ▾                                                         │  │
+ │   │                                                                    │  │
+ └───│                                         [Close]   Schedule switch  │  │
+     └────────────────────────────────────────────────────────────────────┘  │
+                                         │ Paid servers 4 · Auto-renew on 3  │
+                                         │                                   │
+                                         │ Manage subscriptions              │
+                                         └───────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

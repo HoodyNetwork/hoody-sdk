@@ -27,7 +27,7 @@
   "value.tb": "{{n}} TB",
   "value.unlimited": "Kota yok",
   "value.mhz": "{{n}} MHz",
-  "value.whole": "Yalnızca size ait tüm makine",
+  "value.whole": "Hoody ile yalnızca size ait tüm makine",
   "value.vm": "Sanal makine",
   "value.category.compute": "Yoğun hesaplama",
   "value.category.memory": "Yoğun bellek kullanımı",

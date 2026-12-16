@@ -23,6 +23,7 @@ function countryName(cc: string): string {
   }
 }
 
+/** Terminal IpInfo — show an address, its location, copy action and available details. */
 export const IpInfo: typeof Web.IpInfo = ({ details: d, note }) => {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);

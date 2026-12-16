@@ -1,16 +1,21 @@
-// The inspector: what happened (a verdict line), the actions, a script run's recent output and the
-// technical details in two blocks (the request, then the rest), always open (that is what the inspector is for).
-// The actions are one kit ActionBar: Explain first, "Around this moment" and "This computer" beside
-// it, and the other places plus "Copy for support" in ⋯; at a narrow width the two secondaries fold into ⋯ too.
-import { ActionBar, Band, CodeBlock, DetailBody, DetailHeader, ErrorState, Facts, Skeleton, Stack, StatusPill, SubSection, Verdict, VerdictMark, formatNumber, webAddress, type ActionSpec, type Fact, type MenuList } from '@kit';
+// The inspector: what happened (a verdict line), a script run's recent output and the technical details in two
+// blocks (the request, then the rest), always open (that is what the inspector is for), each a spec sheet of facts.
+// The actions are the pane's: Explain (the one primary, last), "Around this moment" and "This computer" beside it in
+// the sticky footer (InspectorFooter, ListDetailPage `detailFooter`), and the other places plus "Copy for support" in
+// the header's ⋯.
+import { Band, Button, CodeBlock, DetailBody, DetailFooter, DetailHeader, ErrorState, Facts, Skeleton, Stack, StatusPill, SubSection, PanelSummary, formatNumber, maskId, webAddress, type Fact } from '@kit';
 import type { OutState } from '../controller';
 import { durationOf, outcomeOf, sourceOf, supportLine, techGroups, titleOf, toneOf, type BotRow, type DataItem } from '../logic';
-import { asTx, shortClock, type T } from './words';
+import s from './Logs.module.css';
+import { asTx, formatDuration, shortClock, type T } from './words';
 
 export interface InspectorProps {
   t: T;
+  /** A short terminal replaces the list and its header with the open row. Keep its problem counts in view. */
+  kinds?: number | undefined;
   item: DataItem;
   out: OutState | undefined;
+  /** The footer's Around this moment and Explain (InspectorFooter); the inspector itself does not draw them. */
   onAround: (ms: number) => void;
   onExplain: (it: DataItem) => void;
   /** Read this run's output again. */
@@ -19,56 +24,78 @@ export interface InspectorProps {
   links?: ReadonlyArray<{ id: string; label: string; onPress: () => void }>;
 }
 
-export function Inspector({ t, item, out, onAround, onExplain, onRetryOut, links }: InspectorProps) {
+export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorProps) {
   const tx = asTx(t);
   const o = outcomeOf(item);
   const d = durationOf(item);
-  // The outcome is the verdict's one coloured phrase; when, how long and where from follow it in plain words.
+  // The header names the outcome. The summary gives the time, duration and source.
   const src = t(`src.${sourceOf(item)}`);
-  const rest = d !== null ? t('ins.restTook', { time: shortClock(item.t), took: t('row.ms', { n: formatNumber(d) }), source: src }) : t('ins.rest', { time: shortClock(item.t), source: src });
+  const rest = d !== null ? t('ins.restTook', { time: shortClock(item.t), took: formatDuration(d, t), source: src }) : t('ins.rest', { time: shortClock(item.t), source: src });
   const tone = toneOf(o) === 'danger' ? 'danger' : toneOf(o) === 'ok' ? 'ok' : 'warn';
+  // The places other than this computer (which is the footer's), in rowLinks' order, then the copy: the header's ⋯.
+  const place = (id: string) => links?.find((l) => l.id === id);
+  const bots = place('bots');
+  const programs = place('programs');
+  const script = place('script');
   return (
     <div>
       <DetailHeader
         title={titleOf(item, tx)}
         {...(o === 'neutral' ? {} : { status: <StatusPill tone={tone} dot>{t(`out.${o}`)}</StatusPill> })}
+        menu={[
+          ...(bots ? [{ id: 'bots', label: bots.label, onAction: bots.onPress }] : []),
+          ...(programs ? [{ id: 'programs', label: programs.label, onAction: programs.onPress }] : []),
+          ...(script ? [{ id: 'script', label: script.label, onAction: script.onPress }] : []),
+          ...(bots || programs || script ? ['-' as const] : []),
+          { id: 'copy', label: t('act.copy'), icon: 'copy' as const, copy: supportLine(item, tx), onAction: () => undefined },
+        ]}
       />
       <DetailBody>
         <Stack gap={4}>
-          <Verdict label={t('ins.what')}>
-            {o !== 'neutral' && <><VerdictMark tone={tone === 'ok' ? 'good' : tone}>{t(`out.${o}`)}</VerdictMark>{' · '}</>}
-            {rest}
-          </Verdict>
+          <PanelSummary label={t('ins.what')} icon="logs" value={rest}>
+            {kinds ? t('kinds', { count: kinds, n: formatNumber(kinds) }) : null}
+          </PanelSummary>
           {item.row.truncated === true && <Band size="table" tone="warn" /* noDetails: says the row was cut short, not a failed request */>{t('row.bigWhy')}</Band>}
-          <ActionBar label={t('act.group')} {...actionsOf(t, item, tx, onAround, onExplain, links ?? [])} />
           {item.kind === 'script' && <RunOutput t={t} out={out} onRetry={onRetryOut} />}
-          {techGroups(item).map((g) => (
-            <SubSection key={g.id} title={t(`det.group_${g.id}`)}>
-              <Facts columns={2} label={t(`det.group_${g.id}`)} items={g.rows.map(factOf(t))} />
-            </SubSection>
-          ))}
+          {techGroups(item)
+            .map((g) => ({ ...g, rows: g.rows.filter((r) => r.key !== 'time') }))
+            .filter((g) => g.rows.length > 0)
+            .map((g) => (
+              <SubSection key={g.id} title={t(`det.group_${g.id}`)}>
+                <Facts layout="spec" columns={1} label={t(`det.group_${g.id}`)} items={g.rows.map(factOf(t))} />
+              </SubSection>
+            ))}
         </Stack>
       </DetailBody>
     </div>
   );
 }
 
-/** One place a row leads to, as the page resolves it. */
-type PlaceLink = NonNullable<InspectorProps['links']>[number];
+export type InspectorFooterProps = Pick<InspectorProps, 't' | 'item' | 'onAround' | 'onExplain' | 'links'>;
 
-/** The inspector's one group of actions: Explain, then Around and This computer, then the other places and the copy. */
-function actionsOf(t: T, item: DataItem, tx: ReturnType<typeof asTx>, onAround: (ms: number) => void, onExplain: (it: DataItem) => void, links: readonly PlaceLink[]) {
-  const secondary: ActionSpec[] = [];
-  if (item.kind !== 'helper') secondary.push({ id: 'around', label: t('act.around'), onPress: () => onAround(item.t) });
-  const computer = links.find((l) => l.id === 'computer');
-  if (computer) secondary.push({ id: 'computer', label: computer.label, onPress: computer.onPress });
-  const places: MenuList = links.filter((l) => l !== computer).map((l) => ({ id: l.id, label: l.label, onAction: l.onPress }));
-  const copy: MenuList = [{ id: 'copy', label: t('act.copy'), icon: 'copy', copy: supportLine(item, tx), onAction: () => undefined }];
-  return {
-    primary: { id: 'explain', label: t('act.explain'), icon: 'sparkle', onPress: () => onExplain(item) } satisfies ActionSpec,
-    ...(secondary.length > 0 ? { secondary: secondary as [ActionSpec] | [ActionSpec, ActionSpec] } : {}),
-    menu: places.length > 0 ? [...places, '-' as const, ...copy] : copy,
-  };
+/** The pane's sticky footer: "Around this moment" (not for an AI helper line) and "This computer" (when the row has
+ *  one), then Explain, the one primary, last. Each button keeps its own key, so a row change never carries focus over. */
+export function InspectorFooter({ t, item, onAround, onExplain, links }: InspectorFooterProps) {
+  const computer = links?.find((l) => l.id === 'computer');
+  return (
+    <div className={s.footerGroup} role="group" aria-label={t('act.group')}>
+      <DetailFooter>
+        {item.kind !== 'helper' && (
+          <Button key="around" variant="secondary" onPress={() => onAround(item.t)}>
+            {t('act.around')}
+          </Button>
+        )}
+        {computer && (
+          <Button key="computer" variant="secondary" onPress={computer.onPress}>
+            {t('lk.computer')}
+          </Button>
+        )}
+        <Button key="explain" variant="primary" icon="sparkle" onPress={() => onExplain(item)}>
+          {t('act.explain')}
+        </Button>
+      </DetailFooter>
+    </div>
+  );
 }
 
 /** Resource, request and run ids are shown masked and copied whole. */
@@ -77,13 +104,22 @@ const ID_KEYS: ReadonlySet<string> = new Set(['item', 'request', 'exec']);
 /** A long address, message or error takes the whole width under the grid. */
 const WIDE_KEYS: ReadonlySet<string> = new Set(['address', 'message', 'error']);
 
+/** Values drawn in monospace; other spec values use body font. */
+const MONO_KEYS: ReadonlySet<string> = new Set(['address']);
+
 function factOf(t: T) {
   return (r: BotRow): Fact => {
     const label = t(`det.${r.key}` as never);
-    if (ID_KEYS.has(r.key) || r.id) return { label, id: r.value };
+    if (ID_KEYS.has(r.key) || r.id) return { label, value: maskId(r.value), copy: r.value };
     // A whole web address is a link whose ids show masked (it can grant access); Copy still takes all of it.
     if (r.key === 'address' && webAddress(r.value)) return { label, url: r.value, secretUrl: true, copy: r.value, wide: true };
-    return { label, value: r.value, mono: true, ...(r.key === 'ip' ? {} : { copy: r.value }), ...(WIDE_KEYS.has(r.key) ? { wide: true } : {}) };
+    return {
+      label,
+      value: r.value,
+      ...(MONO_KEYS.has(r.key) ? { mono: true } : {}),
+      ...(r.key === 'ip' ? {} : { copy: r.value }),
+      ...(WIDE_KEYS.has(r.key) ? { wide: true } : {}),
+    };
   };
 }
 

@@ -1,5 +1,5 @@
 {
-  "action.cancel": "ألغ",
+  "action.cancel": "إلغاء",
   "action.close": "إغلاق",
   "action.back": "رجوع",
   "action.next": "التالي",
@@ -144,5 +144,6 @@
   "held.elsewhere": "أرسل من علامة تبويب أو صفحة أخرى، ولا يمكن إيقاف تتبعه إلا من هناك.",
   "held.inFlight": "لا يزال الرد قيد الانتظار.",
   "rule.met": "تم",
-  "rule.unmet": "ليس بعد"
+  "rule.unmet": "ليس بعد",
+  "mark.unread": "غير مقروء"
 }

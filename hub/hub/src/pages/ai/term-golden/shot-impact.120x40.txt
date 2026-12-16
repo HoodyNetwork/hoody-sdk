@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │   Default model   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced    1 ›
-                       │ ┌────────────────────────────────────────────────────────────────────┐────────────────────────
-On atlas ▾             │ │ Use GPT-5 as the default?                                    Esc × │────────────────────█
- Programs              │ │ ────────────────────────────────────────────────────────────────── │                    █
- Schedules             │ │ • Your AI helper and tasks switch to this model.                   │────────────────────█
- Scripts               │ │ • Bots with their own model keep it: release-notes.                │                    █
- Logs                  │ │ • Agents with their own model keep it: reviewer.                   │            [Change]█
- Tunnels               │ │ • Use of this model is billed to your OpenAI account.              │                    █
- Notes                 │ │                                                                    │                    █
-▌AI                    │ │                                         [Cancel]   Use this model  │                    ▀
- VMs                   │ └────────────────────────────────────────────────────────────────────┘
-                       │  Bots                            Hoody Free  Included                             [Change]
-Account                │  Bots follow the default.
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
- Notifications      26 │  The AI providers this computer can use, and how each one connects.
- Account               │  / Search                                                          2 accounts  [↻ Refresh]
-                       │
- + Rent servers        │    Provider         How it connects                Status           Used by
- Guide                 │    H Hoody AI       Included with Hoody            ● Ready          2 Bots
- Support               │    O OpenAI         Your key                       ● Ready          1 Bot                ⋯
-                       │
-                       │
-                       │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │   Default model   Accounts   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐────────────────────────
+ Vault                 │ │ Use GPT-5 as the default?                                    Esc × │────────────────────█
+                       │ │ ────────────────────────────────────────────────────────────────── │                    █
+On atlas ▾             │ │ ┌───────────────────────────────────────────────────┐              │────────────────────█
+ Programs              │ │ │                                                   │              │                    █
+ Schedules             │ │ │   for AI helper and tasks on atlas       OpenAI   │              │            [Change]█
+ Scripts               │ │ │   O GPT-5                                         │              │                    █
+ Logs                  │ │ │                                                   │              │                    █
+ Tunnels               │ │ └───────────────────────────────────────────────────┘              │                    ▀
+ Notes                 │ │                                                                    │
+▌AI                    │ │ • Your AI helper and tasks switch to this model.                   │            [Change]
+ VMs                   │ │ • Bots with their own model keep it: release-notes.                │
+                       │ │ • Agents with their own model keep it: reviewer.                   │
+                       │ │ • Use of this model is billed to your OpenAI account.              │
+                       │ │                                                                    │
+                       │ │                                         [Cancel]   Use this model  │────────────────────
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │  / Search                                                          2 accounts  [↻ Refresh]
+Account                │
+ Plans & Billing       │    Provider                 How it connects         Status               Used by
+ Referrals             │    H Hoody AI               Included with Hoody     ● Ready              2 Bots
+ Keys and tokens       │    O OpenAI                 Your key                ● Ready              1 Bot           ⋯
+ API                   │
+ Notifications      26 │
+ Account               │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
                        │  Use your own Claude plan through Claude Code on this computer.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Claude Code on this computer    [Open a terminal to install] Do it myself
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support             2 │  Claude Code on this computer    [Open a terminal to install] Do it myself
                        │  Claude Code is not installed
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

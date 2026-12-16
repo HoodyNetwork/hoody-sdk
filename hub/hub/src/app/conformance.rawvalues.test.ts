@@ -220,8 +220,11 @@ describe('the bans in the Hub config', () => {
   }, lintMs(120_000));
   it('an exception entry clears only the rules it names', async () => {
     const config = await realConfig();
-    const modelChooser = path.join(SRC, 'kit', 'pickers', 'ModelChooser.module.css'); // entry: hub/no-raw-shadow
-    expect(await hits(SHADOW, sample, modelChooser, config)).toEqual([]);
+    const colorPicker = path.join(SRC, 'kit', 'forms', 'ColorPicker.module.css');
+    expect(await hits(SHADOW, sample, colorPicker, config)).toEqual([]);
+    expect(await hits(WEIGHT, sample, colorPicker, config)).toEqual(['600']);
+    const modelChooser = path.join(SRC, 'kit', 'pickers', 'ModelChooser.module.css');
+    expect(await hits(SHADOW, sample, modelChooser, config)).toHaveLength(1);
     expect(await hits(WEIGHT, sample, modelChooser, config)).toEqual(['600']);
   }, lintMs(120_000));
   it('every kit stylesheet passes all five (with the listed entries)', async () => {

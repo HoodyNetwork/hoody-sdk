@@ -1,5 +1,5 @@
-// Keys > SSH key: the computer, its key and the connect line are rows of one kit SettingGroup; Replace sits on the key's
-// row, and Remove is the danger group's (it still asks first, in the confirm dialog, before anything is sent).
+// Keys > SSH key: the computer, its key, the connect line and the quiet Remove row sit in one kit SettingGroup;
+// Replace sits on the key's row, and Remove still asks first in the confirm dialog before anything is sent.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
@@ -11,15 +11,14 @@ const openSsh = async () => {
 };
 
 describe('keys: the SSH tab rows', () => {
-  it('the rows are one setting group, Replace on the key row, Remove alone in the danger group', async () => {
+  it('the rows are one setting group, Replace on the key row, and quiet Remove inside the same group', async () => {
     await openSsh();
     const replace = await screen.findByRole('button', { name: strings['ssh.replace'] }, { timeout: 8000 });
     const group = screen.getByRole('group', { name: strings['ssh.group'] });
     expect(group).toContainElement(replace);
     expect(within(group).getByText(strings['ssh.current'])).toBeInTheDocument();
-    expect(within(group).queryByRole('button', { name: strings['ssh.remove'] })).toBeNull();
-    const remove = screen.getByRole('button', { name: strings['ssh.remove'] });
-    expect(remove.closest('[data-sg-tone="danger"]')).not.toBeNull();
+    const remove = within(group).getByRole('button', { name: strings['ssh.remove'] });
+    expect(remove.closest('[data-sg-tone="danger"]')).toBeNull();
     // Pressing Remove only asks; nothing is sent before the confirm.
     await userEvent.click(remove);
     expect(await screen.findByRole('button', { name: strings['ssh.rmGo'] })).toBeInTheDocument();

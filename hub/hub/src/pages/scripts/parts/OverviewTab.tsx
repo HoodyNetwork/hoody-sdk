@@ -1,6 +1,6 @@
 // The Overview tab: how the script did in the last 24 hours, what failed, and the public links that open it.
 import { useEffect, useState } from 'react';
-import { hubLocale, AnatomySection, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Notice, SubSection, Why,  Facts, PageLinkTo, Panel, PropagatingNote, Skeleton, Sparkline, Stack, StatTile, Switch, IconButton, TextButton, formatDateTime, useStrings, type FaqItem } from '@kit';
+import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
 import { HeldElsewhere } from './Bits';
 import { ScriptAddress } from './ScriptAddress';
 import { LinkNameField, useLinkName } from './LinkName';
@@ -76,6 +76,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
   // existing links are off for another reason (an address reason comes first for Make a link), theirs too.
   const shownWhy = [why && !(why.k === 'dynamic' && links.length === 0) ? why : null, linksWhy && links.length > 0 && linksWhy.k !== why?.k ? linksWhy : null].filter((w): w is NonNullable<typeof w> => !!w);
   const logs = logsHref({ computerHandle: item.compHandle, rootRel: item.path, status: 'failed' });
+  // Open failures in Logs shows only where Logs is served (PageLinkTo's rule), now as the section's link action.
+  const logsPage = usePageLink('logs');
   // A preset schedule in words, as the list names it; any other expression stays as written (monospace).
   const cron = cronOf(item.schedule);
   const schedWords = schedText(t, cron);
@@ -113,14 +115,13 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
 
   return (
     <Stack gap={4}>
-      <Panel title={t('overview.about')}>
+      <SubSection title={t(item.served ? (item.dynamic ? 'fact.addressPattern' : 'fact.address') : 'overview.about')}>
         <div className={s.about}>
           {item.served ? (
-            <SubSection title={t(item.dynamic ? 'fact.addressPattern' : 'fact.address')}>
-              <ScriptAddress origin={comp.origin} path={item.pattern} label={t(item.dynamic ? 'fact.addressPattern' : 'fact.address')} />
-            </SubSection>
+            <ScriptAddress origin={comp.origin} path={item.pattern} label={t(item.dynamic ? 'fact.addressPattern' : 'fact.address')} />
           ) : null}
           <Facts
+            layout="spec"
             columns={2}
             items={[
               { label: t('fact.computer'), value: <ComputerLink handle={item.compHandle} name={item.compName} variant="nav" /> },
@@ -131,8 +132,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             ]}
           />
         </div>
-      </Panel>
-      <Panel title={t('overview.last24')} actions={logs ? <PageLinkTo href={logs}>{t('overview.openLogs')}</PageLinkTo> : undefined}>
+      </SubSection>
+      <SubSection title={t('overview.last24')} {...(logs && logsPage ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
         {!can ? (
           <EmptyState size="sm" icon="info" title={t('overview.noUsage')} body={t('overview.noUsageBody')} />
         ) : usage.isPending ? (
@@ -150,17 +151,17 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             {usage.data.coverage?.complete === false ? <Band size="table">{t('overview.partial')}</Band> : null}
           </>
         )}
-      </Panel>
+      </SubSection>
 
       {can && failures.data && failures.data.length > 0 ? (
-        <Panel title={t('overview.failures')} flush>
+        <SubSection title={t('overview.failures')} state={{ kind: 'ready' }}>
           <ul className={s.versionList}>
             {failures.data.map((f) => {
               const href = logsHref({ computerHandle: item.compHandle, rootRel: item.path, status: 'failed', executionId: f.executionId });
               return (
                 <li key={f.executionId}>
                   <span>
-                    <strong>{f.status}</strong> <span className={s.faint}>{formatDateTime(f.receivedAt)}</span>
+                    <strong>{f.status}</strong> <span className={s.faint}><When at={f.receivedAt} /></span>
                     {f.error ? <span className={s.errLine}>{f.error}</span> : null}
                   </span>
                   {href ? <PageLinkTo href={href}>{t('overview.seeCall')}</PageLinkTo> : null}
@@ -168,12 +169,12 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
               );
             })}
           </ul>
-        </Panel>
+        </SubSection>
       ) : null}
 
       {/* Always shown: the schedule in words and as written (UTC), its next runs as calculated here, and
           the one way to change it, which opens Settings > How it runs at the schedule field (off, with the reason, when it can't). */}
-      <AnatomySection
+      <SubSection
         id="script-schedule"
         title={t('overview.schedule')}
         // No primary here: the page's one accent is its header action, so the schedule's actions are plain buttons
@@ -183,6 +184,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
       >
         {cron ? (
           <Facts
+            layout="spec"
             columns={1}
             label={t('overview.schedule')}
             items={[
@@ -194,12 +196,12 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             ]}
           />
         ) : (
-          // No schedule: the same "Runs" fact says so, so the card is never an empty box under its buttons.
-          <Facts columns={1} label={t('overview.schedule')} items={[{ label: t('overview.schedWhen'), value: t('overview.schedNone') }]} />
+          // No schedule: the same "Runs" fact says so, so the section is never empty under its buttons.
+          <Facts layout="spec" columns={1} label={t('overview.schedule')} items={[{ label: t('overview.schedWhen'), value: t('overview.schedNone') }]} />
         )}
-      </AnatomySection>
+      </SubSection>
       <ConfirmDialog
-        overlayId="script-link-remove"
+        overlayId="script-link-remove" confirmIcon="trash"
         isOpen={!!removeAsk}
         onOpenChange={(o) => { if (!o) setRemoveId(null); }}
         title={t('share.removeTitle')}
@@ -216,7 +218,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
         }}
       />
       <ConfirmDialog
-        overlayId="script-run-now"
+        overlayId="script-run-now" confirmIcon="play"
         isOpen={runAsk}
         onOpenChange={setRunAsk}
         title={t('run.ask.title', { name: item.name })}
@@ -231,21 +233,12 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
         }}
       />
 
-      <Panel
-        title={t('share.title')}
-        description={t('share.body')}
-        actions={
-          <Button
-            size="sm"
-            icon="plus"
-            busy={link.busy}
-            isDisabled={!canMake}
-            onPress={() => setNaming(true)}
-          >
-            {t('share.make')}
-          </Button>
-        }
-      >
+      {/* Make a link leads the body, not the head: it is off without a reason of its own (each block's reason is the line
+          under it, with its own Check again or Details), which a SubSection head action cannot draw. */}
+      <SubSection title={t('share.title')} description={t('share.body')} state={{ kind: 'ready' }}>
+        <Button size="sm" icon="plus" busy={link.busy} isDisabled={!canMake} onPress={() => setNaming(true)}>
+          {t('share.make')}
+        </Button>
         {shownWhy.map((w) => {
           const line = t(shareWhyKey(w) as never, { computer: comp.name, template: w.k === 'managed' ? w.template : '' });
           const check = shareWhyRechecks(w) ? <TextButton onPress={() => void onChanged()}>{t('share.check')}</TextButton> : undefined;
@@ -282,12 +275,15 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
             ))}
           </ul>
         )}
-      </Panel>
+      </SubSection>
       <Dialog
+        overlayId="scripts-link-name"
         isOpen={naming}
         onOpenChange={setNaming}
         title={t('link.dialogTitle')}
-        body={t('link.dialogBody')}
+        meta={<RowNote>{inFolder(item.path) ?? item.path}</RowNote>}
+        centered
+        primaryIcon="link"
         size="lg"
         primaryLabel={t('link.go')}
         primaryDisabled={!linkName.valid || !canMake}
@@ -304,7 +300,10 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onR
           });
         }}
       >
-        <LinkNameField link={linkName} />
+        <Stack gap={3}>
+          <RowNote>{t('link.dialogBody')}</RowNote>
+          <LinkNameField link={linkName} />
+        </Stack>
       </Dialog>
     </Stack>
   );

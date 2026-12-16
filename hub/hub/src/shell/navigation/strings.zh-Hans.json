@@ -1,0 +1,11 @@
+{
+  "workspace": "工作区",
+  "fullAI": "打开完整的 AI 页面",
+  "fullAIOn": "在 {{name}} 上打开完整的 AI 页面",
+  "dock": "AI 面板",
+  "upgrade": "升级",
+  "rentSearch": "租用 服务器 裸金属 市场",
+  "accountSearch": "个人资料 账号 设置",
+  "referralSearch": "推荐 收益 联盟",
+  "help": "帮助和服务"
+}

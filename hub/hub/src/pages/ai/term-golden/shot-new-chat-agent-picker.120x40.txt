@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ Choose an agent                                                                      [× Close]
- Computers             │ On atlas. Your pick is remembered for new chats. Agents Hoody runs
- Files                 │ itself are not listed.
- Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ / Search agents            Filters ▾                                     3 agents  [↻ Refresh]
+ Home                  │  ▌Chats   Agents   Automations   Knowledge   Settings
+ Computers             │
+ Files                 │
+ Bots                  │
+ Email               3 │         What should we do?
+ Domains               │  Give an agent a task on atlas, or just chat with a model. To use another
+ Board                 │  computer, pick it in the top bar.
+ Demo                  │  ■ Personal · ✓ atlas (Running)
  Vault                 │
-                       │ ▾ Start here · 1
-On atlas ▾             │ ▌ (•)   Work on this computer  Default   Current                                    Can act
- Programs              │         The everyday working agent
- Schedules             │
- Scripts               │ ▾ Built in · 1
- Logs                  │   ( )   reviewer                                                                    Can act
- Tunnels               │         Reviews a change before it ships
- Notes                 │
-▌AI                    │ ▾ Yours · 1
- VMs                   │   ( )   shop-support                                                                Chat only
-                       │         Answers shop questions
-Account                │
- Plans & Billing       │
- Referrals             │ [Manage agents]
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
                        │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ In use for this chat now.                                                [Cancel]   Use agent
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs              │  │ Ask anything, or describe a task…                                                         │
+ Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free] [! Options]                  [Send ↵]
+ Logs                  │                ┌─ Choose an agent ────────────────────────────────────────────────────────────┐
+ Tunnels               │  ┌─────────────│ ┃                                                                          █ │
+ Notes                 │  │             │ ┃  On atlas. New chats remember your choice. Agents run by Hoody are       █ │
+▌AI                    │  │   ✓         │ ┃  hidden.                                                                 █ │
+ VMs                   │  │   Work on th│ ┃                                                                          █ │
+                       │  │   Start with│ ┃  Manage agents                                                           █ │
+                       │  │   agent on a│ ┃                                                                          █ │
+                       │  │             │ ┃/ Search agents       Filters ▾                      3 agents  [↻ Refresh]█ │
+                       │  │             │ ┃                                                                          █ │
+                       │  │             │ ┃▾ Start here · 1                                                          █ │
+                       │  └─────────────│ ┃  (•)   Work on this computer                                             █ │
+Account                │  ┌─────────────│ ┃        Default · Current · Can act · The everyday working agent          █ │
+ Plans & Billing       │  │             │ ┃                                                                          █ │
+ Referrals             │  │   Do it ever│ ┃▾ Built in · 1                                                            █ │
+ Keys and tokens       │  │   Ask your a│ ┃  ( )   reviewer                                                          █ │
+ API                   │  │   if one fai│ ┃        Can act · Reviews a change before it ships                        █ │
+ Notifications      26 │  │   Ask the ag│ ┃                                                                          █ │
+ Account               │  │             │ ┃▾ Yours · 1                                                               █ │
+                       │  └─────────────│ ┃  ( )   shop-support                                                      █ │
+ + Rent servers        │                │ ┃        Chat only · Answers shop questions                                █ │
+ Guide                 │                │ ┃                                                                          █ │
+ Support             2 │                │ ┃                                                                          █ │
+                       │                │ ┃                                                                          █ │
+hub.example.test       │                │ ┃                                                                            │
+ Tab move · Enter open · Ctrl+K commands└──────────────────────────────────────────────────────────────────────────────┘

@@ -10,8 +10,8 @@
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
- │  Start from an idea   │ │  Write the code       │ │  Describe it          │█
- │  Ready-made scripts   │ │  myself               │ │  The assistant isn't  │▀
+ │   Start from an idea  │ │   Write the code      │ │  ✦  Describe it       │█
+ │  Ready-made scripts   │ │  myself               │ │  The assistant isn't  │
  │  you set up in a      │ │  For when you         │ │  available. Use       │
  │  minute.              │ │  already know the     │ │  Write the code       │
  │                       │ │  code.                │ │  myself.              │

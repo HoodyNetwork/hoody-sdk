@@ -1,6 +1,8 @@
 // Vitest: FormSection, the group of fields in a form. Its title is a heading (never a field label), its description
 // is the next line and comes before the fields, the section is a named group, and the kinds are marked for the CSS
-// (a rule before every section but the first; the summary stays above the footer).
+// (a rule before every section but the first section, never under a band before it; the summary stays above the footer).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';
@@ -73,5 +75,16 @@ describe('FormSection', () => {
     const summary = screen.getByRole('group', { name: 'This link' });
     expect(summary).toHaveAttribute('data-form-section', 'summary');
     expect(summary.className).toContain(s.summary ?? 'summary');
+  });
+
+  it('the rule goes above a section that follows another section only: a band or notice before the first draws none', () => {
+    const css = readFileSync(join(import.meta.dirname, 'FormSection.module.css'), 'utf8');
+    expect(css).toMatch(/\.section ~ \.section,\s*\.summary:not\(:first-child\) \{[^}]*margin-block-start:[^}]*border-block-start:/);
+    expect(css).not.toMatch(/\.section:not\(:first-child\) \{/);
+  });
+
+  it('the closing summary after loose fields (no section before it) keeps the section gap above its rule', () => {
+    const css = readFileSync(join(import.meta.dirname, 'FormSection.module.css'), 'utf8');
+    expect(css).toMatch(/\.summary:not\(:first-child\) \{[^}]*margin-block-start: calc\(var\(--form-section-gap\) - var\(--form-gap, 0px\)\)/);
   });
 });

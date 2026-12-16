@@ -23,11 +23,11 @@ async function openCreate(state?: string) {
 }
 const from = (d: HTMLElement) => within(d).getByRole('radiogroup', { name: strings['create.from'] });
 const option = (d: HTMLElement, key: 'create.fromNew' | 'create.fromCopy') => within(from(d)).getByRole('radio', { name: new RegExp(`^${esc(strings[key])}`) });
-const pickerButton = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${esc(strings['create.copyFrom'])}$`) });
+const copyList = (d: HTMLElement) => within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] });
+const copyRadio = (d: HTMLElement, name: string) => within(copyList(d)).getByRole('radio', { name: new RegExp(`^${esc(name)}`) });
 async function chooseCopy(d: HTMLElement, c: Computer = src) {
   await userEvent.click(option(d, 'create.fromCopy'));
-  await userEvent.click(pickerButton(d));
-  await userEvent.click((await screen.findAllByRole('radio', { name: new RegExp(`^${esc(c.name)}`) })).at(-1) as HTMLElement);
+  await userEvent.click(copyRadio(d, c.name));
   await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${c.name}-copy`));
 }
 const makeCopy = (d: HTMLElement) => within(d).getByRole('button', { name: strings['copyd.go'] });
@@ -57,7 +57,7 @@ describe('Get a computer: Start from', () => {
     expect(within(d).queryByRole('button', { name: new RegExp(`^${strings['create.more']}`) })).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
     expect(makeCopy(d)).toBeDisabled();
-    expect(pickerButton(d)).toHaveTextContent(strings['create.copyFromPick']);
+    expect(within(copyList(d)).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0);
   }, 90000);
 
   it('picking a computer fills the copy; Make copy sends one copy of it from this drawer, which then closes', async () => {
@@ -94,7 +94,7 @@ describe('Get a computer: Start from', () => {
     await userEvent.click(makeCopy(d));
     await waitFor(() => expect(copySends).toHaveLength(1));
     expect(option(d, 'create.fromNew')).toBeDisabled();
-    expect(pickerButton(d)).toBeDisabled();
+    expect(copyRadio(d, src.name)).toHaveAttribute('aria-disabled', 'true');
     // What the copy sent is locked too: a change would show but never be sent.
     const name = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
     expect(name).toBeDisabled();
@@ -115,7 +115,7 @@ describe('Get a computer: Start from', () => {
     expect(within(d).queryByLabelText(strings['field.name'])).toBeNull();
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
     expect(option(d, 'create.fromNew')).toBeDisabled();
-    expect(pickerButton(d)).toBeDisabled();
+    expect(copyRadio(d, cedar.name)).toHaveAttribute('aria-disabled', 'true');
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
     const go = within(d).queryByRole('button', { name: strings['copyd.go'] });
     if (go) expect(go).toBeDisabled();
@@ -161,7 +161,7 @@ describe('Get a computer: Start from', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull());
     const back = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
     expect(option(back, 'create.fromCopy')).toBeChecked();
-    expect(pickerButton(back)).toHaveTextContent(src.name);
+    expect(copyRadio(back, src.name)).toHaveAttribute('aria-checked', 'true');
     expect((within(back).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${src.name}-copy`);
     expect(copySends).toHaveLength(0);
   }, 90000);
@@ -230,7 +230,7 @@ describe('Get a computer: no copy to offer', () => {
     // The drawer is modal: the harness's own button is pressed directly.
     act(() => { fireEvent.click(screen.getByText('drop-list')); });
     await waitFor(() => expect(screen.getByTestId('listed')).toHaveTextContent('0'));
-    expect(pickerButton(d)).toHaveTextContent(src.name);
+    expect(copyRadio(d, src.name)).toHaveAttribute('aria-checked', 'true');
     expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${src.name}-copy`);
     expect(makeCopy(d)).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();

@@ -34,7 +34,8 @@ describe('account CSS: padding or gap, not margin', () => {
   it.each([
     ['parts/Rules.module.css', '.banner', 'padding-block-end', 'var(--sp-4)'],
     ['parts/Wipe.module.css', '.banner', 'padding-block-end', 'var(--sp-3)'],
-    ['parts/Wipe.module.css', '.list', 'padding', '0 0 var(--sp-3) var(--sp-5)'],
+    ['parts/Wipe.module.css', '.list', 'padding-block-end', 'var(--sp-3)'],
+    ['parts/Wipe.module.css', '.list', 'padding-inline-start', 'var(--sp-5)'],
   ])('keeps the moved space: %s %s %s', (f, sel, prop, value) => {
     const found = rules(read(f)).find(([sels, d]) => sels.includes(sel) && d.has(prop));
     expect(found?.[1].get(prop)).toBe(value);

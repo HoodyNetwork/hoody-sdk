@@ -4,21 +4,21 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ──────────────────────────────────────────────────━━━━━━━━━━──────────────────
- ── Settings ─────────────────────────────────────────────────────────────────█
- Changes apply when the VM next starts.                                       █
- │ i Shut the VM down to change this.                                         █
- ── Size ─────────────────────────────────────────────────────────────────────█
-                                                                              █
- Memory (GiB)                    │ [−] 2                    [+]               █
- About 8 GiB is free for VMs                                                  ▀
- now.
+ ── Settings ──────────────────────────────────────────────────────────────────
+ Shut the VM down to change this.
+ Memory (GiB)                                                              2 GB
+ ──────────────────────────────────────────────────────────────────────────────
+ CPUs                                                                         2
+ ──────────────────────────────────────────────────────────────────────────────
+ Start with the computer                                                    Yes
+ ──────────────────────────────────────────────────────────────────────────────
+ Shut-down wait (seconds)                                               Default
+ ──────────────────────────────────────────────────────────────────────────────
+ Show a screen                                                               On
+ ──────────────────────────────────────────────────────────────────────────────
+ Disk speed (MiB/s)                                                    No limit
+ ──────────────────────────────────────────────────────────────────────────────
+ Disk operations per second                                            No limit
+ ──────────────────────────────────────────────────────────────────────────────
 
- CPUs                            │ [−] 2                    [+]
-
-
- ── Start and stop ───────────────────────────────────────────────────────────
-
- Start with the computer         [■ on ]
- The VM starts whenever the
- computer does, even after you
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

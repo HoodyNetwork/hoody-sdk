@@ -3,48 +3,48 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  Computers 60 · 31 running · 17 stopped · 6 failed · 6 starting    Servers 3                                                                                                 █
+ Email               3 │
+ Domains               │  Computers 60 · 31 running · 17 stopped · 6 failed · 6 starting    Servers 3                                                                                                 █
+ Board                 │                                                                                                                                                                              █
+ Demo                  │  / Search computers              Filters ▾                                                         60 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                                                                                                              █
-                       │  / Search computers              Filters ▾                                                         60 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾█
-On atlas ▾             │                                                                                                                                                                              █
- Programs              │  ▌ █ atlas · Home base · Current                                                                                                                                ● Running  ⋯██
- Schedules             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                         ██
- Scripts               │                                                                                                                                                                             ██
- Logs                  │    █ borealis · Acme storefront                                                                                                                                 ● Running  ⋯██
- Tunnels               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ██
- Notes                 │                                                                                                                                                                             ██
- AI                    │    █ cedar · Home base                                                                                                                                          ● Stopped  ⋯░█
- VMs                   │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                         ░█
+                       │  ▌ █ atlas · Home base  Current                                                                                                                                 ● Running  ⋯██
+On atlas ▾             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                         ██
+ Programs              │                                                                                                                                                                             ██
+ Schedules             │    █ borealis · Acme storefront                                                                                                                                 ● Running  ⋯██
+ Scripts               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ██
+ Logs                  │                                                                                                                                                                             ██
+ Tunnels               │    █ cedar · Home base                                                                                                                                          ● Stopped  ⋯░█
+ Notes                 │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                         ░█
+ AI                    │                                                                                                                                                                             ░█
+ VMs                   │    █ dune · Experiments                                                                                                                                         ● Starting ⋯░█
+                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                         ░█
                        │                                                                                                                                                                             ░█
-Account                │    █ dune · Experiments                                                                                                                                         ● Starting ⋯░█
- Plans & Billing       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                         ░█
- Referrals             │                                                                                                                                                                             ░█
- Keys and tokens       │    █ ember · Acme storefront                                                                                                                                    ✗ Failed   ⋯░█
- API                   │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
- Notifications      26 │                                                                                                                                                                             ░█
- Account               │    █ fjord · Home base                                                                                                                                          ● Paused   ⋯░█
+                       │    █ ember · Acme storefront                                                                                                                                    ✗ Failed   ⋯░█
+                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
+                       │                                                                                                                                                                             ░█
+                       │    █ fjord · Home base                                                                                                                                          ● Paused   ⋯░█
                        │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                    ░█
- + Rent servers        │                                                                                                                                                                             ░█
- Guide                 │    █ granite · Acme storefront                                                                                                                                  ● Running  ⋯░█
- Support               │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                                                                                                     ░█
+                       │                                                                                                                                                                             ░█
+                       │    █ granite · Acme storefront                                                                                                                                  ● Running  ⋯░█
+                       │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                                                                                                     ░█
                        │                                                                                                                                                                             ░█
                        │    █ harbor · Experiments                                                                                                                                       ● Running  ⋯░█
                        │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                         ░█
                        │                                                                                                                                                                             ░█
                        │    █ sleek-whale · Home base                                                                                                                                    ● Running  ⋯░█
                        │     █ Personal  · SG n12 · Singapore · 1 dedicated core · 2 GB RAM                                                                                                          ░█
-                       │                                                                                                                                                                             ░█
-                       │    █ daring-jaguar · Acme storefront                                                                                                                            ● Running  ⋯░█
-                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
-                       │                                                                                                                                                                             ░█
-                       │  1–50 of 60 ‹ ›                                                                                                                                                              █
-                       │                                                                                                                                                                              █
-                       │                                                                                                                                                                              █
-                       │  Questions                                                                                                                                                                   █
-                       │  ▸ What does a new computer come with?                                                                                                                                       █
-                       │  ▸ What are realms and projects?                                                                                                                                             █
-                       │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+Account                │                                                                                                                                                                             ░█
+ Plans & Billing       │    █ daring-jaguar · Acme storefront                                                                                                                            ● Running  ⋯░█
+ Referrals             │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
+ Keys and tokens       │                                                                                                                                                                             ░█
+ API                   │  1–50 of 60 ‹ ›                                                                                                                                                              █
+ Notifications      26 │                                                                                                                                                                              █
+ Account               │                                                                                                                                                                              ▀
+                       │  Questions
+ + Rent servers        │  ▸ What does a new computer come with?
+ Guide                 │  ▸ What are realms and projects?
+ Support             2 │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+hub.example.test       │  ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

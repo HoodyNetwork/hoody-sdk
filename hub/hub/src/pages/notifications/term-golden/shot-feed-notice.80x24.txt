@@ -1,13 +1,14 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications
- Messages about your account: computers, rentals, sign-in and keys.
+ ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Inbox 11   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ‹ Notifications  Esc
  Computer failed  ✗ Error
- Computers Nov 11, 2026, 8:46 AM Read
+ Computers 14 minutes ago Read
 
  ember on fra-7 entered FAILED state (host reported error). Try restarting it
  from Computers in the Hub.
 
+  Open Computers
 
 
 
@@ -19,6 +20,5 @@
 
 
 
- ──────────────────────────────────────────────────────────────────────────────
-                                                                Open Computers
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

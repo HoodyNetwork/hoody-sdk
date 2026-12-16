@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { snapshot, subscribe } from '@core/shell';
 
+/** Reads the account id currently displayed, if known. */
 export function shownUid(): string | null {
   try {
     const id = snapshot().identity;
@@ -13,6 +14,7 @@ export function shownUid(): string | null {
   }
 }
 
+/** Follows changes to the account displayed by the shell. */
 export function useShownUid(): string | null {
   return useSyncExternalStore(subscribe, shownUid, shownUid);
 }

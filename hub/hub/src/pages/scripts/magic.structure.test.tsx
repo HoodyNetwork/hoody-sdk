@@ -110,12 +110,14 @@ describe('Magic comments: rows', () => {
     }
     const access = await group(S['magic.cat.auth']!);
     const key = within(access).getByText(S['magic.f.token']!).closest('[data-sg-row]')!;
-    const make = within(access).getByRole('button', { name: S['key.replace'] });
-    expect(make.closest('[data-sg-action]')?.parentElement).toBe(key);
-    expect(within(access).getByRole('button', { name: S['magic.secretRemove'] }).closest('[data-sg-action]')?.parentElement).toBe(key);
+    const menu = within(access).getByRole('button', { name: S['magic.secretMenu']!.replace('{{name}}', S['magic.f.token']!) });
+    expect(menu.closest('[data-sg-action]')?.parentElement).toBe(key);
     // Where the key stands is the row's value, in the same cell every other row keeps its control in.
     expect(within(key as HTMLElement).getByText(S['magic.secretSet']!).closest('[data-sg-row] > *')).toBe(key.children[1]);
-    expect(make.closest('[data-sg-row] > *')).toBe(key.children[2]);
+    expect(menu.closest('[data-sg-row] > *')).toBe(key.children[2]);
+    await userEvent.click(menu);
+    expect(await screen.findByRole('menuitem', { name: S['key.replace'] })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: S['magic.secretRemove'] })).toBeTruthy();
   }, 40000);
 
   it('a time limit shows its unit as an example', async () => {
@@ -131,7 +133,7 @@ describe('Magic comments: rows', () => {
     const pre = within(g).getByRole('switch', { name: S['magic.f.websocket-pre'] }) as HTMLInputElement;
     expect(pre.checked).toBe(true);
     await userEvent.click(pre);
-    expect(screen.getByRole('button', { name: S['magic.review'] }).hasAttribute('disabled') || screen.getByRole('button', { name: S['magic.review'] }).getAttribute('aria-disabled') === 'true').toBe(false);
+    expect(screen.getByRole('button', { name: S['magic.saveAct'] }).hasAttribute('disabled') || screen.getByRole('button', { name: S['magic.saveAct'] }).getAttribute('aria-disabled') === 'true').toBe(false);
   }, 40000);
 });
 

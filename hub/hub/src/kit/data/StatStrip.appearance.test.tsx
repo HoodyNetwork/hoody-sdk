@@ -27,9 +27,10 @@ describe('StatStrip appearance="balance"', () => {
   it('the amount is ink, wraps rather than clip, and the pip is the accent with its light-theme edge', () => {
     expect(block('.balance .ssNumber')).toMatch(/color:\s*var\(--hx-ink\)/);
     expect(block('.balance .ssNumber,\n.quietLedger .ssNumber')).toMatch(/overflow-wrap:\s*anywhere/);
-    const pip = block('.balance .ssLabel::before');
+    const pip = block('.balancePip');
+    expect(pip).toContain('margin-inline-end: var(--gap-dot)');
     expect(pip).toMatch(/background:\s*var\(--hx-acc\)/);
-    expect(pip).toMatch(/box-shadow:\s*0 0 0 var\(--bw\) var\(--hx-ticket-pip-edge\)/);
+    expect(pip).toMatch(/border:\s*var\(--bw\) solid var\(--hx-ticket-pip-edge\)/);
     expect(pip).toMatch(/inline-size:\s*var\(--ticket-pip\)/);
   });
 });

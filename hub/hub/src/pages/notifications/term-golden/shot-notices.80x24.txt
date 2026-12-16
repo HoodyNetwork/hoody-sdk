@@ -6,19 +6,19 @@
  ───────────━━━━━━━━━──────────────────────────────────────────────────────────
  ── Notices from Hoody ───────────────────────────────────────────────────────█
  / Search               Filters ▾      40 notices  [↻ Refresh]  View options ▾█
-   Notice                                            Server    Status         █
- ▌ Outgoing spam reported from your server           n12       ! Open        ██
-   Port scanning reported from your server           fra-7     ! Open        ██
-   Copyright complaint about content on your server  ash-3     ✓ Resolved    ██
-   Phishing page reported on your server             n12       ! Open        ██
-   Outgoing spam reported from your server           fra-7     ! Open        ██
-   Port scanning reported from your server           ash-3     ✓ Resolved    ██
-   Copyright complaint about content on your server  n12       ! Open        ██
-   Phishing page reported on your server             Unknown   ! Open        █
-   Outgoing spam reported from your server           ash-3     ! Open        █
-   Port scanning reported from your server           n12       ! Open        █
-   Copyright complaint about content on your server  fra-7     ✓ Resolved    █
-   Phishing page reported on your server             ash-3     ! Open        █
-   Outgoing spam reported from your server           n12       ! Open        █
-   Port scanning reported from your server           fra-7     ! Open        █
+   Notice                                         Server    Status            █
+ ▌•Outgoing spam reported from your server        n12       ! Open           ██
+  •Port scanning reported from your server        fra-7     ! Open           ██
+   Copyright complaint about content on your se…  ash-3     · Resolved       ██
+  •Phishing page reported on your server          n12       ! Open           ██
+  •Outgoing spam reported from your server        fra-7     ! Open           ██
+   Port scanning reported from your server        ash-3     · Resolved       ██
+  •Copyright complaint about content on your se…  n12       ! Open           ██
+  •Phishing page reported on your server          Unknown   ! Open           █
+  •Outgoing spam reported from your server        ash-3     ! Open           █
+  •Port scanning reported from your server        n12       ! Open           █
+   Copyright complaint about content on your se…  fra-7     · Resolved       █
+  •Phishing page reported on your server          ash-3     ! Open           █
+  •Outgoing spam reported from your server        n12       ! Open           █
+  •Port scanning reported from your server        fra-7     ! Open           █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

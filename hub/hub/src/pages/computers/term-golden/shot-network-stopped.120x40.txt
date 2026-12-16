@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
-                       │  SG n12 · Home base · █  Personal
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
- Scripts               │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Logs                  │  Internet access      Allowed                    Firewall             4 of 500 █░░░░░░░░░    █
- Tunnels               │                                                                                              █
- Notes                 │  Traffic leaves from  Not read while cedar is stopped                                        █
- AI                    │                                                                                              █
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
+ Programs              │  │ Traffic leaves from Not read while cedar is stopped                                      │█
+ Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Notes                 │  Whether cedar can open new connections to the internet.                                     █
+ AI                    │      ✓ Allowed cedar can open connections to the internet.                                   █
  VMs                   │                                                                                              █
-                       │  ── Internet access ⓘ ─────────────────────────────────────────────  Block internet access  ─█
-Account                │  Whether cedar can open new connections to the internet.                                     █
- Plans & Billing       │  ✓ Allowed cedar can open connections to the internet.                                       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  ── Where your traffic comes out ───── [Exit addresses in the docs] [VPN inside a computer] ─█
- Notifications      26 │  Sites see the exit, not you. A change applies to everyone who uses                          █
- Account               │  cedar's proxy.                                                                              █
-                       │   Your app  →  cedar's proxy: stopped  →  Exit                         The internet          █
- + Rent servers        │                                           ?                            websites and services █
- Guide                 │  i Start cedar to use its proxy and see where requests leave from.                           █
- Support               │                                                                                              █
-                       │
-                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
-                       │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-                       │      Action          Traffic                      From or to      Note
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────────────────────────────   ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │  cedar's proxy.                                                                              █
+                       │                                            Exit                       The internet           █
+                       │    Your app  →  cedar's proxy: stopped  →  Can't tell                 websites and services  █
+Account                │  Start cedar to use its proxy and see where requests leave from.                             █
+ Plans & Billing       │  Exit addresses in the docs  VPN inside a computer                                           ▀
+ Referrals             │
+ Keys and tokens       │
+ API                   │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Notifications      26 │  Anything not blocked is allowed. A block always wins over an allow,
+ Account               │  whatever the order.
                        │  ▾ Inbound · 3
-                       │       Block          TCP port 3306                198.51.100.0/24 Old office         [Edit] ⋯
-                       │       Refuse   Off   UDP ports 27015-27030        anywhere        No game server     [Edit] ⋯
-                       │       Allow          TCP ports 80, 443            anywhere        Web                [Edit] ⋯
+ + Rent servers        │       ×  Block TCP port 3306                                                         [Edit] ⋯
+ Guide                 │          198.51.100.0/24 · Old office
+ Support             2 │
+                       │       ×  Refuse ● Off UDP ports 27015-27030                                          [Edit] ⋯
+hub.example.test       │          anywhere · No game server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -60,7 +60,9 @@ export interface LoadTourProps {
   /** The folded question block: one label, Edit, and either one row per answered question (`rows`: its short name and
    *  what was answered; `quiet` draws a skip muted) or, without rows, one line (`value`). Shown in place of `ask`. */
   answers?: { label: string; value: string; rows?: readonly { label: string; value: string; quiet?: boolean }[]; edit?: ReactNode };
+  /** Accessible name for starting playback. */
   playLabel: string;
+  /** Accessible name for pausing playback. */
   pauseLabel: string;
   /** A choice beside the wait, right under the hero line (a phone shows it before the card): a short title, one line and
    *  its one button (the page's accent). The page passes it only while the choice applies. */
@@ -171,6 +173,7 @@ export interface LoadScreenProps {
   waiting?: boolean;
   /** The tour variant: see LoadTourProps. `items`, `next`, `nextTitle` and `nextPending` are not used with it. */
   tour?: LoadTourProps;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -199,6 +202,7 @@ function useStill(): boolean {
   return useSyncExternalStore(subscribeStill, motionOff, notStill);
 }
 
+/** Show setup progress while the Hub starts. */
 export function LoadScreen(props: LoadScreenProps) {
   const still = useStill();
   return props.tour ? <TourScreen {...props} tour={props.tour} still={still} /> : <ClassicScreen {...props} still={still} />;

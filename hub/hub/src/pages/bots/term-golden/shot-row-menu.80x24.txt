@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                        [Use with your agent]   + New Bot
- Every Bot on your running computers, and the page of each one.
- Bots              Working now    ! Need you    In chat apps
- 23                1              2             3
- on 2 computers    Show           Show          Show
- / Search               Filter┌─────────────────────────────────────────────┐▾█
-   C Chief                    │▌ ›  Open                                    │██
-     Asked you something: answ│     Settings                                │██
-      · Runs the team day: tri│     Copy address                            │░█
-      · atlas · Acme client · │     Open computer                           │░█
-     Telegram Slack Discord  P│     Logs                                    │░█
+ Answer requests, follow tasks and choose who can reach your Bots.
+ Bots              ! Need you    Working now    In chat apps
+ 23                2             1              3
+ on 2 computers    Show          Show           Show
+ / Search               Filters ▾         23 Bots  [↻ Refresh]  View options ▾█
+   C Chief                    ┌─────────────────────────────────────────────┐██
+     Waiting for an answer or │▌ ›  Open                                    │██
+      · Runs the team day: tri│     Settings                                │░█
+      · atlas · Acme client · │     Copy address                            │░█
+     Telegram Slack Discord   │     Open computer                           │░█
+      Public link             │     Logs                                    │░█
    L Ledger                   │  ■  Stop reply                              │░█
-     Stopped at its limit unti│─────────────────────────────────────────────│░█
-      · Keeps the monthly numb│     Delete this Bot…                        │░█
-     Only here in the Hub     └─────────────────────────────────────────────┘░▀
+     Reached its limit. Write │─────────────────────────────────────────────│░█
+      · cinder · Personal · Mo│     Delete this Bot…                        │░▀
+     Hub only                 └─────────────────────────────────────────────┘░
  ▌ S Support                                             ● Working          ⋯░
-     … Working on it now                                                     ░
+     … Working on a reply                                                    ░
       · Answers questions about the shop and drafts replies                  ░
       · atlas · Acme client · Model Hoody Free                               ░
      Discord                                                                 ░
  1–20 of 23 ‹ ›
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

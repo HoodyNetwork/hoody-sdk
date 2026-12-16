@@ -51,6 +51,7 @@ export interface StopRun {
 const IDLE: StopView = { phase: 'idle', pages: 0, items: [], counts: { stopped: 0, alreadyDone: 0, failed: 0 }, started: [], behind: [], notCovered: [], complete: false, canContinue: false, again: false, nothingNew: false, error: null };
 const key = (r: agent.StopRef) => `${r.kind}\u0000${r.id}`;
 
+/** Coordinate stopping a run and observing the outcome. */
 export function createStopRun(deps: { api: agent.StopApi; realm?: string }): StopRun {
   const subs = new Set<() => void>();
   let v: StopView = IDLE, gen = 0, out = false;

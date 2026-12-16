@@ -46,8 +46,15 @@ export function routeHref(route: HubRoute): string {
   return route.path + (route.search && Object.keys(route.search).length ? '?' + new URLSearchParams(route.search).toString() : '');
 }
 
-/** The pages a mount serves when its host names none. */
-function servedPages(): readonly PageManifest[] {
+/** The pages a person's mount serves when its host names none: the released ones, as the web serves them without
+ *  ?preview=1. A page with status 'hidden' or 'preview' is never in the sidebar, the palette or Jump to of a live or
+ *  demo mount. */
+export function servedPages(): readonly PageManifest[] {
+  return visiblePages(discoverPages().pages, { preview: false, only: '', fixtures: false });
+}
+
+/** Every page, any status: development and fixture mounts only (the fixture entry; frames, dev runs, termshots). */
+export function everyPage(): readonly PageManifest[] {
   return visiblePages(discoverPages().pages, { preview: true, only: '*', fixtures: false });
 }
 

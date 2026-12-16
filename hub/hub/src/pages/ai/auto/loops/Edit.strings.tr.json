@@ -1,4 +1,6 @@
 {
+  "f.limits": "Durma koşulları",
+  "f.schedule": "Zamanlama",
   "a.pause": "Duraklat",
   "a.resume": "Sürdür",
   "a.runNow": "Şimdi çalıştır",

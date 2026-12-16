@@ -16,9 +16,12 @@ export function WithdrawInfo({ t, isOpen, onOpenChange }: { t: T; isOpen: boolea
       onOpenChange={onOpenChange}
       title={t('withdraw.title')}
       overlayId="referrals-withdraw"
+      centered
+      size="sm"
       body={body}
       faq={{ item: pageFaq(t).byId.withdraw, label: t('withdraw.more') }}
       primaryLabel={t('withdraw.close')}
+      primaryVariant="secondary"
       onPrimary={() => onOpenChange(false)}
       primaryChip={false}
       hideCancel

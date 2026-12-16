@@ -4,7 +4,7 @@
 // (admin.ts). What is said is only what the agent answered: a 200 to a tidy-up is "queued", never "finished"; a lost answer
 // is "may have gone through" with Check again (reads only) and Stop waiting, never a resend.
 import {
-  ActionMenu, Button, ConfirmEffect, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
+  ActionMenu, Button, ConfirmEffect, IconButton, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Admin as AdminState, type AdminChange, useConsolidation } from './admin';
@@ -127,7 +127,7 @@ export function AdminBar({ admin, computer, realm, row, ready }: AdminBarProps) 
             label={t('manage')}
             items={items}
             placement="bottom start"
-            trigger={<Button size="sm" iconEnd="chevron-down" busy={flush.busy}>{t('manage')}</Button>}
+            trigger={<IconButton icon="dots" variant="ghost" size="sm" label={t('manage')} isDisabled={flush.busy} />}
           />
           <TidyStatus c={consolidation.data ?? null} project={project} name={name} t={t} onRefresh={() => void consolidation.refetch()} />
         </div>

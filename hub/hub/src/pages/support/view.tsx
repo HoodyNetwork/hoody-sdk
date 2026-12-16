@@ -7,15 +7,21 @@ import {
   Band,
   Button,
   DataTable,
-  ErrorState,
+  DetailPage,
   FirstUseState,
   ListDetailPage,
+  MarkCell,
   NoAccessState,
-  Stack,
+  Row,
+  RowNote,
+  SegmentedControl,
   TextButton,
   createColumnHelper,
   followPageLink,
   formatRelative,
+  lazyPanel,
+  When,
+  useContainerNarrow,
   useDataView,
   useDrawerParam,
   useGo,
@@ -24,17 +30,20 @@ import {
   useStrings,
   type ViewFilter,
 } from '@kit';
+import { hostEnv } from '@core';
 import { useEffect, useMemo, useState } from 'react';
 import { useUnreadCount } from './count';
 import { pageFaq } from './faq';
 import { useTickets } from './data';
-import { noAccessOf, type Ticket, type TicketStatus } from './logic';
-import { NewTicket } from './parts/NewTicket';
+import { noAccessOf, statusWord, type Ticket, type TicketStatus } from './logic';
 import { SignOutAction } from './parts/SignOut';
-import s from './parts/parts.module.css';
-import { CategoryWord, TicketStatus as StatusOf } from './parts/Status';
+import { CategoryMark } from './parts/CategoryMark';
+import { CategoryWord, TicketStatus as StatusOf, TicketUnread } from './parts/Status';
 import { Thread } from './parts/Thread';
 import strings from './strings.en.json';
+
+// The New ticket drawer (mounted only while open) arrives the first time it opens; held sends live in storage, not in it.
+const NewTicket = lazyPanel(() => import('./parts/NewTicket'), 'NewTicket');
 
 type Filter = 'all' | TicketStatus;
 const FILTERS: readonly Filter[] = ['all', 'waiting_user', 'open', 'closed'];
@@ -44,10 +53,14 @@ const col = createColumnHelper<Ticket>();
 export default function SupportPage() {
   const t = useStrings(strings);
   const [raw, setRaw] = useSearchParam('status');
+  const [selectedId] = useSearchParam('sel');
   const filter: Filter = FILTERS.includes(raw as Filter) ? (raw as Filter) : 'all';
   const status = filter === 'all' ? null : filter;
   const list = useTickets(status);
   const unread = useUnreadCount();
+  const [table, setTable] = useState(false);
+  const narrow = useContainerNarrow(720);
+  const web = hostEnv().browserPage === true;
   const [newOpen, openNew, closeNew] = useDrawerParam('new');
   const [followUp, setFollowUp] = useState<Ticket | undefined>(undefined);
   // A created ticket to open once the drawer has closed: the close may step back in history, which lands later, so
@@ -75,7 +88,12 @@ export default function SupportPage() {
     }
   }, [refused, restartedFor, filter, restart]);
 
-  const unreadDot = useMemo(() => <span className={s.unreadDot} role="img" aria-label={t('unread')} />, [t]);
+  const asList = web && !table;
+  const split = web && selectedId !== undefined;
+  const statusLabels = useMemo(
+    () => [t('status.waitingYou'), t('status.waitingSupport'), t('status.closed'), t('status.closedForGood')],
+    [t],
+  );
   const columns = useMemo(
     () => [
       col.display({
@@ -83,31 +101,48 @@ export default function SupportPage() {
         header: t('col.subject'),
         enableSorting: false,
         meta: { list: 'lead', table: false },
-        cell: (c) => (c.row.original.unread ? unreadDot : null),
+        cell: (c) => <CategoryMark category={c.row.original.category} unread={c.row.original.unread ? <TicketUnread unread /> : undefined} />,
       }),
       col.accessor('subject', {
         header: t('col.subject'),
-        meta: { pinned: true },
-        // The dot's slot is drawn on every row (empty on a read one, as wide as the dot), so every subject starts in
-        // one column; the list presentation hides the slot (its lead column draws the dot).
+        meta: { pinned: true, list: 'primary', listWraps: true },
+        // In table presentation the unread mark keeps one start gutter across rows; list rows carry it on CategoryMark.
         cell: (c) => (
-          <span className={c.row.original.unread ? `${s.subject} ${s.unread}` : s.subject}>
-            <span data-lead-dup="" className={c.row.original.unread ? undefined : s.dotSlot}>
-              {c.row.original.unread ? unreadDot : null}
-            </span>
+          <MarkCell
+            mark={asList ? undefined : <TicketUnread unread={c.row.original.unread} />}
+            gutter={!asList}
+            weight={c.row.original.unread ? 'strong' : c.row.original.status === 'closed' ? 'quiet' : undefined}
+          >
             {c.getValue()}
-          </span>
+          </MarkCell>
         ),
       }),
       col.accessor('category', {
         header: t('col.category'),
-        meta: { width: '140px', priority: 3 },
+        meta: { width: '140px', priority: 3, list: 'meta' },
         cell: (c) => <CategoryWord category={c.getValue()} />,
       }),
-      col.accessor('status', { header: t('col.status'), meta: { width: '180px', priority: 1 }, cell: (c) => <StatusOf ticket={c.row.original} /> }),
-      col.accessor('lastMessageAt', { header: t('col.last'), meta: { width: '140px', priority: 2 }, cell: (c) => formatRelative(c.getValue()) }),
+      col.accessor('lastMessageAt', { header: t('col.last'), meta: { width: '140px', align: 'end', priority: 2, list: 'meta' }, cell: (c) => <When at={c.getValue()} text={formatRelative(c.getValue())} /> }),
+      // In the narrow split pane, move status into the meta line so subjects keep the full row width; in the full-width
+      // list, keep an end-aligned status column with reserved label width so all rows line up cleanly.
+      col.accessor('status', {
+        header: t('col.status'),
+        meta: { width: '200px', priority: 1, list: split ? 'meta' : 'status' },
+        cell: (c) => <StatusOf ticket={c.row.original} {...(!split && asList ? { columnLabels: statusLabels } : {})} />,
+      }),
+      ...(!split
+        ? [
+            col.display({
+              id: 'next',
+              header: t('col.status'),
+              enableSorting: false,
+              meta: { table: false, list: 'meta', listWraps: true },
+              cell: (c) => <RowNote>{t(`next.${statusWord(c.row.original)}`)}</RowNote>,
+            }),
+          ]
+        : []),
     ],
-    [t, unreadDot],
+    [t, asList, split, statusLabels],
   );
 
   // The status filter is the table's own segmented filter (it folds into Filters when the list pane is narrow, as on
@@ -127,7 +162,11 @@ export default function SupportPage() {
     ],
     [t, filter],
   );
+  // A full list shares the page scroll with Questions. Cursor lists keep their own Load more action.
+  const preview = web && !selectedId && !list.paged && !list.nextCursor;
   const view = useDataView<Ticket>({
+    pageSize: preview ? 6 : undefined,
+    more: preview,
     rows: list.rows,
     columns,
     getRowId: (r) => r.id,
@@ -136,6 +175,10 @@ export default function SupportPage() {
     isLoading: list.isPending,
     error: list.error,
   });
+
+  // The list toolbar folds all its filters. Keep the status choices one press away
+  // when there is room, using the very same filter and cursor reset as the tray.
+  const statusChip = web && !narrow && !view.activeId ? view.chips.find((chip) => chip.id === 'status') : undefined;
 
   useEffect(() => {
     if (openAfterClose === null || newOpen !== undefined) return;
@@ -154,17 +197,32 @@ export default function SupportPage() {
     openNew('1');
   };
 
-  // A session that cannot use Support says why and offers the way out: Sign out, to sign in with your own account.
-  if (!list.account) return <NoAccessState body={t('access.signIn')} action={<SignOutAction />} />;
+  // A session that cannot use Support keeps the page header and explains why with a way out.
+  const noAccessHeader = { title: t('title'), subtitle: t('subtitle') };
+  if (!list.account) {
+    return (
+      <DetailPage header={noAccessHeader}>
+        <NoAccessState body={t('access.signIn')} action={<SignOutAction />} />
+      </DetailPage>
+    );
+  }
   const err = list.error as { code?: string | null; status?: number | null } | null;
   const no = err ? noAccessOf(err.code, err.status) : null;
-  if (no) return <NoAccessState body={t(`access.${no}`)} action={<SignOutAction />} />;
+  if (no) {
+    return (
+      <DetailPage header={noAccessHeader}>
+        <NoAccessState body={t(`access.${no}`)} action={<SignOutAction />} />
+      </DetailPage>
+    );
+  }
 
   const isEmpty = filter === 'all' && list.rows?.length === 0 && !list.nextCursor;
+  const badgeUnchecked = unread === null && Boolean(list.rows);
   return (
     <>
       <ListDetailPage
         mode="fill"
+        emptyAsFrame
         storageKey="support"
         faq={{ items: pageFaq(t).items }}
         header={{
@@ -174,11 +232,9 @@ export default function SupportPage() {
           // An open ticket's reply box owns the one filled button (Send); New ticket stays, quiet.
           primaryQuiet: view.activeId !== undefined,
         }}
-        toolbar={
-          // The list's own notes are its notices, above it (not loose lines over both panes).
-          // A ticket left out is a warning with its count and a way to read the list again.
-          list.dropped > 0 || (unread === null && list.rows) ? (
-            <Stack gap={2}>
+        banner={
+          list.dropped > 0 || badgeUnchecked || list.partial ? (
+            <>
               {list.dropped > 0 && (
                 <Band
                   tone="warn"
@@ -192,19 +248,47 @@ export default function SupportPage() {
                   {t('list.dropped', { count: list.dropped })}
                 </Band>
               )}
-              {unread === null && list.rows && <Band tone="neutral">{t('list.badgePartial')}</Band>}
-            </Stack>
+              {list.partial ? (
+                <Band
+                  tone="warn"
+                  error={list.partialError}
+                  actions={
+                    <Button size="sm" onPress={list.retryPartial}>
+                      {t('action.retry')}
+                    </Button>
+                  }
+                >
+                  {badgeUnchecked ? t('list.partialBoth') : t('list.partial')}
+                </Band>
+              ) : badgeUnchecked ? (
+                <Band tone="neutral" /* noDetails: the unread-count check failed in the background; no rejection object is kept and the list itself stays usable */>
+                  {t('list.badgePartial')}
+                </Band>
+              ) : null}
+            </>
           ) : undefined
         }
-        banner={list.partial ? <ErrorState size="compact" title={t('list.partial')} error={list.partialError} onRetry={list.retryPartial} /> : undefined}
         list={
-          <div className={s.listWrap}>
+          <>
             <DataTable
               label={t('title')}
               columns={columns}
-              view={view}
+              presentation={asList ? 'list' : 'auto'}
+              fill={!web || Boolean(selectedId)}
+              toolbarActions={web && !narrow && !view.activeId ? [{ id: 'table', label: t('list.table'), selected: table, onSelectedChange: setTable }] : undefined}
+              rowMark={(r) => (r.status === 'waiting_user' ? 'acc' : false)}
+              view={statusChip ? { ...view, chips: view.chips.filter((chip) => chip !== statusChip) } : view}
+              toolbarEnd={statusChip ? (
+                <SegmentedControl
+                  label={statusChip.label}
+                  variant="folder"
+                  value={filter}
+                  onChange={(id) => statusChip.onChange(id)}
+                  items={statusChip.options.map((option) => ({ id: option.value, label: option.label }))}
+                />
+              ) : undefined}
               onRetry={list.refetch}
-              onRefresh={list.refetch}
+              onRefresh={web && list.error && !list.rows?.length ? undefined : list.refetch}
               noMatch={t('noMatch')}
               // With a next cursor the API sends no total: what is loaded, and that more can be loaded (said once). A
               // search counts its matches; the foot says which loaded tickets it searched.
@@ -237,17 +321,17 @@ export default function SupportPage() {
               }
             />
             {/* The count is the toolbar's; the foot says only what a search covers, and holds Load more. */}
-            {list.rows && list.rows.length > 0 && (view.query.q || list.nextCursor) && (
-              <div className={s.listFoot}>
-                <span className={s.note}>{view.query.q ? t('search.note', { count: list.rows.length }) : ''}</span>
-                {list.nextCursor && (
+            {list.rows && list.rows.length > 0 && (Boolean(view.query.q) || Boolean(list.nextCursor)) ? (
+              <Row gap={2} wrap justify="between">
+                <RowNote>{view.query.q ? t('search.note', { count: list.rows.length }) : ''}</RowNote>
+                {list.nextCursor ? (
                   <Button size="sm" onPress={list.loadMore} busy={list.loadingMore}>
                     {t('action.loadMore')}
                   </Button>
-                )}
-              </div>
-            )}
-          </div>
+                ) : null}
+              </Row>
+            ) : null}
+          </>
         }
         detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} covered={newOpen !== undefined} />}
       />

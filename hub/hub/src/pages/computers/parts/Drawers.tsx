@@ -2,15 +2,15 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, Facts, Form, FormFooter, Verdict, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, InlineActions, Select, Row, SettingGroup, SettingRow, Stack, SuggestionActions, TextButton, TextField, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
+import { Band, Button, CodeLine, ComputerMark, ConfirmDialog, Drawer, ErrorState, errorSentence, Facts, Form, FormFooter, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, Stack, SuggestionActions, TextButton, TextField, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn } from '@kit';
 import { useCan, useRealms } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
 import { holdWatch, sameSet, type ShownHold } from './holdWatch';
-import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, sshHost, suggestAliasName, validName } from '../logic';
+import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, copyWait, sshHost, suggestAliasName, validName } from '../logic';
 import { pageFaq } from '../faq';
 import { serverOptions } from '../create-logic';
-import { checkSshKey, keySummary, secretLike } from '../ssh-logic';
+import { SSH_KEY_TEXT_MAX, checkSshKey, keySummary, secretLike } from '../ssh-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
 import { portUrl } from '../urls';
@@ -19,8 +19,10 @@ import { SshKeyHelp } from './SshKeyHelp';
 import { Held } from './Held';
 import { KIT_PORTS } from './Firewall.logic';
 import { aliasSender } from './aliasHold';
-import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from './ProjectPick';
+import { ProjectPick, realmProject, realmRefused } from './ProjectPick';
 import { refusal, useRunner } from './runner';
+import { paidWaitWords } from './create/Summary';
+import { QuietNote } from './TabA';
 import s from './parts.module.css';
 
 interface DrawerProps {
@@ -31,6 +33,7 @@ interface DrawerProps {
 
 const IN_USE = 'SSH_PUBLIC_KEY_IN_USE';
 
+/** Change the SSH public key and explain any conflicts. */
 export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   const t = useStrings(strings);
   const set = useRunner(useSetSshKey(), { lock: 'computer.ssh_key', change: 'sshKey', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), key: null as string | null }) });
@@ -62,6 +65,9 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
 
   async function save(key: string | null) {
     if (!c) return;
+    // What is sent: the checked key, its spaces made plain (a full-width or non-breaking space, a tab, a line
+    // end), shown in the box as sent.
+    let send: string | null = null;
     if (key !== null) {
       const r = checkSshKey(key);
       if (!r.ok) {
@@ -71,9 +77,11 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
         setError(t(`ssh.error.${r.why}`));
         return;
       }
+      send = r.key;
+      setText(r.key);
     }
     setError(undefined);
-    const r = await set.run({ id: c.id, key: key === null ? null : key.trim() });
+    const r = await set.run({ id: c.id, key: send });
     if (r.outcome === 'done') {
       onDone();
       onClose();
@@ -85,12 +93,12 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   const inUse = set.outcome?.kind === 'failed' && set.outcome.code === IN_USE;
 
   return (
-    <Drawer overlayId="computers-ssh" resizeKey="computers-ssh"
+    <Drawer overlayId="computers-ssh" resizeKey="computers-ssh" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('sshd.title', { name: c?.name ?? '' })}
       subtitle={t('sshd.lede')}
-      size="sm" height="fit"
+      size="sm"
       dirty={text.trim() !== '' && !set.held}
       footer={
         <FormFooter
@@ -101,6 +109,7 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
           error={refusal(set.outcome)}
           onCheck={async () => { const ok = await set.check(); onDone(); if (ok) onClose(); }}
           submitLabel={has ? t('sshd.replace') : t('sshd.save')}
+          onDiscard={() => { setText(''); setError(undefined); }}
           onSubmit={() => void save(text)}
           // A held change has its own words in the body (Held), and a send in flight its busy button: neither says
           // "No changes yet." or "Paste a public key.".
@@ -132,6 +141,12 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
           // Locked while a save or a removal runs: a key typed then would be dropped when the drawer closes.
           isDisabled={set.busy}
           onChange={(v) => {
+            // Size first: no key is that long, so none of it is read or kept.
+            if (v.length > SSH_KEY_TEXT_MAX) {
+              setText('');
+              setError(t('ssh.error.notkey'));
+              return;
+            }
             // A private key pasted by mistake is refused at once: it never stays on screen until Save. So is a piece
             // of one with no armour words and, once a private key was refused here, anything that does not start as
             // a public key line.
@@ -152,14 +167,12 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
         />
         <SshKeyHelp {...(c && sshHost(c) ? { host: sshHost(c) } : {})} computer={c?.name} isDisabled={set.busy} onKey={(k) => { setText(k); setError(undefined); return true; }} />
         {has ? (
-          <SettingGroup tone="danger" label={t('sshd.removeLabel')}>
-            <SettingRow
-              label={t('sshd.removeLabel')}
-              help={t('sshd.removeHelp')}
-              tone="danger"
-              actions={<Button size="sm" tone="danger" icon="trash" isDisabled={set.busy} onPress={() => setAsking(true)}>{t('sshd.remove')}</Button>}
-            />
-          </SettingGroup>
+          <Stack gap={1}>
+            <Row>
+              <Button size="sm" variant="ghost" tone="danger" icon="trash" isDisabled={set.busy} onPress={() => setAsking(true)}>{t('sshd.remove')}</Button>
+            </Row>
+            <QuietNote>{t('sshd.removeHelp')}</QuietNote>
+          </Stack>
         ) : null}
       </div>
       )}
@@ -170,6 +183,7 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
         tone="danger"
         title={t('sshd.removeTitle')}
         body={t('sshd.removeBody', { name: c?.name ?? '' })}
+        confirmIcon="trash"
         confirmLabel={t('sshd.removeGo')}
         onConfirm={() => {
           setAsking(false);
@@ -295,7 +309,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
   // A held or settling save withdraws an open Back question: nothing is left to drop.
   useEffect(() => { if (settling) setAskBack(false); }, [settling]);
   return (
-    <Drawer overlayId="computers-realms" resizeKey="computers-realms"
+    <Drawer overlayId="computers-realms" resizeKey="computers-realms" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('realmsd.title', { name: c?.name ?? '' })}
@@ -312,6 +326,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
           error={refusal(set.outcome)}
           onCheck={async () => { await set.check(); onDone(); }}
           submitLabel={t('realmsd.save')}
+          onDiscard={() => { setPicked(before); setPre(null); }}
           onSubmit={() => {
             if (!c || pre === 'reading') return;
             // The set the form was built on (a row without realm_ids has none: never an empty baseline to write over).
@@ -394,6 +409,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
           tone="danger"
           title={t('realmsd.repairTitle')}
           body={t('realmsd.repairBody', { name: c?.name ?? '', realms: (repairing ?? []).map((id) => realms?.find((r) => r.id === id)?.name ?? id).join(', ') })}
+          confirmIcon="realm"
           confirmLabel={t('realmsd.repairGo')}
           onConfirm={() => {
             const sent = repairing;
@@ -406,15 +422,13 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
             });
           }}
         />
-        {picked.length > 0 ? <Notice>{t('realmsd.note')}</Notice> : null}
-        {/* The realm-wide actions under the list: the kit's inline group, so they stay beside each other at every width. */}
-        <InlineActions
-          label={t('realmsd.actions')}
-          actions={[
-            ...(rename ? [{ id: 'rename', label: t('realmsd.rename'), onPress: () => rename() }] : []),
-            ...(newRealm ? [{ id: 'new-realm', label: t('realmsd.newRealm'), onPress: () => go(newRealm.href) }] : []),
-          ]}
-        />
+        {picked.length > 0 ? <QuietNote>{t('realmsd.note')}</QuietNote> : null}
+        {rename || newRealm ? (
+          <Row gap={3} wrap>
+            {rename ? <Button size="sm" variant="ghost" onPress={() => rename()}>{t('realmsd.rename')}</Button> : null}
+            {newRealm ? <Button size="sm" variant="ghost" icon="plus" onPress={() => go(newRealm.href)}>{t('realmsd.newRealm')}</Button> : null}
+          </Row>
+        ) : null}
       </div>
       )}
       {/* Outside the held switch: a Back question is never left mounted only in a form that went away. */}
@@ -424,6 +438,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
         onOpenChange={(o) => { if (!o) setAskBack(false); }}
         title={t('importd.backAsk')}
         body={t('importd.backAskBody', { name: c?.name ?? '' })}
+        confirmIcon="trash"
         confirmLabel={t('importd.backDiscard')}
         cancelLabel={t('importd.backKeep')}
         onConfirm={() => { setAskBack(false); onBack?.(); }}
@@ -447,6 +462,7 @@ export function importableRows(rows: readonly Computer[], here: string): Compute
   });
 }
 
+/** Pick a computer outside the current realm for the realm membership step. */
 export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isOpen: boolean; realms: Realm[] | undefined; /** The computer picked before Back from its realms step. */ initial?: string; onClose: () => void; onPick: (c: Computer) => void }) {
   const t = useStrings(strings);
   const here = useShownRealm();
@@ -473,6 +489,7 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
       title={t('importd.title')}
       subtitle={t('importd.lede')}
       size="sm"
+      reasonIcon={choice ? 'computer' : undefined}
       cancel
       // What Next does, or why it is off: the pick is named beside it.
       {...(choice ? { reason: t('importd.picked', { name: choice.name }) } : canPick ? { reason: t('importd.pickFirst') } : {})}
@@ -483,20 +500,30 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
       }
     >
       <div className={s.stack}>
-        <PickerPanel
-          label={t('importd.pick')}
-          mode="single"
-          items={q.isFetching && !q.isError ? undefined : rows?.map((c) => {
-            const named = (c.realm_ids ?? []).map(nameOf).filter((n): n is string => !!n);
-            return { id: c.id, label: c.name, lead: <ComputerMark color={c.color} />, facts: (c.realm_ids ?? []).length === 0 ? t('importd.inNone') : named.length > 0 ? t('importd.in', { realms: named.join(', ') }) : undefined };
-          })}
-          value={picked}
-          onChange={setPicked}
-          searchLabel={t('importd.search')}
-          emptyText={t('importd.none')}
-          status={q.isError ? { error: q.error, onRetry: () => void q.refetch() } : undefined}
-        />
-        {q.data && !q.isError && !q.data.complete ? <Notice>{t('importd.more')}</Notice> : null}
+        {q.isError && (!rows || rows.length === 0) ? (
+          <ErrorState size="sm" title={t('widget.listUnread')} error={q.error} onRetry={() => void q.refetch()} />
+        ) : (
+          <PickerPanel
+            label={t('importd.pick')}
+            mode="single"
+            items={q.isFetching && !q.isError ? undefined : rows?.map((c) => {
+              const named = (c.realm_ids ?? []).map(nameOf).filter((n): n is string => !!n);
+              return {
+                id: c.id,
+                label: c.name,
+                lead: <ComputerMark color={c.color} />,
+                facts: (c.realm_ids ?? []).length === 0 ? t('importd.inNone') : named.length > 0 ? t('importd.in', { realms: named.join(', ') }) : undefined,
+                figures: [t(`state.${bucket(c.status)}`)],
+              };
+            })}
+            value={picked}
+            onChange={setPicked}
+            searchLabel={t('importd.search')}
+            emptyText={t('importd.none')}
+            status={q.isError ? { error: q.error, onRetry: () => void q.refetch() } : undefined}
+          />
+        )}
+        {q.data && !q.isError && !q.data.complete ? <QuietNote>{t('importd.more')}</QuietNote> : null}
       </div>
     </Drawer>
   );
@@ -545,6 +572,12 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const [server, setServer] = useState('');
   // Only the computer's own server: a copy stays on its machine (logic.ts copyRoom).
   const room = useMemo(() => (c ? copyRoom(o.servers, c) : []), [o.servers, c]);
+  // Under the Server field: while the servers are still being read (the drawer reads them again as it opens), that they
+  // are, never "no room" (nothing is known yet); then the one server a copy goes on, or that it has no room.
+  // A paid server that takes no computer now (a payment due, on hold, being set up or changed) says that, in the words
+  // Get a computer uses: it is not out of room.
+  const wait = c ? copyWait(o.servers, c) : null;
+  const serverNote = o.servers === undefined ? t('state.loading') : room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : wait ? paidWaitWords(t, wait) : t('copyd.noServer', { name: c?.name ?? '' });
   // The rows read as in Get a computer (flag, name, place, room): the same helper draws both lists.
   const serverRows = useMemo(() => serverOptions(room, { t: t as unknown as (k: string, v?: Record<string, string | number>) => string, computers: undefined, inRealm: shownRealm !== 'all', market: false }), [room, t, shownRealm]);
   useEffect(() => {
@@ -591,6 +624,9 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       }
     });
   };
+  const copyErr = refusal(copy.outcome);
+  const copyInfo = useErrorInfo(copyErr);
+  const copyFailedDetail = inRealm && copyErr ? [copyInfo ? errorSentence(copyInfo) : null, t('copyd.realmRefused')].filter(Boolean).join(' ') : undefined;
   const footer = (
     <FormFooter
       // Get a computer's Cancel closes it; Copy's own drawer keeps the kit's Cancel. Spread first, so error= stays last word.
@@ -599,7 +635,8 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       submitDisabled={c === null || copy.held !== null || projectState !== 'ok'}
       busy={copy.busy}
       outcome={copy.held ? undefined : copy.outcome}
-      error={refusal(copy.outcome)}
+      error={copyErr}
+      failedDetail={copyFailedDetail}
       onCheck={async () => { const ok = await copy.check(); o.onDone(); if (ok) o.onClose(); }}
       submitLabel={t('copyd.go')}
       onSubmit={submit}
@@ -617,10 +654,8 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const body = c ? (
     <Form busy={copy.busy} onSubmit={submit}>
       <TextField label={t('field.name')} value={name} onChange={setName} description={t('field.nameRule')} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />
-      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : t('copyd.noServer', { name: c?.name ?? '' })} />
+      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={serverNote} />
       <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
-      {inRealm ? <RealmRefusedNote text={t('copyd.realmRefused')} /> : null}
-      <Notice>{t('copyd.note')}</Notice>
     </Form>
   ) : null;
   // The same fields as rows of a SettingGroup (Get a computer draws its copy mode with them; Copy's own drawer keeps
@@ -633,10 +668,10 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       <SettingRow label={t('field.name')} help={t('field.nameRule')}>
         {(ids) => <TextField aria-label={t('field.name')} aria-describedby={ids.helpId} value={name} onChange={setName} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />}
       </SettingRow>
-      <SettingRow label={t('field.server')}>
-        <Select aria-label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : t('copyd.noServer', { name: c?.name ?? '' })} />
+      <SettingRow label={t('field.server')} help={t('create.serverHelp')}>
+        <Select aria-label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={serverNote} />
       </SettingRow>
-      <SettingRow label={t('field.project')} align="start">
+      <SettingRow label={t('field.project')} help={t('create.projectHelp')} align="start">
         <Stack gap={2}>
           {projectState === 'ok' && c ? (
             <>
@@ -651,7 +686,6 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
             // A pick owed, no project, a list unread or loading: ProjectPick's own states and words.
             <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
           ) : null}
-          {inRealm ? <RealmRefusedNote text={t('copyd.realmRefused')} /> : null}
         </Stack>
       </SettingRow>
     </>
@@ -662,6 +696,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       onOpenChange={(open) => !open && setNewAsk(false)}
       title={t('create.newProjectAskTitle')}
       body={o.newProjectAskBody ?? t('copyd.newProjectAskBody', { name: c?.name ?? '' })}
+      confirmIcon="arrow-left"
       confirmLabel={t('create.newProjectAskGo')}
       onConfirm={() => {
         setNewAsk(false);
@@ -669,9 +704,10 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       }}
     />
   );
-  return { held, body, rows, submit, server, project: dest, footer, dialogs, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
+  return { held, body, rows, submit, name, server, project: dest, footer, dialogs, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
 }
 
+/** Configure a copy and verify that its project is available. */
 export function CopyDrawer({ c, projects, projectsError, projectsBusy, onProjectsRetry, servers, onClose, onDone, onNewProject }: DrawerProps & { projects: Project[] | undefined; projectsError?: unknown; projectsBusy?: boolean; onProjectsRetry?: () => void; servers: Server[] | undefined; onNewProject?: () => void }) {
   const t = useStrings(strings);
   const form = useCopyForm(c, { projects, projectsError, projectsBusy, onProjectsRetry, servers, onClose, onDone, ...(onNewProject ? { onNewProject } : {}) });
@@ -682,7 +718,7 @@ export function CopyDrawer({ c, projects, projectsError, projectsBusy, onProject
       onOpenChange={(o) => !o && onClose()}
       title={t('copyd.title', { name: c?.name ?? '' })}
       subtitle={t('copyd.lede', { name: c?.name ?? '' })}
-      size="sm" height="fit"
+      size="sm"
       dirty={form.dirty}
       footer={form.footer}
     >
@@ -758,14 +794,14 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
     setName(next);
   }
   return (
-    <Drawer overlayId="computers-alias" resizeKey="computers-alias"
+    <Drawer overlayId="computers-alias" resizeKey="computers-alias" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={ask ? t('alias.make') : t('aliasd.title', { port: preset ?? 0 })}
       /* With no port given, the lede says the port can be any, with nothing running on it yet; the Port field has no help
          line of its own (its rule shows as its error). */
       subtitle={ask ? t('aliasd.ledeAny') : t('aliasd.lede')}
-      size="sm" height="fit"
+      size="sm"
       dirty={typedSomething && !create.held}
       footer={
         <FormFooter
@@ -809,16 +845,22 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
             <SuggestionActions label={t('aliasd.listening')} actions={listening.map((l) => ({ id: `port-${l.port}`, label: String(l.port), literal: true, onPress: () => setTyped(String(l.port)) }))} />
           </>
         ) : null}
-        {/* The port's address today, and the one rule the alias keeps. */}
-        {/* The address in the plate's slot as a code value (masked ids, copies whole), not in the sentence's display type. */}
         {port !== null ? (
-        <Verdict
-          label={t('aliasd.verdict')}
-          next={t('aliasd.reminder')}
-          {...(c && port !== null ? { slot: <CodeLine value={maskUrl(portUrl(c, port).replace(/^https:\/\//, ''))} copy={portUrl(c, port)} copyLabel={t('aliasd.copy')} /> } : {})}
-        >
-          {t('aliasd.current')}
-        </Verdict>
+          <Stack gap={2}>
+            {c ? (
+              <Facts
+                layout="spec"
+                label={t('aliasd.verdict')}
+                items={[
+                  {
+                    label: t('aliasd.verdict'),
+                    value: <CodeLine value={maskUrl(portUrl(c, port).replace(/^https:\/\//, ''))} copy={portUrl(c, port)} copyLabel={t('aliasd.copy')} />,
+                  },
+                ]}
+              />
+            ) : null}
+            <QuietNote>{t('aliasd.current')} {t('aliasd.reminder')}</QuietNote>
+          </Stack>
         ) : null}
         <TextField
           label={t('aliasd.name')}
@@ -838,6 +880,7 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
   );
 }
 
+/** Ask before removing an alias from the computer. */
 export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias: string | null }) {
   const t = useStrings(strings);
   const remove = useRunner(useRemoveAlias(), { lock: 'proxy.alias', change: 'aliasRemove', guess: aliasSender, pick: (i) => i.alias === alias, vars: (i) => ({ id: String(i.computer ?? ''), alias: String(i.alias ?? '') }) });
@@ -857,7 +900,7 @@ export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias
       isOpen={c !== null && alias !== null}
       onOpenChange={(o) => !o && onClose()}
       title={aliasName !== undefined ? t('aliasr.title', { name: aliasName }) : t('alias.remove')}
-      size="sm" height="fit"
+      size="sm"
       footer={
         <FormFooter
           dirty={!remove.held}
@@ -890,7 +933,7 @@ export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias
         />
       ) : (
         // The one warning: what stops, and the DNS record to delete first when a domain points at this alias.
-        <Band tone="warn" /* noDetails: says what removing does; nothing was sent */>
+        <Band tone="danger" /* noDetails: says what removing does; nothing was sent */>
           {t('aliasr.body')} {t('aliasr.cname')}
         </Band>
       )}

@@ -18,9 +18,10 @@
   gap: var(--sp-2);
   min-width: 0;
   padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-0);
   background: var(--hx-raised);
+  box-shadow: var(--sh-surface);
 }
 
 .head {
@@ -33,7 +34,7 @@
 .head > [data-hub-heading] {
   margin: 0;
   color: var(--hx-ink);
-  font: var(--t-body-strong);
+  font: var(--t-group);
   overflow-wrap: anywhere;
 }
 
@@ -48,5 +49,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--gap-actions);
+}
+
+.grid[data-equal] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(4 * var(--sp-10))), 1fr));
+  grid-auto-rows: 1fr;
+}
+
+.grid[data-equal] .actions {
+  margin-block-start: auto;
+  align-items: end;
+}
+
+.grid[data-equal] .body {
+  overflow-wrap: anywhere;
 }

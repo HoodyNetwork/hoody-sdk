@@ -3,21 +3,28 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / deploy                   Computer ▾                     1 note  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ atlas · 1  Open Notes ⇗ · New note
-On atlas ▾             │  ▌   Deploy checklist                       Work                     2 hours ago             ⋯
- Programs              │
- Schedules             │    cedar This computer is stopped. Computers
- Scripts               │
- Logs                  │    dune This computer is starting. Its notes show when it is ready. Computers
- Tunnels               │
-▌Notes                 │    ember This computer needs attention before its notes can be read. Computers
- AI                    │
- VMs                   │    fjord This computer is stopped. Computers
+ Email               3 │  / deploy                   Computer ▾                     1 note  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ atlas · 1  Open Notes ⇗
+ Vault                 │  ▌   D Deploy checklist                     Work                              2 hours ago    ⋯
                        │
-Account                │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+On atlas ▾             │    cedar This computer is stopped. Computers
+ Programs              │
+ Schedules             │    dune This computer is starting. Its notes show when it is ready. Computers
+ Scripts               │
+ Logs                  │    ember This computer needs attention before its notes can be read. Computers
+ Tunnels               │
+▌Notes                 │    fjord This computer is stopped. Computers
+ AI                    │
+ VMs                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │    granite Notes here is too old to list recent notes
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

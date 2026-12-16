@@ -9,6 +9,8 @@
   justify-content: center;
   align-items: flex-start;
   padding: 20vh var(--sp-4) var(--sp-4);
+  inset-block-start: var(--panel-vv-top, 0);
+  block-size: var(--panel-vv-h, 100dvh);
   background: var(--hx-scrim);
 }
 
@@ -26,6 +28,7 @@
   --search-max-w: none;
   --search-grow: 1;
   --surface-inset: var(--pad-surface-lg);
+  --pane-inset: 0px;
   --sg-bw: 0px; /* a SettingGroup in the dialog is bare and inset by it (SettingGroup.tsx) */
   --sg-fill: transparent;
   --sg-pad: 0px;
@@ -84,6 +87,23 @@
   }
 }
 
+/* Only confirmations opt in. Keep the whole footer above the on-screen keyboard. */
+.scrim.centered {
+  align-items: center;
+  padding-block: max(var(--sp-4), env(safe-area-inset-top, 0px)) max(var(--sp-4), env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+}
+
+.centered .modal {
+  max-block-size: 100%;
+}
+
+@media (width >= 600px) {
+  .head .title {
+    font: var(--t-stat);
+  }
+}
+
 .modal[data-entering] {
   animation: popIn var(--dur-enter) var(--ease-out);
 }
@@ -107,6 +127,26 @@
 /* Header: the mark, the title and the close x. It stays put, and it sits above the body that scrolls under it, so the
    x's ring and the hairline are never covered. The hairline is the footer's rule (--pop-sep), drawn only while the body
    is scrolled; the -1 px margin hands its pixel back, so it adds no height. */
+.head,
+.buttons {
+  --group-control-h: var(--ctl-h);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-actions);
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.meta {
+  padding-block-start: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
 .head {
   position: relative;
   z-index: var(--z-raised);
@@ -114,12 +154,16 @@
   flex: none;
   gap: var(--sp-3);
   margin-block-end: calc(var(--bw) * -1);
-  padding: var(--pad-surface-lg) var(--pad-surface-lg) 0;
-  border-block-end: var(--bw) solid transparent;
+  align-items: center;
+  padding: var(--sp-4) var(--pad-surface-lg);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  background: var(--bar-bg);
+  --ring-gap: var(--bar-bg);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
 }
 
 .head[data-scrolled] {
-  border-block-end-color: var(--pop-sep);
+  border-block-end-color: var(--hx-line-strong);
 }
 
 .mark {
@@ -128,7 +172,7 @@
   place-items: center;
   width: var(--ctl-h-sm);
   height: var(--ctl-h-sm);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--hx-danger-t);
   color: var(--hx-danger);
 }
@@ -173,6 +217,7 @@
 /* The one scroll box: the body text, the fields and the outcome. The space above the footer is its end padding, so it
    scrolls with the rows and the last row never runs into the footer. */
 .scroll {
+  scroll-padding-block: var(--sp-4);
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -181,7 +226,7 @@
 }
 
 .body {
-  margin-block-start: var(--sp-2);
+  margin-block-start: var(--sp-4);
   padding-inline: var(--pad-surface-lg);
   color: var(--hx-muted);
   font: var(--t-body);
@@ -201,13 +246,17 @@
   padding-inline-start: calc(var(--pad-surface-lg) + var(--ctl-h-sm) + var(--sp-3));
 }
 
+.extra:has(> [data-panel-sections]:only-child) {
+  padding: 0;
+}
+
 .extra {
-  --form-gap: var(--sp-3); /* read by a FormSection in the column */
+  --form-gap: var(--sp-4); /* read by a FormSection in the column */
 
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--form-gap);
   padding: var(--sp-4) var(--pad-surface-lg) 0;
 }
 
@@ -259,6 +308,7 @@
 
 /* Footer (--savebar-h): Cancel, then the action, at the inline end, under the scroll box. */
 .buttons {
+  flex-wrap: wrap-reverse;
   display: flex;
   flex: none;
   align-items: center;
@@ -270,6 +320,9 @@
   background: var(--bar-bg); /* the footer is a bar, opaque (popsurfaces.test.ts) */
   --ring-gap: var(--bar-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+  border-end-start-radius: var(--r-2);
+  border-end-end-radius: var(--r-2);
+  padding-block: var(--sp-3);
 }
 
 /* More of the body is below the fold: the footer's top line darkens, so a total under the fold reads as there. */
@@ -288,26 +341,103 @@
 .typeField {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 
 .typeLabel {
   color: var(--hx-ink);
-  font: var(--t-small);
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
 }
 
 .typeInput {
-  height: var(--ctl-h);
-  padding: 0 var(--sp-3);
-  border: var(--bw) solid var(--hx-line-strong);
+  min-inline-size: 0;
+  block-size: var(--ctl-h);
+  padding-inline: var(--sp-3);
+  border: var(--bw) solid var(--hx-field-line);
   border-radius: var(--r-1);
-  background: var(--hx-card);
+  background: var(--hx-input-bg);
   color: var(--hx-ink);
   font: var(--t-mono);
 }
 
-:root[data-hx-theme='dark'] .typeInput {
-  background: var(--hx-bg);
+.centered [data-dialog-primary][data-disabled] {
+  --plate: var(--hx-fill);
+  --plate-line: var(--hx-line);
+  color: var(--hx-muted);
+  opacity: 1;
+}
+
+.centered .head {
+  background: var(--hx-raised);
+  --ring-gap: var(--hx-raised);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+  padding-block: var(--sp-5) var(--sp-1);
+}
+
+.centered .head:not([data-scrolled]) {
+  border-block-end-color: transparent;
+}
+
+.centered .body:not(.impact) {
+  margin-block-start: var(--sp-2);
+  color: var(--hx-ink);
+}
+
+.reason {
+  flex: 1 1 10rem;
+  margin-inline-end: auto;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.centered .extra {
+  --form-gap: var(--sp-5);
+  padding-block-start: var(--sp-5);
+}
+
+/* The statement and consequences keep separate descriptions and share the dialog surface. */
+.centered .impact,
+.centered .impact + .extra > .consequences {
+  margin-inline: var(--pad-surface-lg);
+  color: var(--hx-ink);
+}
+
+.centered .impact {
+  margin-block-start: var(--sp-4);
+  font: var(--t-body);
+}
+
+.centered .impact:has(+ .extra > .consequences) {
+  padding-block-end: var(--sp-3);
+}
+
+.centered .impact + .extra:has(> .consequences) {
+  padding-block-start: 0;
+}
+
+.centered .impact + .extra > .consequences {
+  margin-inline: 0;
+  padding-block-start: 0;
+  list-style-position: inside;
+}
+
+.consequences li + li {
+  margin-block-start: var(--sp-2);
+}
+
+.effect {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+
+.effect svg {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: var(--sp-half);
 }
 
 .typeInput::placeholder {
@@ -335,10 +465,10 @@
   /* Labels never shrink, so two buttons that cannot share the row wrap, in reverse: the action (the last) stacks above
      Cancel. Each button still takes the whole row it is on. */
   .buttons {
-    --foot-share: 1; /* footRow: the buttons share the row */
+    --foot-share: 1 1 auto; /* share without clipping a longer action */
 
     flex-wrap: wrap-reverse;
-    padding-block: var(--sp-1);
+    padding-block: var(--sp-3);
   }
 }
 
@@ -363,5 +493,28 @@
   .outcomeSlot:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
+  }
+}
+
+/* A short window or an open keyboard leaves its height to the scroll area. */
+@media (width < 600px), (height < 480px) {
+  .scrim:not(.centered) {
+    align-items: center;
+    padding-block: var(--sp-4);
+  }
+
+  .scrim:not(.centered) .modal {
+    max-block-size: 100%;
+  }
+
+  .reason {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .typeInput {
+    font-size: var(--sp-4);
   }
 }

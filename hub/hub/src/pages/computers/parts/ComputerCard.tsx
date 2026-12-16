@@ -3,17 +3,21 @@
 // frame with a slanted bottom-right corner). Look only: the data, the actions and their labels are the table row's.
 // The kit row around it (DataTable cardRender) keeps focus, keys, selection and the row menu, and hands this card its
 // checkbox and menu cells.
-import { Button, ComputerMark, ReasonButton, CutFrame, formatStorage, Meter, Popover, StatusPill, Tag, TextButton, Tooltip, UpgradeLink, useStrings, type Tone } from '@kit';
+import { Button, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useStrings, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import { links as billingLinks } from '../../billing/links';
-import { allowedOps, allows, bucket, projectName, serverLabel, sizeParts, usageReadings, type Caps } from '../logic';
+import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, sizeParts, upText, usageReadings, type Caps } from '../logic';
 import strings from '../strings.en.json';
-import type { Computer, Project, Realm, Server, Usage } from '../types';
-import { AccessLock, Flag, RealmDot } from './Bits';
+import type { Computer, Program, Project, Realm, Server, Usage } from '../types';
+import { AccessLock, Flag, MoreRealms, RealmDot } from './Bits';
 import type { ComputerAction } from './menu';
 import type { OpState } from './ops';
 import { cardUpgrade } from './upgrade';
+import { DefaultBadge } from './DefaultSwitch';
 import s from './ComputerCard.module.css';
+import { MachineMark } from './MachineMark';
+import { programUrl } from '../urls';
+import { serverNameOf } from './serverShown';
 
 const TAG: Record<string, 'run' | 'fail' | 'info' | 'warn' | 'plain'> = { running: 'run', failed: 'fail', starting: 'info', attention: 'warn' };
 
@@ -23,10 +27,13 @@ export interface ComputerCardProps {
   realms: Realm[] | undefined;
   caps: Caps;
   current: boolean;
+  /** The owner's own live default: the Default badge beside Current. */
+  isDefault?: boolean;
   op: OpState | undefined;
   /** The Show usage switch: undefined while it is off (no usage block then); a computer without a reading shows dashes. */
   usage: Usage | null | undefined;
   showUsage: boolean;
+  programs?: readonly Program[];
   /** The computer's server in the servers list (its near/full upgrade); undefined while unknown, and then none. */
   server?: Server;
   /** The access popover's "View access rules": opens the access drawer; absent when this session may not see the rules. */
@@ -37,17 +44,28 @@ export interface ComputerCardProps {
   menu: ReactNode;
 }
 
-/** A size in GB as the shared formatStorage reads it ("1.5 TB"), split into the tile's number and unit. */
+/** A memory size in GB as the shared formatMemory reads it ("1.5 TB"), split into the tile's number and unit. */
 function storageParts(gb: number | null): { value: string; unit: string } {
   if (gb === null) return { value: '', unit: '' };
-  const text = formatStorage(gb);
+  const text = formatMemory(gb);
   const at = text.lastIndexOf(' ');
   return at < 0 ? { value: text, unit: '' } : { value: text.slice(0, at), unit: text.slice(at + 1) };
 }
 
-/** The card's state tag is the kit StatusPill (a mono caps tag): each card tone is one kit tone. */
+/** Match each computer state to its kit tone. */
 const CARD_TONE: Record<'run' | 'fail' | 'info' | 'warn' | 'plain', Tone> = { run: 'ok', fail: 'danger', info: 'info', warn: 'warn', plain: 'neutral' };
 
+/** Open this computer’s terminal with the same checks as the action menu. */
+export function OpenTerminal({ computer, onAction }: Pick<ComputerCardProps, 'computer' | 'onAction'>) {
+  const t = useStrings(strings);
+  return (
+    <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!programUrl(computer, 'terminal')} disabledReason={t('menu.noTerminal')} onPress={() => onAction(computer, 'openTerminal')}>
+      {t('menu.openTerminal')}
+    </Button>
+  );
+}
+
+/** Show the computer’s identity, resources and actions in the cards view. */
 export function ComputerCard(p: ComputerCardProps) {
   const t = useStrings(strings);
   const c = p.computer;
@@ -69,55 +87,64 @@ export function ComputerCard(p: ComputerCardProps) {
   const ids = c.realm_ids ?? [];
   const realmOf = (id: string) => p.realms?.find((r) => r.id === id);
   const first = ids[0] === undefined ? undefined : realmOf(ids[0]);
-  const where = serverLabel(c);
+  // The server's own name (the card's server, by id), never the name of the machine a paid plan's server runs on.
+  const where = { ...serverLabel(c), name: serverNameOf(c, p.server) };
   const sz = sizeParts(c);
   const ram = storageParts(sz.ramGb);
   // Only near or full, from the card's own CPU and memory bars, on a server that can grow.
   const meters = p.showUsage && p.usage ? usageReadings(p.usage).flatMap((r) => (r.id === 'cpu' || r.id === 'mem' ? [r.v] : [])) : [];
   const up = cardUpgrade(p.server, meters);
+  const sample = p.showUsage && b === 'running' ? p.usage : undefined;
+  const at = sample?.at ? Date.parse(sample.at) : NaN;
+  const uptime = Number.isFinite(at) ? secondsSince(sample?.started, at) : null;
+  const open = p.programs?.filter((r) => !r.system && r.state === 'running').map((r) => r.name) ?? [];
   return (
     <CutFrame as="article" className={s.card} innerClassName={s.inner} data-bad={bad ? '' : undefined} aria-label={c.name}>
         <div className={s.head} data-part="head">
           {p.check}
-          <ComputerMark color={c.color} />
-          <h3 className={s.name} title={c.name}>
-            {c.name}
-          </h3>
+          <MachineMark item={c} large />
+          <div className={s.identity}>
+            <h3 className={s.name} title={c.name}>{c.name}</h3>
+            {proj || p.current || p.isDefault ? (
+              <div className={s.sub}>
+                {proj ? <span>{proj}</span> : null}
+                {p.current ? <Tag tip={t('current.tip')}>{t('current.chip')}</Tag> : null}
+                {p.isDefault ? <DefaultBadge /> : null}
+              </div>
+            ) : null}
+          </div>
           <span className={s.state} data-tone={tag.tone}>
-            <StatusPill tone={CARD_TONE[tag.tone]} dot>
+            <StatusPill tone={CARD_TONE[tag.tone]} dot live={tag.tone === 'run'} wrap>
               {tag.word}
             </StatusPill>
           </span>
         </div>
-        {proj || p.current ? (
-          <div className={s.sub}>
-            {proj ? <span>{proj}</span> : null}
-            {p.current ? <span title={t('current.tip')}>{t('current.chip')}</span> : null}
-          </div>
-        ) : null}
         <div className={s.body}>
-          <div className={s.realms}>
-            {!known ? (
-              <span className={s.none}>{t('card.realmUnknown')}</span>
-            ) : first || ids.length ? (
-              <>
-                <Tag className={s.chip}>
-                  <RealmDot color={first?.color} />
-                  <span title={first?.name ?? t('realm.unnamed')}>{first?.name ?? t('realm.unnamed')}</span>
-                </Tag>
-                {ids.length > 1 ? <CardMoreRealms names={ids.slice(1).map((id) => realmOf(id)?.name ?? t('realm.unnamed'))} all={ids.map((id) => ({ id, realm: realmOf(id) }))} /> : null}
-              </>
-            ) : (
-              <span className={s.none}>{t('realm.none')}</span>
-            )}
-          </div>
-          {where.name ? (
-            <div className={s.where} title={t('card.server', { name: where.name })}>
-              <span className={s.label}>{t('card.location')}</span>
-              <Flag cc={where.cc} />
-              <span>{where.place || where.name}</span>
+          <div className={s.context}>
+            <div className={s.realms}>
+              {!known ? (
+                <span className={s.none}>{t('card.realmUnknown')}</span>
+              ) : first || ids.length ? (
+                <>
+                  <Tag className={s.chip}>
+                    <RealmDot color={first?.color} />
+                    <span title={first?.name ?? t('realm.unnamed')}>{first?.name ?? t('realm.unnamed')}</span>
+                  </Tag>
+                  {ids.length > 1 ? <MoreRealms className={s.more} names={ids.slice(1).map((id) => realmOf(id)?.name ?? t('realm.unnamed'))} all={ids.map((id) => ({ id, realm: realmOf(id) }))} /> : null}
+                </>
+              ) : (
+                <span className={s.none}>{t('realm.none')}</span>
+              )}
             </div>
-          ) : null}
+            {where.name || where.place ? (
+              <div className={s.where} title={where.name ? t('card.server', { name: where.name }) : undefined}>
+                {where.place ? <SrOnly>{t('card.location')}</SrOnly> : null}
+                <Flag cc={where.cc}>
+                  <span>{where.place || where.name}</span>
+                </Flag>
+              </div>
+            ) : null}
+          </div>
           {sz.cores !== null || sz.ramGb !== null ? (
             <div className={s.specs}>
               {sz.cores !== null ? (
@@ -149,12 +176,20 @@ export function ComputerCard(p: ComputerCardProps) {
               ) : null}
             </div>
           ) : null}
+          {open.length ? <Row>{t('card.lastRunning', { programs: new Intl.ListFormat(hubLocale(), { style: 'short' }).format(open.slice(0, 3)) })}</Row> : null}
           {p.showUsage ? (
             <div className={s.usage} data-card-usage="">
+              {sample ? (
+                <Row wrap>
+                  {Number.isFinite(at) ? t('card.sample', { time: formatDateTime(at) }) : null}
+                  {uptime !== null ? <Tag>{t('widget.up', { for: upText(uptime, t) })}</Tag> : null}
+                  {typeof sample.processes === 'number' ? <Tag>{t('card.processes', { count: sample.processes })}</Tag> : null}
+                </Row>
+              ) : null}
               {(p.usage ? usageReadings(p.usage).flatMap((r) => (r.id === 'cpu' || r.id === 'mem' ? [{ ...r, id: r.id }] : [])) : (['cpu', 'mem'] as const).map((id) => ({ id, v: null, text: null }))).map((r) => (
                 <div key={r.id} className={s.bar}>
                   <span>{t(`card.use.${r.id}`)}</span>
-                  {r.v === null || r.text === null ? <span className={s.barEmpty} /> : <Meter className={s.meter} value={r.v} label={t(`usage.${r.id}`, { pct: r.text })} />}
+                  {r.v === null || r.text === null ? <span className={s.barEmpty} /> : <Meter size="fill" className={s.meter} value={r.v} label={t(`usage.${r.id}`, { pct: r.text })} />}
                   <em>{r.text === null ? '—' : t('card.use.pct', { pct: r.text })}</em>
                 </div>
               ))}
@@ -165,8 +200,10 @@ export function ComputerCard(p: ComputerCardProps) {
         <div className={s.foot} data-part="foot">
           <AccessLock computer={c} worded className={s.access} {...(p.onAccess ? { onView: p.onAccess } : {})} />
           <div className={s.acts}>
-            {startOp ? (
-              <Button size="sm" variant="secondary" iconEnd={startOp === 'restart' ? 'reload' : 'play'} className={s.wide} onPress={() => p.onAction(c, startOp)}>
+            {b === 'running' && !held && !c.server_expired ? (
+              <OpenTerminal computer={c} onAction={p.onAction} />
+            ) : startOp ? (
+              <Button size="sm" variant="secondary" icon={startOp === 'restart' ? 'reload' : 'play'} className={s.wide} onPress={() => p.onAction(c, startOp)}>
                 {t(`menu.${startOp}`)}
               </Button>
             ) : bad && !held && c.server_expired !== true && !allows(p.caps, 'restart') ? (
@@ -179,41 +216,5 @@ export function ComputerCard(p: ComputerCardProps) {
           </div>
         </div>
     </CutFrame>
-  );
-}
-
-/** The yellow "+N" after the first realm, as the list's (Bits MoreRealms): the other realms' names in
- *  the kit tooltip on hover or keyboard focus, and a popover named with the same words on a press, which lists every
- *  realm of the computer with its colour. Its accessible name starts with the shown "+N". */
-function CardMoreRealms({ names, all }: { names: readonly string[]; all: readonly { id: string; realm: Realm | undefined }[] }) {
-  const t = useStrings(strings);
-  const vars = { count: names.length, names: names.join(', ') };
-  const words = t('realm.moreTip', vars);
-  return (
-    <Tooltip content={words}>
-      <Popover
-        label={words}
-        placement="bottom start"
-        width="sm"
-        trigger={
-          <TextButton className={s.more} aria-label={t('realm.moreName', vars)}>
-            {t('realm.moreShort', { count: names.length })}
-          </TextButton>
-        }
-      >
-        {/* data-row-actions: the kit row's "not a row press" mark, so a press here never opens the computer. */}
-        <div className={s.pop} data-row-actions="">
-          <p className={s.popTitle}>{words}</p>
-          <ul>
-            {all.map(({ id, realm }) => (
-              <li key={id}>
-                <RealmDot color={realm?.color} />
-                {realm?.name ?? t('realm.unnamed')}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Popover>
-    </Tooltip>
   );
 }

@@ -19,6 +19,7 @@ const rendered = new Map<string, PlaceholderUse>();
 const allowed = new Map<string, PlaceholderUse>();
 const unsupported = new Map<string, PlaceholderUse>();
 
+/** Provides a placeholder for an unavailable module. */
 export function phModule(file: string, reason: string, names: readonly string[]): void {
   modules.set(file, { file, reason, names });
 }
@@ -45,10 +46,12 @@ export function placeholderLedger(): PlaceholderLedger {
   const a = [...allowed.values()];
   return { modules: [...modules.values()], rendered: [...rendered.values()], allowed: a, unsupported: [...unsupported.values()], touched: a };
 }
+/** Clears the record of placeholder use. */
 export function clearPlaceholderUses(): void { rendered.clear(); allowed.clear(); unsupported.clear(); }
 
 const CLOSED = ['isOpen', 'open', 'shown', 'visible'] as const;
 
+/** Creates a placeholder for an unavailable component. */
 export function phComponent(name: string, file: string): (props: Record<string, unknown>) => ReactElement | null {
   function Placeholder(props: Record<string, unknown>): ReactElement | null {
     const inText = useInText();
@@ -97,6 +100,7 @@ function importerOf(stack: string | undefined): string {
 /** Keys React, the inspector and the runtime read on any value: answering them is not a use. */
 const INTROSPECTION = new Set<PropertyKey>(['$$typeof', 'then', 'displayName', '_payload', '_init', 'prototype', 'constructor', Symbol.toStringTag, Symbol.for('nodejs.util.inspect.custom')]);
 
+/** Records unsupported behavior during terminal rendering. */
 export function phUnsupported(name: string, file: string): unknown {
   const fail = (operation: string): never => {
     const e = new TermUnsupportedError(name, file, 'unknown', operation);

@@ -75,5 +75,7 @@
   "f.run.primary": "Copia comando",
   "t.steps.label": "Come disattivare la privacy",
   "t.steps.restart": "Riavvia quest'app",
-  "t.steps.restart.note": "L'agente legge l'impostazione all'avvio dell'app."
+  "t.steps.restart.note": "L'agente legge l'impostazione all'avvio dell'app.",
+  "thread.you": "Tu",
+  "thread.support": "Assistenza"
 }

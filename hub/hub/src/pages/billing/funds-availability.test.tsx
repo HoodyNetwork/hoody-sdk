@@ -17,6 +17,7 @@ import { useStrings } from '@kit';
 import { queryClient } from '@core/query';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import { useFunds } from './parts/Funds';
+import fundsStrings from './parts/Funds.strings.en.json';
 import strings from './strings.en.json';
 
 const leave = vi.hoisted(() => vi.fn());
@@ -178,10 +179,10 @@ describe('one read decides what the form offers', () => {
   it('one provider enabled: only that provider is offered', async () => {
     onFetch((c) => (get(c) ? { status: 200, body: cardOnly(5) } : c.method === 'GET' ? { status: 200, body: { data: {} } } : post));
     await mount();
-    // Nothing to choose: the one method is named as a fact with what is true for it, and no choice is drawn.
-    expect(await screen.findByText(strings['top.methodOne'])).toBeInTheDocument();
-    expect(screen.getByText(strings['top.card'])).toBeInTheDocument();
-    expect(screen.getByText(strings['top.cardFact'])).toBeInTheDocument();
+    // Nothing to choose: one clean summary card names the provider, its marks and how you pay, with no radios.
+    expect(await screen.findByText(fundsStrings.cards)).toBeInTheDocument();
+    expect(screen.getByText(fundsStrings.cardPage)).toBeInTheDocument();
+    expect(screen.getByText(fundsStrings.cardOptions)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByText(strings['top.crypto'])).toBeNull();
   });

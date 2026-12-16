@@ -1,3 +1,4 @@
+/* Picker rows align choice controls, labels, figures and group headings. */
 .panel {
   --search-max-w: none;
   --search-grow: 1;
@@ -69,10 +70,9 @@
 /* The one group label shape: the same declarations as Select's .sectionHead and Menu group labels. */
 .groupTitle {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: var(--t-group);
 }
 
 
@@ -86,13 +86,27 @@
   padding: var(--pad-row-y) var(--pad-row-x);
   border: 0;
   border-radius: var(--r-2);
-  background: none;
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: var(--t-group);
   text-align: start;
-  text-transform: var(--case-caps);
   cursor: pointer;
+}
+
+.single .row {
+  gap: var(--sp-3);
+  padding-inline: var(--sp-3);
+  min-block-size: max(var(--ctl-h), var(--touch-min));
+  border-inline-start: var(--section-bar-w) solid transparent;
+}
+
+.single .row[data-checked] {
+  border-inline-start-color: var(--hx-selected-bar);
+}
+
+.single .dot {
+  display: grid;
+  place-items: center;
 }
 
 .group:first-child > .foldToggle {
@@ -123,9 +137,10 @@
   align-items: flex-start;
   gap: var(--sp-2);
   padding: var(--pad-row-y) var(--pad-row-x);
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
   color: var(--hx-ink);
   cursor: pointer;
+  min-block-size: var(--pop-row-h);
 }
 
 .row:hover {
@@ -142,55 +157,37 @@
 }
 
 .row[data-off] {
-  /* No opacity: the label and the box take --pop-off; the reason elsewhere stays readable. */
-  color: var(--pop-off);
   cursor: not-allowed;
+}
+
+/* Keep the explanation at reading contrast and dim only the unavailable choice. */
+.row[data-off] :is(.box, .dot, .label) {
+  opacity: var(--ctl-off-opacity);
 }
 
 .box {
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
   margin-block-start: var(--sp-half);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1);
+  border: var(--bw) solid var(--ctl-line-toggle);
+  border-radius: var(--r-swatch);
   background: var(--hx-card);
   color: var(--hx-on-check);
 }
 
 .dot {
   flex: none;
-  width: 16px;
-  height: 16px;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
   margin-block-start: var(--sp-half);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-round);
-  background: var(--hx-card);
 }
 
 .row[data-checked] .box {
   border-color: var(--hx-ink);
   background: var(--hx-ink);
-}
-
-.row[data-checked] .dot {
-  border: 5px solid var(--hx-ink);
-}
-
-/* Unavailable wins over checked: written after the checked rules at higher specificity. A ticked box
-   keeps its tick but no ink fill: edge and tick --pop-off; a chosen dot rings in --pop-off. */
-.row[data-off] .box,
-.row[data-off] .dot,
-.row[data-off][data-checked] .box {
-  border-color: var(--pop-off);
-  background: var(--hx-card);
-  color: var(--pop-off);
-}
-
-.row[data-off][data-checked] .dot {
-  border: 5px solid var(--pop-off);
 }
 
 .text {
@@ -225,7 +222,26 @@
   overflow-wrap: anywhere;
 }
 
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-muted);
+}
+
+.figures > span {
+  min-inline-size: min(9ch, 100%);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
 .label {
+  font-weight: var(--fw-semibold);
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
@@ -262,13 +278,13 @@
 
 /* Phone: one column, rows at least --touch-min (44) high (a thumb), no hover-only affordance. */
 .narrow .row {
-  min-height: var(--hit-narrow);
+  min-block-size: var(--hit-narrow);
   align-items: center;
 }
 
 @media (pointer: coarse) {
   .row {
-    min-height: var(--touch-min);
+    min-block-size: var(--touch-min);
     align-items: center;
   }
 }

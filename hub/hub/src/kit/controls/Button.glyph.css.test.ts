@@ -70,9 +70,9 @@ const dark = rule(tokens, ':root[data-hx-theme="dark"]');
 describe('the plate', () => {
   const base = rule(button, '.button');
 
-  it('is one painted background: the fill over the frame, both cut at --plate-cut, under a transparent 1 px border; square', () => {
+  it('is one painted background: the fill over the frame, both cut at --plate-cut, under a transparent 1 px border with the control radius', () => {
     expect(decl(base, 'border')).toBe('var(--bw) solid transparent');
-    expect(decl(base, 'border-radius')).toBe('0');
+    expect(decl(base, 'border-radius')).toBe('var(--r-1)');
     // Two layers: the fill inside the border (padding-box), the frame colour under the whole box (border-box).
     const layers = decl(base, 'background')!.split(/,\s*(?=linear-gradient)/);
     expect(layers).toHaveLength(2);
@@ -94,7 +94,7 @@ describe('the plate', () => {
   it('at rest is the grey plate inside its line, at the md height and cut, padded and spaced by the button tokens', () => {
     expect(decl(base, '--plate')).toBe('var(--hx-btn-plate)');
     expect(decl(base, '--plate-line')).toBe('var(--hx-btn-line)');
-    expect(decl(base, '--plate-h')).toBe('var(--btn-h)');
+    expect(decl(base, '--plate-h')).toBe('var(--group-control-h, var(--btn-h))');
     expect(decl(base, '--plate-cut')).toBe('var(--btn-cut)');
     expect(decl(base, 'block-size')).toBe('var(--plate-h)');
     expect(decl(base, 'padding-inline')).toBe('var(--btn-pad)');
@@ -105,18 +105,19 @@ describe('the plate', () => {
     // Forced colours are the one other painter: there the border becomes a system line.
     const painted = declaring(rulesOf(withoutMedia(button, '(forced-colors: active)')), (p) => /^(background(-color|-image)?|border(-(block|inline)(-(start|end))?)?(-color)?)$/.test(p)).map((d) => d.split(' | ')[0]);
     // The base plate, the bubble (the same plate without a frame) and the tooltip's own box.
-    expect(painted).toEqual(['.button', '.button', '.button.bubble', '.button.bubble', '.tooltip']);
+    expect(painted).toEqual(['.button', '.button', '.button.bubble', '.button.bubble', '.bubble[data-hovered], .bubble[data-pressed]', '.tooltip']);
     expect(decl(rule(button, '.button.bubble'), 'background')).toBe('linear-gradient(var(--plate-angle), transparent var(--plate-cut-at), var(--plate) var(--plate-cut-at))');
-    expect(decl(rule(button, '.button.bubble'), 'border')).toBe('0');
+    expect(decl(rule(button, '.button.bubble'), 'border')).toBe('var(--bw) solid var(--hx-line)');
   });
 
-  it('is never clipped, lifted or drawn by a pseudo-element: no clip-path, shadow or transform on any button rule', () => {
+  it('is never clipped, lifted or drawn by a pseudo-element: only the documented control and focus shadows', () => {
     // A clip-path would cut the focus ring and an xs button's press area away. The two clips in the file hide text, never a
     // button: the screen-reader words, and a busy button's label under its dots (the label span; the ring is the button's).
     expect(declaring(all, (p) => p === 'clip-path').map((d) => d.split(' | ')[0])).toEqual(['.busyOver > .label', '.srOnly']);
-    // The only shadows are the focus ring, a drop target's inset ring and the tooltip's.
+    // Allow the control shadow, both focus rings and the tooltip shadow.
     expect(declaring(all, (p) => p === 'box-shadow')).toEqual([
       '.button[data-focus-visible] | box-shadow: var(--focus-ring)',
+      '.button:is(.secondary, .row, .danger):not([data-focus-visible], .inStrip) | box-shadow: var(--sh-control)',
       '.iconOnly[data-drop-target]:not([data-focus-visible]) | box-shadow: var(--focus-ring-inset)',
       '.tooltip | box-shadow: var(--sh-2)',
     ]);
@@ -135,10 +136,10 @@ describe('the plate', () => {
     expect([decl(hover, '--plate'), decl(hover, '--plate-line')]).toEqual(['var(--hx-btn-plate-hover)', 'var(--hx-btn-line-hover)']);
     const press = rule(button, '.button[data-pressed]');
     expect([decl(press, '--plate'), decl(press, '--plate-line')]).toEqual(['var(--hx-btn-plate-press)', 'var(--hx-btn-line-hover)']);
-    expect([decl(root, '--hx-btn-plate'), decl(root, '--hx-btn-plate-hover'), decl(root, '--hx-btn-plate-press')]).toEqual(['#e3e3e3', '#d6d6d6', '#cacaca']);
-    expect([decl(root, '--hx-btn-line'), decl(root, '--hx-btn-line-hover')]).toEqual(['#7a7a7a', '#101010']);
-    expect([decl(dark, '--hx-btn-plate'), decl(dark, '--hx-btn-plate-hover'), decl(dark, '--hx-btn-plate-press')]).toEqual(['#222225', '#2d2d31', '#38383d']);
-    expect([decl(dark, '--hx-btn-line'), decl(dark, '--hx-btn-line-hover')]).toEqual(['#6d6d70', '#ededed']);
+    expect([decl(root, '--hx-btn-plate'), decl(root, '--hx-btn-plate-hover'), decl(root, '--hx-btn-plate-press')]).toEqual(['#fff', '#f4f3f3', '#e9e8e8']);
+    expect([decl(root, '--hx-btn-line'), decl(root, '--hx-btn-line-hover')]).toEqual(['#878383', '#101010']);
+    expect([decl(dark, '--hx-btn-plate'), decl(dark, '--hx-btn-plate-hover'), decl(dark, '--hx-btn-plate-press')]).toEqual(['#383434', '#433e3e', '#4b4545']);
+    expect([decl(dark, '--hx-btn-line'), decl(dark, '--hx-btn-line-hover')]).toEqual(['#868080', '#b7b1b1']);
   });
 
   it('a toggle that is on holds the pressed step: a worded one, a toolbar one', () => {
@@ -155,27 +156,35 @@ describe('the plate', () => {
     expect([decl(hover, '--plate'), decl(hover, '--plate-line')]).toEqual(['var(--hx-acc-hover)', 'var(--hx-btn-primary-line)']);
     const press = rule(button, '.primary[data-pressed]');
     expect([decl(press, '--plate'), decl(press, '--plate-line')]).toEqual(['var(--hx-acc-press)', 'var(--hx-btn-primary-line)']);
-    expect(decl(root, '--hx-btn-primary-line')).toBe('#101010');
+    expect(decl(root, '--hx-btn-primary-line')).toBe('#7c860f');
     expect(decl(dark, '--hx-btn-primary-line')).toBe('var(--hx-acc)');
     // The primary rules sit after the family's hover and pressed steps, so they win at equal weight.
     expect(button.indexOf('.primary[data-hovered]')).toBeGreaterThan(button.indexOf('.button[data-pressed]'));
   });
 
-  it('disabled is the one recipe, --ctl-off-opacity; a disabled primary drops to its off plate (the grey plate in light, none in dark)', () => {
+  it('disabled is the one recipe, --ctl-off-opacity; a disabled primary drops to its off plate (the grey plate in light, the card in dark)', () => {
     const off = rule(button, ".button[data-disabled],\n.button[aria-disabled='true']:not([data-pending])");
     expect(decl(off, 'opacity')).toBe('var(--ctl-off-opacity)');
     expect(decl(root, '--ctl-off-opacity')).toBe('0.5');
-    expect(declaring(all, (p) => p === 'opacity').map((d) => d.split(' | ')[0])).toEqual([".button[data-disabled], .button[aria-disabled='true']:not([data-pending])", 'from']);
+    // A disabled primary's own rule sets the same opacity through --hx-btn-off-opacity (below): the kit's recipe, except on
+    // a dark page, where halving the off tokens made the button vanish (1.1:1 line, 2.6:1 label).
+    expect(declaring(all, (p) => p === 'opacity').map((d) => d.split(' | ')[0])).toEqual([".button[data-disabled], .button[aria-disabled='true']:not([data-pending])", ".primary:is([data-disabled], [aria-disabled='true']):not([data-pending])", 'from']);
     const sel = ".primary:is([data-disabled], [aria-disabled='true']):not([data-pending])";
     const primaryOff = rule(button, sel);
     expect([decl(primaryOff, '--plate'), decl(primaryOff, '--plate-line'), decl(primaryOff, 'color')]).toEqual(['var(--hx-btn-off-plate)', 'var(--hx-btn-off-line)', 'var(--hx-btn-off-text)']);
-    // Light: the off tokens are the grey plate, its line and text. Dark: no plate, the faint line and muted text, so a
-    // disabled primary does not read as an enabled secondary on a dark page.
+    expect(decl(primaryOff, 'opacity')).toBe('var(--hx-btn-off-opacity)');
+    expect(decl(root, '--hx-btn-off-opacity')).toBe('var(--ctl-off-opacity)');
+    // Light: the off tokens are the grey plate, its line and text. Dark: the card as an opaque plate, the strong line and muted text at full
+    // opacity, so a disabled primary neither reads as an enabled secondary nor vanishes (at half opacity its line was
+    // 1.1:1 and its label 2.6:1 on the page).
     // The light plate is the grey plate's own value (a plate token of its own: the contrast inventory lists it).
-    expect(decl(root, '--hx-btn-off-plate')).toBe(decl(root, '--hx-btn-plate'));
+    expect(decl(root, '--hx-btn-off-plate')).toBe('var(--hx-fill)');
     expect([decl(root, '--hx-btn-off-line'), decl(root, '--hx-btn-off-text')]).toEqual(['var(--hx-btn-line)', 'var(--hx-btn-text)']);
     const dark = rule(tokens, ':root[data-hx-theme="dark"]');
-    expect([decl(dark, '--hx-btn-off-plate'), decl(dark, '--hx-btn-off-line'), decl(dark, '--hx-btn-off-text')]).toEqual(['transparent', 'var(--hx-line-2)', 'var(--hx-muted)']);
+    expect([decl(dark, '--hx-btn-off-plate'), decl(dark, '--hx-btn-off-line'), decl(dark, '--hx-btn-off-text'), decl(dark, '--hx-btn-off-opacity')]).toEqual(['var(--hx-card)', 'var(--hx-line-strong)', 'var(--hx-ink)', 'var(--ctl-off-opacity)']);
+    // The plate is opaque: the frame layer fills the whole box under it, so a transparent plate drew the line
+    // colour across the button (a borderless grey slab). Never 'transparent' or a see-through colour.
+    expect(decl(dark, '--hx-btn-off-plate')).not.toMatch(/transparent|rgb\([^)]*\/|#[0-9a-f]{8}\b/i);
     expect(decl(dark, '--ctl-off-opacity')).toBeUndefined();
     // After the primary's own state rules, so it wins at equal weight.
     expect(button.indexOf(sel)).toBeGreaterThan(button.indexOf('.primary[data-pressed]'));
@@ -183,12 +192,12 @@ describe('the plate', () => {
 });
 
 describe('sizes', () => {
-  it('md is 32 with a 9 px cut, sm 28 with a 7 px cut; fixed tokens that no density or pointer rule renames', () => {
-    expect([decl(root, '--btn-h'), decl(root, '--btn-h-sm')]).toEqual(['32px', '28px']);
+  it('md and sm follow the regular and compact control heights and retain their cuts', () => {
+    expect([decl(root, '--btn-h'), decl(root, '--btn-h-sm')]).toEqual(['var(--ctl-h)', 'var(--ctl-h-compact)']);
     expect([decl(root, '--btn-cut'), decl(root, '--btn-cut-sm')]).toEqual(['9px', '7px']);
     expect(decl(root, '--btn-pad')).toBe('calc(var(--sp-3) + var(--sp-half))');
     expect(decl(root, '--btn-pad-icon')).toBe('var(--sp-4)');
-    expect(decl(root, '--btn-gap')).toBe('var(--sp-2)');
+    expect(decl(root, '--btn-gap')).toBe('var(--gap-dot)');
     // Declared once, on :root: compact density and a coarse pointer never name a button token (the Button floors itself).
     // One rule beside :root names one: Arabic takes the label's tracking off (AGENTS.md "Right to left"), nothing else.
     const arabic = /:lang\(ar\)\s*\{([^}]*)\}/.exec(tokens)![1]!;
@@ -199,20 +208,22 @@ describe('sizes', () => {
     expect(compact).not.toMatch(/--btn-/);
   });
 
-  it('each size sets only the plate height and cut: sm 28 / 7, xs the 24 px control / 7, toolbar the toolbar control / 9; md has no rule', () => {
+  it('each size sets only the plate height and cut: sm 32 / 7, xs the 24 px control / 7, toolbar the toolbar control / 9; md has no rule', () => {
     const size = (sel: string) => [decl(rule(button, sel), '--plate-h'), decl(rule(button, sel), '--plate-cut')];
-    expect(size('.sm')).toEqual(['var(--btn-h-sm)', 'var(--btn-cut-sm)']);
-    expect(size('.xs')).toEqual(['var(--ctl-h-xs)', 'var(--btn-cut-sm)']);
-    expect(size('.button.toolbar')).toEqual(['var(--tb-ctl-h)', 'var(--btn-cut)']);
-    expect(size('.iconOnly.more:not(.toolbar, .inStrip)')).toEqual(['var(--btn-h-sm)', 'var(--btn-cut-sm)']);
+    expect(size('.sm')).toEqual(['var(--group-control-h, var(--btn-h-sm))', 'var(--btn-cut-sm)']);
+    expect(size('.xs')).toEqual(['var(--group-control-h, var(--ctl-h-xs))', 'var(--btn-cut-sm)']);
+    expect(size('.button.toolbar')).toEqual(['var(--group-control-h, var(--tb-ctl-h))', 'var(--btn-cut)']);
+    expect(size('.iconOnly.more:not(.toolbar, .inStrip)')).toEqual(['var(--group-control-h, var(--btn-h-sm))', 'var(--btn-cut-sm)']);
     expect(button).not.toMatch(/\.md\b/);
     // Nothing else resizes a plate, and no rule sets a height past --plate-h.
     expect(declaring(all, (p) => p === '--plate-h').map((d) => d.split(' | ')[0])).toEqual(['.button', '.sm', '.xs', '.iconOnly.more:not(.toolbar, .inStrip)', '.button.inStrip', '.button.toolbar']);
     // The plate heights set outside the kit Button, both in the page header: a small worded button among its actions takes
     // the header height (buttons side by side share one height), and the phone's floating button is 56 px.
     const head = rulesOf(read('kit/layouts/PageHeader.module.css'));
-    expect(declaring(head, (p) => p === '--plate-h')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-h: var(--btn-h)', '.fab > button | --plate-h: var(--fab-h)']);
-    expect(declaring(head, (p) => p === '--plate-cut')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-cut: var(--btn-cut)']);
+    // The page's ⋯ beside the actions takes the same height and cut (the three-dot plate is small whatever size it was asked for,
+    // which left it 4 px shorter than the buttons next to it).
+    expect(declaring(head, (p) => p === '--plate-h')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-h: var(--group-control-h, var(--btn-h))', '.row .menuEnd button[data-rac] | --plate-h: var(--group-control-h, var(--btn-h))', '.fab > button | --plate-h: var(--fab-h)']);
+    expect(declaring(head, (p) => p === '--plate-cut')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-cut: var(--btn-cut)', '.row .menuEnd button[data-rac] | --plate-cut: var(--btn-cut)']);
     expect(declaring(all, (p) => /^(min-|max-)?height$/.test(p))).toEqual([]);
     expect(declaring(all, (p) => p === 'block-size')).toEqual([
       '.button | block-size: var(--plate-h)',
@@ -221,6 +232,7 @@ describe('sizes', () => {
       '.iconOnly | block-size: max(var(--plate-h), var(--icon-hit))',
       '.iconOnly.xs | block-size: var(--plate-h)',
       '.srOnly | block-size: 1px',
+      '.iconOnly.more > svg | block-size: var(--icon-lg)',
     ]);
   });
 
@@ -257,13 +269,15 @@ describe('the end glyph', () => {
     expect([decl(glyph, 'inline-size'), decl(glyph, 'block-size')]).toEqual(['var(--btn-glyph)', 'var(--btn-glyph)']);
     // The root's gap already separates the label and the glyph: the margin adds the rest of --btn-glyph-gap.
     expect(decl(glyph, 'margin-inline-start')).toBe('calc(var(--btn-glyph-gap) - var(--btn-gap))');
-    expect([decl(root, '--btn-glyph'), decl(root, '--btn-glyph-gap')]).toEqual(['12px', '10px']);
+    expect([decl(root, '--btn-glyph'), decl(root, '--btn-glyph-gap')]).toEqual(['12px', 'var(--sp-2)']);
     // The glyph draws at its own size, centred on the box: no rule stretches or squeezes its svg (the arrow was squashed
     // into 12 x 12).
     expect(all.filter((r) => /\.glyph\b.*\bsvg\b/.test(r.sel)).map((r) => r.sel)).toEqual([]);
     expect([decl(glyph, 'place-content'), decl(glyph, 'place-items')]).toEqual(['center', 'center']);
-    // It takes the label's ink: no rule colours it.
-    expect(all.filter((r) => r.sel.includes('.glyph')).flatMap((r) => [...r.props.keys()])).not.toContain('color');
+    expect(declaring(all.filter((r) => r.sel.includes('.glyph')), (p) => p === 'color')).toEqual([
+      '.secondary .glyph | color: var(--hx-muted)',
+      '.primary .glyph | color: var(--hx-acc-ink)',
+    ]);
   });
 
   it('the label is the one child that shrinks, with an ellipsis, when a page caps the button below its words', () => {

@@ -1,6 +1,6 @@
-// The Apps tab's Action cell is never blank for a row that is busy or that failed: a starting app says so in the kit's
-// row note ("Starting…"), and an app that stopped with an error, whose terminal has no address to go to, offers its next
-// real action (Open again) instead of nothing. Table (1440 px) and list rows (390 px) alike.
+// The Apps tab's Action slot: a starting app leaves the action slot empty (its status pill carries "Starting" once,
+// with no duplicate "Starting…" text or control of its own), and an app that stopped with an error, whose terminal has
+// no address to go to, offers its next real action (Open again) instead of nothing. Desktop (1440 px) and phone (390 px) alike.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
 import { fixtureStore } from '@app/fixtures';
@@ -46,10 +46,11 @@ describe.each([
     layout.width = width;
   });
 
-  it('a starting app says it is starting, with no control of its own', async () => {
+  it('a starting app shows its Starting state once, with no duplicate busy text or control of its own', async () => {
     await renderPage(harness, { path: '/apps' });
     const vscode = await waitFor(() => rowNow('VS Code'), { timeout: 4000 });
-    expect(within(vscode).getByText(strings['row.busy'].replace('{{state}}', strings['short.st.starting']))).toBeInTheDocument();
+    expect(within(vscode).getByText(strings['short.st.starting'])).toBeInTheDocument();
+    expect(within(vscode).queryByText(strings['row.busy'].replace('{{state}}', strings['short.st.starting']))).toBeNull();
     expect(vscode.querySelector('[data-row-primary]')).toBeNull();
   });
 

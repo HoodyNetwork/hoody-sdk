@@ -1,13 +1,6 @@
-// SideTabs: a vertical pick list at the start of a framed block, its picked row opening into the panel beside it (the
-// "plate rail": Guide Connect's ways in). Use it when a short list of named choices each shows its own panel next to
-// the list; use `Tabs` for a horizontal strip over panels, `SegmentedControl` for a choice that owns no panel. Rows are
-// flat (one rule between rows, no plate frame or cut); the picked row takes the panel's colour, a 4 px bar at its
-// start, and covers the rail's line so it joins the panel. The rail draws its own fill and end line; the caller draws
-// the frame around rail and panel and the panel itself (`--hx-plate-bg`).
-//
-// Each row is a toggle button (aria-pressed) in a named group, reachable by Tab. Arrow keys (Up/Left, Down/Right),
-// Home and End pick the previous, next, first or last row and move focus to it; in a right-to-left page Left and
-// Right swap. Picking changes nothing but `value` through `onChange`.
+// SideTabs is a vertical list of choices next to a shared panel. A start bar marks the active choice.
+// Use Tabs for a horizontal strip or SegmentedControl for a choice with no panel.
+// Each row is a toggle. Arrow keys, Home and End select and focus a row. Horizontal keys follow text direction.
 import { type KeyboardEvent, useRef } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { cx } from './Button';
@@ -20,14 +13,19 @@ export interface SideTabItem<K extends string = string> {
 }
 
 export interface SideTabsProps<K extends string = string> {
+  /** Entries in display order. */
   items: readonly SideTabItem<K>[];
+  /** Current controlled value. */
   value: K;
+  /** Receive the next value after a user edit. */
   onChange: (id: K) => void;
   /** The group's accessible name (a resolved string). */
   label: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Present tab navigation beside the active panel. */
 export function SideTabs<K extends string>({ items, value, onChange, label, className }: SideTabsProps<K>) {
   const list = useRef<HTMLDivElement>(null);
 

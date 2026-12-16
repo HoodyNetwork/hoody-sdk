@@ -84,5 +84,8 @@
   "problems.labelPlain": "Sorunlar, salt okunur",
   "problems.notDefined": "'fetch' tanımlı değil",
   "problems.unused": "Kullanılmayan değişken: x",
-  "problems.noExport": "Dosyanın varsayılan dışa aktarımı yok"
+  "problems.noExport": "Dosyanın varsayılan dışa aktarımı yok",
+  "picture.title": "Görsel",
+  "picture.alt": "Yazının üstünde sarı bir çizgi bulunan geniş bir afiş",
+  "picture.caption": "Görsel: {{alt}}"
 }

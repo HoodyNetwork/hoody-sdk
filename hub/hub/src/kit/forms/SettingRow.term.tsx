@@ -6,6 +6,7 @@ import { GroupRow, SettingGroup, useSettingGroup } from './SettingGroup';
 
 export type { SettingRowProps } from './SettingRow';
 
+/** Terminal SettingRow — align a setting’s description, control and result. */
 export const SettingRow: typeof Web.SettingRow = (props) => {
   const group = useSettingGroup();
   const { wide: _wide, className: _className, ...row } = props;

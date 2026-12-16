@@ -1,7 +1,5 @@
-// The project part of a computer's access (Permissions tab, parts/Access.tsx): where the rules come from
-// when the computer's project has access rules, and "Use only the project's rules", which removes the computer's own
-// document so the project's rules decide alone. This part only shows and asks: the press, the confirm, the DELETE and
-// its hold live in Access.tsx, so a hold outlives this part when the rules stop reading as Advanced.
+// A computer can keep a rule set of its own or use the project's rules alone.
+// AccessPanel owns the confirmation and the pending change even when this section closes.
 import { AnatomySection, Band, useStrings } from '@kit';
 import { useState } from 'react';
 import type { Project } from '../types';
@@ -10,6 +8,7 @@ import { RulesSummary } from './AccessDrawer';
 import strings from './AccessDrawer.strings.en.json';
 import { ProjectPerms } from './ProjectPerms';
 
+/** Show which project rules apply and offer to use those rules alone. */
 export function AccessProject({ doc, project, own, offer, note, busy, isDisabled, onUse }: {
   /** The project's own document as the person was shown it (read in this opening, set: projectFact). */
   doc: AccessRules;
@@ -31,6 +30,7 @@ export function AccessProject({ doc, project, own, offer, note, busy, isDisabled
   return (
     <>
       <AnatomySection
+        headingStyle="group"
         id="acc-project"
         title={t('acc.proj.title')}
         description={project ? t('acc.proj.body', { project: project.name }) : t('acc.proj.bodyNoName')}
@@ -40,6 +40,7 @@ export function AccessProject({ doc, project, own, offer, note, busy, isDisabled
       />
       {offer ? (
         <AnatomySection
+          headingStyle="group"
           id="acc-project-use"
           title={t('acc.proj.use.title')}
           description={t('acc.proj.use.body')}

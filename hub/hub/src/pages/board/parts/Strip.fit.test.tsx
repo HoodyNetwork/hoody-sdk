@@ -57,7 +57,7 @@ function row(r: { client: number; list: number; open: number; end: number }) {
   return el;
 }
 
-/** The kit Tabs' row slots (K-d) around the list: Boards ▾ before it, New Board after it. */
+/** The kit Tabs' row slots around the list: Boards ▾ before it, New Board after it. */
 function slots(el: HTMLElement, before: number, after: number) {
   const bar = el.firstElementChild!;
   const pre = document.createElement('span');

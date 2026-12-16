@@ -15,8 +15,8 @@
 //   - In a Hub shown inside another page every change is off, with the reason.
 import { isFramed, refusal, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, Combobox, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, Form, FormFooter, formatBytes, formatDate, HeldBand,
-  Outcome, ProgressCell, statusPillMetrics, StatusPill, TextField, usePageLink, useStrings, type AnyAction, type RowActionEntry, type SectionState, type Tone,
+  AnatomySection, Band, Combobox, ConfirmDialog, Drawer, Form, FormFooter, formatBytes, formatDate, HeldBand, ItemList,
+  Outcome, TextField, usePageLink, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState, type Tone,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Host } from '../data';
@@ -30,8 +30,6 @@ import {
 } from '../images-logic';
 import strings from '../strings.en.json';
 
-const imageCol = createColumnHelper<Image>();
-const downloadCol = createColumnHelper<Download>();
 const NO_IMAGES: readonly Image[] = [];
 const NO_DOWNLOADS: readonly Download[] = [];
 
@@ -41,8 +39,12 @@ const heldByRemove = (h: HeldChange) => imagesHeldBy('remove', h);
 const heldByStop = (h: HeldChange) => imagesHeldBy('stop', h);
 const heldByAdd = (h: HeldChange) => imagesHeldBy('add', h);
 
+/** Capitalise the first letter of a short daemon sentence without rewriting its words. */
+const sentence = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
 type Shown = (RunnerOutcome & { facts?: Parameters<typeof refusal>[0] extends infer O ? (O extends { facts?: infer F } ? F : never) : never }) | undefined;
 
+/** The Images view of the VMs list screen: stored installer images and active/recent link downloads. */
 export function Images({ host }: { host: Host }) {
   const t = useStrings(strings);
   const ready = host.state.kind === 'ready';
@@ -94,9 +96,6 @@ export function Images({ host }: { host: Host }) {
   const titleOf = useCallback((im: Pick<Image, 'system' | 'volumeId'>) => im.system ?? im.volumeId ?? t('images.unnamed'), [t]);
   // A download is named by its site and image file ("releases.ubuntu.com/…/ubuntu.iso"), so two from one site differ.
   const siteOf = useCallback((d: Pick<Download, 'place'>) => d.place || t('images.dl.site.unknown'), [t]);
-  // The From cell: the file first, then its site ("debian-13.1.0-amd64-DVD-1.iso · cdimage.debian.org"), so a narrow
-  // column cut at its end still tells two downloads from one site apart; the site alone when the link names no file.
-  const fromOf = useCallback((d: Pick<Download, 'place' | 'file' | 'host'>) => (d.file && d.host ? `${d.file} · ${d.host}` : siteOf(d)), [siteOf]);
 
   // A question is bound to what opened it: another computer, or a row that left or moved on, closes it.
   useEffect(() => {
@@ -171,82 +170,96 @@ export function Images({ host }: { host: Host }) {
     return key ? t(key) : undefined;
   };
 
-  const imageColumns = useMemo(
-    () => [
-      imageCol.display({ id: 'name', header: t('images.col.name'), meta: { pinned: true, list: 'primary', label: t('images.col.name') }, cell: (c) => titleOf(c.row.original) }),
-      imageCol.display({
-        id: 'state',
-        header: t('images.col.state'),
-        meta: { width: '200px', priority: 1, list: 'status', label: t('images.col.state') },
-        cell: (c) => {
-          const im = c.row.original;
-          if (im.phase === 'uploading') return <StatusPill tone="info" dot>{t('images.state.uploading')}</StatusPill>;
-          return im.bootable === false ? <StatusPill tone="warn" dot>{t('images.state.otherArch')}</StatusPill> : <StatusPill tone="ok" dot>{t('images.state.ready')}</StatusPill>;
-        },
-      }),
-      imageCol.display({ id: 'size', header: t('images.col.size'), meta: { size: 'fit', align: 'end', mono: true, priority: 2, listLabel: true, label: t('images.col.size'), fitText: (r) => formatBytes(r.bytes) }, cell: (c) => formatBytes(c.row.original.bytes) }),
-      // The day only: a time cut in the middle said less than a whole date.
-      imageCol.display({ id: 'added', header: t('images.col.added'), meta: { size: 'fit', priority: 3, listLabel: true, label: t('images.col.added'), fitText: (r) => formatDate(r.modifiedUnix * 1000) }, cell: (c) => formatDate(c.row.original.modifiedUnix * 1000) }),
-      imageCol.display({ id: 'id', header: t('images.col.id'), meta: { size: 'fit', mono: true, priority: 4, list: false, label: t('images.col.id'), fitText: (r) => shortSha(r.sha256) }, cell: (c) => shortSha(c.row.original.sha256) }),
-    ],
-    [t, titleOf],
-  );
-  const downloadColumns = useMemo(
-    () => [
-      // From leads with the file's name and asks for at most 26 cells (208 px): the rest of the room is Progress's, whose
-      // words a long link cut before. Cut at its end, From still tells two files from one site apart.
-      downloadCol.display({ id: 'from', header: t('images.dl.col.from'), meta: { pinned: true, mono: true, list: 'primary', label: t('images.dl.col.from'), size: 'fit', fitText: (r) => fromOf(r), maxWidth: 208 }, cell: (c) => fromOf(c.row.original) }),
-      // As wide as its widest word: the progress and its words take the rest.
-      downloadCol.display({
-        id: 'state',
-        header: t('images.dl.col.state'),
-        meta: { size: 'fit', fitMetrics: statusPillMetrics(true), fitText: (r) => t(`images.dl.state.${r.state}`), priority: 1, list: 'status', label: t('images.dl.col.state') },
-        cell: (c) => <StatusPill tone={DOWNLOAD_TONE[c.row.original.state]} dot>{t(`images.dl.state.${c.row.original.state}`)}</StatusPill>,
-      }),
-      downloadCol.display({
-        id: 'progress',
-        header: t('images.dl.col.progress'),
-        meta: { priority: 2, listLabel: true, label: t('images.dl.col.progress') },
-        cell: (c) => {
-          const d = c.row.original;
-          switch (d.state) {
-            case 'running': return <ProgressCell name={siteOf(d)} done={d.fetchedBytes} total={d.expectedBytes} />;
-            case 'verifying': return t('images.dl.words.verifying');
-            case 'ready': return t(d.checked ? 'images.dl.words.checked' : 'images.dl.words.unchecked');
-            // The VM program's own sentence for what went wrong, shown as it wrote it.
-            case 'failed': return d.error ?? t('images.dl.words.failed');
-            case 'cancelled': return t('images.dl.words.cancelled');
-            default: return t('images.dl.words.interrupted');
-          }
-        },
-      }),
-    ],
-    [t, siteOf, fromOf],
-  );
-
-  const imageActions = (im: Image): RowActionEntry[] => {
+  const imageItems = useMemo((): ItemProps[] => {
     const off = whyOff(remove);
-    const title = titleOf(im);
-    return [{
-      id: 'delete', label: t('images.row.deleteName', { name: title }), short: t('images.row.delete'), inline: true, opens: true, tone: 'danger',
-      onAction: () => setAskRemove({ computer, sha256: im.sha256, title }), ...(off ? { isDisabled: true, disabledReason: off } : {}),
-    }];
-  };
-  const downloadActions = (d: Download): RowActionEntry[] => {
-    const site = siteOf(d);
-    const kind = downloadAction(d);
-    // Being checked: no action at all (an off Clear only said to wait); the row's state says it is being checked.
-    if (kind === 'wait') return [];
+    return imageRows.map((im) => {
+      const title = titleOf(im);
+      const status =
+        im.phase === 'uploading'
+          ? { tone: 'info' as const, label: t('images.state.uploading') }
+          : im.bootable === false
+            ? { tone: 'warn' as const, label: t('images.state.otherArch') }
+            : { tone: 'ok' as const, label: t('images.state.ready') };
+      const menu: MenuList = [
+        { id: 'copy-sha', label: t('images.row.copySha'), icon: 'copy', copy: im.sha256, description: shortSha(im.sha256), onAction: () => undefined },
+        '-',
+        {
+          id: 'delete',
+          label: t('images.row.deleteName', { name: title }),
+          icon: 'trash',
+          opens: true,
+          tone: 'danger',
+          onAction: () => setAskRemove({ computer, sha256: im.sha256, title }),
+          ...(off ? { isDisabled: true, disabledReason: off } : {}),
+        },
+      ];
+      return {
+        id: im.sha256,
+        title,
+        meta: [formatBytes(im.bytes), formatDate(im.modifiedUnix * 1000)] as const,
+        status,
+        actions: { menu },
+      };
+    });
+  }, [imageRows, remove, titleOf, computer, t, framed]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff is re-made each render and reads only framed, t and remove, which are listed
+
+  const downloadItems = useMemo((): ItemProps[] => {
     const off = whyOff(stop);
     const dis = off ? { isDisabled: true, disabledReason: off } : {};
-    if (kind === 'cancel') return [{ id: 'cancel', label: t('images.dl.cancelName', { site }), short: t('images.dl.cancel'), inline: true, opens: true, onAction: () => setAskStop({ computer, id: d.id, site }), ...dis }];
-    return [{ id: 'clear', label: t('images.dl.clearName', { site }), short: t('images.dl.clear'), inline: true, onAction: () => stopNow({ computer, id: d.id }, 'clear'), ...dis }];
-  };
+    return downloadRows.map((d) => {
+      const site = siteOf(d);
+      const kind = downloadAction(d);
+      let progress: string | null = null;
+      switch (d.state) {
+        case 'running': {
+          const done = formatBytes(d.fetchedBytes);
+          if (d.expectedBytes && d.expectedBytes > 0) {
+            const pct = Math.min(100, Math.floor((d.fetchedBytes / d.expectedBytes) * 100));
+            progress = `${done} / ${formatBytes(d.expectedBytes)} (${pct}%)`;
+          } else {
+            progress = done;
+          }
+          break;
+        }
+        case 'verifying':
+        case 'cancelled':
+          // Status already names Checking / Cancelled; omit redundant progress sentence.
+          progress = null;
+          break;
+        case 'ready':
+          progress = t(d.checked ? 'images.dl.words.checked' : 'images.dl.words.unchecked');
+          break;
+        case 'failed':
+          progress = d.error ? sentence(d.error) : t('images.dl.words.failed');
+          break;
+        default:
+          progress = t('images.dl.words.interrupted');
+          break;
+      }
+      const hostMeta = d.file && d.host ? d.host : null;
+      const meta: ItemProps['meta'] =
+        hostMeta && progress ? [hostMeta, progress] : hostMeta ? [hostMeta] : progress ? [progress] : undefined;
+      // Being checked: no action at all; the row's state says it is being checked.
+      const menu: MenuList | undefined =
+        kind === 'wait'
+          ? undefined
+          : kind === 'cancel'
+            ? [{ id: 'cancel', label: t('images.dl.cancelName', { site }), icon: 'x', opens: true, onAction: () => setAskStop({ computer, id: d.id, site }), ...dis }]
+            : [{ id: 'clear', label: t('images.dl.clearName', { site }), icon: 'trash', onAction: () => stopNow({ computer, id: d.id }, 'clear'), ...dis }];
+      return {
+        id: d.id,
+        title: d.file || site,
+        meta,
+        status: { tone: DOWNLOAD_TONE[d.state], label: t(`images.dl.state.${d.state}`), ...(d.place ? { tip: site } : {}) },
+        ...(menu ? { actions: { menu } } : {}),
+      };
+    });
+  }, [downloadRows, stop, siteOf, computer, t, framed]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff and stopNow are re-made each render; they read framed, t, stop, computer and the download list, which are listed
 
   const stateOf = (q: { data: unknown; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown }, shown: number): SectionState => {
     const retry = () => void q.refetch();
     if (q.data !== undefined) return q.isError ? { kind: 'stale', shown, error: q.error, onRetry: retry, busy: q.isFetching } : { kind: 'ready' };
-    return q.isError ? { kind: 'failed', error: q.error, onRetry: retry, busy: q.isFetching } : { kind: 'loading', rows: 3, variant: 'table' };
+    return q.isError ? { kind: 'failed', error: q.error, onRetry: retry, busy: q.isFetching } : { kind: 'loading', rows: 3, variant: 'rows' };
   };
 
   const addOff = whyOff(add);
@@ -278,15 +291,44 @@ export function Images({ host }: { host: Host }) {
   );
   const systemHelp = catalogue.isError ? t('images.add.system.unread') : catalogue.data && options.length === 0 ? t('images.add.system.none') : t('images.add.system.help');
 
+  const dlNotices = Boolean(add.held || stop.held || stale === 'stop' || (!adding && !add.held && add.outcome?.kind === 'done') || (!stop.held && stop.outcome));
+  const imgNotices = Boolean(remove.held || stale === 'remove' || (!remove.held && remove.outcome));
+  const bothEmpty =
+    ready &&
+    !images.isError &&
+    !downloads.isError &&
+    images.data !== undefined &&
+    downloads.data !== undefined &&
+    imageRows.length === 0 &&
+    downloadRows.length === 0 &&
+    !imgNotices &&
+    !dlNotices;
+
+  const imagesState: SectionState = !ready
+    ? { kind: 'loading', rows: 3, variant: 'rows' }
+    : bothEmpty
+      ? { kind: 'notHere', icon: 'hoody-kit', title: t('images.empty.title'), body: `${t('images.empty.body')} ${t('images.note')}`, action: addAction }
+      : images.data !== undefined && !images.isError && imageRows.length === 0
+        ? { kind: 'notHere', icon: 'hoody-kit', title: t('images.empty.title'), body: t('images.empty.body') }
+        : stateOf(images, imageRows.length);
+
+  const downloadsState: SectionState = !ready
+    ? { kind: 'loading', rows: 3, variant: 'rows' }
+    : downloads.data !== undefined && !downloads.isError && downloadRows.length === 0
+      ? { kind: 'notHere', icon: 'download', title: t('images.dl.empty'), body: '' }
+      : stateOf(downloads, downloadRows.length);
+
   return (
     <>
       <AnatomySection
         id="vms-images"
         title={t('images.title')}
-        description={t('images.about')}
-        note={t('images.note')}
-        actions={{ secondary: filesLink ? [addAction, filesLink] : [addAction] }}
-        state={ready ? stateOf(images, imageRows.length) : { kind: 'loading', rows: 3, variant: 'table' }}
+        headless={bothEmpty}
+        description={bothEmpty ? undefined : t('images.about')}
+        note={bothEmpty ? undefined : t('images.note')}
+        notePlacement="header"
+        actions={bothEmpty ? (filesLink ? { secondary: [filesLink] } : undefined) : { secondary: filesLink ? [addAction, filesLink] : [addAction] }}
+        state={imagesState}
         notices={
           <>
             {remove.held ? (
@@ -296,130 +338,106 @@ export function Images({ host }: { host: Host }) {
             {remove.held ? null : <Outcome outcome={remove.outcome} doneText={t('images.remove.done')} detail={detailOf('remove', remove.outcome)} error={refusal(remove.outcome)} onDismiss={remove.reset} />}
           </>
         }
-        flush
       >
-        <DataTable
-          label={t('images.label', { name })}
-          data={imageRows as Image[]}
-          columns={imageColumns}
-          getRowId={(x) => x.sha256}
-          fill={false}
-          bare
-          noViewMenu
-          sortParam={false}
-          onRowAction={false}
-          countLabel={(n) => t('images.count', { count: n })}
-          empty={<EmptyState icon="hoody-kit" size="sm" title={t('images.empty.title')} body={t('images.empty.body')} />}
-          actions={imageActions}
-        />
-        <ConfirmDialog
-          overlayId="vms-images-remove"
-          isOpen={askRemove !== null}
-          onOpenChange={(o) => !o && setAskRemove(null)}
-          title={t('images.remove.title', { name: askRemove?.title ?? '' })}
-          body={t('images.remove.body', { computer: name })}
-          confirmLabel={t('images.remove.go')}
-          tone="danger"
-          onConfirm={() => { if (askRemove) removeNow(askRemove); }}
-        />
+        <ItemList label={t('images.label', { name })} items={imageItems} />
       </AnatomySection>
-      <AnatomySection
-        id="vms-downloads"
-        title={t('images.dl.title')}
-        description={t('images.dl.about')}
-        state={ready ? stateOf(downloads, downloadRows.length) : { kind: 'loading', rows: 3, variant: 'table' }}
-        notices={
-          <>
-            {addBand}
-            {stop.held ? (
-              <HeldBand overlayId="vms-images-held-stop" elsewhere={null} text={t('images.held.stop', { site: heldJob ? siteOf(heldJob) : t('images.dl.site.unknown') })} readOnly={stop.elsewhere !== null} onCheck={stop.check} attempt={stop.hold} onDismiss={stop.dismiss} />
-            ) : null}
-            {stale === 'stop' ? <Band size="table" onDismiss={() => setStale(null)}>{t('images.stop.gone')}</Band> : null}
-            {adding || add.held ? null : <Outcome /* noDetails: only the done outcome is drawn here; a refusal shows in the drawer's footer with its details */ outcome={add.outcome?.kind === 'done' ? add.outcome : undefined} doneText={t('images.add.done')} onDismiss={add.reset} />}
-            {stop.held ? null : <Outcome outcome={stop.outcome} doneText={t(stopHow === 'cancel' ? 'images.stop.cancelled' : 'images.stop.done')} detail={detailOf('stop', stop.outcome)} error={refusal(stop.outcome)} onDismiss={stop.reset} />}
-          </>
-        }
-        flush
-      >
-        <DataTable
-          label={t('images.dl.label', { name })}
-          data={downloadRows as Download[]}
-          columns={downloadColumns}
-          getRowId={(x) => x.id}
-          fill={false}
-          bare
-          noViewMenu
-          sortParam={false}
-          onRowAction={false}
-          countLabel={(n) => t('images.dl.count', { count: n })}
-          empty={<EmptyState icon="download" size="sm" title={t('images.dl.empty')} />}
-          actions={downloadActions}
-        />
-        <ConfirmDialog
-          overlayId="vms-images-stop"
-          isOpen={askStop !== null}
-          onOpenChange={(o) => !o && setAskStop(null)}
-          title={t('images.stop.title')}
-          body={t('images.stop.body', { site: askStop?.site ?? '' })}
-          confirmLabel={t('images.stop.go')}
-          cancelLabel={t('images.stop.keep')}
-          tone="danger"
-          onConfirm={() => { if (askStop) stopNow(askStop, 'cancel'); }}
-        />
-        <Drawer
-          overlayId="vms-images-add"
-          resizeKey="vms-images-add"
-          isOpen={adding && ready && !add.held}
-          onOpenChange={(o) => !o && !add.busy && setAdding(false)}
-          title={t('images.add.title')}
-          size="sm" height="fit"
-          dirty={(url.trim() !== '' || sha.trim() !== '') && !add.held && !add.busy}
-          footer={
-            <FormFooter
-              dirty={url.trim() !== ''}
-              requireDirty={false}
-              submitDisabled={!addValid}
-              /* The link is the one required field and an empty one has no error: the footer says what Add image waits for. */
-              {...(link === 'empty' && !add.busy ? { reason: t('images.add.need') } : {})}
-              busy={add.busy}
-              busyLabel={t('images.add.busy')}
-              outcome={add.outcome}
-              pendingDetail={undefined}
-              error={imageErrKey('add', add.outcome?.code) ? undefined : refusal(add.outcome)}
-              /* noDetails: a refusal the view has its own sentence for shows that sentence (its code names it); every other refusal passes error= */
-              submitLabel={t('images.add.go')}
-              onSubmit={addNow}
-            />
+      {!bothEmpty ? (
+        <AnatomySection
+          id="vms-downloads"
+          title={t('images.dl.title')}
+          description={t('images.dl.about')}
+          state={downloadsState}
+          notices={
+            <>
+              {addBand}
+              {stop.held ? (
+                <HeldBand overlayId="vms-images-held-stop" elsewhere={null} text={t('images.held.stop', { site: heldJob ? siteOf(heldJob) : t('images.dl.site.unknown') })} readOnly={stop.elsewhere !== null} onCheck={stop.check} attempt={stop.hold} onDismiss={stop.dismiss} />
+              ) : null}
+              {stale === 'stop' ? <Band size="table" onDismiss={() => setStale(null)}>{t('images.stop.gone')}</Band> : null}
+              {adding || add.held ? null : <Outcome /* noDetails: only the done outcome is drawn here; a refusal shows in the drawer's footer with its details */ outcome={add.outcome?.kind === 'done' ? add.outcome : undefined} doneText={t('images.add.done')} onDismiss={add.reset} />}
+              {stop.held ? null : <Outcome outcome={stop.outcome} doneText={t(stopHow === 'cancel' ? 'images.stop.cancelled' : 'images.stop.done')} detail={detailOf('stop', stop.outcome)} error={refusal(stop.outcome)} onDismiss={stop.reset} />}
+            </>
           }
         >
-          <Form onSubmit={addNow} busy={add.busy}>
-            <Combobox
-              label={t('images.add.system')}
-              options={options}
-              value={system}
-              onChange={(v) => { setSystem(v); setUrl(v); }}
-              description={systemHelp}
-              isDisabled={options.length === 0}
-            />
-            <TextField
-              label={t('images.add.url')}
-              value={url}
-              onChange={(v) => { setUrl(v); if (v !== system) setSystem(undefined); }}
-              description={t('images.add.url.help')}
-              errorMessage={link === 'invalid' ? t('images.add.url.invalid') : undefined}
-              inputMode="url"
-            />
-            <TextField
-              label={t('images.add.sha')}
-              value={sha}
-              onChange={setSha}
-              description={t('images.add.sha.help')}
-              errorMessage={digest === undefined ? t('images.add.sha.invalid') : undefined}
-            />
-            {detailOf('add', add.outcome) ? <Band tone="danger" size="table" /* noDetails: the view's own sentence for this refusal's code; the footer names the outcome */>{detailOf('add', add.outcome)}</Band> : null}
-          </Form>
-        </Drawer>
-      </AnatomySection>
+          <ItemList label={t('images.dl.label', { name })} items={downloadItems} />
+        </AnatomySection>
+      ) : null}
+      <ConfirmDialog
+        overlayId="vms-images-remove"
+        isOpen={askRemove !== null}
+        onOpenChange={(o) => !o && setAskRemove(null)}
+        title={t('images.remove.title', { name: askRemove?.title ?? '' })}
+        body={t('images.remove.body', { computer: name })}
+        confirmIcon="trash"
+        confirmLabel={t('images.remove.go')}
+        tone="danger"
+        onConfirm={() => { if (askRemove) removeNow(askRemove); }}
+      />
+      <ConfirmDialog
+        overlayId="vms-images-stop"
+        isOpen={askStop !== null}
+        onOpenChange={(o) => !o && setAskStop(null)}
+        title={t('images.stop.title')}
+        body={t('images.stop.body', { site: askStop?.site ?? '' })}
+        confirmIcon="x"
+        confirmLabel={t('images.stop.go')}
+        cancelLabel={t('images.stop.keep')}
+        tone="danger"
+        onConfirm={() => { if (askStop) stopNow(askStop, 'cancel'); }}
+      />
+      <Drawer
+        overlayId="vms-images-add"
+        resizeKey="vms-images-add"
+        isOpen={adding && ready && !add.held}
+        onOpenChange={(o) => !o && !add.busy && setAdding(false)}
+        title={t('images.add.title')}
+        size="sm" height="fit"
+        dirty={(url.trim() !== '' || sha.trim() !== '') && !add.held && !add.busy}
+        footer={
+          <FormFooter
+            dirty={url.trim() !== ''}
+            requireDirty={false}
+            submitDisabled={!addValid}
+            /* The link is the one required field and an empty one has no error: the footer says what Add image waits for. */
+            {...(link === 'empty' && !add.busy ? { reason: t('images.add.need') } : {})}
+            busy={add.busy}
+            busyLabel={t('images.add.busy')}
+            outcome={add.outcome}
+            pendingDetail={undefined}
+            error={imageErrKey('add', add.outcome?.code) ? undefined : refusal(add.outcome)}
+            /* noDetails: a refusal the view has its own sentence for shows that sentence (its code names it); every other refusal passes error= */
+            submitLabel={t('images.add.go')}
+            onSubmit={addNow}
+          />
+        }
+      >
+        <Form onSubmit={addNow} busy={add.busy}>
+          <Combobox
+            label={t('images.add.system')}
+            options={options}
+            value={system}
+            onChange={(v) => { setSystem(v); setUrl(v); }}
+            description={systemHelp}
+            isDisabled={options.length === 0}
+          />
+          <TextField
+            label={t('images.add.url')}
+            value={url}
+            onChange={(v) => { setUrl(v); if (v !== system) setSystem(undefined); }}
+            description={t('images.add.url.help')}
+            errorMessage={link === 'invalid' ? t('images.add.url.invalid') : undefined}
+            inputMode="url"
+          />
+          <TextField
+            label={t('images.add.sha')}
+            value={sha}
+            onChange={setSha}
+            description={t('images.add.sha.help')}
+            errorMessage={digest === undefined ? t('images.add.sha.invalid') : undefined}
+          />
+          {detailOf('add', add.outcome) ? <Band tone="danger" size="table" /* noDetails: the view's own sentence for this refusal's code; the footer names the outcome */>{detailOf('add', add.outcome)}</Band> : null}
+        </Form>
+      </Drawer>
     </>
   );
 }

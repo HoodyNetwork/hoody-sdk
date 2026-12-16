@@ -3,7 +3,7 @@
 // its quick amounts; the summary (what is added, the wallet now, the balance after and, from a checkout, what the
 // purchase still needs) is one kit Ledger that follows the amount; "How adding funds works" is a kit Why; after a send
 // the form gives way to a receipt; and a payment page that is not confirmed leaves the footer with Cancel and Check
-// again only, its two recovery actions (the confirmed resend, Stop tracking) sitting in the pending banner. The receipt
+// again only, its two recovery actions (the confirmed resend, Stop tracking) beside the receipt. The receipt
 // keeps the balance it projected at the press; a refused range is quoted as the refusal states it; a crypto amount is
 // never said to cover a purchase before it settles; a payment page address that holds an id is never put in the page;
 // and going back into a checkout's funds step after a hand-off gives a fresh form.
@@ -140,8 +140,6 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(within(dialog).queryByRole('radio')).toBeNull();
     const receipt = [...dialog.querySelectorAll<HTMLElement>(`dl[aria-label="${strings['top.title']}"] > div`)].map((r) => [r.querySelector('dt')?.textContent, r.querySelector('dd')?.textContent]);
     expect(receipt).toEqual([
-      [strings['top.amount'], '$50.00'],
-      [strings['top.methodOne'], strings['top.card']],
       [strings['top.sumAfter'], '$92.50'],
     ]);
     // The footer: Close, and the payment page as a link (never a second send).
@@ -149,13 +147,13 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(within(footer(dialog)).getByRole('link', { name: strings['top.open'] })).toHaveAttribute('href', expect.stringMatching(/^https:\/\//));
   });
 
-  it('a balance that cannot be read is a dash with its sentence, never an amount, and Continue stays as it was', async () => {
+  it('a balance that cannot be read says Unknown with its sentence, never an amount, and Continue stays as it was', async () => {
     const { dialog } = await standalone('widget-balance-error');
     await waitFor(() => expect(rows(dialog)[1]?.[0]).toBe(strings['top.sumNow']));
-    expect(rows(dialog)[1]?.[1]).toBe('—');
-    // What is added is known; what the wallet will hold is not, so it is a dash too.
+    expect(rows(dialog)[1]?.[1]).toBe(strings['top.unknownAmount']);
+    // What is added is known; what the wallet will hold is not, so it is Unknown too.
     expect(rows(dialog)[0]).toEqual([strings['top.sumAdd'], '$20.00']);
-    expect(rows(dialog)[2]).toEqual([strings['top.sumAfter'], '—']);
+    expect(rows(dialog)[2]).toEqual([strings['top.sumAfter'], strings['top.unknownAmount']]);
     expect(within(dialog).getByText(strings['mkt.balanceUnavailable'])).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/\$0\.00/);
     await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled());
@@ -189,9 +187,19 @@ describe('Add funds: a payment page that is not confirmed', () => {
     return { ...r, banner };
   }
 
-  it('the footer keeps Cancel and Check again only', async () => {
-    const { dialog } = await unknown();
+  it('Cancel and Check again share the footer. The two confirmed actions sit by the receipt', async () => {
+    const { dialog, banner } = await unknown();
+    for (const label of [strings['buy.checkAgain'], strings['co.resend'], strings['top.forget']]) {
+      expect(within(banner).queryByRole('button', { name: label })).toBeNull();
+    }
     expect(names(footer(dialog))).toEqual([strings['action.cancel'], strings['buy.checkAgain']]);
+    for (const label of [strings['co.resend'], strings['top.forget']]) {
+      const action = within(dialog).getByRole('button', { name: label });
+      expect(action).toBeEnabled();
+      expect(footer(dialog)).not.toContainElement(action);
+    }
+    expect(within(dialog).getAllByRole('button', { name: strings['buy.checkAgain'] })).toHaveLength(1);
+    expect(within(banner).getByText(strings['top.unknown'])).toBeInTheDocument();
   });
 
   it('the form gives way to a read-only receipt of the held request: no field invites a second payment', async () => {
@@ -205,17 +213,9 @@ describe('Add funds: a payment page that is not confirmed', () => {
     expect(within(dialog).queryByRole('link', { name: strings['top.open'] })).toBeNull();
   });
 
-  it('the pending banner holds the confirmed resend and Stop tracking, and no second Check again', async () => {
+  it('the resend beside the receipt asks first and its press sends nothing', async () => {
     const { dialog, banner } = await unknown();
-    expect(within(banner).getByRole('button', { name: strings['co.resend'] })).toBeEnabled();
-    expect(within(banner).getByRole('button', { name: strings['top.forget'] })).toBeEnabled();
-    expect(within(dialog).getAllByRole('button', { name: strings['buy.checkAgain'] })).toHaveLength(1);
-    expect(within(banner).getByText(strings['top.unknown'])).toBeInTheDocument();
-  });
-
-  it('the resend in the banner still asks first: its press sends nothing', async () => {
-    const { banner } = await unknown();
-    await userEvent.click(within(banner).getByRole('button', { name: strings['co.resend'] }));
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['co.resend'] }));
     const ask = await screen.findByRole('alertdialog');
     expect(within(ask).getByText(strings['co.resendTitle'])).toBeInTheDocument();
     // Declined: the hold is as it was.
@@ -224,9 +224,9 @@ describe('Add funds: a payment page that is not confirmed', () => {
     expect(within(banner).getByText(strings['top.unknown'])).toBeInTheDocument();
   });
 
-  it('Stop tracking in the banner asks first, and only its confirm brings the form back', async () => {
-    const { dialog, banner } = await unknown();
-    await userEvent.click(within(banner).getByRole('button', { name: strings['top.forget'] }));
+  it('Stop tracking by the receipt asks first and only its confirm brings the form back', async () => {
+    const { dialog } = await unknown();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['top.forget'] }));
     const ask = await screen.findByRole('alertdialog');
     expect(within(ask).getByText(strings['top.forgetBody'])).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole('button', { name: strings['top.forgetConfirm'] }));
@@ -326,10 +326,7 @@ describe('Add funds: the receipt after Continue', () => {
     await waitFor(() => expect(goOf(dialog)).toBeEnabled());
     await userEvent.click(goOf(dialog));
     await within(dialog).findByText(fill('top.leaveTitleCard', { amount: '$20.00' }));
-    expect(receiptRows(dialog)).toEqual([
-      [strings['top.amount'], '$20.00'],
-      [strings['top.methodOne'], strings['top.card']],
-    ]);
+    expect(receiptRows(dialog)).toEqual([]);
   });
 
   it('a payment page address that holds an id is never put in the page: the way on is a button that opens it', async () => {

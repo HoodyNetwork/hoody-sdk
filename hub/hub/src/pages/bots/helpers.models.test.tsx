@@ -120,12 +120,13 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 const save = () => screen.getByRole('button', { name: /^Save/ });
+const querySave = () => screen.queryByRole('button', { name: /^Save/ });
 const kind = (title: string) => screen.getByRole('group', { name: title });
 
 describe('the words: the Bot model is its own, helpers run on what Helpers says', () => {
-  it('Model says helpers do not use the Bot model and links to Helpers', async () => {
+  it('Model explains helpers do not use the Bot model and links to Helpers', async () => {
     await show(botWith(llmOnly), 'model');
-    expect(screen.getByText(/Helpers it starts don't use it/)).toBeInTheDocument();
+    expect(screen.getByText(strings['model.whyA'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['model.helpersLink'] }));
     expect(section).toBe('workers');
   });
@@ -152,12 +153,12 @@ describe('the words: the Bot model is its own, helpers run on what Helpers says'
     expect(within(llm).queryByText(/now /)).toBeNull();
   });
 
-  it('a kind the Bot may not use shows one line instead of its fields', async () => {
+  it('a kind the Bot may not use omits its settings group', async () => {
     await show(botWith(llmOnly));
-    expect(within(kind(strings['workers.acp.title'])).getByText(strings['workers.acp.off'])).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: strings['model.member.claude'] })).toBeNull();
     cleanup();
     await show(botWith(acpOnly));
-    expect(within(kind(strings['workers.llm.title'])).getByText(strings['workers.llm.off'])).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: strings['workers.llm.title'] })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: strings['routing.mode'] })).toBeNull();
   });
 });
@@ -165,7 +166,7 @@ describe('the words: the Bot model is its own, helpers run on what Helpers says'
 describe('Claude Code helpers: every model the computer offers, plus its default', () => {
   it('the picker lists the default and every claude_code row, and saves worker_delegated_model in the one PATCH', async () => {
     await show(botWith(both));
-    const acp = kind(strings['workers.acp.title']);
+    const acp = kind(strings['model.member.claude']);
     await userEvent.click(within(acp).getByRole('button', { name: new RegExp(strings['workers.model']) }));
     const names = screen.getAllByRole('option').map((o) => o.textContent);
     expect(names).toEqual(expect.arrayContaining([strings['workers.model.own'], 'Opus 5.5', 'sonnet']));
@@ -173,7 +174,7 @@ describe('Claude Code helpers: every model the computer offers, plus its default
     await userEvent.click(save());
     await flush();
     expect(sent).toEqual([{ patch: { worker_delegated_model: 'claude-opus-5-5' }, uid: 'u-chief', revision: 6 }]);
-    expect(within(acp).getByText(strings['workers.effort'])).toBeInTheDocument();
+    expect(within(acp).getByText(`${strings['workers.model.help']} ${strings['workers.effort']}`)).toBeInTheDocument();
   });
 });
 
@@ -200,7 +201,7 @@ describe('Routing: editable under Hoody models, saved with the section', () => {
     await show(botWith(llmOnly, { routing: 'suggest', routingSet: r }));
     expect(screen.queryByRole('button', { name: new RegExp(`${strings['routing.light.thinking']}$`) })).toBeNull();
     expect(screen.getByRole('button', { name: new RegExp(`${strings['routing.heavy.thinking']}$`) })).toBeInTheDocument();
-    expect(save()).toBeDisabled(); // held as it is: nothing to save
+    expect(querySave()).toBeNull(); // held as it is: nothing to save
   });
 
   it('a Thinking value held on a model the catalogue does not mark stays editable, so it can be taken away', async () => {
@@ -276,7 +277,7 @@ describe('the section follows its own saves and newer reads without losing an ed
     await userEvent.click(save());
     await flush();
     expect(sent.map((x) => x.patch)).toEqual([{ allowed_agents: [] }]);
-    expect(save()).toBeDisabled(); // nothing left to save
+    expect(querySave()).toBeNull(); // nothing left to save
     await userEvent.click(any()); // restricted again: the ticks kept from before come back
     expect(within(screen.getByRole('group', { name: strings['agents.label'] })).getByRole('checkbox', { name: /^writer/ })).toBeChecked();
     expect(save()).toBeEnabled();
@@ -295,7 +296,7 @@ describe('the section follows its own saves and newer reads without losing an ed
     await userEvent.click(save());
     await flush();
     expect(sent).toHaveLength(1);
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
   });
 
   it('a newer read that takes Hoody models away keeps an unsaved agent edit, its fields and its Save', async () => {
@@ -315,7 +316,7 @@ describe('the section follows its own saves and newer reads without losing an ed
     await flush();
     expect(screen.getByRole('radio', { name: new RegExp(`^${strings['routing.mode.auto']}`) })).toBeChecked();
     expect(screen.getByRole('switch', { name: new RegExp(strings['agents.any']) })).not.toBeChecked();
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
   });
 
   it('a new tier model starts on its default thinking', async () => {
@@ -331,11 +332,11 @@ describe('the section follows its own saves and newer reads without losing an ed
     expect(sent.map((x) => x.patch)).toEqual([{ routing: { mode: 'auto', light: { model: 'acme/swift-1', thinking: '' }, heavy: { model: 'acme/swift-1', thinking: '' } } }]);
   });
 
-  it('ticking Claude Code reads its models at once, before any save', async () => {
+  it('ticking Allow accounts reads Claude Code models at once, before any save', async () => {
     await show(botWith(llmOnly));
-    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['workers.allow.acp']}`) }));
+    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }));
     await flush();
-    const acp = kind(strings['workers.acp.title']);
+    const acp = kind(strings['model.member.claude']);
     await userEvent.click(within(acp).getByRole('button', { name: new RegExp(strings['workers.model']) }));
     expect(screen.getByRole('option', { name: 'Opus 5.5' })).toBeInTheDocument();
   });
@@ -359,17 +360,75 @@ describe('the section follows its own saves and newer reads without losing an ed
 });
 
 describe('the rail: two groups, the same sections', () => {
-  it('"The Bot itself" and "The helpers it starts" head their sections; ids are unchanged', async () => {
+  it('"The Bot itself" and "The helpers it starts" head their sections; Runs on is folded into Model', async () => {
     await show(botWith(llmOnly));
     const rail = screen.getByRole('navigation', { name: strings['settings.rail'] });
     // The rail's one list holds the group heads and the sections, in reading order.
     expect(rail.children).toHaveLength(1);
-    const text = Array.from((rail.firstElementChild as HTMLElement).children).map((c) => c.textContent);
-    expect(text).toEqual([
-      strings['settings.group.bot'], strings['model.title'], strings['runs.title'], strings['behaviour.title'], strings['voice.title'],
-      strings['settings.group.helpers'], strings['workers.title'], strings['guard.title'],
-      strings['advanced.title'],
+    const items = Array.from((rail.firstElementChild as HTMLElement).children);
+    expect(items.map((c) => c.textContent).filter(Boolean)).toEqual([
+      strings['settings.group.bot'],
+      expect.stringContaining(strings['model.title']),
+      expect.stringContaining(strings['behaviour.title']),
+      expect.stringContaining(strings['voice.title']),
+      strings['settings.group.helpers'],
+      expect.stringContaining(strings['workers.title']),
+      expect.stringContaining(strings['guard.title']),
+      expect.stringContaining(strings['advanced.title']),
     ]);
-    expect(within(rail).getAllByRole('button')).toHaveLength(7);
+    expect(within(rail).getAllByRole('button')).toHaveLength(6);
+  });
+});
+
+describe('Antigravity helpers: a typed model the agent would refuse', () => {
+  const agyOnly: Workers = { known: true, backend: 'acp', allowed: ['acp'], agent: 'antigravity', model: '' };
+  const typeIn = async (box: HTMLElement, text: string) => {
+    await userEvent.clear(box);
+    await userEvent.type(box, text);
+  };
+  it('holds Save while the box shows it, so no save goes out with another model; a taken id releases it', async () => {
+    await show(botWith(agyOnly));
+    const box = screen.getByRole('combobox', { name: strings['workers.agyModel'] });
+    await typeIn(box, 'gemini-x{Enter}');
+    await flush();
+    expect(save()).not.toBeDisabled();
+    await typeIn(box, 'sonnet{Enter}');
+    await flush();
+    expect(screen.getByText(strings['workers.agyModel.bad'])).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    await userEvent.click(save());
+    await flush();
+    expect(sent).toEqual([]);
+    await typeIn(box, 'gemini-y{Enter}');
+    await flush();
+    expect(screen.queryByText(strings['workers.agyModel.bad'])).toBeNull();
+    await userEvent.click(save());
+    await flush();
+    expect(sent).toEqual([{ patch: { worker_delegated_model: 'gemini-y' }, uid: 'u-chief', revision: 6 }]);
+  });
+  it('turning delegated helpers off discards the refused entry: Save no longer waits on a field that is gone', async () => {
+    await show(botWith({ known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'antigravity', model: '' }));
+    await typeIn(screen.getByRole('combobox', { name: strings['workers.agyModel'] }), 'sonnet{Enter}');
+    await flush();
+    expect(screen.getByText(strings['workers.agyModel.bad'])).toBeInTheDocument();
+    expect(querySave()).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }));
+    await flush();
+    expect(screen.queryByText(strings['workers.agyModel.bad'])).toBeNull();
+    expect(save()).not.toBeDisabled();
+    await userEvent.click(save());
+    await flush();
+    expect(sent).toEqual([{ patch: { allowed_worker_backends: ['llm'] }, uid: 'u-chief', revision: 6 }]);
+  });
+  it('a newer worker policy taken by the form clears the refused text with its error (no save with a model the box does not show)', async () => {
+    await show(botWith(agyOnly));
+    await typeIn(screen.getByRole('combobox', { name: strings['workers.agyModel'] }), 'sonnet{Enter}');
+    await flush();
+    expect(screen.getByText(strings['workers.agyModel.bad'])).toBeInTheDocument();
+    // The newer policy keeps the same model (it allows Hoody models too): only the reset can take the typed text away.
+    await act(async () => readBot(botWith({ ...agyOnly, allowed: ['llm', 'acp'] }, { guardrailRevision: 7 })));
+    await flush();
+    expect(screen.queryByText(strings['workers.agyModel.bad'])).toBeNull();
+    expect(screen.getByRole('combobox', { name: strings['workers.agyModel'] })).toHaveValue(strings['workers.agyModel.own']);
   });
 });

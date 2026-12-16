@@ -1,0 +1,29 @@
+/* Arranges installation instructions and actions within their container. */
+.card {
+  container: install / inline-size;
+}
+
+.offer {
+  display: grid;
+  overflow-wrap: anywhere;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.mark {
+  display: flex;
+}
+
+@container install (width < 600px) {
+  .offer {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--sp-2);
+  }
+
+  .action {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

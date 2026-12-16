@@ -77,6 +77,20 @@ describe('one plant per flipped rule is an error', () => {
     const m = await lintRule('hub/one-accent', "export const V = () => (<div><Button variant=\"primary\">{t('a')}</Button><Button variant=\"primary\">{t('b')}</Button></div>);\n");
     expect(m.map((x) => x.severity)).toEqual([2]);
   });
+  it('rejects hard-coded text in either branch of a component label', async () => {
+    const invalid = "export const view = <Button aria-label={expanded ? 'Close the menu' : 'Open the menu'} />;";
+    const valid = "export const view = <Button aria-label={expanded ? t('closeMenu') : t('openMenu')} />;";
+    expect(await lintRule('hub/no-text-literal', invalid)).toHaveLength(2);
+    expect(await lintRule('hub/no-text-literal', valid)).toHaveLength(0);
+  });
+
+  it.each(['??', '||'])('checks a component label with a %s fallback', async (op) => {
+    const invalid = `export const view = <Button aria-label={label ${op} 'Open the menu'} />;`;
+    const valid = `export const view = <Button aria-label={label ${op} t('openMenu')} />;`;
+    expect(await lintRule('hub/no-text-literal', invalid)).toHaveLength(1);
+    expect(await lintRule('hub/no-text-literal', valid)).toHaveLength(0);
+  });
+
   it('hub/no-text-literal: a column label in an object literal', async () => {
     const m = await lintRule('hub/no-text-literal', "export const cols = [{ label: 'Open the file' }];\n");
     expect(m.map((x) => x.severity)).toEqual([2]);

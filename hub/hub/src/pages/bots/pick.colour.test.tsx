@@ -39,8 +39,8 @@ async function show(ui: ReactNode): Promise<void> {
 }
 afterEach(cleanup);
 
-// A PickerPanel row is the radio/checkbox element itself; its lead (the mark) is inside it.
-const markOf = (row: HTMLElement) => row.querySelector('[data-computer-color]')?.getAttribute('data-computer-color') ?? null;
+// A ChoiceCards radio input sits inside its label with the mark; a PickerPanel row is the checkbox element itself.
+const markOf = (row: HTMLElement) => (row.closest('label') ?? row).querySelector('[data-computer-color]')?.getAttribute('data-computer-color') ?? null;
 const noUrlInStyles = () => { for (const el of document.querySelectorAll<HTMLElement>('[style]')) expect(el.getAttribute('style')).not.toContain('url('); };
 
 describe('Bot drawers: the computer colour in their pickers', () => {

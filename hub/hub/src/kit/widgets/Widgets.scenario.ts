@@ -20,6 +20,23 @@ export default [
       { name: 'a meter named by what it measures', props: { value: 42, label: 'Disk' }, steps: [], expect: { nodes: [{ target: { role: 'meter', name: 'Disk' } }] } },
       { name: 'fill: the same level across its container', props: { value: 50, label: 'CPU', size: 'fill' }, steps: [], expect: { nodes: [{ target: { role: 'meter', name: 'CPU' } }] } },
       { name: 'indeterminate is a busy progress bar', props: { indeterminate: true, label: 'Measuring' }, steps: [], expect: { nodes: [{ target: { role: 'progressbar', name: 'Measuring' } }] } },
+      // The level is the meter's value, said in words: a nearly full disk reads "95%, very high", never as an empty one.
+      {
+        name: 'the level follows the value',
+        props: { value: 95, label: 'Disk' },
+        steps: [],
+        expect: { nodes: [{ target: { role: 'meter', name: 'Disk' }, value: '95%, very high' }] },
+        only: { platform: 'term', why: 'the web driver reads a value from form fields only; the web meter says it in aria-valuetext' },
+      },
+      // A fill meter spans the whole line: at half it ends in its own dim cells at the edge. The small size is ten cells,
+      // five dim ones followed by the empty rest of the line.
+      {
+        name: 'fill: the bar spans its container, not the ten blocks of the small size',
+        props: { value: 50, label: 'Memory', size: 'fill' },
+        steps: [],
+        expect: { nodes: [{ target: { role: 'meter', name: 'Memory' } }], neverShown: ['░ '] },
+        only: { platform: 'term', why: 'the web draws the bar with a CSS width; its test DOM has no layout to read a width from' },
+      },
     ],
   }),
   scenarios('ScaleBar', ScaleBar, {
@@ -55,6 +72,13 @@ export default [
         props: (s) => ({ label: 'Disk full', tone: 'danger', action: h(Button, { onPress: s.fn('fix') }, 'Free space') }),
         steps: [{ press: { role: 'button', name: 'Free space' } }],
         expect: { calls: { fix: 1 } },
+      },
+      {
+        name: 'a danger row carries the danger mark before its label',
+        props: { label: 'Disk full', tone: 'danger' },
+        steps: [],
+        expect: { nodes: [{ target: { text: '✗' } }, { target: { text: 'Disk full' } }] },
+        only: { platform: 'term', why: 'the web shows the tone as a coloured dot hidden from readers (aria-hidden); the terminal draws its mark' },
       },
     ],
   }),

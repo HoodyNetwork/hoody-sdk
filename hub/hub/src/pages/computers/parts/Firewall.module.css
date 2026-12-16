@@ -21,3 +21,51 @@
 .sentence {
   overflow-wrap: anywhere;
 }
+
+
+/* Internet access: the state on one line: a mark and dot + word in the state's colour, then what it means now. */
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+}
+
+.stateLine {
+  flex: 1 1 24ch;
+  min-inline-size: 0;
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+/* A firewall rule's row: the rule as a sentence. The verb carries the action's colour, the traffic is the name, and Off
+   (the one quiet state, dot + word) goes to the end of the line although it is read right after the verb. */
+.ruleLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+}
+
+.ruleVerb {
+  font-weight: var(--fw-medium);
+}
+
+.ruleVerb[data-tone='ok'] {
+  color: var(--hx-ok);
+}
+
+.ruleVerb[data-tone='warn'] {
+  color: var(--hx-warn);
+}
+
+.ruleVerb[data-tone='off'] {
+  color: var(--hx-muted);
+}
+
+.ruleName {
+  font-weight: var(--fw-semibold);
+}
+

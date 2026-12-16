@@ -245,7 +245,7 @@ describe('the turn the page shows carries the pin', () => {
     const pB = w!.pinned(sid, 'B');
     pB.open();
     await flush(900);
-    expect(pB.getSnapshot().conv.turns.map((t) => [t.idx, t.pin !== undefined]), 'a conversation read from history names its turns').toEqual([[0, true], [1, true]]);
+    expect(pB.getSnapshot().conv.saved?.turns.map((t) => [t.idx, t.pin !== undefined]), 'a conversation read from history names its turns').toEqual([[0, true], [1, true]]);
     const out = await pB.fork({ turn: 1 });
     expect(out.k).toBe('opened');
     expect(forkCreates()[0]![0]).toMatchObject({ fork: sid, fork_turn_idx: 1 });

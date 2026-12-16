@@ -57,6 +57,37 @@ export default [
         },
       },
       {
+        name: 'the open step\'s head closes it: a press folds it to its row and the focus stays on that row',
+        props: { label: 'Get it working', children: steps() },
+        steps: [{ press: { role: 'button', name: /Let it read groups/, expanded: true } }],
+        expect: {
+          nodes: [
+            { target: { role: 'region', name: /Let it read groups/ }, absent: true },
+            { target: { text: 'Telegram hides group messages from bots.' }, absent: true },
+            { target: { role: 'button', name: /Let it read groups/ }, states: { expanded: false } },
+          ],
+          focused: { role: 'button', name: /Let it read groups/ },
+        },
+      },
+      {
+        name: 'a closed step opens again from its row, and at most one step is open',
+        props: { label: 'Get it working', children: steps() },
+        steps: [{ press: { role: 'button', name: /Let it read groups/, expanded: true } }, { press: { role: 'button', name: /Connect Telegram/ } }],
+        expect: { nodes: [{ target: { role: 'region', name: /Connect Telegram/ } }, { target: { role: 'region', name: /Let it read groups/ }, absent: true }] },
+      },
+      {
+        name: 'the page owns the open step and gives onClose: the head asks, and the page decides',
+        props: (s) => ({ label: 'Get it working', open: 'privacy', onClose: s.fn('onClose'), children: steps() }),
+        steps: [{ press: { role: 'button', name: /Let it read groups/, expanded: true } }],
+        expect: { calls: { onClose: 1 }, nodes: [{ target: { role: 'region', name: /Let it read groups/ } }] },
+      },
+      {
+        name: 'the page owns the open step and gives no onClose: the head is a heading only',
+        props: { label: 'Get it working', open: 'privacy', children: steps() },
+        steps: [],
+        expect: { nodes: [{ target: { role: 'heading', name: /Let it read groups/ } }, { target: { role: 'button', name: /Let it read groups/, expanded: true }, absent: true }] },
+      },
+      {
         name: 'the page owns the open step: null opens none, and a press only asks',
         props: (s) => ({ label: 'Get it working', open: null, onOpen: s.fn('onOpen'), children: steps() }),
         steps: [{ press: { role: 'button', name: /Let it read groups/ } }],

@@ -12,12 +12,15 @@
 //     file editor keep waiting until it is proved or the person stops tracking it. Its answer is told only to the rows
 //     on screen then; a page left meanwhile is never touched.
 import { capture, useCurrentComputer } from '@core';
-import { Band, ConfirmDialog, Select, SettingGroup, SettingRow, SubSection, Tag, TextButton, TextField, formatNumber, useStrings, type OutcomeLike, type SectionState } from '@kit';
+import { Band, Button, Code, ConfirmDialog, Select, SettingGroup, SettingRow, SettingSwitch, SubSection, Tag, TextButton, TextField, formatNumber, useStrings, type OutcomeLike, type SectionState } from '@kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ROUNDS_DEFAULT, ROUNDS_MAX, ROUNDS_MIN, effective, reviewValues, writeMember, type MemberRead, type MemberValue, type ReviewMember } from './autoReview';
 import {
-  COMPACTION_MAX, COMPACTION_MIN, FILE_KEYS, MAX_STEPS_LIMIT, REPLY_JSON, TEMPERATURE_MAX, checkInput, fileValues, writeKey,
-  type FileKey, type FileValue, type InputProblem,
+  COMPACTION_MAX, COMPACTION_MIN, FILE_KEYS, MAX_PARALLEL_LIMIT, MAX_STEPS_LIMIT, PARALLEL_AUTO, PARALLEL_OFF, REPLY_JSON, TEMPERATURE_MAX,
+  checkInput, fileValues, writeKey, type FileKey, type FileValue, type InputProblem,
 } from './frontmatter';
+import { idText } from '../logic';
+import { ReviewModel, type ModelMember, type PickRefusal } from './ReviewModel';
 import { createSourceStore, type SourceStore } from './source';
 import { agentSourceApi, type SourceApi } from './sourceApi';
 import strings from './FileSettings.strings.en.json';
@@ -45,12 +48,22 @@ export interface AgentFileSettingsProps {
 
 const READY: SectionState = { kind: 'ready' };
 
+/** The rows of each group: the model and turn settings, then how the agent's helpers run (a group of its own). */
+const MODEL_KEYS: readonly FileKey[] = ['temperature', 'response_format', 'max_steps_per_turn', 'compaction_max_tokens', 'ask_timeout'];
+const HELPER_KEYS: readonly FileKey[] = ['parallel_helpers', 'max_parallel_helpers'];
+/** The automatic-review rows that choose a model, and the round counts offered. */
+const MODEL_MEMBERS: readonly ModelMember[] = ['reviewer_model', 'verifier_model'];
+const ROUND_CHOICES: readonly number[] = Array.from({ length: ROUNDS_MAX - ROUNDS_MIN + 1 }, (_, i) => ROUNDS_MIN + i);
+
+/** A row: a file-only setting's line, or one member of the automatic-review line. */
+type RowKey = FileKey | ReviewMember;
+
 /** The outcome of the last save, on the row it was made from. */
-type Said = { key: FileKey; out: OutcomeLike; detail: string };
+type Said = { key: RowKey; out: OutcomeLike; detail: string };
 
 /** One agent's row saves in one place: the store that sends and checks them, the row the save out or unsure was made from,
  *  and the rows on screen now (null while none are), which alone hear a save's answer. */
-interface Attempt { store: SourceStore; row: FileKey | null; host: { said(s: Said): void; saved(): void } | null }
+interface Attempt { store: SourceStore; row: RowKey | null; host: { said(s: Said): void; saved(): void } | null }
 const attempts = new Map<string, Attempt>();
 /** Tests: forgets every kept attempt. */
 export function resetFileSettingAttempts(): void { attempts.clear(); }
@@ -63,6 +76,7 @@ function boundsOf(key: FileKey): { min: string; max: string; example: string } {
     case 'temperature': return { min: formatNumber(0), max: formatNumber(TEMPERATURE_MAX), example: '0.7' };
     case 'max_steps_per_turn': return { min: formatNumber(1), max: formatNumber(MAX_STEPS_LIMIT), example: '50' };
     case 'compaction_max_tokens': return { min: formatNumber(COMPACTION_MIN), max: formatNumber(COMPACTION_MAX), example: '131072' };
+    case 'max_parallel_helpers': return { min: formatNumber(0), max: formatNumber(MAX_PARALLEL_LIMIT), example: '4' };
     default: return { min: '', max: '', example: '' };
   }
 }
@@ -133,11 +147,13 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
     return () => { if (attempt.host === host) attempt.host = null; };
   }, [attempt]);
   // What each open editor holds (a key with no entry shows the file's value).
-  const [drafts, setDrafts] = useState<Partial<Record<FileKey, string>>>({});
-  const setDraft = (key: FileKey, text: string | null) => setDrafts((d) => { const n = { ...d }; if (text === null) delete n[key]; else n[key] = text; return n; });
+  const [drafts, setDrafts] = useState<Partial<Record<RowKey, string>>>({});
+  const setDraft = (key: RowKey, text: string | null) => setDrafts((d) => { const n = { ...d }; if (text === null) delete n[key]; else n[key] = text; return n; });
   const [stopAsk, setStopAsk] = useState(false);
   // The row whose editor sent the running save: it keeps its editor until the save has settled and the editor closed.
-  const [busyKey, setBusyKey] = useState<FileKey | null>(null);
+  const [busyKey, setBusyKey] = useState<RowKey | null>(null);
+  // The review model whose chooser is open.
+  const [picking, setPicking] = useState<ModelMember | null>(null);
 
   const held = view.save === 'saving' || view.save === 'unsure';
   // A typed value counts too: the file editor writing the file meanwhile would close the row and drop it.
@@ -148,6 +164,39 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
   useEffect(() => () => heldCb.current?.(false), []);
 
   const read = useMemo(() => (view.base === null ? null : fileValues(view.base)), [view.base]);
+  const review = useMemo(() => (view.base === null ? null : reviewValues(view.base)), [view.base]);
+  // Whether a save may go out now: a file read, no save running or unsure, nothing behind, nobody else writing.
+  const free = (v: ReturnType<typeof store.view>): v is typeof v & { base: string } =>
+    v.base !== null && (v.save === 'idle' || v.save === 'saved' || v.save === 'refused') && !v.stale && !blocked && !productOwned;
+
+  // Sends the file as `content` (one line changed), once, at the revision it was read at; `row` is the row that hears the answer.
+  const send = async (row: RowKey, content: string): Promise<void> => {
+    setSaid(null);
+    setBusyKey(row);
+    attempt.row = row;
+    store.setDraft(content);
+    await store.save();
+    const now = store.view();
+    // An unsure save keeps its row; any other answer ends the attempt.
+    if (now.save !== 'unsure') attempt.row = null;
+    if (now.save === 'saved') {
+      attempt.host?.said({ key: row, out: { kind: 'done' }, detail: t('saved') });
+      attempt.host?.saved();
+    } else if (now.save === 'conflict') {
+      // Nothing was written. Their file replaces what the rows show (the draft was this one line).
+      await store.reload();
+      const after = store.view();
+      attempt.host?.said({ key: row, out: { kind: 'failed' }, detail: after.save === 'conflict' || after.stale ? t('conflict.unread') : t('conflict') });
+    } else if (now.save === 'refused') {
+      const r = now.refusal;
+      if (now.base !== null) store.setDraft(now.base);
+      attempt.host?.said({ key: row, out: { kind: r?.unsent ? 'not_sent' : 'failed' }, detail: r?.unsent ? t('refused.unsent') : t('refused', { code: r?.code || String(r?.status ?? 0) }) });
+    } else if (now.save !== 'unsure' && now.base !== null && now.dirty) {
+      // Never sent (the page moved under the call): the line edit is dropped.
+      store.setDraft(now.base);
+      attempt.host?.said({ key: row, out: { kind: 'not_sent' }, detail: t('refused.unsent') });
+    }
+  };
 
   const save = async (key: FileKey): Promise<void> => {
     const text = drafts[key];
@@ -156,38 +205,30 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
     if (text === undefined) return;
     const checked = checkInput(key, text);
     const v = store.view();
-    if (!checked.ok || v.base === null || v.save !== 'idle' && v.save !== 'saved' && v.save !== 'refused' || v.stale || blocked || productOwned) return;
+    if (!checked.ok || !free(v)) return;
     const next = writeKey(v.base, key, checked.value);
     if (!next.ok) { setSaid({ key, out: { kind: 'failed' }, detail: t('cannot') }); return; }
     if (next.content === v.base) return;
-    setSaid(null);
-    setBusyKey(key);
-    attempt.row = key;
-    store.setDraft(next.content);
-    await store.save();
-    const now = store.view();
-    // An unsure save keeps its row; any other answer ends the attempt.
-    if (now.save !== 'unsure') attempt.row = null;
-    if (now.save === 'saved') {
-      attempt.host?.said({ key, out: { kind: 'done' }, detail: t('saved') });
-      attempt.host?.saved();
-    } else if (now.save === 'conflict') {
-      // Nothing was written. Their file replaces what the rows show (the draft was this one line).
-      await store.reload();
-      const after = store.view();
-      attempt.host?.said({ key, out: { kind: 'failed' }, detail: after.save === 'conflict' || after.stale ? t('conflict.unread') : t('conflict') });
-    } else if (now.save === 'refused') {
-      const r = now.refusal;
-      if (now.base !== null) store.setDraft(now.base);
-      attempt.host?.said({ key, out: { kind: r?.unsent ? 'not_sent' : 'failed' }, detail: r?.unsent ? t('refused.unsent') : t('refused', { code: r?.code || String(r?.status ?? 0) }) });
-    } else if (now.save !== 'unsure' && now.base !== null && now.dirty) {
-      // Never sent (the page moved under the call): the line edit is dropped.
-      store.setDraft(now.base);
-      attempt.host?.said({ key, out: { kind: 'not_sent' }, detail: t('refused.unsent') });
-    }
+    await send(key, next.content);
   };
 
+  // One member of the automatic-review line: the switch, a model pick, the rounds.
+  const saveMember = async (member: ReviewMember, value: MemberValue | null): Promise<void> => {
+    const v = store.view();
+    if (!free(v)) return;
+    const next = writeMember(v.base, member, value);
+    if (!next.ok) { setSaid({ key: member, out: { kind: 'failed' }, detail: t('cannot') }); return; }
+    if (next.content === v.base) return;
+    try { await send(member, next.content); } finally { setTimeout(() => setBusyKey((k) => (k === member ? null : k)), 0); }
+  };
+
+  // A model pick the chooser did not let through: nothing was sent.
+  const refusedPick = (member: ModelMember, spec: string, why: PickRefusal) =>
+    setSaid({ key: member, out: { kind: 'not_sent' }, detail: why === 'unread' ? t('review.pick.unread') : t('review.pick.cannot', { model: spec }) });
+
   const check = async (): Promise<boolean> => {
+    // Only a save still of unknown outcome is checked: an earlier Check again (a kept toast) after it settled does nothing.
+    if (store.view().save !== 'unsure') return false;
     await store.check();
     const now = store.view();
     if (now.save !== 'saved') return false;
@@ -221,6 +262,119 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
   const canEdit = !productOwned && !blocked && !held && !view.reading && !behind;
   const note = productOwned ? t('owned') : blocked ? t('blocked') : view.path === null ? t('newCopy') : null;
 
+  // One file-only setting's row: its value, where it comes from, and its editor.
+  const fileRow = (key: FileKey) => {
+    const v = read.values[key];
+    const was = v.state === 'set' ? v.raw : '';
+    const typed = drafts[key];
+    const checked = checkInput(key, typed ?? was);
+    const next = typed !== undefined && checked.ok && view.base !== null ? writeKey(view.base, key, checked.value) : null;
+    const changed = !!next && next.ok && next.content !== view.base;
+    const mine = unsure && attempt.row === key;
+    const outcome: OutcomeLike | undefined = mine ? { kind: 'pending' } : said?.key === key ? said.out : undefined;
+    const detail = mine ? `${t('unsure')}${seen ? ` ${seen}` : ''}` : said?.key === key ? said.detail : undefined;
+    // The value the agent uses: the file's when it can use it, else the default (a key listed twice shows none).
+    const value =
+      v.state === 'twice' ? null
+      : v.state !== 'set' ? t(`${key}.default`)
+      : key === 'response_format' ? t('response_format.json')
+      : key === 'temperature' ? t('temperature.value', { n: formatNumber(Number(v.raw)) })
+      : key === 'max_steps_per_turn' ? t('max_steps_per_turn.value', { n: formatNumber(Number(v.raw)), count: Number(v.raw) })
+      : key === 'compaction_max_tokens' ? t('compaction_max_tokens.value', { n: formatNumber(Number(v.raw)) })
+      : key === 'parallel_helpers' ? (v.raw === PARALLEL_OFF ? t('parallel_helpers.off') : t('parallel_helpers.auto'))
+      : key === 'max_parallel_helpers' ? (Number(v.raw) === 0 ? t('max_parallel_helpers.none') : t('max_parallel_helpers.value', { n: formatNumber(Number(v.raw)) }))
+      : t('ask_timeout.value', { time: v.raw });
+    const odd = v.state === 'ignored' || v.state === 'twice';
+    return (
+      <SettingRow
+        key={key}
+        label={t(`${key}.label`)}
+        help={t(`${key}.help`)}
+        outcome={outcome}
+        // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
+        detail={detail}
+        onCheck={mine ? check : undefined}
+        reveal={(canEdit || busyKey === key) && v.state !== 'twice' ? {
+          label: t('edit'),
+          canSave: changed,
+          // The editor closes on the save's answer; only after that does the row stop keeping it.
+          onSave: () => { const p = save(key); void p.finally(() => setTimeout(() => setBusyKey((k) => (k === key ? null : k)), 0)); return p; },
+          onCancel: () => setDraft(key, null),
+          editor: key === 'response_format' ? (
+            <Select<string>
+              label={t('response_format.field')}
+              options={[{ value: 'default', label: t('response_format.default') }, { value: REPLY_JSON, label: t('response_format.json') }]}
+              value={typed !== undefined ? (typed === '' ? 'default' : typed) : v.state === 'set' ? REPLY_JSON : 'default'}
+              isDisabled={view.save === 'saving'}
+              onChange={(c) => setDraft(key, c === 'default' ? '' : c)}
+            />
+          ) : key === 'parallel_helpers' ? (
+            <Select<string>
+              label={t('parallel_helpers.field')}
+              options={[{ value: PARALLEL_AUTO, label: t('parallel_helpers.auto') }, { value: PARALLEL_OFF, label: t('parallel_helpers.off') }]}
+              value={(typed ?? was) === PARALLEL_OFF ? PARALLEL_OFF : PARALLEL_AUTO}
+              isDisabled={view.save === 'saving'}
+              // At the same time is the agent's default: it keeps a line that already says auto, else it is no line.
+              onChange={(c) => setDraft(key, c === PARALLEL_OFF ? PARALLEL_OFF : was === PARALLEL_AUTO ? PARALLEL_AUTO : '')}
+            />
+          ) : (
+            <TextField
+              label={t(`${key}.field`)}
+              value={typed ?? was}
+              isDisabled={view.save === 'saving'}
+              onChange={(x) => setDraft(key, x)}
+              errorMessage={typed !== undefined && !checked.ok ? problemWords(t, key, checked.why) : undefined}
+              mono
+            />
+          ),
+        } : undefined}
+      >
+        {value}{value !== null && ' '}
+        <Tag tone={odd ? 'warn' : 'neutral'} {...(odd ? { tip: v.state === 'twice' ? t('twice') : t('ignored') } : {})}>{stateWord(t, v)}</Tag>
+      </SettingRow>
+    );
+  };
+
+  // The automatic-review rows: the outcome of a row's own save, its words, and Check again while it is unsure.
+  const rowMine = (row: RowKey) => unsure && attempt.row === row;
+  const rowOutcome = (row: RowKey): OutcomeLike | undefined => (rowMine(row) ? { kind: 'pending' } : said?.key === row ? said.out : undefined);
+  const rowDetail = (row: RowKey) => (rowMine(row) ? `${t('unsure')}${seen ? ` ${seen}` : ''}` : said?.key === row ? said.detail : undefined);
+  const rowCheck = (row: RowKey) => (rowMine(row) ? check : undefined);
+  const stateTag = (r: MemberRead) => {
+    const odd = r.state === 'ignored' || r.state === 'twice';
+    const word = r.state === 'default' ? t('state.default') : r.state === 'set' ? t('state.set') : r.state === 'ignored' ? t('state.ignored') : t('state.twice');
+    return <Tag tone={odd ? 'warn' : 'neutral'} {...(odd ? { tip: r.state === 'twice' ? t('review.twice') : t('ignored') } : {})}>{word}</Tag>;
+  };
+  const members = review && review.ok ? review.members : null;
+  // While the switch's own save is out or unsure, it shows what was sent; otherwise what the file says.
+  const sentRead = held && attempt.row === 'enabled' ? reviewValues(view.draft) : null;
+  const enabledRead = sentRead && sentRead.ok ? sentRead.members.enabled : members?.enabled;
+  const modelRow = (m: ModelMember) => {
+    const r = members![m];
+    // The model the agent uses ('' = Automatic): a member set twice shows the one it takes, and offers no change.
+    const spec = String(effective(r, m));
+    return (
+      <SettingRow
+        key={m}
+        label={t(`review.${m}.label`)}
+        help={t(`review.${m}.help`)}
+        outcome={rowOutcome(m)}
+        // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
+        detail={rowDetail(m)}
+        onCheck={rowCheck(m)}
+        actions={<Button size="sm" variant="secondary" isDisabled={!canEdit || r.state === 'twice'} busy={busyKey === m && view.save === 'saving'} onPress={() => setPicking(m)}>{t('review.change')}</Button>}
+      >
+        {spec ? <Code>{idText(spec)}</Code> : t('review.auto')}{' '}
+        {stateTag(r)}
+      </SettingRow>
+    );
+  };
+  const rounds = members?.max_rounds;
+  const roundsTyped = drafts.max_rounds;
+  const roundsNext = roundsTyped !== undefined && view.base !== null ? writeMember(view.base, 'max_rounds', roundsTyped === '' ? null : Number(roundsTyped)) : null;
+  const roundsChanged = !!roundsNext && roundsNext.ok && roundsNext.content !== view.base;
+  const roundsShown = rounds ? Number(effective(rounds, 'max_rounds')) : ROUNDS_DEFAULT;
+
   return (
     <SubSection title={t('title')} state={READY}>
       {behind ? (
@@ -228,66 +382,54 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
       ) : note ? (
         <Band size="table" /* noDetails: a note on what can be edited here, nothing failed */>{note}</Band>
       ) : null}
-      <SettingGroup label={t('group', { name })}>
-        {FILE_KEYS.map((key) => {
-          const v = read.values[key];
-          const was = v.state === 'set' ? v.raw : '';
-          const typed = drafts[key];
-          const checked = checkInput(key, typed ?? was);
-          const next = typed !== undefined && checked.ok && view.base !== null ? writeKey(view.base, key, checked.value) : null;
-          const changed = !!next && next.ok && next.content !== view.base;
-          const mine = unsure && attempt.row === key;
-          const outcome: OutcomeLike | undefined = mine ? { kind: 'pending' } : said?.key === key ? said.out : undefined;
-          const detail = mine ? `${t('unsure')}${seen ? ` ${seen}` : ''}` : said?.key === key ? said.detail : undefined;
-          // The value the agent uses: the file's when it can use it, else the default (a key listed twice shows none).
-          const value =
-            v.state === 'twice' ? null
-            : v.state !== 'set' ? t(`${key}.default`)
-            : key === 'response_format' ? t('response_format.json')
-            : key === 'temperature' ? t('temperature.value', { n: formatNumber(Number(v.raw)) })
-            : key === 'max_steps_per_turn' ? t('max_steps_per_turn.value', { n: formatNumber(Number(v.raw)), count: Number(v.raw) })
-            : key === 'compaction_max_tokens' ? t('compaction_max_tokens.value', { n: formatNumber(Number(v.raw)) })
-            : t('ask_timeout.value', { time: v.raw });
-          const odd = v.state === 'ignored' || v.state === 'twice';
-          return (
-            <SettingRow
-              key={key}
-              label={t(`${key}.label`)}
-              help={t(`${key}.help`)}
-              outcome={outcome}
-              // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
-              detail={detail}
-              onCheck={mine ? check : undefined}
-              reveal={(canEdit || busyKey === key) && v.state !== 'twice' ? {
-                label: t('edit'),
-                canSave: changed,
-                // The editor closes on the save's answer; only after that does the row stop keeping it.
-                onSave: () => { const p = save(key); void p.finally(() => setTimeout(() => setBusyKey((k) => (k === key ? null : k)), 0)); return p; },
-                onCancel: () => setDraft(key, null),
-                editor: key === 'response_format' ? (
-                  <Select<string>
-                    label={t('response_format.field')}
-                    options={[{ value: 'default', label: t('response_format.default') }, { value: REPLY_JSON, label: t('response_format.json') }]}
-                    value={typed !== undefined ? (typed === '' ? 'default' : typed) : v.state === 'set' ? REPLY_JSON : 'default'}
-                    onChange={(c) => setDraft(key, c === 'default' ? '' : c)}
-                  />
-                ) : (
-                  <TextField
-                    label={t(`${key}.field`)}
-                    value={typed ?? was}
-                    onChange={(x) => setDraft(key, x)}
-                    errorMessage={typed !== undefined && !checked.ok ? problemWords(t, key, checked.why) : undefined}
-                    mono
-                  />
-                ),
-              } : undefined}
-            >
-              {value}{value !== null && ' '}
-              <Tag tone={odd ? 'warn' : 'neutral'} {...(odd ? { tip: v.state === 'twice' ? t('twice') : t('ignored') } : {})}>{stateWord(t, v)}</Tag>
-            </SettingRow>
-          );
-        })}
-      </SettingGroup>
+      <SettingGroup label={t('group', { name })}>{MODEL_KEYS.map(fileRow)}</SettingGroup>
+      <SettingGroup title={t('helpers.title')} label={t('helpers.group', { name })}>{HELPER_KEYS.map(fileRow)}</SettingGroup>
+      {members && rounds && enabledRead && (
+        <SettingGroup title={t('review.title')} label={t('review.group', { name })}>
+          <SettingSwitch
+            label={t('review.enabled.label')}
+            // A value the agent skips, or a key set twice, is said in the help: a switch row has no value cell for a tag.
+            help={enabledRead.state === 'ignored' ? t('review.enabled.ignored') : enabledRead.state === 'twice' ? t('review.twice') : t('review.enabled.help')}
+            isSelected={effective(enabledRead, 'enabled') === true}
+            onChange={(on) => void saveMember('enabled', on)}
+            isDisabled={!canEdit || members.enabled.state === 'twice'}
+            outcome={rowOutcome('enabled')}
+            // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
+            detail={rowDetail('enabled')}
+            onCheck={rowCheck('enabled')}
+          />
+          {MODEL_MEMBERS.map(modelRow)}
+          <SettingRow
+            label={t('review.max_rounds.label')}
+            help={t('review.max_rounds.help')}
+            outcome={rowOutcome('max_rounds')}
+            // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
+            detail={rowDetail('max_rounds')}
+            onCheck={rowCheck('max_rounds')}
+            reveal={(canEdit || busyKey === 'max_rounds') && rounds.state !== 'twice' ? {
+              label: t('edit'),
+              canSave: roundsChanged,
+              onSave: () => { const text = drafts.max_rounds; setDraft('max_rounds', null); return text === undefined ? undefined : saveMember('max_rounds', text === '' ? null : Number(text)); },
+              onCancel: () => setDraft('max_rounds', null),
+              editor: (
+                <Select<string>
+                  label={t('review.max_rounds.field')}
+                  options={[
+                    { value: '', label: t('review.max_rounds.byDefault', { n: formatNumber(ROUNDS_DEFAULT) }) },
+                    ...ROUND_CHOICES.map((n) => ({ value: String(n), label: t('review.max_rounds.value', { n: formatNumber(n), count: n }) })),
+                  ]}
+                  value={roundsTyped ?? (rounds.state === 'set' ? String(rounds.value) : '')}
+                  isDisabled={view.save === 'saving'}
+                  onChange={(c) => setDraft('max_rounds', c)}
+                />
+              ),
+            } : undefined}
+          >
+            {t('review.max_rounds.value', { n: formatNumber(roundsShown), count: roundsShown })}{' '}
+            {stateTag(rounds)}
+          </SettingRow>
+        </SettingGroup>
+      )}
       {unsure && <TextButton onPress={() => setStopAsk(true)} isDisabled={view.reading}>{t('stop')}</TextButton>}
       <ConfirmDialog
         overlayId="ai-agent-file-setting-stop"
@@ -299,6 +441,18 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
         confirmLabel={t('stop.confirm')}
         onConfirm={stop}
       />
+      {members && (
+        <ReviewModel
+          member={picking}
+          name={name}
+          value={picking && members[picking].state === 'set' ? String((members[picking] as { value: MemberValue }).value) : ''}
+          target={computer}
+          realm={realm ?? capture(computer).realm ?? null}
+          onClose={() => setPicking(null)}
+          onPick={(m, spec) => void saveMember(m, spec)}
+          onRefused={refusedPick}
+        />
+      )}
     </SubSection>
   );
 }

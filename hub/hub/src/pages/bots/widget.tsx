@@ -37,7 +37,7 @@ export default function BotsWidget() {
           pill={{ tone: STATUS_TONE[r.status], text: r.status === 'queued' ? t('status.queuedN', { count: r.queued }) : t(`status.${r.status}`) }}
           action={
             r.status === 'waiting' ? (
-              <Button size="sm" onPress={() => go(links.item(r.key))}>
+              <Button size="sm" variant="ghost" onPress={() => go(links.item(r.key))}>
                 {t('widget.review')}
               </Button>
             ) : undefined

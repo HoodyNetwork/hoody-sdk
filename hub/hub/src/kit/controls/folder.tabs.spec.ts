@@ -210,7 +210,7 @@ function check(s: Strip, stripH: number, light: boolean) {
   }
 }
 
-/** The colours drawn at some page pixels, from ONE screenshot of the box around them (as d18strip.spec reads one pixel,
+/** The colours drawn at some page pixels, from ONE screenshot of the box around them (as strip.secondary.spec reads one pixel,
  * decoded in the page, so each colour reads as getComputedStyle writes one). */
 async function pixels(page: Page, points: { x: number; y: number }[]): Promise<string[]> {
   const x0 = Math.min(...points.map((p) => p.x));

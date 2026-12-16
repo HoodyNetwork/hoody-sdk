@@ -53,9 +53,13 @@ export function unb64(s: string): string | null {
   return 'hx-' + hex;
 }
 
+/** Maps a timestamp to its migration day. */
 export const dayOf = (ms: number): number => Math.floor(ms / DAY_MS);
+/** Creates an empty migration state. */
 export const emptyMig = (day: number): Mig => ({ v: 1, g: [], m: {}, t: { [String(day)]: '' } });
+/** Measures the size of a migration state. */
 export const sizeOf = (m: Mig): number => JSON.stringify(m).length;
+/** Copies migration state before applying changes. */
 export const cloneMig = (m: Mig): Mig => ({ v: 1, g: m.g.map((x) => (x ? ([...x] as Group) : null)), m: { ...m.m }, t: { ...m.t } });
 
 const MEMBER = /^(\d{1,5})([ktfmd])(.*)$/;
@@ -96,6 +100,7 @@ export function hasTomb(m: Mig, key: string): boolean {
   for (const day of Object.keys(m.t)) if (tokens(m.t[day]!).includes(b)) return true;
   return false;
 }
+/** Checks membership using the encoded migration key. */
 export const isMember = (m: Mig, key: string): boolean => { const b = b64(key); return !!b && Object.prototype.hasOwnProperty.call(m.m, b); };
 
 /** The group's slot (an existing group with the same tuple, ignoring `at`, or a new one in the first null slot or at the end). */

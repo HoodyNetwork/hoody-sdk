@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Webhooks                                              + New webhook
+ Computers             │     Mail                │ Send new email to your own programs.
+ Files                 │   @ Addresses           │
+ Bots                  │     Domains             │ ── Your webhooks ───────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ / Search             Filters ▾
+ Domains               │  ▌  Webhooks            │ 2 webhooks  [↻ Refresh]  View options ▾
+ Board                 │     Senders             │
+ Demo                  │     Usage               │   Sends to ↑                            Kind             State
+ Vault                 │                         │ ▌ atlas · port 8080, /mail              Before delivery  ● Paused
+                       │   Inboxes               │   https://hooks.example.test/mail       After delivery   ● Active
+On atlas ▾             │   Aada@hoody.email2     │
+ Programs              │   Awork@ada.hoody.ema…  │
+ Schedules             │   Oorders@hoodymail.t…  │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

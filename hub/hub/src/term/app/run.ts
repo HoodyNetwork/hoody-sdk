@@ -129,6 +129,7 @@ class RootBoundary extends Component<{ onCrash: (e: unknown) => void; children: 
   override render(): ReactNode { return this.state.failed ? null : this.props.children; }
 }
 
+/** Formats a terminal failure for display. */
 export function describeCrash(e: unknown): string {
   if (e instanceof Error) return `${e.name}: ${e.message}${(e as { where?: string }).where ?? ''}\n${e.stack?.split('\n').slice(1, 6).join('\n') ?? ''}`;
   return String(e);
@@ -231,6 +232,7 @@ export async function terminalTheme(renderer: { themeMode?: ThemeMode | null; wa
 
 const NO_INPUT = { stdin: undefined, tap: undefined, drawnAfterResize: () => {}, off: () => {} };
 
+/** Runs the Hub in the supplied terminal environment. */
 export async function runTerm(o: TermRunOptions): Promise<TermRun> {
   const input = o.createRenderer ? NO_INPUT : heldInput(o.stdin ?? proc().stdin, o.stdout ?? proc().stdout);
   // The tier's names are the engine's colour modes. Left to itself the engine writes 24-bit colour on a terminal that

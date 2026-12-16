@@ -53,7 +53,6 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-notice-*',
     '--hx-stripe-gap', // the dark band of the warning stripe (--hx-warn-stripe), a role beside it
     '--hx-info',
-    '--hx-info-*',
     '--hx-blue-text',
     '--hx-blue-hover',
     '--hx-blue-t2',
@@ -111,9 +110,11 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--strip-btn', // a Board strip icon button's drawn width
     '--xs-press-out', // how far an xs control's press reaches out of its box (0 with a mouse)
     '--xs-press-h', // the whole height of an xs control's press (its box plus the reach each way)
+    '--group-control-h', // shared height for fields and actions in a row
     '--group-row-h*',
     '--pad-card*',
     '--card-*',
+    '--conversation-width',
     '--pop-*',
     '--pane-*',
     '--hx-btn-*',
@@ -123,8 +124,10 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-cc-*',
     '--hx-tag-*',
     '--hx-nav-*',
+    '--nav-*', // the shell sidebar's light, charcoal and dark palettes
     '--hx-section-*', // the kit SectionMenu (SettingsPage rail, Guide index)
     '--hx-app*',
+    '--hx-paper*', // kit MailFrame: a white sheet under a formatted email, with its ink, in both themes
     '--hx-field-*', // the toolbar field look (DataTable toolbar, Button size="toolbar")
     '--hx-faq-*', // the Questions well (kit/layouts/Faq)
     '--hx-switch-*',
@@ -136,8 +139,8 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-tog-*',
     '--hx-topbar-*', // the top bar's search fill, picker fill and zone hairline
     '--hx-plate-*', // the Guide Connect rail plate
-    '--hx-codeline-*', // the kit step code line and its copy cell
-    '--hx-verdict-*', // the Verdict state plate, light and dark
+    '--hx-verdict-*', // the ink marks (yuzu glyph on ink) and the dark feature plate's values
+    '--hx-feature-*', // the feature plate: white with a yuzu top line and olive edge in light, the ink plate in dark
     '--hx-plan-*', // the billing plan cards, their frame, edge, well and field
     '--hx-table-*', // the plan comparison table's head fill, strong line and stripe
     '--hx-rail-tile-*', // the rail tile's current frame, fill and text
@@ -174,6 +177,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--savebar-*',
     '--search-*',
     '--section-*',
+    '--seg-pad-inline',
     '--setting-*',
     '--sidebar-*',
     '--skeleton-*',

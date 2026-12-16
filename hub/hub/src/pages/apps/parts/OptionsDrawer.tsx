@@ -2,7 +2,7 @@
 // The confirm is Open. One form (useOptionsForm), two frames: a drawer (OptionsDrawer; `onBack` when it replaces
 // the Launch an app drawer's body, since a drawer never opens a second one) and inline (OptionsPanel, the Board
 // picker's panel, which already sits in a dialog).
-import { Drawer, EnvRows, FormFooter, RadioGroup, Stack, TextField, useStrings } from '@kit';
+import { Drawer, EnvRows, FormFooter, FormSection, RadioGroup, Stack, TextField, useStrings } from '@kit';
 import { useRef, useState } from 'react';
 import { type EnvRow, type Item, type Opens, options } from '../logic';
 import strings from '../strings.en.json';
@@ -24,6 +24,7 @@ export function OptionsDrawer({ item, onClose, onOpen, onBack }: OptionsDrawerPr
       title={t('opt.title', { name: item.name })}
       subtitle={t('opt.subtitle')}
       size="md"
+      height="fit"
       dirty={f.dirty}
       // The back button names the drawer it returns to, Launch an app.
       {...(onBack ? { onBack, backLabel: t('opt.back') } : {})}
@@ -88,6 +89,8 @@ function useOptionsForm(item: Item, onOpen: OptionsDrawerProps['onOpen']) {
 
   const opensField = (
     <RadioGroup<Opens>
+      variant="cards"
+      orientation="vertical"
       label={t('opt.opens')}
       description={item.opensIn === 'unknown' ? t('opt.opensNeeded') : t('opt.opensHelp')}
       value={opens}
@@ -95,50 +98,52 @@ function useOptionsForm(item: Item, onOpen: OptionsDrawerProps['onOpen']) {
       isRequired={item.opensIn === 'unknown'}
       {...(tried && needsOpens ? { errorMessage: t('opt.opensMissing') } : {})}
       options={[
-        { value: 'screen', label: t('opt.opensScreen') },
-        { value: 'terminal', label: t('opt.opensTerminal') },
-        { value: 'web', label: t('opt.opensWeb') },
+        { value: 'screen', icon: 'display', label: t('opt.opensScreen') },
+        { value: 'terminal', icon: 'terminal', label: t('opt.opensTerminal') },
+        { value: 'web', icon: 'globe', label: t('opt.opensWeb') },
       ]}
     />
   );
   // Where it opens leads when Hoody can't tell (the one choice the Open needs), else it closes the form.
   const opensFirst = item.opensIn === 'unknown';
   const fields = (
-      <Stack gap={5}>
-        {opensFirst && opensField}
-        <TextField
-          label={t('opt.args')}
-          description={t('opt.argsHelp')}
-          multiline
-          rows={4}
-          mono
-          value={argsText}
-          onChange={setArgs}
-          {...(tried && (argError || whole('args')) ? { errorMessage: whole('args') ?? errAt('args', argError?.index ?? -1) ?? '' } : {})}
-        />
-        {/* The secret boundary: a revealed value (and its name) sits inside [data-secret]. The kit rows
-            align every name and value (the editor New program and the new computer share). */}
-        <div data-secret>
-          <EnvRows
-            rows={env.map((r) => ({ id: r.id, key: r.name, value: r.value }))}
-            // Functional updates: a page hide wipes every value in one batch, each from the latest rows.
-            onEdit={(id, c) => setEnv((cur) => cur.map((x) => (x.id === id ? { ...x, ...(c.key !== undefined ? { name: c.key } : {}), ...(c.value !== undefined ? { value: c.value } : {}) } : x)))}
-            onRemove={(id) => setEnv((cur) => cur.filter((x) => x.id !== id))}
-            onAdd={() => { const id = nextId.current++; setEnv((cur) => [...cur, { id, name: '', value: '' }]); }}
-            label={t('opt.env')}
-            description={t('opt.envHelp')}
-            labels={{
-              key: (n) => t('opt.envName.n', { n }),
-              value: (n) => t('opt.envValue.n', { n }),
-              remove: (n) => t('opt.removeRow', { n }),
-              keyHint: t('opt.name'),
-              valueHint: t('opt.value'),
-              add: t('opt.add'),
-            }}
-            errorMessage={envError}
+      <Stack gap={0}>
+        {opensFirst && <FormSection label={t('opt.opens')}>{opensField}</FormSection>}
+        <FormSection title={t('opt.inputs')}>
+          <TextField
+            label={t('opt.args')}
+            description={t('opt.argsHelp')}
+            multiline
+            rows={4}
+            mono
+            value={argsText}
+            onChange={setArgs}
+            {...(tried && (argError || whole('args')) ? { errorMessage: whole('args') ?? errAt('args', argError?.index ?? -1) ?? '' } : {})}
           />
-        </div>
-        {!opensFirst && opensField}
+          {/* The secret boundary: a revealed value (and its name) sits inside [data-secret]. The kit rows
+              align every name and value (the editor New program and the new computer share). */}
+          <div data-secret>
+            <EnvRows
+              rows={env.map((r) => ({ id: r.id, key: r.name, value: r.value }))}
+              // Functional updates: a page hide wipes every value in one batch, each from the latest rows.
+              onEdit={(id, c) => setEnv((cur) => cur.map((x) => (x.id === id ? { ...x, ...(c.key !== undefined ? { name: c.key } : {}), ...(c.value !== undefined ? { value: c.value } : {}) } : x)))}
+              onRemove={(id) => setEnv((cur) => cur.filter((x) => x.id !== id))}
+              onAdd={() => { const id = nextId.current++; setEnv((cur) => [...cur, { id, name: '', value: '' }]); }}
+              label={t('opt.env')}
+              description={t('opt.envHelp')}
+              labels={{
+                key: (n) => t('opt.envName.n', { n }),
+                value: (n) => t('opt.envValue.n', { n }),
+                remove: (n) => t('opt.removeRow', { n }),
+                keyHint: t('opt.name'),
+                valueHint: t('opt.value'),
+                add: t('opt.add'),
+              }}
+              errorMessage={envError}
+            />
+          </div>
+        </FormSection>
+        {!opensFirst && <FormSection label={t('opt.opens')}>{opensField}</FormSection>}
       </Stack>
   );
   return { fields, dirty, submit };

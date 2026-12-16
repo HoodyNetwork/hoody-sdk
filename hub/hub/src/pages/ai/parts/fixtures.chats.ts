@@ -41,6 +41,8 @@ export interface ChatWorld {
   /** `unlisted`: GET /bots leaves the Bot out (its rows still name it in their origin). */
   bots: Array<{ id: string; name: string; realm?: string; session_id?: string; delegates?: string[]; unlisted?: boolean }>;
   cwds: string[];
+  /** The agent's home folder, answered with GET /sessions/cwds (`home`); absent: the answer names none. */
+  home?: string;
   /** An older agent: rows carry no state, pending_gate or origin, and paged reads ignore `order`. */
   older?: boolean;
   /** The change tokens; a test moves one to see the list re-read. */
@@ -241,7 +243,8 @@ export function chatRules(o: ChatRuleOpts = {}): FixtureRule[] {
     }),
     reply(chatRoutes.cwds, (r) => {
       see(r);
-      return answers.ok({ cwds: worldOf(r).cwds });
+      const w = worldOf(r);
+      return answers.ok({ cwds: w.cwds, ...(w.home ? { home: w.home } : {}) });
     }),
     reply(chatRoutes.changes, (r) => {
       see(r);

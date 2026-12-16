@@ -10,6 +10,7 @@ export interface CatalogRead {
   readonly retry: () => void;
 }
 
+/** Loads the bundled API catalog chunk once and exposes retry state. */
 export function useCatalog(load: () => Promise<Catalog> = loadCatalog): CatalogRead {
   const [state, setState] = useState<{ catalog?: Catalog; failed?: unknown }>({});
   const [attempt, setAttempt] = useState(0);

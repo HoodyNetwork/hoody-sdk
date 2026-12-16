@@ -224,7 +224,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1);
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-1) var(--sp-2);
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-1);
   color: var(--hx-ink);
@@ -303,3 +304,39 @@
   align-self: end;
 }
 
+
+/* Fixed sizes (QrCode / QrImage `size="lg"`): 200 px, a secret QR in a drawer. */
+.sizeLg {
+  display: block;
+  inline-size: 200px;
+  block-size: 200px;
+}
+
+/* A hidden secret's stand-in (QrCode `concealed`): blurred, never readable. */
+.concealed {
+  filter: blur(6px);
+}
+
+/* QrSecret `size="lg"`: a 200 px box framed by a hairline on the code's light plate; the caption keeps to its width. */
+.secretLg {
+  max-inline-size: 200px;
+}
+
+.secretBoxLg {
+  box-sizing: border-box;
+  inline-size: 200px;
+  block-size: 200px;
+  padding: var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+
+  /* A supplied image can have transparent gaps between dark modules. */
+  background: var(--hx-paper);
+  forced-color-adjust: none;
+}
+
+/* QrSecret `align="start"`: box and caption start at the inline start. */
+.secretStart,
+.secretStart .secretStack {
+  align-items: flex-start;
+}

@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} n’indique pas si cette sortie fonctionne.",
   "net.refused": "Les requêtes sont refusées (502) tant que la sortie reste inaccessible et configurée. Aucune ne part de l’adresse de {{name}}.",
   "net.refused.unnamed": "Les requêtes sont refusées (502) jusqu’à ce que vous changiez ou retiriez la sortie. Aucune ne part de l’adresse de {{name}}.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Impossible à déterminer",
   "net.broken": "502",
   "net.site.sub": "sites web et services",
   "exit.pick.label": "Sortie",

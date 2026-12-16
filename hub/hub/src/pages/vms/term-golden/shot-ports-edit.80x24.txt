@@ -5,8 +5,8 @@
  │ i Ports on the computer start at 1024. The first connection after the VM
  │   starts can fail: try again.
 
- │ TCP ▾          │ [−] 8000                 [+] │ [−] 8000                 [+]
- [Remove port 1]
+ Protocol of… Port 1 on the computer   Port 1 in the VM
+ │ TCP ▾      │ [−] 8000           [+] │ [−] 8000           [+] [Remove port 1]
 
  [+ Add a port]
 

@@ -1,5 +1,5 @@
 // Vitest: the step trail of a turn (StepTrail.tsx), read through SessionView as the page draws it. The summary row names how
-// many steps and how long, never the running command; a step's row opens only when it cannot show all of its text (cut by its
+// many steps and how long, with a separate preview; a step's row opens only when it cannot show all of its text (cut by its
 // two lines, more than one line, or shortened before it got here); a whole command can be copied, a shortened one is named
 // as that and cannot; a failure shows in its own row; the agent's own words between steps are prose, not a step.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -44,16 +44,16 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('the summary row', () => {
   it('names the count, not the running command; the command is the preview beside it', () => {
     view(running);
-    const btn = screen.getByRole('button', { name: '4 steps Running' });
+    const btn = screen.getByRole('button', { name: '4 steps Running Failed' });
     expect(btn.textContent).not.toContain('hoody');
-    // The failed step is previewed before the newest (conversation.layout.test.tsx); its kind and input, outside the button.
+    // During work the live step has the preview. The summary still names the failure.
     const peek = document.querySelector('[data-trail-peek]') as HTMLElement;
-    expect(peek.textContent).toBe('Run$ npm test');
+    expect(peek.textContent).toBe('Run' + LONG);
     expect(btn.contains(peek)).toBe(false);
   });
-  it('a step still running is previewed by its kind alone: its command is the working bar\'s, not said twice', () => {
+  it('a running step previews its kind and command', () => {
     view({ ...running, rows: rows.filter((r) => r.state !== 'failed') });
-    expect((document.querySelector('[data-trail-peek]') as HTMLElement).textContent).toBe('Run');
+    expect((document.querySelector('[data-trail-peek]') as HTMLElement).textContent).toBe('Run' + LONG);
   });
   it('a host that gives no count is read by its label, as before', () => {
     view({ k: 'steps', key: 't1', label: '4 steps · 13 s', state: 'failed', rows });
@@ -182,6 +182,11 @@ describe('the rows share one grid', () => {
     expect(body('.step')).toMatch(/grid-template-columns:\s*subgrid/);
     expect(body('.stepRow')).toMatch(/grid-template-columns:\s*subgrid/);
   });
+  it('the narrow trail and the fallback share the same four tracks', () => {
+    expect(sheet).toMatch(/--step-columns:\s*var\(--sp-4\) minmax\(0, 1fr\) max-content var\(--sp-4\)/);
+    expect(sheet).toMatch(/@supports not \(grid-template-columns: subgrid\)\s*\{\s*@container conv \(width < 600px\)\s*\{\s*\.stepRow \{ grid-template-columns: var\(--step-columns\);/);
+    expect(sheet).toMatch(/\.stepMain \{ grid-column: 2 \/ -1; grid-row: 2;/);
+  });
   it('a note is in the text face (the sheet sets no mono face on it), under the input column', () => {
     expect(body('.note')).toMatch(/grid-column:\s*2 \/ -1/);
     expect(body('.note')).not.toMatch(/font-family/);
@@ -192,10 +197,10 @@ describe('the rows share one grid', () => {
     expect(body('.stepTime')).toMatch(/text-align:\s*end/);
     expect(body('.stepTime')).toMatch(/tabular-nums/);
   });
-  it('the closed summary row has no start rule; the open list has it', () => {
+  it('the summary and expanded list line up without an extra border', () => {
     expect(body('.trail')).not.toMatch(/border/);
     expect(body('.trailHead')).not.toMatch(/border/);
-    expect(body('.steps')).toMatch(/border-inline-start:\s*var\(--bw\) solid var\(--hx-line-strong\)/);
+    expect(body('.steps')).not.toMatch(/border-inline-start/);
   });
   it('the row is at least the list row height, and the touch height on a coarse pointer', () => {
     expect(body('.stepRow')).toMatch(/min-height:\s*var\(--option-row-h\)/);

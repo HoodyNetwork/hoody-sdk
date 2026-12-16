@@ -33,5 +33,6 @@
   "aiu.unavailable": "Impossibile leggere i dati ora.",
   "aiu.noAccess": "I dati di utilizzo dell'AI non sono visibili in questa sessione.",
   "aiu.throttle": "Troppe richieste di lettura. Riprova tra un minuto.",
-  "aiu.loadErr": "Impossibile leggere i dati di utilizzo dell'AI."
+  "aiu.loadErr": "Impossibile leggere i dati di utilizzo dell'AI.",
+  "aiu.retry": "Riprova"
 }

@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} no informa si esta salida funciona.",
   "net.refused": "Las solicitudes se rechazan (502) hasta que la salida funcione o la quites. Nunca se envían desde la dirección propia de {{name}}.",
   "net.refused.unnamed": "Las solicitudes se rechazan (502) hasta que configures otra salida o quites la actual. Nunca se envían desde la dirección propia de {{name}}.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "No se sabe",
   "net.broken": "502",
   "net.site.sub": "sitios web y servicios",
   "exit.pick.label": "Salida del tráfico",

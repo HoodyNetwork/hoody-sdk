@@ -14,6 +14,7 @@ import termStrings from './MicButton.term.strings.en.json';
 
 export type { TalkActivity, TalkDevice, TalkBarHandlers, TalkBarProps, TalkShortcuts } from './TalkBar';
 
+/** Terminal TalkBar — expose the available controls during voice input. */
 export const TalkBar: typeof Web.TalkBar = ({ onEnd }) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

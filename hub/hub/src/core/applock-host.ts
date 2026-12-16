@@ -59,6 +59,7 @@ export function uninstallLockHost(): void {
   uninstall?.();
 }
 
+/** Installs the host responsible for the application's lock screen. */
 export function installLockHost(o: LockHostOptions = {}, doc: Document = document): HTMLElement {
   uninstall?.();
   const win = doc.defaultView ?? window;

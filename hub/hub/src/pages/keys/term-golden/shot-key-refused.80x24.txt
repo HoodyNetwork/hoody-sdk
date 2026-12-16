@@ -9,8 +9,8 @@
                                                                               █
                                                                               █
  Realms                                                                       █
-
- Works in                        Only Personal
+                                                                              █
+ Works in                        Only Personal                                ▀
  It cannot see or change
  anything in other realms.
  ▸ Which realms can a key work in?
@@ -21,4 +21,4 @@
  (•) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
  Allowed IPv4 addresses
  ──────────────────────────────────────────────────────────────────────────────
-                                                           [Cancel]   Make key
+                             Only Personal · Full · Never  [Cancel]   Make key

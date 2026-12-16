@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Weather lookup  ● Working                                                                 [⋯]
  Files    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
- Bots     │ Version from Oct 22, 2026, 9:12 AM                                                         Esc × │tant] [⋯]
- Board    │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
- Demo     │ This is what restoring it would change in the code. Nothing is restored until you press Restore  │
- Vault    │ this version.                                                                                    │
-          │                                                                                                  │─────────
-On atlas ▾│                                                                                          ⧉ copy  │        █
- Programs │  + // An earlier take                                                                            │        █
- Schedules│                                                                                                  │        █
-▌Scripts  │                                                                                                  │        █
+ Bots     │ Version from Oct 22, 2026, 9:12 AM                                                         Esc × │
+ Email    │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
+ Domains  │ This is what restoring it would change in the code. Nothing is restored until you press Restore  │─────────
+ Board    │ this version.                                                                                    │        █
+ Demo     │                                                                                                  │        █
+ Vault    │ ┌──────────────────────────────────────────────────────────────────────────────────────────────┐ │        █
+          │ │                                                                                              │ │        █
+On atlas ▾│ │         Script code                                                                          │ │        █
+ Programs │ │         +1 −0 lines                                                                          │ │        █
+ Schedules│ │                                                                                              │ │;       █
+▌Scripts  │ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │        █
  Logs     │                                                                                                  │        █
- Tunnels  │                                                                                                  │        █
- Notes    │                                                                                                  │;       █
+ Tunnels  │                                                                                          ⧉ copy  │        █
+ Notes    │  + // An earlier take                                                                            │        █
  AI       │                                                                                                  │        █
- VMs      │                                                                                                  │        █
-          │                                                                                                  │        █
-Account   │                                                                                                  │        █
- Plans & B│                                                                                                  │        █
- Referrals│                                                                                                  │        █
- Keys and │                                                                                                  │        █
- API      │                                                                                                  │        █
- Notificat│                                                                                                  │        █
- Account  │                                                                                                  │        █
-          │                                                                                                  │        █
- + Rent se│                                                                  [Close]   Restore this version  │        █
- Guide    └──────────────────────────────────────────────────────────────────────────────────────────────────┘        █
- Support               │  Enter new line · Tab next control · Ctrl+S save                                             █
+ VMs      │                                                                  [Close]   Restore this version  │        █
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘        █
                        │                                                                                              █
-                       │  ── Versions ────────────────────────────────────────────────────────────────────────────────█
-                       │  Every save is kept, newest first. Restore puts an older one back as a                       █
-                       │  new save.                                                                                   ▀
-                       │  Oct 22, 2026, 9:12 AM                                                              [Preview]
-                       │    1.8 KB
-                       │  Oct 19, 2026, 4:40 PM                                                              [Preview]
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │  Enter new line · Tab next control · Ctrl+S save                                             █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │  Versions                                                                                    █
+ Notifications      26 │  Every save is kept, newest first. Restore puts an older one back as a new save.             █
+ Account               │                                                                                              █
+                       │  20 days ago                                                                        [Preview]█
+ + Rent servers        │    Oct 22, 2026, 9:12 AM · 1.8 KB                                                            █
+ Guide                 │  23 days ago                                                                        [Preview]
+ Support             2 │    Oct 19, 2026, 4:40 PM · 1.8 KB
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Discard changes]   ✓ Save Ctrl+S
+hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

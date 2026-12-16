@@ -5,7 +5,8 @@
 //
 // Counted per file: lines (comments aside) that name one of the READS below and do not say `browserPage`.
 // Not scanned: tests, `.term` files, a web file that has a `.term` sibling, `.web.` files and fixtures (the terminal
-// loads none of them).
+// loads none of them), and a `.testkit.` file: helpers of the web tests (they import the test runner or the testing
+// library and search the test document), which only a test file may import (pinned below).
 // KNOWN holds today's counts: reads behind an earlier `browserPage` return, in code no terminal key reaches (see
 // the rows below), pages/board's web parts (the terminal draws BoardView.term), or not swept (pages/ai). It only shrinks:
 //   - a count above KNOWN: guard the new read (`hostEnv().browserPage === true && …`), use a hostEnv() seam
@@ -54,7 +55,6 @@ const KNOWN: Readonly<Record<string, number>> = {
   'bots/voice/session.ts': 1,
   'computers/parts/ConnectProxy.tsx': 1,
   'files/rowdrag.ts': 5,
-  'home/parts/NeedsYou.tsx': 2,
   'home/parts/focus.ts': 2,
   'keys/parts/KeyFields.tsx': 1,
   'keys/parts/MintPanels.tsx': 1,
@@ -63,10 +63,11 @@ const KNOWN: Readonly<Record<string, number>> = {
   'tunnels/view.tsx': 2,
 };
 
-function walk(dir: string, out: string[]): string[] {
+function walk(dir: string, out: string[], kits?: string[]): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== 'term-golden') walk(p, out); continue; }
+    if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== 'term-golden') walk(p, out, kits); continue; }
+    if (/\.testkit\.tsx?$/.test(name)) { kits?.push(p); continue; }
     if (!/\.tsx?$/.test(name) || /\.(test|spec|term|web|scenario)\.|\.d\.ts$|^fixtures?\b|^shots\b/.test(name)) continue;
     // A web file with a terminal sibling is never loaded in a terminal.
     if (existsSync(p.replace(/\.(tsx?)$/, '.term.tsx')) || existsSync(p.replace(/\.(tsx?)$/, '.term.ts'))) continue;
@@ -106,4 +107,23 @@ test('no page file gains an unguarded browser-global read', () => {
   const shrank = Object.entries(KNOWN).filter(([f, n]) => (now[f] ?? 0) < n).map(([f, n]) => `${f}: ${now[f] ?? 0} (known ${n}): lower KNOWN`).sort();
   expect(grew).toEqual([]);
   expect(shrank).toEqual([]);
+});
+
+/** What marks a file as a web-test helper, and what would let one reach a terminal. */
+export const isTestHelper = (text: string): boolean => /\bfrom\s+['"](?:vitest|@testing-library\/[\w-]+)['"]/.test(text);
+export const importsTestkit = (text: string): boolean => /\b(?:from|import)\s*\(?\s*['"][^'"]*\.testkit(?:\.tsx?)?['"]/.test(text);
+
+test('a .testkit file is a web-test helper, and no file a terminal can load imports one', () => {
+  expect(isTestHelper("import { expect } from 'vitest';")).toBe(true);
+  expect(isTestHelper("import { screen } from '@testing-library/react';")).toBe(true);
+  expect(isTestHelper("import { hostEnv } from '@core/host';")).toBe(false);
+  expect(importsTestkit("import { inboxTestkit } from './inbox.testkit';")).toBe(true);
+  expect(importsTestkit("const k = await import('../parts/browse.testkit.ts');")).toBe(true);
+  expect(importsTestkit("import { rows } from './inbox';")).toBe(false);
+  const kits: string[] = [];
+  const scanned = walk(ROOT, [], kits);
+  expect(kits.length).toBeGreaterThan(0);
+  // A product file named `.testkit.` to leave the count would import neither the test runner nor the testing library.
+  expect(kits.filter((p) => !isTestHelper(readFileSync(p, 'utf8'))).map((p) => relative(ROOT, p))).toEqual([]);
+  expect(scanned.filter((p) => importsTestkit(readFileSync(p, 'utf8'))).map((p) => relative(ROOT, p))).toEqual([]);
 });

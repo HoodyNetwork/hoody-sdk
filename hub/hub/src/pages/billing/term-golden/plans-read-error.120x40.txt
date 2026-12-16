@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+                       │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │  ┌───────────────────────────────────────────┐  ✗ Couldn't load the offer.                   █
- Schedules             │  │ Free                          ✓ Your plan │    No answer from the server. Check your      █
- Scripts               │  │ $0 / month                                │    connection, then try again.                █
- Logs                  │  │ Your free server: ash-3                   │    [Try again]                                █
- Tunnels               │  │ Free server details                       │    ▸ Details                                  █
- Notes                 │  │ ✓ You keep it when you buy more.          │                                               █
- AI                    │  │ Computers                               3 │
- VMs                   │  │ Hardware                  Shared hardware │
-                       │  │ Free AI                           Free 1× │
-Account                │  │                                   █       │
-▌Plans & Billing       │  │ Locations                                 │
- Referrals             │  │ No choice of location                     │
- Keys and tokens       │  └───────────────────────────────────────────┘
- API                   │
- Notifications      26 │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
- Account               │  ┃ Bare metal                                                                               ┃
-                       │  ┃ A whole machine for you alone                                                            ┃
- + Rent servers        │  ┃ From $30 a month                                                                         ┃
- Guide                 │  ┃ Hardware                 Dedicated hardware   Locations  Pick a listing and its location ┃
- Support               │  ┃ Dedicated cores                        4–32   Memory                        32 GB–512 GB ┃
-                       │  ┃ Disk                        500 GB–19.75 TB   Countries                                4 ┃
-                       │  ┃                                                                                          ┃
-                       │  ┃ [Browse machines →]                                                                      ┃
-                       │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-                       │
-                       │
-                       │  Compare plans
-                       │
-                       │
+ Programs              │  ✗ Couldn't load the offer.                                                                  █
+ Schedules             │    No answer from the server. Check your connection, then try again.                         █
+ Scripts               │    [Try again]                                                                               █
+ Logs                  │    ▸ Details                                                                                 █
+ Tunnels               │                                                                                              █
+ Notes                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ AI                    │  │               Bare metal                                                                 │█
+ VMs                   │  │               Your own physical server                                                   │█
+                       │  │               A whole machine for you alone, fully run by Hoody. Nothing on              │
+                       │  │               it is shared with another customer.                                        │
+                       │  │               ◷ Instant delivery                                                         │
+                       │  │               @ 100 mailboxes · 2,000 emails a day                                       │
+                       │  │               ✓ Email on your own domain: you@yourdomain.com                             │
+                       │  │                                                                                          │
+Account                │  │ From $30                                                                                 │
+▌Plans & Billing       │  │ / 30 days                                                                                │
+ Referrals             │  │                                                                                          │
+ Keys and tokens       │  │ [Browse mac…                                                                             │
+ API                   │  │                                                                                          │
+ Notifications      26 │  │ Total privacy                 Security by isolation          All the power is yours      │
+ Account               │  │ No other customers on the     No neighbours sharing          Every core, every GB of     │
+                       │  │ machine. Your computers,      memory, disks or network.      memory and disk, and a      │
+ + Rent servers        │  │ files and traffic stay on     Run full virtual machines      guaranteed network speed.   │
+ Guide                 │  │ hardware only you use.        with their own kernel (KVM)    Hoody handles updates,      │
+ Support             2 │  │                               .                              security and hardware       │
+                       │  │                                                              monitoring.                 │
+hub.example.test       │  │                                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

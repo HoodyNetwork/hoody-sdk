@@ -28,7 +28,11 @@ const NOTES_PART = 'Deploy on Fridays';
 const TOKEN_PART = 'fixture-token-value';
 const FORMATTED = '"retries": 3';
 const RAW = '{"retries":3,';
-const JSON_PARTS = ['retries', 'a.example', 'b.example'];
+// Each part is looked for as the value writes it, quotes included: the shell draws the Hub's own host on every page, and
+// a bare host name out of the value can be a part of that one.
+const JSON_PARTS = ['"retries"', '"a.example"', '"b.example"'];
+// The same words bare, for where no host is drawn: a leaf of the value read out of its quotes.
+const JSON_WORDS = /(?<![A-Za-z0-9.-])(?:retries|[ab]\.example)(?![A-Za-z0-9-])/;
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -134,11 +138,14 @@ test('JSON: Formatted and Raw draw the value two ways, nothing else leaks, the t
   expect(shownIn(frame, RAW)).toBe(true);
   expect(shownIn(frame, FORMATTED)).toBe(false);
   expect(nodes(s).some((n) => n.role === 'radio' && norm(n.name) === ft('secret.raw') && n.states.checked === true)).toBe(true);
+  for (const part of JSON_PARTS) expect(shownIn(frame, part)).toBe(true);
+  expect(JSON_WORDS.test(norm(frame))).toBe(true);
   // Only the opened entry: another entry's value is never drawn.
   expect(shownIn(frame, TOKEN_PART)).toBe(false);
   // The tree says the field is filled, never what it holds, in either view.
   const text = treeText(s);
   for (const part of JSON_PARTS) expect(text.includes(part)).toBe(false);
+  expect(JSON_WORDS.test(text)).toBe(false);
   expect(text.includes(TOKEN_PART)).toBe(false);
   // Hide: neither view is left on the screen.
   const hide = nodes(s).find((n) => n.role === 'button' && norm(n.name) === t('value.hideEye'));
@@ -148,5 +155,6 @@ test('JSON: Formatted and Raw draw the value two ways, nothing else leaks, the t
   expect(shownIn(frame, RAW)).toBe(false);
   expect(shownIn(frame, FORMATTED)).toBe(false);
   for (const part of JSON_PARTS) expect(shownIn(frame, part)).toBe(false);
+  expect(JSON_WORDS.test(norm(frame))).toBe(false);
   expect(s.failures).toEqual([]);
 }, 240_000);

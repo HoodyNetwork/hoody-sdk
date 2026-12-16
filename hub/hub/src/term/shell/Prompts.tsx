@@ -27,6 +27,7 @@ export const REREAD_MS = 1000;
 /** Whether leaving now loses something: work running from here, or a page's unsaved work. */
 export const somethingAtStake = (): boolean => leaveCount() > 0 || switchLosses().length > 0;
 
+/** Asks for confirmation before leaving the terminal. */
 export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) {
   const t = useStrings(shellStrings);
   const tt = useStrings(strings);

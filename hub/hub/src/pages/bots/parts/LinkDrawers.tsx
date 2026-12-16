@@ -1,12 +1,13 @@
 // The drawers behind the Link and keys tab: Give it a link, New key / Edit key, Limits and
 // websites, and Re-point. Each says its outcome in words and never resends an unknown send.
-import { Band, Button, ComputerMark, ConfirmDialog, DateField, FormSection, OutcomeBanner, PickerPanel, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Verdict, Why, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ComputerMark, ConfirmDialog, DateField, EmptyState, FormSection, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
 import { parseAllowlist } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
-import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
+import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, parseBotKey, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import words from './link/Link.strings.en.json';
 import { DrawerFooter, dialogOutcome } from './Bits';
 import { IpField } from './IpField';
 import { KeyShare, issueKey } from './KeyShare';
@@ -53,7 +54,7 @@ export function GiveLinkDrawer({
     <Drawer overlayId="bots-give-link-drawer" resizeKey="bots-give-link"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm" height="fit"
+      size="sm"
       title={t('giveLink.title')}
       subtitle={t('giveLink.desc', { name: bot.name })}
       dirty={label !== ''}
@@ -77,14 +78,18 @@ export function GiveLinkDrawer({
         />
       }
     >
-      <div className={s.drawerForm}>
+      <Stack gap={4}>
         {/* No offer (its read is still on its way, or failed): Create link waits on it, so the same band says so. */}
         {offer?.door !== 'ready' && <Band size="table">{offer ? t(`link.door.${offer.door}`) : t('giveLink.unread')}</Band>}
         {offer?.door !== 'off' && (
-          <Verdict label={t('giveLink.previewLabel')} next={t('giveLink.keyNext')}>
-            {/* The address follows the typed name: a change is announced, never interrupting. */}
-            {livePreview(offer?.zoneFrom === 'platform' ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone'))}
-          </Verdict>
+          <div role="group" aria-label={t('giveLink.previewLabel')} className={s.field}>
+            <RowNote>{t('giveLink.previewLabel')}</RowNote>
+            <div className={s.mono}>
+              {/* The address follows the typed name: a change is announced, never interrupting. */}
+              {livePreview(offer?.zoneFrom === 'platform' ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone'))}
+            </div>
+            <RowNote>{t('giveLink.keyNext')}</RowNote>
+          </div>
         )}
         <TextField
           label={t('giveLink.labelField')}
@@ -95,13 +100,13 @@ export function GiveLinkDrawer({
           mono
           errorMessage={problem ? t(`label.err.${problem}`) : labelRefused ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined}
         />
-        <SettingGroup label={t('linkSet.browser')}>
+        <SettingGroup title={t('linkSet.browser')}>
           <SettingSwitch label={t('giveLink.cors')} help={t('giveLink.corsHelp')} isSelected={cors} onChange={setCors} />
         </SettingGroup>
         <Why question={t('giveLink.corsWhy')} faq={{ item: byId.corsLimits, label: t('limits.more') }}>
           {t('giveLink.corsWhyText')}
         </Why>
-      </div>
+      </Stack>
     </Drawer>
   );
 }
@@ -168,6 +173,7 @@ export function KeyDrawer({
   edit: Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>;
 }) {
   const t = useStrings(strings);
+  const w = useStrings(words);
   // The link this opening is bound to: the first link it sees while open (a deep link may open before the link is read:
   // it stays unbound until then), null while closed or unbound. A later link change is what the binding detects.
   const [openedOn, setOpenedOn] = useState<string | null>(null);
@@ -270,7 +276,7 @@ export function KeyDrawer({
       onOpenChange={(o) => !o && close()}
       size="md"
       title={secret ? t('secret.title', { name }) : forKey ? t('keyForm.editTitle') : t('keyForm.newTitle')}
-      subtitle={t('keyForm.desc')}
+      subtitle={secret ? w('reveal') : t('keyForm.desc')}
       dirty={!lost && (Boolean(secret) || name !== startName || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
       discardText={secret ? t('secret.closeAsk') : undefined}
       discardLabel={secret ? t('secret.closeNow') : undefined}
@@ -321,10 +327,10 @@ export function KeyDrawer({
       }
     >
       {secret ? (
-        <div className={s.drawerForm}>
-          <SecretField label={t('secret.title', { name })} value={secret.secret} description={t('secret.note')} onWipe={() => mint.reset()} />
+        <Stack gap={4}>
+          <SecretField label={t('keyForm.keyLabel')} value={secret.secret} description={t('secret.note')} onWipe={() => mint.reset()} />
           <KeyShare key={issueKey(secret)} secret={secret.secret} url={url} />
-        </div>
+        </Stack>
       ) : (
         <Stack gap={0}>
           {lost ? (
@@ -353,7 +359,7 @@ export function KeyDrawer({
                 <IpField value={ips} onChange={setIps} locked={act.running} />
                 <DateField label={t('keyForm.expires')} description={t(editing ? 'keyForm.expiresHelp' : 'keyForm.expiresHelpNew')} value={expiry} onChange={setExpiry} errorMessage={exp === undefined ? t('keyForm.expiresBad') : expiryPast ? t('keyForm.expiresPast') : undefined} />
               </FormSection>
-              <FormSection>
+              <FormSection title={t('keyForm.sec.notes')}>
                 <TextField label={t('keyForm.notes')} description={t('keyForm.notesHelp')} multiline rows={3} value={notes} onChange={setNotes} errorMessage={notesBad ? t('keyForm.notesBad') : undefined} />
                 <TextField label={t('keyForm.holderNote')} description={t('keyForm.holderNoteHelp')} multiline rows={3} value={holder} onChange={setHolder} errorMessage={holderBad ? t('keyForm.holderBad') : undefined} />
               </FormSection>
@@ -476,7 +482,7 @@ export function LimitsDrawer({
       isOpen={open && link !== null}
       onOpenChange={(o) => !o && onClose()}
       dirty={limitsEdited(link, cors, lim)}
-      size="sm" height="fit"
+      size="sm"
       title={t('linkSet.title')}
       subtitle={t('linkSet.desc')}
       footer={
@@ -509,7 +515,7 @@ export function LimitsDrawer({
         />
       }
     >
-      <div className={s.drawerForm}>
+      <Stack gap={2}>
         <SettingGroup title={t('linkSet.browser')}>
           <SettingSwitch label={t('giveLink.cors')} help={t('giveLink.corsHelp')} isSelected={cors} onChange={setCors} />
         </SettingGroup>
@@ -549,7 +555,7 @@ export function LimitsDrawer({
         <Why question={t('linkSet.why')} faq={{ item: byId.corsLimits, label: t('limits.more') }}>
           {t('linkSet.whyText')}
         </Why>
-        <SettingGroup tone="danger" title={t('linkSet.delete')}>
+        <SettingGroup tone="danger" label={t('linkSet.delete')}>
           <SettingRow
             label={t('linkSet.deleteGo')}
             help={t('linkSet.deleteHelp')}
@@ -567,6 +573,7 @@ export function LimitsDrawer({
           onOpenChange={(o) => !o && setDeleting(null)}
           title={t('linkSet.deleteTitle')}
           body={t('linkSet.deleteBody')}
+          consequences={[t('linkSet.deletePairs')]}
           confirmLabel={t('linkSet.deleteGo')}
           tone="danger"
           busy={remove.running}
@@ -574,7 +581,7 @@ export function LimitsDrawer({
           onCheck={() => remove.readBack()}
           onConfirm={() => { if (deleting !== null && deleting === link?.id) void remove.run({ action: 'deleteLink' }).then((r) => r.outcome === 'done' && (setDeleting(null), onClose())); }}
         />
-      </div>
+      </Stack>
     </Drawer>
   );
 }
@@ -595,10 +602,11 @@ export function RepointDrawer({
   repoint: Change<BotLink, { computerId: string }>;
 }) {
   const t = useStrings(strings);
+  const currentId = parseBotKey(bot.key)?.computerId ?? '';
   const running = computers.filter((c) => c.state === 'running' && c.listState !== 'other_realm');
   const [picked, setTarget] = useState<string | undefined>(undefined);
-  // A pick that stopped, or left this realm, since it was made is no pick: its row is gone, so it cannot be sent.
-  const target = picked !== undefined && running.some((c) => c.id === picked) ? picked : undefined;
+  // A pick that stopped, left this realm, or matches the current computer is no pick: it cannot be sent.
+  const target = picked !== undefined && picked !== currentId && running.some((c) => c.id === picked) ? picked : undefined;
   useEffect(() => {
     if (open) setTarget(undefined);
   }, [open]);
@@ -606,7 +614,7 @@ export function RepointDrawer({
     <Drawer overlayId="bots-link-repoint-drawer" resizeKey="bots-link-repoint"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm" height="fit"
+      size="sm"
       title={t('repoint.title')}
       subtitle={t('repoint.desc', { name: bot.name })}
       footer={
@@ -626,18 +634,34 @@ export function RepointDrawer({
         />
       }
     >
-      <div className={s.drawerForm}>
-        <Verdict label={t('repoint.whatLabel')}>{t('repoint.what')}</Verdict>
-        <PickerPanel
-          label={t('picker.computer.label')}
-          showLabel
-          mode="single"
-          items={running.map((c) => ({ id: c.id, label: `${c.flag} ${c.name}`.trim(), lead: <ComputerMark color={c.color} /> }))}
-          value={target === undefined ? [] : [target]}
-          onChange={(ids) => setTarget(ids[0])}
-          emptyText={t('repoint.noComputers')}
-        />
-      </div>
+      <FormSection title={t('picker.computer.label')} description={t('repoint.what')}>
+        {running.length === 0 ? (
+          <EmptyState size="compact" icon="computer" title={t('repoint.noComputers')} />
+        ) : (
+          <ChoiceCards
+            label={t('picker.computer.label')}
+            value={target}
+            onChange={setTarget}
+            options={running.map((c) => {
+              const isCurrent = c.id === currentId;
+              return {
+                value: c.id,
+                name: flagged(c.flag, c.name),
+                flag: c.color ? <ComputerMark color={c.color} /> : undefined,
+                line: c.city ? `${c.city} · ${t('repoint.running')}` : t('repoint.running'),
+                cue: isCurrent ? t('repoint.current') : undefined,
+                isDisabled: isCurrent,
+                detail: (
+                  <Stack gap={2}>
+                    <RowNote>{t('repoint.what')}</RowNote>
+                    <RowNote>{t('repoint.pairs')}</RowNote>
+                  </Stack>
+                ),
+              };
+            })}
+          />
+        )}
+      </FormSection>
     </Drawer>
   );
 }

@@ -32,6 +32,7 @@ function assertOneMark(c: MarkCounter): void {
 
 const MARK: Record<Web.VerdictMarkProps['tone'], Colour> = { warn: 'warn', danger: 'danger', good: 'ok' };
 
+/** Terminal VerdictMark — emphasise the decisive words in a summary. */
 export const VerdictMark: typeof Web.VerdictMark = ({ tone, children }) => {
   const count = useContext(MarkCount);
   useLayoutEffect(() => {
@@ -99,6 +100,7 @@ function Meter({ segments, state }: { segments: readonly Web.VerdictSegment[]; s
   );
 }
 
+/** Terminal Verdict — describe the current result and the next available step. */
 export const Verdict: typeof Web.Verdict = ({ tone = 'calm', label, children, next, segments, count, slot, facts, framed = true }) => {
   const marks = useRef<MarkCounter>({ n: 0, label, told: false }).current;
   marks.label = label;

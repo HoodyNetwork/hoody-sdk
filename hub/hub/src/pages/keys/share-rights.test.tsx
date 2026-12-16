@@ -19,6 +19,10 @@ const open = async (state = "shared") => {
   await renderPage(page, { state, realm: "all", path: links.shareRealm(REALM_A) });
   return screen.findByRole("dialog", {}, { timeout: 8000 });
 };
+const customRadio = async (d: HTMLElement) =>
+  within(await within(d).findByRole("radiogroup", { name: strings["share.can"] })).getByRole("radio", {
+    name: new RegExp(`^${strings["share.start.custom"]}`),
+  });
 const box = (d: HTMLElement, path: string) => within(d).findByRole("checkbox", { name: w(`share.r.${path}`) });
 const review = async (d: HTMLElement) => {
   const go = await within(d).findByRole("button", { name: strings["share.review"] });
@@ -45,29 +49,32 @@ describe("share rights: the drawer", () => {
 
   it("a new share is See only, and the Review says so and nothing more", async () => {
     const d = await open();
-    expect(await within(d).findByRole("radio", { name: strings["share.start.see"] })).toBeChecked();
-    expect(await box(d, "computers.read")).toBeChecked();
-    expect(await box(d, "computers.read")).toBeDisabled();
-    expect(await box(d, EXEC)).not.toBeChecked();
+    expect(await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.see"]}`) })).toBeChecked();
     await review(d);
     expect(canList(d)).toEqual([w("share.r.computers.read"), w("share.r.projects.read")]);
     // Only the base projects.read carries a tag: its one warning, nothing else.
     expect(within(d).getByText(strings["share.warnTitle"])).toBeInTheDocument();
     expect(within(d).getAllByText(strings["share.warn.account"])).toHaveLength(1);
     for (const k of ["money", "undo", "secrets", "outlast"] as const) expect(within(d).queryByText(strings[`share.warn.${k}`])).toBeNull();
+    await userEvent.click(within(d).getByRole("button", { name: strings["share.back"] }));
+    await userEvent.click(await customRadio(d));
+    expect(await box(d, "computers.read")).toBeChecked();
+    expect(await box(d, "computers.read")).toBeDisabled();
+    expect(await box(d, EXEC)).not.toBeChecked();
   });
 
   it("Run commands shows its tags in the count and the Review, with the warning", async () => {
     const d = await open();
+    await userEvent.click(await customRadio(d));
     await userEvent.click(await box(d, EXEC));
-    expect(within(d).getByRole("radio", { name: strings["share.start.custom"] })).toBeChecked();
+    expect(await customRadio(d)).toBeChecked();
     const count = within(d).getByText(new RegExp(`^${w("share.rights_other").replace("{{count}}", "3")}`));
     expect(count.textContent).toContain(w("share.tagN.secrets_one").replace("{{count}}", "1"));
     expect(count.textContent).toContain(w("share.tagN.outlast_one").replace("{{count}}", "1"));
     await review(d);
-    const row = within(d).getByText(w(`share.r.${EXEC}`), { selector: "li > span" }).closest("li") as HTMLElement;
-    expect(within(row).getByText(strings["share.tag.secrets"])).toBeInTheDocument();
-    expect(within(row).getByText(strings["share.tag.outlast"])).toBeInTheDocument();
+    const row = within(d).getByText(w(`share.r.${EXEC}`), { selector: "li > bdi" }).closest("li") as HTMLElement;
+    expect(within(row).getByText(strings["share.tag.secrets"], { exact: false })).toBeInTheDocument();
+    expect(within(row).getByText(strings["share.tag.outlast"], { exact: false })).toBeInTheDocument();
     expect(within(d).getByText(strings["share.warnTitle"])).toBeInTheDocument();
     expect(within(d).getByText(strings["share.warn.secrets"])).toBeInTheDocument();
     expect(within(d).getByText(strings["share.warn.outlast"])).toBeInTheDocument();
@@ -75,7 +82,7 @@ describe("share rights: the drawer", () => {
 
   it("Create sends exactly the rights the Review listed, as shareBodyV3 builds them", async () => {
     const d = await open();
-    await userEvent.click(await within(d).findByRole("radio", { name: strings["share.start.work"] }));
+    await userEvent.click(await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.work"]}`) }));
     await review(d);
     const shown = canList(d);
     await userEvent.click(within(d).getByRole("button", { name: strings["share.create"] }));
@@ -96,6 +103,7 @@ describe("share rights: the drawer", () => {
   it("a refused create (400) reads the rights again, drops the right the server left out and sends nothing more until a new Review", async () => {
     catalogueFixture.dropAfterRefusal = [EXEC];
     const d = await open("shareRejected");
+    await userEvent.click(await customRadio(d));
     await userEvent.click(await box(d, EXEC));
     await review(d);
     const readsBefore = catalogueFixture.reads;
@@ -127,10 +135,10 @@ describe("share rights: the drawer", () => {
     const d = await open("noCatalogue");
     expect(await within(d).findByText(strings["share.catFailed"], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).queryByRole("checkbox", { name: w(`share.r.${EXEC}`) })).toBeNull();
-    await userEvent.click(within(d).getByRole("radio", { name: strings["share.start.custom"] }));
+    await userEvent.click(await customRadio(d));
     expect(within(d).getByRole("button", { name: strings["share.review"] })).toBeDisabled();
     expect(within(d).getByText(strings["share.whyCustom"])).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole("radio", { name: strings["share.start.act"] }));
+    await userEvent.click(within(d).getByRole("radio", { name: new RegExp(`^${strings["share.start.act"]}`) }));
     await review(d);
     await userEvent.click(within(d).getByRole("button", { name: strings["share.create"] }));
     await waitFor(() => expect(createBodies.length).toBe(1), { timeout: 8000 });
@@ -142,7 +150,7 @@ describe("share rights: the drawer", () => {
   it("a catalogue with no rights in it counts as none: the starting points still work", async () => {
     const d = await open("emptyCatalogue");
     expect(await within(d).findByText(strings["share.catFailed"], {}, { timeout: 8000 })).toBeInTheDocument();
-    const act = within(d).getByRole("radio", { name: strings["share.start.act"] });
+    const act = within(d).getByRole("radio", { name: new RegExp(`^${strings["share.start.act"]}`) });
     expect(act).toBeEnabled();
     await userEvent.click(act);
     await review(d);
@@ -188,11 +196,14 @@ describe("share rights: phone width", () => {
 
   it("areas fold with their counts showing, and an area opens when a starting point ticks a right in it", async () => {
     const d = await open();
+    await userEvent.click(await customRadio(d));
     const area = await within(d).findByRole("button", { name: new RegExp(`^${strings["share.area.computers"]}`) });
     expect(area).toHaveAttribute("aria-expanded", "false");
     expect(within(d).queryByRole("checkbox", { name: w("share.r.computers.actions.start") })).toBeNull();
-    await userEvent.click(within(d).getByRole("radio", { name: strings["share.start.act"] }));
-    await waitFor(() => expect(area).toHaveAttribute("aria-expanded", "true"));
+    await userEvent.click(within(d).getByRole("radio", { name: new RegExp(`^${strings["share.start.act"]}`) }));
+    await userEvent.click(await customRadio(d));
+    const opened = await within(d).findByRole("button", { name: new RegExp(`^${strings["share.area.computers"]}`) });
+    await waitFor(() => expect(opened).toHaveAttribute("aria-expanded", "true"));
     expect(await box(d, "computers.actions.start")).toBeChecked();
     const inside = within(d).getByRole("button", { name: new RegExp(`^${strings["share.area.inside"]}`) });
     expect(inside).toHaveAttribute("aria-expanded", "false");

@@ -2,14 +2,14 @@
  Support                                                          + New ticket
  Ask us about anything in Hoody. We answer here, in writing.
  / Search subjects      Filters ▾        7 tickets  [↻ Refresh]  View options ▾
-   Subject                             Status                 Last message
- ▌ • Computer will not start after r…  ! Waiting for you      9 days ago
-     Invoice shows the wrong country   ◷ Waiting for support  9 days ago
-   • Refund for the October charge     · Closed               9 days ago
-     How do I add a domain?            · Closed               9 days ago
-     Old question about bots           · Closed for good      9 days ago
-     <b>bold</b> **subject**           ◷ Waiting for support  9 days ago
-     A ticket with many messages       ◷ Waiting for support  9 days ago
+   Subject                               Last message  Status
+ ▌•• Computer will not start after r…      9 days ago  ! Waiting for you
+     Invoice shows the wrong country       9 days ago  ◷ Waiting for support
+   • Refund for the October charge         9 days ago  · Closed
+     How do I add a domain?                9 days ago  · Closed
+     Old question about bots               9 days ago  · Closed for good
+     <b>bold</b> **subject**               9 days ago  ◷ Waiting for support
+     A ticket with many messages           9 days ago  ◷ Waiting for support
 
  Questions
  ▸ What should I never put in a ticket?

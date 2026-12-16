@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, within } from '@app/testing';
 import page from './page';
+import sbStrings from './sandbox/strings.en.json';
 import strings from './strings.en.json';
 
 describe('programs while the first read is out', () => {
@@ -13,7 +14,7 @@ describe('programs while the first read is out', () => {
     expect(await main.findByText('Reading programs on atlas…')).toBeInTheDocument();
     expect(main.getByRole('tab', { name: strings['tab.running'] })).toBeInTheDocument();
     expect(main.getByRole('tab', { name: strings['tab.apps'] })).toBeInTheDocument();
-    expect(main.getByRole('button', { name: strings.runApp })).toBeInTheDocument();
+    expect(main.getByRole('button', { name: sbStrings['np.new'] })).toBeInTheDocument();
     const header = document.querySelector('header') as HTMLElement;
     expect(header.querySelector('[data-skeleton], [aria-busy="true"]')).toBeNull();
     expect(document.querySelector('[data-skeleton], [aria-busy="true"]')).not.toBeNull();

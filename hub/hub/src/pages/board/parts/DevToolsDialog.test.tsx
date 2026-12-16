@@ -86,17 +86,22 @@ describe('DevToolsDialog', () => {
     expect(screen.queryByRole('button', { name: 'Copy address' })).toBeNull();
   });
 
-  it('Copy address and Try again sit in a start-aligned row, never the centred tile-card actions', async () => {
+  it('Copy address and Try again share the dialog footer with Cancel, outside the tile actions', async () => {
     const user = userEvent.setup();
     answer = () => answers.pending5xx(503);
     open();
     const again = await screen.findByRole('button', { name: 'Try again' });
-    expect(again.parentElement?.className).toMatch(/j_start/);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(again.parentElement).toBe(cancel.parentElement);
+    expect(again.closest('[data-dialog-body]')).toBeNull();
     expect(again.closest('[class*="cardActions"]')).toBeNull();
     answer = () => answers.ok({ webSocketDebuggerUrl: WS, devtoolsHttpUrl: HTTP });
     await user.click(again);
     const copy = await screen.findByRole('button', { name: 'Copy address' });
-    expect(copy.closest('[class*="j_start"]')).not.toBeNull();
+    const launch = screen.getByRole('button', { name: 'Open DevTools' });
+    expect(launch.parentElement).toBe(cancel.parentElement);
+    expect(launch.parentElement).toContainElement(copy);
+    expect(copy.closest('[data-dialog-body]')).toBeNull();
     // No centred tile-card wrapper anywhere around it, nested inside the row or outside it.
     expect(copy.closest('[class*="cardActions"]')).toBeNull();
   });

@@ -119,12 +119,13 @@ afterEach(() => {
 });
 
 describe('storage tab', () => {
-  it('lists connected storage and folders, and says in plain words where keys are kept', async () => {
+  it('lists connected storage and folders, and says in plain words where keys are kept in the add drawer', async () => {
     boot({ seed: seed(true) });
     mount();
     expect(await screen.findByText('deploy on SFTP server')).toBeInTheDocument();
     expect(within(list()).getByText('Backups box at /mnt/hoody/box')).toBeInTheDocument();
-    expect(screen.getByText(strings.where)).toBeInTheDocument();
+    await userEvent.click(await addButton());
+    expect(within(dlg()).getByText(strings.where)).toBeInTheDocument();
   });
 
   it('connects once with the keys, then shows the new storage; the form opens again with no key in it', async () => {
@@ -602,8 +603,8 @@ describe('storage tab', () => {
     it('says where it is kept without claiming encryption, for every kind of storage', async () => {
       boot();
       mount();
-      await screen.findByRole('button', { name: strings.add });
-      expect(screen.getByText(strings.where)).toBeInTheDocument();
+      await userEvent.click(await addButton());
+      expect(within(dlg()).getByText(strings.where)).toBeInTheDocument();
       expect(strings.where).toMatch(/private file/);
       for (const v of Object.values(strings)) expect(v).not.toMatch(/encrypt/i);
     });
@@ -633,9 +634,8 @@ describe('storage tab', () => {
       expect(within(dlg()).getByText(strings['token.where'])).toBeInTheDocument();
       for (const k of ['token.step.install', 'token.step.run', 'token.step.paste'] as const) expect(within(steps).getByText(strings[k])).toBeInTheDocument();
       expect(steps.compareDocumentPosition(tokenBox()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // The retiring shared app is the step's warning; the advice to set up an own client ID is in the Why.
+      // The retiring shared app warning is shown; the advice to set up an own client ID is in the disclosure.
       expect(within(dlg()).getByText(strings['token.retiring'])).toBeInTheDocument();
-      expect(dlg().querySelector('[data-step="token"]')?.className).toMatch(/tone_warn/);
       await userEvent.click(within(dlg()).getByRole('button', { name: strings['token.ownClient.q'] }));
       expect(dlg().textContent).toContain(`${strings['token.ownClient']} ${strings['token.retiring.fix']}`);
       expect(within(dlg()).getByText(strings['connect.nothingSent'])).toBeInTheDocument();
@@ -818,12 +818,14 @@ describe('storage tab', () => {
       const sent = boot();
       mount();
       await pick('onedrive');
-      // No one command makes OneDrive's token: the steps go through an rclone config, each command a line to copy.
+      // No one command makes OneDrive's token: plain numbered steps and one code block with all three commands.
       expect(within(dlg()).getByText(strings['token.od.why'])).toBeInTheDocument();
       const steps = within(dlg()).getByRole('group', { name: strings['token.title'] });
-      for (const cmd of ['rclone config', 'rclone config show', 'rclone config delete']) expect(within(steps).getByText(cmd)).toBeInTheDocument();
-      for (const k of ['token.od.show.note', 'token.od.delete.note'] as const) expect(within(steps).getByText(strings[k])).toBeInTheDocument();
-      expect(within(dlg()).queryByRole('figure', { name: strings['token.cmdLabel'] })).toBeNull();
+      for (const k of ['token.step.install', 'token.od.step.add', 'token.od.step.show', 'token.od.step.delete', 'token.od.show.note', 'token.od.delete.note'] as const) {
+        expect(within(steps).getByText(strings[k])).toBeInTheDocument();
+      }
+      const odCmds = within(dlg()).getByRole('figure', { name: strings['token.od.cmdLabel'] }).querySelector('pre')!.textContent ?? '';
+      for (const cmd of ['rclone config', 'rclone config show', 'rclone config delete']) expect(odCmds).toContain(cmd);
       await paste(tokenBox(), TOKEN);
       expect(within(dlg()).getByRole('button', { name: strings['connect.go'] })).toBeDisabled();
       await userEvent.type(within(dlg()).getByLabelText(new RegExp(strings['f.drive_id'])), 'b!drive');

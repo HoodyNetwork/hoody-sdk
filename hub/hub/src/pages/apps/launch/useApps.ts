@@ -18,7 +18,7 @@ import { can, useCore, type Target } from '@core';
 import { showToast, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LIVE, useCheckApp, useForgetApp, useOpenApp, useOpenApps, useRestartApp, useStopApp } from '../data';
-import { type Action, type Item, type OpenApp, candidateOf, heldOpen, marked, unresolved } from '../logic';
+import { type Action, type Item, type OpenApp, candidateOf, canRetry, heldOpen, marked, savedCandidate, unresolved } from '../logic';
 import { itemFor, liveAck, liveAcked, liveCheck, liveForget, liveHeld, liveOpen, liveRemove, liveRemoveHold, liveRestart, liveStop, liveUndoable, recoveryFor, relistStored, useLiveApps, type OpenOpts, type RecoverAt } from '../parts/live';
 import { merge, ops, useOps } from '../parts/ops';
 import { sourceWord } from '../parts/words';
@@ -39,8 +39,8 @@ export interface AppsNav {
 }
 
 /** A row as an item to open again (its app by name, or its starter). */
-const itemFromApp = (a: OpenApp): Item => ({
-  type: a.catalogId ? 'starter' : 'row', name: a.name, id: a.catalogId ?? a.key, description: '', opensIn: a.opensIn, by: 'server', provider: null, version: '', attr: '', path: '', sourceId: '', setId: '', app: a.app ?? a.name,
+const itemFromApp = (a: OpenApp, candidate?: ReturnType<typeof savedCandidate>): Item => ({
+  type: a.catalogId ? 'starter' : 'row', name: a.name, id: a.catalogId ?? candidate?.id ?? a.key, description: '', opensIn: a.opensIn, by: 'server', provider: a.catalogId ? null : candidate?.provider ?? null, version: '', attr: '', path: '', sourceId: '', setId: '', app: a.app ?? a.name,
   shares: false, runnable: true, unsure: false, installed: false, also: [], ready: true, tier: 0, ord: 0, group: 0, detail: '',
 });
 
@@ -122,6 +122,7 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
       // A Files launch lists no settings: its only one is internal (the file's path rides as a staged value).
       source: item.type === 'starter' ? t('src.catalogue') : sourceWord(t, item.provider), command: '', settings: marked(item) ? [] : Object.keys(op.env ?? {}), urls: {}, startedAt: Date.now(), ...(cid ? { computer: cid } : {}),
       ...(marked(item) ? { p: item.p } : {}),
+      ...(op.cwd || op.shell || Object.keys(op.env ?? {}).length ? { retryNeedsOptions: true } : {}),
     });
     setOptions(null);
     setShare(null);
@@ -384,10 +385,11 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
         return void remove(r);
       case 'openAgain':
       case 'retry': {
-        // The same request as before when this session opened it; otherwise a plain Open of its app.
+        if (!LIVE) return open(itemFromApp(r));
+        if (!canRetry(r)) return;
         const from = itemFor(r.key);
-        if (from) return void launch(from.item, from.o, from.reopen);
-        return LIVE && !r.catalogId ? void launch(itemFromApp(r), { opensIn: r.opensIn }, true) : open(itemFromApp(r));
+        if (from && !from.reopen) return void launch(from.item, from.o);
+        return void launch(itemFromApp(r, savedCandidate(r)), { opensIn: r.opensIn });
       }
       case 'switch': {
         const twin = rows.find((x) => x.key !== r.key && x.catalogId === r.catalogId && (x.state === 'running' || x.state === 'ready'));
@@ -409,6 +411,8 @@ export function useApps(o: { target?: Target | null | undefined; nav: AppsNav; /
         if (from) return setOptions(from.item, from.reopen);
         if (r.catalogId) return setOptions(itemFromApp(r));
         if (a === 'pick') return nav.showFind?.(r.app ?? r.name);
+        const candidate = savedCandidate(r);
+        if (candidate) return setOptions(itemFromApp(r, candidate));
         return setOptions(itemFromApp(r), true);
       }
       default:

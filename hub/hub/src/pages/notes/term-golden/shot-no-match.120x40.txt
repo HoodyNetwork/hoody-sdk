@@ -3,11 +3,13 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / zzzz                     Computer ▾                    0 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │
-                       │  · Nothing matches these filters
-On atlas ▾             │    [Clear filters]
+ Email               3 │  / zzzz                     Computer ▾                    0 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │
+ Demo                  │  · Nothing matches these filters
+ Vault                 │    [Clear filters]
+                       │
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    [Clear filters]
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

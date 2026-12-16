@@ -1,5 +1,5 @@
- Choose a model                                                       [× Close]
- For your Bots
+ Default model                                                        [× Close]
+ For your Bots. Review the effect before saving.
  ──────────────────────────────────────────────────────────────────────────────
  Choose a model
 

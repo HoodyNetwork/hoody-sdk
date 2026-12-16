@@ -89,10 +89,13 @@ export function submitOtp(code: string): void {
   answer(c || null);
 }
 
+/** Cancels the pending one-time code request. */
 export function cancelOtp(): void { answer(null); }
 
+/** Reads the current verification state. */
 export function otpState(): OtpPromptState { return state; }
 
+/** Subscribes to changes in the one-time code prompt. */
 export function onOtpState(l: () => void): () => void {
   return listeners.add(l);
 }

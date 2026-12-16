@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ fra-7                                                                                [× Close]
-▌Computers             │ Frankfurt · A slice of a shared host · Payment overdue
+▌Computers             │ Frankfurt · Shared hardware · Payment overdue
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │ │ THIS SERVER                                                                               │█
- Vault                 │ │ This server is not in your list right now, so only what the                               │█
-                       │ │ Servers view already knew is shown.                                                       │█
-On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                              █
- Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
- Scripts               │ Plan                                                                                   · Paid█
- Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │ Place                                                                            DE Frankfurt█
+ Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │ │                                                                                           │█
+ Board                 │ │     ◷   This server                                                                       │█
+ Demo                  │ │         Payment overdue                                                                   │█
+ Vault                 │ │                                                                                           │█
+                       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+On atlas ▾             │                                                                                              █
+ Programs              │ This server is not in your list right now, so only what the Servers view already knew is     █
+ Schedules             │ shown.                                                                                       █
+ Scripts               │                                                                                              █
+ Logs                  │ ── About this server ────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ Plan                                                                                     Paid█
  Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │ Status                                                                        Payment overdue█
+ AI                    │ Place                                                                            DE Frankfurt█
  VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │ ── Usage ────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │ CPU and memory are shared with the other computers on fra-7; none is                         █
- Keys and tokens       │ reserved for this one. Disk space comes from the same server, and a                          █
- API                   │ computer can have its own disk limit.                                                        █
- Notifications      26 │ Live usage is not available for this server right now.                                       █
- Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
- Guide                 │ borealis ›                                                                                   █
- Support               │ ember ›                                                                                      █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │ ── Renewal and billing ──────────────────────────────────────────────────────────────────────▀
-                       │ Subscription                                                                ● Payment overdue
+                       │ Status                                                                      ✗ Payment overdue█
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Unpaid since                                                                     Oct 20, 2026
+                       │
+                       │
+                       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────
+                       │ What the Medium plan gives this server.
+Account                │ Computers                                                                                   8
+ Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │ vCPU                                                                                        4
+ Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ Memory                                                                                   8 GB
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ Disk                                                                                    80 GB
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │ Disk speed                                                                          200 MiB/s
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ Network                                                                              500 Mbps
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Unpaid since Oct 20, 2026                                                             Pay now
+hub.example.test       │ Unpaid since Oct 20, 2026 · $12.00/mo                                                 Pay now
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

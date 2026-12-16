@@ -33,5 +33,5 @@ export function launchOf(r: OpenApp, rows: readonly OpenApp[]) {
   // A launch from a coding agent's card that the computer doesn't have: say it isn't installed (its install line is
   // beside), never "nothing found, open a ready app"; Try again once it is installed. Only the card's stamp counts:
   // an ordinary app or a Search row of the same name keeps its own words.
-  return v.key === 'find.none' && agentById(r.agent) ? { ...v, key: 'agents.notInstalled', primary: 'retry' as const } : v;
+  return v.key === 'find.none' && agentById(r.agent) ? { ...v, key: 'agents.notInstalled', primary: v.primary === 'options' ? 'options' as const : 'retry' as const } : v;
 }

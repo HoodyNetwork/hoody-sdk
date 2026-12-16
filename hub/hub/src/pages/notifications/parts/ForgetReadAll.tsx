@@ -33,6 +33,7 @@ export function ForgetHold({ what, holds, onForget, overlayId }: { what: 'forget
         overlayId={overlayId}
         title={t(`${what}.title`)}
         body={t(`${what}.body`)}
+        confirmIcon="stop"
         confirmLabel={t(`${what}.confirm`)}
         onConfirm={() => {
           const mine = shown ?? [];

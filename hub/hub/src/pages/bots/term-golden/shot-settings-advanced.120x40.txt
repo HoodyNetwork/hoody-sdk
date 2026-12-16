@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Advanced ─────────────────────────────────────── [Set in Helpers] ─
- Demo                  │ │ Model                 Read-only for now. Change these with the Hoody agent.
- Vault                 │ │ Runs on               Model routing        Off
-                       │ │ Behaviour             Replies later        Off
-On atlas ▾             │ │ Voice                 Waits for a reply    30 seconds
- Programs              │ │ The helpers it        Realtime items kept  200
- Schedules             │ │ starts
- Scripts               │ │ Helpers
- Logs                  │ │ Guardrails and
- Tunnels               │ │ limits
- Notes                 │ │▌Advanced
- AI                    │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │ Model                     │   ── Advanced ───────────────────────────── [Set in Helpers] ─
+ Board                 │ │ Behaviour                 │   Model routing is configured in Helpers. The other runtime
+ Demo                  │ │ Voice                     │   limits are read-only.
+ Vault                 │ │ The helpers it starts     │   Model routing                                            Off
+                       │ │ Helpers                   │   ────────────────────────────────────────────────────────────
+On atlas ▾             │ │ Guardrails and limits     │   Replies later                                            Off
+ Programs              │ │                           │   ────────────────────────────────────────────────────────────
+ Schedules             │ │                           │   Waits for a reply                                 30 seconds
+ Scripts               │ │▌Advanced                  │   ────────────────────────────────────────────────────────────
+ Logs                  │                             │   Realtime items kept                                      200
+ Tunnels               │                             │   ────────────────────────────────────────────────────────────
+ Notes                 │                             │
+ AI                    │                             │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

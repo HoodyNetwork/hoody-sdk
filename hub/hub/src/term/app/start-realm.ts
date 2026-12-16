@@ -58,6 +58,7 @@ const LIST_UNREAD = 'the realm list could not be read';
 
 const lineOf = (shown: string, source: RealmSource): string => `realm ${shown}, ${FROM[source]}`;
 
+/** Resolves the requested initial realm against the available realms. */
 export async function resolveStartRealm(i: StartRealmInput): Promise<StartRealm> {
   const asked: [string, RealmSource] | null = (() => {
     const pick: [string | undefined, RealmSource][] = [[i.flag, 'flag'], [i.env.HOODY_REALM, 'HOODY_REALM'], [i.env.HOODY_REALM_ID, 'HOODY_REALM_ID'], [i.profile, 'profile']];

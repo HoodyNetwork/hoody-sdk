@@ -47,20 +47,28 @@ describe('Programs bar', () => {
 
 describe('Program output: Explain says why it is off', () => {
   afterEach(cleanup);
-  const explain = () => screen.getByRole('button', { name: strings['act.explain'] });
-  it('no output: Explain is off and says this view has no lines to explain', () => {
+  const openExplain = async () => {
+    await userEvent.click(screen.getByRole('button', { name: strings['act.more'] }));
+    const menu = await screen.findByRole('menu');
+    return within(menu).getByRole('menuitem', { name: new RegExp(`^${strings['act.explain']}`) });
+  };
+  it('no output: Explain is off and says this view has no lines to explain', async () => {
     render(<ProgramOutput {...props} state={{ list, current: list[3]!, snap: { text: '', at: 0 } }} port={null} />);
-    expect(explain().getAttribute('aria-disabled')).toBe('true');
-    expect(explain()).toHaveAccessibleDescription(strings['act.explainEmpty']);
+    const item = await openExplain();
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+    expect(item.textContent).toContain(strings['act.explainEmpty']);
   });
-  it('output still loading: Explain says the lines are still loading', () => {
+  it('output still loading: Explain says the lines are still loading', async () => {
     render(<ProgramOutput {...props} state={{ list, current: list[3]!, snap: null }} port={null} />);
-    expect(explain()).toHaveAccessibleDescription(strings['act.explainWait']);
+    const item = await openExplain();
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+    expect(item.textContent).toContain(strings['act.explainWait']);
   });
-  it('with lines: Explain is on, with no reason', () => {
+  it('with lines: Explain is on, with no reason', async () => {
     render(<ProgramOutput {...props} state={state(3)} port={null} />);
-    expect(explain()).toBeEnabled();
-    expect(explain()).not.toHaveAccessibleDescription();
+    const item = await openExplain();
+    expect(item.getAttribute('aria-disabled')).not.toBe('true');
+    expect(item.textContent).not.toContain(strings['act.explainEmpty']);
   });
 });
 

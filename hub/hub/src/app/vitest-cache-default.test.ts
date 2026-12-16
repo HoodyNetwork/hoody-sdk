@@ -15,7 +15,8 @@ afterEach(() => {
 const fsModuleCache = async (value: string | undefined): Promise<unknown> => {
   if (value === undefined) delete process.env.HUB_FS_CACHE;
   else process.env.HUB_FS_CACHE = value;
-  const config = await resolveConfig({ configFile, mode: 'test', logLevel: 'silent' }, 'serve', 'test', 'test');
+  // The runner reads the config in memory, including when node_modules is read-only.
+  const config = await resolveConfig({ configFile, configLoader: 'runner', mode: 'test', logLevel: 'silent' }, 'serve', 'test', 'test');
   return (config as unknown as { test?: { fsModuleCache?: unknown } }).test?.fsModuleCache;
 };
 

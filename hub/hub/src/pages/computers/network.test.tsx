@@ -22,7 +22,8 @@ describe('computers: the Network tab', () => {
     const e = screen.getByRole('heading', { name: exit['exit.title'] });
     expect(e.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The order: at a glance, internet access, where traffic leaves from, the firewall rules, the proxy.
-    const order = [net['glance.title'], fw['ni.title'], exit['exit.title'], fw['fw.title']].map((name) => screen.getByRole('heading', { name }));
+    const glance = screen.getByRole('group', { name: net['glance.title'] });
+    const order = [glance, ...[fw['ni.title'], exit['exit.title'], fw['fw.title']].map((name) => screen.getByRole('heading', { name }))];
     for (const [i, h] of [...order, p].entries()) if (i > 0) expect([...order, p][i - 1]!.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const section = e.closest('section') as HTMLElement;
     expect(within(section).getByRole('button', { name: exit['exit.change'] })).toBeInTheDocument();

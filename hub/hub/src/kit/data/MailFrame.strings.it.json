@@ -1,0 +1,16 @@
+{
+  "loading": "Caricamento dell'email…",
+  "slow": "Il caricamento di questa email richiede più tempo del solito.",
+  "failed": "Impossibile mostrare questa email",
+  "tryAgain": "Riprova",
+  "openTab": "Apri in una nuova scheda",
+  "openFormatted": "Apri la vista formattata in una nuova scheda",
+  "openFailed": "Impossibile aprire questa email in una nuova scheda",
+  "blocked": "Il browser non ha aperto una nuova scheda. Consenti i pop-up per questa pagina, poi riprova.",
+  "fileNote": "Questo file dell'Hub mostra il testo semplice di questa email. La vista formattata si apre in una nuova scheda.",
+  "noText": "Questa email non ha una versione in testo semplice.",
+  "termReason": "La vista formattata di un'email richiede un browser.",
+  "termWhat": "vista formattata",
+  "openReady": "L'email è pronta per essere aperta.",
+  "openNow": "Aprila"
+}

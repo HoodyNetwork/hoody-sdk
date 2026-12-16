@@ -1,12 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Virtual machines › nope
- Computers             │  nope
- Files                 │  A VM inside atlas.
- Bots                  │
- Board                 │  · No VM named nope inside atlas
- Demo                  │    It may have been deleted, or it is inside
- Vault                 │    another computer.
-                       │     All VMs
+ Home                  │  Virtual machines
+ Computers             │  Virtual machines
+ Files                 │
+ Bots                  │  · No VM named nope inside atlas
+ Email               3 │    It may have been deleted, or it is inside
+ Domains               │    another computer.
+ Board                 │     All VMs
+ Demo                  │
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

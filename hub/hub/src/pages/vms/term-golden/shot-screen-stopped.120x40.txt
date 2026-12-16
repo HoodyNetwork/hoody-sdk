@@ -3,10 +3,12 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Screen ⓘ ──────────────────────────────────────────────────────── [Ctrl+Alt+Del] [Enter] ─
-                       │  The screen shows while the VM runs. Start the VM to see it.
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ───────────━━━━━━━━──────────────────────────────────────────────────────────────────────────
+ Board                 │  ── Screen ───────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  · Start the VM to see its screen
+ Vault                 │    The screen shows while the VM runs. Start the VM
+                       │    to see it.
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

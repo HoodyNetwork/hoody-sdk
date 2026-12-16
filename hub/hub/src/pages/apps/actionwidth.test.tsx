@@ -73,6 +73,7 @@ describe('Apps, Opened apps: the Action column is its widest control', () => {
     await renderPage(harness, { path: '/apps' });
     await waitFor(() => expect(probeControls().length).toBeGreaterThan(0), { timeout: 4000 });
     const all = probeControls();
+    for (const el of all) expect(el).toHaveAttribute('data-variant', 'ghost');
     for (const k of ['act.open', 'act.terminal', 'act.screen', 'act.address'] as const) {
       const own = all.filter((e) => e.textContent?.trim() === strings[k]);
       expect(own.map((e) => e.tagName), k).toEqual(['A']);
@@ -89,7 +90,7 @@ describe('Apps, Opened apps: the Action column is its widest control', () => {
 
   it('measures every action a row can draw: each link with its external icon, every other action idle and busy', async () => {
     // The external icon as the kit draws it on a LinkButton, to compare the probes' end icon with.
-    const ref = render(<LinkButton size="sm" variant="row" href="#/" iconEnd="external">x</LinkButton>);
+    const ref = render(<LinkButton size="sm" variant="ghost" href="#/" iconEnd="external">x</LinkButton>);
     const external = ref.container.querySelector('svg')?.outerHTML;
     ref.unmount();
     expect(external, 'the kit draws an end icon').toBeTruthy();

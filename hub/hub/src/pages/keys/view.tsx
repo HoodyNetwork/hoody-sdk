@@ -1,16 +1,19 @@
 // The keys page: three tabs (API keys, SSH key, Shared access) behind one route. A shared-access (token)
 // session never gets here in the shell; the limited state covers the page being opened anyway.
-import { EmptyState, useStrings, useSubPath } from "@kit";
+import { EmptyState, matchScreen, useStrings, useSubPath } from "@kit";
 import { useIsAccount } from "./data";
 import { KeysTab } from "./parts/KeysTab";
 import { SharedTab } from "./parts/SharedTab";
 import { SshTab } from "./parts/SshTab";
 import { useTabCounts } from "./parts/tabCounts";
+import { SCREENS, type TabId } from "./screens";
 import strings from "./strings.en.json";
 
 export default function KeysPage() {
   const t = useStrings(strings);
-  const [tab] = useSubPath("/keys");
+  // The tab is the first segment under /keys (anything after it is ignored); one no screen names shows API keys.
+  const [first] = useSubPath("/keys");
+  const tab = (matchScreen(first ? [first] : [], SCREENS)?.id ?? "keys") as TabId;
   const account = useIsAccount();
   if (!account)
     return (
@@ -25,7 +28,7 @@ export default function KeysPage() {
 
 /** Account sessions only: the counts read the key list, which a token session never asks for. Every tab shows both
  *  count badges, not only its own. */
-function AccountTabs({ tab }: { tab: string | undefined }) {
+function AccountTabs({ tab }: { tab: TabId }) {
   const counts = useTabCounts();
   if (tab === "ssh") return <SshTab keysCount={counts.keys} sharedCount={counts.shared} />;
   if (tab === "shared") return <SharedTab keysCount={counts.keys} />;

@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ○ US dune · █ Lab ▾ /                  [New folder] [Upload]
+ [Up one folder] │ ○ US dune · █ Lab ▾ /
 
  · dune is starting. Its files show once it runs.
 

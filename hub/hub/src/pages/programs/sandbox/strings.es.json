@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Política de reinicio",
+  "np.behaviorGroup": "Puertos y reinicios",
+  "np.commandGroup": "Qué ejecutar",
   "sb.col": "Sandbox",
   "sb.chip.none": "Sin política",
   "sb.chip.set": "Con política",
@@ -31,6 +34,8 @@
   "sb.live.degraded": "No coincide con lo previsto (ver abajo)",
   "sb.unconfined": "Es posible que una copia anterior de este programa siga ejecutándose SIN RESTRICCIONES, fuera del sandbox. Sus reglas del firewall y sus puertos siguen reservados hasta que se detenga.",
   "sb.problems": "Qué informa la computadora",
+  "sb.problemsPlain": "El sandbox de la computadora cambió fuera del Hub. Vuelve a aplicarlo.",
+  "sb.problemsDetails": "Detalles",
   "sb.missing": "A esta computadora le falta lo que la política requiere: {{parts}}. El programa no se iniciará hasta que instales lo que falta o cambies la política.",
   "sb.part.bwrap": "el entorno de ejecución del sandbox",
   "sb.part.systemd_run": "la herramienta que aplica los límites de procesos",
@@ -243,7 +248,7 @@
   "np.command.d": "La línea de comandos completa, como node server.js. Es para tu código. Los servicios del sistema se administran en otra sección.",
   "np.user": "Ejecutar como",
   "np.user.d": "La cuenta de Linux con la que se ejecuta.",
-  "np.ports": "Puertos",
+  "np.ports": "Puertos de escucha",
   "np.ports.none": "Sin puerto",
   "np.ports.one": "Un puerto",
   "np.ports.range": "Rango: una copia por puerto",
@@ -360,5 +365,6 @@
   "np.mode.why": "Elige Conservar para un programa que volverás a iniciar, como un servidor. Elige Ejecutar una vez para una sola tarea.",
   "np.mode.more": "Más sobre Conservar y Ejecutar una vez",
   "sb.effective.revLabel": "Política",
-  "sb.editOff": "El sandbox no se puede cambiar hasta que se lea su estado y se confirme cualquier cambio anterior."
+  "sb.editOff": "El sandbox no se puede cambiar hasta que se lea su estado y se confirme cualquier cambio anterior.",
+  "np.ports.help": "Un puerto es el número por el que tu app recibe conexiones. Añade el puerto que usa, por ejemplo el 8080. Deja «{{none}}» para los programas que no aceptan conexiones."
 }

@@ -1,18 +1,13 @@
-// AskPanel.tsx: everything inside the shell's Ask dock: the 48 px header (target chip and its
-// popover, Recent, New, Close; on phones ‹ and ⋯), the conversation column and the composer. The shell's AskDock
-// is only the frame (aside, grip, width, push/overlay/sheet); this panel fills its full height.
-//
-// One engine per (account, project, computer, realm) comes from registry.ts and outlives the panel; the panel
-// resumes its stream on mount and suspends it on unmount (a closed dock keeps no stream open). Drafts are kept
-// per computer, in memory only: dropped for any account other than the shown one while the panel is mounted,
-// and all of them at core's account, sign-out or logout bump, mounted or not.
+// The dock panel connects the header, conversation and composer to one engine per
+// account, project, computer and realm. Closing suspends its stream. Drafts stay
+// in memory per computer and clear on account changes and sign-out.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
-  ActionMenu, Band, Button, ComputerMark, CountBadge, ContextLine, EmptyState, ErrorState, IconButton, ItemList, Meter, Notice, Spinner, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
-  ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
+  ActionMenu, Band, Button, Row, Toolbar, ComputerMark, CountBadge, ContextLine, CutFrame, EmptyState, ErrorState, Icon, IconButton, ItemList, Meter, Spinner, StatusPill, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
+  ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, type IconName, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
 } from '@kit';
 import { setAskFocus, type AskStartOutcome } from '@kit/ask';
-import { computerHandle, hostEnv, useChatAttentionRev, useCore, useCurrentComputer, type Target } from '@core';
+import { computerHandle, hostEnv, useCore, useCurrentComputer, type Target } from '@core';
 import { links as aiLinks } from '../pages/ai/links';
 import { links as computersLinks } from '../pages/computers/links';
 import { links as guideLinks } from '../pages/guide/links';
@@ -27,92 +22,34 @@ import { DockPictures } from './pictures';
 import * as C from './conv';
 import * as L from './logic';
 import { newAsk } from './logic';
-import { suggestionsFor } from './suggest';
+import { suggestionsFor, type SKey } from './suggest';
 import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor } from './drafts';
 import { hideWelcome, useWelcomeHidden } from './welcome';
 import type { AskEngine, Snapshot } from './engine';
 import type { ClearOutcome, ClearPlan } from './recentClear';
-import { activitySource, anyWaiting, engineFor, pokeActivity, slotKey, useEnginesVersion, useOwedMoves, useSnapshot, type ConvRef } from './registry';
+import { activitySource, anyWaiting, engineFor, enginesVersion, pokeActivity, slotKey, subscribeAll, useOwedMoves, useSnapshot, type ConvRef } from './registry';
 import { orderRecent, recentState, shownPhase, type Activity } from './activity';
-import type { Slot } from './engine';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
 import { termHead, useTermSheet } from './dockHead';
+import { activityLabel, focusAsk, holdAskComposer, holdAskPanel, useAskActivityWith, useAskPhasesWith, type AskRegistryReads } from './dockState';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
-// ---- module state: the composer for focusAsk, the hidden tip (drafts: ./drafts) ----
-// Panels mounted now (a close is the last one going).
+// ---- module state: panels mounted now, a close being the last one going (drafts: ./drafts; the root and composer
+// focusAsk reads: ./dockState) ----
 let openPanels = 0;
-let composerEl: HTMLTextAreaElement | null = null;
-let panelEl: HTMLElement | null = null;
 
-/** Focus the Ask dock: an open card's first button, else the composer. False when the panel is not mounted. */
-export function focusAsk(): boolean {
-  const card = panelEl?.querySelector<HTMLElement>('[data-ask-gate] button:not([disabled])');
-  const el = card ?? composerEl;
-  if (!el) return false;
-  el.focus({ preventScroll: false });
-  return true;
-}
-/** Whether focus is inside the Ask panel now (Ctrl/⌘J toggles between dock and page). */
-export function askHasFocus(): boolean { return !!panelEl && hostEnv().browserPage === true && panelEl.contains(document.activeElement); }
+// The shell's reads of the dock (dot, running count, Ctrl/⌘J) live in dockState.ts, which the boot chunk loads without
+// this panel; re-exported here for the panel's own tests and parts.
+export { focusAsk, askHasFocus, useAskWaiting, activityLabel, useAskActivityLabel } from './dockState';
 
-/** True while any conversation of the shown account waits for the person: the "needs you" dot. */
-export function useAskWaiting(): boolean {
-  useEnginesVersion();
-  // The shell's chat-attention observer: gates in chats nobody is looking at (core).
-  useChatAttentionRev();
-  const core = useCore();
-  return anyWaiting(core.account);
-}
-
-/** The panel's computer: the slot its engine is keyed by, and the target its agent is reached at; null without one. */
-function useCurrentSlot(): { slot: Slot; target: Target } | null {
-  const core = useCore();
-  const shell = useShellData();
-  const target = useCurrentComputer();
-  const comp = shell.computers.find((c) => c.id === (target?.container.id ?? shell.computerId));
-  const account = core.account;
-  if (!account || !target) return null;
-  return { slot: { account, project: target.project.id, computer: target.container.id, realm: core.realm, name: comp?.name ?? '', server: target.container.server_name }, target };
-}
-
-const noSub = () => () => {};
-const noAct = () => null;
-/** How many of the panel computer's conversations run now, from the agent's own state (shared by every
- *  tab of this browser). null while not known: show no count then, never 0 or an older number. */
-export function useAskActivity(): Activity | null {
-  const cur = useCurrentSlot();
-  const k = cur ? slotKey(cur.slot) : '';
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the slot key and its server name the source
-  const src = useMemo(() => (cur ? activitySource(cur.slot, cur.target) : null), [k, cur?.slot.server]);
-  return useSyncExternalStore(src?.subscribe ?? noSub, src?.get ?? noAct, noAct);
-}
-
-const noPh = () => null;
-/** Each Recent row's phase from the latest store read a round made (the agent's answer or the page being
- *  hidden does not drop it back to the phase read when Recent opened); null before the first round. */
-export function useAskPhases(): Readonly<Record<string, string>> | null {
-  const cur = useCurrentSlot();
-  const k = cur ? slotKey(cur.slot) : '';
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the slot key and its server name the source
-  const src = useMemo(() => (cur ? activitySource(cur.slot, cur.target) : null), [k, cur?.slot.server]);
-  return useSyncExternalStore(src?.subscribe ?? noSub, src?.phases ?? noPh, noPh);
-}
-
-/** The count in words for an aria label: "2 conversations running, 1 needs you"; '' when none runs or not known. */
-export function activityLabel(a: Activity | null, t: T): string {
-  if (!a || !a.running) return '';
-  const run = t('ask.activity', { count: a.running });
-  return a.waiting ? t('ask.activityWaiting', { running: run, count: a.waiting }) : run;
-}
-/** useAskActivity with its words, for the shell's Agent button (top bar, phone tab). */
-export function useAskActivityLabel(): { activity: Activity | null; label: string } {
-  const t = useStrings(strings);
-  const activity = useAskActivity();
-  return { activity, label: activityLabel(activity, t) };
-}
+// The panel's own reads go through its import of the registry (the module it draws engines from).
+const reads: AskRegistryReads = { anyWaiting, activitySource, slotKey, subscribeAll, version: enginesVersion };
+/** Count running conversations on the selected computer. */
+export function useAskActivity(): Activity | null { return useAskActivityWith(reads); }
+/** Read the latest phase of each conversation in Recent. */
+export function useAskPhases(): Readonly<Record<string, string>> | null { return useAskPhasesWith(reads); }
 
 /** After the draft's new words are in the box: a web page's next frame. A terminal has no frames (asking for one is a
  *  TERM_GLOBAL trap, in a press or in an effect): a timer of its own, which runs after the commit all the same. */
@@ -141,6 +78,7 @@ export interface AskPanelProps {
   boardAdd?: (chat: { readonly id: string; readonly project: string; readonly server?: string | undefined }, at: LinkTarget) => string;
 }
 
+/** Connect the dock to the current computer's conversation engine. */
 export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
   const t = useStrings(strings);
   const core = useCore();
@@ -149,7 +87,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
   const dock = useAskDock();
   const phone = usePhone();
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { panelEl = root.current; setAskFocus(focusAsk); return () => { panelEl = null; setAskFocus(null); }; }, []);
+  useEffect(() => { const off = holdAskPanel(root.current); setAskFocus(focusAsk); return () => { off(); setAskFocus(null); }; }, []);
   useEffect(() => { purgeDrafts(core.loggingOut ? null : core.account); }, [core.account, core.loggingOut]);
   // The panel closed: a page's prefill the person never touched goes; typed or edited text stays. Checked a
   // tick later so a remount at once (StrictMode, a route change under an open dock) is not a close.
@@ -218,6 +156,7 @@ export function NoComputer({ realmName }: { realmName: string }) {
   return <EmptyState icon="computer" size="sm" title={t('ask.noComputers', { realm: realmName })} body={t('ask.noComputersBody')} action={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.getComputer')} /> : undefined} />;
 }
 
+/** Offer computers from the shell's current realm. */
 export function PickComputer() {
   const t = useStrings(strings);
   // The same list and the same choice as the top bar's computer switch (which phones hide while the dock is open).
@@ -273,7 +212,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const [flash, setFlash] = useState(false);
   const [typing, setTyping] = useState(false);
   const input = useRef<HTMLTextAreaElement | null>(null);
-  useEffect(() => { const el = input.current; composerEl = el; return () => { if (composerEl === el) composerEl = null; }; });
+  useEffect(() => holdAskComposer(input.current));
   // Any edit in the composer (a keystroke, paste or cut, also one that leaves the same text, which React's onChange
   // never reports) makes the draft the person's. A page's prefill writes the value, firing no input event.
   useEffect(() => {
@@ -363,25 +302,30 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
         <div className={s.columnWrap}><div className={s.column}><Blocked b={snap.blocked} eng={eng} computer={computer} t={t} /></div></div>
       ) : snap.band?.k === 'provisioning' ? (
         <div className={s.columnWrap}><div className={s.column}><Provisioning computer={computer} t={t} /></div></div>
-      ) : snap.phase === 'checking' && !snap.conv.turns.length && !snap.band ? (
-        <div className={s.columnWrap}><div className={s.column}><Skeleton variant="text" rows={4} /></div></div>
       ) : (
         <ConvBody
-          eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} onTakeBack={takeBackText}
+          snap={snap} eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} onTakeBack={takeBackText}
           column={<Column eng={eng} snap={snap} typing={typing} empty={empty} top={topAll} onEdit={onEdit} turnMenu={turnMenu} />}
         />
       )}
       {snap.phase !== 'blocked' && <StatusLine snap={snap} t={t} />}
       {snap.recentFull && <p className={s.recentNote} role="note">{t('ask.recentFull')}</p>}
-      {band?.k === 'stopped' && (
-        <Band tone="neutral" icon="pause" className={s.band} actions={<Button size="sm" variant="secondary" busy={snap.starting} onPress={() => eng.startComputer()} aria-label={t('ask.start', { computer })}>{t('ask.startShort')}</Button>}>{t('ask.stopped', { computer })}</Band>
-      )}
-      {band?.k === 'starting' && <Band tone="neutral" icon="clock" className={s.band}>{t('ask.starting', { computer })}</Band>}
-      {band?.k === 'busy' && (
-        <Band tone="warn" icon="info" className={s.band}>{t('ask.busy')}</Band>
+      {(band?.k === 'stopped' || band?.k === 'starting' || band?.k === 'busy') && (
+        <Band
+          className={s.band}
+          tone={band.k === 'busy' ? 'warn' : 'neutral'}
+          icon={band.k === 'busy' ? 'info' : band.k === 'starting' ? 'clock' : 'pause'}
+          actions={band.k === 'stopped' ? (
+            <Button size="sm" variant="secondary" busy={snap.starting} onPress={() => eng.startComputer()} aria-label={t('ask.start', { computer })}>
+              {t('ask.startShort')}
+            </Button>
+          ) : undefined}
+        >
+          {band.k === 'stopped' ? t('ask.stopped', { computer }) : t(band.k === 'starting' ? 'ask.starting' : 'ask.busy')}
+        </Band>
       )}
       {snap.phase !== 'blocked' && (
-        <Composer eng={eng} snap={snap} computer={computer} draft={draft} setDraft={setDraft} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} />
+        <div className={s.dockComposer}><Composer eng={eng} snap={snap} computer={computer} draft={draft} setDraft={setDraft} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} /></div>
       )}
     </>
   );
@@ -437,7 +381,9 @@ export function useOpenInAi(eng: AskEngine, conv: ConvRef | null, snap: Snapshot
 
 /** The dock's transcript: the kit's SessionView over the dock's own engine once its conversation has a session, the dock's column before.
  *  Both draw inside the dock's picture reader (DockPictures), so a message's stored pictures and a step's pictures read in either. */
-export function ConvBody({ column, ...rest }: Omit<DockSessionProps, 'fallback'> & { column: ReactNode }) {
+export function ConvBody({ column, snap, ...rest }: Omit<DockSessionProps, 'fallback'> & { column: ReactNode; snap?: Snapshot }) {
+  if (snap?.phase === 'checking' && !snap.conv.turns.length && !snap.conv.saved && !snap.conv.loose.length && !snap.band)
+    return <div className={s.columnWrap}><div className={s.column}><Skeleton variant="text" rows={4} /></div></div>;
   return <DockPictures eng={rest.eng}><DockSession {...rest} fallback={column} /></DockPictures>;
 }
 
@@ -449,6 +395,7 @@ export interface HeaderProps {
    *  its first message is still on its way), so the button says why. Absent: this load serves no AI page, so no button. */
   openInAi?: (() => void) | null;
 }
+/** Show the conversation target and actions for the available width. */
 export function Header({ t, phone, onClose, realmName, realmColor, computer, computerHref, server, eng, snap, openInAi }: HeaderProps) {
   const [confirm, setConfirm] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
@@ -470,7 +417,8 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const act = useAskActivity();
   const phases = useAskPhases();
   const actLabel = activityLabel(act, t);
-  const openRecent = (v: boolean) => { setRecentOpen(v); if (v && eng) { eng.loadRecent(); pokeActivity(eng.slot); } };
+  // The person opened Recent: its running count is read now, even while the computer's background reads are held.
+  const openRecent = (v: boolean) => { setRecentOpen(v); if (v && eng) { eng.loadRecent(); pokeActivity(eng.slot, true); } };
   // The engine knows the popover is open (a kept dock retry then refreshes the list on screen); an unmount or a replaced engine clears it.
   useEffect(() => {
     if (!eng) return;
@@ -479,18 +427,15 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   }, [eng, recentOpen]);
   // The terminal draws the header with its own parts (dockHead.term.tsx); the web's markup stays here (H is null there).
   const H = termHead;
+  const bar = (label: string, start: ReactNode, end?: ReactNode) => (
+    <Toolbar className={s.dockBar} label={label} start={start} end={end} />
+  );
   if (confirm && eng) {
     const yes = <Button size="sm" variant="secondary" onPress={() => { setConfirm(false); eng.newConversation(); }}>{t('ask.newYes')}</Button>;
     const no = <Button size="sm" variant="ghost" onPress={() => setConfirm(false)}>{t('ask.cancel')}</Button>;
     return H ? (
       <H.HeadRow confirm><H.HeadText>{t(newWords ?? 'ask.newConfirm')}</H.HeadText>{yes}{no}</H.HeadRow>
-    ) : (
-      <header className={cx(s.head, s.headConfirm)}>
-        <span className={s.confirmText}>{t(newWords ?? 'ask.newConfirm')}</span>
-        {yes}
-        {no}
-      </header>
-    );
+    ) : bar(t('ask.new'), <span className={s.confirmText}>{t(newWords ?? 'ask.newConfirm')}</span>, <>{yes}{no}</>);
   }
   const state = snap?.band?.k === 'stopped' ? 'stopped' : snap?.band?.k === 'starting' || snap?.band?.k === 'provisioning' ? 'starting' : snap?.blocked?.key === 'ask.computerFailed' ? 'attention' : 'running';
   const chip = (
@@ -501,7 +446,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
       isOpen={targetOpen}
       onOpenChange={setTargetOpen}
       trigger={
-        <Button variant="ghost" size="sm" className={s.chip} iconEnd="chevron-down">
+        <Button literal shrink variant="ghost" size="sm" iconEnd="chevron-down">
           <ContextLine realm={{ name: realmName, color: realmColor }} computer={computer ? { name: computer, tone: STATE_TONE[state], state: t(`ask.state.${state as 'running'}`) } : undefined} />
         </Button>
       }
@@ -525,16 +470,12 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
           <span className={s.countWrap}>
             {recentButton}
             {/* The button's name already carries the count (recentWith): the badge is hidden from assistive tech. */}
-          {actLabel ? <span className={s.countPin}><CountBadge count={act?.running ?? 0} tone="accent" hidden /></span> : null}
+            {actLabel ? <span className={s.countPin}><CountBadge count={act?.running ?? 0} tone="accent" hidden /></span> : null}
           </span>
         )
       }>
-      {(close) => (
-        <>
-          <Recent rows={snap?.recent ?? null} act={act} ph={phases} t={t} onPick={(k1) => { close(); markDraftFresh(slotKey(eng.slot), false); eng.openConversation(k1); }} />
-          <RecentClear eng={eng} snap={snap} computer={computer} t={t} />
-        </>
-      )}
+      <Recent rows={snap?.recent ?? null} act={act} ph={phases} t={t} onPick={(k1) => { openRecent(false); markDraftFresh(slotKey(eng.slot), false); eng.openConversation(k1); }} />
+      <RecentClear eng={eng} snap={snap} computer={computer} t={t} />
     </Popover>
   );
   const back = phone && <IconButton icon="chevron-left" label={t('ask.back')} onPress={onClose} />;
@@ -543,22 +484,18 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const closeDock = !phone && <IconButton icon="x" label={t('ask.close')} onPress={onClose} />;
   return H ? (
     <H.HeadRow>{back}{chip}<H.HeadEnd>{recent}{openAi}{newChat}{closeDock}</H.HeadEnd></H.HeadRow>
-  ) : (
-    <header className={s.head}>
-      {back}
-      {chip}
-      <span className={s.headEnd}>
-        {recent}
-        {openAi}
-        {newChat}
-        {closeDock}
-      </span>
-    </header>
+  ) : bar(
+    t('ask.label'),
+    <Row gap={1} justify="between" className={s.dockControls}>
+      <Row gap={1}>{back}{chip}</Row>
+      <Row gap={0} className={s.dockActions}>{recent}{openAi}{newChat}{closeDock}</Row>
+    </Row>,
   );
 }
 
 const ROW_TONE: Record<string, Tone> = { Running: 'ok', Waiting: 'accent', Failed: 'danger', Unknown: 'warn' };
 
+/** Show recent conversations with their latest activity. */
 export function Recent({ rows, act, ph, onPick, t }: { rows: Snapshot['recent']; act: Activity | null; ph: Readonly<Record<string, string>> | null; onPick: (k1: string) => void; t: T }) {
   if (!rows) return <Skeleton variant="rows" rows={3} />;
   if (!rows.length) return <p className={s.recentEmpty}>{t('ask.recentEmpty')}</p>;
@@ -739,30 +676,44 @@ export function StatusLine({ snap, t }: { snap: Snapshot; t: T }) {
     ? (doing ? t('ask.status.workingStep', { step: doing, time }) : t('ask.status.working', { time }))
     : t(`ask.status.${snap.status}`);
   return (
-    <div className={cx(s.status, snap.status === 'waiting' && s.statusWait)} aria-live="polite">
-      {snap.status === 'waiting' ? <span className={s.accentDot} aria-hidden="true" /> : <Spinner />}
-      <span className={s.statusText}>{text}</span>
+    <div className={s.status} aria-live="polite">
+      {snap.status === 'waiting'
+        ? <StatusPill tone="accent" dot>{text}</StatusPill>
+        : <><Spinner /><span className={s.statusText}>{text}</span></>}
     </div>
   );
 }
 
+const quickIcons: Partial<Record<SKey, IconName>> = { running: 'terminal', space: 'database', update: 'reload', site: 'globe' };
+
+/** Offer starter prompts for the selected computer. */
 export function FirstUse({ computer, path, onPick, t }: { computer: string; path: string; onPick: (text: string) => void; t: T }) {
   const sg = suggestionsFor(path);
   const hidden = useWelcomeHidden();
-  const toPage = useToPage();
   return (
     <div className={s.first}>
+      <span className={s.emblem}><Icon name="hoody-ai" size="lg" /></span>
       <h2 className={s.firstTitle}>{t('ask.firstTitle', { computer })}</h2>
       <p className={s.firstBody}>{t('ask.firstBody')}</p>
-      <ItemList label={t('ask.suggestions')} items={sg.list.map((k) => ({ id: k, title: t(`ask.s.${k}.l`), leading: sg.icon, onOpen: () => onPick(t(`ask.s.${k}.p`)) }))} />
+      <CutFrame className={s.promptFrame} innerClassName={s.prompts}>
+        <ItemList label={t('ask.suggestions')} items={sg.list.map((k) => ({
+          id: k,
+          title: t(`ask.s.${k}.l`),
+          leading: quickIcons[k] ?? sg.icon,
+          onOpen: () => onPick(t(`ask.s.${k}.p`)),
+        }))} />
+      </CutFrame>
       {/* The welcome note: once dismissed it stays hidden on this browser; the same link stays in the target popover. */}
       {!hidden && (
         <aside className={s.tip} aria-label={t('ask.welcomeLabel')}>
-          <Notice>{t('ask.welcome')}</Notice>
-          <p className={s.tipActions}>
-            {toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), { variant: 'nav' })}
-            <TextButton onPress={hideWelcome}>{t('ask.welcomeHide')}</TextButton>
-          </p>
+          <Band live="off" actions={
+            <>
+              <ToPageButton quiet page="guide" path={guideLinks.section('connect')} label={t('ask.welcomeLink')} />
+              <TextButton onPress={hideWelcome}>{t('ask.welcomeHide')}</TextButton>
+            </>
+          }>
+            {t('ask.welcome')}
+          </Band>
         </aside>
       )}
     </div>

@@ -129,8 +129,8 @@ describe("keys: the realm search in the drawers (more than 7 realms)", () => {
     await pasteInto(field, ID);
     const save = within(d).getByRole("button", { name: strings["ed.go"] });
     await userEvent.click(save);
-    // The field and the summary's Works in row both say it.
-    expect(await within(d).findAllByText(HINT)).toHaveLength(2);
+    // The field shows the pending-realm error once (no sticky summary plate duplicating it).
+    expect(await within(d).findAllByText(HINT)).toHaveLength(1);
     await settle();
     expect(editBodies).toHaveLength(0);
     await userEvent.clear(field);

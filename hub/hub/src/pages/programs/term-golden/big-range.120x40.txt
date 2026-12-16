@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  21 programs on atlas · 11 running · 4 need a look
+ Home                  │  Programs                                               [Use with your agent]   + New program
+ Computers             │  21 programs on atlas · 11 running · ✗ 4 need a look
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search programs          (•) Any  ( ) Running 11  ( ) Stopped 6  ( ) Problems 4           █
- Vault                 │  21 programs  [↻ Refresh]                                                                    █
+ Email               3 │
+ Domains               │  / Search programs          (•) Any  ( ) Running 11  ( ) Stopped 6  ( ) Problems 4           █
+ Board                 │  21 programs  [↻ Refresh]                                                                    █
+ Demo                  │                                                                                              █
+ Vault                 │      Name                                State                     Ports                     █
+                       │  ▌   ! nightly-sync                      ✗ Ended with an error     —                        ⋯█
+On atlas ▾             │      ! worker                            ✗ Not working             —                        ⋯█
+▌Programs              │      ! mystery                           ● Can't tell              —                        ⋯█
+ Schedules             │        api                               ● Running                 8000-8003 · 2/4 up       ⋯█
+ Scripts               │        web                               ● Running · 3 days        3000                     ⋯█
+ Logs                  │        backup                            ● Finished                —                        ⋯█
+ Tunnels               │        docs-preview                      ● Stopped                 —                        ⋯█
+ Notes                 │        legacy-cron                       ● Turned off              —                        ⋯█
+ AI                    │        report-builder                    ● Starts when used        —                        ⋯█
+ VMs                   │        shards                            ● Stopped                 9000-9017                ⋯█
+                       │        shards-wide                       ● Stopped                 9100-9139                ⋯█
                        │                                                                                              █
-On atlas ▾             │      Name                      State                     Ports                               █
-▌Programs              │  ▌   ! nightly-sync            ✗ Ended (code 2)          —                          [Start] ⋯█
- Schedules             │      ! worker                  ✗ Not working             —                          [Start] ⋯█
- Scripts               │      ! mystery                 ● Can't tell              —                                  ⋯█
- Logs                  │        api                     ● Running                 8000-8003 · 2/4 up       [Restart] ⋯█
- Tunnels               │        web                     ● Running · 3 days        3000                     [Restart] ⋯█
- Notes                 │        backup                  ● Finished                —                          [Start] ⋯█
- AI                    │        docs-preview            ● Stopped                 —                          [Start] ⋯█
- VMs                   │        legacy-cron             ● Turned off              —                                  ⋯█
-                       │        report-builder          ● Starts when used        —                          [Start] ⋯█
-Account                │        shards                  ● Stopped                 9000-9017                          ⋯█
- Plans & Billing       │        shards-wide             ● Stopped                 9100-9139                          ⋯█
- Referrals             │                                                                                              █
- Keys and tokens       │  ▾ Temporary programs · 1                                                                    █
- API                   │        http-server             ● Running · Ends 09:40 AM —                                  ⋯█
- Notifications      26 │                                                                                              █
- Account               │  ▸ System programs · 9 ✗ 1 problem                                                           █
+                       │  ▾ Temporary programs · 1                                                                    █
+                       │        http-server                       ● Running · Ends 09:40 AM —                        ⋯█
                        │                                                                                              █
- + Rent servers        │                                                                                              █
- Guide                 │  Questions                                                                                   █
- Support               │  ▸ What is a program, and what are Running programs and Apps?                                █
-                       │  ▸ What are the system programs, and is it safe to stop one?                                 █
-                       │  ▸ What is the difference between Keep it and Run once?                                      █
-                       │  ▸ When does a start count as done, and what happens when a program stops?                   █
+                       │  ▸ System programs · 9 ✗ 1 problem                                                           █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Questions                                                                                   █
+ Keys and tokens       │  ▸ What is a program, and what are Running programs and Apps?                                █
+ API                   │  ▸ What are the system programs, and is it safe to stop one?                                 █
+ Notifications      26 │  ▸ What is the difference between Keep it and Run once?                                      █
+ Account               │  ▸ When does a start count as done, and what happens when a program stops?                   █
                        │  ▸ What does a sandbox limit, and what do the starting points do?                            ▀
-                       │  ▸ What do the network choices and allowed ranges do?
-                       │  ▸ When do new sandbox limits take effect, and what does removing them do?
-                       │  ▸ What if a change may have gone through?
+ + Rent servers        │  ▸ What do the network choices and allowed ranges do?
+ Guide                 │  ▸ When do new sandbox limits take effect, and what does removing them do?
+ Support             2 │  ▸ What if a change may have gone through?
                        │  ▸ Which open ports get a web address?
-                       │  ▸ Why are some ports counted but not shown?
+hub.example.test       │  ▸ Why are some ports counted but not shown?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -32,4 +32,5 @@ export function opList(c: Pick<Catalog, 'ops'>): Record<string, Plain> {
   return pick({ v: 1, count: operations.length, operations }, LIST_EXPORT_KEYS);
 }
 
+/** Serializes the exported endpoint index as pretty-printed JSON with a trailing newline. */
 export const opListText = (c: Pick<Catalog, 'ops'>): string => `${JSON.stringify(opList(c), null, 2)}\n`; // reason: the downloaded file, never shown

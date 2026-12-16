@@ -3,9 +3,9 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  · No notes to show
-   cedar, dune, ember and 1 more aren't running.
+   Notes couldn't be read on 4 computers.
+   ▸ Status by computer
     Computers
-
 
 
 

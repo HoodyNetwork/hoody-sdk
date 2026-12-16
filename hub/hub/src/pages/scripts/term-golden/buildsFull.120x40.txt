@@ -3,38 +3,38 @@
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
  Bots                  │
- Board                 │  ▾ Being built on this device · 3                                                            █
- Demo                  │     This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to    █
- Vault                 │     scripts. Make a script live, or discard a build or a change request, to start another.   █
-                       │     ▸ Show the change requests                                                               █
-On atlas ▾             │     Turn the store feed into a daily summary               ● Stopped borealis 40 minutes ago █
- Programs              │     [Open] [Discard]                                                                         █
- Schedules             │     Warn me when the disk fills up                     ● Ready to check atlas 12 minutes ago █
-▌Scripts               │      Open  [Discard]                                                                         █
- Logs                  │     Every Monday at 9:00, count last we… ● Building Running a code check atlas 3 minutes ago █
- Tunnels               │     [Open] [Stop] [Discard]                                                                  █
- Notes                 │                                                                                              █
+ Email               3 │  [▾ Being built on this device · 3]                                                          █
+ Domains               │    This device is holding 32 assistant requests: 3 for new scripts and 29 for changes to     █
+ Board                 │  ! scripts. Make a script live, or discard a build or a change request, to start another.    █
+ Demo                  │  [› Show the change requests]                                                                █
+ Vault                 │   Turn the store feed into a daily summary                 ● Stopped borealis 40 minutes ago █
+                       │   [Open] [⋯]                                                                                 █
+On atlas ▾             │   Warn me when the disk fills up                       ● Ready to check atlas 12 minutes ago █
+ Programs              │   [Open] [⋯]                                                                                 █
+ Schedules             │   Every Monday at 9:00, count last week… ● Building Running a code check atlas 3 minutes ago █
+▌Scripts               │   [Open] [⋯]                                                                                 █
+ Logs                  │                                                                                              █
+ Tunnels               │  / Search                   Status ▾  Computer ▾                                             █
+ Notes                 │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
  AI                    │                                                                                              █
- VMs                   │  / Search                   Status ▾  Computer ▾                                             █
-                       │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
-Account                │                                                                                              █
- Plans & Billing       │      Script ↑                    Status          Address                     Calls, 24 h     █
- Referrals             │  ▾ atlas · 7                                                                                 █
- Keys and tokens       │  ▌   Daily digest  Idea          ● Working       /daily-digest                        30    ⋯█
- API                   │      Health check                ● Working       /health                           5,120    ⋯█
- Notifications      26 │      Notify me  Idea             ● Working       /notify                               9    ⋯█
- Account               │      Old report                  ● Turned off    /old-report                           —    ⋯▀
-                       │      Order status                ✗ Failing       /orders/:id           1,290 · 61 failed    ⋯
- + Rent servers        │      Stripe webhook              ● Working       /webhooks/stripe          88 · 2 failed    ⋯
- Guide                 │      Weather lookup              ● Working       /weather                 412 · 3 failed    ⋯
- Support               │
-                       │  ▾ borealis · 3
-                       │      i Runs an older Scripts program. You can read and test its scripts. To change them,
-                       │        update the computer.
-                       │      ────────────────────────────────────────────────────────────────────────────────────────
-                       │      Daily digest  Read-only     —               /daily-digest                         —    ⋯
-                       │      Order status  Read-only     —               /orders/:id                           —    ⋯
-                       │      Weather lookup  Read-only   —               /weather                              —    ⋯
-                       │
-                       │  ▾ cedar · 0
+ VMs                   │      Script ↑                                 Status               Address                   █
+                       │  ▾ atlas · 7                                                                                 █
+                       │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
+                       │      Writes a summary of the day.             Last run succeeded                             █
+                       │      Health check                             ● Working            /health                  ⋯█
+                       │      Answers ok.                              Last run succeeded                             █
+                       │      Notify me  Idea                          ● Working            /notify                  ⋯
+Account                │      Sends a push notification.               Last run succeeded
+ Plans & Billing       │      Old report                               ● Turned off         /old-report              ⋯
+ Referrals             │      Turned off while we move to the digest.
+ Keys and tokens       │      Order status                             ✗ Failing            /orders/:id              ⋯
+ API                   │      Look up one order by its id.             Last run failed
+ Notifications      26 │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯
+ Account               │      Receives payment events.                 Last run succeeded
+                       │      Weather lookup                           ● Working            /weather                 ⋯
+ + Rent servers        │      Current weather for a city.              Last run succeeded
+ Guide                 │
+ Support             2 │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change…
+                       │      Daily digest  Read-only                  —                    /daily-digest            ⋯
+hub.example.test       │      Writes a summary of the day.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

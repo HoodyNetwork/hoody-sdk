@@ -1,5 +1,5 @@
 {
-  "title": "Usage",
+  "title": "Chat totals",
   "failed.title": "Couldn't read this chat's usage",
   "failed.unreadable": "The agent on this computer answered with something that isn't usage figures. Try again.",
   "failed.status": "The agent on this computer didn't give the usage figures (status {{status}}). Try again.",
@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}}% of prompt tokens",
   "cost.atLeast": "At least {{cost}}",
   "model.title": "By model",
+  "model.table": "Model requests, tokens and cost",
   "model.col.model": "Model",
   "model.col.requests": "Requests",
   "model.col.tokens": "Tokens in / out",

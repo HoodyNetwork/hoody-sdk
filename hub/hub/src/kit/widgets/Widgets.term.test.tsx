@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { Box, Text } from '../../term/prim';
@@ -62,3 +63,33 @@ for (const width of [1, 2, 3, 5, 9]) {
     });
   }
 }
+
+// A fill meter beside its label in a wrapping row takes the room the line leaves it, whatever widths the row had
+// before. Its box was once as wide as the bar it drew: a row made ONE cell narrower no longer held bar and label, the
+// bar wrapped onto a line of its own, grew to the whole line and stayed there when the cell came back (and a screen
+// whose pane was measured after the meter opened like that: the same state drew two frames).
+test('fill meter beside a label in a wrapping row: the frame depends on the width, not on the widths before', async () => {
+  let setWidth: (w: number) => void = () => {};
+  function Row({ start }: { start: number }): React.ReactElement {
+    const [w, set] = useState(start);
+    setWidth = set;
+    return <Box dir="row" wrap gap={1} width={w} shrink={0}><Meter size="fill" value={50} label="CPU" /><Text shrink={0}>CPU 50%</Text></Box>;
+  }
+  const still = async (t: Awaited<ReturnType<typeof drawTest>>): Promise<string> => {
+    let f = await t.settle();
+    for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 20)); f = await t.settle(); }
+    return f;
+  };
+  const t = await drawTest(<Row start={30} />, { width: 40, height: 3 });
+  const fresh = await still(t);
+  // 30 cells: the label's 7 and the gap leave the bar 22, half of them lit; one line.
+  expect(fresh.split('\n')[0]?.trimEnd()).toBe('█'.repeat(11) + '░'.repeat(11) + ' CPU 50%');
+  expect(fresh.split('\n')[1]?.trim()).toBe('');
+  setWidth(29);
+  const narrow = await still(t);
+  expect(narrow.split('\n')[0]?.trimEnd()).toBe('█'.repeat(11) + '░'.repeat(10) + ' CPU 50%');
+  setWidth(30);
+  expect(await still(t)).toBe(fresh);
+  expect(layoutFaults((t.renderer as unknown as { root: never }).root, { cols: 40, rows: 3 })).toEqual([]);
+  t.renderer.destroy();
+});

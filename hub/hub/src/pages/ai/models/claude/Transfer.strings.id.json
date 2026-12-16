@@ -95,5 +95,17 @@
   "need.to": "Pilih komputer tujuan penyalinan.",
   "need.path": "Masukkan path file atau folder yang akan disalin.",
   "need.file": "Ini folder. Pilih file di dalamnya atau pilih Folder di atas.",
-  "need.consent": "Centang kotak untuk mengganti login di {{to}} terlebih dahulu."
+  "need.consent": "Centang kotak untuk mengganti login di {{to}} terlebih dahulu.",
+  "agy.login.help": "Salin login Antigravity dari komputer tempat login berfungsi ke komputer lain di ranah ini.",
+  "agy.login.title": "Salin login Antigravity",
+  "agy.login.subject": "penyalinan login Antigravity ke {{to}}",
+  "agy.login.done": "Tersalin. File login Antigravity sekarang ada di {{to}}.",
+  "agy.login.absent": "Belum ada login Antigravity di {{to}}.",
+  "agy.login.present": "Sudah ada login Antigravity di {{to}}. Penyalinan akan menggantinya.",
+  "agy.login.unknown": "Tidak dapat dipastikan apakah sudah ada login Antigravity di {{to}}. Penyalinan akan menggantinya jika ada.",
+  "agy.why.source_empty": "Tidak ada login yang dapat disalin dari sana. Masuk ke Antigravity di komputer itu terlebih dahulu.",
+  "agy.why.notAllowed": "Setelan akses di komputer ini tidak mengizinkan penyalinan login Antigravity.",
+  "pending.replaced.login": "Login di {{to}} mungkin sudah diganti. Pratinjau tidak dapat membedakan login lama dari login yang disalin.",
+  "pending.stopBody": "Hentikan pelacakan hanya jika Anda tahu isi {{to}} saat ini. Menyalin lagi dapat menggantinya sekali lagi.",
+  "agy.login.doneReplaced": "Tersalin. File login Antigravity di {{to}} sudah diganti."
 }

@@ -1,25 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  At least 8 schedules on atlas · next: sync-photos in 8 minutes
- Files                 │  1 failed today · Computers › · 9 programs running ›
- Bots                  │
- Board                 │  ! This computer's Scripts program is too old to list schedules here.
- Demo                  │  ! Web request schedules can't be listed right now.
- Vault                 │  ! Agent loops: this computer doesn't let the Hub in.
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
+ Computers             │  On atlas · next: sync-photos in 8 minutes · 1 failed today
+ Files                 │
+ Bots                  │  Not listed: Scripts, Web requests, Agent loops
+ Email               3 │  ▸ Why
+ Domains               │
+ Board                 │  / Search schedules
+ Demo                  │  (•) Any  ( ) Commands 7  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status ▾
+ Vault                 │  At least 8 schedules  [↻ Refresh]  View options ▾
                        │
-On atlas ▾             │  / Search schedules
- Programs              │  (•) Any  ( ) Commands 7  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status ▾
-▌Schedules             │  At least 8 schedules  [↻ Refresh]  View options ▾
- Scripts               │
- Logs                  │    Name                            Next run ↑               Last result                On
- Tunnels               │  ▌ ! sync-photos   Command         in 8 minutes             ✗ Failed             [■ on ]     ⋯
- Notes                 │      Nightly backup   Command      in 9 hours               ✓ Worked             [■ on ]     ⋯
- AI                    │      morning-check   Agent timer   in 15 hours              · In chat            [■ on ]     ⋯
- VMs                   │      rotate-logs   Command         in 3 days                ✓ Worked             [■ on ]     ⋯
-                       │      cleanup-tmp   Command         in 9 days                · Not run yet        [■ on ]     ⋯
-Account                │      old-report   Command          Paused                   ✓ Worked             [□ off]     ⋯
- Plans & Billing       │      poll.sh   Hand-written        Can't tell               · No results                −
- Referrals             │      warm-cache   Command          At start                 · Not run yet        [■ on ]     ⋯
+On atlas ▾             │    Next run ↑            Name                            Last result                   On
+ Programs              │  ▌ in 8 minutes          ! sync-photos   Command         ✗ Failed                [■ on ]     ⋯
+▌Schedules             │    in 9 hours              Nightly backup   Command      ✓ Worked                [■ on ]     ⋯
+ Scripts               │    in 15 hours             morning-check   Agent timer   · In chat               [■ on ]     ⋯
+ Logs                  │    in 3 days               rotate-logs   Command         ✓ Worked                [■ on ]     ⋯
+ Tunnels               │    in 9 days               cleanup-tmp   Command         · Not run yet           [■ on ]     ⋯
+ Notes                 │    Paused                  old-report   Command          ✓ Worked                [□ off]     ⋯
+ AI                    │    Can't tell              poll.sh   Hand-written        · No results                   −
+ VMs                   │    At start                warm-cache   Command          · Not run yet           [■ on ]     ⋯
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -29,12 +36,5 @@ Account                │      old-report   Command          Paused            
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

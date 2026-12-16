@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Behaviour ────────────────────────────────────────█
- │ Model                 Its name, role and standing instructions.            █
- │ Runs on               ─────────────────────────────────────────────────────█
+                                                                              █
+   Settings sections                                             Behaviour ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │ Model                                                                      █
  │▌Behaviour                                                                  █
- │ Voice                 Name                                                 █
- │ The helpers it        │ Chief                                              █
- │ starts                                                                     █
- │ Helpers               Role                                                 █
- │ Guardrails and        One line that says what it is for.                   █
- │ limits                │ uns the team day: triage, approvals and summaries  █
- │ Advanced                                                                   █
-                         Instructions                                         █
-                         How it should work and talk. Guardrails are separate.█
-                         │ Be brief and kind. Ask before anything that costs  █
-                           money. Never reveal keys or addresses.             █
+ │ Voice                                                                      █
+ │                                                                            ▀
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
 
-
-
-
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Behaviour ────────────────────────────────────────────────────────────
+   Give this Bot a role and decide when it should ask for permission.
+   ── Name and instructions ────────────────────────────────────────────────

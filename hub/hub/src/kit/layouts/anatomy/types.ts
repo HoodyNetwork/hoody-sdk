@@ -68,7 +68,7 @@ export type EmptyProof = { readonly [emptyProof]: true };
 
 /** What a data section shows. `empty` needs core's proof; the other kinds a page may build. */
 export type SectionState =
-  | { kind: 'loading'; rows?: number; variant?: 'rows' | 'table' }
+  | { kind: 'loading'; rows?: number; variant?: 'rows' | 'list' | 'cards' | 'table' }
   | { kind: 'ready' }
   | { kind: 'empty'; proof: EmptyProof }
   | { kind: 'noMatch'; onClear: () => void }
@@ -83,6 +83,7 @@ export type SectionState =
 export interface SectionProps {
   /** The anchor: deep links and focusSection(id). */
   id: string;
+  /** Title shown above the content. */
   title: string;
   /** Shown beside the title only while the state is ready (or absent) and the total is above zero. */
   count?: WholeCount;
@@ -92,6 +93,7 @@ export interface SectionProps {
   promise?: string;
   /** Supplemental text behind a quiet "About" control; never the only route to a fact. */
   info?: string;
+  /** Controls associated with this content. */
   actions?: SectionActions;
   /** Notice roots only (Band, OutcomeBanner, Outcome). */
   notices?: ReactNode;
@@ -99,31 +101,46 @@ export interface SectionProps {
   state?: SectionState;
   /** Required when the state can be empty. */
   empty?: EmptySpec;
+  /** Additional context for the main content. */
   note?: string;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
   /** No body padding (a list that runs edge to edge). */
   flush?: boolean;
   /** `feature`: a feature page's section title, a step larger (22 px Oxanium) with a calmer head band, and a long
-   *  description a step quieter at reading width. Look only. */
-  headingStyle?: 'feature';
+   *  description a step quieter at reading width. `group` uses the tinted band and smaller title of a table group. */
+  headingStyle?: 'feature' | 'group';
+  /** The page, tab or table above already names this list, so the section does not say it twice: the title is kept for
+   *  assistive technology and deep links (it is the section's name and its heading, drawn visually hidden), and the head
+   *  band is left out unless the section also has a count, an About, a description or actions. The section stays the
+   *  home of the list's states (loading, empty, failed). Look only: the terminal draws the title. */
+  headless?: boolean;
   /** `header`: the note reads in the head band, running on after the description in one paragraph (a feature section whose
    *  long explainer the reference shows up front). The terminal keeps it after the body, where an 80x24 first screen
    *  still reaches the actions. Look only. */
   notePlacement?: 'header';
+  /** Content supplied by the caller. */
   children?: ReactNode;
 }
 
 export interface SubSectionProps {
+  /** Stable identifier for references from other controls. */
   id?: string;
+  /** Title shown above the content. */
   title: string;
+  /** Supporting text for the label. */
   description?: string;
   /** `eyebrow`: the title as quiet mono capitals over a ticket (Referrals' Main code, Your own codes). Look only. */
   headingStyle?: 'eyebrow';
   /** `tag`: the description as a thin outlined tag of mono capitals (a count such as "0 of 3 active"). Look only. */
   descriptionStyle?: 'tag';
+  /** Controls associated with this content. */
   actions?: Pick<SectionActions, 'secondary' | 'menu'>;
+  /** Current state to render. */
   state?: SectionState;
+  /** Content shown when there are no entries. */
   empty?: EmptySpec;
+  /** Content supplied by the caller. */
   children?: ReactNode;
 }
 
@@ -132,17 +149,22 @@ export interface SectionGroupProps {
   title?: string;
   /** Required with two or more sections: shown alone while every section is proven empty. */
   firstUse?: EmptySpec;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
 export interface ItemProps {
+  /** Stable identifier for references from other controls. */
   id: string;
+  /** Title shown above the content. */
   title: string;
   /** The accessible name when the row says more than its title. */
   name?: string;
   /** The row opens something: click or Enter on the row. */
   onOpen?: () => void;
+  /** Destination for navigation. */
   href?: string;
+  /** Mark before the label. */
   leading?: IconName;
   /** An order mark before the title ("3", "2b"), at most 4 characters; a row takes a mark or a leading icon, not both. */
   mark?: string;
@@ -151,16 +173,19 @@ export interface ItemProps {
   /** A nested row (a branch's step): one or two levels in, rendered as a list nested under the nearest row above it one
    *  level up. The first row is never indented, and a row is at most one level deeper than the row above it. */
   indent?: 1 | 2;
+  /** Secondary information alongside the title. */
   meta?: readonly [string] | readonly [string, string];
   /** `tip` (at most 200 characters) makes the pill's words an InfoTip that explains the status. */
   status?: { tone: Tone; label: string; tip?: string };
   /** Structured facts under the row (since, reasons, last failure). */
   details?: readonly Fact[];
+  /** Controls associated with this content. */
   actions?: { inline?: readonly [AnyAction] | readonly [AnyAction, AnyAction]; menu?: MenuList };
 }
 
 export interface ItemListProps {
   /** The list's accessible name. */
   label: string;
+  /** Entries in display order. */
   items: readonly ItemProps[];
 }

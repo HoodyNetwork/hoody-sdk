@@ -63,6 +63,7 @@
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+  text-align: start;
   text-decoration: underline dotted;
   text-decoration-thickness: 1px;
   text-transform: inherit;
@@ -78,6 +79,10 @@
 
 /* A label and its icon-form InfoTip on one line (InfoLine). */
 .line {
+  /* A page's own help button beside the label (InfoLine's element form) keeps its own size: a field group's control
+     height would make this line taller than its neighbours' and push the label below the row's switch. */
+  --group-control-h: initial;
+
   display: inline-flex;
   align-items: center;
   gap: var(--sp-half);

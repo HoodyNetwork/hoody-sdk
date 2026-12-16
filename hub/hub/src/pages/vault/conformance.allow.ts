@@ -9,20 +9,13 @@ export const allow: PageAllow = {
   },
   'layout.explainGap': {
     'parts/ClearDialog.tsx overlay:vault-clear': 1,
-    'parts/EditDrawer.tsx overlay:vault-edit': 1,
     'view.tsx': 1,
   },
-  'layout.screens': {
-    'page.ts': 1,
-  },
   'layout.slot': {
-    'view.tsx': 3,
+    'view.tsx': 1,
   },
   'layout.state': {
     'view.tsx': 2,
-  },
-  'layout.text': {
-    'view.tsx': 3,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)

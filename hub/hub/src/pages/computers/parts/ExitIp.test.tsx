@@ -530,8 +530,8 @@ describe('Exit address: the diagram', () => {
     mount();
     expect(await screen.findByText(N('exit.readFailed'))).toBeInTheDocument();
     const boxes = within(flow()).getAllByRole('listitem').map((li) => li.textContent);
-    // The exit box: its caption, then the unknown mark.
-    expect(boxes).toContain(`${strings['net.exit.label']}?`);
+    // The exit box: its caption, then the unknown wording.
+    expect(boxes).toContain(`${strings['net.exit.label']}${strings['net.exit.unknown']}`);
     expect(screen.queryByText(strings['net.exit.current'])).toBeNull();
     expect(document.body.textContent).not.toContain(N('net.exit.own'));
   });

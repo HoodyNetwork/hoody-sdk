@@ -5,7 +5,7 @@
 //   paragraph   wrapped words; **bold**, *italic*, `code` (coloured; in mono between backticks, so it reads without colour)
 //   link        the words, underlined, as a terminal hyperlink (OSC 8) to the checked address, then its host in brackets
 //               when the words do not already say it. A bare address is drawn whole and wraps: never cut with an ellipsis.
-//               A script or local address without a mark is its words only, never a hyperlink (an address masked).
+//               A script, a Hub view of one, or a local address without a mark is its words only, never a hyperlink.
 //   heading     bold and underlined (the web draws every level at body size in a chat, as here)
 //   list        "• " / "1. " with a hanging indent
 //   quote       a "│ " rail
@@ -34,7 +34,7 @@ import { CodeBlock, CopyButton } from '../data/Ids';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { hideSecrets } from './md';
-import { useLinkHost, type Mark } from './linkHost';
+import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
 import { parseMd, plain, type Inline, type MdBlock } from './md';
 import { marksOf, pathsOf } from './Reply.pure';
 import { markLabel } from './markLabel';
@@ -78,10 +78,10 @@ function runsOf(c: readonly Inline[], k: InlineCtx, base: St): Run<St>[] {
       add((kept ? kept + ' ' : '') + '◆ ' + markLabel(m, k.mt), { ...base, colour: 'blueText', underline: true, href: m.open?.k === 'tab' ? m.open.href : undefined });
       continue;
     }
-    // A script or a local address left without a mark (the web's rule, Reply.tsx Inlines): opening it would run the script, or
-    // open the person's own machine, so it is never a hyperlink. Its words (an address masked), then the host when the words do
+    // A script, a Hub view of one, or a local address left without a mark (the web's rule, linkHost.tsx unmarkedNeverOpens):
+    // opening it would run the script, or open the person's own machine, so it is never a hyperlink. Its words (an address masked), then the host when the words do
     // not say it.
-    if (x.read?.family === 'script' || x.read?.family === 'local') {
+    if (unmarkedNeverOpens(x.read, x.href)) {
       const masked = maskAddress(words);
       const shown = x.bare || idWords ? (holdsId(masked) ? BULLETS : masked) : words;
       if (x.bare || idWords) add(shown, base);
@@ -307,10 +307,12 @@ export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks 
   );
 }) as typeof Web.Prose;
 
+/** Terminal ReplyBox — collect a reply and expose its submit action. */
 export const ReplyBox: typeof Web.ReplyBox = ({ children }) => <Box dir="column" shrink={0} gap={1}>{children}</Box>;
 
 const noMenuOpen = (_open: boolean): void => undefined;
 const FooterMenuOpen = createContext<(open: boolean) => void>(noMenuOpen);
+/** Terminal useFooterMenuOpen — track whether the conversation footer has an open menu. */
 export const useFooterMenuOpen: typeof Web.useFooterMenuOpen = () => useContext(FooterMenuOpen);
 
 const hhmm = (at: number): string => {

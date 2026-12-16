@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › granite-labs.net
+ granite-labs.net  ● Active
+ Auto-renews Dec 22, 2026
+  Overview   DNS   Point at a computer   Orders   Transfer
+ ───────────━━━━━──────────────────────────────────────────────────────────────
+ │ i This domain uses your own nameservers, so Hoody DNS doesn't serve these
+ │   records. Anything listed here is only kept by Hoody: create the records
+ │   you need with your DNS provider.
+
+ ── Records ──────────────────────────── [Edit as text] [Export]  Add record  ─
+ Records added by Point at a computer or Email are locked here; change
+ them there.
+ / Search               Filters ▾         1 record  [↻ Refresh]  View options ▾
+   Name ↑                  Type    Value                      Cache time
+   www                     CNAME   p-91ab0e.example.net       1 hour          ⋯
+   Added by Point · locked
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

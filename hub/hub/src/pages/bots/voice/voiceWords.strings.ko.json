@@ -53,5 +53,9 @@
   "textResult.other": "메시지를 보내지 못했어요.",
   "textDropped.access_revoked": "보낸 사람이 이 Bot에 메시지를 보낼 권한을 잃었을 수 있어 메시지가 전송되지 않았어요.",
   "textDropped.key_conflict": "Bot이 메시지를 전달할 수 없어 전송되지 않았어요. 다시 보내세요.",
+  "textDropped.file_unavailable": "Bot이 파일을 준비하지 못해 메시지가 전송되지 않았어요. 다시 보내세요.",
+  "textDropped.file_busy": "대기 중인 메시지나 작업에 너무 많이 첨부된 파일이 있어 메시지가 전송되지 않았어요. 나중에 다시 보내세요.",
+  "textDropped.file_too_large": "사진이 Bot에게 너무 커서 메시지가 전송되지 않았어요. 사진 수를 줄이거나 더 작은 사진을 보내세요.",
+  "textDropped.outcome_unknown": "Bot이 이 메시지가 도착했는지 확인하지 못했어요. 다시 보내기 전에 대화를 확인하세요.",
   "textDropped.other": "메시지가 전송되지 않았고 앞으로도 전송되지 않아요."
 }

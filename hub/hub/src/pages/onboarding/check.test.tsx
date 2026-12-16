@@ -32,13 +32,18 @@ describe('onboarding: the free-server check', () => {
 
   it('the lines are the states\' own words', () => {
     expect(strings['now.blocked.checkRequired']).toBe('Free servers are available. Complete a short check to get in line for one.');
-    expect(strings['now.blocked.checkPassed']).toBe("Check passed. You're in line, and we'll email you when your free server is ready.");
-    expect(strings['now.blocked.checkReview']).toBe("Thanks. Our team is taking a look. You'll see the result in the Hub.");
+    expect(strings['now.blocked.checkPassed']).toBe('You’re in line for a free server. There’s nothing else to do.');
+    expect(strings['now.blocked.checkReview']).toBe('The team will post the result here in the Hub. You can close this tab.');
   });
 
-  it.each([['checkRequired'], ['checkPassed']] as const)('rendered, %s: its line, and Home as the way out', async (state) => {
+  it.each([
+    ['checkRequired', 'go.check'],
+    ['checkPassed', 'action.home'],
+  ] as const)('rendered, %s: its line, and Home as the way out', async (state, actionKey) => {
     await renderPage(page, { state, realm: 'all' });
     expect(await screen.findByText(strings[`now.blocked.${state}`], undefined, { timeout: 15000 })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: strings['action.home'] }).length).toBeGreaterThan(0);
+    const out = screen.getAllByRole('link', { name: strings[actionKey] });
+    expect(out.length).toBeGreaterThan(0);
+    expect(out[0]!.getAttribute('href')).toContain('/home');
   }, 30000);
 });

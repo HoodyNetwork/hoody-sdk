@@ -1,5 +1,4 @@
-/* Track: one spine of steps. A closed step is one row (node, name, end); the open step is the one framed card (head,
-   body, foot). The node column is --track-node wide; under 600 px of the track's own width the open step drops its
+/* Track: one spine of steps. A closed step is one row (node, name, end); the open step has a header, body and actions. The node column is --track-node wide; under 600 px of the track's own width the open step drops its
    node, its tags move above its name and its foot stacks. */
 .track {
   display: flex;
@@ -37,6 +36,12 @@
   color: var(--hx-ink);
   font: var(--t-body);
   text-align: start;
+}
+
+/* The step above an open framed one draws no hairline: the open card's own frame is the line there, 8 px under it (two
+   parallel rules between the steps otherwise). */
+.step:has(+ .step > .card) > .row {
+  border-block-end: 0;
 }
 
 button.row {
@@ -89,14 +94,18 @@ button.row:focus-visible {
   border: var(--bw) solid var(--hx-panel-line);
   background: var(--hx-plate-bg);
   color: var(--hx-muted);
-  font: var(--t-mono);
+  font: var(--t-body-strong);
   font-variant-numeric: tabular-nums;
 }
 
+.nodeInline {
+  display: none; /* only a narrow track draws the open step's number in its name (the side node is hidden there) */
+}
+
 .state_done .node {
-  border-color: var(--hx-frame);
-  background: var(--hx-frame);
-  color: var(--hx-plate-bg);
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink); /* --hx-frame is a mid grey in dark: a done mark read dimmer than the step still to do */
 }
 
 .state_now .node {
@@ -126,7 +135,7 @@ button.row:focus-visible {
   background: repeating-linear-gradient(135deg, var(--hx-plate-rule) 0 var(--bw), transparent var(--bw) var(--sp-1));
 }
 
-/* The open step: the one framed card in the panel. */
+/* Open steps keep their content in the same column as the collapsed rows. */
 .card,
 .flatBody {
   display: flex;
@@ -134,16 +143,11 @@ button.row:focus-visible {
   min-width: 0;
 }
 
-.card {
-  border: var(--bw) solid var(--hx-frame);
-  background: var(--hx-plate-bg);
-}
-
 .head {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-4);
+  padding: var(--sp-3) 0;
   min-width: 0;
 }
 
@@ -163,12 +167,36 @@ button.row:focus-visible {
 .name {
   margin: 0;
   color: var(--hx-ink);
-  font: var(--t-heading);
+  font: var(--t-group);
   overflow-wrap: anywhere;
 }
 
 .name:focus {
   outline: none;
+}
+
+/* The open step's head as a button: the heading's own look, pressed to close the step. */
+.headToggle {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.headToggle:hover {
+  text-decoration: underline;
+}
+
+.headToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .name:focus-visible {
@@ -206,9 +234,7 @@ button.row:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-block-start: var(--bw) solid var(--hx-plate-rule);
-  background: var(--hx-fill);
+  padding: var(--sp-3) 0;
   min-width: 0;
 }
 
@@ -235,6 +261,12 @@ button.row:focus-visible {
 
   .open > .node {
     display: none;
+  }
+
+  .open .nodeInline {
+    display: inline-flex;
+    margin-inline-end: var(--sp-2);
+    vertical-align: middle;
   }
 
   .open .headLine {
@@ -277,6 +309,11 @@ button.row:focus-visible {
   }
 
   .name:focus-visible {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: var(--bw-2);
+  }
+
+  .headToggle:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
   }

@@ -71,7 +71,6 @@ const headNow = (): HTMLElement => {
   if (!b) throw new Error('no Internet access action');
   return b;
 };
-const head = () => waitFor(headNow);
 const blockedNow = () => screen.queryByRole('button', { name: opening(strings['ni.allowGo']) }) !== null;
 /** Press the head action once it can act. */
 async function flip() {
@@ -152,14 +151,14 @@ describe('Internet access: words and tone per state', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('partly blocked: warn pill, the action is off with its reason said, Finish/Remove shown', async () => {
+  it('partly blocked: warn pill, no dead header action, Finish/Remove shown', async () => {
     boot({ egress: [TCP] });
     mount();
     expect(await screen.findByText(fill(strings['ni.partial']).replace('{{have}}', '1').replace('{{total}}', '3'))).toBeInTheDocument();
     expect((await pillOf(strings['ni.partlyState'])).className).toMatch(/\bwarn\b/);
-    await waitFor(() => expect(headNow()).toHaveAccessibleDescription(strings['ni.reason.partial']));
-    expect(isOff(await head())).toBe(true);
+    expect(screen.queryByRole('button', { name: opening(strings['ni.blockGo']) })).toBeNull();
     expect(screen.getByRole('button', { name: strings['ni.finish'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['ni.remove'] })).toBeInTheDocument();
     expect(document.querySelector('.pill.danger')).toBeNull();
   });
 
@@ -219,10 +218,12 @@ describe('Internet access: the confirm is bound to its computer and to write acc
 });
 
 describe('At a glance', () => {
+  const findGlance = () => screen.findByRole('group', { name: net['glance.title'] });
+
   it('reads the same rules query as the sections (one read), with access words and the rule count', async () => {
     const h = boot({ egress: [MAIL, TCP, UDP, PING] });
     mount();
-    const glance = (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
+    const glance = await findGlance();
     await waitFor(() => expect(within(glance).getByText('4 of 500')).toBeInTheDocument());
     expect(within(glance).getByText(strings['ni.blockedState'])).toBeInTheDocument();
     expect(h.reads()).toBe(1);
@@ -231,7 +232,7 @@ describe('At a glance', () => {
   it("a failed read: access and firewall facts say Can't tell, never a count or a state", async () => {
     boot({ fail: true });
     mount();
-    const glance = (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
+    const glance = await findGlance();
     await waitFor(() => expect(within(glance).getAllByText(net['glance.cantTell']).length).toBeGreaterThanOrEqual(2));
     expect(within(glance).queryByText(/^\d+ of \d+$/)).toBeNull();
     expect(within(glance).queryByText(strings['ni.allowed'])).toBeNull();
@@ -240,7 +241,7 @@ describe('At a glance', () => {
   it("a read holding a rule the page can't read: access and firewall say Can't tell, never a count", async () => {
     boot({ egress: [MAIL, 'not a rule'] });
     mount();
-    const glance = (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
+    const glance = await findGlance();
     await waitFor(() => expect(within(glance).getAllByText(net['glance.cantTell']).length).toBeGreaterThanOrEqual(2));
     expect(within(glance).queryByText(/^\d+ of \d+$/)).toBeNull();
   });
@@ -248,7 +249,7 @@ describe('At a glance', () => {
   it("a refresh that fails after a good read: the facts fall back to Can't tell, not the old count", async () => {
     boot({ egress: [MAIL], failAfter: 1 });
     mount();
-    const glance = (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
+    const glance = await findGlance();
     await waitFor(() => expect(within(glance).getByText('1 of 500')).toBeInTheDocument());
     await queryClient.refetchQueries();
     await waitFor(() => expect(within(glance).queryByText('1 of 500')).toBeNull());
@@ -267,7 +268,7 @@ describe('At a glance', () => {
       reply(egressRoutes.upstream, () => answers.ok({ enabled: false, state: 'direct', config_path: '/x' })),
     ] });
     render(<QueryClientProvider client={queryClient}><NetworkSummary c={C} /></QueryClientProvider>);
-    const glance = (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
+    const glance = await findGlance();
     await waitFor(() => expect(within(glance).getByText('7 of 500')).toBeInTheDocument());
   });
 
@@ -281,11 +282,10 @@ describe('At a glance', () => {
       reply(firewallRoutes.addOut, (r) => { sent.push(r); return answers.ok({ statusCode: 201, data: {} }); }),
     ] });
     const r = render(<QueryClientProvider client={queryClient}><NetworkSummary c={C} /></QueryClientProvider>);
-    const glanceOf = async () => (await screen.findByRole('heading', { name: net['glance.title'] })).closest('section') as HTMLElement;
-    await waitFor(async () => expect(within(await glanceOf()).getByText('4 of 500')).toBeInTheDocument());
+    await waitFor(async () => expect(within(await findGlance()).getByText('4 of 500')).toBeInTheDocument());
     r.rerender(<QueryClientProvider client={queryClient}><NetworkSummary c={other} /></QueryClientProvider>);
-    await waitFor(async () => expect(within(await glanceOf()).getByText('1 of 500')).toBeInTheDocument());
-    const g = await glanceOf();
+    await waitFor(async () => expect(within(await findGlance()).getByText('1 of 500')).toBeInTheDocument());
+    const g = await findGlance();
     expect(within(g).queryByText('4 of 500')).toBeNull();
     expect(within(g).queryByText(strings['ni.blockedState'])).toBeNull();
     expect(within(g).getByText(fill(net['glance.exit.direct'], 'beacon'))).toBeInTheDocument();

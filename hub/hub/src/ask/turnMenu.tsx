@@ -16,6 +16,7 @@ function factsFor(eng: AskEngine, snap: Snapshot): CapFacts {
   return { ...factsOf(snap), mode: 'active', prereq: { journal, recovery: journal, attachment: true, approver: 'notNeeded' } };
 }
 
+/** Provides the actions available on a finished Ask turn. */
 export function useAskTurnMenu(eng: AskEngine, snap: Snapshot): TurnMenu {
   const open = useOpenChat();
   const showForks = useShowForks();

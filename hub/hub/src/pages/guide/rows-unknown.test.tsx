@@ -10,7 +10,7 @@ describe('guide: the computers list read', () => {
   it('a 200 without a list is a read error with Try again, never "no computer"', async () => {
     await renderPage(page, { state: 'badBody', computer: false });
     // The first render of a file loads the page cold: up to 30 s for it to appear (the cold load can be slow on a busy machine).
-    expect(await screen.findByText(strings['rail.unknown'], undefined, { timeout: 30_000 })).toBeInTheDocument();
+    expect(await screen.findByText(strings['rail.unknownShort'], undefined, { timeout: 30_000 })).toBeInTheDocument();
     expect(screen.getByText(strings['links.error'])).toBeInTheDocument();
     expect(screen.queryByText(strings['links.none'])).toBeNull();
   }, 45_000);
@@ -27,15 +27,15 @@ describe('guide: the computers list read', () => {
 
   it('a refetch that fails after a computer was read keeps its facts (no claim of absence)', async () => {
     const r = await renderPage(page, { state: 'oneThenFail', computer: false });
-    expect(await screen.findByText(strings['links.http'])).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeInTheDocument();
     await act(async () => {
       await r.queryClient.refetchQueries();
     });
     await act(async () => {
       await new Promise((x) => setTimeout(x, 300));
     });
-    expect(screen.getByText(strings['links.http'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['rail.unknown'])).toBeNull();
+    expect(screen.getByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeInTheDocument();
+    expect(screen.queryByText(strings['rail.unknownShort'])).toBeNull();
   });
 
   it('one row on page 1 of 2 is not taken as the computer', async () => {
@@ -45,7 +45,7 @@ describe('guide: the computers list read', () => {
 
   it('the only row of a whole list is the computer (the control)', async () => {
     await renderPage(page, { state: 'stopped', computer: false });
-    expect(await screen.findByText(strings['links.http'])).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeInTheDocument();
     expect(screen.queryByText(strings['links.none'])).toBeNull();
   });
 
@@ -58,12 +58,12 @@ describe('guide: the computers list read', () => {
   it('another realm\'s only computer in an account-wide list is never this realm\'s computer', async () => {
     await renderPage(page, { state: 'otherRealmOnly', computer: false });
     expect(await screen.findByText(strings['links.none'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['links.http'])).toBeNull();
+    expect(screen.queryByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeNull();
   });
 
   it('beside another realm\'s computer, the realm\'s one computer is still its computer', async () => {
     await renderPage(page, { state: 'mixedRealms', computer: false });
-    expect(await screen.findByText(strings['links.http'])).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeInTheDocument();
     expect(screen.queryByText(strings['links.none'])).toBeNull();
   });
 });

@@ -104,5 +104,18 @@
   "fs.note": "Notiz für die Person mit Schlüssel",
   "fs.sum": "Dieser Link",
   "fs.sumKeys": "Schlüssel",
-  "fs.sumKeysValue": "3 von 20"
+  "fs.sumKeysValue": "3 von 20",
+  "al.title": "Adressen als Chips",
+  "al.desc": "E-Mail-Adressen als Chips: viele auf einmal eingetippt oder eingefügt, jede auf ihre Form geprüft; die aufrufende Stelle kann eine davon mit einem Grund markieren.",
+  "al.to": "An",
+  "al.toHelp": "Gib Adressen ein oder füge sie ein, getrennt durch Kommas, Leerzeichen oder Zeilenumbrüche.",
+  "al.markReason": "Außerhalb der Beispieldomain: von der aufrufenden Stelle markiert, mit diesem Grund.",
+  "mf.title": "E-Mail-Rahmen",
+  "mf.desc": "Die formatierte Ansicht einer E-Mail auf weißem Papier in einem gesperrten Rahmen, mit einer Statuszeile und „In neuem Tab öffnen“; jedes Laden und jeder neue Tab erhält einen frischen Link.",
+  "mf.frameTitle": "Beispiel-E-Mail",
+  "mf.text": "Hallo Ada, das ist der Nur-Text-Teil einer Beispiel-E-Mail.",
+  "am.title": "Modell von Hoody AI",
+  "am.desc": "Ein Modell aus dem Katalog von Hoody AI für eine Funktion, die aus dem KI-Guthaben bezahlt wird: kein Computer, kein Einrichtungsschritt und nichts vorausgewählt, bis die Person selbst wählt.",
+  "am.label": "Modell",
+  "am.help": "Wird für den KI-Filter verwendet und aus deinem KI-Guthaben bezahlt."
 }

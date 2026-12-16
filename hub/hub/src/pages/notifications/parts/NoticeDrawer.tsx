@@ -6,20 +6,21 @@
 // again re-reads the notice and settles nothing, Stop tracking (warned by the kit) frees only the hold shown, nothing is
 // sent again. The banner follows the requested notice id, so it shows while the notice is loading or cannot be read.
 // While this tab's own send waits for its answer the box is locked and Send reads busy, with no banner.
-import { AnatomySection, Band, Button, Drawer, Form, OutcomeBanner, StatusPill, TextField, formatDateTime, formatNumber, formatTime, useStrings, type Fact, type SectionState } from '@kit';
-import { alive, capture, useCore, type HeldAttempt } from '@core';
+import { SubSection, Button, ConfirmDialog, Drawer, Facts, Form, InfoTip, Notice, OutcomeBanner, Row, RowNote, Stack, StatusLine, StatusPill, TextButton, TextField, When, formatDateTime, formatNumber, formatTime, useStrings, type Fact, type SectionState } from '@kit';
+import { alive, capture, hostEnv, useCore, type HeldAttempt } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { checkReply, clearStopFailed, draftOf, sendReply, stopTracking, useAbuseNotice, useHeldReplies, useStopFailed, type ReplyResult } from '../abuse';
 import { REPLY_MAX, REPLY_MAX_LINE, REPLY_MAX_LINES, refusalKey, repliesLeft, replyFits, replySize, type AbuseNoticeDetail, type AbuseStatus } from '../abuseLogic';
 import strings from '../strings.en.json';
 import { NoticeFacts, NoticeThread, REPLY_LABEL_DRAWN, type ThreadMessage } from './noticeBits';
+import { shortWhen } from './when';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** The status word and tone of a notice (open needs the owner's attention). */
 export function NoticeStatus({ status }: { status: AbuseStatus }) {
   const t = useStrings(strings);
-  return <StatusPill tone={status === 'open' ? 'warn' : 'ok'}>{t(status === 'open' ? 'an.status.open' : 'an.status.resolved')}</StatusPill>;
+  return <StatusPill wrap tone={status === 'open' ? 'warn' : 'neutral'}>{t(status === 'open' ? 'an.status.open' : 'an.status.resolved')}</StatusPill>;
 }
 
 // The check's time in the Hub language (kit formatTime: "—" for a time that does not read).
@@ -43,12 +44,18 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
   // The held reply is the requested notice's (its id), read or not: its banner shows while the notice is loading or
   // failed, the box only with a valid read.
   const reply = useReply(id ?? null, d);
+  const [stopTarget, setStopTarget] = useState<HeldAttempt | null>(null);
   // A reply just sent is confirmed first, even the one that used up the limit (the limit sentence would read as a refusal).
-  const note = !d ? undefined : d.status !== 'open' ? t('an.resolvedNoReply') : reply.sent ? t('an.sent') : reply.left === 0 && !reply.locked ? t('an.err.limit') : undefined;
-  // One reply of a notice is held at a time (its lock): the banner shows that one.
+  const closedNote = !d ? undefined : d.status !== 'open' ? undefined : reply.sent ? t('an.sent') : reply.left === 0 && !reply.locked ? t('an.err.limit') : undefined;
+  // One reply of a notice is held at a time (its lock): the status row shows that one.
   const heldNow = reply.held[0];
-  // What the last Check again (or a failed Stop tracking) found: its own status line, read aloud. The check line stays,
-  // with its warning that a message of the same text may be an earlier one.
+  // Closing or switching notices (or losing the hold) closes any open Stop tracking confirm so it can never free another hold.
+  useEffect(() => {
+    setStopTarget(null);
+  }, [id, heldNow?.id]);
+  // Resolved notices with no held reply omit the Reply section entirely (Status fact says "Resolved · no more replies").
+  const showReplySection = !!heldNow || (!!d && (reply.offered || !!closedNote));
+  // What the last Check again (or a failed Stop tracking) found: its own status line, read aloud.
   const checkResult = reply.stopFailed
     ? t('an.held.stopFailed')
     : !reply.checked
@@ -57,62 +64,72 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
         ? t('an.held.checked', { time: clock(reply.checked.at) })
         : t('an.held.readFailed', { time: clock(reply.checked.at) });
   const refusalWords = reply.refusalKey === 'an.err.resolved' ? t('an.err.resolved') : reply.refusalKey === 'an.err.limit' ? t('an.err.limit') : reply.refusalKey === 'an.err.gone' ? t('an.err.gone') : undefined;
+  // Send reply shows once the box holds a reply: an empty box offers no Send, and no greyed button or hint line.
+  const showSend = reply.offered && !reply.locked && !reply.needsText;
   return (
+    <>
     <Drawer
       overlayId="notifications-notice"
       resizeKey="notifications-notice"
       isOpen={!!id}
       onOpenChange={(o) => !o && onClose()}
       size="md"
+      height={heldNow || (d && !reply.offered) ? 'fit' : 'full'}
       title={d?.title ?? title ?? t('an.drawerTitle')}
       subtitle={d?.serverLabel ? t('an.about', { server: isolate(d.serverLabel) }) : undefined}
       cancel={t('an.close')}
       dirty={reply.dirty}
       busy={reply.sending}
       primary={
-        reply.offered ? (
-          <Button variant="primary" onPress={() => void reply.submit()} isDisabled={!reply.canSend} {...(reply.need ? { disabledReason: reply.need } : {})} busy={reply.busy}>
+        showSend ? (
+          <Button variant="primary" icon="send" onPress={() => void reply.submit()} isDisabled={!reply.canSend} busy={reply.busy}>
             {t('an.reply.send')}
           </Button>
         ) : undefined
       }
     >
-      <AnatomySection
+      <SubSection
         id="notice"
         title={t('an.s.notice')}
         state={state}
-        notices={d?.restriction === 'active' ? <Band tone="warn" /* noDetails: a fact of the notice, not a failed request */>{t('an.restrictionActive')}</Band> : undefined}
       >
-        {d && <NoticeFacts items={factsOf(t, d)} label={t('an.factsLabel')} />}
-        {d && <NoticeThread label={t('an.s.messages')} textLabel={t('an.f.message')} messages={messagesOf(t, d)} />}
-      </AnatomySection>
-      {(d || heldNow) && (
-        <AnatomySection
-          id="notice-reply"
-          title={t('an.s.reply')}
-          {...(note ? { note } : {})}
-          notices={
+        {d && <NoticeFacts items={factsOf(t, d, hostEnv().browserPage === true)} label={t('an.factsLabel')} />}
+        {d && <NoticeThread label={t('an.s.messages')} messages={messagesOf(t, d, hostEnv().browserPage === true)} />}
+      </SubSection>
+      {showReplySection && (
+        <SubSection id="notice-reply" title={t('an.s.reply')}>
+          <Stack gap={3}>
+          {
             heldNow ? (
-              <OutcomeBanner
-                key={heldNow.id}
-                kind="pending"
-                known={t('an.held.known')}
-                checkLine={t('an.held.checkLine')}
-                result={checkResult}
-                stopLine={heldNow.inFlight === 'elsewhere' ? t('an.held.elsewhere') : t('an.held.stopLine')}
-                onCheck={() => void reply.check(heldNow)}
-                checking={reply.checking}
-                {...(heldNow.inFlight === 'elsewhere' ? {} : { onDismiss: () => void reply.stop(heldNow) })}
-                /* noDetails: a held reply is read from storage (another tab, a reload); no rejection travels with it */
-              />
+              <Stack gap={2}>
+                <Row gap={2} wrap>
+                  <StatusPill tone="warn">{t('an.held.known')}</StatusPill>
+                  <TextButton onPress={() => void reply.check(heldNow)} busy={reply.checking}>
+                    {t('an.held.check')}
+                  </TextButton>
+                  {heldNow.inFlight !== 'elsewhere' && (
+                    <TextButton onPress={() => setStopTarget(heldNow)}>
+                      {t('forgetOne.button')}
+                    </TextButton>
+                  )}
+                  <InfoTip
+                    text={t(heldNow.inFlight === 'elsewhere' ? 'an.held.tipElsewhere' : 'an.held.tip')}
+                    subject={t('an.held.details')}
+                  />
+                </Row>
+                {checkResult && <StatusLine>{checkResult}</StatusLine>}
+                {reply.shownText && (
+                  <Facts layout="plain" items={[{ label: t('an.held.sentLabel'), value: reply.shownText }]} />
+                )}
+              </Stack>
             ) : reply.notSent ? (
               <OutcomeBanner kind="not_sent" body={t('an.notSent')} onDismiss={reply.clear} /* noDetails: nothing left the browser */ />
             ) : reply.refusal ? (
               <OutcomeBanner kind="failed" body={refusalWords} error={reply.refusal.error} attempt={reply.refusal} onDismiss={reply.clear} />
             ) : undefined
           }
-        >
-          {reply.offered && (
+          {!heldNow && closedNote && <Notice>{closedNote}</Notice>}
+          {!heldNow && reply.offered && (
             <Form onSubmit={() => void reply.submit()} busy={reply.sending} locked={reply.locked}>
               <TextField
                 // The box's name: a drawn label where the surface draws one, else a name for a screen reader only
@@ -132,37 +149,72 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
               />
             </Form>
           )}
-        </AnatomySection>
+          </Stack>
+        </SubSection>
       )}
     </Drawer>
+    <ConfirmDialog
+      overlayId="notifications-notice-stop"
+      isOpen={stopTarget !== null}
+      onOpenChange={(o) => !o && setStopTarget(null)}
+      title={t('an.held.stopTitle')}
+      body={t('an.held.stopLine')}
+      confirmLabel={t('an.held.stopConfirm')}
+      tone="danger"
+      onConfirm={() => {
+        const target = stopTarget;
+        setStopTarget(null);
+        if (target) void reply.stop(target);
+      }}
+    />
+    </>
   );
 }
 
-/** A time as the API sent it, or 'not recorded' for its null (never a made-up time). */
-const timeOf = (t: T) => (iso: string | null): string => (iso ? formatDateTime(iso) : t('an.timeUnknown'));
+/** A time as the API sent it (short/relative with exact time on hover on web; full date-time on terminal where there is no hover), or 'not recorded' for null. */
+const timeNode = (t: T, web: boolean) => (iso: string | null) =>
+  iso ? (web ? <When at={iso} text={shortWhen(iso)} /> : formatDateTime(iso)) : t('an.timeUnknown');
 
-function factsOf(t: T, d: AbuseNoticeDetail): Fact[] {
-  const when = timeOf(t);
+function factsOf(t: T, d: AbuseNoticeDetail, web: boolean): Fact[] {
+  const when = timeNode(t, web);
   return [
     // A named server is in the drawer's own subtitle ("About n12"): the fact stays only to say a name was not kept.
     ...(d.serverLabel === null ? [{ label: t('an.f.server'), value: t('an.serverUnknown') }] : []),
-    { label: t('an.f.status'), value: <NoticeStatus status={d.status} /> },
+    {
+      label: t('an.f.status'),
+      value: (
+        <Row gap={2} wrap>
+          <NoticeStatus status={d.status} />
+          {d.status !== 'open' && <RowNote>{t('an.resolvedMeta')}</RowNote>}
+        </Row>
+      ),
+    },
     { label: t('an.f.opened'), value: when(d.createdAt) },
     // Resolving a notice is its last update: the same time is not said twice.
     ...(d.resolvedAt && d.resolvedAt === d.updatedAt ? [] : [{ label: t('an.f.updated'), value: when(d.updatedAt) }]),
     ...(d.resolvedAt ? [{ label: t('an.f.resolved'), value: when(d.resolvedAt) }] : []),
     ...(d.restriction
-      ? [{ label: t('an.f.restriction'), value: <StatusPill tone={d.restriction === 'active' ? 'danger' : 'neutral'}>{t(d.restriction === 'active' ? 'an.r.active' : 'an.r.lifted')}</StatusPill> }]
+      ? [
+          {
+            label: t('an.f.restriction'),
+            value: (
+              <Row gap={2} wrap>
+                <StatusPill tone={d.restriction === 'active' ? 'danger' : 'neutral'}>{t(d.restriction === 'active' ? 'an.r.active' : 'an.r.lifted')}</StatusPill>
+                {d.restriction === 'active' && <RowNote>{t('an.restrictionMeta')}</RowNote>}
+              </Row>
+            ),
+          },
+        ]
       : []),
   ];
 }
 
 /** What Hoody wrote first, then every message, oldest first. */
-function messagesOf(t: T, d: AbuseNoticeDetail): ThreadMessage[] {
-  const when = timeOf(t);
+function messagesOf(t: T, d: AbuseNoticeDetail, web: boolean): ThreadMessage[] {
+  const when = (iso: string | null) => (iso ? (web ? shortWhen(iso) : formatDateTime(iso)) : t('an.timeUnknown'));
   return [
-    { id: 'notice-text', author: t('an.from.hoody'), when: when(d.createdAt), text: d.userMessage },
-    ...d.messages.map((m): ThreadMessage => ({ id: `seq-${m.seq}`, author: t(m.author === 'admin' ? 'an.from.hoody' : 'an.from.you'), when: when(m.createdAt), text: m.body })),
+    { id: 'notice-text', author: t('an.from.hoody'), at: d.createdAt, when: when(d.createdAt), text: d.userMessage },
+    ...d.messages.map((m): ThreadMessage => ({ id: `seq-${m.seq}`, own: m.author !== 'admin', author: t(m.author === 'admin' ? 'an.from.hoody' : 'an.from.you'), at: m.createdAt, when: when(m.createdAt), text: m.body })),
   ];
 }
 
@@ -213,8 +265,8 @@ function useReply(id: string | null, d: AbuseNoticeDetail | undefined) {
   const textRefused = words === 'an.err.text';
   const offered = !!d && d.id === id && d.status === 'open' && (left > 0 || !!first);
   const canSend = offered && !first && !sending && left > 0 && replyFits(text);
-  // Why Send reply is off when the box is only empty, as the API stores it (the other reasons show where they are).
-  const need = offered && !first && !sending && left > 0 && size.chars === 0 ? t('an.reply.need') : null;
+  // The box is empty as the API stores it: Send reply is not offered (the other reasons show where they are).
+  const needsText = offered && !first && !sending && left > 0 && size.chars === 0;
 
   const submit = async () => {
     if (!d || !canSend) return;
@@ -263,7 +315,7 @@ function useReply(id: string | null, d: AbuseNoticeDetail | undefined) {
     clear: () => setResult(null),
     offered,
     canSend,
-    need,
+    needsText,
     busy: sending || held.some((h) => !answerOwed(h)),
     sending,
     /** An unsent draft: closing the drawer asks first. A held reply's text is not a draft (it went, or may have). */

@@ -7,18 +7,19 @@ import {
   Drawer,
   Form,
   Outcome,
+  Row,
+  RowNote,
   useStrings,
 } from "@kit";
 import { useEffect, useRef, useState } from "react";
-import type { Change } from "../data";
+import { useHasPassword, type Change } from "../data";
 import { pageFaq } from "../faq";
-import { editBody, editDraft, editForm, guardedEdit, heldLeaves, keptLeaves, rebaseEdit, type Body } from "../logic";
+import { editBody, editDraft, editForm, guardedEdit, keptLeaves, rebaseEdit, type Body } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, Key, NewKeyForm, Realm } from "../types";
 import { KeyFields, type SetField } from "./KeyFields";
-import { KeySummary, keyFacts } from "./KeySummary";
+import { ESCALATION_FIELDS, PROOF_FIELD_CODES, TransferProof, grantsTransfer } from "./TransferProof";
 import { outcomeText, enterSubmits } from "./words";
-import s from "./keys.module.css";
 
 export interface EditKeyDrawerProps {
   k: Key;
@@ -27,7 +28,8 @@ export interface EditKeyDrawerProps {
   onClose: () => void;
   /** Sends the body once; the tab closes the drawer on done or pending. `fresh`: the key as read again before the send,
    *  when it had changed elsewhere since the drawer opened (EDIT_CHANGED, nothing sent). */
-  onSave: (body: Body) => Promise<Change & { fresh?: Key }>;
+  /** `pw`: the account password, for an edit the API counts on a key that can move domains (only in that request). */
+  onSave: (body: Body, pw?: string) => Promise<Change & { fresh?: Key }>;
 }
 
 export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditKeyDrawerProps) {
@@ -70,6 +72,14 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
   // A realm id typed and not added: Save stays offered, and says to add or clear it (editBody), never drops it.
   const draft = form.worksIn === "pick" && !!form.realmDraft?.trim();
   const nothing = !groups.length && !draft;
+  // An edit in a field the API counts as widening that leaves the key able to move domains (the right added, or kept):
+  // the password. Taking the right away, or a pause, needs none.
+  const hasPassword = useHasPassword();
+  const [pw, setPw] = useState("");
+  const [pwError, setPwError] = useState<string | undefined>(undefined);
+  const touches = (b: Body | undefined) => !!b && ESCALATION_FIELDS.some((f) => (b as Record<string, unknown>)[f] !== undefined);
+  const keeps = (b: Body | undefined) => grantsTransfer(b?.permissions !== undefined ? b.permissions : base.key.perms);
+  const needsProof = touches(now.body) && keeps(now.body);
 
   const submit = async () => {
     if (once.current || (!groups.length && !draft)) return;
@@ -78,12 +88,20 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
       setErrors(r.errors);
       return;
     }
+    const proofNeeded = touches(r.body) && keeps(r.body);
+    if (proofNeeded && hasPassword !== false && pw === "") {
+      setPwError("required");
+      return;
+    }
     once.current = true;
     setErrors({});
     setBanner(null);
     setSending(true);
     try {
-      const res = await onSave(r.body);
+      const res = await onSave(r.body, proofNeeded && pw !== "" ? pw : undefined);
+      // The password refused: said at its field (typed again there); anything else ends its use here.
+      if (res.code && PROOF_FIELD_CODES.has(res.code)) setPwError(res.code);
+      else setPw("");
       if (!mounted.current) return;
       // The 2FA prompt was cancelled: nothing was sent, the form stays as it was.
       if (res.cancelled) return;
@@ -105,17 +123,14 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
     }
   };
 
-  // Only the changed groups.
-  const facts = keyFacts(t, now.body, {
-    cat,
-    realms,
-    ends: form.ends,
-    errors: now.errors,
-    before,
-    held: heldLeaves(base.key),
-    // A realm id typed and not added stops Save: Works in says so even when the realms did not change.
-    only: draft && !groups.includes("realms") ? [...groups, "realms"] : groups,
-  });
+  const discard = () => {
+    setForm(before);
+    setErrors({});
+    setBanner(null);
+    setPw("");
+    setPwError(undefined);
+  };
+  const dirtyCount = groups.length || (draft ? 1 : 0);
 
   const outcome = banner ? (
     <Outcome
@@ -126,35 +141,41 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
   ) : undefined;
 
   return (
-    <Drawer resizeKey="keys-edit"
+    <Drawer overlayId="keys-edit-drawer" resizeKey="keys-edit"
       isOpen
       onOpenChange={(open) => !open && onClose()}
       title={t("ed.title", { name: k.name || t("unnamed") })}
       subtitle={t("ed.sub")}
       size="md"
-      dirty={groups.length > 0 || draft}
+      dirty={!nothing}
       busy={sending}
       outcome={outcome}
-      // What Save may ask for: a change to what the key can do, where or until when can need the 2FA code. With
-      // nothing changed, the reason says so (Save is off).
-      reason={guardedEdit(groups) ? t("ed.guard") : nothing ? t("ed.none") : undefined}
+      // Hide the unsaved-change bar while clean; when dirty, show the change count, Discard, Save changes, and 2FA note.
+      reasonIcon={guardedEdit(groups) ? "lock" : undefined}
+      reason={guardedEdit(groups) ? t("ed.guard") : undefined}
+      cancel={nothing ? t("action.close") : false}
       secondary={
-        <span
-          className={s.help}
-          role="status" // reason: live count of the changes Save would send (empty until one)
-        >
-          {groups.length ? t("ed.changes", { count: groups.length }) : ""}
-        </span>
+        !nothing ? (
+          <Row gap={2} align="center" wrap>
+            <div role="status">{/* reason: live count of unsaved changes */}
+              <RowNote>{t("ed.unsaved", { count: dirtyCount })}</RowNote>
+            </div>
+            <Button variant="ghost" size="sm" isDisabled={sending} onPress={discard}>
+              {t("ed.discard")}
+            </Button>
+          </Row>
+        ) : undefined
       }
       primary={
-        <Button
-          variant="primary"
-          busy={sending}
-          isDisabled={nothing}
-          onPress={() => void submit()}
-        >
-          {sending ? t("ed.sending") : t("ed.go")}
-        </Button>
+        !nothing ? (
+          <Button
+            variant="primary"
+            busy={sending}
+            onPress={() => void submit()}
+          >
+            {sending ? t("ed.sending") : t("ed.go")}
+          </Button>
+        ) : undefined
       }
     >
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>
@@ -171,7 +192,17 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
             realmsFaq={pageFaq(t).byId.realms}
             rightsFaq={pageFaq(t).byId.rights}
           />
-          {facts.length > 0 && <KeySummary title={t("ed.sumTitle")} facts={facts} />}
+          {needsProof ? (
+            <TransferProof
+              hasPassword={hasPassword}
+              value={pw}
+              onChange={(v) => {
+                setPw(v);
+                setPwError(undefined);
+              }}
+              error={pwError}
+            />
+          ) : null}
         </Form>
       </div>
     </Drawer>

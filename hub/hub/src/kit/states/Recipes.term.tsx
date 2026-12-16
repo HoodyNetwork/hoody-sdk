@@ -8,15 +8,18 @@ import { hostEnv } from '../../core/host-env';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
+import { useShellData } from '../../shell/context';
 import { EmptyState } from './States';
 import stateStrings from './strings.en.json';
 
 export type { FirstUseStateProps, NoMatchStateProps, NoAccessStateProps, OfflineStateProps } from './Recipes';
 
+/** Terminal FirstUseState — introduce a feature and its first action. */
 export const FirstUseState: typeof Web.FirstUseState = ({ icon, title, body, action, learn, hint, size = 'md' }) => (
   <EmptyState icon={icon} title={title} body={body} action={action} secondary={learn} hint={hint} size={size} />
 );
 
+/** Terminal NoMatchState — explain an empty search result and offer a way to reset it. */
 export const NoMatchState: typeof Web.NoMatchState = ({ onClear, title, size = 'sm' }) => {
   const t = useStrings(stateStrings);
   const action = size === 'compact'
@@ -25,11 +28,24 @@ export const NoMatchState: typeof Web.NoMatchState = ({ onClear, title, size = '
   return <EmptyState icon="filter" title={title ?? t('recipe.noMatch.title')} body={t('recipe.noMatch.body')} action={action} size={size} />;
 };
 
-export const NoAccessState: typeof Web.NoAccessState = ({ body, action, title, size = 'md' }) => {
+/** Terminal NoAccessState — explain why the current account cannot open the requested content. */
+export const NoAccessState: typeof Web.NoAccessState = ({ body, action, signOut, title, icon = 'lock', size = 'md' }) => {
   const t = useStrings(stateStrings);
-  return <EmptyState icon="lock" title={title ?? t('recipe.noAccess.title')} body={body ?? t('recipe.noAccess.body')} action={action} size={size} />;
+  const shell = useShellData();
+  // The shell's signOut is the terminal's Leave (TermShell pageData): it leaves the Hub and never signs the CLI out. The
+  // view's one action, so it takes the focus.
+  const way =
+    action ??
+    (signOut && shell.signOut ? (
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- the terminal view's one action; nothing else would hold the focus
+      <Button icon="logout" autoFocus onPress={shell.signOut}>
+        {t('recipe.noAccess.leave')}
+      </Button>
+    ) : undefined);
+  return <EmptyState icon={icon} title={title ?? t('recipe.noAccess.title')} body={body ?? t('recipe.noAccess.body')} action={way} size={size} />;
 };
 
+/** Terminal OfflineState — describe an unavailable connection and its retry action. */
 export const OfflineState: typeof Web.OfflineState = ({ onRetry, retrying, size = 'md' }) => {
   const t = useStrings(stateStrings);
   useEffect(() => {

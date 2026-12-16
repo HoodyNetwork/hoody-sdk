@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $250.00  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ ≡  ▐━┓ HOODY  Plans & Billing             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Plans   Bare metal   Wallet & usage
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
  ‹ Plans & Billing  Esc
- Intel Xeon E-2124  · Not for sale                                            █
- Ashburn, Saxony, United States · delivery time not listed                    █
+ Intel Xeon E-2124  ● Not for sale                                            █
+ Ashburn, Virginia, United States · delivery time not listed                  █
                                                                               █
- Left in stock  None left
- Delivery       Delivery time is not listed.
+ Delivery                                         Delivery time is not listed.█
+ ─────────────────────────────────────────────────────────────────────────────
 
  CPU                Memory      Storage    Bandwidth
  2 / 4              4 GB        80 GB      1 Gbit/s
  cores / threads    DDR4 ECC    SSD        Unlimited traffic
 
 
+ Full hardware details
+
  Processor
+ Geekbench multi-core                                                    8,000
  ──────────────────────────────────────────────────────────────────────────────
  This server isn't for sale right now.
-                                             [See similar servers]  [Add funds]
+                                                          [See similar servers]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

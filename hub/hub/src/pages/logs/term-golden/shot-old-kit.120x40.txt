@@ -3,12 +3,14 @@
  Computers             │
  Files                 │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  (•) Scripts  ( ) Programs [More ▾]
  Bots                  │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour                              [Refresh] [⋯]
- Board                 │  [Clear all]
- Demo                  │
+ Email               3 │
+ Domains               │
+ Board                 │  · No script chosen
+ Demo                  │    Pick a script in Scripts to see its runs here.
  Vault                 │
-                       │  · Pick a script in Scripts to see its runs here.
+                       │     Open Scripts
 On atlas ▾             │
- Programs              │     Open Scripts
+ Programs              │
  Schedules             │
  Scripts               │
 ▌Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

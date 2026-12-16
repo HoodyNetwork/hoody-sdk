@@ -1,6 +1,6 @@
-// The shown-once panel opens with one Verdict (copy it now, the one marked phrase) that also holds where the key works
-// and when it ends, in view without a press; how to use the key is one Why fold; Done is the drawer's primary, and it
-// closes through the same guard as Esc (the key is asked about first).
+// The shown-once panel opens with one warning line ("shown once" said once), Copy key as its single primary accent,
+// plain facts (where it works, and when it ends as a UTC day), one closed guide fold, and Done as secondary
+// closing through the same guard as Esc.
 // eslint-disable-next-line no-restricted-imports -- a router for a part rendered without its page (its Why and Link read the location), not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -44,11 +44,10 @@ const openShown = async () => {
 };
 
 describe("keys: shown-once panel", () => {
-  it("one calm Verdict says to copy it now (no coloured phrase); no subtitle under the title", async () => {
+  it("titles with the key name and says to copy it now once in one warning band", async () => {
     const d = await openShown();
-    const plate = within(d).getByRole("group", { name: strings["sh.verdict"] });
-    expect(plate).toHaveTextContent(strings["sh.warn"]);
-    expect(plate.querySelectorAll("[data-verdict-mark]")).toHaveLength(0);
+    expect(within(d).getByRole("heading", { name: "ci is ready" })).toBeInTheDocument();
+    expect(within(d).getAllByText(strings["sh.warn"])).toHaveLength(1);
     expect(within(d).queryByRole("note")).toBeNull();
   }, 30000);
 
@@ -62,22 +61,19 @@ describe("keys: shown-once panel", () => {
     expect(within(d).getByRole("button", { name: strings["sh.close"] })).not.toHaveAttribute("data-variant", "primary");
   }, 30000);
 
-  it("where it works and when it ends are facts on the Verdict plate, in view without a press", async () => {
+  it("where it works and when it ends are plain facts, in view without a press; the end is a UTC day and says so", async () => {
     const d = await openShown();
-    const plate = within(d).getByRole("group", { name: strings["sh.verdict"] });
-    // The plate's name is not the drawer title's words again.
-    expect(strings["sh.title"].toLowerCase()).not.toContain(strings["sh.verdict"].toLowerCase());
     expect(within(d).queryByRole("button", { name: strings["sh.about"] })).toBeNull();
-    expect(factValue(plate, strings["sh.works"])).not.toBe("");
+    expect(factValue(d, strings["sh.works"])).not.toBe("");
+    const endsText = factValue(d, strings["sh.ends"]);
     // The made key ends in 90 days (fixtures): its date, in UTC.
-    expect(factValue(plate, strings["sh.ends"])).toMatch(endsDated);
+    expect(endsText).toMatch(endsDated);
   }, 30000);
 
   it("a key with no end date says so", async () => {
     await mountShown(null);
-    const plate = screen.getByRole("group", { name: strings["sh.verdict"] });
-    expect(factValue(plate, strings["sh.ends"])).toBe(strings["sh.endsNever"]);
-    expect(factValue(plate, strings["sh.works"])).toBe("Personal");
+    expect(factValue(document.body, strings["sh.ends"])).toBe(strings["sh.endsNever"]);
+    expect(factValue(document.body, strings["sh.works"])).toBe("Personal");
   });
 
   it("how to use the key is one closed Why that ends with the page's answer", async () => {
@@ -99,9 +95,9 @@ describe("keys: shown-once panel", () => {
     expect(d.textContent).not.toContain(write.mock.calls[0]![0]);
     // the shortcut, once the button reads "Copy key" again
     await waitFor(() => within(d).getByRole("button", { name: strings["action.copyKey"] }), { timeout: 5000 });
-    const plate = within(d).getByRole("group", { name: strings["sh.verdict"] });
-    plate.setAttribute("tabindex", "-1");
-    plate.focus();
+    const band = within(d).getByText(strings["sh.warn"]);
+    band.setAttribute("tabindex", "-1");
+    band.focus();
     await userEvent.keyboard("c");
     await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
   }, 30000);

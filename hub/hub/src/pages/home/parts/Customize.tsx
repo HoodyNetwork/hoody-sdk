@@ -1,13 +1,12 @@
 // The Customize Home drawer: the "Cards on Home" section (which cards show and in what order) first, then the section
 // that adds a web widget (`add`). Reorder by dragging a row's grip, with the move buttons, or Alt+Up/Down on a row
 // (widgets/OrderList).
-import { AnatomySection, Button, Drawer, EmptyState, useStrings } from '@kit';
+import { SubSection, Button, Drawer, EmptyState, Stack, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { OrderList } from '../widgets';
 import { CardsList } from './CardsList';
 import { LAYOUT_IN_MEMORY } from './customizeWords';
 import strings from '../strings.en.json';
-import s from './home.module.css';
 
 interface Props {
   all: readonly { key: string; title: string }[];
@@ -23,13 +22,14 @@ interface Props {
   onDone: () => void;
 }
 
+/** Put card order and widget controls in one drawer, with their own section boundaries. */
 export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, onReset, isDefault = false, onDone }: Props) {
   const t = useStrings(strings);
   return (
     <Drawer overlayId="home-customize-drawer" resizeKey="home-customize"
       isOpen
       onOpenChange={(open) => !open && onDone()}
-      size="sm"
+      size={LAYOUT_IN_MEMORY ? 'sm' : 'md'}
       title={t('customize.title')}
       subtitle={LAYOUT_IN_MEMORY ? t('customize.body.term') : t('customize.body')}
       footer={
@@ -43,22 +43,22 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, on
         </>
       }
     >
-      <div className={s.customizeBody}>
+      <Stack gap={4}>
         {/* The terminal drawer holds this one list (no web widget can be added there): the drawer's own title names it,
             so no section heading or rule is stacked under the drawer's (parts/CardsList). */}
         {LAYOUT_IN_MEMORY ? (
           <CardsList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
         ) : (
-          <AnatomySection id="home-cards" title={t('customize.cards')}>
+          <SubSection id="home-cards" title={t('customize.cards')} description={t('customize.move')}>
             {all.length === 0 ? (
               <EmptyState size="sm" icon="sliders" title={t('customize.none')} />
             ) : (
               <OrderList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
             )}
-          </AnatomySection>
+          </SubSection>
         )}
         {add}
-      </div>
+      </Stack>
     </Drawer>
   );
 }

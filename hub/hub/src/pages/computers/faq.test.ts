@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
-const IDS = ['whatYouGet', 'realmsAndProjects', 'whoCanOpen', 'firewall', 'proxyAndExit', 'ownDomain', 'sshAndTerminal', 'snapshotsAndBackups'] as const;
+const IDS = ['whatYouGet', 'realmsAndProjects', 'firstProject', 'projectAccess', 'sharedProject', 'projectRealm', 'whoCanOpen', 'firewall', 'proxyAndExit', 'ownDomain', 'sshAndTerminal', 'snapshotsAndBackups'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('computers pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the eight questions in order, each id once, each read from its own strings', () => {
+  it('lists the twelve questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);

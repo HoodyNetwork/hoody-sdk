@@ -10,7 +10,7 @@ import * as A from './attach';
 import { Column } from './Column';
 import { Composer } from './Composer';
 import * as C from './conv';
-import { AskEngine, keepAtt, type Slot, type StoreIO } from './engine';
+import { AskEngine, type Slot, type StoreIO } from './engine';
 import { FakeAgent, manualClock, type FakeOptions } from './fake';
 import type { AskStore } from './logic';
 import kitStrings from '@kit/agent/Conversation.strings.en.json';
@@ -52,7 +52,7 @@ function failOnce(agent: any, m: string, err: unknown) {
   agent[m] = (...a: unknown[]) => { if (done) return real(...a); done = true; agent.log.push([m, a]); return Promise.reject(err); };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
-const users = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
+const users = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
 let n = 0;
 const image = (name = 'shot.png', size = 1200, shrunk?: number) => {
   const b = new Uint8Array(size); b.set(PNG); for (let i = PNG.length; i < size; i++) b[i] = (i * 7 + n) % 256;
@@ -340,7 +340,8 @@ describe('attachments with a message', () => {
       return <Column eng={t.eng} snap={snap} typing empty={null} />;
     }
     render(<Live />);
-    expect(screen.getByText('big.png')).toBeTruthy();
+    expect(screen.getByText('This visit')).toBeTruthy();
+    expect(screen.getAllByText('big.png')).toHaveLength(2);
     expect(screen.getByText('a.log')).toBeTruthy();
     expect(screen.getByText(strings['ask.attResizedShort'])).toBeTruthy();
   });
@@ -356,7 +357,7 @@ describe('attachments: edge cases (1)', () => {
     const o = C.blocks(t.snap().conv, 0).find((b) => b.k === 'outcome') as any;
     expect(o.retry).toBe(first.id);
     t.eng.attach([textFile('next.log', 'other task\n')], '');
-    expect(t.eng.retryMsg(o.retry)).toBe(true);
+    expect(await t.eng.retryMsg(o.retry)).toBe(true);
     await t.flush(2000);
     const turns = calls(t.agent, 'turn');
     expect(turns).toHaveLength(2);
@@ -584,7 +585,7 @@ describe('attachments: smaller cases', () => {
     const first = users(t.snap())[0];
     const url = first.imgs[0].url as string;
     failOnce(t.agent, 'turn', { status: 400, code: 'bad_request' });
-    expect(t.eng.retryMsg(first.id)).toBe(true);
+    expect(await t.eng.retryMsg(first.id)).toBe(true);
     await t.flush(2000);
     const retry = users(t.snap()).find((x: any) => x.state === 'notSent');
     expect(retry).toBeDefined();
@@ -594,8 +595,8 @@ describe('attachments: smaller cases', () => {
     expect(t.revoked).not.toContain(url);
     t.eng.resume();
     expect(users(t.snap())[0].imgs[0].url).toBe(url);  // the original still shows it
-    t.eng.newConversation();                           // the conversation goes: now it is let go, once
-    expect(t.revoked.filter((x) => x === url)).toHaveLength(1);
+    t.eng.newConversation();
+    expect(t.revoked).not.toContain(url);
   });
 
   it('removing the recovered image from the draft leaves the original\'s thumbnail alone', async () => {
@@ -606,16 +607,16 @@ describe('attachments: smaller cases', () => {
     const first = users(t.snap())[0];
     const url = first.imgs[0].url as string;
     failOnce(t.agent, 'turn', { status: 400, code: 'bad_request' });
-    t.eng.retryMsg(first.id);
+    await t.eng.retryMsg(first.id);
     await t.flush(2000);
     t.eng.takeBack(users(t.snap()).find((x: any) => x.state === 'notSent').id);
     t.eng.unattach(t.snap().att.items[0]!.id);
     expect(t.revoked).not.toContain(url);
     t.eng.newConversation();
-    expect(t.revoked.filter((x) => x === url)).toHaveLength(1);
+    expect(t.revoked).not.toContain(url);
   });
 
-  it('the conversation ending while the draft holds a taken-back shared image lets its thumbnail go once', async () => {
+  it('the draft ending preserves the retained message’s thumbnail', async () => {
     const t = await setup({ script: [[{ k: 'fail', code: 'provider_error' }]] });
     t.eng.attach([image('original.png')], 'inspect');
     t.eng.send('inspect');
@@ -623,12 +624,12 @@ describe('attachments: smaller cases', () => {
     const first = users(t.snap())[0];
     const url = first.imgs[0].url as string;
     failOnce(t.agent, 'turn', { status: 400, code: 'bad_request' });
-    t.eng.retryMsg(first.id);
+    await t.eng.retryMsg(first.id);
     await t.flush(2000);
     t.eng.takeBack(users(t.snap()).find((x: any) => x.state === 'notSent').id);
     expect(t.snap().att.items.map((x: any) => x.url)).toEqual([url]);
     t.eng.end();
-    expect(t.revoked.filter((x) => x === url)).toHaveLength(1);
+    expect(t.revoked).not.toContain(url);
   });
 
   it('Edit on a refused message no other message shares, then removing its image, lets the thumbnail go at once', async () => {
@@ -644,37 +645,13 @@ describe('attachments: smaller cases', () => {
     expect(t.revoked).toEqual([url]);
   });
 
-  it('when the history holds more rows of a text than were sent from here (another tab), no row of it gets chips', () => {
-    const pic = image('mine.png');
-    const img = pic.ok && pic.att.kind === 'image' ? pic.att : null;
-    const msg = (id: string, at: number, extra: Partial<C.UserMsg> = {}): C.UserMsg => ({ id, text: 'look', at, key: '', via: 'turn', state: 'sent', turnId: null, commandId: null, reason: '', ...extra });
-    const hist = [msg('h1', 9), msg('h2', 9), msg('h3', 9)];
-    const had = [msg('a', 1), msg('b', 2, { imgs: [img as A.Img] })];
-    expect(keepAtt(hist, had).map((u) => u.imgs)).toEqual([undefined, undefined, undefined]);
-    // Equal counts: the n-th sent is the n-th row, the ones without files counted too.
-    expect(keepAtt(hist.slice(0, 2), had).map((u) => u.imgs?.length ?? 0)).toEqual([0, 1]);
-  });
-
-  it('a row sent from here whose history row names the same pictures as stored ones draws each picture once, and loses none', () => {
-    const one = image('mine.png'), two = image('second.png');
-    const img = (p: A.Prepared) => (p.ok && p.att.kind === 'image' ? p.att : null) as A.Img;
-    const ID = 'a'.repeat(64);
-    const msg = (id: string, at: number, extra: Partial<C.UserMsg> = {}): C.UserMsg => ({ id, text: 'look', at, key: '', via: 'turn', state: 'sent', turnId: null, commandId: null, reason: '', ...extra });
-    const stored = (n: number): C.HistPic[] => Array.from({ length: n }, (_, i) => ({ id: ID, name: `p${i}.png`, media: 'image/png' }));
-    // The same count: this page's chips stand for the stored pictures (no second copy, nothing read again).
-    const same = keepAtt([msg('h1', 9, { pics: stored(1) })], [msg('a', 1, { imgs: [img(one)] })])[0]!;
-    expect([same.imgs?.length ?? 0, same.pics?.length ?? 0]).toEqual([1, 0]);
-    // The agent's record holds another count than this page sent: the record stays, this page's chips are not put beside it.
-    const more = keepAtt([msg('h1', 9, { pics: stored(2) })], [msg('a', 1, { imgs: [img(one)] })])[0]!;
-    expect([more.imgs?.length ?? 0, more.pics?.length ?? 0]).toEqual([0, 2]);
-    const fewer = keepAtt([msg('h1', 9, { pics: stored(1) })], [msg('a', 1, { imgs: [img(one), img(two)] })])[0]!;
-    expect([fewer.imgs?.length ?? 0, fewer.pics?.length ?? 0]).toEqual([0, 1]);
-    // A row with no chips from here (another tab sent it, or the page was reloaded) keeps its stored pictures.
-    const other = keepAtt([msg('h1', 9, { pics: stored(1) })], [])[0]!;
-    expect([other.imgs?.length ?? 0, other.pics?.length ?? 0]).toEqual([0, 1]);
-    // Not paired (the counts of that text differ): no chip moves, the stored pictures stay on their rows.
-    const loose = keepAtt([msg('h1', 9, { pics: stored(1) }), msg('h2', 9)], [msg('a', 1, { imgs: [img(one)] })]);
-    expect(loose.map((u) => [u.imgs?.length ?? 0, u.pics?.length ?? 0])).toEqual([[0, 1], [0, 0]]);
+  it('stored pictures remain on their own rows even with repeated prompts', () => {
+    const messages = [0, 1, 2].map(i => ({ role: 'user', blocks: [
+      { kind: 'text', text: 'look' },
+      ...(i === 1 ? [{ kind: 'image', image_id: 'a'.repeat(64), media_type: 'image/png' }] : []),
+    ] }));
+    const history = C.historyFrom({ messages, turn_boundaries: [0, 1, 2] }, { liveTail: false, idOf: String, at: 0 });
+    expect(history.users.map(u => [u.imgs, u.pics?.length ?? 0])).toEqual([[undefined, 0], [undefined, 1], [undefined, 0]]);
   });
 
   it('closing the panel while picked files are still being read says they went, and a second close keeps the note', async () => {
@@ -702,13 +679,13 @@ describe('Retry is the engine\'s own rule, not only the button\'s', () => {
     t2.revokeUrl = () => {};
     t2.open();
     await t.flush(2000);
-    const back = users(t2.getSnapshot());
+    const back = t2.getSnapshot().conv.saved!.closed.filter(b => b.k === 'user').map(b => b.msg);
     expect(back).toHaveLength(1);
-    expect(back[0].imgs).toBeUndefined();
-    expect(t2.getSnapshot().conv.turns.map((x) => x.history)).toEqual([true]);
+    expect(back[0]!.imgs).toBeUndefined();
+    expect(t2.getSnapshot().conv.saved?.turns.map((x) => x.history)).toEqual([true]);
     expect(C.blocks(t2.getSnapshot().conv, 0).some((b: any) => b.k === 'outcome' && b.retry)).toBe(false);
     const before = JSON.stringify(t2.getSnapshot().conv);
-    expect(t2.retryMsg(back[0].id)).toBe(false);
+    expect(await t2.retryMsg(back[0]!.id)).toBe(false);
     await t.flush(2000);
     expect(calls(t.agent, 'turn')).toHaveLength(1);
     expect(calls(t.agent, 'create')).toHaveLength(1);
@@ -720,12 +697,12 @@ describe('Retry is the engine\'s own rule, not only the button\'s', () => {
     t.eng.send('first');
     await t.flush(2000);
     const done = users(t.snap())[0];
-    expect(t.eng.retryMsg(done.id)).toBe(false);
+    expect(await t.eng.retryMsg(done.id)).toBe(false);
     t.eng.send('second');
     await t.flush(2000);
     expect(calls(t.agent, 'turn')).toHaveLength(2);
     const failed = users(t.snap())[1];
-    expect(t.eng.retryMsg(failed.id)).toBe(true);
+    expect(await t.eng.retryMsg(failed.id)).toBe(true);
     await t.flush(2000);
     expect(calls(t.agent, 'turn')).toHaveLength(3);
   });
@@ -741,14 +718,14 @@ describe('Retry is the engine\'s own rule, not only the button\'s', () => {
     expect(turn.s.terminal?.state).toBe('failed');
     // The same failed turn, as a history turn: refused.
     eng.conv = { ...conv, turns: [{ ...turn, history: true }] };
-    expect(t.eng.retryMsg(uid)).toBe(false);
+    expect(await t.eng.retryMsg(uid)).toBe(false);
     // A follow-up that reached the failed turn: only the turn's prompt is retried.
     const f = { ...(conv.users[uid] as C.UserMsg), id: 'follow', text: 'and this' };
     eng.conv = { ...conv, users: { ...conv.users, follow: f }, turns: [{ ...turn, users: [uid, 'follow'] }] };
-    expect(t.eng.retryMsg('follow')).toBe(false);
+    expect(await t.eng.retryMsg('follow')).toBe(false);
     await t.flush(2000);
     expect(calls(t.agent, 'turn')).toHaveLength(1);
     eng.conv = conv;
-    expect(t.eng.retryMsg(uid)).toBe(true);
+    expect(await t.eng.retryMsg(uid)).toBe(true);
   });
 });

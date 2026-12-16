@@ -37,21 +37,26 @@ describe('the allowance of each server', () => {
     expect(within(atlas).getByText(strings['aiu.off'])).toBeTruthy();
     // A lane with no reading, and one the answer left out (web search), say so.
     expect(within(atlas).getAllByText(strings['aiu.unknown'])).toHaveLength(2);
-    // An unreadable server says so once, under its name; its lanes say only that there is no reading, so no lane cell
-    // cuts a long sentence.
-    expect(within(row('spare')).getAllByText(strings['aiu.unavailable'])).toHaveLength(1);
+    // An unreadable server says so once, under its name, with Try again; its lanes stay empty (never a 0 or repeated "No reading").
+    const spare = row('spare');
+    expect(within(spare).getAllByText(strings['aiu.unavailable'])).toHaveLength(1);
     // Short enough for one line of the narrow Server column (a long sentence took four rows there).
     expect([...strings['aiu.unavailable']].length).toBeLessThanOrEqual(18);
-    expect(within(row('spare')).getAllByText(strings['aiu.unknown'])).toHaveLength(5);
+    expect(within(spare).queryByText(strings['aiu.unknown'])).toBeNull();
+    expect(within(spare).queryByRole('meter')).toBeNull();
+    expect(within(spare).queryByText(/0%/)).toBeNull();
     expect(screen.getByText(strings.truncated)).toBeTruthy();
+    await userEvent.click(within(spare).getByRole('button', { name: strings['aiu.retry'] }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('no server: the empty state says where the allowance comes from', async () => {
     read({ data: { servers: [], truncated: false } });
     const { router } = await mount(<AllowanceSection />, '/ai/models');
-    expect(screen.getByText(strings['empty.title'])).toBeTruthy();
+    const servers = screen.getByRole('region', { name: strings.servers });
+    expect(within(servers).getByText(strings['empty.title'])).toBeTruthy();
     // The way to a server sits beside the words (the empty table draws no toolbar): it opens the plans.
-    await userEvent.click(screen.getByRole('button', { name: strings['empty.plans'] }));
+    await userEvent.click(within(servers).getByRole('button', { name: strings['empty.plans'] }));
     expect(router.state.location.href).toContain('/billing');
     expect(router.state.location.href).toContain('view=plans');
   });
@@ -66,16 +71,15 @@ describe('the allowance of each server', () => {
 });
 
 describe('Add AI credit', () => {
-  it('is shown as coming soon; its button is disabled, says why and does nothing', async () => {
+  it('explains why credit is not on sale yet and links to server plans instead of offering a buy button', async () => {
     read({ data: ALLOW });
-    await mount(<AllowanceSection />, '/ai/models');
-    // Planned, not a status to act on: a neutral tag, never the accent (the accent is the one primary button).
-    const soon = screen.getByText(strings['credit.soon']);
-    expect(soon.closest('[class*="tag_accent"]')).toBeNull();
-    const b = screen.getByRole('button', { name: new RegExp(strings['credit.button'], 'i') });
-    expect(b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('disabled')).toBe(true);
-    await userEvent.click(b);
-    expect((await screen.findAllByText(strings['credit.why'])).length).toBeGreaterThan(0);
+    const { router } = await mount(<AllowanceSection />, '/ai/models');
+    const credit = screen.getByRole('region', { name: strings['credit.title'] });
+    expect(within(credit).getByText(strings['credit.why'], { exact: false })).toBeTruthy();
+    expect(within(credit).queryByRole('button', { name: new RegExp(strings['credit.button'], 'i') })).toBeNull();
+    await userEvent.click(within(credit).getByRole('button', { name: strings['empty.plans'] }));
+    expect(router.state.location.href).toContain('/billing');
+    expect(router.state.location.href).toContain('view=plans');
     expect(refetch).not.toHaveBeenCalled();
   });
 });

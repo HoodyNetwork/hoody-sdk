@@ -3,19 +3,26 @@
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox 2   Notices   Get notified
  Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search                   Filters ▾
- Vault                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
-                       │
-On this computer       │
- Programs              │  ✗ Unread notifications
- Schedules             │    The server had a problem. Try again in a moment.
- Scripts               │    [Try again]
- Logs                  │    ▸ Details
+ Email                 │
+ Domains               │  / Search                   Filters ▾
+ Board                 │  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │
+                       │  ✗ Unread notifications
+On this computer       │    The server had a problem. Try again in a moment.
+ Programs              │    [Try again]
+ Schedules             │    ▸ Details
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
-                       │   Notifications in the sidebar.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

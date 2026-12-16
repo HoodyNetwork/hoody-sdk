@@ -49,6 +49,27 @@ describe('typeSetup, the attempt left', () => {
     expect(await typeSetup(f.api, 'login', 'u', null, f.left)).toEqual({ state: 'stale' });
     expect(f.calls).toEqual(['termCaps', 'termCreate', 'termWait', 'termWrite', 'termDelete']);
   });
+  it('`may` false right before the create: no terminal is asked for', async () => {
+    const f = fake(null);
+    expect(await typeSetup(f.api, 'logout', 'u', null, f.left, null, undefined, undefined, 'agy logout', () => false)).toEqual({ state: 'stale' });
+    expect(f.calls).toEqual(['termCaps']);
+  });
+  it('`may` turning false while the terminal is readied: the command is not written and the terminal made here is closed', async () => {
+    const f = fake(null);
+    let ok = true;
+    const ready = () => Promise.resolve().then(() => { ok = false; });
+    expect(await typeSetup(f.api, 'logout', 'u', null, f.left, null, undefined, ready, 'agy logout', () => ok)).toEqual({ state: 'stale' });
+    expect(f.calls).toEqual(['termCaps', 'termCreate', 'termWait', 'termDelete']);
+  });
+  it('`may` is never asked after the write: a sent command keeps its terminal', async () => {
+    const f = fake(null);
+    let asked = 0;
+    const may = () => { asked += 1; return true; };
+    const r = await typeSetup(f.api, 'logout', 'u', null, f.left, null, undefined, undefined, 'agy logout', may);
+    expect(r.state).toBe('typed');
+    expect(asked).toBe(2);
+    expect(f.calls).not.toContain('termDelete');
+  });
   it('a terminal handed in is never closed here: left before the write nothing is sent at all', async () => {
     const before = fake(null);
     expect(await typeSetup(before.api, 'login', 'u', OWNED, () => true)).toEqual({ state: 'stale' });

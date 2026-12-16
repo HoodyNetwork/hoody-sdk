@@ -1,0 +1,24 @@
+ Edit record                                                          [× Close]
+ DNS record for ada.dev.
+ ──────────────────────────────────────────────────────────────────────────────
+ Type
+ ┃ MX: a mail server ▾
+
+ Name
+ │ @
+ Empty or @ is ada.dev, www is www.ada.dev
+
+ Mail server
+ │ mx1.example.net
+ For example mx1.example.net
+
+ Priority
+ │ [−] 10                                                                   [+]
+ Lower numbers are tried first.
+
+ Cache time (TTL) (read only)
+ │ 1 hour
+ An MX record keeps its TTL. To change it, delete the record, wait until the
+ change is published, then add it again with the TTL you want.
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes yet.                                        [Cancel]   Save record

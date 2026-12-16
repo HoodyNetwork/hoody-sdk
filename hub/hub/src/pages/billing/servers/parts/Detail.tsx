@@ -6,10 +6,11 @@
 // The buy button is a link to billing's checkout drawer; nothing is bought from here.
 import { type SpecRow, deliveryLine, machineLine, specGroups, stockLeftFact, summaryStats } from './Detail.pure';
 import { RaidValue } from './Raid';
-import { DetailSections } from './DetailSections';
-import { Button, DetailBody, DetailFooter, Facts, Ledger, Notice, RadioGroup, RowNote, Stack, StatStrip, SubSection, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
+import { OVERVIEW_FIRST } from './overviewOrder';
+import { DetailSections, ORDER_GAP } from './DetailSections';
+import { Button, ChoiceCards, DetailBody, DetailFooter, Facts, InfoTip, Ledger, Notice, RadioGroup, Row, RowNote, Stack, StatStrip, StatusPill, SubSection, followPageLink, useGo, usePageLink, useStrings, type ChoiceCard, type Fact } from '@kit';
 import { links as billing } from '../../links';
-import { type Listing, type Term, buyable, money, moneyIn, shortfall, splitTerm } from '../logic';
+import { type Listing, type Term, buyable, money, moneyIn, shortfall, splitTerm, termRates } from '../logic';
 import strings from '../strings.en.json';
 import type { T } from './words';
 import s from './Detail.module.css';
@@ -23,7 +24,7 @@ export interface DetailProps {
 /** What the order says besides its money: how many are left when the listing counts them, how it is delivered and,
  * when the term says, what happens after it (a 0-day hold too: the data is deleted). */
 function orderFacts(t: T, l: Listing, term: Term | null): Fact[] {
-  const left = stockLeftFact(l);
+  const left = buyable(l) ? stockLeftFact(l) : null;
   return [
     ...(left ? [left] : []),
     { label: t('detail.delivery'), value: deliveryLine(t, l) },
@@ -56,65 +57,132 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
   const sumLines = [parts.rental, parts.setup, term?.totalCents ?? null];
   const stats = summaryStats(t, l);
   const groups = specGroups(t, l);
+  const rates = termRates(l.terms);
+  const sortedTerms = [...l.terms].sort((a, b) => a.days - b.days);
+  const priceLedger = term ? (
+    <>
+      <Ledger
+        label={t('buy.title')}
+        rows={[
+          ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
+          ...(parts.setup ? [{ id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) }] : []),
+        ]}
+        total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
+      />
+      {term.sale ? <RowNote>{t('show.sale')}</RowNote> : rates.size > 0 && <RowNote>{t('show.extension')}</RowNote>}
+      {!!parts.setup && <RowNote>{t('show.renewal')}</RowNote>}
+    </>
+  ) : null;
+  const termOptions: ChoiceCard<string>[] = sortedTerms.map((x) => {
+    const rate = rates.get(x.days);
+    const selected = term?.days === x.days;
+    return {
+      value: String(x.days),
+      name: t('term.perDays', { days: x.days, amount: money(x.totalCents) }),
+      line: rate ? t('term.perMonth', { amount: money(rate.perMonthCents) }) : undefined,
+      cue:
+        rate && rate.savePercent !== null ? (
+          <StatusPill tone="ok" dot={false}>
+            {t('term.saving', { percent: rate.savePercent })}
+          </StatusPill>
+        ) : undefined,
+      detailWide: true,
+      detail: selected ? priceLedger ?? undefined : undefined,
+    };
+  });
   return (
     <DetailBody>
-      <DetailSections
-        // An odd number of boxes goes one per row on a narrow panel: in pairs the last would sit beside an empty half.
-        summary={stats.length > 0 ? <StatStrip items={stats} label={t('detail.summary')} narrow={stats.length % 2 === 0 ? 'pairs' : 'rows'} appearance="quiet-ledger" /> : null}
-        specs={
-          // No group to show (every fact is in the summary): no empty block, so no doubled gap.
-          groups.length === 0 ? null : (
-            <Stack gap={4}>
-              {groups.map((g) => (
-                <SubSection key={g.id} title={g.title} headingStyle="eyebrow">
-                  <Facts items={g.items.map((r) => specFact(r, l))} columns={1} layout="spec" label={g.title} />
-                </SubSection>
-              ))}
-            </Stack>
-          )
-        }
-        order={
-          // A listing with no terms has nothing to order: no empty "Your order", only its delivery fact.
-          l.terms.length === 0 ? (
-            <Facts items={orderFacts(t, l, term)} columns={1} layout="plain" label={t('detail.delivery')} />
-          ) : (
-            <SubSection title={t('buy.title')}>
-              <Stack gap={4}>
-                <RadioGroup
-                  label={t('detail.terms')}
-                  value={term ? String(term.days) : undefined}
-                  onChange={onDays}
-                  options={[...l.terms]
-                    .sort((a, b) => a.days - b.days)
-                    .map((x) => ({ value: String(x.days), label: t('term.perDays', { days: x.days, amount: money(x.totalCents) }) }))}
-                />
-                {term ? (
-                  <Ledger
-                    label={t('buy.title')}
-                    rows={[
-                      ...(parts.rental !== null ? [{ id: 'rental', label: t('buy.rental'), amount: moneyIn(parts.rental, sumLines) }] : []),
-                      ...(parts.setup ? [{ id: 'setup', label: t('buy.setup'), amount: moneyIn(parts.setup, sumLines) }] : []),
-                    ]}
-                    total={{ label: t('buy.total'), amount: moneyIn(term.totalCents, sumLines) }}
-                  />
-                ) : null}
-                <Facts items={orderFacts(t, l, term)} columns={1} layout="plain" label={t('detail.delivery')} />
-              </Stack>
-            </SubSection>
-          )
-        }
-        perks={<GoodToKnow listing={l} />}
-      />
+      <div className={s.inspector}>
+        <DetailSections
+          summary={stats.length === 0 ? null : OVERVIEW_FIRST ? (
+            <dl className={s.hardware} data-narrow={stats.length % 2 === 0 ? 'pairs' : 'rows'} aria-label={t('detail.summary')}>
+              {stats.map(({ label, value, detail }) => {
+                const hint = label === t('stat.cpu') ? t('show.coreHint')
+                  : label === t('stat.memory') ? t('show.ramHint')
+                  : label === t('stat.storage') ? t('show.diskHint') : t('show.portHint');
+                return (
+                  <div key={label} className={s.metric}>
+                    <dt className={s.term}>
+                      <InfoTip text={hint} subject={label}><bdi className={s.hit}>{label}</bdi></InfoTip>
+                    </dt>
+                    <dd className={s.fact}>
+                      <bdi className={s.figure}>{value}</bdi>
+                      {detail && <bdi>{detail}</bdi>}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          ) : <StatStrip items={stats} label={t('detail.summary')} narrow={stats.length % 2 === 0 ? 'pairs' : 'rows'} appearance="quiet-ledger" />}
+          specs={
+            // No group to show (every fact is in the summary): no empty block, so no doubled gap.
+            groups.length === 0 ? null : (
+              <SubSection title={t('show.specs')} state={{ kind: 'ready' }}>
+                <Stack gap={4}>
+                  {groups.map((g) => (
+                    <SubSection key={g.id} title={g.title} state={{ kind: 'ready' }}>
+                      <Facts items={g.items.map((r) => specFact(r, l))} columns={1} layout="spec" label={g.title} />
+                    </SubSection>
+                  ))}
+                </Stack>
+              </SubSection>
+            )
+          }
+          order={
+            // A listing with no terms has nothing to order: no empty "Your order", only its delivery fact.
+            l.terms.length === 0 ? (
+              <Facts items={orderFacts(t, l, term)} columns={1} layout="spec" label={t('detail.delivery')} />
+            ) : (
+              <SubSection title={t('buy.title')} state={{ kind: 'ready' }}>
+                <Stack gap={ORDER_GAP}>
+                  {OVERVIEW_FIRST ? (
+                    <ChoiceCards<string>
+                      label={t('detail.terms')}
+                      value={term ? String(term.days) : undefined}
+                      onChange={onDays}
+                      options={termOptions}
+                    />
+                  ) : (
+                    <>
+                      <RadioGroup<string>
+                        label={t('detail.terms')}
+                        value={term ? String(term.days) : undefined}
+                        onChange={onDays}
+                        options={sortedTerms.map((x) => {
+                          const rate = rates.get(x.days);
+                          return {
+                            value: String(x.days),
+                            label: t('term.perDays', { days: x.days, amount: money(x.totalCents) }),
+                            aside: rate
+                              ? {
+                                  text: t('term.perMonth', { amount: money(rate.perMonthCents) }),
+                                  ...(rate.savePercent !== null ? { tag: t('term.saving', { percent: rate.savePercent }) } : {}),
+                                }
+                              : undefined,
+                          };
+                        })}
+                      />
+                      {priceLedger}
+                    </>
+                  )}
+                  <Facts items={orderFacts(t, l, term)} columns={1} layout="spec" label={t('detail.delivery')} />
+                </Stack>
+              </SubSection>
+            )
+          }
+          perks={<GoodToKnow listing={l} />}
+        />
+      </div>
     </DetailBody>
   );
 }
 
 /** "Good to know": what is always true of a purchase, then what a pre-order adds. Short sentences in the open, read
- * before the buy button (never behind a question), as a quiet list under a small heading. */
+ * before the buy button (never behind a question), as a quiet list under a heading. */
 function GoodToKnow({ listing: l }: { listing: Listing }) {
   const t = useStrings(strings);
   return (
-    <SubSection title={t('detail.perks')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
+    <SubSection title={t('detail.perks')} state={{ kind: 'ready' }}>
       <ul className={s.perks} aria-label={t('detail.perks')}>
         <li>
           <RowNote>{t('perk.prepaid')}</RowNote>
@@ -127,6 +195,8 @@ function GoodToKnow({ listing: l }: { listing: Listing }) {
             <RowNote>{t('perk.offer')}</RowNote>
           </li>
         ) : null}
+        <li><RowNote>{t('show.protection')}</RowNote></li>
+        <li><RowNote>{t('show.encryption')}</RowNote></li>
       </ul>
     </SubSection>
   );
@@ -158,15 +228,10 @@ export function OrderFooter({ listing: l, term, balance, referral = 0, general =
   const billingLink = usePageLink('billing');
   const toBilling = (href: string) => (billingLink?.kind === 'hub' ? go(href) : billingLink ? followPageLink(billingLink, go) : undefined);
   if (!buyable(l) || term === null) {
-    // Nothing here can be bought, so no control is primary; Add funds stays reachable where a phone hides the header.
+    // Nothing here can be bought, so no order button and no Add funds.
     return (
       <DetailFooter notice={t('buy.unbuyable')}>
         <Button onPress={onSimilar}>{t('buy.similar')}</Button>
-        {!banned && billingLink ? (
-          <Button variant="secondary" onPress={() => toBilling(billing.funds(from))}>
-            {t('buy.addFunds')}
-          </Button>
-        ) : null}
       </DetailFooter>
     );
   }
@@ -184,14 +249,13 @@ export function OrderFooter({ listing: l, term, balance, referral = 0, general =
   }
   const gap = shortfall(balance, term.totalCents);
   const href = l.kind === 'offer' ? billing.reserve(l.id, term.days, from) : billing.rent(l.id, term.days, from);
-  // What the balance says is the footer's reason line, above the actions: beside them, "You're $… short", Add funds and
-  // Rent this server never fit a phone. A sentence, never a status pill: a shortfall takes the kit's warn notice, every
-  // other reason is plain text.
+  // What the balance says is the footer's reason line beside the total. A shortfall is a sentence, never a status pill
+  // (a pill is one state word): it takes the kit's warn notice, in its inline size so the footer stays one line.
   const reason = gap ? (
     gap.ok ? (
       t('buy.enough')
     ) : (
-      <Notice level="warn">{t('buy.short', { amount: money(gap.shortBy) })}</Notice>
+      <Notice level="warn" inline>{t('buy.short', { amount: money(gap.shortBy) })}</Notice>
     )
   ) : balanceFailed ? (
     t('buy.noBalance')
@@ -209,7 +273,12 @@ export function OrderFooter({ listing: l, term, balance, referral = 0, general =
       reason
     );
   return (
-    <DetailFooter notice={notice}>
+    <DetailFooter notice={
+      <Row wrap justify="between" gap={2}>
+        <bdi className={s.figure}>{t('term.perDays', { days: term.days, amount: money(term.totalCents) })}</bdi>
+        {notice}
+      </Row>
+    }>
       {gap && !gap.ok ? (
         <Button variant="secondary" onPress={() => toBilling(billing.funds(from))}>
           {t('buy.addFunds')}

@@ -1,5 +1,6 @@
  ‹ Back                                                               [× Close]
- Connect an account
+ Add your own endpoint
+ Add models on atlas, then the API key.
  ──────────────────────────────────────────────────────────────────────────────
  Name * (required)
  │ ____________________________________________________________________________
@@ -16,5 +17,7 @@
  One model name per line, as the endpoint names it.
 
  ▸ Advanced
+
+ Enter a name, address and at least one model.
 
  [Cancel]  Add endpoint

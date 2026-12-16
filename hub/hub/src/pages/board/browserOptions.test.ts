@@ -8,13 +8,13 @@ const o = (x: Partial<BrowserOptions> = {}): BrowserOptions => ({ ...BROWSER_DEF
 const admitted = (q: Record<string, unknown>) => boardRoute('browser', 3, 'GET', '/api/v1/browser/start', q, undefined);
 
 describe('startQuery', () => {
-  it('nothing changed: only start and showBrowser (the kit\'s own defaults)', () => {
-    expect(startQuery(o())).toEqual({ start: true, showBrowser: true });
+  it('new browsers start with a responsive viewport', () => {
+    expect(startQuery(o())).toEqual({ start: true, showBrowser: true, noViewport: true });
   });
   it('every option set: each maps to its kit key, and core admits the whole query', () => {
     const q = startQuery(o({
       fingerprint: 'kiosk-1080p', stealth: false, sessionName: ' Shop ', userAgent: 'UA/1', locale: 'de-DE', timezone: 'Europe/Berlin',
-      width: 1280, height: 800, latitude: 52.5, longitude: 13.4, accuracy: 30,
+      width: 1280, height: 800, fitTile: false, latitude: 52.5, longitude: 13.4, accuracy: 30,
       proxyServer: 'socks5://10.0.0.2:1080', proxyUser: 'me', proxyPassword: 'pw', proxyBypass: 'localhost', quic: true, dohUrl: 'https://dns.example/q',
       storeIds: 'aaaa, bbbb', extensionDirs: '/ext/a\n/ext/b', devtools: true, chromiumVersion: '131',
     }));
@@ -33,7 +33,7 @@ describe('startQuery', () => {
     expect(admitted(q!)).toBeNull();
   });
   it('proxy user, password and bypass go only with a proxy address', () => {
-    expect(startQuery(o({ proxyUser: 'me', proxyPassword: 'pw', proxyBypass: 'x' }))).toEqual({ start: true, showBrowser: true });
+    expect(startQuery(o({ proxyUser: 'me', proxyPassword: 'pw', proxyBypass: 'x' }))).toEqual({ start: true, showBrowser: true, noViewport: true });
   });
   it('options with a problem build no request', () => {
     expect(startQuery(o({ proxyServer: 'ftp://x' }))).toBeNull();
@@ -48,8 +48,8 @@ describe('browserProblems', () => {
     expect(browserProblems(o({ doh: false, dohUrl: 'http://dns/q' }))).toEqual({});
     expect(browserProblems(o({ userAgent: 'a\tb' }))).toEqual({ userAgent: 'line' });
     expect(browserProblems(o({ locale: 'x'.repeat(2049) }))).toEqual({ locale: 'line' });
-    expect(browserProblems(o({ width: 1280 }))).toEqual({ height: 'sizeBoth' });
-    expect(browserProblems(o({ width: 50, height: 800 }))).toEqual({ width: 'size' });
+    expect(browserProblems(o({ fitTile: false, width: 1280 }))).toEqual({ height: 'sizeBoth' });
+    expect(browserProblems(o({ fitTile: false, width: 50, height: 800 }))).toEqual({ width: 'size' });
     expect(browserProblems(o({ width: 50, fitTile: true }))).toEqual({});
     expect(browserProblems(o({ latitude: 91, longitude: 0 }))).toEqual({ latitude: 'latitude' });
     expect(browserProblems(o({ longitude: 10 }))).toEqual({ latitude: 'placeBoth' });
@@ -77,7 +77,7 @@ describe('browserProblems', () => {
     expect(browserProblems(o({ storeIds: 'a\u0007' }))).toEqual({ storeIds: 'line' });
   });
   it('Firefox: extension folders are Chromium-only and never sent (the kit refuses them there)', () => {
-    expect(startQuery(o({ engine: 'firefox', extensionDirs: '/ext/a' }))).toEqual({ start: true, showBrowser: true, browser: 'firefox' });
+    expect(startQuery(o({ engine: 'firefox', extensionDirs: '/ext/a' }))).toEqual({ start: true, showBrowser: true, browser: 'firefox', noViewport: true });
     expect(startQuery(o({ extensionDirs: '/ext/a' }))?.extensions).toBe('/ext/a');
   });
   it('every query built from options without problems is one core admits', () => {

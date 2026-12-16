@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 5   Agent sign-in   Security history   SSH keys   Emails   Elsewhere   This device    1 ›
- Board                 │  ─────━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Demo                  │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
- Vault                 │
-                       │  Days signed in                  │ 90
-On atlas ▾             │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
- Programs              │  in from this device.            the agent's sign-in is renewed.
- Schedules             │
- Scripts               │
- Logs                  │  ── Security history ─────────────────────────────────────────────────────────────────────
- Tunnels               │  Sign-ins over the last 180 days, newest first.
- Notes                 │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
- AI                    │
- VMs                   │    Event                                    When ↓       From                 Through
-                       │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
-Account                │    Signed in                                20 days ago  192.0.2.88 · US      Browser     ▄
- Plans & Billing       │    Signed in                                20 days ago  198.51.100.130 · GB  Browser     █
- Referrals             │    Signed in                                20 days ago  203.0.113.24 · SG    Browser     █
- Keys and tokens       │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI   █
- API                   │    Signed in                                21 days ago  198.51.100.130 · GB  Browser     █
- Notifications      26 │    Signed in                                22 days ago  203.0.113.24 · SG    Browser     █
-▌Account               │    Signed in                                22 days ago  192.0.2.88 · US      Browser
-                       │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
+ Email               3 │  ─────━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Domains               │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  Days signed in                  │ 90
+ Vault                 │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time
+                       │  in from this device.            the agent's sign-in is renewed.
+On atlas ▾             │
+ Programs              │
+ Schedules             │  ── Security history ─────────────────────────────────────────────────────────────────────
+ Scripts               │  Sign-ins over the last 180 days, newest first.
+ Logs                  │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
+ Tunnels               │
+ Notes                 │    Event                                    When ↓       From                 Through
+ AI                    │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
+ VMs                   │    Signed in                                20 days ago  192.0.2.88 · US      Browser
+                       │    Signed in                                20 days ago  198.51.100.130 · GB  Browser     ▄
+                       │    Signed in                                20 days ago  203.0.113.24 · SG    Browser     █
+                       │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI   █
+                       │    Signed in                                21 days ago  198.51.100.130 · GB  Browser     █
+                       │    Signed in                                22 days ago  203.0.113.24 · SG    Browser     █
+                       │    Signed in                                22 days ago  192.0.2.88 · US      Browser     █
+Account                │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
+ API                   │  Each computer takes one SSH key, set on that computer.
+ Notifications      26 │  / Search                                                         5 computers  [↻ Refresh]
+▌Account               │  Only the computers in this realm are listed. Pick All realms in the realm menu to see
+                       │  every computer.
  + Rent servers        │
- Guide                 │
- Support               │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
-                       │  Each computer takes one SSH key, set on that computer.
-                       │  / Search                                                         5 computers  [↻ Refresh]
-                       │
-                       │    Computer ↑        Key
-                       │    atlas             ED25519 …AcctKey1
+ Guide                 │    Computer ↑        Key
+ Support             2 │    atlas             ED25519 …AcctKey1
                        │                      ada@laptop
-                       │    borealis          · No key
-                       │    cedar             RSA …lyCedar9
-                       │    fjord             · No key
+hub.example.test       │    borealis          · No key
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -13,6 +13,7 @@ import { PresentationFitContext, useCardsOrList, type Presentation } from './Pre
 export { usePresentation, PresentationFitContext, useCardsOrList } from './Presentation.pure';
 export type { Presentation, PresentationItem, PresentationFit } from './Presentation.pure';
 
+/** Terminal PresentationSwitch — choose the presentation of a collection. */
 export const PresentationSwitch: typeof Web.PresentationSwitch = ({ value, onChange, items }) => {
   const t = useStrings(kitStrings);
   const fit = useContext(PresentationFitContext);

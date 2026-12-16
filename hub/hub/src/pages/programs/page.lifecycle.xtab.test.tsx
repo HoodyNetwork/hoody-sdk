@@ -49,18 +49,29 @@ async function removalOutInA(id = '1', name = 'web') {
   return { open, done };
 }
 
-const rowButton = (name: string, act: 'Restart' | 'Start') => {
+const rowOf = (name: string) => {
   const row = screen.getAllByText(name).map((el) => el.closest('tr')).find((tr): tr is HTMLTableRowElement => !!tr);
   if (!row) throw new Error('no row');
-  return within(row).getByRole('button', { name: `${act} ${name}` });
+  return row;
 };
 const off = (b: HTMLElement) => b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('disabled');
-/** Presses the row's Restart or Start when the row offers it, through its confirmation when one is asked: 'disabled'
- *  when the row's button refuses the press (the view's own guard), else 'pressed'. */
+/** Presses the row's Restart or Start (inline hover button if shown, else inside the row's ⋯ menu), through its
+ *  confirmation when one is asked: 'disabled' when the control refuses the press (the view's own guard), else 'pressed'. */
 async function press(name: string, act: 'Restart' | 'Start' = 'Restart'): Promise<'pressed' | 'disabled'> {
-  const button = rowButton(name, act);
-  if (off(button)) return 'disabled';
-  await userEvent.click(button);
+  const row = rowOf(name);
+  const inline = within(row).queryByRole('button', { name: `${act} ${name}` });
+  if (inline) {
+    if (off(inline)) return 'disabled';
+    await userEvent.click(inline);
+  } else {
+    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    const item = within(await screen.findByRole('menu')).getByRole('menuitem', { name: `${act} ${name}` });
+    if (off(item)) {
+      await userEvent.keyboard('{Escape}');
+      return 'disabled';
+    }
+    await userEvent.click(item);
+  }
   const dialog = screen.queryByRole('alertdialog');
   if (dialog) {
     const go = within(dialog).getAllByRole('button').find((b) => new RegExp(act, 'i').test(b.textContent ?? ''));

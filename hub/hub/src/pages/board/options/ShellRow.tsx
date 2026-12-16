@@ -8,13 +8,12 @@
 //   - While a change of terminal-N is kept (running, or its outcome not known yet) it says so; the dialog has the rest.
 //   - onChange null (an ssh tile: its shell is the remote one) or a program's own terminal: no Change. ssh says where
 //     it goes; not listed yet keeps Change (the dialog starts it); a failed read says so, Change stays.
-import { Button } from '@kit';
+import { Button, Row, SettingGroup, SettingRow } from '@kit';
 import { useEffect, useState } from 'react';
 import { readSessions, type TermSession } from '../termSessions';
 import type { ShellTarget } from '../parts/shellChange';
 import { useShellChange } from '../parts/shellChanges';
 import { useT } from './Rows';
-import s from './options.module.css';
 
 export function ShellRow({ target, onChange }: { target: ShellTarget; onChange: (() => void) | null }) {
   const t = useT();
@@ -53,19 +52,21 @@ export function ShellRow({ target, onChange }: { target: ShellTarget; onChange: 
               ? t('shell.program')
               : row.shell ?? t('shell.unknown');
   return (
-    <div className={s.shellRow} data-opt="shell">
-      <span className={s.shellLabel}>{t('shell.label')}</span>
-      <span className={s.shellNow}>{now}</span>
-      {rows === 'failed' && !changing && (
-        <Button variant="ghost" onPress={() => setAgain((n) => n + 1)}>
-          {t('shell.readAgain')}
-        </Button>
-      )}
-      {onChange && !program && (
-        <Button variant="secondary" onPress={onChange} aria-label={t('shell.changeFor', { name: target.name })}>
-          {t('shell.change')}
-        </Button>
-      )}
-    </div>
+    <SettingGroup variant="field">
+      <SettingRow data-opt="shell" label={t('shell.label')} help={now}>
+        <Row gap={1} align="center">
+          {rows === 'failed' && !changing && (
+            <Button variant="ghost" size="sm" onPress={() => setAgain((n) => n + 1)}>
+              {t('shell.readAgain')}
+            </Button>
+          )}
+          {onChange && !program && (
+            <Button variant="ghost" size="sm" onPress={onChange} aria-label={t('shell.changeFor', { name: target.name })}>
+              {t('shell.change')}
+            </Button>
+          )}
+        </Row>
+      </SettingRow>
+    </SettingGroup>
   );
 }

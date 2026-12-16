@@ -60,12 +60,18 @@ const producer = (): Producer | null => {
 
 // ---- the key mint, with 2FA ----
 /** Codes a mint refusal may keep (the codes the token routes really return); anything else arrives without one. */
-export const TOKEN_MINT_CODES = ['DUPLICATE_ALIAS', 'AUTH_TOKEN_LIMIT_REACHED', 'TOKEN_CEILING_EXCEEDED', 'TOKEN_NOT_FOUND', 'OTP_REQUIRED', 'TWOFACTOR_RATE_LIMIT'] as const;
+// The last four: a key that can move domains (domains.transfer) is made only with the account holder's proof (the
+// password, then the two-factor code): a wrong or missing password, no second factor at all, the account changed.
+export const TOKEN_MINT_CODES = [
+  'DUPLICATE_ALIAS', 'AUTH_TOKEN_LIMIT_REACHED', 'TOKEN_CEILING_EXCEEDED', 'TOKEN_NOT_FOUND', 'OTP_REQUIRED', 'TWOFACTOR_RATE_LIMIT',
+  'CURRENT_PASSWORD_INCORRECT', 'CURRENT_PASSWORD_REQUIRED', 'DOMAIN_TWO_FACTOR_REQUIRED', 'ACCOUNT_CHANGED',
+] as const;
 /** POST /auth/tokens, one route for every mint (the Keys page's and the boot token's). Secret: the answer holds the
  *  key; a refusal keeps only its code. A change: never retried or resent; a lost answer is read back by its caller. */
 export const tokenMintRoute = defineRoute<{ data?: unknown }, Record<string, unknown>>({
   method: 'POST', path: '/auth/tokens', scope: 'base', baseOnly: true, secret: true, codes: TOKEN_MINT_CODES,
-  body: ['alias', 'realm_ids', 'allow_no_realm', 'permissions', 'permission_template', 'vault_access', 'event_access', 'expires_at', 'ip_whitelist', 'deny_reauthorization'],
+  // current_password: the proof for a key that can move domains (never kept: only in the one request).
+  body: ['alias', 'realm_ids', 'allow_no_realm', 'permissions', 'permission_template', 'vault_access', 'event_access', 'expires_at', 'ip_whitelist', 'deny_reauthorization', 'current_password'],
 });
 // The boot token's own body (hub-boot-token.js mintOnce): the ask's mint refuses any other key unsent, and the values
 // it can check without re-deriving the producer's permission tree (the template part stays the producer's): the three

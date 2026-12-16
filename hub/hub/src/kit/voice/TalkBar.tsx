@@ -56,9 +56,13 @@ export interface TalkBarHandlers {
 }
 
 export interface TalkBarProps extends TalkBarHandlers {
+  /** Current phase of the call. */
   phase: Phase;
+  /** Select how this component behaves. */
   mode: Mode;
+  /** Current microphone state. */
   mic: Mic;
+  /** Current voice activity. */
   activity?: TalkActivity;
   /** The microphone reports echo cancellation: hands-free may be offered. */
   handsFree: boolean;
@@ -72,12 +76,17 @@ export interface TalkBarProps extends TalkBarHandlers {
   stopping: boolean;
   /** notReady: the check's stage, in words. */
   notReadyStage?: string;
+  /** Whether the call has ended. */
   ended?: EndReason;
   /** Speech was stopped because playback fell behind: `lead` with play lead, `old` for an older agent. */
   overflow?: 'lead' | 'old';
+  /** Available input devices. */
   inputs: readonly TalkDevice[];
+  /** Selected input device. */
   input?: string;
+  /** Available output devices. */
   outputs: readonly TalkDevice[];
+  /** Selected output device. */
   output?: string;
   /** The browser can choose the speaker (setSinkId). */
   canChooseOutput: boolean;
@@ -85,6 +94,7 @@ export interface TalkBarProps extends TalkBarHandlers {
 
 const LIVE: readonly Phase[] = ['live', 'muting', 'muted'];
 
+/** Expose the available controls during voice input. */
 export function TalkBar(p: TalkBarProps) {
   const t = useStrings(strings);
   if (!LIVE.includes(p.phase)) return <PhaseBand {...p} />;

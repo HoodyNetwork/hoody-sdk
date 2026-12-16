@@ -15,13 +15,21 @@ const LEFT = new Set([
   // drawn only when the Hub is shown inside another page; a terminal never is
   'kit/strings.en.json page.framed.open',
   'pages/billing/strings.en.json top.framedOpen',
+  'pages/mail/strings.en.json widget.framedOpen',
   // a browser refusing to open a tab: nothing in a terminal blocks one
   'pages/apps/strings.en.json tab.blocked',
-  // describes the exported HTML file, which is opened in a browser wherever it was made
-  'pages/board/strings.en.json html.body',
+  // shown inside the exported Board file, where a tile's link opens a browser tab
+  'pages/board/strings.en.json html.frameHelp',
   // read only by the web's VM screen (pages/vms/parts/Screen.tsx); a terminal draws Screen.term.tsx, which never
   // waits on a screen to load. It had a terminal wording that nothing drew.
   'pages/vms/strings.en.json screen.slow',
+  // read only by the web's email frame (kit/data/MailFrame.tsx), which opens the formatted email in a browser tab; a
+  // terminal draws MailFrame.term.tsx, the email's plain text, with no tab to open
+  'kit/data/MailFrame.strings.en.json openTab',
+  'kit/data/MailFrame.strings.en.json openFormatted',
+  'kit/data/MailFrame.strings.en.json openFailed',
+  'kit/data/MailFrame.strings.en.json blocked',
+  'kit/data/MailFrame.strings.en.json fileNote',
 ]);
 
 const tables = (): string[] =>

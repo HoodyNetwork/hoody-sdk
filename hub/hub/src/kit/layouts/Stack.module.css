@@ -1,3 +1,4 @@
+/* Stack spaces children in a single column. */
 .stack {
   display: flex;
   flex-direction: column;
@@ -41,6 +42,28 @@
 .a_center { align-items: center; }
 .a_end { align-items: flex-end; }
 .a_stretch { align-items: stretch; }
+
+/* A mixed Row works without a page class. Explicit FieldRow and toolbar
+   groups establish their own size, including compact groups inside regular ones. */
+.row:not([data-tb-size]):has(> [data-field-control]) {
+  --group-control-h: var(--tb-ctl-h);
+}
+
+/* Bottom-align only when a field shows a label above its box; an unlabelled field is just its box, so a badge or
+   button beside it stays centred on it. */
+.row.a_center:has(> [data-field-control] > [data-field-label]) {
+  align-items: flex-end;
+}
+
+/* Help or validation can add any number of lines below a field. In that
+   case line up the tops and reserve one label line over unlabelled items. */
+.row:is(.a_center, .a_end):has(> [data-field-control] > [data-field-note]) {
+  align-items: flex-start;
+}
+
+.row:is(.a_center, .a_end):has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) > :not(:has(> [data-field-label])) {
+  margin-block-start: calc(var(--lh-box-small) + var(--gap-dot));
+}
 
 .j_start { justify-content: flex-start; }
 .j_center { justify-content: center; }

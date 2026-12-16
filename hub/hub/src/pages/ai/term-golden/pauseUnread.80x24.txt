@@ -4,21 +4,21 @@
  / Search               Filters ▾
  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
  ▾ Needs you · 1
-       Deploy the staging site                                     last month ⋯
+       Deploy the staging site                                                ⋯
+       last month
  ▾ Today · 2
-       Fix the failing checkout tests                           2 minutes ago ⋯
-       Review the release notes                                   3 hours ago ⋯
-        Claude Code
+       Fix the failing checkout tests                                         ⋯
+       2 minutes ago
+      Review the release notes                                                ⋯
+      3 hours ago ·  Claude Code
  ▾ Yesterday · 1
-       Answer the support ticket                                    yesterday ⋯
-        Bot support-desk
+      Answer the support ticket                                               ⋯
+      yesterday ·  Bot support-desk
  ▾ Older · 1
-       Plan the backup job                                         last month ⋯
-
-
-
+      Plan the backup job                                                     ⋯
+      last month
 ────────────────────────────────────────────────────────────────────────────────
  atlas · Personal                                                 [AI settings]
  1 needs you
-   Pause state unknown [Try again]
+ Pause state unknown [Try again]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

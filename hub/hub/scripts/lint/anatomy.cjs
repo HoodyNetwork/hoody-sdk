@@ -171,9 +171,12 @@ const DEFAULT_REGISTRY = {
     NoAccessState: { body: 'text', action: 'actions' },
     SessionView: { empty: 'empty' },
     DetailPage: { notice: 'notices' },
-    // A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices.
-    TablePage: { notice: 'notices' },
+    // A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices; its `stats` is the
+    // summary strip over the table (a StatStrip).
+    TablePage: { notice: 'notices', stats: 'summary' },
     SettingsPage: { summary: 'summary', notice: 'notices' },
+    // A dashboard's bands above its cards (DashboardPage `notice`): page-level notices.
+    DashboardPage: { notice: 'notices' },
     // A wizard's footer is the kit WizardFooter: its primary and secondary are buttons; back is
     // a handler and a flag (explain.ownShapes), never caller content.
     WizardPage: { summary: 'summary', aside: 'side-card', notice: 'notices', footer: 'wizard-footer' },
@@ -200,7 +203,7 @@ const DEFAULT_REGISTRY = {
     field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
     // a Band's `attach`: the field it warns about, or a kit list whose rows it is about (PickerPanel, SettingGroup: both point
     // their aria-describedby at the Band's sentence). Its own type so the `field` slots (a SettingRow's control) never take a list
-    attached: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton', 'PickerPanel', 'SettingGroup'],
+    attached: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton', 'PickerPanel', 'SettingGroup', 'AddressListField', 'FileButton'],
     // StepList and Why: a step's how and its one closed explanation sit in a section's body.
     // Track and Verdict: a guided setup's steps and the panel's top plate.
     body: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome'],
@@ -304,7 +307,7 @@ const DEFAULT_REGISTRY = {
     kitTextCalls: { usePauseDescription: { strings: 'kit/agent/Pause.strings.en.json', key: 'pause.description' } },
     // page hooks whose value is data (a model's display name), never authored text: matched by the binding they resolve to (the
     // export's name and its file), so another function of the same name is an ordinary call
-    dataCalls: { useBotModelLabel: 'pages/bots/data.ts', useBotModelLabels: 'pages/bots/data.ts' },
+    dataCalls: { useBotModelLabel: 'pages/bots/data.ts', useBotModelLabels: 'pages/bots/data.ts', activityBotName: 'pages/bots/logic.ts' },
     // the archetype roots whose `faq` prop is the page FAQ (app/conformance.anatomy.faq.test.ts ARCHETYPE): its answers are measured in
     // pages/<page>/faq.ts against faqBudget, so a host region that renders the page (pages/ai/tab.tsx renders the Models page) never counts them again
     rootFaq: ['DetailPage', 'TablePage', 'SettingsPage', 'DashboardPage', 'WizardPage', 'ListDetailPage'],
@@ -362,6 +365,8 @@ const DEFAULT_REGISTRY = {
       // the Add my IP read (kit/forms/IpAllowlistField.tsx `readIp`: a function that answers the caller's address, built by
       // readIpFrom from the page's own read): data, never text. The notes the field shows for it are the kit's own strings
       IpAllowlistField: ['readIp'],
+      // The model chooser draws catalogue data and uses the supplied rules to judge picks.
+      ModelChooser: ['catalogue', 'computer', 'rules', 'choice'],
       FileChooser: ['reads', 'computers', 'computersStatus', 'places', 'accept', 'limits', 'start', 'problem', 'current', 'recents'],
       Why: ['question'], // the disclosure's label
       CardGrid: ['keyOf', 'textOf', 'renderCard'],
@@ -389,8 +394,9 @@ const DEFAULT_REGISTRY = {
     // Any other value (a name, a call, a spread, a computed key, a condition) is read as an unknown prop: a gap when it carries authored
     // text, never dropped. TrackStep `foot` { say, primary, secondary }: `say` is the step's footnote
     // Ledger (kit/data/Ledger.tsx): `total` { label, amount } is a label and data; `attach` { text, action } is the strip under the
-    // list, whose `text` is one sentence of the region holding the ledger and whose `action` is its button
-    literalText: { TrackStep: { foot: ['say'] }, Ledger: { total: [], attach: ['text'] }, ConversationView: { capability: ['text'] } },
+    // list, whose `text` is one sentence of the region holding the ledger and whose `action` is its button.
+    // A model chooser's inheritance option shows a name and one explanatory line.
+    literalText: { TrackStep: { foot: ['say'] }, Ledger: { total: [], attach: ['text'] }, ConversationView: { capability: ['text'] }, ModelChooser: { inheritText: ['description'] } },
     // object props whose listed key is a region of its own and whose other keys are labels, handlers or flags. A setting row's
     // `reveal` (kit/forms/SettingGroup.tsx SettingReveal): `editor` is drawn under the row only while it is open; `label` and
     // `saveLabel` are button words. Read as a plain object literal, also through a const that is never written again and a
@@ -407,7 +413,7 @@ const DEFAULT_REGISTRY = {
     // row with `reveal` shows the setting as stored beside its Change… opener (who a share is for, its end, its addresses), read as
     // a dataText prop is. Only when every child is text or an expression; element children are walked as before
     dataChildren: { SettingRow: 'reveal', GroupRow: 'reveal' },
-    literalRegions: { SettingRow: { reveal: ['editor'] }, SettingSwitch: { reveal: ['editor'] }, GroupRow: { reveal: ['editor'] } },
+    literalRegions: { SettingRow: { reveal: ['editor'] }, SettingSwitch: { reveal: ['editor'] }, GroupRow: { reveal: ['editor'] }, ConversationView: { emptyReady: ['body'] } },
     // kit component -> { list prop: the option key whose content sits in the region holding the component }. A radio option's
     // `reveal` (kit/forms/more.tsx Option.reveal) is drawn under its radio while that option is picked, so its text counts where
     // the group is, as if its JSX sat there; one option is picked at a time, so the reveals of one group are alternatives. The list
@@ -5178,7 +5184,8 @@ function scanUncached(files, opts = {}) {
               for (const g of b.gaps) if (g.kind !== 'name') tgtm.gaps.push(g);
               return;
             }
-            if (attrs.has(an) || textProps.has(an)) return walkExpr(ex, eenv, tgtm);
+            // Count the unit of a text field against the enclosing region just like an adjacent note.
+            if (attrs.has(an) || textProps.has(an) || (rname === 'TextField' && an === 'suffix')) return walkExpr(ex, eenv, tgtm);
             if (labelRe.test(an)) return toSink(ex, eenv, tgtm);
             // the overlay FAQ descriptor: only the exact literal { item, label } (or a conditional between it and nothing) is a link (label = its text,
             // item = a reference); any other shape is still unknown

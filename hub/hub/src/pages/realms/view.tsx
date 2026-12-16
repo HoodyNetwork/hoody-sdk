@@ -8,10 +8,10 @@
 // landed. Once Create is pressed the wizard is locked: no step changes, no second realm from the same press.
 // Switching to the new realm is the shell's (a ?realm= link): pages never switch realms.
 import {
-  AnatomySection, Band, Button, ComputerMark, ConfirmDialog, DataTable, EmptyState, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, FaqLink, Form, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Section, Select, StatusPill,
-  TextField, Why, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, usePageLink, useServedPageLink, useStrings, useWizardStep, type OutcomeLike,
+  AnatomySection, Band, Button, ComputerMark, ConfirmDialog, DataTable, DetailPage, ErrorDetails, ErrorState, errorSentence, useErrorInfo, Facts, Form, IconMark, InlineActions, LeaveGuard, NoAccessState, Outcome, ReasonButton, Row, RowNote, StatusPill,
+  Monogram, Stack, StepList, TextButton, TextField, WizardFooter, WizardPage, createColumnHelper, followPageLink, useDataView, useGo, useIsPhone, usePageLink, useServedPageLink, useShellData, useStrings, useWizardStep, type OutcomeLike,
 } from '@kit';
-import { REALM_LIMIT_CODE, REALM_PALETTE, foldRealmAlias, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
+import { REALM_LIMIT_CODE, REALM_PALETTE, computerDisplayState, foldRealmAlias, hostEnv, loadRealms, realmLabel, useCan, useRealmCap, useRealms, validateRealmAliases, type RealmColor } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { liveIo, useAllComputers, useNames, useSetRealms } from './data';
 import { pageFaq } from './faq';
@@ -19,13 +19,12 @@ import { computersIn } from './links';
 import { REALM_IDS_UNREADABLE, checkName, engine, freshId, notSeenText, stillOut, summary, type Engine, type EngineState, type ItemState, type NameCheck, type PickRow } from './logic';
 import strings from './strings.en.json';
 import { ColourName } from './parts/ColourName';
+import { ColourPicker } from './parts/ColourPicker';
 import { PickedList } from './parts/PickedList';
 
 const col = createColumnHelper<PickRow>();
 // The first colour no realm has yet, so the new one stands out in the switcher (the first one when all are used).
 const freeColor = (taken: readonly string[]): RealmColor => REALM_PALETTE.find((c) => !taken.includes(c)) ?? REALM_PALETTE[0] ?? 'blue';
-// Past this many picks the rail's list scrolls (a keyboard stop, so it can be scrolled without a mouse).
-const PICKED_SCROLL = 8;
 // Every step and the side card are built into the page (the computers table draws its own read states): always ready.
 const READY = { kind: 'ready' } as const;
 const RESENDABLE: ReadonlySet<ItemState> = new Set(['missing', 'changed', 'failed', 'gone']);
@@ -45,8 +44,11 @@ const NAME_PROBLEM: Record<Exclude<NameCheck, { ok: true }>['reason'], 'name.req
 
 export default function NewRealmPage() {
   const t = useStrings(strings);
-  const { items: faqItems, byId } = pageFaq(t);
+  const { items: faqItems } = pageFaq(t);
+  const isBrowser = hostEnv().browserPage === true;
+  const shell = useShellData();
   const go = useGo();
+  const nameRef = useRef<HTMLInputElement>(null);
   const computersPage = useServedPageLink('computers');
   const homePage = usePageLink('home');
   // The account's Realm limit, read again when the wizard opens (the realm list's answer carries it). While the API says
@@ -65,6 +67,7 @@ export default function NewRealmPage() {
     return () => { on = false; };
   }, []);
   const realms = useRealms();
+  const phone = useIsPhone();
   // A shared-access (token) session never holds 'account': it cannot write the realm names.
   const account = useCan('account');
   const names = useNames();
@@ -112,48 +115,73 @@ export default function NewRealmPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fullyDone]);
 
-  const header = { title: t('title'), subtitle: t('subtitle') };
+  const header = {
+    title: t('title'), subtitle: t('subtitle'),
+    leading: check?.ok ? <Monogram name={check.alias} size="lg" tint={color} /> : <IconMark icon="realm" size="md" />,
+  };
   const realmName = (id: string) => {
     const n = realmLabel(id);
     return n.kind === 'alias' || n.kind === 'short' ? n.text : '';
   };
-  const colors = REALM_PALETTE.map((c) => ({ value: c, label: t(`color.${c}`), swatch: [`var(--hx-r-${c})`] }));
-  const columns = [
-    // The computer's colour mark before its name. A fragment, not a wrapper element: these columns are made per
-    // render and the table mounts a cell function as a component, so the cell is mounted again on every render; with
-    // the name's text directly in the table's own cell node, that node stays while the table keeps its layout.
+  // Made once per change of what the cells read (the words, the realm list core names realms from, the names read): the
+  // table mounts a cell function as a component, so columns made on every render would mount every cell of every row
+  // again on each keystroke in the name step and each pick.
+  const namesMap = names.state === 'ok' ? names.map : null;
+  const columns = useMemo(() => [
+    // The computer's colour mark before its name. A fragment, not a wrapper element: with the name's text directly in
+    // the table's own cell node, that node stays while the table keeps its layout.
     col.accessor('name', { header: t('col.name'), meta: { priority: 1 }, cell: (c) => <><ComputerMark color={c.row.original.color} />{' '}{c.getValue()}</> }),
+    col.accessor('status', {
+      header: t('col.status'), meta: { width: '130px', priority: 2 },
+      cell: (c) => {
+        if (!c.getValue()) return '—';
+        const state = computerDisplayState(c.getValue());
+        const tone = state === 'running' ? 'ok' : state === 'failed' ? 'danger' : state === 'attention' || state === 'reinstalled' ? 'warn' : 'neutral';
+        return <StatusPill fullWidth={!isBrowser} tone={tone} dot live={state === 'running'}>{t(`state.${state}`)}</StatusPill>;
+      },
+    }),
     col.accessor('project', { header: t('col.project') }),
     col.accessor('server', { header: t('col.server') }),
-    col.accessor((r) => r.realms.map(realmName).join(', '), { id: 'realms', header: t('col.realms'), cell: (c) => c.getValue() || t('realms.none') }),
-  ];
+    col.accessor((r) => r.realms.map(realmName).join(', '), { id: 'realms', header: t('col.realms'), meta: { list: 'tail' }, cell: (c) => c.getValue() || t('realms.none') }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- realmName reads core's realm names, which change with `realms` and the names read
+  ], [t, realms, namesMap, isBrowser]);
   // The picks live in the view: they stay while the steps change, and a realm or account switch drops them.
   const view = useDataView({ rows: picker.rows, columns, getRowId: (r: PickRow) => r.id, search: (r: PickRow) => [r.name, r.project, r.server, ...r.realms.map(realmName)], isLoading: picker.loading, error: picker.error ?? undefined });
   const rows = picker.rows;
   const chosen = useMemo(() => (rows ?? []).filter((r) => view.selected.has(r.id)), [rows, view.selected]);
+  const colorsById = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r.color])), [rows]);
 
   if (!account || realms.pinned !== null) {
     return (
-      <WizardPage variant="flow" header={header} steps={steps} current={0}>
-        <NoAccessState title={t('pinned.title')} body={t('pinned.body')} />
-      </WizardPage>
+      <DetailPage header={{ title: t('title'), subtitle: t('subtitle') }}>
+        <NoAccessState
+          title={t('pinned.title')}
+          body={t('pinned.body')}
+          signOut
+          {...(!shell.signOut && homePage ? { action: <Button onPress={() => followPageLink(homePage, go)}>{t('pinned.back')}</Button> } : {})}
+        />
+      </DetailPage>
     );
   }
 
   const current = !started && step > 0 && !nameOk ? 0 : started ? 2 : step;
   const last = current === steps.length - 1;
   const busy = run?.s.phase === 'running';
-  // Why the step's main button cannot be used yet, in words (the footer shows it on the button). Step 1 needs the
-  // realm names read before a name can be checked; Create needs a usable name and a browser that can make the id.
+  // Why the step's main button cannot be used yet, in words (the footer shows it on the button). Create needs a usable
+  // name and a browser that can make the id; a failed realm-name read keeps Next live and focuses the Name field on press.
   const blocked = !capRead ? t('limit.checking') : limited ? t('limit.reached') : last
     ? noSecure ? t('noSecure') : !nameOk ? t('name.required') : undefined
-    : current === 0 && names.state === 'failed' ? t('names.failed') : undefined;
+    : undefined;
   // The short wait for the names is a plain disabled Next (the name field's help line says what is being read), so the
   // button a person may already have focused is the same element once the read ends.
   const waiting = current === 0 && names.state === 'reading';
 
   const next = () => {
-    if (current === 0 && !nameOk) return setTried(true);
+    if (current === 0 && !nameOk) {
+      setTried(true);
+      nameRef.current?.focus();
+      return;
+    }
     setWalked(true);
     setStep(current + 1);
   };
@@ -172,42 +200,64 @@ export default function NewRealmPage() {
 
   const nameStep = (
     <AnatomySection id="new-realm-name" state={READY} title={t('name.title')} description={t('name.lead')}>
-      {/* What a realm is, before anything is asked: three facts that stay in view, then the link to the full answer. */}
-      <Facts
-        columns={1}
-        label={t('intro.title')}
-        items={[
-          { label: t('intro.apart'), value: t('intro.apartV') },
-          { label: t('intro.shared'), value: t('intro.sharedV') },
-          { label: t('intro.free'), value: t('intro.freeV') },
-        ]}
+      <Stack gap={1}>
+        <TextField
+          inputRef={nameRef}
+          label={t('name.label')}
+          // While the names are being read the field says so in its own help line; Next waits for the read.
+          description={names.state === 'reading' ? t('names.reading') : names.state === 'failed' ? undefined : t('name.help')}
+          value={name}
+          onChange={setName}
+          {...(tried && names.state === 'failed' ? { isInvalid: true } : {})}
+          errorMessage={tried && problem ? (check && !check.ok && check.reason === 'reserved' ? t('name.reserved', { word: check.word ?? foldRealmAlias(name.trim()) }) : t(problem)) : undefined}
+          focusOnError
+          reserveError={names.state !== 'failed'}
+        />
+        {names.state === 'failed' && (
+          <Row gap={2} wrap align="center">
+            <RowNote>{t('names.failedShort')}</RowNote>
+            <TextButton onPress={names.retry}>{t('names.retry')}</TextButton>
+            <ErrorDetails error={names.error} mode="button" />
+          </Row>
+        )}
+      </Stack>
+      <ColourPicker
+        label={t('color.label')}
+        description={t('color.help')}
+        value={color}
+        onChange={setColor}
+        labelOf={(c) => t(`color.${c}`)}
       />
-      <FaqLink item={byId.whatIs}>{t('intro.more')}</FaqLink>
-      <TextField
-        label={t('name.label')}
-        // While the names are being read the field says so in its own help line; Next waits for the read.
-        description={names.state === 'reading' ? t('names.reading') : t('name.help')}
-        value={name}
-        onChange={setName}
-        errorMessage={tried && problem ? (check && !check.ok && check.reason === 'reserved' ? t('name.reserved', { word: check.word ?? foldRealmAlias(name.trim()) }) : t(problem)) : undefined}
-        focusOnError
-        reserveError
-      />
-      {names.state === 'failed' && (
-        <Band tone="warn" error={names.error} actions={<Button size="sm" onPress={names.retry}>{t('names.retry')}</Button>}>{t('names.failed')}</Band>
-      )}
-      <Select label={t('color.label')} description={t('color.help')} options={colors} value={color} onChange={setColor} />
     </AnatomySection>
   );
 
+  const emptyComputers = !picker.error && !picker.loading && (rows?.length ?? 0) === 0;
+  const allPicked = Boolean(rows && rows.length > 0 && rows.every((r) => view.selected.has(r.id)));
+  const toggleAll = () => view.setSelected(allPicked ? new Set() : new Set((rows ?? []).map((r) => r.id)));
+  const computersState = emptyComputers
+    ? {
+        kind: 'notHere' as const,
+        icon: 'computer' as const,
+        title: t('pick.emptyTitle'),
+        body: t('pick.emptyBody'),
+        ...(computersPage ? { learn: { id: 'get-computer', label: t('pick.getComputer'), href: `${computersPage.href}?get=1` } } : {}),
+      }
+    : READY;
   const computersStep = (
-    <AnatomySection id="new-realm-computers" state={READY} title={t('pick.title')} description={t('pick.body')}>
-      {/* One band: "still listing" while later pages are out, then the lasting warning if some stayed unread. */}
-      {(picker.more || picker.partial) && (
-        <Band tone={picker.more ? 'neutral' : 'warn'} /* noDetails: a list longer than the pages read, or a later page unread: the rows read are shown and the sentence says what to do */>
-          {t(picker.more ? 'pick.more' : 'pick.partial')}
-        </Band>
-      )}
+    <AnatomySection
+      id="new-realm-computers"
+      state={computersState}
+      title={t('pick.title')}
+      description={t('pick.body')}
+      flush={!picker.error && !emptyComputers}
+      notices={
+        picker.more || picker.partial ? (
+          <Band tone={picker.more ? 'neutral' : 'warn'} /* noDetails: a list longer than the pages read, or a later page unread: the rows read are shown and the sentence says what to do */>
+            {t(picker.more ? 'pick.more' : 'pick.partial')}
+          </Band>
+        ) : undefined
+      }
+    >
       {picker.error ? (
         // A step body has room for the whole sentence: the small state wraps it, where compact cuts it to one line.
         <ErrorState size="sm" error={picker.error} title={t('pick.error')} onRetry={picker.refetch} />
@@ -216,17 +266,17 @@ export default function NewRealmPage() {
           label={t('pick.table')}
           view={view}
           columns={columns}
+          presentation={isBrowser ? 'list' : 'auto'}
           search={t('pick.search')}
           onRefresh={picker.refetch}
           selectable="pick"
+          fill={false}
           countLabel={(n) => t('pick.count', { count: n })}
-          empty={<EmptyState size="compact" icon="computer" title={t('pick.empty')} />}
+          {...(isBrowser && (rows?.length ?? 0) > 0 ? { toolbarEnd: <TextButton onPress={toggleAll}>{allPicked ? t('pick.clearAll') : t('pick.selectAll')}</TextButton> } : {})}
           sortParam={false}
           noViewMenu
         />
       )}
-      <Why question={t('pick.faqMoves')} faq={{ item: byId.pickMoves, label: t('pick.faqMore') }}>{t('pick.whyMoves')}</Why>
-      <Why question={t('pick.faqProjects')} faq={{ item: byId.projects, label: t('pick.faqMore') }}>{t('pick.whyProjects')}</Why>
     </AnatomySection>
   );
 
@@ -237,20 +287,21 @@ export default function NewRealmPage() {
     setStep(0);
   };
   const open = !!run && mayBeOut(run.s);
-  const reviewStep = run ? <Results run={run} color={color} onOpen={(to) => computersPage && go(to)} canOpen={computersPage !== null} onRestart={restart} /> : (
+  const preview = check?.ok ? check.alias : t('summary.none');
+  const reviewStep = run ? <Results run={run} color={color} colorsById={colorsById} isBrowser={isBrowser} onOpen={(to) => computersPage && go(to)} canOpen={computersPage !== null} onRestart={restart} /> : (
     <AnatomySection id="new-realm-review" state={READY} title={t('review.title')} description={t('review.body')}>
       {noSecure && <Band tone="danger" /* noDetails: the Hub's own check (no secure context for a fresh id); nothing was sent or refused */>{t('noSecure')}</Band>}
       {/* What Create does, in its order (logic.ts engine: the name first, then each computer; view: a full success opens the
           realm's Computers, only when Computers is served here, so the Last row shows only then). */}
-      <Facts
-        columns={1}
-        items={[
-          { label: t('review.first'), value: t('review.firstV') },
-          { label: t('review.then'), value: chosen.length ? t('review.thenV') : t('review.thenNone') },
-          ...(computersPage !== null ? [{ label: t('review.last'), value: t('review.lastV') }] : []),
-          { label: t('review.starts'), value: t('review.startsV') },
-        ]}
+      <StepList
+        label={t('review.title')}
+        groups={[{ items: [
+          { id: 'first', text: t('review.first'), note: t('review.firstV') },
+          { id: 'then', text: t('review.then'), note: chosen.length ? t('review.thenV') : t('review.thenNone') },
+          ...(computersPage !== null ? [{ id: 'last', text: t('review.last'), note: t('review.lastV') }] : []),
+        ] }]}
       />
+      <RowNote>{t('review.startsLine')}</RowNote>
     </AnatomySection>
   );
 
@@ -266,6 +317,7 @@ export default function NewRealmPage() {
       tone="danger"
       title={t('leave.title')}
       body={t('leave.body')}
+      confirmIcon="arrow-left"
       confirmLabel={t('leave.go')}
       onConfirm={() => { leaving?.go(); setLeaving(null); }}
     />
@@ -285,31 +337,30 @@ export default function NewRealmPage() {
       faq={{ items: faqItems }}
       asideTitle={t('summary.title')}
       aside={
-        // The same kit card as New script's "Your script so far": an AnatomySection beside the steps.
-        <AnatomySection id="new-realm-summary" title={t('summary.title')} state={READY}>
-          <Facts
-            layout="spec"
-            columns={1}
-            items={[
-              { label: t('summary.name'), value: check?.ok ? check.alias : t('summary.none') },
-              { label: t('summary.color'), value: <ColourName color={color} label={t(`color.${color}`)} /> },
-              {
-                label: t('summary.computers'),
-                value: chosen.length ? (
-                  <PickedList count={t('summary.count', { count: chosen.length })} label={t('summary.picked')} items={chosen} scroll={chosen.length > PICKED_SCROLL} />
-                ) : t('summary.empty'),
-              },
-            ]}
-          />
-        </AnatomySection>
+        // Hide the choices rail once creation starts (the outcome card is authoritative) and on a phone's first step.
+        started || (phone && current === 0) ? undefined : (
+          <AnatomySection id="new-realm-summary" title={t('summary.title')} state={READY}>
+            <Facts
+              layout="spec"
+              columns={1}
+              items={[
+                { label: t('summary.name'), value: preview },
+                { label: t('summary.color'), value: <ColourName color={color} label={t(`color.${color}`)} /> },
+                {
+                  label: t('summary.computers'),
+                  value: chosen.length ? (
+                    <PickedList count={t('summary.count', { count: chosen.length })} label={t('summary.picked')} items={chosen} preview={8} />
+                  ) : t('summary.empty'),
+                },
+              ]}
+            />
+          </AnatomySection>
+        )
       }
       footer={
         started ? undefined : (
           <WizardFooter
             back={current > 0 ? { onPress: () => setStep(current - 1) } : undefined}
-            // Names that could not be read close Next: say so beside it, where a short screen still shows it (the Band with
-            // the full reason and Try again sits under the field, below the fold there).
-            note={current === 0 && names.state === 'failed' ? t('names.waitNext') : undefined}
             // Nothing is made before Create, so Cancel leaves at once: home (New realm has no list page of its own).
             secondary={homePage ? <Button chip={false} onPress={() => followPageLink(homePage, go)}>{t('cancel')}</Button> : undefined}
             primary={
@@ -358,7 +409,23 @@ const NAME_TEXT: Record<string, 'name.takenNow' | 'name.unreadNow' | 'name.unsaf
 const NAME_WHY: Record<string, 'name.whyTaken' | 'name.whyUnread' | 'name.whyUnsafe'> = { NAME_TAKEN: 'name.whyTaken', NAMES_UNREAD: 'name.whyUnread', CAS_REQUIRED: 'name.whyUnsafe' };
 
 /** What Create did: the name's outcome, each computer's state, the checks and second sends, and the way on. */
-function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine; s: EngineState }; color: RealmColor; onOpen: (to: string) => void; canOpen: boolean; onRestart: () => void }) {
+function Results({
+  run,
+  color,
+  colorsById,
+  isBrowser,
+  onOpen,
+  canOpen,
+  onRestart,
+}: {
+  run: { e: Engine; s: EngineState };
+  color: RealmColor;
+  colorsById: ReadonlyMap<string, string | null | undefined>;
+  isBrowser: boolean;
+  onOpen: (to: string) => void;
+  canOpen: boolean;
+  onRestart: () => void;
+}) {
   const t = useStrings(strings);
   const { e, s } = run;
   const sum = summary(s);
@@ -374,11 +441,6 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
         : n.state === 'missing' ? { kind: 'failed', message: t(NAME_TEXT[n.code ?? ''] ?? 'name.lost') }
           : n.state === 'failed' ? { kind: n.notSent ? 'not_sent' : 'failed', message: t(NAME_TEXT[n.code ?? ''] ?? 'name.refused') }
             : null;
-  const icol = createColumnHelper<EngineState['items'][number]>();
-  const columns = [
-    icol.accessor('name', { header: t('col.name'), meta: { priority: 1 } }),
-    icol.accessor('state', { header: t('col.state'), cell: (c) => <><StatusPill tone={toneOf(c.row.original)}>{t(itemLabel(c.row.original))}</StatusPill>{c.row.original.state === 'failed' && c.row.original.error != null ? <>{' '}<ErrorDetails error={c.row.original.error} mode="button" /></> : null}</> }),
-  ];
   const done = s.phase === 'done' && n.state === 'saved';
   const joined = s.items.filter((it) => it.state === 'saved').map((it) => it.name);
   const has = (st: ItemState) => s.items.some((it) => it.state === st);
@@ -402,8 +464,50 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
     ...(held ? [{ label: t('items.heldLabel'), value: t('items.heldHelp') }] : []),
     ...(heldMoved ? [{ label: t('items.heldMovedLabel'), value: t('items.heldMovedHelp') }] : []),
   ];
-  return (
+  const sendKey = !has('waiting') ? 'items.resend' : s.items.some((it) => RESENDABLE.has(it.state)) ? 'items.rest' : 'items.start';
+  const sendLabel = t(sendKey);
+  const singleInlineSend = s.items.length === 1 && e.canSendComputers() && !e.canCheckComputers() && !e.canRepairComputers() && !e.canDismissHeld();
+  const icol = createColumnHelper<EngineState['items'][number]>();
+  const columnLabels = [...new Set(s.items.map((item) => t(itemLabel(item))))];
+  const columns = [
+    icol.accessor('name', {
+      header: t('col.name'),
+      meta: { priority: 1 },
+      cell: (c) => <><ComputerMark color={colorsById.get(c.row.original.id)} />{' '}{c.getValue()}</>,
+    }),
+    icol.accessor('state', {
+      header: t('col.state'),
+      meta: { list: 'status' },
+      cell: (c) => {
+        const it = c.row.original;
+        return (
+          <Row gap={2} align="center" wrap>
+            <StatusPill dot columnLabels={columnLabels} tone={toneOf(it)}>{t(itemLabel(it))}</StatusPill>
+            {it.state === 'failed' && it.error != null ? <ErrorDetails error={it.error} mode="button" /> : null}
+            {singleInlineSend ? <TextButton onPress={() => void e.sendComputers()}>{t(sendKey)}</TextButton> : null}
+          </Row>
+        );
+      },
+    }),
+  ];
+  const itemActions = [
+    ...(e.canCheckComputers() ? [{ id: 'items-check', label: t('items.check'), icon: 'reload' as const, onPress: () => void e.checkComputers() }] : []),
+    ...(e.canRepairComputers() ? [{ id: 'items-repair', label: t('repair.action'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setRepairing(true) }] : []),
+    ...(e.canDismissHeld() ? [{ id: 'items-dismiss', label: t('items.dismissHeld'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setDismissing(true) }] : []),
+    ...(!singleInlineSend && e.canSendComputers() ? [{ id: 'items-send', label: sendLabel, onPress: () => void e.sendComputers() }] : []),
+  ];
+  const itemsBlock = (
     <>
+      <DataTable bare presentation={isBrowser ? 'list' : 'auto'} label={t('items.table')} data={s.items} columns={columns} getRowId={(r) => r.id} sortParam={false} noViewMenu />
+      {/* What each state or action in the list means, only the ones in view: one list, each sentence under the
+          words the list or its buttons use. */}
+      {notes.length > 0 && <Facts layout="plain" columns={1} label={t('items.notes')} items={notes} />}
+      {itemActions.length > 0 && <InlineActions label={t('items.actions')} actions={itemActions} />}
+    </>
+  );
+  const doneTitle = sum.kind === 'empty' ? t('done.empty', { name: s.alias }) : sum.kind === 'ok' ? t('done.ok', { name: s.alias }) : t('done.made', { name: s.alias });
+  return (
+    <Stack gap={4}>
       <ConfirmDialog
         overlayId="realm-stop-tracking"
         isOpen={dismissing}
@@ -411,6 +515,7 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
         tone="danger"
         title={t('dismiss.title')}
         body={t('dismiss.body')}
+        confirmIcon="x"
         confirmLabel={t('dismiss.go')}
         onConfirm={() => { setDismissing(false); void e.dismissHeld(); }}
       />
@@ -421,67 +526,58 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
         tone="danger"
         title={t('repair.title')}
         body={t('repair.body', { names: unreadable.map((it) => it.name).join(', '), realm: s.alias })}
+        confirmIcon="realm"
         confirmLabel={t('repair.go')}
         onConfirm={() => { setRepairing(false); void e.repairComputers(); }}
       />
-      {n.state === 'sending' ? (
-        <StatusPill tone="info">{t('name.saving')}</StatusPill>
-      ) : (
-        <Outcome
-          variant="block"
-          outcome={nameOutcome}
-          error={n.error}
-          // "Not made" only when no earlier write may still land; with one, the earlier-try sentence stays the body
-          // (error= alone would replace it with the generic pending words) and the refusal's facts stay in Details.
-          title={n.state === 'failed' && n.error && !n.out ? t('name.notMade') : undefined}
-          detail={outLater ? nameOutcome?.message : undefined}
-          doneText={t(n.code === 'RENAMED' ? 'name.renamed' : 'name.saved', { name: s.alias })}
-          onCheck={e.canCheckName() ? () => e.checkName() : undefined}
-          onRetry={!outLater && e.canSendName() ? () => void e.sendName() : undefined}
+      {!done && (
+        n.state === 'sending' ? (
+          <StatusPill tone="info">{t('name.saving')}</StatusPill>
+        ) : (
+          <Outcome
+            variant="block"
+            outcome={nameOutcome}
+            error={n.error}
+            // "Not made" only when no earlier write may still land; with one, the earlier-try sentence stays the body
+            // (error= alone would replace it with the generic pending words) and the refusal's facts stay in Details.
+            title={n.state === 'failed' && n.error && !n.out ? t('name.notMade') : undefined}
+            detail={outLater ? nameOutcome?.message : undefined}
+            doneText={t(n.code === 'RENAMED' ? 'name.renamed' : 'name.saved', { name: s.alias })}
+            onCheck={e.canCheckName() ? () => e.checkName() : undefined}
+            onRetry={!outLater && e.canSendName() ? () => void e.sendName() : undefined}
+            actions={outLater && e.canSendName() ? <Button size="sm" onPress={() => void e.sendName()}>{t('name.tryAgain')}</Button> : undefined}
+          />
+        )
+      )}
+      {!done && e.canRestart() && (
+        <InlineActions
+          label={t('name.actions')}
+          actions={[{ id: 'restart', label: t('restart'), icon: 'arrow-left' as const, onPress: onRestart }]}
         />
       )}
-      <InlineActions
-        label={t('name.actions')}
-        actions={[
-          ...(outLater && e.canSendName() ? [{ id: 'name-again', label: t('name.tryAgain'), onPress: () => void e.sendName() }] : []),
-          ...(e.canRestart() ? [{ id: 'restart', label: t('restart'), icon: 'arrow-left' as const, onPress: onRestart }] : []),
-        ]}
-      />
-      {e.limitRefused() && <LimitRefused error={s.items.find((it) => it.code === REALM_LIMIT_CODE)?.error} />}
+      {!done && e.limitRefused() && <LimitRefused error={s.items.find((it) => it.code === REALM_LIMIT_CODE)?.error} />}
       {s.phase === 'stopped' && <Band tone="warn" /* noDetails: the page was left or the realm switched: what was not sent stays unsent, nothing was refused */>{t('stopped')}</Band>}
-      {s.items.length > 0 && (
-        <Section title={t('items.title')}>
-          <DataTable label={t('items.table')} data={s.items} columns={columns} getRowId={(r) => r.id} sortParam={false} noViewMenu bare />
-          {/* What each state or action in the table means, only the ones in view: one list, each sentence under the
-              words the table or its buttons use. */}
-          {notes.length > 0 && <Facts columns={1} label={t('items.notes')} items={notes} />}
-          <InlineActions
-            label={t('items.actions')}
-            actions={[
-              ...(e.canCheckComputers() ? [{ id: 'items-check', label: t('items.check'), icon: 'reload' as const, onPress: () => void e.checkComputers() }] : []),
-              ...(e.canRepairComputers() ? [{ id: 'items-repair', label: t('repair.action'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setRepairing(true) }] : []),
-              ...(e.canDismissHeld() ? [{ id: 'items-dismiss', label: t('items.dismissHeld'), tone: 'danger' as const, opens: 'dialog' as const, onPress: () => setDismissing(true) }] : []),
-              ...(e.canSendComputers()
-                ? [{ id: 'items-send', label: t(!has('waiting') ? 'items.resend' : s.items.some((it) => RESENDABLE.has(it.state)) ? 'items.rest' : 'items.start'), onPress: () => void e.sendComputers() }]
-                : []),
-            ]}
-          />
-        </Section>
+      {!done && s.items.length > 0 && (
+        <AnatomySection id="new-realm-items" state={READY} title={t('items.title')}>
+          {itemsBlock}
+        </AnatomySection>
       )}
       {done && (
-        <Section title={sum.kind === 'empty' ? t('done.empty', { name: s.alias }) : sum.kind === 'ok' ? t('done.ok', { name: s.alias }) : t('done.made', { name: s.alias })}>
-          {/* The recap: on a partial result, first how many computers ended in each state; then what was made, as the
-              wizard's summary rail shows it. Only computers a read or an answer proved in the realm are listed. */}
+        <AnatomySection id="new-realm-done" state={READY} title={doneTitle} {...(n.code === 'RENAMED' ? { description: t('name.renamed', { name: s.alias }) } : {})}>
+          {e.limitRefused() && <LimitRefused error={s.items.find((it) => it.code === REALM_LIMIT_CODE)?.error} />}
+          {s.items.length > 0 && itemsBlock}
+          {sum.kind === 'part' && counts.map((k) => <RowNote key={k}>{t(`count.${k}`, { count: sum[k] })}</RowNote>)}
+          {/* Only computers a read or an answer proved in the realm are listed. */}
           <Facts
+            layout="plain"
             columns={1}
             items={[
-              ...(sum.kind === 'part' ? counts.map((k) => ({ label: t(`count.${k}Label`), value: t(`count.${k}`, { count: sum[k] }) })) : []),
               { label: t('summary.name'), value: s.alias },
               { label: t('summary.color'), value: <ColourName color={color} label={t(`color.${color}`)} /> },
               { label: t('done.joined'), value: joined.length ? joined.join(', ') : t('done.joinedNone') },
-              ...(canOpen ? [{ label: t('done.newComputers'), value: t('done.newComputersV') }] : []),
             ]}
           />
+          {canOpen && <RowNote>{t('done.newComputersV')}</RowNote>}
           {/* The shell's realm-link key, so the shell switches to the new realm first (?realm= is only the Computers
               filter: without it a computer from Get lands in no realm). */}
           {canOpen && (
@@ -492,8 +588,8 @@ function Results({ run, color, onOpen, canOpen, onRestart }: { run: { e: Engine;
               actions={[{ id: 'get', label: t('get'), onPress: () => onOpen(computersIn(s.id, true)) }]}
             />
           )}
-        </Section>
+        </AnatomySection>
       )}
-    </>
+    </Stack>
   );
 }

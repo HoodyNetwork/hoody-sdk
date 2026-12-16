@@ -6,8 +6,8 @@
  [Up one folder] │ ● SG atlas  ▾ / › … › f › g [Find] [New folder] [Upload] [⋯]
 
  / Search               Filters ▾           1 item  [↻ Refresh]  View options ▾
-   [ ] Name                        Size Modified                Kind ↑
- ▌ [ ] h Can't open here yet            Oct 23, 2025, 6:13 AM   Folder        ⋯
+   [ ] Name                             Size Modified               Kind ↑
+ ▌ [ ] Folder h · Can't open here yet        Oct 23, 2025, 6:13 AM  Folder    ⋯
 
  Questions
  ▸ How do I open a computer's files on my own device?

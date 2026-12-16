@@ -1,7 +1,7 @@
 // The plain rules of the Claude Code copies: a preview is read whole or not at all, consent is per path and only for
 // files the target holds (or could not check), an expired plan is never applied, and an apply's answer maps to the unknown-outcome rule.
 import { describe, expect, it } from 'vitest';
-import { applyResultOf, expired, EXPIRY_MARGIN_MS, filesApplyable, filesDoneOf, filesPlanOf, loginApplyable, loginDoneOf, loginPlanOf, overwriteOf, pathOk, askedPath, onTheWay, refusalKey, eligibleOf, settleCopies, writesOf, writtenPathsOf, type UnknownCopy } from './transfer';
+import { applyResultOf, expired, EXPIRY_MARGIN_MS, filesApplyable, filesDoneOf, filesPlanOf, loginApplyable, loginDoneOf, loginPlanOf, overwriteOf, pathOk, askedPath, onTheWay, refusalKey, eligibleOf, replacesFiles, settleCopies, writesOf, writtenPathsOf, type UnknownCopy } from './transfer';
 
 const login = { preview_token: 't1', expires_ms: 1_000_000, target_path: '/home/u/.claude/.credentials.json', target_state: 'present', bytes: 412, preview: '{…} #ab' };
 const files = (rows: unknown[], extra: Record<string, unknown> = {}) => ({ preview_token: 't2', expires_ms: 1_000_000, mode: 'dir', file_count: rows.length, total_bytes: 30, files: rows, ...extra });
@@ -130,6 +130,15 @@ describe('unknown copies are settled path by path', () => {
     expect(settleCopies([u(['a'])], { op: 'login', to: 'b', realm: 'r', rows: [{ path: 'a', targetState: 'absent' }] }, ALL)).toEqual([u(['a'])]);
     expect(settleCopies([u(['a'], { state: 'out' })], { op: 'files', to: 'b', realm: 'r', rows: [{ path: 'a', targetState: 'absent' }] }, ALL)).toEqual([u(['a'], { state: 'out' })]);
     expect(settleCopies([u(['a', 'b'])], { op: 'files', to: 'b', realm: 'r', rows: [{ path: 'a', targetState: 'absent' }, { path: 'b', targetState: 'present' }] }, ALL)).toEqual([u([], { state: 'settled' })]);
+  });
+  it('a path the copy may have replaced: a file found there settles nothing (old or copied?), no file found settles it', () => {
+    const read = (rows: Array<{ path: string; targetState: 'absent' | 'present' | 'unknown' }>) => ({ op: 'files' as const, to: 'b', realm: 'r', rows });
+    const c = u(['a', 'b'], { replaced: ['b'] });
+    expect(settleCopies([c], read([{ path: 'a', targetState: 'present' }, { path: 'b', targetState: 'present' }]), ALL), 'b may be the old file').toEqual([u(['b'], { replaced: ['b'] })]);
+    expect(settleCopies([u(['b'], { replaced: ['b'] })], read([{ path: 'b', targetState: 'present' }]), ALL)).toEqual([u(['b'], { replaced: ['b'] })]);
+    expect(settleCopies([c], read([{ path: 'a', targetState: 'absent' }, { path: 'b', targetState: 'absent' }]), ALL)).toEqual([u([], { replaced: [], state: 'settled' })]);
+    expect(replacesFiles(c)).toBe(true);
+    expect(replacesFiles(u(['a']))).toBe(false);
   });
   it('the paths an apply may write: absent ones plus the consented ones', () => {
     const plan = filesPlanOf(files([row('.claude/a', 'absent'), row('.claude/b', 'present'), row('.claude/c', 'unknown')]))!;

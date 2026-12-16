@@ -53,5 +53,9 @@
   "textResult.other": "The message wasn't sent",
   "textDropped.access_revoked": "This message wasn't sent: its sender may no longer message this Bot",
   "textDropped.key_conflict": "This message wasn't sent: the Bot couldn't deliver it. Send it again",
+  "textDropped.file_unavailable": "This message wasn't sent: the Bot couldn't get its files ready. Send it again",
+  "textDropped.file_busy": "This message wasn't sent: a file is attached to too many waiting messages or tasks. Send it again later",
+  "textDropped.file_too_large": "This message wasn't sent: its pictures are too large for the Bot. Send fewer or smaller pictures",
+  "textDropped.outcome_unknown": "The Bot couldn't confirm this message arrived. Check the conversation before you send it again",
   "textDropped.other": "This message wasn't sent, and it won't be"
 }

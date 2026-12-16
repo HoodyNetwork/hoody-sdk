@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STATUS_PILL, statusPillMetrics } from './pillMetrics';
+import { STATUS_PILL, TAG, statusPillMetrics, tagMetrics } from './pillMetrics';
 
 const css = readFileSync(join(import.meta.dirname, 'Display.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const tokens = readFileSync(join(import.meta.dirname, '..', 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -47,25 +47,40 @@ describe('StatusPill measuring descriptor', () => {
     expect(resolve(pill['font-family'] ?? 'inherit').split(',')[0]?.trim()).toBe(STATUS_PILL.family.split(',')[0]);
     expect(num(pill['font-size'] ?? '')).toBe(STATUS_PILL.size);
     expect(num(pill['font-weight'] ?? '')).toBe(STATUS_PILL.weight);
-    expect(resolve(pill['letter-spacing'] ?? 'normal')).toBe(`${STATUS_PILL.trackingEm}em`);
+    expect(resolve(pill['letter-spacing'] ?? 'normal')).toBe(STATUS_PILL.trackingEm ? `${STATUS_PILL.trackingEm}em` : 'normal');
     expect(resolve(pill['text-transform'] ?? 'none') === 'uppercase').toBe(STATUS_PILL.caps);
   });
 
   it('box: padding, border, dot and gap are what .pill and .dot draw, border-box', () => {
+    // One value pads every side; with two, the second is the inline padding.
     const pad = (pill.padding ?? '').split(/\s+/);
-    expect(pad).toHaveLength(2);
-    expect(num(pad[1] ?? '')).toBe(STATUS_PILL.padX);
+    expect([1, 2]).toContain(pad.length);
+    expect(num(pad[pad.length - 1] ?? '')).toBe(STATUS_PILL.padX);
     expect(num((pill.border ?? '').split(/\s+/)[0] ?? '')).toBe(STATUS_PILL.border);
     expect(pill['box-sizing']).toBe('border-box');
     expect(num(dot.width ?? '')).toBe(STATUS_PILL.dot);
     expect(num(pill.gap ?? '')).toBe(STATUS_PILL.gap);
   });
 
-  it('the metrics add the box to the words, the dot only with a dot, in capitals with the tracking', () => {
-    expect(statusPillMetrics(false).pad).toBe(2 * 7 + 2 * 1);
-    expect(statusPillMetrics(true).pad).toBe(2 * 7 + 2 * 1 + 6 + 6);
-    expect(statusPillMetrics().font).toBe('500 10.5px "Geist Mono", ui-monospace, monospace');
-    expect(statusPillMetrics().caps).toBe(true);
-    expect(statusPillMetrics().tracking).toBeCloseTo(0.42, 5);
+  it('the metrics add only the dot and its gap to body text', () => {
+    expect(statusPillMetrics(false).pad).toBe(0);
+    expect(statusPillMetrics(true).pad).toBe(6 + 6);
+    expect(statusPillMetrics().font).toBe('500 12px "Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif');
+    expect(statusPillMetrics().caps).toBe(false);
+    expect(statusPillMetrics().tracking).toBe(0);
+  });
+});
+
+describe('Tag measuring descriptor', () => {
+  const tag = rule('.tag');
+
+  it('type and box are what .tag draws', () => {
+    expect(resolve(tag['font-family'] ?? 'inherit').split(',')[0]?.trim()).toBe(TAG.family.split(',')[0]);
+    expect(num(tag['font-size'] ?? '')).toBe(TAG.size);
+    expect(num(tag['font-weight'] ?? '')).toBe(TAG.weight);
+    expect(num(tag['padding-inline'] ?? '')).toBe(TAG.padX);
+    expect(num((tag.border ?? '').split(/\s+/)[0] ?? '')).toBe(TAG.border);
+    expect(tag['box-sizing']).toBe('border-box');
+    expect(tagMetrics().pad).toBe(2 * 4 + 2 * 1);
   });
 });

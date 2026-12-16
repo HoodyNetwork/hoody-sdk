@@ -160,7 +160,6 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
           </TrackStep>
         );
       case 'privacy':
-        // an unknown step gets the kit's own Can't-tell tag
         return (
           <TrackStep
             key={x.id}

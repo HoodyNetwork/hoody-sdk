@@ -16,22 +16,22 @@ const val = (b: string, name: string) => new RegExp(`\\n\\s*${name}:\\s*([^;]+);
 
 describe('warn tokens', () => {
   it.each([
-    ['--hx-warn-fill', '#a6b300', '#ef2'],
-    ['--hx-warn-text', '#5b6300', '#ef2'],
-    ['--hx-notice-warn', 'rgb(0 0 0 / 4%)', 'rgb(255 255 255 / 4%)'],
-    ['--hx-notice-warn-line', 'rgb(0 0 0 / 9%)', 'rgb(255 255 255 / 12%)'],
-    ['--hx-tag-warn-bg', '#f1f3d6', '#3a3d1b'],
-    ['--hx-tag-warn-edge', '#ced573', '#838c1e'],
-    ['--hx-tag-warn-ink', '#5b6300', '#ef2'],
-    ['--hx-tag-warn-dot', '#a6b300', '#ef2'],
-    ['--hx-stripe-gap', '#272727', '#111112'],
+    ['--hx-warn-fill', '#d48a00', '#fcd53a'],
+    ['--hx-warn-text', '#754500', '#ffd873'],
+    ['--hx-notice-warn', '#fff5d9', 'var(--hx-warn-t)'],
+    ['--hx-notice-warn-line', '#e5cb85', 'rgb(252 213 58 / 24%)'],
+    ['--hx-tag-warn-bg', '#fff3d1', '#3d2d12'],
+    ['--hx-tag-warn-edge', '#ebd08b', '#61481e'],
+    ['--hx-tag-warn-ink', '#754500', '#ffd873'],
+    ['--hx-tag-warn-dot', '#c47b00', '#fcd53a'],
+    ['--hx-stripe-gap', '#242121', '#131010'],
   ])('%s is %s in light and %s in dark', (name, l, d) => {
     expect(val(light, name)).toBe(l);
     expect(val(dark, name)).toBe(d);
   });
 
-  it('the stripe is 4 px warn-fill bands on the gap colour, at -45 degrees', () => {
-    expect(val(light, '--hx-warn-stripe')).toBe('repeating-linear-gradient(-45deg, var(--hx-warn-fill) 0 4px, var(--hx-stripe-gap) 4px 8px)');
+  it('the stripe is 3 px warn-fill bands on the gap colour, at -45 degrees', () => {
+    expect(val(light, '--hx-warn-stripe')).toBe('repeating-linear-gradient(-45deg, var(--hx-warn-fill) 0 3px, var(--hx-stripe-gap) 3px 6px)');
   });
 
   it('the accent swap sets no warn colour', () => {
@@ -76,6 +76,6 @@ describe('every kit notice shape draws the warning edge as the stripe', () => {
   it('a Verdict limited step wears the stripe (never the accent-coloured fill of a done one)', () => {
     const v = read('states/Verdict.module.css');
     expect(rule(v, '.seg_limited')).toMatch(/background:\s*var\(--hx-warn-stripe\) border-box;/);
-    expect(rule(v, '.tone_state .seg_limited')).toMatch(/background:\s*var\(--hx-verdict-stripe\) border-box;/);
+    expect(rule(v, '.tone_state .seg_limited')).toMatch(/background:\s*var\(--hx-feature-stripe\) border-box;/);
   });
 });

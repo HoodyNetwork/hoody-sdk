@@ -1,8 +1,10 @@
 // RadioGroup: 2 to 5 choices worth seeing at once, one picked. An option can reveal its own fields under it while
 // it is picked. For more choices, or where the list need not show, use Select.
-import { type CSSProperties, type KeyboardEvent } from 'react';
+import { type CSSProperties, type KeyboardEvent, useId, useRef } from 'react';
+import { useContainerNarrow } from '../media';
 import { Radio, RadioGroup as AriaRadioGroup } from 'react-aria-components';
 import { cx } from '../controls/Button';
+import { Tag } from '../data/Display';
 import { Icon } from '../icons';
 import { type FieldChrome } from './fields';
 import f from './fields.module.css';
@@ -19,16 +21,26 @@ export interface RadioGroupProps<V extends string> extends FieldChrome {
   'aria-labelledby'?: string;
   /** Joined with the group's own description and error. */
   'aria-describedby'?: string;
+  /** Available choices in display order. */
   options: readonly Option<V>[];
+  /** Current controlled value. */
   value: V | undefined;
+  /** Receive the next value after a user edit. */
   onChange: (value: V) => void;
   /** Cards side by side (plan pickers) instead of a vertical list. */
   variant?: 'list' | 'cards';
+  /** Direction of the option list. */
   orientation?: 'vertical' | 'horizontal';
   /** Two columns, rows aligned, where the group has room for them; one column where it is narrow. For a long list of
    *  short choices. */
   columns?: 2;
+  /** A default with explanatory text can occupy both card columns. */
+  fullRow?: V;
+  /** Paired cards only. Keep the row together before showing the selected option's fields. */
+  revealAfterRow?: boolean;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
 }
 
@@ -38,8 +50,20 @@ function keepArrowsInReveal(e: KeyboardEvent<HTMLDivElement>) {
   if (e.key.startsWith('Arrow')) e.stopPropagation();
 }
 
-export function RadioGroup<V extends string>({ label, description, errorMessage, className, options, value, onChange, variant = 'list', orientation, columns, ...rest }: RadioGroupProps<V>) {
+/** Choose one enabled option and reveal its related fields. */
+export function RadioGroup<V extends string>({ label, description, errorMessage, className, options, value, onChange, variant = 'list', orientation, columns, fullRow, revealAfterRow, ...rest }: RadioGroupProps<V>) {
   const isDisabled = useFieldLock(rest.isDisabled);
+  const grid = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const paired = revealAfterRow && variant === 'cards' && columns === 2;
+  const narrow = useContainerNarrow(480, grid);
+  const selected = options.findIndex((o) => o.value === value);
+  const open = options[selected];
+  // A full-width choice closes the preceding row and starts a fresh pair after it.
+  const wide = options.findIndex((o) => o.value === fullRow);
+  const first = wide < selected ? wide + 1 : 0;
+  const pairStart = paired && !narrow && selected !== wide && (selected - first) % 2 === 0;
+  const after = pairStart && options[selected + 1] && selected + 1 !== wide ? selected + 1 : selected;
   return (
     <AriaRadioGroup
       {...rest}
@@ -50,32 +74,47 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
       orientation={orientation ?? (variant === 'cards' ? 'horizontal' : 'vertical')}
       isInvalid={errorMessage ? true : undefined}
       {...pageErrorProps(errorMessage)}
-      className={cx(f.field, className)}
+      className={cx(f.field, variant === 'cards' && columns === 2 && s.panelCards, className)}
     >
       <FieldLabel>{label}</FieldLabel>
       {/* Cards: the option count bounds the columns, so an open reveal (a full row of its own) never adds empty ones. */}
       <div
+        ref={paired ? grid : undefined}
         className={cx(s.radios, variant === 'cards' && s.radioCards, columns === 2 && variant !== 'cards' && s.cols2)}
         style={variant === 'cards' ? ({ ['--radio-cards' as string]: options.length } as CSSProperties) : undefined}
       >
         {options.map((o) => (
-          <Radio key={o.value} value={o.value} isDisabled={o.isDisabled} className={cx(s.radio, variant === 'cards' && s.radioCard)}>
+          <Radio key={o.value} value={o.value} data-wide={o.value === fullRow || undefined} isDisabled={o.isDisabled} className={cx(s.radio, variant === 'cards' && s.radioCard)}>
             <span className={s.radioDot} aria-hidden="true" />
             <span className={s.optionText}>
-              <span className={s.optionLabel}>
-                {o.icon && <Icon name={o.icon} size="sm" />}
-                {o.label}
-              </span>
+              {o.aside ? (
+                // Keep both facts inside the label. Cards stack the aside and lists align it to the end.
+                <span className={s.optionMain}>
+                  <span className={s.optionLabel} id={paired && o.value === value ? titleId : undefined}>
+                    {o.icon && <Icon name={o.icon} size="sm" />}
+                    {o.label}
+                  </span>
+                  <span className={s.optionAside} data-option-aside="">
+                    <span className={s.optionAsideText}>{o.aside.text}</span>
+                    {o.aside.tag ? <Tag tone="ok">{o.aside.tag}</Tag> : null}
+                  </span>
+                </span>
+              ) : (
+                <span className={s.optionLabel} id={paired && o.value === value ? titleId : undefined}>
+                  {o.icon && <Icon name={o.icon} size="sm" />}
+                  {o.label}
+                </span>
+              )}
               {o.description && <span className={s.optionDesc}>{o.description}</span>}
             </span>
           </Radio>
         )).flatMap((radio, i) => {
-          const o = options[i];
-          if (!o?.reveal || value !== o.value) return [radio];
+          const o = open;
+          if (!o?.reveal || i !== after) return [radio];
           return [
             radio,
             // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the handler only keeps arrow keys from the radio group (keepArrowsInReveal); the controls inside take them
-            <div key={`${o.value}-reveal`} role="group" className={s.radioReveal} onKeyDown={keepArrowsInReveal}>
+            <div key={`${o.value}-reveal`} role="group" aria-labelledby={paired ? titleId : undefined} className={s.radioReveal} onKeyDown={keepArrowsInReveal}>
               {o.reveal}
             </div>,
           ];

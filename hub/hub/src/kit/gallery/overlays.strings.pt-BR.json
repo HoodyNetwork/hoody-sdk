@@ -190,5 +190,9 @@
   "act.connect": "Conectar",
   "btn.browse": "Procurar (920)",
   "browse.title": "Caixa de diálogo de seleção",
-  "browse.body": "O pop-up mais largo tem uma barra lateral de tipos ao lado de duas colunas de blocos, como em Adicionar um programa no Board. Tem 920 px, sem ultrapassar a tela. No celular, aparece como painel."
+  "browse.body": "O pop-up mais largo tem uma barra lateral de tipos ao lado de duas colunas de blocos, como em Adicionar um programa no Board. Tem 920 px, sem ultrapassar a tela. No celular, aparece como painel.",
+  "btn.pinned": "Escolha um realm",
+  "pinned.title": "Escolha um realm",
+  "pinned.list": "Realms",
+  "pinned.chosen": "Você escolheu {{name}}."
 }

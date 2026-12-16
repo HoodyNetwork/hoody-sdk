@@ -59,6 +59,7 @@
   "agent.auto": "全部允许",
   "agent.autoNotKnown": "未知",
   "agent.autoOn": "已开启",
+  "agent.table": "对话中的表格",
   "agent.code": "代码",
   "agent.codeFolded": "还有 {{n}} 行",
   "agent.composer": "给智能体的消息",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "（未生成链接：打开此地址可能会执行操作。）",
   "agent.linkTip": "打开 {{host}}",
   "agent.linkCopy": "复制 {{host}} 上的地址",
-  "agent.needsAnswer": "智能体有个问题",
+  "agent.needsAnswer": "有一个问题需要你回答",
   "agent.needsApproval": "智能体需要你审批",
   "agent.needsYou": "需要你处理",
-  "agent.questionTitle": "智能体有个问题",
+  "agent.questionTitle": "有一个问题需要你回答",
   "agent.questionN": "问题 {{n}}",
   "agent.reason": "拒绝时随附的理由",
   "agent.send": "发送",
@@ -163,5 +164,10 @@
   "result.files": "已更改 {{n}} 个文件",
   "result.review": "查看",
   "result.reviewName": "在“详情”中查看更改的 {{n}} 个文件",
-  "agent.gateArming": "此处会短暂屏蔽按键，防止此前按下的键误作回答。"
+  "agent.gateArming": "此处会短暂屏蔽按键，防止此前按下的键误作回答。",
+  "agent.decline": "拒绝回答",
+  "agent.declineRefused": "未能发送你的回答。请确认问题后重试。",
+  "agent.comment": "备注（可选）",
+  "agent.declineMessage": "我不想回答这个问题。",
+  "agent.declineComment": "我不想回答这个问题。 {{comment}}"
 }

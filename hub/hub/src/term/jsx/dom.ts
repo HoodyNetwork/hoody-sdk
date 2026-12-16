@@ -59,6 +59,7 @@ const ledger = { unknownTags: new Map<string, number>(), refusedHtml: 0, unsuppo
 export const SUPPORTED_EVENTS: ReadonlySet<string> = new Set(['onClick', 'onKeyDown', 'onKeyUp', 'onChange', 'onInput', 'onFocus', 'onBlur', 'onSubmit', 'onToggle']);
 /** Tags drawn with no row in tags.ts, and dangerouslySetInnerHTML refusals, so far. */
 export const domLedger = (): { unknownTags: Record<string, number>; refusedHtml: number; unsupported: Record<string, number> } => ({ unknownTags: Object.fromEntries(ledger.unknownTags), refusedHtml: ledger.refusedHtml, unsupported: Object.fromEntries([...ledger.unsupported].sort()) });
+/** Clears the record of DOM tags used by a render. */
 export const clearDomLedger = (): void => { ledger.unknownTags.clear(); ledger.refusedHtml = 0; ledger.unsupported.clear(); };
 
 // ---- navigation seam -----------------------------------------------------------------------------------------------
@@ -125,6 +126,7 @@ function ItemBox({ item, place, children }: { item: Readonly<Record<string, unkn
  *  became 28 ROWS of height and the footer covered the drawer's body) and hands it to this box, which is the item.
  *  `item` is what the box has when the element sets nothing (the row's own default for a web child). */
 const NO_PLACE: Slot = {};
+/** Maps an item in a shared row to terminal layout. */
 export function RowItem({ item, children }: { item: Readonly<Record<string, unknown>>; children?: ReactNode }): ReactNode {
   const ctx = useContext(DomCtx);
   const row = useMemo<DomCtxValue>(() => ({ ...ctx, dir: 'row', wContent: false }), [ctx]);
@@ -484,6 +486,7 @@ function FocusTarget(o: { box: BoxProps; sem: ReturnType<typeof semOfDom>; boxNo
 
 // ---- the element ---------------------------------------------------------------------------------------------------
 
+/** Renders a supported HTML tag through its terminal layout rule. */
 export function Dom(props0: DomProps): ReactNode {
   let props = props0;
   const inText = useInText();

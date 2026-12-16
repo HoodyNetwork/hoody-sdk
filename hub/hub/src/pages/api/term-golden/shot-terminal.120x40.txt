@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Connect agents and tools                                                [Use with your agent]
+ Computers             │  Choose a tool to see how to connect it to Hoody.
+ Files                 │
+ Bots                  │   Connect   Endpoints
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌─────────────────────────────────────┐                                                     █
+ Demo                  │  │ Coding agent                        │                                                     █
+ Vault                 │  │ Add the Hoody skill to your project │                                                     █
+                       │  └─────────────────────────────────────┘                                                     █
+On atlas ▾             │  ┌─────────────────────────────────────┐                                                     █
+ Programs              │  │ AI chat                           ✦ │                                                     █
+ Schedules             │  │ Use a chat that can open links      │                                                     █
+ Scripts               │  └─────────────────────────────────────┘                                                     █
+ Logs                  │  ┌─────────────────────────────────────┐                                                     █
+ Tunnels               │  │ Terminal                            │                                                     █
+ Notes                 │  │ Run commands with the Hoody CLI     │                                                     █
+ AI                    │  └─────────────────────────────────────┘                                                     █
+ VMs                   │  ┌─────────────────────────────────────┐                                                     █
+                       │  │ SDK                                 │                                                     █
+                       │  │ Build with TypeScript or JavaScript │                                                     █
+                       │  └─────────────────────────────────────┘                                                     █
+                       │  ┌─────────────────────────────────────┐                                                     █
+                       │  │ HTTP API                            │                                                     ▀
+                       │  │ Send requests from any language     │
+Account                │  └─────────────────────────────────────┘
+ Plans & Billing       │  ┌─────────────────────────────────────┐
+ Referrals             │  │ Bot via MCP                         │
+ Keys and tokens       │  │ Call one Bot from an MCP client     │
+▌API                   │  └─────────────────────────────────────┘
+ Notifications      26 │  ┌─────────────────────────────────────┐
+ Account               │  │ Hoody AI                            │
+                       │  │ Call AI from your computers, no key │
+ + Rent servers        │  └─────────────────────────────────────┘
+ Guide                 │  ── Use the Hoody CLI ───────────────────────────────────────────────────────── [CLI guide] ─
+ Support             2 │  Run commands in your terminal.
+                       │   1  Install the CLI with npm
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

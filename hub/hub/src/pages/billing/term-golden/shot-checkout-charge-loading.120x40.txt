@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small · $12.00 / month
+ Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │ Wallet balance                                                                         $42.50
- Board                 │
- Demo                  │ What you get
- Vault                 │ Computers                                                                                   3
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │ vCPU cores                                                                                  2
- Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │ Memory                                                                                   4 GB
- Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────▄
- Logs                  │ Disk                                                                                    60 GB█
- Tunnels               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │ Disk speed                                                    400 MiB/s read, 200 MiB/s write█
- AI                    │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │ Network                                                                              500 Mbps█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-Account                │ Snapshots per computer                                                                      3█
-▌Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │ Custom computer URLs                                                                        6█
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │ Bot URLs                                                                                    3█
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │ Free AI                                                                                    4×█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- + Rent servers        │                                                                                              █
- Guide                 │ Location (unavailable)                                                                       █
- Support               │ │ Automatic (best available) ▾                                                               █
-                       │ Right now that is Frankfurt, Germany. The location is set when you confirm.                  █
-                       │                                                                                              █
-                       │ Renews on Dec 11, 2026 at $12.00 a month from your wallet.                                   █
-                       │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.    █
-                       │                                                                                              █
-                       │ [x] I understand this purchase is not eligible for a customer-requested refund, and I agree  █
-                       │     to the Terms of Service and Privacy Policy.                                              █
+ Bots                  │
+ Email               3 │
+ Domains               │   Your purchase                                                                  Charged now
+ Board                 │   Plus                                                                           $10.00
+ Demo                  │   You’re adding a separate server.
+ Vault                 │
+                       │   Your free server
+On atlas ▾             │   ash-3
+ Programs              │    stays as it is.
+ Schedules             │
+ Scripts               │
+ Logs                  │ Location (unavailable)
+ Tunnels               │ │ Automatic (best available) ▾
+ Notes                 │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+ AI                    │
+ VMs                   │ Charged now                                                                             $10.00
+                       │ Wallet balance                                                                          $42.50
+                       │
+                       │ ▸ What you get
+                       │
+                       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+                       │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.
+Account                │
+▌Plans & Billing       │ [x] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Referrals             │     the Terms of Service and Privacy Policy.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Charging your wallet — don't quit the Hub.
+hub.example.test       │ Charging your wallet — don't quit the Hub.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,12 +10,12 @@ describe('historyPics', () => {
   it('no image block: the text is left as it is, even when it starts with an "[Image: x]" line the person typed', () => {
     expect(C.historyPics('[Image: shot.png]\n\nwhat is this?', [{ kind: 'text', text: 'x' }])).toEqual({ text: '[Image: shot.png]\n\nwhat is this?', pics: [] });
   });
-  it('one image block: its name is the leading line, which leaves the text with the blank line after it', () => {
-    expect(C.historyPics('[Image: shot.png]\n\nwhat is this?', [img()])).toEqual({ text: 'what is this?', pics: [{ id: ID, name: 'shot.png', media: 'image/png', bytes: 48213 }] });
+  it('one image block can use the leading label while keeping the original text', () => {
+    expect(C.historyPics('[Image: shot.png]\n\nwhat is this?', [img()])).toEqual({ text: '[Image: shot.png]\n\nwhat is this?', pics: [{ id: ID, name: 'shot.png', media: 'image/png', bytes: 48213 }] });
   });
   it('as many lines as blocks: each block takes the line in its place, in order', () => {
     const r = C.historyPics('[Image: a.png]\n[Image: b.png]\n\nhello', [img(), img({ image_id: ID.replace('9', 'a') })]);
-    expect(r.text).toBe('hello');
+    expect(r.text).toBe('[Image: a.png]\n[Image: b.png]\n\nhello');
     expect(r.pics.map((p) => p.name)).toEqual(['a.png', 'b.png']);
   });
   it('more lines than blocks: no picture is named and the text stays whole (which line is which cannot be told)', () => {
@@ -29,9 +29,9 @@ describe('historyPics', () => {
     expect(r.pics.map((p) => p.name)).toEqual(['', '']);
     expect(r.pics.map((p) => p.id)).toEqual([ID, ID.replace('9', 'a')]);
   });
-  it('a message that is only its pictures keeps an empty text (the agent writes the lines with no blank line after them)', () => {
-    expect(C.historyPics('[Image: a.png]', [img()])).toEqual({ text: '', pics: [{ id: ID, name: 'a.png', media: 'image/png', bytes: 48213 }] });
-    expect(C.historyPics('[Image: a.png]\n[Image: b.png]', [img(), img()]).text).toBe('');
+  it('preserves a picture label even when there is no other text', () => {
+    expect(C.historyPics('[Image: a.png]', [img()])).toEqual({ text: '[Image: a.png]', pics: [{ id: ID, name: 'a.png', media: 'image/png', bytes: 48213 }] });
+    expect(C.historyPics('[Image: a.png]\n[Image: b.png]', [img(), img()]).text).toBe('[Image: a.png]\n[Image: b.png]');
   });
   it('a message that is only its pictures with no name line at all: unnamed pictures, empty text', () => {
     expect(C.historyPics('', [img(), img()])).toEqual({ text: '', pics: [{ id: ID, name: '', media: 'image/png', bytes: 48213 }, { id: ID, name: '', media: 'image/png', bytes: 48213 }] });
@@ -57,7 +57,7 @@ describe('the history builder', () => {
       { role: 'assistant', blocks: [{ kind: 'text', text: 'ok' }] },
     ] }, { liveTail: false, idOf: (n: number) => 'u' + n, at: 1 });
     const us = c.users;
-    expect(us.map((u) => u.text)).toEqual(['what is this?', '']);
+    expect(us.map((u) => u.text)).toEqual(['[Image: shot.png]\n\nwhat is this?', '[Image: b.png]']);
     expect(us[0]?.pics).toEqual([{ id: ID, name: 'shot.png', media: 'image/png', bytes: 48213 }]);
     expect(us[1]?.pics).toEqual([{ id: null, name: 'b.png', media: 'image/png', bytes: 48213 }]);
   });
@@ -68,7 +68,7 @@ describe('the history builder', () => {
       { role: 'user', blocks: [{ kind: 'text', text: '[Image: a.png]\n[Image: b.png]' }, img(), img()] },
       { role: 'assistant', blocks: [{ kind: 'text', text: 'ok' }] },
     ] }, { liveTail: false, idOf: (n: number) => 'u' + n, at: 1 });
-    expect(c.users.map((u) => u.text)).toEqual(['', '']);
+    expect(c.users.map((u) => u.text)).toEqual(['', '[Image: a.png]\n[Image: b.png]']);
     expect(c.users.map((u) => u.pics?.map((p) => p.name))).toEqual([['', ''], ['a.png', 'b.png']]);
     expect(c.users[0]?.pics?.map((p) => p.id)).toEqual([ID, ID.replace('9', 'b')]);
     expect(c.turns).toHaveLength(2);

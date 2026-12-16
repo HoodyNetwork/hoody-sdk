@@ -21,6 +21,7 @@ export const gutterText = (mark: GutterMark): string => (mark === 'none' ? ' ' :
 /** The mark's colour; undefined for a blank cell (it takes its row's). */
 export const gutterColour = (mark: GutterMark): Colour | undefined => (mark === 'cursor' ? 'focus' : mark === 'current' || mark === 'open' ? 'ink' : undefined);
 
+/** Aligns row selection and cursor marks in a single column. */
 export function Gutter({ mark }: { mark: GutterMark }): ReactElement {
   return createElement(TableMark, { colour: gutterColour(mark), bold: mark === 'current', children: gutterText(mark) });
 }

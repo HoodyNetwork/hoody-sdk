@@ -120,6 +120,22 @@ test('@search the Accounts search narrows the rows and never writes its URL key'
   });
 });
 
+test('Show more keeps the first accounts and searches all providers', async ({ hubPage: page }) => {
+  await gotoHub(page, '/ai/models', { state: 'many' });
+  const rows = accountRows(page);
+  await expect(rows).toHaveCount(6);
+  const first = await rows.first().innerText();
+  await page.getByRole('button', { name: 'Show more', exact: true }).click();
+  await expect(rows).toHaveCount(12);
+  await expect(rows.first()).toHaveText(first, { useInnerText: true });
+  await expect(page).toHaveURL(/[?&]accpage=2/);
+  await accountsBox(page).fill('Venice');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Venice');
+  await accountsBox(page).clear();
+  await expect(rows).toHaveCount(6);
+});
+
 test('@sort an Accounts column header sorts and keeps its own sort key', async ({ hubPage: page }) => {
   await gotoHub(page, '/ai/models');
   const header = accountsTable(page).getByRole('columnheader').first(); // the provider column heads the table

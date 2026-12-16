@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ember-lab.com
+ Computers             │  ember-lab.com  ✗ Paused
+ Files                 │  Expires Feb 13, 2027
+ Bots                  │
+ Email               3 │  │ ! We paused this domain while we look into a report about it (since Nov 8, Contact support
+▌Domains               │  │   2026). It doesn't work and its settings can't change for now.
+ Board                 │
+ Demo                  │   Overview   DNS   Point at a computer   Orders   Transfer
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  Website                                                                                     █
+On atlas ▾             │  Connect www.ember-lab.com to a computer.                                                    █
+ Programs              │  Point to a computer                                                                         █
+ Schedules             │                                                                                              █
+ Scripts               │  DNS records                                                                                 █
+ Logs                  │  Published                                                                                   █
+ Tunnels               │  Manage DNS                                                                                  █
+ Notes                 │                                                                                              █
+ AI                    │  @ Email                                                                                     █
+ VMs                   │  Get email at this domain.                                                                   █
+                       │  Set up email                                                                                █
+                       │                                                                                              █
+                       │  Bots                                                                                        █
+                       │  Connect a Bot’s web app.                                                                    █
+                       │  Open Bots                                                                                   █
+                       │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
+Account                │                                                                                              █
+ Plans & Billing       │  Renewal                                                                    [↻ Renew now] [⋯]▀
+ Referrals             │  Auto-renew      On · won't renew while paused   Renewal price                  $18.99 a year
+ Keys and tokens       │  ─────────────────────────────────────────────   ────────────────────────────────────────────
+ API                   │  Renews early        35 days before it expires
+ Notifications      26 │  ─────────────────────────────────────────────
+ Account               │
+                       │  Nameservers                                                             [Change nameservers]
+ + Rent servers        │  Managed by                          Hoody DNS
+ Guide                 │  ─────────────────────────────────────────────
+ Support             2 │
+                       │
+hub.example.test       │  ── Owner · Registration ────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

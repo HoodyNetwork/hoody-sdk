@@ -1,7 +1,5 @@
-// Vitest: the New ticket form names the required field that is still empty. The API requires category, subject and
-// body (the API's support schema); Send ticket is off without them, and the footer's reason line says which one is missing,
-// in the form's order, so a form that lacks only that never looks dead.
-// The reply box's Send says the same when it is off only because nothing is written yet.
+// Vitest: the New ticket form and reply box keep Send live and validate required fields on press, focusing the first
+// missing field and naming what is missing without sending a request.
 import { act, renderPage, screen, userEvent } from '@app/testing';
 import { resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
@@ -31,52 +29,63 @@ async function openWith(prefill: Prefill | null) {
   });
   await screen.findByRole('textbox', { name: strings['new.subject'] }, SLOW);
   const send = screen.getByRole('button', { name: strings['action.sendTicket'] });
-  const reason = () => document.querySelector('[data-drawer-reason]')?.textContent ?? null;
-  return { send, reason };
+  return { send };
 }
 const off = (el: HTMLElement) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
 
-describe('New ticket: the missing required field is named', () => {
-  it('an empty form: Send ticket is off and the footer asks for the category', { timeout: 60000 }, async () => {
-    const { send, reason } = await openWith(null);
-    expect(off(send)).toBe(true);
-    expect(reason()).toBe(strings['new.need.category']);
-  });
-
-  it('a category only: the footer asks for the subject', { timeout: 60000 }, async () => {
-    const { send, reason } = await openWith({ category: 'billing' });
-    expect(off(send)).toBe(true);
-    expect(reason()).toBe(strings['new.need.subject']);
-  });
-
-  it('category and subject: the footer asks for the message; spaces alone are not a message', { timeout: 60000 }, async () => {
-    const { send, reason } = await openWith({ category: 'billing', subject: 'Invoice shows the wrong country', body: '   ' });
-    expect(off(send)).toBe(true);
-    expect(reason()).toBe(strings['new.need.message']);
-  });
-
-  it('all three filled: no reason line and Send ticket is on', { timeout: 60000 }, async () => {
-    const { send, reason } = await openWith({ category: 'billing', subject: 'Invoice shows the wrong country', body: 'The country on my invoice is wrong.' });
-    expect(reason()).toBeNull();
+describe('New ticket: validates missing required fields on press', () => {
+  it('an empty form: Send ticket is live, pressing asks for the category and sends nothing', { timeout: 60000 }, async () => {
+    const { send } = await openWith(null);
     expect(off(send)).toBe(false);
+    await userEvent.click(send);
+    expect(await screen.findByText(strings['new.need.category'])).toBeInTheDocument();
+    expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
   });
 
-  it('subject and message carry the required mark, like the category', { timeout: 60000 }, async () => {
+  it('a category only: pressing Send ticket asks for and focuses the subject', { timeout: 60000 }, async () => {
+    const { send } = await openWith({ category: 'billing' });
+    expect(off(send)).toBe(false);
+    await userEvent.click(send);
+    expect(await screen.findByText(strings['new.need.subject'])).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: strings['new.subject'] })).toHaveFocus();
+    expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
+  });
+
+  it('category and subject: pressing Send ticket asks for the message; spaces alone are not a message', { timeout: 60000 }, async () => {
+    const { send } = await openWith({ category: 'billing', subject: 'Invoice shows the wrong country', body: '   ' });
+    expect(off(send)).toBe(false);
+    await userEvent.click(send);
+    expect(await screen.findByText(strings['new.need.message'])).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: strings['new.message'] })).toHaveFocus();
+    expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
+  });
+
+  it('all three filled: Send ticket is live with no missing-field errors', { timeout: 60000 }, async () => {
+    const { send } = await openWith({ category: 'billing', subject: 'Invoice shows the wrong country', body: 'The country on my invoice is wrong.' });
+    expect(off(send)).toBe(false);
+    expect(screen.queryByText(strings['new.need.category'])).toBeNull();
+    expect(screen.queryByText(strings['new.need.subject'])).toBeNull();
+    expect(screen.queryByText(strings['new.need.message'])).toBeNull();
+  });
+
+  it('subject and message carry the required mark', { timeout: 60000 }, async () => {
     await openWith(null);
     expect(screen.getByRole('textbox', { name: strings['new.subject'] })).toBeRequired();
     expect(screen.getByRole('textbox', { name: strings['new.message'] })).toBeRequired();
   });
 });
 
-describe('Reply: Send says why it is off', () => {
-  it('an empty reply: Send is off and says to write the message; once written, no reason', { timeout: 60000 }, async () => {
+describe('Reply: Send stays live and validates an empty message on press', () => {
+  it('an empty reply: pressing Send asks for the message, focuses the field, and sends nothing', { timeout: 60000 }, async () => {
     await renderPage(page, { path: `/support?sel=${String(T_OPEN.id)}` });
     const box = await screen.findByRole('textbox', { name: strings['reply.label'] }, SLOW);
     const send = () => screen.getByRole('button', { name: strings['action.send'] });
-    expect(off(send())).toBe(true);
-    expect(send()).toHaveAccessibleDescription(strings['new.need.message']);
-    await userEvent.type(box, 'Any news on the invoice?');
     expect(off(send())).toBe(false);
-    expect(send()).not.toHaveAccessibleDescription();
+    await userEvent.click(send());
+    expect(await screen.findByText(strings['new.need.message'])).toBeInTheDocument();
+    expect(box).toHaveFocus();
+    expect(requestLog.filter((r) => r.route === 'reply')).toHaveLength(0);
+    await userEvent.type(box, 'Any news on the invoice?');
+    expect(screen.queryByText(strings['new.need.message'])).toBeNull();
   });
 });

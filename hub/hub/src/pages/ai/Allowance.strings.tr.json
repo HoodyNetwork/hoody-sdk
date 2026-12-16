@@ -32,5 +32,6 @@
   "aiu.unavailable": "Şu anda okunamıyor.",
   "aiu.noAccess": "Bu oturumda yapay zeka kullanımı gösterilmiyor.",
   "aiu.throttle": "Çok sık okuma isteği gönderildi. Bir dakika sonra tekrar deneyin.",
-  "aiu.loadErr": "Yapay zeka kullanımınız okunamadı."
+  "aiu.loadErr": "Yapay zeka kullanımınız okunamadı.",
+  "aiu.retry": "Tekrar dene"
 }

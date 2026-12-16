@@ -20,7 +20,7 @@ const rules: FixtureRule[] = [
   reply(routes.bindings, () => answers.ok({ bindings: [{ port: 3000, kind: 'http', mode: 'expose', sessionId: world.session, bindId: 1 }] })),
   reply(routes.disconnect, () => (world.deletes++, answers.ok({ ok: true }))),
 ];
-const shows = (id: string) => screen.queryAllByText(new RegExp(`Session ${id.slice(2, 8)}`)).length > 0;
+const shows = (id: string) => document.querySelector(`tr[data-row-id^="${id}~"]`) !== null;
 const overviewAgain = () => act(async () => {
   await queryClient.refetchQueries();
 });

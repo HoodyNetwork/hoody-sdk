@@ -6,7 +6,9 @@ import { cx } from './Button';
 import s from './Kbd.module.css';
 
 export interface KbdProps {
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -64,6 +66,7 @@ export function ariaKeyshortcuts(keys: string | readonly string[], apple = isApp
 export interface ShortcutProps {
   /** 'Mod+K', 'Alt+R', 'j'. Several alternatives: an array (['j', 'k'] renders `j` `k`). */
   keys: string | readonly string[];
+  /** Extra class for the component root. */
   className?: string;
   /** Inside a control that names the keys in aria-keyshortcuts, the badge stays out of its name. */
   'aria-hidden'?: boolean;

@@ -10,8 +10,7 @@
  These keys of this name appeared since you sent it. One may be yours, or one
  made elsewhere at the same time:
  ci
-   Key   hdy_3f9a…
-   Made  Aug 29, 2004
+   Made Aug 29, 2004
 
 
  What to do now
@@ -20,5 +19,6 @@
 
 
 
+
  ──────────────────────────────────────────────────────────────────────────────
-                                      [Stop tracking]  [Close]   ↻ Check again
+                                               [Stop tracking]   ↻ Check again

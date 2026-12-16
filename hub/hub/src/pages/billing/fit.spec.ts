@@ -44,7 +44,7 @@ async function ready(page: Page) {
 
 /** Wait for the populated Plans view: its plan columns. */
 async function readyPlans(page: Page) {
-  await expect(page.locator('[data-section="plans"] [data-kit="plan-card"]').first()).toBeVisible(); // reason: any plan column drawn proves the plans rendered
+  await expect(page.locator('[data-section="plans"] [data-plan-id]').first()).toBeVisible(); // reason: any plan column drawn proves the plans rendered
 }
 const MULT = strings['aiu.mult'].replace('{{n}}', '4');
 

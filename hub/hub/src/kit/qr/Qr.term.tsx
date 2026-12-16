@@ -150,6 +150,7 @@ function isStandIn(m: QrMatrix): boolean {
   return true;
 }
 
+/** Terminal QrCode — render a non-sensitive value as a QR code. */
 export const QrCode: typeof Web.QrCode = ({ matrix, label, secret = false }) => {
   const note = useQrSecretNote();
   const ask = useSecretScreen();
@@ -183,6 +184,7 @@ export const QrImage: typeof Web.QrImage = ({ src, alt }) => {
   return <Cells matrix={read.m} label={alt} {...(note ? { describedBy: note } : {})} />;
 };
 
+/** Terminal QrSecret — gate the display of a sensitive QR code behind an explicit reveal. */
 export const QrSecret: typeof Web.QrSecret = ({ children, note, reach, badge = true }) => {
   const t = useStrings(strings);
   const id = useId();
@@ -254,6 +256,7 @@ function useHideShown(shown: boolean, hide: () => void): void {
 
 type Refusal = 'revealRefused' | 'copyRefused' | 'copyValueRefused';
 
+/** Terminal QrPanel — show a QR code and the instructions for using it. */
 export const QrPanel: typeof Web.QrPanel = ({ url, name, secret = true, keyed = secret, reach, revealed, onRevealedChange, onClose }) => {
   const t = useStrings(strings);
   const tt = useStrings(secretWords);
@@ -341,6 +344,7 @@ export const QrPanel: typeof Web.QrPanel = ({ url, name, secret = true, keyed = 
   );
 };
 
+/** Terminal QrButton — open the QR view for a value. */
 export const QrButton: typeof Web.QrButton = ({ url, name, secret = true, keyed = secret, reach, resetKey, openRef, logo = 'hoody' }) => {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);

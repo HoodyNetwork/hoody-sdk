@@ -1,3 +1,4 @@
+// Checks the attachments sent with an Agent message.
 import { describe, expect, it } from 'vitest';
 import * as A from './attach';
 

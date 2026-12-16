@@ -2,39 +2,39 @@
  Home                  │  Vault                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
- Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │  140             10 KB        3% of 50 MB
-On atlas ▾             │
- Programs              │  / entry-01                 Encryption ▾  Kind ▾       10 entries  [↻ Refresh]  View options ▾
- Schedules             │
- Scripts               │    Name ↑                    Encrypted     Kind             Size  Updated
- Logs                  │  ▌ entry-010                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
- Tunnels               │    entry-011                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
- Notes                 │    entry-012                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
- AI                    │    entry-013                 ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM
- VMs                   │    entry-014                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
-                       │    entry-015                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
-Account                │    entry-016                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
- Plans & Billing       │    entry-017                 ✓ Encrypted   Yours           251 B  Oct 23, 2026, 4:40 PM
- Referrals             │    entry-018                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
- Keys and tokens       │    entry-019                 · Not marked  Yours            16 B  Oct 23, 2026, 4:40 PM
+ Bots                  │  Personal · 140 entries · 10 KB · 3% of 50 MB ⓘ
+ Email               3 │
+ Domains               │  / entry-01                 Encryption ▾  Kind ▾       10 entries  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Name ↑                 Encrypted        Kind             Size                    Updated
+▌Vault                 │  ▌ E entry-010            · Not marked     Yours            16 B                19 days ago
+                       │    E entry-011            · Not marked     Yours            16 B                19 days ago
+On atlas ▾             │    E entry-012            · Not marked     Yours            16 B                19 days ago
+ Programs              │    E entry-013            ✓ Encrypted      Yours           251 B                19 days ago
+ Schedules             │    E entry-014            · Not marked     Yours            16 B                19 days ago
+ Scripts               │    E entry-015            · Not marked     Yours            16 B                19 days ago
+ Logs                  │    E entry-016            · Not marked     Yours            16 B                19 days ago
+ Tunnels               │    E entry-017            ✓ Encrypted      Yours           251 B                19 days ago
+ Notes                 │    E entry-018            · Not marked     Yours            16 B                19 days ago
+ AI                    │    E entry-019            · Not marked     Yours            16 B                19 days ago
+ VMs                   │
+                       │
+                       │  Questions
+                       │  ▸ What goes in the vault?
+                       │  ▸ What is the difference between Global and a realm's entries?
+                       │  ▸ How do I see or copy a value?
+                       │  ▸ What does "Encrypt with a password" do?
+Account                │  ▸ What can I put in a name and a value?
+ Plans & Billing       │  ▸ What is metadata?
+ Referrals             │  ▸ What does Export vault do?
+ Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │  Questions
-                       │  ▸ What goes in the vault?
- + Rent servers        │  ▸ What is the difference between Global and a realm's entries?
- Guide                 │  ▸ How do I see or copy a value?
- Support               │  ▸ What does "Encrypt with a password" do?
-                       │  ▸ What can I put in a name and a value?
-                       │  ▸ What is metadata?
-                       │  ▸ What does Export vault do?
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

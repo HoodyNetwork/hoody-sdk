@@ -57,6 +57,7 @@ export function Resend<C>({
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<{ v: C } | null>(null);
+  const charge = shown && chargeOf(shown.v);
   const button = (
     <Button
       variant="secondary"
@@ -78,7 +79,8 @@ export function Resend<C>({
         isOpen={open}
         onOpenChange={setOpen}
         title={t('co.resendTitle')}
-        body={shown ? resendSentence(t, chargeOf(shown.v)) : ''}
+        body={charge ? resendSentence(t, charge) : ''}
+        confirmIcon="reload"
         confirmLabel={t('co.resendConfirm')}
         onConfirm={() => {
           setOpen(false);

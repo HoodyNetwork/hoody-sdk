@@ -1,8 +1,7 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Support                                                         [+ New ticket]
+ ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
- Invoice shows the wrong country  ◷ Waiting for support                     [⋯]
- Billing 0000…a1b4
+ Invoice shows the wrong country                                            [⋯]
+ Billing ◷ Waiting for support
 
  │ ◷ This ticket may have closed
  │   Still open when checked at 09:00 AM: the close may still land, or a reply
@@ -12,6 +11,7 @@
  │   [Check again]  [Stop tracking]
  You · Nov 2, 2026, 12:00 PM
  The invoice for October lists Germany, but my billing address is in Austria.
+
 
 
  ──────────────────────────────────────────────────────────────────────────────

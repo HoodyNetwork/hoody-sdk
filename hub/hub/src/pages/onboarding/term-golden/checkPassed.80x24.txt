@@ -2,7 +2,7 @@
  Welcome to Hoody
 
  ┌────────────────────────────────────────────────────────────────────────────┐
- │ ⇗ The tour is an animated page that plays on the web Hub.                  │
+ │ ⇗ Open the web Hub to take the tour.                                       │
  │ Open the tour on the web:                                                  │
  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/onboarding             │
  │ [c Copy link] [r QR code]                                                  │

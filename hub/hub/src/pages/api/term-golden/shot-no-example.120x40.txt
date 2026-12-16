@@ -1,23 +1,30 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     [Use with your agent]
- Computers             │
- Files                 │   Endpoints   Overview
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ‹ API  Esc
- Vault                 │  MKCOL /{path}
-                       │  Create directory
-On atlas ▾             │
- Programs              │  ── Authorisation ────────────────────────────────────────────────────────────────────────────
- Schedules             │  A program on your computer. Its proxy permissions decide access; never
- Scripts               │  send it your token.
- Logs                  │
- Tunnels               │  ── How to call it ───────────────────────────────────────────────────────────────────────────
- Notes                 │  No example for this request's shape: see the docs.
+ ▐━┓ HOODY HUB            Connect agents and tools               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Connect agents and tools  Esc
+ Computers             │  MKCOL /{path}
+ Files                 │  Create directory
+ Bots                  │
+ Email               3 │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
+ Domains               │  Operation ID                                                    files_createDirectory  ⧉ copy
+ Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Service                                                                                 Files
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Docs                                            https://docs.hoody.com/api/files/directories/
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it
+ Scripts               │                 your token.
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  How to call it                             No example for this request's shape: see the docs.
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  AI                    │
- VMs                   │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
-                       │  Operation ID  files_createDirectory  ⧉ copy     Docs          https://docs.hoody.com/api/
-Account                │  Service       Files                                           files/directories/
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │  Service       Files                                 
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

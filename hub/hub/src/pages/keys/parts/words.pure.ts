@@ -34,7 +34,8 @@ export function tmplName(t: T, n: string): string {
 export function accessText(t: T, k: Pick<Key, "access">): string {
   const a = k.access;
   if (!a) return t("access.unknown");
-  if (a.full) return t("access.full");
+  if (a.full) return a.beyond ? t("access.fullPlus", { count: a.beyond }) : t("access.full");
+  if (a.withoutMail) return t("access.fullNoMail");
   const some = t("access.some", { n: a.n, of: a.of });
   return a.tmpl ? tmplName(t, a.tmpl) : some;
 }
@@ -42,6 +43,7 @@ export function accessText(t: T, k: Pick<Key, "access">): string {
 /** The label of an Access filter value (see accessLabel). */
 export function accessChoice(t: T, v: string): string {
   if (v === "full") return t("access.full");
+  if (v === "full-nomail") return t("access.fullNoMail");
   if (v === "unknown") return t("access.unknown");
   if (v.startsWith("tmpl:")) return tmplName(t, v.slice(5));
   const m = /^(\d+)\/(\d+)$/.exec(v);

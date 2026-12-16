@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add a record                                                                         [× Close]
+ Computers             │ DNS record for ada.dev.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ │ ! Other records changed since you opened this, so nothing was   [↻ Take the latest records]
+▌Domains               │ │   saved. What you typed stays here: take the latest records,
+ Board                 │ │   then save again.
+ Demo                  │
+ Vault                 │ Type
+                       │ │ A: an IPv4 address ▾
+On atlas ▾             │
+ Programs              │ Name
+ Schedules             │ │ files
+ Scripts               │ Empty or @ is ada.dev, www is www.ada.dev
+ Logs                  │
+ Tunnels               │ IPv4 address
+ Notes                 │ │ 192.0.2.21
+ AI                    │ For example 192.0.2.10
+ VMs                   │
+                       │ Cache time (TTL)
+                       │ │ 1 hour (default) ▾
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Take the latest records first.                                          [Cancel]  [Add record]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

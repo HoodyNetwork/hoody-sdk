@@ -55,10 +55,12 @@ const isSafeInt = (v: unknown): v is number => Number.isSafeInteger(v);
 
 let langOverride: string | null = null;
 
+/** Sets the language used when formatting commerce values. */
 export function setLang(l: string | null | undefined): void {
   langOverride = (typeof l === 'string' && l) ? l : null;
 }
 
+/** Reads the current commerce language. */
 export function lang(): string {
   // The language the Hub is drawn in (kit/lang.ts): a plan's name and every date read in the page's own language,
   // whatever `?lang=` the address carries.
@@ -76,6 +78,7 @@ const fallbackTranslator: Translator = (_key, fallback, vars) => {
 };
 let translator: Translator = fallbackTranslator;
 
+/** Provides the translations used by commerce helpers. */
 export function setTranslator(fn: Translator | null | undefined): void {
   translator = typeof fn === 'function' ? fn : fallbackTranslator;
 }
@@ -90,6 +93,7 @@ function isCount(n: unknown): n is number { return typeof n === 'number' && Numb
 
 export type ErrLike = { status?: unknown; code?: unknown; data?: unknown } | null | undefined;
 
+/** Identifies a response that blocks purchases for the account. */
 export function isAccountBannedError(err: unknown): boolean {
   const e = err as ErrLike;
   return !!(e && e.status === 403 && e.code === 'ACCOUNT_BANNED');
@@ -97,6 +101,7 @@ export function isAccountBannedError(err: unknown): boolean {
 
 export const RENTAL_DAYS_MAX = 3650;
 
+/** Normalizes a map of offer rules. */
 export function normRuleMap(v: unknown): Rec | null {
   return (v !== null && typeof v === 'object' && !Array.isArray(v)) ? (v as Rec) : null;
 }
@@ -142,6 +147,7 @@ function newIdemKey(prefix: 'mk-' | 'sb-'): string {
   }
 }
 
+/** Recognizes the canonical string key for a day count. */
 export function canonicalDayKey(d: unknown): d is string {
   if (typeof d !== 'string') return false;
   const n = parseInt(d, 10);
@@ -160,6 +166,7 @@ export interface Maps {
   denied?: Rec;
 }
 
+/** Checks whether a duration is available for a listing type. */
 export function tierValidity(kind: string, d: unknown, maps: Maps | null | undefined): boolean {
   if (!canonicalDayKey(d) || !maps) return false;
   // The charge path's own verdict outranks the advertisement: a tier the
@@ -273,6 +280,7 @@ export function disksOf(list: unknown): MarketDisk[] {
 
 type RowLike = Pick<MarketRow, 'kind' | 'maps'>;
 
+/** Finds the quote for a listing and duration. */
 export function quoteFor(row: RowLike | null | undefined, d: unknown): Quote | null {
   if (!row || !tierValidity(row.kind, d, row.maps)) return null;
   const maps = row.maps;
@@ -337,6 +345,7 @@ function minTotalOf(row: RowLike & { days: string[] }): { cents: number | null; 
   return { cents: best, days: bestDays };
 }
 
+/** Converts a stock response into a marketplace row. */
 export function normalizeStockRow(rawIn: unknown, seq: number): MarketRow {
   const raw = asObj(rawIn);
   const specs = asObj(raw.specs);
@@ -412,6 +421,7 @@ function diskTotalOf(disks: unknown): number | null {
   return sum <= Number.MAX_SAFE_INTEGER ? sum : null;
 }
 
+/** Converts an offer response into a marketplace row. */
 export function normalizeOfferRow(rawIn: unknown, seq: number): MarketRow {
   const raw = asObj(rawIn);
   const diskGb = diskTotalOf(raw.disks);
@@ -480,6 +490,7 @@ export interface Filters {
   sort: string;
 }
 
+/** Creates the initial marketplace filters. */
 export function defaultFilters(): Filters {
   return {
     q: '', kind: 'all', country: '',
@@ -488,6 +499,7 @@ export function defaultFilters(): Filters {
   };
 }
 
+/** Applies the selected filters to the available listings. */
 export function applyFilters(listIn: unknown, fIn?: Filters | null): MarketRow[] {
   const list: Array<MarketRow | null | undefined> = Array.isArray(listIn) ? listIn : [];
   const f = fIn || defaultFilters();
@@ -554,12 +566,14 @@ export function applyFilters(listIn: unknown, fIn?: Filters | null): MarketRow[]
   return out;
 }
 
+/** Extracts the response details from a commerce error. */
 export function errData(err: unknown): Rec | null {
   const e = err as { data?: { data?: unknown } } | null | undefined;
   return (e && e.data && typeof e.data.data === 'object' && e.data.data !== null)
     ? (e.data.data as Rec) : null;
 }
 
+/** Checks whether a request may have succeeded despite an error. */
 export function isAmbiguous(err: unknown): boolean {
   const e = err as ErrLike;
   return !e || typeof e.status !== 'number' || e.status === 0;
@@ -578,6 +592,7 @@ export function maintenanceRefused(err: unknown): boolean {
   return !!e && typeof e === 'object' && e.status === 503 && e.code === 'API_MAINTENANCE' && e.notApplied === true && e.pending !== true && e.kind !== 'pending';
 }
 
+/** Maps the payment method and error to a purchase event. */
 export function postEventFor(rail: string, err: unknown): PostEvent {
   if (isAccountBannedError(err)) return 'http_403_banned';
   const e = err as ErrLike;
@@ -595,6 +610,7 @@ export function postEventFor(rail: string, err: unknown): PostEvent {
 
 export const PM_TERMINALS: Record<string, 1> = { confirmed: 1, failed: 1, 'not-found': 1, indeterminate: 1 };
 
+/** Checks whether the purchase view can close in this state. */
 export function pmCanClose(state: string): boolean { return state !== 'posting' && state !== 'reconciling'; }
 
 export type PurchaseState = 'idle' | 'posting' | 'reconciling' | 'confirmed' | 'failed' | 'not-found' | 'indeterminate';
@@ -613,6 +629,7 @@ export interface Transition {
 
 type Fx = Partial<Pick<Transition, 'retryAfter' | 'bannedNow' | 'advisory' | 'suppressReplay' | 'reconfirm'>>;
 
+/** Advances a purchase in response to one event. */
 export function purchaseTransition(state: string, event: string, modeIn?: string | null): Transition | null {
   const mode: PurchaseMode = (modeIn === 'replay') ? 'replay' : 'initial';
   function to(next: PurchaseState, m?: PurchaseMode | null, fx?: Fx): Transition {
@@ -718,6 +735,7 @@ export function purchaseTransition(state: string, event: string, modeIn?: string
   return null;
 }
 
+/** Looks for a possible reservation match without treating it as proof. */
 export function advisoryMatch(list: unknown, offerId: unknown, days: unknown, attemptAtIso: unknown): Rec | null {
   if (!Array.isArray(list)) return null;
   const at = Date.parse(attemptAtIso as string);
@@ -738,6 +756,7 @@ const MARKET_RESUME_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface ResumeMarker { kind: 'stock' | 'offer'; id: string; days: string; at: number }
 
+/** Checks the fields of a marketplace resume marker. */
 export function validResumeMarker(m: unknown, now: number): m is ResumeMarker {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
   const r = m as Rec;
@@ -749,6 +768,7 @@ export function validResumeMarker(m: unknown, now: number): m is ResumeMarker {
   return true;
 }
 
+/** Chooses a bounded set of least recently polled entries. */
 export function lruPollPick(trackedMap: unknown, exclude: unknown, cap: unknown): string[] {
   const out: Array<{ id: string; at: number; seq: number }> = [];
   if (!trackedMap || typeof trackedMap !== 'object') return [];
@@ -772,12 +792,14 @@ export function lruPollPick(trackedMap: unknown, exclude: unknown, cap: unknown)
 
 const MARKET_RESUME_KEY = 'hub_market_resume';
 
+/** Stores the listing and duration to resume. */
 export function writeResumeMarker(kind: string, id: string, days: string): void {
   try {
     sessionStore().setItem(MARKET_RESUME_KEY, JSON.stringify({ kind, id, days, at: Date.now() }));
   } catch { /* continuation lost, handoff proceeds */ }
 }
 
+/** Reads the saved marketplace selection. */
 export function readResumeMarker(): ResumeMarker | null {
   try {
     const raw = sessionStore().getItem(MARKET_RESUME_KEY);
@@ -787,12 +809,15 @@ export function readResumeMarker(): ResumeMarker | null {
   } catch { return null; }
 }
 
+/** Removes the saved marketplace selection. */
 export function clearResumeMarker(): void {
   try { sessionStore().removeItem(MARKET_RESUME_KEY); } catch { /* nothing to lose */ }
 }
 
+/** Checks whether a marketplace selection can resume. */
 export function hasResume(): boolean { return !!readResumeMarker(); }
 
+/** Lists the durations available for the selected offer. */
 export function readAvailableDays(d: unknown): Record<string, true> | null {
   const raw = d && (d as Rec).available_days;
   if (!Array.isArray(raw)) return null; // absent (rent rail / max-days bound): deny only the refused day
@@ -804,6 +829,7 @@ export function readAvailableDays(d: unknown): Record<string, true> | null {
   return allow; // {} = the server sells nothing → every advertised tier denied
 }
 
+/** Removes unavailable duration tiers from a listing. */
 export function denyRowTiers(row: MarketRow, prune: { allow?: Rec | null; deny?: string | null }): MarketRow {
   const driving = row.kind === 'offer' ? row.maps.pricing : row.maps.tiers;
   const denied: Rec = {};
@@ -838,6 +864,7 @@ const FAMILY_RE = /^[0-9a-f]{24}$/;
 
 const BCP47: Record<string, string> = { zht: 'zh-TW', br: 'pt-BR' };
 
+/** Discards the saved purchase intent. */
 export function dropIntent(): void {
   try { sessionStore().removeItem(INTENT_KEY); } catch { /* ignore */ }
   try { localStore().removeItem(INTENT_KEY); } catch { /* ignore */ }
@@ -847,6 +874,7 @@ function tabIntent(): string | null { try { return sessionStore().getItem(INTENT
 
 function crossTabIntent(): string | null { try { return localStore().getItem(INTENT_KEY); } catch { return null; } }
 
+/** Reads the current purchase intent. */
 export function readIntent(now: number): string | null {
   const raw = tabIntent() || crossTabIntent();
   if (!raw) return null;
@@ -865,6 +893,14 @@ export interface BuyResume {
    *  again on return only while the plan still sells it. */
   term_months?: number;
 }
+/** Add funds left from a domain's checkout or renewal (Domains): back to that drawer, with its choices in the path. */
+export interface DomainResume {
+  user: string;
+  domain: string;
+  title: string;
+}
+/** A Domains path to come back to: under /domains/, a query of plain characters only, never a second slash run. */
+const DOMAIN_RESUME_PATH = /^\/domains\/(?!\/)[A-Za-z0-9._~%?=&/-]{1,400}$/;
 export interface PayResume {
   user: string;
   pay: string;
@@ -874,12 +910,17 @@ export interface PayResume {
   holdDays: number | null;
 }
 
-export function parseResume(raw: string, now: number): BuyResume | PayResume | null {
+/** Validates a serialized resume marker. */
+export function parseResume(raw: string, now: number): BuyResume | PayResume | DomainResume | null {
   let m: Rec | null;
   try { m = JSON.parse(raw) as Rec | null; } catch { return null; }
   if (!m || typeof m.at !== 'number' || !(now - m.at >= 0) || now - m.at > BUY_RESUME_TTL_MS) return null;
   if (typeof m.user !== 'string' || !m.user) return null;   // no owner: never shown to anyone
   const title = (typeof m.title === 'string') ? m.title.slice(0, 80) : '';
+  if (m.kind === 'domain') {                        // a domain's checkout or renewal → Add funds: back to that drawer
+    if (typeof m.path !== 'string' || !DOMAIN_RESUME_PATH.test(m.path) || m.path.includes('//')) return null;
+    return { user: m.user, domain: m.path, title };
+  }
   if (m.kind === 'subserver-pay') {                 // Pay now → Add funds: back to that subscription's Pay dialog
     if (typeof m.sub !== 'string' || !SUB_ID_RE.test(m.sub)) return null;
     return {
@@ -892,6 +933,7 @@ export function parseResume(raw: string, now: number): BuyResume | PayResume | n
   return { user: m.user, plan: m.plan, title, ...(regionCode(m.region) ? { region: m.region } : {}), ...(termMonths(m.term_months) && m.term_months > 1 ? { term_months: m.term_months } : {}) };
 }
 
+/** Validates a serialized purchase intent. */
 export function parseIntent(raw: string, now: number): string | null {
   let d: Rec | null;
   try { d = JSON.parse(raw) as Rec | null; } catch { return null; }
@@ -943,16 +985,19 @@ function validPending(eIn: unknown): eIn is PendingEntry {
   return typeof e.sub_id === 'string' && SUB_ID_RE.test(e.sub_id);
 }
 
+/** Validates a serialized pending transaction. */
 export function parsePending(raw: string): PendingEntry[] {
   let a: unknown;
   try { a = JSON.parse(raw); } catch { return []; }
   return Array.isArray(a) ? a.filter(validPending) : [];
 }
 
+/** Reads the retained pending transactions. */
 export function readPendingAll(): PendingEntry[] {
   try { const raw = localStore().getItem(PENDING_KEY); return raw ? parsePending(raw) : []; } catch { return []; }
 }
 
+/** Persists the collection of pending transactions. */
 export function writePendingAll(list: PendingEntry[]): void {
   try {
     if (list.length) localStore().setItem(PENDING_KEY, JSON.stringify(list));
@@ -965,6 +1010,7 @@ function sameTarget(a: PendingEntry, b: PendingEntry): boolean {
     && (a.kind === 'buy' ? a.family_id === b.family_id : a.sub_id === b.sub_id);
 }
 
+/** Looks up a matching pending transaction. */
 export function findPending(q: PendingEntry): PendingEntry | null {
   for (const e of readPendingAll()) if (sameTarget(e, q)) return e;
   return null;
@@ -1009,6 +1055,7 @@ export function withPendingLock<T>(fn: () => T): Promise<T> {
   return req.then(undefined, (err: unknown) => { if (granted) throw err; return fallback(); });
 }
 
+/** Claims a pending transaction for this caller. */
 export function claimPending(mine: PendingEntry): Promise<PendingEntry> {
   return withPendingLock(() => {
     const cur = findPending(mine);
@@ -1021,6 +1068,7 @@ export function claimPending(mine: PendingEntry): Promise<PendingEntry> {
   });
 }
 
+/** Claims the pending entry shown by this caller. */
 export function claimShown(mine: PendingEntry): Promise<PendingEntry> {
   return claimPending(mine).then((e) => {
     if (e.key !== mine.key) throw { preflight: 'adopted', entry: e };
@@ -1028,6 +1076,7 @@ export function claimShown(mine: PendingEntry): Promise<PendingEntry> {
   });
 }
 
+/** Removes the matching pending transaction. */
 export function dropPending(e: PendingEntry | null | undefined): Promise<void> {
   if (!e) return Promise.resolve();
   return withPendingLock(() => {
@@ -1035,6 +1084,7 @@ export function dropPending(e: PendingEntry | null | undefined): Promise<void> {
   });
 }
 
+/** Rebuilds the request body from the retained transaction. */
 export function pendingBody(e: PendingEntry): { plan_id?: string; idempotency_key: string; max_charge_cents: number; region?: string; term_months?: number } {
   // `region` only when one was chosen: a buy without it is "Automatic", and its body is the one it always was.
   // `term_months` only above 1 month: a monthly buy's body is the one it always was (the API's default term).
@@ -1047,6 +1097,7 @@ export function pendingBody(e: PendingEntry): { plan_id?: string; idempotency_ke
     : { idempotency_key: e.key, max_charge_cents: e.max_charge_cents };
 }
 
+/** Return whether the operation or subscription delivery failed. */
 export function failedOutcome(d: unknown): boolean {
   const r = d as Rec | null | undefined;
   const op = r && r.operation as Rec | undefined;
@@ -1112,6 +1163,7 @@ export const MONEY_DEFINITIVE: { buy: string[]; pay: string[] } = {
     'CHARGE_CONFIRMATION_REQUIRED', 'CHARGE_EXCEEDS_MAX', 'INSUFFICIENT_BALANCE'],
 };
 
+/** Distinguishes a definitive failure from an uncertain outcome. */
 export function definitive(kind: string, err: unknown): boolean {
   const e = err as ErrLike;
   // A pending rejection (api(): the answer came after its context died, or the route says the change may still be
@@ -1141,6 +1193,7 @@ export function centsText(c: unknown): string {
   return usdText(`${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`);
 }
 
+/** Formats a date using UTC calendar fields. */
 export function fmtUtcDate(iso: unknown): string | null {
   if (typeof iso !== 'string' || !iso) return null;
   const d = new Date(iso);
@@ -1158,6 +1211,7 @@ export interface Plan {
   [k: string]: unknown;
 }
 
+/** Checks whether a plan has the required fields. */
 export function validPlan(pIn: unknown): pIn is Plan {
   const p = pIn as Rec | null | undefined;
   return !!(p && typeof p.id === 'string' && p.id && typeof p.family_id === 'string'
@@ -1276,6 +1330,7 @@ export function upgradeCandidates<P extends { id?: unknown; resources?: unknown;
   return out.sort((a, b) => (finite(a.sort_order) ?? 0) - (finite(b.sort_order) ?? 0) || ((a as Rec).price_cents_per_month as number) - ((b as Rec).price_cents_per_month as number));
 }
 
+/** Finds a plan in the supplied catalogue. */
 export function findPlan(plans: unknown, familyId: string): Plan | null {
   if (!Array.isArray(plans)) return null;
   for (const p of plans as unknown[]) {
@@ -1287,6 +1342,7 @@ export function findPlan(plans: unknown, familyId: string): Plan | null {
 export type ErrorClass =
   | 'unknown' | 'auth' | 'rate' | 'permission' | 'gone' | 'funds' | 'priceChanged' | 'limit' | 'capacity' | 'regionFull' | 'regionUnknown' | 'termGone' | 'intent' | 'refused';
 
+/** Classifies a commerce error for display. */
 export function classifyError(err: unknown): ErrorClass {
   const e = err as ErrLike;
   const status = e && e.status;
@@ -1349,6 +1405,7 @@ export function paidRegions(d: unknown, planId: string): PaidRegion[] | null {
 // wallet
 // ════════════════════════════════════════════════════════════════════════════
 
+/** Normalizes an amount or rejects invalid input. */
 export function normalizeAmount(raw: unknown): string | null {
   const s = (raw == null ? '' : String(raw)).trim();
   if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(s)) return null;
@@ -1366,6 +1423,7 @@ export const CRYPTO_HOST_RE = /^https:\/\/([a-z0-9-]+\.)*nowpayments\.io\//i;
 export const RETURN_POLL_MAX = 10;
 export const RETURN_POLL_MS = 2000;
 
+/** Chooses the provider prefix for the payment return. */
 export function returnProviderPrefix(p: unknown): 'crypto' | 'card' { return p === 'crypto' ? 'crypto' : 'card'; }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1389,6 +1447,7 @@ export interface SubLike {
 
 export interface PlanInfo { title: string; priceCents: number | null; holdDays: number | null }
 
+/** Indexes plan information for subscription lookups. */
 export function planIndex(plans: unknown): Record<string, PlanInfo> {
   const idx: Record<string, PlanInfo> = {};
   if (!Array.isArray(plans)) return idx;
@@ -1405,6 +1464,7 @@ export function planIndex(plans: unknown): Record<string, PlanInfo> {
   return idx;
 }
 
+/** Finds the plan information for a subscription. */
 export function infoFor(sub: SubLike | null | undefined, idx: Record<string, PlanInfo> | null | undefined): PlanInfo {
   const own = sub && sub.plan && typeof sub.plan === 'object' ? (sub.plan as Rec) : null;
   const cat = (sub && idx && has(idx, sub.plan_id as PropertyKey)) ? (idx[sub.plan_id as string] as PlanInfo) : null;
@@ -1418,6 +1478,7 @@ function heldPaid(sub: SubLike | null | undefined): boolean { return !!sub && su
 
 export interface CardView { tone: 'busy' | 'ok' | 'warn' | 'danger' | 'muted'; text: string; pay: 'pay' | 'retry' | null }
 
+/** Projects the details shown on a subscription card. */
 export function cardView(sub: SubLike | null | undefined): CardView {
   const op = !!(sub && sub.active_operation_id);
   switch (sub && sub.state) {
@@ -1452,11 +1513,13 @@ export function cardView(sub: SubLike | null | undefined): CardView {
   }
 }
 
+/** Selects the visible state of a subscription. */
 export function stateView(sub: SubLike | null | undefined): Pick<CardView, 'tone' | 'text'> {
   const v = cardView(sub);
   return { tone: v.tone, text: v.text };
 }
 
+/** Orders subscriptions for display. */
 export function sortSubs<T extends SubLike>(list: T[]): T[] {
   return list.slice().sort((a, b) => {
     const oa = has(ORDER, a.state as PropertyKey) ? (ORDER[a.state as string] as number) : 7;
@@ -1465,6 +1528,7 @@ export function sortSubs<T extends SubLike>(list: T[]): T[] {
   });
 }
 
+/** Validates the subscription fields used by the view. */
 export function validSub(s: unknown): boolean {
   const r = s as SubLike | null | undefined;
   return !!(r && typeof r.id === 'string' && r.id && typeof r.state === 'string');
@@ -1472,6 +1536,7 @@ export function validSub(s: unknown): boolean {
 
 const PAID_NAME_RE = /^paid-[0-9a-f]{24}$/;
 
+/** Formats the host label for a subscription. */
 export function hostLabel(sub: SubLike): string {
   if (typeof sub.server_name === 'string' && sub.server_name) {
     return PAID_NAME_RE.test(sub.server_name) ? '#' + sub.server_name.slice(-8) : sub.server_name.slice(0, 80);

@@ -10,6 +10,7 @@ import { useFieldLock } from './lock';
 
 export type { AmountFieldProps, AmountPick } from './AmountField';
 
+/** Terminal AmountField — edit a decimal amount as text and highlight a matching preset. */
 export const AmountField: typeof Web.AmountField = ({ label, value, onChange, sign, code, picks, picksLabel, onPick, description, errorMessage, placeholder = '0.00', isDisabled, autoFocus, inputRef }) => {
   const disabled = useFieldLock(isDisabled);
   const press = onPick ?? onChange;

@@ -2,7 +2,7 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--gap-block);
   min-inline-size: 0;
 }
 
@@ -20,7 +20,7 @@
 
 .table th,
 .table td {
-  padding: var(--sp-1) var(--sp-2);
+  padding: var(--sp-2) var(--sp-1);
   border-block-end: var(--bw) solid var(--hx-line);
   text-align: start;
   vertical-align: top;
@@ -31,6 +31,14 @@
   height: var(--table-row-h);
 }
 
+.table thead {
+  background: var(--hx-table-head-bg);
+}
+
+.table tbody th {
+  color: var(--hx-ink);
+}
+
 .table th {
   color: var(--hx-muted);
   font-weight: var(--fw-medium);
@@ -39,10 +47,15 @@
 .num {
   text-align: end !important;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+td.num {
   white-space: nowrap;
 }
 
 .name {
+  min-inline-size: 8ch;
   overflow-wrap: anywhere;
 }
 
@@ -55,8 +68,9 @@
 .turn {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .turnHead {
@@ -81,7 +95,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-1) var(--sp-3);
-  padding: var(--sp-1) 0;
+  padding-block: var(--sp-2);
   border-block-end: var(--bw) solid var(--hx-line);
   font-size: var(--fs-sm);
 }
@@ -94,6 +108,7 @@
 }
 
 .dim {
+  font-variant-numeric: tabular-nums;
   color: var(--hx-muted);
 }
 

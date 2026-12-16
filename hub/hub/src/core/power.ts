@@ -187,6 +187,7 @@ function watchFences(): void {
   });
 }
 
+/** Reads the computer list shared across the current selection. */
 export function useComputersAll(o?: { enabled?: boolean }): ComputersAll {
   const s = useCore();
   const on = o?.enabled ?? true;

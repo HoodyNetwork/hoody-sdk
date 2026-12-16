@@ -80,8 +80,9 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
         onDismiss={() => change.dismiss()}
         // The Stop question belongs to the sends held now: another send held in their place drops it.
         dismissAttempt={heldAttempt(change)}
+        // Why this call asks: the card's own line, beside what the decision covers.
+        why={gate.type === 'confirm' ? t('gate.why') : undefined}
       />
-      {gate.type === 'confirm' && !unknown && <p className={s.help}>{t('gate.why')}</p>}
       {show.k === 'open' && show.failed && <OutcomeBanner kind="failed" title={t('gate.failed')} />}
       {hint}
     </div>

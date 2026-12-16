@@ -21,6 +21,7 @@ export interface DeviceCode {
   uri: string | null;
 }
 
+/** Reads the device code from a provider response. */
 export function codeOf(b: unknown): DeviceCode {
   const out: DeviceCode = { code: null, uri: null };
   if (obj(b) && typeof b.user_code === 'string' && /^[A-Za-z0-9-]{4,32}$/.test(b.user_code)) out.code = b.user_code;
@@ -85,6 +86,7 @@ export type StartResult =
   | { state: 'failed'; err: Outcome }
   | { state: 'stale' };
 
+/** Starts a provider device authorization. */
 export async function deviceStart(api: Api, plan: Plan, live?: () => boolean): Promise<StartResult> {
   const r = await api.oauthStart(plan.another, plan.idem);
   if (r.ok) return obj(r.body) && str(r.body.job_id) ? { state: 'job', job: r.body.job_id, code: codeOf(r.body) } : { state: 'not_confirmed' };
@@ -146,6 +148,7 @@ export function devicePoll(api: Api, env: Env, job: string, on: (c: DeviceCode) 
   return pollJob(() => api.oauthPoll(job), env, stop, ['complete', 'error', 'cancelled'] as const, (b) => on(codeOf(b)));
 }
 
+/** Cancels the current device authorization. */
 export async function deviceCancel(api: Api, job: string): Promise<{ state: 'cancelled' | 'complete' | 'not_confirmed' | 'stale' }> {
   const r = await api.oauthCancel(job);
   if (isStale(r)) return { state: 'stale' };
@@ -178,12 +181,14 @@ export async function checkHeldJob(api: Api, job: string, on: () => boolean, to:
   to.unknown();
 }
 
+/** Reads the provider authorization state. */
 export async function readAuth(api: Api, pid: string): Promise<{ state: 'ok'; auth: Record<string, unknown> } | { state: 'not_confirmed' | 'stale' }> {
   const r = await api.auth(pid);
   if (isStale(r)) return { state: 'stale' };
   return r.ok && obj(r.body) && obj(r.body.auth) ? { state: 'ok', auth: r.body.auth } : { state: 'not_confirmed' };
 }
 
+/** Checks whether the provider reports a signed-in session. */
 export async function signedIn(api: Api): Promise<{ state: 'signed_in' | 'signed_out' | 'not_confirmed' | 'stale' }> {
   const a = await readAuth(api, 'openai');
   if (a.state !== 'ok') return { state: a.state };
@@ -236,6 +241,7 @@ export type PkceStartResult =
 
 const uriOf = (b: unknown): string | null => (obj(b) && typeof b.verification_uri === 'string' && b.verification_uri !== '' && b.verification_uri.length <= 2048 ? b.verification_uri : null);
 
+/** Starts the provider's PKCE flow. */
 export async function pkceStart(api: Api, pid: string, plan: Plan, live?: () => boolean): Promise<PkceStartResult> {
   const r = await api.pkceStart(pid, plan.idem);
   if (r.ok) return obj(r.body) && str(r.body.job_id) ? { state: 'job', job: r.body.job_id, uri: uriOf(r.body) } : { state: 'not_confirmed' };
@@ -299,6 +305,7 @@ export function pkcePoll(api: Api, env: Env, pid: string, job: string, on: (s: {
   return pollJob(() => api.pkcePoll(pid, job), env, stop, ['complete', 'error', 'cancelled'] as const, (b) => on({ uri: uriOf(b), needsCode: obj(b) && b.needs_code === true }));
 }
 
+/** Cancels the current PKCE flow. */
 export async function pkceCancel(api: Api, pid: string, job: string): Promise<{ state: 'cancelled' | 'complete' | 'not_confirmed' | 'stale' }> {
   const r = await api.pkceCancel(pid, job);
   if (isStale(r)) return { state: 'stale' };

@@ -1,6 +1,8 @@
 // announcements.pure.test.ts: the bars of the summary as the shell reads them (parsing, contradictions dropped, the
 // stack's order, links the bar may open, the wire round trip the summary cache depends on).
 import { describe, expect, it } from 'vitest';
+import { DIFFERENT_DESTINATION_PAIRS, SAME_DESTINATION_PAIRS } from './announcementLinks.api-cases';
+import { OFFICIAL_ACCEPTED, OFFICIAL_REFUSED } from './announcementLinks.cases';
 import {
   ANNOUNCEMENT_SDK_REPOSITORY_URL, ANNOUNCEMENT_WEB_HOSTS, MAX_BARS, isAnnouncementSdkRepositoryLink, barWire, liveAt, parseBar, parseBars, safeAnnouncementLink, sortAnnouncements,
   type Announcement,
@@ -81,7 +83,7 @@ describe('the public SDK repository is the one place outside the platform a link
   });
   it('nothing else on that host passes: another repository, a name that only starts the same, another case', () => {
     for (const u of [
-      'https://github.com/', 'https://github.com/HoodyNetwork', 'https://github.com/HoodyNetwork/', 'https://github.com/HoodyNetwork/hoody-sdk-fork',
+      'https://github.com/', 'https://github.com/HoodyNetwork/', 'https://github.com/HoodyNetwork/hoody-sdk-fork',
       'https://github.com/HoodyNetwork/hoody-sdk.git', 'https://github.com/HoodyNetwork/hoody-sdk2/releases', 'https://github.com/hoodynetwork/hoody-sdk',
       'https://github.com/HoodyNetwork/Hoody-SDK', 'https://github.com/other/hoody-sdk', 'https://github.com/HoodyNetwork/other',
       'https://gist.github.com/HoodyNetwork/hoody-sdk', 'https://github.com.evil.com/HoodyNetwork/hoody-sdk', 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/x',
@@ -89,6 +91,9 @@ describe('the public SDK repository is the one place outside the platform a link
       expect(isAnnouncementSdkRepositoryLink(u), u).toBe(false);
       expect(safeAnnouncementLink(u), u).toBeNull();
     }
+    // The organisation page is not the repository, but it is one of Hoody's official pages: it opens.
+    expect(isAnnouncementSdkRepositoryLink('https://github.com/HoodyNetwork')).toBe(false);
+    expect(safeAnnouncementLink('https://github.com/HoodyNetwork')).toEqual({ kind: 'web', href: 'https://github.com/HoodyNetwork' });
   });
   it('no way out of the repository, and no other way in', () => {
     for (const u of [
@@ -146,5 +151,56 @@ describe('barWire', () => {
       bar({ bar_kind: 'incident', dismissible: false, expires_at: '2026-11-25T00:00:00Z', link_url: 'https://status.hoody.com/', link_label: 'Status' }),
       bar({ bar_kind: 'good_news', auto_close_after_seconds: 30, auto_close_after_views: 3, bar_views: 2, bar_rev: 4, link_url: '/plans?x=1', link_label: 'See' }),
     ]) expect(parseBar(barWire(a))).toEqual(a);
+  });
+});
+
+// Hoody's official pages (the API's rule): exactly these spellings, on every platform.
+// The case table is the API's, in announcementLinks.cases.ts; the API checks this file's safeAnnouncementLink
+// against its own table too.
+describe("Hoody's official pages are links, exactly as listed", () => {
+  it.each(OFFICIAL_ACCEPTED)('%s opens as written, on every platform', (url) => {
+    expect(safeAnnouncementLink(url)).toEqual({ kind: 'web', href: url });
+    expect(safeAnnouncementLink(url, ['hoody.com'])).toEqual({ kind: 'web', href: url });
+  });
+  it.each(OFFICIAL_REFUSED)('%s is no link', (url) => {
+    expect(safeAnnouncementLink(url)).toBeNull();
+  });
+  it('a bar with an X link draws it, and its wire round trip keeps it', () => {
+    const b = bar({ bar_kind: 'good_news', link_url: 'https://x.com/Hoody_AI', link_label: 'Follow @Hoody_AI' });
+    expect(b).toMatchObject({ link: { kind: 'web', href: 'https://x.com/Hoody_AI' }, linkLabel: 'Follow @Hoody_AI' });
+    expect(parseBar(barWire(b))).toEqual(b);
+    expect(bar({ link_url: 'https://t.me/hoody/5' }).link).toEqual({ kind: 'web', href: 'https://t.me/hoody/5' });
+    expect(bar({ link_url: 'https://twitter.com/Hoody_AI', link_label: 'Follow' })).toMatchObject({ link: null, linkLabel: null });
+  });
+});
+
+describe('one destination however it is spelled, read as the API reads it', () => {
+  it.each(SAME_DESTINATION_PAIRS)('%s and %s are one place', (a, b) => {
+    expect(safeAnnouncementLink(a)).not.toBeNull();
+    expect(safeAnnouncementLink(a)).toEqual(safeAnnouncementLink(b));
+  });
+  it.each(DIFFERENT_DESTINATION_PAIRS)('%s and %s are two places', (a, b) => {
+    expect(safeAnnouncementLink(a)).not.toBeNull();
+    expect(safeAnnouncementLink(b)).not.toBeNull();
+    expect(safeAnnouncementLink(a)).not.toEqual(safeAnnouncementLink(b));
+  });
+});
+
+describe('the Hub opens no link the API would refuse (its rule)', () => {
+  it('at most 512 characters', () => {
+    const at = (n: number) => 'https://hoody.com/' + 'a'.repeat(n - 'https://hoody.com/'.length);
+    expect(safeAnnouncementLink(at(512))).toEqual({ kind: 'web', href: at(512) });
+    for (const n of [513, 1024, 2048]) expect(safeAnnouncementLink(at(n)), String(n)).toBeNull();
+    expect(safeAnnouncementLink('/plans?x=' + 'a'.repeat(513 - '/plans?x='.length))).toBeNull();
+  });
+  it('printable ASCII only: no other letter, space or control anywhere', () => {
+    for (const u of ['https://hoody.com/é', '/plans/é', 'https://hoody.com/café', 'https://hoody.com/a b', 'https://hoody.com/ ', '/billing?x=é', '/billing#а']) expect(safeAnnouncementLink(u), u).toBeNull();
+  });
+  it('no `//` anywhere in a Hub path, its query and anchor included', () => {
+    for (const u of ['/plans//x', '/billing//x', '/billing?next=//evil.example', '/billing#//x']) expect(safeAnnouncementLink(u), u).toBeNull();
+  });
+  it('an address is written `https://` and its host', () => {
+    for (const u of ['https:/hoody.com/x', 'https:hoody.com/x', 'https:///hoody.com/x']) expect(safeAnnouncementLink(u), u).toBeNull();
+    expect(safeAnnouncementLink('HTTPS://hoody.com/x')).toEqual({ kind: 'web', href: 'https://hoody.com/x' });
   });
 });

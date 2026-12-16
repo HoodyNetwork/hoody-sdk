@@ -57,8 +57,10 @@ for (const [action, page] of [[strings['needs.computer.action'].replace('{{name}
     expect(s.frame).not.toContain('ember needs a look. 1 Bot is waiting for you.');
     // Needs you comes before the cards, so its action is the first of that name.
     await press(named(action, 'link')[0]);
-    await until(() => pageTitle().includes(page));
-    expect(pageTitle()).toContain(page);
+    // A page opened at one of its items in one pane names itself on its way back ("‹ Computers"), not in a header.
+    const shown = () => pageTitle().includes(page) || s!.frame.includes(`‹ ${page}`);
+    await until(shown);
+    expect(shown(), s.frame).toBe(true);
   }, 240_000);
 }
 

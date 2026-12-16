@@ -13,7 +13,7 @@ describe('await complete() keeps its sequence fence on released changes that kee
     const mark = pendingMark(), a = holdOfLock('s', 'd')!; // A's read-back starts
     await complete('s', 'd', a); // another proof retires A
     await guarded('s', 'd', pendingWith('K2')); // B, same identity, goes pending after the mark
-    await release('s', 'd', holdOfLock('s', 'd')!); // B dismissed: freed, K2 kept
+    await release('s', 'd', holdOfLock('s', 'd')!); // Dismiss B and retain its key.
     expect(isPending('s', 'd')).toBe(false);
     expect(await complete('s', 'd', a,{ upTo: mark })).toBe(false); // A's late read-back says applied
     expect(await complete('s', 'd', holdOfLock('s', 'd')!,{ upTo: mark })).toBe(false); // the upTo fence alone holds too

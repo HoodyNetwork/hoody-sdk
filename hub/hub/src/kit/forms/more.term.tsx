@@ -21,10 +21,11 @@ import { Layer, useAnchor, useLayer } from '../../term/prim/Overlay';
 import { cellWidth } from '../../term/prim/Caret';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import { Button } from '../controls/Button';
+import { Tag } from '../data/Display';
 import { TextButton } from '../controls/Link';
 import { useDrawer } from '../overlays/Drawer';
+import { unflagged } from '../format';
 import { isUnknown } from '../outcome';
-import { groupItems } from '../pickers/pickerLogic';
 import { ErrorDetails, errorSentence, pendingFacts, useErrorInfo } from '../states/ErrorDetails';
 import { Spinner } from '../states/States';
 import stateStrings from '../states/strings.en.json';
@@ -35,7 +36,7 @@ import strings from './forms.strings.en.json';
 import { type FooterLock, FooterLockContext, FormStateProvider, useFieldLock, useFormState, useReportFooterLock } from './lock';
 import { Outcome } from './Outcome';
 import { useCheck, useDoneFlash, useOutcome, useOutcomeFacts, usePendingToast } from './Outcome.pure';
-import { type Option, SELECT_SEARCH_ABOVE, TIME, asItem, groupOf, normalizeTime, selectSections, stepTime } from './more.pure';
+import { type Option, SELECT_SEARCH_ABOVE, TIME, groupOf, optionSections, normalizeTime, selectSections, stepTime } from './more.pure';
 import { ControlRow, FIELD_CELLS, FieldFrame, fieldSem, TermFormContext, useTermForm, useTermFormHost, useValidation } from './termField';
 import ts from './term.strings.en.json';
 
@@ -242,7 +243,8 @@ function useTrigger(o: { disabled: boolean; autoFocus?: boolean; onOpen: () => v
   });
 }
 
-export function Select<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, descriptionSlots = false, width, triggerRef, ...rest }: SelectProps<V>) {
+/** Terminal Select — pick one value from the supplied options. */
+export function Select<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, descriptionSlots = false, width, triggerRef, onOpen, maxRows, ...rest }: SelectProps<V>) {
   const t = useStrings(kitStrings);
   const tt = useStrings(ts);
   const isDisabled = useFieldLock(rest.isDisabled);
@@ -252,11 +254,12 @@ export function Select<V extends string>({ label, description, errorMessage, opt
     items: options, children: (o: Option<V>) => <Item key={o.value}>{o.label}</Item>,
     selectedKey: value ?? null, onSelectionChange: (k) => { if (k !== null) onChange(String(k) as V); },
     disabledKeys: options.filter((o) => o.isDisabled).map((o) => o.value), isDisabled, allowsEmptyCollection: true,
+    onOpenChange: (o) => { if (o) onOpen?.(); },
   });
   const open = state.isOpen;
   const [query, setQuery] = useState('');
   const searchable = options.length > SELECT_SEARCH_ABOVE;
-  const view = useMemo(() => selectSections(options, open && searchable ? query : '', value), [options, open, searchable, query, value]);
+  const view = useMemo(() => selectSections(options, open && searchable ? query : '', value, maxRows), [options, open, searchable, query, value, maxRows]);
   const rows = useMemo(() => rowsOf(view.sections), [view]);
   const [cursor, setCursor] = useState(0);
   useEffect(() => { setCursor(firstCursor(rows, value)); }, [rows, value]);
@@ -329,6 +332,7 @@ export function Select<V extends string>({ label, description, errorMessage, opt
   );
 }
 
+/** Terminal Combobox — filter suggestions while keeping the typed value editable. */
 export function Combobox<V extends string>({ label, description, errorMessage, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, ...rest }: ComboboxProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
@@ -337,7 +341,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
   // focus (menuTrigger "focus"), the selected key; onChange only for a different key. The terminal's own list
   // (filter over label, description and group; sections; cursor) draws from `options`.
   const state = useComboBoxState<Option<V>>({
-    items: options, children: (o: Option<V>) => <Item key={o.value} textValue={o.label}>{o.label}</Item>,
+    items: options, children: (o: Option<V>) => <Item key={o.value} textValue={unflagged(o.label)}>{o.label}</Item>,
     selectedKey: value ?? null, onSelectionChange: (k) => { if (k !== null) onChange(String(k) as V); },
     disabledKeys: options.filter((o) => o.isDisabled).map((o) => o.value), isDisabled, allowsEmptyCollection: true,
     // Free entry (the web's): the list opens on typing, the arrows or ▾, not with the focus, so the field can take the
@@ -363,7 +367,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
     () => (q === '' ? options : options.filter((o) => o.value === value || [o.label, o.description, groupOf(o)].some((x) => !!x && x.toLowerCase().includes(q)))),
     [options, q, value],
   );
-  const rows = useMemo(() => rowsOf(groupItems(shown.map(asItem)).map((g) => ({ title: g.title, rows: g.rows.map((r) => shown.find((o) => o.value === r.id) as Option<V>) }))), [shown]);
+  const rows = useMemo(() => rowsOf(optionSections(shown)), [shown]);
   const [cursor, setCursor] = useState(0);
   useEffect(() => { setCursor(firstCursor(rows, value)); }, [rows, value]);
   // Free entry (the web's): an option counts as highlighted only once the arrows moved to it after the last typing;
@@ -437,6 +441,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
   );
 }
 
+/** Terminal EntityPicker — choose an entity from searchable rows. */
 export function EntityPicker<V extends string>({ options, isLoading, error, onRetry, description, ...rest }: EntityPickerProps<V>) {
   const t = useStrings(kitStrings);
   const tsx = useStrings(stateStrings);
@@ -466,7 +471,10 @@ function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick
   o: Option<V>; on: boolean; here: boolean; off: boolean; cards: boolean; width?: number; group: Focusable & { focusOn: (v: V) => void }; onPick: () => void;
 }) {
   const focus = useMemo<Focusable>(() => ({ focused: here, ref: group.ref, focus: () => group.focusOn(o.value), blur: group.blur }), [here, group, o.value]);
-  const semRef = useSem({ role: 'radio', name: o.label, checked: on, ...(o.description ? { description: o.description } : {}) }, { disabled: off, focus });
+  // An aside (a price per month, a saving) is read with the option, as on the web where it sits inside the radio's label.
+  const aside = o.aside;
+  const described = [aside?.text, aside?.tag, o.description].filter((x): x is string => !!x).join(' · ');
+  const semRef = useSem({ role: 'radio', name: o.label, checked: on, ...(described ? { description: described } : {}) }, { disabled: off, focus });
   return (
     <Box boxRef={semRef} dir="row" onPress={off ? undefined : onPick}
       {...(cards ? { border: true, borderColour: on ? 'focus' : 'line', padX: 1, minWidth: 18 } : {})}
@@ -479,14 +487,26 @@ function Radio<V extends string>({ o, on, here, off, cards, width, group, onPick
           ? <Text><Text {...heldFocusMark()}>(</Text><Text colour="faint" dim {...heldWords()}>{on ? '•' : ' '}</Text><Text {...heldFocusMark()}>)</Text> </Text>
           : <Text colour={off ? 'faint' : 'ink'} {...focusInk(here)}>{on ? '(•) ' : '( ) '}</Text>}
       </Box>
-      <Box dir="column" shrink={1} minWidth={0}>
-        <Text colour={off ? 'faint' : 'ink'} {...(off && here ? { dim: true, ...heldWords() } : focusInk(here))}>{o.label}{o.isDisabled ? <Text colour="faint"> (unavailable)</Text> : null}</Text>
+      <Box dir="column" shrink={1} minWidth={0} {...(aside ? { grow: 1 } : {})}>
+        {aside ? (
+          // Card facts follow the label on their own line.
+          <Box dir={cards ? 'column' : 'row'} wrap={!cards} gap={cards ? 0 : 2} minWidth={0}>
+            <Text colour={off ? 'faint' : 'ink'} {...(off && here ? { dim: true, ...heldWords() } : focusInk(here))}>{o.label}{o.isDisabled ? <Text colour="faint"> (unavailable)</Text> : null}</Text>
+            <Box grow={cards ? 0 : 1} dir="row" justify={cards ? 'start' : 'end'} wrap={cards} gap={1} shrink={0}>
+              <Text colour="muted">{aside.text}</Text>
+              {aside.tag ? <Tag tone="ok">{aside.tag}</Tag> : null}
+            </Box>
+          </Box>
+        ) : (
+          <Text colour={off ? 'faint' : 'ink'} {...(off && here ? { dim: true, ...heldWords() } : focusInk(here))}>{o.label}{o.isDisabled ? <Text colour="faint"> (unavailable)</Text> : null}</Text>
+        )}
         {o.description ? <Text colour="faint">{o.description}</Text> : null}
       </Box>
     </Box>
   );
 }
 
+/** Terminal RadioGroup — choose one enabled option and reveal its related fields. */
 export function RadioGroup<V extends string>({ label, description, errorMessage, options, value, onChange, variant = 'list', orientation, columns: _columns, ...rest }: RadioGroupProps<V>) {
   const isDisabled = useFieldLock(rest.isDisabled);
   const horizontal = (orientation ?? (variant === 'cards' ? 'horizontal' : 'vertical')) === 'horizontal';
@@ -574,11 +594,13 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
 
 // ── Form + FormFooter ───────────────────────────────────────────────────────────────
 
-export const Form: (props: FormProps) => JSX.Element = ({ onSubmit, fieldErrors, busy = false, outcome, onCheck, locked, layout = 'stack', ref, children }) => {
+export const Form: (props: FormProps) => JSX.Element = ({ onSubmit, fieldErrors, busy = false, outcome, onCheck, locked, layout = 'stack', ref, lockFields = true, children }) => {
   const o = useOutcome(outcome);
   const [footer, setFooter] = useState<FooterLock | null>(null);
   const isLocked = Boolean(locked) || busy || isUnknown(o) || Boolean(footer && (footer.busy || footer.pending));
-  const state = useMemo(() => ({ locked: isLocked, busy, outcome: o, onCheck }), [isLocked, busy, o, onCheck]);
+  // lockFields={false}: as the web's, the lock refuses the submit but leaves the fields to the page's own isDisabled.
+  const fieldsFree = !lockFields;
+  const state = useMemo(() => ({ locked: isLocked, busy, outcome: o, onCheck, ...(fieldsFree ? { fieldsFree } : {}) }), [isLocked, busy, o, onCheck, fieldsFree]);
   const host = useTermFormHost(onSubmit, isLocked, fieldErrors);
   useImperativeHandle(ref, () => ({ requestSubmit: () => host.submit(), submit: () => host.submit(), focus: () => {}, reset: () => {} }) as unknown as HTMLFormElement, [host]); // contract-any: a form-shaped handle; submit goes to the terminal form host, nothing else exists
   return (
@@ -599,9 +621,10 @@ export const Form: (props: FormProps) => JSX.Element = ({ onSubmit, fieldErrors,
 const isDrawer = (d: unknown): d is { requestClose: () => void; reportOutcome?: (id: string, s: unknown) => void } =>
   typeof d === 'object' && d !== null && 'requestClose' in d;
 
+/** Terminal FormFooter — keep the save outcome, discard action and submit controls together. */
 export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
   dirty, busy: busyProp, outcome: outcomeProp, onCheck: onCheckProp, checking, onDiscard, submitLabel, busyLabel, doneText, doneFor, pendingDetail, failedDetail,
-  onSubmit, onCancel, requireDirty = true, submitDisabled, tone = 'default', toastOnLeave = true, nested = false, error, errorWords, reason, explain = false,
+  onSubmit, onCancel, requireDirty = true, submitDisabled, tone = 'default', toastOnLeave = true, nested = false, error, errorWords, reason, explain = false, nativeReason = false, reasonAtField = false,
 }) => {
   const t = useStrings(strings);
   const form = useFormState();
@@ -634,12 +657,14 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
     state = <Outcome outcome={o} detail={detail} error={info} errorWords={errorWords} wrap />;
   } else if (doneShown && !dirty) {
     state = <Outcome outcome={o} doneText={doneText ?? t('form.saved')} />;
+  } else if (reasonAtField) {
+    state = null;
   } else if (reason !== undefined && reason !== null && reason !== false && reason !== '') {
     // The page's line on what the primary does or why it is off takes the place of "Unsaved changes".
     state = typeof reason === 'string' || typeof reason === 'number' ? <Text colour="muted">{String(reason)}</Text> : reason;
   } else if (dirty && !busy) {
     state = <Text colour="warn">● {t('form.unsaved')}</Text>;
-  } else if (explain && requireDirty && !dirty && !busy && !form.locked) {
+  } else if ((explain || nativeReason) && requireDirty && !dirty && !busy && !form.locked) {
     // As the web: an untouched form says why its submit is off (never a locked one: read-only or held).
     state = <Text colour="muted">{t('form.noChanges')}</Text>;
   }

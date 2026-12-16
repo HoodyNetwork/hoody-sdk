@@ -119,6 +119,20 @@ export function botAddress(c: Pick<Channel, 'kind' | 'identity'>): { at: string;
   return { at: `@${u}`, link: c.kind === 'telegram' ? `https://t.me/${u}` : '' };
 }
 
+// What Telegram takes as a chat link's start parameter: 1 to 64 letters, digits, _ and -. A code outside it gets no link,
+// so a code is never re-encoded or cut on its way into one.
+const START_PARAM = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The one-tap pairing link of an issued code: the Bot's Telegram chat with the code as its start parameter. Opening it
+ *  and tapping Start sends the Bot "/start" followed by the code, which the agent redeems as if the code were typed. The
+ *  code goes in exactly as issued. Telegram only, with a username botAddress accepts; null otherwise (Discord and Slack
+ *  have no such link). The link is as secret as the code: whoever opens it pairs. */
+export function pairLink(c: Pick<Channel, 'kind' | 'identity'>, code: string): string | null {
+  if (c.kind !== 'telegram' || !START_PARAM.test(code)) return null;
+  const addr = botAddress(c);
+  return addr?.link ? `${addr.link}?start=${code}` : null;
+}
+
 /** The Setup track's steps: a webhook that blocks connecting comes first, then the token,
  * the owner, Telegram's privacy, a group and a home chat. Each step says its state for the kit Track and its segment for the
  * Verdict: blocking (needed and not done), limited (works, with a standing condition), optional (may be skipped), unknown

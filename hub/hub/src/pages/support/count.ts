@@ -1,7 +1,9 @@
 // The Support nav count: tickets with an unread reply across every status,
 // closed included, read page after page of the unfiltered list (limit 50, at most 4 pages). Null while a page is
-// pending or failed, or when the bound is reached with a cursor still set: no badge is shown then, never a number the
-// reader could not complete. It reads again when the page is shown and when the window regains focus; no timer.
+// pending or refused, or when the bound is reached with a cursor still set: no badge is shown then, never a number the
+// reader could not complete. A re-read that fails for a passing reason (the network, a busy API) keeps the last
+// complete count. It reads again when the page is shown and when the window regains focus; a terminal, which tells of
+// neither, reads it again every minute while the count is read (data.ts useCountPages).
 import type { NavCount } from '@kit';
 import { useCountPages } from './data';
 import { unreadCount } from './logic';

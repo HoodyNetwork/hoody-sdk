@@ -120,7 +120,7 @@ describe('who takes the touch minimum', () => {
     const floors = button.match(/> \.label\)\s*\{\s*min-inline-size:\s*calc\(var\(--touch-min\)/g)?.length ?? 0;
     expect(floors).toBeGreaterThanOrEqual(3);
     expect(button.match(/var\(--touch-min\)/g)?.length).toBe(4 + floors);
-    expect(padOf('.xs')).toMatch(/--plate-h:\s*var\(--ctl-h-xs\);/);
+    expect(padOf('.xs')).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--ctl-h-xs\)\);/);
     expect(padOf('.xs')).toMatch(/--xs-press-out:\s*max\(0px, calc\(\(var\(--touch-min\) - var\(--plate-h\)\) \/ 2 \+ var\(--bw\)\)\);/);
     expect(button.match(/--xs-press-out\s*:/g)?.length, 'the reach is set once, on xs').toBe(1);
     expect(button.match(/inset-(?:block|inline): calc\(-1 \* var\(--xs-press-out\)\);/g)?.length, "xs's two ::after insets").toBe(2);
@@ -141,8 +141,8 @@ describe('who takes the touch minimum', () => {
     expect(drawn![1]).toMatch(/inline-size:\s*max\(var\(--plate-h\),\s*var\(--icon-hit\)\)/);
     expect(drawn![1]).toMatch(/block-size:\s*max\(var\(--plate-h\),\s*var\(--icon-hit\)\)/);
     // sm is the 28 px plate, the default --icon-hit; a coarse pointer raises --icon-hit to 44, so every size but xs is 44.
-    expect(button.match(/(?:^|\n)\.sm\s*\{([^}]*)\}/)![1]).toMatch(/--plate-h:\s*var\(--btn-h-sm\)/);
-    expect(block(tokens, ':root').get('--btn-h-sm')).toBe('28px');
+    expect(button.match(/(?:^|\n)\.sm\s*\{([^}]*)\}/)![1]).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--btn-h-sm\)\)/);
+    expect(block(tokens, ':root').get('--btn-h-sm')).toBe('var(--ctl-h-compact)');
     expect(block(tokens, ':root').get('--icon-hit')).toBe('28px');
     expect(block(coarseBlock(tokens), ':root').get('--icon-hit')).toBe('44px');
     // Only xs reaches past its drawn box (its own ::after press); no other icon button has a hit area or a margin.
@@ -153,8 +153,8 @@ describe('who takes the touch minimum', () => {
   it("a button's height is its plate height, floored by the Button itself on a coarse pointer: no height formula, no request knob", () => {
     const base = button.match(/(?:^|\n)\.button\s*\{([^}]*)\}/)![1]!;
     expect(base).toMatch(/block-size:\s*var\(--plate-h\);/);
-    expect(base).toMatch(/--plate-h:\s*var\(--btn-h\);/);
-    expect(block(tokens, ':root').get('--btn-h')).toBe('32px');
+    expect(base).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--btn-h\)\);/);
+    expect(block(tokens, ':root').get('--btn-h')).toBe('var(--ctl-h)');
     // The size tokens are fine-pointer heights that no pointer rule changes; the retired knobs are gone.
     expect([...block(coarseBlock(tokens), ':root').keys()].filter((k) => k.startsWith('--btn-'))).toEqual([]);
     expect(button).not.toMatch(/--btn-(req|nom|chip|chip-nom)\b/);
@@ -224,7 +224,8 @@ describe('--hit-narrow (a width-based thumb target)', () => {
     const coarse = dt.slice(dt.indexOf('.thead th.thCheck,\n  .tr > td.tdCheck {'));
     expect(coarse.startsWith('.thead th.thCheck,\n  .tr > td.tdCheck {\n    padding-inline: 0;')).toBe(true);
     expect(dt).toContain("[data-density='compact'] .tr > .tdCheck > label {\n    min-block-size: calc(var(--touch-min) - var(--bw));");
-    expect(dt).toContain(".railLead:has([data-rail-lead] input[type='checkbox']) {\n    --rail-cols: max(var(--rail-lead), var(--touch-min)) minmax(0, 1fr) auto;");
+    expect(dt).toContain(".railLead:has([data-rail-lead] input[type='checkbox']) {\n    --rail-cols: max(var(--rail-lead), var(--touch-min)) minmax(0, 1fr);");
+    expect(dt).toContain(".railLead.railEnd:has([data-rail-lead] input[type='checkbox']) {\n    --rail-cols: max(var(--rail-lead), var(--touch-min)) minmax(0, 1fr) auto;");
   });
 
   it('is 44px in :root, outside the coarse block: it follows the width, not the pointer', () => {
@@ -266,7 +267,7 @@ describe('--hit-narrow (a width-based thumb target)', () => {
     expect(phone).not.toMatch(/:global\(button\)\s*\{[^}]*(?:min-)?(?:height|block-size)\s*:/);
     const row = read('pickers/PickerPanel.module.css').match(/\.narrow \.row \{([^}]*)\}/);
     expect(row, 'the PickerPanel .narrow .row rule').not.toBeNull();
-    expect(row![1]).toMatch(/min-height:\s*var\(--hit-narrow\)/);
+    expect(row![1]).toMatch(/min-block-size:\s*var\(--hit-narrow\)/);
     const footer = ruleIn(read('layouts/ListDetailPage.module.css'), '@container content (width < 600px) {', '.detailFooter {');
     expect(footer, 'the ListDetailPage .detailFooter rule, inside its container query').not.toBeNull();
     expect(footer).toMatch(/--ctl-h:\s*var\(--hit-narrow\)/);

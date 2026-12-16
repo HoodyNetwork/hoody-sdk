@@ -17,6 +17,7 @@ import strings from './strings.en.json';
 export const MIN_COLS = 80;
 export const MIN_ROWS = 24;
 
+/** Explains the space required to show the terminal Hub. */
 export function TooSmall({ onQuit }: { onQuit: () => void }) {
   const { width, height } = useTerminalSize();
   const locked = useLocked();

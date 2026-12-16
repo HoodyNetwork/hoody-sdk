@@ -28,7 +28,8 @@ test('New key, Make key: the key is still there to show and copy', async () => {
     // Well past the deferred drop an unmount would have scheduled.
     for (let i = 0; i < 3; i++) { await new Promise((q) => setTimeout(q, 50)); await s.settle(); }
     expect(s.failures.length).toBe(0);
-    expect(s.frame).toContain('shown once');
+    expect(s.frame).toContain('gate-key is ready');
+    expect(s.frame).toContain('Copy it now.');
     expect(s.frame).not.toContain('no longer shown');
     const buttons = tree().filter((x) => x.role === 'button');
     expect(buttons.some((x) => x.name === 'Show' && !x.states.disabled)).toBe(true);

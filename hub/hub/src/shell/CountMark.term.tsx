@@ -5,6 +5,7 @@ import { CountBadge } from '@kit/controls/CountBadge';
 
 export type { CountMarkProps } from './CountMark';
 
+/** Places the count beside its navigation label in the terminal. */
 export const CountMark: typeof Web.CountMark = ({ n, capped = false, tone }) => (
   <CountBadge count={n} atLeast={capped} hidden tone={tone} />
 );

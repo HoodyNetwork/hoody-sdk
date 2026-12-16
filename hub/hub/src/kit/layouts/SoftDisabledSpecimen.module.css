@@ -1,3 +1,4 @@
+/* The disabled-control example leaves room for the reason and focus indicator. */
 .stack {
   display: flex;
   flex-direction: column;
@@ -13,4 +14,9 @@
 
 .input {
   inline-size: 8rem;
+  block-size: var(--ctl-h-md);
+  padding-inline: var(--field-pad-x);
+  border: var(--bw) solid var(--ctl-line-field);
+  background: var(--field-bg);
+  color: var(--hx-ink);
 }

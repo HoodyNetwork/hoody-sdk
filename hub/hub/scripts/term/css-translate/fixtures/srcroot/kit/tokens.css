@@ -295,7 +295,7 @@
 
   /* Pressed: a colour, never an opacity, and derived here once, so the theme's own values feed it: the do ink
      a fifth of the way to the page (the old 0.8 look); the danger red a fifth of the way to the ink, which only adds
-     contrast (darker in light, lighter in dark). links.go-blue-do-dark.spec.ts holds both at 4.5:1 or more on every surface. */
+     contrast (darker in light, lighter in dark). links.colours.spec.ts holds both at 4.5:1 or more on every surface. */
   --hx-do-pressed: color-mix(in srgb, var(--hx-do-text) 80%, var(--hx-bg));
   --hx-do-danger-pressed: color-mix(in srgb, var(--hx-danger) 80%, var(--hx-ink));
 

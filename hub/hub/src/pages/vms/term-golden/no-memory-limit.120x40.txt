@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
-                       │  / Search                   State ▾                        8 VMs  [↻ Refresh]  View options ▾█
-On atlas ▾             │                                                                                              █
- Programs              │    Name               State ↑                    Memory       CPUs           Disk            █
- Schedules             │    win11              ● Stopped                    4 GB          2          64 GB   [Start] ⋯█
- Scripts               │    files-1            ● Stopped                    2 GB          2          20 GB   [Start] ⋯█
- Logs                  │    lab-01             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
- Tunnels               │    lab-02             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
- Notes                 │    lab-03             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
- AI                    │    lab-04             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
-▌VMs                   │    lab-05             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
-                       │    lab-06             ● Stopped                    1 GB          1          10 GB   [Start] ⋯█
-Account                │                                                                                              █
- Plans & Billing       │  ── This computer ───────────────────────────────────────────────────────────────────────────█
- Referrals             │  VMs need a bare-metal server, with KVM on for the computer.                                 █
- Keys and tokens       │                                                                                              █
- API                   │  KVM                                                                                         █
- Notifications      26 │  ──────────────────────────────────────────────────────────────────────────────────────────  █
- Account               │                                                                                              █
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │  / Search                   State ▾                        8 VMs  [↻ Refresh]  View options ▾█
+ Vault                 │                                                                                              █
+                       │    Name                   State ↑                     Memory        CPUs            Disk     █
+On atlas ▾             │      win11                ● Stopped                     4 GB           2           64 GB    ⋯█
+ Programs              │      files-1              ● Stopped                     2 GB           2           20 GB    ⋯█
+ Schedules             │      lab-01               ● Stopped                     1 GB           1           10 GB    ⋯█
+ Scripts               │      lab-02               ● Stopped                     1 GB           1           10 GB    ⋯█
+ Logs                  │      lab-03               ● Stopped                     1 GB           1           10 GB    ⋯█
+ Tunnels               │      lab-04               ● Stopped                     1 GB           1           10 GB    ⋯█
+ Notes                 │      lab-05               ● Stopped                     1 GB           1           10 GB    ⋯█
+ AI                    │      lab-06               ● Stopped                     1 GB           1           10 GB    ⋯█
+▌VMs                   │                                                                                              █
+                       │  ── This computer ───────────────────────────────────────────────────────────────────────────█
+                       │  VMs need a bare-metal server, with KVM on for the computer.                                 █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
                        │  Run VMs on this computer        [■ on ]                                                     █
- + Rent servers        │  KVM is on for this computer.                                                                █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │  Room for VMs                                                                                █
-                       │  Server               Bare metal                                                             ▀
-                       │  Memory for VMs       0 B in use, no limit set
-                       │  Largest VM to start  No limit set
-                       │  Running VMs          ░░░░░░░░░░ 0 of 16
+                       │  KVM is on for this computer.                                                                █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Room for VMs                                                                                █
+ Keys and tokens       │  Server               Bare metal                                                             █
+ API                   │  Memory for VMs       0 B in use, no limit set                                               █
+ Notifications      26 │  Largest VM to start  No limit set                                                           █
+ Account               │  Running VMs          ░░░░░░░░░░ 0 of 16                                                     █
                        │  VM CPUs in use       ░░░░░░░░░░ 0 of 64
-                       │  Free disk            410 GB
+ + Rent servers        │  Free disk            410 GB
+ Guide                 │
+ Support             2 │
                        │
-                       │
+hub.example.test       │  Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

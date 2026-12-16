@@ -1,17 +1,17 @@
 // ChatGPT sign-in by device code. The code and the link live only while this step is open; closing it
 // cancels this attempt's job (a job followed from another attempt is left running) and reads the answer (`leave`). A cancel that races a finished sign-in reads the job's end before it says anything.
 import { providers } from '@core';
-import { Button, EmptyState, OutcomeBanner, SecretField, closeToast, showToast, openOutside, useStrings } from '@kit';
+import { Button, EmptyState, OutcomeBanner, Row, RowNote, SecretField, Stack, closeToast, showToast, openOutside, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Stop } from '../api';
 import { checkHeldJob, codeOf, deviceCancel, devicePoll, deviceStart, jobEnd, linkFor, signedIn, type DeviceCode, type Plan } from '../flows-oauth';
 import strings from '../strings.en.json';
 import { errorText } from '../words';
 import { useAi } from './ctx';
-import s from './parts.module.css';
 
 type St = 'starting' | 'waiting' | 'verifying' | 'busy' | 'ended' | 'unconfirmed' | 'failed' | 'expired' | 'signedout';
 
+/** Show the sign-in code and read the result until sign-in settles or the person cancels. */
 export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: () => void }) {
   const t = useStrings(strings);
   const { api, env, reload } = useAi();
@@ -234,16 +234,16 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
   };
 
   const link = code.uri ? linkFor(code.uri, code.code ?? seen.current.code) : null;
-  if (st === 'starting' || st === 'verifying' || st === 'busy') return <p className={s.muted}>{t(st === 'verifying' ? 'gpt.verifying' : st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</p>;
+  if (st === 'starting' || st === 'verifying' || st === 'busy') return <RowNote>{t(st === 'verifying' ? 'gpt.verifying' : st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</RowNote>;
   if (st === 'waiting') {
     return (
-      <div className={s.stack}>
-        <p>{t('gpt.steps')}</p>
+      <Stack gap={3}>
+        <RowNote>{t('gpt.steps')}</RowNote>
         {code.code && <SecretField label={t('gpt.code')} value={code.code} once={false} description={t('gpt.codeHint')} onWipe={() => {
             seen.current.wiped = true;
             setCode((x) => ({ ...x, code: null }));
           }} />}
-        <div className={s.actions}>
+        <Row wrap>
           {link && (
             <Button variant="primary" onPress={() => { openOutside(link); }} iconEnd="external">
               {t('gpt.open')}
@@ -257,21 +257,20 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
           <Button variant="ghost" onPress={cancel}>
             {t('gpt.cancel')}
           </Button>
-        </div>
-        {!link && code.uri && <p className={`${s.muted} ${s.small}`}>{t('gpt.noLink')}</p>}
-        <p className={`${s.muted} ${s.small}`}>{t('gpt.minutes')}</p>
-        <p className={s.muted}>{t('gpt.waiting')}</p>
-      </div>
+        </Row>
+        {!link && code.uri && <RowNote>{t('gpt.noLink')}</RowNote>}
+        <RowNote>{t('gpt.waiting')} · {t('gpt.minutes')}</RowNote>
+      </Stack>
     );
   }
   if (st === 'unconfirmed') {
     return (
-      <div className={s.stack}>
+      <Stack gap={3}>
         <OutcomeBanner kind="pending" title={t('gpt.unconfirmedTitle')} body={t('gpt.unconfirmed')} onCheck={check} />
         <Button variant="secondary" onPress={onBack}>
           {t('connect.back')}
         </Button>
-      </div>
+      </Stack>
     );
   }
   const body = st === 'expired' ? t('gpt.expired') : st === 'ended' ? t('gpt.ended') : st === 'signedout' ? t('gpt.signedOut') : msg || t('gpt.error');

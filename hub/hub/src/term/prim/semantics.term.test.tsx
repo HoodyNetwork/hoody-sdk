@@ -1,3 +1,4 @@
+// Checks terminal roles, names and protected text.
 import { expect, test } from 'bun:test';
 import { useState, type ReactNode } from 'react';
 import { drawTest } from './testing';

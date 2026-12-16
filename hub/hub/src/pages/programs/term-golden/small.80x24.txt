@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
+ Programs                                [Use with your agent]   + New program
  2 programs on atlas · 1 running
   Running programs   Apps   Ports & aliases
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
  / Search programs      Filters ▾                      2 programs  [↻ Refresh]█
- ▌     web                                      ● Running · 3 days [Restart] ⋯█
+ ▌     web                                                ● Running · 3 days ⋯█
        Port 3000                                                              █
-       docs-preview                               ● Stopped          [Start] ⋯█
+       docs-preview                                         ● Stopped        ⋯█
        ! Old rules draining                                                   █
                                                                               █
  Questions                                                                    █

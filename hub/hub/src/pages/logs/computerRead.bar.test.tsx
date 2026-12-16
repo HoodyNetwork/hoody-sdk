@@ -36,12 +36,12 @@ async function pickerInToolbar(text: string): Promise<HTMLElement> {
 }
 
 describe('Logs page: the toolbar while the computer list is not known', () => {
-  it('could not be read: the picker\'s trigger says so, and Try again in its panel is the shell\'s read', async () => {
+  it('could not be read: the picker\'s trigger shows a quiet hint, and Try again in its panel is the shell\'s read', async () => {
     const retryComputers = vi.fn();
     held.shell = shell({ computersRead: 'unknown', retryComputers });
     held.read = liveComputer(target, held.shell);
     await renderPage(page);
-    const trigger = await pickerInToolbar('The computer list could not be read');
+    const trigger = await pickerInToolbar('Computer · Not loaded');
     await userEvent.setup().click(trigger);
     const list = await screen.findByRole('dialog', { name: 'Computer' });
     await userEvent.setup().click(within(list).getByRole('button', { name: 'Try again' }));

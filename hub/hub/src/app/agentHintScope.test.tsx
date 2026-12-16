@@ -4,7 +4,8 @@
 // realms and no computer are said in words. The prompt's wording itself: kit/widgets/agentHints.test.ts.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, type RenderedPage } from '@app/testing';
-import { fixtureWorld } from '@core';
+import { within } from '@testing-library/react';
+import { fixtureWorld, maskAddress } from '@core';
 import bots from '../pages/bots/page';
 import computers from '../pages/computers/page';
 import keys from '../pages/keys/page';
@@ -23,13 +24,25 @@ const PICK = '- Computer: not chosen yet (ask me which one first)';
 
 type Page = Parameters<typeof renderPage>[0];
 
-/** Opens the page's hint; `has` waits until its main prompt holds the text (the drawer follows the page as its reads answer). */
+/** The preview follows live facts with masked IDs. The clipboard carries the complete target. */
 async function promptOf(page: Page, opts: Parameters<typeof renderPage>[1] = {}): Promise<{ has: (want: string) => Promise<void>; now: () => string; r: RenderedPage }> {
   const r = await renderPage(page, opts);
-  await userEvent.click(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 30_000 }));
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 30_000 }));
   const sheet = await screen.findByRole('dialog', { name: 'Use with your agent' });
-  const text = () => sheet.querySelector('[data-prompt="main"]')?.textContent ?? '';
-  return { has: (want) => waitFor(() => expect(text()).toContain(want), { timeout: 15_000 }), now: text, r };
+  await user.click(within(sheet).getByRole('radio', { name: 'Your own agent' }));
+  const main = within(within(sheet).getByRole('list', { name: 'Choose a task' })).getAllByRole('listitem')[0]!;
+  await user.click(within(main).getByRole('button', { name: 'Show prompt' }));
+  const preview = () => main.querySelector('pre')?.textContent ?? '';
+  let copied = '';
+  const has = async (want: string) => {
+    await waitFor(() => expect(preview()).toContain(maskAddress(want)), { timeout: 15_000 });
+    await user.click(within(main).getByRole('button', { name: /^Copy the prompt: / }));
+    copied = await navigator.clipboard.readText();
+    expect(copied).toContain(want);
+    expect(preview()).toBe(maskAddress(copied));
+  };
+  return { has, now: () => copied, r };
 }
 
 describe('agent hint scope, per page, from the live context', () => {

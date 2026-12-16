@@ -33,5 +33,6 @@
   "aiu.unavailable": "No se puede leer ahora.",
   "aiu.noAccess": "El uso de IA no se muestra en esta sesión.",
   "aiu.throttle": "Demasiadas consultas. Inténtalo de nuevo en un minuto.",
-  "aiu.loadErr": "No se pudo leer tu uso de IA."
+  "aiu.loadErr": "No se pudo leer tu uso de IA.",
+  "aiu.retry": "Intentar de nuevo"
 }

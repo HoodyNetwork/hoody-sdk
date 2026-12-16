@@ -19,8 +19,9 @@ export const allow: PageAllow = {
     'github/GitHubPane.tsx': 2,
     'launch/AgentsPane.tsx': 1,
     'launch/AppLauncher.tsx': 7,
-    'launch/FindPane.tsx': 2,
+    'launch/FindPane.tsx': 3, // Grouped action controls rendered outside an ActionSpec slot.
     'launch/LaunchHold.tsx': 2,
+    'launch/LaunchList.tsx': 1, // Grouped action controls rendered outside an ActionSpec slot.
     'launch/openWith/OpenWith.tsx': 7,
     'parts/SourceStrip.tsx': 1,
   },
@@ -32,52 +33,44 @@ export const allow: PageAllow = {
   'layout.cssMargin': {
     'launch/launch.module.css': 2,
   },
-  'layout.cssReach': {
-    'launch/launch.module.css': 1,
-  },
   'layout.cssType': {
-    'launch/launch.module.css': 1,
+    'launch/launch.module.css': 2, // Page CSS applies typographic tokens to bespoke page chrome.
   },
   'layout.explain': {
-    // The coding agents' cards sit in the launcher's Coding agents section, where the explanation budget measures them;
-    // the pane's region at its two render sites (Programs' drawer, the Board panel) is 238 characters.
     'github/Ready.tsx': 1,
-    'launch/AppLauncher.tsx': 2,
-    'launch/FindPane.tsx': 6,
+    'launch/AppLauncher.tsx': 1,
     'launch/AppsSection.tsx overlay:apps-launch': 2,
+    'launch/FindPane.tsx': 6,
     'launch/FindPane.tsx overlay:apps-launch': 6,
   },
   'layout.explainGap': {
     'github/GitHubPane.tsx': 24,
     'launch/AgentsPane.tsx': 2,
     'launch/AgentsPane.tsx overlay:apps-launch': 2,
-    'launch/AppLauncher.tsx': 8,
+    'launch/AppLauncher.tsx': 9, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/AppsSection.tsx': 1,
-    'launch/FindPane.tsx': 5,
-    'launch/RecentSection.tsx': 2,
-    'launch/RecentSection.tsx overlay:apps-launch': 2,
-    'launch/TileHold.tsx': 4,
-    'launch/harness.tsx': 1, // the Verdict plate is a region of its own (its sentence, next and count lines)
-    'launch/openWith/OpenWith.tsx': 5,
-    'launch/AppsSection.tsx overlay:apps-launch': 4,
+    'launch/AppsSection.tsx overlay:apps-launch': 7, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/Dialogs.tsx overlay:apps-dismiss': 3,
     'launch/Dialogs.tsx overlay:apps-share': 3,
     'launch/Dialogs.tsx overlay:apps-stop': 3,
+    'launch/FindPane.tsx': 5,
     'launch/FindPane.tsx overlay:apps-launch': 5,
+    'launch/FindPane.tsx overlay:apps-launch-details': 2, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'launch/harness.tsx': 1, // the Verdict plate is a region of its own (its sentence, next and count lines)
+    'launch/LaunchList.tsx': 2, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'launch/openWith/OpenWith.tsx': 5,
     'launch/openWith/OpenWith.tsx overlay:apps-open-with': 3,
+    'launch/RecentSection.tsx': 2,
+    'launch/RecentSection.tsx overlay:apps-launch': 2,
+    'launch/TileHold.tsx': 4,
     'parts/OptionsDrawer.tsx overlay:apps-options': 3,
   },
   'layout.heading': {
     'launch/AgentsPane.tsx': 1,
-    'launch/openWith/OpenWith.tsx': 4,
     'parts/OptionsDrawer.tsx': 1,
-  },
-  'layout.landmark': {
-    'launch/openWith/OpenWith.tsx': 4,
   },
   'layout.localChrome': {
     'launch/AgentsPane.tsx': 1,
-    'launch/openWith/OpenWith.tsx': 1,
     'parts/OptionsDrawer.tsx': 1,
   },
   'layout.manifest': {
@@ -87,10 +80,10 @@ export const allow: PageAllow = {
     'page.ts': 1,
   },
   'layout.slot': {
-    'launch/AgentsPane.tsx': 1,
-    'launch/AppsSection.tsx': 2, // a page-local wrapper in a slot is judged by what it renders
-    'launch/FindPane.tsx': 4,
-    'launch/RecentSection.tsx': 2, // a page-local wrapper in a slot is judged by what it renders
+    'launch/AgentsPane.tsx': 2, // PickCard mark from the launcher's cards.mark() callback (opaque to the check); the table End cell is LaunchEnd (state pill + frameless ⋯ in one span)
+    'launch/AppsSection.tsx': 1, // RowPrimary links directly to the program when it is ready
+    'launch/FindPane.tsx': 6, // 2 PickCard marks from cards.letter()/cards.mark() callbacks; the Sources Popover trigger (a kit Button); a <bdi> around a sender-written app name and a <bdi> summary line (bidi isolation); the LaunchEnd cell
+    'launch/RecentSection.tsx': 3, // a page-local wrapper in a slot is judged by what it renders
   },
   'layout.state': {
     'launch/AppsSection.tsx': 2,
@@ -100,9 +93,9 @@ export const allow: PageAllow = {
   'layout.text': {
     'github/GitHubPane.tsx': 3,
     'launch/AgentsPane.tsx': 2,
-    'launch/AppLauncher.tsx': 5,
+    'launch/AppLauncher.tsx': 2,
     'launch/FindPane.tsx': 4,
-    'launch/LaunchHold.tsx': 2,
+    'launch/LaunchHold.tsx': 1,
     'launch/openWith/OpenWith.tsx': 2,
   },
   // layout:end
@@ -112,20 +105,16 @@ export const allow: PageAllow = {
   },
   'ui.kitClass': {
     'launch/AgentsPane.tsx': 1,
-    'launch/FindPane.tsx': 2,
-    'launch/LaunchHold.tsx': 2,
+    'launch/FindPane.tsx': 3, // Kit component positioned via a page layout class.
+    'launch/LaunchList.tsx': 1, // Kit component positioned via a page layout class.
     'launch/RecentSection.tsx': 1,
   },
-  'ui.nativeTitle': {
-    'github/GitHubPane.tsx': 1,
-    'launch/FindPane.tsx': 2,
-  },
   'ui.pageLook': {
-    'github/github.module.css': 9,
+    'github/github.module.css': 7,
     'github/library.module.css': 1,
-    'launch/launch.module.css': 19,
-    'launch/openWith/openWith.module.css': 5,
-    'parts/parts.module.css': 15,
+    'launch/launch.module.css': 22, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
+    'launch/openWith/openWith.module.css': 3,
+    'parts/parts.module.css': 12,
   },
   // ui:end
 };

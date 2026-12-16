@@ -63,10 +63,11 @@ export interface InlineActionsProps {
   /** The group's accessible name, needed once there is more than one control ("Actions for this outcome"); one action
    *  draws no group, so a label beside it is not used. */
   label?: string;
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
 }
 
-/** Actions that stay on their line at every width (K-actionbar-inline): one to three that answer what is right above
+/** Actions that stay on their line at every width: one to three that answer what is right above
  *  them, such as a field's "Use <free address>" or an outcome's own buttons. An ActionBar folds its secondaries into
  *  More below 600 px of content; these never fold, since behind More they would leave the thing they answer. They
  *  wrap onto a second line instead. A row's own primary (a form's "Put in the code") is drawn last; a page's primary
@@ -115,10 +116,11 @@ export interface SuggestionActionsProps {
   label: string;
   /** The suggestions, in order, every one drawn: one to eight. */
   actions: readonly AnyAction[];
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
 }
 
-/** A labelled row of suggestions that are all shown (K-suggestion-chips): each is a shortcut for what is right above it,
+/** A labelled row of suggestions that are all shown: each is a shortcut for what is right above it,
  *  such as an example that fills a description. Unlike InlineActions (at most three that answer a line) and ActionBar
  *  (two secondaries, the rest in More), nothing folds and there is no primary: hiding examples behind More would leave
  *  only some of them to pick from. The row wraps onto more lines instead, with the same rules as InlineActions, so a
@@ -160,11 +162,13 @@ export function SuggestionActions({ label, actions, size = 'sm' }: SuggestionAct
 export interface ActionBarProps extends SectionActions {
   /** The group's accessible name ("Actions for this log line"). */
   label: string;
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
   /** The primary is not drawn here (a Section moves it into its empty state). */
   withoutPrimary?: boolean;
 }
 
+/** Group the actions that apply to the current selection. */
 export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: ActionBarProps) {
   if (import.meta.env.DEV) assertDistinct(actions);
   const t = useStrings(kitStrings);
@@ -178,11 +182,11 @@ export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: Ac
     },
     [anchor],
   );
-  const { primary, shown, menu } = splitActions(actions, narrow);
+  const { primary, shown, menu } = splitActions(actions, narrow, withoutPrimary);
   const drawn = withoutPrimary ? undefined : primary;
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
   return (
-    <div ref={bar} role="group" aria-label={label} className={s.bar} data-hub-action-group="">
+    <div ref={bar} role="group" aria-label={label} className={s.bar} data-hub-action-group="" data-size={size}>
       {shown.map((a) => (
         <ActionControl key={a.id} action={a} variant="secondary" size={size} />
       ))}

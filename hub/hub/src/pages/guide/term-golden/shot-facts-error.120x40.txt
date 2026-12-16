@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Guide                                                                                        █
- Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every                     █
- Files                 │  link.                                                                                        █
- Bots                  │                                                                                               ▀
- Board                 │  │▌Ask your agent            ── Ask your agent ──── [Show the welcome again]  ✦ Open Agent  ─
- Demo                  │  │ Connect                   Every computer comes with its own agent. Tell it what to build,
- Vault                 │  │ Skills                    watch its progress, and answer its questions in the Agent panel.
-                       │  │ Build your own            Alt+J opens or closes the Agent panel from any page.
-On this computer       │  │ Every link
- Programs              │  │ Bots
- Schedules             │  │ Tools                     ── Connect ─────────────────────────────────────────────────────
- Scripts               │  │ Try this                  Connect your AI. Hoody works best from the AI you already use.
- Logs                  │  │ Realms                    Connect it once and it gets real computers, terminals, displays,
- Tunnels               │  │ Topics                    browsers and files.
- Notes                 │  │ Keyboard                   AI chats
- AI                    │  │ Look                       Coding agents   CLI        ⧉ Copy all (Pick a computer first)
- VMs                   │                              ▌CLI             1. Install
-                       │   [j] [k] move between        SDK              curl -fsSL https://                  ⧉ copy
-Account                │   sections                    HTTP API         install.hoody.com | sh
- Plans & Billing       │                               SSH             2. Or install with npm
- Referrals             │                               Browser          npm install -g hoody-sdk             ⧉ copy
- Keys and tokens       │                                               3. Sign in (the CLI remembers this platform)
- API                   │                                                hoody login                          ⧉ copy
- Notifications      26 │                                               4. See your computers
- Account               │                                                hoody computers list                 ⧉ copy
-                       │                                               5. Ask the agent to build something
- + Rent servers        │                                                hoody agent prompt "Build a sample HTML
-▌Guide                 │                                                dashboard on this computer." -c ‹computer›
- Support               │                                                ⧉ copy (Pick a computer first)
-                       │                                               6. Open the agent
-                       │                                                hoody agent ‹computer›
-                       │                                                ⧉ copy (Pick a computer first)
-                       │                                               7. Sign in on the computer
-                       │                                                hoody agent login -c ‹computer›
-                       │                                                ⧉ copy (Pick a computer first)
-                       │                                               install.hoody.com  Pick a computer
-                       │
-                       │
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email               3 │                            ── Ask your agent ────────────────────────────────────────────────█
+ Domains               │  │▌Ask your agent                             [Show the welcome again]  ✦ Open Agent (Alt+J) █
+ Board                 │  │ Connect                 Every computer comes with its own agent. Tell it what to build,   ▀
+ Demo                  │  │ Skills                  watch its progress, and answer its questions in the Agent panel.
+ Vault                 │  │ Build your own          Open a draft in Agent
+                       │  │ Every link              [What’s running on this computer?]
+On this computer       │  │ Bots                    [Which folders take up the most space?]
+ Programs              │  │ Tools
+ Schedules             │  │ Try this
+ Scripts               │  │ Realms                  ── Connect ───────────────────────────────────────────────────────
+ Logs                  │  │ Topics                  Choose how to connect. Your AI tools can use your Hoody computers,
+ Tunnels               │  │ Keyboard                terminals, displays, browsers and files.
+ Notes                 │  │ Look                     AI chats
+ AI                    │                             Coding agents   CLI                       Pick a computer first
+ VMs                   │                            ▌CLI             1. Install
+                       │                             SDK              curl -fsSL https://install.hoody.com   ⧉ copy
+                       │                             HTTP API         | sh
+                       │                             SSH             2. Or install with npm
+                       │                             Browser          npm install -g hoody-sdk               ⧉ copy
+                       │                                             3. Sign in (the CLI remembers this platform)
+                       │                                              hoody login                            ⧉ copy
+Account                │                                             4. See your computers
+ Plans & Billing       │                                              hoody computers list                   ⧉ copy
+ Referrals             │                                             5. Ask the agent to build something
+ Keys and tokens       │                                              hoody agent prompt "Build a sample HTML
+ API                   │                                              dashboard on this computer." -c ‹computer›
+ Notifications      26 │                                              ⧉ copy (Pick a computer first)
+ Account               │                                             6. Open the agent
+                       │                                              hoody agent ‹computer›
+ + Rent servers        │                                              ⧉ copy (Pick a computer first)
+▌Guide                 │                                             7. Sign in on the computer
+ Support             2 │                                              hoody agent login -c ‹computer›
+                       │                                              ⧉ copy (Pick a computer first)
+hub.example.test       │                                             install.hoody.com  Pick a computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

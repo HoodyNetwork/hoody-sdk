@@ -4,6 +4,10 @@
 // and, for "Only my IP", the address the Hoody API sees. Rules the Hub did not write (other groups, hooks, the addresses
 // switched off, any rule on the project) are shown and never changed here, so nothing set elsewhere is lost.
 //
+// The look: one choice card per option (kit ChoiceCards), each with a quiet cue of how open it is. The
+// selected card holds its own details (the address read, the list editor, the people and key links). The save row
+// shows only while there is something to save, discard or retry; a held change is the band's, not the row's.
+//
 // A visit to the tab is one "opening": the part mounts with the tab (a tab that is not shown is not mounted) and once
 // per computer (the tab keys it by the computer), and only answers that arrived since then count.
 //
@@ -32,7 +36,7 @@
 // needed), asks, then DELETEs the computer's document with If-Match. Only a fresh read of the state as 'missing' says
 // it follows the project alone; a lost answer is held like a save (clearVerdict, order-free).
 import { capture, computerState, hostEnv, onAuthPurge, pickComputer, useCan, useCore } from '@core';
-import { type ActionSpec, type AgentReadPart, AnatomySection, askStartRoom, type AskAgent, AskAgentDrawer, resetAskAgentForTests, type AskStartOutcome, Band, Button, ConfirmDialog, ErrorState, Facts, FormFooter, IpAllowlistField, IpInfo, Link, RadioGroup, readIpFrom, type SectionState, Skeleton, startAgentConversation, useAskAgent, useAskDock, useStrings, Verdict, Why, withAskAgent, Drawer, useGo, type IpDetails } from '@kit';
+import { type ActionSpec, type AgentReadPart, AnatomySection, askStartRoom, type AskAgent, AskAgentDrawer, resetAskAgentForTests, type AskStartOutcome, Band, Button, ChoiceCards, ConfirmDialog, ErrorState, FormFooter, InfoTip, IpAllowlistField, IpInfo, ItemList, Link, readIpFrom, type SectionState, Skeleton, startAgentConversation, Tag, useAskAgent, useAskDock, useStrings, Verdict, Why, withAskAgent, Drawer, useGo, type IpDetails } from '@kit';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EXPLAIN_ALL_MAX, refreshAccess, useAccessMany, useAccessOwn, useComputers, useAccessRules, useAccessScope, useClearAccess, useMyIp, useProjectRules, useProjects, useSetAccess } from '../data';
 import { pageFaq } from '../faq';
@@ -46,6 +50,7 @@ import { AccessPeople, useStepHold } from './AccessPeople';
 import { DOCS_PERMISSIONS } from './Bits';
 import { type IpsConfirm, projectFact, rulesReadProblem } from './projectPerms.logic';
 import { refusal, useRunner } from './runner';
+import { QuietNote, SaveRow } from './TabA';
 import strings from './AccessDrawer.strings.en.json';
 
 type Choice = 'anyone' | 'myIp' | 'ips' | 'people' | 'private';
@@ -448,7 +453,8 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     : failed
       // The failed read keeps its own words and Try again in the body (below).
       ? { kind: 'ready' }
-      : !rules || !mode
+      // A people-or-keys panel that must stay (its run, its shown secret) keeps the body it sits in drawn.
+      : (!rules || !mode) && !(choice === 'people' && peopleBusy && kept)
         ? { kind: 'loading', rows: 4 }
         : { kind: 'ready' };
 
@@ -469,24 +475,60 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
           {t('acc.held.step')}
         </Band>
   ) : null;
-  // The people panel has one place, after the choice, so it is never remounted (its run and secret live in it). It
-  // shows for the people choice; while a change runs or its secret shows it stays when the rules read as Advanced
-  // partway, or on the last rules read when a re-read fails (it sends nothing on them: an unread step waits for a
-  // newer read).
+  // The people panel has one place, inside the people choice's card, so it is never remounted (its run and secret
+  // live in it). It shows for the people choice; while a change runs or its secret shows it stays when the rules read
+  // as Advanced partway, or on the last rules read when a re-read fails (it sends nothing on them: an unread step
+  // waits for a newer read): the cards then stay drawn around it, turned off.
   const panelOn = choice === 'people' ? (rules && mode && (mode.kind !== 'advanced' || peopleBusy) ? { rules, mode } : peopleBusy && !(rules && mode) ? kept : null) : null;
   const panel = panelOn ? <AccessPeople c={c} rules={panelOn.rules} mode={panelOn.mode} held={anyHeld} read={readRules} onBusy={onPeople} onSecret={setSecretOpen} heldBand={stepBand} {...(frozen ? { readOnly } : {})} /> : null;
 
   // The people choice saves through its own buttons (each add or removal asks first): no Save for it.
   const writable = !!mode && mode.kind !== 'advanced' && choice !== 'people' && !frozen;
+  // The choice the rules hold now, when it is one of the five.
+  const stored: Choice | undefined = mode && mode.kind !== 'advanced' ? mode.kind : undefined;
+  // The pick, or the list under it, is not what the rules hold: something to save, or to discard.
+  const listEdited = !sameRanges(list.ranges, holdsNow) || list.errors.length > 0 || list.tooMany;
+  // (A list is a change by what it holds: picked over an address it already holds alone, it changes nothing yet.)
+  const edited = writable && choice !== undefined && (choice === 'ips' ? listEdited : choice !== stored);
+  // Only my IP kept, from another address than the stored one: the person moved, and Save lets the new address in.
+  const ipElsewhere = writable && !edited && want?.kind === 'myIp';
+  // A save that did not go through keeps its line (and Discard) until the next press.
+  const rowOutcome = !!set.outcome && set.outcome.kind !== 'done' && !set.held && !stale;
+  // The action row shows only while it has something to do: never a lone Save that is off.
+  const saveRow = writable && !set.held && (edited || ipElsewhere || set.busy || ipsReading || rowOutcome);
+  // Why Save is off over a change: the picked choice is not complete yet (its card says what is missing).
+  const fix = !edited || doc !== null || set.busy || ipsReading ? undefined
+    : choice === 'ips' ? (listOk ? undefined : t('acc.fix.ips'))
+    : choice === 'myIp' && (ipFailed || (me.data != null && me.data.version !== 4)) ? t('acc.fix.myIp') : undefined;
+  // Discard: the pick, the list and the footer go back to the rules as read. Nothing was sent, so nothing is undone.
+  function discard() {
+    ipsPress.current++;
+    setIpsReading(false);
+    setAsking(null);
+    setTyped(null);
+    setSent(null);
+    setIpMoved(false);
+    if (!stale) set.reset();
+    setChoice(stored);
+  }
+  // Every card is off while a change is out or held, the computer is read-only, or the Save press reads the address.
+  const choicesOff = anyHeld || set.busy || peopleBusy || frozen || ipsReading;
+  // The cards show for rules the Hub's own choices can write, and stay (off) around a people panel that must stay.
+  const cardsOn = panel !== null || (!failed && !!rules && !!mode && mode.kind !== 'advanced');
+  const cue = (k: Choice) => <Tag tone={k === 'anyone' ? 'warn' : k === 'private' ? 'ok' : 'neutral'}>{t(`acc.cue.${k}`)}</Tag>;
+  // While another choice is picked, the one the rules still hold says so.
+  const flag = (k: Choice) => (stored === k && choice !== undefined && choice !== k ? <Tag>{t('acc.current')}</Tag> : undefined);
   // What holds now, in one sentence, then where it comes from. While the rules are refused to this session the list
   // row's word stands in, said as the list's.
   const row = accessOf(c);
   const verdict = rules && mode ? (
-    <Verdict label={t('acc.verdict')} next={t(whyKey(mode, ownNow), { name: c.name })} {...(mode.kind === 'advanced' ? { facts: <RulesFacts rules={rules} /> } : {})}>
+    // The tab's one feature plate: who can open the programs right now. The groups of rules made elsewhere read in the
+    // section under it (a feature plate holds a sentence, never facts).
+    <Verdict tone="state" label={t('acc.verdict')} next={t(whyKey(mode, ownNow), { name: c.name })}>
       {nowLine(mode, t)}
     </Verdict>
   ) : refused ? (
-    <Verdict label={t('acc.verdict')} next={t('perm.why.listed')}>
+    <Verdict tone="state" label={t('acc.verdict')} next={t('perm.why.listed')}>
       {listedWord(row.state, tp, t)}
     </Verdict>
   ) : null;
@@ -561,61 +603,74 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     <>
       {verdict}
       <AnatomySection
+        headingStyle="group"
         id="perm-who"
         title={t('perm.who.title')}
+        // What the choice covers, said once, under the title.
+        description={t('acc.lede')}
         state={who}
         {...(rules && mode ? { actions: withAskAgent({}, agentAsk.action) } : {})}
         {...(anyBand || refused ? { notices: <>{refused ? <Band size="table" /* noDetails: who may read these rules, said once; the refusal itself carries nothing more */>{t('perm.refused', { name: c.name })}</Band> : null}{frozen ? <Band size="table" /* noDetails: why the rules can't be changed here, not a rejection */>{readOnly}</Band> : null}{bands}</> } : {})}
       >
-        {failed && !refused ? (
-          <ErrorState size="compact" title={t('acc.error')} error={q.error} onRetry={() => void refreshAccess()} />
-        ) : !rules || !mode ? null : mode.kind === 'advanced' ? (
-          <Advanced rules={rules} project={project ?? 'unknown'} />
-        ) : (
+        {/* Each part keeps its place in this list, so the cards (and the people panel in one of them) are never
+            remounted when a part before them comes or goes. */}
+        {failed && !refused ? <ErrorState size="compact" title={t('acc.error')} error={q.error} onRetry={() => void refreshAccess()} /> : null}
+        {!failed && rules && mode?.kind === 'advanced' ? (
           <>
-            <RadioGroup<Choice>
-              aria-label={t('acc.choice')}
-              description={t('acc.lede')}
-              value={choice}
-              onChange={(v) => { setChoice(v); setSent(null); setIpMoved(false); }}
-              isDisabled={anyHeld || set.busy || peopleBusy || frozen || ipsReading}
-              options={[
-                { value: 'anyone', label: t('acc.anyone'), description: t('acc.anyoneHelp') },
-                // The address and how this choice can lock the person out sit under it while it is picked.
-                { value: 'myIp', label: t('acc.myIp'), description: t('acc.myIpHelp'), reveal: <MyIp q={me} /> },
-                // The list sits under its choice while it is picked; nothing is sent until Save and its confirm.
-                {
-                  value: 'ips',
-                  label: t('acc.ips'),
-                  description: t('acc.ipsHelp'),
-                  reveal: <IpsList value={listText} isDisabled={anyHeld || set.busy || peopleBusy || frozen || ipsReading} onChange={(up) => { ipsPress.current++; setIpsReading(false); setTyped((cur) => up(cur ?? ipsText(holdsNow))); setSent(null); }} />,
-                },
-                { value: 'people', label: t('acc.people'), description: t('acc.peopleHelp') },
-                { value: 'private', label: t('acc.private'), description: t('acc.privateHelp') },
-              ]}
-            />
-            {writable ? (
-              <FormFooter
-                dirty={want !== null && !set.held}
-                submitDisabled={anyHeld || doc === null}
-                busy={set.busy || ipsReading}
-                outcome={set.held || stale ? undefined : set.outcome}
-                error={stale ? undefined : refusal(set.outcome)}
-                onCheck={checkAgain}
-                submitLabel={t('acc.save')}
-                onSubmit={() => {
-                  if (!want || !doc || !rules) return;
-                  if (want.kind === 'ips') void askIps(want, rules.version);
-                  // Only my IP over other addresses: the confirm names the ones that go.
-                  else if (want.kind === 'myIp') void askMyIp(want, rules.version);
-                  else setAsking({ want, from: rules.version });
-                }}
-              />
-            ) : null}
+            <RulesFacts rules={rules} />
+            <Advanced rules={rules} project={project ?? 'unknown'} />
           </>
-        )}
+        ) : null}
+        {cardsOn ? (
+          <ChoiceCards<Choice>
+            label={t('acc.choice')}
+            value={choice}
+            onChange={(v) => { setChoice(v); setSent(null); setIpMoved(false); }}
+            isDisabled={choicesOff}
+            options={[
+              { value: 'anyone', icon: 'globe', name: t('acc.anyone'), line: t('acc.anyoneHelp'), cue: cue('anyone'), flag: flag('anyone') },
+              // The address, and how this choice can lock the person out, sit inside its card while it is picked.
+              { value: 'myIp', icon: 'ip', name: t('acc.myIp'), line: t('acc.myIpHelp'), cue: cue('myIp'), flag: flag('myIp'), detail: <MyIp q={me} /> },
+              // The list sits inside its card while it is picked; nothing is sent until Save and its confirm.
+              {
+                value: 'ips',
+                icon: 'filter',
+                name: t('acc.ips'),
+                line: t('acc.ipsHelp'),
+                cue: cue('ips'),
+                flag: flag('ips'),
+                detail: <IpsList value={listText} isDisabled={choicesOff} onChange={(up) => { ipsPress.current++; setIpsReading(false); setTyped((cur) => up(cur ?? ipsText(holdsNow))); setSent(null); }} />,
+              },
+              // The people and key links sit inside their card: each add or removal there asks and saves by itself.
+              { value: 'people', icon: 'key', name: t('acc.people'), line: t('acc.peopleHelp'), cue: cue('people'), flag: flag('people'), detail: panel, detailWide: true },
+              { value: 'private', icon: 'lock', name: t('acc.private'), line: t('acc.privateHelp'), cue: cue('private'), flag: flag('private') },
+            ]}
+          />
+        ) : null}
+        {saveRow ? (
+          <SaveRow>
+            <FormFooter
+              dirty={edited || ipElsewhere || rowOutcome}
+              submitDisabled={anyHeld || doc === null}
+              busy={set.busy || ipsReading}
+              outcome={set.held || stale ? undefined : set.outcome}
+              error={stale ? undefined : refusal(set.outcome)}
+              onCheck={checkAgain}
+              submitLabel={t('acc.save')}
+              // Nothing to discard when the pick is the stored one and only the person's address moved.
+              {...(edited || rowOutcome ? { onDiscard: discard } : {})}
+              {...(ipElsewhere ? { reason: t('acc.ipNew') } : fix ? { reason: fix } : {})}
+              onSubmit={() => {
+                if (!want || !doc || !rules) return;
+                if (want.kind === 'ips') void askIps(want, rules.version);
+                // Only my IP over other addresses: the confirm names the ones that go.
+                else if (want.kind === 'myIp') void askMyIp(want, rules.version);
+                else setAsking({ want, from: rules.version });
+              }}
+            />
+          </SaveRow>
+        ) : null}
       </AnatomySection>
-      {panel}
       {rules && mode?.kind === 'advanced' && projectSet && shownDoc ? (
         <AccessProject
           doc={shownDoc}
@@ -643,6 +698,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
           ...(asking.ips.me === 'unknown' ? [t('acc.confirm.ips.unknown')] : []),
           ...(typeof asking.ips.me === 'object' && !asking.ips.me.inside ? [t('acc.confirm.ips.out', { ip: asking.ips.me.ip })] : []),
         ] : undefined}
+        confirmIcon="lock"
         confirmLabel={t('acc.confirm.go')}
         onConfirm={() => { if (asking) void save(asking.want, asking.from); }}
       />
@@ -651,6 +707,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         onOpenChange={(o) => !o && setDismissing(null)}
         title={t('acc.held.dismissTitle')}
         body={t('acc.held.dismissBodyOn', { name: c.name })}
+        confirmIcon="x"
         confirmLabel={t('acc.held.dismissGo')}
         onConfirm={() => { if (!askSet) return; setDismissing(null); setSent(null); void dismissShown(); }}
       />
@@ -659,6 +716,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         onOpenChange={(o) => !o && setUseAsk(null)}
         title={t('acc.proj.use.confirm.title')}
         body={useAsk ? t('acc.proj.use.confirm.body', { name: c.name, project: projectRow?.name ?? t('acc.proj.itsProject'), summary: summaryText(useAsk.doc, t) }) : ''}
+        confirmIcon="lock"
         confirmLabel={t('acc.proj.use.confirm.go')}
         onConfirm={() => { if (useAsk) void confirmUse(useAsk); }}
       />
@@ -667,6 +725,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         onOpenChange={(o) => !o && setDismissingClear(null)}
         title={t('acc.held.dismissTitle')}
         body={t('acc.held.dismissBodyOn', { name: c.name })}
+        confirmIcon="x"
         confirmLabel={t('acc.held.dismissGo')}
         onConfirm={() => { if (!askClear) return; setDismissingClear(null); setCleared(null); sends.current++; setHeldReadAt(null); void clear.dismiss(); }}
       />
@@ -675,6 +734,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         onOpenChange={(o) => !o && setDismissingStep(null)}
         title={t('acc.held.dismissTitle')}
         body={t('acc.held.dismissBodyOn', { name: c.name })}
+        confirmIcon="x"
         confirmLabel={t('acc.held.dismissGo')}
         onConfirm={() => { if (!askStep) return; setDismissingStep(null); void step.dismissShown(); }}
       />
@@ -1099,9 +1159,7 @@ export function IpsList({ value, onChange, isDisabled }: {
         errorMessage={problems.length > 0 ? problems.join(' ') : undefined}
         isDisabled={isDisabled}
       />
-      <Band tone="warn" size="table" /* noDetails: a warning about the list, not a rejection */>
-        {t('acc.ips.lockout')}
-      </Band>
+      <QuietNote tip={<InfoTip text={t('acc.ips.lockout')} subject={t('acc.ips')} />}>{t('acc.ips.note')}</QuietNote>
     </>
   );
 }
@@ -1115,17 +1173,23 @@ export function MyIp({ q }: { q: ReturnType<typeof useMyIp> }) {
   if (!d || q.isError || q.fetchStatus === 'paused') return <ErrorState size="compact" title={t('acc.ipError')} error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <>
-      <IpInfo details={d} />
-      {/* One band under the address. The IPv4-only rule is in it, not left in the details popover: it decides whether
-          Only my IP can work at all (the IPv6 sentence says it itself). */}
-      <Band tone="warn" size="table" /* noDetails: a warning about the address, not a rejection */>
-        {d.version === 4 ? `${t('acc.ipNote')} ${t('acc.lockout')}` : d.version === 6 ? t('acc.ipv6', { ip: d.ip }) : `${t('acc.ipOdd', { ip: d.ip })} ${t('acc.ipNote')}`}
-      </Band>
+      <IpInfo details={d} note={d.version === 4 ? t('acc.lockout') : undefined} />
+      {d.version === 4 ? (
+        // The short warning stays visible. Address details also explain how to regain access.
+        <QuietNote>
+          {t('acc.ipNote')} {t('acc.ipShort')}
+        </QuietNote>
+      ) : (
+        // An address the rule cannot take: the choice cannot let the person in from here, so this stays a warning.
+        <Band tone="warn" size="table" /* noDetails: a warning about the address, not a rejection */>
+          {d.version === 6 ? t('acc.ipv6', { ip: d.ip }) : `${t('acc.ipOdd', { ip: d.ip })} ${t('acc.ipNote')}`}
+        </Band>
+      )}
     </>
   );
 }
 
-/** Rules the Hub did not write, under the verdict that holds their groups: the plain summary, why the Hub leaves them
+/** Rules the Hub did not write, under their groups (RulesFacts): the plain summary, why the Hub leaves them
  *  alone, and where to change them. */
 function Advanced({ rules, project }: { rules: AccessRules; project: ProjectRules }) {
   const t = useStrings(strings);
@@ -1196,20 +1260,30 @@ export function RulesFacts({ rules, label }: { rules: AccessRules; label?: strin
       ? t('acc.adv.nothing')
       : ps.map((p) => t(`acc.adv.${p.rule}`, { program: p.program === '*' ? t('acc.adv.everyProgram') : p.program === 'logs' ? t('acc.p.prog.logs') : ((link) => (link ? t(`acc.p.prog.${link}`) : p.program))(LINK_OF[p.program]) })).join(', ');
   const dflt = rules.allowByDefault === true ? 'allow' : rules.allowByDefault === false ? 'deny' : 'unknown';
-  return (
-    <>
-      <Facts
-        columns={1}
-        label={label ?? t('acc.adv.groups')}
-        items={[
-          // Names are the author's text: masked like any id (a name may be a 24-hex id).
-          ...rules.groups.map((g) => ({ label: maskUrl(g.name), value: kind(g) })),
-          ...rules.grants.map((p) => ({ label: t('acc.adv.mayOpen', { group: maskUrl(p.group) }), value: programs(p.programs) })),
-          { label: t('acc.adv.default'), value: t(`acc.adv.default.${dflt}`) },
-        ]}
-      />
-    </>
-  );
+  const grantsByGroup = new Map(rules.grants.map((p) => [p.group, p]));
+  const seen = new Set<string>();
+  const rows = [
+    // Names are the author's text: masked like any id (a name may be a 24-hex id).
+    ...rules.groups.map((g) => {
+      seen.add(g.name);
+      const grant = grantsByGroup.get(g.name);
+      const opens = grant ? programs(grant.programs) : undefined;
+      return {
+        id: `group:${g.name}`,
+        title: maskUrl(g.name),
+        meta: (opens ? [kind(g), opens] : [kind(g)]) as readonly [string] | readonly [string, string],
+      };
+    }),
+    ...rules.grants
+      .filter((p) => !seen.has(p.group))
+      .map((p) => ({
+        id: `grant:${p.group}`,
+        title: t('acc.adv.mayOpen', { group: maskUrl(p.group) }),
+        meta: [programs(p.programs)] as readonly [string],
+      })),
+    { id: 'default', title: t('acc.adv.default'), meta: [t(`acc.adv.default.${dflt}`)] as readonly [string] },
+  ];
+  return <ItemList label={label ?? t('acc.adv.groups')} items={rows} />;
 }
 
 /** `onLanded`: called when the opening became a move to the Permissions tab (the caller closes what it had open). */
@@ -1236,7 +1310,7 @@ export function AccessDrawer({ c, isOpen, onClose, onLanded }: { c: Computer; is
   // Until the list is read there is no telling which it is: nothing shows.
   if (!isOpen || !decided?.drawer) return null;
   return (
-    <Drawer overlayId="computers-access" resizeKey="computers-access" isOpen onOpenChange={(o) => !o && onClose()} title={t('acc.title', { name: c.name })} size="sm" busy={guard.busy} dirty={guard.dirty}>
+    <Drawer overlayId="computers-access" resizeKey="computers-access" isOpen onOpenChange={(o) => !o && onClose()} title={t('acc.title', { name: c.name })} size="md" busy={guard.busy} dirty={guard.dirty}>
       <AccessPanel key={c.id} c={c} onGuard={setGuard} />
     </Drawer>
   );

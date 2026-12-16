@@ -23,13 +23,16 @@ const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
 const held = () => heldChanges(VM_LOCK).map((h) => h.identity as Record<string, unknown>);
-const ready = () => button(say('snap.row.restoreName', { label: 'clean-install' }));
-/** A row's Delete: it sits in the row's menu, after Restore. */
-async function menuDelete(label: string): Promise<HTMLElement> {
-  const row = (await button(say('snap.row.restoreName', { label }))).closest('tr') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-  return screen.findByRole('menuitem', { name: new RegExp(`^${say('snap.row.deleteName', { label })}`) }, WAIT);
+const ready = () => screen.findByText('clean-install', undefined, WAIT);
+/** Opens the row's ⋯ menu and returns the requested menuitem (Restore or Delete). */
+async function rowMenu(label: string, kind: 'restore' | 'delete'): Promise<HTMLElement> {
+  const item = (await screen.findByText(label, undefined, WAIT)).closest('li') as HTMLElement;
+  await userEvent.click(within(item).getByRole('button', { name: /more actions/i }));
+  const key = kind === 'restore' ? 'snap.row.restoreName' : 'snap.row.deleteName';
+  return screen.findByRole('menuitem', { name: new RegExp(`^${say(key, { label })}`) }, WAIT);
 }
+const menuRestore = (label: string) => rowMenu(label, 'restore');
+const menuDelete = (label: string) => rowMenu(label, 'delete');
 const closeMenu = () => userEvent.keyboard('{Escape}');
 
 async function take(label: string) {
@@ -45,7 +48,7 @@ async function take(label: string) {
 const submitTake = (drawer: HTMLElement) => userEvent.click(within(drawer).getByRole('button', { name: strings['snap.take.go'] }));
 async function confirmRestore(label = 'clean-install') {
   await ready();
-  await userEvent.click(await button(say('snap.row.restoreName', { label })));
+  await userEvent.click(await menuRestore(label));
   const d = await dialog(say('snap.restore.title', { label }));
   expect(within(d).getByText(say('snap.restore.body', { vm: 'win11' }))).toBeInTheDocument();
   return d;
@@ -67,9 +70,10 @@ describe('the list', () => {
     await ready();
     for (const label of ['clean-install', 'before-drivers', 'old-layout']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.getAllByText(strings['snap.cannot'])).toHaveLength(1);
-    const off = await button(say('snap.row.restoreName', { label: 'old-layout' }));
+    const off = await menuRestore('old-layout');
     expect(off).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(off);
+    await userEvent.click(off).catch(() => undefined);
+    await closeMenu();
     await pause();
     expect(screen.queryByText(say('snap.restore.title', { label: 'old-layout' }))).toBeNull();
     // The way to move a VM is a command to copy, naming the newest snapshot.
@@ -106,14 +110,14 @@ describe('the list', () => {
     expect(snapLog).toEqual([]);
   });
 
-  it('a running VM: take and restore are off with the reason, delete still works', async () => {
+  it('a running VM: take is hidden with the reason, restore is off, delete still works', async () => {
     await renderPage(page, { state: 'snap-many', path: RUNNING });
-    await button(say('snap.row.restoreName', { label: 'v1' }));
-    expect(await button(strings['snap.take.open'])).toHaveAttribute('aria-disabled', 'true');
-    expect(await button(say('snap.row.restoreName', { label: 'v1' }))).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getAllByText(strings['snap.why.notStopped']).length).toBeGreaterThan(0);
-    await userEvent.click(await button(strings['snap.take.open']));
-    await userEvent.click(await button(say('snap.row.restoreName', { label: 'v1' })));
+    await screen.findByText('v1', undefined, WAIT);
+    expect(screen.queryByRole('button', { name: strings['snap.take.open'] })).toBeNull();
+    expect(screen.getByText(strings['snap.why.notStopped'], { exact: false })).toBeInTheDocument();
+    const rest = await menuRestore('v1');
+    expect(rest).toHaveAttribute('aria-disabled', 'true');
+    await closeMenu();
     await pause();
     expect(snapLog).toEqual([]);
     await userEvent.click(await menuDelete('v1'));
@@ -133,7 +137,7 @@ describe('take', () => {
     expect(snapOrder.slice(before, before + 2)).toEqual(['read:win11', 'take:win11:before-update']);
     await waitFor(() => expect(snapLog).toEqual([{ change: 'take', vm: 'win11', label: 'before-update' }]), WAIT);
     expect(await screen.findByText(strings['snap.take.done'], undefined, WAIT)).toBeInTheDocument();
-    expect(await button(say('snap.row.restoreName', { label: 'before-update' }))).toBeInTheDocument();
+    expect(await screen.findByText('before-update', undefined, WAIT)).toBeInTheDocument();
     expect(held()).toEqual([]);
   });
 
@@ -227,7 +231,7 @@ describe('take', () => {
     await waitFor(() => expect(held()).toHaveLength(1), WAIT);
     await userEvent.click(await screen.findByRole('button', { name: /check again/i }, WAIT));
     await waitFor(() => expect(held()).toEqual([]), WAIT);
-    expect(await button(say('snap.row.restoreName', { label: 's2' }))).toBeInTheDocument();
+    expect(await screen.findByText('s2', undefined, WAIT)).toBeInTheDocument();
     expect(snapLog).toHaveLength(1);
   });
 
@@ -297,7 +301,8 @@ describe('restore', () => {
     await pause(500);
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(held()).toHaveLength(1);
-    expect(await button(say('snap.row.restoreName', { label: 'before-drivers' }))).toHaveAttribute('aria-disabled', 'true');
+    expect(await menuRestore('before-drivers')).toHaveAttribute('aria-disabled', 'true');
+    await closeMenu();
     await userEvent.click(screen.getByRole('button', { name: /stop tracking/i }));
     const q = await screen.findByRole('alertdialog', undefined, WAIT);
     await userEvent.click(within(q).getAllByRole('button').find((b) => /stop tracking/i.test(b.textContent ?? ''))!);
@@ -314,7 +319,7 @@ describe('delete', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['snap.remove.go'] }));
     await waitFor(() => expect(snapLog).toEqual([{ change: 'remove', vm: 'win11', label: 'clean-install' }]), WAIT);
     expect(await screen.findByText(strings['snap.remove.done'], undefined, WAIT)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: say('snap.row.restoreName', { label: 'clean-install' }) })).toBeNull(), WAIT);
+    await waitFor(() => expect(screen.queryByText('clean-install')).toBeNull(), WAIT);
   });
 
   it('the snapshot was deleted and taken again under its label since the list was read: the fresh read stops the delete, nothing is sent', async () => {
@@ -377,8 +382,9 @@ describe('while the VM under this name is not sure', () => {
     await ready();
     await makeUnsure();
     await waitFor(async () => expect(await button(strings['snap.take.open'])).toHaveAttribute('aria-disabled', 'true'), WAIT);
-    expect(await ready()).toHaveAttribute('aria-disabled', 'true');
+    expect(await menuRestore('clean-install')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getAllByText(strings['power.why.unread']).length).toBeGreaterThan(0);
+    await closeMenu();
   });
 
   it('a take typed before it turned unsure is not sent, and no list is read for it', async () => {

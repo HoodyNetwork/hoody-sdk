@@ -3,10 +3,12 @@
  Computers             │  Full machines that run inside one of your computers.
  Files                 │
  Bots                  │
- Board                 │  · No computer selected
- Demo                  │    Pick a computer in the top bar.
+ Email               3 │  · No computer selected
+ Domains               │    Pick a computer in the top bar.
+ Board                 │
+ Demo                  │    [Pick a computer]
  Vault                 │
-                       │    [Pick a computer]
+                       │
 On this computer ▾     │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On this computer ▾     │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

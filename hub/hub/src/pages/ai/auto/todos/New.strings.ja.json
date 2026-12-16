@@ -1,4 +1,5 @@
 {
+  "new.on": "{{computer}}上のフォルダーにTODOを追加します。",
   "new": "新規TODO",
   "new.title": "新規TODO",
   "new.mode": "作成方法",

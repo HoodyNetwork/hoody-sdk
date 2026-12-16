@@ -1,35 +1,21 @@
-// Declarations the terminal reads in place of the stylesheet's own, one class and property at a time.
-//
-// For a pixel size the web tuned to what it draws there and that does not hold for what the terminal draws in the same
-// place: the web's icon buttons are words here ("[Put Terminal on Board]"), so a tile "168px: wide enough for its whole
-// actions row" is 21 cells and cuts that row. The web file stays as it is; the terminal value is stated here, with why.
-//
-// Rules: a row names the class (module path # class), the property, the stylesheet's value it replaces (`web`) and the
-// terminal's (`term`). It applies to the class's own base rule only. When the stylesheet no longer says `web`, the row
-// is stale: it is NOT applied, and the term-decls test fails until the row is reviewed against the new web value.
+// Terminal overrides for individual CSS declarations. Each override applies only to
+// the named class's base rule while the stylesheet still has the expected value.
 export interface TermDecl { cls: string; prop: string; web: string; term: string; why: string }
 
 export const TERM_DECLS: readonly TermDecl[] = [
   {
-    cls: 'pages/computers/parts/parts.module.css#useGrid',
-    prop: 'grid-template-columns',
-    web: 'repeat(auto-fit, minmax(min(168px, 100%), 1fr))',
-    term: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
-    why: 'a use tile holds its actions row whole: the row inset, "⧉ copy", "[QR]" and "[Put Terminal on Board]" are 40 cells; 168px (21 cells) fits the web\'s three icon buttons only',
-  },
-  {
     cls: 'pages/bots/parts/pane.module.css#runtimeText',
-    prop: 'flex',
-    web: '1 1 200px',
-    term: '1 1 100%',
-    why: 'an Activity event row\'s message takes the line under its label, at the row\'s width: beside a 40-cell "Task report · <task> · on atlas" label 200px (25 cells) wrapped a sentence over 4+ lines of one or two words, and at 40 cells a longer message still wrapped in half the row with its label centred against three lines',
+    prop: 'grid-column',
+    web: '2 / -1',
+    term: '1 / -1',
+    why: 'the activity message takes a full row under its heading so it can use the whole width',
   },
   {
-    cls: 'pages/bots/parts/pane.module.css#log',
-    prop: 'gap',
-    web: 'var(--sp-2)',
-    term: 'var(--sp-3)',
-    why: 'one blank row between the turns of a Bot\'s Activity: a turn is several lines here (who, the words, the time), and 8px stacks as no row at all, so a reply, an event and the next message ran together as one block of text',
+    cls: 'pages/bots/parts/pane.module.css#runtimeRaw',
+    prop: 'grid-column',
+    web: '2 / -1',
+    term: '1 / -1',
+    why: 'the activity details take a full row after the message',
   },
   {
     cls: 'pages/scripts/parts/Building.module.css#row',
@@ -72,6 +58,34 @@ export const TERM_DECLS: readonly TermDecl[] = [
     web: '240px',
     term: '0',
     why: 'the Run tab\'s output panel is as tall as what it holds: 240px is 10 rows here, blank until a command prints, and they pushed the run\'s status ("The command didn\'t go through", "Exit code 127") below the pane: 16 wheel notches away at 80x24, so a refused run looked like nothing happened',
+  },
+  {
+    cls: 'pages/apps/launch/launch.module.css#summary',
+    prop: 'max-inline-size',
+    web: 'calc(100% - var(--hit-narrow) - var(--sp-2))',
+    term: '100%',
+    why: 'a picker row\'s summary keeps clear of the touch-sized end button that overlays it on the web; here the row\'s actions have a column of their own, so the summary takes its whole line (a percent less a length has no terminal form)',
+  },
+  {
+    cls: 'kit/pickers/ModelChooser.module.css#cardSetup',
+    prop: 'grid-column',
+    web: '3',
+    term: 'auto',
+    why: 'a provider card\'s Set up button follows its name in the card\'s first row, where the terminal\'s rows of three tracks put it anyway (a placed column has no flex form)',
+  },
+  {
+    cls: 'kit/pickers/ModelChooser.module.css#cardSetup',
+    prop: 'grid-row',
+    web: '1 / 3',
+    term: 'auto',
+    why: 'the Set up button stays in the card\'s first row: the web spans it beside the name and the facts, which a terminal row of three tracks cannot',
+  },
+  {
+    cls: 'kit/pickers/ModelChooser.module.css#cardFacts',
+    prop: 'grid-column',
+    web: '2 / 4',
+    term: '1 / -1',
+    why: 'a provider card\'s facts ("2 models · Included with Hoody") take a row of their own under its name: in the rows of three tracks they fell into the 3-cell mark column and broke after every third letter',
   },
 ];
 

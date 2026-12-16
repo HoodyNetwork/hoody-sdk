@@ -1,3 +1,4 @@
+/* Icon classes share sizing, tone and stroke rules across the kit. */
 .icon {
   display: inline-block;
   flex: none;

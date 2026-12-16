@@ -1,9 +1,11 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Demo                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Edit item                                                                            [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ Name
- Board                 │ │ atlas-2
+ Computers             │ The new name will appear in the list and in item details.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Name
+ Domains               │ │ atlas-2
+ Board                 │
 ▌Demo                  │
  Vault                 │
                        │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ✗ Didn't go through                                                            [Cancel]  Save
+hub.example.test       │ ✗ Didn't go through                                                            [Cancel]  Save
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

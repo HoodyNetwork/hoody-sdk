@@ -1,10 +1,9 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  cedar  ● Stopped                                   ▷ Start  [Make current] [⋯]
- SG n12 · Home base · █  Personal
+ SG n12 · Singapore · Home base · █  Personal
 
  │ ✗ cedar didn't change
  │   It changed in the meantime. Check the current state, then try again.
@@ -12,13 +11,14 @@
  │   [Hide this note]
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- ── Open on cedar ────────────────────────────────────────────────────────────▀
-
-   Terminal
-   Start
-
-
-
-   Desktop
-   Start
+ ┌───────────────────────────────────────────────────────────────────────────┐▀
+ │ Status and usage                                                          │
+ │ [□ off] Show usage                                                        │
+ │ ·State Stopped                                                            │
+ │ CPU 2 dedicated cores                                                     │
+ │ Memory 4 GB                                                               │
+ │ Disk 200 GB                                                               │
+ │ Turn on Show usage to read CPU, memory and disk.                          │
+ │ SSH address  cedar.ssh.cloud.example  ⧉ copy                              │
+ │ CPU and memory are shared with the other computers on n12; none is        │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

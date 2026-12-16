@@ -1,0 +1,24 @@
+ New email                                                            [× Close]
+ A plain text email.
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ! Sending isn't part of your plan. Change your plan in your Hoody account  █
+ │   to send email.                                                           █
+                                                                              █
+ From (unavailable)                                                           █
+ │ ada@hoody.email ▾                                                          █
+                                                                              █
+ To (unavailable)                                                             █
+ │ ___________________________________________________________________________█
+                                                                              █
+ [+ Add Cc] [+ Add Bcc]                                                       █
+
+ Subject (read only)
+ │ ___________________________________________________________________________
+
+ Message (read only)
+ │ Write your message…                                                       │
+
+ [Attach files]
+
+ ──────────────────────────────────────────────────────────────────────────────
+                                                               [Cancel]   Send

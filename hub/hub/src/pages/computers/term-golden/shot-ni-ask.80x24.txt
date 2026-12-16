@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- ‹ Compute┌──────────────────────────────────────────────────────────┐
- atlas  ● │ Block internet access for atlas?                   Esc × │al ⇗] [⋯]
- SG n12 · │ ──────────────────────────────────────────────────────── │
-          │ atlas can't open new connections to the internet. Once   │
- ‹ 4   Des│ its open connections end, these stop working: the AI     │
- ─────────│ agent, package installs, updates and the exit proxy.     │─────────
- ── At a g│ Connections already open and inbound traffic keep        │────────█
- Internet │ working, so its programs stay reachable through their    │        █
-          │ URLs. Blocked: TCP and UDP on every port (IPv4 and IPv6) │░░      █
-          │ , and all IPv4 ICMP, ping included. Still open: DNS and  │        █
- Traffic l│ DHCP with its host, IPv6 ping and rarely used protocols. │        ▀
-          │                                                          │
- ── Intern│                                        [Cancel]   Block  │ccess  ─
- Whether a└──────────────────────────────────────────────────────────┘
- ✓ Allowed atlas can open connections to the internet.
+ ‹ Computers  Esc
+ atlas  ● ┌──────────────────────────────────────────────────────────┐al ⇗] [⋯]
+ SG n12 · │ Block internet access for atlas?                   Esc × │
+          │ ──────────────────────────────────────────────────────── │
+ ‹ 4   Des│ atlas can't open new connections to the internet. Once   │
+ ─────────│ its open connections end, these stop working: the AI     │─────────
+ ┌────────│ agent, package installs, updates and the exit proxy.     │───────┐█
+ │ ✓Intern│ Connections already open and inbound traffic keep        │       │█
+ │ Traffic│ working, so its programs stay reachable through their    │       │█
+ │ Firewal│ URLs. Blocked: TCP and UDP on every port, and ping.      │       │█
+ └────────│ Still open: DNS and DHCP with its host, and rarely used  │───────┘▀
+          │ protocols.                                               │
+ ── Intern│                                                          │ccess] ─
+ Whether a│                                        [Cancel]   Block  │
+     ✓ All└──────────────────────────────────────────────────────────┘
 
- ── Where your traffic comes out ─────────────────────────────────────────────
-      [Exit addresses in the docs] [VPN inside a computer]  Use another exit…
+ ── Where your traffic comes out ─────────────────────── [Use another exit…] ─
  Sites see the exit, not you. A change applies to everyone who uses
+ atlas's proxy.
+                                  Exit
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -4,7 +4,7 @@
 // "Instant delivery*" promise with its footnote; a pre-order never does. Plans and Free use the Market's
 // tier words.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { SAMPLE_FACTS, listingRules } from '@core';
 import { listings } from './fixtures';
 import page from './page';
@@ -19,10 +19,16 @@ const open = async (kind: 'rent' | 'reserve', item: string) => {
   return dialog;
 };
 
+const openFacts = async (dialog: HTMLElement) => {
+  const trigger = within(dialog).getByRole('button', { name: strings['story.hardwareDetails'] });
+  await userEvent.click(trigger);
+  return { trigger, facts: dialog.querySelector<HTMLElement>('[data-disclosure-panel]')! };
+};
+
 describe('What you get, in the rent and reserve checkout', () => {
   it('a stock server lists every fact, each disk group with its kind and the RAM type, and the instant promise', async () => {
     const dialog = await open('rent', 'l03');
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    const { facts } = await openFacts(dialog);
     for (const label of [W['fact.cpu'], W['fact.cores'], W['fact.ram'], W['fact.ramType'], W['fact.disks'], W['fact.diskTotal'], W['fact.bandwidth'], W['fact.location']]) {
       expect(within(facts).getByText(label), label).toBeInTheDocument();
     }
@@ -37,11 +43,22 @@ describe('What you get, in the rent and reserve checkout', () => {
 
   it('a pre-order lists its facts, says "Not listed" for what it leaves out, and never promises instant delivery', async () => {
     const dialog = await open('reserve', 'o01');
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
+    const { facts } = await openFacts(dialog);
     expect(within(facts).getByText('2 × 1.92 TB NVMe (PCIe, Micron 7450)')).toBeInTheDocument();
     expect(within(facts).getAllByText(W['fact.notListed']).length).toBeGreaterThan(0);
     expect(within(dialog).queryByText(listingRules.instantPromise.label)).toBeNull();
     expect(within(dialog).queryByText(listingRules.instantPromise.footnote)).toBeNull();
+  });
+});
+
+describe('the total comes before the long list of facts', () => {
+  it.each([['rent', 'l01'], ['reserve', 'o01']] as const)('%s: the order summary with its total is above What you get, and the consent box stays last', async (kind, item) => {
+    const dialog = await open(kind, item);
+    const summary = within(dialog).getByLabelText(strings['co.summary']);
+    const facts = within(dialog).getByRole('button', { name: strings['story.hardwareDetails'] });
+    expect(within(summary).getByText(strings['mkt.bdTotal'])).toBeInTheDocument();
+    expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(facts.compareDocumentPosition(within(dialog).getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

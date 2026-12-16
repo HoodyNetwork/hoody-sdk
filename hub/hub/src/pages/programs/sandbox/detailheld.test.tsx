@@ -135,30 +135,27 @@ describe("the inspector's Start, Stop and Restart wait for a held sandbox save o
 
   it("a range program's per-port actions wait too", async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A2' });
-    const ports = () => screen.getByRole('table', { name: 'Ports of api' });
-    const port = () => within(ports()).getAllByRole('button', { name: /^(Start|Restart|Stop) port \d+ of api$/ });
-    await waitFor(() => expect(port().length).toBeGreaterThan(0));
-    expect(port().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    const ports = () => screen.getByRole('list', { name: 'Ports of api' });
+    await waitFor(() => expect(within(ports()).getAllByRole('listitem').length).toBeGreaterThan(0));
     putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
-    // The kit's inline row action is soft-disabled with its reason (aria-disabled, described by the reason), not native
-    // disabled: it stays focusable so the reason can be read.
-    await waitFor(() => {
-      for (const b of port()) expect(b).toHaveAttribute('aria-disabled', 'true');
-    });
-    for (const b of port()) expect(b).toHaveAccessibleDescription(expect.stringContaining(t('sb.actionsWait')));
-    // The Ports section says why, once, above its table.
+    // The Ports section says why, once, above its list.
     const section = screen.getByRole('heading', { name: 'Ports' }).closest('section') as HTMLElement;
-    // The section's visible line; the Start a port button's own screen-reader description (kit ReasonButton) aside.
-    const startWhy = document.getElementById(within(section).getByRole('button', { name: 'Start a port' }).getAttribute('aria-describedby') ?? '');
-    const shown = within(section).getAllByText(t('sb.actionsWait')).filter((l) => l !== startWhy);
-    expect(shown).toHaveLength(1);
-    expect(shown[0]).toBeVisible();
-    // A port row's menu actions are off too, each with the reason.
-    const row = within(ports()).getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === '8000') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    const stop = within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Stop port 8000 of api' });
-    expect(stop).toHaveAttribute('aria-disabled', 'true');
-    expect(stop).toHaveAccessibleDescription(expect.stringContaining(t('sb.actionsWait')));
+    await waitFor(() => {
+      const startWhy = document.getElementById(within(section).getByRole('button', { name: 'Start a port' }).getAttribute('aria-describedby') ?? '');
+      const shown = within(section).getAllByText(t('sb.actionsWait')).filter((l) => l !== startWhy);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).toBeVisible();
+    });
+    // Every port row's menu actions (Restart and Stop) are off too, each with the reason.
+    const row = within(ports()).getAllByRole('listitem').find((r) => r.getAttribute('data-hub-item') === '8000') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: 'More actions' }));
+    const menu = await screen.findByRole('menu');
+    for (const label of ['Restart port 8000 of api', 'Stop port 8000 of api']) {
+      const item = within(menu).getByRole('menuitem', { name: label });
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).toHaveAccessibleDescription(expect.stringContaining(t('sb.actionsWait')));
+    }
+    await userEvent.keyboard('{Escape}');
   });
 
   it('the boot switch and Start a port wait too, each with the reason; an open start dialog sends nothing', async () => {
@@ -225,30 +222,19 @@ describe('the reason is written once per place, and every waiting control is des
   it('a range program: one more visible reason in the Ports section; none of it once released', async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A2' });
     const header = () => within(screen.getByRole('region', { name: 'Details' })).getByRole('button', { name: 'Restart all ports of api' });
-    const ports = () => screen.getByRole('table', { name: 'Ports of api' });
-    const portButtons = () => within(ports()).getAllByRole('button', { name: /^(Start|Restart) port \d+ of api$/ });
-    await waitFor(() => expect(portButtons().length).toBeGreaterThan(0));
+    const ports = () => screen.getByRole('list', { name: 'Ports of api' });
+    await waitFor(() => expect(within(ports()).getAllByRole('listitem').length).toBeGreaterThan(0));
     putNote(at('prog:2'), { outcome: { kind: 'unclear' }, sentFp: 'a', sentBlock: null, beforeFp: 'b' }, noteSession());
     await waitFor(() => expect(header()).toBeDisabled());
-    // The header's line + the Ports section's line.
-    // The kit ReasonButton's screen-reader description of the soft-disabled Start a port is not a visible line.
-    // So is each soft-disabled port button's own (kit inline row action).
-    const why = new Set(
-      [screen.getByRole('button', { name: 'Start a port' }), ...portButtons()].map((b) => document.getElementById(b.getAttribute('aria-describedby') ?? '')),
-    );
-    const lines = screen.getAllByText(t('sb.actionsWait')).filter((l) => !why.has(l));
+    // The header's line + the Ports section's line (excluding Start a port's sr-only description).
+    const startWhy = document.getElementById(screen.getByRole('button', { name: 'Start a port' }).getAttribute('aria-describedby') ?? '');
+    const lines = screen.getAllByText(t('sb.actionsWait')).filter((l) => l !== startWhy);
     expect(lines).toHaveLength(2);
     for (const l of lines) expect(l).toBeVisible();
     const headLine = lineOf(header());
     expect(headLine).not.toBeNull();
     const portsLine = lines.find((l) => l !== headLine) as HTMLElement;
     expect(screen.getByRole('heading', { name: 'Ports' }).closest('section')?.contains(portsLine)).toBe(true);
-    for (const b of portButtons()) {
-      expect(b).toHaveAttribute('aria-disabled', 'true');
-      // The kit's inline word action reads "<its whole name>. <reason>" (a short word's tip starts with the full name).
-      expect(b.getAttribute('aria-describedby')).toBeTruthy();
-      expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toBe(`${b.getAttribute('aria-label') ?? ''}. ${t('sb.actionsWait')}`);
-    }
     // The ports line sits with the port controls, after the header's.
     expect((headLine as HTMLElement).compareDocumentPosition(portsLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     resetSandboxNotesForTests();

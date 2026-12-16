@@ -32,9 +32,13 @@ export type OptionItem = Extract<PickItem, { kind: 'row' | 'inherit' }>;
 export type HeadingItem = Extract<PickItem, { kind: 'heading' }>;
 
 export interface ModelPickListProps {
+  /** Stable identifier for references from other controls. */
   id: string;
+  /** Identifier of the element that names this list. */
   labelledBy: string;
+  /** Identifier of the element that describes this list. */
   describedBy?: string;
+  /** Filtered model groups in display order. */
   view: PickView;
   /** The caller's value (aria-selected: '' is the inherit row; null nothing). Selection never follows focus. */
   value: string | null;
@@ -47,16 +51,23 @@ export interface ModelPickListProps {
   heading: (item: HeadingItem) => ReactNode;
   /** Exact heights in px (a row is fixed: the virtualizer's sizes are the layout's). */
   rowHeight: number;
+  /** Space reserved for a group heading. */
   headingHeight: number;
   /** Rows drawn beyond the viewport on each side. */
   overscan?: number;
+  /** Keep the current choice visible while changes are blocked. */
   locked?: boolean;
+  /** Activate the selected entry. */
   onActivate: (spec: string) => void;
+  /** Report newly typed text. */
   onType?: (ch: string) => void;
+  /** Handle Escape while focus is inside. */
   onEscape?: () => boolean;
   /** Move DOM focus to this option when `focusToken` changes (the panel returns from setup, a filter changed). */
   focusSpec?: string | null;
+  /** Change this token to repeat a focus request. */
   focusToken?: number;
+  /** Extra class for the component root. */
   className?: string;
   /** Test probe: called each time an option renders. */
   renderProbe?: (spec: string) => void;

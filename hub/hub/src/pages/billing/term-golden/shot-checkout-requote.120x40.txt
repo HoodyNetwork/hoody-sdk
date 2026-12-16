@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small · $12.00 / month
+ Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │ │ ! The price changed to $14.00. Nothing was charged. Review the new total, then confirm     █
- Demo                  │ │   again.                                                                                   █
- Vault                 │                                                                                              █
-                       │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │ │ YOUR PURCHASE                                                                             │█
- Programs              │ │ This adds a new server to your account. Your free server ash-3                            │█
- Schedules             │ │ stays as it is.                                                                           │█
- Scripts               │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Logs                  │                                                                                              █
- Tunnels               │ Plan                                                                                   $12.00█
- Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │ Charged now                                                                            $12.00█
- VMs                   │                                                                                              █
-                       │ Wallet balance                                                                         $42.50█
-Account                │                                                                                              █
-▌Plans & Billing       │ What you get                                                                                 █
- Referrals             │ Computers                                                                                   3█
- Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- API                   │ vCPU cores                                                                                  2█
- Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Account               │ Memory                                                                                   4 GB█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- + Rent servers        │ Disk                                                                                    60 GB
- Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support               │ Disk speed                                                    400 MiB/s read, 200 MiB/s write
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Network                                                                              500 Mbps
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Snapshots per computer                                                                      3
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Custom computer URLs                                                                        6
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ │ ! The price changed to $14.00. Nothing was charged. Review the new total, then confirm
+ Domains               │ │   again.
+ Board                 │
+ Demo                  │
+ Vault                 │   Your purchase                                                                  Charged now
+                       │   Plus                                                                           $10.00
+On atlas ▾             │   You’re adding a separate server.
+ Programs              │
+ Schedules             │   Your free server
+ Scripts               │   ash-3
+ Logs                  │    stays as it is.
+ Tunnels               │
+ Notes                 │
+ AI                    │ Location
+ VMs                   │ │ Automatic (best available) ▾
+                       │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+                       │
+                       │ Charged now                                                                             $10.00
+                       │ Wallet balance                                                                          $42.50
+                       │
+                       │ ▸ What you get
+Account                │
+▌Plans & Billing       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+ Referrals             │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.
+ Keys and tokens       │
+ API                   │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Notifications      26 │     the Terms of Service and Privacy Policy.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Tick the box to agree to the terms first.                         [Cancel]  [Confirm purchase]
+hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]  [Confirm purchase]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

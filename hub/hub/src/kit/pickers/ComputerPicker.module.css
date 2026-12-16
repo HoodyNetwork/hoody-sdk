@@ -1,4 +1,4 @@
-/* ComputerPicker: a field-sized trigger (as the kit's text fields), the picked computer's dot, flag, name and realm. */
+/* ComputerPicker: a field-sized trigger (as the kit's text fields), the picked computer's colour, flag, name and realm. */
 .trigger {
   display: inline-flex;
   align-items: center;
@@ -22,20 +22,15 @@
   gap: var(--sp-2);
 }
 
-.dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-line-strong);
-}
-
-.dotOn {
-  background: var(--hx-ok);
-}
-
+/* The flag ends the lead, beside the name: the kit CountryFlag (its size), --gap-dot from the name (the kit's
+   flag-to-text gap). Its margin closes the gap that follows the lead to that: a picker row's label spaces by --sp-1
+   (PickerPanel .label), the trigger by --sp-2. */
 .flag {
-  line-height: 1;
+  margin-inline-end: calc(var(--gap-dot) - var(--sp-1));
+}
+
+.trigger .flag {
+  margin-inline-end: calc(var(--gap-dot) - var(--sp-2));
 }
 
 .text {
@@ -93,7 +88,7 @@
   color: var(--hx-muted);
 }
 
-/* The state in words for assistive tech beside the dot (kept out of view, read with the name). */
+/* The state in words for assistive tech beside the name (kept out of view, read with the name). */
 .srOnly {
   position: absolute;
   width: 1px;

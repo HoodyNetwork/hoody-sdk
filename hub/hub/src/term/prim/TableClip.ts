@@ -2,9 +2,9 @@
 // it measures its own box and cuts the string itself (one-cell "…", at the end, the start, or keeping a path's tail),
 // instead of the engine's `truncate` (which cuts in the middle with "..."). For list rows, Logs-style lines and any
 // cell whose width is only known after layout.
-import { createContext, createElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { createElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Box } from './Box';
-import { OneLine, Text } from './Text';
+import { ClipRemeasure, OneLine, Text } from './Text';
 import { cutCells, cellWidth, type CellCut } from './TableCells';
 import { TableMark } from './TableMark';
 import type { Colour } from './tokens';
@@ -20,6 +20,7 @@ export interface ClipTextProps {
   grow?: boolean;
 }
 
+/** Fits table text within the available columns. */
 export function ClipText({ text, cut = 'end', colour, bold, underline, grow = true }: ClipTextProps): ReactElement {
   const [w, setW] = useState<number | null>(null);
   const shown = w === null ? text : cutCells(text, w, cut);
@@ -112,9 +113,8 @@ export function clipStateOf(box: LaidNode): { marks: ClipMark[]; dropped: boolea
   let dropped = false;
   let ink = -1;
   let natural = 0;
-  // A row that wrapped (a cell's inline row: "Web address" over "seen 09:00 AM"): the cells its parts need on ONE line,
-  // from the box's left edge. Without it a cell reported less while wrapped than once it had been drawn whole, and the
-  // table's column kept whichever it heard first (tunnels 120 -> 200 -> 120 was not the fresh 120 frame).
+  // Measure the single-line width from the box's left edge even when its parts wrap. Resizing back to a width
+  // must produce the same column widths as opening the table at that width.
   let unwrapped = 0;
   const widthOf = (k: LaidNode): number => (typeof k.plainText === 'string' ? Math.max(0, ...k.plainText.split('\n').map((l) => cellWidth(l))) : k.width);
   // `need`: as `own`, for the cells a part NEEDS: the edge of a box at the width it was GIVEN (its own width option),
@@ -205,10 +205,11 @@ function blankAfterMark(this: PaintNode, buf: PaintBuffer): void {
 /** Tags a ClipRow mark box (clipStateOf skips it). */
 const markRef = (n: unknown): void => { if (n) (n as LaidNode).__clipMark = true; };
 
-/** Asks the ClipRow around a part to measure again: for a part whose need changes while no box of the row changes
+/** (The context itself lives in Text.ts, whose end cut uses it; this file imports Text.)
+ *  Asks the ClipRow around a part to measure again: for a part whose need changes while no box of the row changes
  *  size (a tag that gives way learns its width only after the cell was measured without it; in a cell exactly as wide
  *  as its title nothing resizes then, so the column kept the title's width or the tag's by what was drawn first). */
-export const ClipRemeasure = createContext<(() => void) | null>(null);
+export { ClipRemeasure };
 
 /** `remeasure`: when it changes, the row measures again and reports its natural width (a table's new row set: the want it
  *  heard is cleared, and a cell whose size did not change would never report again; files at 80x24 after a refetch cut

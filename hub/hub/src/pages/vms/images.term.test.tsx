@@ -39,7 +39,32 @@ function row(table: string, starts: string): SemNode {
   expect(r).toBeDefined();
   return r!;
 }
+/** An item inside an ItemList (role list / listitem) whose title starts with `starts`. */
+function item(list: string, starts: string): SemNode {
+  const l = all('list', list)[0];
+  expect(l).toBeDefined();
+  const it = flat(l!.children).find((n) => n.role === 'listitem' && n.name.startsWith(starts));
+  expect(it).toBeDefined();
+  return it!;
+}
+const itemText = (it: SemNode): string => flat([it]).map((n) => n.name).join(' ');
 const inRow = (r: SemNode, name: string): SemNode | undefined => flat(r.children).find((n) => n.role === 'button' && n.name === name);
+/** Opens an ItemList item's ⋯ menu and returns the menuitem matching `label`. */
+async function itemMenu(list: string, starts: string, label: string | RegExp): Promise<SemNode> {
+  await click(inRow(item(list, starts), 'More actions'));
+  await until(() => all('menuitem', label).length > 0);
+  const m = all('menuitem', label)[0];
+  expect(m).toBeDefined();
+  return m!;
+}
+/** Opens a DataTable row's ⋯ menu and returns the menuitem matching `label`. */
+async function rowMenu(table: string, starts: string, label: string | RegExp): Promise<SemNode> {
+  await click(inRow(row(table, starts), 'Row actions'));
+  await until(() => all('menuitem', label).length > 0);
+  const m = all('menuitem', label)[0];
+  expect(m).toBeDefined();
+  return m!;
+}
 /** As a person with a mouse (a click moves the focus off a field first). */
 async function click(n: SemNode | undefined): Promise<string> {
   expect(n).toBeDefined();
@@ -61,7 +86,8 @@ const IMAGES = say('images.label', { name: 'atlas' });
 const DOWNLOADS = say('images.dl.label', { name: 'atlas' });
 const sent = (change: string) => imageLog.filter((x) => x.change === change);
 async function askDelete(name: string): Promise<void> {
-  await click(inRow(row(IMAGES, name), strings['images.row.delete']));
+  const del = await itemMenu(IMAGES, name, new RegExp(`^${say('images.row.deleteName', { name })}`));
+  await click(del);
   await until(() => says(say('images.remove.title', { name })));
   expect(says(say('images.remove.title', { name }))).toBe(true);
 }
@@ -71,29 +97,26 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`${cols}x${rows}: images by what they are, downloads by state, and why one cannot be cleared`, async () => {
     await open('images-many', 'images', cols, rows);
     clean();
-    expect(row(IMAGES, 'Debian 13').name).toContain('Ready');
-    expect(row(IMAGES, 'Ubuntu 24.04').name).toContain('Other machine type');
-    expect(row(IMAGES, 'Unnamed image').name).toContain('Uploading');
-    expect(row(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com').name).toContain('38%');
-    expect(inRow(row(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com'), 'Cancel')).toBeDefined();
-    expect(row(DOWNLOADS, 'installer.iso · downloads.example.net').name).toContain('Failed');
-    // A download being checked can be neither cancelled nor cleared: it offers no action (its state says why).
-    const checking = row(DOWNLOADS, 'debian-13.1.0-amd64-netinst.iso · cdimage.debian.org');
-    expect(checking.name).toContain('Checking');
-    expect(inRow(checking, 'Clear')).toBeUndefined();
-    expect(inRow(checking, 'Cancel')).toBeUndefined();
+    expect(itemText(item(IMAGES, 'Debian 13'))).toContain('Ready');
+    expect(itemText(item(IMAGES, 'Ubuntu 24.04'))).toContain('Other machine type');
+    expect(itemText(item(IMAGES, 'Unnamed image'))).toContain('Uploading');
+    expect(itemText(item(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso'))).toContain('38%');
+    expect(inRow(item(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso'), 'More actions')).toBeDefined();
+    expect(itemText(item(DOWNLOADS, 'installer.iso'))).toContain('Failed');
+    // A download being checked can be neither cancelled nor cleared: it offers no menu at all (its state says why).
+    const checking = item(DOWNLOADS, 'debian-13.1.0-amd64-netinst.iso');
+    expect(itemText(checking)).toContain('Checking');
+    expect(inRow(checking, 'More actions')).toBeUndefined();
     // Two downloads from one site are told apart by their image file.
-    expect(row(DOWNLOADS, 'debian-13.1.0-amd64-DVD-1.iso · cdimage.debian.org').name).toContain('Done');
+    expect(itemText(item(DOWNLOADS, 'debian-13.1.0-amd64-DVD-1.iso'))).toContain('Done');
   }, 120_000);
 }
 
-// What the screen shows, not the semantics (which keep a cut cell's whole words): From shares the room with Progress, so
-// the progress words stay whole, and From leads with the file, so two downloads from one site differ on screen.
 for (const [cols, rows] of [[120, 40], [200, 50]] as const) {
-  test(`${cols}x${rows}: the Downloads table keeps its progress words, and two files from one site differ on screen`, async () => {
+  test(`${cols}x${rows}: the Downloads list keeps its progress words, and two files from one site differ on screen`, async () => {
     const frame = await open('images-many', 'images', cols, rows);
     clean();
-    expect(frame).toContain('988 MB of 2.5 GB');
+    expect(frame).toContain('38%');
     expect(frame).toContain('Not checked against a SHA-256');
     const debian = frame.split('\n').filter((l) => l.includes('debian-13.1.0-amd64'));
     expect(debian.some((l) => l.includes('amd64-net'))).toBe(true);
@@ -101,16 +124,16 @@ for (const [cols, rows] of [[120, 40], [200, 50]] as const) {
   }, 120_000);
 }
 
-test('empty lists say so; a failed image list fails alone', async () => {
+test('empty lists show one compact empty state; a failed image list fails alone', async () => {
   let frame = await open('images-empty');
   clean();
   expect(frame).toContain(strings['images.empty.title']);
-  expect(frame).toContain(strings['images.dl.empty']);
+  expect(frame).not.toContain(strings['images.dl.empty']);
   s!.close();
   frame = await open('images-error');
   clean();
-  expect(all('table', IMAGES).length).toBe(0);
-  expect(row(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com')).toBeDefined();
+  expect(all('list', IMAGES).length).toBe(0);
+  expect(item(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso')).toBeDefined();
 }, 120_000);
 
 // ── 2. Delete an image ────────────────────────────────────────────────────────────────────
@@ -122,11 +145,11 @@ test('delete asks first by name; cancel sends nothing; confirm sends once and th
   expect(imageLog).toEqual([]);
   await askDelete('Debian 13');
   await click(await button(strings['images.remove.go']));
-  await until(() => sent('remove').length > 0 && !flat(all('table', IMAGES)).some((n) => n.role === 'row' && n.name.includes('Debian 13')));
+  await until(() => sent('remove').length > 0 && !flat(all('list', IMAGES)).some((n) => n.role === 'listitem' && n.name.includes('Debian 13')));
   clean();
   expect(sent('remove').length).toBe(1);
   expect(sent('remove')[0]!.path.endsWith(`/${'a'.repeat(64)}`)).toBe(true);
-  expect(flat(all('table', IMAGES)).some((n) => n.role === 'row' && n.name.includes('Debian 13'))).toBe(false);
+  expect(flat(all('list', IMAGES)).some((n) => n.role === 'listitem' && n.name.includes('Debian 13'))).toBe(false);
 }, 120_000);
 
 test('a refused delete says why in the page\'s words; the image stays', async () => {
@@ -138,7 +161,7 @@ test('a refused delete says why in the page\'s words; the image stays', async ()
   expect(says(strings['images.err.remove.BadState'])).toBe(true);
   expect(says('attached to VM')).toBe(false);
   expect(sent('remove').length).toBe(1);
-  expect(row(IMAGES, 'Debian 13')).toBeDefined();
+  expect(item(IMAGES, 'Debian 13')).toBeDefined();
 }, 120_000);
 
 test('a delete whose answer is lost is held: no other delete can be sent, and a check sends nothing again', async () => {
@@ -149,10 +172,10 @@ test('a delete whose answer is lost is held: no other delete can be sent, and a 
   await until(() => says(held));
   clean();
   expect(says(held)).toBe(true);
-  const other = inRow(row(IMAGES, 'Ubuntu 24.04'), strings['images.row.delete']);
-  expect(other).toBeDefined();
-  expect(other!.states.disabled).toBe(true);
-  act(other!, 'press', undefined, { force: true });
+  const other = await itemMenu(IMAGES, 'Ubuntu 24.04', new RegExp(`^${say('images.row.deleteName', { name: 'Ubuntu 24.04' })}`));
+  expect(other.states.disabled).toBe(true);
+  act(other, 'press', undefined, { force: true });
+  await s!.keys.press('escape');
   await s!.settle();
   await click(await button(/^Check/));
   await s!.settle();
@@ -211,13 +234,14 @@ test('an add whose answer is lost is held by the site\'s name, never the link, a
 // ── 4. Cancel a download ─────────────────────────────────────────────────────────────────
 test('cancelling a download asks first; keep sends nothing; confirm sends once', async () => {
   await open('images-many');
-  await click(inRow(row(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com'), 'Cancel'));
+  const cancelLabel = new RegExp(`^${say('images.dl.cancelName', { site: 'releases.ubuntu.com/…/ubuntu-24.04.1-live-server-amd64.iso' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  await click(await itemMenu(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso', cancelLabel));
   await until(() => says(strings['images.stop.title']));
   // The question names the download by its site and file, so it is told from another from the same site.
   expect(says(say('images.stop.body', { site: 'releases.ubuntu.com/…/ubuntu-24.04.1-live-server-amd64.iso' }))).toBe(true);
   await click(await button(strings['images.stop.keep']));
   expect(sent('stop')).toEqual([]);
-  await click(inRow(row(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso · releases.ubuntu.com'), 'Cancel'));
+  await click(await itemMenu(DOWNLOADS, 'ubuntu-24.04.1-live-server-amd64.iso', cancelLabel));
   await until(() => says(strings['images.stop.title']));
   await click(await button(strings['images.stop.go']));
   await until(() => sent('stop').length > 0);
@@ -232,12 +256,12 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     clean();
     const T = strings['kvm.tab.label'];
     expect(row(T, 'atlas').name).toContain(strings['kvm.pill.on']);
-    expect(inRow(row(T, 'atlas'), 'Open VMs')).toBeDefined();
+    expect(inRow(row(T, 'atlas'), 'Row actions')).toBeDefined();
     expect(row(T, 'cedar').name).toContain(strings['kvm.pill.off']);
-    expect(inRow(row(T, 'cedar'), 'Turn on KVM')).toBeDefined();
-    const shared = flat(all('table', T)).find((n) => n.role === 'row' && n.name.includes(strings['kvm.pill.no.shared']));
+    expect(inRow(row(T, 'cedar'), 'Row actions')).toBeDefined();
+    const shared = flat(all('table', T)).find((n) => n.role === 'row' && n.name.includes(strings['host.server.shared']));
     expect(shared).toBeDefined();
-    expect(flat(shared!.children).some((n) => n.role === 'button' && n.name === 'Turn on KVM')).toBe(false);
+    expect(flat(shared!.children).some((n) => n.role === 'button' && n.name === 'Row actions')).toBe(false);
     // The VM list is not drawn in this view.
     expect(frame).not.toContain(strings['host.title']);
   }, 120_000);
@@ -246,7 +270,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
 test('turning KVM on from the list sends once, for that computer, and the row reads On', async () => {
   await open('kvm-tab', 'kvm');
   const T = strings['kvm.tab.label'];
-  await click(inRow(row(T, 'cedar'), 'Turn on KVM'));
+  await click(await rowMenu(T, 'cedar', say('kvm.tab.onFor', { name: 'cedar' })));
   const cedar = fixtureWorld.computer('cedar').id;
   await until(() => kvmLog.length > 0 && row(T, 'cedar').name.includes(`● ${strings['kvm.pill.on']}`));
   clean();

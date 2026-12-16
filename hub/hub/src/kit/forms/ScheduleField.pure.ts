@@ -65,7 +65,9 @@ export interface ScheduleFieldProps {
   'aria-describedby'?: string;
   /** The expression as the draft holds it, or null for never. */
   value: string | null;
+  /** Receive the next value after a user edit. */
   onChange: (v: string | null) => void;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** The checked value's error: on the expression box for a custom schedule, else on the kind select. */
   errorMessage?: string;

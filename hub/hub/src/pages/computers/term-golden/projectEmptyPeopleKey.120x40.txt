@@ -3,38 +3,38 @@
 ▌Computers             │  Projects group your computers. Each computer is in one project.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
- Vault                 │
-                       │  ▌ █ Acme storefront                                                                         ⋯
-On atlas ▾             │    3 computers › · Not shown with an access key · Not shown with an access key ·  █ Acme clie…
- Programs              │
- Schedules             │    █ Experiments                                                                             ⋯
- Scripts               │    0 computers · Not shown with an access key · Not shown with an access key ·  █ Lab
- Logs                  │
- Tunnels               │    █ Home base  First project                                                                ⋯
- Notes                 │    3 computers › · Not shown with an access key · Not shown with an access key ·  █ Personal
- AI                    │
- VMs                   │
+ Email                 │
+ Domains               │    Keep work separate           │  Choose a realm              │  Share a project
+ Board                 │    Use a project for each       │  A new project joins the     │  Set teammates’ roles in
+ Demo                  │    client, app or               │  realm selected at the       │  People. Access rules
+ Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
+                       │    can run on different         │  realm see only what’s in    │  programs by address.
+On atlas ▾             │    servers.                     │  it.                         │
+ Programs              │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
+ Schedules             │
+ Scripts               │  ▌ █ Acme storefront›                                                                        ⋯
+ Logs                  │    █   Acme client · 3 computers › · Not shown with an access key
+ Tunnels               │     · Not shown with an access key
+ Notes                 │
+ AI                    │    █ Experiments›                                                                            ⋯
+ VMs                   │    █   Lab · 0 computers · Not shown with an access key · Not shown with an access key
+                       │
+                       │    █ Home base›  First project                                                               ⋯
+                       │    █   Personal · 3 computers › · Not shown with an access key · Not shown with an access key
+                       │
+                       │
                        │
 Account                │  Questions
  Plans & Billing       │  ▸ What does a new computer come with?
  Referrals             │  ▸ What are realms and projects?
- Keys and tokens       │  ▸ Who can open my computer's programs?
- API                   │  ▸ How does the firewall work, and what does No internet block?
- Notifications         │  ▸ How do I use a computer as a proxy, and what is an exit?
- Account               │  ▸ How do I use my own domain for a web address?
+ Keys and tokens       │  ▸ What does First project mean?
+ API                   │  ▸ How do People and Access rules work together?
+ Notifications         │  ▸ What can I do in a project shared with me?
+ Account               │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
+ + Rent servers        │  ▸ How does the firewall work, and what does No internet block?
+ Guide                 │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Support               │  ▸ How do I use my own domain for a web address?
                        │  ▸ How do I get a shell on my computer?
- + Rent servers        │  ▸ What is the difference between a snapshot and a zip backup?
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │  ▸ What is the difference between a snapshot and a zip backup?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -55,9 +55,10 @@ describe('the working bar counts the turn\'s time', () => {
     expect(status().contains(bar().querySelector('[data-work-elapsed]'))).toBe(false);
     expect(bar().querySelector('[data-work-meta]')?.closest('[role="status"], [aria-live]')).toBeNull();
   });
-  it('a time that cannot be the turn\'s (no time, a clock ahead, a day or more) is not shown', () => {
+  it('keeps Stop visible even if the turn time is missing, ahead or too old', () => {
+    const stop = { busy: false, onPress: () => undefined };
     for (const at of [0, NOW + 60_000, NOW - 25 * 3_600_000]) {
-      const { unmount } = render(<SessionView source={source(snap({ blocks: [{ k: 'user', key: 'u1', text: 'x', at }] }))} size="l" />);
+      const { unmount } = render(<SessionView source={source(snap({ blocks: [{ k: 'user', key: 'u1', text: 'x', at }] }))} size="l" stop={stop} />);
       expect(bar()).not.toBeNull();
       expect(elapsed()).toBeNull();
       unmount();

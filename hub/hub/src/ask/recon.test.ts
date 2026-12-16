@@ -112,7 +112,11 @@ class TabIO {
           const mut = MUTATIONS.has(prop), f = this.f.only && !this.f.only.includes(prop) ? FAIR : this.f, r = this.rnd();
           const nth = this.log.filter(([m]) => m === prop).length - 1;
           // A decision is noted before it can reach the agent (a dropped one may, as far as the page knows).
-          const dec = prop === 'confirm' || prop === 'answer' ? { gate: (args[1] as any).gate_id + '#' + (args[1] as any).generation, att: 't' + this.n + ':' + prop + nth } : null;
+          const decline = prop === 'command' && args[5] === 'deny' && typeof args[6] === 'string'
+            ? this.agent.parkedLead(String(args[0]), args[6]) : undefined;
+          const gate = decline ? decline.id + '#' + decline.generation : prop === 'confirm' || prop === 'answer'
+            ? (args[1] as any).gate_id + '#' + (args[1] as any).generation : null;
+          const dec = gate ? { gate, att: 't' + this.n + ':' + prop + nth } : null;
           if (dec) this.watch.decided(this.n, dec.gate, dec.att);
           const pk = this.pick?.(prop, nth);
           const late0 = r > 1 - f.hold || pk === 'hold', relAt = this.rel;

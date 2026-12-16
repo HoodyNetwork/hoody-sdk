@@ -46,6 +46,8 @@ import { ModelBrowser, type ModelBrowserProps, type OtherWayOrAi, type SetupRequ
 import { ModelPickBody, type PickExtras } from './ModelPickBody';
 import { howOf, midSentence, modelLabel, providerLabel, startSentence, type FallbackRow } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
+import { memberOf, useDevice, type Memberships } from './Memberships';
+import { useClaudePlan } from './claudePlan';
 import { ProviderSetup, type PlanWay } from './ProviderSetup';
 import { scopeKey, type Attempt, type AttemptResult, type ModelCatalogue } from './useModelCatalogue';
 import strings from './ModelChooser.strings.en.json';
@@ -69,42 +71,63 @@ export interface ChooserLeave {
 }
 
 export interface ModelChooserProps {
+  /** Sign-in options for accounts on this computer. */
+  accounts?: Memberships;
+  /** The Bot chooser's existing scoped read can distinguish a signed-out account from a missing setup. */
+  accountRealm?: string | null;
+  /** A persistent summary and actions above the browser in a settings panel. */
+  header?: ModelBrowserProps['header'];
   /** Id prefix for every control. */
   id?: string;
+  /** Label that identifies this control. */
   label: string;
+  /** Display the field label above the selection. */
   showLabel?: boolean;
   /** From useModelCatalogue; null = no computer ("Choose a computer first"). */
   catalogue: ModelCatalogue | null;
   /** The computer the reads go to: its name for words, its row for the shell and the trip. */
   computer: { id: string; name: string; row: ComputerRow } | null;
+  /** Wording for the inherited model. */
+  inheritText?: ModelBrowserProps['inheritText'];
   /** The held spec; '' = inherit (only with rules.inherit). */
   value: string;
   /** The held choice. */
   choice?: Choice | null;
+  /** Commit a model choice. */
   onChoose: (c: Choice) => void;
+  /** Constraints on which models the caller can use. */
   rules: providers.JudgeRules;
+  /** How the caller plans to use the selected model. */
   purpose: providers.Purpose;
+  /** Model specification to inherit when no override is set. */
   defaultSpec?: string;
+  /** Choices to offer when the catalogue is unavailable. */
   fallback?: readonly FallbackRow[];
+  /** Additional information about a model. */
   facts?: (spec: string) => string | null;
+  /** Additional ways to connect a model. */
   offer?: { endpoint?: boolean; claude?: boolean };
   /** The computer's agent lists Claude Code, by the caller's own read of it (claudePlan.ts: `planOffered`, or the
    *  `useClaudePlan` read): Anthropic's setup offers "Use your Claude plan" beside the API key. Absent or false: the key alone. */
   hasClaudePlan?: boolean;
+  /** Prepare to leave the current selection. */
   leave?: ChooserLeave | null;
   /** On the AI page itself: "Set up on the AI page" and the Other ways stay in the page (no trip, no draft). Used
    *  instead of `leave` when given; the step ends first. */
   away?: (dest: HandoffDest, provider?: string) => void;
+  /** Restore a saved model selection. */
   restore?: Handoff | null;
   /** The pick a trip carries (ModelPick): `draft` is what the picker holds now; `onRestore` gets the pick a trip brought
    *  back, once, only in the scope it left from and only when the rules accept it on the evidence read now. */
   pickTrip?: { draft: () => { spec: string; thinking: PickThinking } | null; onRestore: (c: Extract<Choice, { kind: 'model' }>, thinking: PickThinking) => void } | null;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** The one picker (ModelPick): one searchable, filtered list in place of the views, with the account's
    *  favourites, recent picks and remembered filters. The step, the attempt and the trip are the same. */
   pick?: PickExtras | null;
   /** Test and gallery seams: the provider calls of the setup step, and navigation. */
   api?: (target: Target, ctx: Ctx) => Api;
+  /** Navigate to the requested view. */
   go?: (to: string, o?: { replace?: boolean }) => void;
 }
 
@@ -127,6 +150,7 @@ type Ask = { kind: 'unsaved'; sections: string[]; dest: HandoffDest; provider?: 
 
 const targetOf = (row: ComputerRow): Target => ({ project: { id: String(row.project_id ?? '') }, container: row.server_name !== undefined ? { id: row.id, server_name: row.server_name } : { id: row.id } });
 
+/** Coordinate model selection, provider setup and their pending outcomes. */
 export function ModelChooser(p: ModelChooserProps) {
   const t = useStrings(strings);
   // The one picker's panels may share a page: each gets its own default id; the old body keeps 'mc'.
@@ -141,12 +165,14 @@ export function ModelChooser(p: ModelChooserProps) {
   const key = scopeKey(scope);
   const word = t('mc.provider');
   const catv = ev && ev.catalogue.state === 'ok' ? ev.catalogue.value.cat : null;
-  const claudePlan = p.hasClaudePlan === true;
+  const claudePlan = !!p.accounts?.claude || p.hasClaudePlan === true;
 
   const row = p.computer?.row ?? null;
   const rowKey = row ? `${row.project_id ?? ''}|${row.id}|${row.server_name ?? ''}` : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- rowKey is the row's identity
   const target = useMemo(() => (row ? targetOf(row) : null), [rowKey]);
+
+  const report = useClaudePlan(p.accounts ? target : null, p.accountRealm ?? null, { accounts: true });
 
   const [step, setStep] = useState<Step | null>(null);
   const stepRef = useRef<Step | null>(null);
@@ -154,7 +180,7 @@ export function ModelChooser(p: ModelChooserProps) {
   const steps = useRef(0);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [openProvider, setOpenProvider] = useState<{ pid: string; token: number } | null>(null);
-  const [device, setDevice] = useState(false);
+  const [deviceRetry, setDeviceRetry] = useState(0);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Focus by a control's id (pickerFocus.web.ts: the document on the web, the focus scope in the terminal).
@@ -163,18 +189,7 @@ export function ModelChooser(p: ModelChooserProps) {
 
   const api = useMemo(() => (target ? (p.api ?? ((tg: Target, ctx: Ctx) => providers.providersApi(tg, { ctx })))(target, capture(target)) : null), [target, key]); // eslint-disable-line react-hooks/exhaustive-deps -- one Api per computer and scope
 
-  // ChatGPT sign-in is offered only where the agent says it can run one; the read never holds anything back.
-  useEffect(() => {
-    setDevice(false);
-    if (!api) return;
-    let live = true;
-    void api.version().then((v) => {
-      if (live && v.ok) setDevice(providers.cap(providers.parseVersion(v.body), providers.CAPS.device));
-    });
-    return () => {
-      live = false;
-    };
-  }, [api]);
+  const device = useDevice(api, deviceRetry);
 
   // The key step's send is in flight or its outcome is unknown (ProviderSetup onLock), for step n: its Back waits, and
   // the step keeps the kind of setup it had when that began, whatever the catalogue says meanwhile.
@@ -431,6 +446,30 @@ export function ModelChooser(p: ModelChooserProps) {
     if (providers.judge(c, spec, ev, scope, p.rules).ok) p.pickTrip?.onRestore(c, thinking);
   }, [pendingPick, ev, scope, settledSeq]); // eslint-disable-line react-hooks/exhaustive-deps -- hands over once
 
+  // Account setup uses the same handoff and unsaved-changes guard as provider setup.
+  // The provider's device flow is independent of support for delegated agents on this computer.
+  const accounts: Memberships | undefined = p.accounts || p.accountRealm !== undefined ? {
+    ...p.accounts,
+    chatgpt: api && scope && !catv?.byId.openai?.custom ? {
+      api,
+      device: p.accounts?.inheritOnly ? false : device,
+      onSignIn: () => openStep({ provider: 'openai', intent: 'browse' }),
+      onModels: () => chooseModel('openai'),
+      refresh: () => cat?.retry(),
+      retryDevice: () => setDeviceRetry((n) => n + 1),
+    } : undefined,
+    // A delegated model list alone establishes readiness, not login. Keep the caller's availability gates.
+    claude: p.accounts?.claude && (report.claude === 'signedIn' || report.claude === 'signedOut' ? report.claude : p.accounts.claude),
+    antigravity: p.accounts?.antigravity && (report.antigravity === 'signedIn' || report.antigravity === 'signedOut' ? report.antigravity : p.accounts.antigravity),
+    onChoose: p.accounts?.onChoose && ((id) => {
+      if (holding || blocked || p.isDisabled) return;
+      endStep();
+      setAsk(null);
+      p.accounts?.onChoose?.(id);
+    }),
+    onSetup: p.accounts?.onSetup ?? (leave || p.away ? (id) => id === 'claude' ? startLeave('claude') : startLeave('connect', 'google') : undefined),
+  } : undefined;
+
   // ── the step ────────────────────────────────────────────────────────────────────────────────────
 
   const pLabel = (pid: string) => (catv ? providerLabel(catv, pid, word) : word);
@@ -460,9 +499,12 @@ export function ModelChooser(p: ModelChooserProps) {
     );
   } else if (step && target && api) {
     const pid = step.provider;
+    const member = memberOf(pid);
     const name = pLabel(pid);
     const held = keyHold?.n === step.n ? keyHold : null;
-    const how = held ? held.how : catv ? howOf(catv, pid, claudePlan) : 'ai';
+    const how = held ? held.how : pid === 'openai' && device === true && !catv?.byId.openai?.custom
+      ? 'chatgpt'
+      : catv ? howOf(catv, pid, claudePlan) : 'ai';
     const n = step.n;
     // The Claude plan beside Anthropic's key. 'here' only where the caller's own rules take Claude Code's models on the
     // evidence shown; its setup is the AI page's connect drawer at this provider (the plan step), or words without a way there.
@@ -505,10 +547,12 @@ export function ModelChooser(p: ModelChooserProps) {
               providerLabel={name}
               computer={p.computer?.name}
               at={{ project: target.project.id, computer: target.container.id }}
-              device={device}
+              device={device === true}
+              retryingSetup={step.round > 0}
               signin={how === 'openrouter'}
               endpoint={how === 'endpoint'}
               plan={plan}
+              membership={member && how !== 'endpoint' && accounts?.[member] ? { member, accounts, locked: blocked || !!p.isDisabled } : undefined}
               onConnected={() => connected(step.n)}
               onBack={endStep}
               onLock={(l) => setKeyHold((h) => (l ? (h?.n === n ? h : { n, how }) : h?.n === n ? null : h))}
@@ -520,12 +564,15 @@ export function ModelChooser(p: ModelChooserProps) {
 
   // What both bodies take (ModelBrowser's contract; ModelPickBody keeps it).
   const body: ModelBrowserProps = {
+    accounts,
+    header: p.header,
     id: base,
     evidence: ev,
     noComputer: !cat || !scope,
     computerName: p.computer?.name,
     value: p.value,
     rules: p.rules,
+    inheritText: p.inheritText,
     purpose: p.purpose,
     defaultSpec: p.defaultSpec ?? null,
     offer: p.offer,

@@ -1,5 +1,5 @@
 {
-  "title": "Utilisation",
+  "title": "Totaux du chat",
   "failed.title": "Impossible de récupérer les chiffres d’utilisation de ce chat",
   "failed.unreadable": "L’agent de cet ordinateur a renvoyé une réponse sans chiffres d’utilisation. Réessayez.",
   "failed.status": "L’agent de cet ordinateur n’a pas fourni les chiffres d’utilisation (statut {{status}}). Réessayez.",
@@ -44,7 +44,7 @@
   "req.open": "Non terminé",
   "req.uncertain": "Coût incertain",
   "req.inferred": "Rattaché d’après le nombre de tokens",
-  "req.kind.chat": "Chat",
+  "req.kind.chat": "Discussion",
   "req.kind.compaction": "Résumé",
   "req.kind.side": "Question annexe",
   "req.err.timeout": "délai dépassé",
@@ -63,5 +63,6 @@
   "speech_other": "Parole : {{count}} appels, {{cost}}",
   "side_one": "Questions annexes : {{count}} appel, {{cost}}",
   "side_many": "Questions annexes : {{count}} d’appels, {{cost}}",
-  "side_other": "Questions annexes : {{count}} appels, {{cost}}"
+  "side_other": "Questions annexes : {{count}} appels, {{cost}}",
+  "model.table": "Requêtes aux modèles, jetons et coût"
 }

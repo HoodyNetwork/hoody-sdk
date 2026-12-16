@@ -13,23 +13,31 @@
 
 export type Rec = Record<string, unknown>;
 
+/** Checks for a record value. */
 export const isRecord = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/** Checks for a record or an array. */
 export const isRecordOrArray = (v: unknown): v is Rec | unknown[] => v !== null && typeof v === 'object';
 
+/** Checks for a plain record. */
 export const isPlainRecord = (v: unknown): v is Rec => Object.prototype.toString.call(v) === '[object Object]';
 
+/** Returns a record or an empty object. */
 export const recordOrEmpty = (v: unknown): Rec => (isRecord(v) ? v : {});
 
+/** Returns a record or null. */
 export const recordOrNull = (v: unknown): Rec | null => (isRecord(v) ? v : null);
 
+/** Returns a record or undefined. */
 export const recordOrUndefined = (v: unknown): Rec | undefined => (isRecord(v) ? v : undefined);
 
+/** Returns a string or an empty string. */
 export const stringOrEmpty = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 // isoTime: an API date-time (ISO 8601 with a time and a zone) as epoch ms, else undefined. Date.parse rolls an
 // impossible calendar date over (February 30 reads as March 2), so the fields are checked first.
 const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+/** Reads a timestamp in ISO format. */
 export function isoTime(v: unknown): number | undefined {
   const m = typeof v === 'string' ? ISO_TIME.exec(v) : null;
   if (!m) return undefined;

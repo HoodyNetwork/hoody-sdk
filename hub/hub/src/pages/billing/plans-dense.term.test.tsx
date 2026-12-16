@@ -24,10 +24,12 @@ function planDensityProblems(frame: string): string[] {
   // The row's note (the free server) may take the next row; nothing else, and at most one blank row.
   const blanksAbove = lines.slice(at + 1, top).filter((l) => l.slice(cardX).replace(/[█▀\s]/g, '') === '').length;
   if (blanksAbove > 1) out.push(`${blanksAbove} blank rows above the first plan card`);
-  // The Free card's first four inside rows: no blank row among them, its name first.
+  // The first plan card's first four inside rows: no blank row among them, its name right at the top.
   const inside = lines.slice(top + 1, top + 5).map((l) => l.slice(cardX).replace(/^[│┃]/, '').replace(/[│┃][^│┃]*$/, '').trim());
   if (inside.some((t) => t === '')) out.push(`blank rows inside the plan card: ${JSON.stringify(inside)}`);
-  if (!inside[0]?.startsWith(strings['plans.free'])) out.push(`the card does not start with its name: ${JSON.stringify(inside)}`);
+  if (!inside.slice(0, 2).some((t) => t === 'Plus' || t.startsWith(strings['plans.free']))) {
+    out.push(`the card does not open with its name: ${JSON.stringify(inside)}`);
+  }
   return out;
 }
 
@@ -56,9 +58,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     // At 24 rows the first card row already shows both cards' names and prices, and the free server (the field frame
     // above it takes the row the cards' first fact had; PageDown reaches it, below).
     if (rows === 24) {
-      for (const w of ['ash-3']) expect(frame).toContain(w);
-      expect(planWithPrice(frame.split('\n'), 'Free', '$0')).toBe(true);
-      expect(planWithPrice(frame.split('\n'), 'Small', '$12')).toBe(true);
+      expect(planWithPrice(frame.split('\n'), 'Plus', '$10')).toBe(true);
     }
   }, 120_000);
 }
@@ -76,10 +76,13 @@ function planWithPrice(lines: string[], name: string, price: string): boolean {
 test('80x24: PageDown reaches every plan with its price, and the first card facts', async () => {
   s = await renderPage({ page: 'billing', cols: 80, rows: 24 });
   const frames = [await s.settle()];
-  for (let i = 0; i < 3; i++) { await s.keys.press('pagedown'); frames.push(await s.settle()); }
+  for (let i = 0; i < 6; i++) { await s.keys.press('pagedown'); frames.push(await s.settle()); }
   expect(s.failures).toEqual([]);
-  for (const [name, price] of [['Free', '$0'], ['Small', '$12'], ['Medium', '$29'], ['Large', '$59']] as const) {
+  for (const [name, price] of [['Plus', '$10'], ['Pro', '$25']] as const) {
     expect(frames.some((f) => planWithPrice(f.split('\n'), name, price)), `${name} ${price}`).toBe(true);
   }
-  expect(frames.some((f) => /[│┃] Computers\s+3\b/.test(f))).toBe(true);
+  const all = frames.join('\n');
+  expect(all).toContain(strings['story.free'].replace('{{price}}', '$0'));
+  expect(all).toContain('ash-3');
+  expect(all).toContain(strings['story.capacity_other'].replace('{{count}}', '12'));
 }, 120_000);

@@ -56,9 +56,8 @@
 }
 
 .chip {
-  font: var(--t-label);
+  font: var(--t-small);
   color: var(--hx-muted);
-  text-transform: var(--case-caps);
 }
 
 /* The marks take a line of their own under the name on every card, one pill high when a card has none (except where
@@ -99,7 +98,7 @@
 .offerPrice {
   font-family: var(--font-head);
   font-size: 38px;
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-head);
   font-variant-numeric: tabular-nums;
   line-height: var(--lh-box-offer);
   letter-spacing: var(--tracking-head);
@@ -417,9 +416,7 @@
 }
 
 .card[data-offer] .regionsLabel {
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
 }
 
 .card[data-offer] .note {
@@ -750,7 +747,7 @@
   padding: var(--sp-5);
 }
 
-/* The marks on a ticket: thin outlined mono capitals in the ticket's line, no fill. */
+/* Ticket marks use the same body text as the plan labels. */
 .tier .marks > [data-hx-tag] {
   --tone-bg: transparent;
   --tone-edge: var(--hx-ticket-quiet-line);
@@ -759,12 +756,9 @@
   block-size: auto;
   min-block-size: var(--tag-h);
   max-inline-size: 100%;
-  font-family: var(--font-mono);
-  font-size: var(--fs-tag);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
   white-space: normal;
   overflow-wrap: anywhere;
+  font: var(--t-small);
 }
 
 .tier[data-tone=current] .marks > [data-hx-tag] {
@@ -918,13 +912,9 @@
 }
 
 .standing .lead {
-  font-family: var(--font-mono);
-  font-size: var(--fs-tag);
   font-weight: var(--fw-medium);
-  line-height: var(--lh-snug);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
   color: var(--hx-ink);
+  font: var(--t-small);
 }
 
 .standing .note {

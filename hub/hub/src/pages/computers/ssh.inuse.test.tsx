@@ -8,7 +8,7 @@ import { interpolate } from '@kit';
 import page from './page';
 import strings from './strings.en.json';
 
-const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHfixturefixturefixturefixturefixturefixtur ada@laptop';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0fixturefixturefixturefixturefixturefixtur ada@laptop';
 
 describe('computers: one SSH key per computer', () => {
   it('a key already on another computer gets a field error that says what to do', async () => {

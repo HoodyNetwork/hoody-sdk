@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
- Files                 │  ‹ Programs  Esc
- Bots                  │  hoody-agent  ● Running                                               [↻ Restart] [■ Stop] [⋯]
- Board                 │
- Demo                  │  ▸ Why be careful with this one?
- Vault                 │
-                       │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  Kind      System program
-▌Programs              │  State     Running
- Schedules             │  Up        5 days
- Scripts               │  Restarts  Starts again whenever it ends
- Logs                  │  Startup   Off
- Tunnels               │
- Notes                 │
- AI                    │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
- VMs                   │  No alias for system programs: their address still shows which computer
-                       │  they run on.
-Account                │      Port              State                              Address
- Plans & Billing       │    ▸ 15000             ● Running                          Open port 15000
- Referrals             │
- Keys and tokens       │
- API                   │  ── Sandbox ──────────────────────────────────────────────────────────────────────────────────
- Notifications      26 │  Limits what this program can reach: files, network and resources.
- Account               │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ RIGHT NOW                                                                                 │
- + Rent servers        │  │ System programs keep the sandbox they ship with. You can view it                          │
- Guide                 │  │ here but not change it.                                                                   │
- Support               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-                       │  Saved policy          None
-                       │  Used at next start    Nothing
-                       │  Inbound firewall now  No inbound rules
-                       │  Running program       Not reported. The computer does not say whether the running program is
-                       │                        the sandboxed one: a policy applies when the program starts.
-                       │
-                       │
-                       │
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  hoody-agent  ● Running                                                   + Launch an app  [⋯]
+ Files                 │
+ Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
+ Email               3 │  Kind                                                                        System program ⓘ█
+ Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Up                                                                                    5 days█
+ Demo                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Restarts                                                       Starts again whenever it ends█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+▌Programs              │                                                                                              █
+ Schedules             │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │  No alias for system programs: their address still shows which computer                      █
+ Logs                  │  they run on.                                                                                █
+ Tunnels               │  15000 ✓ Running                                                                          [⋯]█
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  ── Sandbox ─────────────────────────────────────────────────────────────────────────────────█
+                       │  Limits what this program can reach: files, network and resources.                           █
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+                       │  │ RIGHT NOW                                                                                │█
+                       │  │ System programs keep the sandbox they ship with. You can view it                         │█
+                       │  │ here but not change it.                                                                  │█
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Saved policy                                                                                █
+ Keys and tokens       │  None                                                                                        █
+ API                   │                                                                                              █
+ Notifications      26 │  Used at next start                                                                   Nothing█
+ Account               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  Inbound firewall now                                                        No inbound rules█
+ + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Guide                 │  Running program  Not reported. The computer does not say whether the running program is the
+ Support             2 │                   sandboxed one: a policy applies when the program starts.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

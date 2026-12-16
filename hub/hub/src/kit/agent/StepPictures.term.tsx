@@ -12,10 +12,12 @@ export { STORED_AT_ONCE, pictureMedia } from './StepPictures.pure';
 /** The mark a picture's line starts with (a sent message's attachments use the same). */
 const PIC = '▣ ';
 
+/** Terminal StepPictureHost — provide a shared location for the current step’s illustration. */
 export const StepPictureHost: typeof Web.StepPictureHost = ({ children }) => <>{children}</>;
 
 export const StoredPicture: typeof Web.StoredPicture = ({ name }) => <Text colour="muted">{PIC + name}</Text>;
 
+/** Terminal StepPictures — show the illustrations for a sequence of instructions. */
 export const StepPictures: typeof Web.StepPictures = ({ items }) => {
   const t = useStrings(strings);
   return (

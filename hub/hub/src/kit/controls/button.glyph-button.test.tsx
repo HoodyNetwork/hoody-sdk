@@ -1,7 +1,4 @@
-// Every primary and secondary button (md and sm) carries the end glyph inside its plate, after the label: a plus for a
-// label starting with "New", else the arrow (an end icon keeps its pixel twin); the start icon gives way to it.
-// Secondary is the grey plate; the label is 13 px mono uppercase with 0.3 px tracking. Computed colours and sizes are in
-// d3button.spec.ts (Playwright); here the markup and the declarations.
+// The button label and trailing glyph share one hit area on both themes.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -81,7 +78,7 @@ describe('the glyph button', () => {
     expect(glyph(screen.getByRole('link', { name: 'Docs' }))).not.toBe(glyph(screen.getByRole('button', { name: 'Add' })));
   });
 
-  it('secondary is the grey plate: #e3e3e3 inside a #7a7a7a line, #1c1c1c text; hover #d6d6d6 inside the ink line', () => {
+  it('secondary uses the shared plate, frame and state colours', () => {
     // It restates only its ink: the plate, its line and its states are the family's base rules.
     const b = block(css, '.secondary,\n.row');
     expect(b).toMatch(/color:\s*var\(--hx-btn-text\);/);
@@ -93,32 +90,32 @@ describe('the glyph button', () => {
     const hover = block(css, '.button[data-hovered]');
     expect(hover).toMatch(/--plate:\s*var\(--hx-btn-plate-hover\);/);
     expect(hover).toMatch(/--plate-line:\s*var\(--hx-btn-line-hover\);/);
-    for (const [name, value] of [['plate', '#e3e3e3'], ['plate-hover', '#d6d6d6'], ['plate-press', '#cacaca'], ['line', '#7a7a7a'], ['line-hover', '#101010'], ['text', '#1c1c1c']] as const)
+    for (const [name, value] of [['plate', '#fff'], ['plate-hover', '#f4f3f3'], ['plate-press', '#e9e8e8'], ['line', '#878383'], ['line-hover', '#101010'], ['text', '#1c1a1a']] as const)
       expect(light, name).toMatch(new RegExp(`--hx-btn-${name}:\\s*${value};`));
-    for (const [name, value] of [['plate', '#222225'], ['plate-hover', '#2d2d31'], ['plate-press', '#38383d'], ['line', '#6d6d70'], ['line-hover', '#ededed'], ['text', '#ececec']] as const)
+    for (const [name, value] of [['plate', '#383434'], ['plate-hover', '#433e3e'], ['plate-press', '#4b4545'], ['line', '#868080'], ['line-hover', '#b7b1b1'], ['text', 'var\\(--hx-ink\\)']] as const)
       expect(dark, name).toMatch(new RegExp(`--hx-btn-${name}:\\s*${value};`));
   });
 
-  it('every md and sm button pads 14 px each side; the glyph sits 10 px after the label in a 12 px box', () => {
+  it('every md and sm button pads 14 px each side; the glyph sits 8 px after the label in a 12 px box', () => {
     expect(tokens).toMatch(/--btn-pad:\s*calc\(var\(--sp-3\) \+ var\(--sp-half\)\);/);
     expect(block(css, '.button')).toMatch(/padding-inline:\s*var\(--btn-pad\);/);
     // sm keeps the family's padding: only its height and cut differ. There is no smaller padding token.
     expect(block(css, '.sm')).not.toMatch(/padding/);
     expect(tokens).not.toMatch(/--btn-pad-sm\b/);
-    expect(tokens).toMatch(/--btn-glyph-gap:\s*10px;/);
+    expect(tokens).toMatch(/--btn-glyph-gap:\s*var\(--sp-2\);/);
     expect(tokens).toMatch(/--btn-glyph:\s*12px;/);
-    expect(tokens).toMatch(/--btn-gap:\s*var\(--sp-2\);/);
+    expect(tokens).toMatch(/--btn-gap:\s*var\(--gap-dot\);/);
     expect(block(css, '.glyph')).toMatch(/margin-inline-start:\s*calc\(var\(--btn-glyph-gap\) - var\(--btn-gap\)\);/);
     expect(block(css, '.glyph')).toMatch(/inline-size:\s*var\(--btn-glyph\);/);
   });
 
-  it('the label: 13 px mono capitals with 0.3 px tracking on every button', () => {
-    expect(tokens).toMatch(/--btn-tracking:\s*0\.3px;/);
+  it('the label: 13 px body type with normal tracking on every button', () => {
+    expect(tokens).toMatch(/--btn-tracking:\s*normal;/);
     const base = block(css, '.button');
     expect(base).toMatch(/letter-spacing:\s*var\(--btn-tracking\);/);
-    expect(base).toMatch(/font-family:\s*var\(--font-mono\);/);
+    expect(base).toMatch(/font-family:\s*var\(--font-text\);/);
     expect(base).toMatch(/font-size:\s*var\(--fs-md\);/);
-    expect(base).toMatch(/text-transform:\s*var\(--case-caps\);/);
+    expect(base).toMatch(/text-transform:\s*none;/);
     expect(tokens).toMatch(/--fs-md:\s*13px;/);
   });
 });

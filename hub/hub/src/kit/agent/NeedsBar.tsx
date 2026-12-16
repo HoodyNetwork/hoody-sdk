@@ -22,6 +22,7 @@ export interface NeedsBarProps {
   end?: ReactNode;
 }
 
+/** Summarise outstanding requests that need a decision. */
 export function NeedsBar({ gates, onShow, end }: NeedsBarProps) {
   const t = useStrings(strings);
   const first = gates[0];

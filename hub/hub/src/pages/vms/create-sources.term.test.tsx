@@ -40,8 +40,8 @@ async function send(): Promise<void> {
   await s!.settle();
   for (let i = 0; i < 5 && createLog.length === 0; i++) await s!.settle();
 }
-async function type(name: string, text: string): Promise<void> {
-  act(await find('textbox', name), 'setValue', text);
+async function type(name: string, text: string, role: Role = 'textbox'): Promise<void> {
+  act(await find(role, name), 'setValue', text);
   await s!.settle();
 }
 function clean(): void {
@@ -74,13 +74,14 @@ test('the default source offers this computer\'s images; the one picked is sent,
 
 test('a disk file: its path field is drawn under it, and the path typed is the one sent', async () => {
   await open('create-ok');
-  expect(all('textbox', strings['create.filePath']).length).toBe(0);
+  expect(all('combobox', strings['create.filePath']).length).toBe(0);
   await press('radio', strings['create.source.file']);
   expect((await find('radio', strings['create.source.file'])).states.checked).toBe(true);
-  expect(all('textbox', strings['create.filePath']).length).toBe(1);
+  expect(all('combobox', strings['create.filePath']).length).toBe(1);
   // The image's picker went with its source.
   expect(all('button', IMAGE_PICKER).length).toBe(0);
-  await type(strings['create.filePath'], '/root/disk.qcow2');
+  // A path field (kit PathField): a combobox to a reader.
+  await type(strings['create.filePath'], '/root/disk.qcow2', 'combobox');
   await type(strings['create.name'], 'new-2');
   await send();
   clean();
@@ -90,7 +91,7 @@ test('a disk file: its path field is drawn under it, and the path typed is the o
 test('an image file instead of the store: the path field takes the picker\'s place', async () => {
   await open('create-ok');
   await press('radio', strings['create.imageFrom.path']);
-  expect(all('textbox', strings['create.imagePath']).length).toBe(1);
+  expect(all('combobox', strings['create.imagePath']).length).toBe(1);
   expect(all('button', IMAGE_PICKER).length).toBe(0);
   expect(createLog.length).toBe(0);
 }, 120_000);

@@ -1,24 +1,19 @@
-// Vitest: the header's summary line holds links (Computers ›, N programs running ›), so it is the
-// header's context row, never its subtitle. The subtitle is a two-line clamp (kit PageHeader): beside the header's buttons
-// (600 to 860 px wide) it cut "9 programs running ›" off while the link kept its place in the Tab order, so focus landed
-// on nothing seen. The context row is never clamped.
-import { renderPage, screen } from '@app/testing';
+// Vitest: the header's summary line holds facts only (no cross-page links crammed into the subtitle), while
+// Computers and running Programs links live in the page header's ⋯ menu.
+import { renderPage, screen, userEvent } from '@app/testing';
 import { expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
 
-it('the summary links sit in the header, outside its clamped subtitle', async () => {
+it('the summary line holds facts only and Computers / Programs sit in the header menu', async () => {
   await renderPage(page);
-  const computers = await screen.findByRole('button', { name: strings['sum.computers'] });
-  const programs = await screen.findByRole('button', { name: /running ›$/ });
-  for (const link of [computers, programs]) {
-    const head = link.closest('header');
-    expect(head?.querySelector('h1[data-hub-title]')).not.toBeNull();
-    // The subtitle is the header's <p>; the context row is a <div>.
-    expect(link.closest('p')).toBeNull();
-  }
-  // The line reads as before: the counts, then each link after its dot (the space after a dot is a no-break space, see
-  // parts/SummaryLine.tsx).
-  const line = (computers.closest('header')!.textContent ?? '').replaceAll('\u00a0', ' ');
-  expect(line).toMatch(/schedules? on .+ · Computers ›.* · \d+ programs? running ›/);
+  const title = await screen.findByRole('heading', { name: strings.title });
+  const head = title.closest('header')!;
+  expect(head.textContent).toMatch(/schedules? on .+/);
+  expect(screen.queryByRole('button', { name: strings['sum.computers'] })).toBeNull();
+  expect(screen.queryByRole('button', { name: /running ›$/ })).toBeNull();
+
+  await userEvent.click(screen.getByRole('button', { name: strings['action.more'] }));
+  expect(await screen.findByRole('menuitem', { name: strings['menu.computers'] })).toBeInTheDocument();
+  expect(screen.getByRole('menuitem', { name: /programs? running$/ })).toBeInTheDocument();
 });

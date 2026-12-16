@@ -8,7 +8,7 @@ import { writeStore, readStore } from '../data';
 import { dismissal } from '../journal';
 import { bindDestForTests, evidenceOf, recordsForTests, seedEntryForTests } from '../journal/testing';
 import * as C from '../conv';
-import { ACCOUNT, HANDLE, JOURNAL, KEY, MIG, OTHER, REALM, REQ, posts, showAccount, slot, storedEntries, storedKeys, users, world, type World } from './env';
+import { ACCOUNT, HANDLE, JOURNAL, KEY, MIG, OTHER, REALM, REQ, posts, showAccount, slot, storedEntries, storedKeys, users, seedChat, world, type World } from './env';
 import * as S from './seam';
 
 let w: World | null = null;
@@ -216,12 +216,14 @@ describe('a pinned view is one chat: computer, realm AND session id', () => {
 });
 
 describe('a frame settles only the entries of its own realm', () => {
-  it('two realms with the same computer, session and gate: one closure removes one entry', () => {
+  it('two realms with the same computer, session and gate: one closure removes one entry', async () => {
     w = world();
+    await seedChat(w);
     expect(seedEntryForTests(w.j, entry('decision', 'hx-' + 'a'.repeat(24), { g: 'G1', gn: 3, c: KEY('1') }))).toBe('ok');
     expect(seedEntryForTests(w.j, entry('decision', 'hx-' + 'b'.repeat(24), { g: 'G1', gn: 3, c: KEY('2'), r: REALM2 }))).toBe('ok');
     const io: any = bindDestForTests({} as any, slot.computer);
     (w.j as any).observe(io, { type: 'gate', r: REALM, sid: 'sess-1', gate: { id: 'G1', generation: 3, kind: 'confirm' }, data: { kind: 'confirm', outcome: 'answered', provenance: 'decision' } });
+    await w.flush();
     expect(storedKeys(w.fs)).toEqual(['hx-' + 'b'.repeat(24)]);
   });
 });
@@ -255,11 +257,13 @@ describe('a turn with images is the turn that declared files', () => {
 });
 
 describe('absence is authoritative; no tab writes a name back or repeats a removal', () => {
-  it('A admits K and sends; B dismisses it; every storage event A could see, repeated, writes nothing; K stays absent, also after B is gone', () => {
+  it('A admits K and sends; B dismisses it; every storage event A could see, repeated, writes nothing; K stays absent, also after B is gone', async () => {
     w = world();
+    await seedChat(w);
     const K1 = w.j.mint('turn') as string;
     expect(S.beginEntry(w.j, { k: K1, kind: 'turn', h: HANDLE, r: REALM, s: 'sess-1', c: KEY('1'), ct: slot.computer, at: 1 } as any)).toBe('ok');
     expect(S.dismiss(w.jB, { h: HANDLE, k: K1 })).toBe(true);
+    await w.flush();
     expect(storedKeys(w.fs), 'B removed it').toEqual([]);
     const writes = vi.spyOn(w.fs, 'setItem');
     const removes = vi.spyOn(w.fs, 'removeItem');

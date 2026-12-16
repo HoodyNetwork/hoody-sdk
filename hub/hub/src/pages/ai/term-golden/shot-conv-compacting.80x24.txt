@@ -3,17 +3,17 @@
  atlas · Personal
 ────────────────────────────────────────────────────────────────────────────────
 
- I wrote the plan to plan.md:
+ ⧉ Copy
 
- • Copy photos and projects every night at 02:00
- • Keep the last 7 copies                                                      █
- • Send a note when a copy fails                                               █
-                                                                               █
- ⧉ Copy [⋯]                                                                    █
-                                                                               █
-                                                                               █
- │ You 09:00 AM                                                                █
+ Saved progress
+
+
+ │ You
  │ /compact                                                                    █
+                                                                               █
+ This visit                                                                    █
+                                                                               █
+ Messages here may also appear in saved history.                               █
                                                                                █
  Compacting the conversation… Summing up earlier messages so the chat  [■ Stop]
                               fits.

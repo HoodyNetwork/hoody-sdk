@@ -14,5 +14,7 @@ export default definePage({
   status: 'hidden',
   sensitive: false,
   strings,
-  commands: [{ id: 'open', label: 'cmd.open' }],
+  commands: [
+    { id: 'open', label: 'cmd.open', icon: 'apps', keywords: ['items', 'example'] },
+  ],
 });

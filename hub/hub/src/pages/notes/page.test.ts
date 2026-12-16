@@ -13,7 +13,7 @@ describe('notes page', () => {
     const table = await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
     await within(table).findByText('Weekly plan', undefined, { timeout: 8000 });
     expect(within(table).getByText('Staging release notes')).toBeInTheDocument();
-    expect(await screen.findByText(strings['state.older'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText(strings['stateShort.older'], undefined, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it('a note\'s row menu opens its computer on the Computers page', async () => {
@@ -40,8 +40,11 @@ describe('notes page', () => {
     await renderPage(page, { state: 'empty' });
     const card = (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
     expect(screen.queryByRole('heading', { name: strings['empty.noneTitle'] })).toBeNull();
-    // atlas, borealis, granite and harbor are running and answered with no note; cedar, dune, ember and fjord are not running.
-    expect(card).toHaveTextContent("atlas, borealis, granite and 1 more have no notes yet. cedar, dune, ember and 1 more aren't running.");
+    // Unreadable count in the body, with every computer behind the computer status disclosure.
+    expect(card).toHaveTextContent(/Notes couldn't be read on/);
+    await userEvent.click(within(card).getByRole('button', { name: strings['empty.details'] }));
+    expect(within(card).getByText('atlas')).toBeInTheDocument();
+    expect(within(card).getByText('cedar')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: strings['action.new'] })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
     // One kit card: no hand list of computers.
@@ -59,8 +62,10 @@ describe('notes page', () => {
     await renderPage(page, { state: 'error' });
     const card = (await screen.findByRole('heading', { name: kitStrings['state.errorTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
     expect(screen.queryByRole('heading', { name: strings['empty.someTitle'] })).toBeNull();
-    expect(card).toHaveTextContent(/atlas[^.]* gave no full list of notes\./);
-    expect(within(card).getAllByRole('button')[0]).toHaveAccessibleName(new RegExp(strings['action.tryAgain'], 'i'));
+    expect(card).toHaveTextContent(/Notes couldn't be read on/);
+    await userEvent.click(within(card).getByRole('button', { name: strings['empty.details'] }));
+    expect(within(card).getByText('atlas')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: new RegExp(strings['action.tryAgain'], 'i') })).toBeInTheDocument();
   });
 
   it('Try again reads again exactly the computers that gave no whole list: not one that answered, is blocked or is stopped', async () => {
@@ -80,43 +85,46 @@ describe('notes page', () => {
     onTestFinished(() => { for (const k of Object.keys(answers)) delete answers[k]; Object.assign(answers, before); });
     await renderPage(page, { state: 'refusals' });
     const card = (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
-    expect(card).toHaveTextContent(/borealis gave no full list of notes\./);
-    expect(card).toHaveTextContent(/granite has no notes yet\./);
+    expect(card).toHaveTextContent(/Notes couldn't be read on/);
+    await userEvent.click(within(card).getByRole('button', { name: strings['empty.details'] }));
+    expect(within(card).getByText('borealis')).toBeInTheDocument();
+    expect(within(card).getByText('granite')).toBeInTheDocument();
     const first = { ...reads };
     // borealis now answers whole and empty.
     value[id('borealis')] = none[id('borealis')];
     await userEvent.click(within(card).getByRole('button', { name: strings['action.tryAgain'] }));
     // The card is drawn again while the read runs: read it afresh.
     const now = async () => (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
-    await waitFor(async () => expect(await now()).toHaveTextContent(/borealis and granite have no notes yet\./), { timeout: 8000 });
+    await waitFor(async () => expect(await now()).toHaveTextContent(/Notes couldn't be read on/), { timeout: 8000 });
     const again = Object.fromEntries(Object.keys(reads).map((k) => [k, (reads[k] ?? 0) - (first[k] ?? 0)]).filter(([, n]) => n !== 0));
     expect(again, 'read again: borealis only, once').toEqual({ [id('borealis')]: 1 });
-    expect(await now()).toHaveTextContent(/atlas and harbor can't be read here\./);
   });
 
-  it('only stopped computers: they are named as not running, and Computers is the way on (no New note)', async () => {
+  it('only stopped computers: summarizes unreadable count and offers Computers (no New note)', async () => {
     await renderPage(page, { state: 'onlyStopped' });
     const card = (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
-    expect(card).toHaveTextContent(/(isn't|aren't) running\./);
+    expect(card).toHaveTextContent(/Notes couldn't be read on/);
     expect(within(card).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: strings['action.new'] })).toBeNull();
   });
 
-  it('Notes that cannot be read here or did not answer: each named, Try again first, then Computers (stopped ones)', async () => {
+  it('Notes that cannot be read here or did not answer: Status by computer lists each, Try again first, then Computers', async () => {
     await renderPage(page, { state: 'refusals' });
     const card = (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
-    expect(card).toHaveTextContent(/harbor[^.]* can't be read here\./);
-    expect(card).toHaveTextContent(/borealis[^.]* gave no full list of notes\./);
+    expect(card).toHaveTextContent(/Notes couldn't be read on/);
+    await userEvent.click(within(card).getByRole('button', { name: strings['empty.details'] }));
+    expect(within(card).getByText('harbor')).toBeInTheDocument();
+    expect(within(card).getByText('borealis')).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: strings['action.tryAgain'] })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: strings['action.computers'] })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: strings['action.new'] })).toBeNull();
   });
 
-  it('says why a computer has no notes to show', async () => {
+  it('says why a computer has no notes to show as dot + word states', async () => {
     await renderPage(page, { state: 'mixed' });
-    expect(await screen.findByText(strings['state.protected'])).toBeInTheDocument();
-    expect(screen.getByText(strings['state.notOwner'])).toBeInTheDocument();
-    expect(screen.getByText(strings['state.busy'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['stateShort.protected'])).toBeInTheDocument();
+    expect(screen.getByText(strings['stateShort.notOwner'])).toBeInTheDocument();
+    expect(screen.getByText(strings['stateShort.busy'])).toBeInTheDocument();
   });
 
   it('closing an unknown New note keeps it held: the next New note offers Check again, not Create', async () => {

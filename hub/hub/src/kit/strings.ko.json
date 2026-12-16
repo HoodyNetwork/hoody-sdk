@@ -129,5 +129,6 @@
   "held.elsewhere": "다른 탭이나 페이지에서 보냈으므로 보낸 곳에서만 추적을 중단할 수 있어요.",
   "held.inFlight": "아직 응답을 기다리고 있어요.",
   "rule.met": "완료",
-  "rule.unmet": "아직 아님"
+  "rule.unmet": "아직 아님",
+  "mark.unread": "읽지 않음"
 }

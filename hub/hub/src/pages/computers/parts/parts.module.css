@@ -1,3 +1,4 @@
+/* Shared text, fields and status markers for computer details. */
 .mono {
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
@@ -10,11 +11,6 @@
 
 .faint {
   color: var(--hx-faint);
-}
-
-.flag {
-  font-size: var(--fs-lg);
-  line-height: 1;
 }
 
 .serverLabel {
@@ -73,6 +69,28 @@
   margin: 0;
 }
 
+/* The "+N more realms" popover (MoreRealms): its words as a caption, then every realm of the computer with its colour. */
+.popTitle {
+  color: var(--hx-dim);
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+}
+
+.popRealms {
+  display: grid;
+  gap: calc(var(--sp-1) + var(--sp-half));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.popRealms li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  font: var(--t-small);
+}
+
 /* The colour swatch and its #RRGGBB as one press target (ColourButton), and a Tag that opens its note (OutsideTag):
    both keep the text colour of the line they sit in, not the link colour. */
 .colourButton {
@@ -129,12 +147,6 @@
   font-weight: var(--fw-semibold);
 }
 
-.usageBars {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
 /* The drawer's room row: the fill meter takes what is left (it may shrink), the count ("2 of 8") keeps its own width on
    one line, inside the panel. The list's usage cell keeps .usageBars and its fixed 60 px meter. */
 .roomBar {
@@ -180,12 +192,6 @@
   font-size: var(--fs-sm);
 }
 
-.outputs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
 .nameCell {
   display: flex;
   flex-direction: column;
@@ -210,7 +216,6 @@
 .zeroWrap {
   max-inline-size: 560px;
   margin-inline: auto;
-  padding-block: var(--sp-8);
 }
 
 .widget {
@@ -227,29 +232,28 @@
    no white: light --hx-fill over --hx-sec-bg, dark --hx-fill over --hx-card. A cell's hover tints head and band
    together; hover or keyboard focus adds the accent edge on top. A narrow widget gets one row per program. */
 .tiles {
-  --strip-band: var(--hx-sec-bg);
+  --strip-band: transparent;
 
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--strip-band);
+  border-block: var(--bw) solid var(--hx-line-2);
+  background: transparent;
   overflow: hidden;
 }
 
 :global(:root[data-hx-theme='dark']) .tiles {
-  --strip-band: var(--hx-card);
+  --strip-band: transparent;
 }
 
 .stripCell {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  background: var(--hx-fill);
+  background: transparent;
 }
 
 .stripCell + .stripCell {
-  border-inline-start: var(--bw) solid var(--hx-line);
+  border-inline-start: var(--bw) solid var(--hx-line-2);
 }
 
 .stripTile {
@@ -328,15 +332,19 @@
 @container ytiles (width < 768px) {
   .tiles {
     grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   .stripCell {
     flex-direction: row;
+    background: transparent;
   }
 
   .stripCell + .stripCell {
     border-inline-start: 0;
-    border-block-start: var(--bw) solid var(--hx-line);
+    border-block-start: var(--bw) solid var(--hx-line-2);
   }
 
   .stripTile {
@@ -345,7 +353,7 @@
     gap: var(--sp-3);
     min-inline-size: 0;
     min-block-size: 52px;
-    padding-inline: var(--sp-4);
+    padding-inline: var(--sp-2);
     text-align: start;
   }
 
@@ -361,7 +369,8 @@
 
   .stripCell > .stripActions {
     border-block-start: 0;
-    border-inline-start: var(--bw) solid var(--hx-line);
+    border-inline-start: 0;
+    background-color: transparent;
   }
 }
 
@@ -382,15 +391,19 @@
   @container ytiles (768px <= width < 840px) {
     .tiles {
       grid-template-columns: minmax(0, 1fr);
+      border: 0;
+      border-radius: 0;
+      background: transparent;
     }
 
     .stripCell {
       flex-direction: row;
+      background: transparent;
     }
 
     .stripCell + .stripCell {
       border-inline-start: 0;
-      border-block-start: var(--bw) solid var(--hx-line);
+      border-block-start: var(--bw) solid var(--hx-line-2);
     }
 
     .stripTile {
@@ -399,7 +412,7 @@
       gap: var(--sp-3);
       min-inline-size: 0;
       min-block-size: 52px;
-      padding-inline: var(--sp-4);
+      padding-inline: var(--sp-2);
       text-align: start;
     }
 
@@ -415,7 +428,8 @@
 
     .stripCell > .stripActions {
       border-block-start: 0;
-      border-inline-start: var(--bw) solid var(--hx-line);
+      border-inline-start: 0;
+      background-color: transparent;
     }
   }
 }
@@ -459,7 +473,7 @@
 /* A card's title: the whole name, wrapped where it must, one step above the card's other text. */
 .nameCard {
   min-inline-size: 0;
-  font: var(--t-section);
+  font: var(--t-group);
   overflow-wrap: anywhere;
 }
 
@@ -475,6 +489,7 @@
 }
 
 .nameStrong {
+  font-weight: var(--fw-semibold);
   flex: none;
   max-inline-size: 70%;
   overflow: hidden;
@@ -482,74 +497,68 @@
   white-space: nowrap;
 }
 
-/* 168 px: two tiles side by side on a phone, each wide enough for its whole actions row of 44 px touch
-   targets (see .useActions). */
-.useGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
-
-  /* Cards keep their own height, so a tile without actions does not stretch and every head sits at the same place. */
-  align-items: start;
-  gap: var(--sp-3);
+/* The computer pane starts at 288 px. Keep room for the full project after the realm and server. */
+@media (pointer: fine) {
+  .computerRail[data-rail] {
+    --rail-pad: var(--sp-2);
+  }
 }
 
-.useTile {
+.railContext,
+.railFill,
+.computerRail[data-rail] .serverLabel {
+  font-size: var(--fs-xs);
+}
+
+.railContext {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--sp-2);
+}
+
+.railContext .realmItem,
+[data-rail] .serverLabel {
+  gap: var(--sp-half);
+}
+
+.railContext .realmDot {
+  inline-size: calc(var(--sp-1) + var(--sp-half));
+  block-size: calc(var(--sp-1) + var(--sp-half));
+}
+
+/* The last field supplies its own separator, so an absent project leaves no trailing dot. */
+.railFill {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: var(--sp-3);
-  block-size: 64px;
-  text-align: start;
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-raised);
-  color: var(--hx-ink);
-  padding-inline: var(--sp-4);
-  cursor: pointer;
+  min-inline-size: 0;
+}
+
+.railFillSep {
+  flex: none;
+  inline-size: var(--sp-2);
+  color: var(--hx-faint);
+  text-align: center;
+}
+
+/* A rail row's name shares line 1 with the state at its end: the name takes the room the line has and cuts at its own
+   end (a share of a line that shrinks with it left a short name cut beside empty room). */
+.nameLineRail > .nameStrong {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+
+.renewal {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .useText {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-}
-
-.useTile:hover:not(:disabled) {
-  background: var(--hx-hover);
-}
-
-.useTile:focus-visible {
-  outline: var(--bw) solid var(--hx-ink);
-  outline-offset: var(--sp-half);
-}
-
-.useTile:disabled {
-  opacity: var(--ctl-off-opacity);
-  cursor: default;
-}
-
-.runRow {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: center;
-}
-
-.runRow > :first-child {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-.outputPanel {
-  min-block-size: 240px;
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-fill);
-  overflow: auto;
-}
-
-.dangerText {
-  color: var(--hx-danger);
 }
 
 .warnText {
@@ -604,18 +613,6 @@
   align-content: start;
   min-width: 0;
   font: var(--t-small);
-}
-
-.aiHead {
-  color: var(--hx-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
-}
-
-.aiLine {
-  overflow-wrap: anywhere;
 }
 
 /* A plain list of links (ServerDetail "Computers on this server"): no bullets or indent, rows on the token scale. */
@@ -698,78 +695,11 @@
     display: contents;
   }
 
-  .aiHead,
-  .aiLine {
-    grid-column: 1 / -1;
-  }
-
   /* The upgrade sits on the lanes' baseline with one --sp-1 under it. */
   .aiUp {
     align-self: end;
     padding-block-end: var(--sp-1);
   }
-}
-
-/* The Desktop tab: the frame fills the tab's width at a desktop's shape; while it has not loaded, a skeleton covers it
-   and the frame itself is hidden, so a blank frame never reads as a working desktop. */
-.desktopBox {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  min-height: 240px;
-  max-height: 78vh;
-}
-
-.desktopFrame {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: var(--r-1);
-}
-
-.desktopBox[data-desktop='loading'] .desktopFrame {
-  visibility: hidden;
-}
-
-.desktopCover {
-  position: absolute;
-  inset: 0;
-}
-
-.desktopKeys {
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
-/* Overview: sections sit --sp-6 apart and keep --sp-3/--sp-4 inside. */
-.overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-  container-type: inline-size;
-}
-
-/* An Open on tile with its address actions: one card, the tile on top and, for a program that
-   is ready, a row of icon actions under it, aligned with the tile's padding. The row is always laid out, so nothing
-   jumps or covers the tile on hover; it is quiet at rest and full on hover or focus (and always full on touch). */
-.useCard {
-  display: flex;
-  flex-direction: column;
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-raised);
-  container-type: inline-size;
-}
-
-.useCard > .useTile {
-  flex: none;
-  inline-size: 100%;
-  border: 0;
-  background: none;
-}
-
-.useCard:hover > .useTile:not(:disabled) {
-  background: var(--hx-hover);
 }
 
 .useActions {
@@ -783,6 +713,7 @@
   padding-block: var(--sp-1);
   padding-inline: calc(var(--sp-4) + var(--icon-md) + var(--sp-3) - (max(var(--btn-h), var(--icon-hit)) - var(--icon-md)) / 2) var(--sp-3);
   border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-table-head-bg);
 }
 
 /* Never shrink a button below its target size. */
@@ -806,36 +737,9 @@
   }
 }
 
-/* The kit's ghost icon buttons are muted at rest; the whole card's hover or focus brings them to full ink. */
-.useCard:hover .useActions button,
-.useCard:focus-within .useActions button {
-  color: var(--hx-ink);
-}
-
 @media (hover: none) {
   .useActions button {
     color: var(--hx-ink);
-  }
-}
-
-/* A tile's second line: what pressing does, with its mark (new tab, or a tab of this page). */
-.useWord {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
-/* The Overview's summary sections: one column below 960 px of pane (status, what is on it, access, where it runs,
-   details: the reading order), two columns above it, status and what is on it on the start side. Each is a kit Stack,
-   so the rhythm is the kit's; only the side-by-side grid is set here. */
-@container (width >= 960px) {
-  .ovGrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    column-gap: var(--sp-6);
   }
 }
 
@@ -934,58 +838,20 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
-/* Detail header, line under the name: server · project · Current computer. */
+/* Keep each cue with its name when the available header width changes. */
 .headLine {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  row-gap: var(--sp-1);
-
-  /* Each item carries its separator in front, in a --sp-5 lead. The line starts one lead early and clips most of it,
-     so the separator of every item that begins a line (the first, and any that wrapped) is cut away: no line ends or
-     starts with a "·". The clip keeps 6 px of the lead, room for the first item's focus ring. */
-  margin-inline-start: calc(-1 * var(--sp-5));
-  clip-path: inset(calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(var(--sp-3) + var(--sp-half)));
-}
-
-.headLine:dir(rtl) {
-  clip-path: inset(calc(-1 * var(--sp-2)) calc(var(--sp-3) + var(--sp-half)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)));
+  gap: var(--sp-1) var(--sp-4);
 }
 
 .headItem {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  padding-inline-start: var(--sp-5);
-}
-
-.headItem::before {
-  content: '·' / '';
-  position: absolute;
-  inset-inline-start: 0;
-  inline-size: var(--sp-5);
-  text-align: center;
-  color: var(--hx-faint);
-}
-
-/* Read out, not shown: a polite status line for a result that already shows in place (Make current). */
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Network glance: the firewall rules used beside their Meter (the Backups glance kept count shape). */
-.meterFact {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  font-variant-numeric: tabular-nums;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Firewall: a direction's note on its own line in the rules table's empty state. */

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  Open ports and aliases on atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Every port a program listens on. Web ports get an address you can open                      █
-                       │  or share.                                                                                   █
-On atlas ▾             │    Port              Program          Kind          Address                                  █
-▌Programs              │  ▌ 3000              node              Web          Open port 3000           [Create alias] ⋯█
- Schedules             │    4100              hoody-notes       Web          Open port 4100                          ⋯█
- Scripts               │                       Hoody kit                                                              █
- Logs                  │    5432              postgres          Other        No web address                           █
- Tunnels               │    8001              node              Web          Open port 8001           [Create alias] ⋯█
- Notes                 │    9229              node              Local only   Only inside atlas                        █
- AI                    │  2 ports Hoody uses itself are not shown.                                                    █
- VMs                   │                                                                                              █
-                       │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
-Account                │  Short addresses that point to a web port or a program. Each one can also                    █
- Plans & Billing       │  open at a domain you own.                                                                   █
- Referrals             │    Alias                  Goes to                 Address                                    █
- Keys and tokens       │    lively-harbor-aik27w…  Script · Probe ai (/p…  lively-harbor-aik27wtzxcjd0vw3.atlas.…    ⋯█
- API                   │    humble-robin-h4fg2pf…  Port 3000               humble-robin-h4fg2pflcajyi9md.atlas.c…    ⋯█
- Notifications      26 │    customer-portal-stag…  Port 8001               customer-portal-staging-environment-f…    ⋯█
- Account               │    quiet-otter-p2k9d7fh…  Script no longer        quiet-otter-p2k9d7fh1smq0x.atlas.comp…    ⋯█
-                       │                           exists (/old-report)                                               █
- + Rent servers        │    brave-falcon-7tq2m     Terminal 2              brave-falcon-7tq2m.atlas.computers.ex…    ⋯█
- Guide                 │    calm-meadow-z8r1v      Desktop 1               calm-meadow-z8r1v.atlas.computers.exa…    ⋯█
- Support               │    ▸ How do I use my own domain?                                                             █
-                       │                                                                                              ▀
-                       │
-                       │
-                       │  Questions
+ Email               3 │
+ Domains               │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Every port a program listens on. Web ports get an address you can open                      █
+ Demo                  │  or share.                                                                                   █
+ Vault                 │    Port             Program         Kind         Address              Aliases                █
+                       │  ▌ 3000             node             Web         Open port 3000       humble-robin-h4fg2…   ⋯█
+On atlas ▾             │    4100             hoody-notes      Web         Open port 4100       —                     ⋯█
+▌Programs              │                      Hoody kit                                                               █
+ Schedules             │    5432             postgres         Other       No web address       —                      █
+ Scripts               │    8001             node             Web         Open port 8001       customer-portal-st…   ⋯█
+ Logs                  │    9229             node             Local only  Only inside atlas    —                      █
+ Tunnels               │  2 ports Hoody uses itself are not shown.                                                    █
+ Notes                 │                                                                                              █
+ AI                    │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ VMs                   │  Short addresses that point to a web port or a program. Each one can also                    █
+                       │  open at a domain you own.                                                                   █
+                       │    Alias                  Goes to                 Address                                    █
+                       │    lively-harbor-aik27w…  Script · Probe ai (/p…  lively-harbor-aik27wtzxcjd0vw3.atlas.…    ⋯█
+                       │    humble-robin-h4fg2pf…  Port 3000               humble-robin-h4fg2pflcajyi9md.atlas.c…    ⋯█
+                       │    customer-portal-stag…  Port 8001               customer-portal-staging-environment-f…    ⋯█
+                       │    quiet-otter-p2k9d7fh…  Script no longer        quiet-otter-p2k9d7fh1smq0x.atlas.comp…    ⋯█
+Account                │                           exists (/old-report)                                               █
+ Plans & Billing       │    brave-falcon-7tq2m     Terminal 2              brave-falcon-7tq2m.atlas.computers.ex…    ⋯█
+ Referrals             │    calm-meadow-z8r1v      Desktop 1               calm-meadow-z8r1v.atlas.computers.exa…    ⋯█
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │
+ Account               │  Questions
                        │  ▸ What is a program, and what are Running programs and Apps?
-                       │  ▸ What are the system programs, and is it safe to stop one?
-                       │  ▸ What is the difference between Keep it and Run once?
-                       │  ▸ When does a start count as done, and what happens when a program stops?
+ + Rent servers        │  ▸ What are the system programs, and is it safe to stop one?
+ Guide                 │  ▸ What is the difference between Keep it and Run once?
+ Support             2 │  ▸ When does a start count as done, and what happens when a program stops?
                        │  ▸ What does a sandbox limit, and what do the starting points do?
+hub.example.test       │  ▸ What do the network choices and allowed ranges do?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

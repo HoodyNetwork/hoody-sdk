@@ -13,7 +13,7 @@ describe('vault edit drawer: no secure context, and the realm it writes to', () 
     vi.stubGlobal('isSecureContext', false);
     await renderPage(page, { path: '/vault?edit=replace:github-token' });
     const dlg = await screen.findByRole('dialog');
-    const box = await within(dlg).findByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) });
+    const box = await within(dlg).findByRole('radio', { name: new RegExp(strings['edit.encrypt']) });
     expect(box).toBeDisabled();
     expect(within(dlg).getByText(strings['edit.encryptNoCrypto'])).toBeInTheDocument();
   }, 30000);
@@ -22,7 +22,7 @@ describe('vault edit drawer: no secure context, and the realm it writes to', () 
     vi.stubGlobal('isSecureContext', true);
     await renderPage(page, { path: '/vault?edit=replace:github-token' });
     const dlg = await screen.findByRole('dialog');
-    expect(await within(dlg).findByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) })).toBeEnabled();
+    expect(await within(dlg).findByRole('radio', { name: new RegExp(strings['edit.encrypt']) })).toBeEnabled();
   }, 30000);
 
   it("the Why's links come in its answer's order: value, encrypting, metadata", async () => {

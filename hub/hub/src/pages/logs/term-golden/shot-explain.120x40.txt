@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Explain with your AI helper                                                          [× Close]
  Computers             │ Asks your chosen model about this text. On atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
+ Email               3 │
+ Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │ Your AI helper will read exactly this
- Vault                 │ What I am looking at:                                                                        │
-                       │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
-On atlas ▾             │                                                                                              │
- Programs              │ 1 log entry, newest first:                                                                   │
- Schedules             │ <<<LOG DATA                                                                                  │
- Scripts               │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
-▌Logs                  │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
- Tunnels               │ LOG DATA>>>                                                                                  │
- Notes                 │ What happened here?                                                                          │
- AI                    │ Recognized secrets are hidden as [REDACTED]. Check the text before sending.
- VMs                   │
-                       │ ▸ Instructions sent with it
+ Demo                  │ Model                           Hoody Free · Free.                                      Change
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │ Your AI helper will read exactly this
+ Scripts               │ What I am looking at:                                                                        │
+▌Logs                  │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
+ Tunnels               │                                                                                              │
+ Notes                 │ 1 log entry, newest first:                                                                   │
+ AI                    │ <<<LOG DATA                                                                                  │
+ VMs                   │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
+                       │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
+                       │ LOG DATA>>>                                                                                  │
+                       │ What happened here?                                                                          │
+                       │ │
+                       │ │  Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+                       │ │
 Account                │
- Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │ ▸ Instructions sent with it
  Referrals             │
- Keys and tokens       │ Model                           Hoody Free                                              Change
- API                   │ Free.
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                  [Close]   Ask your AI helper
+hub.example.test       │                                                                [Close]   ✦ Ask your AI helper
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -83,7 +83,7 @@ describe('a note opened inside the Notes page', () => {
 
   it('a selection whose computer is not in the list says so, not that the note is absent', async () => {
     await renderPage(page, { path: '/notes?sel=nocomputer~0a1b2c3d4e5f6a7b8c9d0e1fff' });
-    expect(await screen.findByText("This note's computer is not in this list.", undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText(strings['note.noComputerTitle'], undefined, { timeout: 8000 })).toBeInTheDocument();
     // Not a dead end: where the computer may be, and where to look.
     expect(screen.getByText(strings['note.noComputerBody'])).toBeInTheDocument();
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
@@ -92,13 +92,13 @@ describe('a note opened inside the Notes page', () => {
   it('a selection on a stopped computer says the computer is stopped, not that the note is absent', async () => {
     await renderPage(page, { path: `/notes?sel=${idOf('cedar')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
     // Once in the table's group row for the computer, once in the detail.
-    await waitFor(() => expect(screen.getAllByText(strings['state.stoppedHere']).length).toBeGreaterThan(1), { timeout: 8000 });
+    await waitFor(() => expect(screen.getAllByText(strings['stateShort.stopped']).length).toBeGreaterThan(1), { timeout: 8000 });
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
   });
 
   it('a selection on a computer whose Notes could not be read says what Notes said, with Try again, not that the note is absent', async () => {
     await renderPage(page, { state: 'error', path: `/notes?sel=${idOf('atlas')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
-    expect((await screen.findAllByText(strings['state.unreachable'], undefined, { timeout: 8000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(strings['stateShort.unreachable'], undefined, { timeout: 8000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
     expect(screen.getAllByRole('button', { name: strings['action.tryAgain'] }).length).toBeGreaterThan(1);
   });

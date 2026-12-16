@@ -3,15 +3,15 @@
 // test and the toggles are written into one polite live region. Every claim is true of the platform: there is
 // no web-push sender, so an alert exists only while the Hub is open in a tab.
 import { alertStatus, disableAlerts, enableAlerts, firstHelp, getChoice, isBroken, readEnv, showAlert } from '@core';
-import { Button, Disclosure, FaqLink, Icon, StatusPill, useStrings } from '@kit';
+import { Button, Disclosure, FaqLink, Icon, Row, RowNote, Stack, StatusLine, StatusPill, useStrings } from '@kit';
 import { useRef, useState } from 'react';
 import type { BrowserOverride } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
-import s from './Learn.module.css';
 
 const HELPS = ['chrome', 'firefox', 'safari', 'ios', 'android'] as const;
 
+/** Unframed browser-alerts control inside the "Browser alerts" section. */
 export function BrowserCard({ uid, override }: { uid: string; override: BrowserOverride | null }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
@@ -61,66 +61,67 @@ export function BrowserCard({ uid, override }: { uid: string; override: BrowserO
   const ordered = [first, ...HELPS.filter((h) => h !== first)];
 
   return (
-    <div className={s.card}>
-      <div className={s.row}>
+    <Stack gap={3}>
+      <Row gap={2} wrap>
         <StatusPill tone={tone} dot>
           {t(`h.status.${status.state}`)}
         </StatusPill>
-      </div>
+      </Row>
       {status.state === 'ask' ? (
         <>
-          <p>{t('h.browser.explain')}</p>
-          <div className={s.row}>
+          <RowNote>{t('h.browser.explain')}</RowNote>
+          <Row gap={2} wrap>
             <Button variant="primary" icon="bell" onPress={() => void enable()}>
               {t('h.act.enable')}
             </Button>
-          </div>
+          </Row>
         </>
       ) : status.state === 'off' ? (
         <>
-          <p>{t('h.browser.off')}</p>
-          <div className={s.row}>
+          <RowNote>{t('h.browser.off')}</RowNote>
+          <Row gap={2} wrap>
             <Button variant="primary" onPress={() => void enable()}>
               {t('h.act.turnOn')}
             </Button>
-            <Button onPress={() => void test()}>{t('h.act.test')}</Button>
-          </div>
+            <Button icon="bell" onPress={() => void test()}>{t('h.act.test')}</Button>
+          </Row>
         </>
       ) : status.state === 'on' ? (
         <>
-          <p>{t('h.browser.on')}</p>
-          <div className={s.row}>
-            <Button onPress={() => void test()}>{t('h.act.test')}</Button>
+          <RowNote>{t('h.browser.on')}</RowNote>
+          <Row gap={2} wrap>
+            <Button icon="bell" onPress={() => void test()}>{t('h.act.test')}</Button>
             <Button variant="ghost" onPress={disable}>
               {t('h.act.disable')}
             </Button>
-          </div>
+          </Row>
         </>
       ) : status.state === 'blocked' ? (
-        <div className={s.hows}>
-          <p>{t('h.blocked.text')}</p>
+        <Stack gap={2}>
+          <RowNote>{t('h.blocked.text')}</RowNote>
           {ordered.map((k) => (
             <Disclosure key={k} title={t(`h.reenable.${k}.h`)} defaultExpanded={k === first}>
-              <p>{t(`h.reenable.${k}`)}</p>
+              <RowNote>{t(`h.reenable.${k}`)}</RowNote>
             </Disclosure>
           ))}
-          <p className={s.help}>{t('h.blocked.after')}</p>
-        </div>
+          <RowNote>{t('h.blocked.after')}</RowNote>
+        </Stack>
       ) : status.state === 'broken' ? (
-        <p>
-          <Icon name="warn" size="sm" /> {t('h.broken.text')}
-        </p>
+        <Row gap={2}>
+          <Icon name="warn" size="sm" />
+          <RowNote>{t('h.broken.text')}</RowNote>
+        </Row>
       ) : status.state === 'unsupported' ? (
-        <p>
-          <Icon name="warn" size="sm" /> {status.why ? t(`h.why.${status.why === 'ctor' ? 'no_api' : status.why}`) : ''}
-        </p>
+        <Row gap={2}>
+          <Icon name="warn" size="sm" />
+          <RowNote>{status.why ? t(`h.why.${status.why === 'ctor' ? 'no_api' : status.why}`) : ''}</RowNote>
+        </Row>
       ) : null}
-      <p className={s.live} role="status" aria-live="polite"> {/* reason: one polite line saying what the browser answered (a prompt, a test alert), not a change outcome */}
-        {say}
-      </p>
-      <p className={s.help}>
-        <FaqLink item={byId.timing}>{t('h.timing.more')}</FaqLink> · <FaqLink item={byId.email}>{t('h.closed.more')}</FaqLink>
-      </p>
-    </div>
+      {say ? <StatusLine>{say}</StatusLine> : null}
+      <Row gap={2} wrap align="center">
+        <FaqLink item={byId.timing}>{t('h.timing.more')}</FaqLink>
+        <FaqLink item={byId.email}>{t('h.closed.more')}</FaqLink>
+      </Row>
+    </Stack>
   );
 }

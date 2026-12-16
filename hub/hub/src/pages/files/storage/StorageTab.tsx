@@ -17,8 +17,8 @@
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
 import { computerDisplayState, portAddress, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
-import { AnatomySection, Band, Button, Checkbox, CodeBlock, CodeLine, Combobox, ConfirmDialog, createColumnHelper, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, StatusPill, StepList, TextField, Track, TrackStep, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type RowActionEntry, type SectionState, type Tone } from '@kit';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnatomySection, Band, Button, Checkbox, CodeBlock, Combobox, ConfirmDialog, createColumnHelper, DangerConfirm, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
 import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldGone, isMounted, portOk, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
 import { EmptyBody } from './EmptyBody';
@@ -95,6 +95,7 @@ interface Row { key: string; b: Backend | null; m: Mount | null }
 const STORAGE_COL = createColumnHelper<Row>();
 const HELD_COL = createColumnHelper<Held>();
 
+/** Show disk use, sharing and unresolved file operations for one computer. */
 export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer: Computer; canWrite: boolean } & StorageExtras) {
   const t = useStrings(strings);
   const id = c.id;
@@ -230,12 +231,64 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
   const foldersWhole = !!mounts.data?.complete;
   const storageWhole = !!backends.data?.complete;
 
+  // Every hook sits above the not-running return: a computer that starts or gains its address while shown renders
+  // the same hooks in the same order.
+  const testWord = !testing ? null : test.isFetching ? 'checking' : test.isError ? 'unknown' : test.data ?? null;
+  /** The folder column's words: the folder's own name (chosen when it was opened) where it says more than the path. */
+  const folderText = ({ b, m }: Row): string =>
+    m ? (m.label && m.label !== m.path ? t('row.folder', { label: m.label, path: m.path }) : m.path) : b && b.mountPaths.length ? b.mountPaths.join(', ') : foldersWhole ? t('row.notMounted') : t('row.folderUnread');
+  /** The state column's words, for its width (RowState draws them). */
+  const stateText = ({ b, m }: Row): string => {
+    const f = m ? FOLDER_PILL[m.status as keyof typeof FOLDER_PILL] : undefined;
+    const tw = b && b.id === testing && testWord ? t(`test.pill.${testWord}`) : '';
+    return [f ? t(f.key) : '', !m && !(b && b.mountPaths.length) ? (foldersWhole ? t('row.notMounted') : t('row.folderUnread')) : '', tw].filter(Boolean).join(' ');
+  };
+  /** Line 2: the folder it is open as, then its sync in a word or two; for storage not open yet, what to do. Each
+   *  part is its own element, so the folder's words and the sync's words are each found as written. */
+  const facts = (r: Row): ReactNode => {
+    const { b, m } = r;
+    if (m) {
+      const sync = m.status === 'active' || m.status === 'mounting' ? syncShort(t, m) : '';
+      return (
+        <>
+          <RowNote>{folderText(r)}</RowNote>
+          {sync ? SEP : null}
+          {sync ? <RowNote>{sync}</RowNote> : null}
+        </>
+      );
+    }
+    return b && b.mountPaths.length ? folderText(r) : foldersWhole ? t('row.openHint') : null;
+  };
+  const columns = useMemo(() => [
+    // The row's mark: storage; red while its folder is not working.
+    STORAGE_COL.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: (x) => <Icon name="database" tone={x.row.original.m?.status === 'error' ? 'danger' : 'muted'} /> }),
+    STORAGE_COL.display({ id: 'storage', header: t('col.storage'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('col.storage') }, cell: (x) => (x.row.original.b ? nameOf(x.row.original.b) : storageWhole ? t('pu.noStorage') : t('row.storageUnread')) }),
+    // One quiet state: the folder's (open, opening, not working, closing), "Not open" for storage with no folder, and
+    // a test's answer while its storage is tested.
+    STORAGE_COL.display({
+      id: 'state',
+      header: t('col.state'),
+      meta: { list: 'status', label: t('col.state'), size: 'fit', fitText: stateText, fitPad: 32 },
+      cell: (x) => {
+        const { b, m } = x.row.original;
+        return <RowState m={m} closed={!m && !(b && b.mountPaths.length) ? (foldersWhole ? t('row.notMounted') : t('row.folderUnread')) : null} test={b && b.id === testing ? testWord : null} />;
+      },
+    }),
+    // Line 2, one quiet note: where it is open and how its sync stands.
+    STORAGE_COL.display({ id: 'folder', header: t('col.folder'), meta: { list: 'meta', listWraps: true, label: t('col.folder'), table: false }, cell: (x) => <RowNote>{facts(x.row.original)}</RowNote> }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cell closures read current state when TanStack renders rows
+  ], [t, bItems, mItems, testing, testWord, foldersWhole, storageWhole]);
+  const reread = useCallback(() => { void backends.refetch(); void mounts.refetch(); }, [backends, mounts]);
+  // The empty list names the best-known storage kinds the picker connects, by the picker's own names.
+  const known = useMemo(() => BEST_KNOWN.map((v) => { const k = choiceOf(v); return k ? choiceLabel(t, k) : v; }), [t]);
+
   if (!running || !base || !placed(c)) {
     // A paused computer is resumed, not started: it says so and offers no Start.
     const paused = computerDisplayState(c.status) === 'paused';
     const start: ActionSpec | undefined = !running && !paused && onStart ? { id: 'start', label: t('start'), icon: 'play', onPress: onStart } : undefined;
     return (
       <AnatomySection
+        headingStyle="group"
         id="storage"
         title={t('backends.title')}
         state={{ kind: 'notHere', icon: paused ? 'pause' : !running ? 'stop' : 'link', title: paused ? t('paused.title') : !running ? t('notRunning.title') : t('noAddress.title'), body: paused ? t('paused.body') : !running ? t('notRunning') : t('noAddress'), ...(start ? { action: start } : {}) }}
@@ -259,38 +312,10 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
       ...(b ? [...(m ? [] : ['-' as const]), { id: 'remove', label: t('row.remove'), tone: 'danger' as const, opens: true, onAction: () => setRemoving(b), ...off(isMounted(b, mItems) ? t('row.removeBlocked') : writeWhy) }] : []),
     ];
   };
-  const testWord = !testing ? null : test.isFetching ? 'checking' : test.isError ? 'unknown' : test.data ?? null;
-  /** The folder column's words: the folder's own name (chosen when it was opened) where it says more than the path. */
-  const folderText = ({ b, m }: Row): string =>
-    m ? (m.label && m.label !== m.path ? t('row.folder', { label: m.label, path: m.path }) : m.path) : b && b.mountPaths.length ? b.mountPaths.join(', ') : foldersWhole ? t('row.notMounted') : t('row.folderUnread');
-  /** The state column's words, for its width (RowState draws them). */
-  const stateText = ({ b, m }: Row): string => {
-    const f = m ? FOLDER_PILL[m.status as keyof typeof FOLDER_PILL] : undefined;
-    const tw = b && b.id === testing && testWord ? t(`test.pill.${testWord}`) : '';
-    return [f ? t(f.key) : '', m && (m.status === 'active' || m.status === 'mounting') ? syncShort(t, m) : '', tw].filter(Boolean).join(' ');
-  };
-  const columns = [
-    STORAGE_COL.display({ id: 'storage', header: t('col.storage'), meta: { pinned: true, list: 'primary', label: t('col.storage') }, cell: (x) => (x.row.original.b ? nameOf(x.row.original.b) : storageWhole ? t('pu.noStorage') : t('row.storageUnread')) }),
-    STORAGE_COL.display({
-      id: 'folder',
-      header: t('col.folder'),
-      // As wide as its words ask, at most 280 px: a longer one is cut and keeps its tooltip.
-      meta: { list: 'meta', label: t('col.folder'), size: 'fit', fitText: folderText, maxWidth: 280 },
-      cell: (x) => folderText(x.row.original),
-    }),
-    // The folder's state with its sync in a word or two (the row names the storage), and a test's answer.
-    STORAGE_COL.display({
-      id: 'state',
-      header: t('col.state'),
-      meta: { list: 'status', label: t('col.state'), size: 'fit', fitText: stateText, fitPad: 32 },
-      cell: (x) => <RowState m={x.row.original.m} test={x.row.original.b && x.row.original.b.id === testing ? testWord : null} />,
-    }),
-  ];
 
   const unreadB = (backends.isError && !backends.data?.listed) || (!!backends.data && !backends.data.listed);
   const unreadM = (mounts.isError && !mounts.data?.listed) || (!!mounts.data && !mounts.data.listed);
   const fetching = backends.isFetching || mounts.isFetching;
-  const reread = () => { void backends.refetch(); void mounts.refetch(); };
   // Both lists make one table: it is whole only when both are; an older copy still shown says so (Add, Open and
   // Remove wait for a whole fresh read: backendsWhole, listsWhole).
   const state: SectionState = unreadB || unreadM
@@ -302,19 +327,25 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
         : !backends.data.complete || !mounts.data.complete
           ? { kind: 'partial', shown: rows.length, onRecheck: reread, busy: fetching }
           : { kind: 'ready' };
-  // The empty list names the best-known storage kinds the picker connects, by the picker's own names.
-  const known = BEST_KNOWN.map((v) => { const k = choiceOf(v); return k ? choiceLabel(t, k) : v; });
   const addAction: ActionSpec = { id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', onPress: () => { connect.reset(); setAdding(true); }, ...(!canWrite ? { disabledReason: t('noWrite') } : !backendsWhole ? { disabledReason: backends.data || backends.isError ? t('why.unread') : t('why.reading') } : {}) };
+  // Show the glance strip only when something is connected, open, waiting, or unread; when empty, show disk use inline.
+  const showGlance = bItems.length > 0 || mItems.length > 0 || (held.data?.items.length ?? 0) > 0
+    || unreadB || unreadM || backends.isError || mounts.isError
+    || (!!backends.data && !backends.data.complete) || (!!mounts.data && !mounts.data.complete);
 
   return (
-    <div className={s.stack}>
-      <StorageGlance backends={backends.data} mounts={mounts.data} unreadB={unreadB || backends.isError} unreadM={unreadM || mounts.isError} held={held} disk={disk} />
+    <Stack>
+      {showGlance ? (
+        <StorageGlance backends={backends.data} mounts={mounts.data} unreadB={unreadB || backends.isError} unreadM={unreadM || mounts.isError} held={held} disk={disk} kinds={[...new Set(bItems.map((b) => backendName(t, b.type, '')))]} />
+      ) : disk !== undefined ? (
+        <Facts layout="line" label={t('glance.disk')} items={[diskFact(t, disk)]} />
+      ) : null}
       <PendingSection c={c} canWrite={canWrite} live={live} held={held} backends={bItems} mounts={mItems} storageWhole={backendsWhole} foldersWhole={!mounts.isError && !!mounts.data?.complete} />
       <AnatomySection
+        headingStyle="group"
         id="storage"
         title={t('backends.title')}
         description={t('lede')}
-        promise={t('where')}
         actions={{ primary: addAction }}
         notices={
           <>
@@ -361,6 +392,9 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
           fill={false}
           bare
           noViewMenu
+          presentation="list"
+          railLayout={{ standalone: true }}
+          railTextWord
           sortParam={false}
           onRowAction={false}
           countLabel={(n) => t('rows.count', { count: n })}
@@ -398,6 +432,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
         onOpenChange={(o) => !o && setClosing(null)}
         title={t('unmount.title', { name: closing?.label || closing?.path || '' })}
         body={t('unmount.body', { path: closing?.path ?? '' })}
+        confirmIcon="x"
         confirmLabel={t('unmount.go')}
         tone="danger"
         confirmDisabled={closeBlocked}
@@ -409,18 +444,19 @@ export function StorageTab({ computer: c, canWrite, disk, onStart }: { computer:
         onOpenChange={(o) => !o && setRemoving(null)}
         title={t('remove.title', { name: removing ? backendNameId(t, removing) : '' })}
         body={t('remove.body', { name: removing ? backendNameId(t, removing) : '' })}
+        confirmIcon="trash"
         confirmLabel={t('remove.go')}
         tone="danger"
         onConfirm={() => { if (removing) void removeNow(removing); }}
       />
-    </div>
+    </Stack>
   );
 }
 
 /** "At a glance": counts from the reads the tab already makes, and the computer's own disk when the host gives it.
  *  A list not read says "Can't tell"; one read in part says "At least". */
-function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk }: {
-  backends: Listed<Backend> | undefined; mounts: Listed<Mount> | undefined; unreadB: boolean; unreadM: boolean; held: HeldQuery; disk: StorageExtras['disk'];
+function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk, kinds }: {
+  backends: Listed<Backend> | undefined; mounts: Listed<Mount> | undefined; unreadB: boolean; unreadM: boolean; held: HeldQuery; disk: StorageExtras['disk']; kinds: readonly string[];
 }) {
   const t = useStrings(strings);
   const count = (l: Listed<unknown> | undefined, unreadL: boolean, words: (n: number) => string): string =>
@@ -432,43 +468,52 @@ function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk }: {
     : !h ? t('glance.reading')
     : h.items.length === 0 ? (h.complete ? t('glance.nothing') : t('glance.cantTell'))
     : (h.complete ? (x: string) => x : (x: string) => t('glance.atLeast', { value: x }))(files === 1 ? t('pu.count.one', { size: formatBytes(bytes) }) : t('pu.count.many', { files, size: formatBytes(bytes) }));
-  const items: Fact[] = [
-    { label: t('glance.storage'), value: count(backends, unreadB, (n) => t('glance.storage.n', { count: n })) },
-    // Only a folder the list says is open counts as open (opening, closing or failed ones do not).
-    { label: t('glance.folders'), value: count(mounts && { ...mounts, items: mounts.items.filter((m) => m.status === 'active') }, unreadM, (n) => t('glance.folders.n', { count: n })) },
-    { label: t('pu.title'), value: waiting },
-    ...(disk === undefined ? [] : [{ label: t('glance.disk'), value: <DiskUse disk={disk} /> }]),
+  // Under each figure, what it counts (the kinds of storage, where the folders are: the first two, then how many
+  // more), or what to do while it is none. Never a row's own name again: the list under the plate says those.
+  const named = (list: readonly string[]): string => (list.length > NAMED ? t('glance.more', { names: list.slice(0, NAMED).join(', '), count: list.length - NAMED }) : list.join(', '));
+  // Only a folder the list says is open counts as open (opening, closing or failed ones do not).
+  const open = mounts ? mounts.items.filter((m) => m.status === 'active') : [];
+  const read = (l: Listed<unknown> | undefined, unreadL: boolean) => !unreadL && !!l;
+  const items: PlateStat[] = [
+    { label: t('glance.storage'), value: count(backends, unreadB, (n) => t('glance.storage.n', { count: n })), ...(read(backends, unreadB) ? { detail: kinds.length ? t('glance.storage.kinds', { kinds: named(kinds) }) : backends?.complete ? t('glance.storage.hint') : undefined } : {}) },
+    { label: t('glance.folders'), value: count(mounts && { ...mounts, items: open }, unreadM, (n) => t('glance.folders.n', { count: n })), ...(read(mounts, unreadM) ? { detail: open.length ? t('glance.folders.at', { paths: named(open.map((m) => m.path)) }) : mounts?.complete ? t('glance.folders.hint') : undefined } : {}) },
+    { label: t('pu.title'), value: waiting, ...(h && h.listed && !held.isError ? (h.items.length ? { detail: t('glance.waiting.hint'), dot: 'warn' as const } : h.complete ? { detail: t('glance.waiting.ok') } : {}) : {}) },
+    ...(disk === undefined ? [] : [diskPlateStat(t, disk)]),
   ];
-  return (
-    <AnatomySection id="storage-glance" title={t('glance.title')} state={{ kind: 'ready' }}>
-      <Facts items={items} columns={2} label={t('glance.title')} />
-    </AnatomySection>
-  );
+  return <FeaturePlate id="storage-glance" label={t('glance.title')} items={items} />;
+}
+/** Between the facts of a row's second line. */
+const SEP = ' · ';
+/** How many names a plate figure spells out before "+N more". */
+const NAMED = 2;
+
+/** Format the computer's own disk reading as a FeaturePlate stat (words + meter detail). */
+function diskPlateStat(t: T, disk: NonNullable<StorageExtras['disk']> | null): PlateStat {
+  if (disk === 'reading') return { label: t('glance.disk'), value: t('glance.reading') };
+  if (!disk || disk.total <= 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  // The computer's own disk is sized in 1024s, like the size its plan names: read on that step, used and total alike.
+  const words = t('glance.disk.n', { used: formatBinaryBytes(disk.used), total: formatBinaryBytes(disk.total) });
+  return { label: t('glance.disk'), value: words, detail: <Meter value={(disk.used / disk.total) * 100} label={words} /> };
 }
 
-function DiskUse({ disk }: { disk: NonNullable<StorageExtras['disk']> | null }) {
-  const t = useStrings(strings);
-  if (disk === 'reading') return t('glance.reading');
-  if (!disk || disk.total <= 0) return t('glance.cantTell');
-  const words = t('glance.disk.n', { used: formatBytes(disk.used), total: formatBytes(disk.total) });
-  return (
-    <span className={s.inline}>
-      {words}
-      <Meter value={(disk.used / disk.total) * 100} label={words} />
-    </span>
-  );
+/** Format the computer's own disk reading as one inline Fact when nothing is connected. */
+function diskFact(t: T, disk: NonNullable<StorageExtras['disk']> | null): Fact {
+  if (disk === 'reading') return { label: t('glance.disk'), value: t('glance.reading') };
+  if (!disk || disk.total <= 0) return { label: t('glance.disk'), value: t('glance.cantTell') };
+  const words = t('glance.disk.n', { used: formatBinaryBytes(disk.used), total: formatBinaryBytes(disk.total) });
+  return { label: t('glance.disk'), value: words, meter: { value: (disk.used / disk.total) * 100, label: words } };
 }
 
 /** A row's state: its folder's (open, opening, not working, closing) and, while its storage is tested, the answer. */
-function RowState({ m, test }: { m: Mount | null; test: 'checking' | 'unknown' | 'connected' | 'disconnected' | null }) {
+function RowState({ m, closed, test }: { m: Mount | null; closed: string | null; test: 'checking' | 'unknown' | 'connected' | 'disconnected' | null }) {
   const t = useStrings(strings);
   const folder = m ? FOLDER_PILL[m.status as keyof typeof FOLDER_PILL] : undefined;
-  const sync = m && (m.status === 'active' || m.status === 'mounting') ? syncShort(t, m) : '';
   return (
     <>
-      {folder ? <StatusPill tone={folder.tone} {...(m?.status === 'mounting' || m?.status === 'unmounting' ? { dot: true } : {})}>{t(folder.key)}</StatusPill> : null}
-      {sync ? ` ${sync} ` : null}
-      {test ? <StatusPill tone={TEST_TONE[test]}>{t(`test.pill.${test}`)}</StatusPill> : null}
+      {folder ? <StatusPill plain dot tone={folder.tone}><bdi>{t(folder.key)}</bdi></StatusPill> : null}
+      {closed ? <StatusPill plain dot><bdi>{closed}</bdi></StatusPill> : null}
+      {test ? ' ' : null}
+      {test ? <StatusPill plain dot tone={TEST_TONE[test]}><bdi>{t(`test.pill.${test}`)}</bdi></StatusPill> : null}
     </>
   );
 }
@@ -566,23 +611,27 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     ];
   };
   const columns = [
-    HELD_COL.display({ id: 'name', header: t('pu.col.name'), meta: { pinned: true, list: 'primary', label: t('pu.col.name') }, cell: (x) => nameOf(x.row.original) }),
-    HELD_COL.display({ id: 'state', header: t('pu.col.state'), meta: { list: 'status', label: t('pu.col.state') }, cell: (x) => <StatusPill tone={HELD_PILL[x.row.original.state]}>{t(`pu.pill.${x.row.original.state}`)}</StatusPill> }),
+    HELD_COL.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: () => <Icon name="upload" tone="warn" /> }),
+    HELD_COL.display({ id: 'name', header: t('pu.col.name'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('pu.col.name') }, cell: (x) => nameOf(x.row.original) }),
+    HELD_COL.display({ id: 'state', header: t('pu.col.state'), meta: { list: 'status', label: t('pu.col.state') }, cell: (x) => <StatusPill plain dot tone={HELD_PILL[x.row.original.state]}>{t(`pu.pill.${x.row.original.state}`)}</StatusPill> }),
+    // Line 2, one quiet note: how much waits and since when, then why it is held.
     HELD_COL.display({
-      id: 'files',
-      header: t('pu.col.files'),
-      meta: { list: 'meta', label: t('pu.col.files'), align: 'end' },
-      cell: (x) => (x.row.original.files === 1 ? t('pu.count.one', { size: formatBytes(x.row.original.bytes) }) : t('pu.count.many', { files: x.row.original.files, size: formatBytes(x.row.original.bytes) })),
-    }),
-    HELD_COL.display({ id: 'since', header: t('pu.col.since'), meta: { list: 'meta', label: t('pu.col.since'), priority: 2 }, cell: (x) => formatDate(x.row.original.since * 1000) }),
-    HELD_COL.display({
-      id: 'why',
-      header: t('pu.col.why'),
-      meta: { list: 'meta', label: t('pu.col.why'), priority: 2, grow: 2 },
+      id: 'facts',
+      meta: { list: 'meta', listWraps: true, table: false },
       cell: (x) => {
         const h = x.row.original;
         const reasons = HELD_REASONS.filter((r) => h.reasons[r]).map((r) => t(`pu.reason.${r}`));
-        return [reasons.length ? reasons.join('; ') : '', h.incomplete > 0 ? t('pu.incomplete', { n: h.incomplete }) : '', h.lastFailed ? t('pu.lastFailed') : ''].filter(Boolean).join(' ');
+        const why = [reasons.length ? reasons.join('; ') : '', h.incomplete > 0 ? t('pu.incomplete', { n: h.incomplete }) : '', h.lastFailed ? t('pu.lastFailed') : ''].filter(Boolean).join(' ');
+        // Each fact is its own element, so each is found as written.
+        return (
+          <RowNote>
+            <RowNote>{h.files === 1 ? t('pu.count.one', { size: formatBytes(h.bytes) }) : t('pu.count.many', { files: h.files, size: formatBytes(h.bytes) })}</RowNote>
+            {SEP}
+            <RowNote>{t('pu.since', { date: formatDate(h.since * 1000) })}</RowNote>
+            {why ? SEP : null}
+            {why ? <RowNote>{why}</RowNote> : null}
+          </RowNote>
+        );
       },
     }),
   ];
@@ -601,6 +650,7 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
     <>
       {quiet ? null : (
         <AnatomySection
+          headingStyle="group"
           id="storage-waiting"
           title={t('pu.title')}
           description={t('pu.lede')}
@@ -616,10 +666,13 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
             fill={false}
             bare
             noViewMenu
+            presentation="list"
+            railLayout={{ standalone: true }}
+            railTextWord
             sortParam={false}
             onRowAction={false}
             countLabel={(n) => t('pu.rows', { count: n })}
-            empty={<EmptyState icon="check" size="sm" title={t('pu.empty')} />}
+            empty={<EmptyState icon="check" size="compact" title={t('pu.empty')} />}
             actions={rowActions}
           />
         </AnatomySection>
@@ -630,6 +683,7 @@ function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhol
         onOpenChange={(o) => !o && setAsking(null)}
         title={asking?.kind === 'stop' ? t('pu.stop.title') : t('pu.deliver.title')}
         body={asking?.kind === 'stop' ? t('pu.stop.body') : t('pu.deliver.body')}
+        confirmIcon={asking?.kind === 'stop' ? 'stop' : 'upload'}
         confirmLabel={asking?.kind === 'stop' ? t('pu.stop.go') : t('pu.deliver.go')}
         tone={asking?.kind === 'stop' ? 'danger' : 'default'}
         onConfirm={() => { if (asking) send(asking.kind, asking.item, asking.name); }}
@@ -658,7 +712,7 @@ function HeldFilesDrawer({ c, open, onClose }: { c: Computer; open: { item: Held
   const item = open?.item.id ?? '';
   useEffect(() => setPages(['']), [item, c.id]);
   return (
-    <Drawer overlayId="files-storage-pending-files" resizeKey="computers-held-files" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })} size="sm">
+    <Drawer overlayId="files-storage-pending-files" resizeKey="computers-held-files" height="fit" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })} size="sm">
       {open ? (
         <>
           <HeldVerdict held={open.item} />
@@ -713,7 +767,7 @@ function HeldFilesPage({ c, item, cursor, last, onMore }: { c: Computer; item: s
         </li>
       ) : null}
       {last && q.data.more ? (
-        <li className={s.actions}>
+        <li>
           <Button size="sm" variant="ghost" onPress={() => onMore(q.data!.cursor)}>{t('pu.files.more')}</Button>
         </li>
       ) : null}
@@ -734,19 +788,17 @@ function HeldFileRow({ c, item, f }: { c: Computer; item: string; f: HeldFile })
   };
   return (
     <li className={s.row}>
-      <div>
+      <Stack gap={1}>
         <Row gap={2} align="center" wrap>
           <span className={s.name}>{f.name}</span>
           {!f.complete ? <StatusPill tone="warn">{t('pu.files.pill.incomplete')}</StatusPill> : null}
-          {!f.exact ? <StatusPill>{t('pu.files.pill.inexact')}</StatusPill> : null}
+          {!f.exact ? <Tag>{t('pu.files.pill.inexact')}</Tag> : null}
         </Row>
         <RowNote>{[formatBytes(f.size), f.reason ? t(`pu.reason.${f.reason}`) : ''].filter(Boolean).join(' · ')}</RowNote>
         {!f.exact ? <RowNote>{t('pu.files.inexact')}</RowNote> : null}
         {note ? <RowNote>{note === 'big' ? t('pu.files.tooBig') : t('pu.files.failed')}</RowNote> : null}
-      </div>
-      <div className={s.actions}>
-        <Button size="sm" variant="ghost" busy={busy} onPress={() => void get()}>{t('pu.files.download')}</Button>
-      </div>
+      </Stack>
+      <Button size="sm" variant="ghost" busy={busy} onPress={() => void get()}>{t('pu.files.download')}</Button>
     </li>
   );
 }
@@ -821,7 +873,7 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
       isOpen={isOpen}
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('add')}
-      subtitle={t('connect.lede')}
+      subtitle={t('where')}
       size="md"
       dirty={edited && !runner.held && !runner.busy}
       footer={
@@ -851,8 +903,8 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
           onDismiss={runner.dismiss}
         />
       ) : (
-        <div className={s.stack}>
-          <Verdict label={t('connect.kept')} next={t('connect.nothingSent')}>{t('where')}</Verdict>
+        <Stack gap={3}>
+          <RowNote>{t('connect.nothingSent')}</RowNote>
           <Combobox<string>
             label={t('f.type')}
             value={choice}
@@ -868,10 +920,10 @@ function ConnectDrawer({ c, isOpen, onClose, runner, ownHold: mine, forget, canS
           {p.oneOf ? <Band tone="neutral">{t('f.oneOf')}</Band> : null}
           {extra.length ? (
             <Disclosure title={t('f.more', { count: extra.length })} isExpanded={more} onExpandedChange={setMore}>
-              {more ? <div className={s.stack}>{extra.map(field)}</div> : null}
+              {more ? <Stack gap={3}>{extra.map(field)}</Stack> : null}
             </Disclosure>
           ) : null}
-        </div>
+        </Stack>
       )}
     </Drawer>
   );
@@ -882,11 +934,11 @@ function FieldsCard({ token, children }: { token: { type: ProviderId; clientId: 
   return token ? <TokenStep type={token.type} clientId={token.clientId}>{children}</TokenStep> : <>{children}</>;
 }
 
-/** The one open step of a sign-in storage: how to make its token with rclone on the person's own machine, then the
- *  fields the token goes into (children), last in the card. The command carries the person's own client id when typed
- *  and a plain name (validName: it is pasted into a shell); their secret only as a placeholder, never echoed. OneDrive
- *  also needs its drive, so its steps go through an rclone config. Drive's step is in the warn state: rclone's shared
- *  app is being retired. The form's Verdict says nothing leaves before Connect, for every storage. */
+/** The token instructions for a sign-in storage: how to make its token with rclone on the person's own machine as a
+ *  plain numbered list in body font with commands in one code block, followed by the token fields. The command carries
+ *  the person's own client id when typed and a plain name (validName: it is pasted into a shell); their secret only as
+ *  a placeholder, never echoed. OneDrive also needs its drive, so its commands go through an rclone config. Drive warns
+ *  that rclone's shared app is being retired. */
 function TokenStep({ type, clientId, children }: { type: ProviderId; clientId: string; children: ReactNode }) {
   const t = useStrings(strings);
   const ownClient = `${t('token.ownClient')}${type === 'drive' ? ` ${t('token.retiring.fix')}` : ''}`;
@@ -894,44 +946,42 @@ function TokenStep({ type, clientId, children }: { type: ProviderId; clientId: s
   const cmd = `rclone authorize "${type.replace(/-/g, ' ')}"${clientId ? ` "${clientId}" "${t('token.secretPlaceholder')}"` : ''}`;
   const oneDrive = type === 'onedrive';
   return (
-    <Track label={t('token.track')}>
-      <TrackStep
-        id="token"
-        state="now"
-        name={t('token.title')}
-        {...(type === 'drive' ? { tone: 'warn' as const, why: t('token.retiring') } : oneDrive ? { why: t('token.od.why') } : {})}
-      >
-        {oneDrive ? (
-          <StepList
-            label={t('token.title')}
-            groups={[{
-              where: t('token.where'),
-              items: [
+    <SubSection
+      title={t('token.title')}
+      {...(oneDrive ? { description: t('token.od.why') } : {})}
+    >
+      {type === 'drive' ? (
+        <Band tone="warn" size="table" /* noDetails: notice about rclone's retiring shared app, not an error */>
+          {t('token.retiring')}
+        </Band>
+      ) : null}
+      <StepList
+        label={t('token.title')}
+        groups={[{
+          where: t('token.where'),
+          items: oneDrive
+            ? [
                 { id: 'install', text: t('token.step.install') },
-                { id: 'add', text: <>{t('token.od.add.a')} <CodeLine value="rclone config" /> {t('token.od.add.b')}</> },
-                { id: 'show', text: <>{t('token.od.show')} <CodeLine value="rclone config show" /></>, note: t('token.od.show.note') },
-                { id: 'delete', text: <>{t('token.od.delete')} <CodeLine value="rclone config delete" /></>, note: t('token.od.delete.note') },
-              ],
-            }]}
-          />
-        ) : (
-          <StepList
-            label={t('token.title')}
-            groups={[{
-              where: t('token.where'),
-              items: [
+                { id: 'add', text: t('token.od.step.add') },
+                { id: 'show', text: t('token.od.step.show'), note: t('token.od.show.note') },
+                { id: 'delete', text: t('token.od.step.delete'), note: t('token.od.delete.note') },
+              ]
+            : [
                 { id: 'install', text: t('token.step.install') },
                 { id: 'run', text: t('token.step.run') },
                 { id: 'paste', text: t('token.step.paste') },
               ],
-            }]}
-          />
-        )}
-        {oneDrive ? null : <CodeBlock code={cmd} lang="shell" label={t('token.cmdLabel')} wrap />}
-        {children}
-        {oneDrive ? null : <Disclosure title={t('token.ownClient.q')}>{ownClient}</Disclosure>}
-      </TrackStep>
-    </Track>
+        }]}
+      />
+      <CodeBlock
+        code={oneDrive ? 'rclone config\nrclone config show\nrclone config delete' : cmd}
+        lang="shell"
+        label={oneDrive ? t('token.od.cmdLabel') : t('token.cmdLabel')}
+        wrap
+      />
+      {children}
+      {oneDrive ? null : <Disclosure title={t('token.ownClient.q')}>{ownClient}</Disclosure>}
+    </SubSection>
   );
 }
 

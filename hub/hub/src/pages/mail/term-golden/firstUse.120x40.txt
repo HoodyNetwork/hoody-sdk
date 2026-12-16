@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │
+ Bots                  │     Domains             │ · Get your first address
+▌Email                 │     Forwarding          │   Create a mailbox to get your first address and start receiving
+ Domains               │     Webhooks            │   email right away.
+ Board                 │     Senders             │
+ Demo                  │     Usage               │    Create mailbox
+ Vault                 │                         │
+                       │                         │
+On atlas ▾             │                         │
+ Programs              │                         │
+ Schedules             │                         │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

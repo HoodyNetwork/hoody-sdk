@@ -11,6 +11,13 @@
 //     answer, stale when the context died first. Never retried.
 //   - download(route, input): a GET through a declared agent or kit route, resolving {parts: [Blob], bytes}.
 //     maxBytes is required; validateEnd(tail of at most 64 KiB) must return true, or the result is too_large.
+//   - downloadApi(route, input): a GET through a declared Hoody API bytes route (routes.ts: base or realm), with every rule
+//     of api() (host, token session, framed lock, a dead context drops the answer as stale). Resolves the file: {bytes,
+//     type, name, save(name?)}; read up to input.maxBytes, at most the route's maxBytes (more: TOO_LARGE). save() hands it
+//     to the browser as a file (save below; the server's name unless one is given).
+//   - uploadApi(route, input): one POST/PUT through a declared Hoody API rawBody route: input.body (a Blob, an ArrayBuffer
+//     or a typed array, at most the route's maxBytes, else TOO_LARGE unsent) sent as application/octet-stream, the JSON
+//     answer resolved as api() resolves it. A change: a lost answer is pending (api.ts). Never through the kit's pipe.
 //   - save(name, parts, {maxBytes, type}): a download through an object URL; the name is sanitised, `type` is the file's
 //     media type (a plain `type/subtype` only; anything else is left out). Only on a web page
 //     (hostEnv().browserPage): elsewhere (a terminal) it refuses NO_FILES before it reads any browser global.
@@ -45,10 +52,11 @@
 //     closes as 'stale'.
 import { alive, capture, loggingOut, onBump, subscribe, type Ctx, type Target } from './ctx';
 import { hostEnv, localStore, sessionStore } from './host-env';
+import { hoodyLeg } from './api';
 import { admit, agentRealm, aliveFn, notSentRejection, pathOk, readBounded, rejection, retryAfterMs, send, type KitRejection, type RawAnswer } from './kit';
 import { accountEnded, onTeardown } from './realm';
 import { buildRequest, defineRoute, isDeclared, type Built, type CallInput, type Route } from './routes';
-import { isFramed, shared } from './session';
+import { isFramed, shared, type HoodyBytes } from './session';
 import { transport } from './transport';
 import { isPlainRecord } from './shape';
 import { isRealmOrGlobal } from './realm-id';
@@ -177,6 +185,57 @@ export function download(route: Route, input: DownloadInput): Promise<{ parts: B
   });
 }
 
+// ---- Hoody API files ----
+
+export interface DownloadApiInput extends Omit<CallInput<never>, 'body' | 'idem' | 'maxBytes'> {
+  /** At most this many bytes (default and ceiling: the route's maxBytes). */
+  maxBytes?: number;
+}
+/** A file a Hoody API bytes route answered (downloadApi). */
+export interface ApiFile extends HoodyBytes {
+  /** Hands it to the browser as a file: `name`, else the server's, else 'download' (cleaned by safeName). */
+  save(name?: string): ReturnType<typeof save>;
+}
+
+const hoodyScoped = (route: Route): boolean => route.scope === 'base' || route.scope === 'realm';
+
+/** A Hoody API byte read (see the contract). */
+export function downloadApi(route: Route, input: DownloadApiInput = {}): Promise<ApiFile> {
+  if (!isDeclared(route) || !route.bytes || !hoodyScoped(route) || typeof route.maxBytes !== 'number') return refused('ROUTE_NOT_ALLOWED');
+  const asked = input.maxBytes;
+  if (asked !== undefined && !(typeof asked === 'number' && Number.isInteger(asked) && asked > 0)) return refused('MAXBYTES_INVALID');
+  const max = Math.min(route.maxBytes, asked ?? route.maxBytes);
+  return hoodyLeg(route, input, { kind: 'bytes', maxBytes: max }).then((v) => {
+    const x = (v || {}) as Partial<HoodyBytes>;
+    if (!(x.bytes instanceof Uint8Array) || x.bytes.length > max) throw rejection('too_large', 0, 'TOO_LARGE');
+    const bytes = x.bytes, type = typeof x.type === 'string' ? x.type : '', name = typeof x.name === 'string' && x.name ? x.name : null;
+    return Object.freeze({
+      bytes, type, name,
+      save: (n?: string) => save(n ?? name ?? 'download', [bytes], { maxBytes: max, ...(type ? { type } : {}) }),
+    });
+  });
+}
+
+export interface UploadApiInput extends Omit<CallInput<never>, 'body' | 'idem' | 'maxBytes'> {
+  /** The file's bytes, sent as they are (application/octet-stream). */
+  body: Blob | ArrayBuffer | ArrayBufferView;
+}
+
+const byteSize = (b: unknown): number | null =>
+  typeof Blob === 'function' && b instanceof Blob ? b.size : b instanceof ArrayBuffer || ArrayBuffer.isView(b) ? (b as ArrayBuffer | ArrayBufferView).byteLength : null;
+
+/** A Hoody API raw-body upload with a JSON answer (see the contract). */
+export function uploadApi<R>(route: Route<R, unknown>, input: UploadApiInput): Promise<R> {
+  const r = route as Route;
+  if (!isDeclared(r) || !r.rawBody || !hoodyScoped(r) || typeof r.maxBytes !== 'number') return refused('ROUTE_NOT_ALLOWED');
+  // Read once: the bytes checked are the bytes sent.
+  const body: unknown = input ? input.body : undefined;
+  const n = byteSize(body);
+  if (n === null) return refused('BODY_INVALID');
+  if (n > r.maxBytes) return refused('TOO_LARGE');
+  return hoodyLeg(r, { ...input, body: undefined }, { kind: 'raw', body: body as Blob | ArrayBuffer | ArrayBufferView }) as Promise<R>;
+}
+
 // ---- postBytes ----
 
 const ACCEPT_TYPE = /^audio\/[a-z0-9][a-z0-9.+-]{0,63}$/;
@@ -241,15 +300,26 @@ export function postBytes<B>(route: Route<unknown, B>, input: PostBytesInput<B>)
   });
 }
 
+/** What a saved name keeps: letters, marks and digits of any script, and . _ - and a space. Control, path, bidi and
+ *  zero-width, reserved and symbol characters are dropped (mail's savedFileName keeps the same set). */
+const NAME_DROP = /[^\p{L}\p{M}\p{N}._ -]/gu;
+/** The longest saved name, in characters (code points, so a character outside the first plane is never cut in half). */
+const NAME_MAX = 120;
+
+/** A file name the Hub saves under: the characters above, no leading or trailing dots or spaces, at most 120 characters.
+ *  A name whose stem was all removed keeps its extension on `download` ("???.pdf" is `download.pdf`). */
 export function safeName(n: unknown): string {
-  const s = String(n == null ? '' : n).replace(/[^A-Za-z0-9._ -]/g, '').replace(/^[. ]+/, '').slice(0, 120).replace(/[. ]+$/, '');
-  return s || 'download';
+  const kept = String(n == null ? '' : n).replace(NAME_DROP, '').replace(/[. ]+$/, '');
+  const bare = /^[. ]*\.([^. ][^.]*)$/u.exec(kept);
+  const name = bare ? `download.${bare[1]}` : kept.replace(/^[. ]+/, '');
+  return Array.from(name).slice(0, NAME_MAX).join('').replace(/[. ]+$/, '') || 'download';
 }
 
 /** Saves parts as a file through an object URL. */
 /** A media type a download may carry: `type/subtype`, no parameters. */
 const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
 
+/** Saves the supplied parts as a file within the requested size limit. */
 export function save(name: unknown, parts: unknown, o: { maxBytes?: number; type?: string } = {}): { ok: true; name: string; bytes: number } | { refused: string } {
   // The link is clicked in the page's document: a host that is not a web page has none, and in a terminal reading
   // `document` ends the mount even when the caller catches the throw. So it refuses first, having touched nothing.

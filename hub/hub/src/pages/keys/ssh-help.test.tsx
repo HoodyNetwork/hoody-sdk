@@ -43,7 +43,7 @@ describe('keys: SSH key help', () => {
   it('a key another computer uses: the banner says so and points to making a new one', async () => {
     await renderPage(page, { state: 'sshInUse' });
     await openSsh();
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 a@b');
+    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     expect(await screen.findByText(interpolate(strings['ssh.inUse'], { name: 'atlas' }))).toBeInTheDocument();
   }, 30000);

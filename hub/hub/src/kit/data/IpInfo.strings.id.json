@@ -2,7 +2,7 @@
   "ip.copy": "Salin {{ip}}",
   "ip.details": "Detail {{ip}}",
   "ip.city": "Kota",
-  "ip.region": "Region",
+  "ip.region": "Wilayah",
   "ip.country": "Negara",
   "ip.postal": "Kode pos",
   "ip.timezone": "Zona waktu",

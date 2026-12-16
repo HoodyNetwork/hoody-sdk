@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │
- Board                 │ │ The Bot itself        ── Runs on ───────────────────────────────────────────────────────────
- Demo                  │ │ Model                 What the Bot's own conversation runs on. A change applies when its
- Vault                 │ │▌Runs on               conversation restarts.
-                       │ │ Behaviour             i The current conversation still runs on    [Restart the conversation]
-On atlas ▾             │ │ Voice                   Claude Code. Hoody AI models take over
- Programs              │ │ The helpers it          when the conversation restarts.
- Schedules             │ │ starts                ──────────────────────────────────────────────────────────────────────
- Scripts               │ │ Helpers
- Logs                  │ │ Guardrails and        Runs on                         (•) Hoody AI models  ( ) Claude Code
- Tunnels               │ │ limits                The Bot thinks with its model
- Notes                 │ │ Advanced              from Settings, under Model.
- AI                    │
- VMs                   │                         ▸ What changes when a Bot runs on Claude Code?
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                      [Discard] [Cancel]  Save
+▌Bots                  │                                                                                              █
+ Email               3 │ │ The Bot itself            │                                                                █
+ Domains               │ │▌Model                     │   ── Model ──────────────────────────────────────────────────  █
+ Board                 │ │ Behaviour                 │   Choose a model or use an account on this computer. Account   █
+ Demo                  │ │ Voice                     │   changes apply when the conversation restarts.                █
+ Vault                 │ │ The helpers it starts     │   i The current conversation still [Restart the conversation]  █
+                       │ │ Helpers                   │     runs on Claude Code. Hoody AI                              █
+On atlas ▾             │ │ Guardrails and limits     │     models take over when the                                  █
+ Programs              │ │                           │     conversation restarts.                                     █
+ Schedules             │ │                           │   ┌─────────────────────────────────────────────────────────┐  █
+ Scripts               │ │ Advanced                  │   │                                                         │  █
+ Logs                  │                             │   │         Current                   Hoody AI · Included   │  █
+ Tunnels               │                             │   │         Hoody Free                                      │  █
+ Notes                 │                             │   │                                                         │  █
+ AI                    │                             │   └─────────────────────────────────────────────────────────┘  █
+ VMs                   │                             │                                                                █
+                       │                             │   │ ▸ Do the Bot's helpers use this      [Helpers' models ›]   █
+                       │                             │   │   model?                                                   █
+                       │                             │                                                                █
+                       │                             │   Ready to use                                 Showing 5 of 5  █
+                       │                             │                                                                █
+                       │                             │   │ / Search models and providers                              █
+Account                │                             │                                                                █
+ Plans & Billing       │                             │    ( ) Agent's default                                         █
+ Referrals             │                             │        Uses the agent's configured model, also when that cha…  █
+ Keys and tokens       │                             │
+ API                   │                             │    H Hoody AI                                        Included
+ Notifications      26 │                             │    (•) Hoody Free Current · Recommended
+ Account               │                             │    ( ) Hoody Fast
+                       │                             │
+ + Rent servers        │                             │    G Google                         Your key · Can't tell yet
+ Guide                 │                             │    ( ) Gemini 3 Pro
+ Support             2 │                             │        Can't tell if it runs here
+                       │                             │
+hub.example.test       │                             │    Ensembles
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

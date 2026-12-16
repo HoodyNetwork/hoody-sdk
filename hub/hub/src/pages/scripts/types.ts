@@ -153,6 +153,7 @@ export interface ScriptItem {
   keyed: boolean;
   calls: number | null;
   failed: number | null;
+  lastRun?: 'ok' | 'failed';
   /** Made from an idea (template name), or elsewhere. */
   managed: { template: string; elsewhere: boolean } | null;
   /** Ownership could not be read. */

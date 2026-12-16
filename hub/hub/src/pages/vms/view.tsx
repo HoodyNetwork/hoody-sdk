@@ -11,7 +11,7 @@
 // what stands in its place is what the page is for.
 // A new part of the page adds one section or one view here.
 import { useAgentScopeFacts } from '@core';
-import { AgentHint, Band, Button, ComputerRequired, DetailPage, LinkButton, matchScreen, useDrawerParam, useGo, useSearchParam, useStrings, useSubPath } from '@kit';
+import { AgentHint, Band, Button, ComputerRequired, DetailPage, lazyPanel, LinkButton, matchScreen, useDrawerParam, useGo, useSearchParam, useStrings, useSubPath } from '@kit';
 import { Blocked } from './parts/Blocked';
 import { useGate } from './parts/gate';
 import { useHost, useVmList } from './data';
@@ -19,14 +19,25 @@ import { vmsNotAllowed } from './logic';
 import { links } from './links';
 import { pageFaq } from './faq';
 import { CreateDrawer } from './parts/CreateDrawer';
-import { Images } from './parts/Images';
 import { KvmSection } from './parts/KvmSection';
-import { KvmTab } from './parts/KvmTab';
 import { HOST_AFTER_LIST } from './parts/shape';
-import { VmScreen } from './parts/VmScreen';
 import { VmTable } from './parts/VmTable';
 import { SCREENS } from './screens';
 import strings from './strings.en.json';
+
+// One VM's screen, Images and KVM on computers load on first use (kit lazyPanel): the VM list, the page's first screen,
+// does not carry them (each is its own chunk). Until it arrives a VM's screen is the kit DetailPage in its loading state;
+// the two views keep the page's header and view bar.
+const VmScreen = lazyPanel(() => import('./parts/VmScreen'), 'VmScreen', { fallback: <VmScreenLoading /> });
+const Images = lazyPanel(() => import('./parts/Images'), 'Images');
+const KvmTab = lazyPanel(() => import('./parts/KvmTab'), 'KvmTab');
+
+/** The page's title while the VM's code loads: an address is never echoed as a title (VmScreen names a VM only once it
+ *  is known to be one). */
+function VmScreenLoading() {
+  const t = useStrings(strings);
+  return <DetailPage header={{ title: t('title') }} state={{ kind: 'loading' }} />;
+}
 
 export default function VmsView() {
   const screen = matchScreen(useSubPath('/vms'), SCREENS);
@@ -83,13 +94,21 @@ function ListScreen() {
   return (
     <>
     <DetailPage
-      header={{ title: t('title'), subtitle: host.name ? t('subtitle', { name: host.name }) : t('subtitle.none'), actions: <AgentHint page="vms" facts={agentFacts} />, primary: canCreate && view === 'vms' ? { label: t('create.open'), icon: 'plus', onPress: () => openNew('1') } : undefined }}
+      header={{
+        title: t('title'),
+        subtitle: host.name ? t('subtitle', { name: host.name }) : t('subtitle.none'),
+        actions: <AgentHint page="vms" facts={agentFacts} />,
+        // The empty card owns New VM, but only while it is drawn: a failed refresh of an empty list replaces it with the
+        // stale band, so the header keeps New VM then.
+        primary: canCreate && view === 'vms' && (list.rows?.length !== 0 || list.failed) ? { label: t('create.open'), icon: 'plus', onPress: () => openNew('1') } : undefined,
+      }}
       views={views}
       faq={{ items }}
       notice={
-        // On the VMs and Images views the reason and its Details only: the next step and its action are the list's place
-        // (Blocked), said once. "KVM on computers" has no such place, so there the notice keeps its way out.
-        gate ? (
+        // On the VMs and Images views the band carries the reason with its Details, only when the computer's answer has
+        // some: the next step and its action are the list's place (Blocked), said once. "KVM on computers" has no such
+        // place, so there the band is always drawn and keeps its way out.
+        gate && (view === 'kvm' || gate.error) ? (
           <Band
             tone={gate.tone}
             error={gate.error}

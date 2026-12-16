@@ -5,11 +5,8 @@
 .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-1); }
 .step { display: flex; gap: var(--sp-2); font: var(--t-small); min-width: 0; }
 .stepName { font-weight: var(--fw-semibold); white-space: nowrap; }
-.stepSummary { color: var(--hx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.stepSummary { color: var(--hx-muted); overflow-wrap: anywhere; min-width: 0; } /* wraps whole: up to 300 characters, read nowhere else */
 .detail { margin: 0; font: var(--t-small); color: var(--hx-muted); overflow-wrap: anywhere; }
-
-/* What the agent does: three numbered steps, beside Start. */
-.how { margin: 0; padding-inline-start: var(--sp-5); list-style: decimal; display: flex; flex-direction: column; gap: var(--sp-1); font: var(--t-small); color: var(--hx-ink); }
 
 /* Ready (Ready.tsx), wide: what it is takes the room, the install box keeps a reading width beside it. */
 .readyWhat { flex: 1 1 0; min-width: 0; }

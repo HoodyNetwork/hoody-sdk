@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Renew ada.dev                                                                        [× Close]
+ Computers             │ You're charged when you press Renew.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Term
+▌Domains               │ ┃ 1 year ▾
+ Board                 │
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │ Price
+                       │
+On atlas ▾             │ Due now                                 $16.99   Expires after renewing           Dec 30, 2027
+ Programs              │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+ Schedules             │ Expires now                       Dec 30, 2026   Your wallet                 Covers this price
+ Scripts               │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Renewal fees are not refundable.                                  [Cancel]   Renew for $16.99
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

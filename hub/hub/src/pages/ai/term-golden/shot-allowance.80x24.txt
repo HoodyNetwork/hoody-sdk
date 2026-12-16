@@ -4,7 +4,7 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  ───────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────
  ── Hoody AI allowance ───────────────────────────────────────────────────────
  Each server you own has its own free AI allowance, shared by every
@@ -12,13 +12,13 @@
 
  Your servers
  / Search                            3 servers  [Usage and plans]  [↻ Refresh]
-   Server             Chat          Quick decisions  Web search  Speech       ▄
-   atlas               30% ███░░░░…  10% █░░░░░░░░░    0% ░░░░░… Not on thi…  █
-   build-box          100% ███████…  80% ████████░░…  50% █████…   0% ░░░░░…  ▀
-   spare              No reading    No reading       No reading  No reading
+   Server                 Chat            Quick decisions    Web search
+   atlas                   30% ███░░░░░░░  10% █░░░░░░░░░      0% ░░░░░░░░░░  ▄
+   build-box              100% █████████…  80% ████████░░ !   50% █████░░░░░  █
+   spare                                                                      ▀
    Can't read it now.
+   Try again
 
  AI credit
- ─────────────────────────────────────────────────────────────────────────────
-
+ Not available yet. AI credit is planned; for more AI today, take a bigger
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

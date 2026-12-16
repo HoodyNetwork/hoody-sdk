@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ i VMs need a bare-metal server. atlas is on a shared server, and shared servers cannot run
- Vault                 │  │   VMs.
-                       │
-On atlas ▾             │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
- Programs              │  · atlas cannot run VMs.
- Schedules             │    VMs need a computer on a bare-metal server. The
- Scripts               │    KVM on computers tab shows which of your
- Logs                  │    computers can run them.
- Tunnels               │     See bare-metal servers
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  · atlas cannot run VMs.
+ Vault                 │    VMs need a computer on a bare-metal server. The
+                       │    KVM on computers tab shows which of your
+On atlas ▾             │    computers can run them.
+ Programs              │     See bare-metal servers
+ Schedules             │
+ Scripts               │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Logs                  │  VMs need a bare-metal server, with KVM on for the computer.
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Notes                 │
- AI                    │  ── This computer ────────────────────────────────────────────────────────────────────────────
-▌VMs                   │  VMs need a bare-metal server, with KVM on for the computer.
+ AI                    │  Run VMs on this computer        Off
+▌VMs                   │  Shared servers cannot run VMs,
+                       │  so KVM cannot be turned on
+                       │  here.
                        │
-Account                │  KVM
- Plans & Billing       │  ──────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │
- Keys and tokens       │  Run VMs on this computer        [□ off]
- API                   │  Shared servers cannot run VMs,
- Notifications      26 │  so KVM cannot be turned on
- Account               │  here.
                        │
- + Rent servers        │  Server  Shared
- Guide                 │
- Support               │
                        │
-                       │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
+                       │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a VM?
+ Referrals             │  ▸ Why can't my computer run VMs?
+ Keys and tokens       │  ▸ How do I see a VM's screen?
+ API                   │  ▸ How do I install Windows?
+ Notifications      26 │  ▸ How do I reach a website that runs in a VM?
+ Account               │  ▸ Why did my VM stop or not start?
                        │  ▸ Is the console line a terminal?
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,48 +3,48 @@
  Computers             │  6 events failed in the last hour; 23 had a problem. 13 kinds of problem.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾] │ ● █ SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Board                 │                                                                                                                                                     [□ off] Live [Refresh] [⋯]
- Demo                  │  What keeps going wrong ▾
- Vault                 │   Problem 4 times Agent [More actions]   Problem 3 times Browser [More actions]   Problem 3 times Terminal [More actions]   Problem 3 times Screen [More actions]
-                       │   Problem 2 times Terminal [More actions]
+ Email               3 │                                                                                                                                                     [□ off] Live [Refresh] [⋯]
+ Domains               │  [▾ What keeps going wrong]
+ Board                 │  Agent: 4 problems ! Problem                                                                                                                                               [⋯]
+ Demo                  │  Browser: 3 problems ! Problem                                                                                                                                             [⋯]
+ Vault                 │  Terminal: 3 problems ! Problem                                                                                                                                            [⋯]
+                       │  10 more kinds
 On atlas ▾             │
- Programs              │    Time     Result              From    What happened                                                                                             Visitor                Took
- Schedules             │  ▌ 08:59:31 ● OK                Visits  DELETE 200 Agent: removed /health                                                                         93.184.216.48         95 ms█
- Scripts               │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                           93.184.216.35 BR      58 ms░
-▌Logs                  │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                                                                              93.184.216.22 DE      21 ms░
- Tunnels               │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                                                                             93.184.216.9 ZA      464 ms░
- Notes                 │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                  93.184.216.246 GB    427 ms░
- AI                    │    08:57:06 ● OK                Visits  GET 200 Terminal: opened /session                                                                         93.184.216.233 SG    390 ms░
- VMs                   │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health                                                                 93.184.216.220 FR    353 ms░
-                       │    08:56:08 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                           93.184.216.207 IN    316 ms░
-Account                │    08:55:39 ● OK                Visits  POST 200 Screen: sent /input                                                                              93.184.216.194 JP    279 ms░
- Plans & Billing       │    08:55:10 ● OK                Visits  GET 200 Files: opened /download/report.pdf                                                                93.184.216.181       242 ms░
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Programs              │    Time     Result              From    What happened                                                                                               Visitor              Took
+ Schedules             │    ── Today ──                                                                                                                                                               █
+ Scripts               │  ▌ 08:59:31 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.48       95 ms█
+▌Logs                  │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.35 BR    58 ms█
+ Tunnels               │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.22 DE    21 ms█
+ Notes                 │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                                                                               93.184.216.9 ZA    464 ms█
+ AI                    │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.246 GB  427 ms█
+ VMs                   │    08:57:06 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.233 SG  390 ms█
+                       │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health                                                                   93.184.216.220 FR  353 ms█
+                       │    08:56:08 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.207 IN  316 ms█
+                       │    08:55:39 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.194 JP  279 ms█
+                       │    08:55:10 ● OK                Visits  GET 200 Files: opened /download/report.pdf                                                                  93.184.216.181     242 ms░
+                       │    08:54:41 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.168 AU  205 ms░
+                       │    08:54:12 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.155 BR  168 ms░
+                       │    08:53:43 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.142 DE  131 ms░
+                       │    08:53:14 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.129 ZA   94 ms░
+                       │    08:52:45 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.116 GB   57 ms░
+                       │    08:52:16 ● OK                Visits  GET 200 Files: opened /share/ada                                                                            93.184.216.103 SG   20 ms░
+                       │    08:51:47 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.90      463 ms░
+                       │    08:51:18 ● Not found         Visits  GET 404 Terminal: tried to open /session                                                                    93.184.216.77 IN   426 ms░
+                       │    08:50:49 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.64 JP   389 ms░
+                       │    08:50:20 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.51 US   352 ms░
+                       │    08:49:51 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.38 AU   315 ms░
+                       │    08:49:22 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz                                                               93.184.216.25 BR   278 ms░
+Account                │    08:48:53 ✗ Failed            Visits  GET 500 Terminal: tried to open /session/resize                                                             93.184.216.12 DE   241 ms░
+ Plans & Billing       │    08:48:24 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.249 ZA  204 ms░
+ Referrals             │    08:47:55 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.236 GB  167 ms░
+ Keys and tokens       │    08:47:26 ● Refused           Visits  PUT 403 Browser: tried to change /tab/1                                                                     93.184.216.223     130 ms░
+ API                   │    08:46:57 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.210 FR   93 ms░
+ Notifications      26 │    08:46:28 ● OK                Visits  GET 200 Files: opened /list                                                                                 93.184.216.197 IN   56 ms░
+ Account               │    08:45:59 ● Not found         Visits  GET 404 Terminal: tried to open /session/resize                                                             93.184.216.184 JP   19 ms░
+                       │    08:45:30 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.171 US  462 ms░
+ + Rent servers        │    08:45:01 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.158 AU  425 ms░
+ Guide                 │    08:44:32 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.145 BR  388 ms░
+ Support             2 │    08:44:03 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.132     351 ms░
+                       │    08:43:34 ● OK                Visits  GET 200 Files: opened /upload                                                                               93.184.216.119 ZA  314 ms░
+hub.example.test       │    08:43:05 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.106 GB  277 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

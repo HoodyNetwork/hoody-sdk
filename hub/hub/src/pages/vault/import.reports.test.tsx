@@ -28,7 +28,7 @@ beforeEach(() => {
 
 async function mountVault() {
   const r = await renderPage(page, { state: 'import', path: '/vault' });
-  await screen.findByText(strings['stats.entries'], {}, { timeout: 10_000 });
+  await screen.findByText(/Personal · /, {}, { timeout: 10_000 });
   return r;
 }
 

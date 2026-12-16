@@ -24,9 +24,13 @@ export interface LanguageMenuProps {
   onChange?: (code: string) => void;
   /** `null` with `anchor` and `isOpen`: no button of its own (ActionMenu `trigger`). */
   trigger?: ReactElement | null;
+  /** Target for navigation or positioning. */
   anchor?: RefObject<Element | null>;
+  /** Whether the surface is open. */
   isOpen?: boolean;
+  /** Receive a request to open or close. */
   onOpenChange?: (open: boolean) => void;
+  /** Preferred position relative to the trigger. */
   placement?: 'bottom start' | 'bottom end' | 'top start' | 'top end';
   /** `false` where nobody is signed in (the one-file Hub's sign-in card): the menu does not ask before a change that,
    *  on a Hub opened as a file, signs out. */
@@ -35,6 +39,7 @@ export interface LanguageMenuProps {
   compact?: boolean;
 }
 
+/** Choose the language for the Hub. */
 export function LanguageMenu({ available = hubLanguagesBuilt(), current = hubLanguage(), onChange, trigger, anchor, isOpen, onOpenChange, placement = 'bottom start', warnsSignOut = true, compact = false }: LanguageMenuProps) {
   const t = useStrings(strings);
   const open = (tag: string) => tag === current || available.includes(tag);

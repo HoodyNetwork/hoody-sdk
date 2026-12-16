@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  New realm
+ Home                  │         New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
- Board                 │  ▌1 Name and colour   2 Computers   3 Create
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ▸ Your choices
-                       │  ── Name your realm ──────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  The name and colour it shows in the realm menu.
- Programs              │  Separate           Keys and shares limited to this realm reach only what is in it.
- Schedules             │  Shared on purpose  A computer can be in several realms. All-realms keys and Global vault
- Scripts               │                     entries reach every realm.
- Logs                  │  Free               Making a realm costs nothing. You pay for computers as before.
- Tunnels               │  More about realms
- Notes                 │  Name
- AI                    │  │ ___________________________________________________________________________________________
- VMs                   │  Shown in the realm menu on every device.
-                       │
-Account                │  │ ! We couldn't read your realm names, so we can't check that this one  [Try again]  Details
- Plans & Billing       │  │   is free.
- Referrals             │  Colour
- Keys and tokens       │  │ Red ▾
- API                   │  Kept on this device only; other devices keep their own colour.
- Notifications      26 │
- Account               │
-                       │  Questions
- + Rent servers        │  ▸ What is a realm?
- Guide                 │  ▸ What is in a new realm?
- Support               │  ▸ Does adding a computer here take it out of its other realms?
+ Email               3 │  ▌1 Name and colour   2 Computers   3 Create
+ Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your choices
+ Demo                  │  ── Name your realm ──────────────────────────────────────────────────────────────────────────
+ Vault                 │  The name and colour it shows in the realm menu.
+                       │  Name
+On atlas ▾             │  │ ___________________________________________________________________________________________
+ Programs              │  Couldn't check if this name is free. Try again Details
+ Schedules             │  Colour
+ Scripts               │  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]
+ Logs                  │  Kept on this device only.
+ Tunnels               │
+ Notes                 │
+ AI                    │  Questions
+ VMs                   │  ▸ What is a realm?
+                       │  ▸ What is in a new realm?
+                       │  ▸ Does adding a computer here take it out of its other realms?
                        │  ▸ Can I make a new computer in an empty realm?
                        │  ▸ How do keys and shares work with a realm?
                        │  ▸ What else belongs to a realm?
                        │  ▸ Does a realm cost anything?
-                       │  ▸ Where are the name and colour kept?
-                       │  ▸ How do I switch realms, or remove one I don't need?
+Account                │  ▸ Where are the name and colour kept?
+ Plans & Billing       │  ▸ How do I switch realms, or remove one I don't need?
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Next opens once your realm names are read: Try again under the name.
-                       │                                                                               [Cancel]   Next
+hub.example.test       │                                                                             [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

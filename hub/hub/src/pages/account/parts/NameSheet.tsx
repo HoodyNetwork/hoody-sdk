@@ -1,6 +1,7 @@
 // Change the display name, in a drawer. The name is judged before it is sent (empty, too long, unchanged); a change
 // whose outcome is unknown locks the drawer (Check again reads the profile back, nothing is resent).
 import { Button, Drawer, DrawerCancel, OutcomeBanner, TextField, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useState } from 'react';
 import { pressContext, useArmedHolds, useProfile, useRename } from '../data';
 import { errorWords, nameProblem, nameRefusal, refusal } from '../logic';
@@ -16,12 +17,17 @@ const FIELD_ERROR = { empty: 'p.eEmpty', long: 'p.eLong', same: 'p.eSame' } as c
 export interface NameSheetProps {
   open: boolean;
   onClose: () => void;
-  /** The new name was saved (the profile is read again). */
-  onDone: () => void;
+  /** The new name was saved (the profile is read again): the saved name, which the confirmation names, and the display
+   *  name it replaced for Undo: null when this drawer did not send the change (a Check again after a reload), so no Undo
+   *  can name it. */
+  onDone: (previousName: string | null, name: string) => void;
 }
 
+/** Drawer to change the account's display name. */
 export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
   const t = useStrings(strings);
+  // The web says the saved name under the field while another is typed; the terminal keeps the bare field (its frames).
+  const web = hostEnv().browserPage === true;
   const profile = useProfile();
   const rename = useRename();
   const lock = useOpLock('name');
@@ -32,6 +38,8 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
   const [value, setValue] = useState<string | null>(null);
   const shown = value ?? current;
   const [error, setError] = useState<string | undefined>();
+  // The name this drawer's last send replaced: a Check again that proves the send hands it to Undo.
+  const [sentFrom, setSentFrom] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ text: string; error: { outcome: string; code?: string; status?: number } } | null>(null);
   const [checking, setChecking] = useState(false);
   const [unsure, setUnsure] = useState(false);
@@ -62,11 +70,14 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       return;
     }
     setError(undefined);
+    const before = current;
+    setSentFrom(before);
     const ep = locks.sent('name');
-    const r = await rename.run({ alias: shown.trim() });
+    const asked = shown.trim();
+    const r = await rename.run({ alias: asked });
     locks.settle('name', stillOut(r), ep);
     if (r.outcome === 'done') {
-      onDone();
+      onDone(before, asked);
       close();
     } else if (!stillOut(r) && (r.outcome === 'failed' || r.outcome === 'not_sent')) {
       // No password is asked here: a bare 401 is a session that ended, never a wrong password.
@@ -90,7 +101,8 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
     const r = await profile.refetch();
     setChecking(false);
     if (proven && !r.isError && (own ? releaseOp('name', v) : locks.snapshot().get('name') === undefined)) {
-      onDone();
+      // The read-back proved the profile holds the asked name: that is the name saved.
+      onDone(sentFrom, r.data?.alias ?? shown.trim());
       close();
     } else {
       // An inconclusive Check again is the person's refresh: the warning is shown over the holds held now.
@@ -108,7 +120,9 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       }}
       title={t('p.renameTitle')}
       subtitle={t('p.renameLead')}
-      size="sm" height="fit"
+      size="sm"
+      height="fit"
+      returnFocus={() => document.querySelector<HTMLElement>('[data-section="profile"] button')}
       dirty={!held && value !== null && value !== current}
       busy={rename.running}
       footer={
@@ -129,7 +143,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
           <OutcomeBanner
             kind="pending"
             // noDetails: a send whose answer never came has no rejection to show; the banner offers the read-back.
-            known={unsure ? t('check.unknown') : t('err.pending')}
+            known={unsure ? t('check.unknown') : undefined}
             checkLine={unsure ? t('check.checkLine') : undefined}
             stopLine={unsure ? t('check.stopLine') : undefined}
             // The warned Stop tracking (the kit asks first): frees the shown hold in the context it was confirmed in,
@@ -165,6 +179,7 @@ export function NameSheet({ open, onClose, onDone }: NameSheetProps) {
       >
         <TextField
           label={t('p.alias')}
+          description={web && current && shown !== current ? t('p.savedName', { name: current }) : undefined}
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           isDisabled={held}

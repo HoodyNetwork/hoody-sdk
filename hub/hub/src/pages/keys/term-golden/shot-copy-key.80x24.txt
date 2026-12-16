@@ -7,7 +7,7 @@
  Leave it empty and the copy is named for you.
 
  Ends
- │ Same as the key it copies ▾
+ (•) Same  ( ) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
 
 
 

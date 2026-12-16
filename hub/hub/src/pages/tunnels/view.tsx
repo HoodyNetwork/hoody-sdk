@@ -1,62 +1,63 @@
-// The Tunnels page: what is connected to the selected computer right now, read from its tunnel
-// program. A list/detail page in side mode: the table lists every shared address grouped by session, a row opens an
-// inspector beside it. States come before the table: no computer, computer stopped, overview not read, program
-// not installed, program stopped (nothing read from it), read failed, not allowed. Status text never sits in a
-// control row: a failed refresh's "as of" line is the table's note under the toolbar.
-import { maskAddress, portAddress, useAgentScopeFacts, useCan } from '@core';
+// The Tunnels page: what is connected to the selected computer right now, read from its tunnel program.
+// A list/detail page in side mode: a row list grouped by connected device session, where selecting a row opens a
+// flat inspector beside it. States precede the list: no computer, computer stopped, overview unreadable, program
+// not installed, program stopped, read failed, or not allowed. Stale refresh warnings sit once in the page banner.
+import { hostEnv, portAddress, useAgentScopeFacts, useCan } from '@core';
 import {
+  AddressText,
+  AgentHint,
   Band,
   Button,
-  AgentHint,
   ComputerRequired,
   ConfirmDialog,
   DataTable,
   EmptyState,
   ErrorState,
   FaqLink,
-  byLocale,
+  Icon,
   ListDetailPage,
+  MarkCell,
   NoAccessState,
-  PageFrame,
-  PageHeader,
-  Skeleton,
   Stack,
   StatusPill,
+  Tag,
   TextButton,
+  When,
+  byLocale,
   createColumnHelper,
   followPageLink,
+  formatRelative,
   useDataView,
   useDrawerParam,
   useGo,
   usePageLink,
+  useSearchParam,
   useStrings,
   type PageLink,
   type RowActionEntry,
   type TableGroup,
 } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { portViewPath } from '../board/links';
 import { links as computersLinks } from '../computers/links';
 import { links as keysLinks } from '../keys/links';
 import { links as logsLinks } from '../logs/links';
 import { firstSeen, useComputer, useTunnels } from './data';
 import { useDisconnect, type SessionDisconnect } from './disconnect';
-import { RECONNECTING, failOf, hostPort, joinRows, maskIp, portOf, shortSession, stillListed, type DisconnectState, type Joined, type TunnelRow } from './logic';
 import { pageFaq } from './faq';
+import { RECONNECTING, failOf, hostPort, joinRows, maskIp, portOf, shortSession, stillListed, type DisconnectState, type Joined, type TunnelRow } from './logic';
 import { Detail } from './parts/Detail';
 import { Setup } from './parts/Setup';
-import { placeKey } from './setup';
 import s from './parts/Tunnels.module.css';
+import { placeKey } from './setup';
 import strings from './strings.en.json';
 
 const col = createColumnHelper<TunnelRow>();
 /** A place on another page: inside this Hub its exact place, else the page itself. */
 const follow = (link: PageLink, path: string, go: (to: string) => void) => (link.kind === 'hub' ? go(path) : followPageLink(link, go));
 const clockFmt = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }));
+/** Format a timestamp as localized hours and minutes. */
 export const clock = (ms: number): string => clockFmt().format(new Date(ms));
-/** The list pane width under which a session row names the session only (its full label would wrap in the kit's
- *  one-line group row): a phone, or a desktop narrowed by the sidebar, the inspector or the Ask dock. */
-export const GROUP_LABEL_MIN = 640;
 
 export default function TunnelsPage() {
   const t = useStrings(strings);
@@ -70,27 +71,14 @@ export default function TunnelsPage() {
   const r = useTunnels(on, c?.id ?? '');
   // The connection address is for account sessions only; a shared-access session never sees it.
   const showPeer = useCan('account');
-  // The kit's session row is one fixed line: where the list pane is narrow it names the session only (its address and
-  // streams are in the inspector). Measured on the pane itself (a probe in the list), never the viewport.
-  const [narrow, setNarrow] = useState(false);
-  const paneObserver = useRef<ResizeObserver | null>(null);
-  const probe = useCallback((el: HTMLDivElement | null) => {
-    paneObserver.current?.disconnect();
-    paneObserver.current = null;
-    const pane = el?.parentElement;
-    if (!pane || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => {
-      if (e) setNarrow(e.contentRect.width < GROUP_LABEL_MIN);
-    });
-    ro.observe(pane);
-    paneObserver.current = ro;
-  }, []);
   const computersLink = usePageLink('computers');
   const boardLink = usePageLink('board');
   const logsLink = usePageLink('logs');
   const keysLink = usePageLink('keys');
   const [setupParam, openSetup, closeSetup] = useDrawerParam('setup');
   const setupOpen = setupParam !== undefined;
+  const [sortParam] = useSearchParam('sort');
+  const portDesc = sortParam === '-port';
 
   const running = on && r.overview.data === 'running';
   const cid = c?.id ?? '';
@@ -125,22 +113,22 @@ export default function TunnelsPage() {
   }, [setupOpen, joined, programStopped, before, cid]);
   const marks = before?.cid === cid ? before.ids : null;
 
-  // A session's disconnect state as a pill (the group row, a reconnecting row, the inspector's header); none when idle.
-  const discPill = (state: DisconnectState, notSent?: boolean): ReactNode =>
+  // A session's disconnect state as a dot+word status pill (group header or reconnecting row); none when idle.
+  const discPill = (state: DisconnectState, notSent?: boolean, tip?: string): ReactNode =>
     state === 'sending' || state === 'closing' ? (
-      <StatusPill tone="warn" dot>{t('disc.closing')}</StatusPill>
+      <StatusPill tone="warn" dot {...(tip ? { tip } : {})}>{t('disc.closing')}</StatusPill>
     ) : state === 'still' ? (
-      <StatusPill tone="warn">{t('disc.still')}</StatusPill>
+      <StatusPill tone="warn" {...(tip ? { tip } : {})}>{t('disc.still')}</StatusPill>
     ) : state === 'pending' ? (
-      <StatusPill tone="neutral">{t('disc.pending')}</StatusPill>
+      <StatusPill tone="neutral" {...(tip ? { tip } : {})}>{t('disc.pending')}</StatusPill>
     ) : state === 'already' ? (
-      <StatusPill tone="neutral">{t('disc.already')}</StatusPill>
+      <StatusPill tone="neutral" {...(tip ? { tip } : {})}>{t('disc.already')}</StatusPill>
     ) : state === 'failed' && notSent ? (
-      <StatusPill tone="warn">{t('disc.notSent')}</StatusPill>
+      <StatusPill tone="warn" {...(tip ? { tip } : {})}>{t('disc.notSent')}</StatusPill>
     ) : state === 'failed' ? (
-      <StatusPill tone="danger">{t('disc.failed')}</StatusPill>
+      <StatusPill tone="danger" {...(tip ? { tip } : {})}>{t('disc.failed')}</StatusPill>
     ) : null;
-  const pillOf = (d: SessionDisconnect): ReactNode => discPill(d.state, d.notSent);
+  const pillOf = (d: SessionDisconnect, tip?: string): ReactNode => discPill(d.state, d.notSent, tip);
 
   // The disconnect state of each session with a reconnecting row (its pill shows in the row: such a session has no group
   // row). The columns follow the states by their text, not by a fresh object each render.
@@ -151,53 +139,76 @@ export default function TunnelsPage() {
     heldStates[row.sessionId] = { state: d.state, notSent: !!d.notSent };
   }
   const heldSig = JSON.stringify(heldStates);
+  const stale = joined && snap && readError ? snap.at : null;
 
   const addressOf = (row: TunnelRow): string =>
     row.kind === 'expose' && row.port !== null && target ? portAddress(target.project, target.container, row.port) : row.kind === 'pull' && row.port !== null && row.addr ? hostPort(row.addr, row.port) : '';
 
   const columns = useMemo(
     () => [
-      col.accessor((row) => t(`kind.${row.kind}`), {
+      col.accessor((row) => (row.port !== null ? t('row.title', { port: row.port, kind: t(`kind.${row.kind}`) }) : t(`kind.${row.kind}`)), {
         id: 'what',
         header: t('col.what'),
-        // Wide enough for its longest label with its mark beside it ("Inside this computer" + New), so a mark never
-        // drops to a line of its own.
-        meta: { pinned: true, grow: 1, minWidth: 232 },
+        meta: { pinned: true, list: 'primary', listWraps: true },
         cell: (x) => {
           const row = x.row.original;
+          const isNew = marks && !marks.has(placeKey(row));
           return (
-            <span className={s.what}>
-              {t(`kind.${row.kind}`)}
-              {row.reconnecting && <span className={s.faint}>{t('seen', { time: clock(firstSeen(cid, row.id)) })}</span>}
-              {marks && !marks.has(placeKey(row)) && <StatusPill tone="accent">{t('new')}</StatusPill>}
-              {row.reconnecting && row.sessionId && discPill(heldStates[row.sessionId]?.state ?? 'idle', heldStates[row.sessionId]?.notSent)}
-            </span>
+            <MarkCell
+              mark={<Icon tone={row.kind === 'expose' ? 'ok' : row.kind === 'pull' ? 'warn' : 'muted'} name={row.kind === 'expose' ? 'globe' : row.kind === 'pull' ? 'computer' : 'link'} size="sm" />}
+              after={isNew ? <Tag>{t('new')}</Tag> : undefined}
+            >
+              {x.getValue()}
+            </MarkCell>
           );
         },
       }),
       col.accessor((row) => addressOf(row), {
         id: 'address',
         header: t('col.address'),
-        // The address is what a person reads and copies; Shared as is a short label: the address takes the larger share.
-        meta: { priority: 1, minWidth: 240, grow: 2 },
+        meta: { priority: 1, list: 'meta' },
         cell: (x) => {
           const v = x.getValue();
-          return v ? <bdi dir="ltr" className={s.mono}>{maskAddress(v)}</bdi> : <span className={s.faint}>—</span>;
+          return v ? <AddressText url={v} /> : null;
         },
       }),
+      col.accessor((row) => (row.reconnecting ? firstSeen(cid, row.id) : null), {
+        id: 'seen',
+        header: t('seen.label'),
+        meta: { priority: 2, list: 'meta', listLabel: t('seen.label') },
+        cell: (x) => {
+          const at = x.getValue();
+          return at !== null ? <When at={at} /> : null;
+        },
+      }),
+      col.accessor((row) => (row.reconnecting ? 'reconnecting' : 'connected'), {
+        id: 'state',
+        header: t('col.what'),
+        meta: { priority: 1, list: 'status' },
+        cell: (x) => {
+          const row = x.row.original;
+          const tip = row.sessionId ? t('group.sessionShort', { id: shortSession(row.sessionId) }) : undefined;
+          if (row.reconnecting && row.sessionId) {
+            const p = discPill(heldStates[row.sessionId]?.state ?? 'idle', heldStates[row.sessionId]?.notSent, tip);
+            if (p) return p;
+          }
+          // Connected / reconnecting status already sits in the session group header and detail header; omit row repetition.
+          return null;
+        },
+      }),
+      // The sort key only: the port is in each row's title and address, so the column draws no field (list: false), and
+      // stays a column so the toolbar's port order sorts by it (a table: false column is never a sort).
       col.accessor((row) => portOf(row), {
         id: 'port',
         header: t('col.port'),
-        meta: { align: 'end', width: '96px', priority: 2 },
-        // Ascending first, as the list opens sorted by port: the first press on Port turns it, not off (a number column
-        // otherwise starts descending, so a press from the default ascending order would clear the sort).
+        meta: { list: false, align: 'end', width: '96px', priority: 2 },
+        // Ascending first, as the list opens sorted by port.
         sortDescFirst: false,
-        cell: (x) => (x.row.original.port === null ? <span className={s.faint}>—</span> : <span className={s.mono}>{x.row.original.port}</span>),
       }),
     ],
     // addressOf reads the computer; cid and target change with it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, cid, target, marks, heldSig],
+    [t, cid, target, marks, heldSig, stale],
   );
 
   const view = useDataView<TunnelRow>({
@@ -210,14 +221,12 @@ export default function TunnelsPage() {
     ],
     sort: 'port',
     pageSize: 50,
-    isLoading: running && !joined && !readError,
+    isLoading: r.overview.isPending || (running && !joined && !readError),
   });
 
   // ── States before the list ──────────────────────────────────────────────────────────
 
-  // Disconnects that may have gone through: every state names all of them, with or without their rows (a row may be
-  // searched, filtered or paged out). Check again, and Disconnect again once offered, only where the program can be
-  // read (the computer runs); the session row itself carries only its state.
+  // Check again reads the running tunnel program. The disconnect stays visible when it stops.
   const heldBands = (ids: readonly string[], canCheck: boolean): ReactNode[] =>
     ids.map((id) => {
       const d = disc.of(id);
@@ -252,20 +261,15 @@ export default function TunnelsPage() {
     if (!stoppedNotes.length) return <ComputerRequired state="stopped" name={c.name} header={baseHeader} body={t('st.computerStopped', { name: c.name })} />;
     // Held disconnects stand above the stopped state, full width, as on every other state (never inside its text).
     return (
-      <PageFrame>
-        <PageHeader {...baseHeader} />
-        <div className={s.state}>
-          <Stack gap={5}>
-            <Stack gap={3}>{stoppedNotes}</Stack>
-            <EmptyState
-              icon="computer"
-              title={t('st.title.computerStopped', { name: c.name })}
-              body={t('st.computerStopped', { name: c.name })}
-              action={computersLink ? <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> : undefined}
-            />
-          </Stack>
-        </div>
-      </PageFrame>
+      <ComputerRequired
+        state="stopped"
+        name={c.name}
+        header={baseHeader}
+        top={<Stack gap={3}>{stoppedNotes}</Stack>}
+        title={t('st.title.computerStopped', { name: c.name })}
+        body={t('st.computerStopped', { name: c.name })}
+        action={computersLink ? <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> : null}
+      />
     );
   }
 
@@ -278,41 +282,76 @@ export default function TunnelsPage() {
     access: openAccess,
     keys: keysLink ? () => follow(keysLink, keysLinks.list, go) : undefined,
   };
-  // The Setup panel: once the overview first answered, everywhere but a computer it says has no tunnel program. A failed
-  // overview read keeps it (and what was typed in it): the last answer stays, and an unreadable one is not "no program".
-  const canSetup = !r.overview.isPending && r.overview.data !== 'none';
-  // A refused read of the computer's programs is a refused read of the computer too: the password box starts ticked.
+  // A refused read of the computer's programs or tunnels likely means password auth is on: Setup can still run (as a
+  // quiet secondary button so forbidden states never show a yuzu primary CTA) with the password box pre-ticked.
   const overviewForbidden = r.overview.isError && failOf(r.overview.error) === 'forbidden';
-  // The one-line intro is the subtitle in every state of a running computer; the list adds its summary.
+  const overviewFailed = r.overview.isError && !overviewForbidden;
+  const tunnelsForbidden = running && !joined && fail === 'forbidden';
+  const tunnelsFailed = running && !joined && fail === 'failed';
+  const forbiddenState = overviewForbidden || tunnelsForbidden;
+  const unusableState = r.overview.data === 'none' || r.overview.data === 'unknown' || overviewFailed || tunnelsFailed;
+  // Setup drawer stays mounted while open across transient overview blips (overview-flaky), unless the program is absent.
+  const canMountSetup = r.overview.data !== 'none' && (!r.overview.isPending || setupOpen);
+  const canPrimarySetup = !unusableState && !forbiddenState;
+  // Where it is not the primary, Connect a device stays a quiet header action whenever the program may be there: a refused
+  // or unanswered read is not "no program" (only a known absence, or a first read still out, drops it).
+  const quietSetup = !canPrimarySetup && r.overview.data !== 'none' && !r.overview.isPending;
+
   // A computer the shell has no row for yet has no name to say: the sentences say "this computer".
   const shownName = c.name || t('computer.this');
   const intro = t('subtitle.on', { name: shownName });
   const started = r.health.data ?? null;
-  const withSessions = joined
-    ? `${intro} ${[t(snap?.tunnels.full === false ? 'summary.more' : 'summary', { count: joined.groups.length, name: shownName }), started ? t('summary.since', { time: clock(started) }) : ''].filter(Boolean).join(' · ')}`
-    : intro;
-  const header = {
-    ...baseHeader,
-    actions: <AgentHint page="tunnels" facts={agentFacts} />,
-    ...(canSetup ? { primary: { label: t('setup.open'), icon: 'plus' as const, onPress: () => openSetup('new') } } : {}),
-  };
+  const hideZeroForOrphans = joined && joined.rows.length === 0 && joined.orphanNote > 0;
+  // Live status sits in the header context row on web (outside PageHeader's two-line clamped subtitle), and as a plain
+  // wrapping subtitle string on terminal so PageHeader wraps cleanly at 80 cols.
+  const web = hostEnv().browserPage === true;
+  const summaryLine = joined && !hideZeroForOrphans ? t(snap?.tunnels.full === false ? 'summary.more' : 'summary', { count: joined.groups.length, name: shownName }) : null;
+  const withSessions =
+    summaryLine ? (
+      <span>
+        {intro} {summaryLine}
+        {started && (
+          <>
+            {' · '}
+            {t('summary.runningSince')} <When at={started} />
+          </>
+        )}
+      </span>
+    ) : null;
+  const plainSessions =
+    summaryLine
+      ? `${intro} ${summaryLine}${started ? ` · ${t('summary.runningSince')} ${formatRelative(started)}` : ''}`
+      : null;
+
   // What the confirm says the session shares (from the rows shown; a reconnecting listener of it counts too).
   const placesOf = (id: string): string => {
-    const places = [...new Set((joined?.rows ?? []).filter((x) => x.sessionId === id && x.port !== null).map((x) => (x.kind === 'expose' ? t('disc.place.expose', { port: x.port as number }) : x.kind === 'pull' ? t('disc.place.pull', { port: x.port as number }) : ''))
-        .filter(Boolean))];
+    const places = [
+      ...new Set(
+        (joined?.rows ?? [])
+          .filter((x) => x.sessionId === id && x.port !== null)
+          .map((x) => (x.kind === 'expose' ? t('disc.place.expose', { port: x.port as number }) : x.kind === 'pull' ? t('disc.place.pull', { port: x.port as number }) : ''))
+          .filter(Boolean),
+      ),
+    ];
     return places.length ? t('disc.body', { places: places.join(', ') }) : t('disc.bodyIdle');
   };
   const withSetup = (node: ReactNode) => (
     <>
       {node}
-      {setupOpen && canSetup && <Setup isOpen onClose={closeSetup} computerId={cid} computerName={shownName} target={target} loginLikely={fail === 'forbidden' || overviewForbidden} access={links.access} keys={links.keys} />}
+      {setupOpen && canMountSetup && (
+        <Setup isOpen onClose={closeSetup} computerId={cid} computerName={shownName} target={target} loginLikely={fail === 'forbidden' || overviewForbidden} access={links.access} keys={links.keys} />
+      )}
       {asked && (
-        <ConfirmDialog overlayId="tunnels-disconnect"
+        <ConfirmDialog
+          overlayId="tunnels-disconnect"
           isOpen
           onOpenChange={(open) => !open && disc.of(asked.id).state !== 'sending' && setAsk(null)}
           title={asked.hold ? t('disc.again.title') : t('disc.title')}
           body={asked.hold ? t('disc.again.body') : placesOf(asked.id)}
           tone="danger"
+          consequences={[t('disc.target', { id: shortSession(asked.id), name: shownName })]}
+          consequenceIcons={['computer']}
+          confirmIcon="x"
           confirmLabel={asked.hold ? t('disc.again') : t('disc.action')}
           busy={disc.of(asked.id).state === 'sending'}
           onConfirm={() => {
@@ -331,42 +370,64 @@ export default function TunnelsPage() {
       )}
     </>
   );
-  // Every state of a running computer is the one list/detail page, so the questions sit under each of them, empty ones
-  // too (one FAQ root a page): a state is the list pane's content, with no detail. `withSummary`: the line adds the
-  // sessions summary (the list and the idle state); every other state shows the intro alone. With the summary the line is
-  // the header's context row: the subtitle is a two-line clamp, which cut the summary off on a phone and up to 900 px.
-  // `ownPrimary`: the list area shows its own primary (the empty state's), so the header draws none: one primary a screen.
-  const page = (list: ReactNode, withSummary = false, detail: ReactNode = null, ownPrimary = false) =>
-    withSetup(<ListDetailPage mode="side" storageKey="tunnels" faq={{ items }} header={{ ...(ownPrimary ? { ...baseHeader, actions: header.actions } : header), ...(withSummary ? { context: withSessions } : { subtitle: intro }) }} list={list} detail={detail} />);
+
+  // Header actions: on forbidden and unread states, Connect a device stays reachable as a quiet secondary action (never a
+  // yuzu CTA).
+  const headerActions = (
+    <>
+      {quietSetup && (
+        <Button icon="plus" onPress={() => openSetup('new')}>
+          {t('setup.open')}
+        </Button>
+      )}
+      <AgentHint page="tunnels" facts={agentFacts} />
+    </>
+  );
+
+  const page = (
+    list: ReactNode,
+    opts?: { withSummary?: boolean; detail?: ReactNode; ownPrimary?: boolean; banner?: ReactNode; emptyAsFrame?: boolean },
+  ) => {
+    const showPrimary = canPrimarySetup && !opts?.ownPrimary;
+    return withSetup(
+      <ListDetailPage
+        mode="side"
+        storageKey="tunnels"
+        faq={{ items }}
+        emptyAsFrame={opts?.emptyAsFrame}
+        header={{
+          ...baseHeader,
+          ...(opts?.withSummary && withSessions ? (web ? { context: withSessions } : { subtitle: plainSessions ?? intro }) : { subtitle: intro }),
+          actions: headerActions,
+          ...(showPrimary ? { primary: { label: t('setup.open'), icon: 'plus' as const, onPress: () => openSetup('new') } } : {}),
+        }}
+        banner={opts?.banner}
+        list={list}
+        detail={opts?.detail ?? null}
+      />,
+    );
+  };
+
   // An empty state's way to the first question (what a tunnel is for).
   const howLink = <FaqLink item={byId.what}>{t('setup.intro.more')}</FaqLink>;
-  // A state without the list shows no session row: every held disconnect is named above it.
+  // A state without the list shows no session row: every held disconnect is named in the page banner above it.
   const frameNotes = heldBands(disc.held, true);
-  const frame = (body: ReactNode) =>
-    page(
-      <div className={s.state}>
-        {frameNotes.length ? (
-          <Stack gap={5}>
-            <Stack gap={3}>{frameNotes}</Stack>
-            {body}
-          </Stack>
-        ) : (
-          body
-        )}
-      </div>,
-    );
+  const frameBanner = frameNotes.length ? <>{frameNotes}</> : undefined;
+  const frame = (body: ReactNode) => page(body, { banner: frameBanner, emptyAsFrame: true });
 
-  if (r.overview.isPending) return frame(<Skeleton variant="table" rows={4} />);
-  if (r.overview.isError && failOf(r.overview.error) === 'forbidden') {
+  if (overviewForbidden) {
     return frame(<NoAccessState title={t('st.title.forbidden')} body={t('st.forbiddenDaemon')} action={openAccess ? <Button onPress={openAccess}>{t('st.openAccess')}</Button> : undefined} />);
   }
-  if (r.overview.isError) return frame(<ErrorState title={t('st.title.daemon')} body={t('st.daemon')} error={r.overview.error} onRetry={() => void r.refresh()} />);
+  if (overviewFailed) {
+    return frame(<ErrorState title={t('st.title.daemon')} body={t('st.daemon')} error={r.overview.error} onRetry={() => void r.refresh()} />);
+  }
   if (r.overview.data === 'none') {
     // No Connect here (Setup needs the program): what it needs, the way to the computer's programs, and the question.
     const openPrograms = computersLink && handle ? () => follow(computersLink, computersLinks.programs(handle), go) : undefined;
     const noneBody = [t('st.none'), t('st.none.alt', { name: shownName })].join(' ');
     return frame(
       <EmptyState
+        place="frame"
         icon="hoody-services"
         title={t('st.title.none')}
         body={noneBody}
@@ -378,42 +439,42 @@ export default function TunnelsPage() {
   // The daemon could not read the program's state: neither running nor stopped, so nothing is read from it.
   if (r.overview.data === 'unknown') {
     return frame(
-      <EmptyState icon="warn" title={t('st.title.daemon')} body={t('st.unknown')} action={<Button icon="reload" onPress={() => void r.refresh()}>{t('st.retry')}</Button>} />,
+      <EmptyState place="frame" icon="warn" title={t('st.title.daemon')} body={t('st.unknown')} action={<Button icon="reload" onPress={() => void r.refresh()}>{t('st.retry')}</Button>} />,
     );
   }
-  if (r.overview.data === 'stopped') return frame(<EmptyState icon="hoody-services" title={t('st.title.stopped')} body={t('st.stopped')} secondary={howLink} />);
+  if (r.overview.data === 'stopped') {
+    return frame(<EmptyState place="frame" icon="hoody-services" title={t('st.title.stopped')} body={t('st.stopped')} secondary={howLink} />);
+  }
 
   // Running. Nothing kept and the read failed: the failure, never "nothing connected".
-  if (!joined && fail === 'forbidden') {
+  if (tunnelsForbidden) {
     return frame(<NoAccessState title={t('st.title.forbidden')} body={t('st.forbidden')} action={openAccess ? <Button onPress={openAccess}>{t('st.openAccess')}</Button> : undefined} />);
   }
-  if (!joined && fail === 'failed') {
-    return frame(
-      <ErrorState title={t('st.title.failed')} body={t('st.failed')} error={readError} onRetry={() => void r.refresh()} />,
-    );
+  if (tunnelsFailed) {
+    return frame(<ErrorState title={t('st.title.failed')} body={t('st.failed')} error={readError} onRetry={() => void r.refresh()} />);
   }
 
-  const stale = joined && snap && readError ? snap.at : null;
-  const staleText = stale !== null ? t(fail === 'forbidden' ? 'st.staleForbidden' : 'st.stale', { time: clock(stale) }) : null;
-
-  // The session row: its disconnect state only (the kit's group row is one fixed line, for status chips). What to do
-  // about it is in each of its rows' ⋯ menu, the inspector, and the held and failed notes above the list.
-  const groupExtra = (id: string): ReactNode => {
-    const pill = pillOf(disc.of(id));
-    return pill ? <span className={s.groupExtra}>{pill}</span> : undefined;
+  // Session header: readable device label (peer IP masked, or generic label in token sessions), raw session id on hover,
+  // and an empty session as one meta line, with no filler row.
+  const groupExtra = (id: string, tip: string): ReactNode => {
+    const pill = pillOf(disc.of(id), tip);
+    if (pill) return <span className={s.groupExtra}>{pill}</span>;
+    return stale === null && view.activeId === undefined ? (
+      <StatusPill tone="ok" dot tip={tip}>
+        {t('status.connected')}
+      </StatusPill>
+    ) : undefined;
   };
-  const streamsText = (g: Joined['groups'][number]) =>
-    g.maxStreams !== null ? t('streams.of', { count: g.session.streams, max: g.maxStreams }) : t('streams', { count: g.session.streams });
   const groups: TableGroup[] = [
-    ...(joined?.groups ?? []).map((g) => ({
-      id: g.id,
-      label: narrow
-        ? t('group.sessionShort', { id: shortSession(g.id) })
-        : showPeer && g.session.peer
-          ? t('group.session', { id: shortSession(g.id), from: maskIp(g.session.peer), streams: streamsText(g) })
-          : t('group.sessionHidden', { id: shortSession(g.id), streams: streamsText(g) }),
-      extra: groupExtra(g.id),
-    })),
+    ...(joined?.groups ?? []).map((g) => {
+      const tip = t('group.sessionShort', { id: shortSession(g.id) });
+      return {
+        id: g.id,
+        label: showPeer && g.session.peer ? t('group.device', { from: maskIp(g.session.peer) }) : t('group.deviceHidden'),
+        extraEnd: true,
+        extra: groupExtra(g.id, tip),
+      };
+    }),
     { id: RECONNECTING, label: t('group.reconnecting') },
   ];
 
@@ -431,14 +492,17 @@ export default function TunnelsPage() {
     const addr = addressOf(row);
     return [
       { id: 'open', label: t('action.open'), icon: 'arrow-right', onAction: () => view.open(row.id) },
-      ...(addr ? [{ id: 'copy', label: t('action.copy'), icon: 'copy' as const, copy: addr, onAction: () => undefined }] : []),
+      ...(addr ? [{ id: 'copy', label: t('action.copy'), icon: 'copy' as const, hover: true, copy: addr, onAction: () => undefined }] : []),
       ...(row.kind === 'expose' && row.port !== null && links.board ? ['-' as const, { id: 'board', label: t('action.board'), icon: 'board' as const, onAction: () => links.board?.(row.port as number) }] : []),
       ...(row.sessionId ? sessionActions(row.sessionId) : []),
     ];
   };
 
-  // A press that failed or was not sent: the session named with its details, here as well as in its inspector.
-  const failNotes = disc.failed.map((id) => {
+  // The open session carries its own notices and actions. Every other session keeps a named
+  // banner, even if its row is off the page or filtered out.
+  const current = joined?.rows.find((x) => x.id === view.activeId);
+  const outsideDetail = (id: string) => id !== current?.sessionId;
+  const failNotes = disc.failed.filter(outsideDetail).map((id) => {
     const d = disc.of(id);
     return d.notSent ? (
       <Band key={`f-${id}`} tone="warn" size="table" error={d.error}>
@@ -450,83 +514,101 @@ export default function TunnelsPage() {
       </Band>
     );
   });
-  const heldNotes = heldBands(disc.held, true);
-  const mainNote =
+  const heldNotes = heldBands(disc.held.filter(outsideDetail), true);
+  // Stale warning sits once in the page banner (visible above both list and inspector at every viewport width).
+  const staleBand =
     stale !== null ? (
-      <Band tone="warn" size="table" error={readError} actions={<TextButton onPress={() => void r.refresh()}>{t('st.retry')}</TextButton>}>
-        {staleText}
+      <Band
+        tone="warn"
+        size="table"
+        error={readError}
+        actions={
+          <Button size="sm" icon="reload" onPress={() => void r.refresh()}>
+            {t('st.retry')}
+          </Button>
+        }
+      >
+        {t(fail === 'forbidden' ? 'st.staleForbiddenHead' : 'st.staleHead')} <When at={stale} />{t('sentenceEnd')}
       </Band>
-    ) : joined && joined.orphanNote > 0 ? (
+    ) : null;
+  const orphanBand =
+    stale === null && joined && joined.rows.length > 0 && joined.orphanNote > 0 ? (
       <Band tone="neutral" size="table">
         {t('orphans', { count: joined.orphanNote })}
       </Band>
-    ) : undefined;
-  const note =
-    heldNotes.length || failNotes.length ? (
-      <Stack gap={3}>
-        {mainNote}
+    ) : null;
+  const banner =
+    staleBand || orphanBand || heldNotes.length || failNotes.length ? (
+      <>
+        {staleBand}
+        {orphanBand}
         {heldNotes}
         {failNotes}
-      </Stack>
-    ) : (
-      mainNote
-    );
+      </>
+    ) : undefined;
 
-  // Nothing connected: the page says so (the kit's empty state would drop the note with the toolbar).
+  // Nothing connected: fold any reconnecting orphan sessions right into the empty state body (one calm card, no floating band).
   if (joined && joined.rows.length === 0) {
     return page(
-      <div className={s.state}>
-        <Stack gap={5}>
-          {note}
-          <EmptyState
-            place="frame"
-            icon="hoody-services"
-            title={t('st.title.idle')}
-            body={t('st.idle')}
-            // The act the empty page waits for is its one primary (the header drops its own); Refresh stays beside it, quiet.
-            action={
-              <>
-                {canSetup && <Button variant="primary" icon="plus" onPress={() => openSetup('new')}>{t('setup.open')}</Button>}
-                <Button icon="reload" onPress={() => void r.refresh()}>{t('refresh')}</Button>
-              </>
-            }
-            secondary={howLink}
-          />
-        </Stack>
-      </div>,
-      true,
-      null,
-      canSetup,
+      <EmptyState
+        place="frame"
+        icon="hoody-services"
+        title={t('st.title.idle')}
+        body={joined.orphanNote > 0 ? t('orphans', { count: joined.orphanNote }) : t('st.idle')}
+        // The act the empty page waits for is its one primary (the header drops its own); Refresh stays beside it, quiet.
+        action={
+          <>
+            {canPrimarySetup && (
+              <Button variant="primary" icon="plus" onPress={() => openSetup('new')}>
+                {t('setup.open')}
+              </Button>
+            )}
+            <Button icon="reload" onPress={() => void r.refresh()}>
+              {t('refresh')}
+            </Button>
+          </>
+        }
+        secondary={howLink}
+      />,
+      { withSummary: true, ownPrimary: canPrimarySetup, banner, emptyAsFrame: true },
     );
   }
 
-  const current = joined?.rows.find((x) => x.id === view.activeId);
   const group = current ? joined?.groups.find((g) => g.id === current.sessionId) : undefined;
 
   return page(
-        <>
-          <div ref={probe} className={s.probe} aria-hidden="true" />
-          <DataTable
-            className={stale !== null ? s.stale : undefined}
-            label={t('title')}
-            columns={columns}
-            view={view}
-            search={t('search')}
-            noMatch={t('noMatch')}
-            countLabel={(n) => t('count', { count: n })}
-            onRetry={() => void r.refresh()}
-            onRefresh={() => void r.refresh()}
-            onRowAction={(row) => view.open(row.id)}
-            actions={actions}
-            toolbarNote={note}
-            storageKey="tunnels"
-            noViewMenu
-            groupBy={(row) => row.group}
-            groups={groups}
-          />
-        </>,
-    true,
-    view.activeId === undefined ? null : current ? (
+    <DataTable
+      label={t('title')}
+      presentation="list"
+      density="compact"
+      columns={columns}
+      view={view}
+      search={t('search')}
+      noMatch={t('noMatch')}
+      countLabel={(n) => t('count', { count: n })}
+      onRetry={() => void r.refresh()}
+      onRefresh={() => void r.refresh()}
+      onRowAction={(row) => view.open(row.id)}
+      actions={actions}
+      toolbarActions={[
+        {
+          id: 'order',
+          label: t(portDesc ? 'sort.portAsc' : 'sort.portDesc'),
+          icon: portDesc ? 'arrow-down' : 'arrow-up',
+          iconOnly: true,
+          onPress: () => view.setSort({ id: 'port', desc: !portDesc }),
+        },
+      ]}
+      storageKey="tunnels"
+      noViewMenu
+      groupBy={(row) => row.group}
+      groups={groups}
+    />,
+    {
+      withSummary: true,
+      banner,
+      detail:
+        view.activeId === undefined ? null : current ? (
           <Detail
             key={current.id}
             row={current}
@@ -536,9 +618,7 @@ export default function TunnelsPage() {
             showPeer={showPeer}
             links={links}
             resetKey={cid}
-            clock={clock}
-            stale={staleText !== null ? { text: staleText, error: readError, time: clock(stale ?? 0) } : null}
-            onRetry={() => void r.refresh()}
+            stale={stale !== null ? { at: stale } : null}
             {...(current.sessionId
               ? {
                   disconnect: {
@@ -554,5 +634,6 @@ export default function TunnelsPage() {
           // A bare state has no inspector header, so no close: it offers the way back itself.
           <EmptyState icon="warn" title={t('detail.notFound')} size="sm" action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
         ) : null,
+    },
   );
 }

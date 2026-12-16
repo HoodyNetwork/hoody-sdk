@@ -109,7 +109,7 @@ export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: Op
           }}
           dismissWarned
         />
-        <ConfirmDialog overlayId="programs-op-dismiss"
+        <ConfirmDialog overlayId="programs-op-dismiss" confirmIcon="x"
           isOpen={askedFor === op}
           onOpenChange={(o) => !o && setAskedFor(null)}
           title={t('op.dismissTitle')}

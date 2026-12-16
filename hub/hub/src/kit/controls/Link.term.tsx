@@ -12,7 +12,7 @@ import { textOf } from '../../term/prim/semantics';
 import { useStrings } from '../strings';
 import strings from './Link.strings.en.json';
 import { softDisabled } from './Button.pure';
-import { BULLETS, autolinkPieces, decoded, hasId, holdsId, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, webAddress } from './Link.pure';
+import { BULLETS, autolinkPieces, decoded, hasId, holdsId, hostLabel, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, webAddress } from './Link.pure';
 import { PRESS, SoftPress } from './termPress';
 import { focusInk } from '../../term/prim/FocusInk';
 import { PX_GLYPHS, iconText } from '../icons.glyphs';
@@ -25,6 +25,7 @@ import { openOnWeb, openOutside } from '../states/openOutside';
 export type { LinkProps, TextButtonProps, ExtLinkProps } from './Link';
 export { holdsId, resetExtLinkNotes, safeShown, secretShape, webAddress } from './Link.pure';
 
+/** Terminal TextButton — run a secondary action from a text label. */
 export const TextButton: typeof Web.TextButton = ({ tone = 'default', busy, isDisabled, disabledReason, onPress, children, autoFocus, type, form, 'aria-label': ariaLabel }) => {
   const submit = useSubmitTarget(type, form, () => isDisabled === true || busy === true);
   const soft = softDisabled(disabledReason, isDisabled, busy);
@@ -43,6 +44,7 @@ export const TextButton: typeof Web.TextButton = ({ tone = 'default', busy, isDi
   );
 };
 
+/** Terminal Link — render a navigable destination with the kit’s link treatment. */
 export const Link: typeof Web.Link = ({ href, onPress, isDisabled, children, autoFocus }) => {
   const go = useGoTerm();
   // An absolute http(s) address is the web's new tab: here openOutside (the host's browser, else the address copied
@@ -59,14 +61,15 @@ export const Link: typeof Web.Link = ({ href, onPress, isDisabled, children, aut
   );
 };
 
-export const ExtLink: typeof Web.ExtLink = ({ url, children, secret, truncate, name, icon = true }) => {
+/** Terminal ExtLink — open an external destination with the kit’s link behaviour. */
+export const ExtLink: typeof Web.ExtLink = ({ url, children, secret, truncate, name, icon = true, showHost = false }) => {
   const t = useStrings(strings);
   if (!url) return <Text colour="faint">—</Text>;
   const web = webAddress(url);
   if (!web) return <Text colour="muted">{secret || hasId(decoded(url)) || holdsId(decoded(url)) ? BULLETS : safeShown(url)}</Text>;
   const hidden = secret === true || secretShape(web) || holdsId(web);
   const words = children === undefined || (hidden && leaksAddress(children, web)) ? undefined : safeShown(children);
-  const shown = words ?? (hidden ? maskedLabel(web) : safeShown(web));
+  const shown = words ?? (hidden ? (showHost ? hostLabel(web) : maskedLabel(web)) : safeShown(web));
   // The spoken name as the web's: the shown words, the caller's extra words (never for a secret address that they
   // would repeat), then "opens in a new tab"; a secret one is a button there (it opens by script, with no href).
   const extra = name === undefined || (hidden && leaksAddress(name, web)) ? undefined : safeShown(name);
@@ -94,6 +97,7 @@ export const ExtLink: typeof Web.ExtLink = ({ url, children, secret, truncate, n
   );
 };
 
+/** Terminal autolink — recognise links in a run of text. */
 export const autolink: typeof Web.autolink = (text, o = {}) => {
   const read = autolinkPieces(text, o);
   if (typeof read === 'string') return read;

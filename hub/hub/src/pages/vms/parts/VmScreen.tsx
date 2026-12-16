@@ -3,7 +3,7 @@
 // shows another VM's facts.
 // The header holds the VM's power: one main action for its state, and the rest (with Delete) in the menu. A change that
 // may have gone through, a refusal and the VM's own problems show as the page's notices, above every tab.
-import { Band, Button, ComputerRequired, DetailPage, HeldBand, LinkButton, StatusPill, useGo, useStrings, type DetailTab, type MenuAction, type SectionState } from '@kit';
+import { Band, Button, ComputerRequired, DetailPage, HeldBand, LinkButton, StatusPill, useGo, useSearchParam, useStrings, type DetailTab, type MenuAction, type SectionState } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { deletedHere, readsDisagree, shownByBoth, useVmFlow, type VmRef, type VmShown } from '../changes';
 import { useHost, useVmList, useVmPaced } from '../data';
@@ -24,6 +24,10 @@ import { useMarkVmUnsure } from './unsure';
 import { VmAsk } from './VmAsk';
 import { useVmWords } from './words';
 
+/** Tabs that render their own held-change notice for this VM's change lock. */
+const TABS_WITH_HELD = new Set(['ports', 'storage', 'settings', 'snapshots']);
+
+/** One VM's own screen (/vms/<name>): header, power menu, notices and tabs. */
 export function VmScreen({ name }: { name: string }) {
   const t = useStrings(strings);
   const host = useHost();
@@ -32,6 +36,7 @@ export function VmScreen({ name }: { name: string }) {
   const asks = valid && host.state.kind === 'ready';
   const words = useVmWords();
   const go = useGo();
+  const [tabParam] = useSearchParam('tab');
   const [changedAt, setChangedAt] = useState<number | null>(null);
   const read = useVmPaced(valid ? name : '', asks, changedAt);
   // The VM list is read here too: a delete is proved only by a whole list that no longer holds the VM's id.
@@ -108,13 +113,22 @@ export function VmScreen({ name }: { name: string }) {
   const held = (ref ? flow.held(ref.vmId) : null) ?? flow.allHeld.find((h) => h.own && h.id?.name === name) ?? null;
   const ownHeld = held && held.own && held.id ? held : null;
   // Another part's change of this VM (its settings, ports, discs, snapshots): read-only here; its own tab settles it.
+  // Tabs that already draw their own held notice (ports, storage, settings, snapshots) suppress the page band so only one shows.
   const otherHeld = !ownHeld && ref ? flow.allHeld.find((h) => h.vmId === ref.vmId && !h.own) ?? null : null;
+  const activeTab = vm && hasSpec(vm) && typeof tabParam === 'string' && TABS_WITH_HELD.has(tabParam) ? tabParam : 'overview';
+  const showOtherHeld = otherHeld !== null && !TABS_WITH_HELD.has(activeTab);
   const result = ref ? flow.result(ref.vmId) : null;
+  const stalled = shown?.monitorStalled === true;
   const header = {
     title: name,
     subtitle: computer ? t('vm.subtitle', { name: computer }) : undefined,
     breadcrumbs: [crumb, { label: name }],
-    meta: kind ? <StatusPill tone={KIND_TONE[kind]} dot>{t(`state.${kind}`)}</StatusPill> : undefined,
+    meta: kind
+      ? stalled
+        ? <StatusPill tone="warn">{t('state.stalled')}</StatusPill>
+        : <StatusPill tone={KIND_TONE[kind]} dot live={!unsure && kind === 'running'}>{t(`state.${kind}`)}</StatusPill>
+      : undefined,
+    // The main action stays in place when it cannot be sent: greyed, with the reason (power.why.*) beside it.
     actions: primary ? (
       <Button
         variant={danger(primary) ? 'secondary' : 'primary'}
@@ -152,7 +166,7 @@ export function VmScreen({ name }: { name: string }) {
   if (read.missing) {
     return (
       <DetailPage
-        header={header}
+        header={{ title: t('title'), breadcrumbs: [crumb] }}
         notice={
           ownHeld ? (
             <HeldBand
@@ -179,7 +193,7 @@ export function VmScreen({ name }: { name: string }) {
   }
   const state: SectionState = read.failed ? { kind: 'stale', shown: 1, error: read.error, onRetry: read.retry, busy: read.fetching } : { kind: 'ready' };
   // The tabs, in their fixed order, one per line. A VM that exists (its settings are read) has them all; one still
-  // being created, or one that was not created, has its Overview only. The open tab is ?tab=<id>.
+  // being created, or one that was not created, renders Overview alone without a 1-tab bar. The open tab is ?tab=<id>.
   const tabs: DetailTab[] = [
     { id: 'overview', label: t('tab.overview'), content: <Overview vm={vm} host={host} /> },
   ];
@@ -201,44 +215,44 @@ export function VmScreen({ name }: { name: string }) {
   }
   // A problem the VM carries shows in every state; a failed create's own reason stands in for it.
   const fault = vm.fault ?? vm.progress?.fault ?? null;
-  const notices = ownHeld !== null || otherHeld !== null || result !== null || vm.monitorStalled || kind === 'orphaned' || fault !== null;
+  const notices = ownHeld !== null || showOtherHeld || result !== null || vm.monitorStalled || kind === 'orphaned' || fault !== null || unsure;
+  const notice = notices ? (
+    <>
+      {ownHeld ? (
+        <HeldBand
+          text={words.held(ownHeld)}
+          readOnly={false}
+          onCheck={() => flow.check(ownHeld)}
+          attempt={ownHeld.hold}
+          // No read proves a reset (flow.check): no Check again, the sentence says so.
+          dismissOnly={ownHeld.id?.op === 'reset'}
+          onDismiss={() => flow.dismiss(ownHeld)}
+          overlayId="vms-vm-held"
+          note={words.note(ownHeld, list.rows, vm)}
+          inFlight={flow.sending(ownHeld.vmId)}
+        />
+      ) : null}
+      {showOtherHeld ? <Band tone="warn" /* noDetails: another part's held send, no answer to show; its own tab shows Check again */>{t('power.held.other')}</Band> : null}
+      {result && ref ? (
+        <Band tone={result.outcome === 'failed' ? 'danger' : 'warn'} error={result.error} onDismiss={() => flow.clearResult(ref.vmId)}>
+          {words.result(result)}
+        </Band>
+      ) : null}
+      {unsure ? <Band tone="neutral" /* noDetails: waiting for both reads to agree on this VM's state, no rejection */>{t('power.why.unread')}</Band> : null}
+      {vm.monitorStalled ? <Band tone="warn" /* noDetails: the VM's own state, no request was refused */>{t('vm.stalled')}</Band> : null}
+      {kind === 'orphaned' ? <Band tone="warn" /* noDetails: the VM's own state, no request was refused */>{t('vm.orphaned')}</Band> : null}
+      {fault ? <Band tone="danger" /* noDetails: the problem the VM recorded, in this page's words; no request was refused */>{words.fault(fault)}</Band> : null}
+    </>
+  ) : undefined;
   return (
     <>
-      <DetailPage
-        header={header}
-        menu={menu}
-        state={state}
-        tabs={tabs}
-        notice={
-          notices ? (
-            <>
-              {ownHeld ? (
-                <HeldBand
-                  text={words.held(ownHeld)}
-                  readOnly={false}
-                  onCheck={() => flow.check(ownHeld)}
-                  attempt={ownHeld.hold}
-                  // No read proves a reset (flow.check): no Check again, the sentence says so.
-                  dismissOnly={ownHeld.id?.op === 'reset'}
-                  onDismiss={() => flow.dismiss(ownHeld)}
-                  overlayId="vms-vm-held"
-                  note={words.note(ownHeld, list.rows, vm)}
-                  inFlight={flow.sending(ownHeld.vmId)}
-                />
-              ) : null}
-              {otherHeld ? <Band tone="warn" /* noDetails: another part's held send, no answer to show; its own tab shows Check again */>{t('power.held.other')}</Band> : null}
-              {result && ref ? (
-                <Band tone={result.outcome === 'failed' ? 'danger' : 'warn'} error={result.error} onDismiss={() => flow.clearResult(ref.vmId)}>
-                  {words.result(result)}
-                </Band>
-              ) : null}
-              {vm.monitorStalled ? <Band tone="warn" /* noDetails: the VM's own state, no request was refused */>{t('vm.stalled')}</Band> : null}
-              {kind === 'orphaned' ? <Band tone="warn" /* noDetails: the VM's own state, no request was refused */>{t('vm.orphaned')}</Band> : null}
-              {fault ? <Band tone="danger" /* noDetails: the problem the VM recorded, in this page's words; no request was refused */>{words.fault(fault)}</Band> : null}
-            </>
-          ) : undefined
-        }
-      />
+      {tabs.length > 1 ? (
+        <DetailPage header={header} menu={menu} state={state} tabs={tabs} notice={notice} />
+      ) : (
+        <DetailPage header={header} menu={menu} state={state} notice={notice}>
+          <Overview vm={vm} host={host} />
+        </DetailPage>
+      )}
       <VmAsk flow={flow} computer={computer} />
     </>
   );

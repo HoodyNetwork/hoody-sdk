@@ -32,3 +32,7 @@ export { useFileChooserHost, chooserAbs, chooserDir, type FileChooserHost } from
 /** A folder listed now, never from the cache: what proves a chosen path is still a file before its bytes are read. */
 export { freshListing } from './data';
 export { parentOf } from './logic';
+
+// ── A kit PathField on one computer's folders: any page's "type or browse a path on this computer" ──────────────────
+/** The folder reads of a core Target's computer from its top folder (PathField `browseComputer`), null without one. */
+export { useTargetFolderReads } from './shares/folderReads';

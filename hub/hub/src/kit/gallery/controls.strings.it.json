@@ -34,5 +34,13 @@
   "label.radio": "Piano",
   "label.tabs": "Sezioni",
   "sec.tabsRow": "Schede su una riga di controlli della barra",
-  "sec.tabsRowDesc": "In toolbarRow le schede poggiano sulla linea. I controlli ai lati sono 8 px più in alto, allineati con l'etichetta della scheda aperta."
+  "sec.tabsRowDesc": "In toolbarRow le schede poggiano sulla linea. I controlli ai lati sono 8 px più in alto, allineati con l'etichetta della scheda aperta.",
+  "frame.title": "Dimensioni dei controlli",
+  "frame.meta": "Cambia le dimensioni di tutta la riga. L’area di tocco resta invariata per entrambe le dimensioni.",
+  "frame.regular": "Normale",
+  "frame.compact": "Compatto",
+  "frame.reset": "Ripristina esempio",
+  "filter.label": "Controllo",
+  "filter.all": "Tutti i controlli",
+  "filter.empty": "Nessun controllo corrisponde. Cambia controllo o cancella la ricerca."
 }

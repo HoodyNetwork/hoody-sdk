@@ -2,23 +2,23 @@
  Open this alias at an address on a domain you own, such as
  app.example.com.
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ THE ROUTE                                                                 │█
- │ One CNAME record sends your domain to this alias.                         │█
- │ The Hub cannot see your DNS, so it cannot check this record for           │█
- │ you.                                                                      │█
- │ Type    CNAME                                                             │█
- │ Name    The address you want, such as app (for app.example.com)           │█
- │ Access  The computer's access rules still apply at your domain, just as   │█
- │         at the alias.                                                     │█
- └───────────────────────────────────────────────────────────────────────────┘█
- 01  Where you manage your DNS, add a CNAME record that points to             █
-     shop.example.test ⧉ copy                                                 █
-     Use a name under your domain, such as app.example.com. Most DNS companies█
-     don't allow this kind of record on the bare domain (example.com).        ▀
- 02  Turn off any proxy or CNAME flattening for this record
-     A proxy is often shown as an orange cloud. With either one left on, your
-     domain can't find the alias.
- 03  Wait for DNS, then open your address
+                                                                              █
+ HTTPS for your domains                                                       █
+ app.example.com ✓ HTTPS ready                                                █
+ shop.example.net ! Waiting                                                   █
+   Weekly certificate limit reached for this domain's provider. You can check…█
+ docs.example.org i Setting up                                   [Check again]█
+   Setting up HTTPS…                                                          █
+ blog.example.com ! Action needed                                [Check again]▀
+   Cloudflare proxy is on — switch it to DNS only (grey cloud)
+ www.example.org ! Action needed
+   CNAME is not pointing here yet
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ THE ROUTE                                                                 │
+ │ One CNAME record sends your domain to this alias.                         │
+ │ The Hub can't read your DNS. The HTTPS status above shows what            │
+ │ our server sees.                                                          │
+ │ Type                                                                CNAME │
  ──────────────────────────────────────────────────────────────────────────────
                                                                         [Close]

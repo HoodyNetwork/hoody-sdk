@@ -182,6 +182,37 @@ describe('context: nothing is sent for a dead context', () => {
   });
 });
 
+describe('caller cancellation', () => {
+  it.each(['GET', 'POST'] as const)('preserves a late %s response without fetch abort opt-in', async (method) => {
+    boot({ realm: R1 });
+    const controller = new AbortController();
+    const dispatched = deferred<AbortSignal | null | undefined>();
+    const reply = deferred();
+    onFetch(async (_call, fetchSignal) => {
+      dispatched.res(fetchSignal);
+      await reply.p;
+      return { status: 200, body: { data: 1 } };
+    });
+    const { signal } = controller;
+    const result = method === 'GET'
+      ? api(listContainers, { signal })
+      : api(startContainer, { params: { id: 'c1' }, signal });
+    const fetchSignal = await dispatched.p;
+    controller.abort();
+    reply.res();
+    expect(await outcome(result)).toBe('done');
+    expect(fetchSignal).toBeUndefined();
+  });
+
+  it('refuses an already cancelled POST before it reaches fetch', async () => {
+    boot({ realm: R1 });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(api(startContainer, { params: { id: 'c1' }, signal: controller.signal })).rejects.toMatchObject({ notSent: true });
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe('change outcomes', () => {
   it('a read answered after its context died is dropped as stale', async () => {
     boot({ realm: R1 });
@@ -202,7 +233,7 @@ describe('change outcomes', () => {
     bump('switch');
     d.res();
     expect(await p).toMatchObject({ kind: 'pending', pending: true });
-    expect(notices).toEqual([{ realm: R1, signingOut: false }]);
+    expect(notices).toEqual([{ realm: R1, signingOut: false, key: null }]);
   });
   for (const [what, reply] of [
     ['a 502', { status: 502, body: { error: 'BAD_GATEWAY' } }],

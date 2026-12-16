@@ -7,6 +7,7 @@ import { formatDateTime, formatRelative } from '../format';
 
 export type { WhenProps } from './When';
 
+/** Terminal When — format a timestamp and keep the full date accessible. */
 export const When: typeof Web.When = ({ at, text }) => {
   const inText = useInText();
   const d = at instanceof Date ? at : new Date(at);

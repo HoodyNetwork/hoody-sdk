@@ -25,7 +25,11 @@ const STOPPED = '/vms/win11?tab=snapshots';
 const pause = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 const button = (name: string) => screen.findByRole('button', { name }, WAIT);
 const dialog = (name: string) => screen.findByRole('alertdialog', { name }, WAIT).catch(() => screen.findByRole('dialog', { name }, WAIT));
-const restoreButton = () => button(say('snap.row.restoreName', { label: 'clean-install' }));
+const snapRow = async (label = 'clean-install') => (await screen.findByText(label, undefined, WAIT)).closest('li') as HTMLElement;
+async function openSnapMenu(label = 'clean-install') {
+  const row = await snapRow(label);
+  await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+}
 const readsSince = (before: number) => snapOrder.slice(before).filter((x) => x.startsWith('read:'));
 
 beforeAll(async () => { await import('./view'); }, 180000);
@@ -37,7 +41,7 @@ beforeEach(() => {
 describe('the send-time check alone stops a change while the name is not sure', () => {
   it('take: the drawer still offers it; pressing it reads no list and sends nothing', async () => {
     await renderPage(page, { state: 'snap-many', path: STOPPED });
-    await restoreButton();
+    await snapRow();
     await userEvent.click(await button(strings['snap.take.open']));
     const drawer = await dialog(say('snap.take.title', { vm: 'win11' }));
     const go = within(drawer).getByRole('button', { name: strings['snap.take.go'] });
@@ -52,7 +56,8 @@ describe('the send-time check alone stops a change while the name is not sure', 
 
   it('restore: the question stays open; confirming reads no list and sends nothing', async () => {
     await renderPage(page, { state: 'snap-many', path: STOPPED });
-    await userEvent.click(await restoreButton());
+    await openSnapMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('snap.row.restoreName', { label: 'clean-install' })}`) }, WAIT));
     const d = await dialog(say('snap.restore.title', { label: 'clean-install' }));
     sendTime.unsure = true;
     const before = snapOrder.length;
@@ -64,8 +69,7 @@ describe('the send-time check alone stops a change while the name is not sure', 
 
   it('delete: the question stays open; confirming reads no list and sends nothing', async () => {
     await renderPage(page, { state: 'snap-many', path: STOPPED });
-    const row = (await restoreButton()).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    await openSnapMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('snap.row.deleteName', { label: 'clean-install' })}`) }, WAIT));
     const d = await dialog(say('snap.remove.title', { label: 'clean-install' }));
     sendTime.unsure = true;
@@ -78,8 +82,7 @@ describe('the send-time check alone stops a change while the name is not sure', 
 
   it('control: with the check answering "sure", the same delete is sent once', async () => {
     await renderPage(page, { state: 'snap-many', path: STOPPED });
-    const row = (await restoreButton()).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    await openSnapMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('snap.row.deleteName', { label: 'clean-install' })}`) }, WAIT));
     const d = await dialog(say('snap.remove.title', { label: 'clean-install' }));
     await userEvent.click(within(d).getByRole('button', { name: strings['snap.remove.go'] }));

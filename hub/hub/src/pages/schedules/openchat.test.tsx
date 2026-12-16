@@ -1,7 +1,7 @@
 // Vitest: "Open chat" on a loop lands on a place the Bots page reads (its computer filter), never a
 // parameter it ignores.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import defaultFixtures from './fixtures';
 import { model, type RawSchedules } from './logic';
 import page from './page';
@@ -15,7 +15,8 @@ describe('schedules: Open chat', () => {
     expect(loopRow).toBeDefined();
     const { router } = await renderPage(page, { path: `/schedules?sel=${encodeURIComponent(loopRow!.key)}` });
     await screen.findByText(strings['detail.history']);
-    const [more] = await screen.findAllByRole('button', { name: /^More\b/ });
+    const inspector = await screen.findByRole('region', { name: 'Details' });
+    const [more] = await within(inspector).findAllByRole('button', { name: /^More\b/ });
     await userEvent.click(more!);
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.chat'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/bots'));

@@ -33,7 +33,16 @@ const rowEntries = async (row: HTMLElement): Promise<string[]> => {
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   return names;
 };
-const createOffers = () => screen.queryAllByRole('button', { name: /^Create alias for port/ }).map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
+const createOffers = async (table?: HTMLElement): Promise<string[]> => {
+  const out: string[] = [];
+  const t = table ?? screen.queryByRole('table', { name: strings['pa.ports.title'] });
+  if (!t) return out;
+  for (const row of within(t).getAllByRole('row').filter((r) => r.querySelector('td'))) {
+    const names = await rowEntries(row);
+    out.push(...names.map((n) => n.replace(/…$/, '')).filter((n) => /^Create alias for port /.test(n)));
+  }
+  return out;
+};
 
 describe('Programs: Ports & aliases tab', () => {
   afterEach(() => {
@@ -52,22 +61,23 @@ describe('Programs: Ports & aliases tab', () => {
     await renderPage(page, { path: PATH });
     const table = await portsTable();
     for (const p of ['3000', '8001', '5432', '9229', '4100']) expect(rowOf(table, p)).toBeTruthy();
-    // Hoody's own sshd and ttyd are counted, never listed.
+    // Hoody's own sshd and ttyd are counted in the section header, never listed.
     expect(within(table).queryByText('22')).toBeNull();
-    expect(screen.getByText('2 ports Hoody uses itself are not shown.')).toBeInTheDocument();
+    expect(screen.getByText(/2 ports Hoody uses itself are not shown\./)).toBeInTheDocument();
     // Port 3000's alias by name; the debugger only inside the computer; postgres is not a web port, so no address.
     expect(within(rowOf(table, '3000')).getByText('shop-front')).toBeInTheDocument();
     expect(within(rowOf(table, '9229')).getByText(/^Only inside /)).toBeInTheDocument();
     expect(within(rowOf(table, '5432')).getByText(strings['pa.ports.noAddress'])).toBeInTheDocument();
     expect(within(rowOf(table, '4100')).getByText(strings['pa.ports.kit'])).toBeInTheDocument();
-    // Web ports of the person's programs only: not the kit plugin's 4100, not 9229 (local) or 5432 (not web).
-    expect(createOffers().sort()).toEqual(['Create alias for port 3000', 'Create alias for port 8001']);
+    // Web ports of the person's programs only (in each row's ⋯ menu): not the kit plugin's 4100, not 9229 (local) or 5432 (not web).
+    expect((await createOffers(table)).sort()).toEqual(['Create alias for port 3000', 'Create alias for port 8001']);
   });
 
   it('Create alias opens Computers\' alias drawer for that port', async () => {
     const { router } = await renderPage(page, { path: PATH });
-    await portsTable();
-    await userEvent.click(screen.getByRole('button', { name: 'Create alias for port 3000' }));
+    const table = await portsTable();
+    await userEvent.click(within(rowOf(table, '3000')).getByRole('button', { name: /Row actions/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Create alias for port 3000/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     expect(new URLSearchParams(router.state.location.search).get('alias')).toBe('3000');
   });
@@ -125,15 +135,12 @@ describe('Programs: Ports & aliases tab', () => {
     expect(await within(rowOf(table, 'lively-harbor-aik27wtzxcjd0vw3')).findByText("Script at /probe-ai (couldn't check)")).toBeInTheDocument();
   });
 
-  it('how to use your own domain: a short Why under the table whose link opens the steps, true to how a domain reaches an alias', async () => {
+  it('how to use your own domain lives in the Questions FAQ without a duplicate disclosure card', async () => {
     await renderPage(page, { path: PATH });
     await aliasesTable();
-    await userEvent.click(screen.getByRole('button', { name: strings['pa.why.q'] }));
-    expect(await screen.findByText(strings['pa.why.a'])).toBeInTheDocument();
-    expect(strings['pa.why.a']).toMatch(/CNAME record for a name under your domain, pointing at the alias's address/);
-    // It ends with the page question's link (the tab's Questions: portsfaq.test.tsx), which holds the steps.
-    expect(screen.getByRole('link', { name: strings['pa.why.more'] })).toBeInTheDocument();
-    // Nothing names a column that no longer exists.
+    expect(screen.queryByRole('button', { name: strings['pa.why.q'] })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['faq.ownDomain.q'] }));
+    expect(await screen.findByText(/Add a CNAME record for a name under your domain/)).toBeInTheDocument();
     expect(JSON.stringify(strings)).not.toContain('Your domain points to');
   });
 
@@ -142,7 +149,7 @@ describe('Programs: Ports & aliases tab', () => {
     const table = await portsTable();
     expect(within(rowOf(table, '3000')).getByText('agent')).toBeInTheDocument();
     expect(within(table).queryByText('22')).toBeNull();
-    expect(screen.getByText('1 port Hoody uses itself is not shown.')).toBeInTheDocument();
+    expect(screen.getByText(/1 port Hoody uses itself is not shown\./)).toBeInTheDocument();
   });
 
   it('the system\'s avahi-daemon ports (5353 and its two random UDP ports) are counted with Hoody\'s own, never listed', async () => {
@@ -152,7 +159,7 @@ describe('Programs: Ports & aliases tab', () => {
     expect(within(table).queryByText('avahi-daemon')).toBeNull();
     for (const p of ['5353', '34135', '39180']) expect(within(table).queryByText(p), p).toBeNull();
     expect(within(table).getAllByRole('row').filter((r) => r.querySelector('td'))).toHaveLength(1);
-    expect(screen.getByText('4 ports Hoody uses itself are not shown.')).toBeInTheDocument();
+    expect(screen.getByText(/4 ports Hoody uses itself are not shown\./)).toBeInTheDocument();
   });
 
   it('an alias address that is not an absolute http(s) URL is shown as no address: no link, no copy', async () => {
@@ -177,26 +184,27 @@ describe('Programs: Ports & aliases tab', () => {
     expect(screen.queryByRole('table', { name: strings['pa.aliases.title'] })).toBeNull();
   });
 
-  it('failed: each section says so with Try again, and no table', async () => {
+  it('failed: each section says so with Try again, and no table; Create alias stays', async () => {
     await renderPage(page, { state: 'ports-error', path: PATH });
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Try again/ })).toHaveLength(2));
     expect(screen.queryByRole('table', { name: strings['pa.ports.title'] })).toBeNull();
     expect(screen.queryByRole('table', { name: strings['pa.aliases.title'] })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['pa.ports.alias'] })).toBeInTheDocument();
   });
 
   it('empty: nothing listening and no alias yet, each said in its section', async () => {
     await renderPage(page, { state: 'ports-empty', path: PATH });
     expect(await screen.findByText(strings['pa.ports.empty'])).toBeInTheDocument();
     expect(await screen.findByText(strings['pa.aliases.empty'])).toBeInTheDocument();
-    expect(createOffers()).toEqual([]);
+    expect(await createOffers()).toEqual([]);
   });
 
   it('a token without the alias permission: the aliases section says so, and no port offers an alias', async () => {
     caps.aliases = false;
     await renderPage(page, { path: PATH });
     expect(await screen.findByText(strings['pa.aliases.lacks'])).toBeInTheDocument();
-    await portsTable();
+    const table = await portsTable();
     expect(screen.queryByRole('table', { name: strings['pa.aliases.title'] })).toBeNull();
-    expect(createOffers()).toEqual([]);
+    expect(await createOffers(table)).toEqual([]);
   });
 });

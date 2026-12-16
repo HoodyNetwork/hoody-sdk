@@ -2,8 +2,8 @@
 // (source, how it went, when, search, program, script) through the kit's data view, so Back,
 // reload and deep links work; the controller (controller.ts) reads, pages and watches it live.
 import {
-  AgentHint, Band, Button, ComputerMark, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, Toolbar,
-  ActionMenu, ConfirmDialog, createColumnHelper, showToast, useContainerNarrow, useDataView, useShortScreen, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
+  AgentHint, Button, ComputerMark, EmptyState, FilterChips, FiltersButton, IconButton, ListDetailPage, TablePage, ComputerRequired, DateTimeField, SearchField, SegmentedControl, Select, Skeleton, Stack, Switch, TextButton, Toolbar,
+  ActionMenu, ConfirmDialog, createColumnHelper, formatNumber, lazyPanel, showToast, useContainerNarrow, useDataView, useMedia, useShortScreen, useRowFit, type RowNeed, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStrings, type FilterChip, type FilterOption,
 } from '@kit';
 import { computerHandle, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,17 +12,16 @@ import { errorAlone, type Computer, type Logs } from './controller';
 import { createExplainFlow, type ExplainFlow } from './explain-flow';
 import { claudeRealmOf } from './explain';
 import {
-  DEFAULT_VIEW, MAIN, MORE, SEVERITIES, WINDOW_KEYS, filtersOff, groupItem, hrefFor, shareLink, isData, isKit, searchFromView, sentence, shareSearch, sevFor, searchKind, sourceItems, viewFromSearch,
+  DEFAULT_VIEW, MAIN, MORE, SEVERITIES, WINDOW_KEYS, filtersOff, groupItem, hrefFor, shareLink, isData, isKit, noun, searchFromView, sentence, shareSearch, sevFor, searchKind, sourceItems, viewFromSearch,
   type DataItem, type ViewState,
 } from './logic';
 import { programOptions, savePick, sortedViews } from './pickers';
 import { ComputerPick } from './parts/ComputerPick';
 import { rowLinks, sourceHome, type LinkPage } from './rowlinks';
 import { handoffName } from '../scripts/links';
-import { Notes, ProblemStrip, SpikeBand, StateBox } from './parts/Bands';
+import { Notes, ProblemStrip, SpikeBand, StateBox, isOnlyChanges } from './parts/Bands';
 import { ExportDialog, SaveViewDialog } from './parts/Dialogs';
-import { ExplainDrawer } from './parts/ExplainDrawer';
-import { Inspector } from './parts/Inspector';
+import { Inspector, InspectorFooter } from './parts/Inspector';
 import { LogList, cursorKeyOf } from './parts/LogList';
 import s from './parts/Logs.module.css';
 import { ProgramOutput } from './parts/ProgramOutput';
@@ -30,6 +29,10 @@ import { EMPTY_SIZE, ListGap, STATE_CLASS } from './parts/room';
 import { asTx, shortClock } from './parts/words';
 import type { ProblemGroup } from './rules';
 import strings from './strings.en.json';
+
+// Explain (and the model chooser it carries) arrives the first time a person asks for it: it is mounted only while a flow
+// is open, and it keeps nothing while closed (the flow object holds the question and the answer).
+const ExplainDrawer = lazyPanel(() => import('./parts/ExplainDrawer'), 'ExplainDrawer');
 
 const col = createColumnHelper<DataItem>();
 
@@ -43,6 +46,21 @@ function savedPick(computerId: string) {
 
 /** The bar's start needs the source segments' whole width on one line (the rest of the start wraps under them). */
 const srcNeed: RowNeed = (el) => el.querySelector<HTMLElement>('[data-src-group]')?.scrollWidth ?? 0;
+
+/** The search field's share of the bar's one line (its flex basis in Logs.module.css .search). */
+const SEARCH_BASIS = 160;
+/** The bar's start on one line: every control's own width, the search field at its basis, and the gaps between them. */
+const barNeed: RowNeed = (el) => {
+  const kids = [...el.children] as HTMLElement[];
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  return kids.reduce((w, k) => w + (k.hasAttribute('data-bar-search') ? SEARCH_BASIS : k.offsetWidth), 0) + gap * Math.max(0, kids.length - 1);
+};
+
+/** A pane too short for the open problem list and a full page of log rows (the list would keep fewer than about 14):
+ *  the list starts folded to the spike band and its "N kinds of problem" toggle. Measured on /logs. */
+export const STRIP_FOLD_QUERY = '(max-height: 1249px)';
+
+const WINDOW_MS: Record<string, number> = { '15m': 15 * 60_000, '1h': 60 * 60_000, '24h': 24 * 3600_000, '7d': 7 * 86400_000 };
 
 export default function LogsPage() {
   const t = useStrings(strings);
@@ -150,6 +168,14 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
   // A phone-sized page region (the kit's 600 px content line): Result and When fold into Filters and the search
   // takes its own line.
   const narrow = useContainerNarrow(600);
+  // The bar keeps one line: where the search field does not fit beside Live, Refresh and ⋯, it is a search button that
+  // opens the field (a search being typed or shown keeps the field).
+  const searchFit = useRowFit(startRef, 1, `${v.source}|${wide ? 1 : 0}`, !narrow, barNeed);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  // The search button's press opens the field and puts the caret in it.
+  useEffect(() => { if (searchOpen) searchInput.current?.focus(); }, [searchOpen]);
+  const shortPane = useMedia(STRIP_FOLD_QUERY);
   // A short terminal folds the strip the same way (its chips would take the rows the list needs); never on the web.
   const short = useShortScreen();
   const selected = search.sel;
@@ -215,10 +241,11 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     const n = dataRows[Math.min(dataRows.length - 1, Math.max(0, i < 0 ? 0 : i + d))];
     if (n) setActive(n.k);
   }, [dataRows, active]);
-  // The problem strip: on a phone-sized page it starts folded, so its chips never push the list below the fold, and
+  // The problem strip: on a phone-sized page, or a viewport too short for it and a page of rows (STRIP_FOLD_QUERY), it
+  // starts folded, so its rows never push the list below the fold, and
   // it opens for this visit only (it starts folded on the next one); opening it also drops a stored close, as on a
   // wide page. The strip's heading and the p key share this one switch.
-  const folds = narrow || short;
+  const folds = narrow || short || shortPane;
   const stripClosed = !!snap && (snap.stripClosed || (folds && !stripOpenHere));
   const setStripClosed = (closed: boolean): void => {
     if (!logs || !snap) return;
@@ -252,15 +279,42 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       ? { label: t('act.showingFailed'), onPress: () => apply({ ...v, severity: 'all' }) }
       : { label: t('act.seeFailed'), onPress: () => apply({ ...v, severity: 'failed' }) }
     : undefined;
-  // A read that failed with no rows shows its error alone: no "Nothing to show right now." above it. With rows kept
-  // (from before, or another source's) the header says only part could be read (sum.errSome): the list draws no error.
-  // While the strip is folded its one line is the count of kinds, so the header does not say it a second time.
-  // A short screen with a row open shows that row alone (no strip line), so the header keeps the count there.
+  // A read that failed with no rows shows its error alone. When rows are kept alongside an error, Notes shows its
+  // warning band, so the subtitle stays calm (count only) and does not repeat the error.
   const stripLineShown = stripClosed && isKit(v.source) && !(short && !!current);
-  const subtitle = snap && errorAlone(snap) ? undefined : snap ? sentence({
-    v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups && !stripLineShown ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
-    narrowed: view.chips.some((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined),
-  }) : t('st.loading');
+  const onlyChanges = !!snap && isOnlyChanges(snap);
+  const notesHasErr = !!snap?.err && (v.source === 'programs' ? !!snap.programs : snap.err.code !== 'scriptUpdate' && dataRows.length > 0);
+  const rowsSpanBeyond = typeof v.window === 'string' && dataRows.length >= 2 && (dataRows[0]!.t - dataRows[dataRows.length - 1]!.t) > (WINDOW_MS[v.window] ?? Infinity);
+  const subtitleText = (() => {
+    if (!snap) return t('st.loading');
+    if (errorAlone(snap)) return undefined;
+    if (v.source === 'programs') {
+      return snap.programs?.current ? t('sum.program', { name: snap.programs.current.name }) : t('prog.title');
+    }
+    if (v.source === 'scripts' && v.script) {
+      const scriptName = handoffName(v.script);
+      return snap.rows > 0
+        ? t('sc.runs', { count: snap.rows, script: scriptName })
+        : t('sc.for', { script: scriptName });
+    }
+    if (notesHasErr) {
+      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (snap.moreRows ? '+' : ''), what: noun(onlyChanges ? 'changes' : v.source, snap.moreRows ? 2 : snap.rows, tx) });
+    }
+    if (!snap.stats && snap.rows > 0 && rowsSpanBeyond) {
+      return t('sum.rowsPlain', { count: formatNumber(snap.rows) + (snap.moreRows ? '+' : ''), what: noun(v.source, snap.moreRows ? 2 : snap.rows, tx) });
+    }
+    return sentence({
+      v, err: !!snap.err, loading: snap.loading, stats: snap.stats, kinds: snap.groups && !stripLineShown ? snap.groups.groups.length : null, rows: snap.rows, moreRows: snap.moreRows, t: tx, clock: shortClock,
+      narrowed: view.chips.some((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined),
+    });
+  })();
+  const subtitle = v.source === 'scripts' && v.script && subtitleText && onScripts ? (
+    <>
+      {subtitleText}
+      {' · '}
+      <TextButton onPress={onScripts}>{t('sc.back')}</TextButton>
+    </>
+  ) : subtitleText;
 
   // One source control: one radio group holding every source that can be chosen right now, the chosen
   // More source included as its own selected segment, and a More menu beside it for the rest. Exactly one item is
@@ -327,6 +381,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     ...(canSave ? [{ id: 'export', label: t('act.export'), icon: 'download' as const, shortcut: 'X', opens: true, onAction: () => setExporting(true) }] : []),
     // Program output has its own Explain beside the output (it reads the lines shown there, not this list).
     ...(v.source === 'programs' ? [] : [{ id: 'explain', label: t('act.explain'), icon: 'sparkle' as const, shortcut: 'E', isDisabled: !snap || !snap.items.length, disabledReason: !snap ? t('act.explainWait') : !snap.items.length ? t('act.explainEmpty') : undefined, opens: true, onAction: explainView }]),
+    ...(filtersOff(v) ? [{ id: 'reset', label: t('act.reset'), onAction: reset }] : []),
     '-' as const,
     { id: 'save', label: t('v.save'), opens: true, onAction: () => setSaving(true) },
     // A link needs the address this Hub is open at: a host without one (a terminal) has no such item.
@@ -334,9 +389,8 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     ...savedItems,
     ...(savedItems.length ? [{ id: 'clear', label: t('v.clear'), tone: 'danger' as const, opens: true, onAction: () => setClearAsk(true) }] : []),
   ];
-  // What you look at, then what you do: Live, Refresh and ⋯ ride the start's wrap, pushed to its end,
-  // so they sit on a line of controls (the kit end slot centres between wrapped lines). Clear all sits with the chips
-  // under the bar, so the bar never changes width as filters come and go.
+  const computerPickShown = !narrow && !!shell.setComputer && (shell.computers.length > 1 || (!shell.computers.length && !!shell.computersRead));
+  // What you look at, then what you do: Live, Refresh and frameless ⋯ sit at the toolbar's end on one line.
   const bar = (
     <Toolbar
       label={t('title')}
@@ -344,21 +398,26 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       start={
         <div ref={startRef} className={s.barStart}>
           {sourceControl}
-          <ComputerPick shell={shell} currentId={computer.id} onPick={(id) => { shell.setComputer?.(id); if (search.computer) apply(v, { dropComputer: true }); }} t={(k) => t(k)} />
+          {!narrow && <ComputerPick shell={shell} currentId={computer.id} onPick={(id) => { shell.setComputer?.(id); if (search.computer) apply(v, { dropComputer: true }); }} t={(k) => t(k)} />}
           {filters}
-          {searchKind(v.source) && (
+          {searchKind(v.source) && (narrow || searchFit === 0 || searchOpen || view.q !== '' ? (
             <SearchField
+              data-bar-search=""
               className={narrow ? s.searchRow : s.search}
               size="toolbar"
               aria-label={t(v.source === 'programs' ? 'prog.title' : 'f.what')}
               value={view.q}
               onChange={(x) => view.setQ(x)}
+              inputRef={searchInput}
+              onBlur={() => { if (view.q === '') setSearchOpen(false); }}
             />
-          )}
+          ) : (
+            <IconButton icon="search" size="toolbar" label={t('act.search')} aria-expanded={false} onPress={() => setSearchOpen(true)} />
+          ))}
           <div className={s.barActs}>
             {isKit(v.source) && snap && <Switch isSelected={snap.liveOn} onChange={() => logs?.toggleLive()} label={t('act.live')} />}
             <IconButton icon="reload" size="toolbar" label={t('act.refresh')} shortcut="R" onPress={() => logs?.refresh()} />
-            <ActionMenu size="toolbar" label={t('act.barMore')} items={moreItems} />
+            <ActionMenu plain size="toolbar" label={t('act.barMore')} items={moreItems} />
           </div>
         </div>
       }
@@ -373,10 +432,15 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     </div>
   );
 
-  const chips = view.chips.filter((x) => (x.id === 'computer' || x.id === 'program' || x.id === 'script') && x.value !== undefined);
-  // "Clear all" (the old Reset filters) ends the chips row whenever the view is off its defaults; from two chips on the
-  // kit FilterChips draws its own Clear all, with the same reset.
-  const clearAll = filtersOff(v) && chips.length < 2 ? <Button size="sm" variant="ghost" onPress={reset}>{t('act.reset')}</Button> : null;
+  // Never draw a chip that repeats a visible picker (Program on Programs tab, Computer when ComputerPick shows).
+  const chips = view.chips.filter((x) => {
+    if (x.value === undefined) return false;
+    if (x.id === 'program' && v.source === 'programs') return false;
+    if (x.id === 'computer' && computerPickShown) return false;
+    return x.id === 'computer' || x.id === 'program' || x.id === 'script';
+  });
+  // Show "Clear all" only at the end of a non-empty chip row (never floating alone on a blank line).
+  const clearAll = chips.length === 1 && filtersOff(v) ? <Button size="sm" variant="ghost" onPress={reset}>{t('act.reset')}</Button> : null;
 
   let body: React.ReactNode;
   if (!logs || !snap) body = <Skeleton variant="table" rows={10} columns={5} immediate />;
@@ -402,15 +466,18 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     body = <div className={STATE_CLASS}><StateBox t={t} err={snap.err} onRetry={() => logs.refresh()} onHome={onComputers} onScripts={onScripts} onGuide={onGuide} /></div>;
   } else if (!snap.loading && !snap.items.length) {
     const filtered = v.severity !== 'all' || v.search !== '' || chips.length > 0;
+    const whenText = t(typeof v.window === 'object' ? 'when.around' : (`when.${v.window}` as never), typeof v.window === 'object' ? { time: shortClock(v.window.around) } : undefined);
     body = (
       <div className={STATE_CLASS}>
         <EmptyState
+          place="frame"
           icon={filtered ? 'search' : 'logs'}
-          title={t(filtered ? 'st.emptyFiltered' : 'st.empty', { when: t(typeof v.window === 'object' ? 'when.around' : (`when.${v.window}` as never), typeof v.window === 'object' ? { time: shortClock(v.window.around) } : undefined) })}
+          title={t(filtered ? 'st.noMatchesTitle' : 'st.emptyTitle')}
+          body={filtered ? t('st.emptyFiltered', { when: whenText }) : home && pageLinks[home.page] ? `${t('st.empty', { when: whenText })} ${t('lk.empty')}` : t('st.empty', { when: whenText })}
           size={EMPTY_SIZE}
           {...(filtered
             ? { action: <Button onPress={() => { view.clearAll(); apply({ ...DEFAULT_VIEW, source: v.source, window: v.window }, { dropComputer: true }); }}>{t('clear')}</Button> }
-            : home && pageLinks[home.page] ? { body: t('lk.empty'), action: <Button variant="secondary" onPress={() => openPlace(home.page, home.path)}>{t(home.label)}</Button> } : {})}
+            : home && pageLinks[home.page] ? { action: <Button variant="secondary" onPress={() => openPlace(home.page, home.path)}>{t(home.label)}</Button> } : {})}
         />
       </div>
     );
@@ -432,7 +499,10 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
     );
   }
 
-  const strip = logs && snap && snap.groups && isKit(v.source) && (
+  const staleKit = !!snap?.err && onlyChanges;
+  const activeSpike = !staleKit && snap?.spike ? snap.spike : null;
+  const hasGroups = !staleKit && !!snap?.groups?.groups.length && isKit(v.source);
+  const strip = logs && snap && snap.groups && hasGroups && (
     <ProblemStrip
       t={t}
       groups={snap.groups}
@@ -441,31 +511,45 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
       onGroup={(g: ProblemGroup) => apply({ ...v, severity: g.cls === '5xx' ? 'failed' : 'problems', search: g.path })}
       onAround={(g) => { if (typeof g.newest.tsMs === 'number') apply({ ...v, window: { around: g.newest.tsMs } }); }}
       onExplain={explainGroup}
+      spike={activeSpike}
+      {...(readsStopped ? {} : { onSpikeAround: (ms: number) => apply({ ...v, window: { around: ms } }) })}
     />
   );
 
+  // The virtual stream needs the pane's remaining height. Keep the toolbar in
+  // its stack and let the stream flex next to it in the pane itself.
   const list = (
+    <>
     <Stack gap={2}>
       {bar}
       {around}
-      {(chips.length > 0 || clearAll) && (
+      {chips.length > 0 && (
         <div className={s.chipRow}>
-          {chips.length > 0 && <FilterChips filters={chips} onClearAll={reset} />}
+          <FilterChips filters={chips} onClearAll={reset} />
           {clearAll}
         </div>
       )}
-      {v.source === 'scripts' && v.script && (
-        <Band size="table" actions={onScripts ? <Button size="sm" variant="secondary" onPress={onScripts}>{t('sc.back')}</Button> : undefined}>
-          {t('sc.for', { script: handoffName(v.script) })}
-        </Band>
+      {/* The burst is a row of the open problem list; with no list, or the list folded, it is a band of its own (which
+          then carries the list's toggle). */}
+      {logs && snap && activeSpike && (!hasGroups || stripClosed) && (
+        <SpikeBand
+          t={t}
+          snap={snap}
+          {...(hasGroups && snap.groups ? { problems: { count: snap.groups.groups.length, onOpen: () => setStripClosed(false) } } : {})}
+          {...(readsStopped ? {} : { onAround: (ms: number) => apply({ ...v, window: { around: ms } }) })}
+        />
       )}
-      {logs && snap && <SpikeBand t={t} snap={snap} {...(readsStopped ? {} : { onAround: (ms: number) => apply({ ...v, window: { around: ms } }) })} />}
-      {strip}
+      {!(activeSpike && hasGroups && stripClosed) && strip}
       {logs && snap && <Notes t={t} snap={snap} onRetry={() => logs.refresh()} onGuide={onGuide} onResume={() => logs.startLive()} onNewest={toNewest} onVisits={() => apply({ ...v, source: 'visits' })} />}
       <ListGap />
-      {body}
     </Stack>
+    {body}
+    </>
   );
+
+  // Where the open row leads (its computer, program, Bot or script), for the inspector's ⋯ and its footer.
+  const placeLinks = current ? rowLinks(current, { handle: computerHandle(computer), script: v.script }).filter((l) => pageLinks[l.page]).map((l) => ({ id: l.id, label: t(l.label), onPress: () => openPlace(l.page, l.path) })) : [];
+  const onAroundRow = (ms: number): void => apply({ ...v, window: { around: ms } });
 
   return (
     <>
@@ -479,18 +563,21 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
         detail={current && logs ? (
           <Inspector
             t={t}
+            kinds={short ? snap?.groups?.groups.length : undefined}
             item={current}
             out={snap?.outs[current.k]}
-            onAround={(ms) => apply({ ...v, window: { around: ms } })}
+            onAround={onAroundRow}
             onExplain={explainItem}
             onRetryOut={() => logs.loadOutput(current)}
-            links={rowLinks(current, { handle: computerHandle(computer), script: v.script }).filter((l) => pageLinks[l.page]).map((l) => ({ id: l.id, label: t(l.label), onPress: () => openPlace(l.page, l.path) }))}
+            links={placeLinks}
           />
         ) : null}
+        // The open row's actions, in the pane's sticky footer (Explain the primary, last).
+        detailFooter={current && logs ? <InspectorFooter key={current.k} t={t} item={current} onAround={onAroundRow} onExplain={explainItem} links={placeLinks} /> : undefined}
       />
-      <ExplainDrawer t={t} flow={flow} onClose={() => { flow?.close(); setFlow(null); }} target={explainTarget} computer={explainComputer} realm={explainTarget ? claudeRealm : null} />
+      {flow && <ExplainDrawer flow={flow} onClose={() => { flow.close(); setFlow(null); }} target={explainTarget} computer={explainComputer} realm={explainTarget ? claudeRealm : null} />}
       {logs && snap && <ExportDialog t={t} snap={snap} logs={logs} isOpen={exporting} onClose={() => setExporting(false)} />}
-      <ConfirmDialog overlayId="logs-views-clear"
+      <ConfirmDialog overlayId="logs-views-clear" confirmIcon="trash"
         isOpen={clearAsk}
         onOpenChange={setClearAsk}
         title={t('v.clearAsk', { count: savedItems.length, n: String(savedItems.length) })}

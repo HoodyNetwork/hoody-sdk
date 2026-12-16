@@ -11,6 +11,7 @@
 
 .line {
   min-height: var(--btn-h); /* the line stands where a button was */
+  flex-wrap: wrap;
 }
 
 .line .text {
@@ -18,13 +19,15 @@
   align-items: baseline;
   gap: var(--sp-2);
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
+  flex: 1 1 min-content;
+  flex-wrap: wrap;
+  row-gap: var(--sp-half);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .line .detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .wrap .text {
@@ -34,8 +37,32 @@
   white-space: normal;
 }
 
+.line.wrap.k_pending .text {
+  flex-basis: min(28ch, calc(100% - var(--sp-6)));
+}
+
+/* Wrap the two recovery actions together, then stack them if they cannot share a line. */
+.recovery {
+  display: inline-flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
 .wrap .detail {
   overflow: visible;
+}
+
+/* A wrapped line: the icon stays at the first line (with the title it belongs to), not centred beside line 2 or 3 of a long
+   sentence. The block does the same (below). */
+.line.wrap {
+  align-items: flex-start;
+}
+
+.line.wrap > .icon {
+  margin-block-start: var(--sp-half);
 }
 
 /* The block is a notice of the Band family (states/Band.module.css): a hairline frame, an edge bar at the start
@@ -51,7 +78,7 @@
   padding: var(--sp-3);
   border: var(--bw) solid var(--nt-line);
   border-inline-start: var(--bw-notice) solid var(--nt-bar);
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, var(--nt-fill);
   color: var(--hx-notice-text);
 }

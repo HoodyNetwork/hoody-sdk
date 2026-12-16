@@ -53,14 +53,17 @@ export type AgentStateView =
   | { kind: 'refused'; error: unknown; actions?: ReactNode };
 
 export interface AgentStateProps {
+  /** Current state to render. */
   state: AgentStateView;
   /** A Band's size: `page` above the content, `table` inside a panel or above a list. */
   size?: BandProps['size'];
+  /** Extra class for the component root. */
   className?: string;
 }
 
 const clock = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
 
+/** Display the current agent state in words. */
 export function AgentState({ state: v, size = 'table', className }: AgentStateProps) {
   const t = useStrings(strings);
   const band = (tone: BandProps['tone'], text: string, actions?: ReactNode) => (

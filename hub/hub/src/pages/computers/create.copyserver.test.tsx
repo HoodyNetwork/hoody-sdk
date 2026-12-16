@@ -21,11 +21,13 @@ describe('Get a computer: a copy names its server as the new form does', () => {
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
     const shown = `${countryFlag('FR')} paris-1 · Paris`;
     expect(shown.startsWith('paris')).toBe(false);
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent(shown));
+    const serverRow = d.querySelector('[data-create-row="server"]') as HTMLElement;
+    const picked = await within(serverRow).findByRole('radio', { name: /^paris-1/ });
+    expect(picked).toHaveTextContent('paris-1');
+    expect(picked).toHaveTextContent('Paris');
     const src = computers[0]!;
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromCopy'])}`) }));
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`${esc(strings['create.copyFrom'])}$`) }));
-    await userEvent.click((await screen.findAllByRole('radio', { name: new RegExp(`^${esc(src.name)}`) })).at(-1) as HTMLElement);
+    await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${esc(src.name)}`) }));
     await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${src.name}-copy`));
     await waitFor(() => expect(serverButton(d)).toHaveTextContent(shown));
   }, 40000);

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › acme-storefront.com
+ Computers             │  acme-storefront.com  ● Active
+ Files                 │  Auto-renews Dec 4, 2026
+ Bots                  │
+ Email               3 │  │ @ Confirm the owner email by Nov 20, 2026 (9 days left), or Send it again  Contact support
+▌Domains               │  │   the domain stops working until you do. Open the link we
+ Board                 │  │   sent to o**@example.com.
+ Demo                  │
+ Vault                 │   Overview   DNS   Point at a computer   Orders   Transfer
+                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Website                                                                                     █
+ Programs              │  Connect www.acme-storefront.com to a computer.                                              █
+ Schedules             │  Point to a computer                                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │  DNS records                                                                                 █
+ Tunnels               │  Published                                                                                   █
+ Notes                 │  Manage DNS                                                                                  █
+ AI                    │                                                                                              █
+ VMs                   │  @ Email                                                                                     █
+                       │  Get email at this domain.                                                                   █
+                       │  Set up email                                                                                █
+                       │                                                                                              █
+                       │  Bots                                                                                        █
+                       │  Connect a Bot’s web app.                                                                    █
+                       │  Open Bots                                                                                   █
+Account                │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
+ Plans & Billing       │                                                                                              █
+ Referrals             │  Renewal                                                                    [↻ Renew now] [⋯]
+ Keys and tokens       │  Auto-renew            On · renews Dec 4, 2026   Renewal price                  $18.99 a year
+ API                   │  ─────────────────────────────────────────────   ────────────────────────────────────────────
+ Notifications      26 │  Renews early        35 days before it expires   Your wallet          Covers the next renewal
+ Account               │  ─────────────────────────────────────────────   ────────────────────────────────────────────
+                       │
+ + Rent servers        │  Nameservers                                                             [Change nameservers]
+ Guide                 │  Managed by                          Hoody DNS
+ Support             2 │  ─────────────────────────────────────────────
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

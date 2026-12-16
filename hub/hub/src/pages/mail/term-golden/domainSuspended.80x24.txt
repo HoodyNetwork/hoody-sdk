@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › ada.example.test
+ ada.example.test  ✗ Paused                                  [⋯]  [↻ Check now]
+ │ ! This domain is paused while Hoody support reviews it. Its Contact support
+ │   addresses can't receive or send email for now.
+  ✓  Prove it's yours                                                    Found█
+  ✓  Sign email                                                        2 found█
+  ✓  Receive email                                                     2 found█
+                                                                              █
+ Help with these records                                                      █
+ ▸ Can I remove the records later?                                            █
+                                                                              █
+ Catch-all                                                                    █
+ Email to a name on this domain that has no address of its own goes to one    █
+ mailbox you choose.                                                          █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Deliver to                      │ ada@hoody.email ▾                          █
+ Receives mail for names                                                      █
+ without their own address.                                                   █
+                                                                              █
+ Accept any name on this domain  [□ off]
+ Catch-all is off while this
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

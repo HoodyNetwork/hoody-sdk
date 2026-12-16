@@ -57,6 +57,7 @@ function scrollBoxes(node: BoxRenderable | null): Array<{ scrollTop: number; scr
 /** Scroll places by page id: a host's own, so an account or realm switch (which remounts the host) forgets them. */
 const PlacesContext = createContext<Map<string, number[]> | null>(null);
 
+/** Hosts the visible terminal page and its retained siblings. */
 export const PageHost: typeof Web.PageHost = memo(function PageHost({ pages, current, location, visit, render }) {
   const wait = useContext(ShownPageWait);
   const toView = useContext(ShellView);
@@ -209,6 +210,7 @@ function PageSlot({ id, path, shown, own, shownNow, visit, keep, children }: Pag
   );
 }
 
+/** Requests that the terminal keep this page mounted while hidden. */
 export const useKeepPage: typeof Web.useKeepPage = (on) => {
   const keep = useContext(SlotContext)?.keep;
   useEffect(() => {
@@ -216,6 +218,7 @@ export const useKeepPage: typeof Web.useKeepPage = (on) => {
   }, [keep, on]);
 };
 
+/** Reports whether this terminal page occupies the visible slot. */
 export const usePageShown: typeof Web.usePageShown = () => useContext(SlotContext)?.shown ?? true;
 
 /** No DOM in a terminal: there is no slot element to hand out. */

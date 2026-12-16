@@ -13,6 +13,7 @@ export const BRAND_MARK_PATH: typeof Web.BRAND_MARK_PATH = 'M0 0h64v64H0zM10 10h
 export const BRAND_WIDTH: typeof Web.BRAND_WIDTH = { mark: 64, hoody: 229.2, hub: 332.54333333 } as const;
 export const HOODY_32_MARK_PATH: typeof Web.HOODY_32_MARK_PATH = 'M0 0h32v32H0zM5 5h4v12H5zM5 21h4v6H5zM23 5h4v12h-4zM9 17h14v4H9zM23 21h4v6h-4z';
 
+/** Terminal BrandMark — draw the Hub mark with optional wordmark text. */
 export const BrandMark: typeof Web.BrandMark = ({ hub = true, words = true }) => {
   const t = useStrings(strings);
   if (!words) return <></>;

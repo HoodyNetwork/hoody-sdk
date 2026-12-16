@@ -9,13 +9,13 @@
 // Own domain: a CNAME record from a name under the person's domain to the alias's address (its host name) is all it takes;
 // the record is followed to the alias, HTTPS is set up on the first visit, and nothing is registered with the API. So
 // the alias's address is the one value the person needs: its cell shows the host name whole (it wraps, never cut) and the
-// row's Copy copies exactly that. The Hub never reads DNS, so it cannot list or check the domains connected to an alias:
-// the section ends with a short Why, inset like the section's other text, whose link opens the steps (faq.ts ownDomain).
+// row's Copy copies exactly that. The Hub never reads DNS, so it cannot list or check the domains connected to an alias;
+// the page's questions say how to connect one (faq.ts ownDomain).
 // Under the two tables the tab lists the page's questions (faq.ts; the last eight are about ports and aliases), as the
 // Running tab does: this file is the page's second FAQ root, a tab never shown with the first.
 import { aliasAtPort, portAddress, useCan, type AliasRow, type Listener, type Target } from '@core';
 import {
-  AnatomySection, CellLines, DataTable, EmptyState, Link, ListDetailPage, Stack, Tag, Why, createColumnHelper, useStrings, webAddress,
+  AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Link, ListDetailPage, Tag, createColumnHelper, useStrings, webAddress,
   type PageHeaderProps, type PageViews, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useMemo, type ReactNode } from 'react';
@@ -60,7 +60,6 @@ export interface PortsTabProps {
 
 export function PortsTab({ header, views, name, target, onAlias, onManage, scriptHref, desktopHref }: PortsTabProps) {
   const t = useStrings(strings);
-  const { byId } = pageFaq(t);
   const runtime = useRuntime(true);
   const canAliases = useCan('resources.proxy_aliases');
   const aliases = useAliases(canAliases);
@@ -72,7 +71,7 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
   const portUrl = useCallback((l: Listener) => (l.kind === 'web' && target ? portAddress(target.project, target.container, l.port) : ''), [target]);
   const portColumns = useMemo(
     () => [
-      portCol.accessor('port', { header: t('pa.ports.col.port'), meta: { pinned: true, size: 'fit', fitText: (l) => String(l.port), mono: true, list: 'primary', label: t('pa.ports.col.port') } }),
+      portCol.accessor('port', { header: t('pa.ports.col.port'), meta: { pinned: true, size: 'fit', fitText: (l) => String(l.port), list: 'primary', label: t('pa.ports.col.port') } }),
       portCol.display({
         id: 'program',
         header: t('pa.ports.col.program'),
@@ -115,7 +114,13 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
         meta: { priority: 3, list: false, label: t('pa.ports.col.aliases') },
         cell: (x) => {
           const names = aliasNamesAt(aliasRows ?? [], x.row.original.port);
-          return names.length ? names.join(', ') : '—';
+          if (!names.length) return '—';
+          const first = names[0]!;
+          const short = first.length > 22 ? `${first.slice(0, 21)}…` : first;
+          const shown = names.length > 1 ? t('pa.aliases.more', { first: short, n: names.length - 1 }) : short;
+          return names.length > 1 || first.length > 22
+            ? <InfoTip text={names.join(', ')} subject={t('pa.ports.col.aliases')}>{shown}</InfoTip>
+            : first;
         },
       }),
     ],
@@ -161,12 +166,12 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
         : { kind: 'ready' };
 
   // A web port of the person's own program offers an alias; a Hoody kit program's port never does (Computers' drawer
-  // refuses one too), nor does any port while this key cannot read aliases.
+  // refuses one too), nor does any port while this key cannot read aliases. One frameless ⋯ per row holds both actions.
   const portActions = (l: Listener): RowActionEntry[] => {
     const url = portUrl(l);
     return [
       ...(onAlias && canAliases && l.kind === 'web' && !l.kit
-        ? [{ id: 'alias', label: t('pa.ports.aliasName', { port: l.port }), short: t('pa.ports.alias'), icon: 'link' as const, inline: true, opens: true, onAction: () => onAlias(l.port) }]
+        ? [{ id: 'alias', label: t('pa.ports.aliasName', { port: l.port }), short: t('pa.ports.alias'), icon: 'link' as const, opens: true, onAction: () => onAlias(l.port) }]
         : []),
       ...(url ? [{ id: 'copy', label: t('pa.ports.copyName', { port: l.port }), short: t('pa.ports.copy'), icon: 'copy' as const, copy: url, onAction: () => undefined }] : []),
     ];
@@ -188,9 +193,17 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
       views={views}
       faq={pageFaq(t)}
       detail={null}
+      // Each section says its own read's failure: Create alias needs neither read, so it stays even when both fail.
       list={
         <>
-          <AnatomySection id="ports" title={t('pa.ports.title')} description={t('pa.ports.help')} state={portsState} {...(system > 0 && portsState.kind === 'ready' ? { note: t('pa.ports.system', { count: system }) } : {})} flush>
+          <AnatomySection
+            id="ports"
+            title={t('pa.ports.title')}
+            description={t('pa.ports.help')}
+            state={portsState}
+            {...(system > 0 && portsState.kind === 'ready' ? { note: t('pa.ports.system', { count: system }), notePlacement: 'header' as const } : {})}
+            flush
+          >
             {portsState.kind === 'ready' ? (
               <DataTable
                 label={t('pa.ports.title')}
@@ -208,7 +221,15 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
             ) : null}
           </AnatomySection>
           {canAliases ? (
-          <AnatomySection id="aliases" title={t('pa.aliases.title')} description={t('pa.aliases.help')} actions={onAlias ? { secondary: [{ id: 'createAlias', label: t('pa.ports.alias'), icon: 'link', opens: 'dialog', onPress: () => onAlias() }] } : undefined} state={aliasState} flush>
+          <AnatomySection
+            id="aliases"
+            title={t('pa.aliases.title')}
+            description={t('pa.aliases.help')}
+            // Create alias needs neither read: it opens Computers' drawer, so it stays while the aliases load or fail.
+            actions={onAlias ? { secondary: [{ id: 'createAlias', label: t('pa.ports.alias'), icon: 'link', opens: 'dialog', onPress: () => onAlias() }] } : undefined}
+            state={aliasState}
+            flush
+          >
             {aliasState.kind === 'ready' ? (
               <DataTable
                 label={t('pa.aliases.title')}
@@ -224,10 +245,6 @@ export function PortsTab({ header, views, name, target, onAlias, onManage, scrip
                 actions={aliasActions}
               />
             ) : null}
-            {/* Inset like the section's other text, so the chevron lines up with the table's first column. */}
-            <Stack padding="md">
-              <Why question={t('pa.why.q')} faq={{ item: byId.ownDomain, label: t('pa.why.more') }}>{t('pa.why.a')}</Why>
-            </Stack>
           </AnatomySection>
           ) : (
             <AnatomySection id="aliases" title={t('pa.aliases.title')} description={t('pa.aliases.lacks')} />

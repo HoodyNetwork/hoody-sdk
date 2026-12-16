@@ -34,6 +34,20 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
   return screen.findByRole('listbox');
 };
 
+it('refreshes an open group after a single option edit, including its disabled state', async () => {
+  const user = userEvent.setup();
+  const options = many(12, i => i % 2 ? 'North' : 'South');
+  const { rerender } = render(<Host options={options} />);
+  await open(user);
+  const changed = options.slice();
+  changed[5] = { ...options[5]!, label: 'Unavailable', isDisabled: true };
+  rerender(<Host options={changed} />);
+  const north = await screen.findByRole('group', { name: 'North' });
+  expect(within(north).getByRole('option', { name: 'Unavailable' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.queryByRole('option', { name: 'Item 5' })).toBeNull();
+  expect(screen.getByRole('option', { name: 'Item 4' })).toBeVisible();
+});
+
 describe('selectSections', () => {
   it('groups in order of first appearance, ungrouped first, and filters on label, description, group and value', () => {
     const o: Option[] = [

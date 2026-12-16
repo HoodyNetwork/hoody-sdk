@@ -59,7 +59,7 @@ describe('a multi-line value', () => {
     await renderPage(page, { path: '/vault?edit=new' });
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'tls-enc');
     await paste(crlf);
-    await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
     await userEvent.type(screen.getByLabelText(strings['edit.password']), 'correct horse 9');
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'correct horse 9');
     await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));

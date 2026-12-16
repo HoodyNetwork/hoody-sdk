@@ -5,6 +5,9 @@ import { Button, IconButton } from '../controls/Button';
 import { CodeEditor } from '../forms/CodeEditor';
 import { Facts } from '../data/Display';
 import { Checkbox, CheckboxGroup, Fieldset, RuleChecklist, Switch, TextField } from '../forms/fields';
+import { AddressListField } from '../forms/AddressListField';
+import { MailFrame } from '../data/MailFrame';
+import { AccountModelSelect } from '../pickers/AccountModelSelect';
 import { FormSection } from '../forms/FormSection';
 import { Form, FormFooter, NumberField, SecretField, SecretInput, Select } from '../forms/more';
 import { OtpField } from '../forms/OtpField';
@@ -68,6 +71,9 @@ function StateForm({ t, title, outcome, busy, refused }: { t: T; title: string; 
   );
 }
 
+const SAMPLE_TO = ['ada@example.com', 'ops@acme.example', 'not-an-address'];
+const mintBlank = (): Promise<string> => Promise.resolve('about:blank');
+
 export function HubFormsSecure() {
   const t = useHubFormsStrings();
   const [saved, setSaved] = useState(false);
@@ -79,6 +85,9 @@ export function HubFormsSecure() {
   const [theme, setTheme] = useState<'dusk' | 'paper'>('dusk');
   const [font, setFont] = useState<'sans' | 'mono'>('sans');
   const [code, setCode] = useState(SAMPLE_SCRIPT);
+  // The address chips specimen: a valid address, one the caller marks (outside the sample domain) and one that is not an address.
+  const [to, setTo] = useState<string[]>(SAMPLE_TO);
+  const [model, setModel] = useState<string | null>(null);
   // `?part=` renders one section alone, so each shot frames it without scrolling.
   const [part] = useSearchParam('part');
   const on = (id: string) => !part || part === id;
@@ -234,7 +243,7 @@ export function HubFormsSecure() {
               <NumberField label={t('fe.memory')} defaultValue={4} unit={t('fe.memoryUnit')} />
               <Switch label={t('fe.switchLong')} />
               <Checkbox label={t('f.history')} defaultSelected />
-              <CheckboxGroup label={t('fe.groupLabel')} description={t('fe.groupDesc')} defaultValue={['mail']}>
+              <CheckboxGroup variant="cards" columns={2} label={t('fe.groupLabel')} description={t('fe.groupDesc')} defaultValue={['mail']}>
                 <Checkbox value="mail" label={t('fe.groupMail')} />
                 <Checkbox value="push" label={t('fe.groupPush')} />
               </CheckboxGroup>
@@ -288,6 +297,36 @@ export function HubFormsSecure() {
                 <Facts layout="spec" columns={1} label={t('fs.sum')} items={[{ label: t('fs.sumKeys'), value: t('fs.sumKeysValue') }]} />
               </FormSection>
             </Stack>
+          </div>
+        </AnatomySection>
+      )}
+      {on('addresses') && (
+        <AnatomySection id="address-list" title={t('al.title')} description={t('al.desc')} state={{ kind: 'ready' }}>
+          <div className={s.narrowForm} data-testid="address-list">
+            <AddressListField
+              label={t('al.to')}
+              description={t('al.toHelp')}
+              value={to}
+              onChange={setTo}
+              count={{ used: to.length, max: 50 }}
+              mark={(a) => (a.endsWith('@example.com') ? undefined : 'warn')}
+              markReason={t('al.markReason')}
+            />
+          </div>
+        </AnatomySection>
+      )}
+      {on('mailframe') && (
+        <AnatomySection id="mail-frame" title={t('mf.title')} description={t('mf.desc')} state={{ kind: 'ready' }}>
+          <div className={s.narrowForm} data-testid="mail-frame">
+            {/* The gallery has no email to show: the frame loads an empty page, so the paper and its bar are what shows. */}
+            <MailFrame mint={mintBlank} title={t('mf.frameTitle')} text={t('mf.text')} />
+          </div>
+        </AnatomySection>
+      )}
+      {on('models') && (
+        <AnatomySection id="account-models" title={t('am.title')} description={t('am.desc')} state={{ kind: 'ready' }}>
+          <div className={s.narrowForm} data-testid="account-models">
+            <AccountModelSelect label={t('am.label')} description={t('am.help')} value={model} onChange={setModel} />
           </div>
         </AnatomySection>
       )}

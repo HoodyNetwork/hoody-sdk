@@ -56,6 +56,7 @@ export interface Book {
 }
 export interface Resolved { g: SGate; outcome: string; requestId: string }
 
+/** Creates an empty decision book for a session. */
 export function emptyBook(): Book {
   return { inc: null, retired: [], epoch: 0, seq: 0, list: [], closed: [], closedRefs: [] };
 }
@@ -245,7 +246,8 @@ export function onState(b0: Book, body: unknown): StateOut {
       b.closedRefs = b.closedRefs.filter((r) => r !== g.id + '#' + g.generation);
       const have = b.list.find((x) => x.key === g.id && x.gate.generation === g.generation);
       if (have) {
-        const up = have.src === 'state' && wm !== null && (have.at === null || wm > have.at) ? { ...have, at: wm } : have;
+        let up = have.src === 'state' && wm !== null && (have.at === null || wm > have.at) ? { ...have, at: wm } : have;
+        if (!up.turn && !up.helper && cur) up = { ...up, turn: cur };
         if (up !== have) b.list = b.list.map((x) => (x === have ? up : x));
         keep.add(up);
       } else {

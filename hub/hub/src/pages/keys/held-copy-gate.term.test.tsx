@@ -52,7 +52,8 @@ test('made key: Copy the command asks the screen', async () => {
   await s.settle();
   await press(s, named('Make key'), 'Make key');
   for (let i = 0; i < 3; i++) { await new Promise((q) => setTimeout(q, 50)); await s.settle(); }
-  expect(s.frame).toContain('shown once');
+  expect(s.frame).toContain('gate-key is ready');
+  expect(s.frame).toContain('Copy it now.');
 
   const copied = copiesOf(s.renderer);
   await press(s, named('Copy the command'), 'Copy the command');

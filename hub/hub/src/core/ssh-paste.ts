@@ -116,6 +116,61 @@ function blobTail(type: string, body: string): number | null {
   return bin.length - o + (plain.length - whole);
 }
 
+// The whitespace a pasted key carries that is not part of it, the API's own list
+// (the same rule the API applies): a CJK input method types U+3000, chat apps and documents put NBSP or
+// another Unicode space, a terminal copy may hold a tab, a copied line ends in CR/LF, a file Windows Notepad saved
+// starts with a BOM. Spaces (tab, Unicode Zs) become one ASCII space; line breaks and a BOM are dropped at either end
+// only. Nothing else is dropped or changed: a zero-width or direction character, a BOM inside, VT, FF or a full-width
+// letter stays for the check (and the API) to refuse.
+const PASTE_SPACE_CHARS = '\t \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000';
+const PASTE_SPACES = new Set(Array.from(PASTE_SPACE_CHARS, (c) => c.charCodeAt(0)));
+const PASTE_BLANKS = new Set(Array.from(`${PASTE_SPACE_CHARS}\r\n\u2028\u2029`, (c) => c.charCodeAt(0)));
+const PASTE_EDGES = new Set([...PASTE_BLANKS, 0xfeff]);
+/** The longest text a key box reads (the API's raw cap): a longer one is refused before it is scanned or copied. */
+export const SSH_KEY_TEXT_MAX = 16384;
+/** The API's longest comment (MAX_COMMENT_LENGTH), counted on the comment as sent. */
+const SSH_COMMENT_MAX = 256;
+// What the API stores: printable ASCII only, the comment included.
+const PRINTABLE_RE = /^[\x20-\x7e]+$/;
+
+/** The pasted text with the spaces, line breaks and a BOM above dropped at both ends and each space inside made one
+ *  ASCII space. Line breaks inside are kept (the check refuses a second line). One pass, no regular expression. */
+export function normalizeSshKeyText(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && PASTE_EDGES.has(text.charCodeAt(start))) start++;
+  while (end > start && PASTE_EDGES.has(text.charCodeAt(end - 1))) end--;
+  let out = '';
+  for (let i = start; i < end; i++) out += PASTE_SPACES.has(text.charCodeAt(i)) ? ' ' : text[i];
+  return out;
+}
+
+/** True when the text holds no key at all: only the spaces and line breaks above, within SSH_KEY_TEXT_MAX (the API's
+ *  own blank rule). A BOM, VT or FF alone, or blank text over the size, is not blank: the check refuses it. */
+export function isBlankSshKeyText(text: string): boolean {
+  if (text.length > SSH_KEY_TEXT_MAX) return false;
+  for (let i = 0; i < text.length; i++) if (!PASTE_BLANKS.has(text.charCodeAt(i))) return false;
+  return true;
+}
+
+/** True when `body` is exactly the standard base64 (with its padding) of the bytes it decodes to, as the API writes a
+ *  key body back (Buffer base64). */
+function exactBase64(body: string): boolean {
+  try {
+    return btoa(atob(body)) === body;
+  } catch {
+    return false;
+  }
+}
+
+/** The text with each run of ASCII spaces made one (the type, the body and each word of the comment as the API stores
+ *  them). Line breaks are left as they are. */
+function oneSpaced(key: string): string {
+  let out = '';
+  for (let i = 0; i < key.length; i++) if (key.charCodeAt(i) !== 32 || key.charCodeAt(i - 1) !== 32) out += key[i];
+  return out;
+}
+
 /** The check's verdict. `why` is the reason a text is refused, a verdict of this classifier for the box's own words
  *  (ssh.e.* / ssh.error.*), never an error code an answer carries. */
 export type SshCheck = { ok: true; key: string } | { ok: false; why: 'empty' | 'private' | 'notkey' };
@@ -123,10 +178,16 @@ export type SshCheck = { ok: true; key: string } | { ok: false; why: 'empty' | '
 /**
  * A private key is refused first; then the format: exactly one public key line (blank lines around it are dropped).
  * Text with a further line is never sent: "private" when a further line holds a key body that is not a public key
- * line's (a private key pasted under its .pub line, with no BEGIN line), else "notkey".
+ * line's (a private key pasted under its .pub line, with no BEGIN line), else "notkey". Text longer than
+ * SSH_KEY_TEXT_MAX is "notkey" before anything else (the API refuses it unread). The text is read through
+ * normalizeSshKeyText; what is left must be printable ASCII, the comment included (the API's rule), and an
+ * accepted `key` is what to send and show: one ASCII space between its words.
  */
 export function checkSshKey(text: unknown): SshCheck {
-  const key = typeof text === 'string' ? text.trim() : '';
+  if (typeof text === 'string' && text.length > SSH_KEY_TEXT_MAX) return { ok: false, why: 'notkey' };
+  // Judged as it would be sent: its spaces made plain and each run of them one space, so the private key
+  // checks below read the text the API would get ("PRIVATE  KEY" is "PRIVATE KEY").
+  const key = typeof text === 'string' ? oneSpaced(normalizeSshKeyText(text)) : '';
   if (!key) return { ok: false, why: 'empty' };
   if (PRIVATE_RE.test(key)) return { ok: false, why: 'private' };
   if (!KEY_RE.test(key)) {
@@ -137,7 +198,15 @@ export function checkSshKey(text: unknown): SshCheck {
   const [type = '', body = ''] = key.split(/[ \t]+/);
   const tail = blobTail(type, body);
   if (tail !== null && tail >= 30) return { ok: false, why: 'private' };
-  if (tail !== null && tail > 0) return { ok: false, why: 'notkey' };
+  // The body must decode as its type's whole wire blob, nothing missing and nothing left, and be written exactly as
+  // that blob encodes (padding included, no extra "="): the API re-encodes it and refuses any other spelling.
+  if (tail === null || tail !== 0 || !exactBase64(body)) return { ok: false, why: 'notkey' };
+  if (!PRINTABLE_RE.test(key)) return { ok: false, why: 'notkey' };
+  // The API's comment bound, on the comment as it is sent.
+  const parts = key.indexOf(' ', key.indexOf(' ') + 1);
+  if (parts !== -1 && key.length - parts - 1 > SSH_COMMENT_MAX) return { ok: false, why: 'notkey' };
+  // What is sent passes the box's own private key test too (the same reading on change and on send).
+  if (secretLike(key, false)) return { ok: false, why: 'private' };
   return { ok: true, key };
 }
 
@@ -178,9 +247,16 @@ export function startsLikePublicKey(text: string): boolean {
  * (a private key's lines joined onto it in a one-line field) it is refused.
  */
 export function secretLike(text: string, strict: boolean): boolean {
-  if (PRIVATE_RE.test(text)) return true;
+  // Over the size nothing is read: no key is that long, so the box keeps none of it (the boxes check the size
+  // first and say "not a key").
+  if (text.length > SSH_KEY_TEXT_MAX) return true;
+  // Read through the same space rule as the check: a line whose parts are parted by U+3000, NBSP or a tab is
+  // judged as the same line with ASCII spaces (otherwise a real key's long comment read as a private key's body), and
+  // each run of spaces as one, as it would be sent ("PRIVATE  KEY" is "PRIVATE KEY").
+  const t = oneSpaced(normalizeSshKeyText(text));
+  if (PRIVATE_RE.test(t)) return true;
   const kept = (line: string): boolean => keyLine(line) || !(strict || BODY_RE.test(line));
-  const [first = '', ...more] = text.trimStart().split(LINE_END_RE);
+  const [first = '', ...more] = t.split(LINE_END_RE);
   return !kept(first) || more.some((line) => line.trim() !== '' && !kept(line));
 }
 

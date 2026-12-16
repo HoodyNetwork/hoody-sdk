@@ -11,6 +11,7 @@ import { type ComputerRequiredProps, useComputerRequiredContent } from './Comput
 
 export type { ComputerRequiredProps } from './ComputerRequired.shared';
 
+/** Offers the available ways to choose or obtain a computer for the page. */
 export function ComputerRequired(props: ComputerRequiredProps) {
   const { top, className } = props;
   const content = useComputerRequiredContent(props);

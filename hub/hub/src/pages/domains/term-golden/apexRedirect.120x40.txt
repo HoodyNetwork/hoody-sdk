@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ada.dev
+ Computers             │  ada.dev  ● Active
+ Files                 │  Auto-renews Nov 25, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
+ Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
+ Demo                  │  Computer                                                                              atlas ›
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Web address                                                       https://www.ada.dev  ⧉ copy
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │  Port                                                                                     3000
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  State                                                                                ● Active
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  The domain itself                                                Sends ada.dev to www.ada.dev
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+ VMs                   │  ── Change where it points ───────────────────────────────────────────────────────────────────
+                       │  Connect www.ada.dev to a program on one of your computers.
+                       │  Computer
+                       │  │ ● atlas ▾
+                       │
+                       │  Port
+                       │  │ [−] 3000                                                                                [+]
+Account                │  .dev uses HTTPS only.
+ Plans & Billing       │
+ Referrals             │  [x] Also send ada.dev to www.ada.dev
+ Keys and tokens       │  No changes yet.                                                              [Discard]  Save
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

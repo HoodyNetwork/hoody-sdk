@@ -37,9 +37,10 @@
   gap: var(--sp-3);
   box-sizing: border-box;
   width: min(var(--toast-w, 360px), calc(100vw - 2 * var(--sp-4)));
-  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-3);
+  padding-block: var(--sp-3);
+  padding-inline: var(--sp-3) var(--sp-2);
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--hx-raised);
   color: var(--hx-ink);
   box-shadow: var(--sh-pop);
@@ -113,8 +114,8 @@
 
 .title {
   font-size: var(--fs-md);
-  font-weight: var(--fw-medium);
-  line-height: 18px;
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-box-body);
 }
 
 .body {

@@ -1,0 +1,365 @@
+// One domain: its overview (status, holds, owner email check, renewal with Renew now and its settings, nameservers), its
+// DNS records, where it points and its orders. Every value is the API's own; one the API has not got yet reads "Not
+// available yet" ("After registration" while the domain is registering, "None" once it has ended), and a sentence that
+// would need it is said without that part.
+// The page opens by name, or by id (an ended row of the list): until the name is read the title shows the masked id.
+import { ActionCards, type ActionCard, AnatomySection, Band, Button, DetailPage, Facts, HeldBand, PageLinkTo, SubSection, TextButton, formatDate, maskId, useGo, useStrings, type DetailTab } from '@kit';
+import { useComputersAll } from '@core';
+import { useEffect, useState } from 'react';
+import { links as botLinks } from '../../bots/links';
+import { links as mailLinks } from '../../mail/links';
+import { links as supportLinks } from '../../support/links';
+import { useDomain, useLimits, useTlds, useWrite } from '../data';
+import { links } from '../links';
+import { boundaryWake, codeByRequest, graceNeedsSupport, renewalTerms, renewalWindowClosed, tldFor, type Domain, type DomainStatus } from '../logic';
+import strings from '../strings.en.json';
+import { DomainPill, RefusalBand, dateOrNotYet, formatDay, heldFor, ofDomain, useStillConfirming, verifyBand } from './common';
+import { Dns } from './Dns';
+import { DomainOrders } from './Orders';
+import { Globe, renewalLine } from './Collection';
+import s from './Domains.module.css';
+import { PointTab, pointShown } from './Point';
+import { RenewalSection } from './Renewal';
+import { NameserversSection } from './Nameservers';
+import { OwnerSection, PrivacySection, useVerifyResend } from './Owner';
+import { TransferTab, managedLockWords } from './Transfer';
+import { moneyHere } from './money';
+
+const isId = (v: string): boolean => /^[0-9a-f]{24}$/i.test(v);
+/** How long a domain still publishing is read again (from when it was first seen publishing). */
+const PUBLISH_POLL_CAP_MS = 10 * 60_000;
+/** Hoody's DNS serves this active domain, and its read does not say the records are published yet. */
+export const publishPending = (d: Pick<Domain, 'status' | 'nameservers' | 'dns'>): boolean =>
+  d.status === 'active' && d.nameservers?.mode === 'hoody' && d.dns !== null && d.dns.publishStatus !== 'published';
+/** Before the domain is read: a row with nothing to resend (the resend's hooks run in every render). */
+const PLACEHOLDER: Domain = {
+  id: '', name: '', tld: null, status: 'other', holds: [], mode: null, registrant: null, createdAt: null, registeredAt: null, expiresAt: null, transferLock: null, httpsOnly: null,
+  nameservers: null, verification: null, renewal: null, dns: null, point: null, pointKnown: false, mail: null, whoisPrivacy: null, transferOut: null,
+};
+
+/** Statuses after which the domain is no longer the account's: no renewal, no owner-email deadline. */
+const ENDED: ReadonlySet<DomainStatus | 'other'> = new Set<DomainStatus | 'other'>(['failed', 'deleted', 'transferred_out']);
+/** Statuses past renewing (besides the ended ones): redemption is restored through support, pending_delete is released. */
+export const NO_RENEWAL: ReadonlySet<DomainStatus | 'other'> = new Set<DomainStatus | 'other'>(['redemption', 'pending_delete']);
+/** Statuses with a band of their own over the tabs. */
+const BANDED: ReadonlySet<DomainStatus | 'other'> = new Set<DomainStatus | 'other'>(['pending', 'expired', 'redemption', 'pending_delete', 'failed']);
+
+/** Keep domain actions and readbacks attached to the selected registration. */
+export function DomainScreen({ name }: { name: string }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  // While Hoody's DNS is still publishing this domain's records, the domain is read again every few seconds (at most
+  // PUBLISH_POLL_CAP_MS from when it was first seen publishing), so DNS and Point say "published" once they are served.
+  const [publishingSince, setPublishingSince] = useState<number | null>(null);
+  const [pollOver, setPollOver] = useState(false);
+  const q = useDomain(name, publishingSince !== null && !pollOver);
+  const publishing = q.data ? publishPending(q.data) : false;
+  useEffect(() => {
+    if (!publishing) {
+      setPublishingSince(null);
+      setPollOver(false);
+      return;
+    }
+    if (publishingSince === null) return void setPublishingSince(Date.now());
+    const left = publishingSince + PUBLISH_POLL_CAP_MS - Date.now();
+    if (left <= 0) return void setPollOver(true);
+    const timer = setTimeout(() => setPollOver(true), left);
+    return () => clearTimeout(timer);
+  }, [publishing, publishingSince]);
+  const limits = useLimits();
+  const tlds = useTlds();
+  const resend = useVerifyResend(q.data ?? PLACEHOLDER);
+  // Renewing happens here: switched on (or not said) and this Hub sends payments.
+  const renewHere = limits.data?.purchase !== false && moneyHere();
+  // Until the name is read, a page opened by id shows the masked id (never the whole id in the title or the trail).
+  const shown = q.data?.name ?? (isId(name) ? maskId(name) : name);
+  const crumbs = [{ label: t('title'), href: '/domains' }, { label: shown, literal: true }];
+  // A registration past its few minutes says it is taking longer than usual: one wake-up at that time (reading the domain
+  // again), no clock.
+  const late = useStillConfirming(q.data?.createdAt, q.data?.status === 'pending', () => void q.refetch());
+  // The renewal window closes at its instant on the clock, before the hourly expiry run moves the status: one wake-up
+  // then (within a day), so Renew now and its band go at that moment.
+  const terms = q.data ? renewalTerms(q.data, tldFor(q.data.name, tlds.data)) : undefined;
+  // The renewal sends of this tab (a held one may have gone through).
+  const renewWrite = useWrite('renew');
+  const [woken, setWoken] = useState(0);
+  const closesAt = terms?.closesAt ?? null;
+  const expiresAt = q.data?.expiresAt ? Date.parse(q.data.expiresAt) : Number.NaN;
+  // Two boundaries on the clock: the expiry (nothing renews automatically past it: renewal settings and the automatic
+  // renewal's facts go) and the window's close. The next one still ahead wakes the page and reads the domain again; a
+  // boundary further than one timer may wait (BOUNDARY_WAKE_MAX_MS) is reached by plain wake-ups that only re-arm. Each
+  // wake re-arms for what is next, so the expiry's wake leads on to the window's close.
+  useEffect(() => {
+    const wake = boundaryWake(Date.now(), [expiresAt, closesAt ?? Number.NaN]);
+    if (!wake) return;
+    const timer = setTimeout(() => {
+      setWoken((n) => n + 1);
+      if (wake.reaches) void q.refetch();
+    }, wake.delay);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- q.refetch is stable; `woken` re-arms after each wake
+  }, [expiresAt, closesAt, woken]);
+  if (q.isPending) return <DetailPage header={{ title: shown, breadcrumbs: crumbs }} state={{ kind: 'loading' }} />;
+  if (q.error?.code === 'DOMAIN_NOT_FOUND') {
+    return <DetailPage header={{ title: shown, breadcrumbs: crumbs }} state={{ kind: 'notHere', title: t('domain.goneTitle'), body: t('domain.goneBody') }} />;
+  }
+  // A read that failed with nothing to show is the failure page; one that failed again over an earlier read keeps the page
+  // (an open form keeps what was typed) and says so in a band.
+  if (!q.data) return <DetailPage header={{ title: shown, breadcrumbs: crumbs }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }} />;
+  const d = q.data;
+  const tabs: DetailTab[] = [
+    { id: 'overview', label: t('tab.overview'), content: <Overview d={d} readAt={q.dataUpdatedAt} /> },
+    { id: 'dns', label: t('tab.dns'), content: <Dns d={d} /> },
+    { id: 'point', label: t('tab.point'), content: <PointTab d={d} readAt={q.dataUpdatedAt} /> },
+    { id: 'orders', label: t('tab.orders'), content: <DomainOrders d={d} /> },
+    {
+      id: 'transfer', label: t('tab.transfer'),
+      content: (
+        <AnatomySection id="domains-transfer" title={[t('tab.transfer'), d.name].join(' · ')} headless state={{ kind: 'ready' }}>
+          <TransferTab d={d} />
+        </AnatomySection>
+      ),
+    },
+  ];
+  // What needs the person's attention, most urgent first: one band for the owner email (also when the email check is
+  // what pauses the domain), one for the other pauses (the Overview lists each), one for the domain's state.
+  const verify = verifyBand(t, d);
+  const holds = verify ? d.holds.filter((h) => h.kind !== 'verification') : d.holds;
+  const hold = holds[0];
+  const holdText = hold ? (hold.since ? t(`hold.${hold.kind}`, { date: formatDate(hold.since) }) : t(`holdUndated.${hold.kind}`)) : null;
+  // A payment dispute only restricts owner changes, and an owner-email pause is lifted by the email's link: neither needs support.
+  const holdAsksSupport = hold !== undefined && hold.kind !== 'payment_dispute' && hold.kind !== 'verification';
+  // No band, no banner: the tabs then follow the header straight away.
+  const readAgainFailed = q.error !== null && q.error !== undefined;
+  // The renewal window has closed (also while the status still reads active or expired): nothing renews it any more. A
+  // restore out of redemption only where the API says one can be made for this domain.
+  const closed = (d.status === 'active' || d.status === 'expired' || d.status === 'redemption') && renewalWindowClosed(d, terms);
+  const restorable = d.renewal?.restoreAvailable === true;
+  // Seen moved to another registrar: it renews here no more.
+  const movedAway = d.renewal?.movedAway === true && !ENDED.has(d.status);
+  // A paid renewal waiting to be confirmed (the API's own open renewal, or one sent from this tab that may have gone
+  // through) goes before every closed-window word: it may still keep the domain, whatever the status says.
+  const renewalUnderway = d.renewal?.renewing === true || heldFor(renewWrite as never, ofDomain(d.name)).length > 0;
+  const resentLine = resend.sentTo !== null ? (resend.sentTo ? t('verify.resent', { email: resend.sentTo }) : t('verify.resentNoEmail')) : null;
+  const expiredVerify = !verify && d.status === 'expired' && resend.can;
+  const hasBand = readAgainFailed || holds.length > 0 || verify !== null || expiredVerify || BANDED.has(d.status) || closed || movedAway || resend.held.length > 0 || resentLine !== null || resend.refusal.shown !== null;
+  return (
+    <DetailPage
+      header={{
+        title: <bdi className={s.domainTitle}>{d.name}</bdi>, appearance: 'display', leading: <Globe large />,
+        breadcrumbs: crumbs, meta: <DomainPill d={d} />, subtitle: renewalLine(t, d),
+      }}
+      banner={
+        hasBand ? (
+          <>
+            {readAgainFailed ? (
+              <Band tone="warn" icon="warn" error={q.error} actions={<Button size="sm" icon="reload" busy={q.isFetching} onPress={() => void q.refetch()}>{t('tryAgain')}</Button>}>
+                {t('domain.readAgainFailed')}
+              </Band>
+            ) : null}
+            {holds.length > 1 ? (
+              <Band tone="danger" icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
+                {t('hold.many')}
+              </Band>
+            ) : hold ? (
+              <Band
+                tone={hold.kind === 'payment_dispute' ? 'warn' : 'danger'}
+                icon="warn"
+                actions={holdAsksSupport ? <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo> : undefined}
+                /* noDetails: a state of the domain, not a failed request */
+              >
+                {holdText}
+              </Band>
+            ) : null}
+            {verify ? (
+              <Band
+                tone={d.verification?.status === 'suspended' ? 'danger' : 'warn'}
+                icon="mail"
+                actions={
+                  <>
+                    {resend.can ? (
+                      <TextButton busy={resend.send.running} isDisabled={resend.held.length > 0} disabledReason={t('verify.resendHeld')} onPress={() => void resend.press()}>
+                        {t('verify.resend')}
+                      </TextButton>
+                    ) : null}
+                    <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>
+                  </>
+                }
+                /* noDetails: a state of the domain, not a failed request */
+              >
+                {verify}
+              </Band>
+            ) : expiredVerify ? (
+              // In its grace period the owner email can still be confirmed (and sent again): it counts once it is renewed.
+              <Band
+                tone="warn"
+                icon="mail"
+                actions={
+                  <TextButton busy={resend.send.running} isDisabled={resend.held.length > 0} disabledReason={t('verify.resendHeld')} onPress={() => void resend.press()}>
+                    {t('verify.resend')}
+                  </TextButton>
+                }
+                /* noDetails: a state of the domain, not a failed request */
+              >
+                {/* Closed (and no renewal under way): nothing is renewed any more, so the words say nothing of renewing. */}
+                {(closed || movedAway) && !renewalUnderway ? t('verify.band.closed') : t('verify.band.expired')}
+              </Band>
+            ) : null}
+            {Array.from(resend.held).map((h) => (
+              <HeldBand
+                key={h.hold}
+                text={t('held.verify')}
+                readOnly={false}
+                onCheck={() => resend.send.check(h)}
+                onDismiss={() => resend.send.stop(h)}
+                overlayId="domains-verify-held-stop"
+                inFlight={resend.send.checking || resend.send.running}
+                dismissOnly
+                attempt={h.hold}
+              />
+            ))}
+            {/* What Send again answered: its own band, dismissable, under the owner-email band, which keeps its warning
+                and deadline. */}
+            {resentLine !== null ? (
+              <Band tone="ok" icon="mail" onDismiss={resend.clearSent} /* noDetails: what the send answered, not a failed request */>
+                {resentLine}
+              </Band>
+            ) : null}
+            <RefusalBand refused={resend.refusal.shown} onDismiss={resend.refusal.clear} />
+            {d.status === 'pending' ? (
+              <Band
+                tone="neutral"
+                icon="clock"
+                actions={<Button size="sm" icon="reload" busy={q.isFetching} onPress={() => void q.refetch()}>{t('domain.checkStatus')}</Button>}
+                /* noDetails: a state of the domain, not a failed request */
+              >
+                {t(late ? 'domain.pendingBandConfirming' : 'domain.pendingBand', { name: d.name })}
+              </Band>
+            ) : movedAway ? (
+              // Seen moved to another registrar: nothing renews it here (no price, no Renew, no "renew by"), said once.
+              <Band tone="neutral" icon="info" /* noDetails: a state of the domain, not a failed request */>{t('renew.movedAway')}</Band>
+            ) : renewalUnderway && (d.status === 'expired' || closed) ? (
+              // A renewal is already under way: no Renew now; its order shows on the Orders tab.
+              <Band tone="neutral" icon="clock" actions={<PageLinkTo href={`${links.domain(d.name)}?tab=orders`}>{t('tab.orders')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
+                {t('renew.underwayBand', { name: d.name })}
+              </Band>
+            ) : closed ? (
+              // Closed: said plainly and kindly. Support only where a restore can really be made.
+              restorable ? (
+                <Band tone="danger" icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
+                  {t('domain.redemptionBand')}
+                </Band>
+              ) : (
+                <Band tone="warn" icon="warn" /* noDetails: a state of the domain, not a failed request */>{t('domain.closedBand', { name: d.name })}</Band>
+              )
+            ) : d.status === 'expired' && renewHere && !graceNeedsSupport(d, terms) ? (
+              // Still in its grace period: Renew now opens the renewal on the Overview.
+              <Band tone="warn" icon="warn" actions={<Button size="sm" icon="reload" onPress={() => go(`${links.domain(d.name)}?renewal=now`)}>{t('renew.expiredAction')}</Button>} /* noDetails: a state of the domain, not a failed request */>
+                {d.expiresAt ? t('domain.expiredBandRenew', { name: d.name, date: formatDay(d.expiresAt) }) : t('domain.expiredBandRenewUndated', { name: d.name })}
+              </Band>
+            ) : d.status === 'expired' ? (
+              <Band tone="warn" icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>} /* noDetails: a state of the domain, not a failed request */>
+                {d.expiresAt ? t('domain.expiredBand', { date: formatDay(d.expiresAt) }) : t('domain.expiredBandUndated')}
+              </Band>
+            ) : d.status === 'pending_delete' ? (
+              <Band tone="warn" icon="warn" /* noDetails: a state of the domain, not a failed request */>{t('domain.pendingDeleteBand')}</Band>
+            ) : d.status === 'failed' ? (
+              <Band tone="warn" icon="warn" /* noDetails: a state of the domain, not a failed request */>{t('domain.failedBand')}</Band>
+            ) : null}
+          </>
+        ) : undefined
+      }
+      tabs={tabs}
+      state={{ kind: 'ready' }}
+    />
+  );
+}
+
+function Destinations({ d }: { d: Domain }) {
+  const t = useStrings(strings);
+  const computers = useComputersAll();
+  const computer = d.point && computers.rows?.find((c) => c.id === d.point?.computerId)?.name;
+  const point = pointShown(d);
+  const dns = d.dns?.publishStatus;
+  const href = links.domain(d.name);
+  const cards: ActionCard[] = [
+    {
+      id: 'point', title: t('home.point'), icon: 'computer',
+      body: d.point ? point === 'active' && typeof computer === 'string' && computer ? t('home.host', { name: d.name, computer })
+        : t(`point.st.${point}`) : d.pointKnown ? t('home.noPoint', { name: d.name }) : t('notYet'),
+      actions: <PageLinkTo href={`${href}?tab=point`}>{t(d.point ? 'home.change' : 'home.start')}</PageLinkTo>,
+    },
+    {
+      id: 'dns', title: t('home.dns'), icon: 'server',
+      body: d.nameservers?.mode === 'custom' ? t('home.custom') : dns ? t(`dns.publish.${dns}`) : t('notYet'),
+      actions: <PageLinkTo href={`${href}?tab=dns`}>{t('home.manage')}</PageLinkTo>,
+    },
+    {
+      id: 'email', title: t('home.mail'), icon: 'mail',
+      body: d.mail?.status === 'active' ? t('home.mailOn', { name: d.name })
+        : d.mail?.status === 'failing' ? t('portfolio.emailFailed') : d.mail?.status === 'pending' ? t('portfolio.emailPending') : t('home.mailHelp'),
+      actions: <PageLinkTo href={mailLinks.domains}>{t(d.mail ? 'home.reviewMail' : 'home.toEmail')}</PageLinkTo>,
+    },
+    {
+      id: 'bot', title: t('home.bot'), icon: 'bot', body: t('home.botHelp'),
+      actions: <PageLinkTo href={botLinks.list}>{t('home.toBot')}</PageLinkTo>,
+    },
+  ];
+  return <ActionCards label={t('home.connections')} cards={cards} equal />;
+}
+
+function Overview({ d, readAt }: { d: Domain; readAt: number }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  const pending = d.status === 'pending';
+  const ended = ENDED.has(d.status);
+  const renewal = !ended && !NO_RENEWAL.has(d.status);
+  const serviceTitle = renewal ? [t('ov.renewal'), t('ov.nameservers')].join(' · ') : t('ns.title', { name: d.name });
+  // A value the API has not got: it comes after registration, there is none once the domain has ended, else not yet.
+  const unset = pending ? t('verify.afterRegistration') : ended ? t('none') : t('notYet');
+  // "Added to your account" only when it says something "Registered on" does not.
+  const created = !d.registeredAt || (d.createdAt !== null && formatDay(d.createdAt) !== formatDay(d.registeredAt));
+  return (
+    <>
+      {d.status === 'active' && <Destinations d={d} />}
+      <div className={s.home}>
+        <AnatomySection id="domains-renewal" title={serviceTitle} headless state={{ kind: 'ready' }}>
+          {renewal && <RenewalSection d={d} unset={unset} readAt={readAt} />}
+          <NameserversSection d={d} unset={unset} />
+        </AnatomySection>
+        <AnatomySection id="domains-owner-details" title={[t('ov.owner'), t('ov.registration')].join(' · ')} headless state={{ kind: 'ready' }}>
+          <OwnerSection d={d} unset={unset} />
+          {d.status === 'failed' && d.registeredAt === null ? null : <PrivacySection d={d} />}
+          <SubSection
+            title={t('ov.registration')}
+            description={pending ? t('domain.pendingDetails') : undefined}
+            actions={{
+              menu: [
+                { id: 'transfer', label: t('tab.transfer'), icon: 'arrow-right', onAction: () => go(`${links.domain(ended ? d.id : d.name)}?tab=transfer`) },
+              ],
+            }}
+          >
+            <Facts
+              layout="spec"
+              label={t('ov.registration')}
+              items={[
+                ...(created ? [{ label: t('ov.created'), value: dateOrNotYet(t, d.createdAt) }] : []),
+                ...(d.registeredAt ? [{ label: t('ov.registeredAt'), value: formatDay(d.registeredAt) }] : []),
+                ...(pending && !d.expiresAt ? [] : [{ label: t('ov.expires'), value: d.expiresAt ? formatDay(d.expiresAt) : unset }]),
+                { label: t('ov.mode'), value: d.mode === null ? unset : t(`mode.${d.mode}`) },
+                // A lock Hoody keeps (no lock change is offered): on, and managed by Hoody.
+                ...(pending && d.transferLock === null ? [] : [{ label: t('ov.lock'), value: codeByRequest(d) && d.transferLock === null && !pending && !ended ? managedLockWords(t, d) : d.transferLock === null ? unset : d.transferLock ? t('lock.on') : t('off') }]),
+                { label: t('ov.id'), value: maskId(d.id), copy: d.id },
+              ]}
+            />
+          </SubSection>
+          {d.holds.length > 0 && (
+            <SubSection title={t('ov.holds')}>
+              <Facts layout="spec" label={t('ov.holds')} items={d.holds.map((h) => ({ label: t(`holdName.${h.kind}`), value: h.since ? t('hold.since', { date: formatDate(h.since) }) : t('notYet') }))} />
+            </SubSection>
+          )}
+        </AnatomySection>
+      </div>
+    </>
+  );
+}

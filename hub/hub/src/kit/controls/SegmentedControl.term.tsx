@@ -138,7 +138,7 @@ function Segmented({ items, label, fullWidth, isDisabled, value, onChange }: { i
     }
   };
   const boxRef = useCallback((n: BoxRenderable | null) => {
-    if (n) n.renderBefore = function () { hook.current?.(n as unknown as Geo); };
+    if (n) n.renderBefore = function () { hook.current?.(n); };
   }, []);
   // shrink caps it in a row; maxWidth in a column (a row's width is the column's cross axis, which shrink never cuts).
   const room = fullWidth ? { grow: 1, shrink: 1, minWidth: 0 } : { width: need, maxWidth: '100%' as const, shrink: 1, minWidth: 0 };
@@ -229,6 +229,7 @@ function UrlSegmented({ param, push, onChange, ...rest }: { items: readonly Item
   );
 }
 
+/** Terminal SegmentedControl — choose among a small set of mutually exclusive values. */
 export function SegmentedControl<K extends string = string>({ param, push, value, onChange, showLabel, description, info, items, label, fullWidth, isDisabled }: Web.SegmentedControlProps<K>) {
   const change = onChange as ((v: string) => void) | undefined;
   const control = param

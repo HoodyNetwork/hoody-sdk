@@ -9,6 +9,14 @@ export function badgeText(badge: ReactNode, unit: ((n: number) => string) | unde
   return n === null ? badge : `${badge} ${unit(n)}`;
 }
 
+/** A number badge with a unit as its two parts ("5", "keys"), so a tight strip can leave the unit to the tab's name;
+ *  `unit` is null for any other badge (badgeText's rules). */
+export function badgeParts(badge: ReactNode, unit: ((n: number) => string) | undefined): { count: ReactNode; unit: string | null } {
+  if (!unit) return { count: badge, unit: null };
+  const n = typeof badge === 'number' ? badge : typeof badge === 'string' && /^\d+\+?$/.test(badge) ? Number.parseInt(badge, 10) : null;
+  return n === null ? { count: badge, unit: null } : { count: badge, unit: unit(n) };
+}
+
 /**
  * The index a tab dragged from `from` takes when dropped before (or `after`) the tab at `over`, counted once it has left
  * its place; null when that is where it already is.

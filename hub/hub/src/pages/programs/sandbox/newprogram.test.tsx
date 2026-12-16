@@ -120,11 +120,12 @@ describe('New program: top text', () => {
 });
 
 describe('New program: keep it', () => {
-  it('sits beside Launch an app, which stays the primary', async () => {
+  it('is the Running tab\'s sole primary creation action (Launch an app lives on the Apps tab)', async () => {
     await renderPage(page, { state: 'many' });
     const add = await screen.findByRole('button', { name: 'New program' });
     expect(add).toBeEnabled();
-    expect(screen.getAllByRole('button', { name: 'Launch an app' }).length).toBeGreaterThan(0);
+    expect(add).toHaveAttribute('data-variant', 'primary');
+    expect(screen.queryByRole('button', { name: 'Launch an app' })).toBeNull();
   });
 
   it('adds once with exactly the form, closes, opens the new program; the answer never reaches the page', async () => {
@@ -166,9 +167,9 @@ describe('New program: keep it', () => {
     expect(within(dlg).getAllByText(sbStrings['np.range.d'])).toHaveLength(1);
   });
 
-  it('Ports and When it stops are one segmented choice each, not a loose stack of radios', async () => {
+  it('Listening ports and When it stops are one segmented choice each, not a loose stack of radios', async () => {
     const { dlg } = await openDrawer();
-    for (const name of ['Ports', 'When it stops']) {
+    for (const name of ['Listening ports', 'When it stops']) {
       const group = within(dlg).getByRole('radiogroup', { name });
       expect(group.querySelector('input[type="radio"]')).toBeNull();
       expect(within(group).getAllByRole('radio')).toHaveLength(3);
@@ -517,7 +518,7 @@ describe('New program: run once', () => {
   it('sends a quick-start with a made-up name, no ports or boot, and opens the temporary row', async () => {
     const { r, dlg } = await openDrawer();
     await userEvent.click(within(dlg).getByRole('radio', { name: /^Run once/ }));
-    expect(within(dlg).queryByRole('radiogroup', { name: 'Ports' })).toBeNull();
+    expect(within(dlg).queryByRole('radiogroup', { name: 'Listening ports' })).toBeNull();
     expect(within(dlg).queryByRole('switch', { name: /Start with the computer/ })).toBeNull();
     await fill(dlg, { command: 'python job.py' });
     await userEvent.click(within(dlg).getByRole('button', { name: 'Run now' }));

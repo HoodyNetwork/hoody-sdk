@@ -48,16 +48,19 @@ async function menuRows(head: HTMLElement): Promise<string[]> {
 }
 
 describe('tunnels detail: its controls', () => {
-  it('a web address: the menu is Computer visits, Make an alias, a rule, then Disconnect session last', async () => {
+  it('a web address: the menu holds Copy address, Put on Board, Computer visits, Make an alias, Copy session ID, a rule, then Disconnect session last', async () => {
     const { head } = await openWeb();
     const rows = await menuRows(head);
-    expect(rows).toHaveLength(4);
-    expect(rows[0]).toMatch(new RegExp(`^${strings['action.visits']}`));
-    expect(rows[1]).toMatch(new RegExp(`^${strings['action.alias']}`));
-    expect(rows[2]).toBe('-');
-    expect(rows[3]).toMatch(new RegExp(`^${strings['disc.menu']}`));
+    expect(rows).toHaveLength(7);
+    expect(rows[0]).toMatch(new RegExp(`^${strings['action.copy']}`));
+    expect(rows[1]).toMatch(new RegExp(`^${strings['action.board']}`));
+    expect(rows[2]).toMatch(new RegExp(`^${strings['action.visits']}`));
+    expect(rows[3]).toMatch(new RegExp(`^${strings['action.alias']}`));
+    expect(rows[4]).toMatch(new RegExp(`^${strings['detail.copySession']}`));
+    expect(rows[5]).toBe('-');
+    expect(rows[6]).toMatch(new RegExp(`^${strings['disc.menu']}`));
     // It opens the confirm (the kit marks such an item with "…").
-    expect(rows[3]).toContain('…');
+    expect(rows[6]).toContain('…');
   });
 
   it('Access settings and Keys are the web-address section\'s own actions, not loose links elsewhere', async () => {
@@ -71,7 +74,8 @@ describe('tunnels detail: its controls', () => {
 
   it('Put on Board opens that port on the Board', async () => {
     const { router, head } = await openWeb();
-    await userEvent.click(within(head).getByRole('button', { name: strings['action.board'] }));
+    await menuRows(head);
+    await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${strings['action.board']}`) }));
     await waitFor(() => expect(router.state.location.pathname).toBe(portViewPath({ handle: HANDLE, protocol: 'http', port: 3000 })));
   });
 
@@ -106,13 +110,12 @@ describe('tunnels detail: its controls', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 
-  it('at phone width Access settings and Keys fold into the web-address section\'s menu and still go to the same places', async () => {
+  it('at phone width the section has no primary, so Access settings stays a labelled button and Keys folds into its menu', async () => {
     contentWidth(390);
     const first = await openWeb();
     const web = webSection();
-    expect(within(web).queryByRole('button', { name: strings['access.settings'] })).toBeNull();
-    await userEvent.click(within(web).getByRole('button', { name: /more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['access.settings']}`) }));
+    expect(within(web).queryByRole('button', { name: strings['access.keys'] })).toBeNull();
+    await userEvent.click(within(web).getByRole('button', { name: strings['access.settings'] }));
     await waitFor(() => expect(first.router.state.location.pathname).toBe('/computers'));
     expect(search(first.router).sel).toBe(HANDLE);
     expect(search(first.router).tab).toBe('ports');
@@ -128,11 +131,13 @@ describe('tunnels detail: its controls', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/keys'));
   });
 
-  it('a place inside the computer: no Board in the header, and the menu holds only Disconnect session, with no rule', async () => {
-    const { head } = await open((x) => x.includes('127.0.0.1:5432'), `${strings['kind.pull']} :5432`);
-    expect(within(head).queryByRole('button', { name: strings['action.board'] })).toBeNull();
+  it('a place inside the computer: readable title, no Board in the menu, and Disconnect session last after a rule', async () => {
+    const { head } = await open((x) => x.includes('127.0.0.1:5432'), ':5432 inside this computer');
     const rows = await menuRows(head);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatch(new RegExp(`^${strings['disc.menu']}`));
+    expect(rows.some((r) => r.startsWith(strings['action.board']))).toBe(false);
+    expect(rows[0]).toMatch(new RegExp(`^${strings['action.copy']}`));
+    expect(rows[1]).toMatch(new RegExp(`^${strings['detail.copySession']}`));
+    expect(rows[2]).toBe('-');
+    expect(rows[3]).toMatch(new RegExp(`^${strings['disc.menu']}`));
   });
 });

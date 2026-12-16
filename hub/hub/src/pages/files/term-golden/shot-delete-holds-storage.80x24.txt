@@ -3,22 +3,22 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC                             █
  ━━━━━━━━─┌──────────────────────────────────────────────────────────┐────────█
- [Up one f│ Delete srv?                                        Esc × │        █
-          │ ──────────────────────────────────────────────────────── │oad] [⋯]█
-          │ This holds the open storage Photos. Close it in Storage  │        █
- / Search │ first.                                                   │ptions ▾█
-   [ ] Nam│                                                          │↑       █
-   [ ] bin│                                                  [Close] │r      ⋯█
-   [ ] cop└──────────────────────────────────────────────────────────┘r      ⋯█
-   [ ] etc                               Oct 21, 2025, 6:13 AM   Folder      ⋯█
-   [ ] home                              Oct 20, 2025, 6:13 AM   Folder      ⋯█
-   [ ] root                              Oct 19, 2025, 6:13 AM   Folder      ⋯█
-   [ ] srv                               Oct 18, 2025, 6:13 AM   Folder      ⋯█
-   [ ] tmp                               Oct 17, 2025, 6:13 AM   Folder      ⋯█
-   [ ] usr                               Oct 16, 2025, 6:13 AM   Folder      ⋯▀
-   [ ] var                               Oct 15, 2025, 6:13 AM   Folder      ⋯
+ [Up one f│ Can't delete srv yet                               Esc × │oad] [⋯]█
+          │ ──────────────────────────────────────────────────────── │        █
+ / Search │ This holds the open storage Photos. Close it in Storage  │ptions ▾█
+   [ ] Nam│ first.                                                   │        █
+   [ ] Fol│                                                          │AM     ⋯█
+   [ ] Fol│                                  [Close]   Open Storage  │AM     ⋯█
+   [ ] Fol└──────────────────────────────────────────────────────────┘AM     ⋯█
+   [ ] Folder home                                 Oct 20, 2025, 6:13 AM     ⋯█
+   [ ] Folder root                                 Oct 19, 2025, 6:13 AM     ⋯█
+   [ ] Folder srv                                  Oct 18, 2025, 6:13 AM     ⋯█
+   [ ] Folder tmp                                  Oct 17, 2025, 6:13 AM     ⋯█
+   [ ] Folder usr                                  Oct 16, 2025, 6:13 AM     ⋯█
+   [ ] Folder var                                  Oct 15, 2025, 6:13 AM     ⋯█
 
  Questions
  ▸ How do I open a computer's files on my own device?
  ▸ How do I mount the files on Linux without a desktop?
+ ▸ Can I mount from the command line or from my code?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

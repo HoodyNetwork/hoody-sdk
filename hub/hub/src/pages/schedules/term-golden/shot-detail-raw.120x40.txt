@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
+ ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Schedules  Esc
+ Computers             │  poll.sh  · No results for this one
+ Files                 │  Hand-written · read-only here
  Bots                  │
- Board                 │  ‹ Schedules  Esc
- Demo                  │  poll.sh  · No results for this one
- Vault                 │   Hand-written   Read-only here
+ Email               3 │  To change it, edit the crontab on the computer.
+ Domains               │
+ Board                 │  Schedule                                                                      Every 7 minutes
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Next run                                                                           Can't tell
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │
+ Programs              │
+▌Schedules             │  History
+ Scripts               │  No history for this one.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Advanced
+ AI                    │  The saved command, with the secrets we recognise hidden.
+ VMs                   │
+                       │  Cron expression                                                            */7 * * * * ⧉ copy
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  [Show the command]
                        │
-On atlas ▾             │  i A hand-written line: its runs aren't reported. To change it, edit the crontab on the
- Programs              │    computer.
-▌Schedules             │
- Scripts               │  Schedule     Every 7 minutes
- Logs                  │  Next run     Can't tell
- Tunnels               │  Last result  No results for this one
- Notes                 │
- AI                    │  History
- VMs                   │  i No history for this one.
+                       │
                        │
 Account                │
- Plans & Billing       │  Advanced
- Referrals             │  The saved command, with the secrets we recognise hidden.
- Keys and tokens       │  Cron expression  */7 * * * *
- API                   │  [Show the command]
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

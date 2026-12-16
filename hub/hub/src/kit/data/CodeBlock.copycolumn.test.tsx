@@ -24,6 +24,20 @@ describe('CodeBlock Copy button column', () => {
     expect(kids.slice(0, 2)).toEqual(['PRE', 'BUTTON']);
   });
 
+  it('wraps by default on phones, retains explicit scrolling and keeps the source intact', () => {
+    const code = 'curl --fail-with-body https://example.test/' + 'x'.repeat(120);
+    const { container, rerender } = render(<CodeBlock lang="shell" code={code} />);
+    const pre = container.querySelector('pre')!;
+    expect(pre.className).toContain('phoneWrap');
+    expect(pre.textContent).toBe(code);
+    expect(css).toMatch(/@media \(width < 600px\)\s*\{\s*\.phoneWrap\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);
+    expect(rule('.wrap .sh_flag')).toContain('max-inline-size: 100%');
+    rerender(<CodeBlock lang="shell" wrap={false} code={code} />);
+    expect(pre.className).not.toMatch(/wrap/i);
+    expect(pre.getAttribute('role')).toBe('region');
+    expect(pre.tabIndex).toBe(0);
+  });
+
   it('the button is laid out, never placed over the code', () => {
     expect(rule('button.codeCopy')).not.toMatch(/position:\s*absolute/);
     // the code keeps even padding: its end is the button's column, not a gutter the text overflows into

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
+ Home                  │  Programs                                               [Use with your agent]   + New program
+ Computers             │  19 programs on atlas · 11 running · ✗ 4 need a look
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search programs          ( ) Any  ( ) Running 11  ( ) Stopped 4  (•) Problems 4
- Vault                 │  4 programs  [↻ Refresh]
-                       │
-On atlas ▾             │      Name                                State             Ports
-▌Programs              │  ▌   ! nightly-sync                      ✗ Ended (code 2)  —                         [Start] ⋯
- Schedules             │      ! worker                            ✗ Not working     —                         [Start] ⋯
- Scripts               │      ! mystery                           ● Can't tell      —                                 ⋯
- Logs                  │
- Tunnels               │  ▾ System programs · 1 ✗ 1 problem
- Notes                 │      ! hoody-exec                        ✗ Not working     —                         [Start] ⋯
- AI                    │
- VMs                   │
-                       │  Questions
-Account                │  ▸ What is a program, and what are Running programs and Apps?
- Plans & Billing       │  ▸ What are the system programs, and is it safe to stop one?
- Referrals             │  ▸ What is the difference between Keep it and Run once?
- Keys and tokens       │  ▸ When does a start count as done, and what happens when a program stops?
- API                   │  ▸ What does a sandbox limit, and what do the starting points do?
- Notifications      26 │  ▸ What do the network choices and allowed ranges do?
- Account               │  ▸ When do new sandbox limits take effect, and what does removing them do?
-                       │  ▸ What if a change may have gone through?
- + Rent servers        │  ▸ Which open ports get a web address?
- Guide                 │  ▸ Why are some ports counted but not shown?
- Support               │  ▸ What is the difference between a port's address and an alias?
-                       │  ▸ How do I create an alias?
-                       │  ▸ What happens to an alias when its program stops?
-                       │  ▸ Who can open a port's address or an alias?
+ Email               3 │
+ Domains               │  / Search programs          ( ) Any  ( ) Running 11  ( ) Stopped 4  (•) Problems 4
+ Board                 │  4 programs  [↻ Refresh]
+ Demo                  │
+ Vault                 │      Name                                   State                  Ports
+                       │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
+On atlas ▾             │      ! worker                               ✗ Not working          —                         ⋯
+▌Programs              │      ! mystery                              ● Can't tell           —                         ⋯
+ Schedules             │
+ Scripts               │  ▾ System programs · 1 ✗ 1 problem
+ Logs                  │      ! hoody-exec                           ✗ Not working          —                         ⋯
+ Tunnels               │
+ Notes                 │
+ AI                    │  Questions
+ VMs                   │  ▸ What is a program, and what are Running programs and Apps?
+                       │  ▸ What are the system programs, and is it safe to stop one?
+                       │  ▸ What is the difference between Keep it and Run once?
+                       │  ▸ When does a start count as done, and what happens when a program stops?
+                       │  ▸ What does a sandbox limit, and what do the starting points do?
+                       │  ▸ What do the network choices and allowed ranges do?
+                       │  ▸ When do new sandbox limits take effect, and what does removing them do?
+Account                │  ▸ What if a change may have gone through?
+ Plans & Billing       │  ▸ Which open ports get a web address?
+ Referrals             │  ▸ Why are some ports counted but not shown?
+ Keys and tokens       │  ▸ What is the difference between a port's address and an alias?
+ API                   │  ▸ How do I create an alias?
+ Notifications      26 │  ▸ What happens to an alias when its program stops?
+ Account               │  ▸ Who can open a port's address or an alias?
                        │  ▸ How do I open an alias at my own domain?
-                       │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+ + Rent servers        │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

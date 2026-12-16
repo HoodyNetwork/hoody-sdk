@@ -3,38 +3,38 @@
  Computers             │ About n12
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ ── The notice ────────────────────────────────────────────────────────────────────────────────
- Demo                  │ │ ! The suspension linked to this notice remains active. Resolving this notice does not lift
- Vault                 │ │   that suspension.
-                       │ Status             ! Open                        Last update        Oct 23, 2026, 2:30 AM
-On atlas ▾             │ Sent               Oct 22, 2026, 3:00 AM         Linked suspension  ✗ Active
- Programs              │ Hoody · Oct 22, 2026, 3:00 AM
- Schedules             │   We received a report about n12. Please check what runs on it and reply here with what you
- Scripts               │   found and what you changed.
- Logs                  │ You · Oct 22, 2026, 11:40 PM
- Tunnels               │   Thanks, I am looking into it now.
- Notes                 │ Hoody · Oct 23, 2026, 2:00 AM
- AI                    │   Thank you. Tell us when the mail queue is clean.
- VMs                   │
-                       │ ── Reply ─────────────────────────────────────────────────────────────────────────────────────
-Account                │ │
+ Email               3 │
+ Domains               │ The notice
+ Board                 │ Status             ! Open                        Last update        Oct 23, 2026, 2:30 AM
+ Demo                  │ Sent               Oct 22, 2026, 3:00 AM         Linked suspension  ✗ Active
+ Vault                 │                                                                     Resolving this notice does
+                       │                                                                     not lift it.
+On atlas ▾             │ Hoody · Oct 22, 2026, 3:00 AM
+ Programs              │   We received a report about n12. Please check what runs on it and reply here with what you
+ Schedules             │   found and what you changed.
+ Scripts               │ You · Oct 22, 2026, 11:40 PM
+ Logs                  │   Thanks, I am looking into it now.
+ Tunnels               │ Hoody · Oct 23, 2026, 2:00 AM
+ Notes                 │   Thank you. Tell us when the mail queue is clean.
+ AI                    │
+ VMs                   │ Reply
+                       │ │
+                       │
+                       │
+                       │
+                       │ 0 of 4,000 characters. You can send 19 more replies on this notice.
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
- API                   │ 0 of 4,000 characters. You can send 19 more replies on this notice.
+ API                   │
 ▌Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                          [Close]   Send reply
+hub.example.test       │                                                                                        [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -28,6 +28,7 @@ export const useFrameSize: typeof Web.useFrameSize = () => null;
 
 const TAG_ROLE: Partial<Record<string, Role>> = { article: 'article', section: 'region' };
 
+/** Terminal CutFrame — frame a surface with the shared cut corner. */
 export const CutFrame: typeof Web.CutFrame = (p) => {
   const role = (p.role as Role | undefined) ?? TAG_ROLE[p.as ?? 'div'];
   const name = p['aria-label'];

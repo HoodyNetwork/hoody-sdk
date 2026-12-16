@@ -300,6 +300,10 @@ describe('startOptsOf: what a start is handed', () => {
     expect(startOptsOf({ ...base, agent: { kind: 'general' }, approvals: 'strict', folder: '/srv/shop' })).toEqual({ agent: 'general', model: providers.FREE, cwd: '/srv/shop', strict: true });
     expect(startOptsOf({ ...base, agent: { kind: 'other', name: 'reviewer' } })?.agent).toBe('reviewer');
   });
+  it('Automatic review is handed on only when turned on; off says nothing (the agent decides)', () => {
+    expect(startOptsOf({ ...base, autoReview: true })).toEqual({ agent: 'chat', model: providers.FREE, strict: false, autoReview: true });
+    expect(startOptsOf({ ...base, autoReview: false })).toEqual({ agent: 'chat', model: providers.FREE, strict: false });
+  });
   it('Claude Code carries its model ("" = its default) and no Hoody model', () => {
     expect(startOptsOf({ ...base, runsWith: 'claude', model: '' })).toEqual({ agent: 'chat', claude: { model: '' }, strict: false });
     expect(startOptsOf({ ...base, runsWith: 'claude', model: 'claude-code/sonnet' })).toEqual({ agent: 'chat', claude: { model: 'claude-code/sonnet' }, strict: false });

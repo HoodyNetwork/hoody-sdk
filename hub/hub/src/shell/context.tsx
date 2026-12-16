@@ -70,10 +70,12 @@ const EMPTY: ShellData = { realms: [], realmId: 'all', computers: [] };
 
 const Ctx = createContext<ShellData | null>(null);
 
+/** Supplies the current shell data to navigation and page controls. */
 export function ShellDataProvider({ value, children }: { value: ShellData; children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Reads the shell data visible to this component. */
 export function useShellData(): ShellData {
   return useContext(Ctx) ?? EMPTY;
 }

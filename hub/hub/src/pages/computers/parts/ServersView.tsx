@@ -1,34 +1,23 @@
-// Servers: paid subscriptions first (read only here; Pay now goes to billing), then the servers
-// computers can live on with their capacity. A server with no room says so; full ones link to upgrade. The whole
-// row opens the server panel; its "N computers" link stays its own way to the computers list. A paid subscription's row
-// opens its server's panel too: the servers list never holds a paid subserver (it has no rental), so that row is the
-// only way to it.
-import { hubLocale, Meter, formatStorage, statusPillMetrics, Button, DataTable, EmptyState, Link, Panel, StatusPill, UpgradeLink, useDataView, createColumnHelper, useSearchParam, useStrings, useContainerNarrow, type RowActionEntry, type TableGroup } from '@kit';
-import { links as billingLinks } from '../../billing/links';
+// One inventory of servers and their subscriptions. The open panel keeps the exact rental identity.
+// A subscription without an openable server retains its own status and any eligible Pay now action.
+import { Band, Button, DataTable, EmptyState, ErrorState, useDataView, createColumnHelper, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import { useMachinesView } from './machinesView';
-import { useEffect, useMemo, useState } from 'react';
-import { coresText, pickRow, renewsLine, serverCpuKind, serverFull, subOf, subServer, subServerId, subView } from '../logic';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { pickRow, subOf, subServer, subView } from '../logic';
 import { links } from '../links';
 import { useOut } from './useOut';
-import { useServersAi } from '../data';
-import { ServerAiFoot } from './ServerAi';
-import { roomUpgrade } from './upgrade';
+import { usePlaceServers, useServersAi } from '../data';
+import { Billing, Identity, Location, Machines, ServerCard, Specs } from './servers/ServerCard';
+import { inventory, type Entry } from './servers/inventory';
+import copy from './servers/Servers.strings.en.json';
 import strings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
 import { useServerById } from './ServerDetail.data';
 import { factsServer } from './ServerDetail.logic';
-import { Flag } from './Bits';
 import { ServerDetailDrawer } from './ServerDetail';
-import s from './parts.module.css';
+import s from './servers/servers.module.css';
 
-const col = createColumnHelper<Server>();
-const subCol = createColumnHelper<Subscription>();
-
-const date = (iso: string | null | undefined): string | null => {
-  const d = iso ? new Date(iso) : null;
-  return d && !isNaN(d.getTime()) ? d.toLocaleDateString(hubLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null;
-};
-
+const col = createColumnHelper<Entry>();
 const rowKey = (x: Server): string => x.rentalId ?? x.id;
 /** A server id as the API writes it (24 hex digits): a `?server=` of that shape names a server by id. */
 const SERVER_ID = /^[0-9a-f]{24}$/i;
@@ -53,7 +42,7 @@ export function ServersView({
   onRetry: () => void;
 }) {
   const t = useStrings(strings);
-  const narrow = useContainerNarrow(600);
+  const local = useStrings(copy);
   const out = useOut();
   // Cards or List, shared with the other machine lists (useMachinesView).
   const [present, setPresent] = useMachinesView();
@@ -61,7 +50,7 @@ export function ServersView({
   // Turned on the first time and left on: switching to List and back never reads again, after a good or a failed
   // read (re-enabling would refetch, since the source's queries are stale at once). Opening the page again reads anew.
   const [aiOn, setAiOn] = useState(false);
-  if (!aiOn && present === 'cards' && (servers?.length ?? 0) > 0) setAiOn(true);
+  if (!aiOn && present === 'cards' && ((servers?.length ?? 0) > 0 || subs?.items.some((x) => subServer(x) !== null))) setAiOn(true);
   const ai = useServersAi(aiOn);
   const aiRead = useMemo(() => ({ data: ai.data, error: ai.error }), [ai.data, ai.error]);
   // The open row, in this view only: an id never goes into the URL. The list keeps rental history, so one server can
@@ -115,218 +104,108 @@ export function ServersView({
     }
     setProbe(null);
   }, [probe, probed.isPending, probed.data]);
-  const counts = useMemo(() => {
-    const n: Record<string, number> = {};
-    for (const c of computers ?? []) if (c.server_id) n[c.server_id] = (n[c.server_id] ?? 0) + 1;
-    return n;
-  }, [computers]);
-
+  // Capacity is a reading, independent of the number of computers visible in this realm.
+  const place = usePlaceServers();
+  const entries = useMemo(() => inventory(rows, subs?.items ?? [], known.computers ? computers : undefined, place.data),
+    [rows, subs, known.computers, computers, place.data]);
+  const open = useCallback((server: Server) => setOpenId(rowKey(server)), []);
   const columns = useMemo(
     () => [
-      col.accessor('name', { header: t('srv.col.name'), meta: { pinned: true, label: t('srv.col.name') }, cell: (x) => (
-          <span className={s.row}>
-            <strong>{x.getValue()}</strong>
-            {narrow && serverFull(x.row.original) ? <StatusPill tone="warn">{t('srv.full')}</StatusPill> : null}
-          </span>
-        ),
+      col.accessor('name', {
+        header: t('srv.col.name'),
+        meta: { pinned: true, minWidth: 160, label: t('srv.col.name'), list: 'primary', wraps: true, listWraps: true },
+        cell: ({ row }) => <Identity entry={row.original} onOpen={open} />,
       }),
-      col.display({
-        id: 'place',
+      col.accessor('place', {
         header: t('srv.col.place'),
-        meta: { label: t('srv.col.place') },
-        cell: (x) => (
-          <span className={s.serverLabel}>
-            <Flag cc={x.row.original.cc} />
-            <span>{x.row.original.place}</span>
-          </span>
+        meta: { minWidth: 126, priority: 3, label: t('srv.col.place'), list: false, wraps: true },
+        cell: ({ row }) => <Location entry={row.original} />,
+      }),
+      col.display({
+        id: 'specs', header: t('srv.col.specs'),
+        meta: { minWidth: 214, priority: 4, label: t('srv.col.specs'), list: false, wraps: true },
+        cell: ({ row }) => <Specs entry={row.original} />,
+      }),
+      col.accessor((r) => r.machines?.length, {
+        id: 'computers', header: t('srv.col.computers'),
+        meta: { minWidth: 236, priority: 2, label: t('srv.col.computers'), list: false, wraps: true },
+        cell: ({ row }) => <Machines entry={row.original} />,
+      }),
+      col.display({
+        id: 'renews', header: t('srv.sub.renews'),
+        meta: { minWidth: 253, priority: 1, label: t('srv.sub.renews'), list: false, wraps: true },
+        cell: ({ row }) => <Billing entry={row.original} />,
+      }),
+      col.display({
+        id: 'summary', header: t('srv.title'),
+        meta: { table: false, list: 'meta', listWraps: true, label: t('srv.title') },
+        cell: ({ row: { original: entry } }) => (
+          <div className={s.compact}>
+            <Location entry={entry} />
+            <Specs entry={entry} />
+            <Machines entry={entry} />
+            <Billing entry={entry} />
+          </div>
         ),
       }),
-      col.display({
-        id: 'plan',
-        header: t('srv.col.plan'),
-        meta: { width: '132px', label: t('srv.col.plan') },
-        cell: (x) => {
-          const r = x.row.original;
-          if (r.free) return <StatusPill tone="info">{t('srv.free')}</StatusPill>;
-          return r.days !== null ? <span>{t('srv.days', { count: r.days })}</span> : <StatusPill>{t('srv.paid')}</StatusPill>;
-        },
-      }),
-      col.display({
-        id: 'specs',
-        header: t('srv.col.specs'),
-        meta: { width: '280px', priority: 4, label: t('srv.col.specs') },
-        cell: (x) => {
-          const r = x.row.original;
-          const parts = [r.cpu !== null ? (serverCpuKind(r) === 'unknown' ? t('srv.cpu', { count: r.cpu }) : coresText(r.cpu, serverCpuKind(r), t)) : null, r.ram !== null ? t('srv.ram', { size: formatStorage(r.ram) }) : null, r.disk !== null ? t('srv.disk', { size: formatStorage(r.disk) }) : null].filter(Boolean);
-          return <span>{parts.join(' · ') || '—'}</span>;
-        },
-      }),
-      col.display({
-        id: 'capacity',
-        header: t('srv.col.capacity'),
-        // Labelled on a card or list row, where no header names a bare "—" or "3 of 8".
-        meta: { width: '180px', label: t('srv.col.capacity'), listLabel: true },
-        cell: (x) => {
-          const r = x.row.original;
-          if (!r.cap) return <span className={s.faint}>—</span>;
-          const left = Math.max(0, r.cap.max - r.cap.used);
-          const full = serverFull(r);
-          const near = !full && r.cap.max > 0 && r.cap.used / r.cap.max >= 0.75;
-          const why = full ? t('srv.capFull') : near ? t('srv.capNear', { count: left }) : undefined;
-          return (
-            <span className={s.usageBars} title={why}>
-              <Meter value={(r.cap.used / Math.max(1, r.cap.max)) * 100} label={t('srv.capOf', { used: r.cap.used, max: r.cap.max })} />
-              <span className={`${s.mono} ${full || near ? s.warnText : ''}`}>{t('srv.capOf', { used: r.cap.used, max: r.cap.max })}</span>
-            </span>
-          );
-        },
-      }),
-      col.display({
-        id: 'computers',
-        header: t('srv.col.computers'),
-        meta: { width: '120px', align: 'end', label: t('srv.col.computers') },
-        cell: (x) => (
-          <Link variant="nav" href={`/computers?server=${encodeURIComponent(x.row.original.id)}`}>{t('srv.computers', { count: counts[x.row.original.id] ?? 0 })} {t('nav.more')}</Link>
-        ),
-      }),
-      col.display({
-        id: 'action',
-        header: t('srv.col.action'),
-        // Quiet on a free slice, near from 75 % of its room, full when full. On a card it is
-        // the AI footer's last cell, so not a kit foot cell. 152: the near/full chip (112 px, 122 on a coarse
-        // pointer) and the cell's padding.
-        meta: { width: '152px', align: 'end', list: false, card: false, label: t('srv.col.action') },
-        cell: (x) => {
-          const u = roomUpgrade(x.row.original, serverFull(x.row.original));
-          return <UpgradeLink available={u.available} prominence={u.prominence} href={billingLinks.plans} label={t('srv.upgrade')} />;
-        },
-      }),
-      col.display({
-        id: 'ai',
-        header: t('srv.col.ai'),
-        // Cards only: the server's AI lanes in the card footer.
-        meta: { list: false, table: false, card: 'foot', label: t('srv.col.ai') },
-        // One upgrade per card: the AI one only where the room one does not show.
-        cell: (x) => <ServerAiFoot id={x.row.original.id} read={aiRead} room={roomUpgrade(x.row.original, serverFull(x.row.original))} />,
-      }),
     ],
-    [t, counts, narrow, aiRead],
+    [t, open],
   );
-
-  const subColumns = useMemo(
-    () => [
-      subCol.display({ id: 'plan', header: t('srv.sub.plan'), meta: { pinned: true, label: t('srv.sub.plan') }, cell: (x) => <strong>{x.row.original.plan?.title ?? x.row.original.server_name ?? ''}</strong> }),
-      subCol.display({
-        id: 'state',
-        header: t('srv.sub.state'),
-        // State and Renews are as wide as their words (not 220 + 200 px), so Renews stays beside Plan on a small screen.
-        // Its list role: where Plan, State and Renews do not fit (a phone), the rows become list rows with the state whole
-        // on the first line, never cut in a narrow column.
-        meta: { size: 'fit', fitMetrics: statusPillMetrics(true), fitText: (r: Subscription) => t(`sub.${subView(r).key}`, { date: date(r.delete_at) ?? '' }), label: t('srv.sub.state'), list: 'status' },
-        cell: (x) => {
-          const v = subView(x.row.original);
-          return <StatusPill tone={v.tone} dot>{t(`sub.${v.key}`, { date: date(x.row.original.delete_at) ?? '' })}</StatusPill>;
-        },
-      }),
-      subCol.display({
-        id: 'renews',
-        header: t('srv.sub.renews'),
-        meta: {
-          size: 'fit',
-          priority: 3,
-          fitText: (r: Subscription) => {
-            const d = date(r.paid_through);
-            if (!d) return '—';
-            const w = renewsLine(r, d);
-            return t(w.k, w.v);
-          },
-          label: t('srv.sub.renews'),
-        },
-        cell: (x) => {
-          const r = x.row.original;
-          const d = date(r.paid_through);
-          if (!d) return <span className={s.faint}>—</span>;
-          const w = renewsLine(r, d);
-          return <span>{t(w.k, w.v)}</span>;
-        },
-      }),
-    ],
-    [t],
-  );
-  // Pay now is the owed subscription's own row action: the kit draws it inline in every presentation, phone
-  // list included, instead of a column of its own that the list left out. A row whose subscription names its server
-  // opens that server's panel (the row's own open); one that names none yet (being set up) or has none to open (closed,
-  // deleted, never delivered) opens nothing.
-  const subActions = useMemo(() => {
-    const openServerOf = (r: Server) => setOpenId(rowKey(r));
-    return (x: Subscription): RowActionEntry[] => {
-      const sid = subServerId(x);
-      const target = sid ? pickRow(rows, (r) => r.id === sid) : undefined;
-      return [
-        ...(target ? [{ id: 'open', label: t('srv.sub.open', { name: target.name }), rowOpen: true as const, onAction: () => openServerOf(target) }] : []),
-        ...(subView(x).pay && out.has.buy ? [{ id: 'pay', label: t('sub.payNow'), inline: true, onAction: () => out.pay(x.id, links.servers) }] : []),
-      ];
-    };
-  }, [t, out, rows]);
-
-  // A paid subscription names a server to open: the servers list (rentals and free slices) is then not all there is.
-  const paidPlaced = (subs?.items ?? []).some((x) => subServer(x) !== null);
-
-  const groups = useMemo<TableGroup[]>(
-    () => [
-      { id: 'free', label: t('srv.group.free') },
-      { id: 'subserver', label: t('srv.group.subserver') },
-      { id: 'metal', label: t('srv.group.metal') },
-      { id: 'other', label: t('srv.group.other') },
-    ],
-    [t],
-  );
-
-  const view = useDataView<Server>({
-    rows: servers,
+  const actions = (entry: Entry): RowActionEntry[] => {
+    const result: RowActionEntry[] = [];
+    const { server, sub } = entry;
+    if (server) result.push({ id: 'open', label: t('srv.sub.open', { name: entry.name }), rowOpen: true, onAction: () => open(server) });
+    if (sub && subView(sub).pay && out.has.buy) {
+      result.push({ id: 'pay', label: t('sub.payNow'), inline: true, onAction: () => out.pay(sub.id, links.servers) });
+    }
+    return result;
+  };
+  const kinds = useMemo(() => {
+    const present = new Set(entries.map((r) => r.kind));
+    return (['free', 'subserver', 'metal', 'other'] as const)
+      .filter((value) => present.has(value))
+      .map((value) => ({ value, label: t(`srv.group.${value}`) }));
+  }, [entries, t]);
+  const subscriptionsOnly = !servers?.length && entries.length > 0 && entries.every((r) => r.sub);
+  const includesPlans = entries.some((r) => !r.server);
+  const empty = entries.length === 0;
+  const waiting = empty && (loading || subsOut) && !error;
+  const view = useDataView<Entry>({
+    rows: waiting ? undefined : entries,
     columns,
-    getRowId: rowKey,
-    isLoading: loading,
-    error,
-    search: ['name', 'place'],
-    sort: 'name',
+    getRowId: (r) => r.key,
+    isLoading: waiting,
+    error: empty ? error : undefined,
+    search: (r) => [r.name, r.place, r.sub?.plan?.title, t(`srv.group.${r.kind}`)],
+    filters: kinds.length > 1 ? [{ id: 'type', kind: 'multi', label: local('type'), value: (r) => r.kind, options: kinds }] : [],
+    pageSize: 24,
     param: 's',
   });
 
   return (
-    <div className={s.stack}>
-      {subs && subs.items.length ? (
-        <Panel title={t('srv.subs')} flush notice={subs.more ? t('srv.subsMore') : undefined}>
-          <DataTable
-            label={t('srv.subs')}
-            data={subs.items}
-            columns={subColumns}
-            getRowId={(x) => x.id}
-            actions={subActions}
-            fill={false}
-            bare
-            noViewMenu
-          />
-        </Panel>
+    <div className={s.workspace}>
+      {!!error && !empty && <ErrorState size="sm" title={local('serversFailed')} error={error} onRetry={onRetry} />}
+      {(!known.subs || subs?.more) && !empty ? (
+        <Band>{!known.subs || subs?.failed ? local('partial') : t('srv.subsMore')}</Band>
       ) : null}
       <DataTable
-        label={t('srv.title')}
-        countLabel={(n) => t('count.servers', { count: n })}
+        label={t(subscriptionsOnly ? 'srv.subs' : 'srv.title')}
+        countLabel={(count) => includesPlans ? local('items', { count }) : t('count.servers', { count })}
         view={view}
         columns={columns}
         onRetry={onRetry}
         onRefresh={onRetry}
         search={t('srv.search')}
-        onRowAction={(r) => setOpenId(rowKey(r))}
+        onRowAction={false}
+        actions={actions}
         presentation={present === 'cards' ? 'cards' : 'auto'}
-        cardShape="rail"
-        groupBy={(r) => r.kind ?? 'other'}
-        groups={groups}
+        cardRender={(entry, { menu }) => <ServerCard entry={entry} actions={menu} ai={aiRead} onOpen={open} />}
         presentChoice={{ value: present, onChange: setPresent }}
         fill={false}
         empty={
-          // With a paid server in Subscriptions, "no servers" would be wrong: this list is the rented and free ones.
-          <EmptyState icon="server" title={t(paidPlaced ? 'srv.emptyPaid' : 'srv.empty')} body={t(paidPlaced ? 'srv.emptyPaidBody' : 'srv.emptyBody')} action={out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : undefined} />
+          !known.subs || subs?.failed
+            ? <ErrorState /* noDetails: The subscription read supplies only a failure flag to this view. */ title={local('partial')} onRetry={onRetry} />
+            : <EmptyState icon="server" title={t('srv.empty')} body={t('srv.emptyBody')} action={out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : undefined} />
         }
         noViewMenu
       />

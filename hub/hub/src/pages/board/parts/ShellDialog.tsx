@@ -111,7 +111,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, gen]);
 
-  if (!target) return <Dialog isOpen={false} onOpenChange={() => undefined} title="" />;
+  if (!target) return <Dialog overlayId="board-shell-idle" isOpen={false} onOpenChange={() => undefined} title="" />;
   const n = target.session;
   const who: ShellAt = { computer: target.computer.id, session: n };
   const mine = !!rec?.owner && rec.owner === tok;
@@ -278,6 +278,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
   return (
     <>
       <Dialog
+        overlayId="board-shell"
         isOpen
         onOpenChange={(o) => { if (!o) onClose(); }}
         title={t('shell.title', { name: target.name })}
@@ -290,7 +291,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
         {...(programs || before === undefined ? {} : { primaryLabel: phase === 'start' ? t('shell.start', { shell: chosen ?? '' }) : t('shell.change'), onPrimary: () => { void change(); }, primaryDisabled: !chosen })}
       >
         {!programs && before !== undefined && (
-          <RadioGroup
+          <RadioGroup variant="cards" columns={2}
             label={t('shell.pick')}
             options={choices.map((s) => ({ value: s, label: s }))}
             value={chosen}
@@ -310,11 +311,12 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
         )}
       </Dialog>
       <ConfirmDialog
+        overlayId="board-shell-dismiss"
         isOpen={!!asked && asked.k === key && asked.h === rec}
         onOpenChange={(o) => { if (!o) setAsked(null); }}
         title={t('shell.dismissTitle')}
         body={t('shell.dismissBody', { name: target.name })}
-        confirmLabel={t('shell.dismissGo')}
+        confirmIcon="stop" confirmLabel={t('shell.dismissGo')}
         onConfirm={() => {
           const a = asked;
           setAsked(null);

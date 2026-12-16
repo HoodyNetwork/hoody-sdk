@@ -249,7 +249,8 @@
   },
   "pages/bots/strings.en.json": {
     "newBot.realmGlobal": "All realms is selected, so this will be a Global Bot. For one realm, use the realm menu at the top (Alt+R).",
-    "workers.refused.worker_delegated_agent": "The agent did not take Claude Code here. Open the page again and try again."
+    "workers.refused.worker_delegated_agent": "The agent did not take Claude Code here. Open the page again and try again.",
+    "workers.refused.worker_delegated_agent.agy": "The agent did not take Antigravity here. Open the page again and try again."
   },
   "pages/guide/strings.en.json": {
     "look.body": "Light or dark follows your terminal's background, read once when the Hub starts. If the terminal does not report it in time and COLORFGBG does not name it, the Hub uses dark.",
@@ -313,7 +314,8 @@
     "use.newTab": "Outside the Hub",
     "desktop.unknown.onWay": "A Stop is still on its way, maybe from another Hub. This changes when it answers.",
     "desktop.reopened.body": "It was started again after you stopped it here, maybe from another Hub or after the computer restarted. Show it, or stop it.",
-    "zero.checkPhone.body": "One more step: please complete this check on a phone. Open the address below on your phone to do it."
+    "zero.checkPhone.body": "One more step: please complete this check on a phone. Open the address below on your phone to do it.",
+    "current.help": "The computer picked in the top bar. Pages that work on one computer at a time work on it. This Hub keeps the choice until you quit it."
   },
   "pages/computers/snapshots/strings.en.json": {
     "zip.lede": "Each folder comes as one .zip, straight from {{name}}, downloaded outside the Hub.",
@@ -461,5 +463,8 @@
   },
   "pages/computers/parts/ExitIp.strings.en.json": {
     "exit.held.elsewhere": "It was sent from another page of this Hub; it is settled there."
+  },
+  "pages/bots/parts/Peers.strings.en.json": {
+    "peers.err.unsafe": "This can't be done from this page right now. Open the page again, then try again."
   }
 }

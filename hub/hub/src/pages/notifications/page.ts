@@ -1,5 +1,6 @@
 // Manifest of the notifications page: the Inbox and the "Get notified" guide.
 import { definePage } from '@kit';
+import { SCREENS } from './screens';
 import strings from './strings.en.json';
 
 export default definePage({
@@ -9,7 +10,9 @@ export default definePage({
   description:
     'Your notifications: an Inbox to search, read and mark read, what each kind of notification teaches, and how to get notified on this device.',
   nav: { group: 'account', order: 60, icon: 'hoody-notifications', label: 'nav' },
-  layout: 'table',
+  layout: 'list-detail',
+  screens: SCREENS,
+  subLayouts: { learn: 'settings' },
   load: () => import('./view'),
   status: 'ready',
   sensitive: false,

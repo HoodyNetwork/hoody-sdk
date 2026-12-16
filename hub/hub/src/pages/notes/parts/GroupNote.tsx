@@ -1,7 +1,7 @@
-// What a computer's group row says besides its name: the state of its Notes (the kit group's text) and what to do about it
-// (its extra: short actions that keep the name's line at every width).
+// What a computer's group row says besides its name: the state of its Notes (dot + word on web; plain text in terminal)
+// and one unified frameless action style on the right.
 import type { ReactNode } from 'react';
-import { Link, Notice, Skeleton, TextButton, followPageLink, useGo, usePageLink, useStrings } from '@kit';
+import { InfoTip, Link, Notice, Row, RowNote, Skeleton, StatusPill, TextButton, followPageLink, openOutside, useGo, usePageLink, useStrings } from '@kit';
 import { links as computersLinks } from '../../computers/links';
 import { listNote } from '../logic';
 import strings from '../strings.en.json';
@@ -10,9 +10,6 @@ import { notesUrl } from './NewNote';
 import { GROUP_ACTIONS_APART, GROUP_WARN_MARK, OPEN_MARKED } from './notesPlan';
 import s from './parts.module.css';
 
-/** The states where Notes did not answer, or answered nothing the Hub can use: the warning notice. */
-/** Between a group row's actions, and after Open Notes, where nothing else draws them (notesPlan: the terminal). The kit's
- *  text mark for a new tab is ⇗, never the emoji-capable ↗. */
 const DOT = '·';
 const NEW_TAB = '⇗';
 const FAILED: ReadonlySet<NotesState> = new Set<NotesState>(['unreachable', 'cantTell', 'unexpected', 'busy']);
@@ -28,20 +25,26 @@ export interface GroupNoteProps {
   part?: 'text' | 'actions' | 'both';
 }
 
+/** Computer group header state and actions for the Notes list. */
 export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both' }: GroupNoteProps) {
   const t = useStrings(strings);
   const url = notesUrl(computer);
   const go = useGo();
   const computersLink = usePageLink('computers');
-  // Open Notes (a link, its icon after the words) leads the actions; what the person can do sits at their end. Where the
-  // link draws no icon (the terminal) the new-tab mark follows it, outside the link: decoration is not part of its name.
+  // Unified frameless TextButton style on web; keep Link + new-tab glyph on terminal where OPEN_MARKED is set.
   const open = url ? (
-    <>
-      <Link href={url} variant="inline" iconEnd="external">
+    OPEN_MARKED ? (
+      <>
+        <Link href={url} variant="inline" iconEnd="external">
+          {t('action.openNotes')}
+        </Link>
+        <span>{NEW_TAB}</span>
+      </>
+    ) : (
+      <TextButton icon="external" onPress={() => openOutside(url)}>
         {t('action.openNotes')}
-      </Link>
-      {OPEN_MARKED ? <span>{NEW_TAB}</span> : null}
-    </>
+      </TextButton>
+    )
   ) : null;
   const sep = GROUP_ACTIONS_APART ? <span>{DOT}</span> : null;
   const pick = (text: ReactNode, lead: ReactNode, trail: ReactNode) => {
@@ -67,10 +70,17 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
   };
 
   if (computer.state !== 'running') {
-    // Stopped, with Computers beside it: the button is the way to start it, so the sentence does not name it again.
     const key = computer.state === 'starting' ? 'state.starting' : computer.state === 'attention' ? 'state.attention' : computersLink ? 'state.stoppedHere' : 'state.stopped';
+    const shortKey = computer.state === 'starting' ? 'stateShort.starting' : computer.state === 'attention' ? 'stateShort.attention' : 'stateShort.stopped';
     return pick(
-      <span className={s.note}>{t(key)}</span>,
+      GROUP_WARN_MARK ? (
+        <RowNote>{t(key)}</RowNote>
+      ) : (
+        <Row gap={1} align="center">
+          <StatusPill tone={computer.state === 'attention' ? 'warn' : 'neutral'}>{t(shortKey)}</StatusPill>
+          <InfoTip text={t(key)} subject={computer.name} />
+        </Row>
+      ),
       null,
       computersLink && <TextButton onPress={() => (computersLink.kind === 'hub' ? go(computersLinks.list) : followPageLink(computersLink, go))}>{t('action.computers')}</TextButton>,
     );
@@ -78,29 +88,37 @@ export function GroupNote({ computer, load, onRetry, onNew, count, part = 'both'
   if (!load || load.state === 'loading') return part === 'actions' ? null : <Skeleton variant="rows" rows={1} />;
   if (load.state !== 'ok') {
     const state = load.state;
+    const shortKey = `stateShort.${state}` as 'stateShort.busy';
     return pick(
-      // A notes app that did not answer (or answered nothing the Hub can use) is the warning notice; a state that is
-      // just so (stopped, protected, not the owner) stays a plain note.
-      FAILED.has(state) ? (
-        <Notice level="warn" inline {...(GROUP_WARN_MARK ? {} : { icon: null })}>
-          {t(`state.${state}`)}
-        </Notice>
+      GROUP_WARN_MARK ? (
+        FAILED.has(state) ? (
+          <Notice level="warn" inline>
+            {t(`state.${state}`)}
+          </Notice>
+        ) : (
+          <RowNote>{t(`state.${state}`)}</RowNote>
+        )
       ) : (
-        <span className={s.note}>{t(`state.${state}`)}</span>
+        <Row gap={1} align="center">
+          <StatusPill tone={FAILED.has(state) ? 'warn' : 'neutral'}>{t(shortKey)}</StatusPill>
+          <InfoTip text={t(`state.${state}`)} subject={computer.name} />
+        </Row>
       ),
       state === 'protected' || state === 'older' ? open : null,
       state === 'notOwner' || state === 'noAccess' || state === 'protected' || state === 'older' ? null : <TextButton icon="reload" onPress={onRetry}>{t('action.tryAgain')}</TextButton>,
     );
   }
   const note = listNote(count, load.recent.partial);
+  const noPlace = !load.recent.create;
   return pick(
-    // Some notes may be missing is a warning where the plan draws group warnings with their mark (the terminal).
     note === 'partial' && GROUP_WARN_MARK ? (
       <Notice level="warn" inline>
         {t('state.partial')}
       </Notice>
     ) : note ? (
-      <span className={s.note}>{t(`state.${note}`)}</span>
+      <RowNote>{t(`state.${note}`)}</RowNote>
+    ) : noPlace ? (
+      <RowNote>{t('state.noPlace')}</RowNote>
     ) : null,
     open,
     onNew ? (

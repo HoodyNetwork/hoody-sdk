@@ -40,6 +40,7 @@ describe('an unread source', () => {
 
   it('a source a new read cannot help has no Check again', async () => {
     await renderPage(page, { state: 'partial' });
+    await userEvent.click(await screen.findByRole('button', { name: strings['band.why'] }));
     await screen.findByText(strings['n.exec.old']);
     expect(screen.queryByRole('button', { name: strings['band.retry'] })).toBeNull();
   });
@@ -64,10 +65,10 @@ describe('a failed read of the page', () => {
 });
 
 describe('a schedule’s detail', () => {
-  it('a loop paused after failed runs says so once; Last result is its last run', async () => {
+  it('a loop paused after failed runs says so once; header status shows its last run', async () => {
     await renderPage(page, { path: sel('loop:sess_02/loop_5e6f7a8b') });
     const inspector = await screen.findByRole('region', { name: 'Details' });
-    await within(inspector).findByText(strings['d.last']);
+    await within(inspector).findByText(strings['last.failed']);
     expect(within(inspector).getAllByText(strings['loop.error'])).toHaveLength(1);
     expect(within(inspector).getByText(strings['d.advancedHelp.loop'])).toBeInTheDocument();
     expect(within(inspector).queryByText(strings['d.advancedHelp'])).toBeNull();
@@ -107,8 +108,7 @@ describe('the editor', () => {
     await userEvent.type(within(dialog).getByLabelText(strings['e.name']), 'nightly');
     const cmd = within(dialog).getByLabelText(strings['e.cmd']);
     expect(cmd).not.toHaveAttribute('aria-invalid', 'true');
-    // The footer still says what Create waits for, once.
-    expect(within(dialog).getAllByText(strings['e.badCmd'])).toHaveLength(1);
+    expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull();
     // Once the field was edited and left empty, it says so itself.
     await userEvent.type(cmd, 'x');
     await userEvent.clear(cmd);
@@ -124,11 +124,11 @@ describe('the editor', () => {
     expect(within(dialog).getByText(strings['tip.zoneSystem'])).toBeInTheDocument();
   });
 
-  it('an invalid expression is said once, by its field; the band says what to do', async () => {
+  it('an invalid expression is said once, by its field, without a duplicate preview band', async () => {
     await renderPage(page, { state: 'preview-error', path: `/schedules?edit=${encodeURIComponent('cron:user/a8')}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByText(strings['pv.fixFirst']);
-    expect(within(dialog).getAllByText('Hour must be 0 to 23.')).toHaveLength(1);
+    expect(await within(dialog).findAllByText('Hour must be 0 to 23.')).toHaveLength(1);
+    expect(within(dialog).queryByText(strings['pv.fixFirst'])).toBeNull();
   });
 });
 
@@ -154,13 +154,13 @@ describe('the detail and the editor, more', () => {
   it('a hand-written line and a script say where they are changed', async () => {
     await renderPage(page, { path: sel('raw:user/raw12') });
     const inspector = await screen.findByRole('region', { name: 'Details' });
-    expect(await within(inspector).findByText(`${strings['d.raw']} ${strings['d.rawWhere']}`)).toBeInTheDocument();
+    expect(await within(inspector).findByText(strings['d.rawWhere'])).toBeInTheDocument();
   });
 
   it('a script says it is changed in Scripts', async () => {
     await renderPage(page, { path: sel('exec:default/1/queue-drain.ts') });
     const inspector = await screen.findByRole('region', { name: 'Details' });
-    expect(await within(inspector).findByText(new RegExp(strings['d.scriptWhere'].replace('.', '\\.')))).toBeInTheDocument();
+    expect(await within(inspector).findByText(new RegExp(strings['d.scriptShort']))).toBeInTheDocument();
   });
 
   it('an empty History is a note, not a titled empty state; the switch keeps its word on the web', async () => {
@@ -173,11 +173,13 @@ describe('the detail and the editor, more', () => {
     expect(within(inspector).getByText(strings['fact.on'])).toBeInTheDocument();
   });
 
-  it('the weekly days are one named group', async () => {
+  it('the weekly days are one named group of toggle chips', async () => {
     await renderPage(page, { path: `/schedules?edit=${encodeURIComponent('cron:user/a2')}` });
     const dialog = await screen.findByRole('dialog');
     const days = await within(dialog).findByRole('group', { name: strings['e.days'] });
-    expect(within(days).getAllByRole('checkbox')).toHaveLength(7);
+    const buttons = within(days).getAllByRole('button');
+    expect(buttons).toHaveLength(7);
+    expect(buttons.every((b) => b.hasAttribute('aria-pressed'))).toBe(true);
   });
 
   it('a saved line that can never run opens on its expression', async () => {
@@ -187,7 +189,7 @@ describe('the detail and the editor, more', () => {
     await waitFor(() => expect(document.activeElement).toBe(expr));
   });
 
-  it('a run under way says what it does and that the other actions wait', async () => {
+  it('a run under way shows its status in header meta and marks Run now busy', async () => {
     await renderPage(page, { state: 'act-slow', path: sel('cron:user/a3') });
     const run = (await screen.findAllByRole('button', { name: strings['action.runNow'] })).at(-1) as HTMLElement;
     await userEvent.click(run);
@@ -195,7 +197,7 @@ describe('the detail and the editor, more', () => {
     await waitFor(() => expect(inspector.querySelector('[data-op="working"]')).toBeTruthy());
     const note = inspector.querySelector('[data-op="working"]') as HTMLElement;
     expect(note).toHaveAttribute('role', 'status');
-    expect(note.textContent).toContain(`${strings['u.working.run']} ${strings['u.workingWait']}`);
+    expect(note.textContent).toContain(strings['u.working.run']);
     expect(screen.queryByText(strings['u.working'])).toBeNull();
   });
 });

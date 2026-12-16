@@ -266,6 +266,7 @@ function Open({ computer, realm, onOpenChange, onAdded }: NewTodoProps) {
       onOpenChange={(o) => !o && close()}
       title={step === 'ask' ? t('ask.title') : t('new.title')}
       size="md"
+      subtitle={step === 'form' ? t('new.on', { computer }) : undefined}
       resizeKey="ai-todo-new"
       overlayId="ai-todos-new"
       {...(step === 'ask'

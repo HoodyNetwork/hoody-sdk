@@ -6,9 +6,9 @@
 //           R2 (create not handed off): the records refuse, then heal                  checkCreate outcomes; proof vs attach
 //           B retypes kB while A waits (supersede)                                     settle.ts: absent entry, no realm
 //           dormant session: attach before the turn                                    the chat lock fails closed
-//           session gone (R3) after refused records                                    I1/X1/X2: evidence before removal
+//           session gone after refused records                                         evidence before removal
 //           textless B: firstElsewhere / otherTab, never Not sent                      missing/unreadable records never dispatch
-//           gap: entry present, record absent (R1)                                     the real lost-reply path; Approve automatically
+//           gap between the entry and its missing record                               lost reply and automatic approval
 //           move kept, removal refused                                                 one lock for the record document
 //           two engines race on R4; intent fixed before the first await                fresh key after a refused/fenced first turn
 //           dismissal of a first message; claimFirst refused                           also: textless R4, orphan R5, R3 redo, entry-gone Check, lock bound
@@ -178,7 +178,7 @@ describe('a retype in another tab takes the first message over', () => {
   });
 });
 
-describe('T4 a dormant session is attached before any turn', () => {
+describe('a dormant session attaches before the first turn', () => {
   it('attach 503, a second engine opens the chat and the person retypes: attach first, 0 turns to the dormant session, then 1 turn', async () => {
     const { a, sid } = await setup({ allocated: true });
     await checkRow(a, lastUser(a)!.id);
@@ -215,7 +215,7 @@ describe('the session is gone: the Check settles it, the records may refuse firs
     expect(count(['turn'])).toBe(0);
     expect(recs()[`${HANDLE}|${REALM}|create:${k1}`]).toMatchObject({ ph: 'gone' });
   });
-  it('the records refuse during the first Check, the page reloads, the records are back: the next Check marks the chat unavailable (R3)', async () => {
+  it('marks the chat unavailable when records return after a failed Check and reload', async () => {
     const { a, k1 } = await setup();
     stubCreateRead({ state: 'started' });
     w!.fs.blockWrites(JOURNAL);
@@ -249,7 +249,8 @@ describe('a textless tab never calls the first message Not sent', () => {
     b.heal(); b.wake();
     await flush(900);
     expect(seen.filter((s) => s.startsWith('notSent')), 'B was never Not sent').toEqual([]);
-    expect(C.current(b.getSnapshot().conv)?.s.turnId, 'B follows the turn').toBeTruthy();
+    expect(b.conversation().identified.has(recAt(sid).t!), 'B follows the identified turn').toBe(true);
+    expect(C.current(b.getSnapshot().conv)?.s.turnId).toBe(recAt(sid).t);
     expect(count(['turn'])).toBe(1);
   });
   it('overlapping Checks and a late reply to B: 1 turn, B\'s reason pinned', async () => {
@@ -472,7 +473,7 @@ describe('attach refused, then Send again', () => {
 });
 
 describe('a fenced first turn is fenced in the record', () => {
-  it('the create answered, the first turn never arrived, the retire proves it while the records refuse: no resurrection; after a sweep the key is in dk (R6)', async () => {
+  it('keeps the retired key in dk after a sweep when no first turn arrives and records refuse', async () => {
     w = world({});
     (w.agent as any).turn = () => Promise.reject({ status: 0, pending: true, kind: 'pending' });
     const a = await w.dock();
@@ -635,7 +636,7 @@ describe('evidence before removal', () => {
     expect(await w!.j.put(HANDLE, stale)).toBe('ok');
     expect(recAt(sid).t).toBe(t);
   });
-  it('A\'s admitted first turn settles with the entry scan unreadable and the records refusing; the entries come back, a sweep: the entry stays (R5) and B stops; after the records return: t set, then the entry gone', async () => {
+  it('keeps the settled turn until records return, then stores t before dropping the entry', async () => {
     const { a, sid } = await setup();
     const b = await reload();
     await checkRow(b, lastUser(b)!.id);
@@ -678,7 +679,7 @@ describe('evidence before removal', () => {
       expect(await w!.j.put(HANDLE, { p: slot.project, c: slot.computer, r: REALM, s: `sess-x${i}`, t: `turn-${i}`, k1: 'hx-' + i.toString(16).padStart(32, '0'), k2: 'hx-' + (i + 4096).toString(16).padStart(32, '0'), rc: 'custom', n: null, at: 2_000_000 + i, i: null, q: 0, ph: 'completed', l: 'en' } as any)).toBe('ok');
     }
     expect(recAt(sid), 'evicted').toBeUndefined();
-    // A's stale whole record (no known turn) is never created again from memory (X2)
+    // Never recreate A's stale record from memory when it knows no turn.
     const stale = { ...(a.record as any), s: sid, t: null, ph: 'sending' };
     expect(await w!.j.put(HANDLE, stale), 'a stale at-session record with no turn is refused').toBe('lost');
     expect(recAt(sid), 'not rebuilt by the stale put').toBeUndefined();
@@ -815,7 +816,7 @@ describe('a refused or fenced first turn takes a fresh key', () => {
     a.resend(row.id);
     await flush(1500);
     expect(w.agent.ledgerRows(sid, 'turn')).toBe(1);
-    const now = allUsers(a).find((u: any) => u.id === row.id)!;
+    const now = [...a.conversation().attempts.values()].find(u => u.id === row.id && u.state === 'sent')!;
     expect(now.key).not.toBe(oldKey);
     expect(now.reason).not.toBe('ask.notRemembered');
   });

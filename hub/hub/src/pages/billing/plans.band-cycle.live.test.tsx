@@ -9,31 +9,19 @@
 // eslint-disable-next-line no-restricted-imports -- a test harness for the hooks, not page code
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
 import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/env';
 import { envelope, offerRaw, stockRaw } from '@core/test/commerce-env';
 import { BareBand, useBareFacts } from './parts/PlansExtras';
 import { nextPair, type RailAnswer, railsToRead } from './servers/data';
-import type * as Kit from '@kit';
 import type { T } from './parts/Bits';
 
-// Every render of the band's card (its rows), settled or not: a mixed read must never render, not even for one frame
+// Every render of the band's facts, settled or not: a mixed read must never render, not even for one frame
 // before the band reads the other rail again.
-const seen = vi.hoisted(() => [] as string[]);
-vi.mock('@kit', async (importOriginal) => {
-  const kit = await importOriginal<typeof Kit>();
-  return {
-    ...kit,
-    PlanCard: (p: Parameters<typeof kit.PlanCard>[0]) => {
-      seen.push((p.rows ?? []).map((i) => `${String(i.label)}=${String(i.value)}`).join('|'));
-      return createElement(kit.PlanCard, p);
-    },
-  };
-});
+const seen: string[] = [];
 /** Whether any render showed these cores (a mixed read's range). */
-const rendered = (coresText: string): boolean => seen.some((x) => x.includes(`plans.bareCores=${coresText}`));
+const rendered = (coresText: string): boolean => seen.some((x) => x.endsWith(`|${coresText}`));
 
 const t = ((k: string, v?: Record<string, unknown>) => (v ? `${k} ${JSON.stringify(v)}` : k)) as unknown as T;
 
@@ -56,6 +44,7 @@ const offers: Rail = { reply: () => ({ status: 200, body: envelope([]) }) };
 /** The band over its own market read, as the Plans view mounts it: one useBareFacts for the screen. */
 function Band() {
   const facts = useBareFacts();
+  seen.push(facts ? `${facts.fromCents}|${facts.cores ? `${facts.cores[0]}–${facts.cores[1]}` : ''}` : 'none');
   return <BareBand t={t} open={() => undefined} facts={facts} />;
 }
 
@@ -76,11 +65,11 @@ async function mount(fresh = true): Promise<() => void> {
 }
 
 /** The "from" fact's text, or null when the band shows no facts. */
-const from = (): string | null => screen.queryByText(/^plans\.bareFrom /)?.textContent ?? null;
-/** The cores range shown, or null when the band shows no cores fact. */
+const from = (): string | null => screen.queryByText('bare.from')?.parentElement?.textContent ?? null;
+/** The cores range of the last rendered whole read, or null when the band shows no facts. */
 const cores = (): string | null => {
-  const label = screen.queryByText('plans.bareCores');
-  return label ? (label.parentElement?.textContent ?? '').replace('plans.bareCores', '') : null;
+  const last = seen.at(-1);
+  return !last || last === 'none' ? null : (last.split('|')[1] || null);
 };
 
 /** Read one rail again alone, as its own refetch would (another view or an invalidation of that read only). */
@@ -113,7 +102,7 @@ describe('the Bare metal band reads one whole market read', () => {
     stock.reply = () => ({ status: 200, body: envelope([stockRow('40.00', 8)]) });
     offers.reply = () => ({ status: 200, body: envelope([offerRow(9000, 64)]) });
     unmount = await mount();
-    expect(from()).toContain('"$40"');
+    expect(from()).toContain('$40');
     expect(cores()).toBe('8–64');
     // The recorder sees what the band renders.
     expect(rendered('8–64')).toBe(true);
@@ -123,7 +112,7 @@ describe('the Bare metal band reads one whole market read', () => {
     stock.reply = () => ({ status: 200, body: envelope([stockRow('40.00', 8)]) });
     offers.reply = () => ({ status: 200, body: envelope([offerRow(9000, 64)]) });
     unmount = await mount();
-    expect(from()).toContain('"$40"');
+    expect(from()).toContain('$40');
     const offersBefore = calls.filter(isOffers).length;
     const held = deferred();
     stock.reply = () => ({ status: 200, body: envelope([stockRow('20.00', 4)]) });
@@ -139,7 +128,7 @@ describe('the Bare metal band reads one whole market read', () => {
       held.open({ status: 200, body: envelope([offerRow(5000, 32)]) });
       await flush();
     });
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–32');
     expect(rendered('4–64')).toBe(false);
   });
@@ -160,7 +149,7 @@ describe('the Bare metal band reads one whole market read', () => {
       held.open({ status: 200, body: envelope([stockRow('60.00', 2)]) });
       await flush();
     });
-    expect(from()).toContain('"$30"');
+    expect(from()).toContain('$30');
     expect(cores()).toBe('2–16');
     expect(rendered('8–16')).toBe(false);
   });
@@ -185,7 +174,7 @@ describe('answers told apart by identity, never by the clock', () => {
     stock.reply = () => ({ status: 200, body: envelope([stockRow('40.00', 8)]) });
     offers.reply = () => ({ status: 200, body: envelope([offerRow(9000, 64)]) });
     unmount = await mount();
-    expect(from()).toContain('"$40"');
+    expect(from()).toContain('$40');
     const held = deferred();
     stock.reply = () => ({ status: 200, body: envelope([stockRow('20.00', 4)]) });
     offers.reply = () => held.p;
@@ -195,7 +184,7 @@ describe('answers told apart by identity, never by the clock', () => {
       held.open({ status: 200, body: envelope([offerRow(5000, 32)]) });
       await flush();
     });
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–32');
     expect(rendered('4–64')).toBe(false);
   });
@@ -215,7 +204,7 @@ describe('answers told apart by identity, never by the clock', () => {
       held.open({ status: 200, body: envelope([offerRow(5000, 32)]) });
       await flush();
     });
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–32');
     expect(rendered('4–64')).toBe(false);
   });
@@ -250,7 +239,7 @@ describe('answers told apart by identity, never by the clock', () => {
     expect(rendered('4–64')).toBe(false);
     offers.reply = () => ({ status: 200, body: envelope([offerRow(5000, 32)]) });
     await refreshOnly('offers');
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–32');
     expect(rendered('4–64')).toBe(false);
   });
@@ -268,7 +257,7 @@ describe('answers told apart by identity, never by the clock', () => {
     offers.reply = () => ({ status: 200, body: envelope([offerRow(9000, 64)]) });
     await refreshOnly('offers');
     // The failure between proves this clean offers answer came after the new stock: one read.
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–64');
   });
 });
@@ -287,14 +276,14 @@ describe('a mount never pairs cached answers', () => {
     onlineManager.setOnline(false);
     unmount = await mount(false);
     expect(from()).toBeNull();
-    // No fact of a market read, not even for one frame: every render held only the two rows that need no read.
-    expect([...new Set(seen)]).toEqual(['plans.hardware=[object Object]|plans.regions=plans.regionsBare']);
+    // No fact of a market read, not even for one frame: every render held only the rows that need no read.
+    expect([...new Set(seen)]).toEqual(['none']);
     offers.reply = () => ({ status: 200, body: envelope([offerRow(5000, 32)]) });
     await act(async () => {
       onlineManager.setOnline(true);
       await flush();
     });
-    expect(from()).toContain('"$20"');
+    expect(from()).toContain('$20');
     expect(cores()).toBe('4–32');
     expect(rendered('4–64')).toBe(false);
   });

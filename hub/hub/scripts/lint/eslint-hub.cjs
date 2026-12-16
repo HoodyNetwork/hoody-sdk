@@ -80,16 +80,31 @@ const noTextLiteral = {
   create(context) {
     const file = context.filename ?? context.getFilename();
     const manifest = /[\\/]page\.ts$/.test(file);
+    const branches = (node) => {
+      if (node.type === 'ConditionalExpression') return [...branches(node.consequent), ...branches(node.alternate)];
+      if (node.type === 'LogicalExpression') return node.operator === '&&' ? branches(node.right) : [...branches(node.left), ...branches(node.right)];
+      return [node];
+    };
+    const check = (value, key) => {
+      for (const v of branches(value)) {
+        const text = v.type === 'Literal' && typeof v.value === 'string' ? v.value : v.type === 'TemplateLiteral' && v.expressions.length === 0 ? v.quasis[0].value.cooked : undefined;
+        // Translation keys and literal code or payload samples are not prose.
+        if (text === undefined || !WORDS.test(text) || /^[a-z][\w-]*(\.[\w-]+)+$/.test(text) || /^\s*[{[<]/.test(text)) continue;
+        context.report({ node: v, messageId: 'literal', data: { text: text.slice(0, 40), key } });
+      }
+    };
     return {
       Property(node) {
         const key = node.key && (node.key.name ?? node.key.value);
-        if (typeof key !== 'string' || !TEXT_KEYS.test(key)) return;
-        if (manifest && key === 'description') return; // manifest notes, never rendered
-        const v = node.value;
-        const text = v.type === 'Literal' && typeof v.value === 'string' ? v.value : v.type === 'TemplateLiteral' && v.expressions.length === 0 ? v.quasis[0].value.cooked : undefined;
-        // Keys ('link.cliRef') and code or payload samples ('{"title": …}') are not prose.
-        if (text === undefined || !WORDS.test(text) || /^[a-z][\w-]*(\.[\w-]+)+$/.test(text) || /^\s*[{[<]/.test(text)) return;
-        context.report({ node: v, messageId: 'literal', data: { text: text.slice(0, 40), key } });
+        if (typeof key !== 'string' || !TEXT_KEYS.test(key) || (manifest && key === 'description')) return;
+        check(node.value, key);
+      },
+      JSXAttribute(node) {
+        const key = node.name.name;
+        const value = node.value?.expression;
+        // Direct literals are covered by the JSX rules. Follow conditional labels and fallbacks.
+        if (typeof key !== 'string' || !(TEXT_KEYS.test(key) || /^(aria-label|aria-description|alt)$/.test(key))) return;
+        if (value?.type === 'ConditionalExpression' || value?.type === 'LogicalExpression') check(value, key);
       },
     };
   },

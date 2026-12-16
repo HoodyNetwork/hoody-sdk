@@ -29,6 +29,7 @@ interface Prefill {
 }
 const prefills = new Map<string, Prefill>();
 
+/** Reads a draft by its conversation key. */
 export function draftGet(k: string): string | undefined { return drafts.get(k); }
 /** The draft of slot `k` as it is NOW with taken-back `text` after it (on a new line; alone when the draft is blank). Read at the moment
  *  the text arrives: an answer that comes after a wait keeps what was typed meanwhile. Computes only; the caller writes. */
@@ -36,6 +37,7 @@ export function draftWithTaken(k: string, text: string): string {
   const cur = drafts.get(k) ?? '';
   return cur.trim() ? `${cur}\n${text}` : text;
 }
+/** Updates the draft for a conversation key. */
 export function draftSet(k: string, v: string): void {
   drafts.set(k, v);
   if (!v.trim()) fresh.delete(k);
@@ -67,9 +69,11 @@ export function dropUntouchedPrefill(k: string): string | null {
 }
 /** Every slot's untouched prefill taken out (the panel closed). */
 export function dropUntouchedPrefills(): void { for (const k of [...prefills.keys()]) dropUntouchedPrefill(k); }
+/** Checks whether this draft carries a fresh marker. */
 export function draftFresh(k: string): boolean { return fresh.has(k); }
 // Bumped each time a prefill marks a slot, so a start taken earlier never clears a later prefill's mark.
 const markGen = new Map<string, number>();
+/** Sets or clears the fresh marker for one draft. */
 export function markDraftFresh(k: string, on: boolean): void {
   if (on) { fresh.add(k); markGen.set(k, (markGen.get(k) ?? 0) + 1); } else fresh.delete(k);
 }

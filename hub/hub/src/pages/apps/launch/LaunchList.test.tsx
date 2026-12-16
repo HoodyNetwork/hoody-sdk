@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { ops } from '../parts/ops';
+import strings from '../strings.en.json';
+import { harness } from './harness';
+
+async function launcher() {
+  await renderPage(harness, { path: '/apps?launch=1' });
+  const panel = await screen.findByRole('dialog', { name: strings['launch.title'] });
+  const catalog = await within(panel).findByRole('table', { name: strings['tab.find'] });
+  const row = await within(catalog).findByRole('row', { name: /htop/ });
+  const primary = () => within(panel).queryByRole('button', { name: strings['pick.open'] });
+  expect(primary()).toBeNull();
+  return { panel, catalog, row, primary };
+}
+
+describe('Launcher list', () => {
+  beforeEach(() => ops.reset());
+
+  it('shows only catalogue exceptions and keeps the sharing explanation in Details', async () => {
+    const { catalog } = await launcher();
+    expect(within(catalog).queryByText(strings['src.catalogue'])).toBeNull();
+    const unavailable = within(catalog).getByRole('row', { name: /VLC/ });
+    expect(within(unavailable).getByText(strings['row.unavailable'])).toBeInTheDocument();
+    const shared = within(catalog).getByRole('row', { name: /Shared folder/ });
+    expect(shared).toHaveTextContent(strings['chip.shares']);
+    await userEvent.click(within(shared).getByRole('button', { name: /More actions/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.details']}`) }));
+    expect(await screen.findByText(strings['chip.sharesTip'])).toBeInTheDocument();
+  });
+
+  it('keeps a distinct, stable kit tint across recent and catalogue entries', async () => {
+    const { panel, catalog } = await launcher();
+    const tint = (row: HTMLElement) => row.querySelector('[class*="rc-"]')?.className.match(/\brc-\w+/)?.[0];
+    const copies = within(panel).getAllByRole('row', { name: /Firefox/ });
+    expect(copies).toHaveLength(2);
+    const firefox = tint(copies[0]!);
+    expect(firefox).toBeTruthy();
+    expect(tint(copies[1]!)).toBe(firefox);
+    const jupyter = tint(within(catalog).getByRole('row', { name: /JupyterLab/ }));
+    expect(jupyter).toBeTruthy();
+    expect(jupyter).not.toBe(firefox);
+  });
+
+  it('lets the search headings identify installed and catalogue items, keeping other providers visible', async () => {
+    const { panel } = await launcher();
+    await userEvent.type(within(panel).getByRole('searchbox'), 'jupyter');
+    const source = await within(panel).findByRole('row', { name: /jupyter\/base-notebook/ }, { timeout: 8000 });
+    expect(source).toHaveTextContent('Docker');
+    const installed = within(panel).getByRole('row', { name: /jupyter-notebook/ });
+    expect(within(installed).queryByText(strings['avail.installed'])).toBeNull();
+    const ready = within(panel).getByRole('row', { name: /JupyterLab/ });
+    expect(within(ready).queryByText(strings['src.catalogue'])).toBeNull();
+  });
+
+  it('moves one choice across groups and clears it when the chosen group folds', async () => {
+    const { panel, catalog, row, primary } = await launcher();
+    const agent = within(panel).getByRole('row', { name: /Claude Code/ });
+    await userEvent.click(agent);
+    expect(agent).toHaveAttribute('aria-selected', 'true');
+    row.focus();
+    await userEvent.keyboard(' ');
+    expect(row).toHaveAttribute('aria-selected', 'true');
+    expect(agent).not.toHaveAttribute('aria-selected', 'true');
+    expect(primary()).not.toBeNull();
+    expect(primary()).not.toHaveAttribute('aria-disabled');
+    await userEvent.click(within(catalog).getByRole('button', { name: /System monitors/ }));
+    await waitFor(() => expect(primary()).toBeNull());
+    expect(within(catalog).queryByRole('row', { name: /htop/ })).toBeNull();
+    expect(ops.get().launches).toHaveLength(0);
+  });
+
+  it('keeps the recovery menu independent of the choice', async () => {
+    const { panel, row } = await launcher();
+    await userEvent.click(row);
+    const held = within(panel).getByRole('row', { name: /sqlite-web/ });
+    held.focus();
+    await userEvent.keyboard('.');
+    expect(await screen.findByRole('menuitem', { name: strings['act.check'] })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(row).toHaveAttribute('aria-selected', 'true');
+    expect(ops.get().launches).toHaveLength(0);
+  });
+
+  it.each(['Enter', 'double click', 'Open app'])('starts the chosen app once with %s', async (gesture) => {
+    const { row, primary } = await launcher();
+    if (gesture === 'Enter') {
+      row.focus();
+      await userEvent.keyboard('{Enter}');
+    } else if (gesture === 'double click') {
+      await userEvent.dblClick(row);
+    } else {
+      await userEvent.click(row);
+      expect(ops.get().launches).toHaveLength(0);
+      await userEvent.click(primary()!);
+    }
+    await waitFor(() => expect(ops.get().launches.map((app) => app.app)).toEqual(['htop']));
+  });
+});

@@ -2,8 +2,8 @@
 // agent). The command is never loaded on edit (empty keeps the saved one). The preview is computed from the fields themselves
 // (logic.nextRuns), so it can never disagree with them; the kit is asked only for what that cannot read.
 import {
-  Band, Button, Checkbox, ConfirmDialog, useWipeOn, Drawer, Fieldset, Form, FormFooter, ItemList, NumberField, PickCard, Row, SegmentedControl, Select, Stack, TextButton, TextField, TimeField, Verdict, normalizeTime, useStrings,
-  type AskStartOutcome, type OutcomeLike, type Option,
+  Band, Button, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, FormSection, Facts, NumberField, PickCard, Row, RowNote, SegmentedControl, Select, Stack, SubSection, TextButton, TextField, TimeField, When, normalizeTime, useStrings,
+  type AskStartOutcome, type OutcomeLike, type Option, type StringKey,
 } from '@kit';
 import scheduleAsk from '@kit/scheduleAsk.strings.en.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,8 +12,12 @@ import {
   type Draft, EVERY, MAX_COMMAND, MAX_NAME, type Kit, type Preset, type Preview, type SchedRow, badExpr, draftExpr, draftFrom, emptyDraft, nextRuns, problem, storedName,
 } from '../logic';
 import strings from '../strings.en.json';
+import { DayPicker } from './DayPicker';
 import s from './Editor.module.css';
-import { type Zone, exprText, labelText, pad, runLine } from './words';
+import { type Zone, exprText, labelText, pad, runFact } from './words';
+
+type Key = StringKey<typeof strings>;
+const NO_CODES = ['exists', 'disabled', 'expired', 'invalid', 'inProgress', 'tooMany', 'didntStart', 'changed', 'gone'] as const;
 
 export interface EditorProps {
   /** 'new' opens the chooser; a row edits that row. */
@@ -67,6 +71,7 @@ const KINDS: Preset['k'][] = ['every', 'hourly', 'daily', 'weekdays', 'weekly', 
 
 type Shown = { kind: 'runs'; runs: number[]; never: boolean } | { kind: 'error'; text: string } | { kind: 'text'; text: string } | { kind: 'wait' } | null;
 
+/** Edit the schedule and preview upcoming runs in the computer’s time zone. */
 export function Editor({ target, now, zone, busy, outcome, onCheck, checking, stuck, earlier, onForget, held, onSave, onClose, onScripts, onChat, onAskSend, onAskPanel, onPrograms }: EditorProps) {
   const t = useStrings(strings);
   const sa = useStrings(scheduleAsk);
@@ -109,6 +114,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   // the choice the person came from on Back.
   const box = useRef<HTMLTextAreaElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
+  const cmdBox = useRef<HTMLInputElement>(null);
   const exprBox = useRef<HTMLInputElement>(null);
   const isNew = !row;
   const cmdChoice = useRef<HTMLButtonElement>(null);
@@ -150,6 +156,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   // The Command field's own error waits for the field's first edit: typing a name never puts an error on a field the
   // person has not reached yet (the footer says what Create waits for until then).
   const [commandEdited, setCommandEdited] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const expr = draftExpr(kit, draft);
   const problemKey = problem(kit, draft, !row);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -164,13 +171,20 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
     if (to === 'agent' ? formWork : !empty) setLeaving(to);
     else setStep(to);
   };
+  const discardForm = () => {
+    setDraft(initial);
+    setTimeText(time0);
+    setCommandEdited(false);
+    setSubmitted(false);
+  };
   const leave = () => {
-    if (leaving === 'agent') { setDraft(initial); setTimeText(time0); setCommandEdited(false); }
+    if (leaving === 'agent') discardForm();
     else { setWords(sa('prompt')); setSent(null); }
     setStep(leaving ?? 'pick');
     setLeaving(null);
   };
-  const locked = busy || outcome?.kind === 'pending';
+  const pending = outcome?.kind === 'pending';
+  const locked = busy || pending;
 
   // What the fields mean, read here. Only an expression with names or macros asks the kit, and so does any expression
   // while the computer's offset is not known: its runs are on the computer's clock, which cannot be guessed here (never
@@ -222,11 +236,9 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   const meaning = said ? exprText(t, kit, said) : null;
   const title = row ? t('ed.title.edit', { name: labelText(t, row.label) }) : t('ed.title.new');
   const kindOptions: Option<Preset['k']>[] = KINDS.filter((k) => !(k === 'reboot' && kit === 'curl')).map((k) => ({ value: k, label: t(`ed.k.${k}`) }));
-  const days = [0, 1, 2, 3, 4, 5, 6] as const;
   const needsTime = draft.kind === 'daily' || draft.kind === 'weekdays' || draft.kind === 'weekly' || draft.kind === 'monthly';
-  // A field's error waits for a change. The Command field's waits for its own first edit, and stays once there is one
-  // (typed and erased leaves the draft as it opened, and the field still says why).
-  const err = (k: typeof problemKey) => (problemKey === k && (k === 'command' ? commandEdited || (dirty && draft.command !== '') : dirty) ? t(k === 'name' ? 'e.badName' : k === 'command' ? 'e.badCmd' : k === 'curl' ? 'e.curlFields' : 'e.needWhen') : undefined);
+  // A field's error waits for a change or a submit press. Command also stays marked once typed and erased.
+  const err = (k: typeof problemKey) => (problemKey === k && (k === 'command' ? commandEdited || submitted || (dirty && draft.command !== '') : dirty || submitted) ? t(k === 'name' ? 'e.badName' : k === 'command' ? 'e.badCmd' : k === 'curl' ? 'e.curlFields' : 'e.needWhen') : undefined);
   const onTime = (v: string) => {
     setTimeText(v);
     const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(normalizeTime(v));
@@ -234,13 +246,31 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   };
   const timeBad = needsTime && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(normalizeTime(timeText));
   const canSave = problemKey === null && !timeBad && shown?.kind !== 'error' && !changed;
-  // A new schedule opens with the command empty and Create off; the field's own error waits for a first edit, so while
-  // the field says nothing the footer says what Create waits for.
-  const need = isNew && problemKey === 'command' && !err('command') ? t('e.badCmd') : undefined;
+  const submitForm = () => {
+    if (locked || changed) return;
+    if (!canSave || !expr) {
+      setSubmitted(true);
+      if (problemKey === 'command') {
+        setCommandEdited(true);
+        cmdBox.current?.focus();
+      } else if (problemKey === 'name') {
+        nameBox.current?.focus();
+      } else if (draft.kind === 'custom' && (exprError || problemKey === 'curl')) {
+        exprBox.current?.focus();
+      }
+      return;
+    }
+    onSave(draft, expr, row);
+  };
+  const saveCode = outcome?.kind === 'failed' ? (outcome.code ?? '') : '';
+  const failedDetail = outcome?.kind === 'failed'
+    ? ((NO_CODES as readonly string[]).includes(saveCode) ? t(`no.${saveCode}` as Key) : t('no.generic'))
+    : undefined;
+  const showEditFooter = !row || formWork || busy || !!outcome;
 
   const picker = (
-    <div className={s.choices}>
-      <p className={s.lead}>{t('new.pick')}</p>
+    <Stack gap={2}>
+      <RowNote>{t('new.pick')}</RowNote>
       {/* Each way to start is a kit PickCard; one that opens another page of the Hub says where (its end words, the go mark). */}
       <PickCard ref={cmdChoice} title={t('new.cmd')} line={t('new.cmdBody')} onPress={() => enter('form')} />
       {onPrograms && <PickCard title={t('new.web')} line={t('new.webBody')} end={t('new.webGo')} endIcon="chevron-right" onPress={onPrograms} />}
@@ -250,7 +280,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
       ) : (
         onChat && <PickCard title={t('new.agent')} line={t('new.agentBody', { example: sa('prompt') + sa('ex.backups') })} end={t('new.agentGoBots')} endIcon="chevron-right" onPress={onChat} />
       )}
-    </div>
+    </Stack>
   );
 
   // Send: one start at a time; 'sent' closes the drawer (the panel shows the conversation beside the list); 'notSent' keeps the
@@ -295,71 +325,67 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
   );
 
   const form = (
-    <Form onSubmit={() => canSave && expr && onSave(draft, expr, row)} busy={busy} {...(outcome ? { outcome } : {})} {...(onCheck ? { onCheck } : {})}>
-      <Stack gap={4}>
-        {changed && outcome?.kind !== 'pending' && <Band tone="warn" size="table" /* noDetails: a newer revision read by the poll, not a rejection; Save stays off until the editor is reopened */>{t('ed.changed')}</Band>}
+    <Form onSubmit={submitForm} busy={busy} lockFields={false} {...(outcome ? { outcome } : {})} {...(onCheck ? { onCheck } : {})}>
+      <Stack gap={2}>
+        {changed && !pending && <Band tone="warn" size="table" /* noDetails: a newer revision read by the poll, not a rejection; Save stays off until the editor is reopened */>{t('ed.changed')}</Band>}
         {(stuck || earlier) && onForget && (
           <Band tone="warn" size="table" actions={<TextButton onPress={() => setAllowAsk({ held: shownHeld })}>{t('ed.stuck.go')}</TextButton>}>
             {t(earlier ? (!row ? 'ed.earlierNew' : kit === 'curl' ? 'ed.earlierCurl' : 'ed.earlier') : 'ed.stuck')}
           </Band>
         )}
-        <TextField label={t('e.name')} value={draft.name} onChange={(v) => set({ name: v })} placeholder={t('ed.name.ph')} maxLength={MAX_NAME + 1} errorMessage={err('name')} isDisabled={kit === 'curl'} inputRef={nameBox} />
-        {kit === 'cron' && (
-          <TextField
-            label={t('e.cmd')}
-            description={row ? t('e.cmdKeep') : t('e.cmdHelp')}
-            value={draft.command}
-            onChange={(v) => { setCommandEdited(true); set({ command: v }); }}
-            placeholder={row ? t('e.keepCmd') : t('ed.cmd.ph')}
-            mono
-            maxLength={MAX_COMMAND + 1}
-            errorMessage={err('command')}
-          />
-        )}
-        {kit === 'cron' && !row && (
-          <SegmentedControl
-            label={t('e.user')}
-            value={draft.runAs}
-            onChange={(v) => set({ runAs: v as Draft['runAs'] })}
-            isDisabled={locked}
-            info={t('e.userTip')}
-            description={draft.runAs === 'root' ? t('e.userRootHelp') : t('e.userMainHelp')}
-            items={[
-              { id: 'user', label: t('e.userMain') },
-              { id: 'root', label: t('ed.runAsRoot') },
-            ]}
-          />
-        )}
-        <div className={s.when}>
-          {/* Eight kinds of schedule: one Select, never a stack of radios. */}
-          <Select label={t('ed.when')} options={kindOptions} value={draft.kind} onChange={(k) => set({ kind: k })} errorMessage={err('when')} />
-          <div className={s.whenRow}>
-            {draft.kind === 'every' && (
-              <Select
-                label={t('e.everyN')}
-                options={EVERY.map((n) => ({ value: String(n), label: t('dur.min', { count: n }) }))}
-                value={String(draft.every)}
-                onChange={(v) => set({ every: Number(v) })}
-              />
-            )}
-            {draft.kind === 'hourly' && <NumberField label={t('e.minute')} minValue={0} maxValue={59} value={draft.minute} onChange={(v) => set({ minute: Number.isFinite(v) ? v : 0 })} />}
-            {needsTime && <TimeField label={t('ed.time')} value={timeText} onChange={onTime} errorMessage={timeBad ? t('ed.timeErr') : undefined} />}
-            {draft.kind === 'monthly' && <NumberField label={t('e.dom')} minValue={1} maxValue={31} value={draft.dom} onChange={(v) => set({ dom: Number.isFinite(v) ? v : 1 })} />}
+        <FormSection label={title}>
+          <TextField label={t('e.name')} value={draft.name} onChange={(v) => set({ name: v })} placeholder={t('ed.name.ph')} maxLength={MAX_NAME + 1} errorMessage={err('name')} isDisabled={kit === 'curl' || busy} isReadOnly={pending} inputRef={nameBox} />
+          {kit === 'cron' && (
+            <TextField
+              label={t('e.cmd')}
+              description={row ? t('e.cmdKeep') : t('e.cmdHelp')}
+              value={draft.command}
+              onChange={(v) => { setCommandEdited(true); set({ command: v }); }}
+              placeholder={row ? t('e.keepCmd') : t('ed.cmd.ph')}
+              mono
+              maxLength={MAX_COMMAND + 1}
+              isDisabled={busy}
+              isReadOnly={pending}
+              inputRef={cmdBox}
+              errorMessage={err('command')}
+            />
+          )}
+          {kit === 'cron' && !row && (
+            <SegmentedControl
+              label={t('e.user')}
+              value={draft.runAs}
+              onChange={(v) => set({ runAs: v as Draft['runAs'] })}
+              isDisabled={locked}
+              info={t('e.userTip')}
+              description={draft.runAs === 'root' ? t('e.userRootHelp') : t('e.userMainHelp')}
+              items={[
+                { id: 'user', label: t('e.userMain') },
+                { id: 'root', label: t('ed.runAsRoot') },
+              ]}
+            />
+          )}
+        </FormSection>
+        <FormSection title={t('e.when')}>
+          <div className={s.when}>
+            {/* Eight kinds of schedule: one Select, never a stack of radios. */}
+            <Select label={t('ed.when')} options={kindOptions} value={draft.kind} onChange={(k) => set({ kind: k })} isDisabled={locked} errorMessage={err('when')} />
+            {draft.kind !== 'custom' && draft.kind !== 'reboot' && <Row wrap align="end">
+              {draft.kind === 'every' && (
+                <Select
+                  label={t('e.everyN')}
+                  options={EVERY.map((n) => ({ value: String(n), label: t('dur.min', { count: n }) }))}
+                  value={String(draft.every)}
+                  isDisabled={locked}
+                  onChange={(v) => set({ every: Number(v) })}
+                />
+              )}
+              {draft.kind === 'hourly' && <NumberField label={t('e.minute')} minValue={0} maxValue={59} value={draft.minute} isDisabled={locked} onChange={(v) => set({ minute: Number.isFinite(v) ? v : 0 })} />}
+              {needsTime && <TimeField label={t('ed.time')} value={timeText} isDisabled={locked} onChange={onTime} errorMessage={timeBad ? t('ed.timeErr') : undefined} />}
+              {draft.kind === 'monthly' && <NumberField label={t('e.dom')} minValue={1} maxValue={31} value={draft.dom} isDisabled={locked} onChange={(v) => set({ dom: Number.isFinite(v) ? v : 1 })} />}
+            </Row>}
           </div>
           {draft.kind === 'weekly' && (
-            // A named set (Days), and two cells between days in the terminal, so "Sun [x] Mon" reads one way only.
-            <Fieldset label={t('e.days')}>
-              <Row gap={4} wrap>
-                {days.map((d) => (
-                  <Checkbox
-                    key={d}
-                    label={t(`ed.dowShort.${d}`)}
-                    isSelected={draft.days.includes(d)}
-                    onChange={(on) => set({ days: on ? [...draft.days, d].sort() : draft.days.filter((x) => x !== d) })}
-                  />
-                ))}
-              </Row>
-            </Fieldset>
+            <DayPicker selected={draft.days} isDisabled={locked} onChange={(next) => set({ days: next })} />
           )}
           {draft.kind === 'custom' && (
             <TextField
@@ -369,23 +395,44 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
               value={draft.custom}
               onChange={(v) => set({ custom: v })}
               inputRef={exprBox}
+              isDisabled={busy}
+              isReadOnly={pending}
               mono
               errorMessage={exprError ?? err('curl')}
             />
           )}
-        </div>
+        </FormSection>
         {/* What the schedule means and when it runs next, re-read as the fields change and announced politely. */}
         <div aria-live="polite">
           {shown?.kind === 'error' ? (
-            // The field that holds the expression already says what is wrong with it: the band says what to do, once.
-            <Band tone="danger" size="table" /* noDetails: the typed schedule is judged invalid (a field hint); there is no rejection */>{exprError ? t('pv.fixFirst') : shown.text}</Band>
+            // When the expression field already shows the error, omit a duplicate preview error band.
+            exprError ? null : <RowNote>{shown.text}</RowNote>
           ) : (
-            <Verdict
-              label={t('pv.runs')}
-              {...(shown?.kind === 'runs' && !shown.never ? { next: kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine'), slot: <ItemList label={t('pv.runs')} items={shown.runs.map((at) => ({ id: String(at), title: runLine(t, at, now, zone) }))} /> } : {})}
-            >
-              {shown?.kind === 'runs' ? (shown.never ? t('pv.never') : (meaning ?? t('pv.runsLead'))) : shown?.kind === 'text' ? shown.text : t('ed.previewWait')}
-            </Verdict>
+            <SubSection title={t('pv.runs')}>
+              {shown?.kind === 'runs' ? (
+                shown.never ? (
+                  <RowNote>{t('pv.never')}</RowNote>
+                ) : (
+                  <Stack gap={1}>
+                    <Row gap={1} wrap>
+                      <RowNote>{meaning ?? t('pv.runsLead')}</RowNote>
+                      <RowNote>{kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine')}</RowNote>
+                    </Row>
+                    <Facts
+                      label={t('pv.runs')}
+                      layout="spec"
+                      columns={1}
+                      items={shown.runs.map((at) => {
+                        const r = runFact(t, at, now, zone);
+                        return { label: r.label, value: <When at={at} text={r.value} /> };
+                      })}
+                    />
+                  </Stack>
+                )
+              ) : (
+                <RowNote>{shown?.kind === 'text' ? shown.text : t('ed.previewWait')}</RowNote>
+              )}
+            </SubSection>
           )}
         </div>
       </Stack>
@@ -398,25 +445,32 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
       onOpenChange={(o) => !o && onClose()}
       title={step === 'pick' ? t('new.title') : step === 'agent' ? t('new.agentTitle') : title}
       {...(step === 'form' ? { subtitle: kit === 'curl' ? t('ed.sub.curl') : t('ed.sub.cron') } : {})}
+      height={step === 'pick' ? 'fit' : 'full'}
       size="md"
       // Closing asks while it would drop words: the form's, or the agent step's kept across Back (not ones on their way).
       dirty={formWork || (!empty && sent !== 'sending')}
       busy={step === 'agent' ? false : busy}
       {...((step === 'form' && !row) || (step === 'agent' && sent !== 'sending' && sent !== 'unknown') ? { onBack: back, backLabel: t('new.back') } : {})}
-      {...(step === 'form'
+      {...(step === 'form' && showEditFooter
         ? {
             footer: (
               <FormFooter
-                dirty={dirty}
-                requireDirty={!!row}
-                submitDisabled={!canSave}
-                {...(need ? { reason: need } : {})}
+                dirty={formWork}
+                requireDirty={false}
+                {...(row ? { onDiscard: discardForm } : {})}
+                submitDisabled={row ? !canSave : false}
                 busy={busy}
                 {...(outcome ? { outcome } : {})}
+                {...(failedDetail ? { failedDetail } : {})}
+                pendingDetail={t('ed.pendingDetail')}
                 {...(onCheck ? { onCheck } : {})}
                 checking={checking}
-                submitLabel={row ? t('ed.save') : t('ed.create')}
-                onSubmit={() => canSave && expr && onSave(draft, expr, row)}
+                submitLabel={
+                  outcome?.kind === 'failed'
+                    ? (row ? t('ed.saveAgain') : t('ed.createAgain'))
+                    : (row ? t('ed.save') : t('ed.create'))
+                }
+                onSubmit={submitForm}
               />
             ),
           }
@@ -441,7 +495,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
           : {})}
     >
       {step === 'pick' ? picker : step === 'agent' ? agent : form}
-      <ConfirmDialog overlayId="schedules-allow-again"
+      <ConfirmDialog overlayId="schedules-allow-again" confirmIcon="x"
         isOpen={allowAsk !== null && !!onForget && showsBand && allowAsk.held === shownHeld}
         onOpenChange={(o) => !o && setAllowAsk(null)}
         title={t('ed.stuck.go')}
@@ -454,7 +508,7 @@ export function Editor({ target, now, zone, busy, outcome, onCheck, checking, st
           if (a) onForget?.(a.held);
         }}
       />
-      <ConfirmDialog overlayId="schedules-leave-step"
+      <ConfirmDialog overlayId="schedules-leave-step" confirmIcon="trash"
         isOpen={leaving !== null}
         onOpenChange={(o) => !o && setLeaving(null)}
         title={t(leaving === 'agent' ? 'new.leaveCmd' : 'new.leaveAgent')}

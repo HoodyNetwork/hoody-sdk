@@ -53,5 +53,9 @@
   "textResult.other": "Die Nachricht wurde nicht gesendet.",
   "textDropped.access_revoked": "Diese Nachricht wurde nicht gesendet. Wer sie verfasst hat, darf diesem Bot möglicherweise keine Nachrichten mehr senden.",
   "textDropped.key_conflict": "Diese Nachricht wurde nicht gesendet. Der Bot konnte sie nicht zustellen. Sende sie erneut.",
+  "textDropped.file_unavailable": "Diese Nachricht wurde nicht gesendet. Der Bot konnte ihre Dateien nicht vorbereiten. Sende sie erneut.",
+  "textDropped.file_busy": "Diese Nachricht wurde nicht gesendet. Eine Datei hängt an zu vielen wartenden Nachrichten oder Aufgaben. Sende sie später erneut.",
+  "textDropped.file_too_large": "Diese Nachricht wurde nicht gesendet. Ihre Bilder sind zu groß für den Bot. Sende weniger oder kleinere Bilder.",
+  "textDropped.outcome_unknown": "Der Bot konnte nicht bestätigen, dass diese Nachricht angekommen ist. Sieh dir die Unterhaltung an, bevor du sie erneut sendest.",
   "textDropped.other": "Diese Nachricht wurde nicht gesendet und wird auch später nicht gesendet."
 }

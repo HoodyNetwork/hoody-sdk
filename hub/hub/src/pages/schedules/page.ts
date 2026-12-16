@@ -10,6 +10,7 @@ export default definePage({
   description: 'Commands, scripts and agent timers that run on a schedule on the selected computer: when each runs next, how its runs went, Run now, pause and a new schedule.',
   nav: { group: 'build', order: 20, icon: 'hoody-cron', label: 'nav' },
   layout: 'list-detail',
+  screens: [{ id: 'list', path: '' }],
   load: () => import('./view'),
   status: 'ready',
   sensitive: false,

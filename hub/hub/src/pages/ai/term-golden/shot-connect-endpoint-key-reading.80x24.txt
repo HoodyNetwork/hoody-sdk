@@ -1,5 +1,6 @@
  ‹ Back                                                               [× Close]
  Connect an account
+ On atlas
  ──────────────────────────────────────────────────────────────────────────────
  My endpoint API key * (required)
  ┃

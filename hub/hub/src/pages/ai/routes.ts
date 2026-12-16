@@ -25,6 +25,7 @@ export const routes = {
   agentEffort: defineRoute({ method: 'PATCH', path: '/agents/:name/effort', scope: 'agent', realm: 'realm', body: ['effort'] }),
   acp: agent.agentRoutes.acp,
   acpEnabled: defineRoute({ method: 'PUT', path: '/acp/agents/claude/enabled', scope: 'agent', realm: 'realm', body: ['enabled'] }),
+  acpAgyEnabled: defineRoute({ method: 'PUT', path: '/acp/agents/antigravity/enabled', scope: 'agent', realm: 'realm', body: ['enabled'] }),
   acpDefault: defineRoute({ method: 'GET', path: '/acp/default', scope: 'agent', realm: 'realm' }),
   acpDefaultPut: defineRoute({ method: 'PUT', path: '/acp/default', scope: 'agent', realm: 'realm', body: ['delegated_agent'] }),
   bots: botsListRoute,

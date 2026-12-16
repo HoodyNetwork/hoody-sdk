@@ -1,24 +1,24 @@
  Share Personal                                                       [× Close]
+ Step 1 of 2 · Choose access
  ──────────────────────────────────────────────────────────────────────────────
-
-
- ▸ Computer features  0 of 5             ▸ Projects
-                                           1 of 4 · 1 shows account details
-
-
- ▸ Network and publishing  0 of 4
+ Every share shows computers, projects, project members and pending
+ invitations.
  ▸ Never included
+ ─────────────────────────────────────────────────────────────────────────────
+ Limits
 
-
- Limits                                                                       █
- Ends                                                                         █
- ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Pick a date and time                 █
+ Ends
+ ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Custom date
+ ─────────────────────────────────────────────────────────────────────────────
+ Optional details
+                                                                              ▄
  Only from these addresses                                                    █
  │ 203.0.113.7                                                                █
  Comma separated. Empty works anywhere.                                       █
  [Add my IP]                                                                  █
+                                                                              █
  Who it's for                                                                 █
- ┃ Alex                                                                       ▀
- Optional.
+ ┃ Alex                                                                       █
+ A label for your list. Anyone with the link can use it within these limits.
  ──────────────────────────────────────────────────────────────────────────────
-                                                             [Cancel]   Review
+ 3 computers · See only · ends Nov 18                        [Cancel]   Review

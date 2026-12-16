@@ -16,8 +16,10 @@ export type QueuedSend = 'on' | 'left' | 'gone' | { readonly no: string };
 const byTarget = new Map<string, QueuedSend>();
 const subs = new Set<() => void>();
 
+/** Read the queued send for a conversation. */
 export function queuedOf(target: string): QueuedSend | null { return byTarget.get(target) ?? null; }
 
+/** Update the queued send for a conversation. */
 export function setQueued(target: string, q: QueuedSend | null): void {
   if ((byTarget.get(target) ?? null) === q) return;
   if (q === null) byTarget.delete(target); else byTarget.set(target, q);
@@ -26,6 +28,7 @@ export function setQueued(target: string, q: QueuedSend | null): void {
 
 const subscribe = (fn: () => void): (() => void) => { subs.add(fn); return () => { subs.delete(fn); }; };
 
+/** Track the queued send and its available actions. */
 export function useQueuedSend(target: string): QueuedSend | null {
   const read = useCallback(() => queuedOf(target), [target]);
   return useSyncExternalStore(subscribe, read, read);

@@ -8,6 +8,36 @@ import { Button, ConfirmDialog, useStrings } from "@kit";
 import { useState } from "react";
 import strings from "../strings.en.json";
 
+export function DismissDialog({
+  isOpen,
+  onOpenChange,
+  onConfirm,
+  body,
+  isDisabled = false,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => unknown;
+  body?: string;
+  isDisabled?: boolean;
+}) {
+  const t = useStrings(strings);
+  return (
+    <ConfirmDialog
+      overlayId="keys-dismiss-confirm"
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      title={t("dismiss.title")}
+      body={body ?? t("dismiss.body")}
+      confirmLabel={t("dismiss.go")}
+      onConfirm={() => {
+        onOpenChange(false);
+        if (!isDisabled) void onConfirm();
+      }}
+    />
+  );
+}
+
 export function DismissButton({
   onDismiss,
   body,
@@ -36,17 +66,12 @@ export function DismissButton({
       >
         {t("dismiss.act")}
       </Button>
-      <ConfirmDialog
+      <DismissDialog
         isOpen={!!ask}
         onOpenChange={(o) => !o && setAsk(null)}
-        title={t("dismiss.title")}
-        body={body ?? t("dismiss.body")}
-        confirmLabel={t("dismiss.go")}
-        onConfirm={() => {
-          const asked = ask;
-          setAsk(null);
-          if (asked && !isDisabled) void asked.run();
-        }}
+        body={body}
+        isDisabled={isDisabled}
+        onConfirm={() => ask?.run()}
       />
     </>
   );

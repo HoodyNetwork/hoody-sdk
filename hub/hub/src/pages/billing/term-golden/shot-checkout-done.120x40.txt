@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │
- Demo                  │    ✓
- Vault                 │
-                       │ Small is yours
+ Email               3 │
+ Domains               │   ✓ Order summary
+ Board                 │   Plus is yours
+ Demo                  │   Charged $10.00 to your wallet on Nov 11, 2026.
+ Vault                 │   Paid until Dec 11, 2026. Your new server is in Frankfurt, Germany.
+                       │
 On atlas ▾             │
- Programs              │ Charged $12.00 to your wallet on Nov 11, 2026.
+ Programs              │
  Schedules             │
- Scripts               │ Paid until Dec 11, 2026. Your new server is in
- Logs                  │ Frankfurt, Germany.
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Done]   View servers
+hub.example.test       │                                                                         [Done]   View servers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

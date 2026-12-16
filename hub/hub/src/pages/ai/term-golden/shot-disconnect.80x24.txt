@@ -4,7 +4,7 @@
  atlas › Models & keys
  Models & ┌──────────────────────────────────────────────────────────┐ account
  atlas use│ ! Remove the key for OpenAI?                       Esc × │
-  Default │ ──────────────────────────────────────────────────────── │ng    2 ›
+  Default │ ──────────────────────────────────────────────────────── │
  ━━━━━━━━━│ Anything using this account stops working. Nothing       │─────────
           │ switches to another AI by itself.                        │        ▄
  AI helper│                                                          │[Change]█
@@ -18,7 +18,7 @@
  ── Accounts ─────────────────────────────────────────────────────────────────
  The AI providers this computer can use, and how each one connects.
  / Search                                              2 accounts  [↻ Refresh]
-   Provider      How it connects             Status        Used by
-   H Hoody AI    Included with Hoody         ● Ready       2 Bots
-   O OpenAI      Your key                    ● Ready       1 Bot             ⋯
+   Provider                   How it connects         Status
+   H Hoody AI                 Included with Hoody     ● Ready
+   O OpenAI                   Your key                ● Ready                ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

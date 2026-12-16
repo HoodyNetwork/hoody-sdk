@@ -1,16 +1,18 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { aliasList, aliasLock, commerceRules, aliasRowsOf, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
-import { bytesToGb, ipDetailsFrom, type IpDetails } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
 import { createdKey } from './create-logic';
 import { desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, type DesktopEnv, type DesktopShell } from './desktop';
-import { bucket, classifyRuntime, type Caps } from './logic';
+import { bucket, classifyRuntime, paidPlaceIds, placeServers, serverFull, type Caps, type PlaceFacts } from './logic';
 import { clearVerdict, ownStateOf, plainOpen, projectRulesOf, rulesFrom, writeVerdict, type AccessRules, type AccessWrite, type ClearWrite, type OwnState, type ProjectRules } from './parts/access.logic';
 import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/access.picked';
-import { factsOf } from './parts/ServerDetail.logic';
+import { serverDetailRoutes } from './parts/ServerDetail.data';
+import { candidatesOf, makeDefaultProves, type Candidates } from './parts/defaultSwitch.logic';
+import { factsOf, oneFacts } from './parts/ServerDetail.logic';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
 import { membersFrom, myLevel, projectComputersOf, projectWriteVerdict, sharedWithMe, type AddTarget, type Level, type Member, type Mine, type ProjectComputer, type ProjectWant, type Roster } from './parts/projectPerms.logic';
 import { routes } from './routes';
@@ -38,9 +40,11 @@ function scrubEnv(answer: unknown): void {
 // Real API shapes (openapi.json). Changes are never resent: a lost answer is read back through `reads`.
 // Not wired (no route): botsHere, usageAll (one stats read per computer is too many for the list). They fail
 // 'not_wired' on a live page and read as "nothing to show", never fixtures.
-// Bytes as GB by the kit's storage policy (one switch, kit/format.ts). Unrounded: the page rounds at display time
-// (logic.ts usageOfText and pctText), so percentages use the exact ratio.
-const gb = (v: unknown): number | null => { const n = num(v); return n === null ? null : bytesToGb(n); };
+// Bytes as GB for a usage reading. A computer's memory and its own disk are both sized in 1024s (a plan's "60 GB"
+// disk is 60 × 1024³ bytes), so both read on the kit's memory step (kit/format.ts) and the disk total matches the
+// size the plan names; used and total of one reading are always on the same step. Unrounded: the page rounds at
+// display time (logic.ts usageOfText and pctText), so percentages use the exact ratio.
+const usageGb = (v: unknown): number | null => { const n = num(v); return n === null ? null : bytesToMemoryGb(n); };
 // The daemon's overview, only what the Programs tab shows (the full rules live on the Programs page). Each row's state
 // and actions are the shared program model's (core/program-model.ts), as on the Programs page: a turned-off program
 // offers no Start, Restart needs the daemon's advertised restart, a final non-zero exit is Ended. The tab keeps its
@@ -262,6 +266,17 @@ export const computersTable: SourceTable = {
       // in view could never be proved. Same route and answer; read only while the drawer is open.
       importComputers: { route: routes.accountList, input: () => ({ query: { page: 1, limit: 100 } }), select: computersPageOf },
       projects: { route: routes.projects, input: () => ({ query: { limit: 100 } }), select: projectRows },
+      // The account's default computer and which of its own computers may take its place (parts/defaultSwitch.logic.ts):
+      // read only in a sign-in session under All realms (the API refuses it elsewhere). An answer the parser can't read
+      // whole is a read error, never "no computer may be the default".
+      defaultCandidates: {
+        route: routes.defaultCandidates,
+        select: (raw) => {
+          const c = candidatesOf(raw);
+          if (!c) throw new Error('defaultCandidates: not a candidates answer');
+          return c;
+        },
+      },
       // One project read on the base host, by id: the name (and realms) of a listed computer's project that the realm's
       // list lacks. By id, so a project past any page of a list is still found.
       projectOne: { route: routes.project, input: (p: { id: string }) => ({ params: { pid: p.id } }), select: (raw) => projectRow(obj(raw)?.data) },
@@ -327,6 +342,16 @@ export const computersTable: SourceTable = {
             };
           }),
       },
+      // One paid server by its id (GET /servers/:id, the server panel's read): its size and room for the new-computer
+      // and copy pickers (usePlaceServers). The servers list has no row for it; only an answer about that id counts.
+      placeFacts: {
+        route: serverDetailRoutes.one,
+        input: (p: { id: string }) => ({ params: { id: p.id }, timeoutMs: PLACE_READ_MS }),
+        select: (raw, p: { id: string }): PlaceFacts | null => {
+          const f = oneFacts(raw, p.id);
+          return f ? { cpu: f.cores, ram: f.ramGb, disk: f.diskGb, cap: f.cap } : null;
+        },
+      },
       // The Servers cards' AI footer; each server's lanes by core's lane rule (the one Billing uses).
       aiUsage: {
         route: routes.aiUsage,
@@ -346,7 +371,8 @@ export const computersTable: SourceTable = {
       // without a list is a failed read, not none.
       subscriptions: {
         route: routes.subscriptions,
-        input: (p?: { offset: number }) => ({ query: { limit: SUBS_PAGE, offset: p?.offset ?? 0 } }),
+        // Bounded: placement waits for this read (usePlaceServers), so a stalled one must fail and fall back.
+        input: (p?: { offset: number }) => ({ query: { limit: SUBS_PAGE, offset: p?.offset ?? 0 }, timeoutMs: PLACE_READ_MS }),
         select: (raw): SubsPage => {
           const items: unknown = obj(raw)?.data;
           if (!Array.isArray(items)) throw new Error('subscriptions answer without a list');
@@ -379,8 +405,8 @@ export const computersTable: SourceTable = {
           return {
             [p.id]: {
               cpu: num(obj(x.cpu)?.usage_percent),
-              mem: num(mem?.usage) !== null && num(mem?.total) !== null ? { used: gb(mem?.usage), total: gb(mem?.total) } : null,
-              disk: num(root?.usage) !== null && num(root?.total) !== null ? { used: gb(root?.usage), total: gb(root?.total) } : null,
+              mem: num(mem?.usage) !== null && num(mem?.total) !== null ? { used: usageGb(mem?.usage), total: usageGb(mem?.total) } : null,
+              disk: num(root?.usage) !== null && num(root?.total) !== null ? { used: usageGb(root?.usage), total: usageGb(root?.total) } : null,
               diskBytes: diskUsed !== null && diskTotal !== null ? { used: diskUsed, total: diskTotal } : null,
               at: new Date().toISOString(),
               // The Overview's "Up for": a start time that is not a date is not said (never a guess).
@@ -440,6 +466,13 @@ export const computersTable: SourceTable = {
         // whose id cannot be read, is a read error there (it throws), never "no aliases" or a shorter list: either could
         // otherwise prove a held removal (the unread row may be the alias).
         select: (raw, p: { id: string }) => ({ [p.id]: aliasRowsOf(raw, p.id) }),
+      },
+      // Use your own domain: the HTTPS state of each custom domain pointed at one alias (core's parse: a list that
+      // does not read is a read error; a row that does not read is an unknown row). An API without the route answers 404.
+      customDomains: {
+        route: routes.customDomains,
+        input: (p: { alias: string }) => ({ params: { id: p.alias } }),
+        select: (raw) => customDomainRowsOf(raw),
       },
     },
     // Create, copy, rename, colour, realms and remove also read the top bar's computer list again once proved
@@ -532,6 +565,15 @@ export const computersTable: SourceTable = {
       // list proves it (the realm's list never shows an expired computer): the page proves it with computerGone.
       removeExpired: { route: routes.removeBase, input: (v: { id: string }) => ({ params: { id: v.id } }), reads: ['projectComputerList', 'computers'],
         lock: 'computer.remove', lockKey: (v: { id: string }) => ({ computer: v.id }) },
+      // Make a computer the account's default. One default change at a time for the account (one lock identity, in every
+      // realm view: the default is the account's, not a realm's); what it shows and proves names the computer sent. Only
+      // a fresh candidates answer naming that computer the default proves a lost answer (makeDefaultProves). The list
+      // is read again too, so the Default badge moves.
+      makeDefault: {
+        route: routes.makeDefault, input: (v: { id: string; name: string }) => ({ params: { id: v.id } }), reads: ['defaultCandidates', 'computers'], coreReads: TOP_BAR,
+        select: () => null, lock: 'computer.default', lockKey: () => ({ default: 'account' }), identity: (v: { id: string; name: string }) => ({ computer: v.id, name: v.name }),
+        proves: makeDefaultProves, acrossRealms: true,
+      },
       create: {
         route: routes.create,
         input: (v: { project: string; body: Record<string, unknown> }) => ({ params: { pid: v.project }, body: v.body, scrub: scrubEnv }),
@@ -717,6 +759,24 @@ export function useAccountComputers(enabled: boolean) {
   return source.useQuery<{ rows: Computer[]; complete: boolean }>('importComputers', undefined, { enabled });
 }
 
+/** The default candidates (parts/defaultSwitch.logic.ts), read only while `enabled`: a sign-in session under All realms. */
+export function useDefaultCandidates(enabled: boolean) {
+  return source.useQuery<Candidates>('defaultCandidates', undefined, { enabled });
+}
+/** The guided delete's own read of the candidates, one query per opening (`opening` is in its key): it never joins a
+ *  read started before the dialog opened (a menu read still out, whose answer may predate a switch), and is read only
+ *  while `enabled` (the dialog open in a sign-in session under All realms). A change's read-back still matches it. */
+export function useGuidedCandidates(enabled: boolean, opening: number) {
+  // A closed opening's entry leaves the cache with it: a later make-default read-back re-reads every cached entry of
+  // the read, so an opening kept for the cache's lifetime would be read (and could fail) again for nothing.
+  const hash = source.useQueryHash('defaultCandidates', { opening });
+  useEffect(() => () => queryClient.removeQueries({ predicate: (q) => q.queryHash === hash }), [hash]);
+  return source.useQuery<Candidates, { opening: number }>('defaultCandidates', { opening }, { enabled });
+}
+export const useMakeDefault = () => source.useMutation<unknown, { id: string; name: string }>('makeDefault');
+/** Reads the list and the default candidates again (a refused delete may mean the default moved). */
+export const refreshDefaults = () => source.invalidate(['computers', 'defaultCandidates']);
+
 /** `enabled` false reads only what is cached (a part mounted closed must not read the list again). */
 export function useProjects(enabled = true) {
   return source.useQuery<Project[], void>('projects', undefined, { enabled });
@@ -874,6 +934,105 @@ export function useServers() {
   return source.useQuery<Server[]>('servers');
 }
 
+/**
+ * Every server a computer may be placed on, for each picker that places one (Get a computer, Copy, a new computer from a
+ * snapshot) and the list's plan filter: the servers list plus the server of each live paid subscription, with its size
+ * and room read by its id (logic.ts placeServers). Undefined while the servers list, the subscriptions or a paid server's
+ * own read has not answered, so no picker says "no server" or picks a default before the paid one is known. A failed
+ * subscriptions read gives the servers list alone (an error when that list offers no server: unknown, not none), and a
+ * failed own read a paid server of unknown size and room. `error`, `isPending`: the servers list's. `refetch` reads all
+ * three again.
+ */
+export function usePlaceServers() {
+  const list = useServers();
+  const subs = useSubscriptions();
+  const subRows = subs.data?.items;
+  // Subscriptions not known yet (no answer, no failure): wait for them.
+  // A list being refreshed (a further page out) is not known either: a default picked from it could miss a paid server.
+  const subsWait = (subRows === undefined && !subs.isError) || subs.data?.settling === true;
+  const ids = useMemo(() => paidPlaceIds(list.data, subRows), [list.data, subRows]);
+  const params = useMemo(() => ids.map((id) => ({ id })), [ids]);
+  const own = source.useQueries<PlaceFacts | null, { id: string }>('placeFacts', params);
+  const ownWait = own.some((r) => r.data === undefined && r.isPending);
+  // A failed read (a failed refresh too) gives no size or room: its older answer may say full when it no longer is.
+  const answers = useSameList(own.map((r) => (r.isError ? undefined : r.data)));
+  const facts = useMemo(() => {
+    const m = new Map<string, PlaceFacts>();
+    ids.forEach((id, i) => {
+      const f = answers[i];
+      if (f) m.set(id, f);
+    });
+    return m;
+  }, [ids, answers]);
+  // A servers list that failed to read is no rows (its error still shows): a paid server proved by its own read is
+  // still offered (a copy onto it keeps working). Only a list still being read is waited for.
+  const listRows = list.data ?? (list.isError ? NO_SERVERS : undefined);
+  const data = useMemo(() => (listRows === undefined || subsWait || ownWait ? undefined : placeServers(listRows, subRows, facts)), [listRows, subsWait, ownWait, subRows, facts]);
+  // While a plan is being set up, its server is read again on a slow timer, so it is offered once ready, without a reload.
+  const settingUp = (subRows ?? []).some((x) => x.state === 'provisioning');
+  const refetchSubs = subs.refetch;
+  const refetchSubsRef = useRef(refetchSubs);
+  refetchSubsRef.current = refetchSubs;
+  useEffect(() => {
+    if (!settingUp) return;
+    return joinSettingUpPoll(() => refetchSubsRef.current({ join: true }));
+  }, [settingUp]);
+  // A plan that becomes usable, or stops being so, while the page shows (set up, bought elsewhere, held), or one that
+  // starts or stops being set up (bought, ready, or its set-up did not finish): the setup state is read again, so the
+  // zero state follows (Get a computer, the plan being set up, or the free-server offer back).
+  const usable = `${(subRows ?? []).filter((x) => paidPlaceable(x)).length}:${(subRows ?? []).filter((x) => paidSettingUp(x)).length}`;
+  const usableSeen = useRef(usable);
+  useEffect(() => {
+    if (usable !== usableSeen.current) void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[q.queryKey.length - 1] === 'setup-state' });
+    usableSeen.current = usable;
+  }, [usable]);
+  // One function for the page's life (a reload callback keeps it), reading the latest queries.
+  const latest = useRef({ list, subs, own });
+  latest.current = { list, subs, own };
+  const refetch = useCallback(() => {
+    const now = latest.current;
+    return Promise.all([now.list.refetch(), now.subs.refetch(), ...now.own.map((r) => r.refetch())]);
+  }, []);
+  // The subscriptions could not be read and the servers list offers nothing: whether a paid server is there is not
+  // known, so the pickers say the servers could not be read, never "no server".
+  // The same when the subscriptions read is not whole (a later page failed, the list may be cut, or a refresh of the
+  // first page failed): a paid server on a page not read could be the one. Only an offered server settles it.
+  const subsWhole = subRows !== undefined && !subs.isError && subs.data?.failed !== true && subs.data?.more !== true;
+  const subsUnread = !subsWait && list.data !== undefined && !subsWhole && !(data ?? list.data ?? []).some((x) => (x.status === 'active' || !x.status) && !serverFull(x));
+  return { data, isError: list.isError || subsUnread, error: list.error, isPending: list.isPending || (list.data !== undefined && data === undefined), refetch };
+}
+
+/** How long a read that placement waits for may take before it counts as failed (usePlaceServers falls back). */
+const PLACE_READ_MS = 15_000;
+/** No servers (one value, so a failed list read keeps its identity between renders). */
+const NO_SERVERS: Server[] = [];
+/** How often a plan being set up is read again while the page shows. */
+export const SETTING_UP_MS = 15_000;
+/** The one timer that reads a plan being set up again, shared by every part of the page that shows placement servers.
+ *  Each part joins with its own read and leaves when it goes; one read is sent per tick (the first part's still
+ *  there), and none while the last one has not answered: a slow answer is waited for, never cancelled by the next. */
+const settingUpPoll: { readers: Set<() => Promise<unknown>>; timer: ReturnType<typeof setInterval> | undefined; busy: object | null } = { readers: new Set(), timer: undefined, busy: null };
+export function joinSettingUpPoll(read: () => Promise<unknown>): () => void {
+  const p = settingUpPoll;
+  p.readers.add(read);
+  p.timer ??= setInterval(() => {
+    const first = p.readers.values().next().value;
+    if (p.busy || !first) return;
+    // The flag is this read's own: an older read that answers late never clears a newer one's.
+    const mine = {};
+    p.busy = mine;
+    void Promise.resolve().then(first).catch(() => undefined).finally(() => { if (p.busy === mine) p.busy = null; });
+  }, SETTING_UP_MS);
+  return () => {
+    p.readers.delete(read);
+    if (p.readers.size === 0 && p.timer !== undefined) {
+      clearInterval(p.timer);
+      p.timer = undefined;
+      p.busy = null;
+    }
+  };
+}
+
 /** The servers' AI use, read only while the Servers cards show it. */
 export function useServersAi(enabled: boolean) {
   return source.useQuery<ServersAi>('aiUsage', undefined, { enabled });
@@ -910,7 +1069,7 @@ interface SubsBuilt { items: Subscription[]; more: boolean; failed: boolean }
  * not shown as current), and leaves the list cut. `isError`: the first page failed (a failed refresh keeps the rows read
  * before). `refetch`: reads the first page again and every page that failed.
  */
-export function useSubscriptions(): { data: SubsList | undefined; isError: boolean; refetch: () => void } {
+export function useSubscriptions(): { data: SubsList | undefined; isError: boolean; refetch: (o?: { join?: boolean }) => Promise<unknown> } {
   const first = source.useQuery<SubsPage, { offset: number }>('subscriptions', { offset: 0 });
   const page1 = first.data;
   // The API's page size (it may give fewer than asked), else as many as page 1 held.
@@ -947,10 +1106,10 @@ export function useSubscriptions(): { data: SubsList | undefined; isError: boole
   if (!settling && built !== kept) setKept(built);
   const shown = settling ? kept : built;
   const data = useMemo((): SubsList | undefined => (shown ? { ...shown, more: shown.more || settling, settling } : undefined), [shown, settling]);
-  const refetch = () => {
-    void first.refetch();
-    for (const r of rest) if (r.isError) void r.refetch();
-  };
+  // Every page again (a later page that answered before can be out of date too).
+  // `join`: a read already under way is waited for, not cancelled and sent again (the timed read of a plan being set
+  // up must never cut off a read the person is waiting on).
+  const refetch = (o?: { join?: boolean }) => { const how = o?.join ? { cancelRefetch: false } : undefined; return Promise.all([first.refetch(how), ...rest.map((r) => r.refetch(how))]); };
   return { data, isError: first.isError, refetch };
 }
 
@@ -992,6 +1151,18 @@ export function useUsage(id: string | undefined, enabled: boolean) {
   const q = source.useQuery<Record<string, Usage | null>, { id: string }>('usage', { id: id ?? '' }, { enabled: enabled && !!id });
   const data = enabled && id && q.data ? (q.data[id] ?? null) : undefined;
   return { ...q, data, isPending: enabled && q.isPending };
+}
+
+/** Reuse the Overview and Programs answers in the same account, realm and computer scope.
+ * These observers never start a read. A failed or paused read cannot supply a new sample. */
+export function useLastUsage(c: Computer) {
+  const q = source.useQuery<Record<string, Usage | null>, { id: string }>('usage', { id: c.id }, { enabled: false });
+  return q.isSuccess && q.fetchStatus !== 'paused' && bucket(c.status) === 'running' ? q.data[c.id] : undefined;
+}
+
+export function useLastPrograms(c: Computer) {
+  const q = source.useQuery<Record<string, Program[]>, Subject>('programs', subjectOf(c), { enabled: false });
+  return q.isSuccess && q.fetchStatus !== 'paused' && bucket(c.status) === 'running' ? q.data[c.id] : undefined;
 }
 
 export function useAllUsage(enabled: boolean) {
@@ -1159,12 +1330,17 @@ export function useMyIp(enabled: boolean) {
   return source.useQuery<IpDetails | null>('myIp', undefined, { enabled });
 }
 
+/** The custom domains of one alias and their HTTPS state; read only while `alias` is set (the domain drawer is open). */
+export function useCustomDomains(alias: string | null) {
+  return source.useQuery<CustomDomainRow[], { alias: string }>('customDomains', { alias: alias ?? '' }, { enabled: !!alias });
+}
+
 export function useAliases(id: string | undefined) {
   const q = source.useQuery<Record<string, Alias[]>, { id: string }>('aliases', { id: id ?? '' }, { enabled: !!id });
   return { ...q, data: id ? (q.data?.[id] ?? []) : undefined };
 }
 
-export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled'
+export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The free-server check states whose next step is the check itself (done in a web browser; Home starts it there). */
 export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead', 'checkPhone'];
@@ -1180,7 +1356,8 @@ export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead
  *  first read is out. 'review' / 'reviewDenied': the free server is given after a review (pending / declined); 'held' /
  *  'heldClaim': it is on hold for a while after sign-up (waiting / ended: Home claims it); 'emailChange': it waits on a
  *  recent email change; 'checkWaiting' … 'checkRefused': the free-server check (its states as Home names them; Home
- *  starts the check). Home holds what each can do. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
+ *  starts the check). Home holds what each can do. 'paidSetup': a paid plan was bought and is still being set up (core
+ *  reads it again by itself, and so does this page's placement read: usePlaceServers), never a free-server reason. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
  *  it offers). `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
  *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. `releaseAt`
  *  ('held' only): when the hold ends, when the answer says. `error` ('unknown' only): the failed setup read (its Details). */

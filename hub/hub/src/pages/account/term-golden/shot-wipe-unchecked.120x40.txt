@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
- Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Security                                                                              │█
-                       │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
-On atlas ▾             │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
- Programs              │  │ i │   device?                                                │               [Review] │█
- Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
- Scripts               │      │ The Hub forgets the settings, layouts, drafts and        │
- Logs                  │  ── P│ tracked changes it keeps on this device for this         │─────────────────────────
- Tunnels               │      │ account. Then you leave the Hub. It does not sign you    │
- Notes                 │  Disp│ out: to sign out, run hoody logout. Your account, your   │    [Change display name]
- AI                    │      │ computers and your data on the server stay as they are.  │
- VMs                   │  User│                                                          │
-                       │      │ What this removes                                        │
-Account                │  Emai│                                                          │           [Change email]
- Plans & Billing       │      │ • Close any other Hub open for this account on this      │
- Referrals             │  Memb│ device before you start.                                 │
- Keys and tokens       │      │ • Records of other accounts on this device stay: the Hub │
- API                   │  Acco│ keeps each account's apart.                              │
- Notifications      26 │  Acco│ │ i Nothing was removed                                  │
-▌Account               │      │ │   The Hub could not check: the list of this device's   │
-                       │      │ │   databases, the payments saved here.                  │
- + Rent servers        │  ── P│                                                          │─────────────────────────
- Guide                 │      │                                                          │
- Support               │  Pass│                                                          │
-                       │  Chan│                     [Cancel]  [Remove and leave the Hub] │
-                       │  ever└──────────────────────────────────────────────────────────┘
-                       │
-                       │
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
+ Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
+                       │  │ i │   device?                                                │               [Review] │█
+On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
+ Programs              │      │ The Hub forgets the settings, layouts, drafts and        │
+ Schedules             │  ── P│ tracked changes it keeps on this device for this         │─────────────────────────
+ Scripts               │      │ account. Then you leave the Hub. It does not sign you    │
+ Logs                  │  Disp│ out: to sign out, run hoody logout. Your account, your   │    [Change display name]
+ Tunnels               │      │ computers and your data on the server stay as they are.  │
+ Notes                 │  User│                                                          │
+ AI                    │      │ What this removes                                        │
+ VMs                   │  Emai│                                                          │           [Change email]
+                       │      │ • Close any other Hub open for this account on this      │
+                       │  Memb│ device before you start.                                 │
+                       │      │ • Records of other accounts on this device stay: the Hub │
+                       │  Acco│ keeps each account's apart.                              │
+                       │      │ │ i Nothing was removed                                  │
+                       │  Dele│ │   The Hub could not check: the list of this device's   │
+Account                │  Acco│ │   databases, the payments saved here.                  │
+ Plans & Billing       │  supp│                                                          │
+ Referrals             │      │                                                          │
+ Keys and tokens       │      │                                                          │
+ API                   │  ── P│                     [Cancel]  [Remove and leave the Hub] │─────────────────────────
+ Notifications      26 │      └──────────────────────────────────────────────────────────┘
+▌Account               │  Password                        [Change password]
+                       │  Changing it signs you out
+ + Rent servers        │  everywhere.
+ Guide                 │
+ Support             2 │
                        │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-                       │
-                       │  Two-step sign-in                ● On                        [New backup codes] [Turn off]
-                       │  Signing in asks for a code      · Backup codes left: 8
-                       │  from your authenticator app,
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

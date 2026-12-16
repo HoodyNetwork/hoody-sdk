@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Webhooks
+ Computers             │     Mail                │ hooks.example.test  ● Active                      [… Send test]  [⋯]
+ Files                 │   @ Addresses           │
+ Bots                  │     Domains             │ │ i Test sent. Waiting for your program to answer…
+▌Email               3 │     Forwarding          │
+ Domains               │  ▌  Webhooks            │  Settings   Deliveries
+ Board                 │     Senders             │ ━━━━━━━━━━──────────────────────────────────────────────────────────
+ Demo                  │     Usage               │ Sends to                             https://hooks.example.test/mail
+ Vault                 │                         │ ────────────────────────────────────────────────────────────────────
+                       │   Inboxes               │ When                                                  After delivery
+On atlas ▾             │   Aada@hoody.email2     │ ────────────────────────────────────────────────────────────────────
+ Programs              │   Awork@ada.hoody.ema…  │ Mailboxes                                  All mailboxes, all realms
+ Schedules             │   Oorders@hoodymail.t…  │ ────────────────────────────────────────────────────────────────────
+ Scripts               │                         │ Signing secret                                          Ends in k3Qz
+ Logs                  │                         │ ────────────────────────────────────────────────────────────────────
+ Tunnels               │                         │ Calls today                                             37 of 10,000
+ Notes                 │                         │ ────────────────────────────────────────────────────────────────────
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

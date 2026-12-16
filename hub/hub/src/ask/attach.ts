@@ -191,6 +191,7 @@ export function safeName(name: string, fallback: string): string {
   return [...(n || fallback)].slice(0, NAME_MAX).join('');
 }
 
+/** Encodes attachment bytes for the outgoing message. */
 export function base64(b: Uint8Array): string {
   let s = '';
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
@@ -230,6 +231,7 @@ export function fence(f: Pick<TextFile, 'name' | 'text' | 'from'>): string {
 export function messageText(typed: string, files: readonly TextFile[] | undefined): string {
   return files && files.length ? [typed, ...files.map(fence)].join('\n\n') : typed;
 }
+/** Counts the bytes a message consumes against its limit. */
 export function messageBytes(typed: string, files: readonly TextFile[] | undefined): number {
   return utf8(messageText(typed, files));
 }
@@ -239,6 +241,7 @@ export function bodyBytes(text: string, imgs: readonly Img[]): number {
   return utf8(JSON.stringify({ text, attachments: meta })) + imgs.reduce((n, i) => n + i.data.length, 0);
 }
 export interface WireImage { type: 'image'; media_type: Media; data: string; name: string }
+/** Converts a prepared attachment to the agent's message format. */
 export function wire(imgs: readonly Img[]): WireImage[] {
   return imgs.map((i) => ({ type: 'image', media_type: i.media, data: i.data, name: i.name }));
 }

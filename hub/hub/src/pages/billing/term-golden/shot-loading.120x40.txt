@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                   Balance ····   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                                                      Wallet ····   Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │                                                                                              █
-                       │    WALLET                                                                                    █
-On this computer       │    ◷ Loading…                                                                                █
- Programs              │                                                                                              █
- Schedules             │                                                                                              █
- Scripts               │                                                                                              █
- Logs                  │  Server subscriptions                                                                        █
- Tunnels               │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off   █
+ Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │  │                                                                                          │█
+ Vault                 │  │    Available balance                                                                     │█
+                       │  │                                                                                          │█
+On this computer       │  │                                                                                          │█
+ Programs              │  │   ◷ Loading…                                                                             │█
+ Schedules             │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   │█
+ Scripts               │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                               │█
+ Logs                  │  │   Review AI usage Reservation history                                                    │█
+ Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
- AI                    │  / Search                   State ▾                                               [↻ Refresh]█
- VMs                   │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  Server subscriptions                                                                        █
+                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+                       │                                                                                              █
+                       │  / Search                   State ▾                                               [↻ Refresh]█
+                       │                                                                                              █
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
 Account                │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
 ▌Plans & Billing       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
- Referrals             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications       2 │  AI usage & limits                                                                           █
- Account               │  Each server you own has its own free AI allowance, shared by every computer on it.          █
-                       │  Where the allowance comes from                                                              █
- + Rent servers        │                                                                                              █
- Guide                 │  ◷ Loading…                                                                                  █
- Support               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁▁▁        █
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁          █
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁       ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁          █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  Questions                                                                                   █
-                       │  ▸ How does adding funds work?
-                       │  ▸ What does "Stop tracking" do?
-                       │  ▸ What happens when auto-renew is off or a renewal isn't paid?
-                       │  ▸ Can I be charged twice if I try again?
+ Referrals             │                                                                                              ▀
+ Keys and tokens       │
+ API                   │  AI usage & limits
+ Notifications       2 │  Each server has its own free AI allowance, shared by all its computers.
+ Account               │  Where the allowance comes from
+                       │
+ + Rent servers        │  ◷ Loading…
+ Guide                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁▁▁
+ Support               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁
+                       │  ▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁       ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

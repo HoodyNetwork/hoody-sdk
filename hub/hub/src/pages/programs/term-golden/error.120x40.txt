@@ -3,11 +3,13 @@
  Computers             │  On atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ✗ This didn't load
- Vault                 │    Couldn't read the programs on atlas.
-                       │
-On this computer       │    [Try again]
+ Email                 │
+ Domains               │
+ Board                 │  ✗ This didn't load
+ Demo                  │    Couldn't read the programs on atlas.
+ Vault                 │
+                       │    [Try again]
+On this computer       │
 ▌Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On this computer       │    [Try again]
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

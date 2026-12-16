@@ -57,9 +57,11 @@ test('Files › Upload opens a path field, and a readable path reaches the Uploa
 
 test('Files › Upload: a path that is not there is refused in words, and no Upload dialog opens', async () => {
   await openUpload();
-  await typeInto('Choose files', join(dir, 'missing.txt'));
+  // A short name, read from the current folder where no such file is: the refusal names the path as typed, and a long
+  // temp folder path would wrap across the dialog's lines (the frame is checked as drawn).
+  await typeInto('Choose files', 'no-such-file.txt');
   await press('button', 'Use these files');
-  expect(s!.frame).toContain(`There is no file at ${join(dir, 'missing.txt')}.`);
+  expect(s!.frame).toContain('There is no file at no-such-file.txt.');
   expect(nodes('dialog', /^Upload to /).length).toBe(0);
   expect(nodes('dialog', 'Choose files').length).toBe(1);
 }, 180_000);

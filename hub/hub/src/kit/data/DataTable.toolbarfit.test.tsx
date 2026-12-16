@@ -176,9 +176,16 @@ describe('toolbarSteps: the order things move', () => {
     ]);
   });
 
+  it('tries a lone list switch without the count, restoring the count when the switch folds', () => {
+    const steps = toolbarSteps({ filters: true, chips: true, listSwitch: true, count: true, present: false, actions: false, end: false });
+    expect(steps.map((s) => [s.filters, s.count])).toEqual([
+      ['chips', true], ['chips', false], ['button', true], ['button', false], ['icon', false],
+    ]);
+  });
+
   it('skips steps that would move nothing the toolbar holds', () => {
     expect(toolbarSteps({ filters: false, chips: true, count: true, present: false, actions: false, end: false })).toHaveLength(2);
-    // List rows never show chips: the first step already has the Filters button.
+    // Lists with several filters start with the Filters button.
     expect(toolbarSteps({ filters: true, chips: false, count: false, present: false, actions: false, end: false })[0]?.filters).toBe('button');
   });
 });

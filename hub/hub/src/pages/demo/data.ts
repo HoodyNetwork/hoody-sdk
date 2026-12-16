@@ -21,6 +21,7 @@ export interface Item {
 
 const source = pageFixtures('demo')!;
 
+/** Queries the fixture item list for the Demo page. */
 export function useItems() {
   return source.useQuery<Item[]>('items');
 }
@@ -33,6 +34,7 @@ export interface SaveVars {
   ref?: string;
 }
 
+/** Mutates a fixture item (create or rename) on the Demo page. */
 export function useSaveItem() {
   return source.useMutation<Item, SaveVars>('save');
 }

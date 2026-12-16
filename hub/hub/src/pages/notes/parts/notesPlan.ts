@@ -26,10 +26,6 @@ export const OPEN_MARKED: boolean = false;
  *  the plain chip in the row. */
 export const GROUP_WARN_MARK: boolean = false;
 
-/** While no note is listed and the empty card offers New note, the header's New note stands back (one New note on
- *  screen). The web keeps the quiet header button beside the card. */
-export const EMPTY_CARD_OWNS_NEW: boolean = false;
-
 /** Download Markdown saves a file through the page's document: where there is none (the terminal) the menus offer it
  *  off, with where to download instead. */
 export const DOWNLOAD_ELSEWHERE: boolean = false;

@@ -4,10 +4,13 @@
 // edit tools' files); Session and Usage are passed in by the host: a tab with no content is not
 // drawn, so nothing here is a stub.
 import { useState, type ReactNode } from 'react';
-import { IconButton } from '../controls/Button';
+import { Button, IconButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { Tabs } from '../controls/Tabs';
 import { Facts } from '../data/Display';
+import { DetailHeader } from '../layouts/ListDetailPage';
+import { Band } from '../states/Band';
+import { EmptyState } from '../states/States';
 import { HeadingBelow } from '../layouts/anatomy/Heading';
 import { SubSection } from '../layouts/anatomy/Section';
 import { useStrings } from '../strings';
@@ -20,8 +23,8 @@ import strings from './DetailsPanel.strings.en.json';
 import s from './DetailsPanel.module.css';
 import { hostEnv } from '@core';
 
-export type DetailsTab = 'activity' | 'edits' | 'session' | 'usage';
-const TABS: readonly DetailsTab[] = ['activity', 'edits', 'session', 'usage'];
+export type DetailsTab = 'activity' | 'edits' | 'session' | 'usage' | 'reviews';
+const TABS: readonly DetailsTab[] = ['activity', 'edits', 'session', 'usage', 'reviews'];
 const KEY = 'hub.v3.ai.details.tab';
 
 /** The last tab the person used, kept on this device (best effort; refused storage only means it is not remembered). */
@@ -36,15 +39,21 @@ function writeTab(v: DetailsTab): void {
 }
 
 export interface DetailsPanelProps {
+  /** Latest known session state. */
   snapshot: ConvSnapshot;
+  /** Request that this surface close. */
   onClose: () => void;
   /** More under Running now (shell jobs, loops, helpers, your recent actions), passed in by the host. */
   activityExtra?: ReactNode;
   /** The Session and Usage tabs' content. Absent: the tab is not drawn. */
   session?: ReactNode;
+  /** Usage data for this conversation. */
   usage?: ReactNode;
+  /** The Reviews tab's content (the session's review reports). Absent: the tab is not drawn. */
+  reviews?: ReactNode;
   /** Controlled tab; absent: remembered on this device. */
   tab?: DetailsTab;
+  /** Request another view. */
   onTab?: (t: DetailsTab) => void;
   /** Brings that gate's card in the conversation to the person (Activity's Show). Absent: no Show. */
   onShowGate?: (g: GateEntry) => void;
@@ -94,11 +103,11 @@ function Activity({ snapshot, extra, onShowGate }: { snapshot: ConvSnapshot; ext
         {rows.length > 0 && (
           <ul className={s.list}>
             {rows.map((g) => (
-              <li key={g.key} className={s.p}>
+              <li key={g.key} className={s.gate}>
                 <span translate="no">{line(g)}</span>
                 {askedBy(g) && <> <span className={s.muted}>{askedBy(g)}</span></>}
                 {g.decision === null && <> <span className={s.muted}>{t('det.kept')}</span></>}
-                {onShowGate && <> <TextButton onPress={() => onShowGate(g)}>{t('det.show')}</TextButton></>}
+                {onShowGate && <Button size="sm" variant="secondary" onPress={() => onShowGate(g)}>{t('det.show')}</Button>}
               </li>
             ))}
           </ul>
@@ -108,7 +117,7 @@ function Activity({ snapshot, extra, onShowGate }: { snapshot: ConvSnapshot; ext
       {m && (
         <SubSection title={t('det.where')}>
           <Facts
-            columns={1}
+            layout="spec" columns={1}
             items={[
               { label: t('det.computer'), value: metaText(m.computer, 80) },
               { label: t('det.realm'), value: metaText(m.realm, 80) },
@@ -117,7 +126,7 @@ function Activity({ snapshot, extra, onShowGate }: { snapshot: ConvSnapshot; ext
               ...(m.model ? [{ label: t('det.model'), value: metaText(m.model, 80) }] : []),
             ]}
           />
-          <p className={s.muted}>{t('det.safety', { computer: metaText(m.computer, 80) })}</p>
+          <Band tone="neutral" size="table" icon="info" live="off">{t('det.safety', { computer: metaText(m.computer, 80) })}</Band>
         </SubSection>
       )}
     </>
@@ -175,19 +184,21 @@ function EditRow({ e }: { e: EditView }) {
 function Edits({ edits, more = 0 }: { edits: readonly EditView[]; more?: number }) {
   const t = useStrings(strings);
   return (
-    <section className={s.section}>
+    <SubSection title={t('det.files')}>
+      {edits.length === 0 && <EmptyState size="compact" icon="files" title={t('det.editsNone')} />}
       <p className={s.muted}>{t('det.editsNote')}</p>
-      {edits.length === 0 ? <p className={s.p}>{t('det.editsNone')}</p> : (
+      {edits.length > 0 && (
         <ul className={s.list}>
           {edits.map((e) => <EditRow key={e.id} e={e} />)}
         </ul>
       )}
       {more > 0 && <p className={s.muted}>{t('det.editsMore', { n: more })}</p>}
-    </section>
+    </SubSection>
   );
 }
 
-export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage, tab, onTab, onShowGate }: DetailsPanelProps) {
+/** Show the selected conversation’s details and activity. */
+export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage, reviews, tab, onTab, onShowGate }: DetailsPanelProps) {
   const t = useStrings(strings);
   const [own, setOwn] = useState<DetailsTab>(readTab);
   const shown: { id: DetailsTab; content: ReactNode }[] = [
@@ -195,27 +206,26 @@ export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage,
     { id: 'edits', content: <Edits edits={snapshot.edits ?? []} more={snapshot.editsMore} /> },
     ...(has(session) ? [{ id: 'session' as const, content: session }] : []),
     ...(has(usage) ? [{ id: 'usage' as const, content: usage }] : []),
+    ...(has(reviews) ? [{ id: 'reviews' as const, content: reviews }] : []),
   ];
   const wanted = tab ?? own;
   const open = shown.some((x) => x.id === wanted) ? wanted : 'activity';
   const pick = (v: DetailsTab) => { setOwn(v); writeTab(v); onTab?.(v); };
   return (
     <div className={s.root} data-details-panel>
-      <div className={s.head}>
-        <h2 className={s.title}>{t('det.title')}</h2>
-        <IconButton icon="x" label={t('det.close')} onPress={onClose} />
-      </div>
+      <DetailHeader className={s.inspector} title={t('det.title')} actions={<IconButton icon="x" label={t('det.close')} onPress={onClose} />} />
       <Tabs
         label={t('det.tabs')}
         className={s.tabs}
-        panelClassName={s.panel}
+        panelClassName={s.body}
         value={open}
         onChange={pick}
-        items={shown.map((x) => ({ id: x.id, label: t(`det.tab.${x.id}` as 'det.tab.activity') }))}
-      >
-        {/* Under the panel's h2: a tab's kit section headings are h3. */}
-        <div className={s.body}><HeadingBelow level={2}>{shown.find((x) => x.id === open)?.content}</HeadingBelow></div>
-      </Tabs>
+        items={shown.map(({ id, content }) => ({
+          id,
+          label: t(`det.tab.${id}` as 'det.tab.activity'),
+          content: <HeadingBelow level={2}>{content}</HeadingBelow>,
+        }))}
+      />
     </div>
   );
 }

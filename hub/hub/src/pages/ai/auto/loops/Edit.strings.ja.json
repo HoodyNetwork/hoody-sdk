@@ -1,4 +1,6 @@
 {
+  "f.limits": "停止する条件",
+  "f.schedule": "スケジュール",
   "a.pause": "一時停止",
   "a.resume": "再開",
   "a.runNow": "すぐに実行",

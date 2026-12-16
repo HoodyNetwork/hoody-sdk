@@ -1,8 +1,26 @@
 {
+  "ask.retrySuperseded": "Something already ran after this. Check the latest messages.",
+  "ask.retryBusy": "This chat is busy. Check the latest messages.",
+  "ask.retryUnavailable": "Couldn’t check whether it’s safe to send this again. Check the latest messages.",
+  "ask.providerCreditNeeded": "This model needs more credit. Add credit with your provider or switch model.",
+  "ask.retryChecking": "Checking…",
+  "ask.historyUpdated": "Updated from the computer.",
+  "ask.creditNeeded": "This model needs more AI credit. You can switch models or upgrade.",
+  "ask.visitRunning": "Messages here may also appear in saved history.",
+  "ask.shorter": "Saved history changed. Checking again…",
+  "ask.visit": "This visit",
+  "ask.visitHelp": "These results are shown for this visit. They may also appear in saved history.",
+  "ask.visitOnly": "These results are shown for this visit.",
+  "ask.unsupportedItem": "Unsupported item",
+  "ask.trimUnknown": "Couldn’t confirm the trim. Check again to see the latest saved history.",
+  "ask.savedHistory": "Saved history",
+  "ask.recovered": "Earlier activity on this computer",
+  "ask.savedProgress": "Saved progress",
+  "ask.historyChanged": "Saved history may still show earlier messages. We’ll check again.",
+  "ask.effects": "Earlier steps may have run.",
   "ask.label": "Agent",
   "ask.close": "Close Agent",
   "ask.back": "Close Agent",
-  "ask.more": "More",
   "ask.recent": "Recent conversations",
   "ask.recentEmpty": "No conversations on this computer yet.",
   "ask.recentUntitled": "Conversation",
@@ -69,7 +87,6 @@
   "ask.rowInterrupted": "Interrupted",
   "ask.rowGone": "No longer on this computer",
   "ask.rowEnded": "Not running now",
-
   "ask.firstTitle": "Your agent on {{computer}}",
   "ask.firstBody": "Your agent works right on this computer. It builds, runs and fixes things, and asks before anything risky.",
   "ask.welcome": "This agent is great for quick, everyday tasks on your computers, and for bigger projects Hoody runs best from your own favourite agent, like Claude Code or Codex, connected remotely.",
@@ -77,7 +94,6 @@
   "ask.welcomeHide": "Got it",
   "ask.welcomeLabel": "About this panel",
   "ask.suggestions": "Ideas to ask",
-
   "ask.s.running.l": "What's running here?",
   "ask.s.running.p": "What is running on this computer right now? List the main processes and open ports.",
   "ask.s.space.l": "Disk and memory",
@@ -108,7 +124,6 @@
   "ask.s.notesRecent.p": "Summarize my most recent notes in a few lines.",
   "ask.s.notesFind.l": "Find a note",
   "ask.s.notesFind.p": "Find my notes about ",
-
   "ask.noComputer": "Pick a computer to ask its agent",
   "ask.pickComputer": "Pick a computer",
   "ask.noComputers": "{{realm}} has no computers yet",
@@ -184,7 +199,6 @@
   "ask.blockedBody.refused": "The agent turned the Hub away. Check who may use it in the Agent app, then try again.",
   "ask.blockedBody.retry": "If this keeps happening, the Guide explains what this panel needs from the agent on your computer.",
   "ask.checking": "Checking the agent…",
-
   "ask.placeholder": "Tell {{computer}} what to do…",
   "ask.sendsWhenReady": "Sends when {{computer}} is ready",
   "ask.followUp": "Your agent reads this at its next step",
@@ -192,6 +206,10 @@
   "ask.waitEarlier": "Wait until your last message is sent",
   "ask.checkLastFirst": "Check your last message first: it may have gone through",
   "ask.afterGateNote": "Your agent reads this after you answer the request. To decline it, use Deny.",
+  "ask.skipQuestion": "Sending a message skips this question.",
+  "ask.skipTurnEnd": "Sending a message skips this question. Claude Code reads your message when this reply ends.",
+  "ask.queuedTurnEnd": "Queued until this reply ends.",
+  "ask.questionChanged": "The question changed before your reply was sent.",
   "ask.afterQuestionNote": "Your agent reads this after you answer its question.",
   "ask.signInNote": "Sending also signs this agent in to your Hoody account.",
   "ask.prefillFrom": "From {{source}} · edit it, then press Enter",
@@ -224,7 +242,6 @@
   "ask.autoConfirmTitle": "Allow everything in this chat?",
   "ask.autoConfirmBody": "Your agent will run every action in this chat without asking you first, as you: commands, file changes and deletions, and some actions normally kept for a person. Deny rules still win. Questions, hooks that ask and connected tool servers that confirm each call still wait for you.",
   "ask.autoConfirmGo": "Allow everything",
-
   "ask.status.working": "Working · {{time}}",
   "ask.status.workingStep": "{{step}} · {{time}}",
   "ask.status.waiting": "Waiting for you",
@@ -232,7 +249,6 @@
   "ask.status.reconnecting": "Reconnecting…",
   "ask.newActivity": "New activity",
   "ask.log": "Conversation",
-
   "ask.showAll": "Show all",
   "ask.showLess": "Show less",
   "ask.mayHave": "May have gone through",
@@ -319,7 +335,6 @@
   "ask.createNoMessage": "The chat was made, but your first message was not sent. Write it again to send it.",
   "ask.notSentRead": "Nothing ran.",
   "ask.notSentReadGone": "Nothing ran. Its text isn't kept after a reload: write it again to send it.",
-
   "ask.steps_one": "{{count}} step",
   "ask.steps_other": "{{count}} steps",
   "ask.stepsTime": "{{steps}} · {{time}}",
@@ -337,16 +352,13 @@
   "ask.hooksBody": "Hooks in this computer's settings stop the agent's steps until someone trusts them. You check and trust them in the Agent app.",
   "ask.stepDone": "Done",
   "ask.stepLive": "Running",
-
   "ask.copied": "Copied",
   "ask.replyCut": "The rest of this reply is in the Agent app.",
-
   "ask.needsApproval": "Your agent needs your approval",
   "ask.needsAnswer": "Your agent has a question",
   "ask.otherTab": "Another tab sent a message here before this one, and whether it reached the agent can't be told from here. Look for it in the conversation, or stop tracking it.",
   "ask.dormant": "This chat is asleep on the computer. Your next message wakes it.",
   "ask.policyChanged": "The approval policy changed while your agent waited. Continue in the Agent app.",
-
   "ask.o.cancelled": "Stopped. Earlier steps may have run.",
   "ask.o.interrupted": "Interrupted. Earlier steps may have run.",
   "ask.o.failed": "Your agent could not finish this task. Try again, or tell it what to do differently.",
@@ -365,7 +377,6 @@
   "ask.switched": "Switched to {{computer}}. {{prev}}'s task keeps running",
   "ask.backTo": "Back to {{computer}}",
   "ask.loading": "Loading the conversation",
-
   "ask.attSent": "Sent with this message",
   "ask.shotNoServer": "Where {{computer}} runs isn't known yet, so its displays can't be reached.",
   "ask.attResized": "Made smaller to fit ({{from}} → {{to}})",
@@ -429,5 +440,9 @@
   "ask.startNotReady": "The agent on this computer isn't ready to start a chat yet.",
   "ask.startBusy": "A new chat is still being started here.",
   "ask.startUnresolved": "An earlier new chat here may have been made. Check it before you start another.",
-  "ask.startNotSent": "Nothing was sent. Send it again."
+  "ask.startNotSent": "Nothing was sent. Send it again.",
+  "ask.reviewCorrected": "The automatic review sent the agent its findings. The answer below is the agent's answer after them; its first answer is with the steps.",
+  "ask.reviewFix": "A review you asked for sent the agent its findings to fix.",
+  "ask.reviewChecked": "The agent was asked to check its work here. The answer below is its answer after that; its earlier answer is with the steps.",
+  "ask.reviewRefused": "Automatic review can't run with the settings it would use on this computer. Turn it off in Options to start without it."
 }

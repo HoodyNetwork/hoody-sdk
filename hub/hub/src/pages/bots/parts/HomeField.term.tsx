@@ -17,5 +17,5 @@ export const homeListFields: typeof Web.homeListFields = (home, words) => [
       const h = home(x.row.original);
       return h === null ? '' : h === 'auto' ? words.auto : words.set;
     },
-  }) as never,
+  }),
 ];

@@ -11,14 +11,14 @@
    No answer from the server. Check your connection, then try again.
    [Try again]
    ▸ Details
-                                                                              ▄
+
  ── SSH keys ─────────────────────────────────────────────────────────────────█
- Each computer takes one SSH key, set on that computer.
+ Each computer takes one SSH key, set on that computer.                       ▀
  / Search                                             5 computers  [↻ Refresh]
+ Only the computers in this realm are listed. Pick All realms in the realm
+ menu to see every computer.
    Computer ↑        Key
    atlas             ED25519 …AcctKey1
                      ada@laptop
    borealis          · No key
-   cedar             RSA …lyCedar9
-   fjord             · No key
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

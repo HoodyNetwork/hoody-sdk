@@ -1,7 +1,9 @@
  New ticket                                                           [× Close]
+ Support will reply in this ticket.
  ──────────────────────────────────────────────────────────────────────────────
  Category * (required)
  ┃ Choose… ▾
+
  Subject * (required)
  │ ____________________________________________________________________________
 
@@ -11,8 +13,6 @@
 
  0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you
  did and what happened.
-
-
 
 
 

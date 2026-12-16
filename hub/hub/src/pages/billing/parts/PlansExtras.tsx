@@ -1,19 +1,11 @@
-// Under the plan columns, the Bare metal band: a card of the plans' grid that takes its whole last row, never a plan
-// column, framed and laid out as the plan cards (name, what it is, the price, label | value rows, its button inside),
-// with real ranges and a "from" over
-// the market's 30-day rentals (the read the Bare metal view uses) and its one way to the market. The band never shows a
-// guessed price: while the market is read (a refetch included), unread, read in part or read again one rail alone it
-// says only what bare metal is: dedicated hardware, the region picked with the listing (no read needed). Its one
-// primary, "Browse machines", only goes to the Bare metal view. (The line of what every plan includes is the All plans
-// section's, parts/PlansMore.tsx.)
-import { Button, formatStorage, InfoTip, PlanCard, type PlanCardProps } from '@kit';
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { bareFacts, type BareFacts, type Span } from '../plans-next';
+import { Button, CountryFlag, CutFrame, Icon, type IconName, Row, RowNote, Stack } from '@kit';
+import s from '../concept/Showroom.module.css';
+import { type ReactNode, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Rack } from '../concept/Rack';
+import { bareFacts, type BareFacts } from '../plans-next';
 import { usePairedListings } from '../servers/data';
 import { money } from '../servers/logic';
 import type { T } from './Bits';
-
-const spanText = ([a, b]: Span, f: (n: number) => string) => (a === b ? f(a) : `${f(a)}–${f(b)}`);
 
 /**
  * The Bare metal facts of one whole market read, or null. Only one whole read counts: both rails answered clean in the
@@ -72,47 +64,63 @@ export function useReadBareFacts(cell: BareFactsCell): BareFacts | null {
   return useSyncExternalStore(cell.subscribe, cell.get);
 }
 
-/** The Bare metal band, the wide last card of the plans' grid (PlanGrid `wide`), over facts its caller read
- *  (useBareFacts): `open` goes to the Bare metal view (usePlace('market')). `quiet`: a plan card of the grid holds the
- *  screen's accent button, so this card's button is the standard one (one accent per screen). */
-export function BareBand({ t, open, facts, quiet }: { t: T; open: () => void; facts: BareFacts | null; quiet?: boolean }) {
-  // First the website's words, true of every machine whatever the market read says: the kind of hardware, with its
-  // explanation (as "Shared hardware" on the plan cards), and where it runs (the listing says). They keep their places
-  // when the market's facts arrive after them, so an open explanation stays open.
-  const rows: NonNullable<PlanCardProps['rows']>[number][] = [
+/**
+ * Bare metal as the fourth offer: what a whole machine is for (privacy, isolation, power and a place of its own) in
+ * words true of every machine, so they never wait for the market read; the price and the countries join once it is in.
+ * `email`: the email a rented machine includes (an EmailLine, the offers' own line), true of every machine too, so it
+ * keeps its place when the market's facts arrive.
+ */
+export function BareBand({ t, open, facts, quiet, email }: { t: T; open: () => void; facts: BareFacts | null; quiet?: boolean; email?: ReactNode }) {
+  const title = t('bare.title');
+  const codes = facts?.countryCodes ?? [];
+  const pillars: { icon: IconName; head: string; body: string; extra?: ReactNode }[] = [
+    { icon: 'eye-off', head: t('bare.privacy'), body: t('bare.privacyBody') },
+    { icon: 'lock', head: t('bare.security'), body: t('bare.securityBody') },
+    { icon: 'server', head: t('bare.own'), body: t('bare.ownBody') },
     {
-      id: 'hardware',
-      label: t('plans.hardware'),
-      value: (
-        <InfoTip text={t('plans.dedicatedTip')} subject={t('plans.dedicated')}>
-          {t('plans.dedicated')}
-        </InfoTip>
+      icon: 'globe',
+      head: t('bare.where'),
+      body: codes.length ? t('bare.whereBody', { count: codes.length }) : t('bare.whereBodyPlain'),
+      extra: codes.length > 0 && (
+        <span className={s.flags} aria-hidden="true">
+          {codes.map((c) => <CountryFlag key={c} code={c} />)}
+        </span>
       ),
     },
-    { id: 'regions', label: t('plans.regions'), value: t('plans.regionsBare') },
   ];
-  // The "from" is the card's price line (never a row of the list), only over a whole market read.
-  if (facts) rows.push({ id: 'from', label: t('plans.bareFromLabel'), value: t('plans.bareFrom', { amount: money(facts.fromCents) }), price: true });
-  // A range as it is; one value worded "From", as the price is (one machine on sale is no fixed size; Compare's Bare
-  // metal column says the same). The cores are a machine's own, dedicated ones.
-  const span = (s: Span, f: (n: number) => string) => (s[0] === s[1] ? t('plans.cmp.bareFrom', { value: f(s[0]) }) : spanText(s, f));
-  if (facts?.cores) rows.push({ id: 'cores', label: t('plans.bareCores'), value: span(facts.cores, String) });
-  if (facts?.ramGb) rows.push({ id: 'ram', label: t('plans.bareRam'), value: span(facts.ramGb, formatStorage) });
-  if (facts?.diskGb) rows.push({ id: 'disk', label: t('plans.bareDisk'), value: span(facts.diskGb, formatStorage) });
-  if (facts && facts.countries > 0) rows.push({ id: 'countries', label: t('plans.bareCountries'), value: String(facts.countries) });
   return (
-    <PlanCard
-      wide
-      name={t('plans.bareMetal')}
-      subTitle={t('plans.bareMetalBody')}
-      tone="accent"
-      fill="lift"
-      rows={rows}
-      action={
-        <Button variant={quiet ? 'secondary' : 'primary'} iconEnd="arrow-right" onPress={open}>
-          {t('plans.browseMachines')}
-        </Button>
-      }
-    />
+    <CutFrame role="group" aria-label={t('plans.bareMetal')} className={s.bare} innerClassName={s.bareBody}>
+      <div className={s.bareHead}>
+        <div className={s.bareArt}><Rack /></div>
+        <div className={s.copy}>
+          <Stack gap={2}>
+            <div className={s.eyebrow}><bdi>{t('plans.bareMetal')}</bdi></div>
+            <div className={s.name} role="heading" aria-level={3}><bdi>{title}</bdi></div>
+            <bdi className={s.bareLede}>{t('bare.lede')}</bdi>
+            <Row gap={1}><Icon name="clock" size="sm" /><RowNote>{t('bare.instant')}</RowNote></Row>
+            {email}
+          </Stack>
+        </div>
+        <Stack gap={3} align="end">
+          {facts && (
+            <div className={s.rate}>
+              <bdi className={s.per}>{t('bare.from')}</bdi>
+              <bdi className={s.amount} dir="ltr">{money(facts.fromCents)}</bdi>
+              <bdi className={s.per}>{t('bare.per')}</bdi>
+            </div>
+          )}
+          <Button variant={quiet ? 'secondary' : 'primary'} iconEnd="arrow-right" onPress={open}>{t('plans.browseMachines')}</Button>
+        </Stack>
+      </div>
+      <div className={s.pillars}>
+        {pillars.map((p) => (
+          <div key={p.icon} className={s.pillar}>
+            <Row gap={2}><Icon name={p.icon} size="sm" /><bdi className={s.use}>{p.head}</bdi></Row>
+            <bdi className={s.per}>{p.body}</bdi>
+            {p.extra}
+          </div>
+        ))}
+      </div>
+    </CutFrame>
   );
 }

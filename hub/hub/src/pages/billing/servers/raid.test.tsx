@@ -123,7 +123,8 @@ describe('RAID 0 in the rent and reserve checkout', () => {
     await renderPage(page, { path: `/billing?checkout=${kind}&item=${item}&days=30` });
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
     await within(dialog).findByRole('button', { name: billingStrings['mkt.confirmCta'] }, SLOW);
-    return within(dialog).getByRole('region', { name: billingStrings['co.whatYouGet'] });
+    await userEvent.click(within(dialog).getByRole('button', { name: billingStrings['story.hardwareDetails'] }));
+    return dialog.querySelector<HTMLElement>('[data-disclosure-panel]')!;
   };
 
   it('What you get carries "Disk layout: RAID 0" right after the disks, with the same tip', async () => {

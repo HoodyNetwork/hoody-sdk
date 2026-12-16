@@ -50,6 +50,12 @@ export interface LiveRead<P = never> {
   readonly select?: (raw: unknown, params: P) => unknown;
   readonly staleTime?: number;
   readonly refetchMs?: number;
+  /** true, for a read whose failure the page shows (with its own Retry): a reader mounting while it has failed does not
+   *  send it again (see QueryOpts.keepFailed in query.ts). */
+  readonly keepFailed?: true;
+  /** Codes that answer "there is none" for this read (a by-name read's 404): the read's data is null, never an error,
+   *  so a read-back over it (a change's reads) fails only on a real failure. */
+  readonly absentOn?: readonly string[];
   /** false: every answer is kept as its own value, never swapped for an equal earlier one (a page that records facts
    *  of an answer by the value its select returned needs each answer's own value). */
   readonly structuralSharing?: false;
@@ -149,6 +155,9 @@ export interface SourceResult<T> {
   details?: Record<string, unknown>;
   /** The same, when the details were over api.ts DETAILS_MAX: none kept. */
   detailsDropped?: true;
+  /** A refused send on a keepDataOn route (routes.ts): the named fields of the refusal's data, checked and bounded
+   *  (api.ts keptData). Never beside any other code or route. */
+  refusalData?: Record<string, string[]>;
 }
 
 /** A change's recovery controls, from core's lock, not page state: render "may have gone through" and
@@ -268,6 +277,7 @@ export function retryWaitOf(e: unknown): number | undefined {
   return [w?.retryAfter, inner?.retry_after_seconds, d?.retry_after_seconds, inner?.retry_after, d?.retry_after].find((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0);
 }
 
+/** Builds a predicate for reads owned by the specified page and keys. */
 export function sourceReads(pageId: string, keys?: string | readonly string[], o?: { computer?: string }): (k: readonly unknown[]) => boolean {
   const names = typeof keys === 'string' ? [keys] : keys;
   return (k) => {
@@ -390,6 +400,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       enabled: o?.enabled ?? true,
       refetchInterval: o?.refetchInterval ?? def?.refetchMs,
       staleTime: def?.staleTime,
+      ...(def?.keepFailed ? { retryOnMount: false } : {}),
       ...(def?.structuralSharing === false ? { structuralSharing: false } : {}),
       queryFn: async ({ signal }: { signal: AbortSignal }): Promise<unknown> => {
         if (!def) throw new SourceError('not_wired');
@@ -398,7 +409,11 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
         const ctx: Ctx = capture(input.target || scoped || undefined);
         if (ctx.gen !== s.gen || !alive(ctx)) throw new SourceError('stale');
         let raw: unknown;
-        try { raw = await api(def.route, { ...input, ctx, signal }); } catch (e) { throw errorOf(e); }
+        try { raw = await api(def.route, { ...input, ctx, signal }); } catch (e) {
+          const err = errorOf(e);
+          if (err.code !== null && def.absentOn?.includes(err.code)) return null;
+          throw err;
+        }
         try { return def.select ? def.select(raw, params as P) : raw; } catch { throw new SourceError('server'); }
       },
     };
@@ -601,6 +616,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
             const status = typeof (e as HubError | null)?.status === 'number' && (e as HubError).status ? ((e as HubError).status as number) : undefined;
             const ra = retryWaitOf(e);
             const traceId = traceIdOf((e as HubError | null)?.traceId), route = routeOf((e as HubError | null)?.route);
+            const refusalData = def.route.keepDataOn ? (e as HubError | null)?.refusalData : undefined;
             const kept = def.route.keepDetails ? { ...keptDetails(def.route, e), ...((e as HubError | null)?.detailsDropped ? { detailsDropped: true as const } : {}) } : {};
             let outcome = outcomeOf(e, true);
             // The 2FA prompt answered Cancel while the context lives (api() leaves `cancelled` on a definite refusal
@@ -611,7 +627,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
               const answer = { ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...kept };
               try { if (def.holds(answer, vars) !== false) outcome = 'pending'; } catch { outcome = 'pending'; }
             }
-            return { outcome, ...(idem ? { idem } : {}), ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(ra !== undefined ? { retryAfter: Math.min(Math.ceil(ra), 86400) } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...kept, ...(cancelled && outcome === 'failed' ? { cancelled: true as const } : {}) };
+            return { outcome, ...(idem ? { idem } : {}), ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(ra !== undefined ? { retryAfter: Math.min(Math.ceil(ra), 86400) } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...kept, ...(outcome === 'failed' && refusalData ? { refusalData } : {}), ...(cancelled && outcome === 'failed' ? { cancelled: true as const } : {}) };
           }
         }, { base: baseOf(), target: p.target, realm: p.realm, by: senderOf(), page: pageId, across: !!def.acrossRealms, ...(def.lockKey ? { identity: p.shown } : {}) }, p.bytes ? await p.bytes() : undefined, def.route.idem ? input.idem || newKey() : undefined, p.who, compatOf());
         const idem = (res as { idem?: string }).idem;
@@ -636,10 +652,10 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
           const h = (res as { hold?: string }).hold;
           if (h) keepProof(h, proved);
         }
-        const { code, status, heldFrom, hold, retryAfter, traceId, route, details, detailsDropped } = res as { code?: string; status?: number; heldFrom?: HeldFrom | null; hold?: string; retryAfter?: number; traceId?: string; route?: string; details?: Record<string, unknown>; detailsDropped?: true };
+        const { code, status, heldFrom, hold, retryAfter, traceId, route, details, detailsDropped, refusalData } = res as { code?: string; status?: number; heldFrom?: HeldFrom | null; hold?: string; retryAfter?: number; traceId?: string; route?: string; details?: Record<string, unknown>; detailsDropped?: true; refusalData?: Record<string, string[]> };
         // guarded judged a cancelled prompt 'failed' (nothing held); a replay of a kept key was turned 'pending' there.
         const cancelled = res.outcome === 'failed' && (res as { cancelled?: boolean }).cancelled === true;
-        return { outcome: res.outcome, ...(cancelled ? { cancelled: true as const } : {}), ...(code ? { code } : {}), ...(status !== undefined && res.outcome === 'failed' ? { status } : {}), ...(retryAfter !== undefined && res.outcome === 'failed' ? { retryAfter } : {}), ...(idem ? { idem } : {}), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(res.outcome === 'pending' && hold ? { hold } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...(details ? { details } : {}), ...(detailsDropped ? { detailsDropped } : {}) };
+        return { outcome: res.outcome, ...(cancelled ? { cancelled: true as const } : {}), ...(code ? { code } : {}), ...(status !== undefined && res.outcome === 'failed' ? { status } : {}), ...(retryAfter !== undefined && res.outcome === 'failed' ? { retryAfter } : {}), ...(idem ? { idem } : {}), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(res.outcome === 'pending' && hold ? { hold } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...(details ? { details } : {}), ...(detailsDropped ? { detailsDropped } : {}), ...(res.outcome === 'failed' && refusalData ? { refusalData } : {}) };
     }
     // The pending changes of these variables in a realm the current reads read, on their computer: settle()
     // and complete() act on the change in the realm it was SENT in, never a same-variables change of the realm
@@ -757,7 +773,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       let account: string;
       try { account = changeOwner(); } catch { return []; }
       const def = changes[key], mine = senderOf();
-      return heldOfBase(baseOf()).filter((h) => h.by === mine && h.hold !== undefined && (def?.acrossRealms || inRealm(h.realm))).map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
+      return heldOfBase(baseOf()).filter((h) => h.by === mine && h.hold !== undefined && (def?.acrossRealms || inRealm(h.realm))).map((h) => Object.freeze({ hold: h.hold as string, key: h.key, at: h.at, identity: h.identity, target: h.target, account, by: 'self' as const }));
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, senderOf]);
     // By token: found now, under the account the row was read under, only this key's send (or, for the warned

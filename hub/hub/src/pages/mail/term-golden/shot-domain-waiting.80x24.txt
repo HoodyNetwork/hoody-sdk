@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › shop.example.test
+ shop.example.test  ● Waiting for verification               [⋯]   ↻ Check now
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ SETUP                               0 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ Hoody hasn't found the ownership record yet, so email to this             │█
+ │ domain is refused.                                                        │█
+ │ Next: step 1, Prove it's yours.                                           │█
+ │ ──────────────────────── ──────────────────────── ─────────────────────── │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+  1  ┌───────────────────────────────────────────────────────────────────────┐█
+     │ Prove it's yours                                                      │
+     │ Add this TXT record in your DNS provider's settings, then press       │
+     │ Check now. Changes can take a few minutes.                            │
+     │                                                                       │
+     │ It proves the domain is yours.                                        │
+     │                                                                       │
+     │ ● TXT not found yet                                                   │
+     │ Type                                                              TXT │
+     │ ───────────────────────────────────────────────────────────────────── │
+     │ Name                                                                  │
+     │ _hoody.shop.example.test                                       ⧉ copy │
+     │ Value                                                                 │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

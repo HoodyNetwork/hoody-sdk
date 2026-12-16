@@ -7,5 +7,5 @@
   "speech": ["barge_in", "cancelled", "busy", "revised", "too_long", "tts_cut", "tts_incomplete", "tts_failed", "speech_limit", "diverged", "no_marks"],
   "failure": ["content_filter", "refusal", "max_steps"],
   "textResult": ["bad_request", "busy", "idempotency_key_reused", "idempotency_keys_exhausted", "service_unavailable"],
-  "textDropped": ["access_revoked", "key_conflict"]
+  "textDropped": ["access_revoked", "key_conflict", "file_unavailable", "file_busy", "file_too_large", "outcome_unknown"]
 }

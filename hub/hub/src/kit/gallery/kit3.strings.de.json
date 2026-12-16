@@ -84,5 +84,8 @@
   "problems.labelPlain": "Probleme (schreibgeschützt)",
   "problems.notDefined": "„fetch“ ist nicht definiert",
   "problems.unused": "Ungenutzte Variable x",
-  "problems.noExport": "Die Datei hat keinen Standardexport"
+  "problems.noExport": "Die Datei hat keinen Standardexport",
+  "picture.title": "Bild",
+  "picture.alt": "Ein breites Banner mit einer gelben Linie über seinem Text",
+  "picture.caption": "Bild: {{alt}}"
 }

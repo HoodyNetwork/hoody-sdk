@@ -55,6 +55,7 @@ export interface PauseStore {
 const RETRY = [2000, 5000, 10000] as const;
 const EMPTY: PauseView = { state: null, busy: null, unsure: null, error: null, refused: null };
 
+/** Share the current pause state among views of one computer. */
 export function createPauseStore(deps: PauseDeps): PauseStore {
   const pollMs = deps.pollMs ?? 30000;
   const visible = deps.visible ?? (() => hostEnv().visible());

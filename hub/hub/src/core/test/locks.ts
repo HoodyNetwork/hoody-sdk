@@ -4,6 +4,7 @@
 // test, and env.ts boot() installs one when none is there; a test of the no-locks path calls removeTestLocks().
 type Callback = (lock: { name: string; mode: 'exclusive' }) => unknown;
 
+/** Installs lock support for the current test. */
 export function installTestLocks(): void {
   const tails = new Map<string, Promise<unknown>>();
   const request = (name: string, ...rest: unknown[]): Promise<unknown> => {

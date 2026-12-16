@@ -11,6 +11,7 @@ export interface ComputerMarkProps {
   color: string | null | undefined;
   /** sm = 10 px (lists, menus, pickers), md = 12 px (a title line). */
   size?: 'sm' | 'md';
+  /** Extra class for the component root. */
   className?: string;
 }
 

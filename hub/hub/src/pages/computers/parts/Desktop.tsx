@@ -1,4 +1,6 @@
-// Desktop tab: the computer's desktop inside the Hub (desktop.ts says what a desktop is). The frame's address is only
+// Desktop tab: the computer's desktop inside the Hub (desktop.ts says what a desktop is), drawn as one window
+// (DesktopFrame.tsx DesktopWindow): a head that names the desktop, says how it is and what the tab is for, a strip of
+// tools, then the screen. The frame's address is only
 // the one the Hub builds itself (urls.ts desktopUrl, the same core portAddress as Connect's rows), never a server
 // field, with no token. Beside it: the desktop switcher (only when the computer lists more than desktop 1), the
 // environment picker, Reload desktop, Stop desktop, Open in a new tab (the same address) and Put on Board (the display
@@ -17,7 +19,7 @@
 // again, which the banner says is safe (a stopped display answers that it is not running). The environment a desktop
 // runs is never guessed: the picker says "Not reported" until the Hub opened the desktop with a choice.
 import { reachOf, useChangesVersion, type Outcome } from '@core';
-import { ActionMenu, Band, Button, ConfirmDialog, EmptyState, LinkButton, OutcomeBanner, Row, Select, Stack, Spinner, UnreachableState, useStrings } from '@kit';
+import { ActionMenu, Band, Button, ConfirmDialog, EmptyState, IconButton, LinkButton, OutcomeBanner, Row, Spinner, UnreachableState, useStrings, type Tone } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { BoardAddButton } from '../../board/links';
 import { heldDesktopSend, readDesktopShell, sendingDesktopSend, subjectOf, useDesktopEnd, useDesktopEnvs, useDesktops, useDisplayStop } from '../data';
@@ -27,7 +29,7 @@ import { noStartReason } from './menu';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { desktopUrl, desktopViewerUrl } from '../urls';
-import { DesktopFrame } from './DesktopFrame';
+import { DesktopFrame, DesktopPick, DesktopStage, DesktopWindow } from './DesktopFrame';
 import s from './parts.module.css';
 import { computerKey, forgetComputer, nextFrame, patchSlot, readSelected, readSlot, rememberedDesktops, setSelected, slotEpoch, tick, useSlotsVersion } from './desktopSlots';
 import { asUnknown } from './runner';
@@ -51,6 +53,18 @@ type Phase =
   // it); absent when none was held.
   | { k: 'reopened'; over?: string }
   | { k: 'listed' };
+// The head's state for a desktop that shows no frame (a framed one says its own: opening, open, slow).
+const STATE: Record<Exclude<Phase['k'], 'live'>, { word: 'desktop.state.stopping' | 'desktop.state.off' | 'desktop.state.kept' | 'desktop.state.unknown' | 'desktop.state.unfinished' | 'desktop.state.maybe'; tone: Tone }> = {
+  stopping: { word: 'desktop.state.stopping', tone: 'neutral' },
+  off: { word: 'desktop.state.off', tone: 'neutral' },
+  busy: { word: 'desktop.state.kept', tone: 'warn' },
+  failed: { word: 'desktop.state.kept', tone: 'warn' },
+  unknown: { word: 'desktop.state.unknown', tone: 'warn' },
+  reset: { word: 'desktop.state.unfinished', tone: 'warn' },
+  replaced: { word: 'desktop.state.maybe', tone: 'warn' },
+  reopened: { word: 'desktop.state.maybe', tone: 'warn' },
+  listed: { word: 'desktop.state.maybe', tone: 'warn' },
+};
 type Asking = { kind: 'stop' } | { kind: 'switch'; env: DesktopEnv } | null;
 // `hold`: core's hold for this very send when its answer was lost (MutationResult.hold), its token and outcome nonce.
 type Sent = { outcome: Outcome; code?: string; status?: number; hold?: string };
@@ -220,20 +234,25 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
 
   if (!running) {
     return (
-      <OutcomeBanner
-        // noDetails: no request failed; the computer's own state says it is stopped
-        kind="stale"
-        title={t('desktop.stopped', { name: c.name })}
-        body={
-          canStart ? (
-            <Button size="sm" variant="primary" icon="play" onPress={onStart}>
-              {t('menu.start')}
-            </Button>
-          ) : (
-            noStartReason(c, t)
-          )
-        }
-      />
+      <DesktopWindow name={t('desktop.n', { n })} lead={t('desktop.lead.away', { name: c.name })} state={{ word: t('desktop.state.notRunning'), tone: 'neutral' }}>
+        <DesktopStage>
+          <EmptyState
+            // noDetails: no request failed; the computer's own state says it is stopped
+            size="sm"
+            icon="display"
+            title={t('desktop.stopped', { name: c.name })}
+            body={canStart ? t('desktop.stopped.body') : noStartReason(c, t)}
+            action={
+              canStart ? (
+                // Secondary: the computer's own Start, in its header, is the decisive one.
+                <Button size="sm" variant="secondary" icon="play" onPress={onStart}>
+                  {t('menu.start')}
+                </Button>
+              ) : undefined
+            }
+          />
+        </DesktopStage>
+      </DesktopWindow>
     );
   }
   if (!desktopUrl(c, n)) return <EmptyState icon="info" title={t('desktop.noAddress')} body={t('desktop.noAddress.body')} />;
@@ -249,76 +268,89 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
       {t('desktop.stopAgain')}
     </Button>
   );
+  const notes =
+    desktopsUnreachable || desktopsFailed || listDown ? (
+      <>
+        {desktopsUnreachable ? (
+          <UnreachableState size="compact" computer={c.name} onRetry={() => void desktopsQ.refetch()} retrying={desktopsQ.isFetching} error={desktopsQ.error} />
+        ) : desktopsFailed ? (
+          <Band tone="warn" size="table" error={desktopsQ.error} actions={<Button size="sm" variant="ghost" busy={desktopsQ.isFetching} onPress={() => void desktopsQ.refetch()}>{t('desktop.tryAgain')}</Button>}>{t('desktop.listDown')}</Band>
+        ) : null}
+        {listDown ? <Band tone="neutral" size="table">{t('desktop.env.listDown')}</Band> : null}
+      </>
+    ) : undefined;
 
   return (
-    <Stack gap={3}>
-      <Row wrap>
-        {desktops.length > 1 ? (
-          <Select<string>
-            aria-label={t('desktop.pick')}
+    <DesktopWindow
+      name={t('desktop.n', { n })}
+      lead={t(phase.k === 'live' ? 'desktop.lead' : 'desktop.lead.away', { name: c.name })}
+      state={phase.k === 'live' ? 'frame' : { word: t(STATE[phase.k].word), tone: STATE[phase.k].tone }}
+      fill={phase.k === 'live'}
+      switcher={
+        desktops.length > 1 ? (
+          <DesktopPick
+            bare
+            label={t('desktop.pick')}
             value={String(n)}
             isDisabled={busy}
             onChange={(v) => setN(Number(v))}
             options={desktops.map((d) => ({ value: String(d), label: t('desktop.n', { n: d }) }))}
           />
-        ) : null}
-        <Select<string>
-          aria-label={t('desktop.env')}
-          value={env}
-          placeholder={t('desktop.env.unknown')}
-          isDisabled={busy}
-          onChange={pickEnv}
-          options={envOptions}
-        />
-        {phase.k === 'live' ? (
-          <>
-            <Button size="sm" variant="secondary" icon="reload" onPress={() => show(n, phase.env)}>
-              {t('desktop.reload')}
-            </Button>
-            <LinkButton size="sm" href={url} iconEnd="external">
-              {t('desktop.open')}
-            </LinkButton>
-          </>
-        ) : null}
-        <BoardAddButton computer={subjectOf(c)} program="display" session={desktopDisplay(n)} what={t('desktop.n', { n })} labelled />
-        {/* Stop ends the desktop's apps: in the ⋯ menu, last in the bar, never beside Reload. It
-            still asks first; the banners' own Stop (a desktop that may still be open) stay where they are. */}
-        {phase.k === 'live' ? (
+        ) : undefined
+      }
+      env={<DesktopPick label={t('desktop.env')} value={env} placeholder={t('desktop.env.unknown')} isDisabled={busy} onChange={pickEnv} options={envOptions} />}
+      reload={
+        phase.k === 'live' ? (
+          <IconButton size="toolbar" variant="ghost" icon="reload" label={t('desktop.reload')} onPress={() => show(n, phase.env)} />
+        ) : undefined
+      }
+      open={
+        phase.k === 'live' ? (
+          <LinkButton href={url} iconEnd="external">
+            {t('desktop.open')}
+          </LinkButton>
+        ) : undefined
+      }
+      board={<BoardAddButton size="toolbar" computer={subjectOf(c)} program="display" session={desktopDisplay(n)} what={t('desktop.n', { n })} />}
+      // Stop ends the desktop's apps: in the ⋯ menu, last in the tools, never beside Reload. It still asks first; the
+      // banners' own Stop (a desktop that may still be open) stay where they are.
+      more={
+        phase.k === 'live' ? (
           <ActionMenu
-            size="sm"
+            size="toolbar"
             label={t('desktop.more', { n })}
             items={[{ id: 'stop', label: t('desktop.stop'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setAsking({ kind: 'stop' }) }]}
           />
-        ) : null}
-      </Row>
-      {desktopsUnreachable ? (
-        <UnreachableState size="compact" computer={c.name} onRetry={() => void desktopsQ.refetch()} retrying={desktopsQ.isFetching} error={desktopsQ.error} />
-      ) : desktopsFailed ? (
-        <Band tone="warn" size="table" error={desktopsQ.error} actions={<Button size="sm" variant="ghost" busy={desktopsQ.isFetching} onPress={() => void desktopsQ.refetch()}>{t('desktop.tryAgain')}</Button>}>{t('desktop.listDown')}</Band>
-      ) : null}
-      {listDown ? <Band tone="neutral" size="table">{t('desktop.env.listDown')}</Band> : null}
+        ) : undefined
+      }
+      notes={notes}
+    >
       {phase.k === 'live' ? (
         // Keyed on the address, the reload count and the clipboard grant: another desktop, environment or a reload is a
         // new frame with its own loading and slow states, and a frame's allow list counts only when it loads, so a grant
         // that changes (the project's owner read late, or changed) is a new frame too.
         <DesktopFrame key={`${url}#${phase.gen}#${own ? 'own' : 'other'}`} url={url} allow={desktopFrameAllow([url, desktopViewerUrl(c, n)], { clipboardRead: own })} title={t('desktop.frame', { name: c.name, n })} />
       ) : phase.k === 'stopping' ? (
-        <Row wrap>
-          <Spinner />
-          <span role="status" /* reason: the words are the status of the desktop being stopped; the spinner is only its mark */>{t('desktop.stopping', { n })}</span>
-        </Row>
+        <DesktopStage>
+          <Row wrap align="end">
+            <Spinner />
+            <span role="status" /* reason: the words are the status of the desktop being stopped; the spinner is only its mark */>{t('desktop.stopping', { n })}</span>
+          </Row>
+        </DesktopStage>
       ) : phase.k === 'off' ? (
-        <EmptyState
-          size="sm"
-          icon="stop"
-          title={t('desktop.off', { n })}
-          body={t('desktop.off.body')}
-          action={
-            <Button size="sm" variant="primary" icon="play" onPress={() => show(n, slot.chosen)}>
-              {t('desktop.start')}
-            </Button>
-          }
-        />
+        <DesktopStage>
+          <EmptyState
+            size="sm"
+            icon="stop"
+            title={t('desktop.off', { n })}
+            body={t('desktop.off.body')}
+            action={
+              <Button size="sm" variant="primary" icon="play" onPress={() => show(n, slot.chosen)}>
+                {t('desktop.start')}
+              </Button>
+            }
+          />
+        </DesktopStage>
       ) : phase.k === 'busy' ? (
         <OutcomeBanner
           // noDetails: the program said why (a screenshot in progress); nothing was stopped
@@ -407,6 +439,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
         tone="danger"
         title={asking?.kind === 'switch' ? t('desktop.switch.title', { n, env: asking.env.label }) : t('desktop.stop.title', { n })}
         body={asking?.kind === 'switch' ? t('desktop.switch.body', { env: asking.env.label }) : t('desktop.stop.body')}
+        confirmIcon={asking?.kind === 'switch' ? 'reload' : 'stop'}
         confirmLabel={asking?.kind === 'switch' ? t('desktop.switch.go') : t('desktop.stop')}
         onConfirm={() => {
           const a = asking;
@@ -414,6 +447,6 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           if (a) void stopDesktop(n, a.kind === 'switch' ? a.env.id : undefined);
         }}
       />
-    </Stack>
+    </DesktopWindow>
   );
 }

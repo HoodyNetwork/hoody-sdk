@@ -24,9 +24,11 @@ export function StripScopeReset({ children }: { children: ReactNode }) {
 export interface ButtonStripProps {
   /** The group's accessible name (a resolved string). */
   label: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
+/** Keep related buttons together when space permits. */
 export function ButtonStrip({ label, children }: ButtonStripProps) {
   return (
     <div role="group" aria-label={label} className={s.strip} data-button-strip="">

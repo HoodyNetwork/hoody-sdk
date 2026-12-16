@@ -2,8 +2,18 @@
 // Kept free of React so every rule has a unit test: which columns fit the table's own width,
 // how wide each one is, which cells make up a list-presentation row, and how the sort order is
 // written in the URL.
+import type { Cell } from '@tanstack/react-table';
 import { hostEnv } from '../../core/host-env';
 import { measuringCanvas } from './browserReads.web';
+
+/** Resolve a field label for this row. A value that explains itself can omit its column heading. */
+export function listLabelOf<T>({ column, row }: Cell<T, unknown>): string | null {
+  const { header, meta } = column.columnDef;
+  const label = meta?.listLabel;
+  if (typeof label === 'string') return label;
+  const show = typeof label === 'function' ? label(row.original) : label;
+  return show && typeof header === 'string' ? header : null;
+}
 
 /** What the width plan needs to know about one column. */
 export interface ColumnSpec {
@@ -25,16 +35,29 @@ export interface ColumnSpec {
   size?: ColumnSize;
   /** A 'fit' column's measured content width in px, padding included (fitWidth over its text). */
   content?: number;
+  /** A 'fit' column's widest unbreakable part in px, padding included: its longest word when its cells wrap, and its
+   * whole tag (`fitTag`). It floors the column above `minWidth` and `maxWidth`, so a short word never breaks
+   * mid-word and a tag is never cut. As the first column, the row's lead (Edges) adds to it. */
+  words?: number;
 }
 
 /** How a column takes width (ColumnSpec.size). */
 export type ColumnSize = 'fixed' | 'fit' | 'fill';
 
 /** What a row's first cell starts, and its last cell ends, beyond the 12 px a side the fit measure allows (CELL_PAD):
- * DataTable.module.css gives `td:first-child` / `th:first-child` --sp-4 at the start and `td:last-child` /
- * `th:last-child` --actions-pad-end (--sp-4) at the end. The CSS owns the values; DataTable.edges.test.tsx reads it and
- * fails when they move apart. */
+ * DataTable.module.css gives `td:first-child` / `th:first-child` --dt-first-inset (--sp-4 unless a section sets it) at
+ * the start and `td:last-child` / `th:last-child` --actions-pad-end (--dt-actions-end, --sp-4) at the end. EDGE_PAD is
+ * the extra at the --sp-4 default; a flush section (layouts .flush) sets both variables wider, and DataTable reads
+ * them off its own computed style (edgePadOf), so the planner budgets what the CSS draws. DataTable.edges.test.tsx
+ * fails when the planner stops reading them. */
 export const EDGE_PAD = 4;
+
+/** The extra an edge cell's padding takes beyond the fit measure, from the computed value of --dt-first-inset or
+ * --dt-actions-end (`'20px'`). Empty or not a px length (the variable is unset): the --sp-4 default's EDGE_PAD. */
+export function edgePadOf(value: string): number {
+  const px = /^\s*(\d+(?:\.\d+)?)px\s*$/.exec(value)?.[1];
+  return px === undefined ? EDGE_PAD : Math.max(0, Number.parseFloat(px) - CELL_PAD / 2);
+}
 
 /** What the table's own edges add to the columns drawn at them. `start` goes to the first kept
  * column and `end` to the last (both to a column that is the only one), into its floor and its measured content; `lead`
@@ -102,8 +125,10 @@ export const CHIP_FACETS_MAX = 3;
 /** What a toolbar holds; a step that would only move something the toolbar does not have is skipped. */
 export interface ToolbarHolds {
   filters: boolean;
-  /** List rows always fold the chips into the Filters button. */
+  /** Try showing the filters before folding. A list can show a single segmented filter. */
   chips: boolean;
+  /** Give a lone list switch the count's space before folding the switch. */
+  listSwitch?: boolean;
   count: boolean;
   present: boolean;
   actions: boolean;
@@ -125,7 +150,8 @@ export function toolbarSteps(holds: ToolbarHolds): [ToolbarStep, ...ToolbarStep[
     cur = { ...cur, ...change };
     steps.push(cur);
   };
-  next({ filters: 'button' }, holds.filters && holds.chips);
+  next({ count: false }, Boolean(holds.listSwitch && holds.filters && holds.chips && holds.count));
+  next({ filters: 'button', count: holds.count }, holds.filters && holds.chips);
   next({ count: false }, holds.count);
   next({ present: 'icons' }, holds.present);
   next({ present: 'menu', actions: 'menu' }, holds.present || holds.actions);
@@ -150,7 +176,14 @@ function pct(width: string | undefined): number | undefined {
  * the header. */
 export function columnFloor(c: ColumnSpec, u: PlanUnits = PX_UNITS): number {
   const own = (c.minWidth === undefined ? undefined : u.declared(c.minWidth)) ?? px(c.width, u) ?? (c.pinned ? u.pinnedMin : u.defaultMin);
-  return Math.max(own, c.headerMin ?? 0);
+  return Math.max(own, c.headerMin ?? 0, c.words ?? 0);
+}
+
+/** A column's floor drawn at `at` of `count`: columnFloor with its edge padding, and its unbreakable words (ColumnSpec.words)
+ * after the row's lead when it is the first column. */
+function floorAt(c: ColumnSpec, at: number, count: number, edges: Edges, u: PlanUnits = PX_UNITS): number {
+  const lead = at === 0 && sizeOf(c) === 'fit' && c.words !== undefined ? (edges.lead ?? 0) : 0;
+  return Math.max(columnFloor(c, u), (c.words ?? 0) + lead) + edgePad(c, at, count, edges);
 }
 
 /** Where a kept column starts before the spare is shared. Its floor, except a 'fit' column on the default floor whose
@@ -203,8 +236,8 @@ export function planColumns(columns: readonly ColumnSpec[], room: number, edges:
   }
   let kept = columns.map((c, order) => ({ c, order, floor: columnFloor(c, units) }));
   const dropped: string[] = [];
-  // The first and last kept columns change as columns drop, so their edge padding is read afresh each step.
-  const total = () => kept.reduce((n, k, i) => n + k.floor + edgePad(k.c, i, kept.length, edges), 0);
+  // The first and last kept columns change as columns drop, so their edge padding and lead are read afresh each step.
+  const total = () => kept.reduce((n, k, i) => n + floorAt(k.c, i, kept.length, edges, units), 0);
   while (total() > room) {
     let pick = -1;
     for (let i = 0; i < kept.length; i++) {
@@ -220,7 +253,7 @@ export function planColumns(columns: readonly ColumnSpec[], room: number, edges:
     if (kept.length === 1) break;
   }
   // The kept columns as drawn: an edge 'fit' column's floor, header and content carry its edge padding from here on.
-  kept = kept.map((k, i, all) => ({ c: atEdge(k.c, i, all.length, edges), order: k.order, floor: k.floor + edgePad(k.c, i, all.length, edges) }));
+  kept = kept.map((k, i, all) => ({ c: atEdge(k.c, i, all.length, edges), order: k.order, floor: floorAt(k.c, i, all.length, edges, units) }));
 
   const widths: Record<string, number> = {};
   for (const k of kept) widths[k.c.id] = startWidth(k.c, k.floor);
@@ -316,7 +349,7 @@ export function tableFits(columns: readonly ColumnSpec[], room: number, statusId
   // Without edge padding (no 'fit' column, or both edges held by the checkbox and actions cells), the needed columns at
   // their floors.
   const padded = (edges.start ?? 0) + (edges.end ?? 0) > 0 && columns.some((c) => sizeOf(c) === 'fit');
-  if (!padded) return need.reduce((n, c) => n + columnFloor(c, units), 0) <= room;
+  if (!padded) return need.reduce((n, c, i) => n + floorAt(c, i, need.length, edges, units), 0) <= room;
   // With it, which columns are first and last depends on what the planner drops, so the table fits when the planner's own
   // survivors do: as many columns as the needed set, the status column among them, and
   // their floors with the padding of the columns drawn at the ends within the room. The status column is looked up on
@@ -325,7 +358,7 @@ export function tableFits(columns: readonly ColumnSpec[], room: number, statusId
   if (kept.length < need.length) return false;
   const statusCol = statusId === undefined ? undefined : columns.find((c) => c.id === statusId);
   if (statusCol && !kept.includes(statusCol)) return false;
-  return kept.reduce((n, c, i) => n + columnFloor(c, units) + edgePad(c, i, kept.length, edges), 0) <= room;
+  return kept.reduce((n, c, i) => n + floorAt(c, i, kept.length, edges, units), 0) <= room;
 }
 
 // ── Header widths ─────────────────────────────────────────────────────────────────────
@@ -359,12 +392,27 @@ export function measure(text: string, font = LABEL_FONT, glyph = LABEL_GLYPH): n
   return canvas.measureText(text).width;
 }
 
+/** The text face's family as a cell draws it (tokens.css --font-text, short). */
+const CELL_FAMILY = '"Geist", "Twemoji Country Flags", system-ui, sans-serif';
 /** Table cell text: --t-body (400 13px, the text face) and --t-mono (400 12px Geist Mono). */
-export const CELL_FONT = { sans: '400 13px "Geist", "Twemoji Country Flags", system-ui, sans-serif', mono: '400 12px "Geist Mono", "Twemoji Country Flags", ui-monospace, monospace' } as const;
+export const CELL_FONT = { sans: `400 13px ${CELL_FAMILY}`, mono: '400 12px "Geist Mono", "Twemoji Country Flags", ui-monospace, monospace' } as const;
 /** Advance per character when no canvas can measure: about 0.55em of 13 px text, 0.6em of 12 px mono. */
 const CELL_GLYPH = { sans: 7.2, mono: 7.2 } as const;
 /** A cell's own side padding (--sp-3 each side). */
 export const CELL_PAD = 24;
+
+/** How a cell draws its words in the text face: 'body' the plain cell (--t-body, 400 13px), 'strong' a semibold reading
+ *  (MarkCell weight="strong", cells.module.css .markedStrong: 600 13px), 'group' a name drawn a step up (--t-group,
+ *  600 14px). Keep CELL_TYPE in step with tokens.css and cells.module.css; DataTable.fitType.test.tsx reads them. */
+export type CellType = 'body' | 'strong' | 'group';
+export const CELL_TYPE = { body: { weight: 400, size: 13 }, strong: { weight: 600, size: 13 }, group: { weight: 600, size: 14 } } as const;
+
+/** The words of a cell drawn in `type`, for a 'fit' column whose cell is heavier or larger than the plain cell font
+ *  (meta.fitMetrics), so the column is measured in the font it is drawn in. */
+export function cellMetrics(type: CellType = 'body'): TextMetrics {
+  const c = CELL_TYPE[type];
+  return { font: `${c.weight} ${c.size}px ${CELL_FAMILY}`, glyph: (CELL_GLYPH.sans / 13) * c.size };
+}
 /** The widest a 'fit' column asks for by default (meta.maxWidth): a longer text is cut and gets its tooltip. */
 export const FIT_MAX = 320;
 /** The most texts fitWidth reads; past it, the rows after are not measured (a few thousand rows stay cheap). */
@@ -404,13 +452,14 @@ export function textWidth(texts: Iterable<string>, m: TextMetrics): number {
 }
 
 /**
- * A 'fit' column's content width: the widest of `texts` (the first FIT_ROWS) in the cell font, plus the cell
- * padding and `extra` (an icon or a dot beside the text), at most `max`. Whole pixels, rounded up. Measured from the
- * data, never from the DOM: a virtual table draws only some rows, and a DOM measure would move as it scrolls.
+ * A 'fit' column's content width: the widest of `texts` (the first FIT_ROWS) in the cell font (`type`, default the
+ * plain cell; `mono` wins over it), plus the cell padding and `extra` (an icon or a dot beside the text), at most
+ * `max`. Whole pixels, rounded up. Measured from the data, never from the DOM: a virtual table draws only some rows,
+ * and a DOM measure would move as it scrolls.
  */
-export function fitWidth(texts: Iterable<string>, opts: { mono?: boolean; extra?: number; max?: number } = {}): number {
-  const kind = opts.mono ? 'mono' : 'sans';
-  return textWidth(texts, { font: CELL_FONT[kind], glyph: CELL_GLYPH[kind], pad: CELL_PAD + (opts.extra ?? 0), max: opts.max ?? FIT_MAX });
+export function fitWidth(texts: Iterable<string>, opts: { mono?: boolean; type?: CellType; extra?: number; max?: number } = {}): number {
+  const face = opts.mono ? { font: CELL_FONT.mono, glyph: CELL_GLYPH.mono } : cellMetrics(opts.type);
+  return textWidth(texts, { ...face, pad: CELL_PAD + (opts.extra ?? 0), max: opts.max ?? FIT_MAX });
 }
 
 /** The width a caps header label needs to show whole, padding and sort icon included. */
@@ -435,7 +484,7 @@ export function headerWrapWidth(label: string, sortable: boolean): number {
 // ── List presentation ─────────────────────────────────────────────────────────────────
 
 /** A column's role in a list-presentation row. */
-export type ListRole = 'primary' | 'status' | 'lead' | 'meta' | false;
+export type ListRole = 'primary' | 'status' | 'lead' | 'meta' | 'tail' | false;
 
 /** What planList and planCards need to know about one column. */
 export interface ListColumn {
@@ -457,6 +506,9 @@ export interface ListLayout {
   primary?: string;
   /** Line 1, right (a status pill, a time). */
   status?: string;
+  /** Line 1, after the primary: a short count (a conversation's emails), drawn only when its cell has something. Opt-in:
+   *  only a column marked 'tail' has one; a card does not draw it. */
+  tail?: string;
   /** Line 2, joined by " · ", most important first. */
   meta: string[];
 }
@@ -474,7 +526,8 @@ export function planList(columns: readonly ListColumn[], max = 3): ListLayout {
   const primary = usable.find((c) => c.role === 'primary') ?? usable.find((c) => c.pinned && c.role === undefined) ?? usable.find((c) => c.role === undefined);
   const status = usable.find((c) => c.role === 'status');
   const lead = usable.find((c) => c.role === 'lead');
-  const taken = new Set([primary?.id, status?.id, lead?.id]);
+  const tail = usable.find((c) => c.role === 'tail');
+  const taken = new Set([primary?.id, status?.id, lead?.id, tail?.id]);
   const marked = usable.filter((c) => c.role === 'meta');
   const rest = marked.length > 0 ? marked : usable.filter((c) => !taken.has(c.id) && c.role === undefined);
   const meta = rest
@@ -482,7 +535,7 @@ export function planList(columns: readonly ListColumn[], max = 3): ListLayout {
     .sort((a, b) => (marked.length > 0 ? a.order - b.order : a.c.priority - b.c.priority || a.order - b.order))
     .filter((x, i) => i < max || x.c.wraps === true)
     .map((x) => x.c.id);
-  return { lead: lead?.id, primary: primary?.id, status: status?.id, meta };
+  return { lead: lead?.id, primary: primary?.id, status: status?.id, tail: tail?.id, meta };
 }
 
 /** A card: the list roles (title line = lead, primary, status; body = meta, one field per line, at most `max`, default

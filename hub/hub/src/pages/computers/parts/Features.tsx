@@ -21,12 +21,14 @@ import { useFeatureFlow, type FeatureFlow } from '../features';
 import { expiredOf, featureValue, toggleBlock, type Toggle, type ToggleBlock } from '../features-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
+import { HoodyAiHelp } from './HoodyAiHelp';
 import { sharedWithMe } from './projectPerms.logic';
 
 const READY: SectionState = { kind: 'ready' };
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** Show the available features and which ones the owner can change. */
 export function Features({ c, projects }: { c: Computer; projects?: readonly Project[] | undefined }) {
   const t = useStrings(strings);
   const caps = useCaps();
@@ -55,11 +57,13 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
   // KVM is the VMs page's change: its own refusals are the API's to give, so the owner rule is not applied to it here.
   const kvm = useKvm(c, reread);
   return (
-    <AnatomySection id="features" title={t('feat.title')} description={t('feat.about')} state={READY}>
-      <SettingGroup label={t('feat.title')}>
+    <AnatomySection headingStyle="group" id="features" title={t('feat.title')} description={t('feat.about')} state={READY}>
+      <SettingGroup title={t('create.g.software')}>
         <MadeWith c={c} id="hoody_kit" t={t} />
         <MadeWith c={c} id="dev_kit" t={t} />
         <FeatureSwitch c={c} feature="ai" block={block} flow={flow} t={t} />
+      </SettingGroup>
+      <SettingGroup title={t('create.g.machine')}>
         <FeatureSwitch c={c} feature="ramdisk" block={block} flow={flow} t={t} />
         <FeatureSwitch c={c} feature="autostart" block={block} flow={flow} t={t} />
         <KvmRow c={c} k={kvm} block={kvmBlock} t={t} />
@@ -72,8 +76,10 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
         isOpen={a !== null}
         onOpenChange={(open) => { if (!open) flow.cancel(); }}
         overlayId="computers-feature-ask"
+        tone="danger"
         title={a ? t('feat.ask.ramdiskOff.title', { name: a.name }) : ''}
         body={a ? t('feat.ask.ramdiskOff.body') : undefined}
+        confirmIcon="stop"
         confirmLabel={t('feat.ask.ramdiskOff.go')}
         onConfirm={flow.confirm}
         busy={flow.confirming}
@@ -85,7 +91,8 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
 /** On, Off, or Not known, as a read-only value. */
 function StateValue({ value, t }: { value: boolean | null; t: T }) {
   if (value === null) return <>{t('feat.unknown')}</>;
-  return <StatusPill tone={value ? 'ok' : 'neutral'}>{t(value ? 'feat.on' : 'feat.off')}</StatusPill>;
+  // A dot and the word: a fact of the row, never a boxed chip.
+  return <StatusPill plain dot tone={value ? 'ok' : 'neutral'}>{t(value ? 'feat.on' : 'feat.off')}</StatusPill>;
 }
 
 /** A feature chosen when the computer is made. */
@@ -103,9 +110,11 @@ function FeatureSwitch({ c, feature, block, flow, t }: { c: Computer; feature: T
   const value = featureValue(c, feature);
   const label = t(`feat.${feature}`);
   const help = helpWith(t(`feat.${feature}.help`), block, t);
+  // Hoody AI: a `?` beside the label explains how programs use it (base URL, the computer- key, an example).
+  const info = feature === 'ai' ? <HoodyAiHelp /> : undefined;
   if (value === null) {
     return (
-      <SettingRow label={label} help={help}>
+      <SettingRow label={label} help={help} info={info}>
         <StateValue value={null} t={t} />
       </SettingRow>
     );
@@ -116,6 +125,7 @@ function FeatureSwitch({ c, feature, block, flow, t }: { c: Computer; feature: T
     <SettingSwitch
       label={label}
       help={help}
+      info={info}
       isSelected={value}
       isDisabled={block !== null || held !== null || flow.sending(c.id, feature)}
       onChange={(on) => flow.press({ id: c.id, name: c.name }, feature, on)}

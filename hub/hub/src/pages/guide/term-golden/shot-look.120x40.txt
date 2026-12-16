@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB            Guide                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │                              [Enter]                       Open the row
- Computers             │  │ Ask your agent            [Space]                       Select the row
- Files                 │  │ Connect                   [.]                           Open the row's menu
- Bots                  │  │ Skills                    [\]                           Hide or show the list beside a
- Board                 │  │ Build your own                                          detail
- Demo                  │  │ Every link                [Esc]                         Close the detail or overlay
- Vault                 │  │ Bots
-                       │  │ Tools                     Terminal
-On atlas ▾             │  │ Try this                  [q]                           Leave the Hub (not while typing)
- Programs              │  │ Realms                    [Ctrl+C]                      Leave the Hub; twice: leave
- Schedules             │  │ Topics                                                  without asking
- Scripts               │  │ Keyboard                  [Ctrl+Z]                      Suspend to the shell (fg to come
- Logs                  │  │▌Look                                                    back)
- Tunnels               │                              [Tab] or [Shift+Tab]          Move between controls: the
- Notes                 │   [j] [k] move between                                     sidebar, then the top bar, then
- AI                    │   sections                                                 the page
- VMs                   │                              [F6] or [Shift+F6]            Jump to the next or previous area
-                       │                                                            (sidebar, top bar, page)
-Account                │                              [Ctrl+M] or [Ctrl+I] or       Ctrl+M, Ctrl+I, Ctrl+[ arrive as
- Plans & Billing       │                              [Ctrl+[]                      Enter, Tab, Esc: run those page
- Referrals             │                                                            keys from the palette (Ctrl+K)
- Keys and tokens       │                              [Ctrl+S] or [Ctrl+Q]          Ctrl+S / Ctrl+Q may be held by the
- API                   │                                                            terminal's flow control: use the
- Notifications      26 │                                                            palette
- Account               │
-                       │
- + Rent servers        │                              ── Look ────────────────────────────────────────────────────────
-▌Guide                 │                              Light or dark follows your terminal's background, read once when
- Support               │                              the Hub starts. If the terminal does not report it in time and
-                       │                              COLORFGBG does not name it, the Hub uses dark.
-                       │
-                       │
-                       │
-                       │  ▸ atlas · Running ·
-                       │    Personal
-                       │                                                                                               █
-                       │                                                                                               █
-                       │                                                                                               █
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email               3 │                            Lists and tables
+ Domains               │  │ Ask your agent          [j] or [k]                    Move down or up
+ Board                 │  │ Connect                 [Enter]                       Open the row
+ Demo                  │  │ Skills                  [Space]                       Select the row
+ Vault                 │  │ Build your own          [.]                           Open the row's menu
+                       │  │ Every link              [\]                           Hide or show the list beside a
+On atlas ▾             │  │ Bots                                                  detail
+ Programs              │  │ Tools                   [Esc]                         Close the detail or overlay
+ Schedules             │  │ Try this
+ Scripts               │  │ Realms                  Terminal
+ Logs                  │  │ Topics                  [q]                           Leave the Hub (not while typing)
+ Tunnels               │  │ Keyboard                [Ctrl+C]                      Leave the Hub; twice: leave without
+ Notes                 │  │▌Look                                                  asking
+ AI                    │                            [Ctrl+Z]                      Suspend to the shell (fg to come
+ VMs                   │                                                          back)
+                       │                            [Tab] or [Shift+Tab]          Move between controls: the sidebar,
+                       │                                                          then the top bar, then the page
+                       │                            [F6] or [Shift+F6]            Jump to the next or previous area
+                       │                                                          (sidebar, top bar, page)
+                       │                            [Ctrl+M] or [Ctrl+I] or       Ctrl+M, Ctrl+I, Ctrl+[ arrive as
+                       │                            [Ctrl+[]                      Enter, Tab, Esc: run those page keys
+Account                │                                                          from the palette (Ctrl+K)
+ Plans & Billing       │                            [Ctrl+S] or [Ctrl+Q]          Ctrl+S / Ctrl+Q may be held by the
+ Referrals             │                                                          terminal's flow control: use the
+ Keys and tokens       │                                                          palette
+ API                   │
+ Notifications      26 │
+ Account               │                            ── Look ──────────────────────────────────────────────────────────
+                       │                            Light or dark follows your terminal's background, read once when
+ + Rent servers        │                            the Hub starts. If the terminal does not report it in time and
+▌Guide                 │                            COLORFGBG does not name it, the Hub uses dark.
+ Support             2 │                                                                                              ▄
+                       │  ▸ atlas · Running ·                                                                         █
+hub.example.test       │    Personal                                                                                  █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

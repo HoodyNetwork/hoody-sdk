@@ -4,14 +4,15 @@
 //   - Opens with the tile's view and kept options as a draft; nothing is sent or kept before Save. Save hands
 //     onSave the cleaned {view, params} (draft.ts saveDraft) and closes; the Board applies it as one undo step and
 //     re-keys a running frame once. The footer line says so before Save.
-//   - Save is aria-disabled, never natively disabled: with nothing changed its tooltip says so; with an invalid
-//     field the tooltip names the place, and a press opens that section and focuses the first invalid field.
-//   - Sections are an accordion, one open at a time; on open the first section with a change is open, else the
+//   - The footer shows only when Save can act (a change, an invalid field, or stale saved options to write away).
+//     Save is aria-disabled, never natively disabled: with an invalid field the tooltip names the place, and a press
+//     opens that section and focuses the first invalid field.
+//   - Wide terminal drawers use a section menu, other layouts an accordion; on open the first section with a change is open, else the
 //     first. Advanced is last and starts collapsed (unless it is the only change). Ctrl/⌘ Enter saves.
 //   - Dirty close (×, Esc, scrim, Cancel, Back) asks first: the kit Drawer guard.
 //   - Catalogue loading: skeleton; failed: ErrorState with Try again, no Save. Stale saved options: notice band.
 //   - A terminal tile shows its Shell row first (ShellRow): it is not an option, Save does not touch it.
-import { ActionMenu, Band, Button, Disclosure, Drawer, DrawerCancel, ErrorState, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, StatusPill, Tag, TextButton, TextField, Tooltip, cx, useIsPhone } from '@kit';
+import { ActionMenu, PanelSections, Stack, Band, Button, Disclosure, Drawer, DrawerCancel, ErrorState, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, StatusPill, Tag, TextButton, TextField, Tooltip, cx, useIsPhone } from '@kit';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { EmbedValue } from '../embed/build';
 import type { Catalog, TileProgram } from '../embed/catalog';
@@ -169,16 +170,20 @@ function PanelDrawer(props: OptionsPanelProps) {
 
   const line = !running ? t('panel.footLater', { name: tileName }) : program === 'files' || program === 'code' ? t('panel.footReloadWork', { name: tileName }) : t('panel.footReload', { name: tileName });
 
-  const footer = ctx ? (
+  const current = sections.find(({ section }) => section.id === open) ?? sections[0];
+  const rail = program === 'terminal' && !phone && current;
+  const summary = (id: string, rows: (typeof sections)[number]['rows']) => {
+    const fix = places.find((x) => x.place === id)?.ids.length ?? 0;
+    const n = changed[id] ?? 0;
+    return fix ? t('panel.toFix', { count: fix }) : n ? t('panel.changed', { count: n }) : rows.slice(0, 2).map((r) => t(r.key + '.label')).join(' · ') || t('panel.defaults');
+  };
+  const footer = ctx && (dirty || errorCount > 0 || canSave) ? (
     <div className={s.foot}>
-      <p className={s.footLine}>{line}</p>
+      <div className={s.footLine}>
+        <bdi>{saveReason ?? (dirty ? t('panel.draft') : null)}</bdi>
+        <bdi>{line}</bdi>
+      </div>
       <div className={s.footRow}>
-        {!phone && (
-          <Button variant="ghost" onPress={resetAll}>
-            {t('panel.resetAll')}
-          </Button>
-        )}
-        <span className={s.grow} />
         <DrawerCancel />
         {saveReason ? (
           <Tooltip content={saveReason}>
@@ -203,10 +208,10 @@ function PanelDrawer(props: OptionsPanelProps) {
   };
 
   return (
-    <Drawer resizeKey="board-panel"
+    <Drawer overlayId="board-options-panel" resizeKey="board-panel"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      size="md"
+      size={program === 'terminal' ? 'lg' : 'md'}
       title={t('panel.title', { name: tileName })}
       subtitle={
         onOpenComputer ? (
@@ -221,9 +226,9 @@ function PanelDrawer(props: OptionsPanelProps) {
         )
       }
       dirty={dirty}
-      cancel={ctx ? undefined : true}
+      cancel={ctx ? (footer ? undefined : true) : true}
       footer={footer}
-      actions={ctx && phone ? <ActionMenu label={t('panel.more')} items={[{ id: 'reset', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}
+      actions={ctx ? <ActionMenu plain label={t('panel.more')} items={[{ id: 'reset', icon: 'reload', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}
     >
       {!ctx || !draft || !v ? (
         catFailed ? <ErrorState title={t('panel.loadFailed')} onRetry={onRetry} /> : <Skeleton rows={5} />
@@ -231,60 +236,90 @@ function PanelDrawer(props: OptionsPanelProps) {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Ctrl/⌘ Enter from any field saves; the fields stay the interactive elements
         <div ref={bodyRef} className={cx(s.body, phone && s.sheet)} onKeyDown={onKeyDown}>
           {stale.length > 0 && <Band tone="warn" size="table">{t('panel.stale')}</Band>}
-          {program === 'terminal' && props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
-          {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
-          {panel.opens && (
-            <div className={s.opens}>
-              <SettingGroup variant="field">
-              <OpensControl c={ctx} program={program} onView={(view) => setDraft((d) => (d && cat ? withView(cat, program, d, view) : d))} phone={phone} />
-              {opensFields(program, draft.view).map((f) => {
-                const value = draft.params[f.id];
-                const optional = opensOptional(v, f.id);
-                const e = shownErrors[f.id];
-                const helpKey = f.key + '.help';
+          {rail ? (
+            <PanelSections
+              label={t('panel.sections')}
+              items={sections.map(({ section, rows }) => ({
+                id: section.id,
+                label: sectionName(section.id),
+                summary: summary(section.id, rows),
+              }))}
+              selectedKey={rail.section.id}
+              onSelect={setOpen}
+            >
+              <Stack gap={4}>
+                {props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
+                {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
+                {/* Keep in-progress edits (including unparsed theme text) while visiting another section. */}
+                {sections.map(({ section, rows }) => (
+                  <div key={section.id} hidden={section.id !== rail.section.id}>
+                    <SettingGroup variant="field">
+                      {rows.map((r) => (
+                        <OptionRow key={`${resets}:${r.id}`} r={r} c={ctx} disabled={!rowEnabled(r, draft.params)} />
+                      ))}
+                    </SettingGroup>
+                  </div>
+                ))}
+              </Stack>
+            </PanelSections>
+          ) : (
+            <>
+            {program === 'terminal' && props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
+            {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
+            {panel.opens && (
+              <div className={s.opens}>
+                <SettingGroup variant="field">
+                <OpensControl c={ctx} program={program} onView={(view) => setDraft((d) => (d && cat ? withView(cat, program, d, view) : d))} phone={phone} />
+                {opensFields(program, draft.view).map((f) => {
+                  const value = draft.params[f.id];
+                  const optional = opensOptional(v, f.id);
+                  const e = shownErrors[f.id];
+                  const helpKey = f.key + '.help';
+                  return (
+                    <FieldRow key={draft.view + f.id} id={f.id} label={t(f.key + '.label')} help={hasKey(helpKey) ? t(helpKey) : undefined} changed={value !== undefined} onReset={() => ctx.set({ [f.id]: undefined })} c={ctx}>
+                      {(db) => (
+                      <TextField
+                        aria-label={t(f.key + '.label')}
+                        aria-describedby={db}
+                        mono
+                        isRequired={!optional}
+                        value={typeof value === 'string' ? value : ''}
+                        placeholder={hasKey(f.key + '.placeholder') ? t(f.key + '.placeholder') : undefined}
+                        onChange={(x) => ctx.set({ [f.id]: x === '' ? undefined : x })}
+                        onBlur={() => ctx.touch(f.id)}
+                        errorMessage={e ? t(e.key, e.vars) : undefined}
+                      />
+                      )}
+                    </FieldRow>
+                  );
+                })}
+                </SettingGroup>
+              </div>
+            )}
+            <div className={s.sections}>
+              {sections.map(({ section, rows }) => {
+                const fix = places.find((x) => x.place === section.id)?.ids.length ?? 0;
+                const n = changed[section.id] ?? 0;
                 return (
-                  <FieldRow key={draft.view + f.id} id={f.id} label={t(f.key + '.label')} help={hasKey(helpKey) ? t(helpKey) : undefined} changed={value !== undefined} onReset={() => ctx.set({ [f.id]: undefined })} c={ctx}>
-                    {(db) => (
-                    <TextField
-                      aria-label={t(f.key + '.label')}
-                      aria-describedby={db}
-                      mono
-                      isRequired={!optional}
-                      value={typeof value === 'string' ? value : ''}
-                      placeholder={hasKey(f.key + '.placeholder') ? t(f.key + '.placeholder') : undefined}
-                      onChange={(x) => ctx.set({ [f.id]: x === '' ? undefined : x })}
-                      onBlur={() => ctx.touch(f.id)}
-                      errorMessage={e ? t(e.key, e.vars) : undefined}
-                    />
-                    )}
-                  </FieldRow>
+                  <Disclosure
+                    key={section.id}
+                    className={s.section}
+                    title={sectionName(section.id)}
+                    description={fix > 0 ? <StatusPill tone="danger">{t('panel.toFix', { count: fix })}</StatusPill> : n > 0 ? <Tag>{t('panel.changed', { count: n })}</Tag> : undefined}
+                    isExpanded={open === section.id}
+                    onExpandedChange={(x) => setOpen(x ? section.id : null)}
+                  >
+                    <SettingGroup variant="field">
+                      {rows.map((r) => (
+                        <OptionRow key={`${resets}:${r.id}`} r={r} c={ctx} disabled={!rowEnabled(r, draft.params)} />
+                      ))}
+                    </SettingGroup>
+                  </Disclosure>
                 );
               })}
-              </SettingGroup>
             </div>
+            </>
           )}
-          <div className={s.sections}>
-            {sections.map(({ section, rows }) => {
-              const fix = places.find((x) => x.place === section.id)?.ids.length ?? 0;
-              const n = changed[section.id] ?? 0;
-              return (
-                <Disclosure
-                  key={section.id}
-                  className={s.section}
-                  title={sectionName(section.id)}
-                  description={fix > 0 ? <StatusPill tone="danger">{t('panel.toFix', { count: fix })}</StatusPill> : n > 0 ? <Tag>{t('panel.changed', { count: n })}</Tag> : undefined}
-                  isExpanded={open === section.id}
-                  onExpandedChange={(x) => setOpen(x ? section.id : null)}
-                >
-                  <SettingGroup variant="field">
-                    {rows.map((r) => (
-                      <OptionRow key={`${resets}:${r.id}`} r={r} c={ctx} disabled={!rowEnabled(r, draft.params)} />
-                    ))}
-                  </SettingGroup>
-                </Disclosure>
-              );
-            })}
-          </div>
         </div>
       )}
     </Drawer>

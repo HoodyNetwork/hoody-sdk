@@ -78,6 +78,7 @@ let platform: () => boolean = () => false;
 export function setShortcutPlatform(isApple: () => boolean): void {
   platform = isApple;
 }
+/** Reports whether shortcuts use Apple platform conventions. */
 export const shortcutPlatformApple = (): boolean => platform();
 
 // ---- ids and the shell's own keys ----
@@ -89,11 +90,13 @@ interface Mods {
   meta: boolean;
 }
 
+/** Resolves the shortcut's modifiers for this platform. */
 export function modsOf(s: PageShortcut, isApple = platform()): Mods {
   const m = new Set(s.mods ?? []);
   return { ctrl: m.has('ctrl') || (m.has('mod') && !isApple), alt: m.has('alt'), shift: m.has('shift'), meta: m.has('mod') && isApple };
 }
 
+/** Checks whether a shortcut requires modifiers. */
 export const isChord = (s: PageShortcut): boolean => (s.mods?.length ?? 0) > 0;
 
 /** One id per shortcut (the palette's item id, the dedupe key): 'n', 'ctrl+alt+KeyB'. */
@@ -105,6 +108,7 @@ export function pageShortcutId(s: PageShortcut): string {
 
 // The shell's own keys (keys.ts) and the browser's F6, plain or with any modifier: never a page's.
 const SHELL_SINGLE = new Set(['g', '?', '/', '[']);
+/** Checks whether the shell reserves this combination. */
 export function shellOwns(s: PageShortcut): boolean {
   if (s.key === 'F6') return true;
   if (!isChord(s)) return SHELL_SINGLE.has(s.key);
@@ -139,6 +143,7 @@ export function livePageShortcuts(): PageShortcut[] {
     });
 }
 
+/** Publishes the shortcuts supplied by one page owner. */
 export function publishPageShortcuts(): void {
   snapshot = livePageShortcuts();
   for (const l of listeners) l();
@@ -155,12 +160,15 @@ export function addPageShortcutList(list: { current: readonly PageShortcut[] }):
   };
 }
 
+/** Counts registered shortcut lists. */
 export const pageShortcutListCount = (): number => lists.size;
 
+/** Subscribes to changes in the published page shortcuts. */
 export function subscribePageShortcuts(l: () => void): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
 }
+/** Returns the current shortcuts for an external store reader. */
 export const pageShortcutSnapshot = (): readonly PageShortcut[] => snapshot;
 
 /** What makes a list a new one for the sheet and the palette. */
@@ -224,6 +232,7 @@ const KEY_NAME = {
 } as const;
 const CODE_PRINTED: Readonly<Record<string, string>> = { BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`' };
 
+/** Formats a key for the shortcut list. */
 export function keyName(k: string): string {
   if (Object.hasOwn(KEY_NAME, k)) return t(KEY_NAME[k as keyof typeof KEY_NAME]);
   if (/^Key[A-Z]$/.test(k) || /^Digit\d$/.test(k)) return k.slice(-1);

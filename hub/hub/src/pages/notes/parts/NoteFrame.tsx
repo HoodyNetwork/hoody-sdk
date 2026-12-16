@@ -4,7 +4,7 @@
 // another account's project, or ownership not known, gets the same list without clipboard-read. While `own` is still
 // being read (null) no frame is drawn, only the loading skeleton; a change of `own` is a new frame (an allow list counts
 // only when the frame loads).
-import { Link, Skeleton, useStrings } from '@kit';
+import { Link, Row, RowNote, Skeleton, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import strings from '../strings.en.json';
 import s from './parts.module.css';
@@ -59,12 +59,12 @@ export function NoteFrame({ src, title, tabUrl, focus = false, own = false }: { 
         <div className={s.frameWait}>
           <Skeleton rows={3} />
           {slow && (
-            <p className={s.note}>
-              {t('note.slow')}{' '}
+            <Row gap={1} wrap align="center">
+              <RowNote>{t('note.slow')}</RowNote>
               <Link href={tabUrl} variant="inline" iconEnd="external">
                 {t('action.openNoteTab')}
               </Link>
-            </p>
+            </Row>
           )}
         </div>
       )}

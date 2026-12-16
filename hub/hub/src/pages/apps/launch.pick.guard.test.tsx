@@ -95,8 +95,9 @@ const core = await import('@core');
 const fill = (text: string, v: Record<string, string>): string => Object.entries(v).reduce((acc, [k, x]) => acc.replace(`{{${k}}}`, x), text);
 const drawer = (): HTMLElement => screen.getByRole('dialog', { name: strings['launch.title'] });
 const primary = (): HTMLElement => within(drawer()).getByRole('button', { name: strings['pick.open'] });
+const queryPrimary = (): HTMLElement | null => within(drawer()).queryByRole('button', { name: strings['pick.open'] });
 const launched = (): string[] => ops.get().launches.map((l) => l.app ?? l.name);
-const checked = (): HTMLElement[] => within(drawer()).queryAllByRole('radio', { checked: true });
+const selected = (): HTMLElement[] => within(drawer()).queryAllByRole('row', { selected: true });
 /** Draws the page again (a list read or a launch elsewhere would). */
 const nudge = () => act(() => ops.patch('test-nudge', {}));
 async function category(option: keyof typeof strings) {
@@ -105,22 +106,21 @@ async function category(option: keyof typeof strings) {
 }
 const agentsTable = (): HTMLElement | null => within(drawer()).queryByRole('table', { name: strings['agents.tab'] });
 const agentRow = (name: RegExp): HTMLElement | null => { const x = agentsTable(); return x ? within(x).queryByRole('row', { name }) : null; };
-/** The starter JupyterLab's row in Find apps, once drawn with its radio. */
+/** The starter JupyterLab's row in Find apps, once drawn. */
 async function starterRow(): Promise<HTMLElement> {
   const table = await within(drawer()).findByRole('table', { name: strings['tab.find'] }, { timeout: 4000 });
   return waitFor(() => {
     const r = table.querySelector<HTMLElement>('[data-row-id="starter:jupyterlab"]');
-    if (!r || !within(r).queryByRole('radio')) throw new Error('no starter JupyterLab row yet');
+    if (!r) throw new Error('no starter JupyterLab row yet');
     return r;
   });
 }
-/** Open app is off, says nothing is picked, and a press sends nothing. */
+/** Open app is hidden (nothing is picked), no row is selected, and nothing is sent. */
 async function nothingPicked() {
-  await waitFor(() => expect(primary()).toHaveAttribute('aria-disabled', 'true'));
-  expect(primary()).toHaveAccessibleDescription(strings['pick.none']);
-  expect(checked()).toEqual([]);
+  await waitFor(() => expect(queryPrimary()).toBeNull());
+  expect(within(drawer()).queryByText(/^Picked:/)).toBeNull();
+  expect(selected()).toEqual([]);
   const before = launched();
-  await userEvent.click(primary());
   await new Promise((r) => setTimeout(r, 100));
   expect(launched()).toEqual(before);
 }
@@ -152,16 +152,15 @@ describe('Launch an app: what opens is what the footer names', () => {
       if (!r) throw new Error('no Nix jupyter row yet');
       return r;
     });
-    await userEvent.click(within(nixRow).getByRole('radio'));
+    await userEvent.click(nixRow);
+    expect(nixRow).toHaveAttribute('aria-selected', 'true');
     expect(primary()).not.toHaveAttribute('aria-disabled');
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'jupyter' }))).toBeInTheDocument();
     // The installed jupyter answers: the Nix row is folded into it.
     await waitFor(() => expect(table.querySelector('tr[data-row-id="row:s2"]')).not.toBeNull(), { timeout: 4000 });
     expect(table.querySelector('tr[data-row-id="row:n1"]')).toBeNull();
-    await waitFor(() => expect(primary()).toHaveAttribute('aria-disabled', 'true'));
-    expect(primary()).toHaveAccessibleDescription(strings['pick.none']);
-    expect(within(table).queryAllByRole('radio', { checked: true })).toEqual([]);
-    await userEvent.click(primary());
+    await nothingPicked();
+    expect(within(table).queryAllByRole('row', { selected: true })).toEqual([]);
     expect(launched()).toEqual([]);
   });
 
@@ -211,7 +210,7 @@ describe('Launch an app: what opens is what the footer names', () => {
 
   it('a picked app of the catalogue whose refresh fails is no longer picked: Open app is off and sends nothing', async () => {
     await renderPage(page, { path: '/apps?launch=1' });
-    await userEvent.click(within(await starterRow()).getByRole('radio'));
+    await userEvent.click(await starterRow());
     expect(primary()).not.toHaveAttribute('aria-disabled');
     H.catErr = true;
     await nudge();
@@ -226,7 +225,7 @@ describe('Launch an app: what opens is what the footer names', () => {
     await renderPage(page, { path: '/apps?launch=1' });
     const recent = await within(drawer()).findByRole('table', { name: fill(strings['launch.recent'], { computer: core.fixtureWorld.current.name }) }, { timeout: 4000 });
     const jupyter = () => within(recent).queryAllByRole('row').find((r) => /JupyterLab/.test(r.textContent ?? ''));
-    await userEvent.click(within(jupyter()!).getByRole('radio'));
+    await userEvent.click(jupyter()!);
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'JupyterLab' }))).toBeInTheDocument();
     const newer = (key: string, name: string) => ({ key, name, app: name, opensIn: 'web', state: 'ready', terminal: null, handle: '', urls: { web: `https://x-${key}.example.invalid/` }, command: '', settings: [], source: 'Installed', startedAt: Date.now(), by: 'server' }) as never;
     // Two newer launches (another tab's) push JupyterLab to sixth place.
@@ -242,8 +241,8 @@ describe('Launch an app: what opens is what the footer names', () => {
       ops.forget('newer-2');
     });
     await waitFor(() => expect(jupyter()).toBeDefined());
-    expect(within(jupyter()!).getByRole('radio')).not.toBeChecked();
-    expect(primary()).toHaveAttribute('aria-disabled', 'true');
+    expect(jupyter()!).not.toHaveAttribute('aria-selected', 'true');
+    expect(queryPrimary()).toBeNull();
   });
 
   it('under On this computer, the agent pressed stays in sight while it is checked and says it is not installed', async () => {
@@ -252,12 +251,12 @@ describe('Launch an app: what opens is what the footer names', () => {
     await within(drawer()).findByRole('table', { name: strings['agents.tab'] }, { timeout: 4000 });
     await category('cat.installed');
     const claude = await waitFor(() => { const r = agentRow(/Claude Code/); if (!r) throw new Error('no Claude Code row'); return r; });
-    await userEvent.click(within(claude).getByRole('radio'));
+    await userEvent.click(claude);
     await userEvent.click(primary());
     await waitFor(() => expect(H.answer.claude).toBeTypeOf('function'));
     // Its badge says Checking, yet the row stays, picked.
     expect(agentRow(/Claude Code/)).not.toBeNull();
-    expect(within(agentRow(/Claude Code/)!).getByRole('radio')).toBeChecked();
+    expect(agentRow(/Claude Code/)!).toHaveAttribute('aria-selected', 'true');
     await act(async () => H.answer.claude!(false));
     await within(drawer()).findByText(fill(strings['agents.notInstalled'], { name: 'Claude Code' }), { exact: false });
     expect(agentRow(/Claude Code/)).not.toBeNull();
@@ -270,7 +269,7 @@ describe('Launch an app: what opens is what the footer names', () => {
     await within(drawer()).findByRole('table', { name: strings['agents.tab'] }, { timeout: 4000 });
     await category('cat.installed');
     const claude = await waitFor(() => { const r = agentRow(/Claude Code/); if (!r) throw new Error('no Claude Code row'); return r; });
-    await userEvent.click(within(claude).getByRole('radio'));
+    await userEvent.click(claude);
     expect(primary()).not.toHaveAttribute('aria-disabled');
     // The list's own read now finds no Claude Code program.
     H.gone.add('claude');
@@ -288,9 +287,9 @@ describe('Launch an app: what opens is what the footer names', () => {
       act(() => void core.chooseComputer(atlas as never));
       if (what === 'a coding agent') {
         await within(drawer()).findByRole('table', { name: strings['agents.tab'] }, { timeout: 4000 });
-        await userEvent.click(within(agentRow(/Claude Code/)!).getByRole('radio'));
+        await userEvent.click(agentRow(/Claude Code/)!);
       } else {
-        await userEvent.click(within(await starterRow()).getByRole('radio'));
+        await userEvent.click(await starterRow());
       }
       expect(primary()).not.toHaveAttribute('aria-disabled');
       await act(async () => {
@@ -308,8 +307,8 @@ describe('Launch an app: what opens is what the footer names', () => {
     agentRow(/Claude Code/)!.focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(H.answer.claude).toBeTypeOf('function'));
-    await userEvent.click(within(agentRow(/Codex CLI/)!).getByRole('radio'));
-    await userEvent.click(within(agentRow(/Claude Code/)!).getByRole('radio'));
+    await userEvent.click(agentRow(/Codex CLI/)!);
+    await userEvent.click(agentRow(/Claude Code/)!);
     expect(within(drawer()).getByText(fill(strings['pick.picked'], { name: 'Claude Code' }))).toBeInTheDocument();
     await act(async () => H.answer.claude!(true));
     await new Promise((r) => setTimeout(r, 100));

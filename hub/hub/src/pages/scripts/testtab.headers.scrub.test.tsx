@@ -47,6 +47,7 @@ const postSecret = async () => {
 const reveal = async (a: HTMLElement) => {
   expect(a.textContent).not.toContain(SECRET);
   await act(async () => { fireEvent.click(within(a).getByRole('button', { name: strings['test.showAnswer'] })); await flush(); });
+  await act(async () => { fireEvent.click(within(a).getByRole('button', { name: /^Headers \(/ })); await flush(); });
 };
 
 const ECHO: Data = { status: 200, ms: 4, body: `{"echo":"${SECRET}"}`, headers: [['content-type', `text/plain; tag=${SECRET}`], ['x-echo', SECRET]], size: 2 };
@@ -148,6 +149,7 @@ describe('Answer panel: a header name arrives lower-cased (core lower-cases name
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['test.send'] })); await flush(); });
     const a = screen.getByRole('status');
     await act(async () => { fireEvent.click(within(a).getByRole('button', { name: strings['test.showAnswer'] })); await flush(); });
+    await act(async () => { fireEvent.click(within(a).getByRole('button', { name: /^Headers \(/ })); await flush(); });
     expect(a.textContent?.toLowerCase()).not.toContain(MIXED.toLowerCase());
     expect(fact(within(a).getByLabelText(strings['test.headers']), 'x-[hidden]')).toBe('v1');
   });

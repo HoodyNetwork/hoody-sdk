@@ -7,7 +7,7 @@
 // |---|---|---|
 // | 1 | 80x24: Tab reaches Name, Command, Run as in that order, and both buttons only after Run as | 'fields before buttons' |
 // | 2 | Shift+Tab from Cancel goes back into the body, not to Command past the hidden fields | 'back from Cancel' |
-// | 3 | 120x40 (no stop hidden): Name, Command, Run as lead the round and the buttons follow, as on the base file (this test passes there too) | 'roomy' |
+// | 3 | 120x40 (no stop hidden): Name, Command, Run as lead the round and the buttons follow | 'roomy' |
 // | 4 | Shift+Tab walks the same stops in exactly the reverse order, at 80x24 and at 120x40 | 'reverse' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';

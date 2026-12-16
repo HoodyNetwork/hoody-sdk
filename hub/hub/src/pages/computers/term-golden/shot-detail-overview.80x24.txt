@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
- atlas  ● Running                                         [Open terminal ⇗] [⋯]
- SG n12 · Home base · █  Personal ·  Current computer
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
- ── Open on atlas ────────────────────────────────────────────────────────────█
-
-   Terminal
-   Outside the Hub ⇗
-
-     ⧉ copy [QR] [Put Terminal on Board]
-
-
-   Desktop
-   Outside the Hub ⇗
-
-     ⧉ copy [QR] [Put Desktop on Board]
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Status and usage                                                          │▀
+ │ [□ off] Show usage                                                        │
+ │ ✓State Running                                                            │
+ │ CPU 4 dedicated cores                                                     │
+ │ Memory 8 GB                                                               │
+ │ Disk 200 GB                                                               │
+ │ Turn on Show usage to read CPU, memory and disk.                          │
+ │ SSH address  atlas.ssh.cloud.example  ⧉ copy                              │
+ │ CPU and memory are shared with the other computers on n12; none is        │
+ │ reserved for this one. Disk space comes from the same server, and a       │
+ │ computer can have its own disk limit.                                     │
+ └───────────────────────────────────────────────────────────────────────────┘
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

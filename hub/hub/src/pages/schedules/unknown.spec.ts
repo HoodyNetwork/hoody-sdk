@@ -85,7 +85,7 @@ test.describe('why the last run failed', () => {
 
   test('Last result shows the failed run\'s first output line, and See output opens that run in History', async ({ hubPage: page }) => {
     await gotoHub(page, '/schedules?sel=cron%3Auser%2Fa3');
-    const details = page.locator('dl').first();
+    const details = page.getByRole('region', { name: 'Details' });
     await expect(details.getByText(/couldn't connect to remote:photos/)).toBeVisible();
     await page.getByRole('button', { name: strings['hist.seeOutput'] }).click();
     const hist = page.getByRole('table', { name: strings['detail.history'] });

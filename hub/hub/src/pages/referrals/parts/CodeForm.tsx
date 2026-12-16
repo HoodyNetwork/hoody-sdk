@@ -1,44 +1,39 @@
-// A custom code: the check, create and refusal rules are useCodeForm's (shared with CodeForm.term.tsx). The code's
-// shape rule is the InfoTip after Create (the visible explainer is one line). The form is the wallet's next blank
-// ticket: the field written on its line, Create and the tip in the stub behind the tear line, which is why Create is
-// not the field's own action.
-import { Button, CutFrame, ErrorDetails, InfoTip, Row, TextField, useErrorInfo } from '@kit';
+// The same draft, availability check and field-level refusal rules as the terminal,
+// with the kit's field action keeping the input, Create and any response aligned.
+import { ErrorDetails, Row, RowNote, StatusPill, TextField, useErrorInfo } from '@kit';
 import type { Say, Write } from '../data';
-import s from './parts.module.css';
 import type { T } from './types';
 import { ERROR_WORDS, useCodeForm } from './useCodeForm';
 
 export function CodeForm({ t, create, onNote, onGone }: { t: T; create: Write<{ code: string }>; onNote: Say; onGone: () => void }) {
-  const { field, onChange, code, gone, words, info, input, press } = useCodeForm({ create, onNote, onGone, useInfo: useErrorInfo });
-  if (gone) return <p className={`${s.p} ${s.muted} ${s.small}`}>{t('codes.unavailable')}</p>;
+  const { field, onChange, code, gone, words, info, refusedK, input, press } = useCodeForm({ create, onNote, onGone, useInfo: useErrorInfo });
+  if (gone) return <RowNote>{t('codes.unavailable')}</RowNote>;
+  const fieldRefusal = refusedK ? t(refusedK) : undefined;
   const said = words ? t(words.k) : undefined;
+  const checkFailed = !fieldRefusal && words?.k === 'check.failed';
+  const errorText = fieldRefusal ?? (!checkFailed && words && ERROR_WORDS.has(words.k) ? said : undefined);
+  const description = checkFailed ? (
+    <Row gap={2} align="center" wrap>
+      <StatusPill plain tone="danger">{said}</StatusPill>
+      <ErrorDetails error={info} mode="button" />
+    </Row>
+  ) : errorText ? undefined : words ? said : t('tip.codeShape');
+
   return (
-    <CutFrame
-      ticket={{ kind: 'blank' }}
-      footer={
-        <Row gap={2} justify="center" wrap>
-          <Button variant="secondary" busy={create.running} isDisabled={!code} onPress={() => void press()}>
-            {t('create.action')}
-          </Button>
-          <InfoTip text={t('tip.codeShape')} subject={t('tip.codeShape.subject')} />
-        </Row>
-      }
-    >
-      <TextField
-        appearance="line"
-        label={t('create.label')}
-        inputRef={input}
-        value={field}
-        onChange={onChange}
-        mono
-        maxLength={64}
-        autoComplete="off"
-        spellCheck="false"
-        reserveError
-        errorMessage={words && ERROR_WORDS.has(words.k) ? said : undefined}
-        description={words && !ERROR_WORDS.has(words.k) ? said : undefined}
-      />
-      {words?.k === 'check.failed' && <ErrorDetails error={info} mode="button" />}
-    </CutFrame>
+    <TextField
+      label={t('create.label')}
+      placeholder={t('create.placeholder')}
+      action={{ id: 'create', label: t('create.action'), busy: create.running, disabledReason: !code ? t('create.empty') : undefined, onPress: () => void press() }}
+      inputRef={input}
+      value={field}
+      onChange={onChange}
+      mono
+      maxLength={64}
+      autoComplete="off"
+      spellCheck="false"
+      isInvalid={Boolean(errorText) || checkFailed}
+      errorMessage={errorText}
+      description={description}
+    />
   );
 }

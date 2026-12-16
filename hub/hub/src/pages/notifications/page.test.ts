@@ -163,7 +163,7 @@ describe('notifications acks that may have gone through', () => {
     await userEvent.keyboard('{Enter}');
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByText(/Couldn’t mark/)).toBeNull();
-    expect(screen.getAllByText(PENDING).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(strings['ack.pendingMeta']).length).toBeGreaterThan(0);
   });
 
   it('shows a pending row action above the table when its row is not selected', async () => {
@@ -178,7 +178,7 @@ describe('notifications acks that may have gone through', () => {
     await pickRows((await firstRowIds(1)).slice(0, 1));
     await userEvent.click(await bulkButton());
     // The pending row moves from the notice above the list into the inspector (the bulk run opens it).
-    await waitFor(() => expect(within(screen.getByRole('region', { name: kitStrings['listDetail.detail'] })).getByText(PENDING)).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole('region', { name: kitStrings['listDetail.detail'] })).getByText(strings['ack.pendingMeta'])).toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByText(/Couldn’t mark/)).toBeNull();
   });

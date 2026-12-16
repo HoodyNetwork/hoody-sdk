@@ -3,38 +3,38 @@
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can find the endpoint
  Files                 │ for what you want and call it for you. It reaches your account through
  Bots                  │ the Hoody API, and each computer through the Hoody Kit inside it.
- Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │                                                                                              █
- Vault                 │  Prompts   Set up   Access   Can do                                                          █
-                       │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ Acts on                                                                                      █
- Scripts               │ Realm     ■ Personal f1f1…f1f1                  Computer  Every computer in this realm       █
- Logs                  │ Names the realm so your agent acts on the right one.                                         █
- Tunnels               │                                                                                              █
- Notes                 │ Start here                                                                                   █
- AI                    │ Do something through the API                                                                 █
- VMs                   │ Your agent asks you what you want before it does anything.                                   █
-                       │                                                                                              █
-Account                │  ✦ Ask Hoody Agent   ⧉ Copy for your agent                                                   █
- Plans & Billing       │                                                                                              █
- Referrals             │ Two ways to use it                                                                           █
- Keys and tokens       │ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's message box; it
-▌API                   │                 waits there until you press Send.
- Notifications      26 │ Your own agent  Copy the prompt and paste it in. Set your agent up once in Set up.
- Account               │
-                       │  Use the Hoody skill.
- + Rent servers        │
- Guide                 │  Target
- Support               │  - Realm: "Personal" (id f1f1f1f1f1f1f1f1f1f1f1f1)
-                       │  - Computers: every computer in this realm
-                       │  If you cannot find this realm, stop and ask me.
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  Prompts   Set up   Access   Can do
+ Demo                  │ ━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
                        │
-                       │  Steps
-                       │  1. Ask me what I want done through the Hoody API, and on which computer if it needs one. Do
-                       │  nothing else until I answer.
-                       │  2. Tell me your plan in one line and wait for my OK.
+On atlas ▾             │ (•) Hoody Agent
+ Programs              │     Opens a draft in chat. Press Send when ready.
+ Schedules             │ ( ) Your own agent
+ Scripts               │     Connect once in Set up, then copy and paste.
+ Logs                  │
+ Tunnels               │ Acts on
+ Notes                 │ Realm     ■ Personal f1f1…f1f1 ⧉                 Computer  Every computer in this realm
+ AI                    │
+ VMs                   │ Choose a task
+                       │
+                       │ Do something through the API
+                       │ Your agent asks you what you want before it does anything.
+                       │  ✦ Ask Hoody Agent   [Copy]
+                       │ ▸ Show prompt
+                       │
+Account                │ Find the endpoint for a task
+ Plans & Billing       │ See which endpoint to use and what it needs.
+ Referrals             │ [✦ Ask Hoody Agent]  [Copy]
+ Keys and tokens       │ ▸ Show prompt
+▌API                   │
+ Notifications      26 │ Write a working example
+ Account               │ Get sample code with a placeholder for your key.
+                       │ [✦ Ask Hoody Agent]  [Copy]
+ + Rent servers        │ ▸ Show prompt
+ Guide                 │
+ Support             2 │ ▸ What every prompt includes
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Skills in the Guide                                                          Hide on this page
+hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

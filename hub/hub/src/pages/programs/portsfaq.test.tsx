@@ -50,12 +50,10 @@ describe('Programs: the Ports & aliases tab\'s questions', () => {
     expect(within(item).getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('the aliases section\'s own-domain link opens its question in place, on this tab', async () => {
+  it('the own-domain question opens in place in the Questions section on this tab', async () => {
     const { router } = await renderPage(page, { path: PATH });
     await section();
-    // The question sits in the aliases section, drawn once the aliases are read (the Questions section is there before).
-    await userEvent.click(await screen.findByRole('button', { name: strings['pa.why.q'] }, { timeout: 8000 }));
-    await userEvent.click(await screen.findByRole('link', { name: strings['pa.why.more'] }));
+    await userEvent.click(screen.getByRole('button', { name: q('ownDomain') }));
     await waitFor(() => expect(screen.getByRole('button', { name: q('ownDomain') })).toHaveAttribute('aria-expanded', 'true'));
     expect(new URLSearchParams(router.state.location.search).get('tab')).toBe('ports');
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -15,6 +15,13 @@
 //   - aliasList is one computer's alias list as a core read (input: the computer id), so a page that shows aliases
 //     outside its own source reads it here and a change that proves an alias created or removed names it in coreReads:
 //     every page's copy of the list is then read again (Programs shows the list Computers changes).
+//   - aliasRoutes.customDomains / customDomainCheck: the HTTPS state of the custom domains pointed at one alias (each
+//     domain's state, one plain reason, when it is tried again, and whether a check may be asked now), and the ask to
+//     check one domain again. customDomainRowsOf parses the list: an answer without the list, a row without a domain, or
+//     the same domain twice is unreadable (BAD_ANSWER); a row whose other fields do not read, or contradict each other
+//     (the ready reason in another state, or ok with a reason other than ready or alias_off: a turned-off alias may still
+//     hold a valid certificate), is shown as unknown ("Checking HTTPS…") with no check.
+//     The check is harmless to repeat (it only asks the proxy to try again; the API allows one per domain per 5 minutes).
 //   - aliasLock: one lock for a change of an existing alias (remove, enable/disable, edit), keyed by the alias id, on
 //     every page: while one may have gone through, the other page's change of the same alias is refused (BUSY or
 //     READ_BACK_FIRST) and never sent. Creates keep their own identities under the same lock base (a port alias
@@ -29,6 +36,8 @@ export const aliasRoutes = Object.freeze({
   state: defineRoute({ method: 'PATCH', path: '/proxy/aliases/:id/state', scope: 'realm', body: ['enabled'] }),
   remove: defineRoute({ method: 'DELETE', path: '/proxy/aliases/:id', scope: 'realm' }),
   edit: defineRoute({ method: 'PATCH', path: '/proxy/aliases/:id', scope: 'realm', body: ['alias', 'port', 'expires_at'] }),
+  customDomains: defineRoute({ method: 'GET', path: '/proxy/aliases/:id/custom-domains', scope: 'realm' }),
+  customDomainCheck: defineRoute({ method: 'POST', path: '/proxy/aliases/:id/custom-domains/check', scope: 'realm', body: ['domain'], codes: ['CERT_BACKOFF', 'CHECK_TOO_SOON'] }),
 });
 
 /** One proxy alias as pages read it: a row of the alias list answer. */
@@ -100,6 +109,62 @@ export const aliasList = defineQuery<unknown, AliasRow[], string>(aliasRoutes.li
 /** An alias that points at a port (http/https, or no program from an older API); a program alias's number is an instance, not a port. */
 export const aliasAtPort = (a: { program?: string }): boolean => !a.program || a.program === 'http' || a.program === 'https';
 
+/** A custom domain's HTTPS state as the API names it. */
+export type CustomDomainState = 'ok' | 'pending' | 'backoff' | 'failed' | 'unknown';
+/** Why a custom domain's HTTPS is where it is: one plain reason per domain. */
+export type CustomDomainReason = 'https_ready' | 'setting_up' | 'weekly_limit' | 'cname_not_here' | 'cloudflare_proxy' | 'alias_off' | 'ca_refused' | 'temporary_problem' | 'unknown';
+export const CUSTOM_DOMAIN_STATES: readonly CustomDomainState[] = ['ok', 'pending', 'backoff', 'failed', 'unknown'];
+export const CUSTOM_DOMAIN_REASONS: readonly CustomDomainReason[] = ['https_ready', 'setting_up', 'weekly_limit', 'cname_not_here', 'cloudflare_proxy', 'alias_off', 'ca_refused', 'temporary_problem', 'unknown'];
+
+/** One custom domain of an alias, parsed (customDomainRowsOf). Times are ISO strings that read as dates, else null. */
+export interface CustomDomainRow {
+  domain: string;
+  state: CustomDomainState;
+  reason: CustomDomainReason;
+  /** When the next try is due (a wait after a refusal or a limit). */
+  retryAt: string | null;
+  /** When the domain's certificate ends. */
+  notAfter: string | null;
+  lastAttemptAt: string | null;
+  /** The API takes a check of this domain now. */
+  canCheckAgain: boolean;
+}
+
+// A host name as the API keeps one: letters, digits, dots and dashes, at most 253 characters.
+const DOMAIN_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
+/** A time field: absent or null is null; an ISO string that reads as a date is itself; anything else does not read (undefined). */
+function timeOf(v: unknown): string | null | undefined {
+  if (v === undefined || v === null) return null;
+  return typeof v === 'string' && v !== '' && !Number.isNaN(Date.parse(v)) ? v : undefined;
+}
+const UNKNOWN_ROW = { state: 'unknown', reason: 'unknown', retryAt: null, notAfter: null, lastAttemptAt: null, canCheckAgain: false } as const;
+
+/** The custom domains of a list answer ({data: [...]}). Unreadable (throws BAD_ANSWER, a read error) when the list is
+ *  missing, a row is not an object, a row's domain is not a host name, or a domain is there twice. A row whose state,
+ *  reason, times or check flag do not read, or that says ok with a reason other than https_ready or alias_off (or
+ *  https_ready in another state), is an unknown row of that domain: "Checking HTTPS…", no check offered. */
+export function customDomainRowsOf(raw: unknown): CustomDomainRow[] {
+  const list = rec(raw)?.data;
+  const bad = { kind: 'unavailable', status: 0, code: 'BAD_ANSWER' };
+  if (!Array.isArray(list)) throw bad;
+  const seen = new Set<string>();
+  return list.map((a: unknown): CustomDomainRow => {
+    const x = rec(a);
+    const domain = x?.domain;
+    if (!x || typeof domain !== 'string' || !DOMAIN_RE.test(domain) || seen.has(domain.toLowerCase())) throw bad;
+    seen.add(domain.toLowerCase());
+    const state = CUSTOM_DOMAIN_STATES.find((v) => v === x.state);
+    const reason = CUSTOM_DOMAIN_REASONS.find((v) => v === x.reason_code);
+    const retryAt = timeOf(x.retry_at);
+    const notAfter = timeOf(x.not_after);
+    const lastAttemptAt = timeOf(x.last_attempt_at);
+    const check = x.can_check_again;
+    if (state === undefined || reason === undefined || retryAt === undefined || notAfter === undefined || lastAttemptAt === undefined || typeof check !== 'boolean'
+      || (reason === 'https_ready' && state !== 'ok') || (state === 'ok' && reason !== 'https_ready' && reason !== 'alias_off')) return { domain, ...UNKNOWN_ROW };
+    return { domain, state, reason, retryAt, notAfter, lastAttemptAt, canCheckAgain: check };
+  });
+}
+
 /** The shared alias lock: spread `{ lock: aliasLock.lock, lockKey: (v) => aliasLock.key(<alias id>) }`. */
 export const aliasLock = Object.freeze({
   lock: 'proxy.alias',
@@ -120,6 +185,7 @@ export function aliasProblem(v: string): 'rule' | 'reserved' | null {
   if (v === 'containers' || v === 'computers' || ALIAS_RESERVED_PREFIX.test(v) || ALIAS_SYSTEM_SHAPE.test(v)) return 'reserved';
   return null;
 }
+/** Checks whether an alias satisfies the naming rules. */
 export function validAlias(v: string): boolean {
   return aliasProblem(v) === null;
 }

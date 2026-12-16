@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Salvar em {{partition}}",
+  "edit.protection": "Proteção do valor",
   "title": "Cofre",
   "nav": "Cofre",
   "subtitle": "Valores que suas ferramentas e agentes leem pelo nome, como tokens, senhas e configurações. A lista mostra só os nomes.",
@@ -22,11 +24,13 @@
   "stats.size": "Tamanho deste cofre",
   "stats.used": "Armazenamento da conta",
   "stats.usedDetail": "de {{limit}} MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "Nome",
   "col.lock": "Criptografia",
   "col.kind": "Tipo",
   "col.size": "Tamanho",
   "col.updated": "Atualizado",
+  "col.updatedInline": "atualizado",
   "lock.yes": "Criptografada",
   "lock.no": "Sem marcação",
   "lock.noLong": "Sem marcação de criptografia",
@@ -384,5 +388,13 @@
   "import.sum.notSent_many": "{{count}} não enviadas",
   "import.sum.notSent_other": "{{count}} não enviadas",
   "import.report": "A importação para {{partition}} parou antes de terminar: {{summary}}.",
-  "import.reportUnread": "A importação para {{partition}} chegou à última entrada, mas não foi possível conferir o resultado com uma nova leitura. Nenhuma entrada tem confirmação de que foi salva: {{summary}}."
+  "import.reportUnread": "A importação para {{partition}} chegou à última entrada, mas não foi possível conferir o resultado com uma nova leitura. Nenhuma entrada tem confirmação de que foi salva: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Usado pelo Hoody · somente leitura",
+  "edit.plain": "Sem criptografia",
+  "edit.plainDesc": "Salvo como digitado, legível pelas suas ferramentas e agentes.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Verificar de novo",
+  "hold.checking": "Verificando…",
+  "hold.stopTracking": "Parar de acompanhar"
 }

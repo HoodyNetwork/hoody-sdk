@@ -7,6 +7,6 @@ import { expect, it } from 'vitest';
 
 it('the provider cell draws ProviderMark by the row\'s provider id', () => {
   const src = readFileSync(path.join(__dirname, 'Accounts.tsx'), 'utf8');
-  expect(src).toMatch(/<ProviderMark id=\{c\.row\.original\.id\} name=\{c\.getValue\(\)\} \/>/);
+  expect(src).toMatch(/<ProviderMark id=\{c\.row\.original\.id\} name=\{c\.getValue\(\)\}(?:\s+size="[^"]+")?\s*\/>/);
   expect(src).not.toMatch(/<Monogram\b/);
 });

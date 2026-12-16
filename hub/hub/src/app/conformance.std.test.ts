@@ -233,6 +233,26 @@ describe('flags come from countryFlag (std)', () => {
   });
 });
 
+describe('a flag goes into text through flagged (std)', () => {
+  // The one flag-to-text gap: a string label writes kit `flagged(code, text)` (flag, en space, text), a rendered one
+  // `<CountryFlag code={c}>{text}</CountryFlag>`. A page that glues a flag to its text by hand (a plain space, a join)
+  // drifts from it. Caught: `${countryFlag(x)} …`, `${row.flag} …` in a template, and [countryFlag(x), text].join(…).
+  const ALLOWED = allowCounts('std.flagText');
+  const RAW = /\$\{\s*countryFlag\([^}]*\)\s*\}[ \u00a0\u2002]|\$\{\s*[\w?.]*\.flag\s*\}[ \u00a0\u2002]|\[\s*countryFlag\([^\]]*\]\s*(?:\.filter\(Boolean\))?\.join\(/g;
+  it('no flag glued to its text by hand in pages', () => {
+    ratchetCounts(countBy(Object.entries(code).map(([f, t]) => [f, [...stripComments(t).matchAll(RAW)].length])), ALLOWED, "write flagged(code, text) or <CountryFlag code={c}>{text}</CountryFlag> from '@kit'");
+  });
+  it('the pattern catches the hand-made shapes and passes the standard ones', () => {
+    const hits = (s: string) => [...s.matchAll(RAW)].length;
+    expect(hits('label: `${countryFlag(x.cc)} ${x.name}`')).toBe(1);
+    expect(hits('label: `${c.flag} ${c.name}`')).toBe(1);
+    expect(hits("[countryFlag(r.country), r.city].filter(Boolean).join(' ')")).toBe(1);
+    expect(hits('label: flagged(x.cc, x.name)')).toBe(0);
+    expect(hits('<CountryFlag code={c.flag}>{c.name}</CountryFlag>')).toBe(0);
+    expect(hits("[cleanLabel(ip), countryFlag(cc) || cc].join(' · ')")).toBe(0);
+  });
+});
+
 describe('spec locators are unique, or say why not (std)', () => {
   // .first()/.nth() on a role, text or label locator hides a duplicate control. Make the locator
   // unique (a name, exact: true, a within region), or keep the call with a // reason on that line.

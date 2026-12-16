@@ -87,6 +87,7 @@ export function codeOf(e: unknown): string {
   return 'UNHANDLED';
 }
 
+/** Selects the permitted error class name for a diagnostic. */
 export function nameOf(e: unknown): string {
   const n = e && typeof e === 'object' ? (e as { name?: unknown }).name : undefined;
   return typeof n === 'string' && SAFE_NAMES.has(n) ? n : 'Error';

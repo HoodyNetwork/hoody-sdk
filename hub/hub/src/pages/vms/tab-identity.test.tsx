@@ -1,6 +1,6 @@
 // Vitest: a VM's tabs belong to the VM's own id, not to its name. When another VM takes the name (both reads agree, so
 // nothing is "unsure"), every tab starts over: a question opened about the earlier VM is gone and sends nothing.
-import { act, isOff, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureWorld } from '@core';
 import { setTarget } from '@core/ctx';
 import { beforeEach, expect, it } from 'vitest';
@@ -29,14 +29,20 @@ beforeEach(() => {
 
 it('a restore asked in the Snapshots tab is gone once another VM holds the name, and nothing is sent', async () => {
   await renderPage(page, { state: 'power-snap', path: '/vms/win11?tab=snapshots' });
-  await userEvent.click(await pressable(say('snap.row.restoreName', { label: 'clean-install' })));
+  const row = (await screen.findByText('clean-install', undefined, WAIT)).closest('li') as HTMLElement;
+  await waitFor(async () => {
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+    const item = await screen.findByRole('menuitem', { name: new RegExp(`^${say('snap.row.restoreName', { label: 'clean-install' })}`) }, WAIT);
+    if (isOff(item)) { await userEvent.keyboard('{Escape}'); throw new Error('still loading'); }
+    await userEvent.click(item);
+  }, WAIT);
   const title = say('snap.restore.title', { label: 'clean-install' });
   await screen.findByText(title, undefined, WAIT);
   // Someone deletes the VM and makes another under its name: the list and the VM's own read both name the new one.
   replacePowerVm('win11');
   await waitFor(() => expect(screen.queryByText(title)).toBeNull(), { timeout: 40000 });
-  // The new VM's tab is a fresh one: its Restore is there, with no question open.
-  expect(await screen.findByRole('button', { name: say('snap.row.restoreName', { label: 'clean-install' }) }, WAIT)).toBeInTheDocument();
+  // The new VM's tab is a fresh one: the snapshot row is there, with no question open.
+  expect(await screen.findByText('clean-install', undefined, WAIT)).toBeInTheDocument();
   expect(snapLog).toEqual([]);
   expect(changeLog).toEqual([]);
 }, 60000);

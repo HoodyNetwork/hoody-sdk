@@ -1,0 +1,16 @@
+{
+  "loading": "Chargement de l’e-mail…",
+  "slow": "Le chargement de cet e-mail prend plus de temps que d’habitude.",
+  "failed": "Impossible d’afficher cet e-mail",
+  "tryAgain": "Réessayer",
+  "openTab": "Ouvrir dans un nouvel onglet",
+  "openFormatted": "Ouvrir la vue mise en forme dans un nouvel onglet",
+  "openFailed": "Impossible d’ouvrir cet e-mail dans un nouvel onglet",
+  "blocked": "Votre navigateur n’a pas ouvert de nouvel onglet. Autorisez les fenêtres pop-up pour cette page, puis réessayez.",
+  "fileNote": "Ce fichier du Hub affiche le texte brut de cet e-mail. Sa vue mise en forme s’ouvre dans un nouvel onglet.",
+  "noText": "Cet e-mail n’a pas de version en texte brut.",
+  "termReason": "La vue mise en forme d’un e-mail nécessite un navigateur.",
+  "termWhat": "vue mise en forme",
+  "openReady": "L’e-mail est prêt à être ouvert.",
+  "openNow": "L’ouvrir"
+}

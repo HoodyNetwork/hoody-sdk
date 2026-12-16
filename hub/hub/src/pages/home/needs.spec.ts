@@ -1,7 +1,6 @@
 // In the Needs-you strip the title and every line's sentence share one centre line (also when a line
-// wraps or carries a body line), and each action is at the strip's far right edge and wider than its word. The
-// actions are the kit secondary: Home's one primary is the Ask submit (needs.actions.test.tsx
-// covers a hidden page). 675 px is
+// wraps or carries a body line), and each frameless ghost action sits beside its row text. Home's one
+// primary stays on the Ask submit (needs.actions.test.tsx covers a hidden page). 675 px is
 // 1350 at 200% zoom: the Hub's type tokens are px, so larger text reaches the layout as a narrower viewport.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHub, hubUrl, test, noSideScroll } from '@app/e2e';
@@ -45,15 +44,11 @@ const firstLineMid = async (l: Locator) => {
   return first;
 };
 
-async function checkActions(strip: Locator, width: number) {
+async function checkActions(strip: Locator) {
   const actions = strip.locator('li[data-need] a[href]');
   await expect(actions).toHaveCount(2);
-  for (const a of await actions.all()) await expect(a).toHaveAttribute('data-variant', 'secondary');
-  const s = await box(strip);
-  const padEnd = await strip.evaluate((el) => parseFloat(getComputedStyle(el).paddingInlineEnd) + parseFloat(getComputedStyle(el).borderInlineEndWidth));
   for (const a of await actions.all()) {
-    await expect.poll(async () => { const b = await box(a); return Math.round(s.x + s.width - padEnd - (b.x + b.width)); }).toBe(0);
-    expect((await box(a)).width).toBeGreaterThanOrEqual(width < 1000 ? 120 : 160); // clamp(120px, 30%, 160px)
+    await expect(a).toHaveAttribute('data-variant', 'ghost');
     // The action and its line's first sentence line share a centre.
     const line = a.locator('xpath=ancestor::li[1]');
     expect(Math.abs((await mid(a)) - (await firstLineMid(line.locator('span[class*="needSentence"]'))))).toBeLessThanOrEqual(1.5);
@@ -71,7 +66,7 @@ for (const width of [1350, 3440, 675, 390]) {
     expect((await box(title)).y + 1).toBeGreaterThanOrEqual((await box(strip.locator('li[data-need]').first())).y);
     await expect.poll(async () => Math.abs((await mid(title)) - (await firstLineMid(first)))).toBeLessThanOrEqual(1.5);
     if (HOME_ONLY) await expect(strip.locator('li[data-need] a[href]')).toHaveCount(0);
-    else await checkActions(strip, width);
+    else await checkActions(strip);
     await noSideScroll(page);
   });
 }

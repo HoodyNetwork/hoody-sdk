@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Account
+ Computers             │  Your profile, how you sign in, and where you are signed in.
+ Files                 │
+ Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ✓ Your email address is verified.                                                     │█
+ Vault                 │  │ ✓ Two-step sign-in is on.                                                             │█
+                       │  │ i 11 other browsers or devices are signed in.                                [Review] │█
+On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │
+ Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Display name                    Ada                                 [Change display name]
+ Tunnels               │
+ Notes                 │  Username                        ada
+ AI                    │
+ VMs                   │  Email                           ada@example.com ✓ Verified                 [Change email]
+                       │
+                       │  Member since                    Mar 14, 2025
+                       │
+                       │  Account ID                      64f0…0001 ⧉
+                       │
+                       │  Delete account
+Account                │  Account deletion goes through
+ Plans & Billing       │  support.
+ Referrals             │
+ Keys and tokens       │
+ API                   │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │
+▌Account               │  Password                        [Change password]
+                       │  Changing it signs you out
+ + Rent servers        │  everywhere.
+ Guide                 │
+ Support             2 │
+                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

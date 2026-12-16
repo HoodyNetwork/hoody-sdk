@@ -28,19 +28,23 @@ import { useStrings } from '../strings';
 import { OverlayClosedNotice, openCount, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOverlayStack } from './shared';
 import strings from './strings.en.json';
 import btn from '../controls/Button.module.css';
+import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
 import s from './Popover.module.css';
 
-export type PopoverWidth = 'sm' | 'md' | 'lg' | 'picker' | 'wide' | 'browse' | 'bell';
+export type PopoverWidth = 'sm' | 'md' | 'lg' | 'picker' | 'form' | 'wide' | 'browse' | 'bell';
 
 export interface PopoverProps {
   /** The pressable that opens it (a kit Button or IconButton). */
   trigger: ReactElement;
   /** Accessible name of the popover dialog. */
   label: string;
+  /** Title shown above the content. */
   title?: string;
+  /** Preferred position relative to the trigger. */
   placement?: 'bottom start' | 'bottom end' | 'bottom' | 'top' | 'top start' | 'top end' | 'start' | 'end';
-  /** sm 280, md 320 (default), lg 360, picker 440, wide 640, browse 920, bell 400; never past the screen. */
+  /** sm 280, md 320 (default), lg 360, picker 440, form 480 (a picker with a pinned footer), wide 640, browse 920, bell 400;
+   *  never past the screen. */
   width?: PopoverWidth;
   /** Below 600 px: stay a popover (help) or become a full-screen sheet (pickers, the bell). */
   phone?: 'popover' | 'sheet';
@@ -48,9 +52,11 @@ export interface PopoverProps {
   flush?: boolean;
   /** Controlled open state. */
   isOpen?: boolean;
+  /** Receive a request to open or close. */
   onOpenChange?: (open: boolean) => void;
   /** Content, or a function getting `close` (a picker closes after a choice). */
   children: ReactNode | ((close: () => void) => ReactNode);
+  /** Extra class for the component root. */
   className?: string;
   /** The element the popover is placed against, in place of the trigger (an empty Board slot's body, while its own Add
    *  hides). The trigger still opens it and gets focus back. Unset: placed against the trigger. Not used for the
@@ -58,6 +64,7 @@ export interface PopoverProps {
   anchor?: RefObject<Element | null>;
 }
 
+/** Anchor temporary content to an interactive trigger. */
 export function Popover({ trigger, label, title, placement = 'bottom start', width = 'md', phone = 'popover', flush, isOpen, onOpenChange, children, className, anchor }: PopoverProps) {
   const isPhone = useIsPhone();
   // Held here when the caller does not control it: the phone sheet needs the open state for the overlay plumbing.
@@ -105,8 +112,11 @@ export function Popover({ trigger, label, title, placement = 'bottom start', wid
 // ── Sheet ───────────────────────────────────────────────────────────────────────────
 
 export interface SheetProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
+  /** Title shown above the content. */
   title: string;
   /** Header actions right of the title. */
   actions?: ReactNode;
@@ -114,6 +124,7 @@ export interface SheetProps {
   footer?: ReactNode;
   /** The overlay's name: `data-hub-overlay` on the open sheet's dialog element (see DialogProps.overlayId). */
   overlayId?: string;
+  /** Content supplied by the caller. */
   children: ReactNode | ((close: () => void) => ReactNode);
 }
 
@@ -138,6 +149,7 @@ interface SheetFrameProps {
 
 function SheetFrame({ title, actions, footer, overlayId, isOpen, onOpenChange, children }: SheetFrameProps) {
   const t = useStrings(strings);
+  const viewport = usePanelViewport(isOpen);
   useOverlayStack('sheet', isOpen);
   useFocusReturn(isOpen);
   useCloseOnContextEnd(isOpen, () => onOpenChange(false));
@@ -165,7 +177,7 @@ function SheetFrame({ title, actions, footer, overlayId, isOpen, onOpenChange, c
   const overDialog = openedOver.current || foundLate;
   return (
     <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.sheetScrim} data-over-dialog={overDialog ? '' : undefined}>
-      <Modal className={s.sheet}>
+      <Modal ref={viewport} className={s.sheet}>
         <OverlayClosedNotice />
         <AriaDialog className={s.sheetDialog} data-hub-overlay={overlayId} aria-label={title}>
           {({ close }) => (
@@ -199,7 +211,9 @@ export interface TooltipProps {
   /** More lines under `content`, one fact each (a place, a state, a count sentence), read top to bottom; empty lines
    *  are left out. The tip then draws as IconButton's stacked tip. */
   lines?: readonly string[];
+  /** Keyboard equivalent shown in the hint. */
   shortcut?: string;
+  /** Preferred position relative to the trigger. */
   placement?: 'top' | 'bottom' | 'start' | 'end';
   /** The tip does not show; the trigger is left as it is (keep the wrapper mounted so the trigger keeps its element). */
   isDisabled?: boolean;
@@ -207,6 +221,7 @@ export interface TooltipProps {
   [data: `data-${string}`]: string | undefined;
 }
 
+/** Describe a trigger on hover or keyboard focus. */
 export function Tooltip({ children, content, lines, shortcut, placement = 'top', isDisabled, ...data }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const more = (lines ?? []).filter((line) => line !== '');

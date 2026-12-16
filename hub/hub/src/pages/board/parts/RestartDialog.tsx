@@ -82,7 +82,7 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readKey]);
 
-  if (!target) return <Dialog isOpen={false} onOpenChange={() => undefined} title="" />;
+  if (!target) return <Dialog overlayId="board-restart-terminal-idle" isOpen={false} onOpenChange={() => undefined} title="" />;
   const n = target.session;
   const name = target.name;
   const who: ShellAt = { computer: target.computer.id, session: n };
@@ -161,12 +161,14 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
     note && note.k === key && note.on === rec ? note.o : unknown ? { kind: 'pending', message: t('restart.unknown', { name }) } : undefined;
   return (
     <Dialog
+      overlayId="board-restart-terminal"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('restart.title', { name })}
       body={why ? t(why, { name, to: now?.ssh ?? '' }) : now && restartShell(now) ? t('restart.body', { name, shell: restartShell(now) ?? '' }) : t('restart.bodyDefault', { name })}
       tone="danger"
       role="alertdialog"
+      primaryIcon="reload"
       busy={rec?.phase === 'sending'}
       outcome={outcome}
       onCheck={unknown ? check : undefined}

@@ -10,11 +10,13 @@ export const WELCOME_KEY = 'hub.v3.agentNote.hidden';
 let pageHidden = false;
 const subs = new Set<() => void>();
 
+/** Checks whether the Ask introduction is dismissed. */
 export function welcomeHidden(): boolean {
   if (pageHidden) return true;
   try { return hostEnv().local?.getItem(WELCOME_KEY) === '1'; } catch { return false; }
 }
 
+/** Records dismissal of the Ask introduction. */
 export function hideWelcome(): void {
   try {
     const local = hostEnv().local;
@@ -31,6 +33,7 @@ function subscribe(fn: () => void): () => void {
   return () => { subs.delete(fn); off(); };
 }
 
+/** Follows the current dismissal state of the Ask introduction. */
 export function useWelcomeHidden(): boolean {
   return useSyncExternalStore(subscribe, welcomeHidden, welcomeHidden);
 }

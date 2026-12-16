@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 1   Password   Two-step sign-in   Passcode lock   Sign-in sessions   Agent sign-in    6 ›
- Board                 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
- Demo                  │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
- Vault                 │
-                       │  Two-step sign-in                · Off                                            Turn on
-On atlas ▾             │  Add a code from an
- Programs              │  authenticator app to every
- Schedules             │  sign-in, so a password alone                                                             █
- Scripts               │  is not enough.                                                                           █
- Logs                  │  ▸ What changes when two-step sign-in is on?                                              █
- Tunnels               │                                                                                           █
- Notes                 │                                                                                           █
- AI                    │  ── Passcode lock ────────────────────────────────────────────────────────────────────────▀
- VMs                   │
-                       │  No passcode
-Account                │  The terminal Hub has no
- Plans & Billing       │  passcode lock.
- Referrals             │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
- Keys and tokens       │  [c Copy link] [r QR code]
- API                   │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
- Notifications      26 │
-▌Account               │
-                       │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- + Rent servers        │  Each browser or device signed in to your account. End one you do not
- Guide                 │  recognise.
- Support               │
-                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
-                       │  / Search                  Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+ Email               3 │  ────────────────━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  Two-step sign-in                · Off                                            Turn on
+ Vault                 │  Add a code from an
+                       │  authenticator app to every
+On atlas ▾             │  sign-in, so a password alone                                                             ▄
+ Programs              │  is not enough.                                                                           █
+ Schedules             │  ▸ What changes when two-step sign-in is on?                                              █
+ Scripts               │                                                                                           █
+ Logs                  │                                                                                           █
+ Tunnels               │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
+ Notes                 │                                                                                           ▀
+ AI                    │  No passcode
+ VMs                   │  The terminal Hub has no
+                       │  passcode lock.
+                       │  ⇗ A passcode locks the Hub in the browser where you set it, in the web Hub.
+                       │  [c Copy link] [r QR code]
+                       │  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/account
                        │
+                       │
+Account                │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  Each browser or device signed in to your account. End one you do not
+ Referrals             │  recognise.
+ Keys and tokens       │
+ API                   │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+ Notifications      26 │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+▌Account               │
                        │    Device                         Signed in with     Last seen ↓  IP / country
-                       │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
-                       │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
-                       │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
+ + Rent servers        │   •Chrome on macOS  This device   Password           19 days ago  203.0.113.24 · SG
+ Guide                 │    Firefox on Linux               Password and code  19 days ago  198.51.100.7 · DE      ⋯
+ Support             2 │    Safari on iPhone               Google             19 days ago  192.0.2.88 · US        ⋯
                        │    build-server  Hoody CLI        Device sign-in     19 days ago  203.0.113.90 · SG      ⋯
-                       │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯
+hub.example.test       │    Edge on Windows                GitHub             19 days ago  198.51.100.130 · GB    ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

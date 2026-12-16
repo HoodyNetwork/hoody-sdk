@@ -62,7 +62,7 @@ export function LinkDialog({ c, folder, onClose }: { c: FilesComputer; folder: s
   else if (kit.ready === 'failed') kitNote = <Band tone="warn" size="table" error={kit.error} actions={<TextButton onPress={kit.retry}>{t('kit.retry')}</TextButton>}>{t('kit.failed', { computer: c.name })}</Band>;
 
   return (
-    <Dialog
+    <Dialog centered primaryIcon="link"
       overlayId="files-link-download"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}

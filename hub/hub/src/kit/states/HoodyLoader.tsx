@@ -19,9 +19,11 @@ export interface HoodyLoaderProps {
   label?: string;
   /** What it waits for, in the page's words, drawn after the mark. The loader is then a status whose content is this line. */
   text?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Show the Hub activity mark during a wait. */
 export function HoodyLoader({ size = 'sm', label, text, className }: HoodyLoaderProps) {
   const hasText = text !== undefined && text !== null && text !== false && text !== '';
   const status = hasText || Boolean(label);

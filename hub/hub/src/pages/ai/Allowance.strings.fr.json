@@ -16,7 +16,7 @@
   "credit.soon": "Bientôt disponible",
   "credit.button": "Ajouter du crédit IA",
   "credit.why": "L’achat de crédit IA est prévu et n’est pas encore disponible. Pour augmenter votre quota dès maintenant, passez à une offre de serveur supérieure.",
-  "aiu.lane.chat": "Chat",
+  "aiu.lane.chat": "Discussion",
   "aiu.lane.decisions": "Décisions rapides",
   "aiu.lane.search": "Recherche web",
   "aiu.lane.speech": "Parole",
@@ -33,5 +33,6 @@
   "aiu.unavailable": "Impossible de consulter l’utilisation pour le moment.",
   "aiu.noAccess": "L’utilisation de l’IA ne s’affiche pas pour cette session.",
   "aiu.throttle": "Consultations trop fréquentes. Réessayez dans une minute.",
-  "aiu.loadErr": "Impossible de lire votre utilisation de l’IA."
+  "aiu.loadErr": "Impossible de lire votre utilisation de l’IA.",
+  "aiu.retry": "Réessayer"
 }

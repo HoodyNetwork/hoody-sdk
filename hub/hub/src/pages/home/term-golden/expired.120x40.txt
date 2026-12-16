@@ -3,38 +3,38 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │  ── Your server has expired ──────────────────────────────────────────────────────────────────
- Board                 │  Its computers are no longer reachable. You can rent another server.
+ Email               3 │  Its computers are no longer reachable. You can rent another server.
+ Domains               │
+ Board                 │   Rent another server
  Demo                  │
- Vault                 │   Rent another server
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  HOW HOODY FITS TOGETHER
+On this computer       │
+ Programs              │  1. Realms
+ Schedules             │     Separate spaces for work, a client or a project. The menu at the top picks one.
+ Scripts               │
+ Logs                  │  2. Computers
+ Tunnels               │     Real Linux machines that you own, each with its own address.
+ Notes                 │
+ AI                    │  3. On each computer
+ VMs                   │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+                       │     there.
                        │
-On this computer       │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │  HOW HOODY FITS TOGETHER
- Schedules             │
- Scripts               │  1. Realms
- Logs                  │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Tunnels               │
- Notes                 │  2. Computers
- AI                    │     Real Linux machines that you own, each with its own address.
- VMs                   │
-                       │  3. On each computer
-Account                │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Plans & Billing       │     there.
+                       │  4. Bots
+                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+                       │     API. They can ask you before risky steps.
+                       │
+Account                │  Read the 2-minute Guide
+ Plans & Billing       │
  Referrals             │
- Keys and tokens       │  4. Bots
- API                   │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
- Notifications      26 │     API. They can ask you before risky steps.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
-                       │  Read the 2-minute Guide
+                       │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

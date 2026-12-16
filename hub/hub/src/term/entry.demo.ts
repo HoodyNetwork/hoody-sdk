@@ -6,6 +6,7 @@ import type { HubTermOptions, Receipt } from './host-types';
 
 export { DEMO_CLIENT, DEMO_PROXY_DOMAIN } from './app/boot.demo';
 
+/** Mounts an interactive terminal demo. */
 export function mountDemoHub(o: HubTermOptions & MountExtras): Promise<Receipt> {
   if (!isDemoClient(o.client)) return Promise.reject(new Error('TERM_DEMO_CLIENT_REQUIRED'));
   // The sample account lives in memory only: its realm selection and marks are written to the mount's store

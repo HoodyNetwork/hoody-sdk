@@ -12,7 +12,7 @@
 //   - one drawer at a time (a sub-flow replaces the body and passes `onBack`);
 //   - resizable: a separator on the inline-start edge, drag or keys (see DrawerResizer); the width
 //     is remembered per panel on this browser and never exceeds the viewport less the rail; phones keep the full-screen sheet.
-import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useRouter } from '@tanstack/react-router';
 import { Button, IconButton, cx } from '../controls/Button';
@@ -20,7 +20,11 @@ import { CardScopeReset } from '../layouts/CardEdge';
 import { useStrings } from '../strings';
 import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
+import type { IconName } from '../icons';
+import { PanelHint } from '../states/PanelSummary';
+import { PanelTabs } from '../layouts/PanelFrame';
 import s from './Drawer.module.css';
+import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
 // The context, the footers' reports and the URL-kept drawer hook are shared with the terminal build: Drawer.shared.ts.
 import { type DrawerApi, DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports } from './Drawer.shared';
@@ -33,18 +37,25 @@ export type DrawerSize = 'sm' | 'md' | 'lg';
 export type DrawerHeight = 'full' | 'fit';
 
 export interface DrawerProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
+  /** Title shown above the content. */
   title: string;
   /** One line under the title: what the panel is for, or a lasting state ("Waiting to confirm your last change.",
    *  "Read-only in this realm"), never a passing one ("Saving…" is the busy button's). It describes the dialog. */
   subtitle?: ReactNode;
+  /** Context line when subtitle is absent. */
+  meta?: ReactNode;
+  /** A controlled Tabs strip above the scrolling body. */
+  tabs?: ReactNode;
   /** sm 480 (1-5 fields), md 640 (create forms), lg 880 (form with a section rail). Phones get the full screen. */
   size?: DrawerSize;
   /**
    * `full` (default): the panel runs the viewport's height. `fit`: a short form (one to five fields, one action) is as
    * tall as its content, docked to the top corner, so its footer sits under the last field instead of a screen away;
-   * a body taller than the viewport still scrolls. Desktop only: a phone always gets the full screen.
+   * a taller body still scrolls. A phone or a long message field (eight or more rows) keeps the full panel.
    */
   height?: DrawerHeight;
   /** The primary action, rightmost in the footer (a kit Button, `variant="primary"`). */
@@ -58,6 +69,10 @@ export interface DrawerProps {
    *  its place while there is one. Keep the primary a ReasonButton too, for focus and screen readers. Part of the
    *  structured footer: a custom `footer` replaces it (put the line in that footer). */
   reason?: ReactNode;
+  /** Mark for the explanation alongside the action. */
+  reasonIcon?: IconName;
+  /** The field already shows the same message. Keep the footer actions and outcome. */
+  reasonAtField?: boolean;
   /** A guided setup's primary: it lives in the open step's foot, and the drawer's sticky footer mirrors
    *  it while the drawer's body is under 600 px wide (`data-foot-primary` on the body then tells the step to hide its
    *  own; the footer then lays out as on a phone, the reason line above the buttons). Ignored when `primary` or a
@@ -104,9 +119,11 @@ export interface DrawerProps {
    * the value goes back to null.
    */
   topNote?: string | number | null;
+  /** Extra class for the component root. */
   className?: string;
   /** The overlay's name: `data-hub-overlay` on the open drawer's dialog element (see DialogProps.overlayId). */
   overlayId?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -126,17 +143,24 @@ export function DrawerCancel({ label, variant = 'secondary' }: { label?: string;
 
 type Ask = { kind: 'close' } | { kind: 'nav'; proceed: () => void; reset: () => void };
 
-export function Drawer({
+/** Open a resizable side panel with focus return and a guard for unsaved work. */
+export const Drawer = memo(DrawerView) as typeof DrawerView;
+
+function DrawerView({
   isOpen,
   onOpenChange,
   title,
-  subtitle,
+  meta,
+  subtitle = meta,
+  tabs,
   size = 'md',
   height = 'full',
   primary,
   secondary,
   outcome,
   reason,
+  reasonAtField,
+  reasonIcon,
   primaryOnPhone,
   cancel,
   footer,
@@ -165,6 +189,8 @@ export function Drawer({
   const askOpen = useRef(false);
   // Counts every request for the ask: each one mounts the ask afresh (scroll into view, focus, flash).
   const [askPulse, setAskPulse] = useState(0);
+  // Keep the discard guard's dedicated height until its controls have left the drawer.
+  const viewport = usePanelViewport(isOpen, ask ? '--drawer-vv-h' : '--panel-vv-h');
   const bodyRef = useRef<HTMLDivElement>(null);
   // topNote: back to the body's top when what stands there changed (not on the first render: a drawer opens at its top).
   const topNoteSeen = useRef(topNote);
@@ -268,9 +294,12 @@ export function Drawer({
 
   const requestClose = useCallback(() => {
     if (busy) return;
+    // A leave question still open is withdrawn first (the router's guard stays blocked until it is told, and a later
+    // Back or link would then be held with no question shown): the close question replaces it.
+    if (ask?.kind === 'nav') ask.reset();
     if (asks) setAsk({ kind: 'close' });
     else onOpenChange(false);
-  }, [busy, asks, onOpenChange, setAsk]);
+  }, [busy, asks, ask, onOpenChange, setAsk]);
 
   const discard = () => {
     if (busyRef.current) return;
@@ -356,6 +385,7 @@ export function Drawer({
       className={s.scrim}
     >
       <Modal
+        ref={viewport}
         className={cx(s.drawer, s[size], !phone && resize.stored !== null && s.sized, !phone && height === 'fit' && s.fit, className)}
         data-narrow={!phone && (resize.shown < NARROW_BELOW || footPrimary || footStack) ? '' : undefined}
         {...(!phone && resize.stored !== null ? { style: { '--drawer-w': `${resize.stored}px` } as CSSProperties } : {})}
@@ -399,6 +429,7 @@ export function Drawer({
                   </div>
                 )}
               </header>
+              <PanelTabs>{tabs}</PanelTabs>
               <div ref={bodyRef} className={s.body} data-drawer-body="" data-foot-primary={footPrimary ? '' : undefined} {...(bodyReach ? { tabIndex: 0 } : {})}>
                 {children}
               </div>
@@ -423,9 +454,9 @@ export function Drawer({
                       <>
                         <div className={s.outcome}>
                           {drawsSomething(outcome) ? outcome :
-                            (reason !== undefined && reason !== null && (
+                            (!reasonAtField && reason !== undefined && reason !== null && (
                               <p className={s.reason} data-drawer-reason="">
-                                {reason}
+                                {reasonIcon ? <PanelHint icon={reasonIcon}>{reason}</PanelHint> : reason}
                               </p>
                             ))}
                         </div>
@@ -470,27 +501,6 @@ function AskFooter({
     if (!bar) return;
     bar.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     bar.querySelector('button')?.focus();
-    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-    const drawer = bar.closest('[role="dialog"]')?.parentElement;
-    if (!vv || !drawer) return;
-    const fit = () => {
-      if (vv.height < window.innerHeight - 1) {
-        drawer.style.setProperty('--drawer-vv-h', `${vv.height}px`);
-        drawer.style.setProperty('--drawer-vv-top', `${vv.offsetTop}px`);
-      } else {
-        drawer.style.removeProperty('--drawer-vv-h');
-        drawer.style.removeProperty('--drawer-vv-top');
-      }
-    };
-    fit();
-    vv.addEventListener('resize', fit);
-    vv.addEventListener('scroll', fit);
-    return () => {
-      vv.removeEventListener('resize', fit);
-      vv.removeEventListener('scroll', fit);
-      drawer.style.removeProperty('--drawer-vv-h');
-      drawer.style.removeProperty('--drawer-vv-top');
-    };
   }, []);
   return (
     <footer ref={ref} className={cx(s.foot, s.ask)} role="alert" data-attention="">
@@ -587,8 +597,17 @@ function useFootStack(footRef: RefObject<HTMLElement | null>, enabled: boolean):
     };
     const words = typeof MutationObserver === 'undefined' ? null : new MutationObserver(again);
     words?.observe(foot, { childList: true, subtree: true, characterData: true });
+    // Rebase both dimensions after stacking so that its own height change cannot trigger another layout.
+    let width = foot.clientWidth;
+    let height = foot.clientHeight;
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-      if (foot.clientWidth > 0 && foot.clientWidth + 0.5 >= need.current) again();
+      const next = foot.clientWidth;
+      const tall = foot.clientHeight;
+      if (width === next && height === tall) return;
+      const reflow = width === next;
+      width = next;
+      height = tall;
+      if (width > 0 && (reflow || width + 0.5 >= need.current)) again();
       else setJudge((n) => n + 1);
     });
     ro?.observe(foot);
@@ -596,7 +615,7 @@ function useFootStack(footRef: RefObject<HTMLElement | null>, enabled: boolean):
       words?.disconnect();
       ro?.disconnect();
     };
-  }, [footRef, enabled]);
+  }, [footRef, enabled, stack]);
   return enabled && stack;
 }
 

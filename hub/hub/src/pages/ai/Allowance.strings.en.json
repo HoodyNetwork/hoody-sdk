@@ -30,6 +30,7 @@
   "aiu.pct": "{{pct}}%",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "Can't read it now.",
+  "aiu.retry": "Try again",
   "aiu.noAccess": "AI usage isn't shown for this sign-in.",
   "aiu.throttle": "Read too often. Try again in a minute.",
   "aiu.loadErr": "Couldn't read your AI usage."

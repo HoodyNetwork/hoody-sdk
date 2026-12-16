@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} non segnala se questa uscita funziona.",
   "net.refused": "Le richieste ricevono un errore 502 finché l'uscita non funziona o la rimuovi. Non escono mai dall'indirizzo di {{name}}.",
   "net.refused.unnamed": "Le richieste ricevono un errore 502 finché non imposti un'altra uscita o rimuovi quella attuale. Non escono mai dall'indirizzo di {{name}}.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Non determinabile",
   "net.broken": "502",
   "net.site.sub": "siti e servizi",
   "exit.pick.label": "Uscita da",

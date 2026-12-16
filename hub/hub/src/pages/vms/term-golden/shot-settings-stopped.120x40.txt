@@ -3,38 +3,38 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Vault                 │  ── Settings ────────────────────────────────────────────────────────────────────────────────█
-                       │  Changes apply when the VM next starts.                                                      █
-On atlas ▾             │  ── Size ──────────────────────────────────────────────────────────────────────────────────  █
- Programs              │                                                                                              █
- Schedules             │  Memory (GiB)                    │ [−] 4                    [+]                              █
- Scripts               │  About 8 GiB is free for VMs                                                                 █
- Logs                  │  now.                                                                                        █
- Tunnels               │                                                                                              █
- Notes                 │  CPUs                            │ [−] 2                    [+]                              █
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
+ Board                 │  ── Settings ────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │  Changes apply when the VM next starts.                                                      █
+ Vault                 │  ── Size ────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+On atlas ▾             │  Memory (GiB)                    │ [−] 4                    [+]                              █
+ Programs              │  About 8 GiB is free for VMs                                                                 █
+ Schedules             │  now.                                                                                        █
+ Scripts               │                                                                                              █
+ Logs                  │  CPUs                            │ [−] 2                    [+]                              █
+ Tunnels               │  Sets how many virtual                                                                       █
+ Notes                 │  processors the VM can use.                                                                  █
  AI                    │                                                                                              █
-▌VMs                   │                                                                                              █
-                       │  ── Start and stop ────────────────────────────────────────────────────────────────────────  █
-Account                │                                                                                              █
- Plans & Billing       │  Start with the computer         [□ off]                                                     █
- Referrals             │  The VM starts whenever the                                                                  █
- Keys and tokens       │  computer does, even after you                                                               █
- API                   │  shut it down.                                                                               █
- Notifications      26 │                                                                                              █
- Account               │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
-                       │  How long a shut-down waits for                                                              █
- + Rent servers        │  the system before it cuts the                                                               █
- Guide                 │  power. Empty: 30 seconds.                                                                   █
- Support               │                                                                                              █
-                       │                                                                                              ▀
-                       │  ── Screen ────────────────────────────────────────────────────────────────────────────────
-                       │
+▌VMs                   │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │  Start with the computer         [□ off]                                                     █
+                       │  The VM starts whenever the                                                                  █
+                       │  computer does, even after you                                                               █
+                       │  shut it down.                                                                               █
+                       │                                                                                              █
+Account                │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
+ Plans & Billing       │  How long a shut-down waits for                                                              █
+ Referrals             │  the system before it cuts the                                                               █
+ Keys and tokens       │  power. Empty: 30 seconds.                                                                   █
+ API                   │                                                                                              █
+ Notifications      26 │  ── Screen ──────────────────────────────────────────────────────────────────────────────────▀
+ Account               │
                        │  Show a screen                   [■ on ]
-                       │  You need it to install a
-                       │  system and to use a desktop.
-                       │
-                       │
-                       │  ── Limits ────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  You need it to install a
+ Guide                 │  system and to use a desktop.
+ Support             2 │
+                       │  ── Limits ──────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

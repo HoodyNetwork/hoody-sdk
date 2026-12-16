@@ -258,6 +258,7 @@ export const PERSISTED: readonly PersistRule[] = Object.freeze([
   { key: 'hub_boot_token_ttl_days', group: 'preference', check: agentDays },
 ]);
 const RULES = new Map(PERSISTED.map((r) => [r.key, r]));
+/** Resolves the persistence rule for a terminal storage entry. */
 export const persistRule = (key: string): PersistRule | null => RULES.get(key) ?? null;
 
 /** What core's holds read as "this write is not durable" (the change is then refused unsent). */

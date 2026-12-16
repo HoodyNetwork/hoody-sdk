@@ -27,7 +27,7 @@
   "value.tb": "{{n}}TB",
   "value.unlimited": "定量枠なし",
   "value.mhz": "{{n}}MHz",
-  "value.whole": "マシン1台を丸ごと専有",
+  "value.whole": "Hoody付きのマシン1台を丸ごと専有",
   "value.vm": "仮想マシン",
   "value.category.compute": "計算負荷の高い処理",
   "value.category.memory": "メモリを多く使う処理",

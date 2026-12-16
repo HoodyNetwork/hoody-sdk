@@ -3,22 +3,22 @@
  Projects group your computers. Each computer is in one project.
   Computers   Servers   Projects
  ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
- / Search projects                      3 projects  [↻ Refresh]  More actions ▾
- ▌ █ Acme storefront                                                          ⋯
-   3 computers › · Not shown with an access key · Not shown with an access key…
-   █ Experiments                                                              ⋯
-   0 computers · Not shown with an access key · Not shown with an access key ·
-   █ Home base  First project                                                 ⋯
-   3 computers › · Not shown with an access key · Not shown with an access key…
-
- Questions
+ ▸ How projects work  Group work by client and choose who has access.         █
+ / Search projects                     3 projects  [↻ Refresh]  More actions ▾█
+ ▌ █ Acme storefront›                                                        ⋯█
+   █   Acme client · 3 computers › · Not shown with an access key             █
+    · Not shown with an access key                                            █
+   █ Experiments›                                                            ⋯█
+   █   Lab · 0 computers · Not shown with an access key                       █
+    · Not shown with an access key                                            █
+   █ Home base›  First project                                               ⋯█
+   █   Personal · 3 computers › · Not shown with an access key                █
+    · Not shown with an access key                                            █
+                                                                              █
+ Questions                                                                    ▀
  ▸ What does a new computer come with?
  ▸ What are realms and projects?
- ▸ Who can open my computer's programs?
- ▸ How does the firewall work, and what does No internet block?
- ▸ How do I use a computer as a proxy, and what is an exit?
- ▸ How do I use my own domain for a web address?
- ▸ How do I get a shell on my computer?
- ▸ What is the difference between a snapshot and a zip backup?
-
+ ▸ What does First project mean?
+ ▸ How do People and Access rules work together?
+ ▸ What can I do in a project shared with me?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

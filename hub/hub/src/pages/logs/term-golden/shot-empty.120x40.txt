@@ -3,19 +3,26 @@
  Computers             │  No events in the last hour.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  Result ▾  When: 1 hour │ / Search                                  [□ off] Live [Refresh] [⋯]
- Demo                  │
- Vault                 │
-                       │  · Nothing happened in the last hour.
-On this computer       │    Entries come from your programs, Bots and scripts.
- Programs              │
- Schedules             │    [Open Programs]
+ Email                 │  Result ▾  When: 1 hour │ / Search                                  [□ off] Live [Refresh] [⋯]
+ Domains               │
+ Board                 │
+ Demo                  │  · Nothing here yet
+ Vault                 │    Nothing happened in the last hour. Entries come from your programs, Bots
+                       │    and scripts.
+On this computer       │
+ Programs              │    [Open Programs]
+ Schedules             │
  Scripts               │
 ▌Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,3 +1,4 @@
+// Checks which realm identifiers the Hub accepts.
 import { describe, expect, it } from 'vitest';
 import { RE24, isRealmId, isRealmOrGlobal } from './realm-id';
 

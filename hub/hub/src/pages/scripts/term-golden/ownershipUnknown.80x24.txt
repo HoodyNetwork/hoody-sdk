@@ -4,21 +4,21 @@
  schedule.
  / Search               Filters ▾                                             █
  7 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾               █
-   Script ↑                    Status           Address                       █
- ▌ Daily digest                ● Working        /daily-digest                ⋯█
-   Health check                ● Working        /health                      ⋯█
-   Notify me                   ● Working        /notify                      ⋯█
-   Old report                  ● Turned off     /old-report                  ⋯█
-   Order status                ✗ Failing        /orders/:id                  ⋯█
-   Stripe webhook              ● Working        /webhooks/stripe             ⋯█
-   Weather lookup              ● Working        /weather                     ⋯█
-                                                                              █
- ▸ Advanced                                                                   █
-                                                                              █
- Questions                                                                    █
- ▸ What is a script?                                                          █
- ▸ Do I need to know how to code?
- ▸ What can a script do?
- ▸ How does the assistant write a script?
- ▸ How do I make a script run on a schedule?
+   Script ↑                            Status             Address             █
+ ▌ Daily digest                        ● Working          /daily-digest      ⋯█
+   Writes a summary of the day.        Last run succeeded                     █
+   Health check                        ● Working          /health            ⋯█
+   Answers ok.                         Last run succeeded                     █
+   Notify me                           ● Working          /notify            ⋯█
+   Sends a push notification.          Last run succeeded                     █
+   Old report                          ● Turned off       /old-report        ⋯█
+   Turned off while we move to the                                            █
+   digest.
+   Order status                        ✗ Failing          /orders/:id        ⋯
+   Look up one order by its id.        Last run failed
+   Stripe webhook                      ● Working          /webhooks/stripe   ⋯
+   Receives payment events.            Last run succeeded
+   Weather lookup                      ● Working          /weather           ⋯
+   Current weather for a city.         Last run succeeded
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

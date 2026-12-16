@@ -35,8 +35,8 @@ const holdRotate = () => {
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const SUPPORT = 'c-atlas~a1b2c3d4e5f60718293a4b5c~support';
 const at = (sel: string) => `/bots?sel=${encodeURIComponent(sel)}&tab=link`;
-// The secret field's group is named by its label, "Copy the key “<name>” now".
-const SECRET_FIELD = new RegExp(`^${strings['secret.title'].split('{{name}}')[0]}`);
+// The secret field's group is named by its label ("Key").
+const SECRET_FIELD = strings['keyForm.keyLabel'];
 const secretField = () => screen.queryByRole('group', { name: SECRET_FIELD });
 const done = () => screen.queryByRole('button', { name: strings['secret.done'] });
 

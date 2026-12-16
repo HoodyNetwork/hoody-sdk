@@ -3,9 +3,11 @@
  Computers             │
  Files                 │
  Bots                  │  · No computers in this realm
- Board                 │    Show all realms to see every computer on this account, or to get one.
+ Email               3 │    Show all realms to see every computer on this account, or to get one.
+ Domains               │
+ Board                 │     Show all realms
  Demo                  │
- Vault                 │     Show all realms
+ Vault                 │
                        │
 On this computer       │
  Programs              │
@@ -17,6 +19,11 @@ On this computer       │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

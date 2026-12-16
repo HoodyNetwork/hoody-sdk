@@ -84,5 +84,8 @@
   "problems.labelPlain": "Problems, read only",
   "problems.notDefined": "'fetch' is not defined",
   "problems.unused": "Unused variable x",
-  "problems.noExport": "The file has no default export"
+  "problems.noExport": "The file has no default export",
+  "picture.title": "Picture",
+  "picture.alt": "A wide banner with a yellow line above its words",
+  "picture.caption": "Picture: {{alt}}"
 }

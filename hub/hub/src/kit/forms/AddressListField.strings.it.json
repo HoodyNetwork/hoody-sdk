@@ -1,0 +1,13 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Rimuovi {{address}}",
+  "invalidChip": "Non è un indirizzo email valido",
+  "markedChip": "Segnalato: il motivo è sotto il campo",
+  "invalid_one": "{{count}} indirizzo non è un indirizzo email valido. Rimuovilo e scrivilo di nuovo.",
+  "invalid_many": "{{count}} indirizzi non sono indirizzi email validi. Rimuovili e scrivili di nuovo.",
+  "invalid_other": "{{count}} indirizzi non sono indirizzi email validi. Rimuovili e scrivili di nuovo.",
+  "left_one": "{{count}} indirizzo è rimasto fuori: in tutto c'è posto per {{max}}.",
+  "left_many": "{{count}} indirizzi sono rimasti fuori: in tutto c'è posto per {{max}}.",
+  "left_other": "{{count}} indirizzi sono rimasti fuori: in tutto c'è posto per {{max}}.",
+  "full": "Al massimo {{max}} indirizzi in tutto."
+}

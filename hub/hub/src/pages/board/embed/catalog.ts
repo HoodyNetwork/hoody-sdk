@@ -127,11 +127,12 @@ export function oneSession(cat: Catalog, kit: TileProgram): boolean {
   return !!v?.service && cat.services[v.service]?.index?.selects === 'none';
 }
 
-/** The view name a new tile of this program is created with: the catalogue default when it builds with
- *  no option set, else the program's first view that does; undefined when none does (the program is not offered). */
+/** The initial Board view. A browser uses the full display; other programs use the catalogue default
+ *  or their first view with no required options. */
 export function startView(cat: Catalog, kit: TileProgram): string | undefined {
   const k = cat.kits[kit];
   const ok = (id: string | undefined) => id !== undefined && !!cat.views[id] && cat.views[id].required.length === 0;
-  const id = ok(k?.defaultView) ? k?.defaultView : k?.views.find(ok);
+  const fullBrowser = kit === 'browser' && k?.views.includes('browser.display') && ok('browser.display');
+  const id = fullBrowser ? 'browser.display' : ok(k?.defaultView) ? k?.defaultView : k?.views.find(ok);
   return id ? cat.views[id]?.view : undefined;
 }

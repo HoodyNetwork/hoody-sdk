@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │                                                                                              █
-On atlas ▾             │    WALLET                                                                                    █
- Programs              │    $42.50                                                                                    █
- Schedules             │    Pays for servers and plans.                                                               █
- Scripts               │                                                                                              █
- Logs                  │                                                                                              █
- Tunnels               │    GITHUB BONUS  $10.00 in Wallet credit is available.                                       █
- Notes                 │    [Claim bonus] GitHub account: @octocat                                                    █
- AI                    │    Limit: one bonus per Hoody account and one per GitHub account.                            █
- VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │                                                                                              █
-▌Plans & Billing       │  Server subscriptions                                                                        ▀
- Referrals             │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │
+ Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Vault                 │  │                                           │  │ Next renewals                             │█
+                       │  │    Available balance                      │  │                                           │█
+On atlas ▾             │  │   $42.50                                  │  │   production-eu-central-primary-database- │█
+ Programs              │  │                                           │  │ P and-api-gateway-node-01                 │█
+ Schedules             │  │                                           │  │   Renews Nov 22, 2026                     │█
+ Scripts               │  │   Use your balance for servers and        │  │                                           │█
+ Logs                  │  │   renewals.                               │  │ P Plus server                             │█
+ Tunnels               │  │   Review AI usage Reservation history     │  │   Renews Dec 11, 2026                     │█
+ Notes                 │  └───────────────────────────────────────────┘  │                                           │█
+ AI                    │                                                 │ Paid servers 4 · Auto-renew on 2          │▀
+ VMs                   │                                                 │                                           │
+                       │                                                 │ Manage subscriptions                      │
+                       │                                                 └───────────────────────────────────────────┘
+                       │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │  GitHub bonus                                                                            │
+                       │  │ Claim $10.00 in wallet credit.                                                           │
+Account                │  │ [Claim bonus] GitHub account: @octocat                                                   │
+▌Plans & Billing       │  │ One bonus per Hoody account and per GitHub account.                                      │
+ Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Keys and tokens       │
- API                   │  / Search                   State ▾                                    4 servers  [↻ Refresh]
- Notifications      26 │
- Account               │    Plan ↑                 Server              State                       Price
-                       │    Medium                 DE fra-7            ● On hold               $29.00/mo     [Pay now]
- + Rent servers        │                           Frankfurt, Germany
- Guide                 │    Medium                 SG Singapore M      ● Active                $29.00/mo   [Upgrade] ⋯
- Support               │                           Singapore
-                       │    Plus with a very long… SG production-eu-c… ● Active                $12.00/mo   [Upgrade] ⋯
-                       │                           Singapore
-                       │    Small                  #10111216           ● Setting up            $12.00/mo             ⋯
+ API                   │
+ Notifications      26 │  Server subscriptions
+ Account               │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
                        │
-                       │
-                       │  AI usage & limits
-                       │  Each server you own has its own free AI allowance, shared by every computer on it.
-                       │  Where the allowance comes from
-                       │
+ + Rent servers        │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+ Guide                 │
+ Support             2 │    Server                       State                       Price Auto-renew
+                       │    Plus server                  ● Setting up            $10.00/mo [■ on ] On                ⋯
+hub.example.test       │    SG production-eu-central-pr… ● Active                $10.00/mo [■ on ] On      [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

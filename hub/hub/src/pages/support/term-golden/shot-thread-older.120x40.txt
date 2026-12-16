@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  A ticket with many messages  ◷ Waiting for support                                        [⋯]
- Board                 │  AI 0000…a1b9
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  A ticket with many messages                                                               [⋯]
+ Files                 │  AI ◷ Waiting for support
+ Bots                  │
+ Email               3 │                                      ── Start of ticket ──                                   █
+ Domains               │  You · Oct 31, 2026, 12:00 PM                                                                █
+ Board                 │  Message number 1 of the long thread.                                                        █
  Demo                  │
- Vault                 │  Start of ticket.                                                                            █
-                       │  You · Oct 31, 2026, 12:00 PM                                                                █
-On atlas ▾             │  Message number 1 of the long thread.                                                        ▀
- Programs              │
- Schedules             │  │ Hoody support · Oct 31, 2026, 12:40 PM
- Scripts               │  │ Message number 2 of the long thread.
- Logs                  │
- Tunnels               │  You · Oct 31, 2026, 1:20 PM
- Notes                 │  Message number 3 of the long thread.
- AI                    │
- VMs                   │  │ Hoody support · Oct 31, 2026, 2:00 PM
-                       │  │ Message number 4 of the long thread.
-Account                │
- Plans & Billing       │  You · Oct 31, 2026, 2:40 PM
- Referrals             │  Message number 5 of the long thread.
- Keys and tokens       │
- API                   │  │ Hoody support · Oct 31, 2026, 3:20 PM
- Notifications      26 │  │ Message number 6 of the long thread.
- Account               │
+ Vault                 │  │ Hoody support · Oct 31, 2026, 12:40 PM
+                       │  │ Message number 2 of the long thread.
+On atlas ▾             │
+ Programs              │  You · Oct 31, 2026, 1:20 PM
+ Schedules             │  Message number 3 of the long thread.
+ Scripts               │
+ Logs                  │  │ Hoody support · Oct 31, 2026, 2:00 PM
+ Tunnels               │  │ Message number 4 of the long thread.
+ Notes                 │
+ AI                    │  You · Oct 31, 2026, 2:40 PM
+ VMs                   │  Message number 5 of the long thread.
+                       │
+                       │  │ Hoody support · Oct 31, 2026, 3:20 PM
+                       │  │ Message number 6 of the long thread.
+                       │
                        │  You · Oct 31, 2026, 4:00 PM
- + Rent servers        │  Message number 7 of the long thread.
- Guide                 │
-▌Support               │  │ Hoody support · Oct 31, 2026, 4:40 PM
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  We'll answer here. You'll get a notice when we reply.
-                       │  Your reply
+                       │  Message number 7 of the long thread.
+Account                │
+ Plans & Billing       │  │ Hoody support · Oct 31, 2026, 4:40 PM
+ Referrals             │  │ Message number 8 of the long thread.
+ Keys and tokens       │
+ API                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │  We'll answer here. You'll get a notice when we reply.
+ Account               │  Your reply
                        │  ┃
-                       │
-                       │
-                       │
+ + Rent servers        │
+ Guide                 │
+▌Support             2 │
                        │  0 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                          Send
+hub.example.test       │                                                                                          Send
  Typing · Esc leaves the field · Ctrl+K commands

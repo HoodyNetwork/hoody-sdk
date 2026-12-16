@@ -91,17 +91,21 @@ test('a row opens the VM, with its tabs; Back returns to the list', async ({ pag
 
 test('Start is sent once and the row then reads Running', async ({ page }) => {
   await gotoHub(page, '/vms?q=win11', { state: 'power-ok' });
-  await table(page).getByRole('button', { name: named('power.named.start', 'win11') }).click();
+  await table(page).getByRole('button', { name: 'Row actions' }).click();
+  await page.getByRole('menuitem', { name: named('power.named.start', 'win11') }).click();
   await expect(dataRows(page)).toContainText([strings['state.running']]);
-  await expect(table(page).getByRole('button', { name: named('power.named.stop', 'win11') })).toBeVisible();
+  await table(page).getByRole('button', { name: 'Row actions' }).click();
+  await expect(page.getByRole('menuitem', { name: named('power.named.stop', 'win11') })).toBeVisible();
 });
 
 test('a shut-down whose answer is lost is held: Check again only, and the action waits', async ({ page }) => {
   await gotoHub(page, '/vms?q=web-1', { state: 'power-lost' });
-  await table(page).getByRole('button', { name: named('power.named.stop', 'web-1') }).click();
+  await table(page).getByRole('button', { name: 'Row actions' }).click();
+  await page.getByRole('menuitem', { name: named('power.named.stop', 'web-1') }).click();
   await expect(page.getByText(named('power.held.stop', 'web-1'))).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
-  await expect(table(page).getByRole('button', { name: named('power.named.stop', 'web-1') })).toHaveAttribute('aria-disabled', 'true');
+  await table(page).getByRole('button', { name: 'Row actions' }).click();
+  await expect(page.getByRole('menuitem', { name: named('power.named.stop', 'web-1') })).toHaveAttribute('aria-disabled', 'true');
   await expect(dataRows(page)).toContainText([strings['state.running']]);
 });
 

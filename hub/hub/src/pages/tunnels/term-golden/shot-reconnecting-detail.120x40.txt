@@ -1,25 +1,32 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
+ ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Tunnels  Esc
+ Computers             │  Web address :8080  ● Reconnecting or closing                                              [⋯]
+ Files                 │
+ Bots                  │  i This address is reserved while a device reconnects or the session now. What does this mean?
+ Email               3 │    closes. First seen
+ Domains               │
  Board                 │
- Demo                  │  ‹ Tunnels  Esc
- Vault                 │  Web address :8080  ● Reconnecting or closing                               [Put on Board] [⋯]
+ Demo                  │  Web address                                                          [Access settings] [Keys]
+ Vault                 │  Anyone with the address can open it, unless this computer's access settings say otherwise.
                        │
-On atlas ▾             │  i This address is waiting for its session: a laptop reconnecting, or a   What does this mean?
- Programs              │    session closing. First seen at 09:00 AM.
- Schedules             │
- Scripts               │  ── Session ──────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Session  77aa31…  ⧉ copy
+On atlas ▾             │  https://••••  ⧉ copy
+ Programs              │
+ Schedules             │  ▸ Not loading?
+ Scripts               │
+ Logs                  │
 ▌Tunnels               │
  Notes                 │
- AI                    │  ── Web address ─────────────────────────────────────────────────── [Access settings] [Keys] ─
- VMs                   │  Anyone with the address can open it, unless this computer's access
-                       │  settings say otherwise.
-Account                │  https://••••  ⧉ copy
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
- Referrals             │  ▸ Not loading?
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │  https://••••  ⧉ copy
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

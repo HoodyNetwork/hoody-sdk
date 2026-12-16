@@ -17,11 +17,10 @@ const px = (body: string, prop: string) => {
 };
 const tokens = fs.readFileSync(path.join(__dirname, '../kit/tokens.css'), 'utf8');
 const token = (name: string) => Number(new RegExp(`${name}:\\s*(\\d+)px;`).exec(tokens)?.[1] ?? NaN);
-const decls = (body: string) => body.split(';').map((d) => d.trim()).filter(Boolean);
 
 describe('the AI button marks', () => {
   const dot = rule(css, '.askDot');
-  const count = rule(css, '.count');
+  const count = rule(css, '.count,\n.bellCount');
 
   it('the AI slot places its running count with .count and its dot with .askDot', () => {
     expect(tsx).toMatch(/<CountMark n=\{running\} tone="accent" className=\{s\.count\} \/> : waiting && <span className=\{s\.askDot\} aria-hidden="true" \/>/);
@@ -41,11 +40,11 @@ describe('the AI button marks', () => {
   });
 
   it('the count stands level with the bell count (5 px above) and takes its small box', () => {
-    expect(px(count, 'inset-block-start')).toBe(px(rule(css, '.bellCount'), 'inset-block-start'));
+    expect(px(count, 'inset-block-start')).toBe(-5);
     expect(px(count, 'inset-inline-end')).toBe(-3);
     expect(count).toMatch(/position:\s*absolute;/);
     expect(count).toMatch(/pointer-events:\s*none;/);
-    expect(decls(rule(css, '.count > *'))).toEqual(decls(rule(css, '.bellCount > *')));
+    expect(rule(css, '.count > *,\n.bellCount > *')).toContain('block-size: var(--icon-sm);');
   });
 
   it('both stay clear of the next button where the actions stand half a step apart (below 1024)', () => {
@@ -56,9 +55,9 @@ describe('the AI button marks', () => {
   });
 
   it('both keep to the plate top under a coarse pointer, as the bell count, in a rule after their own', () => {
-    const coarse = /@media \(pointer: coarse\) \{\s*\.count,\s*\.askDot \{\s*inset-block-start:\s*0;\s*\}\s*\}/.exec(css);
+    const coarse = /@media \(pointer: coarse\) \{\s*\.count,\s*\.bellCount,\s*\.askDot \{\s*inset-block-start:\s*0;\s*\}\s*\}/.exec(css);
     expect(coarse).not.toBeNull();
     expect(coarse!.index).toBeGreaterThan(css.indexOf('.askDot {'));
-    expect(coarse!.index).toBeGreaterThan(css.indexOf('.count {'));
+    expect(coarse!.index).toBeGreaterThan(css.indexOf('.count,'));
   });
 });

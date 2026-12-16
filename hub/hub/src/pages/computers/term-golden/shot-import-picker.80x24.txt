@@ -3,22 +3,22 @@
  stays in any other realm you leave ticked.
  ──────────────────────────────────────────────────────────────────────────────
   ( ) █ atlas
+                                                                        Running
       In Personal
   ( ) █ borealis
+                                                                        Running
       In Acme client
   ( ) █ cedar
+                                                                        Stopped
       In Personal
   ( ) █ ember
+                                                                         Failed
       In Acme client
   ( ) █ fjord
+                                                                         Paused
       In no realm
   ( ) █ granite
+                                                                        Running
       In Acme client
-
-
-
-
-
-
  ──────────────────────────────────────────────────────────────────────────────
  Pick a computer first.                                        [Cancel]   Next

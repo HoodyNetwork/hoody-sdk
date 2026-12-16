@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Domains ▾
+ Domains                                                          + Add domain
+ Receive email at any name on a domain you own.
+ ── Your domains ──────────────────────────────────────────────────────────────
+ / Search               Filters ▾        4 domains  [↻ Refresh]  View options ▾
+ ▌ ada.example.test                             ● Working
+   What's left Nothing to do · Addresses None yet · Catch-all Off
+   mail.example.test                          ● Setup incomplete [Finish setup]
+   What's left Mail records · Addresses None yet · Catch-all Off
+   news.example.test                          ● Setup incomplete [Finish setup]
+   What's left Signing records · Addresses None yet · Catch-all Off
+   shop.example.test                  ● Waiting for verification [Finish setup]
+   What's left Ownership record · Addresses None yet · Catch-all Off
+ ── Provided by Hoody ─────────────────────────────────────────────────────────
+ Hoody runs these domains: there are no records to add.
+ hoody.email ✓ Ready                                              [New address]
+   The default · 1 address
+ ada.hoody.email · Your subdomain                                      [Manage]
+   Any name before @ reaches you
+ hoodymail.test ✓ Ready                                           [New address]
+   1 address
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

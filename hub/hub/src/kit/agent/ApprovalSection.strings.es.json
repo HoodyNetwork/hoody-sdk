@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "¿Permitir todo en este chat?",
   "ap.yoloConfirmBody": "El agente de {{computer}} ejecutará todas las acciones de este chat en tu nombre y sin preguntarte primero: comandos, cambios y eliminaciones de archivos, y algunas acciones que normalmente se reservan para una persona. Las reglas de denegación siguen teniendo prioridad. Las preguntas, los hooks que piden permiso y los servidores de herramientas conectados que piden confirmación en cada llamada siguen esperando tu respuesta.",
   "ap.yoloConfirmGo": "Permitir todo",
-  "ap.yoloRefused": "Permitir todo está desactivado mientras las aprobaciones estén en Preguntar siempre o estén bloqueadas."
+  "ap.yoloRefused": "Permitir todo está desactivado mientras las aprobaciones estén en Preguntar siempre o estén bloqueadas.",
+  "ap.compare": "Comparar modos de aprobación",
+  "ap.yoloNow": "Ya puedes cambiar este ajuste."
 }

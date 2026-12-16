@@ -171,7 +171,7 @@ describe('an account with no password', () => {
 });
 
 describe('an address that is not verified', () => {
-  it('offers the verification mail on the email row; once asked, Change email waits there with its reason', async () => {
+  it('offers the verification mail on the email row; once asked, no Change email or second resend button is shown', async () => {
     await renderPage(page, { state: 'email-unverified' });
     const profile = await section('profile');
     const resend = await within(profile).findByRole('button', { name: strings['p.resend'] }, { timeout: 8000 });
@@ -181,24 +181,28 @@ describe('an address that is not verified', () => {
     await userEvent.click(resend);
     await waitFor(() => expect(profile).toHaveTextContent(said('mail.sentVerify')));
     expect(within(profile).queryByRole('button', { name: strings['p.resend'] })).toBeNull();
-    const change = within(profile).getByRole('button', { name: strings['e.change'] });
-    expect(change).toHaveAttribute('aria-disabled', 'true');
-    // One ask for the page: the security checklist offers no second mail either.
+    expect(within(profile).queryByRole('button', { name: strings['e.change'] })).toBeNull();
+    // One ask for the page: no second resend button anywhere.
     expect(screen.queryByRole('button', { name: strings['p.resend'] })).toBeNull();
   });
 
-  it('the security checklist offers it too', async () => {
+  it('the security checklist links to Profile instead of duplicating Resend email', async () => {
     await renderPage(page, { state: 'email-unverified' });
+    const security = await section('security');
     await section('profile');
-    await waitFor(() => expect(screen.getAllByRole('button', { name: strings['p.resend'] }).length).toBe(2), { timeout: 8000 });
+    expect(await within(security).findByRole('button', { name: strings['sum.openProfile'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(within(security).queryByRole('button', { name: strings['p.resend'] })).toBeNull();
+    expect(screen.getAllByRole('button', { name: strings['p.resend'] })).toHaveLength(1);
   });
 
-  it('the hourly limit is said with its wait', async () => {
+  it('the hourly limit is said with its wait in Profile only, not repeated in Security', async () => {
     await renderPage(page, { state: 'email-unverified-rate' });
     const profile = await section('profile');
+    const security = await section('security');
+    const waitText = strings['err.tooManyWait_other'].replace('{{count}}', '40');
     await userEvent.click(await within(profile).findByRole('button', { name: strings['p.resend'] }, { timeout: 8000 }));
-    await waitFor(() => expect(profile).toHaveTextContent(strings['err.tooManyWait_other'].replace('{{count}}', '40')));
-    // The row keeps its action for after the wait; the checklist says the wait and offers none (a press would be refused).
+    await waitFor(() => expect(profile).toHaveTextContent(waitText));
+    expect(security).not.toHaveTextContent(waitText);
     expect(within(profile).getByRole('button', { name: strings['p.resend'] })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: strings['p.resend'] })).toHaveLength(1);
   });

@@ -1,5 +1,4 @@
-// Vitest: a key with a change in flight reads "Pausing…" (or Saving / Resuming) in solid words; only a small
-// dot before them pulses. Fading the words to 0.45 would take the ink to about 3:1 (billing pulses the same way).
+// A key change in flight keeps its words solid. Only the hidden mark carries the kit's pulse.
 import { describe, expect, it, vi } from "vitest";
 import { renderPage, screen, waitFor } from "@app/testing";
 import userEvent from "@testing-library/user-event";
@@ -22,10 +21,11 @@ describe("keys: a change in flight", () => {
     );
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
     const words = await screen.findByText(strings["state.pausing"], {}, { timeout: 10000 });
-    const cell = words.closest("[class*='stateCell']") as HTMLElement;
+    const cell = words.closest(".pill");
     expect(cell).not.toBeNull();
-    for (let el: HTMLElement | null = words; el && el !== cell.parentElement; el = el.parentElement) expect(el.className).not.toMatch(/\bpulse\b/);
-    const dot = cell.querySelector(".pulseDot");
+    for (let el: HTMLElement | null = words; el && el !== cell?.parentElement; el = el.parentElement) expect(el.className).not.toMatch(/\b(?:pulse|dotLive)\b/);
+    expect(cell?.querySelectorAll(".dotLive")).toHaveLength(1);
+    const dot = cell?.querySelector(".dot.dotLive");
     expect(dot).not.toBeNull();
     expect(dot).toHaveAttribute("aria-hidden", "true");
     expect(dot?.textContent).toBe("");

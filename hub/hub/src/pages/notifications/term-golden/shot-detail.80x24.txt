@@ -1,16 +1,14 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notifications
- Messages about your account: computers, rentals, sign-in and keys.
+ ≡  ▐━┓ HOODY  Notifications               ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Inbox 25   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ‹ Notifications  Esc
  Computer atlas stopped  ✗ Error
- Computers Oct 23, 2026, 2:56 AM Read
+ Computers 19 days ago Read
 
- atlas stopped after running out of memory on n12. Start it again from
- Computers, or open the logs to see what happened.
+ atlas stopped after running out of memory. Start it again from Computers, or
+ open the logs to see what happened.
 
-
-
-
+  Open Computers
 
 
 
@@ -19,6 +17,8 @@
 
 
 
- ──────────────────────────────────────────────────────────────────────────────
-                                                                Open Computers
+
+
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

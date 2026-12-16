@@ -9,7 +9,7 @@ const KEY_FIELD = 'role=textbox[name=/API key/]';
 // The OpenAI row's menu: Hoody AI is included and has no row actions, so its row has no menu button (logic.ts actionsFor).
 const ROW = 'role=row[name=/OpenAI/] >> role=button[name="Row actions"]';
 const DISCONNECT = [{ click: ROW }, { click: 'role=menuitem[name="Disconnect"]' }, { click: 'role=button[name="Remove key"]' }] as const;
-const CONFIRM = ['Tab', 'Enter'];
+const CONFIRM = { click: 'role=alertdialog >> role=button[name="Use this model"]' } as const;
 // Instructions: add a line to the text, Save, wait for the band, then any further steps (the fixture's seed text plus one line).
 const INSTR_TEXT = 'role=textbox[name="Instructions text"]';
 const INSTR_MINE = 'Answer in English.\nKeep pull requests small and explain why a change is needed.\nRun the tests before you say a change is done.\nWrite the summary first.';
@@ -57,11 +57,21 @@ export default [
   { name: 'allowance-empty', state: 'empty', path: '/models?section=allowance', scrolled: true },
   { name: 'allowance-error', state: 'error', path: '/models?section=allowance', scrolled: true },
   { name: 'spending', path: '/models?section=spending', scrolled: true },
-  { name: 'failed-default', state: 'failed', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', keys: CONFIRM },
+  { name: 'failed-default', state: 'failed', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', act: [CONFIRM, { waitFor: 'text=OpenAI needs a key before this model can answer.' }] },
   { name: 'advanced', path: '/models?section=advanced', click: 'text=Show advanced', scrolled: true, extra: ['390-dark'] },
   { name: 'agent-overview', path: '/agents/reviewer', waitForText: 'Reasoning effort', extra: ['390-dark'] },
+  // A computer whose agent cannot create agents yet: Create agent is refused and the dialog asks for an update.
+  {
+    name: 'agent-create-unavailable', state: 'agentCreateUnavailable', path: '/agents',
+    act: [
+      { click: 'role=button[name="New agent"]' },
+      { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'team-notes' },
+      { click: 'role=dialog >> role=button[name="Create agent"]' },
+      { waitFor: 'role=dialog >> text=needs an update' },
+    ],
+  },
   // The drawer and its directory are drawn before the capture (a dark run once caught the page under it).
-  { name: 'connect-pick', path: '/models', act: [{ click: 'Connect an account' }, { waitFor: 'role=dialog >> role=region[name="Connected"]' }] },
+  { name: 'connect-pick', path: '/models', click: 'role=button[name="Connect an account"]', act: [{ waitFor: 'role=dialog >> role=region[name="Connected"]' }] },
   { name: 'connect-key', path: '/models?connect=google' },
   { name: 'connect-key-pending', state: 'pending', path: '/models?connect=google', click: KEY_FIELD, keys: TYPE_KEY },
   { name: 'connect-key-failed', state: 'failed', path: '/models?connect=google', click: KEY_FIELD, keys: TYPE_KEY },
@@ -77,12 +87,12 @@ export default [
   // is chosen (the way that works for a model from this list); the plan way says where a Claude plan works and leads to its setup.
   { name: 'chooser-plan-ways', path: '/models', act: [...CHOOSER_ANTHROPIC], extra: ['390-dark'] },
   { name: 'chooser-plan-explained', path: '/models', act: [...CHOOSER_ANTHROPIC, { click: 'role=dialog >> text=Use your Claude plan' }, { waitFor: 'role=dialog >> role=button[name="Set up your Claude plan"]' }], extra: ['390-dark'] },
-  { name: 'connect-chatgpt', path: '/models?connect=openai', click: 'Sign in with ChatGPT' },
+  { name: 'connect-chatgpt', path: '/models?connect=openai', click: 'role=dialog >> text=Sign in with ChatGPT' },
   { name: 'connect-openrouter-choice', path: '/models?connect=openrouter' },
-  { name: 'connect-openrouter', path: '/models?connect=openrouter', click: 'Sign in with OpenRouter' },
-  { name: 'connect-openrouter-nocode', path: '/models?connect=openrouter', act: [{ click: 'Sign in with OpenRouter' }, { click: 'role=button[name="Finish sign-in"]' }] },
-  { name: 'connect-openrouter-finishing', path: '/models?connect=openrouter', act: [{ click: 'Sign in with OpenRouter' }, { fill: 'css=input[type=password]', text: 'http://localhost:53781/callback?code=fixture-code' }, { click: 'role=button[name="Finish sign-in"]' }] },
-  { name: 'connect-openrouter-refused', state: 'failed', path: '/models?connect=openrouter', click: 'Sign in with OpenRouter' },
+  { name: 'connect-openrouter', path: '/models?connect=openrouter', click: 'role=dialog >> text=Sign in with OpenRouter' },
+  { name: 'connect-openrouter-nocode', path: '/models?connect=openrouter', act: [{ click: 'role=dialog >> text=Sign in with OpenRouter' }, { click: 'role=button[name="Finish sign-in"]' }] },
+  { name: 'connect-openrouter-finishing', path: '/models?connect=openrouter', act: [{ click: 'role=dialog >> text=Sign in with OpenRouter' }, { fill: 'css=input[type=password]', text: 'http://localhost:53781/callback?code=fixture-code' }, { click: 'role=button[name="Finish sign-in"]' }] },
+  { name: 'connect-openrouter-refused', state: 'failed', path: '/models?connect=openrouter', click: 'role=dialog >> text=Sign in with OpenRouter' },
   { name: 'connect-endpoint-key', state: 'endpointKey', path: '/models?connect=my-endpoint', waitForText: 'My endpoint API key' },
   { name: 'connect-endpoint-key-reading', state: 'endpointReading', path: '/models?connect=my-endpoint', waitForText: 'Reading My endpoint' },
   {
@@ -99,14 +109,22 @@ export default [
     act: [{ waitFor: 'role=button[name="Check and save"]' }, { fill: KEY_FIELD, text: 'sk-fixture-1' }, { press: 'Enter' }, { waitFor: 'text=changed since this step opened' }],
     noOutcome: 'A changed endpoint is not a send outcome: the step says the endpoint changed and offers Read again.',
   },
-  { name: 'connect-endpoint', path: '/models', act: [{ click: 'Connect an account' }, { click: 'role=dialog >> role=button[name="Your own endpoint"]' }] },
+  {
+    name: 'connect-endpoint', path: '/models', waitForText: 'Default model',
+    act: [
+      { click: 'role=button[name="Connect an account"]' },
+      { waitFor: 'role=dialog >> role=region[name="Connected"]' },
+      { click: 'role=dialog >> role=button[name="Your own endpoint"]' },
+      { waitFor: 'text=Add your own endpoint' },
+    ],
+  },
   { name: 'picker', path: '/models?pick=helper' },
   { name: 'picker-many', state: 'many', path: '/models?pick=helper' },
   // Model picker: the Default rows on the shared chooser; the 7k catalogue opens on its Ready view.
   { name: 'default-pick', path: '/models?pick=bots', act: [{ waitFor: 'role=dialog >> role=option' }] },
   { name: 'default-pick-7k', state: 'catalogue7k', path: '/models?pick=helper', act: [{ waitFor: 'role=dialog >> role=option' }] },
   { name: 'impact', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]' },
-  { name: 'impact-pending', state: 'pending', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', keys: CONFIRM },
+  { name: 'impact-pending', state: 'pending', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', act: [CONFIRM, { waitFor: 'role=button[name="Stop tracking"]' }] },
   { name: 'disconnect-failed', state: 'failed', path: '/models', act: DISCONNECT },
   { name: 'disconnect-pending', state: 'pending', path: '/models', act: DISCONNECT },
   { name: 'row-menu', path: '/models', click: ROW },
@@ -144,7 +162,7 @@ export default [
   // The composer's add menu and the two dialogs it opens, in a chat on atlas (the fixtures' Personal realm).
   { name: 'conv-add-menu', path: CONV, act: [...ADD_MENU] },
   { name: 'conv-add-computer', path: CONV, act: [...ADD_MENU, { click: 'role=menuitem[name=/From a computer/]' }, { waitFor: 'role=dialog[name="Attach files from a computer"]' }] },
-  { name: 'conv-add-notes', path: CONV, act: [...ADD_MENU, { click: 'role=menuitem[name=/Notes/]' }, { waitFor: 'role=dialog[name="Attach notes"]' }] },
+  { name: 'conv-add-notes', path: CONV, act: [...ADD_MENU, { click: 'role=menuitem[name=/Notes/]' }, { waitFor: 'role=dialog[name="Attach notes"] >> text=Weekly plan' }] },
   // From a URL…: the dialog as it opens, a page longer than one text file (Attach the first 24 KB), and a site's 404.
   { name: 'conv-add-url', path: CONV, act: [...ADD_MENU, { click: 'role=menuitem[name=/From a URL/]' }, { waitFor: 'role=dialog[name="Attach a web page"]' }], extra: ['1350-light', '390-dark'] },
   {
@@ -163,6 +181,7 @@ export default [
   // the agent picker and Options, each in its panel.
   { name: 'new-chat', path: '/new', waitForText: 'What should we do?', extra: ['390-dark'] },
   { name: 'new-chat-agent-picker', path: '/new', act: [{ click: 'role=button[name=/^Agent: /]' }, { waitFor: 'role=dialog[name="Choose an agent"]' }] },
+  { name: 'new-chat-model', path: '/new', act: [{ click: 'role=button[name=/^Model: /]' }, { waitFor: 'role=dialog[name="Model for this chat"] >> role=option' }] },
   { name: 'new-chat-options', path: '/new', act: [{ click: 'role=button[name=/^Options/]' }, { waitFor: 'role=dialog[name="Options for this chat"]' }] },
   // The pause read failed: "Pause state unknown" with Try again in the pane foot (where the pane is beside the screen)
   // and on Rules & safety.

@@ -46,6 +46,7 @@ import { buildPortUrl, computerColor, computerHandle, computerState } from '@cor
 import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
 import { tileConv, tileNewConv } from '../links';
+import type { Saved } from '../options';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type Board, type ConvRef, type NewConvRef, type Tile } from '../model/boards';
 import { slotState } from '../model/tiles';
 import { slots } from '../model/tree';
@@ -61,6 +62,18 @@ export function terminalMenu(i: TileInfo, t: T): MenuEntry[] {
     { id: 'raw', label: t('tile.rawPage'), onAction: open(tools.rawPage) },
     { id: 'raw-dl', label: t('tile.rawDownload'), onAction: open(tools.rawDownload) },
   ];
+}
+
+/** Switch a browser between the full display and the Status controls in the same tile. */
+export function browserViewMenu(i: TileInfo, t: T, set: (next: Saved) => void): MenuEntry[] {
+  if (!isProgramTile(i.tile) || i.tile.program !== 'browser' || !i.url || i.tile.params?.iframe_url !== undefined) return [];
+  const full = i.tile.view === 'display';
+  const params = i.tile.params ?? {};
+  return [{
+    id: 'browser-view',
+    label: t(full ? 'tile.browserControls' : 'tile.browserFull'),
+    onAction: () => set({ view: full ? 'status' : 'display', params }),
+  }];
 }
 
 export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: RealmCtx): TileInfo {

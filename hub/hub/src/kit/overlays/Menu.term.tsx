@@ -40,6 +40,7 @@ export type { ActionMenuProps } from './Menu';
 export const MenuThumb: typeof Web.MenuThumb = () => <></>;
 /** Class names are the web's; nothing reads them here. */
 export const menuFooterSectionClass: typeof Web.menuFooterSectionClass = '';
+/** Terminal menuSearchClass — identify the search control inside a menu. */
 export const menuSearchClass: typeof Web.menuSearchClass = '';
 
 /** Type-ahead keeps the letters typed within this long (React Aria's 1 s). */
@@ -128,6 +129,7 @@ function MenuBody({ children }: { children: ReactNode }) {
   return <Scroll followFocus {...(room !== undefined ? { maxHeight: room } : {})}>{children}</Scroll>;
 }
 
+/** Terminal ActionMenu — open a menu of commands from one labelled button. */
 export const ActionMenu: typeof Web.ActionMenu = ({ items, label, trigger, icon = 'dots', placement = 'bottom end', isOpen, onOpenChange, footer }) => {
   const t = useStrings(strings);
   const sections = menuSections(items, 'menu');

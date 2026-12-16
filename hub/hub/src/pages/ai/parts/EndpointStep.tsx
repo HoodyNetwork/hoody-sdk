@@ -1,6 +1,6 @@
 // Your own endpoint: create (name, https address, models, protocol under Advanced) and edit. The id is
 // planned before the first send; a lost create is replayed once with the same key and read back.
-import { Button, Checkbox, ConfirmDialog, showToast, Disclosure, Form, FormFooter, HeldBand, Select, Skeleton, ErrorState, TextField, useStrings } from '@kit';
+import { Button, Checkbox, ConfirmDialog, showToast, Disclosure, Form, FormFooter, HeldBand, RowNote, Select, Skeleton, Stack, ErrorState, TextField, useStrings } from '@kit';
 import { usePrefUpdate } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkEdit, sendEdit, stopEdit, useHeldEdit, type EditAt } from '../endpointEditHold';
@@ -9,7 +9,6 @@ import { onlyOn, shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, type Ui } from './outcome';
-import s from './parts.module.css';
 
 const BAD: Record<BadField, string> = { display_name: 'ep.badName', base_url: 'ep.badAddress', models: 'ep.badModels' };
 
@@ -46,6 +45,7 @@ export const parseHolds = (raw: unknown): Record<string, HeldCreate> => {
 /** A computer no shownComputer() value ever equals: every call pinned to it answers stale, nothing sent. */
 const NOWHERE = '\u0000';
 
+/** Create an endpoint and keep an uncertain result tied to its original form. */
 export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: string, rev: string | null) => void }) {
   const t = useStrings(strings);
   const { api, env, m } = useAi();
@@ -192,18 +192,19 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
   return (
     <>
       <Form onSubmit={() => void submit()} locked={busy || out?.kind === 'pending'}>
-        <div className={s.stack}>
+        <Stack>
           <TextField label={t('ep.name')} value={f.name} onChange={set('name')} errorMessage={bad.display_name} isDisabled={busy} isRequired />
           <TextField label={t('ep.address')} description={t('ep.addressHint')} value={f.address} onChange={set('address')} errorMessage={bad.base_url} isDisabled={busy} mono placeholder={t('ep.placeholder')} isRequired />
           <TextField label={t('ep.models')} description={t('ep.modelsHint')} value={f.models} onChange={set('models')} errorMessage={bad.models} isDisabled={busy} multiline mono rows={4} isRequired />
-          <Disclosure title={t('ep.advanced')} className={s.advanced}>
+          <Disclosure title={t('ep.advanced')}>
             <Select label={t('ep.protocol')} options={WIRES.map((w) => ({ value: w, label: t(`ep.wire.${w}` as never) }))} value={f.wire} onChange={set('wire')} isDisabled={busy} />
           </Disclosure>
+          {!f.name && !f.address && !f.models && <RowNote>{t('ep.enter')}</RowNote>}
           <FormFooter dirty={Boolean(f.name || f.address || f.models)} busy={busy} outcome={out ?? undefined} onCheck={check} submitLabel={t('ep.add')} />
-        </div>
+        </Stack>
       </Form>
       {stuck && (
-        <div className={s.stack}>
+        <Stack>
           <Button variant="secondary" onPress={() => void submit()}>
             {t('ep.sendAgain')}
           </Button>
@@ -211,13 +212,14 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
           <Button variant="secondary" onPress={() => setWarn(true)}>
             {t('ep.allowAgainShort')}
           </Button>
-        </div>
+        </Stack>
       )}
-      <ConfirmDialog isOpen={warn} onOpenChange={setWarn} title={t('ep.allowAgain')} body={t('ep.allowAgainBody')} confirmLabel={t('ep.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
+      <ConfirmDialog overlayId="ai-endpoint-allow-again" isOpen={warn} onOpenChange={setWarn} title={t('ep.allowAgain')} body={t('ep.allowAgainBody')} confirmLabel={t('ep.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
     </>
   );
 }
 
+/** Edit an endpoint against its current revision and check any held change. */
 export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSaved: () => void }) {
   const t = useStrings(strings);
   const { m, api, reload } = useAi();
@@ -320,7 +322,7 @@ export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSa
 
   return (
     <Form onSubmit={() => void submit()} locked={busy || held !== null}>
-      <div className={s.stack}>
+      <Stack>
         {shown && (
           <HeldBand
             text={t('err.notConfirmed')}
@@ -341,7 +343,7 @@ export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSa
         <Button variant="ghost" onPress={() => void load()} isDisabled={busy || held !== null}>
           {t('ep.reset')}
         </Button>
-      </div>
+      </Stack>
     </Form>
   );
 }

@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ○ US fjord · █ Personal ▾ /            [New folder] [Upload]
+ [Up one folder] │ ○ US fjord · █ Personal ▾ /
 
  · fjord is paused. Resume it to see its files.
    Open in Computers

@@ -43,11 +43,9 @@ export interface CellLinesProps {
   tip?: { text: string; subject: string };
 }
 
-/** A cell of stacked lines, so a name keeps its sub-line under it without a raw <br>. Each line is its own block and
- * cuts on its own with an ellipsis, so a long sub-line never pushes the name. A part with its own wrap rule keeps it: a
- * RowNote wraps unless `cut`, and a cut one still wraps whole on keyboard focus or touch. A child component that renders
- * nothing leaves an empty line, which the CSS hides: a conditional sub-line leaves no gap. The row grows to hold the
- * lines. */
+/** Stacks a name and its sub-lines. Each part wraps in a wrapping column and otherwise cuts with its own ellipsis.
+ * A RowNote keeps its own rule. It wraps unless `cut`, and a cut one still wraps on keyboard focus or touch.
+ * Empty lines leave no gap. */
 export function CellLines({ children, tip }: CellLinesProps) {
   let first = true;
   return (
@@ -78,19 +76,28 @@ export interface MarkCellProps {
   /** A small mark before the cell's text (an attention icon); absent = the same empty gutter, so every row's text starts
    *  at the same place whether or not it has a mark. */
   mark?: ReactNode;
-  /** The cell's text (a name): cut at its end with an ellipsis when the column is too narrow. */
+  /** The cell's text follows the column's wrap setting. A single line ends in an ellipsis when space runs out. */
   children: ReactNode;
   /** A secondary label after the text (a kind Tag): it gives way first (whole, never cut) so the text keeps its room. */
   after?: ReactNode;
+  /** `after` is part of what the cell says (a conversation's "+2"), not a secondary label: it never gives way, and the
+   *  text is cut before it. The web never shrinks `after` anyway; the terminal, which gives a label way, keeps it. */
+  keepAfter?: boolean;
+  /** false: no mark gutter before the text (a column that never carries a mark, e.g. one marked only `after`), so its
+   *  text starts under the column header. Default true. */
+  gutter?: boolean;
+  /** The text's weight in a list of read and unread items: 'strong' (unread: semibold, full ink), 'quiet' (read:
+   *  regular weight, muted ink). Absent: the cell's own type. */
+  weight?: 'strong' | 'quiet';
 }
 
 /** A cell whose text may carry a leading mark: the mark sits in a fixed gutter (one icon wide) on every row, so names
  *  line up down the column with or without it. */
-export function MarkCell({ mark, children, after }: MarkCellProps) {
+export function MarkCell({ mark, children, after, gutter = true, weight }: MarkCellProps) {
   return (
-    <span className={s.marked}>
-      <span className={s.mark}>{mark || null}</span>
-      <span className={s.markedText}>{children}</span>
+    <span className={weight === 'strong' ? `${s.marked} ${s.markedStrong}` : weight === 'quiet' ? `${s.marked} ${s.markedQuiet}` : s.marked}>
+      {gutter || mark ? <span className={s.mark}>{mark || null}</span> : null}
+      <span className={s.markedText} data-weight={weight}>{children}</span>
       {after ? <span className={s.markedAfter}>{after}</span> : null}
     </span>
   );

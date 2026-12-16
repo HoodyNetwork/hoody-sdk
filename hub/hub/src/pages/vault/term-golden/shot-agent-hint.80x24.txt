@@ -6,19 +6,19 @@
   Prompts   Set up   Access   Can do                                          █
  ━━━━━━━━━────────────────────────────────────────────────────────────────────█
                                                                               █
+ (•) Hoody Agent                                                              █
+     Opens a draft in chat. Press Send when ready.                            █
+ ( ) Your own agent                                                           █
+     Connect once in Set up, then copy and paste.                             █
+                                                                              █
  Acts on                                                                      █
- Realm  ■ Personal f1f1…f1f1             Vault  this realm's vault            ▀
- Names the realm so your agent acts on the right one.
+ Realm  ■ Personal f1f1…f1f1 ⧉           Vault  this realm's vault            ▀
 
- Start here
+ Choose a task
+
  Work with this vault
  Your agent asks you what you want before it does anything.
-
-  ✦ Ask Hoody Agent   ⧉ Copy for your agent
-
- Two ways to use it
- Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's
-                 message box; it waits there until you press Send.
- Your own agent  Copy the prompt and paste it in. Set your agent up once in
+  ✦ Ask Hoody Agent   [Copy]
+ ▸ Show prompt
  ──────────────────────────────────────────────────────────────────────────────
  Skills in the Guide                                          Hide on this page

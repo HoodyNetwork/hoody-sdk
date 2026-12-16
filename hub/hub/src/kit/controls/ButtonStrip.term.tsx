@@ -14,6 +14,7 @@ export const useInButtonStrip: typeof Web.useInButtonStrip = () => useContext(St
 
 export const StripScopeReset: typeof Web.StripScopeReset = ({ children }) => <StripContext.Provider value={false}>{children}</StripContext.Provider>;
 
+/** Terminal ButtonStrip — keep related buttons together when space permits. */
 export const ButtonStrip: typeof Web.ButtonStrip = ({ label, children }) => {
   // toArray already drops null, undefined and booleans.
   const items = Children.toArray(children).filter((c) => c !== '');

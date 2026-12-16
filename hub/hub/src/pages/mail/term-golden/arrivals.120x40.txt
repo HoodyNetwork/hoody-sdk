@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  │ Mail ▾
+ Computers             │  ‹ Mail  Esc
+ Files                 │  Your invoice for October                                                          [Reply] [⋯]
+ Bots                  │  Hoody, Acme client │ 2 emails
+▌Email               3 │
+ Domains               │
+ Board                 │      Hoody                                                             Oct 23, 2026, 8:13 AM
+ Demo                  │    H team@hoody.email
+ Vault                 │      to shop@ada.hoody.email
+                       │
+On atlas ▾             │    ✓ Sent from a verified Hoody Email address
+ Programs              │
+ Schedules             │
+ Scripts               │    Hello Ada,
+ Logs                  │
+ Tunnels               │    Here is the update you asked for. Your code is 482913.
+ Notes                 │
+ AI                    │    See https://acme.example.test/orders/1042 for the details.
+ VMs                   │
+                       │    Thanks,
+                       │    Hoody
+                       │
+                       │
+                       │    482913  ⧉ copy https://acme.example.test/orders/1042 ⇗  ⧉ copy
+                       │
+Account                │
+ Plans & Billing       │    Attachments (1)
+ Referrals             │    invoice-october.pdf ! Check before opening                                   [↓ Download]
+ Keys and tokens       │      84 KB
+ API                   │
+ Notifications      26 │    ▸ Details
+ Account               │
+                       │     Reply  [Forward] [Archive] [Trash]
+ + Rent servers        │
+ Guide                 │  AAcme clientHello Ada, here is the update you asked for. Everything is ready on our side.19 …
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

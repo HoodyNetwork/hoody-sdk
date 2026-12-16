@@ -50,7 +50,7 @@ describe('computer menu: All computers', () => {
     mount(<ComputerSwitcher />, { computerId: undefined });
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveTextContent('All computers');
     await openMenu();
-    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alpha', 'beta', 'Get a computer']);
+    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alphaRunning', 'betaNot running', 'Get a computer']);
     expect(screen.getByRole('menuitemradio', { name: 'All computers' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('menuitemradio', { name: 'alpha' })).toHaveAttribute('aria-checked', 'false');
   });

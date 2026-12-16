@@ -1,0 +1,21 @@
+{
+  "plan": "Paket berbayar",
+  "type": "Jenis server",
+  "memory": "RAM",
+  "noRenewal": "Tidak perlu diperpanjang",
+  "left_other": "{{count}} slot kosong",
+  "slots": "{{used}} dari {{max}} slot terpakai",
+  "max_other": "Batas paket {{count}} komputer",
+  "here_other": "{{count}} komputer di ranah ini",
+  "paidThrough": "Dibayar sampai {{date}}",
+  "missing": "Jumlah komputer tidak tersedia",
+  "planSize": "Langganan mencantumkan {{size}}. Spek server menjelaskan perangkat keras khususnya.",
+  "history": "Riwayat sewa",
+  "rental": "Sewa {{number}}",
+  "rentalState": "Sewa · {{state}}",
+  "partial": "Tidak semua langganan dapat dimuat. Muat ulang untuk memeriksa penagihan dan server berbayar.",
+  "serversFailed": "Gagal memuat daftar server",
+  "items_other": "{{count}} entri",
+  "more_other": "dan {{count}} lainnya",
+  "peak": "{{lane}} · {{pct}}%"
+}

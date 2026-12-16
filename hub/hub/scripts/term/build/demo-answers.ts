@@ -190,7 +190,7 @@ function serverRuntime(now: number, p: string) {
     mem: { used_bytes: gib(memGb), limit_bytes: gib(ramGb), pct: pctOf(memGb, ramGb) }, disk: { used_bytes: gib(usedGb), limit_bytes: gib(diskGb), pct: pctOf(usedGb, diskGb) },
     pids: { current: pids, max: 8192 }, io: { read_bytes: gib(usedGb / 8), write_bytes: gib(usedGb / 20) },
   });
-  if (id === FRA7) return slice(8, 1.2, 32, 9.6, 500, 140, 412);
+  if (id === FRA7) return slice(4, 0.6, 8, 2.4, 80, 22, 412);
   if (id === ASH3) return slice(4, 0.3, 8, 2.1, 160, 18, 96);
   return undefined;
 }
@@ -1134,7 +1134,13 @@ export const DEMO_CHATS: readonly DemoChat[] = [
   ] },
 ];
 const askOf = (c: DemoChat): string => (c.messages[0]![1][0] as { text: string }).text;
-const chatTurns = (c: DemoChat): number => c.messages.filter(([role, b]) => role === 'user' && b.some((x) => x.kind === 'text')).length;
+function chatBoundaries(c: DemoChat): number[] {
+  const ends = c.messages.flatMap(([role, blocks], i) =>
+    i > 0 && role === 'user' && blocks.some((block) => block.kind === 'text') ? [i - 1] : []);
+  // The parked turn remains open while its decision is pending.
+  if (!c.gate) ends.push(c.messages.length - 1);
+  return ends;
+}
 /** One chat's read (rest: '' the chat, /turns, /transcript, /state), or undefined. */
 function chatRead(c: DemoChat, rest: string, now: number): unknown {
   const t0 = iso(now - c.agoMin * MIN); // the list row's started_at and last_request_at
@@ -1144,13 +1150,16 @@ function chatRead(c: DemoChat, rest: string, now: number): unknown {
     ...(c.fromBot ? { origin: { kind: 'bot', bot_uid: 'uid-support-desk', bot_id: 'support-desk', realm: PERSONAL, ref: `work-${c.id}` } } : {}),
     started_at: t0, last_request_at: t0,
   };
-  const n = chatTurns(c);
+  const boundaries = chatBoundaries(c);
+  const n = boundaries.length + (c.gate ? 1 : 0);
   switch (rest) {
     case '': return { session: row };
     // Newest first; the parked chat's last turn is still out (dispatched), every other one completed.
     case '/turns': return { session_id: c.id, turns: Array.from({ length: n }, (_, i) => ({ turn_id: `turn-demo-${n - i}`, state: c.gate && i === 0 ? 'dispatched' : 'completed', accepted_at: t0, dispatched_at: t0 })) };
     case '/transcript': return {
-      session_id: c.id, live: true, realm: PERSONAL, name: c.name ?? '', model: row.model, cwd: c.cwd, turns_total: n, turns_returned: n, turn_boundaries: [], started_at: t0, last_request_at: t0,
+      session_id: c.id, live: true, realm: PERSONAL, name: c.name ?? '', model: row.model, cwd: c.cwd,
+      after_turn: 0, turns_total: boundaries.length, turns_returned: boundaries.length, turn_boundaries: boundaries,
+      started_at: t0, last_request_at: t0,
       messages: c.messages.map(([role, blocks]) => ({ role, blocks })),
     };
     // A parked chat holds the recorded gate (g1-0, generation 1); no chat has a current turn (a current one would make the Hub replay it).

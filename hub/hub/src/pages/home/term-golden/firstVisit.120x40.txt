@@ -3,38 +3,38 @@
  Computers             │  ■ Personal
  Files                 │
  Bots                  │
- Board                 │
- Demo                  │
- Vault                 │  · Personal has no computers yet
-                       │    Each realm has its own computers. Get one for this realm, or show all
-On this computer       │    your realms.
- Programs              │
- Schedules             │     Get a computer   [Show all realms]
- Scripts               │
- Logs                  │
- Tunnels               │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
- Notes                 │    Chief · atlas     ◆ Waiting for you [Review] $42.50
- AI                    │    Support · atlas                    i Working Wallet balance
- VMs                   │    Digest · atlas          i 2 messages waiting
-                       │    Ledger · cinder                     ! Paused SERVERS
-Account                │    Scout · cinder                        · Idle   fra-7    Unpaid since Oct 20, 2026 ✗ On hold
- Plans & Billing       │                                                 ✓ n12                      Renews Nov 22, 2026
- Referrals             │                                                 ✓ Singapore M
- Keys and tokens       │                                                   Runs until Dec 5, 2026, then stops
- API                   │
- Notifications      26 │  ── Notifications ──────────────── View all › ─ ── Your realms ───────────────────────────────
- Account               │  ✗ Computer atlas stopped           19 days ago Each realm is a separate space. Pick one to
-                       │  ✓ Payment received for borealis    19 days ago see only its computers.
- + Rent servers        │  ! Server cedar rental ends in 3 days            □ All realms
- Guide                 │    19 days ago                                   ■ Personal             Showing · 3 computers
- Support               │  ✓ Computer dune is running         19 days ago  ■ Acme client                    3 computers
-                       │  Mark all read                                   ■ Lab                            2 computers
+ Email               3 │  · Personal has no computers yet
+ Domains               │    Each realm has its own computers. Get one for
+ Board                 │    this realm, or show all your realms.
+ Demo                  │     Get a computer   [Show all realms]
+ Vault                 │
+                       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
+On this computer       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+ Programs              │    Support · atlas                    ✓ Working Wallet balance
+ Schedules             │    Digest · atlas          i 2 messages waiting
+ Scripts               │    Ledger · cinder                     ! Paused Servers
+ Logs                  │    Scout · cinder                        · Idle   fra-7                              ✗ On hold
+ Tunnels               │                                                 ✓ n12                        Renews in 11 days
+ Notes                 │                                                 ✓ Singapore M                  Ends in 24 days
+ AI                    │
+ VMs                   │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
+                       │  ✗ Computer atlas stopped           19 days ago 3
+                       │  ✓ Payment received for borealis    19 days ago unread in this realm
+                       │  ! Server cedar rental ends in 3 days           12 of 100
+                       │    19 days ago                                  sent today
+                       │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
+                       │  Mark all read                                  [Write an email]  [New throwaway address]
+Account                │
+ Plans & Billing       │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
+ Referrals             │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
+ Keys and tokens       │  see only its computers.                        ?       Show this list
+ API                   │   □ All realms                                  [       Expand or collapse the sidebar
+ Notifications      26 │   ■ Personal             Showing · 3 computers  g c     Computers
+ Account               │   ■ Acme client                    3 computers  c       Customize this page
+                       │   ■ Lab                            2 computers
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │  ── Shortcuts ──────────────────────────────────────────────────────────────── All shortcuts ─
-                       │  Ctrl+K  Search or jump to anything
-                       │  ?       Show this list
-                       │  [       Expand or collapse the sidebar
-                       │  g c     Computers
-                       │  c       Customize this page
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

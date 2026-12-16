@@ -10,6 +10,7 @@ export const JUMPS: Readonly<Record<string, string>> = {
   l: 'logs',
   n: 'notifications',
   t: 'scripts',
+  m: 'mail',
 };
 
 /** How long after `g` the next key is the jump's (ms). */

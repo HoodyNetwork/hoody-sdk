@@ -30,7 +30,9 @@ export function StrictScope({ children }: { children: ReactNode }) {
 }
 
 export interface HeadingProps {
+  /** Content supplied by the caller. */
   children: string;
+  /** Stable identifier for references from other controls. */
   id?: string;
 }
 

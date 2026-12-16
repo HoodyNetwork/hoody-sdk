@@ -10,15 +10,15 @@
                                                                               █
  Memory (GiB)                    │ [−] 4                    [+]               █
  About 8 GiB is free for VMs                                                  █
- now.                                                                         ▀
+ now.                                                                         █
 
  CPUs                            │ [−] 2                    [+]
-
+ Sets how many virtual
+ processors the VM can use.
 
  ── Start and stop ───────────────────────────────────────────────────────────
 
  Start with the computer         [□ off]
  The VM starts whenever the
  computer does, even after you
- shut it down.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

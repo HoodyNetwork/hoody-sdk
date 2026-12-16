@@ -10,12 +10,15 @@ export interface PageLinkToProps {
   page?: string;
   /** The place inside the Hub ('/computers?sel=x'). */
   href: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Choose the visual treatment. */
   variant?: 'inline' | 'plain' | 'nav';
   /** Keep the label as plain text when there is nowhere to go (default: render nothing). */
   plain?: boolean;
 }
 
+/** Link to a Hub page using its registered destination. */
 export function PageLinkTo({ page, href, children, variant = 'nav', plain = false }: PageLinkToProps) {
   const link = usePageLink(page ?? href.split(/[/?#]/)[1] ?? '');
   if (!link) return plain ? <>{children}</> : null;

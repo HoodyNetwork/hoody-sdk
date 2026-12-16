@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $250.00  Low · 1 server on hold unpaid  [+ Add funds]
- Upgrade a server, rent a whole machine, and see what you pay.
+ ≡  ▐━┓ HOODY  Plans & Billing             ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Plans   Bare metal   Wallet & usage
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
  ‹ Plans & Billing  Esc
  AMD Ryzen 9 5950X                                                            █
  Falkenstein, Saxony, Germany · instant delivery*                             █
+                                                                              ▀
 
-
- Your order
+ Choose a rental period
  Term
- (•) $69 for 30 days
- ( ) $189 for 90 days
- ( ) $690 for 365 days
-
+ (•) $69 for 30 days                                               $69 / month
+ ( ) $189 for 90 days                                    $63 / month  Save 8%
+ ( ) $690 for 365 days                               $56.71 / month  Save 17%
  Rental                                                                    $69
  ─────────────────────────────────────────────────────────────────────────────
+ Total first payment                                                       $69
+ Monthly rates compare 30 days of rental. You pay for the full term up front.
+ Left in stock                                                               2
+ ─────────────────────────────────────────────────────────────────────────────
  ──────────────────────────────────────────────────────────────────────────────
- Your balance covers it
+ $69 for 30 days                                         Your balance covers it
                                                               Rent this server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

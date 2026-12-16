@@ -106,6 +106,7 @@ interface S {
 const statusOf = (r: { ok: boolean; err?: { status: number; kind: string } }): number => (r.ok ? 200 : r.err ? r.err.status : 0);
 const staleOf = (r: { ok: boolean; err?: { status: number; kind: string } }): boolean => !r.ok && r.err?.kind === 'stale';
 
+/** Manage the lifetime of a conversation lease. */
 export function createLeaseManager(deps: LeaseDeps = {}): LeaseManager {
   const now = deps.now ?? (() => Date.now());
   const apiOf = deps.api ?? ((ref: SessionRef) => agent.attachApi(ref.target));

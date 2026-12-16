@@ -1,0 +1,11 @@
+{
+  "workspace": "작업 공간",
+  "fullAI": "전체 AI 페이지 열기",
+  "fullAIOn": "{{name}}에서 전체 AI 페이지 열기",
+  "dock": "AI 패널",
+  "upgrade": "업그레이드",
+  "rentSearch": "서버 임대 베어메탈 마켓",
+  "accountSearch": "프로필 계정 설정",
+  "referralSearch": "추천 수익 제휴",
+  "help": "도움말 및 서비스"
+}

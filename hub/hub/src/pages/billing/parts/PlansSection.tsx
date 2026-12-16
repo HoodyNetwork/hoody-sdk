@@ -1,18 +1,9 @@
-// Plans on sale: one row of offer-first plan cards, Free first, each plan once with its one price, its offer and its one
-// action at the top of the card, and its facts as label | value rows in the same order in every card (comparison(), so
-// the eye reads across). No second set of cards and no table: the cards are the comparison, on every width (the grid
-// wraps to one column on a phone). On top of the grid, one compact switch row (PlanGrid bar) says what the plans are for:
-// "Buy a new server" (Choose buys one and changes none; the row says once that the free server stays as it is) or
-// "Upgrade a server" (one of the paid servers that can upgrade now: ?sub=, view.tsx's target). Buying shows the billing
-// term choice at the row's end; an upgrade keeps the server's own term, said there in one quiet line. A ?sub= that does
-// not name such a server (still loading, unreadable, gone, or no longer able to upgrade) buys nothing: no card has an
-// action until the person picks a server or Buy. Free is drawn beside every state of the catalogue, loading, failed and
-// empty included.
-import { Band, Button, CellLines, EmptyState, ErrorState, FaqLink, InfoTip, PlanCard, PlanGrid, type PlanCardProps, ScaleBar, SegmentedControl, Select, Skeleton, SrOnly, Stack, StatusLine, StatusPill, countryFlag, useGo } from '@kit';
-import { useMemo, useRef, useState } from 'react';
-import { useFreeServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
-import { pageFaq } from '../faq';
+// One account selection and a catalogue of paid servers. A review is always a separate step.
+import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, SrOnly, Stack, StatusLine, useContainerNarrow, useGo } from '@kit';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { useFreeServer, useMailPlans, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
 import {
+  aiUsage,
   cardTerm,
   cardTermLines,
   cents,
@@ -38,20 +29,22 @@ import {
   subLabels,
   upgradeCandidates,
   refusedHere,
-  type CompareCell,
   type PlanCard as Plan,
 } from '../logic';
 import { links } from '../links';
+import { type PurchaseKind, emailValue, paidPlanLimits } from '../mail-plans';
 import { usePlace } from '../pagelinks';
-import { aiMultiple, aiScale } from '../plans-compare-logic';
 import { nextHint } from '../plans-next';
-import { type PlanRegions, REGIONS_UNKNOWN, planRegions } from '../plans-regions';
-import type { AiTier, RawSub } from '../types';
+import { type PlanRegions, planRegions } from '../plans-regions';
+import type { RawSub } from '../types';
 import { Section, say, type T } from './Bits';
+import { gain, planFit } from './PlanFit';
+import { OpenNotice } from './OpenNotice';
+import { EmailLine, PlanOffer } from './PlanOffer';
 import { PlansCompare } from './PlansCompare';
 import { BareBand, type BareFactsCell, BareFactsRead, useBareFactsCell, useReadBareFacts } from './PlansExtras';
-import { PlansMore } from './PlansMore';
-import s from './parts.module.css';
+import { PlansLinks, PlansMore } from './PlansMore';
+import s from '../concept/Showroom.module.css';
 
 export interface PlansSectionProps {
   t: T;
@@ -71,18 +64,37 @@ export interface PlansSectionProps {
 /** The two things the plans can be for: buy a new server, or upgrade one of yours (the server is ?sub=). */
 type Intent = 'new' | 'upgrade';
 
-/** The catalogue facts a plan card shows: how many computers and the size of the server. Every other fact (disk speed,
- *  network, snapshots, addresses) is a row of the Compare plans table under the cards, so a card stays short. */
-const CARD_FACTS: readonly string[] = ['computers', 'cores', 'ram', 'disk'];
-
 /** The Bare metal band over the screen's one market read (the cell BareFactsRead files it in). */
-function BandOverRead({ t, open, quiet, cell }: { t: T; open: () => void; quiet: boolean; cell: BareFactsCell }) {
-  return <BareBand t={t} open={open} facts={useReadBareFacts(cell)} quiet={quiet} />;
+function BandOverRead({ t, open, quiet, cell, email }: { t: T; open: () => void; quiet: boolean; cell: BareFactsCell; email: ReactNode }) {
+  return <BareBand t={t} open={open} facts={useReadBareFacts(cell)} quiet={quiet} email={email} />;
 }
 
-/** The Compare plans table over the screen's one market read; without one its Bare metal column has no numbers. */
-function CompareOverRead({ t, cell, regions, term }: { t: T; cell: BareFactsCell; regions: Readonly<Record<string, PlanRegions>>; term: number | null }) {
-  return <PlansCompare t={t} bare={useReadBareFacts(cell)} regions={regions} term={term} />;
+/** The Compare plans section over the screen's one market read; without one its Bare metal column has no numbers. */
+function CompareOverRead({
+  t,
+  cell,
+  regions,
+  term,
+  next,
+}: {
+  t: T;
+  cell: BareFactsCell;
+  regions: Readonly<Record<string, PlanRegions>>;
+  term: number | null;
+  next: readonly { label: string; value: string }[];
+}) {
+  const bare = useReadBareFacts(cell);
+  const desc = bare && bare.countries > 0
+    ? t('story.compareBare', { detail: t('story.together'), bare: t('story.freeMeta', { a: t('plans.bareMetal'), b: t('story.where', { count: bare.countries }) }) })
+    : t('story.together');
+  return (
+    <Section id="compare" title={t('plans.cmp.title')} description={desc}>
+      <Stack gap={3}>
+        <PlansCompare t={t} bare={bare} regions={regions} term={term} />
+        {next.length > 0 && <Disclosure title={t('fit.next')}><Facts items={next} columns={1} /></Disclosure>}
+      </Stack>
+    </Section>
+  );
 }
 
 export function PlansSection({ t, banned, want, target, asked, term = null, titleRef }: PlansSectionProps) {
@@ -95,6 +107,12 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const go = useGo();
   const market = usePlace('market');
   const bare = useBareFactsCell();
+  const mailPlans = useMailPlans();
+  // The email each kind of purchase includes (GET /mail/plans): Free = a free server, the offers = each plan's own limits
+  // (by its ai_tier, else a subserver plan's), the Bare metal band = a rented server; a dash while the read is on its way
+  // or when it failed (it raises nothing).
+  const emailOf = (kind: PurchaseKind) => <EmailLine t={t} limits={mailPlans.data?.[kind]} />;
+  const noServerMail = mailPlans.data?.no_server;
   const cmp = useMemo(() => (plans.data ? comparison(plans.data) : null), [plans.data]);
   // The catalogue's columns, for the column modes (the server's own plan is judged against the plans on sale).
   const cols = cmp?.plans ?? [];
@@ -105,7 +123,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     [target, plans.data],
   );
   // Where each plan on sale can run now: the API's list, read for the plan version the column's checkout would buy
-  // (a column the checkout cannot buy reads nothing). The cards and the Compare table show the locations with room;
+  // (a column the checkout cannot buy reads nothing). Checkout lists locations. The offers and Compare retain availability warnings;
   // while a list is being read, or cannot be, they say so and name no location.
   const sold = useMemo(
     () => (cmp && !plans.isError ? cmp.plans : []).map((c) => ({ column: c.id, plan: checkoutPlan(c, plans.data ?? []) })).filter((x): x is { column: string; plan: string } => x.plan !== null),
@@ -125,105 +143,13 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const freeData = free.data ?? null;
   const freeServer = freeData ? freeName(usage.data, kinds.data ?? {}) : null;
   const serverName = target ? hostLabel(target) : '';
-  // The one column the page points at, and the only one framed: the hand-off's plan ("Suggested for you" says why).
-  // Without a hand-off no column is framed and every action is secondary: the header's Add funds stays the screen's
-  // one accent (a frame with no reason read as a suggestion nobody made).
-  const framed = blocked ? undefined : cmp?.plans.find((c) => isSuggested(c, want) && columnMode(c, target, ups, cols, raw) !== 'current' && columnMode(c, target, ups, cols, raw) !== 'notUp')?.id;
-
-  // A dash says which it is to a screen reader: a count of 0 is not included, a field left out is not listed.
-  const dash = (why: 'notIncluded' | 'notListed') => (
-    <span className={s.faint} role="img" aria-label={t(why === 'notIncluded' ? 'plans.notIncluded' : 'plans.notListed')}>
-      —
-    </span>
-  );
-
-  // The AI scale ends at the largest multiple on sale (Free counts 1), the Compare plans table's scale too.
-  const scale = aiScale([{ kind: 'ai', tier: 'free', mult: null } as const, ...(cmp?.groups ?? []).flatMap((g) => g.rows).filter((r) => r.id === 'ai').flatMap((r) => r.cells)]);
-  // Free AI: the tier and its multiple in words ("Plus 2×") over the multiple as bars; the tier alone when the
-  // catalogue gives no multiple. Never a limit. The words explain Free AI where they are read (hover, focus or a tap):
-  // the models it uses and that it comes without guarantees, as the website says it.
-  const ai = (tier: AiTier | null, mult: number | null) => {
-    const tierName = tier ? t(`aiu.tier.${tier}`) : null;
-    const n = aiMultiple(tier, mult);
-    const line = tierName && n !== null ? t('plans.aiTierMult', { tier: tierName, n }) : tierName ?? (n !== null ? t('plans.aiMult', { n }) : '');
-    if (!line) return line;
-    const words = (
-      <InfoTip text={t('plans.aiTip')} subject={t('plans.aiLabel')}>
-        {line}
-      </InfoTip>
-    );
-    if (n === null) return words;
-    return (
-      <CellLines>
-        {words}
-        <ScaleBar value={n} max={scale} label={t(n === 1 ? 'plans.aiScaleBase' : 'plans.aiScale', { n })} />
-      </CellLines>
-    );
-  };
-
-  const cell = (c: CompareCell | undefined) => {
-    if (!c) return dash('notListed');
-    if (c.kind === 'none') return dash(c.why);
-    if (c.kind === 'value') return typeof c.value === 'string' ? c.value : say(t, c.value);
-    return ai(c.tier, c.mult);
-  };
-
-  // The plan's facts: the comparison's rows, the same in every column: computers first, then the rest of the server and
-  // its network, the AI allowance last.
-  const factRows = useMemo(() => {
-    const all = (cmp?.groups ?? []).flatMap((g) => g.rows);
-    return [...all.filter((r) => r.id === 'computers'), ...all.filter((r) => r.id !== 'computers' && r.id !== 'ai'), ...all.filter((r) => r.id === 'ai')];
-  }, [cmp]);
-  type Row = NonNullable<PlanCardProps['rows']>[number];
-  // What the catalogue does not carry (the website's words): the kind of hardware, with its explanation, as a row; where
-  // the server can run, as the card's regions part under the rows. A shared paid plan lists the locations that have
-  // room for it now as tags (the API's list for that plan); Free has no choice of location.
-  const hardwareRow: Row = {
-    id: 'hardware',
-    label: t('plans.hardware'),
-    value: (
-      <InfoTip text={t('plans.sharedTip')} subject={t('plans.shared')}>
-        {t('plans.shared')}
-      </InfoTip>
-    ),
-  };
-  // The computers count explains itself where it is read (hover, focus or a tap): how many computers the server holds
-  // (its limit, not what is left), one server's resources between them. Only a whole number gets the explanation; a dash keeps its own name.
-  const computersValue = (shown: string) => {
-    const count = /^\d+$/.test(shown) ? Number(shown) : 0;
-    if (count < 1) return shown;
-    return (
-      <InfoTip text={t('plans.computersTip', { count })} subject={t('buy.resComputers')}>
-        {shown}
-      </InfoTip>
-    );
-  };
-  const regionsOf = (c: Plan | null): PlanCardProps['regions'] => {
-    if (!c) return { label: t('plans.regions'), note: t('plans.regionsNone') };
-    const r = regionsBy[c.id] ?? REGIONS_UNKNOWN;
-    if (r.state === 'loading') return { label: t('plans.regions'), note: t('plans.regionsLoading') };
-    if (r.state === 'refused') return { label: t('plans.regions'), note: t('plans.regionsRefused') };
-    if (r.state === 'unknown') return { label: t('plans.regions'), note: t('plans.regionsUnknown') };
-    if (r.regions.length === 0) return { label: t('plans.regions'), note: t('plans.regionsFull') };
-    return { label: t('plans.regions'), items: r.regions.map((x) => ({ id: x.id, flag: countryFlag(x.country), name: x.name })) };
-  };
-  // The AI allowance stays the last row of every column; the hardware row sits before it.
-  const rowsOf = (pi: number): Row[] => {
-    const fact = (r: (typeof factRows)[number]): Row => {
-      const c = r.cells[pi];
-      const value = r.id === 'computers' && c?.kind === 'value' && typeof c.value === 'string' ? computersValue(c.value) : cell(c);
-      return { id: r.id, label: r.id === 'ai' ? t('plans.aiLabel') : t(r.label), value };
-    };
-    return [...factRows.filter((r) => CARD_FACTS.includes(r.id)).map(fact), hardwareRow, ...factRows.filter((r) => r.id === 'ai').map(fact)];
-  };
-
   // A card's price for the active term: the term's per-month figure (the API's effective_cents_per_month) with the
   // catalogue's monthly price struck beside it when the term's is lower, how it is billed, then the offer ribbon (the
   // term's offer and the API's savings_cents). A plan with no term read keeps its monthly price, said as before. For an
   // upgrade (a server picked or asked for) the catalogue's monthly price alone, and what the card means for that server:
   // the upgrade keeps the server's own term (the switch row says so), so no card speaks of another term's billing or
   // savings, and the amount an upgrade charges now is its checkout's quote, never a difference worked out here.
-  const price = (c: Plan): PlanCardProps['price'] => {
+  const price = (c: Plan): NonNullable<PlanCardProps['price']> => {
     const per = t('plans.perMonth');
     if (c.priceCents === null && !c.terms.length) return { amount: '—', per };
     if (upgradeView) {
@@ -247,23 +173,6 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       ...(onlyMonthly ? { band: say(t, lines.note) } : {}),
       ...(lines.save ? { offer: { ...(lines.offer ? { label: say(t, lines.offer) } : {}), amount: say(t, lines.save) } } : {}),
     };
-  };
-
-  const marksOf = (c: Plan) => {
-    const n = serversOn(c, subs.data?.subs);
-    const own = columnMode(c, target, ups, cols, raw) === 'current';
-    const sugg = isSuggested(c, want) && !own;
-    if (!n && !sugg && !own) return undefined;
-    // One pill per card: a suggested plan that also holds the person's servers says both in one, so its marks line never
-    // wraps to two pills and pushes the price below its neighbours'.
-    if (sugg && n > 0) return <StatusPill tone="neutral">{t('plans.suggestedYours', { count: n })}</StatusPill>;
-    return (
-      <>
-        {/* The picked server's own plan: "Your plan", and the column offers nothing (actionOf). Otherwise the count. */}
-        {own ? <StatusPill tone="ok">{t('yourPlan')}</StatusPill> : n > 0 && <StatusPill tone="ok">{t('plans.yours', { count: n })}</StatusPill>}
-        {sugg && <StatusPill tone="neutral">{t('suggested')}</StatusPill>}
-      </>
-    );
   };
 
   // The line under a card's price when a server is picked: what the card means for that server (its own plan, paid
@@ -302,16 +211,23 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     // The plan the checkout opens is this column's version, never another of its family: no handle that
     // the checkout resolves to it, no action.
     const plan = checkoutPlan(c, plans.data ?? []);
-    if (blocked || plan === null || mode === 'current' || mode === 'notUp') return undefined;
-    // One accent per screen, the header's Add funds: every card's action is secondary, the framed card included (its
-    // frame says it is the one suggested).
-    const variant = 'secondary';
+    if (blocked) {
+      return (
+        <Button literal variant="secondary" fullWidth isDisabled disabledReason={actionNoteOf(c)}>
+          {t('up.toPlanShort', { plan: title })}
+        </Button>
+      );
+    }
+    if (plan === null || mode === 'current' || mode === 'notUp') return undefined;
+    const variant = c.id === pickId ? 'primary' : 'secondary';
     if (mode === 'upgrade' && target)
       // The server's name is the user's, any length: the button says Upgrade to {plan}; its accessible name and the note
       // above it name the server.
       return (
         <Button
+          literal
           variant={variant}
+          iconEnd="arrow-up"
           fullWidth
           isDisabled={banned}
           disabledReason={t('mkt.suspended')}
@@ -325,7 +241,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       );
     return (
       // The checkout opens on the term this card shows (its own shortest when it does not sell the one picked above).
-      <Button variant={variant} fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
+      <Button literal variant={variant} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
         {t('getNamed', { plan: title })}
       </Button>
     );
@@ -336,12 +252,12 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   // A server on the largest plan it can move to (no upgrade on sale for it): its label says so.
   const atTop = (x: RawSub): boolean => !!plans.data && !plans.isError && upgradeCandidates(x, plans.data).length === 0;
   // "name · plan": the catalogue's title of the server's own version, else the plan title its record carries (a version
-  // no longer on sale keeps its name), else the name alone.
+  // no longer on sale keeps its name), else identify it as a server.
   const serverLabel = (x: RawSub, name: string): string => {
     const own = ownCatalogue(x, cmp?.plans ?? [], raw)?.title;
     const recorded = typeof x.plan?.title === 'string' ? x.plan.title.slice(0, 120) : '';
     const plan = own || recorded;
-    return plan ? t(atTop(x) ? 'plans.forSubTop' : 'plans.forSub', { server: name, plan }) : name;
+    return plan ? t(atTop(x) ? 'plans.forSubTop' : 'plans.forSub', { server: name, plan }) : t('fit.single', { name });
   };
   // By whole id only, as the target: a short link names no server, so the line never says one it may not mean can't upgrade.
   const askedSub = blocked ? subByWholeId(subs.data?.subs, asked) : null;
@@ -392,11 +308,13 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const modeSwitch = (
     <SegmentedControl<Intent>
       label={t('plans.intentLabel')}
-      variant="underline"
+      variant="segments"
+      fit="content"
       items={[
-        { id: 'new', label: t('plans.intentBuy') },
+        { id: 'new', icon: 'plus', label: t('plans.intentBuy') },
         {
           id: 'upgrade',
+          icon: 'arrow-up',
           label: t('plans.intentUpgrade'),
           ...(choices.length > 0 ? { count: choices.length } : {}),
           ...(upgradeOff ? { isDisabled: true, disabledReason: upgradeOff } : {}),
@@ -413,24 +331,36 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       }}
     />
   );
+  const blockedReason = !blocked || subs.isPending || subs.isError
+    ? undefined
+    : choices.length > 0
+      ? askedSub
+        ? t('plans.forCantAt', { server: hostLabel(askedSub) })
+        : t('plans.forGoneAt')
+      : askedSub
+        ? t('plans.forCantBuyOnly', { server: hostLabel(askedSub) })
+        : t('plans.forGoneBuyOnly');
   // After the switch, upgrading only: the server, a Select with two or more (or when the link's server cannot upgrade and
   // another can), its name and plan as words with one. Buying, nothing: the Free card says the free server is kept.
   const serverNote = !upgradeOn
     ? undefined
     : choices.length > 1 || (blocked && choices.length > 0)
       ? (
-          <Select<string>
-            aria-label={t('plans.pickServer')}
-            placeholder={t('plans.pickServer')}
-            size="toolbar"
-            options={choices.map((x, i) => ({ value: x.id, label: serverLabel(x, labels[i] as string) }))}
-            value={target?.id}
-            onChange={(v) => go(links.plansOn(v), { replace: true })}
-          />
+          <div className={s.upgradeSelect}>
+            <Select<string>
+              aria-label={t('plans.pickServer')}
+              placeholder={t('plans.pickServer')}
+              description={blockedReason}
+              size="toolbar"
+              options={choices.map((x, i) => ({ value: x.id, label: serverLabel(x, labels[i] as string) }))}
+              value={target?.id}
+              onChange={(v) => go(links.plansOn(v), { replace: true })}
+            />
+          </div>
         )
       : target && choices.length === 1
         ? // the one server that can upgrade is the target (choices holds it), its name unique among one
-          serverLabel(target, serverName)
+          <RowNote>{serverLabel(target, serverName)}</RowNote>
         : undefined;
   // What an upgrade keeps, at the row's end: the server's term for the period it has paid, in the term's own name (a
   // whole key each), and the brief restart in place; a server on the largest plan it can move to says that instead.
@@ -454,7 +384,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     termRow && activeTerm !== null ? (
       <SegmentedControl<string>
         label={t('term.label')}
-        variant="pricing"
+        variant="segments"
         fit="content"
         items={union.map((m) => {
           const b = badges.get(m) ?? null;
@@ -469,35 +399,29 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
         }}
       />
     ) : undefined;
-  // A link whose server cannot upgrade: why, under the row (the switch's Buy a new server is right above it).
+  // A link whose server cannot upgrade: real read errors stay in a Band with Details; pending or buy-only states sit as helper text.
   const blockedBand = !blocked ? undefined : subs.isPending ? (
-    <Band /* noDetails: the read is still running, nothing failed */>
-      {t('plans.forPending')}
-    </Band>
+    <RowNote>{t('plans.forPending')}</RowNote>
   ) : subs.isError ? (
     <Band error={subs.error}>
       {t('plans.forErrAt')}
     </Band>
-  ) : (
-    <Band /* noDetails: the server cannot upgrade now (its state), no request failed */>
-      {choices.length > 0
-        ? askedSub
-          ? t('plans.forCantAt', { server: hostLabel(askedSub) })
-          : t('plans.forGoneAt')
-        : askedSub
-          ? t('plans.forCantBuyOnly', { server: hostLabel(askedSub) })
-          : t('plans.forGoneBuyOnly')}
-    </Band>
-  );
+  ) : choices.length === 0 && blockedReason ? (
+    <RowNote>{blockedReason}</RowNote>
+  ) : undefined;
   // Said once to a screen reader after the person picks a term (a polite status line; nothing is said on load).
   const [announced, setAnnounced] = useState<number | null>(null);
-  // The column's "Next" hint, the last sentence of its note (the line above its action). Only while the
+  // The optional guide retains each threshold for moving up. Only while the
   // plans are for a new server (with a server picked, or asked for, the note says what each column means for it), only
   // over a catalogue that answered (Free would point to bare metal while the plans are still on their way), and to bare
   // metal only when the band below is drawn. (`mode` stays a guard: a column smaller than a picked plan never hints.)
-  const hintOf = (i: number, mode: string | null): string | undefined => {
-    if (target || blocked || !cmp || plans.isPending || plans.isError || mode === 'notUp') return undefined;
-    const h = nextHint(onSale, i, freeData?.max ?? null, !!market);
+  const hintOf = (i: number): string | undefined => {
+    if (target || blocked || !cmp || plans.isPending || plans.isError) return undefined;
+    // A paid plan with the same computer limit as Free does not raise that limit.
+    const cap = freeData?.max;
+    const h = i === 0 && cap
+      ? nextHint(onSale.filter((p) => p.computers !== null && p.computers > cap), i, cap, !!market)
+      : nextHint(onSale, i, freeData?.max ?? null, !!market);
     if (!h) return undefined;
     if (h.kind === 'bare') return t('plans.nextBare');
     const head = t('plans.next', { plan: h.plan });
@@ -516,105 +440,127 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     return when ? `${head} ${when}` : head;
   };
 
-  const body = (
+  // The recommendation uses only current, fully read subscriptions and the same eligible versions
+  // as the actions. A hand-off's suggestion takes precedence. Never recommend a known full location.
+  const usageView = target && !usage.isError && usage.data && !subs.isError && subs.data && !subs.data.partial
+    ? aiUsage(usage.data, subs.data.subs, raw, kinds.data ?? {}) : undefined;
+  const readings = usageView && !usageView.truncated ? usageView.servers : [];
+  const eligible = onSale.filter((c) => {
+    const locations = regionsBy[c.id];
+    if (!target && (locations?.state === 'refused' || (locations?.state === 'list' && !locations.regions.length))) return false;
+    const mode = columnMode(c, target, ups, cols, raw);
+    return !!checkoutPlan(c, raw) && (mode === 'get' || mode === 'upgrade');
+  });
+  const complete = !subs.isError && subs.data && !subs.data.partial ? paid : undefined;
+  const suggested = !blocked && !banned ? eligible.find((c) => isSuggested(c, want)) : undefined;
+  const fit = !want && !blocked && !banned && onSale.length
+    ? planFit(t, eligible, readings, target, activeTerm, free.data, free.used, complete) : null;
+  const pickId = suggested?.id ?? fit?.id;
+  const narrow = useContainerNarrow(812);
+  const offers = [...onSale];
+  const at = offers.findIndex((c) => c.id === pickId);
+  // Put the recommendation within reach on a phone. Preserve the catalogue scale on a wide screen.
+  if (narrow && at > 0) offers.unshift(...offers.splice(at, 1));
+  const next = [null, ...onSale].flatMap((c, i) => {
+    const value = hintOf(i);
+    return value ? [{ label: c?.title ?? t('plans.free'), value }] : [];
+  });
+  const freeText = freeData && free.used !== undefined && freeData.max
+    ? t('story.inUse', { used: free.used, max: freeData.max })
+    : freeData?.max ? t('story.capacity', { count: freeData.max }) : null;
+  const freeKept = freeData ? (freeServer ? t('story.kept', { server: freeServer }) : t('story.keep')) : free.data === null ? t('fit.noFree') : null;
+  const freeMeta = freeText && freeKept ? t('story.freeMeta', { a: freeText, b: freeKept }) : (freeText ?? freeKept);
+  const freeFirst = !!freeData && !upgradeView && complete?.length === 0;
+  const freeRow = (
+    <div className={s.free} role="group" aria-label={t('plans.free')}>
+      <div className={s.freeSummary}>
+        <Row gap={2} wrap align="center">
+          {!narrow && <Icon name="computer" size="sm" />}
+          <bdi className={s.use}>{t('story.free', { price: priceShort(0) })}</bdi>
+          {freeMeta && <RowNote>{freeMeta}</RowNote>}
+        </Row>
+        {emailOf('free_server')}
+      </div>
+      <Link variant="nav" href={links.freeDetails(want, asked, term)}>{t('plans.freeDetails')}</Link>
+    </div>
+  );
+  const upgradeMeta = upgradeOn
+    ? keepsLine && target && ups.size > 0
+      ? t('story.freeMeta', { a: keepsLine, b: t('story.preview') })
+      : keepsLine ?? (target && ups.size > 0 ? t('story.preview') : undefined)
+    : undefined;
+  return (
     <>
-      {/* The plans, and under them in the same grid the Bare metal band when there is a way to the market. The page tab
-          already says Plans: the section's title is for a screen reader and the page's focus only. */}
-      <Section id="plans" title={t('plans')} titleHidden titleRef={titleRef}>
-        <Stack gap={0}>
-          <PlanGrid data-plans={onSale.length + 1} wide={!!market} bar={modeSwitch} barNote={serverNote} barEnd={upgradeOn ? keepsLine : termControl} notice={blockedBand}>
-            {/* Free: not a catalogue plan (validPlan drops a price of 0), so only what the Hub knows: $0, the account's
-                free server, its computers, the Free AI tier. Its other limits are the FAQ's answer. One map draws Free and the
-                plans, so the page's explanation measure reads the columns as one list of unknown size. Free never waits for
-                the catalogue: a loading, failed or empty catalogue shows in the cell after it. */}
-            {[null, ...onSale].map((c, i) => {
-              if (c === null)
+      {market && <BareFactsRead cell={bare} />}
+      <div className={s.showroom}>
+        <Section id="plans" title={t('plans')} titleHidden titleRef={titleRef}>
+          <Stack gap={4}>
+            {freeFirst && freeRow}
+            <div className={s.controls}>
+              <Row gap={4} wrap>
+                <div className={s.selector}>{modeSwitch}</div>
+                {serverNote}
+              </Row>
+              {!upgradeOn && termControl && <div className={s.selector}>{termControl}</div>}
+            </div>
+            {blockedBand}
+            {upgradeMeta && <RowNote>{upgradeMeta}</RowNote>}
+            {termRow && (
+              <StatusLine>
+                {announced !== null && (
+                  <SrOnly>
+                    {announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })}
+                  </SrOnly>
+                )}
+              </StatusLine>
+            )}
+            <div className={s.grid} data-plans={onSale.length}>
+              {offers.map((c) => {
+                const mode = columnMode(c, target, ups, cols, raw);
+                const regions = regionsBy[c.id];
+                const ram = c.rows.find((r) => r.id === 'ram')?.gb;
+                const typical = t(!ram ? 'story.any' : ram >= 16 ? 'story.max' : ram >= 8 ? 'story.mid' : 'story.entry');
+                const n = subs.isError ? 0 : serversOn(c, subs.data?.subs);
+                const isPick = pickId === c.id;
+                const linked = !!suggested && isPick;
                 return (
-                  <PlanCard
-                    key="free"
-                    name={t('plans.free')}
-                    offerFirst
-                    // The free server under the price (its billed line's place). Buying: you keep it when you buy more (the
-                    // line above names it). While some paid card shows an offer ribbon, in the ribbon's place (the same
-                    // height, so the actions still line up); with no ribbon in the row, under "Free server details", so no
-                    // paid card holds an empty ribbon row and the link stays on the actions' row.
-                    price={{
-                      amount: priceShort(0),
-                      per: t('plans.perMonth'),
-                      note: freeServer ? t('plans.freeYours', { server: freeServer }) : t('plans.freeIncluded'),
-                      ...(freeServer && !upgradeOn ? { keep: t('plans.freeKeep'), ...(anyOffer ? {} : { keepUnder: true }) } : {}),
-                    }}
-                    marks={freeData && !upgradeView ? <StatusPill tone="ok">{t('yourPlan')}</StatusPill> : undefined}
-                    rows={[
-                      ...(freeData?.max ? [{ id: 'computers', label: t('buy.resComputers'), value: computersValue(String(freeData.max)) }] : []),
-                      hardwareRow,
-                      { id: 'ai', label: t('plans.aiLabel'), value: ai('free', null) },
-                    ]}
-                    regions={regionsOf(null)}
-                    fill="calm"
-                    // In the action's place: what Free is no upgrade for, or where its limits are explained.
-                    actionNote={target && !blocked ? t('plans.notUp', { server: serverName }) : <FaqLink item={pageFaq(t).byId.freeServer}>{t('plans.freeDetails')}</FaqLink>}
-                    note={hintOf(0, null)}
+                  <PlanOffer
+                    key={c.id}
+                    t={t}
+                    plan={c}
+                    owned={mode === 'current' ? t('yourPlan') : n ? t('story.on', { count: n }) : null}
+                    pick={isPick ? t(linked ? 'story.suggest' : 'story.pick') : undefined}
+                    reason={linked ? t('story.fromLink') : isPick ? fit?.why : undefined}
+                    layers={Math.min(3, onSale.indexOf(c) + 1)}
+                    purpose={target && mode === 'upgrade' ? gain(t, target, c) ?? typical : typical}
+                    warning={!upgradeOn && regions?.state === 'list' && !regions.regions.length ? t('plans.regionsFull') : undefined}
+                    places={!upgradeOn && regions?.state === 'list' ? regions.regions : null}
+                    price={price(c)}
+                    action={actionOf(c)}
+                    actionNote={actionNoteOf(c)}
+                    email={<EmailLine t={t} limits={paidPlanLimits(mailPlans.data, c.tier)} />}
                   />
                 );
-              const pi = i - 1;
-              const mode = columnMode(c, target, ups, cols, raw);
-              return (
-                <PlanCard
-                  key={c.id}
-                  name={c.title || t('buy.kicker')}
-                  offerFirst
-                  tone={framed === c.id ? 'accent' : mode === 'current' ? 'current' : 'default'}
-                  // Free calm, the paid plans the plan fill, the biggest on sale lifted (the card ladder, light and dark).
-                  fill={pi === onSale.length - 1 ? 'lift' : 'plan'}
-                  // The price is said once, at the top (one precision for the row), with how it is billed and its offer
-                  // under it; for an upgrade, what the card means for the server.
-                  price={price(c)}
-                  marks={marksOf(c)}
-                  rows={rowsOf(pi)}
-                  regions={regionsOf(c)}
-                  note={hintOf(i, mode)}
-                  action={actionOf(c)}
-                  actionNote={actionNoteOf(c)}
-                />
-              );
-            })}
+              })}
+            </div>
             {plans.isPending ? (
               <Skeleton variant="table" rows={5} columns={1} />
             ) : plans.isError || !cmp ? (
-              // A refusal sent nowhere (an access-key session) offers no retry: the error's words say why.
               <ErrorState size="sm" title={t('buy.loadErr')} error={plans.error} onRetry={refusedHere(plans.error) ? undefined : () => void plans.refetch()} />
             ) : onSale.length === 0 ? (
               <EmptyState size="sm" icon="market" title={t('buy.noneOnSale')} />
             ) : null}
-            {/* The Bare metal band, the grid's wide last card. */}
-            {market && <BandOverRead t={t} open={market.open} cell={bare} quiet />}
-          </PlanGrid>
-          {/* Said once to a screen reader after the person picks a term (nothing is said on load). */}
-          {termRow && (
-            <StatusLine>
-              {announced !== null && (
-                <SrOnly>
-                  {announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })}
-                </SrOnly>
-              )}
-            </StatusLine>
-          )}
-        </Stack>
-      </Section>
-      {/* The band above and this table share the one market read. */}
-      <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} />
-      {/* The lower sections, whether or not the band is drawn: what every plan includes first. */}
-      <PlansMore t={t} />
-    </>
-  );
-  // The market is the Bare metal view of this page (usePlace: every page link is a Hub page), never another site: the
-  // band's one button is the tab's way to it. Only with a way to it is the market read, once for the band and the
-  // table; without one no band is drawn and the table still draws, its Bare metal column without numbers.
-  return (
-    <>
-      {market && <BareFactsRead cell={bare} />}
-      {body}
+            {market && <BandOverRead t={t} open={market.open} cell={bare} email={emailOf('server_rental')} quiet />}
+            {!freeFirst && freeRow}
+            {/* With no server at all, in the same words as an offer's email line (said only once the read answered). */}
+            {noServerMail && <RowNote>{t('plans.emailNoServer', { value: emailValue(noServerMail, t) })}</RowNote>}
+            {!banned && <OpenNotice t={t} />}
+          </Stack>
+        </Section>
+        <PlansMore t={t} />
+        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} next={next} />
+        <PlansLinks t={t} manage={complete?.length ? links.subscriptions : undefined} />
+      </div>
     </>
   );
 }

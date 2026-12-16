@@ -1,6 +1,7 @@
 // Types of the AI models page. Raw answers (what the computer's agent returns) stay loose on
 // purpose: logic.ts reads them defensively, and never trusts a shape.
 import type { providers } from '@core';
+import type { AgyInfo } from './acp';
 
 // The provider and model shapes live in @core's providers, shared with the Bots page and the kit.
 export type Obj = providers.Obj;
@@ -42,7 +43,7 @@ export interface Defaults {
   helper: { agent: string; model: string; effective: string };
   bots: { model: string; effective: string };
   others: Array<{ agent: string; model: string }>;
-  helperBackend?: 'hoody' | 'claude_code' | 'unknown';
+  helperBackend?: 'hoody' | 'claude_code' | 'antigravity' | 'unknown';
 }
 
 export type ClaudeState =
@@ -67,6 +68,12 @@ export interface ClaudeCode {
   setupUser: string | null;
   installHint: string | null;
   loginHint: string | null;
+}
+
+/** Antigravity on the computer: the same reading as Claude Code's (the status row is one shape for both), plus what the
+ *  agent knows of it beyond that row (its models, efforts, plan tier and quota; null when not read). */
+export interface Antigravity extends ClaudeCode {
+  info: AgyInfo | null;
 }
 
 export type Usable = 'yes' | 'no' | 'unknown';

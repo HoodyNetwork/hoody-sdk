@@ -81,20 +81,13 @@ describe('one meta scheme for every message', () => {
 });
 
 describe('the column', () => {
-  it('with a mouse the rule after a turn that ends with its foot has the same room on both sides', () => {
-    const at = css.indexOf('@media (hover: hover)');
-    const block = css.slice(at, css.indexOf('\n}\n', at));
-    expect(block).toMatch(/\.turn\[data-foot\] \+ \.turn \{/);
-    // Under the answer: the foot row (--icon-hit and its --sp-1 gap), then the row gap. Over the next message: the same.
-    expect(block).toMatch(/margin-block-start:\s*var\(--conv-gap-row\)/);
-    expect(block).toMatch(/padding-block-start:\s*calc\(var\(--icon-hit\) \+ var\(--sp-1\) \+ var\(--conv-gap-row\)\)/);
-  });
-  it('turns are set apart by a solid hairline with the same room on both sides', () => {
+  it('uses one rule with the same spacing for mouse and touch', () => {
     const turn = rule('.turn + .turn');
     expect(turn).toMatch(/border-block-start:\s*var\(--bw\) solid var\(--hx-line\)/);
     expect(turn).toMatch(/margin-block-start:\s*var\(--conv-gap-turn\)/);
-    expect(turn).toMatch(/padding-block-start:\s*var\(--conv-gap-turn\)/);
-    expect(css).not.toMatch(/dashed|dotted/);
+    expect(turn).toMatch(/padding-block-start:\s*var\(--conv-gap-group\)/);
+    expect(rule('.turn[data-section] + .turn')).toMatch(/border-block-start:\s*0/);
+    expect(css).not.toMatch(/data-foot|dashed|dotted/);
   });
   it('the log scrolls at the pane\'s edge and holds its own content; the thread inside it is the capped, centred column', () => {
     const col = rule('.column');

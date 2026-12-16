@@ -179,14 +179,15 @@ describe('a decision answered 404 not_found is not a refusal: the session is rea
     expect(n.calls()).toBe(1);
   });
 
-  it('with no decision in doubt, a read that answers 404 still means the chat is gone', async () => {
+  it('with no decision in doubt, a read that answers 404 preserves the open conversation', async () => {
     const t = await parked(scripts.approval);
     const real = t.agent.state.bind(t.agent);
     t.agent.state = () => Promise.reject({ status: 404, code: 'not_found', message: 'session not found' });
     t.eng.wake();
     await t.flush(5000);
     t.agent.state = real;
-    expect(t.eng.getSnapshot().blocked?.key).toBe('ask.gone');
+    expect(t.eng.getSnapshot().blocked).toBeNull();
+    expect(t.eng.getSnapshot().conv.turns.length).toBeGreaterThan(0);
   });
 
   it('the dock resumes with the turn running while access is lost for now: a 404 receipt is not called gone, and the chat recovers', async () => {

@@ -199,6 +199,7 @@ export function requestSignOut(): void {
   else logout();
 }
 
+/** Confirms sign-out with the consequences for work still in progress. */
 export function SignOutConfirm() {
   const t = useStrings(strings);
   const [open, setOpen] = useState<{ warning: Warning; account: string } | null>(null);

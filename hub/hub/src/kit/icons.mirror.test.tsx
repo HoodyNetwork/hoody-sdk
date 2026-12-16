@@ -11,13 +11,13 @@ const SRC = join(import.meta.dirname, '..');
 const files = (ext: RegExp) => readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => ext.test(f) && !f.startsWith('term/'));
 
 describe('icon mirroring has one owner', () => {
-  it('the kit Icon marks the four directional glyphs, and no other', () => {
-    for (const name of ['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right'] as const) {
+  it('the kit Icon marks the directional glyphs, and no other', () => {
+    for (const name of ['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward'] as const) {
       const { container, unmount } = render(<Icon name={name} />);
       expect(container.querySelector('svg'), name).toHaveAttribute('data-icon-mirror');
       unmount();
     }
-    for (const name of ['chevron-down', 'chevron-up', 'lock', 'check'] as const) {
+    for (const name of ['chevron-down', 'chevron-up', 'lock', 'check', 'inbox', 'paperclip', 'mail'] as const) {
       const { container, unmount } = render(<Icon name={name} />);
       expect(container.querySelector('svg'), name).not.toHaveAttribute('data-icon-mirror');
       unmount();
@@ -29,15 +29,25 @@ describe('icon mirroring has one owner', () => {
     expect(css).toMatch(/\.icon\[data-icon-mirror\]:dir\(rtl\)\s*\{\s*scale:\s*-1 1;\s*\}/);
   });
 
-  it('no other stylesheet flips something right to left', () => {
+  it('keeps icon mirroring in the icon stylesheet and limits other flips to frame and brand art', () => {
     // CardEdge mirrors its own corner drawing (no Icon inside); icons.module.css holds the rule above and the pixel marks'.
     const allowed = new Set(['kit/icons.module.css', 'kit/layouts/CardEdge.module.css']);
+    // These selectors target a standalone SVG or flip a frame and restore its content together.
+    const art = new Set([
+      'ask/Ask.module.css: .promptFrame:dir(rtl), .prompts:dir(rtl) > *',
+      'pages/ai/new/NewChat.module.css: .suggestions > li:dir(rtl), .sug:dir(rtl), .sugDaily:dir(rtl)',
+      'pages/billing/parts/Funds.module.css: .plateFrame:dir(rtl) > svg',
+      'pages/bots/parts/pane.module.css: .botMark:dir(rtl)',
+    ]);
     const flips: string[] = [];
     for (const f of files(/\.css$/)) {
       if (allowed.has(f)) continue;
       const css = readFileSync(join(SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const rule of css.match(/[^{}]*\{[^{}]*\}/g) ?? []) {
-        if (/rtl/.test(rule) && /scaleX\(\s*-1\s*\)|(^|[\s;{])scale:\s*-1/.test(rule)) flips.push(`${f}: ${rule.trim().split('{')[0]?.trim()}`);
+        if (/rtl/.test(rule) && /scaleX\(\s*-1\s*\)|(^|[\s;{])scale:\s*-1/.test(rule)) {
+          const key = f + ': ' + rule.split('{')[0]!.trim().replace(/\s+/g, ' ');
+          if (!art.has(key)) flips.push(key);
+        }
       }
     }
     expect(flips).toEqual([]);

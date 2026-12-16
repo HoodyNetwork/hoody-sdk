@@ -42,7 +42,7 @@ function hold(agent: FakeAgent, m: 'create' | 'turn'): { release: () => void } {
   return { release: () => { open = true; for (const w of waiting.splice(0)) w(); } };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m).length;
-const rows = (eng: AskEngine) => C.blocks(eng.getSnapshot().conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
+const rows = (eng: AskEngine) => C.blocks({ ...eng.getSnapshot().conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
 
 describe('New while a message is on its way', () => {
   it('a first message whose create is on its way: New does nothing; the row stays and is sent, its turn goes', async () => {

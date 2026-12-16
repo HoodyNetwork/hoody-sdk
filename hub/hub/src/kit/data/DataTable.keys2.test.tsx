@@ -88,6 +88,18 @@ describe('DataTable list row labels (phone)', () => {
     expect(itemOf('3')).toHaveTextContent(/^Uses\s*3$/);
   });
 
+  it('uses the heading for dates and leaves a self-explanatory value alone in the same column', () => {
+    const columns = [
+      col.accessor('name', { header: 'Name', meta: { list: 'primary' } }),
+      col.accessor('ends', { header: 'Ends', meta: { list: 'meta', listLabel: (row) => Boolean(row.ends) }, cell: (c) => c.getValue() || 'No end date' }),
+    ];
+    const data = [{ id: 'k1', name: 'ci', ends: 'Oct 30', size: '3' }, { id: 'k2', name: 'dev', ends: '', size: '4' }];
+    render(<DataTable label="Keys" presentation="list" data={data} columns={columns} getRowId={(r) => r.id} />);
+    expect(itemOf('Oct 30')).toHaveTextContent(/^Ends\s*Oct 30$/);
+    expect(itemOf('No end date')).toHaveTextContent(/^No end date$/);
+    expect(itemOf('No end date').children).toHaveLength(1);
+  });
+
   it('a column that does not opt in renders exactly as before: the value alone', () => {
     render(<DataTable label="Keys" presentation="list" data={[{ id: 'k1', name: 'ci', ends: 'Oct 30', size: '3' }]} columns={LIST_COLUMNS} getRowId={(r) => r.id} />);
     const item = itemOf('k1');
@@ -110,11 +122,12 @@ describe('DataTable list row labels (phone)', () => {
 
   it('a label never shrinks for a long value, and an over-wide label stops at half its field with an ellipsis', () => {
     // jsdom has no layout; the 390 behaviour (short label whole, long value cut, long label at 50 %) was
-    // measured in a browser on the kit gallery list. This pins the rule that gives it.
+    // measured in a browser on the kit gallery list. This pins the rule that gives it. The field is as wide as its label
+    // and value, so a bare 50 % cut a short label beside a short value ("Catch… Off"): a label up to 10em stays whole.
     const css = readFileSync(join(import.meta.dirname, 'DataTable.module.css'), 'utf8');
     const rule = /(?:^|\n)\.listLabel\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/flex:\s*none/);
-    expect(rule).toMatch(/max-width:\s*50%/);
+    expect(rule).toMatch(/max-width:\s*max\(50%,\s*10em\)/);
     expect(rule).toMatch(/overflow:\s*hidden/);
     expect(rule).toMatch(/text-overflow:\s*ellipsis/);
   });

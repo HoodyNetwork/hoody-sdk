@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
- Files                 │  ‹ Programs  Esc
- Bots                  │  docs-preview  ● Stopped                                                         [▷ Start] [⋯]
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  docs-preview  ● Stopped                                                  + Launch an app  [⋯]
+ Files                 │
+ Bots                  │  │ ✗ This didn't go through
+ Email               3 │  │   docs-preview could not start. Its log usually says why.
+ Domains               │  │   [Hide this note]
  Board                 │
- Demo                  │  │ ✗ This didn't go through
- Vault                 │  │   docs-preview could not start. Its log usually says why.
-                       │  │   [Hide this note]
-On atlas ▾             │
-▌Programs              │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
- Schedules             │  Kind       Your program
- Scripts               │  State      Stopped
- Logs                  │  Restarts   Stays stopped when it ends
- Tunnels               │  Startup    [□ off] Start with the computer
- Notes                 │  Last stop  Stopped yesterday · exit 0
+ Demo                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
+ Vault                 │  Kind                                                                             Your program
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Restarts                                                           Stays stopped when it ends
+▌Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Last stop                                                          Stopped yesterday · exit 0
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Startup                         [□ off] Start with the computer
+ Notes                 │
  AI                    │
- VMs                   │
-                       │  ── Sandbox ────────────────────────────────────────────────────────────────── [Add sandbox] ─
-Account                │  Limits what this program can reach: files, network and resources.
- Plans & Billing       │  Saved policy          None
- Referrals             │  Used at next start    Nothing
- Keys and tokens       │  Inbound firewall now  Rules of an earlier run stay until that run stops
- API                   │  Running program       Not reported. The computer does not say whether the running program is
- Notifications      26 │                        the sandboxed one: a policy applies when the program starts.
+ VMs                   │  ── Sandbox ────────────────────────────────────────────────────────────────── [Add sandbox] ─
+                       │  Limits what this program can reach: files, network and resources.
+                       │
+                       │  Saved policy
+                       │  None
+                       │
+                       │  Used at next start                                                                    Nothing
+Account                │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  Inbound firewall now                        Rules of an earlier run stay until that run stops
+ Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │  Running program  Not reported. The computer does not say whether the running program is the
+ API                   │                   sandboxed one: a policy applies when the program starts.
+ Notifications      26 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Account               │
                        │  ▸ Technical details
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                      [▷ Start]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

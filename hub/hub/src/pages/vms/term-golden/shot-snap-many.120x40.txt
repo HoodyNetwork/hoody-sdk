@@ -3,19 +3,26 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
- Vault                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
-                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
-On atlas ▾             │    Label                 Taken                   Disk size  Restore
- Programs              │    clean-install         Oct 9, 2025, 8:53 AM        64 GB  ● Possible             [Restore] ⋯
- Schedules             │    before-drivers        Oct 14, 2025, 12:00 AM      64 GB  ● Possible             [Restore] ⋯
- Scripts               │    old-layout            Sep 27, 2025, 7:06 PM       40 GB  ● Not possible         [Restore] ⋯
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Board                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
+ Demo                  │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+ Vault                 │  clean-install                                                                             [⋯]
+                       │    64 GB · last year
+On atlas ▾             │  before-drivers                                                                            [⋯]
+ Programs              │    64 GB · last year
+ Schedules             │  old-layout ! Not possible                                                                 [⋯]
+ Scripts               │    40 GB · last year
  Logs                  │
- Tunnels               │  ── Move this VM ─────────────────────────────────────────────────────────────────────────────
- Notes                 │  To move a VM to another computer, export a snapshot with the CLI.
- AI                    │                                                                                        ⧉ copy
-▌VMs                   │   $ hoody vm snapshots export create win11 before-drivers
+ Tunnels               │
+ Notes                 │  Move this VM
+ AI                    │  To move a VM to another computer, export a snapshot with the CLI.
+▌VMs                   │
+                       │                                                                                        ⧉ copy
+                       │   $ hoody vm snapshots export create win11 before-drivers
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

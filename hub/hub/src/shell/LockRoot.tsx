@@ -27,6 +27,7 @@ export function LockTitle() {
   return null;
 }
 
+/** Keeps lock controls outside the app content covered by the lock. */
 export function LockRoot() {
   return (
     <>

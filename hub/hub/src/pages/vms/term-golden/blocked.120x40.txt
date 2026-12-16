@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ! This computer's access rules keep the Hub out of the VM program inside atlas.    Details
- Vault                 │
-                       │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  · Let the Hub in to see the VMs inside atlas.
- Programs              │    Access rules are set on the computer, under
- Schedules             │    Ports & addresses in Computers. Whoever manages
- Scripts               │    the computer can change them. Then check again.
- Logs                  │     Check again
- Tunnels               │
- Notes                 │  ── This computer ────────────────────────────────────────────────────────────────────────────
- AI                    │  VMs need a bare-metal server, with KVM on for the computer.
-▌VMs                   │
-                       │  KVM
-Account                │  ──────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Run VMs on this computer        [■ on ]
- Keys and tokens       │  KVM is on for this computer.
- API                   │
- Notifications      26 │  Server  Bare metal
- Account               │
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  │ ! This computer's access rules keep the Hub out of the VM program inside atlas.    Details
+ Board                 │
+ Demo                  │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  · Let the Hub in to see the VMs inside atlas.
+                       │    Access rules are set on the computer, under
+On atlas ▾             │    Ports & addresses in Computers. Whoever manages
+ Programs              │    the computer can change them. Then check again.
+ Schedules             │     Check again
+ Scripts               │
+ Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+▌VMs                   │  Run VMs on this computer        [■ on ]
+                       │  Bare metal · KVM is on for
+                       │  this computer.
                        │
- + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
+                       │
+                       │
+                       │
+Account                │  Questions
+ Plans & Billing       │  ▸ What is a VM?
+ Referrals             │  ▸ Why can't my computer run VMs?
+ Keys and tokens       │  ▸ How do I see a VM's screen?
+ API                   │  ▸ How do I install Windows?
+ Notifications      26 │  ▸ How do I reach a website that runs in a VM?
+ Account               │  ▸ Why did my VM stop or not start?
                        │  ▸ Is the console line a terminal?
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

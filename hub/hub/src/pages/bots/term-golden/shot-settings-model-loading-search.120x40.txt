@@ -1,25 +1,32 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
- Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
- Vault                 │ │ Runs on               it.
-                       │ │ Behaviour             Checking models…
-On atlas ▾             │ │ Voice
- Programs              │ │ The helpers it        ┃ / zzz                                     ×
- Schedules             │ │ starts
- Scripts               │ │ Helpers               ◷ Loading…
- Logs                  │ │ Guardrails and        ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Tunnels               │ │ limits                ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Notes                 │ │ Advanced              ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- AI                    │
- VMs                   │                         ▸ Do the Bot's helpers use this model?
-                       │
-Account                │
- Plans & Billing       │
- Referrals             │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │▌Model                     │   ── Model ───────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   Choose a model or use an account on this computer. Account
+ Demo                  │ │ Voice                     │   changes apply when the conversation restarts.
+ Vault                 │ │ The helpers it starts     │   ┌──────────────────────────────────────────────────────────┐
+                       │ │ Helpers                   │   │                                                          │
+On atlas ▾             │ │ Guardrails and limits     │   │         Current                                          │
+ Programs              │ │                           │   │         Hoody Free                                       │
+ Schedules             │ │                           │   │                                                          │
+ Scripts               │ │ Advanced                  │   └──────────────────────────────────────────────────────────┘
+ Logs                  │                             │
+ Tunnels               │                             │   │ ▸ Do the Bot's helpers use this       [Helpers' models ›]
+ Notes                 │                             │   │   model?
+ AI                    │                             │
+ VMs                   │                             │   Checking models…
+                       │                             │
+                       │                             │   ┃ / zzz                                     ×
+                       │                             │
+                       │                             │   ◷ Loading…
+                       │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+Account                │                             │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Plans & Billing       │                             │
+ Referrals             │                             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

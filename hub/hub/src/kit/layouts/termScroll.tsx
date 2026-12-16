@@ -60,6 +60,7 @@ export interface PageBodyProps extends Omit<ScrollProps, 'scrollRef' | 'children
   keys?: boolean;
   /** Told the new top row after every move, by wheel, key, a reveal or a restore (SettingsPage's scroll-spy). */
   onScroll?: (top: number, owner: ScrollOwner) => void;
+  /** Content supplied by the caller. */
   children?: ReactNode;
 }
 
@@ -133,6 +134,9 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
   // stands when the reader acts (a focus they moved: a click, Tab; what they open then grows the page under their
   // hand and must not move it); from then on the row is kept as above. No timer: the same on a slow machine.
   const anchor = useRef<{ id: string; align: 'start' | 'nearest'; row: number | null; top: number; seek: boolean } | null>(null);
+  const focusCtl = useFocusControl();
+  const focusNow = useRef(focusCtl);
+  focusNow.current = focusCtl;
   const owner = useMemo<ScrollOwner>(() => ({
     reveal(id, align = 'start') {
       const r = ref.current;
@@ -142,6 +146,9 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
       // unfolds the answer where it is, as the web's does for a question it cannot reach).
       if (!r || !n || hiddenUp(n)) return false;
       r.scrollChildIntoView(id, { align });
+      // The press that asked for this may have focused its button in the same event (a click): that focus is told to
+      // the scrolls again after the next layout, and following it then would bring the page back to the button.
+      focusNow.current.unfollow();
       const seek = align === 'start';
       anchor.current = r.scrollHeight > 0 ? { id, align, row: n.y - r.content.y - r.scrollTop, top: r.scrollTop, seek } : { id, align, row: null, top: 0, seek };
       return true;
@@ -245,7 +252,6 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
     r.onLifecyclePass = before ? () => { before(); pass(); } : pass;
     return () => { anchor.current = null; if (!r.isDestroyed) r.onLifecyclePass = before; };
   }, []);
-  const focusCtl = useFocusControl();
   useEffect(() => {
     if (standDown) return;
     const entry = {

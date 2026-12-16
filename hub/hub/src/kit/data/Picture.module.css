@@ -1,0 +1,19 @@
+/* Picture: a picture from outside (a notice's banner), whole, at most 240 px tall, on the quiet fill with a hairline. */
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 240px;
+  object-fit: contain;
+  background: var(--hx-fill);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+}
+
+/* Its words in its place: one muted sentence that wraps. */
+.words {
+  margin: 0;
+  color: var(--hx-muted);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}

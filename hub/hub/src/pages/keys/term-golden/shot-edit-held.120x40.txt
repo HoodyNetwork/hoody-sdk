@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                            [Use with your agent]  [+ New key]
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
- Files                 │  own key, with an end date.
- Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares
- Board                 │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
- Demo                  │  i Keys that work in Personal.                                               [Show all realms]
- Vault                 │
-                       │  ‹ Back to list  Esc
-On atlas ▾             │  ci-deploy  ● Not confirmed                                                               [⋯]█
- Programs              │  Waiting to confirm your last change.                                                        █
- Schedules             │                                                                                              █
- Scripts               │                                                                                              █
- Logs                  │    │ ◷ The change may have gone through                                                      █
- Tunnels               │    │   The Hub could not confirm the change to ci-deploy. It may have gone through; the      █
- Notes                 │    │   list shows what is true now.                                                          █
- AI                    │    │   [Stop tracking]                                                                       █
- VMs                   │                                                                                              █
-                       │    Access       Ends                Last used       Made                                     █
-Account                │    Developer    Jan 20, 2027 UTC    Not used yet    Nov 2, 2026                              █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
-▌Keys and tokens       │    About this key                                                                            ▀
- API                   │    Key                                                                            hdy_9e37…
- Notifications      26 │    ────────────────────────────────────────────────────────────────────────────────────────
- Account               │    Works in                                                            Personal f1f1…f1f1 ⧉
-                       │    ────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │    In this realm                                                  Computers Programs Shares
- Guide                 │    ────────────────────────────────────────────────────────────────────────────────────────
- Support               │    Allowed IPs                                                               203.0.113.7/32
-                       │    ────────────────────────────────────────────────────────────────────────────────────────
-                       │    Also                                                                              Events
-                       │    ────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │    Rights
-                       │    Computers                                                                       7 of 15
-                       │    See computers                                                           Change computers
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Pause]                                                                          Check again
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Keys and tokens  Esc
+ Computers             │  C     ci-deploy  ● Not confirmed                                                         [⋯]█
+ Files                 │                                                                                              █
+ Bots                  │                                                                                              █
+ Email               3 │    │ ◷ The change may have gone through                                                      █
+ Domains               │    │   The Hub could not confirm the change to ci-deploy. It may have gone through; the      █
+ Board                 │    │   list shows what is true now.                                                          █
+ Demo                  │    │    Check again  [Stop tracking]                                                         █
+ Vault                 │                                                                                              █
+                       │                                                                                              █
+On atlas ▾             │    About this key                                                                            █
+ Programs              │    Access                                                                         Developer  █
+ Schedules             │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ Scripts               │    Ends                                                     Jan 20, 2027 UTC                 █
+ Logs                  │                                                             Jan 20, 2027, 9:00 AM your time  █
+ Tunnels               │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ Notes                 │    Last used                                                                   Not used yet  █
+ AI                    │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ VMs                   │    Made                                                                         Nov 2, 2026  █
+                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+                       │    Key                                                                            hdy_9e37…  █
+                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+                       │    Works in                                                               █ Personal ⧉ copy  █
+                       │    ────────────────────────────────────────────────────────────────────────────────────────  █
+                       │    In this realm                                                  Computers Programs Shares  █
+Account                │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ Plans & Billing       │    Allowed IPs                                                               203.0.113.7/32  █
+ Referrals             │    ────────────────────────────────────────────────────────────────────────────────────────  █
+▌Keys and tokens       │    Also                                                                              Events  █
+ API                   │    ────────────────────────────────────────────────────────────────────────────────────────  █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │    Rights                                                                                    █
+ + Rent servers        │    ▾ Computers  7 of 15                                                                      ▀
+ Guide                 │      See computersRead                                                Change computersWrite
+ Support             2 │      StartWrite                                                                   StopWrite
+                       │      RestartWrite                                                 Run commands (shell)Write
+hub.example.test       │      Read logsRead
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

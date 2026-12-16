@@ -1,15 +1,17 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  How do I add a domain?  · Closed                                                          [⋯]
- Board                 │  Networking 0000…a1b5
- Demo                  │
- Vault                 │  You · Nov 1, 2026, 3:00 AM
-                       │  Where do I add my own domain?
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  How do I add a domain?                                                                    [⋯]
+ Files                 │  Networking · Closed
+ Bots                  │
+ Email               3 │  You · Nov 1, 2026, 3:00 AM
+ Domains               │  Where do I add my own domain?
+ Board                 │
+ Demo                  │  │ Hoody support · Nov 1, 2026, 3:50 AM
+ Vault                 │  │ Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
+                       │
 On atlas ▾             │
- Programs              │  │ Hoody support · Nov 1, 2026, 3:50 AM
- Schedules             │  │ Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
@@ -17,24 +19,22 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
-▌Support               │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Closed on Nov 1, 2026. Reply within 30 days of closing to open it again.
-                       │  Your reply
-                       │  │
-                       │
+ + Rent servers        │  Your reply
+ Guide                 │  │
+▌Support             2 │
                        │  0 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                          Send
+hub.example.test       │                                                                                          Send
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

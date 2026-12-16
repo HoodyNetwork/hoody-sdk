@@ -1,23 +1,30 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ Choose a model                                                                       [× Close]
- Computers             │ For your AI helper and tasks
+ Home                  │ Default model                                                                        [× Close]
+ Computers             │ For your AI helper and tasks. Review the effect before saving.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Choose a model
+ Email               3 │ Choose a model
+ Domains               │
+ Board                 │ ┃ /  Search models and providers
  Demo                  │
- Vault                 │ ┃ /  Search models and providers
+ Vault                 │ (•) Ready 3  ( ) Needs setup 4  ( ) All 7  Provider ▾  Can ▾  Window ▾  List price, input ▾
                        │
-On atlas ▾             │ (•) Ready 3  ( ) Needs setup 4  ( ) All 7  Provider ▾  Can ▾  Window ▾  List price, input ▾
+On atlas ▾             │ 3 of 7 models
  Programs              │
- Schedules             │ 3 of 7 models
+ Schedules             │  (•) Hoody Free Current · Recommended
  Scripts               │
- Logs                  │  (•) Hoody Free Current · Recommended
- Tunnels               │
- Notes                 │  O OpenAI Ready · 2 models
-▌AI                    │  ( ) GPT-5
- VMs                   │  ( ) GPT-5 mini
+ Logs                  │  O OpenAI Ready · 2 models
+ Tunnels               │  ( ) GPT-5
+ Notes                 │  ( ) GPT-5 mini
+▌AI                    │
+ VMs                   │ [Add to favourites]  [Your own endpoint]
                        │
-Account                │ [Add to favourites]  [Your own endpoint]
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │ [Add to favourites]  [Your own endpoint]
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

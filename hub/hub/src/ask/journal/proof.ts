@@ -43,6 +43,7 @@ function mk(t: VerdictType, src: Src, id: Ident & { route: Route }, why: string,
   issued.add(v);
   return v;
 }
+/** Checks that a verdict belongs to this journal's proof system. */
 export const isVerdict = (v: unknown): v is Verdict => typeof v === 'object' && v !== null && issued.has(v);
 /** Unknown, from a source that could not even look (a refused read, a missing id). Made here so callers never build one. */
 export const unknownVerdict = (src: Src, id: Ident & { route: Route }, why: string): Verdict => mk('unknown', src, id, why);
@@ -71,6 +72,10 @@ export const DOUBT: Readonly<Record<Route, ReadonlySet<string>>> = {
   confirm: new Set(['gate_decision_pending', 'no_pending_gate', 'stale_gate', 'internal_error', 'service_unavailable']),
   answer: new Set(['decision_unconfirmed', 'no_pending_gate', 'stale_gate', 'internal_error', 'service_unavailable']),
 };
+/** Refusal codes the agent documents at ONE status only: at any other status the code proves nothing (P8 leaves it unknown). */
+export const REFUSED_AT: Readonly<Partial<Record<Route, Readonly<Record<string, number>>>>> = {
+  create: { auto_review_invalid: 400, auto_review_refused_reviewer: 422 },
+};
 /** Every route also refuses these. */
 export const REFUSED_COMMON: ReadonlySet<string> = new Set(['bad_request', 'invalid_realm', 'forbidden', 'payload_too_large', 'rate_limited']);
 /** Codes documented as "nothing ran", or refused before dispatch (besides REFUSED_COMMON). */
@@ -78,7 +83,8 @@ export const REFUSED: Readonly<Record<Route, ReadonlySet<string>>> = {
   create: new Set(['realm_blocked', 'realm_corrupt', 'realm_conflict', 'container_conflict', 'computer_conflict', 'delegated_agent_invalid', 'invalid_tool_mode', 'invalid_dir_scope',
     'unsupported_setting', 'realm_not_allowed', 'approval_policy_unsatisfiable', 'approval_policy_locked', 'binding_mismatch', 'binding_unverifiable',
     'approver_lease_invalid', 'delegated_agent_unavailable', 'cwd_not_found', 'container_gone', 'computer_gone', 'acp_container_unsupported', 'acp_computer_unsupported', 'unknown_model',
-    'unknown_chat_agent', 'model_unavailable', 'policy_commit_failed', 'session_terminating', 'restriction_unknown']),
+    'unknown_chat_agent', 'model_unavailable', 'policy_commit_failed', 'session_terminating', 'restriction_unknown',
+    'auto_review_invalid', 'auto_review_refused_reviewer']),
   turn: new Set(['realm_scope_unsupported', 'empty_prompt', 'invalid_tool_mode', 'invalid_dir_scope', 'realm_not_allowed', 'gate_parked', 'turn_in_flight',
     'approval_policy_active', 'admission_write_failed', 'restriction_unknown']),
   command: new Set(['realm_scope_unsupported', 'realm_not_allowed', 'session_closed', 'command_unsupported', 'command_queue_full', 'idempotency_keys_exhausted',
@@ -154,7 +160,8 @@ export function classifyReply(c: ReplyCtx, r: Result): Verdict {
     // P7: a retired key that was never admitted.
     if (KEY_RETIRED[code] === c.route && d.admitted === 'false') return v('notAdmitted', 'retired');
     // P8: documented as "nothing ran".
-    if (status >= 400 && status <= 599 && (REFUSED_COMMON.has(code) || REFUSED[c.route].has(code))) return v('notAdmitted', 'refused');
+    const at = REFUSED_AT[c.route]?.[code];
+    if (status >= 400 && status <= 599 && (at === undefined || at === status) && (REFUSED_COMMON.has(code) || REFUSED[c.route].has(code))) return v('notAdmitted', 'refused');
     // P9: everything else (status 0, abort, pending, stale, SCRUB_FAILED, a malformed body, an unlisted code).
     return v('unknown', 'doubt');
   }
@@ -221,6 +228,7 @@ function keyReceipt(id: KeyId, src: Src, b: unknown): Verdict {
 const createMade = (id: KeyId, src: Src, why: string, b: Record<string, unknown>): Verdict =>
   L.seg(b.session_id) ? mk('settled', src, id, why, { body: b, sid: b.session_id }) : mk('settled', src, id, why, { body: b });
 
+/** Classifies the evidence returned by a request lookup. */
 export function classifyKeyRead(c: Ident & { route: KeyRoute }, r: Result): Verdict {
   const id: KeyId = { acct: c.acct, h: c.h, k: c.k, route: c.route };
   const u = (why: string) => mk('unknown', 'receipt', id, why);
@@ -249,6 +257,7 @@ export function classifyKeyRead(c: Ident & { route: KeyRoute }, r: Result): Verd
   }
 }
 
+/** Classifies the result of retiring a request key. */
 export function classifyKeyRetire(c: Ident & { route: KeyRoute }, r: Result): Verdict {
   const id: KeyId = { acct: c.acct, h: c.h, k: c.k, route: c.route };
   const u = (why: string) => mk('unknown', 'retire', id, why);
@@ -296,14 +305,18 @@ export function classifyClosure(c: Ident & { route: Route }, gate: GateRef, data
 }
 
 // ---- 4. a command frame (event.command_committed / event.command_settled) ----
-export interface CommandFrame { readonly type: 'command'; readonly kind: 'committed' | 'settled'; readonly ids: readonly string[]; readonly state: string }
+export interface CommandFrame { readonly reason?: string; readonly turnId?: string; readonly how?: string; readonly type: 'command'; readonly kind: 'committed' | 'settled'; readonly ids: readonly string[]; readonly state: string }
 /** Settles only through the command id THIS page holds from its own queued receipt (`cmd`). */
 export function classifyCommandFrame(c: Ident & { route: Route }, cmd: string | undefined, f: CommandFrame): Verdict {
   const id = { acct: c.acct, h: c.h, k: c.k, route: c.route };
   const u = (why: string) => mk('unknown', 'frame', id, why);
   if (!cmd || !f.ids.includes(cmd)) return u('noEvidence');
-  if (f.kind === 'committed') return mk('settled', 'frame', id, 'committed');
-  if (f.kind === 'settled' && (f.state === 'superseded' || f.state === 'refused' || f.state === 'failed')) return mk('settled', 'frame', id, f.state);
+  if (f.kind === 'committed') return mk('settled', 'frame', id, 'committed', { body: {
+    state: 'committed', command_id: cmd, turn_id: f.turnId, how: f.how,
+  } });
+  if (f.kind === 'settled' && (f.state === 'superseded' || f.state === 'refused' || f.state === 'failed')) return mk('settled', 'frame', id, f.state, {
+    body: { command_id: cmd, state: f.state, reason: f.reason },
+  });
   return u('badState');
 }
 
@@ -326,6 +339,7 @@ function proof(by: ProofBy, store: StoreName, id: Ident, written?: Entry): Remov
   proofs.add(p);
   return p;
 }
+/** Validates evidence for the requested record operation. */
 export const isProof = (p: unknown): p is RemovalProof => typeof p === 'object' && p !== null && proofs.has(p);
 
 /** A proof from a Verdict: notAdmitted, closed, or settled on any route but create (a create's settled verdict needs fromCreateKept). */
@@ -348,6 +362,7 @@ export function mintKept(x: Kept): Kept {
   kept.add(k);
   return k;
 }
+/** Recognizes evidence that a record is durable. */
 export const isKept = (k: unknown): k is Kept => typeof k === 'object' && k !== null && kept.has(k);
 /** A create's settled verdict, with the Kept records.ts minted for the same (acct, h, k1 = v.k) and the same session. */
 export function fromCreateKept(v: Verdict | null | undefined, k: Kept | null | undefined, store: StoreName = 'req'): RemovalProof | null {
@@ -368,6 +383,7 @@ export function mintTurnKept(x: TurnKept): TurnKept {
   turnKept.add(k);
   return k;
 }
+/** Checks that the stored evidence covers this turn. */
 export const isTurnKept = (k: unknown): k is TurnKept => typeof k === 'object' && k !== null && turnKept.has(k);
 /** A turn's verdict (settled, or notAdmitted), with the TurnKept records.ts minted for the same (acct, h, key): the only way a turn
  *  entry is removed on evidence. A settled turn needs kind 'turn'; a notAdmitted one needs kind 'fence'. */
@@ -381,11 +397,13 @@ export function fromTurnKept(v: Verdict | null | undefined, k: TurnKept | null |
 // Dismissal: the person's own press. Made by the Dismiss handlers only.
 const dismissals = new WeakSet<object>();
 export interface Dismissal { readonly person: true }
+/** Issues evidence of an explicit dismissal. */
 export function dismissal(): Dismissal {
   const d: Dismissal = Object.freeze({ person: true as const });
   dismissals.add(d);
   return d;
 }
+/** Binds dismissal evidence to the target store and record. */
 export function fromDismissal(d: Dismissal | null | undefined, id: Ident, store: StoreName = 'req'): RemovalProof | null {
   return d && typeof d === 'object' && dismissals.has(d) && id.acct && id.h && id.k ? proof('dismissal', store, id) : null;
 }

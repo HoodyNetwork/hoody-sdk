@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New key                                                                              [× Close]
- Computers             │ A key lets one person or program call the link.
+ Computers             │ One key per person or program makes access easy to revoke.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │
- Board                 │ Name
- Demo                  │ │ default
- Vault                 │ Up to 32 letters, digits, spaces, dots, dashes or underscores.
+▌Bots                  │                                                                                              █
+ Email               3 │ Name                                                                                         █
+ Domains               │ │ default                                                                                    █
+ Board                 │ Up to 32 letters, digits, spaces, dots, dashes or underscores.                               █
+ Demo                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │ Where and when can this key be used?                                                         █
+                       │ Limit by IP address or expiry date.                                                          █
+On atlas ▾             │                                                                                              █
+ Programs              │ Allowed addresses                                                                            █
+ Schedules             │ │ 203.0.113.57                                                                               █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any    █
+ Notes                 │ address can use it.                                                                          █
+ AI                    │ [Add my IP] ✓ Added 203.0.113.57                                                             █
+ VMs                   │                                                                                              █
+                       │ Expires on                                                                                   █
+                       │ │ YYYY-MM-DD                                                                                 █
+                       │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that  █
+                       │ day (UTC).                                                                                   █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Who can see these notes?                                                                     █
+Account                │                                                                                              █
+ Plans & Billing       │ Private notes                                                                                █
+ Referrals             │ │                                                                                            █
+ Keys and tokens       │                                                                                              █
+ API                   │                                                                                              █
+ Notifications      26 │ Only you see these.                                                                          █
+ Account               │                                                                                              █
+                       │ Note for the holder                                                                          █
+ + Rent servers        │ │                                                                                            █
+ Guide                 │                                                                                              █
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │ Access
- Programs              │ Where the key may be used from, and until when.
- Schedules             │
- Scripts               │ Allowed addresses
- Logs                  │ │ 203.0.113.57
- Tunnels               │
- Notes                 │
- AI                    │ IPv4 addresses or ranges, one per line or separated by commas (up to 32). Empty means any
- VMs                   │ address can use it.
-                       │ [Add my IP] ✓ Added 203.0.113.57
-Account                │
- Plans & Billing       │ Expires on
- Referrals             │ │ YYYY-MM-DD
- Keys and tokens       │ Optional. Leave it empty and the key never expires; a date you pick ends at the end of that
- API                   │ day (UTC).
- Notifications      26 │ Notes
- Account               │ │
-                       │
- + Rent servers        │
- Guide                 │ Only you see these.
- Support               │
-                       │ Note for the holder
-                       │ │
-                       │
-                       │
-                       │ Shown to whoever uses this key, as plain text. Leave empty for none.
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                            [Cancel]  Make key
+hub.example.test       │                                                                            [Cancel]  Make key
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

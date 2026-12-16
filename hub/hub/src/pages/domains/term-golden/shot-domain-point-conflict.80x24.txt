@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › acme-storefront.com
+ acme-storefront.com  ● Active
+ Auto-renews Dec 4, 2026
+ │ @ Confirm the owner email by Nov 20, 2026 (9 Send it again  Contact support
+ │   days left), or the domain stops working
+ │   until you do. Open the link we sent to
+ │   o**@example.com.
+  Overview   DNS   Point at a computer   Orders   Transfer
+ ─────────────────━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+ ── Point at a computer ──────────────────────────────────────────────────────█
+ For now, only www.acme-storefront.com opens your computer. acme-             █
+ storefront.com itself isn't served yet.                                      █
+ Computer                                                                     █
+ │ Choose a computer ▾                                                        █
+                                                                              █
+ Port                                                                         █
+ │ [−] 80                                                                  [+]█
+ Usually 80 or 3000.                                                          ▀
+
+ ( ) Replace the record
+     Delete the record in the way so pointing can take over.
+ (•) Keep it, I'll change it on the DNS tab
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -144,7 +144,7 @@ describe('Overview: sections', () => {
     const toKey = within(access).getByRole('link', { name: strings['ov.keyLink.replace'] });
     expect(toKey.getAttribute('href') ?? '').toContain('tab=connect');
     expect(toKey.getAttribute('href') ?? '').toContain('sel=atlas');
-    const status = screen.getByRole('heading', { name: strings['ov.status'] }).closest('section') as HTMLElement;
+    const status = screen.getByRole('heading', { name: strings['ov.status'] }).closest('#status[role="group"]') as HTMLElement;
     // The switch is a row of the body, not in the head.
     const sw = within(status).getByRole('switch', { name: strings['usage.show'] });
     expect(sw.closest('header')).toBeNull();

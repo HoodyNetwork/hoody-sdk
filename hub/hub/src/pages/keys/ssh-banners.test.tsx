@@ -5,7 +5,7 @@ import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000 a@b';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b';
 
 const saveKey = async (state: string, open: string) => {
   await renderPage(page, { state });

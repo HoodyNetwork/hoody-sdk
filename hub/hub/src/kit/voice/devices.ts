@@ -24,6 +24,7 @@ export function micConstraints(o: MicOptions = {}): MediaStreamConstraints {
 
 export type MicRefusal = 'unsupported' | 'denied' | 'not_found' | 'busy' | 'failed';
 
+/** Request the selected microphone for voice input. */
 export async function openMic(o: MicOptions = {}): Promise<MediaStream | { refused: MicRefusal }> {
   const md = mediaDevices();
   if (!md?.getUserMedia) return { refused: 'unsupported' };
@@ -43,6 +44,7 @@ export function echoCancellationReported(stream: MediaStream): boolean {
   return t?.getSettings?.().echoCancellation === true;
 }
 
+/** Release the tracks held by a media stream. */
 export function stopStream(stream: MediaStream): void {
   for (const t of stream.getTracks()) t.stop();
 }
@@ -69,6 +71,7 @@ export function onDeviceChange(fn: () => void): () => void {
 
 type SinkCtx = AudioContext & { setSinkId?: (id: string) => Promise<void> };
 
+/** Check whether the current audio host supports output selection. */
 export function sinkSupported(ctx?: AudioContext): boolean {
   if (ctx) return typeof (ctx as SinkCtx).setSinkId === 'function';
   return typeof AudioContext !== 'undefined' && typeof (AudioContext.prototype as SinkCtx).setSinkId === 'function';

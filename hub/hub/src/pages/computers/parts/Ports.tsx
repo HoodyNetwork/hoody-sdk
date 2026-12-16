@@ -1,5 +1,6 @@
-// Ports & addresses tab: At a glance first (who can
-// open the web addresses, the ports, the aliases), then the open ports as a table, then the aliases as a table.
+// Ports & addresses tab: the summary plate first (who can open the web addresses, said once, with the two figures:
+// ports and aliases), then the open ports, then the aliases, each as a list of rows (a mark, the name, one quiet state,
+// a quiet line with the address, the row's one button and its menu).
 //
 // Who can open a web address is the computer's own access rule (the proxy decides per computer and project, not per
 // port), so it is said once, in the glance, with View access rules opening the read-only access drawer. The word says
@@ -10,10 +11,10 @@
 // menu, the same five items; this tab does not repeat them. The SSH key's state shows on the Connect tab and in its
 // drawer, and the realms on Overview.
 //
-// Narrow (list rows): line 1 is the port and its kind; line 2 the program and the address with its controls, and Create alias.
-// A port's aliases are then read in the Aliases table below (each with its port): line 2 has no room for both.
+// A row: line 1 is the port with its program and, opposite, its kind; line 2 the address with its controls, the port's
+// aliases and Create alias. The same rows at every width (the kit's rail rows), so nothing drops when the pane narrows.
 import { aliasAtPort as toPort, useCan } from '@core';
-import { AddressField, AnatomySection, Band, DataTable, EmptyState, Facts, InfoTip, PropagatingNote, Stack, Tag, createColumnHelper, useFresh, useStrings, type Fact, type RowActionEntry, type SectionState } from '@kit';
+import { AddressField, AnatomySection, Band, Button, DataTable, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useMemo, useState } from 'react';
 import { useAliases, useRuntime } from '../data';
 import { access as accessOf, aliasHost, bucket } from '../logic';
@@ -22,11 +23,13 @@ import type { Alias, Computer, Listener } from '../types';
 import { portUrl } from '../urls';
 import { AccessDrawer } from './AccessDrawer';
 import aliasEditStrings from './AliasEdit.strings.en.json';
-import s from './parts.module.css';
+import { TabColumn } from './TabA';
 
 export type PortsOverlay = 'realms' | 'ssh' | 'rename' | 'colour' | 'copy' | 'delete' | 'alias' | 'editAlias' | 'removeAlias' | 'domain';
 
 const listenerCol = createColumnHelper<Listener>();
+const KIND_ICON: Record<Listener['kind'], IconName> = { web: 'globe', local: 'lock', other: 'server' };
+const KIND_TONE: Record<Listener['kind'], Tone> = { web: 'ok', local: 'neutral', other: 'neutral' };
 
 /** In the Aliases notices, while an alias is under a minute old: its name and the shared DNS note. A notice,
  *  not a row line: a narrow list row clips its lines to one, which would hide the note. */
@@ -40,6 +43,7 @@ function FreshAlias({ a }: { a: Alias }) {
 }
 const aliasCol = createColumnHelper<Alias>();
 
+/** List listeners and aliases under their common access policy. */
 export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverlay, extra?: { port?: number; alias?: string }) => void }) {
   const t = useStrings(strings);
   const running = bucket(c.status) === 'running';
@@ -52,54 +56,84 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
 
+  const aliasesByPort = useMemo(() => {
+    const names = new Map<number, string[]>();
+    for (const alias of aliases.data ?? []) {
+      if (!toPort(alias)) continue;
+      const group = names.get(alias.port);
+      if (group) group.push(alias.name);
+      else names.set(alias.port, [alias.name]);
+    }
+    return names;
+  }, [aliases.data]);
+
   const listenerColumns = useMemo(
     () => [
-      listenerCol.accessor('port', { header: t('ports.col.port'), meta: { pinned: true, size: 'fit', fitText: (l) => String(l.port), mono: true, list: 'primary', label: t('ports.col.port') } }),
+      // The row's mark says the kind at a glance (the kind's word is opposite the name): a web port has an address, a
+      // local one is reachable only inside the computer, another speaks a protocol the proxy does not serve.
       listenerCol.display({
-        id: 'program',
-        header: t('ports.col.program'),
-        meta: { minWidth: 120, list: 'meta', label: t('ports.col.program') },
-        // A Hoody kit program (kitProgram) is said so, with its plugin's name when the row gives one; its comm alone reads "/hoody/plugins/".
+        id: 'lead',
+        header: t('ports.col.kind'),
+        meta: { list: 'lead', table: false, card: false },
+        cell: (x) => <IconMark icon={KIND_ICON[x.row.original.kind]} tone={x.row.original.kind === 'web' ? 'ok' : 'neutral'} />,
+      }),
+      // The port is the row's name, its program quiet beside it. A Hoody kit program (kitProgram) is said so, with its
+      // plugin's name when the row gives one; its comm alone reads "/hoody/plugins/".
+      listenerCol.accessor('port', {
+        header: t('ports.col.port'),
+        meta: { pinned: true, size: 'fit', fitText: (l) => String(l.port), list: 'primary', listWraps: true, label: t('ports.col.port') },
         cell: (x) => {
           const l = x.row.original;
-          if (l.kit) return <><Tag>{t('ports.kit')}</Tag>{l.kit.name ? ` ${l.kit.name}` : null}</>;
-          return l.program ?? <span className={s.faint}>{t('ports.noProgram')}</span>;
+          return (
+            <Row gap={2} wrap>
+              <strong>{l.port}</strong>
+              {l.kit ? <Tag>{t('ports.kit')}</Tag> : null}
+              <RowNote>{l.kit ? l.kit.name && ` ${l.kit.name}` : (l.program ?? t('ports.noProgram'))}</RowNote>
+            </Row>
+          );
         },
       }),
       listenerCol.display({
         id: 'kind',
         header: t('ports.col.kind'),
         meta: { size: 'fit', fitText: (l) => t(`ports.kind.${l.kind}`), list: 'status', label: t('ports.col.kind') },
-        cell: (x) => <Tag>{t(`ports.kind.${x.row.original.kind}`)}</Tag>,
+        cell: (x) => <StatusPill tone={KIND_TONE[x.row.original.kind]} dot plain>{t(`ports.kind.${x.row.original.kind}`)}</StatusPill>,
       }),
-      // minWidth: room for the address beside its own buttons; when the row cannot give it, Aliases drops, then the table turns to a list.
       listenerCol.display({
         id: 'url',
         header: t('ports.col.address'),
         meta: { priority: 1, minWidth: 280, list: 'meta', label: t('ports.col.address') },
         cell: (x) => {
           const l = x.row.original;
-          if (l.kind === 'local') return <span className={s.faint}>{t('ports.localOnly', { name: c.name })}</span>;
+          if (l.kind === 'local') return <RowNote>{t('ports.localOnly', { name: c.name })}</RowNote>;
           const u = l.kind === 'web' ? portUrl(c, l.port) : '';
-          return u ? <AddressField url={u} label={t('ports.col.address')} resetKey={c.id} reach="port" /> : <span className={s.faint}>{t('ports.noAddress')}</span>;
+          return u ? <AddressField url={u} label={t('ports.col.address')} resetKey={c.id} reach="port" /> : <RowNote>{t('ports.noAddress')}</RowNote>;
         },
       }),
+      // The aliases that point at the port, named on the row's quiet line (nothing when it has none).
       listenerCol.display({
         id: 'aliases',
         header: t('ports.col.aliases'),
-        meta: { priority: 3, list: false, label: t('ports.col.aliases') },
+        meta: { priority: 3, list: 'meta', listLabel: true, listWraps: true, label: t('ports.col.aliases') },
         cell: (x) => {
-          const names = (aliases.data ?? []).filter((a) => toPort(a) && a.port === x.row.original.port).map((a) => a.name);
-          return names.length ? names.join(', ') : <span className={s.faint}>—</span>;
+          const names = aliasesByPort.get(x.row.original.port);
+          return names ? <Tag><Icon name="link" size="sm" />{names.join(', ')}</Tag> : null;
         },
       }),
     ],
-    [t, c, aliases.data],
+    [t, c, aliasesByPort],
   );
   const aliasColumns = useMemo(
     () => [
-      aliasCol.accessor('name', { header: t('alias.col.name'), cell: (x) => <strong>{x.getValue()}</strong>, meta: { pinned: true, list: 'primary', label: t('alias.col.name') } }),
-      aliasCol.display({ id: 'port', header: t('alias.col.to'), meta: { size: 'fit', fitText: (a) => String(toPort(a) ? a.port : a.program), mono: true, list: 'status', label: t('alias.col.to') }, cell: (x) => (toPort(x.row.original) ? x.row.original.port : x.row.original.program) }),
+      aliasCol.display({ id: 'lead', header: t('alias.col.name'), meta: { list: 'lead', table: false, card: false }, cell: () => <IconMark icon="link" /> }),
+      aliasCol.accessor('name', { header: t('alias.col.name'), meta: { pinned: true, list: 'primary', listWraps: true, label: t('alias.col.name') } }),
+      // Where it goes, opposite the name: its port, or the Hoody program it opens.
+      aliasCol.display({
+        id: 'port',
+        header: t('alias.col.to'),
+        meta: { size: 'fit', fitText: (a) => (toPort(a) ? t('ports.alias.toPort', { port: a.port }) : String(a.program)), list: 'status', label: t('alias.col.to') },
+        cell: (x) => <Tag>{toPort(x.row.original) ? t('ports.alias.toPort', { port: x.row.original.port }) : x.row.original.program}</Tag>,
+      }),
       aliasCol.display({ id: 'url', header: t('ports.col.address'), meta: { priority: 1, minWidth: 280, list: 'meta', label: t('ports.col.address') }, cell: (x) => <AddressField url={x.row.original.url} label={t('ports.col.address')} resetKey={c.id} reach="alias" /> }),
     ],
     [t, c.id],
@@ -120,21 +154,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
           ? t('ports.glance.none')
           : t('ports.glance.kinds', { web: yours.filter((l) => l.kind === 'web').length, other: yours.filter((l) => l.kind !== 'web').length });
   const aliasWord = aliases.isError ? t('ports.glance.cantTell') : !aliasesRead || !aliases.data ? t('ports.glance.reading') : String(aliases.data.length);
-  const glance: Fact[] = [
-    {
-      label: t('ports.glance.who'),
-      value: (
-        <InfoTip text={t('ports.glance.who.tip', { name: c.name })} subject="">
-          {who}
-        </InfoTip>
-      ),
-    },
-    {
-      label: t('ports.glance.ports'),
-      value: system && running && yours ? <InfoTip text={t('ports.system', { count: system })} subject="">{portsWord}</InfoTip> : portsWord,
-    },
-    { label: t('ports.glance.aliases'), value: aliasWord },
-  ];
+  const access = accessOf(c).state;
 
   // A stopped computer: the body says so (an EmptyState the anatomy rule reads), not a state object.
   const portsState: SectionState = !running
@@ -151,17 +171,37 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
       : { kind: 'ready' };
 
   return (
-    <Stack gap={5}>
-      <AnatomySection
+    <TabColumn>
+      <FeaturePlate
         id="ports-glance"
         title={t('ports.glance.title')}
-        actions={canAccess ? { secondary: [{ id: 'access', label: t('ports.whoChange'), opens: 'dialog', onPress: () => setAccessOpen(true) }] } : undefined}
-        state={{ kind: 'ready' }}
-      >
-        <Facts items={glance} columns={2} label={t('ports.glance.title')} />
-      </AnatomySection>
+        label={t('ports.glance.title')}
+        tools={
+          canAccess ? (
+            <Button variant="secondary" iconEnd="chevron-right" aria-haspopup="dialog" onPress={() => setAccessOpen(true)}>
+              {t('ports.whoChange')}
+            </Button>
+          ) : undefined
+        }
+        items={[
+          {
+            id: 'who',
+            label: t('ports.glance.who'),
+            value: who,
+            ...(access === 'set' ? { dot: 'ok' as const } : access === 'open' ? { dot: 'warn' as const } : {}),
+          },
+          {
+            id: 'ports',
+            label: t('ports.glance.ports'),
+            value: portsWord,
+            ...(system && running && yours ? { detail: t('ports.system', { count: system }) } : {}),
+          },
+          { id: 'aliases', label: t('ports.glance.aliases'), value: aliasWord },
+        ] satisfies PlateStat[]}
+        footer={<RowNote>{t('ports.glance.who.tip', { name: c.name })}</RowNote>}
+      />
 
-      <AnatomySection id="ports" title={t('ports.title')} description={t('ports.help')} state={portsState} flush>
+      <AnatomySection headingStyle="group" id="ports" title={t('ports.title')} description={t('ports.help')} state={portsState} flush>
         {!running ? (
           <EmptyState icon="stop" size="sm" title={t('ports.notRunning', { name: c.name })} body={t('ports.notRunningBody')} />
         ) : portsState.kind === 'ready' ? (
@@ -175,6 +215,9 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             noViewMenu
             sortParam={false}
             onRowAction={false}
+            presentation="list"
+            railLayout={{ standalone: true }}
+            railTextWord
             countLabel={(n) => (system ? t('count.portsSystem', { ports: t('count.ports', { count: n }), system: t('ports.system', { count: system }) }) : t('count.ports', { count: n }))}
             empty={<EmptyState icon="globe" size="sm" title={t('ports.empty')} body={t('ports.emptyBody')} />}
             // A Hoody kit program's port gets no alias (AliasDrawer refuses one too), and a token without the alias
@@ -185,12 +228,13 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
       </AnatomySection>
 
       <AnatomySection
+        headingStyle="group"
         id="aliases"
         title={t('alias.title')}
         description={t('alias.help')}
         // An alias needs nothing running: this button is here whatever listens, and while the computer is stopped. The
         // drawer opens with no port and the person types one.
-        actions={canAccess ? { secondary: [{ id: 'makeAlias', label: t('alias.make'), opens: 'dialog', onPress: () => onOverlay('alias') }] } : undefined}
+        actions={canAccess ? { primary: { id: 'makeAlias', label: t('alias.make'), opens: 'dialog', onPress: () => onOverlay('alias') } } : undefined}
         state={aliasState}
         notices={
           aliases.data?.length ? (
@@ -214,6 +258,9 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             noViewMenu
             sortParam={false}
             onRowAction={false}
+            presentation="list"
+            railLayout={{ standalone: true }}
+            railTextWord
             countLabel={(n) => t('count.aliases', { count: n })}
             empty={<EmptyState icon="link" size="sm" title={t('alias.empty')} body={t('alias.emptyBody')} />}
             actions={(a): RowActionEntry[] => [
@@ -226,6 +273,6 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
         ) : null}
       </AnatomySection>
       {canAccess ? <AccessDrawer c={c} isOpen={accessOpen} onClose={() => setAccessOpen(false)} /> : null}
-    </Stack>
+    </TabColumn>
   );
 }

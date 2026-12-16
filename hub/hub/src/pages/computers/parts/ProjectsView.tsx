@@ -3,29 +3,27 @@
 // reaches the URL: rows and links use its handle (name plus the id's last four). A project outside this realm (its
 // computers here are in the realm, the project is not) shows with a tag saying so. A project read by id because the
 // realm's list lacks it (outside, or only past the list's page) offers no Rename or Delete: that list, which does not
-// hold it, is what proves a change. The Permissions column shows the project's own access rules (read from
+// hold it, is what proves a change. The access shortcuts show the project's own access rules (read from
 // its document, never guessed from its computers) and its people; a row action opens the project's Permissions
 // drawer. A shared-access (key) session reads neither.
 import { useCan, useCore } from '@core';
-import { ComputerMark, DataTable, EmptyState, Link, Tag, createColumnHelper, useDataView, useStrings } from '@kit';
+import { DataTable, EmptyState, SrOnly, TextButton, createColumnHelper, useDataView, useStrings } from '@kit';
 import { useMachinesView } from './machinesView';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useMembers, useMyLevels, useProjectRules } from '../data';
 import { handleOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
-import { OutsideTag, RealmChips } from './Bits';
+import { RealmChips } from './Bits';
+import { ComputerCount, ProjectCard, ProjectGuide, ProjectIdentity } from './projects/ProjectCard';
+import { AddComputer } from './projects/AddComputer';
+import styles from './projects/projects.module.css';
 import { DeleteProject, ProjectDrawer } from './ProjectDrawers';
-import { ProjectPerms } from './ProjectPerms';
+import { ProjectPerms, type PermsTab } from './ProjectPerms';
 import { myLevel, peopleFact, projectActions, projectFact, rulesReadProblem, sharedWithMe } from './projectPerms.logic';
 import s from './parts.module.css';
 
 const col = createColumnHelper<Project>();
-
-// The project's colour: the kit's colour mark (the kit owns the --computer property, so no inline style here).
-function ProjectDot({ color }: { color: string | undefined }) {
-  return <ComputerMark color={color} />;
-}
 
 /** The project's own access rules, read for this row only while it is shown: '—' while reading, a refusal (403, a
  *  member below Full control) says who may see them, a paused or failed read is "Couldn't check". */
@@ -52,13 +50,7 @@ function PeopleFact({ project, account }: { project: Project; account: boolean }
   return <span className={f.key === 'pp.fact.onlyYou' ? undefined : s.faint}>{t(f.key)}</span>;
 }
 
-/** Shared with you: the project's owner is known and is another account. */
-function SharedTag({ project }: { project: Project }) {
-  const t = useStrings(strings);
-  return sharedWithMe(project, useCore().account) ? <Tag>{t('pp.shared')}</Tag> : null;
-}
-
-type Open = { kind: 'new' } | { kind: 'rename' | 'delete' | 'perms'; p: Project } | null;
+type Open = { kind: 'rename' | 'delete' | 'add'; p: Project } | { kind: 'perms'; p: Project; tab: PermsTab } | null;
 
 export function ProjectsView({
   projects,
@@ -89,10 +81,13 @@ export function ProjectsView({
   const canUpdate = useCan('projects.update');
   const canDelete = useCan('projects.delete');
   // The caller's place on each project: Rename and Delete only where it allows them.
-  const levels = useMyLevels(projects, useCore().account, useCan('account'));
+  const uid = useCore().account;
   // Exactly "not a shared-access (key) session": a key session reads no people (projectPerms.logic.ts).
   const account = useCan('account');
+  const levels = useMyLevels(projects, uid, account);
+  const canAdd = useCallback((p: Project) => account && !p.readOnly && !p.outside && !sharedWithMe(p, uid), [account, uid]);
   const [open, setOpen] = useState<Open>(null);
+  const show = useCallback((p: Project, tab: PermsTab = 'overview') => setOpen({ kind: 'perms', p, tab }), []);
   // Computers per project, from the list this page holds (it is a count to show and a link, never the delete check).
   const byProject = useMemo(() => {
     const m = new Map<string, Computer[]>();
@@ -104,53 +99,48 @@ export function ProjectsView({
     () => [
       col.accessor('name', {
         header: t('proj.col.name'),
-        meta: { pinned: true, label: t('proj.col.name') },
-        cell: (x) => (
-          <span className={s.row}>
-            <ProjectDot color={x.row.original.color} />
-            <strong>{x.getValue()}</strong>
-            {x.row.original.is_default ? <Tag>{t('proj.default')}</Tag> : null}
-            {x.row.original.outside ? <OutsideTag /> : null}
-            <SharedTag project={x.row.original} />
-          </span>
-        ),
-      }),
-      col.display({
-        id: 'computers',
-        header: t('proj.col.computers'),
-        meta: { width: '140px', label: t('proj.col.computers') },
-        cell: (x) => {
-          if (!computers) return <span className={s.faint}>—</span>;
-          const n = byProject.get(x.row.original.id)?.length ?? 0;
-          return n === 0 ? (
-            <span className={s.faint}>{t('count.computers', { count: 0 })}</span>
-          ) : (
-            <Link variant="nav" href={`/computers?project=${encodeURIComponent(handleOf(x.row.original))}`}>
-              {t('count.computers', { count: n })} {t('nav.more')}
-            </Link>
-          );
-        },
+        meta: { pinned: true, label: t('proj.col.name'), wraps: true, listWraps: true },
+        cell: ({ row: { original: p } }) => <ProjectIdentity project={p} shared={sharedWithMe(p, uid)} onOpen={() => show(p)} />,
       }),
       col.display({
         id: 'realms',
         header: t('proj.col.realms'),
-        meta: { width: '220px', priority: 3, label: t('proj.col.realms') },
-        cell: (x) => <RealmChips ids={x.row.original.realm_ids ?? []} realms={realms} />,
+        meta: { minWidth: 128, priority: 3, label: t('proj.col.realms'), list: 'meta', listWraps: true },
+        cell: (x) => <RealmChips plain ids={x.row.original.realm_ids ?? []} realms={realms} />,
+      }),
+      col.accessor((p) => byProject.get(p.id)?.length ?? 0, {
+        id: 'computers',
+        header: t('proj.col.computers'),
+        meta: { minWidth: 140, priority: 1, label: t('proj.col.computers'), list: 'meta', wraps: true, listWraps: true },
+        cell: ({ row: { original: p }, getValue }) => {
+          if (!computers) return '—';
+          return <ComputerCount project={p} count={getValue()} />;
+        },
+      }),
+      col.display({
+        id: 'people',
+        header: t('pp.tab.people'),
+        meta: { minWidth: 115, label: t('pp.tab.people'), list: 'meta', wraps: true, listWraps: true },
+        cell: ({ row: { original: p } }) => (
+          <TextButton literal onPress={() => show(p, 'people')}>
+            <SrOnly>{t('proj.peopleFor', { name: p.name })}</SrOnly>
+            <PeopleFact project={p} account={account} />
+          </TextButton>
+        ),
       }),
       col.display({
         id: 'access',
-        header: t('proj.col.perms'),
-        meta: { width: '200px', label: t('proj.col.perms') },
-        cell: (x) => (
-          <span className={s.nowrapRow}>
-            <RulesFact project={x.row.original} account={account} />
-            <span className={s.faint} aria-hidden="true">·</span>
-            <PeopleFact project={x.row.original} account={account} />
-          </span>
+        header: t('pp.tab.rules'),
+        meta: { minWidth: 142, label: t('pp.tab.rules'), list: 'meta', wraps: true, listWraps: true },
+        cell: ({ row: { original: p } }) => (
+          <TextButton literal onPress={() => show(p, 'rules')}>
+            <SrOnly>{t('proj.rulesFor', { name: p.name })}</SrOnly>
+            <RulesFact project={p} account={account} />
+          </TextButton>
         ),
       }),
     ],
-    [t, computers, byProject, realms, account],
+    [t, computers, byProject, realms, account, uid, show],
   );
 
   const view = useDataView<Project>({
@@ -173,36 +163,55 @@ export function ProjectsView({
 
   return (
     <>
-      <DataTable
-        label={t('proj.title')}
-        countLabel={(n) => t('count.projects', { count: n })}
-        view={view}
-        columns={columns}
-        onRetry={onRetry}
-        onRefresh={onRetry}
-        search={t('proj.search')}
-        presentation={present === 'cards' ? 'cards' : 'auto'}
-        // Header band: the name and the row menu share the card's top band.
-        cardShape="band"
-        presentChoice={{ value: present, onChange: setPresent }}
-        fill={false}
-        empty={<EmptyState icon="computer" title={t('proj.empty')} body={t('proj.emptyBody')} />}
-        noViewMenu
-        actions={(p) => {
-          const may = projectActions(levels.get(p.id) ?? 'unknown');
-          const why = deleteWhy(p);
-          return [
-            // Permissions only reads, so a read-only row offers it too.
-            { id: 'perms', label: t('pp.open'), icon: 'lock' as const, opens: true, onAction: () => setOpen({ kind: 'perms', p }) },
-            ...(p.readOnly ? [] : [
-            ...(canUpdate && may.rename ? [{ id: 'rename', label: t('proj.rename'), icon: 'pen' as const, opens: true, onAction: () => setOpen({ kind: 'rename', p }) }] : []),
-            ...(canDelete && may.delete
-              ? [{ id: 'delete', label: t('proj.delete'), icon: 'trash' as const, tone: 'danger' as const, opens: true, isDisabled: why !== undefined, disabledReason: why, onAction: () => setOpen({ kind: 'delete', p }) }]
-              : []),
-            ]),
-          ];
-        }}
-      />
+      <div className={styles.workspace}>
+        <ProjectGuide />
+        <DataTable
+          label={t('proj.title')}
+          countLabel={(n) => t('count.projects', { count: n })}
+          view={view}
+          columns={columns}
+          onRetry={onRetry}
+          onRefresh={onRetry}
+          search={t('proj.search')}
+          presentation={present === 'cards' ? 'cards' : 'auto'}
+          onRowAction={false}
+          cardRender={(p, { menu }) => (
+            <ProjectCard
+              project={p}
+              shared={sharedWithMe(p, uid)}
+              realms={realms}
+              machines={computers && (byProject.get(p.id) ?? [])}
+              menu={menu}
+              people={<PeopleFact project={p} account={account} />}
+              rules={<RulesFact project={p} account={account} />}
+              onOpen={(tab) => show(p, tab)}
+              onAdd={canAdd(p) ? () => setOpen({ kind: 'add', p }) : undefined}
+            />
+          )}
+          presentChoice={{ value: present, onChange: setPresent }}
+          fill={false}
+          empty={<EmptyState icon="computer" title={t('proj.empty')} body={t('proj.emptyBody')} />}
+          noViewMenu
+          actions={(p) => {
+            const may = projectActions(levels.get(p.id) ?? 'unknown');
+            const why = deleteWhy(p);
+            return [
+              // Permissions only reads, so a read-only row offers it too.
+              { id: 'perms', label: t('pp.open'), icon: 'lock' as const, opens: true, onAction: () => show(p) },
+              ...(present === 'list' && canAdd(p) ? [{ id: 'add', label: t('proj.add'), icon: 'plus' as const, opens: true, onAction: () => setOpen({ kind: 'add', p }) }] : []),
+              ...(p.readOnly ? [] : [
+                ...(canUpdate && may.rename ? [{ id: 'rename', label: t('proj.rename'), icon: 'pen' as const, opens: true, onAction: () => setOpen({ kind: 'rename', p }) }] : []),
+                ...(canDelete && may.delete
+                  ? [{ id: 'delete', label: t('proj.delete'), icon: 'trash' as const, tone: 'danger' as const, opens: true, isDisabled: why !== undefined, disabledReason: why, onAction: () => setOpen({ kind: 'delete', p }) }]
+                  : []),
+              ]),
+            ];
+          }}
+        />
+      </div>
+      {open?.kind === 'add' && (
+        <AddComputer project={open.p} computers={computers} realms={realms} onClose={() => setOpen(null)} />
+      )}
       <ProjectDrawer
         isOpen={newOpen || open?.kind === 'rename'}
         project={open?.kind === 'rename' ? open.p : null}
@@ -216,6 +225,7 @@ export function ProjectsView({
       <DeleteProject project={open?.kind === 'delete' ? open.p : null} onClose={() => setOpen(null)} onDone={onRetry} />
       <ProjectPerms
         project={open?.kind === 'perms' ? open.p : null}
+        tab={open?.kind === 'perms' ? open.tab : 'overview'}
         computers={open?.kind === 'perms' ? byProject.get(open.p.id) ?? [] : []}
         onDeleteExpired={onDeleteExpired}
         onClose={() => setOpen(null)}

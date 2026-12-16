@@ -21,6 +21,7 @@ function CardRow({ width, name, focus, onPress, children }: { width: number; nam
   return <Box boxRef={semRef} width={width} shrink={0} onPress={onPress}>{children}</Box>;
 }
 
+/** Terminal CardGrid — arrange cards in the available width. */
 export function CardGrid<T>({ label, items, keyOf, textOf, renderCard, onPick, focusKey, empty }: Web.CardGridProps<T>): ReactElement {
   const pane = usePaneSize();
   const per = Math.max(1, Math.floor((pane.cols + GAP) / (CARD_COLS + GAP)));

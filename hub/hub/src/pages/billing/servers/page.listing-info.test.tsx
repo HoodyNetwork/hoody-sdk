@@ -1,12 +1,12 @@
 // Vitest: everything a bare-metal listing says is shown before paying. Every field GET /servers/available
 // and GET /offers return for a row is mapped below to the words the inspector shows, or to the reason it is not shown;
 // a field the row leaves out reads "Not listed". Disk kind per disk group and the RAM type show on the row (the card
-// at phone width), in the inspector and its order summary. Sizes of 1024 GB and up read in TB.
+// at phone width), in the inspector and its order summary. Disk sizes of 1000 GB and up read in TB.
 import { describe, expect, it } from 'vitest';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the inspector alone, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
-import { act, render, renderPage, screen, waitFor, within } from '@app/testing';
+import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { listingOf } from './data';
 import page from '../page';
 import { Detail } from './parts/Detail';
@@ -56,9 +56,9 @@ const RAW_STOCK = {
     disks: {
       config: [
         { count: 2, capacity_gb: 1920, type: 'nvme', interface: 'PCIe', model: 'Samsung PM9A3' },
-        { count: 4, capacity_gb: 16384, type: 'HDD', interface: 'SATA', model: 'Seagate Exos X16' },
+        { count: 4, capacity_gb: 16000, type: 'HDD', interface: 'SATA', model: 'Seagate Exos X16' },
       ],
-      total_gb: 69376,
+      total_gb: 67840,
       summary: '2 x 1.92 TB NVMe + 4 x 16 TB HDD',
     },
     network: { bandwidth_mbps: 10000, bandwidth_formatted: '10 Gbit/s', traffic_tb: null, traffic_unlimited: true },
@@ -81,7 +81,7 @@ const STOCK_FIELDS: Record<string, { shows: string } | { reason: string }> = {
   is_vm: { shows: W['value.whole'] },
   category: { shows: W['value.category.storage'] },
   featured: { reason: 'the Featured chip on the row' },
-  popularity_rank: { reason: 'an order, not a fact: the API sends the rows in it and the Featured order keeps it' },
+  popularity_rank: { reason: 'an order, not a fact: the API sends the rows in it, and the list\'s default order (featuredOrder: featured first, then the cheapest price) keeps it only between ties' },
   setup_time_minutes: { reason: 'the delivery line under the specs ("set up in 20 minutes")' },
   delivery_hours: { reason: 'the delivery line and the place line under the title' },
   'pricing.prices.30': { reason: 'the same price as price_tiers.30.price, which the order summary shows' },
@@ -98,17 +98,17 @@ const STOCK_FIELDS: Record<string, { shows: string } | { reason: string }> = {
   'specs.ram.capacity_gb': { shows: '384 GB' },
   'specs.ram.type': { shows: 'DDR5 ECC' },
   'specs.ram.speed_mhz': { shows: '4,800 MHz' },
-  'specs.disks.config.0.count': { shows: '2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)' },
-  'specs.disks.config.0.capacity_gb': { shows: '2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)' },
-  'specs.disks.config.0.type': { shows: '2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)' },
-  'specs.disks.config.0.interface': { shows: '2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)' },
-  'specs.disks.config.0.model': { shows: '2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)' },
+  'specs.disks.config.0.count': { shows: '2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)' },
+  'specs.disks.config.0.capacity_gb': { shows: '2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)' },
+  'specs.disks.config.0.type': { shows: '2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)' },
+  'specs.disks.config.0.interface': { shows: '2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)' },
+  'specs.disks.config.0.model': { shows: '2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)' },
   'specs.disks.config.1.count': { shows: '4 × 16 TB HDD (SATA, Seagate Exos X16)' },
   'specs.disks.config.1.capacity_gb': { shows: '4 × 16 TB HDD (SATA, Seagate Exos X16)' },
   'specs.disks.config.1.type': { shows: '4 × 16 TB HDD (SATA, Seagate Exos X16)' },
   'specs.disks.config.1.interface': { shows: '4 × 16 TB HDD (SATA, Seagate Exos X16)' },
   'specs.disks.config.1.model': { shows: '4 × 16 TB HDD (SATA, Seagate Exos X16)' },
-  'specs.disks.total_gb': { shows: '67.75 TB' },
+  'specs.disks.total_gb': { shows: '67.84 TB' },
   'specs.disks.summary': { reason: 'the API\'s own wording of the disk groups, shown instead only when the row lists no groups' },
   'specs.network.bandwidth_mbps': { shows: '10 Gbit/s' },
   'specs.network.bandwidth_formatted': { reason: 'the same bandwidth, worded by the page' },
@@ -161,9 +161,11 @@ describe('every listing field', () => {
     expect(rowsOf(l).some((f) => f.value === NOT_LISTED)).toBe(false);
     expect(rowValue(l, strings['row.ram'])).toBe('256 GB');
     // The total is the summary's Storage box; the Disks row does not say it again.
-    expect(rowValue(l, strings['row.disks'])).toBe('2 × 3.75 TB SSD');
-    expect(summaryStats(t, l).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '7.5 TB', detail: '2 × 3.75 TB SSD' });
-    expect(specGroups(t, l).map((g) => g.id)).toEqual(['memory', 'storage']);
+    expect(rowValue(l, strings['row.disks'])).toBe('2 × 3.84 TB SSD');
+    expect(summaryStats(t, l).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '7.68 TB', detail: '2 × 3.84 TB SSD' });
+    // The Machine group stays for what every whole machine adds (computers, virtual machines), without the kind rows.
+    expect(specGroups(t, l).map((g) => g.id)).toEqual(['memory', 'storage', 'machine']);
+    expect(specGroups(t, l).find((g) => g.id === 'machine')?.items.map((r) => r.label)).toEqual([strings['row.computers'], strings['why.vms']]);
   });
 
   it('a disk group that names no kind or size says so; a lone group takes the kind its summary names', () => {
@@ -173,7 +175,7 @@ describe('every listing field', () => {
     // One drive that is the whole total: the size once (the summary's Storage box), its kind as the caption, no Disks row.
     expect(rowValue(fromSummary, strings['row.disks'])).toBeUndefined();
     expect(summaryStats(t, fromSummary).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '480 GB', detail: 'SAS' });
-    const noGroups = listingOf('stock', { id: 's', name: 'S', specs: { disks: { total_gb: 2048, summary: '2 x 1 TB NVMe' } } }, 0);
+    const noGroups = listingOf('stock', { id: 's', name: 'S', specs: { disks: { total_gb: 2000, summary: '2 x 1 TB NVMe' } } }, 0);
     // No groups: the API's own summary, drive count kept, under the total in the summary and as the Disks row.
     expect(rowValue(noGroups, strings['row.disks'])).toBe('2 x 1 TB NVMe');
     expect(summaryStats(t, noGroups).find((x) => x.label === strings['stat.storage'])).toMatchObject({ value: '2 TB', detail: '2 x 1 TB NVMe' });
@@ -190,10 +192,12 @@ describe('disk and RAM kinds on the row and in the inspector', () => {
   const rowOf = async (name: string) => {
     const table = await screen.findByRole('table', { name: strings['tab.listings'] }, { timeout: 20000 });
     await waitFor(() => expect(within(table).getByText(name)).toBeInTheDocument(), { timeout: 10000 });
+    const listToggle = screen.queryByRole('radio', { name: 'List' });
+    if (listToggle && listToggle.getAttribute('aria-checked') !== 'true') await userEvent.click(listToggle);
     return within(table).getByText(name).closest('tr') as HTMLElement;
   };
 
-  it('each disk group\'s kind and the RAM type show on the row, sizes from 1024 GB in TB', async () => {
+  it('each disk group\'s kind and the RAM type show on the row, sizes from 1000 GB in TB', async () => {
     await renderPage(page, { path: '/billing?view=servers' });
     const tokyo = await rowOf('AMD EPYC 7502P'); // l03
     expect(within(tokyo).getByText('2 × 1.92 TB NVMe + 2 × 8 TB HDD')).toBeInTheDocument();
@@ -210,7 +214,7 @@ describe('disk and RAM kinds on the row and in the inspector', () => {
     expect(screen.getByText('DDR4 ECC')).toBeInTheDocument();
     expect(screen.getByText('2,933 MHz')).toBeInTheDocument();
     // The total is the summary's Storage box, said once.
-    expect(screen.getAllByText('19.75 TB')).toHaveLength(1);
+    expect(screen.getAllByText('19.84 TB')).toHaveLength(1);
     expect(screen.getByText(strings['buy.total'])).toBeInTheDocument();
   });
 });
@@ -227,7 +231,7 @@ describe('the summary and the detail say each thing once, in full', () => {
 
   it('storage: a total alone is said once, in the summary, with no detail line and no Disks row', () => {
     const l = stock({ disks: { total_gb: 1000 } });
-    expect(stat(l, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '1,000 GB', detail: undefined });
+    expect(stat(l, strings['stat.storage'])).toEqual({ label: strings['stat.storage'], value: '1 TB', detail: undefined });
     expect(rowValue(l, strings['row.disks'])).toBeUndefined();
   });
 
@@ -250,17 +254,18 @@ describe('the summary and the detail say each thing once, in full', () => {
 
   it('a listing whose every fact is in the summary has no empty detail block between the summary and the order', async () => {
     const l = stock({ cpu: { cores: 8 }, disks: { total_gb: 1000 } });
-    expect(specGroups(t, l)).toEqual([]);
+    // Only the Machine group, with what every whole machine adds: never an empty group.
+    expect(specGroups(t, l).map((g) => [g.id, g.items.length])).toEqual([['machine', 2]]);
     await mount(() => <Detail listing={l} term={l.terms[0] ?? null} onDays={() => {}} />);
-    // The sections: the summary, the order (here its delivery fact alone) and Good to know; nothing else.
+    // The sections: the summary, that group, the order (here its delivery fact alone) and Good to know; nothing else.
     const body = screen.getByLabelText(strings['detail.summary']).closest('[class*="detailBody"]') as HTMLElement;
-    expect(body.firstElementChild?.children).toHaveLength(3);
+    expect(body.firstElementChild?.firstElementChild?.children).toHaveLength(4);
   });
 
   it('storage: one disk group is the Disks row without the total, which only the summary says', () => {
-    const l = stock({ disks: { config: [{ count: 2, capacity_gb: 512, type: 'nvme', interface: 'PCIe' }], total_gb: 1024 } });
-    expect(rowValue(l, strings['row.disks'])).toBe('2 × 512 GB NVMe');
-    expect(stat(l, strings['stat.storage'])).toMatchObject({ value: '1 TB', detail: '2 × 512 GB NVMe' });
+    const l = stock({ disks: { config: [{ count: 2, capacity_gb: 500, type: 'nvme', interface: 'PCIe' }], total_gb: 1000 } });
+    expect(rowValue(l, strings['row.disks'])).toBe('2 × 500 GB NVMe');
+    expect(stat(l, strings['stat.storage'])).toMatchObject({ value: '1 TB', detail: '2 × 500 GB NVMe' });
   });
 
   it('traffic: the detail row is "Monthly traffic"; the summary groups a large number', () => {

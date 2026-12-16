@@ -1,34 +1,47 @@
-.help {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
+/* Layout styles for the "Get notified" tab: full-width kind rows and channel overview grid. */
 
-.prose {
+.kindGroup {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  max-width: var(--measure);
+  gap: var(--sp-2);
 }
 
-.prose p {
+.kindList {
+  display: flex;
+  flex-direction: column;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kindRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.kindRow:last-child {
+  border-block-end: 0;
 }
 
 .ways {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--sp-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-2);
 }
 
 .way {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-1);
-  background: var(--hx-raised);
+  background: var(--hx-card);
 }
 
 .wayTitle {
@@ -36,40 +49,4 @@
   align-items: center;
   gap: var(--sp-2);
   font-weight: var(--fw-semibold);
-}
-
-.way p {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  max-width: var(--measure);
-  padding: var(--sp-4);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-raised);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.live {
-  margin: 0;
-  min-height: var(--sp-5);
-  font-size: var(--fs-sm);
-}
-
-.hows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
 }

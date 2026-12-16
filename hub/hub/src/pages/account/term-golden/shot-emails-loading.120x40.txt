@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
- Board                 │  ───────────────────────────────────━━━━━━━━──────────────────────────────────────────────────
- Demo                  │  ── Emails ───────────────────────────────────────────────────────────────────────────────
- Vault                 │  What Hoody also sends to your email address.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  Support replies                 [■ on ]
- Schedules             │  Email me when support replies
- Scripts               │  to one of my tickets. The
- Logs                  │  email names no ticket and
- Tunnels               │  shows none of its text.
- Notes                 │
- AI                    │  Product updates                 [■ on ]
- VMs                   │  Email me about new features
-                       │  and announcements from Hoody.
-Account                │  Sign-in, security and service
- Plans & Billing       │  emails always arrive, whatever
- Referrals             │  you choose here.
- Keys and tokens       │
- API                   │
- Notifications      26 │
-▌Account               │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
-                       │  Other places that act on your account.                                                   █
- + Rent servers        │                                                                                           █
- Guide                 │  API keys                        [Open]                                                   █
- Support               │  Make, rename and remove the                                                              █
-                       │  keys your tools sign in with.                                                            █
-                       │                                                                                           █
-                       │  Billing                         [Open]
-                       │  Your plan, balance and
-                       │  payments.
+ Email               3 │  ───────────────────────────────────━━━━━━━━──────────────────────────────────────────────────
+ Domains               │  ── Emails ───────────────────────────────────────────────────────────────────────────────
+ Board                 │  What Hoody also sends to your email address.
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  Support replies                 [■ on ]
+On atlas ▾             │  Email me when support replies
+ Programs              │  to one of my tickets. The
+ Schedules             │  email names no ticket and
+ Scripts               │  shows none of its text.
+ Logs                  │
+ Tunnels               │  Product updates                 [■ on ]
+ Notes                 │  Email me about new features
+ AI                    │  and announcements from Hoody.
+ VMs                   │  Sign-in, security and service
+                       │  emails always arrive, whatever
+                       │  you choose here.
                        │
-                       │  Referrals                       [Open]
-                       │  Your link, codes and Referral
-                       │  credit.
+                       │
+                       │
+                       │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────
+Account                │  Other places that act on your account.
+ Plans & Billing       │  API keys                                                                                 █
+ Referrals             │    Make, rename and remove the keys your tools sign in with.                              █
+ Keys and tokens       │  Billing                                                                                  █
+ API                   │    Your plan, balance and payments.                                                       █
+ Notifications      26 │  Referrals                                                                                █
+▌Account               │    Your link, codes and Referral credit.                                                  █
+                       │  Notifications
+ + Rent servers        │    Choose what the Hub tells you and where.
+ Guide                 │
+ Support             2 │
+                       │  ── This device ──────────────────────────────────────────────────────────────────────────
+hub.example.test       │  What the Hub keeps on this device. Nothing here changes your account or
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

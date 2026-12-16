@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Weather lookup  ● Working                                [▷ Try it] [✦ Ask the assistant] [⋯]
- Board                 │  /weather ·  atlas
- Demo                  │
- Vault                 │   Overview   Code   Test   Settings
-                       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── About this script ───────────────────────────────────────────────────────────────────────█
- Programs              │                                                                                              █
- Schedules             │  Address                                                                                     █
-▌Scripts               │  People and programs call your script at this address.                                       █
- Logs                  │  https://atlas-exec-1.cloud.example.test/weather ⧉ copy                                      █
- Tunnels               │  The exec-1 part is this computer's script program, where the script runs.                   █
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Weather lookup  ● Working                                                                 [⋯]
+ Files                 │  /weather  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │                                                                                              █
+ Demo                  │  Address                                                                                     █
+ Vault                 │  People and programs call your script at this address.                                       █
+                       │  https://atlas-exec-1.cloud.example.test/weather ⧉ copy ⓘ                                    █
+On atlas ▾             │                                                                                              █
+ Programs              │  Computer                                atlas   Schedule                                None█
+ Schedules             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+▌Scripts               │  File                               weather.ts   Key             Open to anyone with the link█
+ Logs                  │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+ Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
- AI                    │  Computer  atlas                                 Schedule  None                              █
- VMs                   │  File      weather.ts                            Key       Open to anyone with the link      █
+ AI                    │  Last 24 hours                                                        [Open failures in Logs]█
+ VMs                   │   Calls                          Failed                         Typical time                 █
+                       │   412                            ✗ 3                            38 ms                        █
+                       │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
                        │                                                                                              █
-Account                │                                                                                              █
- Plans & Billing       │  ── Last 24 hours ─────────────────────────────────────────────────── Open failures in Logs ─█
- Referrals             │   Calls                          Failed                         Typical time                 █
- Keys and tokens       │   412                            ✗ 3                            38 ms                        █
- API                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  ── Schedule ───────────────────────────────────────────────────────────── [◷ Set schedule] ─█
- + Rent servers        │  Runs  No schedule. It runs only when something calls it.                                    █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │  ── Public links ────────────────────────────────────────────────────────── [+ Make a link] ─█
-                       │  A link anyone can open, without signing in, that runs this script.                          █
-                       │  ▸ Who can open a public link?                                                               █
-                       │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]█
-                       │  /weather
-                       │
-                       │
-                       │  ── Run it from a terminal ⓘ ────────────────────────────────────  ⇗ Test it in a terminal  ─
-                       │  Call this script with the hoody CLI or curl.
+                       │                                                                                              █
+                       │  Schedule                                                                    [◷ Set schedule]█
+                       │  Runs                                      No schedule. It runs only when something calls it.█
+Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Public links                                                                                █
+ API                   │  A link anyone can open, without signing in, that runs this script.                          ▀
+ Notifications      26 │
+ Account               │  [+ Make a link]
+                       │  ▸ Who can open a public link?
+ + Rent servers        │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]
+ Guide                 │  /weather
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

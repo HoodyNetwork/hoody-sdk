@@ -15,9 +15,9 @@ const all = (o: Partial<Find> = {}): Find => ({ ...Object.fromEntries((['system'
 // A variable value's label names its row (kit EnvRows: "Variable 1 value").
 const valueLabel = new RegExp(`^${strings['opt.envValue.n'].replace('{{n}}', '\\d+')}$`);
 const jl: Starter = { id: 'jupyterlab', name: 'JupyterLab', description: '', opensIn: 'web', available: true, shares: false };
-/** Launch an app is a picker: a press on the row picks it (its radio), and the drawer's one primary opens the pick. */
+/** Launch an app is a picker: a press on the row picks it, and the drawer's one primary opens the pick. */
 async function pickAndOpen(row: HTMLElement): Promise<void> {
-  await userEvent.click(within(row).getByRole('radio'));
+  await userEvent.click(row);
   await userEvent.click(within(screen.getByRole('dialog', { name: strings['launch.title'] })).getByRole('button', { name: strings['pick.open'] }));
 }
 
@@ -262,24 +262,12 @@ describe('apps page', () => {
 
 describe('Launch an app: what it is and where the search looks', () => {
   beforeEach(() => ops.reset());
-  /** The row's Found in chip (the picker draws its rows as a list: the chip is the only pill of a result row). */
-  const foundIn = (_table: HTMLElement, row: HTMLElement): HTMLElement => {
-    const pills = [...row.querySelectorAll<HTMLElement>('[class*="pill" i]')].filter((p) => p.textContent?.trim() !== strings['chip.shares']);
-    expect(pills.length).toBe(1);
-    return pills[0] as HTMLElement;
-  };
-  const chip = (cell: HTMLElement, word: string): HTMLElement => {
-    const el = within(cell).getByText(word);
-    // A chip (the kit's StatusPill), not plain column text.
-    expect(el.closest('[class*="pill" i]')).not.toBeNull();
-    return el;
-  };
 
   it('one subtitle naming the computer; From GitHub is a step with Back, not a mode; no lead, no three ways', async () => {
     await renderPage(page, { path: '/apps?launch=1' });
     const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
-    // A subtitle that promises no lifetime (a program may finish or fail on its own).
-    expect(within(drawer).getByText(/^Start a program on .+\. It opens in a window, a terminal or a browser tab\.$/)).toBeInTheDocument();
+    // A subtitle that names the computer and promises no lifetime (a program may finish or fail on its own).
+    expect(within(drawer).getByText(/^Start a program on .+\.$/)).toBeInTheDocument();
     expect(within(drawer).queryByText(/until you stop it/)).toBeNull();
     expect(within(drawer).queryByRole('radiogroup', { name: strings['launch.mode'] })).toBeNull();
     await userEvent.click(within(drawer).getByRole('button', { name: strings['launch.github.action'] }));
@@ -301,25 +289,31 @@ describe('Launch an app: what it is and where the search looks', () => {
     expect(drawer.textContent ?? '').not.toMatch(/ready to open/i);
   });
 
-  it('marks every result with a chip naming where it was found', async () => {
+  it('groups results by where they were found and names other sources in plain meta text', async () => {
     await renderPage(page, { path: '/apps?launch=1&launchq=jupyter' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     await within(table).findByText('jupyter/base-notebook');
-    const where: [RegExp, string][] = [
-      [/jupyter\/base-notebook/, 'Docker'],
-      [/jupyter-notebook/, 'On this computer'],
-      [/JupyterLab/, 'Ready to install'],
-    ];
-    for (const [name, word] of where) expect(chip(foundIn(table, within(table).getByRole('row', { name })), word)).toBeInTheDocument();
+    // Installed and catalogue items are identified by their group headings, with no redundant source chip.
+    expect(within(table).getByRole('button', { name: new RegExp(strings['cat.installed']) })).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: new RegExp(strings['src.catalogue']) })).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: new RegExp(strings['launch.group.other']) })).toBeInTheDocument();
+    const installed = within(table).getByRole('row', { name: /jupyter-notebook/ });
+    expect(installed.querySelectorAll('[class*="pill" i]')).toHaveLength(0);
+    const ready = within(table).getByRole('row', { name: /JupyterLab/ });
+    expect(ready.querySelectorAll('[class*="pill" i]')).toHaveLength(0);
+    // Other sources name their provider in plain meta text inside the summary, never as a status pill.
+    const docker = within(table).getByRole('row', { name: /jupyter\/base-notebook/ });
+    expect(within(docker).getByText(/^Docker · /).closest('[class*="pill" i]')).toBeNull();
+    expect(docker.querySelectorAll('[class*="pill" i]')).toHaveLength(0);
     // Two rows are named jupyter: one found in Nix, one in pkgx.
     for (const word of ['Nix', 'pkgx']) {
-      const row = within(table).getAllByRole('row', { name: /\bjupyter\b/ }).find((r) => within(foundIn(table, r)).queryByText(word));
+      const row = within(table).getAllByRole('row', { name: /\bjupyter\b/ }).find((r) => within(r).queryByText(new RegExp(`^${word} · `)) !== null);
       expect(row, word).toBeDefined();
-      expect(chip(foundIn(table, row as HTMLElement), word)).toBeInTheDocument();
+      expect(within(row as HTMLElement).getByText(new RegExp(`^${word} · `)).closest('[class*="pill" i]')).toBeNull();
+      expect((row as HTMLElement).querySelectorAll('[class*="pill" i]')).toHaveLength(0);
     }
-    // Every result row carries one (the group headers are not result rows).
-    const rows = within(table).getAllByRole('row').filter((r) => r.hasAttribute('data-row-id'));
-    for (const r of rows) expect(foundIn(table, r).textContent?.trim()).not.toBe('');
+    // No native HTML title= on <bdi> elements (ui.nativeTitle).
+    for (const bdi of table.querySelectorAll('bdi')) expect(bdi).not.toHaveAttribute('title');
   });
 
   it('says where it looked when nothing matches, once', async () => {

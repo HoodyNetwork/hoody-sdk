@@ -16,10 +16,29 @@ const emptyAction = (spec: EmptySpec, primary: AnyAction | undefined): AnyAction
   spec.action === 'none' ? undefined : spec.action === undefined || spec.action === 'primary' ? primary : spec.action;
 
 export interface StateBodyProps {
+  /** Current state to render. */
   state: SectionState | undefined;
+  /** Content shown when there are no entries. */
   empty: EmptySpec | undefined;
+  /** Main action for this state. */
   primary: AnyAction | undefined;
+  /** Content supplied by the caller. */
   children: ReactNode;
+}
+
+/** An EmptySpec drawn the one way: the strict holders' empty state, and a DataTable's `emptySpec`. */
+export function SpecEmpty({ spec, primary, size = 'sm' }: { spec: EmptySpec; primary?: AnyAction | undefined; size?: 'sm' | 'md' }) {
+  const action = emptyAction(spec, primary);
+  return (
+    <EmptyState
+      size={size}
+      icon={spec.icon}
+      title={spec.title}
+      body={spec.body}
+      action={action && <ActionControl action={action} variant="primary" />}
+      secondary={spec.learn && <ActionControl action={spec.learn} variant="secondary" />}
+    />
+  );
 }
 
 /** The body a state allows: the kit's own renderer, or the page's leaves. */
@@ -32,17 +51,7 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
       return <Skeleton rows={state.rows ?? 3} variant={state.variant ?? 'rows'} />;
     case 'empty': {
       if (!empty) throw new Error('state "empty" needs an `empty` spec');
-      const action = emptyAction(empty, primary);
-      return (
-        <EmptyState
-          size="sm"
-          icon={empty.icon}
-          title={empty.title}
-          body={empty.body}
-          action={action && <ActionControl action={action} variant="primary" />}
-          secondary={empty.learn && <ActionControl action={empty.learn} variant="secondary" />}
-        />
-      );
+      return <SpecEmpty spec={empty} primary={primary} />;
     }
     case 'noMatch':
       return <EmptyState size="sm" icon="search" title={ts('noMatch')} action={<Button onPress={state.onClear}>{t('action.clear')}</Button>} />;

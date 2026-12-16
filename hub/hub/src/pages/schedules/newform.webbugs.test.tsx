@@ -36,11 +36,16 @@ describe('New schedule: the form step', () => {
     expect(name).toHaveValue('nightly');
   });
 
-  it('an untouched form says what Create waits for: the command', async () => {
+  it('pressing Create on an untouched form points at the empty Command field', async () => {
     const dialog = await openCommandForm();
-    expect(within(dialog).getByRole('button', { name: strings['ed.create'] })).toBeDisabled();
+    const create = within(dialog).getByRole('button', { name: strings['ed.create'] });
+    expect(create).toBeEnabled();
+    expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull();
+    await userEvent.click(create);
+    const cmd = within(dialog).getByLabelText(strings['e.cmd']);
     expect(within(dialog).getByText(strings['e.badCmd'])).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText(strings['e.cmd']), '/usr/local/bin/backup.sh');
+    expect(cmd).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.type(cmd, '/usr/local/bin/backup.sh');
     await waitFor(() => expect(within(dialog).queryByText(strings['e.badCmd'])).toBeNull());
   });
 });

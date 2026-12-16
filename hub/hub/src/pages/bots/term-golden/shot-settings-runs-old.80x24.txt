@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Runs on ───────────────────────────────────────────
- │ Model                 What the Bot's own conversation runs on. A change
- │▌Runs on               applies when its conversation restarts.
- │ Behaviour             ──────────────────────────────────────────────────────
+                                                                              █
+   Settings sections                                                 Model ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │▌Model                                                                      █
+ │ Behaviour                                                                  █
  │ Voice
- │ The helpers it        Runs on
- │ starts                The agent on atlas is too old to run a Bot on Claude
- │ Helpers               Code. Update the agent to choose this.
- │ Guardrails and        (•) Hoody AI models  ( ) Claude Code
- │ limits
- │ Advanced              ▸ What changes when a Bot runs on Claude Code?
+ │
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
 
-
-
-
-
-
-
-
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Model ────────────────────────────────────────────────────────────────
+   Choose a model or use an account on this computer. Account changes apply
+   when the conversation restarts.

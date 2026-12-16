@@ -4,7 +4,9 @@
 import type { Outcome } from '../providers/types';
 
 /** Hoody's own agent (any catalogue model), or Claude Code running the conversation. */
-export type Backend = 'hoody' | 'claude_code';
+/** What a conversation runs on. 'antigravity' (a delegated Antigravity chat) switches only among Antigravity's own models and
+ *  efforts (GET /acp/agents `antigravity`), never the catalogue's. */
+export type Backend = 'hoody' | 'claude_code' | 'antigravity';
 
 /** PATCH /sessions/{id}/effort: the levels it takes ('' = the model's own default). */
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -40,6 +42,10 @@ export interface SessionSettings {
   model: string | null;
   /** '' = the model's own default. */
   effort: Effort | '' | null;
+  /** An Antigravity chat only: the thinking its create fixed (its `model_settings.thinking`), which wins over a live effort
+   *  change: the level it runs (thinking off runs low), or 'unknown' (model_settings the Hub cannot read). Absent: nothing is
+   *  fixed (or not an Antigravity chat), so the live effort applies. */
+  fixedEffort?: Effort | 'unknown';
   verbosity: Verbosity | null;
   yolo: boolean | null;
 }

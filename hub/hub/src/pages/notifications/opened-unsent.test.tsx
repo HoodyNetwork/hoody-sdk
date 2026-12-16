@@ -30,7 +30,7 @@ vi.mock('./data', async (orig) => {
 });
 
 const ATLAS = '4e0000000000000000000000';
-const FAILED = strings.failedNamed.split('“')[0]!;
+const FAILED = strings['ack.failedMeta'];
 // The open notice's own Mark read (the rows' icons share the name). The inspector is the layout's Details section, a
 // region by its implicit role only (no role attribute), so it is found by role and name, never by a [role] selector.
 const inspectorRead = (): HTMLElement | undefined => {

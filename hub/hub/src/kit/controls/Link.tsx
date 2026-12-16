@@ -23,7 +23,7 @@ import { ButtonSpinner, ReasonTip, TOOLTIP_DELAY_MS, anchorProps, cx, softDisabl
 import btn from './Button.module.css';
 import strings from './Link.strings.en.json';
 import s from './Link.module.css';
-import { BIDI, BULLETS, autolinkPieces, decoded, devNote, hasId, holdsId, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, seen, webAddress } from './Link.pure';
+import { BIDI, BULLETS, autolinkPieces, decoded, devNote, hasId, holdsId, hostLabel, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, seen, webAddress } from './Link.pure';
 
 // The pure rules live in Link.pure.ts (shared with the terminal); their names stay importable from here.
 export { holdsId, resetExtLinkNotes, safeShown, secretShape, webAddress } from './Link.pure';
@@ -32,8 +32,7 @@ export interface LinkProps extends Omit<AriaLinkProps, 'className' | 'style' | '
   /** A hash path inside the Hub ('/bots?sel=x') or an absolute https URL (opens in a new tab). */
   href: string;
   /**
-   * `inline` (default): a link inside a sentence: the go blue, underlined on hover (the
-   * "Blue go").
+   * `inline` (default): a link inside a sentence: the go blue, underlined on hover.
    * `plain`: inherits the text colour and underlines on hover, for links whose look comes from
    * their content (a row title, a name).
    * `nav`: every link outside a sentence: navigation chrome (View all, breadcrumbs, context
@@ -47,7 +46,9 @@ export interface LinkProps extends Omit<AriaLinkProps, 'className' | 'style' | '
   underlined?: boolean;
   /** An icon after the label; drawn only when given (an external link gets none by default). */
   iconEnd?: IconName;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -222,6 +223,7 @@ const WATCH: MutationObserverInit = { subtree: true, childList: true, characterD
 
 // `isPending` is omitted as on Button: pending is spelled `busy`.
 export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'style' | 'children' | 'isPending'> {
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** A busy pulse in place of the icon, and presses refused. */
   busy?: boolean;
@@ -236,7 +238,9 @@ export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'st
    * tracking, so nothing resets here; the prop is what the std `literal` rule reads.
    */
   literal?: boolean;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -298,6 +302,10 @@ export interface ExtLinkProps {
   icon?: boolean;
   /** Found among other words (autolink sets it): a nav-look address there keeps its text line on a coarse pointer. */
   inText?: boolean;
+  /** A secret address whose host is not the secret part shows its host before the bullets (`https://shop.example/••••`),
+   *  on screen and in its name, where the reader must see where a link goes (mail text, a copied link). */
+  showHost?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -307,7 +315,7 @@ export interface ExtLinkProps {
  * secret by shape) shows its ids masked and opens through a keyboard-reachable button; Copy, Open and the QR code of
  * the caller take the whole address. Not a web address: plain text. Empty: a dash.
  */
-export function ExtLink({ url, children, secret, revealed = false, look = 'inline', truncate, name, icon = true, inText, className }: ExtLinkProps) {
+export function ExtLink({ url, children, secret, revealed = false, look = 'inline', truncate, name, icon = true, inText, showHost = false, className }: ExtLinkProps) {
   const t = useStrings(strings);
   if (!url) return <span className={cx(s.extFaint, className)}>—</span>;
   const web = webAddress(url);
@@ -321,7 +329,8 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
   const shape = secretShape(web) || holdsId(web);
   if (secret === false && shape) devNote('unmask', 'a web address with an access id in a host is always secret; secret={false} is ignored');
   const hidden = secret === true || shape;
-  // A secret link's text and name come from the caller's plain words or from the bullets, never from the address.
+  // A secret link's text and name come from the caller's plain words or from the bullets, never from the address (with
+  // showHost, only its host, when the host is not the secret part).
   // Every shown string goes through safeShown (one with an id anywhere is the mask, whole), and for a secret address
   // leaksAddress compares the caller's words with the address as a person reads them too (letters and digits only).
   let words = children === undefined ? undefined : safeShown(children);
@@ -334,7 +343,7 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
     devNote('name', 'the name of a secret address repeats part of the address; it is left out');
     extra = undefined;
   }
-  const shown = words ?? (hidden ? (revealed ? web.replace(BIDI, '') : maskedLabel(web)) : safeShown(web));
+  const shown = words ?? (hidden ? (revealed ? web.replace(BIDI, '') : showHost ? hostLabel(web) : maskedLabel(web)) : safeShown(web));
   // The spoken name joins two shown strings: the join is judged again, so an id split between them never reads out. A
   // revealed address is read as it is shown (its words are the address the person asked to see).
   const said = extra ? `${shown}: ${extra}` : shown;

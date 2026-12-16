@@ -4,10 +4,10 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ───────────━━━━━━━━───────────────────────────────────────────────────────────
- ── Screen ⓘ ──────────────────────────────────────────────────────────────────
- This VM has no screen. Turn it on in Settings while the VM is stopped.
-
-
+ ── Screen ────────────────────────────────────────────────────────────────────
+ · This VM has no screen
+   This VM has no screen. Turn it on in Settings
+   while the VM is stopped.
 
 
 

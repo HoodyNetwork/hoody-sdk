@@ -153,6 +153,7 @@ export const STRAY_MS = 1000;
  *  was being typed into something that takes no typing (`quit`, `ghost`), and nothing leaves. */
 export const LEAVE_SETTLE_MS = 300;
 
+/** Binds global terminal commands to their shell actions. */
 export function createShellKeymap(o: { now?: () => number; /** The guard's clock (real: a frozen fixture Date.now never ends it). */ mono?: () => number; strayNote?: string; /** LEAVE_SETTLE_MS; 0 runs a leaving key at once. */ settleMs?: number } = {}): ShellKeymap {
   const now = o.now ?? Date.now;
   const settleMs = o.settleMs ?? LEAVE_SETTLE_MS;

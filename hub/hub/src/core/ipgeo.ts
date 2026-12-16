@@ -103,6 +103,7 @@ export function parseLookup(requested: readonly string[], body: unknown): Map<st
   return out;
 }
 
+/** Creates an address location lookup for the supplied environment. */
 export function createIpGeo(d: GeoDeps): IpGeo {
   const now = d.now ?? (() => Date.now());
   const defer = d.defer ?? ((fn) => { queueMicrotask(fn); });

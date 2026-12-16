@@ -1,15 +1,15 @@
  Buy a plan                                                           [× Close]
- Small
+ Plus
+ ──────────────────────────────────────────────────────────────────────────────
+ │ ✗ Setup failed
+ │   We charged $10.00 to your wallet, but setting up your server failed. Give
+ │   support this reference.
+
+ Reference                                                          sub_…1f03 ⧉
  ──────────────────────────────────────────────────────────────────────────────
 
-    !
 
- Setup failed
 
- We charged $12.00 to your wallet, but setting up
- your server failed. Give support this reference.
-
- sub_…1f03 ⧉
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                         [Done]   View servers
+                                                      [Done]   Contact support

@@ -20,6 +20,22 @@ describe('the deep index of the pages', () => {
     expect(index.find((e) => e.label === 'Passcode on')?.words).toMatch(/\bleave\b|\bleaves\b/);
   });
 
+  it('holds the rows of every row kind: SettingSwitch, row lists and ItemList rows (a drop fails here)', () => {
+    const at = (page: string, label: string, to: string) =>
+      expect(index, `${page} ${label}`).toContainEqual(expect.objectContaining({ page, kind: 'setting', label, to }));
+    // SettingSwitch rows (Account › This browser, Emails, Two-step sign-in).
+    at('account', 'Performance mode', '?section=browser');
+    at('account', 'Support replies', '?section=emails');
+    at('account', 'Product updates', '?section=emails');
+    at('account', 'Ask for a code when API keys change', '?section=two-step');
+    // ItemList rows titled by a text key (Account › Elsewhere).
+    for (const label of ['API keys', 'Billing', 'Referrals', 'Notifications']) at('account', label, '?section=elsewhere');
+    // A row list: the 17 notification kinds of Get notified.
+    expect(index.filter((e) => e.page === 'notifications' && e.kind === 'setting' && e.to === '/learn?section=kinds').length).toBe(17);
+    at('notifications', 'Planned maintenance.', '/learn?section=kinds');
+    expect(index.filter((e) => e.kind === 'setting').length).toBeGreaterThanOrEqual(62);
+  });
+
   it('the matcher finds the real entries the way people type them (passcode, PIN, sign in, signin, login)', () => {
     const prepared = index.map((e) => prepare({ kind: e.kind, label: e.label, under: e.under, body: e.words, to: e.to }));
     const labels = (q: string) => search(prepared, q).map((e) => e.label);
@@ -37,7 +53,10 @@ describe('the deep index of the pages', () => {
     for (const rel of drawing) {
       const src = readSrc(rel)!;
       const page = rel.split('/')[1]!;
-      const tail = HOSTS[rel]!;
+      const tail = HOSTS[rel];
+      // A file drawn for one item only (null) is no place; the reader case below pins that it lists nothing.
+      if (tail === null) continue;
+      expect(tail, rel).toBeDefined();
       // Every object with an id and a content is a section (the reader also refuses one it could not read).
       const ids = [...src.matchAll(/\{\s*id:\s*'([a-z0-9-]+)',(?:(?!\{\s*id:)[\s\S]){0,400}?\bcontent:/g)].map((m) => m[1]);
       expect(ids.length, rel).toBeGreaterThan(0);
@@ -67,9 +86,11 @@ describe('the deep index of the pages', () => {
     expect(() => checkHosts(files.filter((f) => f !== 'pages/ai/parts/Claude.tsx'))).toThrow(/Claude\.tsx is named here but is gone/);
   });
 
-  it('every file that draws Tabs is listed (with its tabs\' tails, or as no place)', () => {
+  it('lists every file with Tabs or searchable PageViews', () => {
     const drawing = files.filter((f) => /<Tabs\b/.test(readSrc(f) ?? ''));
-    expect(drawing.sort()).toEqual(Object.keys(TAB_HOSTS).sort());
+    const views = ['pages/keys/parts/Frame.tsx', 'pages/notifications/parts/PageTabs.tsx', 'pages/programs/view.tsx'];
+    for (const file of views) expect(readSrc(file)).toMatch(/\bPageViews\b/);
+    expect([...drawing, ...views].sort()).toEqual(Object.keys(TAB_HOSTS).sort());
   });
 
   it('holds every question of every page FAQ, landing on its anchor', () => {
@@ -92,7 +113,8 @@ describe('the deep index of the pages', () => {
       const page = rel.split('/')[1]!;
       for (const to of Object.values(tails)) expect(index.some((e) => e.page === page && e.kind === 'tab' && e.to === to), `${rel} ${to}`).toBe(true);
     }
-    // Route tabs drawn from a helper (keys' Frame: item('ssh', t('tab.ssh'))) and link tabs (Notifications) are read too.
+    // Keep both PageViews styles searchable alongside literal link tabs.
+    expect(index).toContainEqual(expect.objectContaining({ page: 'programs', kind: 'tab', label: 'Ports & aliases', to: '?tab=ports' }));
     expect(index).toContainEqual(expect.objectContaining({ page: 'keys', kind: 'tab', label: 'SSH keys', to: '/ssh' }));
     expect(index).toContainEqual(expect.objectContaining({ page: 'notifications', kind: 'tab', to: '/learn' }));
   });
@@ -105,7 +127,7 @@ describe('the deep index of the pages', () => {
     }
   });
 
-  it('stays small: the lazy chunk under 80 KB of text (58 KB of places and words, 17 KB naming where each text comes from)', () => {
+  it('stays small: the lazy chunk including translation references stays under 80 KB of text', () => {
     expect(searchIndexModule(index).length).toBeLessThan(80 * 1024);
   });
 });
@@ -136,6 +158,15 @@ describe('the reader fails closed', () => {
     ]);
   });
 
+  it('rejects a dynamic status in place of a stable setting name', () => {
+    const row = "<SettingRow label={web ? (status ?? t('r.h')) : t('r.a')} />";
+    expect(run({ 'pages/x/view.tsx': settings(row) })).toThrow(/neither a literal string key/);
+  });
+
+  it('leaves out a SettingsPage drawn for one item only (host null)', () => {
+    expect(run({ 'pages/x/item.tsx': settings("<SettingRow label={t('r.a')} />") }, { ...listed, hosts: { ...listed.hosts, 'pages/x/item.tsx': null } })()).toEqual([]);
+  });
+
   it('a SettingsPage in a file with no host', () => {
     expect(run({ 'pages/x/other.tsx': settings('') })).toThrow(/add where it is shown to HOSTS/);
   });
@@ -159,6 +190,11 @@ describe('the reader fails closed', () => {
     expect(run({ 'pages/x/view.tsx': settings("<SettingRow label={t('r.a')} help={t(a ? 'r.h' : b ? 's.a' : 'r.a', { x: y ? 1 : 2 })} />") })()[1]).toMatchObject({ words: 'row help alpha' });
   });
 
+  it('rejects unreadable PageViews items in a listed host', () => {
+    const view = `${head}const views: PageViews = { items: getItems() };`;
+    expect(run({ 'pages/x/view.tsx': view })).toThrow(/cannot read the PageViews tab labels/);
+  });
+
   it('a tab item it cannot read, beside ones it can', () => {
     expect(run({ 'pages/x/view.tsx': `${head}<Tabs param="tab" items={[{ id: 'a', label: t('s.a') }, { id: 'b', label: dynamic }]} />` })).toThrow(/a tab this script cannot read/);
     expect(run({ 'pages/x/view.tsx': `${head}<Tabs items={[item('a', t('s.a')), item(nextId, t('s.a'))]} />` })).toThrow(/a tab this script cannot read/);
@@ -180,6 +216,13 @@ describe('the reader fails closed', () => {
   it('a FAQ item the reader cannot read', () => {
     const view = { 'pages/x/view.tsx': `${head}<Page faq={{ items }} />` };
     expect(run({ ...view, 'pages/x/faq.ts': `${head}const items = [{ id: 'one', q: t('faq.one.q'), a: t('faq.one.a') }, { id: 'two', q: dyn, a: t('faq.one.a') }];` })).toThrow(/2 questions, 1 read/);
+  });
+
+  it('indexes a conditional whole FAQ and rejects an individual link', () => {
+    const faq = { 'pages/x/faq.ts': `${head}const items = [{ id: 'one', q: t('faq.one.q'), a: t('faq.one.a') }];` };
+    const view = `${head}const faqs = pageFaq(t); <Page faq={showQuestions ? faqs : undefined} />`;
+    expect(run({ ...faq, 'pages/x/view.tsx': view })()[0]).toMatchObject({ to: '/sub#faq-one' });
+    expect(run({ ...faq, 'pages/x/view.tsx': view.replace('? faqs', '? faqs.byId.one') })).toThrow(/no file of the page draws/);
   });
 
   it('a FAQ no file draws as a list', () => {

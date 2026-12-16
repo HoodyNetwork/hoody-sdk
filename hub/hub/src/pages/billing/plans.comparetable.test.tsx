@@ -65,37 +65,38 @@ beforeEach(() => {
 });
 
 describe('the Compare plans table', () => {
-  it('is the one table of the Plans view, after the Bare metal card and before All plans', async () => {
+  it('is the one table of the Plans view, after the Bare metal card and the included tiles', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
     expect(screen.getAllByRole('table')).toHaveLength(1);
-    // The plan cards hold no table: their facts are label | value rows.
+    // The plan cards hold no table: their facts are spec strips and lines.
     expect(document.querySelector('[data-section="plans"] table, [data-section="plans"] [role="table"]')).toBeNull();
-    const band = document.querySelector('[data-section="plans"] [data-kit="plan-card"][data-wide]') as HTMLElement;
-    const all = document.getElementById('all-plans') as HTMLElement;
+    const band = screen.getByRole('group', { name: strings['plans.bareMetal'] });
+    const inc = document.getElementById('plans-included') as HTMLElement;
     expect(band.compareDocumentPosition(tb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(tb.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(inc.compareDocumentPosition(tb) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('columns: each plan on sale in the catalogue order, then Bare metal, no Free column; rows in the fixed order with the cards labels', async () => {
+  it('columns: each plan on sale in the catalogue order, then Bare metal, no Free column; rows in the fixed order', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
     expect(heads(tb)).toEqual([strings['plans.cmp.what'], 'Alpha', 'Beta', strings['plans.bareMetal']]);
     expect(grid(tb).map((r) => r[0])).toEqual([
       strings['col.price'],
       strings['buy.resComputers'],
+      strings['plans.aiLabel'],
+      strings['plans.email'],
+      strings['buy.resSnapshots'],
+      strings['buy.resBotUrls'],
+      strings['buy.resAliases'],
+      strings['plans.cmp.realms'],
+      strings['plans.hardware'],
       strings['plans.cmp.cores'],
       strings['buy.resRam'],
       strings['buy.resDisk'],
       strings['buy.resNetwork'],
-      strings['plans.hardware'],
-      strings['plans.regions'],
-      strings['buy.resSnapshots'],
-      strings['buy.resBotUrls'],
-      strings['buy.resAliases'],
-      strings['plans.aiLabel'],
-      strings['plans.cmp.realms'],
       strings['plans.cmp.vms'],
+      strings['plans.regions'],
     ]);
   });
 
@@ -109,12 +110,6 @@ describe('the Compare plans table', () => {
     // One precision for the row: Beta has cents, so Alpha keeps its ".00".
     expect(row(tb, strings['col.price'])).toEqual([strings['col.price'], '$13.00 / month', '$37.50 / month', bare]);
     expect(tb.textContent).not.toMatch(WEBSITE_PRICE);
-    // The lower sections name the plans and their prices from the same read.
-    const lower = ['all-plans', 'free-limits', 'infrastructure', 'trust'].map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-    expect(lower).toContain('Alpha is from $13 a month; Beta is from $37.50 a month.');
-    expect(lower).toContain('Free · Alpha · Beta · Bare metal');
-    expect(lower).not.toMatch(WEBSITE_PRICE);
-    expect(lower).not.toMatch(/\bPlus\b|\bPro\b/);
   });
 
   it('a market read that is not one whole read: the Bare metal column shows no number', async () => {
@@ -139,14 +134,14 @@ describe('the Compare plans table', () => {
     expect(row(tb, strings['buy.resNetwork']).at(-1)).toBe(a === b ? `From ${a} Mbps` : `${a}–${b} Mbps`);
   });
 
-  it('Free is not compared: no Free column, no "$0", and the Free card above still marks the plan the person has', async () => {
+  it('Free is not compared: no Free column, no "$0", and the Free strip above still shows Free', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
     expect(heads(tb)).not.toContain(strings['plans.free']);
     expect(tb.textContent).not.toContain('$0');
     expect(tb.textContent).not.toContain(strings['plans.regionsNone']);
-    const freeCard = screen.getByRole('group', { name: strings['plans.free'] });
-    expect(within(freeCard).getByText(strings.yourPlan)).toBeInTheDocument();
+    const plansSec = document.querySelector<HTMLElement>('[data-section="plans"]')!;
+    expect(within(plansSec).getByText(strings['story.free'].replace('{{price}}', '$0'))).toBeInTheDocument();
   });
 
   it('no value is one dash named for a screen reader, never the words down a column', async () => {
@@ -177,20 +172,35 @@ describe('the Compare plans table', () => {
     const regions = row(tb, strings['plans.regions']);
     // The names only: no "N locations" count line above them.
     expect(regions[1]).not.toMatch(/\d+ locations?|regionsCount/);
-    // The table line holds each flag and name together with no-break spaces (regionsLine).
-    expect(regions[1]).toContain('🇩🇪\u00a0Frankfurt,\u00a0Germany');
-    expect(regions[1]).toContain('🇸🇬\u00a0Singapore');
+    // The table line holds each flag and name together (regionsLine): the kit's en space with a word joiner after the
+    // flag, no-break spaces inside the name.
+    expect(regions[1]).toContain('🇩🇪\u2002\u2060Frankfurt,\u00a0Germany');
+    expect(regions[1]).toContain('🇸🇬\u2002\u2060Singapore');
     // A location with no room for the plan now is not named.
     expect(regions[1]).not.toContain('New');
     expect(regions.at(-1)).toBe(strings['plans.regionsBare']);
   });
 
-  it('buys nothing: no link in the table and no button but the value tips, and each plan keeps its one buy button on its card', async () => {
+  it('buys nothing: no link in the table and no button but info tips, and each plan keeps its one buy button on its card', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
-    // The only buttons are the tips on each plan's Disk and Network values (2 plans x 2 rows); they open a sentence.
+    // The only buttons are info tips, in table order: the row labels that explain themselves, the Free AI values, the
+    // Email values (the button is the mailboxes part), the Hardware values, and each plan's Disk and Network values.
+    await waitFor(() => expect(row(tb, strings['plans.email'])[1]).toContain('10 mailboxes'));
     const tips = within(tb).queryAllByRole('button');
-    expect(tips.map((b) => b.textContent)).toEqual([...row(tb, strings['buy.resDisk']).slice(1, 3), ...row(tb, strings['buy.resNetwork']).slice(1, 3)]);
+    expect(tips.map((b) => b.textContent)).toEqual([
+      strings['buy.resComputers'],
+      strings['plans.aiLabel'], ...row(tb, strings['plans.aiLabel']).slice(1),
+      '10 mailboxes', '10 mailboxes', '100 mailboxes',
+      strings['buy.resSnapshots'],
+      strings['buy.resBotUrls'],
+      strings['buy.resAliases'],
+      ...row(tb, strings['plans.hardware']).slice(1, 3),
+      strings['plans.cmp.cores'],
+      strings['buy.resRam'],
+      strings['buy.resDisk'], ...row(tb, strings['buy.resDisk']).slice(1, 3),
+      strings['buy.resNetwork'], ...row(tb, strings['buy.resNetwork']).slice(1, 3),
+    ]);
     for (const b of tips) expect(b).toHaveAttribute('aria-expanded', 'false');
     expect(within(tb).queryAllByRole('link')).toEqual([]);
     expect(within(await section()).queryByRole('button', { name: /^(Get|Upgrade|Buy|Choose|Browse)/ })).toBeNull();
@@ -239,7 +249,7 @@ describe('the table in each state of the catalogue', () => {
     // Only what Bare metal itself has: the market read's ranges, the website rows; no Computers row (its count was
     // Free's) and no catalogue-only row such as Disk speed.
     const labels = grid(tb).map((r) => r[0]);
-    expect(labels).toEqual([strings['col.price'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.hardware'], strings['plans.regions'], strings['plans.aiLabel'], strings['plans.cmp.realms'], strings['plans.cmp.vms']]);
+    expect(labels).toEqual([strings['col.price'], strings['plans.aiLabel'], strings['plans.email'], strings['plans.cmp.realms'], strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.cmp.vms'], strings['plans.regions']]);
     expect(labels).not.toContain(strings['buy.resDiskIo']);
   });
 });
@@ -259,31 +269,29 @@ describe('no row counts servers per account', () => {
   });
 });
 
-describe('the AI row as bars', () => {
+describe('the AI row as plain multiples', () => {
   const aiRow = (tb: HTMLElement) => [...tb.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('th, td')?.textContent === strings['plans.aiLabel']) as HTMLElement;
-  it('each column draws its multiple on the table\'s one scale (the largest multiple read), named in words; Bare metal has no multiple and no bars', async () => {
+  it('each column shows its tier and multiple as words without square scale bars; Bare metal keeps its tier name', async () => {
     await renderPage(page, { path: '/billing' });
-    const tr = aiRow(await table());
-    const imgs = within(tr).getAllByRole('img');
-    expect(imgs.map((i) => i.getAttribute('aria-label'))).toEqual([strings['plans.aiScaleBase'], 'Free AI: 4 times the Free plan']);
-    expect(imgs.map((i) => [i.children.length, [...i.children].filter((c) => /scaleLit/.test(c.className)).length])).toEqual([[4, 1], [4, 4]]);
+    const tb = await table();
+    const tr = aiRow(tb);
+    expect(within(tr).queryAllByRole('img')).toHaveLength(0);
+    expect(row(tb, strings['plans.aiLabel']).slice(1)).toEqual(['Free 1×', 'Plus 4×', strings['aiu.tier.bare_metal']]);
   });
-  it('the scale follows the catalogue: a ×2 and a ×5 plan light 2 and 5 of 5', async () => {
+  it('the multiples follow the catalogue: a ×2 and a ×5 plan read Plus 2× and Pro 5×', async () => {
     fx.plans = [plan('fam-a', 'Alpha', 1, 1300, {}, { ai_multiplier: 2 }), plan('fam-b', 'Beta', 2, 3750, { ai_tier: 'pro' }, { ai_multiplier: 5 })];
     await renderPage(page, { path: '/billing' });
-    const tr = aiRow(await table());
-    expect(within(tr).getAllByRole('img').map((i) => [i.children.length, [...i.children].filter((c) => /scaleLit/.test(c.className)).length])).toEqual([[5, 2], [5, 5]]);
     expect(row(await table(), strings['plans.aiLabel']).slice(1)).toEqual(['Plus 2×', 'Pro 5×', strings['aiu.tier.bare_metal']]);
   });
-  it('Free AI explains itself on a plan card\'s words (hover, focus or a tap): the website\'s models and no guarantee, no limit number', async () => {
+  it('Free AI explains itself on the table cell words (hover, focus or a tap): a model Hoody picks, no provider named, no guarantee, no limit number', async () => {
     await renderPage(page, { path: '/billing' });
-    await table();
-    const card = screen.getByRole('group', { name: 'Beta' });
-    const tip = within(card).getByText('Plus 4×').closest('button') as HTMLElement;
+    const tb = await table();
+    const tip = within(tb).getByText('Plus 4×').closest('button') as HTMLElement;
     expect(tip).not.toBeNull();
     await userEvent.click(tip);
     expect(await screen.findByText(strings['plans.aiTip'])).toBeInTheDocument();
-    expect(strings['plans.aiTip']).toMatch(/MiniMax, Xiaomi MiMo and GLM/);
+    expect(strings['plans.aiTip']).toMatch(/^Answered by a model Hoody picks for you\./);
+    expect(strings['plans.aiTip']).not.toMatch(/MiniMax|MiMo|GLM|pool/);
     // The website's own words, its no-guarantee sentence whole: "may change or stop at any time".
     expect(strings['plans.aiTip']).toMatch(/not guaranteed and may change or stop at any time\.$/);
     expect(strings['plans.aiTip'].length).toBeLessThanOrEqual(200);
@@ -326,10 +334,11 @@ describe('compareTable (pure)', () => {
     expect(of({ 'fam-a-v1': { state: 'refused' } })[0]).toEqual({ kind: 'word', word: { k: 'plans.regionsRefused' } });
     expect(of({ 'fam-a-v1': { state: 'list', regions: [] } })[0]).toEqual({ kind: 'word', word: { k: 'plans.regionsFull' } });
   });
-  it('nothing read at all: Bare metal alone, the AI tier and the rows in words, no fact row without a value', () => {
+  it('nothing read at all: Bare metal alone, the AI tier, the Email dash and the rows in words, no fact row without a value', () => {
     const t = compareTable({ cmp: null, bare: null, regions: {} });
     expect(t.columns.map((c) => c.kind)).toEqual(['bare']);
-    expect(t.rows.map((r) => r.id)).toEqual(['price', 'hardware', 'regions', 'ai', 'realms', 'vms']);
+    expect(t.rows.map((r) => r.id)).toEqual(['price', 'hardware', 'regions', 'ai', 'email', 'realms', 'vms']);
+    expect(t.rows.find((r) => r.id === 'email')?.cells).toEqual([{ kind: 'none', why: 'notListed' }]);
   });
   it('the least width grows with the columns', () => {
     expect(compareMinWidth(5)).toBeGreaterThan(compareMinWidth(2));

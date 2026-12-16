@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  19 programs on atlas · 11 running · 4 need a look
- Files                 │  ‹ Programs  Esc
- Bots                  │  web  ● Running                                                       [↻ Restart] [■ Stop] [⋯]
- Board                 │
- Demo                  │  │ ◷ This may have gone through                                                              █
- Vault                 │  │   We couldn't confirm web restarted.                                                      █
-                       │  │   [Check again]  [Stop tracking]                                                          █
-On atlas ▾             │                                                                                              █
-▌Programs              │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Schedules             │  Kind      Your program                                                                      █
- Scripts               │  State     Running                                                                           █
- Logs                  │  Up        3 days                                                                            █
- Tunnels               │  Restarts  Starts again whenever it ends                                                     █
- Notes                 │  Startup   [■ on ] Start with the computer                                                   █
- AI                    │                    Waiting until the last action on this program is confirmed.               █
+ ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs  Esc
+ Computers             │  web  ● Running                                                           + Launch an app  [⋯]
+ Files                 │
+ Bots                  │  │ ◷ This may have gone through                                                              █
+ Email               3 │  │   We couldn't confirm web restarted.                                                      █
+ Domains               │  │   [Check again]  [Stop tracking]                                                          █
+ Board                 │                                                                                              █
+ Demo                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
+ Vault                 │  Kind                                                                            Your program█
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │  Up                                                                                    3 days█
+▌Programs              │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │  Restarts                                                       Starts again whenever it ends█
+ Scripts               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │                                                                                              █
+ Tunnels               │  Startup                         [■ on ] Start with the computer                             █
+ Notes                 │                                          Waiting until the last action on this program is    █
+ AI                    │                                          confirmed.                                          █
  VMs                   │                                                                                              █
                        │                                                                                              █
-Account                │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
- Plans & Billing       │      Port              State                  Address               Alias                    █
- Referrals             │    ▸ 3000              ● Running              Open port 3000        shop-front              ⋯█
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█
- Account               │  Limits what this program can reach: files, network and resources.                           █
-                       │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is █
- + Rent servers        │  confirmed.                                                                                  █
- Guide                 │                                                                                              █
- Support               │  Saved policy            • Files are read-only except /hoody/storage/apps/web/data           █
-                       │                          • Ports named: 8000 (listening is not limited in this network mode) █
-                       │                          • New inbound IPv4 TCP connections from outside to its listening    ▀
-                       │                            ports only from 203.0.113.0/24; replies to its own connections
-                       │                            pass
-                       │                          • Each address: at most 50/s new inbound IPv4 TCP connections to its
-                       │                            listening ports (a short burst passes)
-                       │                          • The computer's own and the platform's connections are not filtered
-                       │                          • Other ports it listens on are not filtered (listening is not
-                       │                            limited in this network mode)
+                       │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
+                       │  3000 ✓ Running                                                                           [⋯]█
+                       │    Aliases  shop-front                                                                       █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─▀
+ Plans & Billing       │  Limits what this program can reach: files, network and resources.
+ Referrals             │  A start, stop or restart of this program is still waiting. Sandbox changes wait until it is
+ Keys and tokens       │  confirmed.
+ API                   │
+ Notifications      26 │
+ Account               │  Saved policy
+                       │  Files are read-only except /hoody/storage/apps/web/data
+ + Rent servers        │  Ports named: 8000 (listening is not limited in this network mode)
+ Guide                 │  New inbound IPv4 TCP connections from outside to its listening ports only from 203.0.113.0/…
+ Support             2 │  Each address: at most 50/s new inbound IPv4 TCP connections to its listening ports (a short…
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

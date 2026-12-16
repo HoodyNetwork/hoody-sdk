@@ -248,7 +248,7 @@ describe('host_reinstalled: expired computers in the Computers tab', () => {
     return d;
   };
 
-  it('a reinstalled computer shows Host reinstalled and the note; a rental-expired one its state, no note', async () => {
+  it('a reinstalled computer shows Server reinstalled and the note; a rental-expired one its state, no note', async () => {
     const d = await openTab('projectExpired');
     const rows = await rowsOf(d);
     expect(rows).toHaveLength(3);

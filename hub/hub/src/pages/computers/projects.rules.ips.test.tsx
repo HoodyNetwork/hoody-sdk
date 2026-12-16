@@ -75,7 +75,7 @@ describe('Projects: Only these IPs as the project rules', () => {
       },
     }]);
     // The rules read after the save are the list: the choice stays, and there is nothing more to save.
-    await waitFor(() => expect(saveButton(d)).toBeDisabled(), SLOW);
+    await waitFor(() => expect(within(d).queryByRole('button', { name: strings['pp.rules.save'] })).toBeNull(), SLOW);
     expect(within(await choices(d)).getByRole('radio', { name: new RegExp(strings['pp.rules.c.ips']) })).toBeChecked();
   }, 60000);
 
@@ -120,7 +120,7 @@ describe('Projects: Only these IPs as the project rules', () => {
     await userEvent.click(saveButton(d));
     await go(await confirm());
     expect(await within(d).findByText(strings['pp.rules.held'], undefined, SLOW)).toBeInTheDocument();
-    expect(saveButton(d)).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: strings['pp.rules.save'] })).toBeNull();
     expect(within(d).getByLabelText(accStrings['acc.ips.label'])).toBeDisabled();
     await userEvent.click(within(d).getByRole('button', { name: accStrings['acc.held.check'] }));
     await waitFor(() => expect(within(d).getByText(strings['pp.rules.held'])).toBeInTheDocument(), SLOW);

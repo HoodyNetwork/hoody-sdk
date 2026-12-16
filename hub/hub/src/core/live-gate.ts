@@ -31,7 +31,9 @@ export interface LiveGate {
 }
 
 let gate: LiveGate | null = null;
+/** Registers the gate for live requests. */
 export function setLiveGate(g: LiveGate | null): void { gate = g; }
+/** Checks whether the live gate is installed. */
 export function liveGateInstalled(): boolean { return gate !== null; }
 /** Takes `g` out of the slot only while it is the one installed: a mount's dispose leaves a later mount's gate in. */
 export function clearLiveGate(g: LiveGate): void { if (gate === g) gate = null; }

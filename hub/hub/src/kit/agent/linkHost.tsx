@@ -10,8 +10,8 @@
 // A script never opens from a mark: its own address and a Hub link to its Board view (`/board/open/<handle>/script…`, which
 // frames the script at once) both open the Scripts page; the address runs only from ⋯ "Run it in a new tab", and that only on a
 // computer the list proves yours (another computer's script, or one not proven yours, has no way to its address). A script's key holds
-// its path, so every route of one computer gets its own mark. A script or local link a reply leaves unmarked is text + Copy
-// (Reply.tsx Inlines), never a link.
+// its path, so every route of one computer gets its own mark. A script, a Hub view of one, or a local link a reply leaves
+// unmarked is text + Copy on the web and words in the terminal (unmarkedNeverOpens: Reply.tsx, Reply.term.tsx), never a link.
 //
 // A local address is read on the computer the chat
 // runs on: `atlas · port 3000`, its tooltip naming what was written. Open checks that computer's listeners first (one read, when
@@ -228,7 +228,7 @@ const pathOf = (href: string): string => {
 };
 
 /** The Hub page path of a Hub link (`/auth/home#/vault?sel=x` → `/vault?sel=x`). */
-function hubPath(href: string): string {
+export function hubPath(href: string): string {
   const i = href.indexOf('#');
   return i >= 0 ? href.slice(i + 1) || '/' : '/';
 }
@@ -252,7 +252,29 @@ export function hubScriptView(path: string): boolean {
   const raw = page.split('/').filter(Boolean).map((p) => decodeAll(p).toLowerCase());
   const whole = decodeAll(page).toLowerCase().split(/[\\/]/).filter(Boolean);
   const view = (parts: readonly string[]) => parts[0] === 'board' && parts[1] === 'open' && parts.slice(3).includes('script');
-  return view(raw) || view(whole);
+  // The router resolves `.` and `..` segments (an encoded one too) before it opens a page: so is the path here.
+  const dots = (parts: readonly string[]): string[] => {
+    const out: string[] = [];
+    for (const p of parts) {
+      if (p === '.') continue;
+      if (p === '..') out.pop();
+      else out.push(p);
+    }
+    return out;
+  };
+  return view(raw) || view(whole) || view(dots(raw)) || view(dots(whole));
+}
+
+/** A link a reply never draws as one when it has no mark (streaming, no host, a repeated link, past MARKS_MAX): a script
+ *  (opening it runs it), a Hub view of a script (the Board frames the script as soon as the view opens, which runs it the
+ *  same), or a local address (the person's own machine, never the chat's computer). Its words and Copy instead. One rule for
+ *  the web (Reply.tsx) and the terminal (Reply.term.tsx). */
+export function unmarkedNeverOpens(read: LinkRead | null | undefined, href: string): boolean {
+  if (!read) return false;
+  if (read.family === 'script' || read.family === 'local') return true;
+  // An exec host shaped like one outside the proxy domain (a terminal Hub, another cluster) is a script too (markOf).
+  if (read.family === 'shaped' && read.name === 'exec') return true;
+  return read.family === 'hub' && hubScriptView(hubPath(href));
 }
 
 /** The port a local address names (its scheme's own when it names none), or 0 when it is not one a computer can listen on. */
@@ -325,6 +347,9 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
     const t = target('port');
     return t ? { ...t, path: pathOf(href) } : null;
   };
+  // A script on a computer of yours, under the proxy or shaped like one elsewhere: the mark opens the Scripts page; its
+  // address runs only from "Run it in a new tab", on a computer the list proves yours.
+  if (script) return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: '/scripts' }, runTab: owner.k === 'own' ? href : null, board: null };
   switch (read.family) {
     case 'program': {
       const place = PLACE_PROGRAMS.includes(read.name ?? '') ? placeOf(href) : '';
@@ -337,9 +362,6 @@ export function markOf(read: LinkRead, host: Pick<LinkHostValue, 'computers' | '
       return read.name === 'https'
         ? { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: null, board: null }
         : { ...base, kind: 'port', what: { k: 'port', n: read.n ?? '' }, open: { k: 'tab', href }, board: portTarget() };
-    case 'script':
-      // Run in a new tab only on a computer of yours the list holds: one no longer in this realm is not proven yours.
-      return { ...base, kind: 'script', what: { k: 'path', path: pathOf(href) }, open: { k: 'hub', path: '/scripts' }, runTab: owner.k === 'own' ? href : null, board: null };
     case 'kit': {
       const page = KIT_PAGES[read.name ?? ''];
       return { ...base, kind: 'kit', what: { k: 'kit', kit: read.name ?? '' }, open: page ? { k: 'hub', path: page } : null, board: null };

@@ -1,6 +1,6 @@
 // Copy and Move's pure part (split out of Transfer.tsx so the terminal build shares it; the design notes are at the top
 // of Transfer.tsx): the skipped list, the verdict and part words, and the transfer check. Transfer.tsx re-exports the
-// public names; reasonKey, walkRefusal, Result and Skipped are for Transfer.tsx.
+// public names; reasonKind, walkRefusal, Result and Skipped are for Transfer.tsx.
 import { useFilesChange, type ChangeIdentity, type Verdict } from './data';
 import { displayName, parentOf } from './logic';
 import { WALK_MAX_ENTRIES, WALK_MAX_FOLDERS, type Walk } from './tree';
@@ -22,7 +22,8 @@ export function skippedOf(data: unknown): Skipped | undefined {
   const count = typeof o.skipped_count === 'number' && Number.isFinite(o.skipped_count) ? Math.max(o.skipped_count, list.length) : list.length;
   return count > 0 ? { list, count } : undefined;
 }
-export const reasonKey = (reason: string) => (reason.startsWith('not a regular file') ? 'skipped.notRegular' : reason === 'outside the serve root' ? 'skipped.outside' : 'skipped.other');
+export type SkipReasonKind = 'notRegular' | 'outside' | 'other';
+export const reasonKind = (reason: string): SkipReasonKind => (reason.startsWith('not a regular file') ? 'notRegular' : reason === 'outside the serve root' ? 'outside' : 'other');
 
 type VerdictKey = 'verdict.copyNone' | 'verdict.copyOther' | 'verdict.moveNone';
 /** What a read proved a held copy or move did NOT do, in words: not copied (nothing there), another item at the

@@ -43,17 +43,19 @@ describe('KeyShare', () => {
     expect(write).toHaveBeenLastCalledWith(secretUrl);
   });
 
-  it('the warning over the codes is one warn Notice, not a live alert', () => {
+  it('the warning sits once in the keyed code caption, not as a live alert or separate band', () => {
     const { container } = render(<KeyShare secret={SECRET} url={URL_} />);
-    expect(notice(container, 'warn')).toHaveTextContent(strings['keyShare.qrWarn']);
+    expect(notice(container, 'warn')).toBeNull();
+    const keyedFig = screen.getByText(strings['keyShare.qrKeyed']).closest('figure')!;
+    expect(within(keyedFig).getByText(strings['keyShare.qrWarn'])).toBeInTheDocument();
     expect(screen.getAllByText(strings['keyShare.qrWarn'])).toHaveLength(1);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('with no address, a calm Notice says there is no code', () => {
+  it('with no address, a quiet note says there is no code', () => {
     const { container } = render(<KeyShare secret={SECRET} />);
     expect(notice(container, 'warn')).toBeNull();
-    expect(notice(container, 'calm')).toHaveTextContent(strings['keyShare.qrNoUrl']);
+    expect(screen.getByText(strings['keyShare.qrNoUrl'])).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

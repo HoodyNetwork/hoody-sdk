@@ -7,10 +7,13 @@ import s from './Lead.module.css';
 export interface LeadProps {
   /** For aria-labelledby on the card it opens. */
   id?: string;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
+/** Align a leading mark with its content. */
 export function Lead({ id, className, children }: LeadProps) {
   return (
     <p id={id} className={cx(s.lead, className)}>

@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your free server is on hold ──────────────────────────────────────────────────────────────
- Board                 │  Your free server is on hold for a while after sign-up. Check back when
- Demo                  │  the hold ends to see whether you can claim a free server.
- Vault                 │
-                       │  │ i The hold ends on Jan 2, 2030, 3:04 PM.
-On this computer       │
- Programs              │  [Check again]
- Schedules             │
- Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Logs                  │  Your own computers in the cloud, each with an                                        [× Hide]
- Tunnels               │  AI agent. Reach them from anywhere.
- Notes                 │
- AI                    │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]
- VMs                   │  https://hub.example.test/auth/home?realm=all#/onboarding
-                       │
-Account                │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │  HOW HOODY FITS TOGETHER
- Referrals             │
- Keys and tokens       │  1. Realms
- API                   │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Notifications      26 │
- Account               │  2. Computers
-                       │     Real Linux machines that you own, each with its own address.
- + Rent servers        │
- Guide                 │  3. On each computer
- Support               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
-                       │     there.
-                       │
-                       │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+ Bots                  │  ── Your free server is on hold ─────────────────────────────────────────────────────────────█
+ Email               3 │  When the hold ends, check back to see if you can claim a server.                            █
+ Domains               │                                                                                              █
+ Board                 │  │ i The hold ends on Jan 2, 2030, 3:04 PM.                                                  █
+ Demo                  │                                                                                              █
+ Vault                 │  [Check again]                                                                               █
+                       │                                                                                              █
+On this computer       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Schedules             │  AI agent. Reach them from anywhere.                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ Tunnels               │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Notes                 │                                                                                              █
+ AI                    │  Open-source SDK and CLI                                                                     █
+ VMs                   │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │                                                                                              █
+                       │  1. Realms                                                                                   █
+Account                │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  2. Computers                                                                                █
+ Keys and tokens       │     Real Linux machines that you own, each with its own address.                             █
+ API                   │                                                                                              █
+ Notifications      26 │  3. On each computer                                                                         █
+ Account               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
+                       │     there.                                                                                   █
+ + Rent servers        │                                                                                              █
+ Guide                 │  4. Bots                                                                                     █
+ Support             2 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
                        │     API. They can ask you before risky steps.
-                       │
-                       │  Read the 2-minute Guide
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

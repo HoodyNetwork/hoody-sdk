@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  Invoice shows the wrong country  ◷ Waiting for support                                    [⋯]
- Board                 │  Billing 0000…a1b4
- Demo                  │
- Vault                 │  │ ◷ This ticket may have closed
-                       │  │   Still open when checked at 09:00 AM: the close may still land, or a reply opened it
-On atlas ▾             │  │   again.
- Programs              │  │   Check again only reads the ticket.
- Schedules             │  │   ▸ Details
- Scripts               │  │   [Check again]  [Stop tracking]
- Logs                  │  You · Nov 2, 2026, 12:00 PM
- Tunnels               │  The invoice for October lists Germany, but my billing address is in Austria.
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  Invoice shows the wrong country                                                           [⋯]
+ Files                 │  Billing ◷ Waiting for support
+ Bots                  │
+ Email               3 │  │ ◷ This ticket may have closed
+ Domains               │  │   Still open when checked at 09:00 AM: the close may still land, or a reply opened it
+ Board                 │  │   again.
+ Demo                  │  │   Check again only reads the ticket.
+ Vault                 │  │   ▸ Details
+                       │  │   [Check again]  [Stop tracking]
+On atlas ▾             │  You · Nov 2, 2026, 12:00 PM
+ Programs              │  The invoice for October lists Germany, but my billing address is in Austria.
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -23,18 +30,11 @@ Account                │
  Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
-▌Support               │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  We'll answer here. You'll get a notice when we reply.
-                       │  Your reply
-                       │  │
-                       │
+ + Rent servers        │  Your reply
+ Guide                 │  │
+▌Support             2 │
                        │  0 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                          Send
+hub.example.test       │                                                                                          Send
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

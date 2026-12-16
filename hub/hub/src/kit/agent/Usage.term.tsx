@@ -21,6 +21,7 @@ const NAME_MIN = 16;
 /** Cells between two columns. */
 const GAP = 2;
 
+/** Terminal UsageTab — summarise requests, token counts and costs for this chat. */
 export const UsageTab: typeof Web.UsageTab = ({ store, turns, rev }) => {
   const t = useStrings(strings);
   const v = useUsageView(store);

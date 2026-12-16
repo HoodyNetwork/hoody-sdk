@@ -1,5 +1,4 @@
-// Playwright: at in-between widths the Address column, the one a person reads and copies, gets the
-// larger share of the table; Shared as holds short labels.
+// Playwright: at in-between widths the grouped row list keeps every row inside the table viewport with no overflow.
 import { expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
@@ -7,13 +6,13 @@ import strings from './strings.en.json';
 for (const w of [700, 900, 1100]) {
   test.describe(`at ${w}px`, () => {
     test.use({ viewport: { width: w, height: 900 } });
-    test(`the Address column is wider than Shared as at ${w}px`, async ({ page }) => {
+    test(`the grouped row list stays within the viewport at ${w}px`, async ({ page }) => {
       await gotoHub(page, '/tunnels');
-      const what = page.getByRole('columnheader', { name: strings['col.what'] });
-      const addr = page.getByRole('columnheader', { name: strings['col.address'] });
-      await addr.waitFor();
-      const [a, b] = [(await what.boundingBox())!.width, (await addr.boundingBox())!.width];
-      expect(b).toBeGreaterThan(a);
+      const table = page.getByRole('table', { name: strings.title });
+      const row = table.locator('tbody tr[data-row-id]').first();
+      await row.waitFor();
+      const [tb, rb] = [(await table.boundingBox())!, (await row.boundingBox())!];
+      expect(rb.width).toBeLessThanOrEqual(tb.width + 1);
     });
   });
 }

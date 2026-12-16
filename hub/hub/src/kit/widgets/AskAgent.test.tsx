@@ -457,6 +457,8 @@ describe('the drawer says where it asks in its subtitle, has one primary, and on
     // text's height, so the page reads in its own order: what the Agent reads, then what you tell it.
     render(<Ask />);
     const d = await open();
+    // Shown open (AskAgent.firstframe.test.tsx): no fold to press.
+    expect(within(d).queryByRole('button', { name: strings['aa.reads'] })).toBeNull();
     const above = () => {
       const reads = within(d).getByRole('figure', { name: strings['aa.reads'] });
       const box = within(d).getByRole('textbox');

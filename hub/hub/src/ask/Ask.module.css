@@ -1,13 +1,23 @@
-/* The Ask conversation. It fills the shell's dock frame: header 48, the column (the one scroll
-   area), the status line, bands and the composer. Prose is Geist 14/22, code Geist Mono 12.5/20. */
+/* The Ask conversation. It fills the shell's dock frame: header, the column (the one scroll
+   area), the status line, bands and the shared composer. */
 .panel {
+  container: dock / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  background: var(--hx-card);
+  background: var(--hx-bg);
   color: var(--hx-ink);
+}
+
+.dockComposer {
+  flex: none;
+  min-inline-size: 0;
+}
+
+@container dock (width < 600px) {
+  .dockComposer { padding-inline: var(--sp-1); }
 }
 
 .srOnly {
@@ -19,8 +29,14 @@
   white-space: nowrap;
 }
 
-.muted {
-  display: block;
+.muted { display: block; }
+
+.muted,
+.clearNote,
+.recentNote,
+.userState,
+.outcome,
+.status {
   color: var(--hx-muted);
   font: var(--t-small);
 }
@@ -29,40 +45,28 @@
 .bad { color: var(--hx-danger); }
 .warnText { color: var(--hx-warn); }
 
-/* ---- header ---- */
-.head {
-  display: flex;
+/* AskDock owns the frame. Its toolbar normally matches the shell bar, and grows
+   to keep the confirmation and both answers readable on a narrow dock. */
+.dockBar {
   flex: none;
-  align-items: center;
-  gap: var(--sp-1);
-  height: var(--topbar-h);
-  padding: 0 var(--sp-2);
-  border-block-end: var(--bw) solid var(--hx-line);
+  justify-content: center;
+  min-block-size: var(--topbar-h);
+  padding: var(--sp-1) var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-card);
 }
 
-.headConfirm {
-  gap: var(--sp-2);
-  padding-inline-start: var(--sp-4);
-}
+.dockControls { flex: 1; }
 
 .confirmText {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
+  padding-inline-start: var(--sp-2);
+  overflow-wrap: anywhere;
   font: var(--t-small);
 }
 
-.chip {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.headEnd {
-  display: flex;
-  flex: none;
-  gap: var(--sp-half);
-  margin-inline-start: auto;
-}
+.dockActions { flex: none; }
 
 .targetFacts {
   display: grid;
@@ -93,8 +97,6 @@
 .clearNote {
   margin: 0;
   padding: var(--sp-2) var(--sp-4);
-  color: var(--hx-muted);
-  font: var(--t-small);
   overflow-wrap: anywhere;
 }
 
@@ -104,8 +106,6 @@
 .recentNote {
   margin: 0;
   padding: var(--sp-1) var(--sp-4);
-  color: var(--hx-muted);
-  font: var(--t-small);
 }
 
 /* ---- column ---- */
@@ -130,45 +130,56 @@
 }
 
 .column {
+  container: conv / inline-size;
   flex: 1;
   overflow: hidden auto;
   min-height: 0;
   padding: var(--sp-4);
   overscroll-behavior: contain;
-  font: 400 14px/22px var(--font-text);
+  font: var(--fw-regular) var(--fs-bubble)/var(--lh-box-heading) var(--font-text);
+}
+
+.column:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+
+@media (forced-colors: active) {
+  .column:focus-visible { outline: var(--bw-2) solid Highlight; outline-offset: calc(-1 * var(--bw-2)); }
 }
 
 .blk + .blk { margin-block-start: var(--sp-3); }
 .blk.turnGap { margin-block-start: var(--sp-6); }
 
 .pillWrap {
-  position: absolute;
-  inset-block-end: var(--sp-2);
-  inset-inline: 0;
   display: flex;
+  flex: none;
   justify-content: center;
-  pointer-events: none;
+  padding: var(--sp-1) var(--sp-4) var(--sp-2);
 }
-
-.pillWrap > * { pointer-events: auto; box-shadow: var(--sh-pop); }
 
 /* user message */
 .userWrap {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-1);
+  align-items: flex-end;
+  gap: var(--sp-2);
 }
 
 .user {
-  position: relative;
-  width: 100%;
-  padding: var(--sp-3) calc(var(--sp-3) + var(--sp-half));
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
-  background: var(--hx-fill);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-inline-size: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.user:has(> :only-child) {
+  color: var(--hx-on-ink);
+  background: var(--hx-ink);
+  border-color: var(--hx-ink);
 }
 
 .userState {
@@ -177,8 +188,6 @@
   align-items: center;
   gap: var(--sp-1);
   margin: 0;
-  color: var(--hx-muted);
-  font: var(--t-small);
 }
 
 /* A queued row's sentence and note: each a line of its own, the actions between them. */
@@ -189,11 +198,7 @@
 /* The card for hooks that hold the agent. */
 .hooksText { margin: 0; }
 
-.outcome {
-  margin: 0;
-  color: var(--hx-muted);
-  font: var(--t-small);
-}
+.outcome { margin: 0; }
 
 .errorActions {
   display: flex;
@@ -209,8 +214,28 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding-block-start: 12vh;
+  padding-block-start: var(--sp-9);
 }
+
+.emblem {
+  display: grid;
+  align-self: center;
+  place-items: center;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border-radius: var(--r-0);
+  background: var(--hx-acc-ink);
+  color: var(--hx-acc);
+}
+
+.prompts {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--hx-card);
+}
+
+/* Put the plain CutFrame's clipped corner at the inline end without reversing the list. */
+.promptFrame:dir(rtl),
+.prompts:dir(rtl) > * { transform: scaleX(-1); }
 
 .firstTitle {
   margin: 0;
@@ -225,15 +250,7 @@
   text-align: center;
 }
 
-/* The welcome note: placement only (the sentence is a kit Notice). */
-.tip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  margin-block-start: var(--sp-4);
-}
-
-.tipActions { display: flex; gap: var(--sp-3); }
+.tip { margin-block-start: var(--sp-3); }
 
 /* ---- provisioning ---- */
 .prov {
@@ -254,22 +271,10 @@
   gap: var(--sp-2);
   min-height: 0;
   padding: 0 var(--sp-4);
-  color: var(--hx-muted);
-  font: var(--t-small);
 }
 
 .status:not(:empty) { height: 28px; }
 .statusText { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.statusWait { color: var(--hx-ink); }
-
-.accentDot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-acc);
-  box-shadow: 0 0 0 var(--bw) var(--hx-acc-edge);
-}
 
 .band { flex: none; margin: 0 var(--sp-3) var(--sp-2); }
 

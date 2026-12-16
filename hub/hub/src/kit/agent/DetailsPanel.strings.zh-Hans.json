@@ -43,5 +43,6 @@
   "det.lost": "你的回答可能已丢失（已不再等待回答）：{{what}}",
   "det.helper": "由辅助智能体“{{name}}”发起",
   "det.helperAnon": "由辅助智能体发起",
-  "det.show": "显示"
+  "det.show": "显示",
+  "det.files": "文件更改"
 }

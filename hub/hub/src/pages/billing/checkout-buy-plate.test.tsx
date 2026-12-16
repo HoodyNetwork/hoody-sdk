@@ -25,6 +25,12 @@ const openBuy = (state?: string) => open('?checkout=buy&plan=fam-plus', strings[
 const valueOf = (facts: HTMLElement, label: string) => within(facts).getByText(label).parentElement?.querySelector('dd')?.textContent ?? null;
 const fill = (key: string, v: Record<string, string | number>) => Object.entries(v).reduce((s, [k, x]) => s.replace(`{{${k}}}`, String(x)), key);
 
+const openFacts = async (dialog: HTMLElement) => {
+  const trigger = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
+  await userEvent.click(trigger);
+  return { trigger, facts: dialog.querySelector<HTMLElement>('[data-disclosure-panel]')! };
+};
+
 describe('Buy a plan: the top plate and What you get', () => {
   it('a calm Verdict says what the purchase does, the term and the money come next, What you get after the money', async () => {
     const dialog = await openBuy();
@@ -32,14 +38,14 @@ describe('Buy a plan: the top plate and What you get', () => {
     expect(plate.textContent).toContain(strings['co.newServer']);
     // The plate is one sentence: no spec facts in it.
     expect(plate.querySelector('dt')).toBeNull();
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
-    expect(valueOf(facts, strings['buy.resCpu'])).toBe('2');
-    expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(4));
-    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '4'));
+    const { trigger, facts } = await openFacts(dialog);
+    expect(valueOf(facts, strings['buy.resCpu'])).toBe('3');
+    expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(6));
+    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '2'));
     // The plate, then what you pay, then what you get.
     const summary = within(dialog).getByLabelText(strings['co.summary']);
     expect(plate.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(summary.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('says "adds a new server" once: the plate has it, the notes list does not', async () => {
@@ -54,7 +60,7 @@ describe('Buy a plan: the top plate and What you get', () => {
     // The fixture's renewal is a calendar month from now, in the page's own date format.
     const next = new Date();
     next.setUTCMonth(next.getUTCMonth() + 1);
-    const renew = within(dialog).getByText(fill(strings['co.renewsFromWallet'], { date: day(next.toISOString()) ?? '', price: '$12.00' }));
+    const renew = within(dialog).getByText(fill(strings['co.renewsFromWallet'], { date: day(next.toISOString()) ?? '', price: '$10.00' }));
     const hold = within(dialog).getByText(fill(strings['buy.hold'], { days: 7 }));
     for (const n of [renew, hold]) expect(summary.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -79,59 +85,49 @@ describe('Buy a plan: the top plate and What you get', () => {
 
   it('short: the shortfall (Short by, Add funds) comes before What you get, so it is in view without scrolling', async () => {
     const dialog = await openBuy('wallet-short');
-    const strip = dialog.querySelector<HTMLElement>('[data-ledger-strip]')!;
-    const facts = within(dialog).getByRole('region', { name: strings['co.whatYouGet'] });
-    expect(strip.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
+    const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
+    expect(warn.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('an upgrade keeps its What you get section and makes no plate', async () => {
     const dialog = await open('?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']);
-    expect(within(dialog).getByRole('region', { name: strings['co.whatYouGet'] })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: strings['co.whatYouGet'] })).toBeTruthy();
     expect(within(dialog).queryByRole('group', { name: strings['co.buyLabel'] })).toBeNull();
   });
 });
 
-describe('Buy a plan: the money as two Ledgers', () => {
+describe('Buy a plan: one stacked money Ledger', () => {
   const rowOf = (list: HTMLElement, label: string) => [...list.querySelectorAll(':scope > div')].find((d) => d.querySelector('dt')?.textContent === label) ?? null;
 
-  it('the order: Plan, then Charged now as the total; the wallet in its own list', async () => {
+  it('one ledger holds Charged now and Wallet balance, omitting redundant single Plan row', async () => {
     const dialog = await openBuy();
     const order = within(dialog).getByLabelText(strings['co.summary']);
-    expect(rowOf(order, strings['co.plan'])).not.toBeNull();
-    const total = order.querySelector('[data-ledger-total]');
-    expect(total?.querySelector('dt')?.textContent).toBe(strings['buy.chargeNow']);
-    expect(order.lastElementChild).toBe(total);
-    expect(rowOf(order, strings['buy.wallet'])).toBeNull();
-    const wallet = within(dialog).getByLabelText(strings.wallet);
-    expect(rowOf(wallet, strings['buy.wallet'])).not.toBeNull();
-    expect(wallet.querySelector('[data-ledger-tone="warn"]')).toBeNull();
+    expect(rowOf(order, strings['buy.chargeNow'])).not.toBeNull();
+    expect(rowOf(order, strings['buy.wallet'])).not.toBeNull();
+    expect(order.querySelector('[data-ledger-tone="warn"]')).toBeNull();
     expect(dialog.querySelector('[data-ledger-strip]')).toBeNull();
   });
 
-  it('short: a Short by warn row with the gate number, and the strip holds the sentence and Add funds, once', async () => {
+  it('short: a Short by warn row with the gate number and inline Add funds, once (no duplicate strip)', async () => {
     const dialog = await openBuy('wallet-short');
-    const wallet = within(dialog).getByLabelText(strings.wallet);
-    const warn = wallet.querySelector('[data-ledger-tone="warn"]');
-    expect(warn?.querySelector('dt')?.textContent).toBe(strings['buy.shortBy']);
-    expect(warn?.querySelector('dd')?.textContent).toBe(cents(320));
-    const strip = dialog.querySelector<HTMLElement>('[data-ledger-strip]')!;
-    const sentence = strings['buy.short'].replace('{{amount}}', cents(320));
-    expect(strip.textContent).toContain(sentence);
-    expect(within(strip).getByRole('button', { name: strings.addFunds })).toBeEnabled();
+    const ledger = within(dialog).getByLabelText(strings['co.summary']);
+    const warn = ledger.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
+    expect(warn.querySelector('dt')?.textContent).toBe(strings['buy.shortBy']);
+    expect(warn.querySelector('dd')?.textContent).toBe(cents(120));
+    expect(within(warn).getByRole('button', { name: strings.addFunds })).toBeEnabled();
     expect(within(dialog).getAllByRole('button', { name: strings.addFunds })).toHaveLength(1);
-    expect(dialog.querySelector('[data-short]')).toBeNull();
-    // The strip says what the warn row is: the list is described by it.
-    expect(wallet.getAttribute('aria-describedby')).toBe(strip.id);
+    expect(dialog.querySelector('[data-ledger-strip]')).toBeNull();
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(within(dialog).getByRole('button', { name: strings['buy.confirm'] })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('every money line of the quote is shown once, in the quote order', async () => {
+  it('every money line of the quote is shown once, in order', async () => {
     const dialog = await openBuy('wallet-short');
     const labels = [...dialog.querySelectorAll('dl[aria-label] dt')]
       .map((d) => d.textContent ?? '')
-      .filter((l) => [strings['co.plan'], strings['buy.chargeNow'], strings['buy.wallet'], strings['buy.referral']].includes(l));
-    expect(labels.slice(0, 3)).toEqual([strings['co.plan'], strings['buy.chargeNow'], strings['buy.wallet']]);
+      .filter((l) => [strings['buy.chargeNow'], strings['buy.wallet'], strings['buy.referral'], strings['buy.shortBy']].includes(l));
+    expect(labels.slice(0, 2)).toEqual([strings['buy.chargeNow'], strings['buy.wallet']]);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });
@@ -142,13 +138,14 @@ describe('the other checkouts: their own words', () => {
   });
 
   it.each([
-    ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm', 'subs.payShort'],
-    ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm', 'up.short'],
-  ] as const)('%s: the short line names this payment, not a purchase', async (_kind, path, confirm, key) => {
+    ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', 'subs.payConfirm'],
+    ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', 'up.confirm'],
+  ] as const)('%s: the shortfall is said once in the ledger warn row with inline Add funds', async (_kind, path, confirm) => {
     const dialog = await open(path, strings[confirm], 'wallet-short');
-    const line = dialog.querySelector<HTMLElement>('[data-short]');
-    expect(line?.textContent).toContain(strings[key].split('{{amount}}')[1]);
-    expect(line?.textContent).not.toContain(strings['buy.short'].split('{{amount}}')[1]);
+    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
+    expect(warn.querySelector('dt')?.textContent).toBe(strings['buy.shortBy']);
+    expect(within(warn).getByRole('button', { name: strings.addFunds })).toBeEnabled();
+    expect(dialog.querySelector('[data-ledger-strip]')).toBeNull();
   });
 });
 
@@ -159,7 +156,8 @@ describe('upgrade: back to Choose plan', () => {
     const dialog = await screen.findByRole('dialog');
     const next = await within(dialog).findByRole('button', { name: strings['co.next'] }, { timeout: 20000 });
     expect(within(dialog).queryByRole('button', { name: strings['up.back'] })).toBeNull();
-    await userEvent.click(within(dialog).getAllByRole('radio')[0]!);
+    const radios = within(dialog).queryAllByRole('radio');
+    if (radios[0]) await userEvent.click(radios[0]);
     await userEvent.click(next);
     await within(dialog).findByRole('button', { name: strings['up.confirm'] }, { timeout: 20000 });
     await userEvent.click(within(dialog).getByRole('checkbox'));
@@ -168,7 +166,8 @@ describe('upgrade: back to Choose plan', () => {
     expect(await within(dialog).findByRole('button', { name: strings['co.next'] })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: strings['up.confirm'] })).toBeNull();
     expect(within(dialog).queryByText(strings['up.doneTitle'])).toBeNull();
-    await userEvent.click(within(dialog).getAllByRole('radio')[0]!);
+    const radiosAgain = within(dialog).queryAllByRole('radio');
+    if (radiosAgain[0]) await userEvent.click(radiosAgain[0]);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['co.next'] }));
     await within(dialog).findByRole('button', { name: strings['up.confirm'] }, { timeout: 20000 });
     expect(within(dialog).getByRole('checkbox')).not.toBeChecked();

@@ -1,6 +1,6 @@
 // Fake-API states of the computers page for hub:dev, hub:shots, tests and specs. Every name comes
 // from core's fixtureWorld (ONE FIXTURE WORLD): atlas is the current computer, the top bar's.
-import { accountContainersRoute, answers, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
+import { accountContainersRoute, answers, commerce, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
 import { routes } from './routes';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { accessRoutes, egressRoutes } from './data';
@@ -122,14 +122,21 @@ const aiUsage = (list: readonly Server[], truncated = false) =>
         ),
     },
   });
+/** A paid plan's server is the size of its plan (the API sizes it from the plan), whatever the world's machine of
+ *  that name holds: Get a computer, the Servers list and the panel's plan limits then say one size. */
+const planSize = (name: string): { cpu: number; ram: number; disk: number } | null => {
+  const sub = KIND[name] === 'subserver' ? W.billing.subscriptions.find((y) => y.server === name) : undefined;
+  const p = sub ? W.billing.plans.find((y) => y.id === sub.plan) : undefined;
+  return p ? { cpu: p.cpu, ram: p.ram, disk: p.disk } : null;
+};
 const servers: Server[] = W.servers.map((v) => ({
   id: v.id,
   name: v.name,
   place: v.city,
   cc: v.country,
-  cpu: v.cpu,
-  ram: v.ram,
-  disk: v.disk,
+  cpu: planSize(v.name)?.cpu ?? v.cpu,
+  ram: planSize(v.name)?.ram ?? v.ram,
+  disk: planSize(v.name)?.disk ?? v.disk,
   free: v.free,
   kind: v.free ? 'free' : (KIND[v.name] ?? null),
   days: v.days,
@@ -147,13 +154,27 @@ const manyServers: Server[] = [
   }),
 ];
 
+/** A subscription's plan version as the answer nests it (the catalogue's shape): its title and its limits. */
+const planOf = (id: string): NonNullable<Subscription['plan']> => {
+  const p = W.billing.plans.find((y) => y.id === id);
+  if (!p) return { title: '' };
+  return {
+    title: p.title,
+    price_cents_per_month: p.monthly * 100,
+    resources: { cpu_cores: p.cpu, ram_gb: p.ram, disk_limit_gb: p.disk, disk_io_read_mib: 200, disk_io_write_mib: 200, network_limit_mbps: 500, max_computers: 8, snapshots_per_computer: 3, ai_multiplier: 4 },
+    max_proxy_aliases: 5,
+    max_bot_urls: 10,
+    ai_tier: 'plus',
+  };
+};
+
 // As the API answers them: each names its server by id and name, and where it is (its region).
 const subs: Subscription[] = W.billing.subscriptions.map((x) => {
   const v = W.servers.find((y) => y.name === x.server);
   return {
     id: x.id,
     state: x.state === 'overdue' ? 'past_due' : x.state,
-    plan: { title: W.billing.plans.find((p) => p.id === x.plan)?.title ?? '' },
+    plan: planOf(x.plan),
     server_id: v?.id ?? null,
     server_name: x.server,
     region: v ? { region: v.country.toLowerCase(), country: v.country, city: v.city } : null,
@@ -168,14 +189,20 @@ const subsPage: Subscription[] = Array.from({ length: 50 }, (_, i) => subs[i] ??
 /** 63 subscriptions, more than one read of 50: fra-7's overdue one is the 56th, on the second page. */
 const FRA7_SUB = subs.find((x) => x.server_name === 'fra-7')!;
 const subsLong: Subscription[] = Array.from({ length: 63 }, (_, i) => (i === 0 ? subs.find((x) => x.server_name === 'n12')! : i === 55 ? FRA7_SUB : padSub(i)));
+/** Tests: a plan is bought while the page is open (the subs.later fixture answers it from then on). */
+export const planBought = { on: false };
+/** fra-7's subscription in the given state (the only one of an account whose one server is a paid plan), paid ahead
+ *  unless it owes a payment. */
+const paidOnlySub = (state: string): Subscription => ({ ...FRA7_SUB, state, ...(state === 'past_due' ? {} : { paid_through: paidAhead(FRA7_SUB.paid_through, 'active') ?? FRA7_SUB.paid_through }) });
 /** subsLong and 50 more: 113, a third page. */
 const subsGrown: Subscription[] = [...subsLong, ...Array.from({ length: 50 }, (_, i) => padSub(63 + i))];
 /** The servers list as the API gives it to someone with a paid subserver: rentals and the free slice only. fra-7, a
  *  paid slice, has no rental, so it is not a row there (its subscription is the way to it). */
 const listedOnly: Server[] = servers.filter((x) => x.name !== 'fra-7');
 /** GET /servers/:id for a paid subserver: the server alone (no status, end, days or amount; its billing is its
- *  subscription's), its room, and a slice's specs: cores and memory only (a slice has no disk inventory, and its disk
- *  limit is not in the answer). */
+ *  subscription's), its room, and specs as the API sends them for a slice: cores and memory, with the processor model,
+ *  threads and network of the host it runs on (a slice has no disk inventory, and its disk limit is not
+ *  in the answer). The panel shows the plan's limits instead of these. */
 const paidView = (v: Server) => ({
   id: v.id,
   server_id: v.id,
@@ -190,10 +217,10 @@ const paidView = (v: Server) => ({
     kvm_supported: false,
     ...(v.cap ? { computer_capacity: v.cap } : {}),
     specs: {
-      cpu: { model: null, cores: v.cpu, threads: null },
+      cpu: { model: 'Intel Xeon Silver 4314', cores: v.cpu, threads: 32 },
       ram: { capacity_gb: v.ram },
       disks: null,
-      network: null,
+      network: { bandwidth_mbps: 1000, bandwidth_formatted: '1 Gbps', traffic_tb: null, traffic_unlimited: true },
       additional: { ipv4_count: 1, ipv6_enabled: false },
     },
   },
@@ -227,7 +254,9 @@ const runtime: Record<string, unknown> = Object.fromEntries(
   ]),
 );
 
+// The wire's bytes for a size in GB: a computer's memory and its own disk are both counted in 1024s.
 const GB = 1024 ** 3;
+const DISK_GB = 1024 ** 3;
 /** The terminal program's session list, in its wire shape (the Desktop tab keeps only the desktop numbers). */
 const desktopSessions = [
   { terminal_id: '1', desktop_mode: false, display_id: null, command_history: ['ls'] },
@@ -250,6 +279,38 @@ const overview = {
 };
 
 const aliasRows = [{ id: 'al1', alias: 'shop', url: 'https://shop.example.test', index: 3000, created_at: '2026-10-20T10:00:00Z' }];
+
+// Use your own domain: the HTTPS state of the domains pointed at an alias (GET /proxy/aliases/:id/custom-domains) and the
+// ask to check one again. `list`: 'rows' (the three below), 'empty', 'old' (an API without the route: 404) or 'fail'.
+// 'forbidden' (403). `check`: how the next check answers. `checks` records every ask (alias, domain).
+export const DOMAIN_ROWS = [
+  { domain: 'app.example.com', state: 'ok', reason_code: 'https_ready', retry_at: null, not_after: '2027-03-01T00:00:00Z', last_attempt_at: '2026-12-01T09:00:00Z', can_check_again: false },
+  { domain: 'shop.example.net', state: 'backoff', reason_code: 'weekly_limit', retry_at: '2026-12-08T10:00:00Z', not_after: null, last_attempt_at: '2026-12-05T08:00:00Z', can_check_again: false },
+  { domain: 'docs.example.org', state: 'pending', reason_code: 'setting_up', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:30:00Z', can_check_again: true },
+  { domain: 'blog.example.com', state: 'failed', reason_code: 'cloudflare_proxy', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:40:00Z', can_check_again: true },
+  { domain: 'www.example.org', state: 'pending', reason_code: 'cname_not_here', retry_at: null, not_after: null, last_attempt_at: '2026-12-05T09:45:00Z', can_check_again: false },
+];
+export const domainServer: { list: 'rows' | 'empty' | 'old' | 'fail' | 'forbidden'; check: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; checks: { alias: string; domain: unknown }[] } = { list: 'rows', check: 'started', checks: [] };
+export function resetDomainServer(): void {
+  domainServer.list = 'rows';
+  domainServer.check = 'started';
+  domainServer.checks.length = 0;
+}
+const domainRules = (check?: typeof domainServer.check): FixtureRule[] => [
+  reply(routes.customDomains, () => {
+    const l = domainServer.list;
+    return l === 'old' ? answers.refused(404, 'NOT_FOUND') : l === 'forbidden' ? answers.refused(403, 'FORBIDDEN') : l === 'fail' ? answers.refused(500, 'SERVER_ERROR') : ok({ data: l === 'empty' ? [] : DOMAIN_ROWS });
+  }),
+  reply(routes.customDomainCheck, (r) => {
+    domainServer.checks.push({ alias: /\/proxy\/aliases\/([^/?]+)/.exec(r.path)?.[1] ?? '', domain: (r.body as { domain?: unknown } | undefined)?.domain });
+    const c = check ?? domainServer.check;
+    if (c === 'soon') return answers.refused(429, 'CHECK_TOO_SOON');
+    if (c === 'wait') return { status: 409, body: { error: 'CERT_BACKOFF', data: { retry_at: '2026-12-05T12:00:00Z' } } };
+    if (c === 'lost') return answers.lost();
+    if (c === 'fail') return answers.refused(500, 'SERVER_ERROR');
+    return ok({ data: { started: c === 'started', reason_code: 'setting_up' } });
+  }),
+];
 
 const cidOf = (r: FixtureRequest): string => /\/computers\/([^/?]+)/.exec(r.path)?.[1] ?? '';
 const ok = (body: unknown = {}): FixtureAnswer => answers.ok(body);
@@ -301,7 +362,7 @@ const withRoom = (used: number, max: number) =>
 const statsOf = (id: string) => {
   const u = usage[id];
   if (!u) return ok({ data: null });
-  return ok({ data: { started_at: u.started ?? null, processes: u.processes ?? null, cpu: { usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * GB, total: (u.disk?.total ?? 0) * GB } } } });
+  return ok({ data: { started_at: u.started ?? null, processes: u.processes ?? null, cpu: { usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * DISK_GB, total: (u.disk?.total ?? 0) * DISK_GB } } } });
 };
 
 type Mut = 'lifecycle' | 'rename' | 'setColour' | 'setRealms' | 'setSshKey' | 'copy' | 'remove' | 'removeBase' | 'create' | 'execute' | 'programStart' | 'programStop' | 'programRestart' | 'programBoot' | 'aliasCreate' | 'aliasRemove' | 'aliasEdit' | 'redeem' | 'retrySetup' | 'projectCreate' | 'projectUpdate' | 'projectRemove' | 'displayStop' | 'desktopEnd' | 'feature' | 'kvmSet';
@@ -472,7 +533,7 @@ export const listReads = { n: 0 };
 /** The paged subscriptions reads (subs.paged): each read's offset, how many reads of the subs.failAt page fail before one
  *  answers, and whether the subs.grow list has grown. A test sets them back before it renders. */
 export const subsReads = { offsets: [] as number[], fail: 0, grown: false };
-interface Opts { rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
+interface Opts { domainCheck?: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { later?: boolean; readyLater?: boolean; rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
 // Each computer's access rules, by its place in the list (as its proxy_permissions_scope): 0 the drawer's own
 // "only my IP" document, 1 rules set elsewhere (a password group and a hook; its project has rules too), 2 none
 // yet (the open default, version 0). The password is in the answer, as the API gives it: the page must drop it.
@@ -886,6 +947,8 @@ const memberWrites = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
 /** The realm's projects plus `n` projects of another account shared with the signed-in one at See (levels past
  *  the first MISSING_READS shared projects). Their ids start 6b; each lists the signed-in account at See. */
 export const manyShared = (n: number): FixtureRule => reply(probeRoute, ok({ data: { projects: [...projectRows, ...Array.from({ length: n }, (_, i) => ({ id: `6b${String(i + 1).padStart(22, '0')}`, alias: `Shared ${i + 1}`, color: COLORS[i % COLORS.length], realm_ids: [W.projects[0]!.realm], is_default: false, user_id: 'f'.repeat(24) }))] } }));
+/** The realm's projects list answered only after `delayMs` (whose computer is which is not known meanwhile). */
+export const projectsLate = (delayMs = 60_000): FixtureRule => reply(probeRoute, answers.ok({ data: { projects: projectRows } }, delayMs));
 export const ownedBy = (owner: string, at = 0): FixtureRule => reply(probeRoute, ok({ data: { projects: projectRows.map((p, i) => (i === at ? { ...p, user_id: owner } : p)) } }));
 const pidOf = (r: FixtureRequest): string => /\/projects\/([^/?]+)/.exec(r.path)?.[1] ?? '';
 // projectRows: what the project lists hold (expired computers too, which the realm's list never shows), less every
@@ -1102,6 +1165,10 @@ const reads = (o: Opts = {}): FixtureRule[] => [
       const page = { data: all.slice(at, at + n - (o.subs.shortFirst && at === 0 ? 1 : 0)), total: at > 0 && o.subs.lateTotal ? o.subs.lateTotal : all.length, limit: n, offset: at };
       return o.subs.grow && at >= 100 ? answers.ok(page, 2500) : ok(page);
     }
+    // later: no subscription until a test sets planBought.on (a plan bought in another tab while the page is open).
+    if (o.subs?.later) return ok({ data: planBought.on ? [paidOnlySub('active')] : [], total: planBought.on ? 1 : 0, limit: 50, offset: 0 });
+    // readyLater: a plan being set up until a test sets planBought.on, then live (its set-up finished while the page is open).
+    if (o.subs?.readyLater) return ok({ data: [paidOnlySub(planBought.on ? 'active' : 'provisioning')], total: 1, limit: 50, offset: 0 });
     if (o.subs?.slow) return answers.ok({ data: o.subs.rows ?? subs, total: (o.subs.rows ?? subs).length, limit: 50, offset: 0 }, 900);
     return ok({ data: o.subs?.malformed ? {} : (o.subs?.rows ?? subs), ...(o.subs?.total === 'none' ? {} : { total: o.subs?.total === 'text' ? String((o.subs.rows ?? subs).length) : (o.subs?.total ?? (o.subs?.rows ?? subs).length) }), limit: 50, offset: 0 });
   }),
@@ -1125,7 +1192,10 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   // is not found.
   reply(serverDetailRoutes.one, (r) => {
     const v = servers.find((x) => x.id === sidOf(r));
-    return v && KIND[v.name] === 'subserver' ? ok({ data: paidView(v) }) : answers.refused(404, 'NOT_FOUND');
+    if (!v || KIND[v.name] !== 'subserver') return answers.refused(404, 'NOT_FOUND');
+    // Its room counts the computers this state lists on it (a state with no computers has none on the server).
+    const used = (o.computers ?? computers).filter((c) => c.server_id === v.id).length;
+    return ok({ data: paidView(v.cap ? { ...v, cap: { ...v.cap, used } } : v) });
   }),
   reply(serverDetailRoutes.runtime, ok({ data: { scope: 'server', uptime_s: 1036800, cpu: { busy_pct: 37 }, mem: { pct: 61 }, storage: { pct: 48 } } })),
   // Server control: a rented dedicated server (kind metal, not free) lists the two readings and the two reboots, with
@@ -1156,6 +1226,7 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   reply(accessRoutes.clear, accessClears(o)),
   ...[accessRoutes.person, accessRoutes.key, accessRoutes.grant, accessRoutes.deny, accessRoutes.drop].map((route) => reply(route, accessSteps(o))),
   reply(routes.myIp, () => (myIpServer.fail ? answers.refused(500, 'SERVER_ERROR') : ok({ data: { ip: myIpServer.ip ?? o.myIp ?? '203.0.113.7', ip_info: { city: 'Singapore', region: 'Singapore', country: 'SG', asn: { asn: 'AS64500', name: 'Example Net' } } } }))),
+  ...domainRules(o.domainCheck),
   reply(routes.aliases, (r) => { const aliases = computers.findIndex((c) => c.id === r.query.computer_id) % 2 === 0 ? aliasRows : []; return ok({ data: { aliases, count: aliases.length } }); }),
   // Setup's server read (reinstalled's room) is core's serversRoute, answered above by the page's servers rule.
   ...setupFixtures(o.zero ?? 'provisioning', { ...(o.failedSetup ? { signupCodeFailed: false } : {}), ...(o.zeroHold ?? {}) }),
@@ -1167,7 +1238,12 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   ...shareRules({ shares: [] }),
   ...firewallFixtureRules(),
 ];
-const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => [...reads(o), ...mutations(over, o)];
+/** A state with no computers has no paid plan unless it names its subscriptions: a live plan would take a new computer
+ *  and replace the free-server zero state (core's setup state reads the subscriptions). */
+const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): FixtureRule[] => {
+  const p = o.computers?.length === 0 && !o.subs ? { ...o, subs: { rows: [] } } : o;
+  return [...reads(p), ...mutations(over, p)];
+};
 /** The reason the API writes on a computer whose server was reinstalled (the API's own text). */
 const REINSTALLED = 'The server this computer ran on was reinstalled. Its files are gone.';
 const expire = (c: Computer, status: string, extra: Partial<ProjectRow> = {}): ProjectRow => ({ ...c, status, server_expired: true, server_expired_reason: status === 'host_reinstalled' ? REINSTALLED : 'Server rental ended', ...extra });
@@ -1218,7 +1294,92 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   subsGrow: { path: '/servers?server=fra-7' },
   subsShortPage: { path: '/servers' },
   subsLateTotal: { path: '/servers' },
+  portsEmpty: { path: '?sel=atlas.00a1&tab=ports' },
+  portsError: { path: '?sel=atlas.00a1&tab=ports' },
+  fwError: { path: '?sel=atlas.00a1&tab=network' },
 };
+
+/** The account's default computer (parts/DefaultSwitch.tsx), for its own tests and the `defaultSwitch` state. The
+ *  shared fixture world has no default computer, so no other state's shots or terminal goldens show a Default badge.
+ *  `defaultId`: the default (null: none). `reasons`: why a computer can't be the default (an API code; a computer
+ *  outside the First project gets DEFAULT_NOT_IN_FIRST_PROJECT unless named). `deleteBlocked`: what a delete of a
+ *  computer would still be refused for; `deleteBlockedAfter`: the same once a make-default applied (the re-read).
+ *  `make`: the make-default answers in order (`applies`: the change took although the answer says otherwise, as a
+ *  lost answer may; `reasons`: what the reads say from then on), then ok. The default row has the API's own shape:
+ *  `eligible: true, reason: null` (it is valid). A default the caller can't see: leave it out of `rows`; the reads then
+ *  answer `current_default: null` as the API does. `candidates`: the read fails or answers a shape the Hub can't read. */
+export interface DefaultWorld {
+  defaultId: string | null;
+  reasons?: Readonly<Record<string, string>>;
+  deleteBlocked?: Readonly<Record<string, string>>;
+  deleteBlockedAfter?: Readonly<Record<string, string>>;
+  switchBlocked?: string | null;
+  make?: readonly { answer: FixtureAnswer; applies?: boolean; reasons?: Readonly<Record<string, string>> }[];
+  candidates?: 'fail' | 'malformed';
+  remove?: FixtureAnswer;
+  /** What a DELETE changes for the reads after it (as another tab or the API's own state would): `blocks` sets the
+   *  computer's delete_blocked, `defaultTo` makes it the default. */
+  onRemove?: { blocks?: string; defaultTo?: boolean };
+  /** The first candidates read answers late (`delayMs`) as if `defaultId` were the default: a read sent before a switch. */
+  staleFirst?: { defaultId: string | null; delayMs: number };
+}
+/** What the default routes were asked, for tests (resetFixtureServer empties it). */
+export const defaultSends: { make: string[]; candidates: number } = { make: [], candidates: 0 };
+const IN_FIRST = (c: Computer): boolean => c.project_id === W.projects[0]!.id;
+export function defaultRules(w: DefaultWorld, rows: readonly Computer[] = computers): FixtureRule[] {
+  const st = { defaultId: w.defaultId, made: false, left: [...(w.make ?? [])], reasons: w.reasons ?? {}, blocked: {} as Record<string, string>, reads: 0 };
+  const listed = () => rows.map((c) => ({ ...c, is_default: c.id === st.defaultId }));
+  const candidates = (): FixtureAnswer => {
+    defaultSends.candidates += 1;
+    if (w.candidates === 'fail') return answers.refused(500, 'INTERNAL_SERVER_ERROR');
+    if (w.candidates === 'malformed') return ok({ data: { current_default: null, can_switch: true, switch_blocked: null, computers: [{ id: rows[0]!.id }] } });
+    const ordered = [...rows.filter(IN_FIRST), ...rows.filter((c) => !IN_FIRST(c))];
+    const blocked = { ...(st.made ? (w.deleteBlockedAfter ?? w.deleteBlocked ?? {}) : (w.deleteBlocked ?? {})), ...st.blocked };
+    st.reads += 1;
+    const stale = st.reads === 1 && w.staleFirst ? w.staleFirst : null;
+    const defaultId = stale ? stale.defaultId : st.defaultId;
+    const cur = ordered.find((c) => c.id === defaultId);
+    return answers.ok({
+      data: {
+        current_default: cur ? { id: cur.id, name: cur.name, valid: true } : null,
+        can_switch: !w.switchBlocked,
+        switch_blocked: w.switchBlocked ?? null,
+        computers: ordered.map((c) => {
+          const isDefault = c.id === defaultId;
+          const reason = isDefault ? null : (st.reasons[c.id] ?? (IN_FIRST(c) ? null : 'DEFAULT_NOT_IN_FIRST_PROJECT'));
+          return { id: c.id, name: c.name, project_id: c.project_id, server_id: c.server_id ?? null, is_default: isDefault, eligible: reason === null, reason, delete_blocked: blocked[c.id] ?? null };
+        }),
+      },
+    }, stale?.delayMs);
+  };
+  const make = (r: FixtureRequest): FixtureAnswer => {
+    const id = cidOf(r);
+    defaultSends.make.push(id);
+    const next = st.left.shift();
+    if (next?.reasons) st.reasons = next.reasons;
+    if (!next || next.applies) {
+      const was = rows.find((c) => c.id === st.defaultId);
+      const to = rows.find((c) => c.id === id);
+      st.defaultId = id;
+      st.made = true;
+      if (!next) return ok({ data: { computer: { id, name: to?.name ?? '' }, previous_default: was ? { id: was.id, name: was.name } : null, changed: true } });
+    }
+    return next.answer;
+  };
+  return [
+    reply(containersRoute, () => ok({ data: { computers: listed() } }), { when: (r) => r.query.include_expired !== 'true' }),
+    reply(routes.defaultCandidates, candidates),
+    reply(routes.makeDefault, make),
+    ...(w.remove ? [routes.remove, routes.removeBase].map((rt) => reply(rt, (r: FixtureRequest) => {
+      const id = cidOf(r);
+      removeSends.push({ scope: r.route.scope, id });
+      if (w.onRemove?.blocks) st.blocked[id] = w.onRemove.blocks;
+      if (w.onRemove?.defaultTo) st.defaultId = id;
+      return w.remove as FixtureAnswer;
+    })) : []),
+  ];
+}
+const CEDAR = computers.find((c) => c.name === 'cedar')!.id;
 
 export default defineFixtures({
   default: 'many',
@@ -1227,6 +1388,8 @@ export default defineFixtures({
     many: base(),
     /** 60 rows for the long list. */
     long: base({ computers: many }),
+    /** cedar is the account's default computer (its badge, Make default… on the others, the guided delete). */
+    defaultSwitch: [...defaultRules({ defaultId: CEDAR }), ...base()],
     /** No computer yet: the account's free-tier / invite / retry offer. */
     empty: base({ computers: [], zero: 'invite' }),
     emptyProvisioning: base({ computers: [], zero: 'provisioning' }),
@@ -1259,6 +1422,57 @@ export default defineFixtures({
     paidSettingUp: [reply(serverDetailRoutes.runtime, ok({ data: { scope: 'subserver', cpu: { usage_pct: 12 }, mem: { pct: 41 }, disk: { pct: 23 } } })), ...base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'provisioning' } : x)) } })],
     /** fra-7's subscription closed after the server was deleted: it still names fra-7 (host_wiped keeps the id and name). */
     paidWiped: base({ servers: listedOnly, subs: { rows: subs.map((x) => (x.id === FRA7_SUB.id ? { ...x, state: 'host_wiped' } : x)) } }),
+    /** An account whose one server is a live paid plan: no rental and no free slice, so the servers list is empty and
+     *  fra-7 is only in its subscription (active); its size and room come from its own read. Get a computer offers it. */
+    paidOnly: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('active')] } }),
+    /** As paidOnly, the plan on the second page of 63 subscriptions (the rest closed), and that page failing while
+     *  subsReads.fail is above 0: whether a paid server is there is not known. */
+    paidOnlyLaterPageDown: base({ computers: [], zero: 'empty', servers: [], subs: { rows: Array.from({ length: 63 }, (_, i) => (i === 55 ? paidOnlySub('active') : { ...padSub(i), state: 'terminated' })), paged: true, failAt: 50 } }),
+    /** As paidOnly, on the list for a free server too: the plan wins, the zero state offers Get a computer. */
+    paidOnlyWaiting: base({ computers: [], zero: 'waiting', servers: [], subs: { rows: [paidOnlySub('active')] } }),
+    /** As paidOnly, with an expired computer left from an ended rental: the plan wins, Get a computer, never Renew. */
+    paidOnlyExpired: base({ computers: [], zero: 'expired', servers: [], subs: { rows: [paidOnlySub('active')] } }),
+    // A paid plan, no computer and no project yet: New project in the drawer, then Create.
+    paidOnlyNoProject: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('active')] }, realmProjects: [], listAddsCreated: true }),
+    /** As paidOnlyWaiting, the plan still being set up: the zero state says the server is being set up (never the
+     *  free-server list), and moves on to Get a computer once the plan is ready. */
+    paidOnlyWaitingSettingUp: base({ computers: [], zero: 'waiting', servers: [], subs: { rows: [paidOnlySub('provisioning')] } }),
+    /** On the free-server check's waiting list (not invited), a plan just bought that names no server yet: the server is
+     *  being set up, never "You're on the list for a free server". */
+    paidOnlyCheckSettingUp: base({ computers: [], zero: 'checkWaiting', servers: [], subs: { rows: [{ ...paidOnlySub('provisioning'), server_id: null, server_name: null } as unknown as Subscription] } }),
+    /** As paidOnlyCheckSettingUp, the plan's set-up finishing while the page is open (a test sets planBought.on): the
+     *  zero state moves on to Get a computer by itself, without a reload. */
+    paidReadyLater: base({ computers: [], zero: 'checkWaiting', servers: [], subs: { readyLater: true } }),
+    /** On the free-server check's waiting list, no plan, and a live rental (n12, rented from the marketplace): Get a
+     *  computer, never the list as the reason. */
+    rentalOnlyWaiting: [reply(commerce.commerceRoutes.rentalsRoute, ok({ data: rentals(servers.filter((x) => x.name === 'n12')).map((r) => ({ ...r, id: N12_RENTAL })) })), ...base({ computers: [], zero: 'checkWaiting', servers: servers.filter((x) => x.name === 'n12') })],
+    /** On the free-server list, and the paid reads fail: whether the account pays is unknown, so is the zero state
+     *  (Check again), never the free-server list. */
+    paidUnreadWaiting: [reply(commerce.commerceRoutes.rentalsRoute, answers.refused(500, 'SERVER_ERROR')), ...base({ computers: [], zero: 'waiting', servers: [] })],
+    /** Computers on rented servers, no plan; a test then buys fra-7's plan (planBought) and opens Get a computer. */
+    paidBoughtLater: base({ servers: listedOnly.filter((x) => !x.free), subs: { later: true } }),
+    /** As paidOnly, with the plan in another state: being set up, on hold (paid), owing a payment, closed, deleted. The
+     *  two being set up show the plan's own zero state (the server is being set up); Get a computer (?get=1) says why
+     *  the server takes no computer yet. */
+    paidOnlySettingUp: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('provisioning')] } }),
+    /** As paidOnlySettingUp, in the first moments after the plan is bought: it names no server yet. */
+    paidOnlyUnplaced: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [{ ...paidOnlySub('provisioning'), server_id: null, server_name: null } as unknown as Subscription] } }),
+    paidOnlyHeld: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [{ ...paidOnlySub('held'), delete_at: null }] } }),
+    paidOnlyPastDue: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('past_due')] } }),
+    paidOnlyClosed: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('terminated')] } }),
+    paidOnlyWiped: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('host_wiped')] } }),
+    /** As paidOnly, with fra-7's own read failing: offered, its size and room unknown. */
+    paidOnlyOneDown: [reply(serverDetailRoutes.one, answers.refused(500, 'SERVER_ERROR')), ...base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('active')] } })],
+    /** As paidOnly, with the subscriptions read failing: no server is known. */
+    paidOnlySubsDown: [reply(subsListRoute, answers.refused(500, 'SERVER_ERROR')), ...base({ computers: [], zero: 'empty', servers: [] })],
+    /** The free slice (ash-3) and a live paid plan (fra-7, not in the servers list). */
+    paidAndFree: base({ computers: [], zero: 'empty', servers: servers.filter((x) => x.free), subs: { rows: [paidOnlySub('active')] } }),
+    /** Computers on the free server, no plan yet; a test then buys fra-7's plan (planBought) with Get a computer open. */
+    paidLaterOverFree: base({ servers: servers.filter((x) => x.free), subs: { later: true } }),
+    /** As paidAndFree, with the subscriptions read failing: the free slice alone. */
+    paidAndFreeSubsDown: [reply(subsListRoute, answers.refused(500, 'SERVER_ERROR')), ...base({ computers: [], zero: 'empty', servers: servers.filter((x) => x.free) })],
+    /** fra-7 both in the servers list and in a live subscription: one row. */
+    paidListedToo: base({ computers: [], zero: 'empty', subs: { rows: [paidOnlySub('active')] } }),
     /** fra-7 in neither list (its subscription is not among those read): a link by its id reads it alone. */
     paidUnlisted: base({ servers: listedOnly, subs: { rows: subs.filter((x) => x.id !== FRA7_SUB.id) } }),
     /** As paidUnlisted, with fra-7's own read refused (403), failing (500), not found (404), or answering about another server. */
@@ -1312,8 +1526,8 @@ export default defineFixtures({
     /** Access ended: renew. */
     emptyExpired: base({ computers: [], zero: 'expired' }),
     /** host_reinstalled: the server of the account's expired computers was reinstalled: delete them in Projects. The
-     *  account has no server left (its rental ended too): Rent a server. */
-    emptyReinstalled: base({ computers: [], zero: 'reinstalled', servers: [] }),
+     *  account has no server left (its rental ended too, and it has no paid plan): Rent a server. */
+    emptyReinstalled: base({ computers: [], zero: 'reinstalled', servers: [], subs: { rows: [] } }),
     /** host_reinstalled, and the account still has a server with room: Create beside Projects. */
     emptyReinstalledServer: base({ computers: [], zero: 'reinstalled' }),
     /** host_reinstalled, and only a free slice whose room a realm host does not say: Create and Rent. */
@@ -1650,6 +1864,9 @@ export default defineFixtures({
     accessStepStaleOther: base({ accessStepStaleOther: 1 }),
     /** The address in use now is not the one atlas's Only my IP rule names (the person moved). */
     accessNewIp: base({ myIp: '198.51.100.4' }),
+    // Use your own domain: how the next Check again answers (shots of the HTTPS list's notes).
+    domainCheckSoon: base({ domainCheck: 'soon' }),
+    domainCheckWait: base({ domainCheck: 'wait' }),
     accessScopeLate: base({ scopeLateAfterWrite: true }),
     /** The access rules answer once; a re-read on reopening fails. */
     accessOnce: base({ accessOnce: true }),
@@ -1699,6 +1916,12 @@ export default defineFixtures({
     netUnnamed: exitAs({ enabled: true, state: 'unavailable' }),
     /** Network: the exit setting cannot be read. */
     netReadFailed: exitAs(null),
+    /** Network: the firewall rules cannot be read. */
+    fwError: [...firewallFixtureRules({ down: true }), ...exitAs({ enabled: false, state: 'direct' })],
+    /** Ports & addresses: no programs are listening on any port. */
+    portsEmpty: [reply(routes.runtime, ok({ data: { runtime_info: { network_services: [], terminals: [{}, {}], displays: [{}] } } })), ...base()],
+    /** Ports & addresses: the listening-ports read failed. */
+    portsError: [reply(routes.runtime, answers.refused(500, 'SERVER_ERROR')), ...base()],
     /** Network: another computer of yours (on another server) is the exit, its proxy as an https upstream. */
     netVia: [reply(egressRoutes.upstream, () => ok({ enabled: true, state: 'active', scheme: 'https', host: viaHost(), port: 443, auth: false, config_path: '/hoody/storage/hoody-egress/config/upstream_proxy.txt' })), ...base()],
     /** No computer in this realm, some in others: create, or add one from another realm. */
@@ -1757,6 +1980,8 @@ export function resetFixtureServer(): void {
   resetSnapshotTakes();
   for (const log of [aiReads, desktopSends, projectSends, projectTrace, projectCalls, sshKeySends, colourSends, copySends, removeSends, realmSends, realmRefused, projectRulesReads, memberReads, memberPages, memberSends, countReads]) log.length = 0;
   createdRead.fail = true;
+  defaultSends.make.length = 0;
+  defaultSends.candidates = 0;
   desktopEnded.clear();
   Object.assign(lostReads, { desktops: 0, programs: 0, desktopsDown: 0, programsDown: 0 });
   Object.assign(desktopReads, { delayNext: 0, inc: {}, status: {}, asked: 0 });

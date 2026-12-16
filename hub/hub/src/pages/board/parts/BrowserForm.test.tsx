@@ -37,13 +37,13 @@ const view = () => render(<BrowserForm computer={computer} taken={[1]} max={7500
 const startButton = (n: number) => screen.getByRole('button', { name: `Start browser-${n}` });
 
 describe('BrowserForm: one start, with only what changed', () => {
-  it('nothing changed: a read of browser-2, then one start with the kit\'s defaults; the pick is its display', async () => {
+  it('nothing changed: a read of browser-2, then one start with a responsive viewport; the pick opens its full display', async () => {
     const user = userEvent.setup();
     view();
     await user.click(startButton(2));
     await vi.waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
     expect(reads).toEqual([{ start: 'false' }]);
-    expect(starts).toEqual([{ start: 'true', showBrowser: 'true' }]);
+    expect(starts).toEqual([{ start: 'true', showBrowser: 'true', noViewport: 'true' }]);
     expect(onPick).toHaveBeenCalledWith({ project: computer.project_id, computer: computer.id, program: 'browser', session: 2, view: 'display' });
   });
 
@@ -56,7 +56,7 @@ describe('BrowserForm: one start, with only what changed', () => {
     await user.type(screen.getByLabelText('Proxy password'), 'pw-secret');
     await user.click(startButton(2));
     await vi.waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
-    expect(starts).toEqual([{ start: 'true', showBrowser: 'true', proxyServer: 'socks5://10.0.0.2:1080', proxyUsername: 'me', proxyPassword: 'pw-secret' }]);
+    expect(starts).toEqual([{ start: 'true', showBrowser: 'true', noViewport: 'true', proxyServer: 'socks5://10.0.0.2:1080', proxyUsername: 'me', proxyPassword: 'pw-secret' }]);
     expect(JSON.stringify(onPick.mock.calls)).not.toContain('pw-secret');
   });
 
@@ -82,7 +82,7 @@ describe('BrowserForm: one start, with only what changed', () => {
     expect(screen.getAllByText('Chromium only.').length).toBeGreaterThan(0);
     await user.click(startButton(2));
     await vi.waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
-    expect(starts).toEqual([{ start: 'true', showBrowser: 'true', browser: 'firefox' }]);
+    expect(starts).toEqual([{ start: 'true', showBrowser: 'true', noViewport: 'true', browser: 'firefox' }]);
   });
 });
 
@@ -282,7 +282,7 @@ describe('BrowserForm: the form', () => {
     start = () => answers.ok({ sessionId: 's' });
     await user.click(startButton(2));
     await vi.waitFor(() => expect(starts).toHaveLength(2));
-    expect(starts[1]).toEqual({ start: 'true', showBrowser: 'true', proxyServer: 'socks5://10.0.0.2:1080' });
+    expect(starts[1]).toEqual({ start: 'true', showBrowser: 'true', noViewport: 'true', proxyServer: 'socks5://10.0.0.2:1080' });
   });
 
   it('no free number left: says so, nothing to start', () => {

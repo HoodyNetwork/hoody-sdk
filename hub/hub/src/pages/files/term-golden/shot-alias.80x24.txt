@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ / › copy     [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ / › copy
 
  ! The Hub can't open this folder yet: the files program reads its name as
    a command.

@@ -38,7 +38,7 @@ describe('programs on a phone: Start a port', () => {
     const pane = await screen.findByRole('region', { name: 'Details' }, { timeout: 8000 });
     const start = await within(pane).findByRole('button', { name: strings['port.startA'] }, { timeout: 8000 });
     expect(start.closest('[role="menu"]')).toBeNull();
-    // The page keeps its own primary too.
-    expect(screen.getAllByRole('button', { name: new RegExp(strings.runApp) }).length).toBeGreaterThan(0);
+    // The Running tab keeps its own New program action alongside Start a port.
+    expect(screen.getAllByRole('button', { name: /New program/ }).length).toBeGreaterThan(0);
   }, 40000);
 });

@@ -30,6 +30,12 @@ import type * as SemanticsMod from '../../src/term/prim/semantics';
 import type * as FixturesMod from '../../src/app/fixtures';
 
 const FIXTURE_HOST = new URL(FIXTURE_WEB_ORIGIN).host;
+/** The sidebar's own last row (src/term/shell/Sidebar.tsx): the web Hub's address, drawn by the shell on every frame with
+ *  a sidebar. It is not a hand-off's link form, so it never decides the `-no-origin` case: a row that starts with the
+ *  fixture host and runs to the sidebar's rule is left out of that check. */
+const SHELL_ADDRESS_ROW = new RegExp(`^${FIXTURE_HOST.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\S*\\s*│`);
+/** Whether a frame shows the fixture origin anywhere but the sidebar's address row (a hand-off's link form). */
+export const handoffShown = (frame: string): boolean => frame.split('\n').some((l) => l.replace(SHELL_ADDRESS_ROW, '').includes(FIXTURE_HOST));
 import { ACT_WARNING, type PageSession } from './render';
 import { tableProblems, type TableHit } from './table-gate';
 import { holdFixtureClock } from './clock';
@@ -152,6 +158,9 @@ export async function casesOf(page: string, skipped?: Record<string, string>): P
     if (at.path) c.path = pagePath + at.path;
     if (at.realm) c.realm = at.realm;
     if (at.computer === false) c.computer = false;
+    // A state on a screen behind the page's own lazy view (a Suspense the router does not count): its text says when
+    // the screen is drawn, as a shot's waitForText (wait-text.ts), so the frame is never the view's fallback.
+    if (own[c.name]?.waitForText) c.waitForText = own[c.name]!.waitForText;
   }
   for (const s of shots) {
     // A state-only shot whose world its state case took is that state case: not drawn twice.
@@ -165,7 +174,7 @@ export async function casesOf(page: string, skipped?: Record<string, string>): P
 }
 
 /** Where a fixture state is seen when that is not the page's first screen in the world the fixtures boot. */
-export interface StateOpen { /** Appended to the page path, as a shot's `path`: '/projects', '?sel=item-02'. */ path?: string; /** 'all' or a realm id of the fixture world. */ realm?: string; /** false: no current computer. */ computer?: false }
+export interface StateOpen { /** Appended to the page path, as a shot's `path`: '/projects', '?sel=item-02'. */ path?: string; /** 'all' or a realm id of the fixture world. */ realm?: string; /** false: no current computer. */ computer?: false; /** Text the state's screen shows once drawn: waited for, as a shot's. */ waitForText?: string }
 /** A page's `stateOpens` (fixtures.ts, optional): state name to where it is seen. */
 export async function stateOpensOf(page: string): Promise<Record<string, StateOpen> | null> {
   const f = path.join(SRC, 'pages', page, 'fixtures.ts');
@@ -418,7 +427,7 @@ async function runPageGoldensHeld(page: string, o: { update: boolean; render: Re
         }
         // A frame that shows the fixture origin draws a hand-off's link form: the same case also runs with no origin
         // (`<case>-no-origin`), once per page, so the path form a host without a web origin gets has its golden too.
-        if (c.webOrigin !== null && !noOriginAdded && s.frame.includes(FIXTURE_HOST)) { noOriginAdded = true; cases.push({ ...c, name: `${c.name}-no-origin`, webOrigin: null }); }
+        if (c.webOrigin !== null && !noOriginAdded && handoffShown(s.frame)) { noOriginAdded = true; cases.push({ ...c, name: `${c.name}-no-origin`, webOrigin: null }); }
         const shown = crashShown(s.frame);
         if (shown && !crashes.has(c.name)) crashes.set(c.name, keyR(shown));
         for (const f of s.failures) if (!crashes.has(c.name)) crashes.set(c.name, keyR(`${f.message}${f.where ? ` (in ${f.where})` : ''}`));

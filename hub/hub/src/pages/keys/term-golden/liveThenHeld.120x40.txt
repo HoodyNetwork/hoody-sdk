@@ -2,39 +2,39 @@
  Home                  │  Keys and tokens                                            [Use with your agent]   + New key
  Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
  Files                 │  own key, with an end date.
- Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares
- Board                 │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
- Demo                  │  i Keys that work in Personal.                                               [Show all realms]
- Vault                 │
-                       │  / Search                   Access ▾  State: Active ×  Ends ▾
-On atlas ▾             │  3 keys · 1 expired  [↻ Refresh]  View options ▾
- Programs              │
- Schedules             │    Name ↑                        Works in             Ends (UTC)       State
- Scripts               │  ▌ ci-deploy                     Personal             Jan 20, 2027     ● Active              ⋯
- Logs                  │    hoody-agent auto 7f3a         All realms           No end date      ● Active              ⋯
- Tunnels               │    sdk-readonly                  All realms           Nov 20, 2026     ● Active              ⋯
- Notes                 │
- AI                    │
- VMs                   │  Questions
+ Bots                  │
+ Email               3 │   API keys 5 keys   SSH keys   Shared access 0 shares
+ Domains               │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Access ▾  State: Active ×  Ends ▾
+ Vault                 │  3 keys  [↻ Refresh]  View options ▾
+                       │  Keys that work in Personal. Show all realms
+On atlas ▾             │
+ Programs              │    Name ↑                                  Works in        Ends             State
+ Schedules             │  ▌ C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯
+ Scripts               │      Developer · Only from 203.0.113.7/32
+ Logs                  │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
+ Tunnels               │      Full · Agent sign-in · Can make keys
+ Notes                 │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯
+ AI                    │      Read only
+ VMs                   │
+                       │
+                       │  Questions
                        │  ▸ Can I see a key's secret again?
-Account                │  ▸ What is an API key for?
- Plans & Billing       │  ▸ Which realms does a key work in?
- Referrals             │  ▸ What can a key do, and what does Full mean?
-▌Keys and tokens       │  ▸ When does a key stop working, and can I limit where it works from?
- API                   │  ▸ How does the SSH key work?
- Notifications      26 │  ▸ What does sharing a realm give someone?
- Account               │  ▸ What do I send to the person I share with?
+                       │  ▸ What is an API key for?
+                       │  ▸ Which realms does a key work in?
+                       │  ▸ What can a key do, and what does Full mean?
+Account                │  ▸ When does a key stop working, and can I limit where it works from?
+ Plans & Billing       │  ▸ How does the SSH key work?
+ Referrals             │  ▸ What does sharing a realm give someone?
+▌Keys and tokens       │  ▸ What do I send to the person I share with?
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

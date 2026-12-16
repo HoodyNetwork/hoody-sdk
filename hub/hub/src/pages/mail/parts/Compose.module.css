@@ -1,0 +1,5 @@
+/* Form spacing overrides for the Email compose, reply and forward drawers. */
+.addressing.addressing, .letter.letter {
+  --form-section-gap: var(--sp-3);
+  --form-field-gap: var(--sp-3);
+}

@@ -7,7 +7,7 @@
 //     Board shows the web tile's card instead (New tab, Copy link).
 //   - openOutside(computer, url) uses browser-1 (OUTSIDE_BROWSER). It reads it first (browserUp, a read that never starts
 //     anything): when it runs, the address is opened; when the kit says none runs, the Board's own create-or-get
-//     start is sent once (shown, no options) and the address is opened only after 'started'. The browse never starts a
+//     start is sent once (shown, with a responsive viewport) and the address is opened only after 'started'. The browse never starts a
 //     browser itself (start=false) and never names a tab (the kit opens a new one, so a page the person was on is kept).
 //   - framedHere(url): whether the Hub's frame policy lets a web tile show the address (https, default port, a host under
 //     the computer proxy domain or its family twin, the two the Hub page's CSP frame-src names). A web tile that cannot
@@ -66,7 +66,7 @@ export async function openOutside(computer: BoardComputer, raw: string): Promise
   const up = await browserUp(computer, OUTSIDE_BROWSER);
   if (up === null) return { failed: 'read' };
   if (up === 'down') {
-    const s = await startBrowser(computer, OUTSIDE_BROWSER, { showBrowser: true });
+    const s = await startBrowser(computer, OUTSIDE_BROWSER, { showBrowser: true, noViewport: true });
     if (s !== 'started') return 'pending' in s ? { pending: 'start' } : { failed: 'start', cause: s.cause };
   }
   return browse(computer, o.url);

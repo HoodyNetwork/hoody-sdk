@@ -128,9 +128,10 @@ export function effectiveSetup(kind: SetupKind, polls: number): SetupKind {
 
 // ── Welcome (onboarding): observed, dismissed, re-opened ──────────────────────────────────────
 
-/** The setup states of a new account getting its first computer. An expired trial is an old account. */
+/** The setup states of a new account getting its first computer, a paid plan's being set up included (paidSetup). An
+ *  expired trial is an old account. */
 const FIRST_RUN: readonly SetupKind[] = ['provisioning', 'stalled', 'invite', 'inviteFailed', 'waiting', 'capacity', 'mailbox', 'review', 'reviewDenied', 'held', 'heldEnded', 'heldClaim',
-  'checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
+  'checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused', 'paidSetup'];
 
 /**
  * The account is being onboarded only when Home saw its initial setup (no computer yet, a first-run setup state as

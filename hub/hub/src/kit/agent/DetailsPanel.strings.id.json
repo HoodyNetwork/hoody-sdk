@@ -43,5 +43,6 @@
   "det.lost": "Jawaban Anda mungkin hilang (tanggapan sudah tidak ditunggu): {{what}}",
   "det.helper": "diminta oleh agen bantu “{{name}}”",
   "det.helperAnon": "diminta oleh agen bantu",
-  "det.show": "Tampilkan"
+  "det.show": "Tampilkan",
+  "det.files": "Perubahan file"
 }

@@ -107,11 +107,12 @@ describe('the danger plate, in the Button CSS', () => {
   };
   const decls = (sel: string) => body(sel).split(';').map((d) => d.trim()).filter(Boolean);
 
-  it('both spellings are one rule: the danger ink and frame on the grey plate, never a fill of their own', () => {
+  it('the quiet danger action keeps its ink and frame and the solid one carries contrasting text', () => {
     expect(decls('.danger,\n.dangerSolid')).toEqual(['--plate-line: var(--hx-danger)', 'color: var(--hx-danger)']);
     expect(css).not.toMatch(/--hx-danger-fill/);
-    // Its icon-only form takes the same ink.
-    expect(decls('.iconOnly:is(.danger, .dangerSolid)')).toEqual(['color: var(--hx-danger)']);
+    expect(decls('.iconOnly.danger')).toEqual(['color: var(--hx-danger)']);
+    expect(decls('.dangerSolid,\n.iconOnly.dangerSolid')).toEqual(['--plate: var(--hx-danger-solid)', '--plate-line: var(--hx-danger-solid)', 'color: var(--hx-danger-on)']);
+    expect(decls('.button.dangerSolid:is([data-hovered], [data-pressed])')).toEqual(['--plate: var(--hx-danger-deep)', '--plate-line: var(--hx-danger-deep)', 'color: var(--hx-danger-on)']);
   });
 
   it('hover and pressed share one step: the darkest plate that keeps the danger ink readable, the frame still danger', () => {

@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  · Claim your free server
-                       │    Free servers are available. Complete a short check to get in line for
-On this computer       │    one.
+ Email               3 │
+ Domains               │
+ Board                 │  · Claim your free server
+ Demo                  │    Free servers are available. Complete a short check to get in line for
+ Vault                 │    one.
+                       │
+On this computer       │    [↻ Check again]
  Programs              │
- Schedules             │    [↻ Check again]
- Scripts               │
- Logs                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Tunnels               │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
- Notes                 │  │ Open the free-server check on the web: (on your Hub's web address)                        │
- AI                    │  │ /auth/home?realm=f1f1…f1f1#/home?setup=1                                                  │
- VMs                   │  │ [c Copy link]                                                                             │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-Account                │
- Plans & Billing       │
- Referrals             │  Questions
- Keys and tokens       │  ▸ What does a new computer come with?
- API                   │  ▸ What are realms and projects?
- Notifications      26 │  ▸ Who can open my computer's programs?
- Account               │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
- + Rent servers        │  ▸ How do I use my own domain for a web address?
- Guide                 │  ▸ How do I get a shell on my computer?
- Support               │  ▸ What is the difference between a snapshot and a zip backup?
+ Schedules             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Scripts               │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
+ Logs                  │  │ Open the free-server check on the web: (on your Hub's web address)                        │
+ Tunnels               │  │ /auth/home?realm=f1f1…f1f1#/home?setup=1                                                  │
+ Notes                 │  │ [c Copy link]                                                                             │
+ AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ VMs                   │
                        │
+                       │  Questions
+                       │  ▸ What does a new computer come with?
+                       │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+Account                │  ▸ Who can open my computer's programs?
+ Plans & Billing       │  ▸ How does the firewall work, and what does No internet block?
+ Referrals             │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Keys and tokens       │  ▸ How do I use my own domain for a web address?
+ API                   │  ▸ How do I get a shell on my computer?
+ Notifications      26 │  ▸ What is the difference between a snapshot and a zip backup?
+ Account               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

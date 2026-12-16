@@ -1,14 +1,35 @@
-// Playwright: the New schedule drawer's form adds no inset of its own: its fields start and end on the drawer body's
-// padding edges, as every other drawer's do (the drawer head lines up with the same edges). At 1440 (mouse) and
-// 390 (touch), the Name field of the New command schedule form, light.
+// Playwright checks that the choices and Name field span the New schedule drawer's content at desktop and touch widths.
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, test } from '@app/e2e';
 import strings from './strings.en.json';
 
 async function openCommandForm(page: Page): Promise<void> {
   await gotoHub(page, '/schedules');
-  await page.getByRole('button', { name: strings['action.new'] }).first().click(); // the toolbar's; an empty state's shares the name
-  await page.getByRole('button', { name: new RegExp(strings['new.cmd']) }).click();
+  await page.getByRole('button', { name: strings['action.new'] }).click();
+  const command = page.getByRole('button', { name: new RegExp(strings['new.cmd']) });
+  await expect(command).toBeVisible();
+  await expect(page.locator('[data-entering]')).toHaveCount(0);
+  const inset = await command.evaluate((card) => {
+    const body = card.closest('[data-drawer-body]')!;
+    const style = getComputedStyle(body);
+    const left = body.getBoundingClientRect().left + body.clientLeft;
+    const box = card.getBoundingClientRect();
+    const choices = getComputedStyle(card.parentElement!);
+    return {
+      start: box.left - left - parseFloat(style.paddingLeft),
+      end: left + body.clientWidth - parseFloat(style.paddingRight) - box.right,
+      leadGap: box.top - card.previousElementSibling!.getBoundingClientRect().bottom,
+      gap: choices.rowGap,
+      step: choices.getPropertyValue('--sp-2').trim(),
+      padding: choices.padding,
+    };
+  });
+  expect(Math.abs(inset.start)).toBeLessThanOrEqual(1);
+  expect(Math.abs(inset.end)).toBeLessThanOrEqual(1);
+  expect(inset.gap).toBe(inset.step);
+  expect(Math.abs(inset.leadGap - parseFloat(inset.step))).toBeLessThanOrEqual(1);
+  expect(inset.padding).toBe('0px');
+  await command.click();
   await expect(page.getByRole('dialog').getByLabel(strings['e.name'])).toBeVisible();
   await expect(page.locator('[data-entering]'), 'the drawer has finished sliding in').toHaveCount(0);
 }

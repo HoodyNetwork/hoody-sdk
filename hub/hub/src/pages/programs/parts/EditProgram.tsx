@@ -2,7 +2,7 @@
 // Dismiss), the drawer and the note of an edit that is not settled. The rules of the send are edit.ts's.
 // A refusal stays in the drawer, where the person fixes it; a save that reached the computer, or may have, closes it.
 import { useChangesVersion, type Target } from '@core';
-import { Band, Button, ConfirmDialog, Drawer, Outcome, OutcomeBanner, Spinner, Stack, TextButton, TextField, Verdict, showToast, useStrings } from '@kit';
+import { Band, Button, ConfirmDialog, Drawer, Outcome, OutcomeBanner, Spinner, Stack, TextButton, TextField, PanelSummary, showToast, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Row } from '../logic';
 import { EMPTY_ADD, checkAdd } from '../sandbox/addform';
@@ -275,7 +275,7 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
         )}
         {read && (
           <>
-            <Verdict label={t('ed.verdict')}>{t(read.appliesNow ? 'ed.now' : 'ed.next', v)}</Verdict>
+            <PanelSummary icon="programs" label={t('ed.verdict')} value={t(read.appliesNow ? 'ed.now' : 'ed.next', v)} />
             {/* Short on purpose (the drawer's explanation budget): the name's rules are said by its error when one is
                 broken, and the command has one line of help. */}
             <TextField label={ts('np.name')} mono isRequired value={form.name} onChange={set('name')} errorMessage={errOf('name')} isDisabled={busy} />
@@ -331,7 +331,7 @@ export function EditNote({ attempt: a, compact, onCheck, onDismiss }: EditNotePr
           dismissWarned
         />
         <ConfirmDialog
-          overlayId="programs-edit-dismiss"
+          overlayId="programs-edit-dismiss" confirmIcon="x"
           isOpen={askedFor === a}
           onOpenChange={(o) => !o && setAskedFor(null)}
           title={t('op.dismissTitle')}

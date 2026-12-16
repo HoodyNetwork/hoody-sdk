@@ -1,7 +1,7 @@
 // The address read's states the fixtures cannot reach: a refetch that fails after an
 // earlier answer shows the failure, never the older address as the current one; Try again reads again; an answer that
 // arrives after a failure shows the address. The hook is replaced by a controlled query; the page is real.
-import { act, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -41,7 +41,11 @@ const set = (q: Fake): void => act(() => {
 afterEach(() => {
   fake.q = null;
 });
-const row = async () => (await screen.findByText(S['s.ip.label'], undefined, SLOW)).closest('[class*="row"]') as HTMLElement;
+const row = () => waitFor(() => {
+  const current = screen.getByText(S['s.ip.label']).closest<HTMLElement>('[data-sg-row]');
+  if (!current) throw new Error('Missing address row');
+  return current;
+}, SLOW);
 
 describe('account: this browser\'s address, read states', () => {
   it('a failed refetch over an earlier answer shows the failure, not the older address', async () => {

@@ -5,7 +5,7 @@
 //   {{name}} placeholders; plurals are `key_one` / `key_other`, picked by vars.count through
 //   Intl.PluralRules and looked up as t('key', { count }).
 import { Fragment, createElement, useMemo, type ReactElement, type ReactNode } from 'react';
-import { byLocale, pluralReadsInEnglish } from './lang';
+import { byLocale, hubDir, pluralReadsInEnglish } from './lang';
 
 export type StringTable = Readonly<Record<string, string>>;
 export type StringVars = Readonly<Record<string, string | number>>;
@@ -56,10 +56,26 @@ function templateOf(table: StringTable, key: string, vars?: StringVars | PartVar
   return { text, fill: true };
 }
 
+const LRI = '\u2066';
+const PDI = '\u2069';
+// What an RTL sentence must keep in reading order: a web address with its scheme ("https://"), an email address or the
+// start of one ("you+shop@…"), and a count or a tag with its sign ("+1", "+github"). Their neutral marks (+ @ : / …) at the edge of the Latin
+// run take the sentence's direction and draw backwards ("//:https", "…@you+shop", "1+") unless the run is isolated.
+const LATIN_RUN = /[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s)»"'،؛]*[^\s)»"'،؛.,:!?])?|[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9._-]*[A-Za-z0-9…])|(?<![\w\u2066])\+[A-Za-z0-9][A-Za-z0-9._-]*(?![\w])/g;
+/** The text with each such run in a left-to-right isolate (U+2066 … U+2069): invisible, and the run reads in order inside
+ *  a right-to-left sentence. */
+export function isolateLatin(text: string): string {
+  return text.replace(LATIN_RUN, (run) => `${LRI}${run}${PDI}`);
+}
+// A page in an RTL language draws these runs isolated. Only the web boot installs a language (app/lang-start.ts): a terminal
+// stays English and left-to-right, so it never takes this path, and every other language gets the text as it is.
+const rtlWeb = (): boolean => hubDir() === 'rtl';
+
 /** Look a key up, choosing the plural form when vars.count is a number. */
 export function lookup(table: StringTable, key: string, vars?: StringVars): string {
   const { text, fill } = templateOf(table, key, vars);
-  return fill ? interpolate(text, vars) : text;
+  const out = fill ? interpolate(text, vars) : text;
+  return fill && rtlWeb() ? isolateLatin(out) : out;
 }
 
 /** A slot value that is an element (a link, a name in a link) goes in as it is; anything else is text, as `interpolate` makes it. */
@@ -87,6 +103,7 @@ export function lookupParts(table: StringTable, key: string, vars?: PartVars): A
   return out;
 }
 
+/** Bind a translations table to its formatting function. */
 export function makeT<S extends StringTable>(table: S): Translate<S> {
   return (key, vars) => lookup(table, key, vars);
 }

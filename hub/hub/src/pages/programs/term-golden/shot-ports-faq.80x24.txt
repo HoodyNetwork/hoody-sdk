@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
+ Programs                                                 [Use with your agent]
  Open ports and aliases on atlas
   Running programs   Apps   Ports & aliases
  ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────

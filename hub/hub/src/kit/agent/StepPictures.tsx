@@ -178,6 +178,7 @@ export function StoredPicture({ id, name }: { id: string; name: string }) {
   return <AttachChip itemRef={ref} kind="image" name={name} url={got.k === 'url' ? got.url : null} meta={meta} onBroken={onBroken} />;
 }
 
+/** Show the illustrations for a sequence of instructions. */
 export function StepPictures({ items }: { items: readonly StepPicture[] }) {
   const t = useStrings(strings);
   const { reader } = useContext(Ctx);

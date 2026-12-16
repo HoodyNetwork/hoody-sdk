@@ -59,6 +59,7 @@
   "agent.auto": "Permitir todo",
   "agent.autoNotKnown": "Se desconoce",
   "agent.autoOn": "Activado",
+  "agent.table": "Tabla en la conversación",
   "agent.code": "Código",
   "agent.codeFolded": "{{n}} líneas más",
   "agent.composer": "Mensaje para tu agente",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Sin enlace: abrir esta dirección podría ejecutar algo).",
   "agent.linkTip": "Abre {{host}}",
   "agent.linkCopy": "Copiar la dirección en {{host}}",
-  "agent.needsAnswer": "Tu agente tiene una pregunta",
+  "agent.needsAnswer": "Una pregunta para ti",
   "agent.needsApproval": "Tu agente necesita tu aprobación",
   "agent.needsYou": "Te necesita",
-  "agent.questionTitle": "Tu agente tiene una pregunta",
+  "agent.questionTitle": "Una pregunta para ti",
   "agent.questionN": "Pregunta {{n}}",
   "agent.reason": "Motivo que se envía al denegar",
   "agent.send": "Enviar",
@@ -171,5 +172,10 @@
   "result.files": "{{n}} archivos modificados",
   "result.review": "Revisar",
   "result.reviewName": "Revisar los {{n}} archivos modificados en Detalles",
-  "agent.gateArming": "Las teclas se bloquean un instante para que una pulsación en curso no responda a esto."
+  "agent.gateArming": "Las teclas se bloquean un instante para que una pulsación en curso no responda a esto.",
+  "agent.decline": "No responder",
+  "agent.declineRefused": "No se envió tu respuesta. Revisa la pregunta e inténtalo de nuevo.",
+  "agent.comment": "Comentario (opcional)",
+  "agent.declineMessage": "Prefiero no responder.",
+  "agent.declineComment": "Prefiero no responder. {{comment}}"
 }

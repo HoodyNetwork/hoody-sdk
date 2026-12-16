@@ -31,10 +31,13 @@ describe('schedules CSS: padding or gap, not margin', () => {
           if (/^margin/.test(p)) expect(v.split(' ').every((x) => x === '0' || x === 'auto'), `${f} ${sels.join(', ')} ${p}: ${v}`).toBe(true);
   });
 
-  it.each([
-    ['parts/Editor.module.css', '.lead', 'padding-block-end', 'var(--sp-1)'],
-  ])('keeps the moved space: %s %s %s', (f, sel, prop, value) => {
-    const found = rules(read(f)).find(([sels, d]) => sels.includes(sel) && d.has(prop));
-    expect(found?.[1].get(prop)).toBe(value);
+  it('uses the chooser gap between the lead and the first choice', () => {
+    const picker = read('parts/Editor.tsx').split('const picker =')[1]?.split('</Stack>')[0];
+    expect(picker).toMatch(/<Stack\s+gap=\{2\}>\s*<RowNote>\{t\('new\.pick'\)\}<\/RowNote>\s*(?:\{\s*\}\s*)?<PickCard\b/);
+  });
+
+  it('keeps the two-step gap beside the time field', () => {
+    const when = rules(read('parts/Editor.module.css')).find(([sels]) => sels.includes('.when'));
+    expect(when?.[1].get('gap')).toBe('var(--sp-2)');
   });
 });

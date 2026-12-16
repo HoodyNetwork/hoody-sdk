@@ -2,18 +2,17 @@
 // (the app, its terminal, its screen or its address) is a real link; every other action runs through useApps' act, so a
 // Files-marked row replans or goes to Files, a held or unknown row offers only Check, and Stop and Remove keep their
 // confirms. The launcher adds no action path of its own.
-import { Button, LinkButton, RowNote, useButtonLabelsWidth, useStrings } from '@kit';
+import { Button, LinkButton, useButtonLabelsWidth } from '@kit';
 import { type ReactElement, useMemo } from 'react';
 import type { Action, LaunchView, OpenApp } from '../logic';
-import { ACTION_KEY, launchOf, shortState } from '../parts/words';
-import strings from '../strings.en.json';
+import { ACTION_KEY, launchOf } from '../parts/words';
 import type { Apps } from './useApps';
 
 export const LINK_ACTIONS: ReadonlySet<Action> = new Set(['open', 'terminal', 'screen', 'address']);
 export const hrefFor = (r: OpenApp, a: Action): string | undefined => (a === 'open' ? r.urls[r.opensIn] : a === 'terminal' ? r.urls.terminal : a === 'screen' ? r.urls.screen : a === 'address' ? r.urls.web : undefined);
 
 /** The look of every RowPrimary control, shared with the probe that measures them (useRowPrimaryWidth). */
-const LOOK = { size: 'sm', variant: 'row' } as const;
+const LOOK = { size: 'sm', variant: 'ghost' } as const;
 /** A table cell's own side padding (kit DataTableLayout CELL_PAD, --sp-3 each side): the cell around the control. */
 const CELL_PAD = 24;
 const ACTS = Object.keys(ACTION_KEY) as Action[];
@@ -57,14 +56,12 @@ export function cellActionOf(r: OpenApp, v: Pick<LaunchView, 'primary' | 'more'>
 }
 
 /** The control carries data-row-primary: the row's own action, found by tests in any presentation (table cell or list line).
- *  A row with nothing to press while it is busy (starting, stopping, checking, a source warming) says so in the kit's
- *  row note instead of leaving the cell blank. */
+ *  A row with nothing to press while busy leaves the action slot empty so the row status dot+word carries the state once. */
 export function RowPrimary({ a, r }: { a: Apps; r: OpenApp }) {
   const { t, rows, snap } = a;
-  const tr = useStrings(strings);
   const v = launchOf(r, rows);
   const act = cellActionOf(r, v);
-  if (!act) return v.tone === 'busy' ? <RowNote>{tr('row.busy', { state: shortState(tr, v.key) })}</RowNote> : null;
+  if (!act) return null;
   if (LINK_ACTIONS.has(act)) {
     const href = hrefFor(r, act);
     return href ? (

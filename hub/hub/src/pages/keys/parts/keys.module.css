@@ -1,28 +1,4 @@
-/* Keys page. Tokens only; layout classes for the frame, the drawers and the three tabs. */
-.frame {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-.frameFill {
-  height: 100%;
-  min-height: 0;
-}
-
-/* On a phone the list/detail page scrolls as one document (ListDetailPage): the frame grows with it, so the content
-   area's end padding (the bottom bar's strip and the floating button's room) comes after the last question instead
-   of before it. */
-@container content (width < 600px) {
-  .frameFill {
-    height: auto;
-    min-height: 100%;
-  }
-}
-.frameHead {
-  padding: var(--sp-4) var(--pad-page) 0;
-}
-
-/* The header's actions: wrap within the page header's width (its pagehead container), end-aligned. */
+/* The header actions wrap within the page heading. */
 .headActions {
   display: flex;
   flex-wrap: wrap;
@@ -31,55 +7,13 @@
   justify-content: flex-end;
   max-width: 100cqi;
 }
-.notice {
-  padding: var(--sp-2) var(--pad-page) 0;
-}
-.body {
-  padding: var(--sp-4) var(--pad-page) var(--sp-8);
-  max-width: var(--content-max);
-  width: 100%;
-  box-sizing: border-box;
-}
 
-/* The page's questions after a page-scrolling tab's body (Frame); the space is padding, never a margin. */
-.faq {
-  padding-block-start: var(--sp-6);
-  min-width: 0;
-}
-.bodyFill {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* list */
-.nameCell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-half);
-  min-width: 0;
-}
+/* A key name wraps whole beside its mark. */
 .nameLine {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--fw-medium);
-}
-.badges {
-  display: flex;
-  gap: var(--sp-1);
-  flex-wrap: wrap;
-}
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-}
-.faint {
-  color: var(--hx-muted);
-}
-.muted {
-  color: var(--hx-muted);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
 }
 
 /* In the inspector's spec list a value sits at the row's end: so do these rows of chips and links. */
@@ -95,73 +29,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-.stateCell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  white-space: nowrap;
-}
-
-/* A change not confirmed (this page's: words, Check again, Stop tracking; another page's: words and its link): it
-   wraps onto lines inside the State cell. */
-.stateWrap {
-  flex-wrap: wrap;
-  white-space: normal;
-  max-inline-size: 100%;
-}
-
-/* Each part keeps to the cell and wraps its own words: a button or link wider than the column (Stop tracking, Open
-   the page that sent it) and a long Check outcome pill (May still go through). */
-.stateWrap > * {
-  max-inline-size: 100%;
-  min-inline-size: 0;
-}
-.stateWrap * {
-  white-space: normal;
-}
-.stateWrap > button {
-  block-size: auto;
-}
-
-/* The Check's outcome pill (the group's first part): its words may take two lines in the 140px cell, so it grows
-   to hold them instead of keeping one tag's height. */
-.stateWrap > span:first-child {
-  block-size: auto;
-  min-block-size: var(--tag-h);
-  padding-block: var(--sp-half);
-}
-
-/* A change in flight: the words stay solid (fading them took the ink to about 3:1); only this dot pulses. */
-.pulseDot {
-  /* inline-block: inside the Shared tab's note (an inline RowNote) an inline box ignores its size and collapses to 0 px;
-     in KeysTab's flex cell it is a flex item either way. */
-  display: inline-block;
-  vertical-align: middle;
-  flex: none;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: var(--r-round);
-  background: currentcolor;
-  animation: dot-pulse 1.2s var(--ease-in-out) infinite;
-}
-
-@keyframes dot-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulseDot {
-    animation: none;
-  }
-}
-
-.foot {
-  padding: var(--sp-3) var(--pad-page);
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
 
 /* inspector */
 .insp {
@@ -170,61 +37,16 @@
   gap: var(--sp-4);
   padding: var(--sp-4);
 }
-.sectionTitle {
-  margin: 0;
-  padding-block-end: var(--sp-2);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--hx-muted);
-}
-.rightGroups {
-  display: grid;
-  gap: var(--sp-3);
-}
-.rightGroup {
-  display: grid;
-  gap: var(--sp-1);
-}
-.rightHead {
-  font-weight: var(--fw-semibold);
-  font-size: var(--fs-md);
+.rightGroupRow {
+  padding-block: var(--sp-1);
+  border-block-end: var(--bw) solid var(--hx-line-2);
 }
 .rightList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-sm);
-}
-.rightList li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-height: var(--sp-6);
+  padding-inline-start: var(--sp-6);
+  padding-block: var(--sp-1) var(--sp-2);
 }
 
-/* A key's held rights (inspector): one aligned row per right, the mark in its own column. */
-.heldGroups {
-  display: grid;
-  gap: var(--sp-4);
-}
-.heldHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  padding-bottom: var(--sp-1);
-  border-bottom: var(--bw) solid var(--hx-line);
-}
-.heldTitle {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
-}
+/* A key's held rights (inspector): one aligned row per right, Read/Write quiet at the end. */
 .heldList {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -240,127 +62,54 @@
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-1) 0;
-  border-bottom: var(--bw) solid var(--hx-line);
-}
-.heldName {
-  display: grid;
-  min-width: 0;
-}
-.heldId {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--hx-muted);
-  overflow-wrap: anywhere;
+  border-block-end: var(--bw) solid var(--hx-line);
 }
 .rights {
   display: grid;
   gap: var(--sp-3);
 }
-.rightsCount {
-  font-size: var(--fs-sm);
-  color: var(--hx-muted);
-}
-.fieldError {
-  color: var(--hx-danger);
-  font-size: var(--fs-sm);
-  margin: 0;
-}
 
 /* drawers */
-.newForm {
-  display: block;
-}
 .newCol {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-.pick {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding-inline-start: var(--sp-4);
-}
-.addRow {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: flex-end;
-}
-.help {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-normal);
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  gap: var(--sp-3);
+  min-inline-size: 0;
 }
 
 /* shown once, pending, no secret */
-.shown {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-.warnLine {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: flex-start;
-  margin: 0;
-  padding: var(--sp-3);
-  background: var(--hx-warn-t);
-  border-radius: var(--r-1);
-  font-size: var(--fs-md);
-}
 .maskedCommand {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
 }
 .maskedLabel {
+  grid-column: 1 / -1;
   font-size: var(--fs-sm);
   color: var(--hx-muted);
 }
 .maskedCode {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-2);
+  direction: ltr;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
   padding: var(--sp-2) var(--sp-3);
   background: var(--hx-fill);
-  border-radius: var(--r-1);
   overflow-x: auto;
 }
-.pending {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
 
-/* ssh */
-
-/* Full width, as the other two tabs' content. */
+/* ssh: compact readable column so labels and values stay close and steady across states. */
 .ssh {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-}
-.sshValue {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  min-width: 0;
-  overflow-wrap: anywhere;
+  max-inline-size: 46rem;
 }
 .sshEdit {
+  padding: var(--sp-4);
+  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
+  background: var(--hx-card);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -380,52 +129,34 @@
 }
 
 /* shared */
-.shared {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
+.computerEntry + .computerEntry {
+  border-block-start: var(--bw) solid var(--hx-line-2);
 }
-.sharedLede {
-  margin: 0;
-  max-width: var(--measure);
-  color: var(--hx-muted);
-}
-.shareActions {
+.computer {
   display: flex;
-  gap: var(--sp-2);
-  align-items: center;
-  justify-content: flex-end;
+  flex: 1;
+  min-inline-size: 0;
   flex-wrap: wrap;
-
-  /* The table column is 260 px; in a phone's list row the status slot does not shrink, so the cell bounds itself
-     and wraps, keeping Stop and the row's line 1 in view. */
-  max-width: min(260px, 45vw);
-}
-.getList {
-  margin: 0;
-  padding-inline-start: var(--sp-5);
-  display: grid;
+  align-items: center;
   gap: var(--sp-1);
-  font-size: var(--fs-md);
+  padding-block: var(--sp-1);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-
-/* A row's note (kit RowNote, which wraps) lines up with Stop at the end of the actions cell. */
-.shareNote {
-  text-align: end;
-}
-
-/* A paused share's Ends: the Paused pill, then the date. */
-.shareEnds {
-  display: inline-flex;
-  gap: var(--sp-2);
+.computerName {
+  display: flex;
+  flex: 1 1 7rem;
   align-items: center;
-  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
-.shareText {
-  width: 100%;
-  box-sizing: border-box;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+.swatch {
+  flex: none;
+  inline-size: var(--icon-sm);
+  display: inline-flex;
+  justify-content: center;
+}
+.computerDetails {
+  flex: 2 1 14rem;
 }
 
 .panel:focus {
@@ -462,13 +193,6 @@
   justify-content: center;
   padding: var(--sp-2) 0;
 }
-.qr {
-  width: 200px;
-  height: 200px;
-}
-.qrHidden {
-  filter: blur(6px);
-}
 .prompt {
   margin: 0;
   padding: var(--sp-3);
@@ -480,22 +204,17 @@
   overflow-wrap: anywhere;
 }
 
-/* A share's rights: product areas side by side where they fit, one column on a phone; each right a row
-   with its tags and note under it. */
+/* Collapsible rights groups: frameless rows expanding to a one-column vertical list. */
 .rightAreas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: var(--sp-6);
-  align-items: start;
-}
-.rightAreas .rightList {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: var(--sp-3);
+  gap: 0;
 }
 .rightItem {
-  display: grid;
-  gap: var(--sp-1);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-half);
+  padding-block: var(--sp-1);
 }
 .rightMeta {
   display: flex;
@@ -505,35 +224,30 @@
   padding-inline-start: var(--sp-6);
 }
 
-/* The share's review: one card, room inside it, lists of plain lines. */
-.review {
-  display: grid;
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-  border: 1px solid var(--hx-line);
-  border-radius: var(--r-2);
+.reviewWrap {
+  padding-block-end: var(--sp-6);
 }
 .reviewList {
   display: grid;
+  list-style: disc;
   gap: var(--sp-2);
   margin: 0;
   padding-inline-start: var(--sp-4);
   font-size: var(--fs-sm);
 }
+.reviewArea .reviewList {
+  padding-inline-start: 0;
+  list-style: none;
+}
 .reviewArea {
   display: grid;
-  gap: var(--sp-1);
-}
-.reviewAreaName {
-  margin: 0;
-  font-weight: var(--fw-semibold);
-  font-size: var(--fs-sm);
+  gap: var(--sp-2);
 }
 
-/* A right in the share Review: its words, then its tags, wrapping with a gap. */
+/* A right in the share Review: its words with any consequence warning right beneath it. */
 .reviewRight {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-half);
 }

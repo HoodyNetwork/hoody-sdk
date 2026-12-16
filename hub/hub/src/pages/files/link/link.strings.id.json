@@ -2,7 +2,7 @@
   "action": "Unduh dari URL",
   "title": "Unduh dari URL",
   "body": "Ke {{folder}} di {{computer}}.",
-  "field.link": "Link",
+  "field.link": "Tautan",
   "field.linkHint": "Komputer mengunduh langsung dari link. Anda dapat menutup halaman ini dan unduhan tetap berjalan. Maksimal 100 GiB dan 12 jam. Komputer menyimpan link dalam riwayat unduhan dan log.",
   "field.name": "Simpan sebagai",
   "field.nameHint": "Jika nama sudah dipakai, komputer menyimpan kedua file dan menambahkan nomor.",

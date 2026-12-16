@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { CONTENT_CONTAINER } from '../media';
 import s from './ContentRegion.module.css';
 
+/** Provide a named region for the active content. */
 export function ContentRegion({ children }: { children?: ReactNode }) {
   return (
     <div className={s.region} {...{ [CONTENT_CONTAINER]: '' }}>

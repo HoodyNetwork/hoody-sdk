@@ -1,6 +1,6 @@
 // Accounts: one row per provider this computer can use. The row's menu holds what its kind can do; Test
 // shows its result in the row's status cell for 8 seconds; Disconnect and Replace key open their overlays.
-import { Button, createColumnHelper, DataTable, EmptyState, ErrorState, ProviderMark, StatusPill, useDataView, useStrings, type MenuEntry } from '@kit';
+import { Button, createColumnHelper, DataTable, EmptyState, ErrorState, MarkCell, ProviderMark, RowNote, Stack, StatusPill, useDataView, useStrings, type MenuEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { testKey } from '../flows-key';
 import { actionsFor, connectsKey, tk, usedBy, type Account } from '../logic';
@@ -14,6 +14,7 @@ const SHOW_MS = 8000;
 
 type Test = { kind: 'valid' | 'invalid' | 'inconclusive' | 'none' | 'testing'; text?: string };
 
+/** Show connected providers with their checks and available actions. */
 export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (a: Account) => void; onDisconnect: (a: Account) => void; onReplace: (a: Account) => void }) {
   const t = useStrings(strings);
   const { m, api, reload, connect } = useAi();
@@ -44,48 +45,48 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
     timers.current[a.id] = setTimeout(() => setTests((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== a.id))), SHOW_MS);
   };
 
+  const rows = m.accounts ?? undefined;
+  const lonely = Boolean(rows && rows.every((a) => a.id === 'hoody-ai'));
   const columns = useMemo(
     () => [
       col.accessor('label', {
         id: 'provider',
         header: t('acc.provider'),
+        meta: { pinned: true, list: 'primary', wraps: true, listWraps: true, minWidth: 180 },
         cell: (c) => (
-          <span className={s.provider}>
-            <ProviderMark id={c.row.original.id} name={c.getValue()} />
-            <span className={s.truncate}>{c.getValue()}</span>
-          </span>
+          <MarkCell weight="strong" mark={<ProviderMark id={c.row.original.id} name={c.getValue()} size="md" />}>
+            {c.getValue()}
+          </MarkCell>
         ),
       }),
-      // minWidth (kit: the column's floor; spare room goes to the flexible columns, so the floor is all this column is
-      // sure to get): the longest label, page.accExternal "Key set outside Hoody", with the cell's 24px padding is 158px
-      // in the page spec's browser and 170px in DejaVu Sans, the system-ui fallback when no Geist is installed (the Hub
-      // ships no font file), so 172.
-      col.display({ id: 'how', header: t('acc.how'), meta: { minWidth: 172 }, cell: (c) => tk(connectsKey(c.row.original)) }),
+      col.display({
+        id: 'how',
+        header: t('acc.how'),
+        meta: { minWidth: 172, grow: 0, list: 'meta' },
+        cell: (c) => tk(connectsKey(c.row.original)),
+      }),
       col.display({
         id: 'status',
         header: t('acc.status'),
+        meta: { list: 'status', priority: 1, minWidth: 150, grow: 0 },
         cell: (c) => {
           const a = c.row.original;
           const test = tests[a.id];
           if (test) {
-            if (test.kind === 'testing') return <StatusPill tone="info">{t('acc.testing')}</StatusPill>;
+            if (test.kind === 'testing') return <StatusPill tone="info" dot>{t('acc.testing')}</StatusPill>;
             if (test.kind === 'valid') return <StatusPill tone="ok" dot>{t('acc.testValid')}</StatusPill>;
             if (test.kind === 'invalid') return <StatusPill tone="danger" dot>{t('acc.testInvalid')}</StatusPill>;
             if (test.kind === 'inconclusive') return <StatusPill tone="warn" dot>{t('acc.testInconclusive')}</StatusPill>;
             // A provider's own sentence: plain warn text, never a (capitalised) status pill.
             return test.text ? <span className={s.warnText}>{test.text}</span> : <StatusPill tone="warn" dot>{t('acc.testNone')}</StatusPill>;
           }
-          return a.ready ? <StatusPill tone="ok" dot>{t('acc.ready')}</StatusPill> : <StatusPill tone="warn" icon="warn">{t('acc.noKey')}</StatusPill>;
+          return a.ready ? <StatusPill tone="ok" dot>{t('acc.ready')}</StatusPill> : <StatusPill tone="warn" dot>{t('acc.noKey')}</StatusPill>;
         },
       }),
       col.display({
         id: 'used',
         header: t('acc.used'),
-        // Its header (76px) and words need less than the kit's 120: "Not known" is 89px with the padding in the page
-        // spec's browser and 93.5px in DejaVu Sans, "9999 Bots" 90px in DejaVu, so 96. That leaves room for the wider how
-        // column: the four columns and the 44px ⋯ need 552px, so none is dropped in the 562px the table has at 900 wide.
-        // Only a five-digit count would be cut, far past any Bot count.
-        meta: { minWidth: 96 },
+        meta: { minWidth: 96, grow: 0, list: 'meta' },
         cell: (c) => {
           const n = usedBy(c.row.original, m.defaults, m.bots);
           return m.bots ? t('acc.usedBots', { count: n }) : t('acc.usedUnknown');
@@ -105,13 +106,12 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
     }));
 
   const load = m.loads.accounts;
-  const rows = m.accounts ?? undefined;
-  const lonely = rows && rows.every((a) => a.id === 'hoody-ai');
-  const view = useDataView({ rows, columns, getRowId: (x: Account) => x.id, search: ['provider'], param: 'acc', isLoading: load === 'loading', error: load === 'error' ? load : undefined });
+  const view = useDataView({ rows, columns, getRowId: (x: Account) => x.id, search: ['provider'], param: 'acc', pageSize: 6, more: true, isLoading: load === 'loading', error: load === 'error' ? load : undefined });
   if (load === 'error') return <ErrorState size="compact" title={t('acc.loadFailed')} onRetry={reload} />;
   return (
-    <div className={s.stack}>
+    <Stack>
       <DataTable
+        fill={false}
         label={t('acc.title')}
         columns={columns}
         view={view}
@@ -122,11 +122,8 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace }: { onEdit: (
         empty={<EmptyState size="sm" icon="key" title={t('acc.emptyTitle')} body={t('acc.emptyBody')} action={<Button variant="secondary" onPress={() => connect()}>{t('connect.open')}</Button>} />}
         countLabel={(n) => t('acc.count', { count: n })}
       />
-      {lonely && (
-        <p className={`${s.muted} ${s.small}`}>
-          {t('acc.lonely')}
-        </p>
-      )}
-    </div>
+      {/* Only Hoody AI connected: say once, under the list, what connecting another provider adds. */}
+      {lonely && <RowNote>{t('acc.lonely')}</RowNote>}
+    </Stack>
   );
 }

@@ -48,8 +48,8 @@ describe('every option is placed once', () => {
     expect(counts('sqlite')).toEqual({ opens: 1, database: 1, look: 1, advanced: 1 });
     expect(counts('notes')).toEqual({ opens: 4, look: 3, parts: 2, advanced: 0 });
   });
-  it('new tiles start on Root folder (files), Default folder (code) and Browser windows (browser) Overview (sqlite) and Home (notes); the others have one view', () => {
-    expect(TILE_PROGRAMS.map((p) => startView(p))).toEqual([undefined, undefined, 'root', 'status', 'root', 'overview', 'home']);
+  it('new tiles start on Root folder (files), Default folder (code) and Full display (browser), Overview (sqlite) and Home (notes); the others have one view', () => {
+    expect(TILE_PROGRAMS.map((p) => startView(p))).toEqual([undefined, undefined, 'root', 'display', 'root', 'overview', 'home']);
     for (const p of ['files', 'browser', 'code', 'sqlite', 'notes'] as const) for (const o of PANELS[p].opens ?? []) expect(CAT.kits[p]?.views).toContain(p + '.' + o.view);
   });
 });

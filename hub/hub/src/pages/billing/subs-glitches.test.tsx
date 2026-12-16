@@ -106,9 +106,8 @@ describe('stylesheets', () => {
     expect(ar.indexOf('sans-serif')).toBeLessThan(ar.indexOf('monospace'));
   });
 
-  it('the GitHub bonus goes inline with room (600px and up), never by a max width', () => {
+  it('the wallet overview aligns cards to their content height rather than stretching', () => {
     const parts = css('pages/billing/parts/parts.module.css');
-    expect(parts).toMatch(/@container detailbody \(width >= 600px\) \{\s*\.walletBonus \{/);
-    expect(parts).not.toMatch(/@container detailbody \(width < 1180px\) \{\s*\.walletBonus/);
+    expect(parts).toMatch(/\.walletOverview\s*\{[^}]*align-items:\s*start/);
   });
 });

@@ -1,4 +1,6 @@
 {
+  "f.limits": "何时停止",
+  "f.schedule": "运行计划",
   "a.pause": "暂停",
   "a.resume": "继续",
   "a.runNow": "立即运行",

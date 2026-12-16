@@ -1,21 +1,21 @@
-// Vitest: the count's "· N expired" part counts the whole realm, so a search shows the
-// matched count alone.
+// Vitest: the count always reflects the rows shown under the active filter and search
+// (never appending an unfiltered realm-wide expired tally).
 import { describe, expect, it } from "vitest";
 import { renderPage, screen } from "@app/testing";
 import userEvent from "@testing-library/user-event";
 import page from "./page";
 
-// The count line's words: "N keys · M expired" on the whole list (the fixture holds an expired key), "N key(s)" alone.
 const withExpired = /^\d+ keys? · \d+ expired$/;
 const alone = /^\d+ keys?$/;
 
-describe("keys: the expired count beside a search", () => {
-  it("shows the expired part on the whole list only", async () => {
+describe("keys: the count matches the active filter and search", () => {
+  it("shows one consistent count on the whole list and after searching", async () => {
     // All realms: the web fixture's default realm (Personal) holds no expired key; old-build-bot works everywhere.
     await renderPage(page, { realm: "all" });
-    expect(await screen.findByText(withExpired, {}, { timeout: 10000 })).toBeInTheDocument();
-    await userEvent.type(screen.getAllByRole("searchbox")[0] as HTMLElement, "ci-deploy");
     expect((await screen.findAllByText(alone, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(screen.queryByText(withExpired)).toBeNull();
+    await userEvent.type(screen.getAllByRole("searchbox")[0] as HTMLElement, "ci-deploy");
+    expect((await screen.findAllByText(/^1 key$/, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(withExpired)).toBeNull();
   });
 });

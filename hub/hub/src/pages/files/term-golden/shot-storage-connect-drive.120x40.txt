@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Add storage                                                                          [× Close]
- Computers             │ This computer checks the details with the storage before it keeps them.
-▌Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │ │ WHERE YOUR KEYS GO                                                                        │█
- Vault                 │ │ Keys, passwords and tokens you enter go only to this computer's                           │█
-                       │ │ files program, once, and are kept there in a private file. The                            │█
-On atlas ▾             │ │ Hub never keeps them.                                                                     │█
- Programs              │ │ Nothing is sent until you press Connect.                                                  │█
- Schedules             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Scripts               │                                                                                              █
- Logs                  │ Storage                                                                                      █
- Tunnels               │ ┃ Google Drive                                                                              ▾█
- Notes                 │                                                                                              █
- AI                    │  !  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- VMs                   │     │ Get a token with rclone                                                               │█
-                       │     │ rclone's shared Google sign-in app is being retired and may stop                      │█
-Account                │     │ working.                                                                              │█
- Plans & Billing       │     │                                                                                       │█
- Referrals             │     │ ON YOUR OWN COMPUTER ──────────────────────────────────────────────────────────────── │█
- Keys and tokens       │     │ 01  Install rclone                                                                    │█
- API                   │     │ 02  Run the command below and sign in on the page it opens                            │█
- Notifications      26 │     │ 03  Paste everything it prints into Token                                             │█
- Account               │     │                                                                               ⧉ copy  │█
-                       │     │  rclone authorize "drive"                                                             │█
- + Rent servers        │     │ Token * (required)                                                                    │█
- Guide                 │     │ │ Type or paste                                              [Show what you typed]    │█
- Support               │     │                                                                                       │▀
-                       │     │                                                                                       │
-                       │     │                                                                                       │
-                       │     │ Paste the token from the steps above. It is sent once and cleared from this form.     │
-                       │     │ Your own client ID (optional)                                                         │
-                       │     │ │ ___________________________________________________________________________________ │
-                       │     │ Use the same client ID and secret you gave rclone.                                    │
-                       │     │ Your own client secret (optional)                                                     │
+ Computers             │ Keys, passwords and tokens you enter go only to this computer's files
+▌Files                 │ program, once, and are kept there in a private file. The Hub never keeps
+ Bots                  │ them.
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │                                                                                              █
+ Board                 │ Nothing is sent until you press Connect.                                                     █
+ Demo                  │                                                                                              █
+ Vault                 │ Storage                                                                                      █
+                       │ ┃ Google Drive                                                                              ▾█
+On atlas ▾             │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │ Get a token with rclone                                                                      █
+ Scripts               │ ! rclone's shared Google sign-in app is being retired and may stop working.                  █
+ Logs                  │ ON YOUR OWN COMPUTER ────────────────────────────────────────────────────────────────────────█
+ Tunnels               │ 01  Install rclone                                                                           █
+ Notes                 │ 02  Run the command below and sign in on the page it opens                                   █
+ AI                    │ 03  Paste everything it prints into Token                                                    █
+ VMs                   │                                                                                       ⧉ copy █
+                       │  rclone authorize "drive"                                                                    █
+                       │ Token * (required)                                                                           █
+                       │ │ Type or paste                                              [Show what you typed]           █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │ Paste the token from the steps above. It is sent once and cleared from this form.            █
+ Plans & Billing       │ Your own client ID (optional)                                                                █
+ Referrals             │ │ ___________________________________________________________________________________________█
+ Keys and tokens       │ Use the same client ID and secret you gave rclone.                                           █
+ API                   │ Your own client secret (optional)                                                            █
+ Notifications      26 │ │ ______________ [Show what you typed]                                                       █
+ Account               │ Shared drive ID (optional)                                                                   █
+                       │ │ ___________________________________________________________________________________________█
+ + Rent servers        │ Leave empty to use My Drive.                                                                 █
+ Guide                 │ Start folder ID (optional)
+ Support             2 │ │ ___________________________________________________________________________________________
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                             [Cancel]  Connect
+hub.example.test       │                                                                             [Cancel]  Connect
  Typing · Esc leaves the field · Ctrl+K commands

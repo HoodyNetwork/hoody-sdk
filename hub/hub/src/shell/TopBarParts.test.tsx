@@ -105,11 +105,12 @@ describe('top-bar parts pages contribute (topBar)', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Home');
   });
 
-  it('the holder has no box of its own, and is hidden on the phone with the account menu', () => {
+  it('the holder has no box, and the phone keeps Skills / SDK and Account alongside the bell', () => {
     const css = readFileSync(join(import.meta.dirname, 'TopBar.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const base = css.slice(css.indexOf('.parts {'));
     expect(base.slice(0, base.indexOf('}'))).toMatch(/display:\s*contents/);
     const phone = css.slice(css.lastIndexOf('@media (width < 768px)'));
-    expect(phone).toMatch(/\.ask,\s*\.parts,\s*\.account\s*{\s*display:\s*none/);
+    expect(phone).toContain(".part:not([data-hub-topbar-part='guide:links'])");
+    expect(phone).not.toMatch(/\.(?:account|parts)\s*\{[^}]*display:\s*none/);
   });
 });

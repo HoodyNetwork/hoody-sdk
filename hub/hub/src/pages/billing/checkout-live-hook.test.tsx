@@ -397,20 +397,20 @@ describe('a reservation Retry follows the machine own countdown', () => {
     return dialog;
   }
 
-  it('the resend is the outcome banner\'s recovery action, its charge sentence right under the banner', async () => {
+  it('the resend sits in the drawer footer, its charge sentence right under the outcome banner', async () => {
     const dialog = await unknownReserve(0);
-    const slot = dialog.querySelector('[data-outcome-actions]') as HTMLElement;
-    expect(slot).not.toBeNull();
-    const banner = slot.closest('[role="alert"]') as HTMLElement;
-    expect(banner).toHaveAttribute('data-outcome', 'pending');
-    expect(within(slot).getByRole('button', { name: strings['co.resend'] })).toBeEnabled();
+    const banner = dialog.querySelector('[data-outcome="pending"]') as HTMLElement;
+    expect(banner).not.toBeNull();
+    expect(banner.getAttribute('role')).toBe('alert');
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    expect(within(foot).getByRole('button', { name: strings['co.resend'] })).toBeEnabled();
     const hint = dialog.querySelector('[data-resend]') as HTMLElement;
     expect(hint).not.toBeNull();
     expect(banner.nextElementSibling).toBe(hint);
     expect(hint.textContent).toContain('$10.00');
-    // The banner's own Resend, pressed and confirmed, retries the kept key once.
+    // The footer Resend, pressed and confirmed, retries the kept key once.
     fx.pm.retry.mockReturnValueOnce(true);
-    await userEvent.click(within(slot).getByRole('button', { name: strings['co.resend'] }));
+    await userEvent.click(within(foot).getByRole('button', { name: strings['co.resend'] }));
     const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
     await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
     expect(fx.pm.retry).toHaveBeenCalledTimes(1);
@@ -418,11 +418,11 @@ describe('a reservation Retry follows the machine own countdown', () => {
 
   // The countdown ticks every second, so it never sits inside the banner's role="alert"
   // (a screen reader would read the whole banner again each second): the button waits disabled under its own name, and
-  // the seconds are a line under the banner.
+  // the seconds are outside the alert.
   it('carries Retry-After (not a fixed 20 s): Resend waits disabled; the countdown is outside the alert', async () => {
     const dialog = await unknownReserve(60);
-    const slot = dialog.querySelector('[data-outcome-actions]') as HTMLElement;
-    expect(within(slot).getByRole('button', { name: strings['co.resend'] })).toBeDisabled();
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    expect(within(foot).getByRole('button', { name: new RegExp(strings['co.resend']) })).toBeDisabled();
     const line = await within(dialog).findByText(/try again in 60 s/i);
     expect(line.closest('[role="alert"]')).toBeNull();
     for (const alert of dialog.querySelectorAll('[role="alert"]')) expect(alert.textContent).not.toMatch(/try again in/i);
@@ -1882,19 +1882,19 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     expect(fx.checkReserve.mock.calls[0]![2]).toEqual({ days: '30', since: 1_700_000_000_000, owner: 'u1' });
     expect(fx.created.reduce((n: number, m: any) => n + m.confirm.mock.calls.length, 0)).toBe(0);
   });
-  // On the key-gone path (no resend) Start a new purchase is the outcome banner's action, and
+  // On the key-gone path (no resend) Start a new purchase sits in the drawer footer, and
   // it waits (disabled) while a Check again runs.
-  it('Start a new purchase sits in the outcome banner and is disabled while Check again runs', async () => {
+  it('Start a new purchase sits in the footer and is disabled while Check again runs', async () => {
     fx.reserveUnknown = { since: 1_700_000_000_000 };
     let release: (v: unknown) => void = () => {};
     fx.checkReserve.mockImplementation(() => new Promise((r) => { release = r; }));
     await renderPage(page, { path: '/billing?checkout=reserve&item=mkt_sin_m&days=30' });
     const dialog = await screen.findByRole('dialog');
-    const slot = await waitFor(() => dialog.querySelector('[data-outcome-actions]') as HTMLElement);
-    expect(slot.closest('[role="alert"]')).toHaveAttribute('data-outcome', 'pending');
-    const startNew = within(slot).getByRole('button', { name: strings['mkt.recoverNew'] });
+    await waitFor(() => expect(dialog.querySelector('[data-outcome="pending"]')).not.toBeNull());
+    const foot = dialog.querySelector('footer') as HTMLElement;
+    const startNew = within(foot).getByRole('button', { name: strings['mkt.recoverNew'] });
     expect(startNew).toBeEnabled();
-    expect(within(slot).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
+    expect(within(foot).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: /^check again$/i }));
     await waitFor(() => expect(fx.checkReserve).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['mkt.recoverNew'] })).toBeDisabled());
@@ -3172,11 +3172,11 @@ describe('a reserve Retry whose admission is out when the machine is replaced', 
 // A buy matches a kept request on its family alone, so the plan opened (B) may not be the plan the kept request was made
 // for (A). The adoption stays; the drawer names A, says it is the earlier request, and never names B or B's price.
 describe('a buy that adopted a kept request of another plan of its family', () => {
-  const B_TITLE = 'Small';
-  const B_PRICE = '$12.00';
+  const B_TITLE = 'Plus';
+  const B_PRICE = '$10.00';
   const keptA = () => {
-    fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Plus Legacy', at: 1 }];
-    fx.keptTitle = 'Plus Legacy';
+    fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Legacy Plan', at: 1 }];
+    fx.keptTitle = 'Legacy Plan';
     fx.attPending = true;
   };
   const textIn = (el: HTMLElement) => el.textContent ?? '';
@@ -3186,7 +3186,7 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText(strings['held.unknownTitle'])).toBeInTheDocument();
-    expect(within(dialog).getAllByText('Plus Legacy').length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0);
     expect(textIn(dialog)).not.toContain(B_TITLE);
     expect(textIn(dialog)).not.toContain(strings['co.unknownTitle'].replace('{{subject}}', B_TITLE));
     // The resend line says what it repeats: the earlier request.
@@ -3204,13 +3204,13 @@ describe('a buy that adopted a kept request of another plan of its family', () =
   });
 
   it('control: no kept request: the review names the plan opened with its price', async () => {
-    fx.keptTitle = 'Plus Legacy';
+    fx.keptTitle = 'Legacy Plan';
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
     expect(textIn(dialog)).toContain(B_TITLE);
     expect(textIn(dialog)).toContain(B_PRICE);
-    expect(textIn(dialog)).not.toContain('Plus Legacy');
+    expect(textIn(dialog)).not.toContain('Legacy Plan');
     expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
   });
 });
@@ -3218,12 +3218,12 @@ describe('a buy that adopted a kept request of another plan of its family', () =
 // The held title, once shown, stays with its attempt through the answer (core clears pending and key then), and only an
 // adopted request is named so: this drawer's own Confirm whose answer was lost keeps the plan opened.
 describe('the kept request\'s title through its answer, and only for an adopted request', () => {
-  const doneB = strings['co.done.buy'].replace('{{plan}}', 'Small');
-  const doneA = strings['co.done.buy'].replace('{{plan}}', 'Plus Legacy');
+  const doneB = strings['co.done.buy'].replace('{{plan}}', 'Plus');
+  const doneA = strings['co.done.buy'].replace('{{plan}}', 'Legacy Plan');
 
   it('a confirmed resend of the adopted request A, opened from plan B: done names A, never B', async () => {
-    fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Plus Legacy', at: 1 }];
-    fx.keptTitle = 'Plus Legacy';
+    fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Legacy Plan', at: 1 }];
+    fx.keptTitle = 'Legacy Plan';
     fx.attPending = true;
     const answer = { ok: true, result: { operation: {}, subscription: {}, replayed: false, failed: false } };
     // As core: the answer drops the kept entry, and the attempt holds no pending key any more.
@@ -3235,7 +3235,7 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await resendIn(dialog);
       expect(await within(dialog).findByText(doneA)).toBeInTheDocument();
       expect(within(dialog).queryByText(doneB)).toBeNull();
-      expect((dialog.textContent ?? '')).not.toContain('Small');
+      expect((dialog.textContent ?? '')).not.toContain('Plus');
       expect(fx.att.confirm).toHaveBeenCalledTimes(1);
     } finally {
       Object.defineProperty(fx, 'attConfirm', { configurable: true, writable: true, enumerable: true, value: { ok: false, reason: 'refused', definitive: true } });
@@ -3243,7 +3243,7 @@ describe('the kept request\'s title through its answer, and only for an adopted 
   });
 
   it('a kept request of the family that core adopted at Confirm (another key than this send minted) is named as the kept plan', async () => {
-    fx.keptTitle = 'Plus Legacy';
+    fx.keptTitle = 'Legacy Plan';
     // As core: confirm mints this send's own key synchronously; the claim then finds another tab's kept entry of the
     // family and adopts it (preflight 'adopted'): nothing is sent, the attempt now holds that entry's key.
     Object.defineProperty(fx, 'attConfirm', {
@@ -3265,15 +3265,15 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await userEvent.click(within(dialog).getByRole('checkbox'));
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(within(dialog).getAllByText('Plus Legacy').length).toBeGreaterThan(0));
-      expect(within(dialog).queryByText(strings['co.unknownTitle'].replace('{{subject}}', 'Small'))).toBeNull();
+      await waitFor(() => expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0));
+      expect(within(dialog).queryByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeNull();
     } finally {
       Object.defineProperty(fx, 'attConfirm', { configurable: true, writable: true, enumerable: true, value: { ok: false, reason: 'refused', definitive: true } });
     }
   });
 
   it('this drawer\'s own Confirm whose answer was lost keeps the plan opened, not "an earlier purchase"', async () => {
-    fx.keptTitle = 'Plus Legacy';
+    fx.keptTitle = 'Legacy Plan';
     const answer = { ok: false, reason: 'unknown' };
     // As core: the own send's entry stays kept under the attempt's key (pending).
     Object.defineProperty(fx, 'attConfirm', { configurable: true, get: () => { fx.attPending = true; return answer; }, set: () => undefined });
@@ -3284,9 +3284,9 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await userEvent.click(within(dialog).getByRole('checkbox'));
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
-      expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', 'Small'))).toBeInTheDocument();
+      expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeInTheDocument();
       expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
-      expect((dialog.textContent ?? '')).not.toContain('Plus Legacy');
+      expect((dialog.textContent ?? '')).not.toContain('Legacy Plan');
     } finally {
       Object.defineProperty(fx, 'attConfirm', { configurable: true, writable: true, enumerable: true, value: { ok: false, reason: 'refused', definitive: true } });
     }

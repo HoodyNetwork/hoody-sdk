@@ -10,7 +10,9 @@ afterEach(() => { resetSetup(); installTransport(null); });
 
 const isList = (c: Call) => c.url.includes('/computers?');
 const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status');
-function answers(gate: Reply, list: Reply = { status: 200, body: { data: { computers: [] } } }) { onFetch((c) => (isList(c) ? list : isGate(c) ? gate : { status: 404, body: {} })); }
+// No paid server: the subscriptions and the rentals answer empty lists (setup.paid.test.tsx covers the paid reads).
+const noPaid = (c: Call): Reply => (c.url.includes('/subserver-subscriptions') ? { status: 200, body: { data: [], total: 0, limit: 200, offset: 0 } } : c.url.endsWith('/rentals') ? { status: 200, body: { data: [] } } : { status: 404, body: {} });
+function answers(gate: Reply, list: Reply = { status: 200, body: { data: { computers: [] } } }) { onFetch((c) => (isList(c) ? list : isGate(c) ? gate : noPaid(c))); }
 const gate = (d: unknown): Reply => ({ status: 200, body: { data: d } });
 const claim = (state: string, extra: Record<string, unknown> = {}) => ({ state, invited_at: '2026-11-20T09:00:00.000Z', ahead: false, passed_at: null, review_reason: null, refused_reason: null, can_start: state === 'invited', ...extra });
 const reason = (r: string, c: unknown, extra: Record<string, unknown> = {}) => gate({ gate_enabled: true, claim_blocked_reason: r, free_server_waiting: r === 'check_hold' || r === 'check_ready', claim_check: c, ...extra });

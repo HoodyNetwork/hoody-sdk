@@ -54,7 +54,9 @@ export class SendToken {
 
 // ---- Web Locks ----
 export { holdLock, holdStrict, holdChatLock, withRecsLock, chatLockName, recsLockName, type Hold, type ChatHold };
+/** Names the lock that serializes sends for this operation. */
 export const sendLockName = (key: string): string => `hub-ai-send:${key}`;
+/** Names the lock for a gate decision. */
 export const decideLockName = (h: string, r: string, sid: string): string => `hoody-agent-decide:${h}|${r}|${sid}`;
 /** Whether any tab holds the key's send lock now. Unknown (no Web Locks, or the query failed) reads as held: a key is retired
  *  only when nobody can hold it. */
@@ -115,6 +117,17 @@ export function capture(x: unknown, schema: Record<Route, ReadonlyArray<readonly
     }
     // An interrupt's text digest rides in memory beside the op (valid() requires it there and nowhere else).
     if (route === 'command' && out.cmd === 'interrupt' && own(src, 'td')) out.td = src.td;
+    if (route === 'command' && (own(src, 'gate') || own(src, 'gen'))) {
+      const gate = src.gate, gen = src.gen;
+      if (out.cmd !== 'message' || !seg(gate) || typeof gen !== 'number' || !Number.isSafeInteger(gen) || gen < 0) return null;
+      out.gate = gate; out.gen = gen;
+    }
+    if (out.gate) {
+      const turn = src.turn, inc = src.inc;
+      if (seg(turn)) out.turn = turn;
+      if (seg(inc)) out.inc = inc;
+      if (out.cmd === 'message' && src.explicit === true) out.explicit = true;
+    }
     return Object.freeze(out) as unknown as Op;
   } catch { return null; }
 }
@@ -149,7 +162,11 @@ function entryOf(p: Op, at: number): Entry {
     kind: p.route === 'command' ? p.cmd : p.route === 'confirm' ? 'decision' : p.route,
     h: p.h, r: p.r, s: p.route === 'create' ? null : p.sid, c: p.route === 'create' ? p.key : p.c, ct: p.container, at,
   };
-  if (p.route === 'confirm' || p.route === 'answer') { e.g = p.gate; e.gn = p.gen; }
+  if ('gate' in p && p.gate) { e.g = p.gate; e.gn = p.gen;
+    if (p.turn) e.turn = p.turn;
+    if (p.inc) e.inc = p.inc;
+    if (p.explicit) e.explicit = true;
+   }
   if (p.route === 'turn' && p.files) e.f = 1;
   return e;
 }
@@ -160,6 +177,7 @@ export interface CallView { route: unknown; sid: string | null; idem: string | n
 const routeFor = (r: Route): unknown => routes[r];
 const own = (o: unknown, k: string): boolean => typeof o === 'object' && o !== null && Object.prototype.hasOwnProperty.call(o, k);
 const get = (o: unknown, k: string): unknown => (own(o, k) ? (o as Record<string, unknown>)[k] : undefined);
+/** Checks that a call corresponds to the recorded operation. */
 export function matches(op: Op, c: CallView): boolean {
   if (c.route !== routeFor(op.route) || c.realm !== op.r) return false;
   const b = c.body;
@@ -174,6 +192,9 @@ export function matches(op: Op, c: CallView): boolean {
     }
     case 'command': {
       if (c.sid !== op.sid || c.idem !== op.key || get(b, 'kind') !== op.cmd) return false;
+      if (op.cmd === 'message') return op.gate
+        ? get(b, 'on_gate') === 'deny' && get(b, 'decline_gate_id') === op.gate
+        : get(b, 'on_gate') === 'wait' && !own(b, 'decline_gate_id');
       if (op.cmd !== 'interrupt') return true;
       // The interrupt's body is exactly {kind, text} (the agent refuses an on_gate on it), and its text is the admitted one.
       const keys = typeof b === 'object' && b !== null ? Reflect.ownKeys(b).sort() : [];
@@ -209,6 +230,7 @@ export interface Rec {
 }
 export const byAdm = new WeakMap<object, Rec>();
 const byTicket = new WeakMap<object, Rec>();
+/** Extracts the identity and route bound to a journal record. */
 export const ident = (r: Rec): Ident & { route: Route } => ({ acct: r.acct, h: r.op.h, k: r.op.key, route: r.op.route });
 
 // ---- the journal issuer: one per page, shared by every Journal instance ----
@@ -266,7 +288,7 @@ function viewOf(method: string, a: readonly unknown[]): CallView | null {
       const atts = a[4];
       return { route: routes.turn, sid: str(a[0]), idem: str(a[2]), realm: str(a[3]) ?? undefined, body: Array.isArray(atts) && atts.length ? { text: a[1], attachments: atts } : { text: a[1] } };
     }
-    case 'command': return { route: routes.command, sid: str(a[0]), idem: str(a[2]), realm: str(a[3]) ?? undefined, body: { kind: 'message', text: a[1], on_gate: 'wait' } };
+    case 'command': return { route: routes.command, sid: str(a[0]), idem: str(a[2]), realm: str(a[3]) ?? undefined, body: { kind: 'message', text: a[1], on_gate: a[5] ?? 'wait', ...(a[6] !== undefined ? { decline_gate_id: a[6] } : {}) } };
     case 'interrupt': return { route: routes.command, sid: str(a[0]), idem: str(a[2]), realm: str(a[3]) ?? undefined, body: { kind: 'interrupt', text: a[1] } };
     case 'stop': return { route: routes.command, sid: str(a[0]), idem: str(a[1]), realm: str(a[2]) ?? undefined, body: { kind: 'stop' } };
     case 'confirm': return { route: routes.confirm, sid: str(a[0]), idem: null, realm: str(a[2]) ?? undefined, body: a[1] };
@@ -290,8 +312,8 @@ function ticketOf(a: readonly unknown[]): Rec | null {
 const MEMBERS: Record<keyof AgentIO, true> = {
   health: true, version: true, authStatus: true, probe: true, signIn: true, sessions: true, create: true, attach: true, turn: true,
   turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
-  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, replay: true, transcript: true, confirm: true, answer: true,
-  approval: true, yolo: true, cancel: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
+  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, claudeCode: true, replay: true, transcript: true, confirm: true, answer: true,
+  approval: true, yolo: true, cancel: true, reviewReports: true, cancelTask: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
 };
 /** The engine's only io. A journaled method needs its ticket and a matching call; every other member of AgentIO passes through,
  *  bound to the io. The guard is a frozen object with no prototype that carries exactly those members: valueOf, toString,
@@ -432,7 +454,7 @@ export class Door {
     const releases: Array<() => void> = [];
     try {
       const names = [sendLockName(r.op.key)];
-      if (r.op.route === 'confirm' || r.op.route === 'answer') names.push(decideLockName(r.op.h, r.op.r, r.op.sid));
+      if ('gate' in r.op && r.op.gate) names.push(decideLockName(r.op.h, r.op.r, r.op.sid));
       for (const n of names) {
         // The send lock was requested by admit (before the entry existed): adopt it. A decision's lock is taken here, after it.
         const h = n === names[0] && r.hold ? r.hold : holdLock(n);
@@ -449,9 +471,9 @@ export class Door {
       if (sc.acct !== r.acct) return abort('account');
       const own = sc.entries.find((e) => e.k === r.op.key && e.h === r.op.h);
       if (!own || own.m || !r.written || !sameValue(own, r.written)) return abort('notKept');
-      if (r.op.route === 'confirm' || r.op.route === 'answer') {
+      if ('gate' in r.op && r.op.gate) {
         const op = r.op;
-        const other = sc.entries.some((e) => e.k !== op.key && (e.kind === 'decision' || e.kind === 'answer') && e.s === op.sid && e.r === op.r && e.g === op.gate);
+        const other = sc.entries.some((e) => e.k !== op.key && (e.kind === 'decision' || e.kind === 'answer' || e.kind === 'message') && e.s === op.sid && e.r === op.r && e.g === op.gate);
         if (other) return abort('decided');
       }
       // Admitted before the chat's marker was written (another tab's settlement while this waited for a lock): it never leaves.
@@ -538,6 +560,7 @@ export function drive<O>(r: Rec, go: (t: Ticket) => unknown, d: Driver<O>): Prom
   });
 }
 
+/** Recognizes a failure known to precede dispatch. */
 export function isNotSent(e: unknown): boolean {
   return typeof e === 'object' && e !== null && ((e as { kind?: unknown }).kind === 'not_sent' || (e as { notSent?: unknown }).notSent === true);
 }

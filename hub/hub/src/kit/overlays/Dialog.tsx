@@ -8,7 +8,7 @@
 //     the sticky toast (the shell stays silent while the dialog shows it), and a dialog whose Check again is reading
 //     cannot be dismissed.
 //   - A disabled primary that says why (`primaryDisabledReason`, ConfirmDialog `confirmDisabledReason`) is the kit
-//     Button's soft-disabled state: it stays focusable, never presses, and its reason is its description and tooltip.
+//     Button's soft-disabled state: it stays focusable, never presses, and its visible reason is its description.
 //   - The close x in the header makes the same close request as Cancel, so it closes, refuses or keeps a pending
 //     outcome exactly as Cancel would; a forced single action (`hideCancel`) has neither.
 //   - The header and the footer stay put and only the body between them scrolls, with a hairline under the header while
@@ -19,7 +19,7 @@
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog as AriaDialog, Heading, Input, Label, Modal, ModalOverlay, TextField as AriaTextField } from 'react-aria-components';
 import { Button, IconButton, cx, type ButtonLook, type ChipVariant } from '../controls/Button';
-import { Icon } from '../icons';
+import { Icon, type IconName } from '../icons';
 import type { OutcomeLike } from '../outcome';
 import { type CheckFn, Outcome, useCheck, usePendingToast } from '../forms/Outcome';
 import { CardScopeReset } from '../layouts/CardEdge';
@@ -27,7 +27,9 @@ import { FaqLink, type FaqItem } from '../layouts/Faq';
 import { useStrings } from '../strings';
 import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
+import { PanelTabs } from '../layouts/PanelFrame';
 import s from './Dialog.module.css';
+import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
 
 /** A FAQ answer the dialog points at: the kit renders `<FaqLink item={item}>{label}</FaqLink>` after the body. Pressing it inside the
@@ -41,14 +43,29 @@ export interface DialogFaq {
 export type OutcomeActions = ReactNode | ((ids: { detailId: string | undefined }) => ReactNode);
 
 export interface DialogProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
+  /** Title shown above the content. */
   title: string;
   /** A small mark shown before the visible title (the computer's colour mark). Decoration beside the name: the dialog's
    * accessible name stays the plain `title` string, so the mark must be aria-hidden and carry no text of its own. */
   titleMark?: ReactNode;
+  /** Context and controls outside the dialog's accessible name. */
+  meta?: ReactNode;
+  /** Controls associated with this content. */
+  actions?: ReactNode;
+  /** A controlled Tabs strip above the scrolling body. */
+  tabs?: ReactNode;
+  /** Additional content before the standard Cancel and primary actions. */
+  footer?: ReactNode;
   /** The consequence, one or two sentences (put the object name in mono). */
   body?: ReactNode;
+  /** Extra class for the scrolling content. */
+  bodyClassName?: string;
+  /** Extra class for the footer controls. */
+  actionsClassName?: string;
   /** Up to 3 fields, or extra content under the body. */
   children?: ReactNode;
   /** `sm` 480 (confirm), `lg` 560 (typed confirm, a decision with fields), `xl` 800 (holds code or a table, and only then:
@@ -58,11 +75,17 @@ export interface DialogProps {
   tone?: 'default' | 'danger';
   /** The primary action's label ("Rename", "Restart it"). No label → no primary button. */
   primaryLabel?: string;
+  /** Icon of the main action. */
+  primaryIcon?: IconName;
+  /** Centre a short decision in the available viewport. */
+  centered?: boolean;
+  /** Run the main action. */
   onPrimary?: () => void;
+  /** Prevent the main action until it is available. */
   primaryDisabled?: boolean;
   /** Why the primary cannot act yet ("Name the branch first."). Only read with `primaryDisabled`: the primary is then
    *  soft-disabled as a kit Button with `disabledReason` is (focusable, aria-disabled, no press, the reason its
-   *  description and tooltip). While sending or with a `pending` outcome the primary is locked as before, with no reason. */
+   *  visible description). While sending or with a `pending` outcome the primary is locked as before, with no reason. */
   primaryDisabledReason?: string;
   /** The primary's tone: the dialog's `tone` when unset (and `default` when `primaryVariant` is set). A danger primary is
    *  the grey plate in the danger ink; with `primaryVariant="primary"` it is marked as the armed confirm (DangerConfirm). */
@@ -72,6 +95,7 @@ export interface DialogProps {
   primaryVariant?: ChipVariant;
   /** `false` when the primary action is a Cancel (Files upload while running): no end glyph, as on every Cancel. */
   primaryChip?: boolean;
+  /** Wording of the cancel action. */
   cancelLabel?: string;
   /** One forced action ("Sign in again"): no Cancel. Pair with `isDismissable={false}`. */
   hideCancel?: boolean;
@@ -81,6 +105,8 @@ export interface DialogProps {
   busy?: boolean;
   /** The last outcome (core). `done` closes the dialog; `pending` locks the primary. */
   outcome?: OutcomeLike;
+  /** Set false only if the page keeps this pending result and its recovery actions visible after close. */
+  toastOnLeave?: boolean;
   /** Rich text in place of the outcome's `message` (a sentence with marks or links). Pass it only with the outcome
    *  kind it was written for: like `message`, it is shown on that outcome's line. */
   outcomeDetail?: ReactNode;
@@ -97,6 +123,7 @@ export interface DialogProps {
   /** With a `pending` outcome: read the current state back (never resends). A check that returns a promise
    *  is tracked here (the dialog cannot be closed while it reads) unless the page passes `checking`. */
   onCheck?: CheckFn;
+  /** A check for the latest result is in progress. */
   checking?: boolean;
   /** Where focus goes on open. Default: the first field, else Cancel, else the primary. A confirm (alertdialog) or a danger
    *  dialog never opens on its primary, whatever this asks: `cancel` opens on Cancel, anything else on a text field (never a
@@ -109,6 +136,7 @@ export interface DialogProps {
   closeFocus?: () => HTMLElement | null | undefined;
   /** `alertdialog` for confirms (ConfirmDialog sets it). */
   role?: 'dialog' | 'alertdialog';
+  /** Extra class for the component root. */
   className?: string;
   /** Where the overlay is portalled (default: document.body). The passcode lock screen passes its own host, so its
    *  confirm stays visible and operable while every other body child is hidden and inert. */
@@ -145,16 +173,25 @@ const fieldIn = (root: HTMLElement, textOnly: boolean) =>
     (el) => el.tabIndex !== -1 && !root.contains(el.closest('[aria-hidden="true"]')) && !(el instanceof HTMLInputElement && el.type === 'hidden'),
   ) ?? null;
 
+/** Open a labelled modal with focus restoration. */
 export function Dialog({
   isOpen,
   onOpenChange,
   title,
   titleMark,
+  meta,
+  actions,
+  tabs,
+  footer,
   body,
+  bodyClassName,
+  actionsClassName,
   children,
   size = 'sm',
   tone = 'default',
   primaryLabel,
+  primaryIcon,
+  centered,
   onPrimary,
   primaryDisabled,
   primaryDisabledReason,
@@ -166,6 +203,7 @@ export function Dialog({
   isDismissable = true,
   busy = false,
   outcome,
+  toastOnLeave = true,
   outcomeDetail,
   outcomeActions,
   outcomeNote,
@@ -183,9 +221,12 @@ export function Dialog({
   describedBy,
 }: DialogProps) {
   const t = useStrings(strings);
+  const viewport = usePanelViewport(isOpen);
   const panel = useRef<HTMLDivElement>(null);
   const bodyId = useId();
   const detailId = useId();
+  const reasonId = useId();
+  const metaId = useId();
   // The body's scroll box: the header and the footer stay outside it, so scrolling never takes the title, the close x or
   // the buttons out of view. A body that scrolls with nothing focusable inside takes focus, as a Drawer's does.
   const scroller = useRef<HTMLDivElement>(null);
@@ -307,7 +348,9 @@ export function Dialog({
         const usable = (el: HTMLElement | null) => el && !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true';
         const primary = root.querySelector<HTMLElement>('[data-dialog-primary]');
         const cancel = root.querySelector<HTMLElement>('[data-dialog-cancel]');
-        const order = [root.querySelector<HTMLElement>('[data-dialog-outcome]'), fieldIn(root, guarded), ...(guarded ? [cancel] : [primary, cancel])];
+        const result = root.querySelector<HTMLElement>('[data-dialog-outcome]');
+        const recovery = result?.querySelector<HTMLElement>('button:not(:disabled, [aria-disabled="true"])');
+        const order = [recovery ?? null, result, fieldIn(root, guarded), ...(guarded ? [cancel] : [primary, cancel])];
         const next = order.find(usable) ?? shell;
         if (next && next !== active) next.focus();
       });
@@ -371,11 +414,11 @@ export function Dialog({
 
   return (
     <>
-    {(isOpen || watching) && <LeaveWatch outcome={watched} onCheck={watchedCheck} />}
-    <ModalOverlay isOpen={isOpen} onOpenChange={requestOpen} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl)} UNSTABLE_portalContainer={portalContainer}>
+    {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
+    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={requestOpen} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl, centered && s.centered)} UNSTABLE_portalContainer={portalContainer}>
       <Modal className={cx(s.modal, size === 'lg' && s.lg, size === 'xl' && s.xl, className)}>
         <OverlayClosedNotice />
-        <AriaDialog className={s.dialog} role={role} data-hub-overlay={overlayId} aria-label={title} aria-describedby={[body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
+        <AriaDialog className={s.dialog} role={role} data-hub-overlay={overlayId} aria-label={title} aria-describedby={[meta ? metaId : '', body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
           <CardScopeReset>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter-to-confirm for the fields inside */}
             <div ref={panel} className={s.form} onKeyDown={onKeyDown}>
@@ -396,7 +439,9 @@ export function Dialog({
                       title
                     )}
                   </Heading>
+                  {meta && <div id={metaId} className={s.meta}>{meta}</div>}
                 </div>
+                {actions && <div className={s.actions}>{actions}</div>}
                 {/* Cancel's own request (never onOpenChange directly): idle closes, busy or checking refuses, a pending
                     outcome closes and moves to the sticky toast. Never in the initial focus order. */}
                 {!hideCancel && (
@@ -411,6 +456,7 @@ export function Dialog({
                   />
                 )}
               </div>
+              <PanelTabs>{tabs}</PanelTabs>
               {/* The one scroll box: the body text, the fields and the outcome. */}
               <div
                 ref={scroller}
@@ -423,7 +469,7 @@ export function Dialog({
                 {...(scrollReach ? { tabIndex: 0 } : {})}
               >
                 {body && (
-                  <div id={bodyId} className={cx(s.body, tone === 'danger' && s.bodyMarked)}>
+                  <div id={bodyId} className={cx(s.body, tone === 'danger' && s.bodyMarked, tone === 'danger' && s.impact, bodyClassName)}>
                     {body}
                   </div>
                 )}
@@ -468,14 +514,18 @@ export function Dialog({
               <p className={s.escHint} role="status">
                 {escHint ? (checkBusy ? t('checkingHint') : busy ? t('busyHint') : maybe ? t('pendingHint') : '') : ''}
               </p>
-              <div className={cx(s.buttons, footRow.row)} data-more-below={moreBelow ? '' : undefined}>
+              <div className={cx(s.buttons, footRow.row, actionsClassName)} data-more-below={moreBelow ? '' : undefined}>
+                {footer}
+                {primaryLabel !== undefined && !locked && !busy && primaryDisabled && primaryDisabledReason && (
+                  <span className={s.reason} id={reasonId}>{primaryDisabledReason}</span>
+                )}
                 {!hideCancel && (
                   <Button chip={false} variant="secondary" isDisabled={busy || checkBusy} onPress={() => requestOpen(false)} data-dialog-cancel="">
                     {cancelLabel ?? t('cancel')}
                   </Button>
                 )}
                 {primaryLabel !== undefined && (
-                  <Button {...primaryLook} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} onPress={press} data-dialog-primary="">
+                  <Button {...primaryLook} icon={primaryIcon} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} disabledReasonId={reasonId} onPress={press} data-dialog-primary="">
                     {primaryLabel}
                   </Button>
                 )}
@@ -500,14 +550,23 @@ function LeaveWatch({ outcome, onCheck }: { outcome: OutcomeLike | undefined; on
 // ── ConfirmDialog / DangerConfirm ───────────────────────────────────────────────────
 
 export interface ConfirmDialogProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
+  /** Title shown above the content. */
   title: string;
   /** See DialogProps.titleMark. */
   titleMark?: ReactNode;
+  /** Explain what the action will do. */
   body?: ReactNode;
+  /** Extra class for the scrolling content. */
+  bodyClassName?: string;
+  /** Extra class for the footer controls. */
+  actionsClassName?: string;
   /** Label of the confirm button, e.g. "Restart". Defaults to "Confirm". */
   confirmLabel?: string;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
   /** Run the action. The dialog stays open while it runs and closes when the outcome is `done`. */
   onConfirm: () => void;
@@ -515,6 +574,8 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   /** The last outcome of the action (from core). `pending` locks the confirm button. */
   outcome?: OutcomeLike;
+  /** Set false only if the page keeps this pending result and its recovery actions visible after close. */
+  toastOnLeave?: boolean;
   /** See DialogProps.outcomeAlert. */
   outcomeAlert?: boolean;
   /** See DialogProps.outcomeDetail. */
@@ -525,6 +586,7 @@ export interface ConfirmDialogProps {
   outcomeNote?: ReactNode;
   /** Shown with a `pending` outcome: read the current state back; resolve `true` only when the read proved it. */
   onCheck?: CheckFn;
+  /** A check for the latest result is in progress. */
   checking?: boolean;
   /** Extra content between body and buttons (DangerConfirm uses it). */
   children?: ReactNode;
@@ -536,8 +598,11 @@ export interface ConfirmDialogProps {
   typed?: boolean;
   /** One forced action: no Cancel (pair with `isDismissable={false}`). */
   hideCancel?: boolean;
+  /** Allow dismissal outside the dialog. */
   isDismissable?: boolean;
+  /** Wording of the cancel action. */
   cancelLabel?: string;
+  /** Focus target when the dialog closes. */
   returnFocus?: () => HTMLElement | null | undefined;
   /** See DialogProps.closeFocus. */
   closeFocus?: () => HTMLElement | null | undefined;
@@ -548,6 +613,10 @@ export interface ConfirmDialogProps {
   /** What will happen, one line each ("Every file on the disk is erased."): a bulleted list under the body, read with it
    *  as the dialog's description. */
   consequences?: readonly string[];
+  /** Marks associated with the consequences. */
+  consequenceIcons?: readonly IconName[];
+  /** Icon of the confirmation action. */
+  confirmIcon?: IconName;
   /** See DialogProps.faq. */
   faq?: DialogFaq;
 }
@@ -559,7 +628,7 @@ export interface ConfirmDialogProps {
  * - Delete a Bot, a computer or the account: DangerConfirm (type the name). Nothing else asks for typing.
  * - Restart, stop or reset: the default tone; the action is the dialog's one accent primary.
  */
-export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, children, ...rest }: ConfirmDialogProps) {
+export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, consequenceIcons, confirmIcon, children, ...rest }: ConfirmDialogProps) {
   const t = useStrings(strings);
   const rows = consequences && consequences.length > 0 ? consequences : null;
   const rowsId = useId();
@@ -567,6 +636,8 @@ export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confir
     <Dialog
       {...rest}
       {...(rows ? { describedBy: rowsId } : {})}
+      centered
+      primaryIcon={confirmIcon}
       role="alertdialog"
       tone={tone}
       size={typed ? 'lg' : 'sm'}
@@ -587,7 +658,10 @@ export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confir
             <ul id={rowsId} className={s.consequences}>
               {/* A fixed list, never reordered: its place is its key (two lines may read the same). */}
               {rows.map((c, i) => (
-                <li key={i}>{c}</li>
+                <li key={i} className={consequenceIcons?.[i] ? s.effect : undefined}>
+                  {consequenceIcons?.[i] && <Icon name={consequenceIcons[i]} tone="danger" />}
+                  {c}
+                </li>
               ))}
             </ul>
           )}

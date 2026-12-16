@@ -5,7 +5,7 @@
 import { computerLifecycle, defineMutation, fixtureWorld, programLock, programOp, programRoutes } from '@core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as kitModule from '@kit';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { subjectOf, targetOf } from './data';
 import page from './page';
 import { routes } from './routes';
@@ -84,7 +84,11 @@ describe('a held change from a hidden sender page', () => {
       page: 'programs',
     });
     await act(async () => { expect((await programs.run({ id: '1' })).outcome).toBe('pending'); });
-    await waitFor(async () => expect(within(await web()).getByTitle(strings['op.pendingElsewhere'])).toBeInTheDocument(), { timeout: 8000 });
+    // The pill's tip names the Programs page as the sender: pressing the word shows it as the word's description.
+    const word = await within(await web()).findByRole('button', { name: strings['op.pill.pending'] }, { timeout: 8000 });
+    await userEvent.click(word);
+    expect(word).toHaveAccessibleDescription(strings['op.pendingElsewhere']);
+    await userEvent.keyboard('{Escape}');
   }
   const menu = async () => {
     await userEvent.click(within(await web()).getByRole('button', { name: /actions/i }));

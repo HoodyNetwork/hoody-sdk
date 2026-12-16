@@ -225,6 +225,34 @@ describe('a chat asleep on the computer (the agent let it go idle)', () => {
   });
 });
 
+describe('automatic review', () => {
+  it('its setting changes on an idle chat, during a turn and behind a parked gate (the next turn takes it)', () => {
+    expect(why('setAutoReview')).toBe('ok');
+    expect(why('setAutoReview', { state: 'running', turn: true })).toBe('ok');
+    expect(why('setAutoReview', { state: 'running', turn: true, gate: 'confirm' })).toBe('ok');
+  });
+  it('its setting needs a live chat: not a closed one, nor one asleep on the computer', () => {
+    expect(why('setAutoReview', { state: 'closed' })).toBe('closed');
+    expect(why('setAutoReview', { asleep: true })).toBe('asleep');
+  });
+  it('Review now needs a live chat between turns with a finished turn to review', () => {
+    expect(why('reviewNow', { completedTurns: 1 })).toBe('ok');
+    expect(why('reviewNow', { state: 'running', turn: true })).toBe('turn_in_flight');
+    expect(why('reviewNow', { gate: 'question' })).toBe('gate_parked');
+    expect(why('reviewNow', { state: 'closed' })).toBe('closed');
+    expect(why('reviewNow', { asleep: true })).toBe('asleep');
+    expect(why('reviewNow', { completedTurns: 0 })).toBe('no_completed_turn');
+  });
+  it('neither is offered on a Bot or a read-only source', () => {
+    for (const a of ['setAutoReview', 'reviewNow'] as const) {
+      expect(why(a, { backend: 'bot' })).toBe('bot');
+      expect(why(a, { mode: 'read' })).toBe('read_only');
+      expect(ACTIONS).toContain(a);
+      expect(SENDING.has(a)).toBe(false);
+    }
+  });
+});
+
 describe('the table is total', () => {
   it('every action answers ok or a reason on a plain ready chat', () => {
     for (const a of ACTIONS) { const c = can(a, f()); expect(typeof c.ok).toBe('boolean'); }

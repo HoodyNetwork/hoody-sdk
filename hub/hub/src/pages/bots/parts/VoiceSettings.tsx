@@ -2,7 +2,7 @@
 // says whether they do. Choosing the models and voice makes it the Bot's own setting; turning that off takes it away again. The form is the
 // page's (the footer saves it with the Bot's other settings); this part reads the models and voices and draws the check's verdict, then the
 // fields in three groups (Listening, Speaking, Read aloud).
-import { Band, Button, Facts, NumberField, OutcomeBanner, Select, SettingGroup, SettingRow, StatusPill, Switch, TextButton, TextField, Verdict, VerdictMark, useStrings, type Fact, type Option } from '@kit';
+import { Band, Button, Facts, NumberField, OutcomeBanner, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, TextButton, TextField, VerdictMark, useStrings, type Fact, type Option } from '@kit';
 import { useMemo, type ReactNode } from 'react';
 import { useAudioModels, useVoiceCheck, useVoices, type AudioModel, type BotView, type VoiceCheck, type VoiceStage } from '../data';
 import { STT_PROMPT_MAX, audioModelParts, checkSummary, languageOf, stageKind, stageWords, voiceDirty, voiceOffLoss, voiceProblem, type VoiceForm } from '../logic';
@@ -46,46 +46,52 @@ function StageValue({ stage }: { stage: VoiceStage }) {
   );
 }
 
-/** The verdict's sentence: what the check found, the part that is wrong marked (not ready). Plain JSX around the mark, so every word is read. */
+/** The voice check summary line, in body font with dot + word once checked. */
 function checkSentence(t: T, canCheck: boolean, checking: boolean, failed: boolean, summary: ReturnType<typeof checkSummary> | undefined): ReactNode {
   if (!canCheck) return t('voice.saveFirst');
   if (checking) return t('voice.checking');
-  if (failed) return t('voice.checkFailed');
-  if (summary === 'ready') return t('voice.ready');
-  if (summary === 'unknown') return t('voice.unknown');
+  if (failed) return <StatusPill tone="danger" dot>{t('voice.checkFailed')}</StatusPill>;
+  if (summary === 'ready') return <StatusPill tone="ok" dot>{t('voice.ready')}</StatusPill>;
+  if (summary === 'unknown') return <StatusPill tone="warn" dot>{t('voice.unknown')}</StatusPill>;
+  // Not ready: the part that is wrong is marked inside the sentence, so every word is still read.
   if (summary === 'notReady')
     return (
-      <>
+      <StatusPill tone="danger" dot>
         {t('voice.notReady.start')} <VerdictMark tone="danger">{t('voice.notReady.mark')}</VerdictMark>
         {t('voice.notReady.end')}
-      </>
+      </StatusPill>
     );
   return t('voice.unchecked');
 }
 
 /**
- * What the check says, as the section's verdict: one sentence, each stage as a fact.
- * With edits not saved the result would describe settings the form no longer shows: it waits, and is back when the edits are
- * put back or saved as they were checked.
+ * What the check says: one quiet status row with the check action, and each stage's facts only after a check runs.
  */
-function CheckVerdict({ canCheck, checking, failed, result }: { canCheck: boolean; checking: boolean; failed: boolean; result: VoiceCheck | undefined }) {
+function CheckRow({ canCheck, checking, failed, result, onRun, cantTell }: { canCheck: boolean; checking: boolean; failed: boolean; result: VoiceCheck | undefined; onRun: () => void; cantTell: boolean }) {
   const t = useStrings(strings);
   const r = canCheck && !checking && !failed ? result : undefined;
   const summary = r ? checkSummary(r) : undefined;
-  // Each stage is a fact; a stage that fails gets its reason as a wide fact under it.
   const stageFacts = (label: string, problem: string, stage: VoiceStage | null | undefined): Fact[] =>
     stage ? [{ label, value: <StageValue stage={stage} /> }, ...(stageKind(stage) === 'failed' ? [{ label: problem, value: stageWords(stage), wide: true }] : [])] : [];
   const stages = [...stageFacts(t('voice.stageListen'), t('voice.problemListen'), r?.stt), ...stageFacts(t('voice.stageSpeak'), t('voice.problemSpeak'), r?.tts)];
   return (
-    <div aria-live="polite">
-      <Verdict
+    <>
+      <SettingRow
         label={t('voice.checkLabel')}
-        next={summary === 'unknown' ? t('voice.unknownHelp') : undefined}
-        facts={stages.length > 0 ? <Facts label={t('voice.checkLabel')} layout="spec" columns={1} items={stages} /> : undefined}
+        help={summary === 'unknown' ? t('voice.unknownHelp') : undefined}
+        actions={
+          <>
+            {cantTell ? <TextButton onPress={onRun}>{t('voice.checkAgain')}</TextButton> : null}
+            <Button variant="secondary" size="sm" onPress={onRun} busy={checking} isDisabled={!canCheck}>
+              {t('voice.check')}
+            </Button>
+          </>
+        }
       >
-        {checkSentence(t, canCheck, checking, failed, summary)}
-      </Verdict>
-    </div>
+        <div aria-live="polite">{checkSentence(t, canCheck, checking, failed, summary)}</div>
+      </SettingRow>
+      {stages.length > 0 && <Facts label={t('voice.checkLabel')} layout="spec" columns={1} items={stages} />}
+    </>
   );
 }
 
@@ -114,36 +120,16 @@ export function VoiceSettings({ bot, form, onChange, disabled, refusal }: { bot:
 
   return (
     <>
-      <CheckVerdict canCheck={canCheck} checking={check.checking} failed={check.failed} result={check.result} />
       <SettingGroup label={t('voice.title')}>
-        <SettingRow
-          label={t('voice.runLabel')}
-          actions={
-            <>
-              {cantTell && <TextButton onPress={check.run}>{t('voice.checkAgain')}</TextButton>}
-              <Button variant="secondary" onPress={check.run} busy={check.checking} isDisabled={!canCheck}>
-                {t('voice.check')}
-              </Button>
-            </>
-          }
-        />
-        <SettingRow label={t('voice.custom')} help={form.custom ? t('voice.customOn') : t('voice.customOff')}>
-          {(ids) => (
-            <Band
-              tone="warn"
-              /* noDetails: a warning about what a save would remove, not a rejection */
-              attach={<Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.custom} onChange={(on) => set({ custom: on })} isDisabled={disabled} />}
-            >
-              {loss ? (
-                <>
-                  {t(loss.prompt && loss.limits ? 'voice.offLoses.both' : loss.prompt ? 'voice.offLoses.prompt' : 'voice.offLoses.limits')}
-                  {loss.speechOff && <> {t('voice.offLoses.speech')}</>}
-                  {loss.listenOff && <> {t('voice.offLoses.listen')}</>}
-                </>
-              ) : undefined}
-            </Band>
-          )}
-        </SettingRow>
+        <CheckRow canCheck={canCheck} checking={check.checking} failed={check.failed} result={check.result} onRun={check.run} cantTell={cantTell} />
+        <SettingSwitch label={t('voice.custom')} help={form.custom ? t('voice.customOn') : t('voice.customOff')} isSelected={form.custom} onChange={(on) => set({ custom: on })} isDisabled={disabled} />
+        {loss && (
+          <RowNote>
+            {t(loss.prompt && loss.limits ? 'voice.offLoses.both' : loss.prompt ? 'voice.offLoses.prompt' : 'voice.offLoses.limits')}
+            {loss.speechOff && <> {t('voice.offLoses.speech')}</>}
+            {loss.listenOff && <> {t('voice.offLoses.listen')}</>}
+          </RowNote>
+        )}
       </SettingGroup>
       {refusal && <OutcomeBanner kind="failed" /* noDetails: the words come from the refusal's code and details (voiceRefusalKey); the agent's own text is not shown */ title={refusal} body={null} />}
       {form.custom && (
@@ -237,12 +223,8 @@ export function VoiceSettings({ bot, form, onChange, disabled, refusal }: { bot:
             )}
           </SettingGroup>
           <SettingGroup title={t('voice.readAloud')}>
-            <SettingRow label={t('voice.speakWakes')} help={t('voice.speakWakesHelp')}>
-              {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.speakWakes} onChange={(v) => set({ speakWakes: v })} isDisabled={disabled} />}
-            </SettingRow>
-            <SettingRow label={t('voice.speakGates')} help={t('voice.speakGatesHelp')}>
-              {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.speakGates} onChange={(v) => set({ speakGates: v })} isDisabled={disabled} />}
-            </SettingRow>
+            <SettingSwitch label={t('voice.speakWakes')} help={t('voice.speakWakesHelp')} isSelected={form.speakWakes} onChange={(v) => set({ speakWakes: v })} isDisabled={disabled} />
+            <SettingSwitch label={t('voice.speakGates')} help={t('voice.speakGatesHelp')} isSelected={form.speakGates} onChange={(v) => set({ speakGates: v })} isDisabled={disabled} />
           </SettingGroup>
         </>
       )}

@@ -19,7 +19,8 @@ import { Box, Text } from '@term/prim';
 import { Pressable, Scroll, mergeRefs, useFocusable, useKeys, useSem, focusInk, type Key, type BoxRenderable, type ScrollBoxRenderable } from '@term/kit';
 import { Button, LinkButton } from '../controls/Button';
 import { TextButton } from '../controls/Link';
-import { formatRelative } from '../format';
+import { formatDateTime } from '../format';
+import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
@@ -29,10 +30,12 @@ import { GateBringContext } from './gateBring';
 import { estimateRows, windowOf } from './sessionWindow';
 import { Prose, ReplyBox, ReplyFooter } from './Reply';
 import { ResultRow } from './ResultRow';
+import { RetryDialog } from './RetryDialog';
+import { ReviewStrip } from './ReviewStrip';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
 import { Author, SentText, useAgentName } from './SentMessage';
-import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type GateEntry, type RowAction } from './source';
+import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
 import strings from './SessionView.strings.en.json';
@@ -59,13 +62,14 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
   const t = useStrings(strings);
   const why = useWhy();
   const [full, setFull] = useState(false);
+  const [retry, setRetry] = useState<{ source: ConversationSource; key: string; confirm: () => Promise<SendOutcome> } | null>(null);
   const src = row.source;
   if (!isActive(src) || !b.req) return null;
   const req = b.req;
   const press = (a: RowAction) => {
     if (!src.can(METHOD[a]).ok) return;
     if (a === 'resend') void src.resend?.(req);
-    else if (a === 'retry') void src.retry?.(req);
+    else if (a === 'retry') void src.retry?.(req, confirm => setRetry({ source: src, key: req.key, confirm }));
     else if (a === 'withdraw') void src.withdraw?.(req, 'remove');
     else if (a === 'check') void src.check(req);
     else if (a === 'editQueued') {
@@ -78,20 +82,30 @@ function RowActions({ b, row, on }: { b: Extract<ConvBlock, { k: 'user' }>; row:
       if (r && r.k === 'text') row.onTakeBack?.(r.text);
     }
   };
+  const confirm = retry?.source === src && retry.key === req.key && on.includes('retry') && src.can('retry').ok
+    ? retry.confirm : null;
   const blocked = on.map((a) => src.can(METHOD[a])).find((c) => !c.ok);
   return (
     <Box dir="row" gapX={1} wrap>
-      {on.map((a) => <TextButton key={a} isDisabled={!src.can(METHOD[a]).ok} onPress={() => press(a)}>{t(LABEL[a])}</TextButton>)}
+      {on.map((a) => <TextButton key={a} isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : LABEL[a])}</TextButton>)}
       {blocked && !blocked.ok ? <Text colour="muted">{why(blocked)}</Text> : null}
       {full ? <Text colour="warn">{t('sv.editFull')}</Text> : null}
+      {confirm && <RetryDialog confirm={confirm} close={() => setRetry(null)} />}
     </Box>
   );
 }
 
 /** Whether the Agent's author row leads this block: once per turn, above its first block after your message. */
-const agentLeads = (blocks: readonly ConvBlock[], i: number): boolean => blocks[i]!.k !== 'user' && blocks[i]!.k !== 'summary' && (i === 0 || blocks[i - 1]!.k === 'user' || blocks[i - 1]!.k === 'summary');
+const agentLeads = (blocks: readonly ConvBlock[], i: number): boolean => {
+  const b = blocks[i]!, prev = blocks[i - 1];
+  return b.k !== 'user' && b.k !== 'summary' && b.k !== 'review' && !(b.k === 'line' && (b.heading || b.key.startsWith('ask.visit'))) &&
+    (!prev || prev.k === 'user' || prev.k === 'summary' || prev.operation !== b.operation || prev.k === 'line' && !!prev.heading);
+};
 
-function Block({ b, turnMenu, row, onReview }: { b: ConvBlock; turnMenu?: TurnMenu; row: RowCtx; onReview?: () => void }): ReactElement | null {
+/** The mark before the "Under review" line (a mark, not a word). */
+const UNDER_REVIEW_MARK = 'i ';
+
+function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: ConvBlock; turnMenu?: TurnMenu; row: RowCtx; onReview?: () => void; onSwitchModel?: () => void; upgradeHref?: string }): ReactElement | null {
   const t = useStrings(strings);
   switch (b.k) {
     case 'user': {
@@ -102,7 +116,7 @@ function Block({ b, turnMenu, row, onReview }: { b: ConvBlock; turnMenu?: TurnMe
           <Box dir="row" shrink={0}>
             <Box border={['left']} borderColour="blueText" width={1} shrink={0} />
             <Box dir="column" grow={1} shrink={1} padX={1}>
-              <Author who="you" at={b.at} />
+              <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
               <SentText text={b.text} />
               {b.files && b.files.length > 0 ? (
                 <Text colour="muted">{t('sv.attSent') + ': ' + b.files.map((f) => (f.kind === 'image' ? '▣ ' : '▤ ') + f.name + (f.meta ? ` (${f.meta})` : '')).join(', ')}</Text>
@@ -124,17 +138,35 @@ function Block({ b, turnMenu, row, onReview }: { b: ConvBlock; turnMenu?: TurnMe
       if (!b.text) return null;
       return (
         <ReplyBox>
+          {b.underReview ? <Text colour="muted">{UNDER_REVIEW_MARK + t('sv.underReview')}</Text> : null}
           <Prose text={b.text} caret={b.streaming} marks />
           {b.cut ? <Text colour="muted">{b.cut}</Text> : null}
           {b.final && !b.streaming ? <ResultRow text={b.text} files={b.files} onReview={onReview} /> : null}
-          {b.final && !b.streaming ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn }) : undefined} /> : null}
+          {b.final && !b.streaming ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} /> : null}
         </ReplyBox>
       );
     case 'decided': return <DecidedLine d={b.d} />;
+    case 'review': return <ReviewStrip b={b} source={row.source} />;
     case 'line': {
+      if (b.credit) return <Box dir="column" shrink={0}>
+        <Text>{b.text}</Text>
+        <Box dir="row" shrink={0}>
+          {onSwitchModel
+            ? <Button variant="secondary" size="sm" onPress={onSwitchModel}>{t('sv.switchModel')}</Button>
+            : <LinkButton variant="secondary" size="sm" href={b.credit.switchHref}>{t('sv.switchModel')}</LinkButton>}
+          {'upgradeHref' in b.credit
+            ? <LinkButton variant="secondary" size="sm" href={upgradeHref ?? b.credit.upgradeHref}>{t('sv.upgrade')}</LinkButton>
+            : <LinkButton variant="secondary" size="sm" href={b.credit.modelsHref}>{t('sv.modelsAndKeys')}</LinkButton>}
+        </Box>
+      </Box>;
       const line = <Text colour={b.tone === 'bad' ? 'danger' : b.tone === 'muted' ? 'faint' : 'blueText'}>{(b.tone === 'bad' ? '✗ ' : b.tone === 'info' ? 'i ' : '') + b.text}</Text>;
       // A turn whose outcome is not known: Check again reads the chat again (never sends), on an active source that can.
       const src = row.source;
+      const held = b.trimHold;
+      if (held && src?.stopTrackingTrim && src.refreshHistory) return <HeldBand
+        text={b.text} readOnly={false} attempt={held} overlayId="chat-trim-stop"
+        onCheck={src.refreshHistory} onDismiss={() => src.stopTrackingTrim?.(held)}
+      />;
       const recheck = b.recheck && isActive(src) ? src.recheckOutcome : undefined;
       const go = b.link;
       if (!recheck && !go) return line;
@@ -199,13 +231,15 @@ interface View { top: number; h: number; w: number; max: number }
 const READ_MAX: Partial<Record<SessionViewProps['size'], number>> = { xl: 100, xxl: 110 };
 const READ_DEFAULT = 95;
 
-export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop }: SessionViewProps) => {
+/** Terminal SessionView — render saved history, current work and outstanding decisions. */
+export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref }: SessionViewProps) => {
   const t = useStrings(strings);
   const tj = useStrings(jumpStrings);
   const tt = useStrings(termStrings);
   const why = useWhy();
   const agentName = useAgentName();
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
+  const [prefixHeight, setPrefixHeight] = useState(0);
   const waiting = snap.gates.filter((g) => g.decision === null);
   const box = useRef<ScrollBoxRenderable | null>(null);
   const [view, setView] = useState<View>({ top: 0, h: 24, w: 80, max: 0 });
@@ -263,7 +297,8 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
     return m && m.w === width ? m.h : estimateRows(b, width) + (agentLeads(blocks, i) ? 1 : 0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read when a block reports a new size (bump)
   }), [blocks, width, view]);
-  const { from, to } = windowOf(heights, view.top, Math.max(1, view.h));
+  const topRow = Math.max(0, view.top - (snap.saved || snap.gapTop ? prefixHeight : 0));
+  const { from, to } = windowOf(heights, topRow, Math.max(1, view.h));
   // Keep what the reader reads in place: anchor the first mounted block that is on screen, while they are up the transcript.
   const release = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
@@ -274,7 +309,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
     let y = 0;
     for (let i = 0; i < blocks.length; i++) {
       const h = heights[i]!;
-      if (y + h > view.top && i >= from && i <= to) {
+      if (y + h > topRow && i >= from && i <= to) {
         const node = nodes.current.get(blocks[i]!.key);
         if (node && !node.isDestroyed) release.current = b.anchor(node);
         break;
@@ -360,6 +395,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
     return (
       <GateCard
         gate={g.gate}
+        declineRefused={g.declineRefused}
         pending={g.decision === 'sending'}
         unknown={g.decision === 'unknown'}
         gone={g.decision === 'unknown' && !!g.gone}
@@ -371,6 +407,9 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         typing={typing}
         onDecide={(choice, reason) => { if (may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
         onAnswer={(a) => { if (may(action)) void (source as ActiveSource).answer(g.ref, a); }}
+        onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok
+          ? (text) => (source as ActiveSource).send({ text, decline: g.ref })
+          : undefined}
         onCheck={() => { if (may('check')) void (source as ActiveSource).check({ key: g.key, kind: 'decision' }); }}
         checkUnavailable={checkCap.ok ? undefined : why(checkCap)}
         onDismiss={dismissTok !== false ? () => { (source as ActiveSource).dismissDecision(g.ref, dismissTok); } : undefined}
@@ -395,8 +434,8 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         boxRef={(n: BoxRenderable | null) => { if (n) nodes.current.set(b.key, n); else nodes.current.delete(b.key); }}
         onSize={(w, h) => onBlockSize(b.key, w, h)}
       >
-        {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} /> : null}
-        <Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} />
+        {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} fallbackTime={b.area === 'recent' && blocks[i - 1]?.operation !== b.operation ? t('sv.earlier') : undefined} /> : null}
+        <Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />
       </Box>,
     );
   });
@@ -407,8 +446,10 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
       {top}
       <Box dir="column" grow={1} shrink={1} boxRef={logRef as never /* contract-any: engine node type */}>
         <Scroll grow={1} shrink={1} stickBottom scrollRef={box} padX={1}>
-          {snap.saved ? <Band size="table" tone="neutral">{t('sv.saved', { when: formatRelative(snap.saved.at) })}</Band> : null}
-          {snap.gapTop ? <Text colour="faint">{t('sv.gap')}</Text> : null}
+          {snap.saved || snap.gapTop ? <Box dir="column" shrink={0} onSize={(_w, h) => setPrefixHeight(h)}>
+            {snap.saved ? <Band size="table" tone="neutral">{t('sv.saved', { when: formatDateTime(snap.saved.at) })}</Band> : null}
+            {snap.gapTop ? <Text colour="faint">{t('sv.gap')}</Text> : null}
+          </Box> : null}
           {reading ? <Box dir="column" shrink={0}><Text colour="muted">{t('sv.reading')}</Text><Skeleton variant="text" rows={4} /></Box> : nothing ? empty : (
             <Box dir="column" shrink={0} {...(cap ? { maxWidth: cap, alignSelf: 'center' as const, width: '100%' as const } : {})}>{items}</Box>
           )}

@@ -59,8 +59,9 @@ describe("keys: a row's disabled menu items say why", () => {
 
   it("an unknown outcome says to press Check again, not to wait", async () => {
     await pause();
-    await waitFor(() => expect(within(row()).getByRole("button", { name: strings["state.checkAgain"] })).toBeInTheDocument(), { timeout: 10000 });
+    await waitFor(() => expect(within(row()).getByText(strings["state.unknown"])).toBeInTheDocument(), { timeout: 10000 });
     const text = await menuText();
+    expect(text).toContain(strings["state.checkAgain"]);
     expect(text).toContain(fill(strings["act.why.unknown"]));
     expect(text).not.toContain(fill(strings["act.why.busy"]));
   }, 30000);

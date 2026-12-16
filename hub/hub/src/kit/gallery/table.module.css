@@ -1,4 +1,10 @@
-/* Table gallery boxes. */
+/* A fill table can shrink vertically. Stretch it across the box's inline axis. */
+.box,
+.short,
+.phone,
+.pane {
+  flex-direction: column;
+}
 .box {
   display: flex;
   height: 460px;

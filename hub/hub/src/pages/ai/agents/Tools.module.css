@@ -8,7 +8,7 @@
   font: var(--t-body);
 }
 
-/* The search row: the search box and the filter, wrapping onto two lines when narrow. */
+/* The search row: the search box and the filter side by side, wrapping when narrow. */
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -16,12 +16,17 @@
   gap: var(--sp-2) var(--sp-3);
 }
 
+.bar > :first-child {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
 /* The groups' column: the tool lines take their column count from its width. */
 .groups {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .group {
@@ -48,7 +53,7 @@
 
 .check {
   flex: 1 1 auto;
-  min-width: 0;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -57,5 +62,5 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  min-width: 0;
+  min-inline-size: 0;
 }

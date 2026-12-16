@@ -6,6 +6,7 @@ import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
 import { links as computersLinks } from '../computers/links';
 import page from './page';
+import strings from './strings.en.json';
 
 const links = vi.hoisted(() => ({ computers: undefined as PageLink | null | undefined }));
 const pick = (id: string, orig: (id: string) => PageLink | null) => (id === 'computers' && links.computers !== undefined ? links.computers : orig(id));
@@ -21,8 +22,8 @@ vi.mock('../../shell/pageLinks', async (orig) => {
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const serverTag = async () => (await screen.findAllByText(/n12 Singapore/)).find((e) => e.textContent?.trim() === 'n12 Singapore');
-// The server sits behind the header meta's "+N", with the realm and where the Bot lives.
-const openMore = async () => userEvent.click(await screen.findByRole('button', { name: /^\+\d+ more: n12 Singapore/ }));
+// The server sits behind the header meta's hosting info button, with the realm and where the Bot lives.
+const openMore = async () => userEvent.click(await screen.findByRole('button', { name: strings['bot.hostingTitle'] }));
 
 afterEach(() => {
   links.computers = undefined;

@@ -5,13 +5,16 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { semanticsOf, type SemNode } from '../../term/prim/semantics';
-import { PROGRAMS } from './logic';
+import type * as Logic from './logic';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-const NAMES = PROGRAMS.map((p) => strings[`program.${p}` as const]);
+// The program names, read once renderPage has installed the terminal loader: a static import of './logic' is
+// resolved by Bun before any loader runs, and its '@kit' barrel reaches files Bun 1.4 resolves by the wrong case
+// (src/kit/agent/displayShot.ts beside DisplayShot.tsx: "ENOENT reading .../displayShot.tsx").
+const namesOf = async (): Promise<string[]> => ((await import('./logic')) as typeof Logic).PROGRAMS.map((p) => strings[`program.${p}` as const]);
 
 /** Settles until `ok` holds (page cards load after the first frame), at most 20 s; returns the last frame. */
 async function until(p: PageSession, ok: (frame: string) => boolean): Promise<string> {
@@ -27,6 +30,7 @@ async function until(p: PageSession, ok: (frame: string) => boolean): Promise<st
 for (const cols of [80, 120, 200] as const) {
   test(`${cols} columns: one line a program, every actions row whole and at one column`, async () => {
     s = await renderPage({ page: 'home', cols, rows: 60, settleMs: 3000 });
+    const NAMES = await namesOf();
     const FOOT = strings['widget.programs_other'].split('{{count}}')[0]!.trim();
     const frame = await until(s, (f) => f.includes(strings['widget.title']) && f.includes(FOOT));
     const lines = frame.split('\n');
@@ -36,7 +40,7 @@ for (const cols of [80, 120, 200] as const) {
     const foot = lines.findIndex((l, i) => i > top && l.includes(FOOT));
     expect(frame).not.toContain(strings['widget.all']);
     // The first line's facts are set apart; the "need a look" pill is not under the programs link's underline.
-    expect(lines.slice(top, foot + 1).join('\n')).toMatch(/atlas .*Running · .*n12 · Up /);
+    expect(lines.slice(top, foot + 1).join('\n')).toMatch(/atlas .*Running · .*Singapore · Up /);
     // The foot: the link is the programs count only; "need a look" stands after it, outside the link.
     const r = s.renderer as unknown as { root: never; stdin: never };
     const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };

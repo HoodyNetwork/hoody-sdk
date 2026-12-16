@@ -12,7 +12,7 @@ import { checkAgainAction, ProgressCell, progressFit, progressWords, UnknownCell
 
 vi.mock('../nav', () => ({ useSearchParam: () => [undefined, () => undefined] }));
 
-const MB = 1024 * 1024; // formatBytes counts in binary units (kit/format.ts)
+const MB = 1000 * 1000; // formatBytes counts in decimal units (kit/format.ts)
 
 describe('progressWords', () => {
   it('a known total: percent, then done of total', () => {

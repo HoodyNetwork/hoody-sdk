@@ -80,11 +80,11 @@ describe('bareFacts', () => {
       ],
       failed: [],
     };
-    expect(bareFacts(read)).toEqual({ fromCents: 2900, cores: [4, 32], ramGb: [32, 512], diskGb: [500, 20000], netMbps: [1000, 10000], countries: 2 });
+    expect(bareFacts(read)).toEqual({ fromCents: 2900, cores: [4, 32], ramGb: [32, 512], diskGb: [500, 20000], netMbps: [1000, 10000], countries: 2, countryCodes: ['DE', 'SG'] });
   });
   it('a fact no machine lists is left out; a country no machine names counts none', () => {
     const read = { listings: [l({ cores: null, ramGb: null, diskGb: 0, bandwidthMbps: null, country: '', terms: [term(30, 2900)] })], failed: [] };
-    expect(bareFacts(read)).toEqual({ fromCents: 2900, cores: null, ramGb: null, diskGb: null, netMbps: null, countries: 0 });
+    expect(bareFacts(read)).toEqual({ fromCents: 2900, cores: null, ramGb: null, diskGb: null, netMbps: null, countries: 0, countryCodes: [] });
   });
   it('no whole read, or no machine rentable for 30 days: nothing', () => {
     expect(bareFacts(undefined)).toBeNull();

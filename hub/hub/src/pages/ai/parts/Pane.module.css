@@ -1,7 +1,6 @@
 /* The AI tab's layout: the kit's rail (RailFrame, RailPane) beside the main region at PANE_MIN_PAGE
    (890 px, Pane.tsx) of page and wider; one at a time below. The main region keeps the shell's page scroll. */
 
-
 /* State marks: accent square = needs you, ok dot = running, nothing = idle. */
 .markNeeds,
 .markRunning,
@@ -57,18 +56,6 @@
 .stopResult {
   max-block-size: 40vh;
   overflow: auto;
-}
-
-/* The main region's own placeholder screens: a short centred note. */
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  min-block-size: 60vh;
-  padding: var(--pad-page);
-  text-align: center;
 }
 
 .chatHead {

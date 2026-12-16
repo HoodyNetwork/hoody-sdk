@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ‹ Notifications  Esc
- Bots                  │  Computer atlas stopped  ✗ Error
- Board                 │  Computers Oct 23, 2026, 2:56 AM
- Demo                  │
- Vault                 │  ✗ Didn't go through                             [Try again]
-                       │  Couldn’t mark “Computer atlas stopped” as read.
-On atlas ▾             │
- Programs              │  atlas stopped after running out of memory on n12. Start it again from Computers, or open the
- Schedules             │  logs to see what happened.
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox 26   Notices   Get notified
+ Computers             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  Computer atlas stopped  ✗ Error
+ Domains               │  Computers 19 days ago
+ Board                 │
+ Demo                  │  ✗ Not marked read Try again
+ Vault                 │
+                       │  atlas stopped after running out of memory. Start it again from Computers, or open the logs to
+On atlas ▾             │  see what happened.
+ Programs              │
+ Schedules             │   Open Computers
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                Open Computers
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

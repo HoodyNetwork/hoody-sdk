@@ -3,7 +3,7 @@
 // plans read (the one Billing reads, data.ts usePlans) and every figure is the read's own: nothing is priced here. Free
 // is not on sale and never shows; the person keeps their place in line for it (the notice says so). Drawn by LoadScreen's
 // tour in the topics' place (`panel`), which holds the way back and the Monthly | Yearly switch.
-import { Band, EmptyState, ErrorState, Link, LinkButton, PlanCard, PlanGrid, Skeleton, StatusPill, formatNumber, formatStorage, useStrings, type PlanCardProps } from '@kit';
+import { Band, EmptyState, ErrorState, Link, LinkButton, PlanCard, PlanGrid, Skeleton, StatusPill, formatMemory, formatNumber, formatStorage, useStrings, type PlanCardProps } from '@kit';
 import { priceText, rankOffers, shownMonthly, shownTerm, type PlanOffer } from './logic';
 import strings from './strings.en.json';
 
@@ -61,7 +61,7 @@ export function PlanChooser({ offers, pending, error, onRetry, term, checkoutHre
   const rows = (o: PlanOffer): NonNullable<PlanCardProps['rows']> => [
     ...(o.facts.computers !== undefined ? [{ id: 'computers', label: t('plans.computers'), value: formatNumber(o.facts.computers) }] : []),
     ...(o.facts.cores !== undefined ? [{ id: 'cores', label: t('plans.cores'), value: formatNumber(o.facts.cores) }] : []),
-    ...(o.facts.ram !== undefined ? [{ id: 'ram', label: t('plans.memory'), value: formatStorage(o.facts.ram) }] : []),
+    ...(o.facts.ram !== undefined ? [{ id: 'ram', label: t('plans.memory'), value: formatMemory(o.facts.ram) }] : []),
     ...(o.facts.disk !== undefined ? [{ id: 'disk', label: t('plans.disk'), value: formatStorage(o.facts.disk) }] : []),
   ];
 

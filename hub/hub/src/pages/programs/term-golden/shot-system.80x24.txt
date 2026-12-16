@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs             [Use with your agent]  [+ New program]   + Launch an app
- 19 programs on atlas · 11 running · 4 need a look
+ ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- hoody-agent  ● Running                                [↻ Restart] [■ Stop] [⋯]
+ hoody-agent  ● Running                                    + Launch an app  [⋯]
 
- ▸ Why be careful with this one?                                              █
-                                                                              █
  ── At a glance ──────────────────────────────────────────────────────────────█
- Kind      System program                                                     █
- State     Running                                                            █
- Up        5 days                                                             █
- Restarts  Starts again whenever it ends                                      █
- Startup   Off                                                                █
+ Kind                                                         System program ⓘ█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Up                                                                     5 days█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Restarts                                        Starts again whenever it ends█
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  ── Ports ────────────────────────────────────────────────────────────────────▀
  No alias for system programs: their address still shows which computer
  they run on.
-     Port              State                      Address
-   ▸ 15000             ● Running                  Open port 15000
+ 15000 ✓ Running                                                           [⋯]
 
  ── Sandbox ──────────────────────────────────────────────────────────────────
  Limits what this program can reach: files, network and resources.
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ RIGHT NOW                                                                 │
+ ──────────────────────────────────────────────────────────────────────────────
+                                                          [↻ Restart]  [■ Stop]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

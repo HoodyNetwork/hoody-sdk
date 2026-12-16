@@ -23,6 +23,7 @@ function nameOf(t: T, id: string): string {
 
 interface Wait { readonly realm: string; readonly vgen: number; readonly gen: number; readonly account: string | null }
 
+/** Announces changes whose outcomes remain unknown. */
 export function TermPendingNotices(): null {
   const t = useStrings(strings);
   useEffect(() => {

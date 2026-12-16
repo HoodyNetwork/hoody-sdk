@@ -12,7 +12,7 @@
 //     no client attempt;
 //   - what an answer said is kept by realm and computer until closed (data.ts keepExtractResult): leaving Browse or
 //     switching computer mid-send loses nothing; the band shows what no dialog shows.
-import { Band, ConfirmDialog, Dialog, Outcome, TextButton, TextField, useStrings, type OutcomeLike } from '@kit';
+import { Band, ConfirmDialog, Dialog, Outcome, TextField, useStrings, type OutcomeLike } from '@kit';
 import { newKey, onBump, useShownRealm } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { extractFolderName, type ExtractDone } from './archive';
@@ -140,7 +140,7 @@ export function ExtractDialog({ c, path, taken, onClose }: { c: FilesComputer; p
   };
 
   return (
-    <Dialog
+    <Dialog centered primaryIcon="download"
       overlayId="files-extract"
       isOpen
       onOpenChange={(open) => { if (!open) close(); }}
@@ -185,22 +185,20 @@ export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onChe
         /* noDetails: a held change carries no rejection, only an unknown outcome, so there is no error to pass */
         variant="line"
         wrap
-        detail={t('held.extract', { name: leaf(id.path), dest })}
+        title={t('held.extract', { name: leaf(id.path), dest })}
         onCheck={onCheck}
+        {...(onStop ? { onStop: () => setAsked(true) } : {})}
       />
       {onStop ? (
-        <>
-          <TextButton onPress={() => setAsked(true)}>{t('held.stop')}</TextButton>
-          <ConfirmDialog
-            overlayId="files-extract-stop"
-            isOpen={asked}
-            onOpenChange={setAsked}
-            title={t('held.stopTitle')}
-            body={t('held.stopBody', { dest })}
-            confirmLabel={t('held.stop')}
-            onConfirm={() => { setAsked(false); onStop(); }}
-          />
-        </>
+        <ConfirmDialog confirmIcon="x"
+          overlayId="files-extract-stop"
+          isOpen={asked}
+          onOpenChange={setAsked}
+          title={t('held.stopTitle')}
+          body={t('held.stopBody', { dest })}
+          confirmLabel={t('held.stop')}
+          onConfirm={() => { setAsked(false); onStop(); }}
+        />
       ) : null}
     </>
   );

@@ -32,12 +32,14 @@ function subtle(): SubtleCrypto {
   return s;
 }
 
+/** Encodes bytes as base64. */
 export function toB64(bytes: Uint8Array): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
 
+/** Decodes a base64 value into bytes. */
 export function fromB64(text: string): Uint8Array<ArrayBuffer> | null {
   if (typeof text !== 'string' || text.length % 4 !== 0 || !B64.test(text)) return null;
   try {
@@ -52,6 +54,7 @@ export function newKeyId(): string {
   return toB64(globalThis.crypto.getRandomValues(new Uint8Array(16))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/** Validates the form of an envelope key identifier. */
 export function isKeyId(v: unknown): v is string { return typeof v === 'string' && KEY_ID.test(v); }
 
 /** A new base key: non-extractable HKDF, usable only to derive. The random bytes are zeroed once imported. */

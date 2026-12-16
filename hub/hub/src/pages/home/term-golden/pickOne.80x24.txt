@@ -2,16 +2,14 @@
  Good morning, Ada                              [i What is Hoody?]  [Customize]
  ■ Personal
 
- ── Pick a computer ──────────────────────────────────────────────────────────█
+ ── Pick a computer ──────────────────────────────────────── All computers › ─█
  Choose the computer this dashboard should show.                              █
- [atlas] [orion] [All computers]                                              █
- ── Your computer ─────────────────────────────────────────────── View all › ─█
- · No computer selected                                                       █
-   Pick a computer                                                            █
+ · atlas                                                         Singapore, SG█
+ · orion                                                         Singapore, SG█
  ── Start something ─────────────────── ── Bots ───────────────── View all › ─█
                                           Chief · atlas               [Review]█
  New Bot             Open the Board       ◆ Waiting for you                   █
- Assistants that     Programs,            Support · atlas            i Working
+ Assistants that     Programs,            Support · atlas            ✓ Working█
  work on your        terminals and        Digest · atlas  i 2 messages waiting
  computers           displays side by     Ledger · cinder             ! Paused
                      side                 Scout · cinder                · Idle
@@ -21,4 +19,6 @@
  can run again       every hour, day or
                      week
 
+ MORE
+ Open Keys and tokens  Open Vault
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,48 +3,48 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3
  Board                 │
- Demo                  │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3
+ Demo                  │  / Search computers              Filters ▾                                                           8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
  Vault                 │
-                       │  / Search computers              Filters ▾                                                           8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
-On atlas ▾             │
- Programs              │  ▌ █ atlas · Home base · Current                                                                                                                                  ● Running  ⋯
- Schedules             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM
- Scripts               │
- Logs                  │    █ borealis · Acme storefront                                                                                                                                   ● Running  ⋯
- Tunnels               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM
- Notes                 │
- AI                    │    █ cedar · Home base                                                                                                                                            ● Stopped  ⋯
- VMs                   │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM
+                       │  ▌ █ atlas · Home base  Current                                                                                                                                   ● Running  ⋯
+On atlas ▾             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM
+ Programs              │
+ Schedules             │    █ borealis · Acme storefront                                                                                                                                   ● Running  ⋯
+ Scripts               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM
+ Logs                  │
+ Tunnels               │    █ cedar · Home base                                                                                                                                            ● Stopped  ⋯
+ Notes                 │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM
+ AI                    │
+ VMs                   │    █ dune · Experiments                                                                                                                                           ● Starting ⋯
+                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
                        │
-Account                │    █ dune · Experiments                                                                                                                                           ● Starting ⋯
- Plans & Billing       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
- Referrals             │
- Keys and tokens       │    █ ember · Acme storefront                                                                                                                                      ✗ Failed   ⋯
- API                   │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM
- Notifications      26 │
- Account               │    █ fjord · Home base                                                                                                                                            ● Paused   ⋯
+                       │    █ ember · Acme storefront                                                                                                                                      ✗ Failed   ⋯
+                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM
+                       │
+                       │    █ fjord · Home base                                                                                                                                            ● Paused   ⋯
                        │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
- + Rent servers        │
- Guide                 │    █ granite · Acme storefront                                                                                                                                    ● Running  ⋯
- Support               │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
+                       │
+                       │    █ granite · Acme storefront                                                                                                                                    ● Running  ⋯
+                       │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
                        │
                        │    █ harbor · Experiments                                                                                                                                         ● Running  ⋯
                        │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
                        │
                        │
                        │
-                       │  Questions
-                       │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
+Account                │  Questions
+ Plans & Billing       │  ▸ What does a new computer come with?
+ Referrals             │  ▸ What are realms and projects?
+ Keys and tokens       │  ▸ What does First project mean?
+ API                   │  ▸ How do People and Access rules work together?
+ Notifications      26 │  ▸ What can I do in a project shared with me?
+ Account               │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?
-                       │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
+ + Rent servers        │  ▸ How does the firewall work, and what does No internet block?
+ Guide                 │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Support             2 │  ▸ How do I use my own domain for a web address?
                        │  ▸ How do I get a shell on my computer?
-                       │  ▸ What is the difference between a snapshot and a zip backup?
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │  ▸ What is the difference between a snapshot and a zip backup?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

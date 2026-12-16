@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
- Medium
+ Pro
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ YOUR PURCHASE                                                             │█
- │ This adds a new server to your account. Your free server ash-3            │█
- │ stays as it is.                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+   Your purchase                                                 Charged now  █
+   Pro                                                           $250.00      █
+   You’re adding a separate server.                                           █
+                                                                              █
+   Your free server                                                           █
+   ash-3                                                                      █
+    stays as it is.                                                           █
+                                                                              █
                                                                               █
  Billing term                                                                 █
- │ Yearly ▾
+ │ Yearly ▾                                                                   ▀
 
- Plan (12 months)                                                      $348.00
- Savings                                                               −$58.00
-   2 months free
- ─────────────────────────────────────────────────────────────────────────────
- Charged now                                                           $290.00
+ Location
+ │ Automatic (best available) ▾
+ Right now that is Frankfurt, Germany. The location is set when you confirm.
 
- Wallet balance                                                         $42.50
- ! Short by                                                            $247.50
-  ! Your wallet is $247.50 short for this purchase.               [Add funds]
-
+ Plan (12 months)                                                      $300.00
+ Savings (2 months free)                                               −$50.00
  ──────────────────────────────────────────────────────────────────────────────
                                                    [Cancel]   Confirm purchase

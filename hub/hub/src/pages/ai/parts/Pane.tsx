@@ -177,6 +177,8 @@ function Pane({ dest, openKey, pause, strip, handle }: { dest: AiDest; openKey?:
     <RailPane
       label={t('pane.label')}
       strip={strip}
+      // Chats first: the list is the pane's main column, the other sections sit at the bottom.
+      navAt="bottom"
       // One accent per view: starting a chat is the main action on Chats only; every other destination's screen has its own.
       head={<LinkButton href={links.newChat} variant={dest === 'chats' ? 'primary' : 'secondary'} icon="plus">{t('pane.newChat')}</LinkButton>}
       nav={
@@ -189,14 +191,14 @@ function Pane({ dest, openKey, pause, strip, handle }: { dest: AiDest; openKey?:
             label: t(`switch.${d.id}` as 'switch.chats'),
             current: d.id === dest,
             mark: d.id === 'chats' && needs > 0,
-            below: !strip && d.id === dest ? indexOf(d.id) : null,
+            below: null,
           }))}
         />
       }
       foot={<Foot at={at} computerName={computerName} realm={realm} needs={needs} pause={pause} />}
       handle={handle}
     >
-      {strip && indexOf(dest, true)}
+      {strip ? indexOf(dest, true) : dest !== 'chats' && indexOf(dest)}
       {dest === 'chats' && (
         <ChatList
           at={at}

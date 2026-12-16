@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Share Personal                                                                       [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │                                                                                              █
- Bots                  │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Board                 │ │ SHARE A REALM                                                                             │█
- Demo                  │ │ Give someone access to this realm's computers for a set time.                             │█
- Vault                 │ │ You get a short text and a sign-in link to send. They see what                            │█
-                       │ │ it opens and confirm before they're in.                                                   │█
-On atlas ▾             │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ Computers             │ Step 1 of 2 · Choose access
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Domains               │ Computers they can reach                                                                     █
+ Board                 │ 3 computers in this realm now                                                                █
+ Demo                  │                                                                                              █
+ Vault                 │  █ atlas                    SG Singapore · n12 · Home base                          ● Running█
+                       │    cedar                    SG Singapore · n12 · Home base                          ● Stopped█
+On atlas ▾             │  █ fjord                     US Ashburn · ash-3 · Home base                          ● Paused█
  Programs              │                                                                                              █
- Schedules             │  1  Choose                                                                                   █
- Scripts               │  2  Review                                                                                   █
- Logs                  │                                                                                              █
- Tunnels               │ Computers they can reach
- Notes                 │ 3 computers in this realm now
- AI                    │   atlas · Home base
- VMs                   │   cedar · Home base
-                       │   fjord · Home base
-Account                │
- Plans & Billing       │ And any computer added to this realm later.
+ Schedules             │ Any computer added to this realm later is included too.                                      █
+ Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │ What they can do                                                                             █
+ Tunnels               │                                                                                              █
+ Notes                 │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐ █
+ AI                    │ │ (•) See only               │ │ ( ) Start and stop         │ │ ( ) Work on computers      │ █
+ VMs                   │ │     View computers and     │ │     Start, stop and        │ │     Run commands and       │ █
+                       │ │     projects.              │ │     restart computers.     │ │     change settings.       │ █
+                       │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘ █
+                       │ ┌────────────────────────────┐ ┌────────────────────────────┐                                █
+                       │ │ ( ) All permissions        │ │ ( ) Custom                 │                                █
+                       │ │     Add, manage and delete │ │     Choose individual      │                                █
+                       │ │     resources.             │ │     permissions for this   │                                █
+Account                │ │                            │ │     share.                 │                                █
+ Plans & Billing       │ └────────────────────────────┘ └────────────────────────────┘                                █
  Referrals             │
-▌Keys and tokens       │
- API                   │
- Notifications      26 │ What they can do
- Account               │ (•) See only  ( ) Start and stop  ( ) Work on computers  ( ) All permissions  ( ) Custom
-                       │ 2 rights · 1 shows account details
- + Rent servers        │
- Guide                 │ [ ] Computers                                   [ ] Inside computers
- Support               │ 1 of 8                                          0 of 3
-                       │ [x] See this realm's computers                  [ ] Run commands. Anything on the computer,
-                       │    Every share includes this.                       secrets included, is reachable this way
-                       │                                                     Can show secrets   Can outlast the share
-                       │ [ ] Start computers, and resume paused ones
-                       │                                                 [ ] Add SSH keys, which keep working after
-                       │ [ ] Stop computers, including pause and force       the share ends
-                       │     stop                                            Can show secrets   Can outlast the share
+▌Keys and tokens       │ Every share shows computers, projects, project members and pending invitations.
+ API                   │ ▸ Never included
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ Limits
+                       │
+ + Rent servers        │ Ends
+ Guide                 │ ( ) 1 day  (•) 7 days  ( ) 30 days  ( ) Custom date
+ Support             2 │ ─────────────────────────────────────────────────────────────────────────────────────────────
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                             [Cancel]   Review
+hub.example.test       │ 3 computers · See only · ends Nov 18                                        [Cancel]   Review
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

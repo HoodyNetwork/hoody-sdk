@@ -105,6 +105,27 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(fb.files).toEqual([{ id: 'f2', kind: 'text', name: 'app.log', meta: '1 line · goes in as text · from beta:/srv/app.log' }]);
   });
 
+  it('keeps an exact overflow marker for Copy and explains it only after failed steps', () => {
+    const text = '[response failed: context_overflow]';
+    const reply: C.Block = { k: 'reply', key: 'saved-r1', text, streaming: false, final: true, turn: 1, cost: null, at: null, cut: false };
+    const failed = trail({ failed: true });
+    expect(blocksOf([failed, reply])[1]).toMatchObject({
+      k: 'reply', text, turn: 1, explanation: { text: w('ask.tooLong'), link: { label: w('ask.openModels') } },
+    });
+    expect(blocksOf([reply])[0]).not.toHaveProperty('explanation');
+    expect(blocksOf([failed, { ...reply, text: 'Quoted: ' + text }])[1]).not.toHaveProperty('explanation');
+    expect(blocksOf([failed, { ...reply, streaming: true }])[1]).not.toHaveProperty('explanation');
+  });
+
+  it('keeps the saved hook explanation inside the affected trail without counting it as a step', () => {
+    const held = trail({ failed: true, rows: [{ k: 'step', step: step({ ok: false, held: true }) }] });
+    const blocks = blocksOf([held, { k: 'hooks', key: 'saved-h1' }]);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ k: 'steps', count: '1 step', rows: [
+      { note: w('ask.stepHeld') }, { kind: 'note', summary: w('ask.hooksBody') },
+    ] });
+  });
+
   it('a trail is one steps block: its label, its state and every row with the tool’s verb', () => {
     const b = blocksOf([trail({ rows: [{ k: 'step', step: step({ at: 0, end: 2000 }) }, { k: 'note', text: 'thinking' }], total: 2, ms: 3000 })])[0];
     expect(b).toEqual({

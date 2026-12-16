@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Keys and tokens                                                        [Use with your agent] █
- Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its                     █
- Files                 │  own key, with an end date.                                                                   █
- Bots                  │   API keys 5 keys   SSH keys   Shared access 0 shares                                         █
- Board                 │  ──────────────────━━━━━━━━━━──────────────────────────────────────────────────────────────── █
- Demo                  │                                                                                               █
- Vault                 │  Each computer holds one key. Pick another computer in the top bar to change its own.         █
-                       │                                                                                               █
-On atlas ▾             │  ──────────────────────────────────────────────────────────────────────────────────────────── █
- Programs              │                                                                                               █
- Schedules             │  Computer                        atlas                                                        █
- Scripts               │                                                                                               █
- Logs                  │  Current key                     ana@laptop                                                   █
- Tunnels               │                                  ssh-ed25519 …00000000                                        █
- Notes                 │                                                                                               █
- AI                    │  Connect                         Connect with                                                 █
- VMs                   │                                  ssh atlas.ssh.cloud.example  ⧉ copy                          █
-                       │                                                                                               █
-Account                │                                                                                               █
- Plans & Billing       │                                                                                               █
- Referrals             │  Public key                                                                                   █
-▌Keys and tokens       │  ┃                                                                                            █
- API                   │                                                                                               █
- Notifications      26 │                                                                                               █
- Account               │                                                                                               █
-                       │  Paste your .pub file, for example id_ed25519.pub. Never paste a private key.                 █
- + Rent servers        │                                                                                               █
- Guide                 │  ▸ How do I get a key?                                                                        █
- Support               │                                                                                               █
-                       │  [Cancel]  Replace key                                                                        █
-                       │                                                                                               █
-                       │                                                                                               █
-                       │                                                                                               ▀
-                       │  Questions
-                       │  ▸ Can I see a key's secret again?
-                       │  ▸ What is an API key for?
+ Home                  │  Keys and tokens                                                         [Use with your agent]
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │
+ Email               3 │   API keys 5 keys   SSH keys   Shared access 0 shares
+ Domains               │  ──────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  Each computer holds one key. Pick another computer in the top bar to change its own.        █
+ Vault                 │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+ Programs              │  Computer                        atlas                                                       █
+ Schedules             │                                                                                              █
+ Scripts               │  Current key                     ana@laptop · ed25519 ⓘ                                      █
+ Logs                  │                                                                                              █
+ Tunnels               │  Connect                         ssh atlas.ssh.cloud.example  ⧉ copy                         █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │  │                                                                                           █
+                       │  │  Public key                                                                               █
+                       │  │  ┃                                                                                        █
+                       │  │                                                                                           █
+                       │  │                                                                                           █
+                       │  │                                                                                           █
+Account                │  │  Paste your .pub file, for example id_ed25519.pub. Never paste a private key.             █
+ Plans & Billing       │  │                                                                                           █
+ Referrals             │  │  ▸ How do I get a key?                                                                    █
+▌Keys and tokens       │  │                                                                                           █
+ API                   │  │  [Cancel]  Replace key                                                                    █
+ Notifications      26 │  │                                                                                           █
+ Account               │                                                                                              █
+                       │                                                                                              █
+ + Rent servers        │  Questions                                                                                   █
+ Guide                 │  ▸ Can I see a key's secret again?
+ Support             2 │  ▸ What is an API key for?
                        │  ▸ Which realms does a key work in?
-                       │  ▸ What can a key do, and what does Full mean?
+hub.example.test       │  ▸ What can a key do, and what does Full mean?
  Typing · Esc leaves the field · Ctrl+K commands

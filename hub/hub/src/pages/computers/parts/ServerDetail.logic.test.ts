@@ -1,6 +1,7 @@
 // The server detail's reading of the API: the rentals-list spec shape and the container-snapshot shape both fill the
 // facts; a free slice's far-future end is no end; the runtime read is a whole server's or a slice's own.
 import { describe, expect, it } from 'vitest';
+import { serverFull } from '../logic';
 import { capFull, factsOf, pickFacts, runtimeOf } from './ServerDetail.logic';
 
 const rental = {
@@ -139,10 +140,11 @@ describe('runtimeOf', () => {
 });
 
 describe('capFull', () => {
-  it('is full only with room for none and a limit above 0', () => {
+  it('is full with room for none, and when the server takes none now (max 0), as in the lists and the pickers', () => {
     expect(capFull({ cap: { used: 3, max: 3 } })).toBe(true);
     expect(capFull({ cap: { used: 2, max: 3 } })).toBe(false);
-    expect(capFull({ cap: { used: 0, max: 0 } })).toBe(false);
+    expect(capFull({ cap: { used: 0, max: 0 } })).toBe(true);
+    for (const cap of [{ used: 3, max: 3 }, { used: 2, max: 3 }, { used: 0, max: 0 }, { used: 4, max: 3 }, null]) expect(capFull({ cap })).toBe(serverFull({ cap }));
     expect(capFull({ cap: null })).toBe(false);
   });
 });

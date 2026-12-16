@@ -88,31 +88,32 @@ describe('rail tile and tile strip tokens', () => {
 });
 
 describe('rail tiles (kit RailNav)', () => {
-  it('a tile: dashed section-rail edge, mono caps at the label size, square', () => {
+  it('a rail row has a quiet frame and a body label', () => {
     const r = rule(rail, '.navItem');
-    expect(r).toMatch(/border:\s*var\(--bw\)\s+dashed\s+var\(--hx-section-rail\)/);
-    expect(r).toMatch(/font:\s*var\(--t-label\)/);
-    expect(r).toMatch(/text-transform:\s*uppercase/);
+    expect(r).toMatch(/border:\s*var\(--bw\)\s+solid\s+transparent/);
+    expect(r).toMatch(/font:\s*var\(--t-body-strong\)/);
+    expect(r).toMatch(/text-transform:\s*none/);
     expect(r).toMatch(/color:\s*var\(--hx-rail-tile-text\)/);
-    expect(r).not.toMatch(/border-radius/);
+    expect(r).toMatch(/border-radius:\s*var\(--r-1\)/);
   });
 
   it('the current tile: a solid frame on its own fill', () => {
     const r = rule(rail, '.navItem[aria-current]');
     expect(r).toMatch(/border:\s*var\(--bw\)\s+solid\s+var\(--hx-rail-tile-now-line\)/);
-    expect(r).toMatch(/background:\s*var\(--hx-rail-tile-now-bg\)/);
+    expect(r).toMatch(/background:\s*var\(--hx-selected\)/);
+    expect(r).toMatch(/border-inline-start:\s*var\(--bw-notice\) solid var\(--hx-selected-bar\)/);
   });
 });
 
 describe('tile strip', () => {
-  it('the strip: four cells at least 132 px tall in one frame, lines between cells, two then one column when narrow', () => {
+  it('three suggestions and a full-width last choice stack on phones', () => {
     const r = rule(start, '.suggestions');
-    expect(r).toMatch(/grid-template-columns:\s*repeat\(4,/);
-    expect(r).toMatch(/grid-auto-rows:\s*minmax\(132px,/);
-    expect(r).toMatch(/border:\s*var\(--bw\)\s+solid\s+var\(--hx-panel-line\)/);
-    // The lines between cells are each cell's own border, widths switched on per position.
-    expect(rule(start, '.suggestions > li')).toMatch(/border:\s*0\s+solid\s+var\(--hx-start-cell-line\)/);
-    expect(start).toMatch(/width < 760px\)\s*\{\s*\.suggestions\s*\{\s*grid-template-columns:\s*repeat\(2,/);
+    expect(r).toMatch(/grid-template-columns:\s*repeat\(3,/);
+    expect(r).toMatch(/gap:\s*var\(--sp-2\)/);
+    expect(rule(start, '.suggestions > li')).toMatch(/min-inline-size:\s*0/);
+    expect(rule(start, '.choice')).toMatch(/background:\s*var\(--hx-card\)/);
+    expect(rule(start, '.suggestions > li:last-child')).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(rule(start, '.suggestions > li:last-child .sug')).toMatch(/flex-direction:\s*row/);
     expect(start).toMatch(/width < 600px\)\s*\{\s*\.suggestions\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
     const cell = rule(start, '.sug');
     expect(cell).toMatch(/flex-direction:\s*column/);

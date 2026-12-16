@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ ‹ Computers  Esc
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG n12 · Singapore · Home base · █  Personal
+
+ ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
+ ───────────────━━━━━━━━━──────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Internet access Can't tell                                                │█
+ │ Traffic leaves from atlas's own address                                   │█
+ │ Firewall Can't tell                                                       │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+
+ ── Internet access ⓘ ────────────────────────────── [Block internet access] ─
+ Whether atlas can open new connections to the internet.
+ ! Can't tell if internet access is blocked on atlas: its rules  [Check again]
+   could not all be read.
+     ! Can't tell
+
+ ── Where your traffic comes out ─────────────────────── [Use another exit…] ─
+ Sites see the exit, not you. A change applies to everyone who uses
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

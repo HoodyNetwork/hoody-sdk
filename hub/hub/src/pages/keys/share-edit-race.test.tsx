@@ -55,10 +55,10 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
     sharedServer.setEnabled = "lost";
     await openShared();
     await menuItem(strings["share.pause"]);
-    await within(await rowOf(/Robin/)).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(await rowOf(/Robin/)).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     await userEvent.click(screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }));
     const keyRow = await rowOf(/efghijklmnop/);
-    expect(await within(keyRow).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await within(keyRow).findByText(strings["state.unknown"], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(sharedServer.sent).toHaveLength(1);
   }, 40000);
 
@@ -70,8 +70,13 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
     const d = await screen.findByRole("dialog");
     await saveWho(d, "Sam");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // The row shows the held edit: no menu, so no pause from here. The Keys tab's Pause refuses too.
-    expect(within(await rowOf(/Robin/)).queryByRole("button", { name: /^More for the / })).toBeNull();
+    // The row shows the held edit: its menu offers Check again and Stop tracking, not Pause. The Keys tab's Pause refuses too.
+    await within(await rowOf(/Robin/)).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(await rowOf(/Robin/)).getByRole("button", { name: /^More for the / }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: new RegExp(strings["share.pause"]) })).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }));
     await rowOf(/efghijklmnop/);
     expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]);
@@ -89,14 +94,15 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
     resetAttempts();
     await openShared();
     // Held after the reload, with the body sent: not "can't be checked".
-    await userEvent.click(await within(await rowOf(/Robin/)).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 }));
+    await within(await rowOf(/Robin/)).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await menuItem(strings["state.checkAgain"]);
     expect(await within(await rowOf(/Robin/)).findByText(strings["said.notYet"])).toBeInTheDocument();
     // It landed: the next Check proves it from that body.
     (sharedServer.rows[0] as { alias: string }).alias = "hoody share efghijklmnop Sam";
-    await userEvent.click(within(await rowOf(/Robin/)).getByRole("button", { name: strings["state.checkAgain"] }));
+    await menuItem(strings["state.checkAgain"]);
     // Proved: the list is read again and shows the share as saved.
     expect(await rowOf(/Sam/)).toBeInTheDocument();
-    expect(within(await rowOf(/Sam/)).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull();
+    expect(within(await rowOf(/Sam/)).queryByText(strings["state.unknown"])).toBeNull();
     expect(sharedServer.sent).toHaveLength(1);
   }, 40000);
 

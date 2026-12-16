@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Explain with your AI helper                                                          [× Close]
  Computers             │ Asks your chosen model about this text. On atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │                                                                                              █
- Demo                  │ Your AI helper will read exactly this                                                        █
- Vault                 │ What I am looking at:                                                                       │█
-                       │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                 │█
-On atlas ▾             │                                                                                             │█
- Programs              │ 1 log entry, newest first:                                                                  │█
- Schedules             │ <<<LOG DATA                                                                                 │█
- Scripts               │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET  │█
-▌Logs                  │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200         │█
- Tunnels               │ LOG DATA>>>                                                                                 │█
- Notes                 │ What happened here?                                                                         │█
- AI                    │ Recognized secrets are hidden as [REDACTED]. Check the text before sending.                  █
- VMs                   │                                                                                              █
-                       │ ▸ Instructions sent with it                                                                  █
-Account                │                                                                                              █
- Plans & Billing       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Referrals             │                                                                                              █
- Keys and tokens       │ Model                           Hoody Free                                             Change█
- API                   │ Free.                                                                                        █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │ Ready to use                                                                                 █
- Guide                 │                                                                                              █
- Support               │ ┃ /  Search models and providers                                                             █
-                       │                                                                                              █
-                       │ Showing 1 of 1                                                                               █
-                       │                                                                                              █
-                       │  H Hoody AI Included
-                       │  (•) Hoody Free Current · Recommended                                                   Free.
+ Bots                  │
+ Email               3 │
+ Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ Model                           Hoody Free · Free.                                      Change
+ Vault                 │
                        │
-                       │
+On atlas ▾             │
+ Programs              │ Ready to use [Search models and providers]
+ Schedules             │  H Hoody AI                                                                           Included
+ Scripts               │  (•) Hoody Free Current · Recommended                                                    Free.
+▌Logs                  │ More models
+ Tunnels               │ More models are available once you set up a provider.
+ Notes                 │ [OpenAI] [Set up a provider]
+ AI                    │
+ VMs                   │ Your AI helper will read exactly this
+                       │ What I am looking at:                                                                        │
+                       │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │
+                       │                                                                                              │
+                       │ 1 log entry, newest first:                                                                   │
+                       │ <<<LOG DATA                                                                                  │
+                       │ | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms · duration_ms=68 method=GET   │
+Account                │ path=/download/backup.tar.gz request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200          │
+ Plans & Billing       │ LOG DATA>>>                                                                                  │
+ Referrals             │ What happened here?                                                                          │
+ Keys and tokens       │ │
+ API                   │ │  Recognized secrets are hidden as [REDACTED]. Check the text before sending.
+ Notifications      26 │ │
+ Account               │
+                       │ ▸ Instructions sent with it
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                  [Close]   Ask your AI helper
- Typing · Esc leaves the field · Ctrl+K commands
+hub.example.test       │                                                                [Close]   ✦ Ask your AI helper
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -29,14 +29,8 @@ export const EXCEPTIONS: readonly LintException[] = [
   },
   {
     path: 'kit/agent/Conversation.module.css',
-    rules: ['hub/no-raw-line-height', 'hub/no-raw-duration'],
-    why: 'the agent surface type, which has no type role: inline and block code at 12.5px/20px and the composer at 14px/22px (no role has 12.5px or 14px text, so no --lh-box role fits); the composer flash fades over 600ms, and no --dur token holds that time',
-    by: 'maintainers',
-  },
-  {
-    path: 'kit/agent/SessionView.module.css',
     rules: ['hub/no-raw-line-height'],
-    why: 'the agent transcript prose at 14px/22px, a type the agent surface sets for itself; no role has 14px text, so no --lh-box role fits',
+    why: 'the code face uses 12.5px text on a 20px line and has no matching type role',
     by: 'maintainers',
   },
   {
@@ -49,12 +43,6 @@ export const EXCEPTIONS: readonly LintException[] = [
     path: 'kit/data/DataTable.module.css',
     rules: ['hub/no-raw-duration'],
     why: 'the refresh bar sweep (1100ms linear, one 30% bar crossing the table top) has no motion role with its rhythm; reduced motion already shows a still bar (animation: none)',
-    by: 'maintainers',
-  },
-  {
-    path: 'kit/data/Ids.module.css',
-    rules: ['hub/no-raw-line-height'],
-    why: 'the placeholder chip in a code line: an 18px box plus its two 1px borders fills the 20px code line exactly, so the chip never grows the line; no --lh-box role has 18px',
     by: 'maintainers',
   },
   {
@@ -106,12 +94,6 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
-    path: 'kit/pickers/ModelChooser.module.css',
-    rules: ['hub/no-raw-shadow'],
-    why: "the selected option's 3px bar, drawn as an inset shadow; no 3px length token",
-    by: 'maintainers',
-  },
-  {
     path: 'kit/qr/Qr.module.css',
     rules: ['hub/no-raw-letter-spacing'],
     why: 'the 0.08em spacing of the hidden address mask (the bullet runs of qr.mask, aria-hidden): it spaces placeholder dots so they do not read as one bar, which is glyph spacing, not a type role',
@@ -130,22 +112,10 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
-    path: 'kit/states/Toast.module.css',
-    rules: ['hub/no-raw-line-height'],
-    why: 'the toast title line (13px medium text on an 18px box, between the body 20px and small 16px role boxes; no --lh-box role has 18px)',
-    by: 'maintainers',
-  },
-  {
     path: 'kit/tokenLayers.ts',
     rules: ['hub/no-raw-color'],
     why: 'the layer map files every token name in tokens.css as data, the blue family included; it sets no colour',
     by: 'maintainers',
-  },
-  {
-    path: 'kit/widgets/PlanCard.module.css',
-    rules: ['hub/blue-only-link-focus'],
-    why: 'the PlanCard design: the accent tone on the edge only (--hx-plan-frame), no tint; checks are neutral, and PlanCard.test pins that',
-    by: 'design review',
   },
   {
     path: 'kit/widgets/Widgets.module.css',
@@ -207,15 +177,15 @@ export const EXCEPTIONS: readonly LintException[] = [
     sites: ['ExtractDialog'],
   },
   {
-    path: 'shell/BottomNav.module.css',
-    rules: ['hub/no-raw-line-height'],
-    why: 'two line boxes on 11px text: the tab label 14px (the label line under the tab icon) and the count badge 16px, equal to the badge height so its number sits centred; no --lh-box role is for 11px text (no label box token, by design)',
+    path: 'pages/mail/fixtures.ts',
+    rules: ['hub/no-raw-color'],
+    why: 'a project colour is API data (the projects answer carries a hex colour) the sharing picker shows, not a Hub colour',
     by: 'maintainers',
   },
   {
-    path: 'shell/Sidebar.module.css',
-    rules: ['hub/no-raw-shadow'],
-    why: 'the 4px ink ring inside the inset focus ring on the current row, which keeps focus visible over the accent fill (no 4px length token, the same class as the kit Drawer and ColorPicker rings)',
+    path: 'shell/BottomNav.module.css',
+    rules: ['hub/no-raw-line-height'],
+    why: 'two line boxes on 11px text: the tab label 14px (the label line under the tab icon) and the count badge 16px, equal to the badge height so its number sits centred; no --lh-box role is for 11px text (no label box token, by design)',
     by: 'maintainers',
   },
   {
@@ -245,7 +215,7 @@ export const EXCEPTIONS: readonly LintException[] = [
   },
 ];
 
-/** Barrel exports that draw nothing (providers, contexts), so the gallery cannot show them (UI-G fills it). */
+/** Barrel exports that draw nothing (providers, contexts), so the gallery cannot show them. */
 export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'SrOnly', // words for a screen reader, with no space on the screen; it draws nothing
   'ToolbarScope', // a plain div that sets the 32 toolbar tokens for what it wraps; it draws nothing of its own

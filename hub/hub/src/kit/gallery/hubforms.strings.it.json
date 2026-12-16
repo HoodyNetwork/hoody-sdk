@@ -104,5 +104,18 @@
   "fs.note": "Nota per il titolare",
   "fs.sum": "Questo link",
   "fs.sumKeys": "Chiavi",
-  "fs.sumKeysValue": "3 su 20"
+  "fs.sumKeysValue": "3 su 20",
+  "al.title": "Chip di indirizzi",
+  "al.desc": "Indirizzi email come chip: scritti o incollati tanti alla volta, ciascuno controllato nella forma; il chiamante può contrassegnarne uno con un motivo.",
+  "al.to": "A",
+  "al.toHelp": "Scrivi o incolla gli indirizzi, separati da virgole, spazi o a capo.",
+  "al.markReason": "Fuori dal dominio di esempio: contrassegnato dal chiamante, con questo motivo.",
+  "mf.title": "Riquadro email",
+  "mf.desc": "La vista formattata di un'email su carta bianca in un riquadro bloccato, con una riga di stato e Apri in una nuova scheda; ogni caricamento e ogni nuova scheda ricevono un link nuovo.",
+  "mf.frameTitle": "Email di esempio",
+  "mf.text": "Ciao Ada, questa è la parte di testo semplice di un'email di esempio.",
+  "am.title": "Modello Hoody AI",
+  "am.desc": "Un modello del catalogo Hoody AI per una funzione pagata con il credito AI: nessun computer, nessun passaggio di configurazione e nessuna scelta finché la persona non sceglie.",
+  "am.label": "Modello",
+  "am.help": "Usato per il filtro AI, pagato con il tuo credito AI."
 }

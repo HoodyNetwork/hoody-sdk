@@ -111,7 +111,10 @@ if (import.meta.main) {
   // A sign-up link on the product's API host is moved under the demo domain: the sample account's codes are not real.
   // Public addresses are moved into a documentation range (203.0.113.0/24): the sample world names nobody's machine.
   const DAY = 86_400_000;
-  const sample = (text: string): string => text.replaceAll('//api.hoody.com/', `//api.${DEMO_DOMAIN}/`).replace(/(?<![\d.])93\.184\.216\.(\d{1,3})(?![\d.])/g, '203.0.113.$1');
+  const sample = (text: string): string => text
+    .replaceAll('//api.hoody.com/', `//api.${DEMO_DOMAIN}/`)
+    .replace(/\bhoody\.email\b/g, 'hoody-mail.example.test')
+    .replace(/(?<![\d.])93\.184\.216\.(\d{1,3})(?![\d.])/g, '203.0.113.$1');
   const records = [...recs.values()].sort((a, b) => (a.leg + a.url < b.leg + b.url ? -1 : 1)).map((r) => {
     const body = JSON.parse(sample(JSON.stringify(r.body))) as unknown;
     const newest = newestPast(body, held);

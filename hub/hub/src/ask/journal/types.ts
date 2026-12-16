@@ -15,9 +15,12 @@ export interface Entry {
   c: string;
   /** The container id the request went to. */
   ct: string;
-  /** A decision or answer: the gate id and its generation (a migrated decision has no gn). */
+  /** A decision, answer or question decline: the gate id and its generation (a migrated decision has no gn). */
   g?: string;
   gn?: number;
+  turn?: string;
+  inc?: string;
+  explicit?: true;
   /** A turn that carried files. */
   f?: 1;
   at: number;
@@ -27,13 +30,13 @@ export interface Entry {
   ci?: string;
 }
 
-interface OpBase { acct: string; container: string; h: string; r: string; key: string }
+interface OpBase { turn?: string; inc?: string; explicit?: true; acct: string; container: string; h: string; r: string; key: string }
 export type Op =
   | (OpBase & { route: 'create' })
   | (OpBase & { route: 'turn'; sid: string; c: string; files: boolean })
   // `td` (interrupt only, required there): the digest of the interrupt's text (textDigest), held in memory so the ticket binds the exact
   // body; it is not part of the stored entry (no text, and no hash of it, is stored).
-  | (OpBase & { route: 'command'; sid: string; c: string; cmd: 'message' | 'interrupt' | 'stop'; td?: string })
+  | (OpBase & { route: 'command'; sid: string; c: string; cmd: 'message' | 'interrupt' | 'stop'; td?: string; gate?: string; gen?: number })
   | (OpBase & { route: 'confirm' | 'answer'; sid: string; c: string; gate: string; gen: number });
 
 /** What the run's held door admits (no handle, no chat key): the hold stores the request. */

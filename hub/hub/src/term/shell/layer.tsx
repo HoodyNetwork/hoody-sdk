@@ -13,6 +13,7 @@ import type { ShellKeymap } from './keymap';
 
 /** The shell's keymap, for its status line and overlays. */
 export const KeymapContext = createContext<ShellKeymap | null>(null);
+/** Reads the active shell key bindings. */
 export const useShellKeymap = (): ShellKeymap | null => useContext(KeymapContext);
 
 export interface ModalProps {
@@ -36,6 +37,7 @@ export interface ModalProps {
 /** Rows a Modal adds above its body (the title row and its rule): callers sizing a list subtract them. */
 export const MODAL_HEAD_ROWS = 2;
 
+/** Hosts a modal in the terminal input layer. */
 export function Modal({ title, width = 72, onClose, onKey, footer, tone, top = 'tenth', frame, children }: ModalProps) {
   const ref = useRef(onKey);
   ref.current = onKey;
@@ -80,6 +82,7 @@ export interface LineEdit {
   onKey(k: HubKey): boolean;
 }
 
+/** Handles editing a line within a terminal layer. */
 export function useLineEdit(initial = ''): LineEdit {
   const [value, set] = useState(initial);
   const latest = useRef(value);

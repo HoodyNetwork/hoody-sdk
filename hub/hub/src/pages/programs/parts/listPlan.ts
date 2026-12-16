@@ -12,11 +12,11 @@ export const KIND_FIELD: boolean = true;
 /** Up has its own table column and list field. */
 export const UP_COLUMN: boolean = true;
 
-/** A program that is not up keeps its port as a link to its address. */
-export const IDLE_PORT_PLAIN: boolean = false;
+/** A program that is not up shows its port as plain text rather than a dead link. */
+export const IDLE_PORT_PLAIN: boolean = true;
 
-/** A list row's single port is its number alone. */
-export const PORT_LABELLED: boolean = false;
+/** A list row's single port says "Port 3000" for readable meta text. */
+export const PORT_LABELLED: boolean = true;
 
 /** A list row's Sandbox field shows every sandbox state (No policy and Policy set too). */
 export const SANDBOX_FIELD_QUIET: boolean = false;
@@ -38,7 +38,7 @@ export const EMPTY_ALIAS_COLUMN: boolean = true;
 export const PORT_ADDRESS_MIN: number = 280;
 
 /** The Name column: the kit's pinned column. */
-export const NAME_META: Meta = { pinned: true };
+export const NAME_META: Meta = { pinned: true, wraps: true, listWraps: true };
 
 /** The State column: 164 px holds the longest state pill. `text` (the cell's words) is unused here. */
 export function stateMeta(_text: (r: Row) => string): Meta {

@@ -1,6 +1,4 @@
-/* StepList: groups of numbered one-line actions. The group label is mono caps with a rule to the place's link; a row
-   is the mono number, the action (and its muted note), and an optional control at the end. Under 600 px of the list's
-   own width the control drops under the text. */
+/* StepList groups actions by place. On narrow screens the control drops under the text. */
 .stepList {
   display: flex;
   flex-direction: column;
@@ -24,22 +22,16 @@
 }
 
 .whereLabel {
-  flex: none;
+  flex: 1 1 auto;
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
-}
-
-.rule {
-  flex: 1;
-  min-width: var(--sp-4);
-  border-block-start: var(--bw) solid var(--hx-plate-rule);
+  font: var(--t-group);
+  overflow-wrap: anywhere;
 }
 
 .open {
   flex: none;
   max-width: 60%;
+  margin-inline-start: auto;
 }
 
 .items {
@@ -67,7 +59,7 @@
 
 .num {
   color: var(--hx-faint);
-  font: var(--t-mono);
+  font: var(--t-body-strong);
   font-variant-numeric: tabular-nums;
 }
 

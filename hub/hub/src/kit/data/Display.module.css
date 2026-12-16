@@ -1,6 +1,4 @@
-/* StatusPill and Tag: one 20 px box, square corners, --hx-tag-pad sides, a --bw edge, and one tone map (--tone-*).
-   A pill sets its Hub-written word in mono capitals (--fs-tag) with a 6 px square dot; a Tag keeps the text face at
-   --fs-xs, as written, for it may hold a name a person typed. */
+/* A state is a dot and a word. Metadata sits on a small tinted plate. */
 /* stylelint-disable selector-attribute-quotes -- Display.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 .pill,
 .tag {
@@ -9,10 +7,9 @@
   gap: var(--gap-dot);
   box-sizing: border-box;
   height: var(--tag-h);
-  padding: 0 var(--hx-tag-pad);
-  border: var(--bw) solid var(--tone-edge);
-  border-radius: 0;
-  background: var(--tone-bg);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--tone-ink);
   font-weight: var(--fw-medium);
   line-height: 1;
@@ -20,18 +17,71 @@
 }
 
 .pill {
-  font-family: var(--font-mono);
-  font-size: var(--fs-tag);
-  letter-spacing: var(--tracking-tag);
-  text-transform: var(--case-caps);
+  font-family: var(--font-text);
+  font-size: var(--fs-sm);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.pillWords {
+  display: inline-grid;
+  min-inline-size: 0;
+}
+
+.pillWords > span {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.pillWords [data-width-label] {
+  visibility: hidden;
+  block-size: 0;
+  overflow: hidden;
+}
+
+.pillWords [data-width-label]::before {
+  content: attr(data-width-label);
+  white-space: nowrap;
+}
+
+.pillFull {
+  inline-size: 100%;
+  min-inline-size: 0;
+  justify-content: flex-start;
+}
+
+.pillFull > :is(svg, .dot) {
+  flex: none;
 }
 
 .tag {
-  font-size: var(--fs-xs);
+  padding-inline: var(--sp-1);
+  border: var(--bw) solid var(--tone-edge);
+  border-radius: var(--r-1);
+  background: var(--tone-bg);
+  font-size: var(--fs-sm);
+  font-family: var(--font-text);
+}
+
+/* Reserve room beside the remove target. */
+.tag.tagRemovable {
+  padding-inline-start: var(--hx-tag-pad);
+}
+
+/* StatusPill wrap: the box grows to the words' lines and never past its container. Only a pill that asks (a long word in a
+   narrow card); every other pill stays one line. */
+.pillWrap {
+  block-size: auto;
+  min-block-size: var(--tag-h);
+  max-inline-size: 100%;
+  padding-block: var(--sp-half);
+  line-height: var(--lh-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* A StatusPill that is its own switch (onPress): a bare button around the pill. The pill keeps its look; the button adds
-   the kit focus ring, a frame in the pill's ink under the pointer, the disabled opacity and the coarse-pointer floor
+   the kit focus ring, an underline on hover, the disabled opacity and the coarse-pointer floor
    (centred, so the drawn pill stays 20 px). */
 .pillPress {
   display: inline-flex;
@@ -45,7 +95,7 @@
 }
 
 .pillPress[data-hovered] > .pill {
-  border-color: var(--tone-ink);
+  text-decoration: underline;
 }
 
 .pillPress[data-focus-visible] {
@@ -78,7 +128,7 @@
   flex: none;
   width: 6px;
   height: 6px;
-  border-radius: 0;
+  border-radius: var(--r-round);
   background: var(--tone-dot);
 }
 
@@ -164,16 +214,11 @@
   --tone-dot: var(--hx-acc);
 }
 
-/* 'mark': the words of a marked row ("This browser"): mono caps on the full highlight, a frame. */
+/* Current context reads as metadata alongside the name. */
 .tag_mark {
-  --tone-bg: var(--hx-acc);
+  --tone-bg: var(--hx-acc-soft);
   --tone-edge: var(--hx-tag-mark-edge);
-  --tone-ink: var(--hx-acc-ink);
-  --tone-dot: var(--hx-acc-ink);
-
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  --tone-ink: var(--hx-muted);
 }
 
 .accent .dot {
@@ -229,6 +274,22 @@
 .factLabel {
   color: var(--hx-muted);
   font-size: var(--fs-sm);
+}
+
+/* A fact that names a thing (a person, a program): its label is ink, at the strong weight. */
+.factName {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+/* A value and its meter are a pair: the bar follows the amount on one line, and only a row too narrow for both puts the
+   bar under it. */
+.factPair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
 }
 
 .factValue {
@@ -318,9 +379,7 @@
 
 .cellLabel {
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
   overflow-wrap: anywhere;
 }
 
@@ -358,6 +417,7 @@
 
 .cellValue .cellMeter {
   display: block;
+  max-inline-size: 15rem; /* a meter is a glance, not a rule across the card: one length wherever the facts grid is wide or narrow */
   margin-block-start: var(--sp-2);
 }
 
@@ -443,14 +503,139 @@
   row-gap: 0;
 }
 
+/* A spec row's block padding. A row is at least as tall as one holding an xs copy button (that padding and its hairline
+   included), so rows with and without one match. */
+.spec {
+  --fact-pad-block: var(--sp-1);
+}
+
 .spec .fact {
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
-  padding-block: var(--sp-2);
+  padding-block: var(--fact-pad-block);
   border-block-end: var(--bw) solid var(--hx-line);
+  min-block-size: max(calc(var(--ctl-h-xs) + 2 * var(--fact-pad-block) + var(--bw)), var(--touch-min));
+  align-items: center;
+}
+
+/* A count with a list below it shares the first baseline with its label. */
+.spec .fact:has(.factValue :is(ul, ol)) {
+  align-items: first baseline;
+}
+
+/* A flex row keeps a copy icon from adding a second text baseline. */
+.spec .factCopyRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Keep the value on its column edge even while the copy action is hidden. */
+.spec .factCopy {
+  order: -1;
 }
 
 .spec .factValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
   text-align: end;
+}
+
+/* Twelve tracks keep one to four featured facts equal. The remaining pairs read across. */
+.specPairs {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 0;
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.quantity {
+  grid-column: span var(--quantity-span);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-muted);
+  margin-block-end: var(--sp-1);
+}
+
+.quantity + .quantity {
+  border-inline-start: none;
+}
+
+.quantity dt {
+  font-weight: var(--fw-medium);
+  text-wrap: balance;
+}
+
+.quantity dd {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-stat);
+}
+
+.specPairs .fact {
+  grid-column: 1 / -1;
+  grid-template-columns: fit-content(52%) minmax(0, 1fr);
+  padding-block: var(--sp-2);
+  gap: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.specPairs .factValue {
+  font-weight: var(--fw-medium);
+  text-align: end;
+}
+
+@container (width >= 520px) {
+  .specPairs .fact:not(.factWide) {
+    grid-column: span 6;
+  }
+
+  .specPairs .fact:nth-child(odd of .fact:not(.factWide)) {
+    margin-inline-end: var(--sp-3);
+  }
+
+  .specPairs .fact:nth-child(even of .fact:not(.factWide)) {
+    margin-inline-start: var(--sp-3);
+  }
+}
+
+@container (width < 460px) {
+  .quantity {
+    text-align: center;
+    padding-inline: var(--sp-1);
+    font-size: var(--fs-xs);
+  }
+
+  .quantity dd {
+    font: var(--t-heading);
+  }
+}
+
+@container (width < 336px) {
+  .specPairs .quantity {
+    grid-column: span 6;
+  }
+
+  .specPairs .quantity:nth-child(odd) {
+    border-inline-start: var(--bw) solid var(--hx-panel-line);
+  }
+
+  .specPairs .quantity:nth-child(odd):not(:has(+ .quantity)) {
+    grid-column: 1 / -1;
+  }
+
+  .specPairs .fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+
+  .specPairs .factValue {
+    text-align: start;
+  }
 }
 
 /* layout="line": one wrapping line of facts, each label in small capitals just before its value, no rules. */
@@ -467,9 +652,7 @@
 }
 
 .line .factLabel {
-  font: var(--t-label);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
 }
 
 .line .factValue {
@@ -493,8 +676,9 @@
   min-height: var(--stat-h);
   margin: 0;
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-0);
   background: var(--hx-card);
+  box-shadow: var(--sh-surface);
 }
 
 .ssItem {
@@ -504,7 +688,7 @@
   justify-content: flex-start;
   gap: var(--sp-1);
   min-width: 0;
-  padding: var(--stat-pad-y) var(--sp-5);
+  padding: var(--stat-pad-y) var(--pad-surface);
 }
 
 .ssItem + .ssItem {
@@ -512,20 +696,27 @@
 }
 
 .ssLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-dot);
+  /* A block, with the dot or icon inline before the words: an ellipsis does nothing on a flex box, so a long label would
+     be cut through a letter. */
+  display: block;
   overflow: hidden;
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
+  font: var(--t-small);
   text-overflow: ellipsis;
-  text-transform: var(--case-caps);
   white-space: nowrap;
 }
 
+/* A stat's decorative icon (a strip of selling points), in the label's own colour. */
+.ssIcon {
+  display: inline-block;
+  margin-inline-end: var(--gap-dot);
+  vertical-align: middle;
+}
+
 .ssDot {
-  flex: none;
+  display: inline-block;
+  margin-inline-end: var(--gap-dot);
+  vertical-align: middle;
   width: 6px;
   height: 6px;
   border-radius: var(--r-round);
@@ -566,6 +757,7 @@
   font: var(--t-readout);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
+  letter-spacing: var(--tracking-head);
 }
 
 /* A note wraps rather than clip: on a phone a cell is half the strip, and a note can hold a control (Computers' upgrade link). */
@@ -622,13 +814,14 @@
   white-space: normal;
 }
 
-.balance .ssLabel::before {
-  flex: none;
+.balancePip {
+  display: inline-block;
+  margin-inline-end: var(--gap-dot);
   inline-size: var(--ticket-pip);
   block-size: var(--ticket-pip);
   background: var(--hx-acc);
-  box-shadow: 0 0 0 var(--bw) var(--hx-ticket-pip-edge);
-  content: "";
+  border: var(--bw) solid var(--hx-ticket-pip-edge);
+  box-sizing: border-box;
 }
 
 .balance .ssValue,
@@ -653,7 +846,7 @@
 
 .balance .ssNumber {
   color: var(--hx-ink);
-  font: var(--fw-semibold) clamp(40px, 15cqi, 52px) / var(--lh-tight) var(--font-head);
+  font: var(--fw-head) clamp(40px, 15cqi, 52px) / var(--lh-tight) var(--font-head);
   letter-spacing: var(--tracking-head);
 }
 
@@ -685,7 +878,7 @@
   }
 
   .ssItem:nth-child(n + 3) {
-    border-top: var(--bw) solid var(--hx-line);
+    border-block-start: var(--bw) solid var(--hx-line);
   }
 
   /* narrow="rows": one stat per row, the label at the start, the number (its caption under it) at the end. */
@@ -703,7 +896,7 @@
   }
 
   .ss[data-narrow=rows] .ssItem + .ssItem {
-    border-top: var(--bw) solid var(--hx-line);
+    border-block-start: var(--bw) solid var(--hx-line);
   }
 
   .ss[data-narrow=rows] .ssValue {
@@ -741,9 +934,7 @@
 }
 
 .statLabel {
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
 }
 
 .statValue {
@@ -873,11 +1064,6 @@
   background: var(--hx-acc);
 }
 
-.ctxFlag {
-  flex: none;
-  line-height: 1;
-}
-
 /* A removable tag: the remove button sits flush at the end, drawn inside the 20 px box; its hit
    area keeps the full icon-hit size around it. The one listed exception to the kit's button sizes (tagremove.spec.ts
    measures it): 18 px drawn at every pointer (the 20 px box less its two --bw edges), its press a centred ::before of
@@ -911,7 +1097,8 @@
   color: var(--hx-ink);
 }
 
-/* Monogram: a letter tile, --sp-4 square at sm (the base rule); md, lg and xl set their own size below. */
+/* Monogram: a decorative initial on its tile, --sp-4 square at sm (the base rule); md, lg and xl set their own size
+   below. */
 .monogram {
   display: inline-grid;
   flex: none;
@@ -921,7 +1108,7 @@
   border-radius: var(--r-1);
   background: var(--hx-fill);
   color: var(--hx-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   line-height: 1;
@@ -946,22 +1133,29 @@
   font-size: var(--fs-2xl);
 }
 
-/* A tint of the palette colour (--rc, set by the global .rc-<colour> class) over the raised surface, under the ink
-   letter: 6.7:1 or more for every palette colour in both themes. The 1 px swatch ring keeps the pale tints (green,
-   teal) from vanishing on a light card. */
+/* A tile at any size can take a tint of the palette colour (--rc, set by the global .rc-<colour> class) over the raised
+   surface, under the ink letter: 6.7:1 or more for every palette colour in both themes. The 1 px swatch ring keeps the
+   pale tints (green, teal) from vanishing on a light card. */
 .monogramTint {
   background: color-mix(in srgb, var(--rc) 26%, var(--hx-raised));
   box-shadow: inset 0 0 0 var(--bw) var(--hx-swatch-ring);
 }
 
 /* RowNote: a muted sentence in a row's cell. Table cells keep one line, so the note sets its own wrapping: it breaks
-   inside the cell (long words too) and never sets the cell's minimum width. */
+   inside the cell (long words too) and never sets the cell's minimum width. It sets its whole type, the small regular
+   face on its own line box, so a note under a list row's name (that line is semibold) reads as quiet meta, never as a
+   second bold line with a 20 px line's air around it. */
 .rowNote {
   min-width: 0;
-  font-size: var(--fs-sm);
+  font: var(--t-small);
   color: var(--hx-muted);
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* Ellipsis needs a box of its own when the note is the whole cell. */
+.rowNote.rowNoteCut:only-child {
+  display: block;
 }
 
 .rowNote.rowNoteCut {
@@ -986,4 +1180,132 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+/* appearance="points": short selling points, not numbers. The label (with its icon) is the point's title in ink, the
+   value one short line in the small muted type; compact cells, so the strip stays one slim band over a table. */
+.points .ssItem {
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.points .ssLabel {
+  overflow: visible;
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.points .ssValue {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.points .ssNumber {
+  min-inline-size: 0;
+  overflow: visible;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* appearance="points" in a narrow container (a phone): titles only, two to a row in compact cells, so the strip stays
+   one slim block over the table. Each line stays in the page for a screen reader (visually hidden, not removed). */
+@container (width < 600px) {
+  .points {
+    min-height: 0;
+  }
+
+  .points .ssItem {
+    position: relative;
+    justify-content: center;
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .points .ssValue {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container (width < 600px) {
+  .ss:not(.balance, .quietLedger) .ssItem {
+    gap: var(--sp-half);
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .ss:not(.balance, .quietLedger) .ssNumber {
+    font-size: var(--fs-2xl);
+    line-height: var(--lh-box-heading);
+  }
+}
+
+.stripAction {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-block-size: var(--touch-min);
+  padding-block-start: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  display: grid;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  padding-block: var(--sp-2);
+}
+
+.day {
+  justify-self: center;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.bubble {
+  justify-self: start;
+  min-inline-size: 0;
+  max-inline-size: min(100%, 66ch);
+  border: var(--bw) solid var(--hx-panel-line);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--hx-card);
+}
+
+.message[data-mine] .bubble {
+  justify-self: end;
+  background: var(--hx-table-head-bg);
+  border-inline-end: var(--section-bar-w) solid var(--hx-ink);
+}
+
+.byline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  font: var(--t-body-strong);
+}
+
+.byline time {
+  margin-inline-start: auto;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  unicode-bidi: isolate;
+}
+
+.messageBody {
+  margin-block-start: var(--sp-1);
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
 }

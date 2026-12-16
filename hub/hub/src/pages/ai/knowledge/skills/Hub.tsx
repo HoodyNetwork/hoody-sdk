@@ -11,7 +11,7 @@
 // record and a new install time, or Stop waiting. A folder already holding a skill is replaced only after a warning.
 import {
   Band, Button, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, DetailBody, Drawer, EmptyState, ErrorState, ExtLink, Facts, FaqLink,
-  formatBytes, formatNumber, Link, MarkdownViewer, Outcome, Row, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings,
+  formatBytes, formatNumber, Link, MarkdownViewer, Outcome, PanelSummary, Row, RowNote, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings,
   type Fact,
 } from '@kit';
 import { refusal } from '@core';
@@ -35,6 +35,7 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
   return (
     <Drawer
       resizeKey="ai-hub"
+      overlayId="ai-skill-hub"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={t('hub.title')}
@@ -48,9 +49,9 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
           <Preview at={at} ref_={picked} t={t} onOpen={onOpen} />
         ) : (
           <>
-            <Row gap={2} align="end">
-              <SearchField label={t('hub.search')} placeholder={t('hub.searchHint')} value={text} onChange={setText} onSubmit={() => setQuery(text.trim())} />
-              <Button variant="secondary" isDisabled={text.trim() === ''} onPress={() => setQuery(text.trim())}>{t('hub.searchGo')}</Button>
+            <Row gap={6}>
+              <SearchField size="toolbar" label={t('hub.search')} placeholder={t('hub.searchHint')} value={text} onChange={setText} onSubmit={() => setQuery(text.trim())} />
+              <Button size="toolbar" variant="primary" icon="search" isDisabled={text.trim() === ''} onPress={() => setQuery(text.trim())}>{t('hub.searchGo')}</Button>
             </Row>
             {query === '' ? (
               <EmptyState icon="search" title={t('hub.startTitle')} body={t('hub.startBody')} size="sm" />
@@ -168,58 +169,65 @@ function Preview({ at, ref_, t, onOpen }: { at: SkillsAt; ref_: HubRef; t: T; on
   const published = sourceUrl(p.ref.source);
   const commitLink = commitUrl(p.ref.source, p.commit);
   const facts: Fact[] = [
-    { label: t('hub.f.name'), value: p.name },
     published ? { label: t('hub.f.source'), url: published } : { label: t('hub.f.source'), value: p.ref.source },
     ...(p.origin ? [{ label: t('hub.f.origin'), url: p.origin }] : []),
     ...(p.commit
       ? [{ label: t('hub.f.commit'), mono: true, value: commitLink ? <ExtLink url={commitLink} look="nav">{shortCommit(p.commit)}</ExtLink> : shortCommit(p.commit) }]
       : []),
     ...(p.stars > 0 ? [{ label: t('hub.f.stars'), value: formatNumber(p.stars) }] : []),
-    { label: t('hub.f.size'), value: formatBytes(p.totalBytes) },
-    { label: t('hub.f.digest'), value: p.digest, mono: true, copy: p.digest },
+    { label: t('hub.f.digest'), wide: true, value: p.digest, mono: true, copy: p.digest },
   ];
   // The header fields are the hub's text: scrubbed as the viewer scrubs its own, and sorted (never the file's order).
   const header = sortedFrontmatter(p.frontmatter).map(([k, v]) => ({ label: scrubSecrets(k), value: scrubSecrets(v) }));
   return (
     <DetailBody>
-      {p.old && <Band tone="neutral">{t('hub.old')}</Band>}
-      <Facts items={facts} columns={1} />
-      {header.length > 0 && (
-        <SubSection title={t('hub.frontmatter')}>
-          <Facts items={header} columns={1} />
-        </SubSection>
-      )}
-      <p>{t('hub.bodyNote')}</p>
-      <MarkdownViewer label={t('hub.body')} source={p.body} fileName={bodyFileName(p.ref.skillId)} />
-      {p.commands.length > 0 ? (
-        <>
-          <Band
-            // noDetails: what the skill would run once trusted, not a rejection.
-            tone="warn"
-          >
-            {t('hub.commands', { count: p.commands.length })}
-          </Band>
-          <CodeBlock label={t('hub.commandsLabel')} code={p.commands.join('\n')} lang="shell" wrap />
-        </>
-      ) : (
-        <p>{t('hub.noCommands')}</p>
-      )}
-      {/* The preview's whole file list (it is read with the preview, never in parts): ready once the preview is. */}
-      <SubSection title={t('hub.files', { count: p.files.length })} description={t('hub.filesNote')} state={{ kind: 'ready' }}>
-        <DataTable
-          bare
-          fill={false}
-          label={t('hub.files', { count: p.files.length })}
-          data={p.files}
-          columns={fileColumns}
-          getRowId={(f) => f.path}
-          sortParam={false}
-          noViewMenu
-          onRowAction={false}
-          density="compact"
+      <Stack gap={4}>
+        {p.old && <Band tone="neutral">{t('hub.old')}</Band>}
+        <PanelSummary
+          icon="market"
+          label={t('hub.f.name')}
+          value={p.name}
+          meta={{ label: t('hub.f.size'), value: formatBytes(p.totalBytes) }}
         />
-      </SubSection>
-      <Install at={at} p={p} t={t} onOpen={onOpen} />
+        <Facts items={facts} layout="spec" featured={0} />
+        {header.length > 0 && (
+          <SubSection title={t('hub.frontmatter')}>
+            <Facts items={header} layout="spec" columns={1} />
+            {/* What the viewer below holds: the file's body, the header fields above taken out. */}
+            <RowNote>{t('hub.bodyNote')}</RowNote>
+          </SubSection>
+        )}
+        <MarkdownViewer label={t('hub.body')} source={p.body} fileName={bodyFileName(p.ref.skillId)} />
+        {p.commands.length > 0 ? (
+          <Stack gap={0}>
+            <Band
+              // noDetails: what the skill would run once trusted, not a rejection.
+              tone="warn"
+            >
+              {t('hub.commands', { count: p.commands.length })}
+            </Band>
+            <CodeBlock label={t('hub.commandsLabel')} code={p.commands.join('\n')} lang="shell" wrap />
+          </Stack>
+        ) : (
+          <RowNote>{t('hub.noCommands')}</RowNote>
+        )}
+        {/* The preview's whole file list (it is read with the preview, never in parts): ready once the preview is. */}
+        <SubSection title={t('hub.files', { count: p.files.length })} description={t('hub.filesNote')} state={{ kind: 'ready' }}>
+          <DataTable
+            bare
+            fill={false}
+            label={t('hub.files', { count: p.files.length })}
+            data={p.files}
+            columns={fileColumns}
+            getRowId={(f) => f.path}
+            sortParam={false}
+            noViewMenu
+            onRowAction={false}
+            density="compact"
+          />
+        </SubSection>
+        <Install at={at} p={p} t={t} onOpen={onOpen} />
+      </Stack>
     </DetailBody>
   );
 }
@@ -308,6 +316,7 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
         {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' && <Outcome outcome={run.outcome} error={refusal(run.outcome)} />}
         <ConfirmDialog
           isOpen={asked === 'replace'}
+          overlayId="ai-skill-hub-replace"
           onOpenChange={(o) => { if (!o) setAsked(null); }}
           tone="danger"
           title={t('hub.replaceTitle', { folder: p.ref.skillId })}
@@ -317,6 +326,7 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
         />
         <ConfirmDialog
           isOpen={asked === 'stop'}
+          overlayId="ai-skill-hub-stop"
           onOpenChange={(o) => { if (!o) setAsked(null); }}
           title={t('use.dismissTitle')}
           body={t('use.dismissBody')}

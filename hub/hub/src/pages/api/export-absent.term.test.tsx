@@ -23,10 +23,10 @@ const EXPORT = /Download the endpoint list|too large to save/;
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: the catalog is drawn and the header holds no file download`, async () => {
-    s = await renderPage({ page: 'api', cols, rows });
+    s = await renderPage({ page: 'api', path: '/api?view=endpoints', cols, rows });
     const frame = await s.settle();
     // Positive controls: the page drew its header and the loaded catalog (the button is drawn only once it loaded).
-    expect(frame).toContain('Every endpoint of the Hoody API');
+    expect(frame).toContain('Search by path, name or operation ID');
     expect(frame).toMatch(/\d+ endpoints/);
     expect(frame).not.toMatch(EXPORT);
     expect(flat(tree(s)).filter((n) => EXPORT.test(n.name ?? '')).map((n) => n.name)).toEqual([]);
@@ -36,7 +36,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
 }
 
 test('Tab from the top reaches the endpoint search without passing a download button', async () => {
-  s = await renderPage({ page: 'api', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'api', path: '/api?view=endpoints', cols: 120, rows: 40 });
   await s.settle();
   const passed: string[] = [];
   for (let i = 0; i < 160 && focusedNode(tree(s))?.role !== 'searchbox'; i++) {

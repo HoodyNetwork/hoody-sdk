@@ -40,7 +40,8 @@ describe('an unknown top-up on a fixture page', () => {
   it('Dismiss, confirmed, clears it; reopening Add funds then starts a fresh form', async () => {
     const { router } = await leaveUnknown();
     await waitFor(() => expect(band()).not.toBeNull());
-    await userEvent.click(within(band() as HTMLElement).getByRole('button', { name: strings['hold.dismiss'] }));
+    await userEvent.click(within(band() as HTMLElement).getByRole('button', { name: strings['col.action'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['hold.dismiss'], 'i') }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
     await waitFor(() => expect(band()).toBeNull());
     act(() => router.history.push('/billing?sheet=funds'));
@@ -84,7 +85,7 @@ describe('an unknown top-up on a fixture page', () => {
 
   it('shows no band when no top-up is held', async () => {
     await renderPage(page, { state: 'topup-unknown', path: '/billing' });
-    await screen.findAllByRole('button', { name: strings.addFunds });
+    await screen.findAllByRole('button', { name: strings['addFunds.name'] });
     expect(band()).toBeNull();
   });
 });

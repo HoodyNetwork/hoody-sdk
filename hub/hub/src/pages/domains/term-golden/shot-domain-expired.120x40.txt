@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › borealis.shop
+ Computers             │  borealis.shop  ● Expired
+ Files                 │  Expired Nov 5, 2026
+ Bots                  │
+ Email               3 │  │ ! borealis.shop expired on Nov 5, 2026. Renew it soon to keep it.            [↻ Renew now]
+▌Domains               │
+ Board                 │   Overview   DNS   Point at a computer   Orders   Transfer
+ Demo                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │  Renewal
+ Programs              │  Auto-renew                                Off   Renewal price                   $39.99 a year
+ Schedules             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Nameservers                                                              [Change nameservers]
+ Tunnels               │  Managed by                          Hoody DNS
+ Notes                 │  ─────────────────────────────────────────────
+ AI                    │
+ VMs                   │
+                       │  ── Owner · Registration ─────────────────────────────────────────────────────────────────────
+                       │
+                       │  Owner                                                                  [✎ Update address] [⋯]
+                       │  Name                              Ada Example   Email on record               a**@example.com
+                       │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  Owner email                       ● Confirmed   Country                             CA Canada
+Account                │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Plans & Billing       │
+ Referrals             │  Registration                                                                              [⋯]
+ Keys and tokens       │  Registered on                     Feb 4, 2026   Transfer lock                              On
+ API                   │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Notifications      26 │  Expires                           Nov 5, 2026   Domain ID                   d000…0005  ⧉ copy
+ Account               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │  Registered under                    Your name
+ + Rent servers        │  ─────────────────────────────────────────────
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

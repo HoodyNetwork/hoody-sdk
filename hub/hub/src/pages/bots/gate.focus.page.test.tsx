@@ -136,7 +136,8 @@ describe('the approval card and the keyboard', () => {
   it('a card that arrives while a dialog is open leaves the focus in the dialog', async () => {
     W.hidden = true;
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${S['bot.settingsButton']}`) }));
+    await userEvent.click(await screen.findByRole('button', { name: S['bot.more'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${S['bot.settingsButton']}`) }));
     const dlg = await screen.findByRole('dialog');
     const inside = document.activeElement;
     expect(dlg.contains(inside)).toBe(true);
@@ -211,10 +212,10 @@ describe('the approval card and the keyboard', () => {
       expect(await allow()).toHaveFocus();
     });
     // Focus on another control of the page stays there when the gate is replaced again.
-    const settings = screen.getByRole('button', { name: new RegExp(`^${S['bot.settingsButton']}`) });
-    settings.focus();
+    const stop = screen.getByRole('button', { name: S['bot.stop'] });
+    stop.focus();
     act(() => W.replace('gate-3'));
     await settle();
-    expect(settings).toHaveFocus();
+    expect(stop).toHaveFocus();
   });
 });

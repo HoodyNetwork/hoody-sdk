@@ -7,11 +7,17 @@ import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot, Text } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { ErrorState } from './States';
+import { EmptyRail } from './emptyScope';
 
 let t: TestTerm | null = null;
 afterEach(() => { t?.renderer.destroy(); t = null; });
 const draw = async (node: React.ReactNode, w: number, h = 8) => { t = await drawTest(<FocusRoot><OverlayHost>{node}</OverlayHost></FocusRoot>, { width: w, height: h }); return (await t.settle()).split('\n').map((l) => l.trimEnd()); };
 const used = (rows: string[]) => { let n = rows.length; while (n > 0 && rows[n - 1] === '') n--; return rows.slice(0, n); };
+
+test('a rail defaults to the small state even in a tall terminal', async () => {
+  const rows = await draw(<EmptyRail><ErrorState title="Unavailable" /></EmptyRail>, 80, 40);
+  expect(rows[0]).toContain('Unavailable');
+});
 
 for (const w of [80, 120]) {
   test(`at ${w} columns: Try again and Details together on the first line, one cell apart; no blank row`, async () => {

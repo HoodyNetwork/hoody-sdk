@@ -62,7 +62,7 @@ describe('SessionView turnMenu', () => {
   it('calls the host with the reply\'s key and turn and draws what it returns in the footer', () => {
     const turnMenu = vi.fn((t: { key: string; turn: number }) => trigger(t.key, t.turn));
     render(<SessionView source={src([reply({ key: 'r7', turn: 3 })])} size="l" turnMenu={turnMenu} />);
-    expect(turnMenu).toHaveBeenCalledWith({ key: 'r7', turn: 3 });
+    expect(turnMenu).toHaveBeenCalledWith({ key: 'r7', turn: 3, reply: 'Done.', version: undefined });
     const m = screen.getByTestId('menu-r7');
     expect(m.getAttribute('data-turn')).toBe('3');
     expect(nameOf(within(m.parentElement as HTMLElement).getAllByRole('button').at(0) as HTMLElement)).toMatch(/Copy/);

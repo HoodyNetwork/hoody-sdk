@@ -15,6 +15,7 @@ export type QrReachKind = 'terminal' | 'desktop' | 'files' | 'browser' | 'agent'
 /** The reach of a computer program's address by its service name (the address's `<program>-<n>` part); any other
  *  program reaches only itself, as far as the Hub knows. */
 const REACH_BY_SERVICE: Readonly<Record<string, QrReachKind>> = { terminal: 'terminal', display: 'desktop', desktop: 'desktop', files: 'files', browser: 'browser', agent: 'agent' };
+/** Determine the usable reach of a QR symbol. */
 export function qrReachOf(service: string): QrReachKind {
   return Object.hasOwn(REACH_BY_SERVICE, service) ? REACH_BY_SERVICE[service]! : 'program';
 }

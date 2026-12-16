@@ -1,0 +1,98 @@
+// One complete projection from the computer. Empty turns can share a cut,
+// including -1 before the first visible message. They are never action targets.
+import * as C from './conv';
+import { isObj } from './logic';
+import { scrubSecrets } from './code';
+
+type Part = Record<string, unknown>;
+interface Message { role: 'user' | 'assistant'; blocks: Part[]; provenance?: string }
+export interface Transcript {
+  session_id: string;
+  after_turn: 0;
+  turns_total: number;
+  turns_returned: number;
+  turn_boundaries: number[];
+  messages: Message[];
+}
+export interface Saved {
+  body: Transcript;
+  closed: C.Block[];
+  progress: C.Block[];
+  cuts: number[];
+  readonly version: object;
+  turns: C.TurnBlock[];
+}
+
+function validPart(p: unknown): p is Part {
+  if (!isObj(p)) return false;
+  switch (p.kind) {
+    case 'text': return typeof p.text === 'string';
+    case 'thinking':
+    case 'outcome_claims': return true; // No display fields.
+    case 'image': return (p.image_id === undefined || typeof p.image_id === 'string') &&
+      (p.media_type === undefined || typeof p.media_type === 'string') &&
+      (p.bytes === undefined || Number.isSafeInteger(p.bytes) && Number(p.bytes) >= 0);
+    case 'tool_use': return typeof p.tool_name === 'string' && typeof p.tool_id === 'string' &&
+      (p.input == null || isObj(p.input) && !Array.isArray(p.input));
+    case 'tool_result': return typeof p.tool_id === 'string' && (p.is_error === undefined || typeof p.is_error === 'boolean') &&
+      (p.output === undefined || typeof p.output === 'string');
+    default: return typeof p.kind === 'string' && p.kind.trim().length > 0;
+  }
+}
+
+/** Validates a transcript for the requested session. */
+export function transcript(body: unknown, sid: string): Transcript | null {
+  if (!isObj(body) || body.session_id !== sid || body.after_turn !== 0 || !Array.isArray(body.messages) ||
+      !Array.isArray(body.turn_boundaries) || body.turns_total !== body.turn_boundaries.length ||
+      body.turns_returned !== body.turns_total || body.truncated === true || body.has_more === true) return null;
+  let last = -1;
+  for (const cut of body.turn_boundaries as unknown[]) {
+    if (typeof cut !== 'number' || !Number.isSafeInteger(cut) || cut < last || cut >= body.messages.length) return null;
+    last = cut;
+  }
+  for (const m of body.messages as unknown[]) {
+    if (!isObj(m) || (m.role !== 'assistant' && m.role !== 'user') || !Array.isArray(m.blocks) || !m.blocks.every(validPart)) return null;
+    // Who wrote a user message when it was not the person (the review's findings, an end-of-turn check): a word, or absent.
+    if (m.provenance !== undefined && (m.role !== 'user' || typeof m.provenance !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(m.provenance))) return null;
+  }
+  return { session_id: sid, after_turn: 0, turns_total: body.turns_total, turns_returned: body.turns_total,
+    turn_boundaries: body.turn_boundaries as number[], messages: body.messages as Message[] };
+}
+
+// No tool arguments, output, attachment bytes, file addresses or daemon metadata.
+export function previewOf(t: Transcript): Transcript {
+  const tools = new Map<unknown, string>();
+  return { ...t, messages: t.messages.map(m => ({ role: m.role, ...(m.provenance ? { provenance: m.provenance } : {}), blocks: m.blocks.filter(p => p.kind !== 'thinking' && p.kind !== 'outcome_claims').map(p => {
+    if (p.kind === 'text') return { kind: p.kind, text: scrubSecrets(String(p.text)) };
+    if (p.kind === 'image') return { kind: p.kind };
+    if (p.kind !== 'tool_use' && p.kind !== 'tool_result') return { kind: 'unsupported' };
+    if (!tools.has(p.tool_id)) tools.set(p.tool_id, String(tools.size + 1));
+    const tool_id = tools.get(p.tool_id)!;
+    return p.kind === 'tool_use' ? { kind: p.kind, tool_id, tool_name: scrubSecrets(String(p.tool_name)).slice(0, 128) }
+      : { kind: p.kind, tool_id, is_error: p.is_error };
+  }) })) };
+}
+
+/** Converts a checked transcript into saved conversation state. */
+export function savedOf(body: Transcript, at: number): Saved {
+  const end = (body.turn_boundaries.at(-1) ?? -1) + 1;
+
+  const project = (messages: Message[], bounds: number[], prefix: string, open = false) => {
+    // Replace only the unsupported part. Keep message offsets intact and
+    // never render fields of unknown shape or put them in the preview.
+    const known = new Set(['text', 'image', 'tool_use', 'tool_result', 'thinking', 'outcome_claims']);
+    const display = messages.map(m => ({ ...m, blocks: m.blocks.map(p =>
+      known.has(String(p.kind)) ? p : { kind: 'unsupported' }) }));
+    // The record date is not the time each prompt was sent.
+    const h = C.historyFrom({ messages: display, turn_boundaries: bounds }, { liveTail: false, idOf: i => prefix + i, at: 0, ...(open ? { open: true } : {}) });
+    const users = Object.fromEntries(h.users.map(u => [u.id, u]));
+    const blocks = C.blocks({ ...C.emptyConv(body.session_id), users, turns: h.turns }, at);
+    return { turns: h.turns, blocks: blocks.map(b => ({ ...b, key: prefix + b.key })) };
+  };
+  const bounds = body.turn_boundaries;
+  const closed = project(body.messages.slice(0, end), bounds, 'saved-');
+  const progress = project(body.messages.slice(end), [], 'progress-', true);
+  const clear = end === body.messages.length && bounds.length === closed.turns.length &&
+    bounds.every((v, i) => v > (bounds[i - 1] ?? -1) && closed.turns[i]?.idx === i);
+  return { body, closed: closed.blocks, progress: progress.blocks, turns: closed.turns, cuts: clear ? bounds : [], version: {} };
+}

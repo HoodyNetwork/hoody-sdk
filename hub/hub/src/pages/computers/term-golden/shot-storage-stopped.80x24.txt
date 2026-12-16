@@ -1,10 +1,9 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]  [+ Get a computer]
+ ≡  ▐━┓ HOODY  Computers                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  cedar  ● Stopped                                   ▷ Start  [Make current] [⋯]
- SG n12 · Home base · █  Personal
+ SG n12 · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ────────────────────────────────────────────────────━━━━━━━━━─────────────────
@@ -12,6 +11,7 @@
  · The computer is stopped
    Start the computer to see or change its storage.
     ▷ Start
+
 
 
 

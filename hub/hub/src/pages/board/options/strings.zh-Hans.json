@@ -1,4 +1,8 @@
 {
+  "panel.sections": "图块设置",
+  "panel.defaults": "默认设置",
+  "panel.draft": "有未保存的更改",
+  "panel.pageHint": "这些设置适用于终端旁显示的网页。输入网页地址后即可使用。",
   "panel.title": "{{name}} 的选项",
   "panel.subtitle": "在 {{computer}} 上",
   "panel.subtitleName": "所在电脑",

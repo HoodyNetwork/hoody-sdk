@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Use your own domain for shop                                                         [× Close]
+▌Computers             │ Open this alias at an address on a domain you own, such as
+ Files                 │ app.example.com.
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │                                                                                              █
+ Domains               │                                                                                              █
+ Board                 │ HTTPS for your domains                                                                       █
+ Demo                  │ app.example.com ✓ HTTPS ready                                                                █
+ Vault                 │ shop.example.net ! Waiting                                                                   █
+                       │   Weekly certificate limit reached for this domain's provider. You can check again after Dec…█
+On atlas ▾             │ docs.example.org i Setting up                                                   [Check again]█
+ Programs              │   Setting up HTTPS… Checking again now. This list shows the result within a few minutes.     █
+ Schedules             │ blog.example.com ! Action needed                                                [Check again]█
+ Scripts               │   Cloudflare proxy is on — switch it to DNS only (grey cloud)                                █
+ Logs                  │ www.example.org ! Action needed                                                              █
+ Tunnels               │   CNAME is not pointing here yet                                                             █
+ Notes                 │                                                                                              █
+ AI                    │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ VMs                   │ │ THE ROUTE                                                                                 │█
+                       │ │ One CNAME record sends your domain to this alias.                                         │█
+                       │ │ The Hub can't read your DNS. The HTTPS status above shows what                            │█
+                       │ │ our server sees.                                                                          │█
+                       │ │ Type                                                                                CNAME │█
+                       │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+                       │ │ Name                              The address you want, such as app (for app.example.com) │█
+Account                │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+ Plans & Billing       │ │ Access      The computer's access rules still apply at your domain, just as at the alias. │█
+ Referrals             │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+ Keys and tokens       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ API                   │                                                                                              ▀
+ Notifications      26 │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test ⧉ copy
+ Account               │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow
+                       │     this kind of record on the bare domain (example.com).
+ + Rent servers        │ 02  Turn off any proxy or CNAME flattening for this record
+ Guide                 │     A proxy is often shown as an orange cloud. With either one left on, your domain can't
+ Support             2 │     find the alias.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                        [Close]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

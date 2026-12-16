@@ -89,6 +89,44 @@ test('Enter on a closed row opens it, closes the other, and the focus is on the 
   t.renderer.destroy();
 }, 30_000);
 
+test('a page that owns the open step and gives onClose is asked when Enter is pressed on the open step\'s head', async () => {
+  const closed: number[] = [];
+  const { t, rows } = await draw(<Track label="Get it working" onClose={() => closed.push(1)} open="privacy">{track().props.children}</Track>, 80);
+  const at = focusedNode;
+  // first Tab stop is the done row, the second the open step's head: a button inside the heading
+  t.mockInput.pressTab();
+  t.mockInput.pressTab();
+  await t.settle();
+  const head = at(semanticsOf(t.renderer));
+  expect(`${head?.role}:${head?.name}`).toBe('button:Let it read groups · Needs you');
+  expect(head?.states.expanded).toBe(true);
+  t.mockInput.pressEnter();
+  await t.settle();
+  expect(closed).toEqual([1]); // the page owns `open`: it only asks
+  expect((await rows()).filter((r) => r.includes('┌')).length).toBe(1);
+  t.renderer.destroy();
+}, 30_000);
+
+test('an uncontrolled track folds the open step on Enter on its head, and the focus lands on the folded row', async () => {
+  const { t, rows } = await draw(track(), 80);
+  t.mockInput.pressTab();
+  t.mockInput.pressTab();
+  await t.settle();
+  t.mockInput.pressEnter();
+  const f = await rows();
+  expect(f.filter((r) => r.includes('┌')).length).toBe(0); // nothing is open
+  expect(f.join('\n')).not.toContain('Telegram hides group messages');
+  const tree = semanticsOf(t.renderer);
+  expect(queryByRole(tree, 'region', { name: 'Let it read groups · Needs you' })).toBeNull();
+  const on = focusedNode(tree);
+  expect(`${on?.role}:${on?.name}`).toBe('button:Let it read groups · Needs you');
+  expect(on?.states.expanded).toBe(false);
+  t.mockInput.pressEnter();
+  const g = await rows();
+  expect(g.filter((r) => r.includes('┌')).length).toBe(1); // and it opens again
+  t.renderer.destroy();
+}, 30_000);
+
 test('under 75 columns the open step takes the full width: no mark, tags above the name, the foot stacked', async () => {
   const { t, rows } = await draw(track(), 50);
   const f = await rows();

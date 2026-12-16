@@ -7,18 +7,18 @@
  │                                    │ │     pick.                          │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ── Computer ─────────────────────────────────────────────────────────────────█
-                                                                              █
- Copy from                       ┃ ○ █ SG cedar ▾                             █
-                                                                              █
- Name                            │ cedar-copy                                 █
- Letters, numbers, dashes and                                                 █
- underscores, 3 to 100
- characters.
+ ─────────────────────────────────────────────────────────────────────────────
 
- Server                          │ SG n12 · Singapore ▾
-                                 Same server as cedar: a copy stays on its
-                                 machine.
-
+ Copy from                       │ / Search
+                                  ( ) █ atlas Running
+                                                                     Singapore
+                                  ( ) █ borealis Running
+                                                                     Frankfurt
+                                 ▌(•) █ cedar Stopped
+                                                                     Singapore
+                                  ( ) █ dune Starting
+                                                                       Ashburn
+                                  ( ) █ ember Failed
+                                                                     Frankfurt
  ──────────────────────────────────────────────────────────────────────────────
  ● Unsaved changes                                         [Cancel]  Make copy

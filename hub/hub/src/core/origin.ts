@@ -7,11 +7,10 @@
 //   - The decision is shared.js's alone (hubApiRoot): it does every Hoody API send and the refresh, so it is the last
 //     check before a bearer leaves. Core keeps naming the base host API_BASE ('/api/v1') and builds realm and agent
 //     hosts from realmDomain() and proxyDomain(); in standalone mode those two read the chosen Hoody's record.
-//   - The standalone origin is one this file lists (shared.js checkApiOrigin): STANDALONE_ORIGIN; while the file's
-//     alternative differs from it, also that one and this machine over http. The page's link may choose among them
-//     with its `hoody` query parameter (standaloneChoice: read once by shared.js from the raw query; any other value
-//     is refused and the default used), never with a fragment, a message event or a cookie. One per page load; never
-//     changed while a session is stored (shared.js rules).
+//   - The standalone origin is one this file lists (shared.js checkApiOrigin): STANDALONE_ORIGIN. The page's link is
+//     read through its `hoody` query parameter (standaloneChoice: read once by shared.js from the raw query; a value
+//     it does not list is refused and the default used), never a fragment, a message event or a cookie. One per page
+//     load; never changed while a session is stored (shared.js rules).
 //   - readHubConfig asks a candidate Hoody for its two domains before it is chosen: one GET without credentials. The
 //     same answer carries `hub_file_min`, the oldest one-file Hub build that Hoody works with (standalone/build.ts),
 //     and `hub_file_version`, the version of the one-file Hub it offers for download (a hint only: never a reason to

@@ -3,19 +3,26 @@
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │ Backup codes
- Board                 │ │  1. ••••••••
- Demo                  │    2. ••••••••
- Vault                 │    3. ••••••••
-                       │    4. ••••••••
-On atlas ▾             │    5. ••••••••
- Programs              │    6. ••••••••
- Schedules             │    7. ••••••••
- Scripts               │    8. ••••••••
- Logs                  │   [Show codes] [Copy codes]
- Tunnels               │ 8 codes
- Notes                 │ ⚿ Shown once. Each code works one time.
- AI                    │ [ ] I saved my backup codes
+ Email               3 │ │  1. ••••••••
+ Domains               │    2. ••••••••
+ Board                 │    3. ••••••••
+ Demo                  │    4. ••••••••
+ Vault                 │    5. ••••••••
+                       │    6. ••••••••
+On atlas ▾             │    7. ••••••••
+ Programs              │    8. ••••••••
+ Schedules             │   [Show codes] [Copy codes]
+ Scripts               │ 8 codes
+ Logs                  │ ⚿ Shown once. Each code works one time.
+ Tunnels               │ [ ] I saved my backup codes
+ Notes                 │
+ AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                          Done
+hub.example.test       │ Save your backup codes and tick the box first.                                           Done
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

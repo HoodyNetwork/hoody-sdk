@@ -80,11 +80,11 @@ test('reply unknown', async () => {
   await press(fo['outcome.check']);
   expect(await until(() => shows(checkedTail))).toBe(true);
   expect(abuseReplies).toHaveLength(1);
-  // Stop tracking asks first; Cancel keeps the held reply and its banner.
+  // Stop tracking asks first; Cancel keeps the held reply and its status row.
   await press(st['err.stopTracking']);
-  expect(await until(() => !!dialog(st['outcome.pending.dismissTitle']))).toBe(true);
-  await press(os.cancel, () => [dialog(st['outcome.pending.dismissTitle'])!]);
-  expect(await until(() => !dialog(st['outcome.pending.dismissTitle']))).toBe(true);
+  expect(await until(() => !!dialog(ns['an.held.stopTitle']))).toBe(true);
+  await press(os.cancel, () => [dialog(ns['an.held.stopTitle'])!]);
+  expect(await until(() => !dialog(ns['an.held.stopTitle']))).toBe(true);
   expect(shows(ns['an.held.known'])).toBe(true);
   expect(enabled(buttons(ns['an.reply.send']))).toEqual([]);
   expect(abuseReplies).toHaveLength(1);

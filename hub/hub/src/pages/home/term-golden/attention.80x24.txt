@@ -7,11 +7,10 @@
  │ 1 Bot is waiting for you  [Review]                                         █
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                          Ask █
-                                                                              █
- [Install the popular coding agents] [Keep my app running after restarts]     █
- [What is running on atlas?] [Back up my files daily] [Create a bot that…]
+ [Install the popular coding agents] [↻ Keep my app running after restarts]   █
+ [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]  ▀
  ── Your computer ─────────────────────────────────────────────── View all › ─
- atlas ● Running · SG n12
+ atlas ● Running · SG Singapore
 
  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]
  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]
@@ -21,4 +20,5 @@
  Programs: 0 running ! 2 need a look
  ── Start something ─────────────────── ── Bots ───────────────── View all › ─
                                           Chief · atlas               [Review]
+ New Bot             Open the Board       ◆ Waiting for you
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ✓3 Check it  ▌4 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ── It's live ────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ WHAT IS LIVE                                                                              │
-                       │  │ Answering at /note on atlas.                                                              │
-On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │  People and programs call your script at this address.
- Schedules             │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/note ⧉ copy Open
-▌Scripts               │  The exec-1 part is this computer's script program, where the script runs.
- Logs                  │
- Tunnels               │  Save your key now
- Notes                 │  This key is shown once. Store it somewhere safe before you close this.
+ Email               3 │  ── It's live ────────────────────────────────────────────────────────────────────────────────
+ Domains               │  WHAT IS LIVE
+ Board                 │  Answering at /note on atlas.
+ Demo                  │  People and programs call your script at this address.
+ Vault                 │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/note ⧉ copy ⓘ Open
+                       │
+On atlas ▾             │  Save your key now
+ Programs              │  This key is shown once. Store it somewhere safe before you close this.
+ Schedules             │
+▌Scripts               │  Key
+ Logs                  │  │ •••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy]
+ Tunnels               │  [Try it] [Open the script]  Done  [⋯]
+ Notes                 │
  AI                    │
- VMs                   │  Key
-                       │  │ •••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy]
-Account                │  [Try it] [Open the script] [Make another]
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │  Questions
- API                   │  ▸ What is a script?
- Notifications      26 │  ▸ Do I need to know how to code?
- Account               │  ▸ What can a script do?
+ VMs                   │  Questions
+                       │  ▸ What is a script?
+                       │  ▸ Do I need to know how to code?
+                       │  ▸ What can a script do?
                        │  ▸ How does the assistant write a script?
- + Rent servers        │  ▸ How do I make a script run on a schedule?
- Guide                 │  ▸ What is a public link, and how is its name chosen?
- Support               │  ▸ How does a script key work?
-                       │  ▸ Where do I keep secrets such as passwords or API keys?
-                       │  ▸ What are magic comments, and what do the settings do?
-                       │  ▸ Can I undo a change or bring back a deleted script?
+                       │  ▸ How do I make a script run on a schedule?
+                       │  ▸ What is a public link, and how is its name chosen?
+Account                │  ▸ How does a script key work?
+ Plans & Billing       │  ▸ Where do I keep secrets such as passwords or API keys?
+ Referrals             │  ▸ What are magic comments, and what do the settings do?
+ Keys and tokens       │  ▸ Can I undo a change or bring back a deleted script?
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                          Done
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

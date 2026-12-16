@@ -3,10 +3,12 @@
  Computers             │  ▌✦ Chats     Agents     Automations     Knowledge     Settings
  Files                 │  / Search                   Filters ▾        (•) This computer  ( ) All computers  [↻ Refresh]
  Bots                  │
+ Email                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Domains               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Vault                 │
+                       │
 On this computer       │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On this computer       │
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -28,13 +35,6 @@ Account                │
  + Rent servers        │
  Guide                 │
  Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
                        │ ───────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Personal                                                                        [AI settings]
+hub.example.test       │  Personal                                                                        [AI settings]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

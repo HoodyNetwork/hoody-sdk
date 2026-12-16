@@ -27,6 +27,7 @@
 }
 
 .note {
+  overflow-wrap: anywhere;
   grid-column: 1 / -1;
   margin: 0;
   color: var(--hx-muted);
@@ -38,9 +39,15 @@
 }
 
 .total {
-  padding-block-start: var(--sp-2);
-  border-block-start: var(--bw) solid var(--hx-line);
-  font: var(--t-body-strong);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+  font: var(--t-group);
+  color: var(--hx-ink);
+}
+
+.total .amount {
+  font: var(--t-heading);
+  font-variant-numeric: tabular-nums;
 }
 
 /* density="relaxed": each row gets a small step of air above and below. */
@@ -48,22 +55,38 @@
   padding-block: var(--sp-2);
 }
 
+.inline {
+  grid-template-columns: minmax(0, auto) auto;
+  column-gap: var(--sp-2);
+}
+
+.inline .label {
+  color: var(--hx-muted);
+}
+
+.inline .amount {
+  font-weight: var(--fw-semibold);
+}
+
 /* ShortcutTable: the keys in one column sized to the widest, so every label starts on one line. */
 .shortcuts {
   display: grid;
-  gap: var(--sp-2);
+  gap: var(--sp-2) var(--sp-4);
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
 }
 
 .shortcuts > [data-hub-heading] {
   margin: var(--sp-2) 0 0;
   font: var(--t-body-strong);
+  grid-column: 1 / -1;
 }
 
 .keyTable {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: subgrid;
   gap: var(--sp-2) var(--sp-4);
   margin: 0;
+  grid-column: 1 / -1;
 }
 
 .keyRow {
@@ -136,11 +159,13 @@
 }
 
 .stripText {
+  overflow-wrap: anywhere;
   flex: 1 1 240px;
   min-width: 0;
 }
 
 .stripAction {
-  flex: none;
+  max-inline-size: 100%;
+  flex: 0 1 auto;
   margin-inline-start: auto;
 }

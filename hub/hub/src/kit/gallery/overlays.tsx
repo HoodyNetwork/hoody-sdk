@@ -1,10 +1,15 @@
 // The overlays gallery tab (/_kit?tab=overlays): every overlay in every state. `?open=<state>`
 // opens one without clicks so hub:shots can frame it; `?menu=1` opens the row menu.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Autocomplete, Menu, MenuItem, MenuSection, MenuTrigger, Popover as AriaPopover, useFilter } from 'react-aria-components';
 import { Button, IconButton } from '../controls/Button';
 import { ComputerMark } from '../data/ComputerMark';
-import { StatusPill, Tag } from '../data/Display';
+import { PanelSections } from '../layouts/PanelSections';
+import { PanelSummary, PanelNote, PanelHint } from '../states/PanelSummary';
+import { RadioGroup } from '../forms/RadioGroup';
+import { Ledger } from '../data/Ledger';
+import ledgerStrings from './ledger.strings.en.json';
+import { Facts, StatusPill, Tag } from '../data/Display';
 import { CodeBlock } from '../data/Ids';
 import { Outcome } from '../forms/Outcome';
 import { Select } from '../forms/more';
@@ -12,12 +17,15 @@ import { SettingGroup } from '../forms/SettingGroup';
 import { SettingRow } from '../forms/SettingRow';
 import { SearchField, Switch, TextField } from '../forms/fields';
 import { Panel } from '../layouts/Layouts';
-import { Row, Stack } from '../layouts/Stack';
+import { FieldRow, Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
 import { ActionMenu, ConfirmDialog, DangerConfirm, Dialog, Drawer, InfoTip, MenuThumb, Popover, Tooltip, menuFooterSectionClass, menuSearchClass } from '../overlays/Overlays';
+import { PopoverBody, PopoverFooter } from '../overlays/PopoverParts';
+import { FormFooter } from '../forms/Form';
 import ms from '../overlays/Menu.module.css';
 import overlayStrings from '../overlays/strings.en.json';
 import { PopoverAnchorSpecimen } from '../overlays/PopoverAnchorSpecimen';
+import { StatusLine } from '../states/StatusLine';
 import { StatusLinePieces } from './statusLine';
 import { HUB_LANGUAGES, HUB_SOURCE_LANGUAGE, languageName } from '../lang';
 import { LanguageMenu } from '../pickers/LanguageMenu';
@@ -64,158 +72,170 @@ const OPEN_LABEL: Record<Open, keyof typeof strings> = {
   'confirm-pending': 'open.confirmPending',
 };
 
+/** Present each overlay with its controls and deep links. */
 export function OverlaysTab() {
   const t = useOverlaysStrings();
   const [open, setOpen] = useSearchParam('open');
   const [menu, setMenu] = useSearchParam('menu');
+  const [pinned, setPinned] = useState(false);
   const close = (o: boolean) => {
     if (!o) setOpen(undefined, { replace: true });
   };
   const is = (v: Open) => open === v;
   return (
-    <Stack gap={5}>
-      <Panel title={t('sec.drawers')} description={t('sec.drawersDesc')}>
-        <Row wrap gap={2}>
-          {DRAWERS.map((d) => (
-            <Button key={d} icon="panel-right" onPress={() => setOpen(d)}>
-              {t(OPEN_LABEL[d])}
-            </Button>
-          ))}
-        </Row>
-      </Panel>
-      <Panel title={t('sec.dialogs')} description={t('sec.dialogsDesc')}>
-        <Row wrap gap={2}>
-          {DIALOGS.map((d) => (
-            <Button key={d} {...(d.startsWith('danger') ? { tone: 'danger' as const, icon: 'trash' as const } : {})} onPress={() => setOpen(d)}>
-              {t(OPEN_LABEL[d])}
-            </Button>
-          ))}
-        </Row>
-      </Panel>
+    <Stack gap={4}>
+      <div className={s.examples}>
+        <Panel title={t('sec.drawers')} description={t('sec.drawersDesc')}>
+          <Stack gap={2} className={s.launchers}>
+            {DRAWERS.map((d) => (
+              <Button key={d} icon="panel-right" onPress={() => setOpen(d)}>
+                {t(OPEN_LABEL[d])}
+              </Button>
+            ))}
+          </Stack>
+        </Panel>
+        <Panel title={t('sec.dialogs')} description={t('sec.dialogsDesc')}>
+          <Stack gap={2} className={s.launchers}>
+            {DIALOGS.map((d) => (
+              <Button key={d} {...(d.startsWith('danger') ? { tone: 'danger' as const, icon: 'trash' as const } : {})} onPress={() => setOpen(d)}>
+                {t(OPEN_LABEL[d])}
+              </Button>
+            ))}
+          </Stack>
+        </Panel>
+      </div>
       <Panel title={t('sec.menus')} description={t('sec.menusDesc')}>
-        <Row wrap gap={3}>
-          <ActionMenu
-            label={t('btn.menu')}
-            isOpen={menu === '1'}
-            onOpenChange={(o) => setMenu(o ? '1' : undefined, { replace: true })}
-            items={[
-              { id: 'current', label: t('menu.makeCurrent'), icon: 'computer', onAction: () => undefined },
-              { id: 'open', label: t('menu.open'), icon: 'external', shortcut: 'T', onAction: () => undefined },
-              { id: 'copy', label: t('menu.copy'), icon: 'copy', shortcut: 'C', copy: 'atlas', description: t('menu.copyDesc'), onAction: () => undefined },
-              '-',
-              { id: 'rename', label: t('menu.rename'), icon: 'pen', shortcut: 'F2', opens: true, onAction: () => undefined },
-              { id: 'start', label: t('menu.start'), icon: 'play', isDisabled: true, disabledReason: t('menu.startWhy'), onAction: () => undefined },
-              { id: 'restart', label: t('menu.restart'), icon: 'reload', shortcut: 'R', onAction: () => undefined },
-              { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => undefined },
-            ]}
-          />
-          {/* Groups (one-of with pictures and the current mark, on/off boxes, a plain group whose danger item
-              keeps its group's name), a reason two presets share said once as a note, a group note. */}
-          <ActionMenu
-            label={t('btn.layoutMenu')}
-            trigger={<Button iconEnd="chevron-down">{t('btn.layoutMenu')}</Button>}
-            isOpen={menu === 'groups'}
-            onOpenChange={(o) => setMenu(o ? 'groups' : undefined, { replace: true })}
-            items={[
-              { id: 'presets', label: t('menu.g.presets'), select: 'one', current: 'side', items: [
-                { id: 'grid', label: t('menu.g.grid'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1]]} />, onAction: () => undefined },
-                { id: 'side', label: t('menu.g.side'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1]]} />, onAction: () => undefined },
-                { id: 'stacked', label: t('menu.g.stacked'), picture: <MenuThumb cells={[[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1]]} />, isDisabled: true, disabledReason: t('menu.g.tooNarrow'), onAction: () => undefined },
-                { id: 'three', label: t('menu.g.three'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]]} />, isDisabled: true, disabledReason: t('menu.g.tooNarrow'), onAction: () => undefined },
-              ] },
-              { id: 'show', label: t('menu.g.show'), select: 'many', items: [
-                { id: 'names', label: t('menu.g.names'), checked: true, onAction: () => undefined },
-                { id: 'labels', label: t('menu.g.labels'), checked: false, onAction: () => undefined },
-                { id: 'lines', label: t('menu.g.lines'), checked: false, isDisabled: true, disabledReason: t('menu.g.linesWhy'), onAction: () => undefined },
-              ] },
-              { id: 'board', label: t('menu.g.board'), note: t('menu.g.saving'), items: [
-                { id: 'rename', label: t('menu.g.renameBoard'), icon: 'pen', isDisabled: true, onAction: () => undefined },
-                { id: 'undo', label: t('menu.g.undo'), icon: 'reload', shortcut: 'Z', onAction: () => undefined },
-                { id: 'delete-board', label: t('menu.g.deleteBoard'), icon: 'trash', tone: 'danger', isDisabled: true, onAction: () => undefined },
-              ] },
-            ]}
-          />
-          {/* The language choice: a build that holds English only (the rest coming soon), then with every
-              language available, where a choice is kept. */}
-          <LanguageMenu available={[HUB_SOURCE_LANGUAGE]} current={HUB_SOURCE_LANGUAGE} />
-          <LanguageSample />
-          {/* Below 600 px an ActionMenu is a tray; `phone="popover"` keeps the popover (the menufit
-              geometry), and a long tray scrolls its rows under the head, with a copy item and an item that opens a dialog (left
-              uncontrolled, so only the menu's own close-on-leave closes it on Back). */}
-          <ActionMenu
-            label={t('btn.popoverMenu')}
-            phone="popover"
-            isOpen={menu === 'popover'}
-            onOpenChange={(o) => setMenu(o ? 'popover' : undefined, { replace: true })}
-            items={LONG.slice(0, 8).map((k) => ({ id: k, label: t(`menu.long.${k}`), onAction: () => undefined }))}
-          />
-          <ActionMenu
-            label={t('btn.longMenu')}
-            title={t('menu.long.title')}
-            trigger={<Button iconEnd="chevron-down">{t('btn.longMenu')}</Button>}
-            items={[
-              { id: 'copy', label: t('menu.copy'), icon: 'copy', copy: 'atlas', onAction: () => undefined },
-              { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, onAction: () => setOpen('rename') },
-              ...LONG.map((k) => ({ id: k, label: t(`menu.long.${k}`), onAction: () => undefined })),
-              '-',
-              { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => setOpen('danger') },
-            ]}
-          />
-          {/* A reason and a description long enough to wrap to several lines, beside a two-line row
-              and a one-line row. The row grows to hold every line, on a phone tray as in a popover; the tray reserves
-              its tallest row as drawn (trayrow and traytoast specs). */}
-          <ActionMenu
-            label={t('btn.reasonMenu')}
-            items={[
-              { id: 'move', label: t('menu.long.move'), icon: 'computer', isDisabled: true, disabledReason: t('menu.r.moveWhy'), onAction: () => undefined },
-              { id: 'copy', label: t('menu.copy'), icon: 'copy', copy: 'atlas', description: t('menu.r.copyDesc'), onAction: () => undefined },
-              { id: 'restart', label: t('menu.restart'), icon: 'reload', description: t('menu.r.restartDesc'), onAction: () => undefined },
-              { id: 'logs', label: t('menu.long.logs'), icon: 'external', onAction: () => undefined },
-            ]}
-          />
-          {/* A footer of at most two actions stays at the bottom of a scrolling menu and picker; in
-              the menu it is the last section (arrows reach it), in the picker a group after the options (Tab reaches it). */}
-          <ActionMenu
-            label={t('btn.footerMenu')}
-            isOpen={menu === 'footer'}
-            onOpenChange={(o) => setMenu(o ? 'footer' : undefined, { replace: true })}
-            items={[{ id: 'realms', name: t('btn.footerMenu'), select: 'one', current: 'r1', items: REALMS20.map((n) => ({ id: `r${n}`, label: t('menu.realm', { n }), onAction: () => undefined })) }]}
-            footer={[
-              { id: 'share', label: t('menu.footer.share'), icon: 'share', onAction: () => undefined },
-              { id: 'new', label: t('menu.footer.new'), icon: 'plus', onAction: () => undefined },
-            ]}
-          />
-          <FooterPicker t={t} />
+        <div className={s.menuExamples}>
+          <FieldRow gap={3}>
+            <ActionMenu
+              label={t('btn.menu')}
+              isOpen={menu === '1'}
+              onOpenChange={(o) => setMenu(o ? '1' : undefined, { replace: true })}
+              items={[
+                { id: 'current', label: t('menu.makeCurrent'), icon: 'computer', onAction: () => undefined },
+                { id: 'open', label: t('menu.open'), icon: 'external', shortcut: 'T', onAction: () => undefined },
+                { id: 'copy', label: t('menu.copy'), icon: 'copy', shortcut: 'C', copy: 'atlas', description: t('menu.copyDesc'), onAction: () => undefined },
+                '-',
+                { id: 'rename', label: t('menu.rename'), icon: 'pen', shortcut: 'F2', opens: true, onAction: () => undefined },
+                { id: 'start', label: t('menu.start'), icon: 'play', isDisabled: true, disabledReason: t('menu.startWhy'), onAction: () => undefined },
+                { id: 'restart', label: t('menu.restart'), icon: 'reload', shortcut: 'R', onAction: () => undefined },
+                { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => undefined },
+              ]}
+            />
+            {/* Groups (one-of with pictures and the current mark, on/off boxes, a plain group whose danger item
+                keeps its group's name), a reason two presets share said once as a note, a group note. */}
+            <ActionMenu
+              label={t('btn.layoutMenu')}
+              trigger={<Button iconEnd="chevron-down">{t('btn.layoutMenu')}</Button>}
+              isOpen={menu === 'groups'}
+              onOpenChange={(o) => setMenu(o ? 'groups' : undefined, { replace: true })}
+              items={[
+                { id: 'presets', label: t('menu.g.presets'), select: 'one', current: 'side', items: [
+                  { id: 'grid', label: t('menu.g.grid'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1]]} />, onAction: () => undefined },
+                  { id: 'side', label: t('menu.g.side'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1]]} />, onAction: () => undefined },
+                  { id: 'stacked', label: t('menu.g.stacked'), picture: <MenuThumb cells={[[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1]]} />, isDisabled: true, disabledReason: t('menu.g.tooNarrow'), onAction: () => undefined },
+                  { id: 'three', label: t('menu.g.three'), picture: <MenuThumb cells={[[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]]} />, isDisabled: true, disabledReason: t('menu.g.tooNarrow'), onAction: () => undefined },
+                ] },
+                { id: 'show', label: t('menu.g.show'), select: 'many', items: [
+                  { id: 'names', label: t('menu.g.names'), checked: true, onAction: () => undefined },
+                  { id: 'labels', label: t('menu.g.labels'), checked: false, onAction: () => undefined },
+                  { id: 'lines', label: t('menu.g.lines'), checked: false, isDisabled: true, disabledReason: t('menu.g.linesWhy'), onAction: () => undefined },
+                ] },
+                { id: 'board', label: t('menu.g.board'), note: t('menu.g.saving'), items: [
+                  { id: 'rename', label: t('menu.g.renameBoard'), icon: 'pen', isDisabled: true, onAction: () => undefined },
+                  { id: 'undo', label: t('menu.g.undo'), icon: 'reload', shortcut: 'Z', onAction: () => undefined },
+                  { id: 'delete-board', label: t('menu.g.deleteBoard'), icon: 'trash', tone: 'danger', isDisabled: true, onAction: () => undefined },
+                ] },
+              ]}
+            />
+            {/* The language choice: a build that holds English only (the rest coming soon), then with every
+                language available, where a choice is kept. */}
+            <LanguageMenu available={[HUB_SOURCE_LANGUAGE]} current={HUB_SOURCE_LANGUAGE} />
+            <LanguageSample />
+            {/* Below 600 px an ActionMenu is a tray; `phone="popover"` keeps the popover (the menufit
+                geometry), and a long tray scrolls its rows under the head, with a copy item and an item that opens a dialog (left
+                uncontrolled, so only the menu's own close-on-leave closes it on Back). */}
+            <ActionMenu
+              label={t('btn.popoverMenu')}
+              phone="popover"
+              isOpen={menu === 'popover'}
+              onOpenChange={(o) => setMenu(o ? 'popover' : undefined, { replace: true })}
+              items={LONG.slice(0, 8).map((k) => ({ id: k, label: t(`menu.long.${k}`), onAction: () => undefined }))}
+            />
+            <ActionMenu
+              label={t('btn.longMenu')}
+              title={t('menu.long.title')}
+              trigger={<Button iconEnd="chevron-down">{t('btn.longMenu')}</Button>}
+              items={[
+                { id: 'copy', label: t('menu.copy'), icon: 'copy', copy: 'atlas', onAction: () => undefined },
+                { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, onAction: () => setOpen('rename') },
+                ...LONG.map((k) => ({ id: k, label: t(`menu.long.${k}`), onAction: () => undefined })),
+                '-',
+                { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => setOpen('danger') },
+              ]}
+            />
+            {/* A reason and a description long enough to wrap to several lines, beside a two-line row
+                and a one-line row. The row grows to hold every line, on a phone tray as in a popover; the tray reserves
+                its tallest row as drawn (trayrow and traytoast specs). */}
+            <ActionMenu
+              label={t('btn.reasonMenu')}
+              items={[
+                { id: 'move', label: t('menu.long.move'), icon: 'computer', isDisabled: true, disabledReason: t('menu.r.moveWhy'), onAction: () => undefined },
+                { id: 'copy', label: t('menu.copy'), icon: 'copy', copy: 'atlas', description: t('menu.r.copyDesc'), onAction: () => undefined },
+                { id: 'restart', label: t('menu.restart'), icon: 'reload', description: t('menu.r.restartDesc'), onAction: () => undefined },
+                { id: 'logs', label: t('menu.long.logs'), icon: 'external', onAction: () => undefined },
+              ]}
+            />
+            {/* A footer of at most two actions stays at the bottom of a scrolling menu and picker; in
+                the menu it is the last section (arrows reach it), in the picker a group after the options (Tab reaches it). */}
+            <ActionMenu
+              label={t('btn.footerMenu')}
+              isOpen={menu === 'footer'}
+              onOpenChange={(o) => setMenu(o ? 'footer' : undefined, { replace: true })}
+              items={[{ id: 'realms', name: t('btn.footerMenu'), select: 'one', current: 'r1', items: REALMS20.map((n) => ({ id: `r${n}`, label: t('menu.realm', { n }), onAction: () => undefined })) }]}
+              footer={[
+                { id: 'share', label: t('menu.footer.share'), icon: 'share', onAction: () => undefined },
+                { id: 'new', label: t('menu.footer.new'), icon: 'plus', onAction: () => undefined },
+              ]}
+            />
+            <SearchMenu t={t} isOpen={menu === 'search'} onOpenChange={(o) => setMenu(o ? 'search' : undefined, { replace: true })} />
+            <Popover trigger={<Button icon="info">{t('btn.popover')}</Button>} label={t('popover.title')} title={t('popover.title')} width="sm">
+              <p className={s.p}>{t('popover.body')}</p>
+            </Popover>
+            <Popover trigger={<Button iconEnd="chevron-down">{t('btn.browse')}</Button>} label={t('browse.title')} title={t('browse.title')} width="browse" phone="sheet">
+              <p className={s.p}>{t('browse.body')}</p>
+            </Popover>
+            <Popover trigger={<Button iconEnd="chevron-down">{t('btn.picker')}</Button>} label={t('picker.label')} width="picker" phone="sheet" flush>
+              {(done) => (
+                <ul className={s.list}>
+                  {(['pc.atlas', 'pc.build'] as const).map((k) => (
+                    <li key={k}>
+                      <Button variant="ghost" fullWidth className={s.pick} onPress={done}>
+                        <span className={s.pickName}>{t(k)}</span>
+                        <StatusPill tone="ok" dot>
+                          {t('pc.running')}
+                        </StatusPill>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Popover>
+            <Popover trigger={<Button iconEnd="chevron-down">{t('btn.pinned')}</Button>} label={t('pinned.title')} title={t('pinned.title')} width="form" phone="sheet" isOpen={pinned} onOpenChange={setPinned}>
+              <PinnedPicker t={t} close={() => setPinned(false)} />
+            </Popover>
+            <PopoverAnchorSpecimen labels={{ region: t('anchored.region'), open: t('anchored.open'), title: t('anchored.label'), body: t('anchored.body') }} />
+            <Tooltip content={t('tip')} shortcut="R">
+              <Button>{t('btn.tooltip')}</Button>
+            </Tooltip>
+            <IconButton icon="reload" label={t('tip')} shortcut="R" />
+          </FieldRow>
+          <Stack gap={2}>
+            <span className={s.pickerHeading}>{t('btn.footerPicker')}</span>
+            <FooterPicker t={t} />
+          </Stack>
           <CappedPicker t={t} />
-          <SearchMenu t={t} isOpen={menu === 'search'} onOpenChange={(o) => setMenu(o ? 'search' : undefined, { replace: true })} />
-          <Popover trigger={<Button icon="info">{t('btn.popover')}</Button>} label={t('popover.title')} title={t('popover.title')} width="sm">
-            <p className={s.p}>{t('popover.body')}</p>
-          </Popover>
-          <Popover trigger={<Button iconEnd="chevron-down">{t('btn.browse')}</Button>} label={t('browse.title')} title={t('browse.title')} width="browse" phone="sheet">
-            <p className={s.p}>{t('browse.body')}</p>
-          </Popover>
-          <Popover trigger={<Button iconEnd="chevron-down">{t('btn.picker')}</Button>} label={t('picker.label')} width="picker" phone="sheet" flush>
-            {(done) => (
-              <ul className={s.list}>
-                {(['pc.atlas', 'pc.build'] as const).map((k) => (
-                  <li key={k}>
-                    <Button variant="ghost" fullWidth className={s.pick} onPress={done}>
-                      <span className={s.pickName}>{t(k)}</span>
-                      <StatusPill tone="ok" dot>
-                        {t('pc.running')}
-                      </StatusPill>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Popover>
-          <PopoverAnchorSpecimen labels={{ region: t('anchored.region'), open: t('anchored.open'), title: t('anchored.label'), body: t('anchored.body') }} />
-          <Tooltip content={t('tip')} shortcut="R">
-            <Button>{t('btn.tooltip')}</Button>
-          </Tooltip>
-          <IconButton icon="reload" label={t('tip')} shortcut="R" />
-        </Row>
+        </div>
         {/* InfoTip in its icon form after a label, its term form, and a Tag and a StatusPill that explain themselves. */}
         <Stack gap={3}>
           <SettingGroup>
@@ -256,6 +276,8 @@ export function OverlaysTab() {
       <ConfirmDialog isOpen={is('danger-plain')} onOpenChange={close} tone="danger" title={t('plain.title')} body={t('plain.body')} confirmLabel={t('plain.action')} onConfirm={() => close(false)} />
       <DangerConfirm
         isOpen={is('danger')}
+        confirmIcon="trash"
+        consequenceIcons={['files', 'server', 'link']}
         onOpenChange={close}
         title={t('danger.title')}
         body={t('danger.body')}
@@ -309,17 +331,28 @@ function CodeDialog({ isOpen, close, t }: { isOpen: boolean; close: (o: boolean)
 }
 
 function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o: boolean) => void; t: T }) {
+  const ledger = useStrings(ledgerStrings);
+  const [section, setSection] = useState('general');
+  const [model, setModel] = useState(t('f.modelValue'));
+  const [instructions, setInstructions] = useState(t('f.instructionsValue'));
   const startDirty = open === 'drawer-dirty';
-  const [name, setName] = useState(startDirty ? 'atlas-3' : 'atlas-2');
+  // The launcher and a direct link must open the same sample. Clear the previous
+  // edit once the drawer closes so that a discarded name cannot leak into Create.
+  const [editedName, setName] = useState<string>();
+  const name = editedName ?? (startDirty ? 'atlas-3' : 'atlas-2');
   const [key, setKey] = useState('');
   const [server, setServer] = useState('n12');
   const md = open === 'drawer-md' || open === 'drawer-dirty' || open === 'drawer-pending' || open === 'drawer-busy';
+  useLayoutEffect(() => {
+    if (!md) setName(undefined);
+  }, [md]);
   const pending = open === 'drawer-pending';
   const busy = open === 'drawer-busy';
   const createForm = (
     <Stack gap={4}>
       <TextField label={t('f.name')} value={name} onChange={setName} description={t('f.nameHelp')} mono isDisabled={pending || busy} />
       <Select
+        indicator="radio"
         label={t('f.server')}
         value={server}
         onChange={setServer}
@@ -338,6 +371,7 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
         isOpen={open === 'drawer-sm'}
         onOpenChange={close}
         size="sm"
+        height="fit"
         title={t('drawer.sm.title')}
         subtitle={t('drawer.sm.sub')}
         dirty={key !== ''}
@@ -364,11 +398,12 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
         isOpen={md}
         onOpenChange={close}
         size="md"
+        height="fit"
         title={t('drawer.md.title')}
         subtitle={t('drawer.md.sub')}
         dirty={name !== 'atlas-2'}
         busy={busy}
-        outcome={pending ? <Outcome outcome="pending" onCheck={() => undefined} /> : busy ? <span>{t('outcome.sending')}</span> : undefined}
+        outcome={pending ? <Outcome outcome="pending" onCheck={() => undefined} /> : undefined}
         cancel={pending ? t('act.close') : true}
         primary={
           pending ? undefined : (
@@ -378,6 +413,7 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
           )
         }
       >
+        <StatusLine>{busy && !pending && t('outcome.sending')}</StatusLine>
         {createForm}
       </Drawer>
       <Drawer resizeKey="gallery-overlays-3"
@@ -392,23 +428,37 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
           </Button>
         }
       >
-        <div className={s.railed}>
-          <nav className={s.rail} aria-label={t('drawer.lg.title')}>
-            <span className={s.railCur}>{t('rail.general')}</span>
-            <span>{t('rail.access')}</span>
-            <span>{t('rail.channels')}</span>
-          </nav>
-          <Stack gap={4}>
-            <TextField label={t('f.model')} defaultValue={t('f.modelValue')} mono />
-            <TextField label={t('f.instructions')} defaultValue={t('f.instructionsValue')} multiline rows={6} />
-          </Stack>
-        </div>
+        <PanelSections
+          label={t('drawer.lg.title')}
+          selectedKey={section}
+          onSelect={setSection}
+          items={[
+            { id: 'general', icon: 'sliders', label: t('rail.general'), summary: t('f.modelValue') },
+            { id: 'access', icon: 'lock', label: t('rail.access') },
+            { id: 'channels', icon: 'message', label: t('rail.channels') },
+          ]}
+        >
+          {section === 'general' ? (
+            <Stack gap={4}>
+              <PanelSummary label={t('f.model')} value={t('f.modelValue')} icon="logo" tone="selection" />
+              <TextField label={t('f.model')} value={model} onChange={setModel} mono />
+              <TextField label={t('f.instructions')} value={instructions} onChange={setInstructions} multiline rows={6} />
+            </Stack>
+          ) : section === 'access' ? (
+            <TextField label={t('f.label')} value={key} onChange={setKey} />
+          ) : (
+            <TextField label={t('f.name')} value={name} onChange={setName} />
+          )}
+        </PanelSections>
       </Drawer>
       <Drawer resizeKey="gallery-overlays-4"
         isOpen={open === 'drawer-sub'}
         onOpenChange={close}
         size="md"
+        height="fit"
         title={t('drawer.sub.title')}
+        reasonIcon="server"
+        reason={server === 'n12' ? t('srv.n12') : t('srv.n7')}
         onBack={() => close(false)}
         backLabel={t('drawer.sub.back')}
         primary={
@@ -417,13 +467,24 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
           </Button>
         }
       >
-        <Stack gap={2}>
-          <Button fullWidth onPress={() => setServer('n12')}>
-            {t('srv.n12')}
-          </Button>
-          <Button fullWidth onPress={() => setServer('fra-7')}>
-            {t('srv.n7')}
-          </Button>
+        <Stack gap={4}>
+          <Stack gap={2}>
+            <PanelSummary tone="purchase" icon="hoody-virtual-server" label={ledger('checkout')} value={ledger('checkout.plan')} meta={{ value: '$12.00', inLedger: true }} />
+            <Ledger label={ledger('checkout')} density="inline" totalInSummary
+              total={{ label: ledger('checkout'), amount: '$12.00' }}
+              rows={[{ id: 'plan', label: ledger('checkout.plan'), amount: '$12.00' }]} />
+            <Ledger label={ledger('checkout.wallet')} density="inline" balance rows={[{ id: 'wallet', label: ledger('checkout.wallet'), amount: '$45.00' }]} />
+          </Stack>
+          <RadioGroup label={t('f.server')} value={server} onChange={setServer} variant="cards" columns={2}
+            options={[{ value: 'n12', label: t('srv.n12') }, { value: 'fra-7', label: t('srv.n7') }]} />
+          <Facts layout="spec" featured={2} items={[
+            { label: t('f.name'), value: name },
+            { label: t('f.server'), value: server === 'n12' ? t('srv.n12') : t('srv.n7') },
+          ]} />
+          <PanelNote icon="reload">
+            <PanelHint>{t('f.backupsHelp')}</PanelHint>
+            <Switch label={t('f.backups')} defaultSelected />
+          </PanelNote>
         </Stack>
       </Drawer>
       {/* A guided setup. The open step's primary sits in the step on a wide drawer; under
@@ -455,6 +516,26 @@ function SampleDrawers({ open, close, t }: { open: string | undefined; close: (o
 
 /** The menu search row demo (the topbar realm menu's shape): a host React Aria Menu in a scrolling popover, a kit
  *  SearchField in `menuSearchClass` first, 20 realms that filter by name, and a `menuFooterSectionClass` footer. */
+/** A picker whose list scrolls above a pinned footer (PopoverBody + PopoverFooter, `width="form"`). */
+function PinnedPicker({ t, close }: { t: T; close: () => void }) {
+  const [chosen, setChosen] = useState(1);
+  return (
+    <>
+      <PopoverBody label={t('pinned.list')}>
+        <RadioGroup
+          label={t('pinned.list')}
+          value={String(chosen)}
+          onChange={(v) => setChosen(Number(v))}
+          options={REALMS20.map((n) => ({ value: String(n), label: t('menu.realm', { n }) }))}
+        />
+      </PopoverBody>
+      <PopoverFooter>
+        <FormFooter dirty requireDirty={false} reason={t('pinned.chosen', { name: t('menu.realm', { n: chosen }) })} submitLabel={t('picker.footer.use')} onSubmit={close} onCancel={close} />
+      </PopoverFooter>
+    </>
+  );
+}
+
 function SearchMenu({ t, isOpen, onOpenChange }: { t: T; isOpen: boolean; onOpenChange: (o: boolean) => void }) {
   const { contains } = useFilter({ sensitivity: 'base' });
   const tk = useStrings(overlayStrings);
@@ -510,10 +591,33 @@ function CappedPicker({ t }: { t: T }) {
 /** The picker footer demo: 20 realms in a short scrolling box, "Use this realm" / Cancel after the options. */
 function FooterPicker({ t }: { t: T }) {
   const [v, setV] = useState<string[]>(['r1']);
+  const box = useRef<HTMLDivElement>(null);
+  const visibleRows = 6;
+
+  // Unlike the adjacent demo with a deliberate peek, stop just after a complete option.
+  // Use the real bounds so larger text, translated labels and coarse pointers all fit.
+  useLayoutEffect(() => {
+    const list = box.current?.querySelector<HTMLElement>('[role="radiogroup"]');
+    const rows = list?.querySelectorAll<HTMLElement>('[role="radio"]');
+    const last = rows?.[visibleRows - 1];
+    if (!list || !rows || !last) return;
+    const measure = () => {
+      const height = last.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
+      if (height > 0) list.style.setProperty('--picker-window', Math.ceil(height) + 'px');
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    for (const row of Array.from(rows).slice(0, visibleRows)) observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className={s.footerBox} data-footer-picker="">
+    <div ref={box} className={s.footerBox} data-footer-picker="">
       <PickerPanel
+        className={s.footerPanel}
         label={t('btn.footerPicker')}
+        maxRows={visibleRows}
         items={REALMS20.map((n) => ({ id: `r${n}`, label: t('menu.realm', { n }) }))}
         mode="single"
         searchable={false}

@@ -1,9 +1,10 @@
  ‹ Back                                                               [× Close]
  Connect OpenAI
+ On atlas
  ──────────────────────────────────────────────────────────────────────────────
 
  How to connect OpenAI
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
- │ ( ) Sign in with ChatGPT           │ │ ( ) Use an API key                 │
- │     Use your ChatGPT plan          │ │     Pay as you go on your own key  │
- └────────────────────────────────────┘ └────────────────────────────────────┘
+ ( ) Use your ChatGPT account
+     Sign in with ChatGPT
+ ( ) Use an API key
+     Pay as you go on your own key

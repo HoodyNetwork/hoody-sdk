@@ -2,7 +2,7 @@
 // Every send is a held change: a lost answer holds the button and offers Check again, never a second send. An invite code is shown
 // once, from the code holder (codes.ts: one per chat app, cleared by Done, a cancel, the code's expiry or the drawer closing), and is
 // never put in a lock key, an identity or a change's answer.
-import { AnatomySection, Band, Button, CHAT_SLOTS, CellLines, ChatNames, Checkbox, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, Tag, TextField, createColumnHelper, fitWidth, hubLocale, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
+import { Stack, AnatomySection, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Checkbox, ChoiceCards, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, TextField, createColumnHelper, hubLocale, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
 import { Fragment, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { LANGS, effectiveOf, platformIdOk, tooLong, NAME_MAX } from '../chatSettings';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode, type HeldCode } from '../codes';
@@ -11,7 +11,9 @@ import { RIGHTS, ownerCodeOff, ownerless, type Change, type Channel, type Channe
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
 import { InviteSteps } from './ChatFlow';
+import { PairLink } from './PairLink';
 import { PressRefused, type RefusedPress } from './ChatSettings';
+import l from './link.module.css';
 import s from './pane.module.css';
 import { ownSentence } from './textBits';
 
@@ -26,20 +28,46 @@ const langOptions = (current: string): string[] => (current === '' || (LANGS as 
 
 /** A code shown once with the time it stops working, to copy and send, in its step's row. A pairing code is a
  *  secret, so it stays a kit SecretField (masked until shown, wiped when the page hides), not a plain CopyField. The
- *  holder clears it then, and a code past its time is never handed to this field. */
-export function IssuedCodeField({ issued, label: text, note, onWipe }: { issued: HeldCode; label: string; note: string; /** The field wiped the code (the page hid): the holder drops its copy too, so it is never shown again. */ onWipe: () => void }) {
+ *  holder clears it then, and a code past its time is never handed to this field. With `pair` (the Bot and its chat
+ *  app), a Telegram code also gets its one-tap link under it (PairLink), read from the same holder. */
+export function IssuedCodeField({
+  issued,
+  label: text,
+  note,
+  onWipe,
+  pair,
+}: {
+  issued: HeldCode;
+  label: string;
+  note: string;
+  /** The field wiped the code (the page hid): the holder drops its copy too, so it is never shown again. */
+  onWipe: () => void;
+  /** The code's holder (the Bot's uid) and its chat app, for the pairing link. */
+  pair?: { uid: string; channel: Channel };
+}) {
   const t = useStrings(strings);
   const until = issued.expiresAt > 0 ? t('chan.code.expires', { time: new Intl.DateTimeFormat(hubLocale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(issued.expiresAt)) }) : '';
-  return <SecretField label={text} value={issued.code} description={until ? `${note} ${until}` : note} onWipe={onWipe} />;
+  const field = <SecretField label={text} value={issued.code} description={until ? `${note} ${until}` : note} onWipe={onWipe} />;
+  if (!pair) return field;
+  return (
+    <Stack gap={3}>
+      {field}
+      <PairLink uid={pair.uid} channel={pair.channel} kind={issued.kind} />
+    </Stack>
+  );
 }
 
 /** The rights as checkboxes. `titled`: a named set (the kit Fieldset); without it the form section around them is their title. */
 function RightsBoxes({ value, onChange, isDisabled, titled }: { value: readonly Right[]; onChange: (v: readonly Right[]) => void; isDisabled?: boolean; titled?: boolean }) {
   const t = useStrings(strings);
-  const boxes = RIGHTS.map((r) => (
-    <Checkbox key={r} label={t(`chan.right.${r}`)} isSelected={value.includes(r)} isDisabled={isDisabled} onChange={(on) => onChange(on ? [...value, r] : value.filter((x) => x !== r))} />
-  ));
-  return titled ? <Fieldset label={t('chan.person.rights')}>{boxes}</Fieldset> : <>{boxes}</>;
+  const boxes = (
+    <div className={s.field}>
+      {RIGHTS.map((r) => (
+        <Checkbox key={r} label={t(`chan.right.${r}`)} isSelected={value.includes(r)} isDisabled={isDisabled} onChange={(on) => onChange(on ? [...value, r] : value.filter((x) => x !== r))} />
+      ))}
+    </div>
+  );
+  return titled ? <Fieldset label={t('chan.person.rights')}>{boxes}</Fieldset> : boxes;
 }
 
 interface PeopleProps {
@@ -61,12 +89,6 @@ export interface CodeLine {
   /** A code press starts: the line goes, and the press's answer is shown through the returned callback, which drops an answer that no longer counts. */
   press: () => (line: RefusedPress) => void;
   hide: () => void;
-}
-
-/** A person's language under their name in the table (a CellLines line): a note, only when one is set. */
-function LangNote({ lang }: { lang: string }) {
-  const t = useStrings(strings);
-  return lang !== '' ? <RowNote>{t('chan.person.langIs', { lang: `set.v.lang.${lang}` in strings ? t(`set.v.lang.${lang}` as StringKey<typeof strings>) : lang })}</RowNote> : null;
 }
 
 export function PeopleSection({ channel, change, botUid, onSettings, onSetup, codeLine }: PeopleProps) {
@@ -125,6 +147,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     setLang(d?.kind === 'edit' ? d.person.lang : '');
     setRights(d?.kind === 'edit' ? d.person.rights : ['chat']);
     setOwner(d?.kind === 'edit' ? d.person.owner : false);
+    setSteerMode(false);
     setTouched({});
     setOwnersAtTouch(null);
     setDlg(d);
@@ -188,7 +211,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
           ) : undefined
         }
       >
-        {t('chan.person.ownerNeedsPairing')}
+        {ownSentence(t('chan.person.ownerNeedsPairing'))}
         {ownerCodeOff(policy) && (
           <>
             {' '}
@@ -201,8 +224,29 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     );
   const nameError = (bad: boolean): string | undefined => (bad ? t('chan.nameTooLong', { max: NAME_MAX }) : undefined);
 
-  const add = () =>
+  const add = () => {
+    if (userId.trim() === '') {
+      setIdTouched(true);
+      return;
+    }
     void run({ action: 'personAdd', person: { platformUser: userId.trim(), name: name.trim() || undefined, ...(ownerOn ? { owner: true } : { rights }) } }).then(done);
+  };
+  const [steerMode, setSteerMode] = useState(false);
+  const roleTier: 'owner' | 'steer' | 'talk' = ownerOn ? 'owner' : steerMode || rights.includes('control') || rights.includes('gates') ? 'steer' : 'talk';
+  const pickRole = (tier: 'owner' | 'steer' | 'talk') => {
+    if (tier === 'owner') {
+      setOwner(true);
+      setSteerMode(false);
+    } else if (tier === 'steer') {
+      setOwner(false);
+      setSteerMode(true);
+      setRights(['chat', 'control', 'gates']);
+    } else {
+      setOwner(false);
+      setSteerMode(false);
+      setRights(['chat']);
+    }
+  };
   const edit = (p: Person) => {
     if (gone || ownerMoved || !live) return;
     void run({ action: 'personEdit', target: p.id, person: personPatch(live, { name: nameV, lang: langV, rights: rightsV, owner: ownerV }) }).then(done);
@@ -228,96 +272,102 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   };
   const editPatchEmpty = gone || live === undefined || Object.keys(personPatch(live, { name: nameV, lang: langV, rights: rightsV, owner: ownerV })).length === 0;
 
-  // The table: who, what they may do, their language. Edit is the row's inline fix and Remove sits in its menu (confirmed as before).
+  // Clean row list: name + body-font meta line (language, owner, rights, ID on hover/meta when unnamed); one frameless ⋯ menu.
   const columns = useMemo(() => {
-    const words = (p: Person): string[] => [...(p.owner ? [t('chan.person.owner')] : []), ...RIGHTS.filter((r) => p.rights.includes(r)).map((r) => t(`chan.right.${r}`))];
-    // Each right is a Tag beside the next (a Tag's padding and border plus the gap before it): the column is as wide as the most Tags a
-    // person holds, so none is ever cut.
-    const tagPad = 26 * Math.max(1, ...channel.principals.map((p) => words(p).length));
-    const canMax = 640;
-    const canText = (p: Person) => words(p).join(' ');
+    // The meta line: language · Owner · the rights · the ID (unnamed only). Each word is its own span, so one fact can be
+    // read (and found) whole; the separators are plain text between them.
+    const metaLine = (p: Person): ReactNode => {
+      const groups: string[][] = [];
+      if (p.lang !== '') groups.push([t('chan.person.langIs', { lang: `set.v.lang.${p.lang}` in strings ? t(`set.v.lang.${p.lang}` as StringKey<typeof strings>) : p.lang })]);
+      if (p.owner) groups.push([t('chan.person.owner')]);
+      const rWords = RIGHTS.filter((r) => p.rights.includes(r)).map((r) => t(`chan.right.${r}`));
+      if (rWords.length > 0) groups.push(rWords);
+      if (!p.name && p.platformUser) groups.push([t('chan.person.idOnly', { id: p.platformUser })]);
+      return groups.map((words, g) => (
+        <Fragment key={words.join()}>
+          {g > 0 && ' · '}
+          {words.map((w, i) => (
+            <Fragment key={w}>
+              {i > 0 && ', '}
+              <span>{w}</span>
+            </Fragment>
+          ))}
+        </Fragment>
+      ));
+    };
     return [
-      colP.accessor((p) => label(p, t('chan.person.noName'), (id) => t('chan.person.idOnly', { id })), {
+      colP.accessor((p) => p.name || t('chan.person.unnamed'), {
         id: 'person',
         enableSorting: false,
         header: t('people.col.person'),
-        meta: { pinned: true, size: 'fit', list: 'primary', label: t('people.col.person'), fitText: (p: Person) => label(p, t('chan.person.noName'), (id) => t('chan.person.idOnly', { id })) },
-        // The name, and under it the language the agent answers them in, when one is set.
-        cell: (x) => (
-          <CellLines>
-            {x.getValue()}
-            <LangNote lang={x.row.original.lang} />
-          </CellLines>
-        ),
-      }),
-      colP.display({
-        id: 'can',
-        enableSorting: false,
-        header: t('people.col.can'),
-        meta: { size: 'fit', priority: 1, fitPad: tagPad, fitText: canText, maxWidth: canMax, minWidth: fitWidth(channel.principals.map(canText), { extra: tagPad, max: canMax }), list: 'meta', listLabel: true, listWraps: true },
-        // The Tags straight in the cell, a space between them (kit parts only). listWraps: on the phone list the field takes
-        // the lines it needs, the Tags wrapping whole (the Bots list's Chat apps field).
-        cell: (x) => (
-          <>
-            {words(x.row.original).map((w, i) => (
-              <Fragment key={w}>
-                {i > 0 ? ' ' : null}
-                <Tag tone={x.row.original.owner && i === 0 ? 'accent' : 'neutral'}>{w}</Tag>
-              </Fragment>
-            ))}
-          </>
-        ),
+        meta: { pinned: true, list: 'primary', listWraps: true, label: t('people.col.person') },
+        cell: (x) => {
+          const p = x.row.original;
+          const display = p.name || t('chan.person.unnamed');
+          return (
+            <div className={l.doorRow}>
+              <span className={l.name}>
+                {display}
+              </span>
+              <RowNote>{metaLine(p)}</RowNote>
+            </div>
+          );
+        },
       }),
     ];
-  }, [t, channel.principals]);
+  }, [t]);
   const entries = (p: Person): RowActionEntry[] => [
-    { id: 'edit', label: t('chan.person.edit'), inline: true, opens: true, isDisabled: busy, onAction: () => open({ kind: 'edit', person: p }) },
+    { id: 'edit', label: t('chan.person.edit'), icon: 'pen', opens: true, isDisabled: busy, ...(change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {}), onAction: () => open({ kind: 'edit', person: p }) },
     '-',
-    // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost (check it
-    // first). The inline Edit stays a plain disabled button.
     { id: 'remove', label: t('chan.person.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, ...(change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {}), onAction: () => open({ kind: 'remove', person: p }) },
   ];
   const addAction: ActionSpec = { id: 'people-add', label: t('chan.person.add'), icon: 'plus', opens: 'dialog', ...(busy ? { disabledReason: t('chan.pause.maybeBody') } : {}), onPress: () => open({ kind: 'add' }) };
 
   return (
-    <div className={s.tabBody}>
+    <Stack gap={6}>
       <AnatomySection id="bot-people" title={t('chan.rail.people')} description={t('chan.peopleHelp')} actions={{ primary: addAction }} state={{ kind: 'ready' }} flush={channel.principals.length > 0}>
-        <DataTable bare fill={false} label={t('chan.people.list', { name: channel.label })} data={channel.principals} columns={columns} getRowId={(p) => p.id} noViewMenu sortParam={false} onRowAction={false} actions={entries} empty={<EmptyState size="sm" icon="account" title={t('chan.people.empty')} />} />
+        <DataTable bare fill={false} label={t('chan.people.list', { name: channel.label })} presentation="list" data={channel.principals} columns={columns} getRowId={(p) => p.id} noViewMenu sortParam={false} onRowAction={(p) => !busy && open({ kind: 'edit', person: p })} actions={entries} empty={<EmptyState size="sm" icon="account" title={t('chan.people.empty')} />} />
       </AnatomySection>
 
-      <AnatomySection id="bot-invite" title={t('chan.invite.title')} notices={
-          <>
-            {!invite && mayHaveChanged && busy && <Band size="table">{t('chan.code.mayHaveChanged')}</Band>}
-            {!invite && pairingOff && (
-              <Band tone="warn" size="table" /* noDetails: a setting the invite needs, not a rejection: there is nothing to show */ actions={onSettings ? <Button variant="secondary" onPress={onSettings}>{t('chan.invite.openSettings')}</Button> : undefined}>
-                {t('chan.invite.needsPolicy')}
-              </Band>
-            )}
-          </>
-        } state={{ kind: 'ready' }}>
-        {/* The steps first; the issued code sits under its Send row (its SecretField), the form after the list. */}
-        <InviteSteps channel={channel} code={invite ? <IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} onWipe={() => clearCode(botUid, channel.id)} /> : undefined} />
-        {invite ? (
-          <div className={s.formStack}>
-            <div className={s.chipRow}>
-              <Button onPress={() => clearCode(botUid, channel.id)}>{t('chan.invite.done')}</Button>
-              <Button variant="ghost" isDisabled={busy} onPress={cancelInvite}>
-                {t('chan.invite.cancel')}
-              </Button>
-            </div>
-          </div>
+      <AnatomySection
+        id="bot-invite"
+        title={t('chan.invite.title')}
+        notices={!invite && mayHaveChanged && busy ? <Band size="table">{t('chan.code.mayHaveChanged')}</Band> : undefined}
+        state={{ kind: 'ready' }}
+      >
+        {!invite && pairingOff ? (
+          <CardScope>
+            <EmptyState
+              size="sm"
+              icon="lock"
+              title={t('chan.invite.blockedTitle')}
+              body={t('chan.invite.needsPolicy')}
+              action={onSettings ? <Button variant="secondary" onPress={onSettings}>{t('chan.invite.openSettings')}</Button> : undefined}
+            />
+          </CardScope>
         ) : (
-          <div className={s.formStack}>
-            <PressRefused refused={line.refused} onHide={line.hide} />
-            <RightsBoxes titled value={inviteRights} onChange={setInviteRights} isDisabled={busy || pairingOff} />
-            <Checkbox label={t('chan.invite.makeHome')} isSelected={makeHome} isDisabled={busy || pairingOff} onChange={setMakeHome} />
-            <div>
-              {/* With every right unticked the button says so (the other causes have their own notice above). */}
-              <Button busy={change.running} isDisabled={busy || pairingOff || inviteRights.length === 0} {...(!busy && !pairingOff && inviteRights.length === 0 ? { disabledReason: t('chan.invite.needRight') } : {})} onPress={invited}>
-                {t('chan.invite.go')}
-              </Button>
-            </div>
-          </div>
+          <Stack gap={4}>
+            <InviteSteps channel={channel} code={invite ? <IssuedCodeField issued={invite} label={t('chan.invite.codeTitle')} note={t('chan.invite.codeNote')} onWipe={() => clearCode(botUid, channel.id)} pair={{ uid: botUid, channel }} /> : undefined} />
+            {invite ? (
+              <div className={s.chipRow}>
+                <Button onPress={() => clearCode(botUid, channel.id)}>{t('chan.invite.done')}</Button>
+                <Button variant="ghost" isDisabled={busy} onPress={cancelInvite}>
+                  {t('chan.invite.cancel')}
+                </Button>
+              </div>
+            ) : (
+              <Stack gap={3}>
+                <PressRefused refused={line.refused} onHide={line.hide} />
+                <RightsBoxes titled value={inviteRights} onChange={setInviteRights} isDisabled={busy} />
+                <Checkbox label={t('chan.invite.makeHome')} isSelected={makeHome} isDisabled={busy} onChange={setMakeHome} />
+                <div>
+                  <Button busy={change.running} isDisabled={busy || inviteRights.length === 0} {...(!busy && inviteRights.length === 0 ? { disabledReason: t('chan.invite.needRight') } : {})} onPress={invited}>
+                    {t('chan.invite.go')}
+                  </Button>
+                </div>
+              </Stack>
+            )}
+          </Stack>
         )}
       </AnatomySection>
 
@@ -329,8 +379,8 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
         body={<ChatNames text={t('chan.person.addBody', { app: appSlot })} />}
         size="lg"
         primaryLabel={t('chan.person.addGo')}
-        primaryDisabled={userId.trim() === '' || idBad || addNameBad || (!ownerOn && rights.length === 0)}
-        primaryDisabledReason={userId.trim() === '' ? t('chan.person.needUserId') : idBad ? t('chan.person.needValidId') : !addNameBad && !ownerOn && rights.length === 0 ? t('chan.person.needRight') : undefined}
+        primaryDisabled={idBad || addNameBad || (!ownerOn && rights.length === 0)}
+        primaryDisabledReason={idBad ? t('chan.person.needValidId') : !addNameBad && !ownerOn && rights.length === 0 ? t('chan.person.needRight') : undefined}
         busy={change.running}
         outcome={own('personAdd')}
         onCheck={() => change.readBack()}
@@ -349,14 +399,48 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               value={userId}
               onChange={setUserId}
               onBlur={() => setIdTouched(true)}
-              errorMessage={idBad && idTouched ? t('chan.person.userIdBad') : undefined}
+              errorMessage={idTouched && userId.trim() === '' ? t('chan.person.needUserId') : idBad && idTouched ? t('chan.person.userIdBad') : undefined}
             />
           </div>
           <TextField label={t('chan.person.name')} value={name} onChange={setName} errorMessage={nameError(addNameBad)} />
         </FormSection>
         <FormSection title={t('chan.person.rights')}>
-          {ownerBand(<Switch label={t('chan.person.ownerSwitch')} description={ownerOn ? t('chan.person.ownerHelp') : undefined} isSelected={ownerOn} isDisabled={!hasOwner} onChange={setOwner} />, false)}
-          {!ownerOn && <RightsBoxes value={rights} onChange={setRights} />}
+          <ChoiceCards
+            label={t('chan.person.rights')}
+            value={roleTier}
+            onChange={pickRole}
+            options={[
+              // With no owner yet the card is off and its own line says why, so the reason is the radio's description ("replaces the
+              // current owner" would be wrong then).
+              { value: 'owner', name: t('chan.person.owner'), line: t(hasOwner ? 'chan.person.ownerHelp' : 'chan.person.ownerNeedsPairing'), isDisabled: !hasOwner },
+              { value: 'steer', name: t('chan.person.roleSteer'), line: t('chan.person.roleSteerHelp'), detail: <RightsBoxes value={rights} onChange={setRights} /> },
+              { value: 'talk', name: t('chan.person.roleTalk'), line: t('chan.person.roleTalkHelp') },
+            ]}
+          />
+          {/* No owner yet: the way to the owner code under the cards, a status band with Open Setup inside it. When direct
+              messages are set so that an owner code cannot work, it says that instead. */}
+          {!hasOwner && (
+            <Band
+              // noDetails: the app has no owner yet, a state read back, not a rejection
+              size="table"
+              actions={
+                onSetup ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      close();
+                      onSetup();
+                    }}
+                  >
+                    {t('chan.person.ownerOpenSetup')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {ownSentence(t(ownerCodeOff(policy) ? 'chan.ownerCode.needsPolicy' : 'flow.owner.row.get'))}
+            </Band>
+          )}
         </FormSection>
       </Dialog>
 
@@ -434,6 +518,6 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
           onConfirm={() => void run({ action: 'personRemove', target: dlg.person.id }).then(done)}
         />
       )}
-    </div>
+    </Stack>
   );
 }

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │
-                       │                                                                                              █
-On atlas ▾             │    WALLET                                                                                    █
- Programs              │    $42.50                                                                                    █
- Schedules             │    Pays for servers and plans.                                                               █
- Scripts               │    Referral credit $12.40 · spent first on servers                                           █
- Logs                  │    Owed $3.00 (paid from new Referral credit)                                                █
- Tunnels               │    Referrals  What these amounts are                                                         █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │    GITHUB BONUS  $10.00 in Wallet credit is available.                                       █
-                       │    [Claim bonus] GitHub account: @octocat                                                    █
-Account                │    Limit: one bonus per Hoody account and one per GitHub account.                            █
-▌Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │  Server subscriptions
- Notifications      26 │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off
- Account               │
-                       │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │
+ Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Vault                 │  │                                           │  │ Next renewals                             │█
+                       │  │    Available balance                      │  │                                           │█
+On atlas ▾             │  │   $42.50                                  │  │ N n12                                     │█
+ Programs              │  │                                           │  │   Renews Nov 22, 2026                     │█
+ Schedules             │  │                                           │  │                                           │█
+ Scripts               │  │   Use your balance for servers and        │  │ P Plus server                             │█
+ Logs                  │  │   renewals.                               │  │   Renews Dec 11, 2026                     │█
+ Tunnels               │  │   Referral credit $12.40 · spent first    │  │                                           │█
+ Notes                 │  │   on servers                              │  │ Paid servers 4 · Auto-renew on 2          │█
+ AI                    │  │   Owed $3.00 (paid from new Referral      │  │                                           │▀
+ VMs                   │  │   credit)                                 │  │ Manage subscriptions                      │
+                       │  │   Referrals  What these amounts are       │  └───────────────────────────────────────────┘
+                       │  │   Review AI usage Reservation history     │
+                       │  └───────────────────────────────────────────┘
+                       │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │  GitHub bonus                                                                            │
+Account                │  │ Claim $10.00 in wallet credit.                                                           │
+▌Plans & Billing       │  │ [Claim bonus] GitHub account: @octocat                                                   │
+ Referrals             │  │ One bonus per Hoody account and per GitHub account.                                      │
+ Keys and tokens       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ API                   │
+ Notifications      26 │
+ Account               │  Server subscriptions
+                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
  + Rent servers        │
- Guide                 │    Plan ↑             Server              State                           Price
- Support               │    Medium             DE fra-7            ● On hold                   $29.00/mo     [Pay now]
-                       │                       Frankfurt, Germany
-                       │    Medium             SG Singapore M      ● Active                    $29.00/mo   [Upgrade] ⋯
-                       │                       Singapore
-                       │    Small              #10111216           ● Setting up                $12.00/mo             ⋯
-                       │    Small              SG n12              ● Active                    $12.00/mo   [Upgrade] ⋯
-                       │                       Singapore
-                       │
-                       │
-                       │  AI usage & limits
+ Guide                 │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+ Support             2 │
+                       │    Server                 State                           Price Auto-renew
+hub.example.test       │    Plus server            ● Setting up                $10.00/mo [■ on ] On                  ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

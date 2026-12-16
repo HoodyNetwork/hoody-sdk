@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Start a computer to bring its Bots online.
+ Files                 │
+▌Bots                  │   │ ◷ Starting atlas may have gone through
+ Email               3 │   │   The server didn't confirm the result. Don't send it again: check the current state
+ Domains               │   │   first.
+ Board                 │   │   [Check again]  [Stop tracking]
+ Demo                  │      ┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ ! Stop tracking the change to atlas?               Esc × │
+                       │  · No│ ──────────────────────────────────────────────────────── │
+On atlas ▾             │    Ch│ The change may have gone through. If you stop tracking   │
+ Programs              │      │ it, this page stops following it and lets you send       │
+ Schedules             │    SG│ another. Check first if you are not sure.                │
+ Scripts               │    DE│                                                          │
+ Logs                  │    US│                                [Cancel]  [Stop tracking] │
+ Tunnels               │      └──────────────────────────────────────────────────────────┘
+ Notes                 │
+ AI                    │  Questions
+ VMs                   │  ▸ What is a Bot, and where does it run?
+                       │  ▸ What is the default Bot of a realm?
+                       │  ▸ What is a link, and what do keys do?
+                       │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
+Account                │  ▸ What does the Bot read in a group?
+ Plans & Billing       │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Referrals             │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Keys and tokens       │  ▸ What is the file that Save as HTML makes?
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

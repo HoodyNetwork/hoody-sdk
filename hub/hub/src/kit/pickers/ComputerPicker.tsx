@@ -41,6 +41,7 @@ import strings from './ComputerPicker.strings.en.json';
 
 export { arrangeComputers } from './ComputerPicker.pure';
 import s from './ComputerPicker.module.css';
+import { CountryFlag } from '../controls/CountryFlag';
 
 export interface ComputerChoice {
   /** The value that goes in and out (a computer id or the caller's handle for it). */
@@ -50,7 +51,7 @@ export interface ComputerChoice {
   /** The computer's colour as the API keeps it: drawn only through ComputerMark, which normalises it, so an
    *  invalid value draws no mark. */
   color?: string;
-  /** Colours the state dot. */
+  /** Fallback for grouping when stateKind is absent. */
   running?: boolean;
   /** The state as words, already in the page's language ("Running", "Stopped"). */
   state?: string;
@@ -59,6 +60,8 @@ export interface ComputerChoice {
   stateKind?: 'running' | 'stopped' | 'starting' | 'attention';
   /** Where it runs ("Singapore · sg-2"). */
   place?: string;
+  /** City alone when place also names a server. The whole place remains searchable. */
+  city?: string;
   /** A regional indicator flag (kit countryFlag). */
   flag?: string;
   /** Shown, but not pickable, and says why. */
@@ -68,14 +71,19 @@ export interface ComputerChoice {
 export interface ComputerPickerProps {
   /** What the picker is for ("Computer for the left pane"): the list's name, and the trigger's after the words it shows. */
   label: string;
+  /** Computers available for selection. */
   computers: readonly ComputerChoice[] | undefined;
+  /** Current controlled value. */
   value: string | undefined;
+  /** Receive the next value after a user edit. */
   onChange: (id: string) => void;
   /** The trigger's text with no computer picked. */
   placeholder?: string;
   /** The list could not be read: the panel shows it with Try again; rows already read stay. */
   status?: { error?: unknown; onRetry?: () => void };
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
   /** 'toolbar': the trigger is a toolbar control (`--tb-ctl-h`: 40, or 32 inside a `data-tb-size="32"` scope; 44 on a
    *  coarse pointer), as the Files rail asks. 'md' (default) is a field (`--ctl-h-md`). */
@@ -99,8 +107,11 @@ export interface PickerTriggerProps {
   spoken?: string;
   /** A short tail after the text (a realm chip); never cut, the text gives way first. */
   tail?: ReactNode;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** The button itself, so a page can focus it without searching the DOM. */
   triggerRef?: Ref<HTMLButtonElement>;
@@ -173,9 +184,8 @@ export function ColourSquare({ color }: { color?: string }) {
 function Lead({ c }: { c: ComputerChoice }) {
   return (
     <span className={s.lead} aria-hidden="true">
-      <span className={cx(s.dot, c.running && s.dotOn)} />
       <ComputerMark color={c.color} />
-      {c.flag ? <span className={s.flag}>{c.flag}</span> : null}
+      {c.flag ? <CountryFlag code={c.flag} className={s.flag} /> : null}
     </span>
   );
 }
@@ -186,12 +196,13 @@ function Aside({ c, underRealm }: { c: ComputerChoice; underRealm?: boolean }) {
   return (
     <>
       {kindOf(c) === 'running' && c.state ? <span className={s.srOnly}>{c.state}</span> : null}
-      {c.place ? <span>{c.place}</span> : null}
+      {c.place ? <span title={c.city ? c.place : undefined}>{c.city || c.place}</span> : null}
       {c.realm ? (underRealm ? <span className={s.srOnly}>{c.realm.name}</span> : <RealmChip realm={c.realm} />) : null}
     </>
   );
 }
 
+/** Pick a computer by name, location, state or realm without changing the shell selection. */
 export function ComputerPicker({ label, computers, value, onChange, placeholder, status, isDisabled: disabledProp, className, size = 'md' }: ComputerPickerProps) {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(disabledProp);

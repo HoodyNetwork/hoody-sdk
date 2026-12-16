@@ -1,11 +1,14 @@
  Pay for a server                                                     [× Close]
- 1 Review 2 Confirm
+ 1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
- Medium fra-7
 
-  Plan                                                                  $29.00
-  Charged now                                                           $29.00
-  Wallet balance                                                        $42.50
+   Server                                                         Charged now
+   fra-7                                                          $25.00
+   Pro
+
+
+ Charged now                                                             $25.00
+ Wallet balance                                                          $42.50
 
  Your server starts again and is paid until Dec 11, 2026.
  This pays 1 month. Your 12-month billing ends and the server renews monthly;
@@ -17,8 +20,5 @@
 
 
 
-
-
-
  ──────────────────────────────────────────────────────────────────────────────
-                                                    [Cancel]   Confirm payment
+ Tick the box to agree to the terms first.          [Cancel]   Confirm payment

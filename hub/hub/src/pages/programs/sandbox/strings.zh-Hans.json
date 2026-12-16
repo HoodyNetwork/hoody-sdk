@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "重启策略",
+  "np.behaviorGroup": "端口与重启",
+  "np.commandGroup": "运行命令",
   "sb.col": "沙箱",
   "sb.chip.none": "无策略",
   "sb.chip.set": "已设置策略",
@@ -29,6 +32,8 @@
   "sb.live.degraded": "与预期不符（见下方）",
   "sb.unconfined": "此程序先前启动的进程可能仍在沙箱外运行，未受沙箱约束。它停止前，其防火墙规则和端口仍会保留。",
   "sb.problems": "电脑报告的问题",
+  "sb.problemsPlain": "电脑上的沙箱在 Hub 外部发生了更改。重新应用策略。",
+  "sb.problemsDetails": "详情",
   "sb.missing": "这台电脑缺少此策略所需的组件：{{parts}}。安装缺少的组件或更改策略后，程序才能启动。",
   "sb.part.bwrap": "沙箱运行环境",
   "sb.part.systemd_run": "进程限制执行工具",
@@ -241,7 +246,7 @@
   "np.command.d": "填写完整命令，例如 node server.js。此处用于运行你自己的代码，系统服务在其他位置管理。",
   "np.user": "运行身份",
   "np.user.d": "运行程序所用的 Linux 账号。",
-  "np.ports": "端口",
+  "np.ports": "监听端口",
   "np.ports.none": "无端口",
   "np.ports.one": "单个端口",
   "np.ports.range": "端口范围：每个端口运行一个副本",
@@ -358,5 +363,6 @@
   "np.mode.why": "将来还要启动的程序（例如服务器）选“保留程序”。只执行一次的任务选“运行一次”。",
   "np.mode.more": "了解“保留程序”和“运行一次”",
   "sb.effective.revLabel": "策略",
-  "sb.editOff": "读取沙箱状态并确认先前的更改后，才能修改沙箱。"
+  "sb.editOff": "读取沙箱状态并确认先前的更改后，才能修改沙箱。",
+  "np.ports.help": "端口是应用接收连接的编号。请添加应用监听的端口，例如 8080。对于不接收连接的程序，保留“{{none}}”即可。"
 }

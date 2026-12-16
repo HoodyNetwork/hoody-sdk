@@ -40,12 +40,31 @@ export const MARKS_MAX = 64;
 export const isMark = (r: AskRecord & { xb?: true }): boolean => r.xb === true;
 /** A fork whose create is not settled: its record is create:<k1> and names a fork (a stored identity that could not be read counts). */
 const unresolvedFork = (r: AskRecord & { xb?: true }): boolean => r.s === null && !!r.fk && !isMark(r);
+/** Checks whether two fork identities match. */
 export const sameFk = (a: AskRecord['fk'], b: AskRecord['fk']): boolean => (!a && !b) || (!!a && !!b && a.s === b.s && a.i === b.i && !a.bad === !b.bad);
+interface RequestResult {
+  reason?: 'hook' | 'withdrawn';
+  state: 'settled' | 'superseded' | 'dismissed' | 'committed' | 'refused' | 'admitted';
+  command?: string; turn?: string; how?: 'next_step' | 'new_turn';
+}
+function resultsOf(raw: unknown): Record<string, RequestResult> {
+  const out: Record<string, RequestResult> = {};
+  if (!isRec(raw)) return out;
+  for (const [key, x] of Object.entries(raw)) {
+    if (!/^hx-[0-9a-f]{24,32}$/.test(key) || !isRec(x)) continue;
+    const { state, command, turn, how } = x;
+    if (state !== 'settled' && state !== 'superseded' && state !== 'dismissed' && state !== 'committed' && state !== 'refused' && state !== 'admitted') continue;
+    out[key] = { state, ...(x.reason === 'hook' || x.reason === 'withdrawn' ? { reason: x.reason } : {}), ...(L.seg(command) ? { command } : {}), ...(L.seg(turn) ? { turn } : {}),
+      ...(how === 'next_step' || how === 'new_turn' ? { how } : {}) };
+  }
+  return out;
+}
 export interface JRec extends AskRecord {
   h: string;
   /** k2 not yet paired: a later turn's key stored under the record's earlier turn (put's "a later key keeps the stored t"). While it is
    *  set, the save that names that key's own turn pairs them (the later-turn rule does not fold it); put alone sets and clears it, from the stored record. */
   kp?: true;
+  results?: Record<string, RequestResult>;
   /** The "bound elsewhere" marker (records.ts header): only refuseCreate writes it, on a create:<k1> record that names a fork. */
   xb?: true;
   /** The session a marker's fork made (refuseCreate), barred by id too. Only on a marker. */
@@ -57,7 +76,7 @@ type Doc = Record<string, JRec>;
 export type PutResult = 'ok' | 'lost';
 /** A save's call options, never stored. `admit`: the key the turn this save names was ADMITTED under (the request key the agent's
  *  receipt answered), from the caller that holds that answer; the only evidence that pairs a marked key with a new turn (kp, put). */
-export interface PutOpts { admit?: string }
+export interface PutOpts { admit?: string; pin?: true }
 /** What a fork claim did: 'claimed' the record is kept and this tab owns the create; 'join' an unresolved fork of the same computer, realm,
  *  parent and turn already exists (any tab): the caller joins it and spends no key; 'full' too many unresolved forks (or one whose identity
  *  could not be read) for a new one; 'lost' the store did not keep it. */
@@ -75,6 +94,7 @@ export type FirstState =
   | { id: 'R3'; rec: JRec }                       // create, unavailable
   | { id: 'R4' | 'R5' | 'R6' | 'R7'; rec: JRec; sid: string };  // owed to K / in flight / taken over / turn known
 
+/** Derives the storage id for a chat record. */
 export const recordId = (h: string, r: string, s: string | null, k1: string): string => `${h}|${r}|${s ?? 'create:' + k1}`;
 const idOf = (r: JRec): string => recordId(r.h, r.r, r.s, r.k1);
 
@@ -82,6 +102,7 @@ const idOf = (r: JRec): string => recordId(r.h, r.r, r.s, r.k1);
 export function stripEvidence<T extends AskRecord>(r: T): T {
   const out = { ...r } as Record<string, unknown>;
   for (const f of EVIDENCE) delete out[f];
+  delete out.gateAttempts;
   return out as unknown as T;
 }
 /** One journal record as stored, or null when any field is not what the journal writes. Also the terminal store's check. */
@@ -92,7 +113,8 @@ export function validJRec(x: unknown): JRec | null {
   const xb = x.xb === true && base.s === null && !!base.fk;
   const xs = xb && typeof x.xs === 'string' && x.xs !== '' ? x.xs : null;
   const rp = x.rp === true && !xb && !!base.fk;
-  return { ...stripEvidence(base), h: x.h, ...(x.kp === true ? { kp: true as const } : {}), ...(xb ? { xb: true as const } : {}), ...(xs ? { xs } : {}), ...(rp ? { rp: true as const } : {}) };
+  const results = resultsOf(x.results);
+  return { ...stripEvidence(base), h: x.h, ...(Object.keys(results).length ? { results } : {}), ...(x.kp === true ? { kp: true as const } : {}), ...(xb ? { xb: true as const } : {}), ...(xs ? { xs } : {}), ...(rp ? { rp: true as const } : {}) };
 }
 /** The keys a marker holds, as `h|realm|k1`. */
 const markedKeys = (d: Doc): Set<string> => new Set(Object.values(d).filter(isMark).map((x) => `${x.h}|${x.r}|${x.k1}`));
@@ -128,6 +150,31 @@ export class Records {
     return parseDoc(r.v);
   }
 
+  /** The record lock serializes independent settlements. A later whole
+   *  record save must preserve this map, including other tabs' dismissals. */
+  async remember(acct: string, e: Entry, value: RequestResult): Promise<boolean> {
+    if (!e.s) return true;
+    const held = await withRecsLock(acct, () => {
+      if (currentAccount() !== acct) return false;
+      let found = false;
+      const result = updateStore(JOURNAL_KEY, cur => {
+        if (cur.s === 'missing') return null;
+        const doc = parseDoc(cur.v);
+        const row = doc?.[recordId(e.h, e.r, e.s, e.c)];
+        if (!doc || !row || row.c !== e.ct || row.k1 !== e.c) return null;
+        found = true;
+        const before = row.results?.[e.k];
+        if (before?.state === 'committed' || (before && before.state !== 'admitted' && value.state === 'admitted')) return null;
+        // Keep dismissal and settlement facts until the chat record goes.
+        // A full store leaves settlement owed instead of losing another key.
+        row.results = { ...row.results, [e.k]: { ...before, ...value } };
+        return { set: doc };
+      }, { keepOthers: true });
+      return found && (result === 'ok' || result === 'same');
+    });
+    return held.ran && held.v;
+  }
+
   /** The record with the evidence its entries hold: the pending turn key (w), replaced ones (kw), follow-up keys (k3 with their
    *  command ids), the decisions in flight (da). */
   attach(h: string, rec: AskRecord): AskRecord { return this.attachFrom(this.evidence(h), h, rec); }
@@ -144,11 +191,18 @@ export class Records {
     if (msgs.length) {
       out.k3 = msgs.map((e) => e.k);
       const c3: Record<string, string> = {};
-      for (const e of msgs) if (e.ci) c3[e.k] = e.ci;
+      for (const e of msgs) {
+        const id = e.ci ?? (rec as JRec).results?.[e.k]?.command;
+        if (id) c3[e.k] = id;
+      }
       if (Object.keys(c3).length) out.c3 = c3;
     }
     const da: Record<string, string> = {};
-    for (const e of es) if ((e.kind === 'decision' || e.kind === 'answer') && e.g) da[e.g] = e.k;
+    for (const e of es) if ((e.kind === 'decision' || e.kind === 'answer' || e.kind === 'message') && e.g) {
+      da[e.g] = e.k;
+      const { g, gn, kind, turn, inc, explicit } = e;
+      (out.gateAttempts ??= {})[e.k] = { g, gn, kind, turn, inc, explicit, ci: out.c3?.[e.k] };
+    }
     if (Object.keys(da).length) out.da = da;
     return out;
   }
@@ -344,7 +398,7 @@ export class Records {
 
   /** Stores the chat's record (evidence stripped). A record whose sid is now known replaces its create:<k1> record in the same
    *  write. Two rules at this boundary: a stored non-null `t` (and its `ph`) is never put back to null by a
-   *  stale row, and an at-session record with a null `t` is never CREATED here (it comes only from moveCreate) - a missing
+   *  stale row, and a session without a turn needs a verified pin or a create - a missing
    *  first-message record is not rebuilt from memory. */
   put(h: string, rec: AskRecord, opts?: PutOpts): Promise<PutResult> {
     const base = L.validRec(rec);
@@ -383,7 +437,8 @@ export class Records {
         // while the press still waits for its reply leaves no record, so a reply that then proves another binding writes no marker.
         const src = prev ?? anywhere;
         if (!src && at.fk) { refused = true; return null; }
-        if (at.s !== null && at.t === null && !prev && !d[recordId(h, base.r, null, base.k1)]) { refused = true; return null; }
+        const pin = opts?.pin && at.s !== null && base.k1 === L.pinKey(acct, base.c, base.r, at.s);
+        if (!pin && at.s !== null && at.t === null && !prev && !d[recordId(h, base.r, null, base.k1)]) { refused = true; return null; }
         // (t, k2) is ONE pair, with its phase: a save never moves one without the other. A save that knows no turn (t null) is a stale
         // copy of what the page last read, so the stored unit wins whole - a stored turn and its key, a stored claim (only
         // claimFirst / turnFenced move k2 while no turn is known). A save that names a turn but pairs it with the wrong key does not
@@ -426,6 +481,8 @@ export class Records {
         delete out.rp;
         if (src?.rp === true) out = { ...out, rp: true };
         const union = (a?: string[], b?: string[]): string[] => [...(a ?? []), ...(b ?? [])].filter((k, i, x) => x.indexOf(k) === i).slice(-L.K3_MAX);
+        delete out.results;
+        if (src?.results) out.results = src.results;
         const dk = union(src?.dk, out.dk);
         const na = union(src?.na, out.na);
         if (na.length) out = { ...out, na };

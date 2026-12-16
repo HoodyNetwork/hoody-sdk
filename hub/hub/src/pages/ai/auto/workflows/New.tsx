@@ -207,6 +207,8 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
             isInvalid={name !== '' && problem !== null}
           />
           <RadioGroup<From>
+            variant="cards"
+            columns={2}
             label={t('new.from')}
             value={from}
             onChange={setFrom}

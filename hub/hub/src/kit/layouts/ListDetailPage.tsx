@@ -13,6 +13,7 @@
 // keeps it in the path), so Back and deep links work.
 import { Children, type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { computerColor } from '@core';
+import { EmptyPlace, useEmptyPlace } from '../states/emptyScope';
 import { Button, IconButton, cx } from '../controls/Button';
 import { usePageShortcuts } from '../../shell/pageShortcuts';
 import { rowContentSig, titledRowNeed, useContainerNarrow, useContentNarrow, useRowFit } from '../media';
@@ -48,9 +49,16 @@ export interface ListDetailPageProps<K extends string = string> {
   /** The page's view switch: under the header and above the banner, at the same place as a DetailPage's,
    * so the bar keeps its y when a switch changes the layout. */
   views?: PageViews<K>;
+  /** The views belong to the list: while a detail owns a one-pane screen (the list is gone, "‹ <page>" leads back) they are
+   * hidden too, not left standing above the back link. Unset: they stay (a page-level switch, as on Computers). */
+  viewsBelongToList?: boolean;
+  /** The list's empty card takes the place its table frame has (no gap above it), so an empty list does not jump down from a
+   * full one. Unset: the card keeps its own gap under the header. */
+  emptyAsFrame?: boolean;
   /** Page-level notices: above both panes, outside the header and the list, so a selection in one-pane mode keeps them
    *. Object notices belong to the detail; the view switch is `views`. */
   banner?: ReactNode;
+  /** Content of the list pane. */
   list: ReactNode;
   /** The list pane's data state, the strict Section's contract (SectionState): while it is not ready the kit draws it
    * (StateBody) where `list` goes, or with the rows partial and stale kept; absent or ready shows `list`. */
@@ -70,6 +78,10 @@ export interface ListDetailPageProps<K extends string = string> {
   onFollow?: (id: string) => void;
   /** URL search parameter that holds the selection. */
   selectionParam?: string;
+  /** Fill mode: the detail's header carries a × Close beside Hide list, so the way back to the full-width list is on
+   *  screen where a keyboard's Esc is not (a reader, whose list narrows to a rail while it is open). Left off, the
+   *  detail stays beside the list until another row is picked. */
+  closeDetail?: boolean;
   /** Key under which the pane widths are remembered on this device. */
   storageKey?: string;
   /** Side mode: default inspector width (360-640, default 440; LAYOUT files set theirs). */
@@ -79,12 +91,13 @@ export interface ListDetailPageProps<K extends string = string> {
   /** Actions pinned to the bottom of the detail or inspector: a sticky, flush footer
    * with a hairline above it. Primary last; the Outcome line goes on its start side. */
   detailFooter?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 const LIST_MIN = 280;
 /** Under this page width (list 280 + separator 6 + detail 560 - 1) it is one pane; as `ldpage` in the CSS. */
-const STACK_MAX_PX = 845;
+export const STACK_MAX_PX = 845;
 /** Under this content width a detail header wraps (ListDetailPage.module.css `.detailNarrow`, the `@container content (width < 600px)` line). */
 const XS_PX = 600;
 const LIST_MAX = 560;
@@ -98,11 +111,14 @@ function isTyping(el: EventTarget | null): boolean {
   return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
 }
 
+/** Keep list selection and its detail pane together across pane sizes. */
 export function ListDetailPage<K extends string = string>({
   header,
   mode = 'fill',
   toolbar,
   views,
+  viewsBelongToList,
+  emptyAsFrame,
   banner,
   list,
   state,
@@ -110,6 +126,7 @@ export function ListDetailPage<K extends string = string>({
   faq,
   detail,
   selected: selectedProp,
+  closeDetail = false,
   onClose,
   onFollow,
   selectionParam = 'sel',
@@ -230,6 +247,7 @@ export function ListDetailPage<K extends string = string>({
 
   // One pane under the page width that holds both minimums: the list is then the whole screen, on the same rail grid.
   const stacked = useContainerNarrow(STACK_MAX_PX + 1, splitRef);
+  const parentPlace = useEmptyPlace();
   const listPane = useMemo<ListPane>(
     () => ({ list: true, ...(mode === 'fill' ? (hasDetail ? { presentation: 'list', rail: true } : stacked ? { rail: true } : {}) : hasDetail ? { follow } : {}) }),
     [mode, hasDetail, stacked, follow],
@@ -239,7 +257,7 @@ export function ListDetailPage<K extends string = string>({
   const hash = useLocationHash();
   const faqShown = faq && (mode !== 'fill' || !hasDetail || isFaqHash(hash));
   const faqAsked = isFaqHash(hash);
-  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: stacked, listHidden, toggleList, close }), [mode, stacked, listHidden, toggleList, close]);
+  const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: stacked, listHidden, toggleList, close, closable: closeDetail }), [mode, stacked, listHidden, toggleList, close, closeDetail]);
   const title = typeof header?.title === 'string' ? header.title : undefined;
   const compact = mode === 'fill' && hasDetail;
 
@@ -253,20 +271,22 @@ export function ListDetailPage<K extends string = string>({
           <PageHeader {...header} size={compact ? 'sm' : header.size} primaryAsFab={!hasDetail && header.primaryAsFab !== false} primaryQuiet={header.primaryQuiet} tabsFollow={header.tabsFollow ?? views !== undefined} />
         </div>
       )}
-      {views && <ViewStrip views={views} className={s.views} />}
+      {views && <ViewStrip views={views} className={cx(s.views, viewsBelongToList && s.viewsOfList)} />}
       {banner && <div className={cx(lay.noticeStack, s.banner)}>{banner}</div>}
       <div ref={splitRef} className={s.split}>
         <ListPaneContext.Provider value={listPane}>
           {/* Esc inside the list clears the selection; the rows own every other key. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
-          <section ref={listRef} className={s.list} aria-label={title} onKeyDown={onListKey}>
+          <section ref={listRef} className={cx(s.list, emptyAsFrame && s.listEmptyAsFrame)} aria-label={title} onKeyDown={onListKey}>
             {toolbar && <div className={cx(lay.noticeStack, s.listToolbar)}>{toolbar}</div>}
             {/* A location naming the questions: the rows give way (faqAsked, the CSS), so the question lands and stays in view
                 however long the rows take to arrive. */}
             <div className={cx(s.listBody, faqAsked && s.faqAsked)}>
-              <StateBody state={state} empty={empty} primary={undefined}>
-                {list}
-              </StateBody>
+              <EmptyPlace place={emptyAsFrame ? 'frame' : parentPlace}>
+                <StateBody state={state} empty={empty} primary={undefined}>
+                  {list}
+                </StateBody>
+              </EmptyPlace>
               {faqShown && (
                 <div className={s.listFaq}>
                   <Faq faq={faq} titleLevel={3} />
@@ -283,7 +303,7 @@ export function ListDetailPage<K extends string = string>({
           <DetailPaneContext.Provider value={detailPane}>
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
             <section ref={detailRef} className={s.detail} aria-label={t('listDetail.detail')} onKeyDown={onDetailKey}>
-              <div className={s.detailScroll}>
+              <div className={s.detailScroll} data-detail-scroll="">
                 <div className={s.back}>
                   <Button variant="ghost" size="sm" icon="chevron-left" onPress={close}>
                     {title ?? t('listDetail.backToList')}
@@ -291,7 +311,7 @@ export function ListDetailPage<K extends string = string>({
                 </div>
                 {detail}
               </div>
-              {detailFooter && <footer className={s.detailFooter}>{detailFooter}</footer>}
+              {detailFooter && <footer className={s.detailFooter} data-hub-sticky-foot="">{detailFooter}</footer>}
             </section>
           </DetailPaneContext.Provider>
         )}
@@ -304,11 +324,12 @@ export function ListDetailPage<K extends string = string>({
 const KEYBOARD_MIN = 120;
 
 export interface DetailHeaderProps {
+  /** Title shown above the content. */
   title: ReactNode;
   /** A mark that belongs WITH the name (a computer's colour mark, an avatar): drawn before the title on its line,
    *  centred on it, and kept beside it when the header stacks. Not a status (that is `status`) and not a control row. */
   leading?: ReactNode;
-  /** One status pill next to the title. */
+  /** Status pills (or a count) next to the title, spaced like the page header's meta. */
   status?: ReactNode;
   /** 1-3 meta chips (server, realm, project), each a link. */
   meta?: ReactNode;
@@ -324,6 +345,9 @@ export interface DetailHeaderProps {
    * includes it. Normalised here (a raw value never reaches a style); a missing or invalid colour draws nothing. Below
    * 600 px the header scrolls away, so the band is hidden and DetailPage's tab bar carries it instead. */
   accent?: string;
+  /** Ends the header in a hairline (a detail whose body starts right under it, with no tab or view strip). */
+  ruled?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -390,7 +414,7 @@ function useStickyHeight(ref: RefObject<HTMLElement | null>): void {
  * always starts at the pane's inset), × in a side-mode inspector. It fits its own
  * width, not the page's: when the actions leave the name less than DETAIL_TITLE_FLOOR (or the
  * row overflows), the name takes its own line and wraps, and the actions go to the line below. */
-export function DetailHeader({ title, leading, status, meta, actions, menu, menuLabel, accent, className }: DetailHeaderProps) {
+export function DetailHeader({ title, leading, status, meta, actions, menu, menuLabel, accent, ruled, className }: DetailHeaderProps) {
   const t = useStrings(kitStrings);
   const pane = useDetailPane();
   const ref = useRef<HTMLElement>(null);
@@ -405,7 +429,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
   const end =
     paneCtl || (menu && menu.length > 0) ? (
       <div className={s.detailEnd} data-detail-end="">
-        {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} />}
+        {menu && menu.length > 0 && <ActionMenu plain items={menu} label={menuLabel} />}
         {paneCtl && pane.mode === 'fill' && (
           <IconButton
             className={s.paneCtl}
@@ -415,6 +439,7 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
             shortcut="\"
           />
         )}
+        {paneCtl && pane.mode === 'fill' && pane.closable && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} />}
         {paneCtl && pane.mode === 'side' && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
       </div>
     ) : null;
@@ -425,7 +450,8 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
         ref.current = el;
         anchor(el);
       }}
-      className={cx(s.detailHeader, stacked && s.detailStacked, narrow && s.detailNarrow, className)}
+      className={cx(s.detailHeader, stacked && s.detailStacked, narrow && s.detailNarrow, ruled && s.detailRuled, className)}
+      data-ruled={ruled ? '' : undefined}
     >
       {band && <span className={s.detailAccent} aria-hidden="true" data-detail-accent={band} style={{ ['--computer' as string]: band }} />}
       <div className={s.detailTitles}>
@@ -438,9 +464,17 @@ export function DetailHeader({ title, leading, status, meta, actions, menu, menu
           <h2 className={s.detailTitle} tabIndex={-1} data-hub-title="">
             {title}
           </h2>
-          {status && <span className={s.detailStatus}>{status}</span>}
+          {status && !narrow && <span className={s.detailStatus}>{status}</span>}
         </div>
-        {meta && <div className={s.detailMeta}>{meta}</div>}
+        {/* Under 600 px (narrow) the name has its line to itself and the state starts the meta line, so every phone
+            header reads the same: name, then state and facts on one quiet line. The meta's own tags and pills are drawn
+            plain there (data-quiet-tags, Display.module.css); the state keeps its pill. */}
+        {(meta || (narrow && status)) && (
+          <div className={s.detailMeta}>
+            {narrow && status && <span className={s.detailStatus}>{status}</span>}
+            {meta && (narrow ? <span className={s.detailMetaItems} data-quiet-tags="">{meta}</span> : meta)}
+          </div>
+        )}
       </div>
       {wrapped && end}
       {actions && <div className={s.detailActions}>{actions}</div>}
@@ -463,6 +497,10 @@ export function DetailBody({ children, className }: { children?: ReactNode; clas
 export interface DetailFooterProps {
   /** What to know before acting (a balance short, a limit): a full-width line above the actions, never squeezed beside them. */
   notice?: ReactNode;
+  /** The footer's own content (a reply box's status line, its banners and its field): whole lines under the notice and
+   *  above the actions, one column at the footer's full width, never squeezed beside the buttons. The actions (Send)
+   *  stay the footer's `children`. */
+  body?: ReactNode;
   /** The actions, primary last; they wrap, and each takes its own line in a narrow pane. None (a footer that only says
    *  why nothing can be done here) draws no action row. */
   children?: ReactNode;
@@ -473,11 +511,12 @@ export interface DetailFooterProps {
 }
 
 /** The parts of a detail footer: pass it as ListDetailPage's `detailFooter` or DetailPage's `footer`. */
-export function DetailFooter({ notice, start, children }: DetailFooterProps) {
+export function DetailFooter({ notice, body, start, children }: DetailFooterProps) {
   const hasActions = Children.toArray(children).length > 0 || (start !== undefined && start !== null && start !== false);
   return (
     <div className={s.footerParts}>
       {notice && <div className={s.footerNotice}>{notice}</div>}
+      {body !== undefined && body !== null && body !== false && <div className={s.footerBody}>{body}</div>}
       {hasActions && (
         <div className={s.footerActions}>
           {start !== undefined && start !== null && start !== false && <div className={s.footerStart}>{start}</div>}

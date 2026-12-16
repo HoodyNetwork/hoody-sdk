@@ -1,0 +1,11 @@
+{
+  "workspace": "Arbeitsbereich",
+  "fullAI": "Ganze KI-Seite öffnen",
+  "fullAIOn": "Ganze KI-Seite auf {{name}} öffnen",
+  "dock": "KI-Bereich",
+  "upgrade": "Upgrade",
+  "rentSearch": "Server mieten Bare Metal Marktplatz",
+  "accountSearch": "Profil Konto Einstellungen",
+  "referralSearch": "Empfehlungen verdienen Partnerprogramm",
+  "help": "Hilfe und Dienste"
+}

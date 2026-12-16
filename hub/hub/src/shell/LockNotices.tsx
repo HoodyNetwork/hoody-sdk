@@ -49,6 +49,7 @@ onLifecycle((e: LifecycleEvent) => {
   for (const l of [...panelListeners]) l();
 });
 
+/** Offers recovery actions that are safe to show over the lock screen. */
 export function LockNotices() {
   const t = useStrings(strings);
   const locked = useLocked();

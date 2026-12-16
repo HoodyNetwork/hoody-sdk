@@ -2,6 +2,12 @@
  Asks your chosen model about this text. On atlas.
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Model                           Hoody Free · Free.                     Change█
+                                                                              █
+                                                                              █
+                                                                              █
  Your AI helper will read exactly this                                        █
  What I am looking at:                                                       │█
  | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem. │█
@@ -10,15 +16,9 @@
  <<<LOG DATA                                                                 │█
  | 2026-11-11T08:46:57.000Z INFO web [files] Files GET 200 68ms ·            │█
  duration_ms=68 method=GET path=/download/backup.tar.gz                      │█
- request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200                      │█
- LOG DATA>>>                                                                 │█
- What happened here?                                                         │█
- Recognized secrets are hidden as [REDACTED]. Check the text before sending.  █
-                                                                              █
- ▸ Instructions sent with it                                                  █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────
-
- Model                           Hoody Free                             Change
+ request_id=e3f55d29e3f55d29e3f55d29e3f55d29 status=200                      │
+ LOG DATA>>>                                                                 │
+ What happened here?                                                         │
+ │
  ──────────────────────────────────────────────────────────────────────────────
-                                                  [Close]   Ask your AI helper
+                                                [Close]   ✦ Ask your AI helper

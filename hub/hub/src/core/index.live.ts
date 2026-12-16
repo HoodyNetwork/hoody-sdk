@@ -4,7 +4,7 @@
 // live terminal module that imports a fixture name from '@core' fails that build.
 export { defineRoute, type Route, type RouteSpec, type CallInput } from './routes';
 export { FILES_ALIASES, MAX_PATH_BYTES, PROTECTED_ROOTS, encodePathParts, filesUrl, lossyName, normalizeDirPath, partsOfPath, pathPartsProblem, protectedPath, type PathPartsProblem } from './files-path';
-export { api, outcomeOf, onPending, type HubError, type Outcome, type PendingNotice } from './api';
+export { api, outcomeOf, notifyPending, onPending, type HubError, type Outcome, type PendingNotice } from './api';
 // Error details: the facts a surface may show and copy for support about one failed call.
 export { errorInfo, errorPage, isErrorInfo, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
 export { defineQuery, defineMutation, queryClient, CoreQueryProvider, refreshFresh, useCore, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
@@ -39,10 +39,10 @@ export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNu
 export { agentScopeFacts, filterComputer, useAgentScopeFacts } from './agentScope';
 // The one realm id check (24 lowercase hex) and realm scope check ('global' or one id): realm-id.ts.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
-export { readSetupState, reinstalledOffers, useSetupState, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
+export { readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
-export { run, download, postBytes, speechRoute, save, stream, upload, version, store, partitioned, stage, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
+export { run, download, downloadApi, uploadApi, postBytes, speechRoute, save, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
 export { utf8Bytes } from './utf8';
 export { sha256Hex } from './sha256';
 export { resumableStream, type Resumable, type ResumeCursor, type ResumeInput, type ResumeState, type Resync } from './stream-resume';
@@ -83,7 +83,15 @@ export * as agent from './agent';
 export { LANES, clock, laneLevel, laneWords, readLanes, usageRefusal, type Lane, type LaneKey, type LaneReading, type LaneWord, type UsageLaneWire } from './ai-usage';
 export { usePurchase, useTopUp, useAttempt, type Purchase, type PurchaseSnapshot, type TopUp, type TopUpSnapshot, type Attempt, type AttemptSnapshot, type AttemptKind, type AttemptTarget } from './commerce';
 // Notifications: the bell's summary (read-only for pages), the acknowledgement notes, and rows.
-export { notificationSummary, onNotificationSummary, refreshNotificationSummary, noteNotificationsRead, noteAllNotificationsRead, notificationRow, noticeTextLink, notificationListRoute, notificationSummaryRoute, readUnreadSince, type NotificationSummary, type NotificationRow, type NoticeSeverity, type NoticeType, type UnreadSince } from './notifications';
+// Hoody's official pages a notice may link to (X, Telegram, GitHub), and a notice picture's address.
+export { officialPageSite, type OfficialSite } from './announcements.pure';
+export { noticeImageSrc } from './noticeImage';
+export { notificationSummary, onNotificationSummary, refreshNotificationSummary, noteNotificationsRead, noteAllNotificationsRead, notificationRow, noticeImageOf, noticeTextLink, notificationListRoute, notificationSummaryRoute, readUnreadSince, type NotificationSummary, type NotificationRow, type NotificationImage, type NoticeSeverity, type NoticeType, type UnreadSince } from './notifications';
+// The Email page's counts (GET /mail/summary), per account and realm view.
+export { mailSummaryRoute, mailSummary, onMailSummary, refreshMailSummary, useMailSummary, type MailSummaryState } from './mail-summary';
+// Hoody AI's model catalogue (a public read), for a model picker that needs no computer.
+export { aiModelsRoute } from './ai-models';
+export type { HoodyBytes } from './session';
 // Browser alerts and discovery hints: the notifications page and the shell's alert runner share one copy.
 // The pure half lives in alerts.pure.ts (shared with the terminal build), the browser half in alerts.ts.
 export type {
@@ -101,6 +109,8 @@ export { coreSource, sendProved, sourceReads, SourceError, type CoreSource, type
 // Whether a person chose a computer since a press (computerChoiceRev), and All computers chosen (noComputerChosen).
 export { computerChoiceRev, noComputerChosen, noteComputerRows } from './computer';
 export { onRouting, routingAllows, routingOf, routingRev } from './routing';
+// A computer whose agent asks for a password: the shell's background readers skip it for a while (agent-backoff.ts).
+export { agentHeld, onAgentBackoff, useAgentBackoffRev } from './agent-backoff';
 export { fixtureModeActive } from './transport';
 export { containersRoute } from './computer';
 // Ask's agent sign-in: the boot token for one bootstrap request; the one key mint route (Keys and the boot token).
@@ -165,7 +175,7 @@ export { ALL_PAGES_MAX, useComputersAll, type ComputersAll } from './power';
 export { computerLifecycle, computerLifecycleRoute, computersList, computersPage, lifecycleLock, lifecycleProves, lifecycleVerdict, LIFECYCLE_OPS, type LifecycleOp, type LifecycleVars, type ComputerWire, type ComputerPage } from './power';
 export { ALLOWLIST_MAX, IP_LOOKUP_MAX, appendIp, geoLookupIp, ipLookupRoute, ipv4Problem, myIpRoute, parseAllowlist, privateV4, type IpProblemCode, type ParsedAllowlist } from './ipv4';
 export { ipGeo, createIpGeo, parseLookup, type GeoDeps, type GeoState, type IpGeo } from './ipgeo';
-export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow } from './aliases';
+export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, customDomainRowsOf, CUSTOM_DOMAIN_REASONS, CUSTOM_DOMAIN_STATES, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow, type CustomDomainReason, type CustomDomainRow, type CustomDomainState } from './aliases';
 export { pipeRoutes } from './pipe';
 // Uploads: one picked file through a declared file route, hashed and sent by the transfer worker.
 export { sendFile, PER_COMPUTER, type FileUploadInput, type FileUploadOutcome, type UploadPhase } from './upload';

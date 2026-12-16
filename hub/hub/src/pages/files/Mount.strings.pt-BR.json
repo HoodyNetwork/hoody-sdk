@@ -6,6 +6,8 @@
   "mount.pc": "Prefere usar o terminal ou código?",
   "mount.pcLink": "Usar no seu PC",
   "mount.address": "o endereço dos arquivos",
+  "mount.addressLabel": "Endereço dos arquivos",
+  "mount.copyAddress": "Copiar o endereço dos arquivos",
   "mount.copyDavs": "Copiar endereço do Linux",
   "mount.copyKde": "Copiar endereço do KDE",
   "mount.system": "Seu dispositivo",

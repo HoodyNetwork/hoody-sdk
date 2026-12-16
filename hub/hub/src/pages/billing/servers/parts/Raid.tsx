@@ -4,7 +4,7 @@
 // space only for two drives of one group), and links to a new support ticket that asks for RAID 1, filled in with the
 // machine it is about. The ticket's words travel in Support's in-memory slot (support/links.ts), never in the address;
 // with no Support page in this load the tip has no link.
-import { InfoTip, usePageLink, useStrings } from '@kit';
+import { InfoTip, RowNote, Stack, usePageLink, useStrings } from '@kit';
 import type { listingRules } from '@core';
 import { links as support, putPrefill } from '../../../support/links';
 import strings from '../strings.en.json';
@@ -35,13 +35,16 @@ export function RaidValue({ layout, server, machine }: RaidValueProps) {
   const supportLink = usePageLink('support');
   const word = t('raid.zero');
   return (
-    <>
-      {word}
-      <InfoTip
-        text={raidTip(t, layout)}
-        subject={word}
-        {...(supportLink ? { link: { href: support.newTicket, label: t('raid.ask'), onPress: () => putPrefill(raidTicket(t, server, machine)) } } : {})}
-      />
-    </>
+    <Stack gap={1}>
+      <div>
+        {word}
+        <InfoTip
+          text={raidTip(t, layout)}
+          subject={word}
+          {...(supportLink ? { link: { href: support.newTicket, label: t('raid.ask'), onPress: () => putPrefill(raidTicket(t, server, machine)) } } : {})}
+        />
+      </div>
+      <RowNote>{t('raid.striped')}</RowNote>
+    </Stack>
   );
 }

@@ -24,11 +24,11 @@ vi.mock('@core', async (orig) => {
 /** A port's row menu, opened: its Create alias item (or null). */
 async function aliasItem(port: number): Promise<HTMLElement | null> {
   const row = await waitFor(() => {
-    const r = screen.getAllByRole('row').find((x) => x.querySelector('td')?.textContent?.trim() === String(port));
+    const r = document.querySelector<HTMLElement>(`li[data-hub-item="${port}"]`);
     if (!r) throw new Error(`no Ports row for ${port}`);
     return r;
   });
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(within(row).getByRole('button', { name: 'More actions' }));
   const item = within(await screen.findByRole('menu')).queryByRole('menuitem', { name: new RegExp(`^Create alias for port ${port}\\b`) });
   return item;
 }

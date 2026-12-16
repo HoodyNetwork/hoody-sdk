@@ -19,6 +19,7 @@
   "status.pending": "{{key}}…(페이지에 해당하는 글자 입력)",
   "status.again": "나가려면 Ctrl+C를 다시 누르세요",
   "status.noSearch": "이 페이지에는 검색란이 없어요",
+  "status.stray": "여기에서는 입력할 수 없어요. Tab을 누르면 입력란으로 이동해요.",
   "status.noComputers": "선택할 컴퓨터 없음",
   "status.noRealms": "선택할 렐름 없음",
   "rename.go": "이름 변경",

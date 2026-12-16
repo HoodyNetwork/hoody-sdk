@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications                                                               [✓ Mark all read]
+ Home                  │  Notifications                                                                   Mark all read
  Computers             │  Messages about your account: computers, rentals, sign-in and keys.
  Files                 │   Inbox 1   Notices   Get notified
  Bots                  │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search                   Filters ▾
- Vault                 │  1 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
-                       │
-On atlas ▾             │  ▾ Today · 1
- Programs              │  ▌•   Network incident in Frankfurt                                           12 minutes ago ⋯
- Schedules             │       ✗ Error   From Hoody   Computers on fra-7 may be unreachable. We are working on it.
+ Email               3 │
+ Domains               │  / Search                   Filters ▾
+ Board                 │  1 unread  [Show oldest first]  (•) Unread  ( ) Archive  [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │  ▌• Network incident in Frankfurt                                             12 minutes ago ⋯
+                       │     ✗ Error   From Hoody   Computers on fra-7 may be unreachable. We are working on it.
+On atlas ▾             │
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │   New notices appear here and are counted beside            [How it works] [Dismiss this tip]
-                       │   Notifications in the sidebar.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

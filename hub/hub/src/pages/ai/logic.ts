@@ -12,9 +12,9 @@
 import { agent, providers } from '@core';
 import { makeT, rollupOf } from '@kit/pure';
 import type { StringVars } from '@kit';
-import { delegatedOf, parseAcpAgents } from './acp';
+import { AGY, delegatedOf, parseAcpAgents } from './acp';
 import strings from './strings.en.json';
-import type { Catalogue, Checker, ClaudeCode, ClaudeState, Defaults, Model, Obj, Pay, Settled } from './types';
+import type { Antigravity, Catalogue, Checker, ClaudeCode, ClaudeState, Defaults, Model, Obj, Pay, Settled } from './types';
 
 export const t = makeT(strings);
 /** The same lookup for a key held in a variable (words and card tables choose keys at run time). */
@@ -86,7 +86,7 @@ export function suggest(models: readonly Model[]): string | null {
 
 export interface UsableResult {
   ok: boolean | null;
-  reason: 'ready' | 'needs_key' | 'model_gone' | 'unknown' | 'claude_code_not_ready';
+  reason: 'ready' | 'needs_key' | 'model_gone' | 'unknown' | 'claude_code_not_ready' | 'agy_not_ready';
 }
 const USABLE: Record<string, UsableResult> = {
   ready: { ok: true, reason: 'ready' },
@@ -98,11 +98,12 @@ export function usableOf(cls: string): UsableResult {
   return USABLE[cls] ?? (USABLE.unknown as UsableResult);
 }
 
-/** Can the default answer? Claude Code, when selected for the Hub, decides on its own. */
-export function usable(d: Defaults | null, cat: Catalogue | null, cc: ClaudeCode | null): UsableResult & { spec: string | null } {
+/** Can the default answer? Claude Code or Antigravity, when selected for the Hub, decides on its own. */
+export function usable(d: Defaults | null, cat: Catalogue | null, cc: ClaudeCode | null, agy: ClaudeCode | null = null): UsableResult & { spec: string | null } {
   if (!d) return { ok: null, reason: 'unknown', spec: null };
   if (cc && cc.selected === null) return { ok: null, reason: 'unknown', spec: null };
   if (cc && cc.selected) return { ok: cc.inUse, reason: cc.inUse ? 'ready' : 'claude_code_not_ready', spec: null };
+  if (agy && agy.selected) return { ok: agy.inUse, reason: agy.inUse ? 'ready' : 'agy_not_ready', spec: null };
   const spec = d.helper.effective;
   return { ...usableOf(classify(spec, cat)), spec };
 }
@@ -237,6 +238,46 @@ export function claudeOf(
   return out;
 }
 
+/** Antigravity's reading, by Claude Code's rules (one status row shape): acp is the settled /acp/agents read, def the settled
+ *  /acp/default read or null when the agent has none. Its own `selected` is the realm default naming 'antigravity'. An
+ *  unreadable Antigravity row is unknown, never "not set up"; a readable list without it is unavailable. */
+export function agyOf(acp: Settled<unknown> | null, def: Settled<unknown> | null): Antigravity {
+  const out: Antigravity = { state: UNKNOWN, enabled: false, selected: null, startable: false, inUse: false, loginVerified: false, setupUser: null, installHint: null, loginHint: null, info: null };
+  const sel = def && def.ok ? delegatedOf(def.body) : null;
+  out.selected = def === null ? false : sel === null ? null : sel === AGY;
+  if (!acp || !acp.ok) {
+    if (acp && !acp.ok && agent.noClaudeCode(acp.err)) out.state = 'unavailable';
+    return out;
+  }
+  const parsed = parseAcpAgents(acp.body);
+  if (!parsed) return out;
+  if (!parsed.antigravity) {
+    out.state = 'unavailable';
+    return out;
+  }
+  if (parsed.antigravity.kind === 'unreadable') return out;
+  const { row, info } = parsed.antigravity;
+  const is = row.installState;
+  let s: ClaudeState;
+  if (row.missingLauncher || is === 'missing_launcher') s = 'agent_update';
+  else if (is === 'probe_failure') s = 'check_failed';
+  else if (!row.installed || is === 'missing_binary') s = 'not_installed';
+  else if (is === 'unsupported_version') s = 'outdated';
+  else if (row.loggedIn === 'logged_out') s = 'signed_out';
+  else if (row.loggedIn === 'logged_in') s = 'signed_in';
+  else s = 'sign_in_unknown';
+  out.state = s;
+  out.enabled = row.enabled;
+  out.startable = row.startable;
+  out.loginVerified = row.loginVerified;
+  out.setupUser = strOr(row.setupUser);
+  out.installHint = strOr(row.installHint);
+  out.loginHint = strOr(row.loginHint);
+  out.info = info;
+  out.inUse = s === 'signed_in' && out.enabled && out.selected === true && out.startable;
+  return out;
+}
+
 /** What the headline may say of Claude Code: 'ready' (chosen and in use), 'unready' (chosen, not in use), null (not chosen,
  *  or the choice is unknown). */
 export function claudeHead(c: ClaudeCode | null): 'ready' | 'unready' | null {
@@ -244,9 +285,11 @@ export function claudeHead(c: ClaudeCode | null): 'ready' | 'unready' | null {
   return c.inUse ? 'ready' : 'unready';
 }
 
-/** hoody | claude_code | unknown: what the helper runs on. */
-export function helperBackend(c: ClaudeCode): 'hoody' | 'claude_code' | 'unknown' {
+/** hoody | claude_code | antigravity | unknown: what the helper runs on (the second argument: Antigravity's card, when the realm's default
+ *  may be it). */
+export function helperBackend(c: ClaudeCode, agy: ClaudeCode | null = null): 'hoody' | 'claude_code' | 'antigravity' | 'unknown' {
   if (c.selected === null) return UNKNOWN;
+  if (!c.selected && agy?.selected) return agy.inUse ? 'antigravity' : agy.state === UNKNOWN ? UNKNOWN : 'hoody';
   if (!c.selected) return 'hoody';
   if (c.inUse) return 'claude_code';
   return c.state === UNKNOWN ? UNKNOWN : 'hoody';
@@ -408,7 +451,7 @@ const PAY_VIA: Record<string, string> = { included: 'included', own_key: 'stored
 /** How the account connects, in words (key of strings). */
 export function connectsKey(a: Account): string {
   const via = a.via ?? PAY_VIA[a.pay] ?? '';
-  return ({ included: 'page.accIncluded', stored_key: 'page.accKey', external_key: 'page.accExternal', signin: 'page.accPlan' } as Record<string, string>)[via] ?? 'page.accReady';
+  return ({ included: 'page.accIncluded', stored_key: 'page.accKey', external_key: 'page.accExternal', signin: 'page.accPlan' } as Record<string, string>)[via] ?? (a.ready ? 'page.accReady' : 'page.accKey');
 }
 
 /** The Bots (not served by another agent process) whose model is on this account. */
@@ -484,6 +527,7 @@ export type Problem =
   | { kind: 'needs_key'; providerId: string | null; provider: string; model: string }
   | { kind: 'model_gone' }
   | { kind: 'claude' }
+  | { kind: 'agy' }
   | { kind: 'checker'; realm: string; fix: boolean; off: boolean; old: boolean };
 
 export function problemOf(u: UsableResult, d: Defaults | null, models: readonly Model[]): Problem | null {
@@ -494,18 +538,22 @@ export function problemOf(u: UsableResult, d: Defaults | null, models: readonly 
   }
   if (u.reason === 'model_gone') return { kind: 'model_gone' };
   if (u.reason === 'claude_code_not_ready') return { kind: 'claude' };
+  if (u.reason === 'agy_not_ready') return { kind: 'agy' };
   return null;
 }
 
 /** The subtitle: one plain sentence about what everything on this computer uses. */
 /** `claudeUnready`: Claude Code is chosen for chats but is not in use (claudeHead): the headline says so and never that the
  *  computer chats with it, nor which agent answers meanwhile. */
-export function headline(d: Defaults, models: readonly Model[], computer: string, claudeUnready = false): string {
+export function headline(d: Defaults, models: readonly Model[], computer: string, claudeUnready = false, agyUnready = false): string {
   const model = modelLabel(models, d.helper.effective);
   // The two Claude Code headlines name only the Bots model ("runs Bots on …"): chats are Claude Code's.
   const bots = modelLabel(models, d.bots.effective);
   if (d.helperBackend === 'claude_code') return t('page.headClaude', { computer, model: bots });
   if (claudeUnready) return t('page.headClaudeUnready', { computer, model: bots });
+  // Antigravity as the realm's default: chats are Antigravity's, as with Claude Code.
+  if (d.helperBackend === 'antigravity') return t('page.headAgy', { computer, model: bots });
+  if (agyUnready) return t('page.headAgyUnready', { computer, model: bots });
   if (d.helper.effective === d.bots.effective) return t(d.helper.effective === FREE ? 'page.headFree' : 'page.headModel', { computer, model });
   return t('page.headSplit', { computer, model, bots: modelLabel(models, d.bots.effective) });
 }
@@ -513,6 +561,7 @@ export function headline(d: Defaults, models: readonly Model[], computer: string
 /** How the default connects, in words: included, a key, a plan, or Claude Code. */
 export function defaultVia(d: Defaults, models: readonly Model[]): string {
   if (d.helperBackend === 'claude_code') return t('page.claudePlan');
+  if (d.helperBackend === 'antigravity') return t('page.agyPlan');
   const m = models.find((x) => x.spec === d.helper.effective);
   if (!m) return d.helper.effective === FREE ? t('page.accIncluded') : '';
   return ({ included: t('page.accIncluded'), own_key: t('page.accKey'), plan: t('page.accPlan'), ai_credit: t('tag.ai_credit'), unknown: '' } as Record<Pay, string>)[m.pay];

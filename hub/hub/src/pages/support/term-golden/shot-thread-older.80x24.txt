@@ -1,10 +1,9 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Support                                                         [+ New ticket]
+ ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
- A ticket with many messages  ◷ Waiting for support                         [⋯]
- AI 0000…a1b9
+ A ticket with many messages                                                [⋯]
+ AI ◷ Waiting for support
 
- Start of ticket.                                                             ▀
+                             ── Start of ticket ──                            ▀
  You · Oct 31, 2026, 12:00 PM
  Message number 1 of the long thread.
 
@@ -12,6 +11,7 @@
  │ Message number 2 of the long thread.
 
  You · Oct 31, 2026, 1:20 PM
+ Message number 3 of the long thread.
  ──────────────────────────────────────────────────────────────────────────────
  We'll answer here. You'll get a notice when we reply.
  Your reply

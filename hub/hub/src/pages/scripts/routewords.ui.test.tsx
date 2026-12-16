@@ -1,8 +1,8 @@
 // Vitest at the page: a script file named after a route pattern ([[...path]].ts) is never shown as its bracket name or as
-// `/[[...path]]`. The list says it in words (name) and as the real pattern (address, with the file in the tooltip); the detail
+// `/[[...path]]`. The list says it in words (name) and as the real pattern (address, with the file in its tip); the detail
 // header and the Overview address say the same; an author's @label still wins as the name; search finds a script by its pattern.
 // Replaced: the overview (one computer with these files); the rest of the page runs.
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { useMemo } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,21 @@ import strings from './strings.en.json';
 
 const open = (path = '/scripts') => renderPage(page, { state: 'many', path });
 const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement;
+/** The words of the InfoTip whose visible term holds `el`: pressed open, read, closed again. */
+const tipOf = async (el: HTMLElement): Promise<string> => {
+  const trigger = el.closest('button') as HTMLElement;
+  expect(trigger).not.toBeNull();
+  await userEvent.click(trigger);
+  const id = trigger.getAttribute('aria-controls');
+  const pop = await waitFor(() => {
+    const d = id ? document.getElementById(id) : null;
+    if (!d) throw new Error('no tip open');
+    return d;
+  });
+  const text = (pop.textContent ?? '').trim();
+  await userEvent.keyboard('{Escape}');
+  return text;
+};
 
 describe('the Scripts list says a route file in words', () => {
   it('names each pattern by what it answers, never by the bracket name', async () => {
@@ -44,14 +59,14 @@ describe('the Scripts list says a route file in words', () => {
     expect(screen.queryByText('/[[...path]]')).toBeNull();
   });
 
-  it('shows the real pattern in the Address column, with the file in the tooltip', async () => {
+  it('shows the real pattern in the Address column, with the file in its tip', async () => {
     open();
     const tr = await rowOf('Every other address');
-    const addr = within(tr).getByText('/*');
-    expect(addr.getAttribute('title')).toContain('[[...path]].ts');
-    expect(addr.getAttribute('title')).toContain('zero or more parts');
-    expect(within(await rowOf('Users by id')).getByText('/users/:id').getAttribute('title')).toContain('one part');
-    expect(within(await rowOf('Hello')).getByText('/hello').getAttribute('title')).toBe('From the file hello.ts.');
+    const all = await tipOf(within(tr).getByText('/*'));
+    expect(all).toContain('[[...path]].ts');
+    expect(all).toContain('zero or more parts');
+    expect(await tipOf(within(await rowOf('Users by id')).getByText('/users/:id'))).toContain('one part');
+    expect(await tipOf(within(await rowOf('Hello')).getByText('/hello'))).toBe('From the file hello.ts.');
   });
 
   it('shows a file named only by its extension as its folder', async () => {
@@ -62,8 +77,7 @@ describe('the Scripts list says a route file in words', () => {
   it('says a file exec never serves is not served, not an address', async () => {
     open();
     const tr = await rowOf('Edit');
-    const cell = within(tr).getByText(strings['route.notServed']);
-    expect(cell.getAttribute('title')).toContain('Not served');
+    expect(await tipOf(within(tr).getByText(strings['route.notServed']))).toContain('Not served');
     expect(within(tr).queryByText(/\*/)).toBeNull();
   });
 

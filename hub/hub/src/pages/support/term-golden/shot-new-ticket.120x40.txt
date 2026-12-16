@@ -1,9 +1,11 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New ticket                                                                           [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │
- Bots                  │ Category * (required)
- Board                 │ ┃ Choose… ▾
+ Computers             │ Support will reply in this ticket.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ Category * (required)
+ Domains               │ ┃ Choose… ▾
+ Board                 │
  Demo                  │ Subject * (required)
  Vault                 │ │ ____________________________________________________________________________________________
                        │
@@ -17,6 +19,11 @@ On atlas ▾             │ Message * (required)
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+▌Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Choose a category.                                                     [Cancel]   Send ticket
+hub.example.test       │ Choose a category.                                                     [Cancel]   Send ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

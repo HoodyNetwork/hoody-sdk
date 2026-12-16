@@ -1,7 +1,8 @@
 // Behaviour contract of IpAllowlistField, run on the web and in the terminal (src/term/scenario).
 // The allow-list field and "Add my IP". onChange takes an updater (the page applies it to the value it holds then);
-// Add my IP reads the address through `readIp` and only fills the field (nothing is sent). An IPv6, private or
-// already listed address is shown and never added; a failed read says so; `locked` holds the field and the button.
+// Add my IP reads the address through `readIp` and only fills the field (nothing is sent). A private or already
+// listed address is shown and never added; an IPv6 answer only asks for an IPv4 address (not shown, never added); a
+// failed read says so; `locked` holds the field and the button.
 import { createElement as h, useState } from 'react';
 import { ANY, scenarios } from '../scenario-types';
 import { IpAllowlistField } from './IpAllowlistField';
@@ -46,11 +47,11 @@ export default scenarios('IpAllowlistField', IpAllowlistField, {
       expect: { calls: { readIp: 1, onChange: 0 }, nodes: [{ target: FIELD, value: '' }, { target: { text: /looks private/ } }] },
     },
     {
-      name: 'an IPv6 address is shown and never added',
+      name: 'an IPv6 answer asks for an IPv4 address and is never added',
       props: (s) => ({ ...base, value: '', onChange: s.fn('onChange'), readIp: s.fn('readIp', reads('2001:db8::1', 6)) }),
       mount: held,
       steps: [{ press: ADD }],
-      expect: { calls: { onChange: 0 }, nodes: [{ target: { text: /IPv4 only/ } }] },
+      expect: { calls: { onChange: 0 }, nodes: [{ target: FIELD, value: '' }, { target: { text: /Use an IPv4 address/ } }] },
     },
     {
       name: 'a failed read says so and changes nothing',
@@ -58,6 +59,12 @@ export default scenarios('IpAllowlistField', IpAllowlistField, {
       mount: held,
       steps: [{ press: ADD }],
       expect: { calls: { onChange: 0 }, nodes: [{ target: FIELD, value: '198.51.100.7' }, { target: { text: /Couldn't read your address/ } }] },
+    },
+    {
+      name: 'the description describes the field',
+      props: { ...base, value: '', onChange: () => {}, readIp: reads(null) },
+      steps: [],
+      expect: { nodes: [{ target: FIELD, description: base.description }] },
     },
     {
       name: "a page's error marks the field",

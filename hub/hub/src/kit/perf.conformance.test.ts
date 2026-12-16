@@ -45,7 +45,7 @@ function topLevel(v: string, sep: RegExp): string[] {
 }
 
 const TOKEN = /^var\(--(sh-[\w-]+|focus-ring[\w-]*)\)$/;
-const COLOR = /^(#|rgba?\(|hsla?\(|color-mix\(|currentcolor$|transparent$|var\(--(hx|rc|ring)[\w-]*\)$|[a-z]+$)/i;
+const COLOR = /^(#|rgba?\(|hsla?\(|color-mix\(|currentcolor$|transparent$|var\(--(hx|rc|ring|nav-)[\w-]*\)$|[a-z]+$)/i;
 
 /** Why one box-shadow layer escapes the switch, or null: a token, none, or a layer with no blur (a line or ring). */
 function layerProblem(layer: string): string | null {
@@ -124,6 +124,8 @@ describe('Performance mode: no CSS escapes the switch', () => {
     expect(layerProblem('inset 0 var(--bw-2) 0 var(--hx-focus)')).toBeNull();
     expect(layerProblem('0 -2px 0 var(--hx-acc)')).toBeNull();
     expect(layerProblem('0 4px 12px rgb(0 0 0 / 10%)')).toMatch(/blurred/);
+    expect(layerProblem('inset 0 0 0 var(--bw) var(--nav-pick-line)')).toBeNull();
+    expect(layerProblem('inset 0 0 4px var(--nav-pick-line)')).toBeTruthy();
     expect(layerProblem('var(--my-glow)')).toMatch(/unknown/);
   });
 });

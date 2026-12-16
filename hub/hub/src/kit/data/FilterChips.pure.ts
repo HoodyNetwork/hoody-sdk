@@ -33,6 +33,8 @@ export interface FilterChip {
   kind?: FilterKind;
   /** Single filters only: a segmented control on wide toolbars. */
   display?: 'chip' | 'segmented';
+  /** Localized label for the unfiltered choice of an optional single filter. Defaults to “Any”. */
+  anyLabel?: string;
   /** Always has a value (an Unread | Archive switch): no "Any", no ×, not counted, not cleared. */
   required?: boolean;
   /** Range filters: bounds, step and how a number reads. */
@@ -72,8 +74,20 @@ export function activeCount(filters: readonly FilterChip[]): number {
   return filters.filter((f) => !f.required && parsed(f) !== undefined).length;
 }
 
+/** What the required filters are set to, for the folded Filters button ("Inbox"): a required filter always has a value and
+ *  is not counted, so a toolbar folded to one button would show no chosen value at all. */
+export function requiredValues(filters: readonly FilterChip[], t: ChipT): string[] {
+  return filters.flatMap((f) => (f.required ? [chipValueText(f, t) ?? ''] : [])).filter((x) => x !== '');
+}
+
 /** A single-choice filter drawn as a segmented control on wide toolbars. */
 export const isSegmentedFilter = (f: FilterChip): boolean => f.display === 'segmented' && (f.kind ?? 'single') === 'single';
+
+/** The options the segmented control draws and the terminal measures, in the same order. */
+export function filterSegments(f: FilterChip, defaultLabel: string) {
+  const choices = f.options.map(({ value, label, count }) => ({ id: value, label, count }));
+  return f.required ? choices : [{ id: '__any', label: f.anyLabel ?? defaultLabel }, ...choices];
+}
 
 /** The first filter control of a group or toolbar: a chip, a segmented control's radio or the folded Filters button. */
 export const FILTER_CONTROL = '[data-chip] button, [role="radio"], [data-filters-trigger]';

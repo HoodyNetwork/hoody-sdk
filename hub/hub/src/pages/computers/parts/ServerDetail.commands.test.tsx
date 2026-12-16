@@ -762,7 +762,7 @@ describe('server control layout and words', () => {
 
   it('two reboot rows: each says what it does under the API name, the forced one in the danger tone, and never "Critical"', async () => {
     await mount();
-    await screen.findByText('Get system uptime');
+    await screen.findByText(/Get system uptime/);
     const g = rowOf(graceful.name);
     expect(within(g).getByText(detail['sd.cmd.reboot.graceful.meta'], { exact: false })).toBeInTheDocument();
     const gb = within(g).getByRole('button', { name: gracefulBtn });
@@ -798,10 +798,24 @@ describe('server control layout and words', () => {
     expect(within(rowOf('Uptime')).queryByText(detail['sd.cmd.asks'])).toBeNull();
   });
 
+  it('"Asks before running" carries its tip: the forced-reboot caution, the graceful advice, and what any other confirm covers', async () => {
+    world.commands = [uptime, graceful, forced, { ...uptime, id: '6'.repeat(24), slug: 'odd', name: 'Odd', description: 'An odd one', risk_level: 'high', requires_confirmation: false }];
+    await mount();
+    await screen.findByText('Get system uptime');
+    const tipOf = async (row: string, words: string) => {
+      await userEvent.click(within(rowOf(row)).getByText(detail['sd.cmd.asks']));
+      expect(await screen.findByText(words)).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+    };
+    await tipOf(forced.name, detail['sd.cmd.reboot.forced.tip']);
+    await tipOf(graceful.name, detail['sd.cmd.reboot.graceful.tip']);
+    await tipOf('Odd', interpolate(detail['sd.cmd.asksTip'], { server: 'node-7' }));
+  });
+
   it('rate words come from the answer: each reboot row its own wait and no daily limit; a reading keeps the generic words', async () => {
     world.commands = [{ ...uptime, cooldown_seconds: 300, rate_limit_per_day: 3 }, graceful, forced];
     await mount();
-    await screen.findByText('Get system uptime');
+    await screen.findByText(/Get system uptime/);
     const g = rowOf(graceful.name);
     expect(within(g).getByText(/the next reboot of either kind can be sent 25 minutes later\./)).toBeInTheDocument();
     expect(within(g).queryByText(/reboots? a day/)).toBeNull();
@@ -856,7 +870,7 @@ describe('server control layout and words', () => {
   it('a server that is not ready says so once, in a warn band, and every Run says why it waits', async () => {
     world.info = { ...info, is_ready: false };
     await mount();
-    await screen.findByText('Get system uptime');
+    await screen.findByText(/Get system uptime/);
     const sec = screen.getByRole('heading', { name: detail['sd.control'] }).closest('section') as HTMLElement;
     const shownBands = within(sec).getAllByText(detail['sd.cmd.notReady']).filter((el) => el.closest('[data-hub-band], [role="status"], [role="alert"]') || !el.id);
     expect(shownBands.length).toBeGreaterThan(0);
@@ -878,24 +892,24 @@ describe('server control layout and words', () => {
     expect(screen.getByRole('button', { name: restartBtn })).toHaveAccessibleDescription(detail['sd.cmd.why.held']);
   });
 
-  it('a result shows directly under its own row, before the next row', async () => {
+  it('a result shows in the Server control section above the command rows', async () => {
     await mount();
     await press(runBtn('Uptime'));
     const output = await screen.findByText('{"uptime_seconds": 90000}');
-    const up = rowOf('Uptime');
-    const rb = rowOf(reboot.name);
-    expect(before(up, output)).toBe(true);
-    expect(before(output, rb)).toBe(true);
+    const sec = screen.getByRole('heading', { name: detail['sd.control'] }).closest('section') as HTMLElement;
+    expect(sec.contains(output)).toBe(true);
+    expect(before(output, rowOf('Uptime'))).toBe(true);
   });
 
-  it('a held run shows under the row of the command it was', async () => {
+  it('a held run shows in the Server control section above the command rows', async () => {
     world.exec = () => ({ status: 500, body: { message: 'x' } });
     world.commands = [graceful, forced, uptime];
     await mount();
     await press(runBtn('Uptime'));
     const band = await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }));
-    expect(before(rowOf('Uptime'), band)).toBe(true);
-    expect(before(rowOf(reboot.name), band)).toBe(true);
+    const sec = screen.getByRole('heading', { name: detail['sd.control'] }).closest('section') as HTMLElement;
+    expect(sec.contains(band)).toBe(true);
+    expect(before(band, rowOf('Uptime'))).toBe(true);
   });
 
   it('a held run stays shown when the list can no longer be read', async () => {

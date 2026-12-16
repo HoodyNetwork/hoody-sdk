@@ -16,6 +16,8 @@ export interface PickerItem {
   note?: string;
   /** Drawn at the end of the label's line (a place, a realm chip); searched through `keywords`. */
   aside?: ReactNode;
+  /** Trailing readings in column order, including their units. Also searchable. */
+  figures?: readonly string[];
   /** More words the search matches (what `aside` draws). */
   keywords?: readonly string[];
   /** Rows with the same group sit under one heading, in order of first appearance. */
@@ -30,6 +32,9 @@ export interface PickerItem {
   icon?: IconName;
   /** A small mark drawn before the label in place of `icon` (a colour dot for a realm). Decorative: give it aria-hidden, the row's name stays its text. */
   lead?: ReactNode;
+  /** A country (ISO code or its flag) drawn right before the label at the kit's flag gap (CountryFlag with text). The
+   *  flag is decorative: the row's name stays its label. Use it rather than a flag `lead` or a flag in the label. */
+  flag?: string;
 }
 
 /** True when a row cannot be picked. */
@@ -38,7 +43,7 @@ export const itemOff = (i: PickerItem): boolean => Boolean(i.isDisabled);
 /** The rows a query leaves, in their given order. A blank query leaves all. */
 export function filterItems(items: readonly PickerItem[], query: string): PickerItem[] {
   if (query.trim() === '') return [...items];
-  return items.filter((i) => matchesSearch([i.label, i.description, i.facts, i.note, ...(i.keywords ?? []), i.groupLabel ?? i.group, i.id], query));
+  return items.filter((i) => matchesSearch([i.label, i.description, i.facts, i.note, ...(i.figures ?? []), ...(i.keywords ?? []), i.groupLabel ?? i.group, i.id], query));
 }
 
 /** Picked rows first (each half keeps its given order). `first` is fixed when the panel opens, so ticking a row never moves it. */
@@ -47,29 +52,35 @@ export function orderItems(items: readonly PickerItem[], first: ReadonlySet<stri
   return [...items.filter((i) => first.has(i.id)), ...items.filter((i) => !first.has(i.id))];
 }
 
-export interface PickerGroup {
-  /** The group's identity (its `group`), null for ungrouped rows. */
+export interface PickerGroup<T = PickerItem> {
+  /** Stable identity, or null for ungrouped rows. */
   title: string | null;
-  /** What its heading shows: the first row's `groupLabel`, else the group. */
+  /** Heading of the first row, or the group name. */
   label: string | null;
-  rows: PickerItem[];
+  rows: T[];
 }
 
-/** Rows split under their group headings. Ungrouped rows come first under no heading, then groups by first appearance. */
-export function groupItems(items: readonly PickerItem[]): PickerGroup[] {
-  const out: PickerGroup[] = [];
-  const at = new Map<string | null, PickerGroup>();
-  for (const i of items) {
-    const key = i.group ?? null;
-    let g = at.get(key);
-    if (!g) {
-      g = { title: key, label: i.groupLabel ?? key, rows: [] };
-      at.set(key, g);
-      out.push(g);
+/** Preserve the original rows and their order. Only the ungrouped section moves to the front. */
+export function groupRows<T>(items: readonly T[], keyOf: (row: T) => string | undefined, labelOf?: (row: T) => string | undefined): PickerGroup<T>[] {
+  const groups = new Map<string | null, PickerGroup<T>>();
+  const out: PickerGroup<T>[] = [];
+  for (const item of items) {
+    const title = keyOf(item) ?? null;
+    let group = groups.get(title);
+    if (!group) {
+      group = { title, label: labelOf?.(item) ?? title, rows: [] };
+      groups.set(title, group);
+      if (title === null) out.unshift(group);
+      else out.push(group);
     }
-    g.rows.push(i);
+    group.rows.push(item);
   }
-  return out.sort((a, b) => (a.title === null ? -1 : 0) - (b.title === null ? -1 : 0));
+  return out;
+}
+
+/** Group picker items by identity while keeping their translated headings. */
+export function groupItems(items: readonly PickerItem[]): PickerGroup[] {
+  return groupRows(items, (item) => item.group, (item) => item.groupLabel);
 }
 
 /**
@@ -78,6 +89,7 @@ export function groupItems(items: readonly PickerItem[]): PickerGroup[] {
  * Keyboard order is this order, so what the arrows do always matches what the eye sees.
  */
 export function arrange(items: readonly PickerItem[], first: ReadonlySet<string>): PickerGroup[] {
+  if (first.size === 0) return groupItems(items);
   const groups = groupItems(items).map((g) => ({ ...g, rows: orderItems(g.rows, first) }));
   const rank = (g: PickerGroup) => (g.rows.some((i) => first.has(i.id)) ? 0 : 1);
   return groups.map((g, at) => ({ g, at })).sort((a, b) => rank(a.g) - rank(b.g) || a.at - b.at).map((x) => x.g);

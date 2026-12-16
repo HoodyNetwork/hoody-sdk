@@ -49,6 +49,8 @@ export interface ChatRow {
   agent?: string;
   at: number | null;
   claude: boolean;
+  /** An Antigravity chat (its tag says so; `claude` is false). */
+  agy?: true;
   /** The name of the Bot this chat is a delegate of ('' when its Bot cannot be named here). */
   bot?: string;
   group: ChatGroup;
@@ -198,6 +200,7 @@ export function chatRows(i: RowsInput): ChatRow[] {
       ...(s.agent ? { agent: s.agent } : {}),
       at,
       claude: s.claude,
+      ...(s.agy ? { agy: true as const } : {}),
       bot,
       group: needs ? 'needs' : dayGroup(at, i.now),
       when: whenLabel(at, i.now),

@@ -10,8 +10,7 @@
 //     fallback row after a settled failure) → the consent bar, whose Use it anyway judges once more and chooses with
 //     consent; needs setup → onSetup(provider, spec, 'choose'), never onChoose; an ensemble that needs setup lists its
 //     known members; a Claude Code row that needs setup → onOtherWay('claude').
-//   - `setup`, when set, draws in place of the list (the caller's setup step); the search and the filters stay, and
-//     using either ends the step (onSetupView), as in ModelBrowser.
+//   - Setup takes the place of the list and its controls. Returning restores the query and filters.
 //   - The filter bar: Show (Ready / Needs setup / All), Provider (any of), Can (thinks, reads images, calls tools,
 //     favourites, recent), Window and List price, each value with its count over the current search and every other
 //     filter (modelPickLogic.pickView). A chip whose field no row carries is absent. Readiness and the provider set are
@@ -28,6 +27,7 @@ import { SearchField } from '../forms/fields';
 import { formatNumber } from '../format';
 import { useIsPhone } from '../overlays/Overlays';
 import { Band } from '../states/Band';
+import { PanelSummary } from '../states/PanelSummary';
 import { Skeleton } from '../states/States';
 import { useStrings } from '../strings';
 import type { OtherWayOrAi, SetupRequest } from './ModelBrowser';
@@ -55,6 +55,7 @@ import {
 } from './modelPickLogic';
 import { activationOf, fallbackRows, heldRow, inUseOf, midSentence, modelLabel, pickBaseOf, providerLabel, type FallbackRow, type ViewOptions } from './modelViews';
 import { ageText } from './ProviderDirectory';
+import { MembershipOptions, type Memberships } from './Memberships';
 import { ProviderMark } from './ProviderMark';
 import strings from './ModelPick.strings.en.json';
 import mcStrings from './ModelChooser.strings.en.json';
@@ -66,6 +67,8 @@ type Choice = providers.Choice;
 
 /** What the one picker adds to ModelBrowser's props. */
 export interface PickExtras {
+  /** The saved model, even while the list is previewing a different draft. */
+  current?: string;
   /** The account's remembered favourites, recent picks and filters (useModelPrefs). */
   prefs: ModelPrefs;
   /** Changes the remembered value (favourites, filters). */
@@ -77,44 +80,69 @@ export interface PickExtras {
 }
 
 export interface ModelPickBodyProps {
+  /** Sign-in options for accounts on this computer. */
+  accounts?: Memberships;
+  /** Stable identifier for references from other controls. */
   id?: string;
+  /** Latest catalogue and availability for this computer. */
   evidence: Evidence | null;
+  /** No computer is available for this selection. */
   noComputer?: boolean;
+  /** Name to show for the current computer. */
   computerName?: string;
   /** The caller's value: a spec, or '' (the inherit row when `rules.inherit`). */
   value: string;
+  /** Constraints on which models the caller can use. */
   rules: providers.JudgeRules;
+  /** How the caller plans to use the selected model. */
   purpose: providers.Purpose;
+  /** Model specification to inherit when no override is set. */
   defaultSpec?: string | null;
+  /** Additional ways to connect a model. */
   offer?: { endpoint?: boolean; claude?: boolean };
+  /** Choices to offer when the catalogue is unavailable. */
   fallback?: readonly FallbackRow[];
+  /** Localized fallback for an unnamed provider. */
   providerWord?: string;
+  /** Keep the current choice visible while changes are blocked. */
   locked?: boolean;
+  /** Commit a model choice. */
   onChoose: (c: Choice) => void;
+  /** Start setup for the requested provider. */
   onSetup: (req: SetupRequest) => void;
+  /** Open another way to connect a model. */
   onOtherWay: (way: OtherWayOrAi) => void;
+  /** Retry the last unsuccessful read. */
   onRetry: () => void;
+  /** A retry is already in progress. */
   retrying?: boolean;
+  /** A refresh failed while cached choices remain visible. */
   backgroundFailed?: boolean;
+  /** Provider setup to show in place of the list. */
   setup?: ReactNode;
+  /** Notify the host of a view change during setup. */
   onSetupView?: () => void;
   /** Show one provider's models (the setup step's Choose a model, a restored trip): each new token filters the list to
    *  that provider once (every readiness, no search), with focus on the heading. */
   openProvider?: { pid: string; token: number } | null;
+  /** Additional information about a model. */
   facts?: (spec: string) => string | null;
+  /** Configuration for choosing a model. */
   pick: PickExtras;
   /** Test seams. */
   now?: () => number;
+  /** Normalize text for matching against the query. */
   fold?: (s: string) => string;
+  /** Observe renders for performance measurements. */
   renderProbe?: (spec: string) => void;
 }
 
 type Bar = { kind: 'consent'; spec: string; label: string; from: string } | { kind: 'ensemble'; spec: string; label: string; members: string[]; from: string } | null;
 
 const LIVE_DELAY_MS = 500;
-const ROW_H = 44;
-const ROW_H_TOUCH = 56;
-const HEAD_H = 32;
+const ROW_H = 64;
+const ROW_H_TOUCH = 80;
+const HEAD_H = 40;
 const HAS = ['thinking', 'images', 'tools', 'favourites', 'recent'] as const;
 type Has = (typeof HAS)[number];
 
@@ -639,9 +667,6 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   else
     body = (
       <>
-        <p id={countId} className={s.count}>
-          {t('mp.count', { shown: formatNumber(view.matched), total: formatNumber(ix.rows.length) })}
-        </p>
         <div className={m.listBox} onFocus={onListFocus}>
           <ModelPickList
             id={listId}
@@ -654,7 +679,9 @@ export function ModelPickBody(p: ModelPickBodyProps) {
             heading={head}
             rowHeight={phone ? ROW_H_TOUCH : ROW_H}
             headingHeight={HEAD_H}
-            overscan={8}
+            // Taller options fit fewer provider groups in a viewport. Keep nearby search
+            // matches mounted across group headings as the keyboard moves through them.
+            overscan={query ? 16 : 8}
             locked={p.locked}
             onActivate={(spec) => activate(spec, optionId(listId, spec))}
             onType={(ch) => {
@@ -675,6 +702,8 @@ export function ModelPickBody(p: ModelPickBodyProps) {
       </>
     );
 
+  const current = p.pick.current ?? p.value;
+  const currentProvider = rowBySpec.get(current)?.providerLabel;
   const listShown = !p.setup && !!view && view.total > 0;
   // One filter row that never wraps: the readiness switch is the row; the facets (provider, can, window, price) sit
   // behind one Filters button beside the search, each value with its count (zero included).
@@ -682,27 +711,48 @@ export function ModelPickBody(p: ModelPickBodyProps) {
   const facetChips = chips.filter((c) => !isSegmentedFilter(c));
   return (
     <div ref={rootRef} className={s.browser} data-mp="" onFocus={keep.onFocus} onBlur={keep.onBlur}>
-      <div className={s.head}>{heading}</div>
+      {!p.setup && !loading && (current || p.pick.inherit) && (
+        <PanelSummary
+          tone="selection"
+          icon="hoody-ai"
+          label={kt('mc.current')}
+          value={current ? labelFor(current) : inheritLabel}
+          meta={currentProvider ? { value: currentProvider } : undefined}
+        />
+      )}
+      <div className={p.setup ? s.setupHead : s.head}>
+        {heading}
+        {!p.setup && listShown && ix && (
+          <p id={countId} className={s.count}>
+            {t('mp.count', { shown: formatNumber(view.matched), total: formatNumber(ix.rows.length) })}
+          </p>
+        )}
+      </div>
       {bands}
       {failedBand}
-      <div className={s.searchRow} ref={searchRef}>
-        <SearchField
-          className={s.searchField}
-          label={t('mp.search')}
-          placeholder={t('mp.search')}
-          value={query}
-          onChange={setQuery}
-          isDisabled={setupHeld || loading}
-          aria-controls={listShown ? listId : undefined}
-          aria-describedby={listShown ? countId : undefined}
-        />
-        {facetChips.length > 0 && <FiltersButton filters={facetChips} onClearAll={() => setFilters(clearFilters(f))} />}
-      </div>
-      {stateChips.length > 0 && <FilterChips filters={stateChips} />}
+      {!p.setup && (
+        <>
+          <div className={s.searchRow} ref={searchRef}>
+            <SearchField
+              className={s.searchField}
+              label={t('mp.search')}
+              placeholder={t('mp.search')}
+              value={query}
+              onChange={setQuery}
+              isDisabled={setupHeld || loading}
+              aria-controls={listShown ? listId : undefined}
+              aria-describedby={listShown ? countId : undefined}
+            />
+            {facetChips.length > 0 && <FiltersButton filters={facetChips} onClearAll={() => setFilters(clearFilters(f))} />}
+          </div>
+          {stateChips.length > 0 && <FilterChips filters={stateChips} />}
+        </>
+      )}
       {!p.setup && inUseCard}
       {consentBar}
       {body}
       {!p.setup && starBar}
+      {!p.setup && p.accounts && <MembershipOptions accounts={p.accounts} computer={p.computerName} locked={p.locked} query={query} />}
       <div role="status" aria-live="polite" className={s.srOnly}>
         {live}
       </div>

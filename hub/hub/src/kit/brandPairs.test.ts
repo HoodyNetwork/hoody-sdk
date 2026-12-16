@@ -11,7 +11,8 @@
 //   3. PAIRS: each place's mark and ground tokens, resolved from tokens.css in light and dark under the six highlights
 //      (Yellow, Mint, Sky, Coral, Lilac, Chalk), pass the rule: neither forbidden pair, 3:1 or more (a graphic's floor,
 //      WCAG 1.4.11), dark on a light ground and light on a dark one. The predicate itself is pinned by negative
-//      controls (it fails yellow on white and white on yellow).
+//      controls (it fails yellow on white and white on yellow). A ground that takes a see-through wash (a table row
+//      that is unread, under the pointer or selected) is checked as the eye gets it: the wash laid over the ground.
 // Terminal: the terminal Hub draws no logo art (BrandMark.term, icons.glyphs `logo: none`); its cell mark is ink on the
 // accent or the accent on ink by its colour tier (term/prim/tokens.ts), outside this file.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -87,6 +88,33 @@ function colour(map: Map<string, string>, value: string, depth = 0): RGB {
   return rgb;
 }
 
+/** A see-through wash token (`rgb(r g b / a%)`, through any var() chain): its colour and how much of it covers. */
+function wash(map: Map<string, string>, value: string, depth = 0): { rgb: RGB; alpha: number } {
+  if (depth > 20) throw new Error(`token loop at ${value}`);
+  const v = value.trim();
+  const ref = /^var\((--[\w-]+)\)$/.exec(v);
+  if (ref) {
+    const next = map.get(ref[1]!);
+    if (next === undefined) throw new Error(`unknown token ${ref[1]}`);
+    return wash(map, next, depth + 1);
+  }
+  const mix = /^color-mix\(in srgb, (var\(--[\w-]+\)) ([\d.]+)%, transparent\)$/.exec(v);
+  if (mix) {
+    const alpha = Number(mix[2]) / 100;
+    if (!(alpha > 0 && alpha <= 0.6)) throw new Error('Invalid wash opacity');
+    return { rgb: colour(map, mix[1]!), alpha };
+  }
+  const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)%\)$/.exec(v);
+  if (!m) throw new Error(`not a see-through wash: ${value} (${v})`);
+  const alpha = Number(m[4]) / 100;
+  // A wash is a tint: an opaque (or nearly opaque) one would be a ground of its own, and belongs in `ground`.
+  if (!(alpha > 0 && alpha <= 0.6)) throw new Error(`not a see-through wash: ${value} covers ${m[4]}%`);
+  return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], alpha };
+}
+
+/** A wash laid over an opaque ground: what is painted behind the mark. */
+const under = (ground: RGB, w: { rgb: RGB; alpha: number }): RGB => [0, 1, 2].map((i) => w.rgb[i]! * w.alpha + ground[i]! * (1 - w.alpha)) as RGB;
+
 const lum = ([r, g, b]: RGB) => {
   const f = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
@@ -139,6 +167,31 @@ describe('the logo colour pair predicate', () => {
   });
 });
 
+describe('a ground under a see-through wash', () => {
+  const map = new Map([
+    ['--w', 'rgb(255 255 255 / 55%)'],
+    ['--alias', 'var(--w)'],
+    ['--solid', '#ffffff'],
+    ['--heavy', 'rgb(255 255 255 / 100%)'],
+  ]);
+
+  it('is the wash laid over the ground, through a var() chain', () => {
+    expect(hex(under(hexRgb('#edeaea')!, wash(map, 'var(--alias)')))).toBe('#f7f6f6');
+  });
+
+  it('turns a pair that passes on the bare ground into a fault when the washed ground is too close to the mark', () => {
+    const mark = hexRgb('#9a9a9a')!;
+    expect(pairFault(mark, hexRgb('#404040')!)).toBeNull();
+    expect(pairFault(mark, under(hexRgb('#404040')!, wash(map, 'var(--w)')))).not.toBeNull();
+  });
+
+  it('refuses a token that is no wash (an opaque colour, a full cover, an unknown name)', () => {
+    expect(() => wash(map, 'var(--solid)')).toThrow(/not a see-through wash/);
+    expect(() => wash(map, 'var(--heavy)')).toThrow(/not a see-through wash/);
+    expect(() => wash(map, 'var(--none)')).toThrow(/unknown token/);
+  });
+});
+
 // ── The places ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** A CSS rule's declared value must be exactly this (a binding of the place to its paint). */
 interface CssBinding { file: string; selector: string; prop: string; value: string }
@@ -151,21 +204,52 @@ interface Place {
   mark: string;
   /** The ground's token, as painted right around the mark. */
   ground: string;
+  /** The states of a ground that takes a see-through wash: each is a wash token laid over `ground`, or 'bare' for the
+   *  ground alone. The pair must pass in every one. Omitted: the ground is always bare. */
+  washes?: readonly string[];
   binds: (CssBinding | TextBinding)[];
 }
 
 const css = (file: string, selector: string, prop: string, value: string): CssBinding => ({ file, selector, prop, value });
 const text = (file: string, t: string): TextBinding => ({ file, text: t });
 
+// A notifications feed row (a DataTable list row in the framed table). Its kind icon is drawn by kindMark in the tone
+// the row hands it. Read and unread rows share the card, hover and selection grounds. Also check both optional
+// rowMark washes so applying one cannot hide the mark.
+const FEED_ROW: (CssBinding | TextBinding)[] = [
+  text('pages/notifications/parts/Inbox.tsx', "news: 'logo',"),
+  text('pages/notifications/parts/Inbox.tsx', "{kindMark(KIND_ICON[c.getValue()], showsLevel(n) ? (unreadRow ? levelTone(n) : QUIET_TONE[levelTone(n)]) : unreadRow ? 'ink' : 'muted', t(`kind.${c.getValue()}`))}"),
+  text('pages/notifications/parts/noticeBits.tsx', '<Icon name={icon} tone={tone} size="sm" label={label} />'),
+  css('kit/icons.module.css', '.filled', 'fill', 'currentcolor'),
+  css('kit/data/DataTable.module.css', '.framed', 'background', 'var(--hx-card)'),
+  css('kit/data/DataTable.module.css', '.tr:hover > td', 'background', 'var(--hx-hover)'),
+  css('kit/data/DataTable.module.css', '.selected > td,\n.active > td', 'background', 'var(--hx-selected)'),
+];
+const FEED_UNREAD: (CssBinding | TextBinding)[] = [
+  text('pages/notifications/parts/Inbox.tsx', "rowMark={web ? undefined : (n) => (membersOf(n).some((m) => !m.read) ? 'ink' : false)}"),
+  text('pages/notifications/parts/Inbox.tsx', "{web && unreadRow && <UnreadMark unread label={t('unreadDot')} />}"),
+  css('kit/data/DataTable.module.css', ".tr[data-mark='acc']", '--mark-wash', 'var(--dt-mark-wash-acc)'),
+  css('kit/data/DataTable.module.css', ".tr[data-mark='ink']", '--mark-wash', 'var(--dt-mark-wash-ink)'),
+  css('kit/data/DataTable.module.css', '.tr[data-mark]:hover', '--mark-wash', 'var(--hx-hover)'),
+  css('kit/data/DataTable.module.css', '.tr[data-mark]:not(.selected, .active) > td', 'background-color', 'var(--mark-wash)'),
+];
+/** The level colours reach the mark only through these two maps (an error or a warning, loud unread and quiet read). */
+const FEED_LEVEL: (CssBinding | TextBinding)[] = [
+  text('pages/notifications/parts/Inbox.tsx', "const levelTone = (n: Pick<Notice, 'severity'>): 'danger' | 'warn' => (n.severity === 'ERROR' ? 'danger' : 'warn');"),
+  text('pages/notifications/parts/Inbox.tsx', "const QUIET_TONE = { danger: 'dangerQuiet', warn: 'warnQuiet' } as const;"),
+];
+const UNREAD_ROW = ['bare', '--dt-mark-wash-ink', '--dt-mark-wash-acc', '--hx-hover', '--hx-selected'] as const;
+const READ_ROW = ['bare', '--hx-hover', '--hx-selected'] as const;
+
 const PLACES: Record<string, Place> = {
   sidebarLockup: {
     name: 'the sidebar\'s Hoody Hub lockup (open, rail and the phone\'s More drawer)',
-    mark: '--hx-ink',
+    mark: '--nav-ink',
     ground: '--hx-sidebar',
     binds: [
       css('kit/data/BrandMark.module.css', '.brand', 'color', 'var(--hx-ink)'),
       css('kit/data/BrandMark.module.css', '.art', 'fill', 'currentcolor'),
-      css('shell/Sidebar.module.css', '.logo', 'color', 'var(--hx-ink)'),
+      css('shell/Sidebar.module.css', '.brand .logo', 'color', 'var(--nav-ink)'),
       css('shell/Sidebar.module.css', '.sidebar', 'background', 'var(--hx-sidebar)'),
     ],
   },
@@ -224,7 +308,7 @@ const PLACES: Record<string, Place> = {
     binds: [css('kit/states/LoadScreen.module.css', '.cardIcon', 'color', 'var(--hx-verdict-good)'), css('kit/states/LoadScreen.module.css', '.cardIcon', 'background', 'var(--hx-verdict-bg)')],
   },
   mapPin: {
-    name: 'the Home setup map\'s pin and card mark: the h in ink on the accent square',
+    name: 'the dotted map\'s pin and card mark (Home setup, the banner over news in the notice inspector): the h in ink on the accent square',
     mark: '--hx-acc-ink',
     ground: '--hx-acc',
     binds: [css('kit/widgets/WorldArt.module.css', '.plate', 'fill', 'var(--hx-acc)'), css('kit/widgets/WorldArt.module.css', '.cut', 'fill', 'var(--hx-acc-ink)')],
@@ -232,30 +316,91 @@ const PLACES: Record<string, Place> = {
   workBar: {
     name: 'the busy Hub mark in the AI chat and Ask work bar',
     mark: '--hx-muted',
-    ground: '--hx-raised',
+    ground: '--hx-card',
     binds: [
       css('kit/states/HoodyLoader.module.css', '.mark', 'fill', 'currentcolor'),
       css('kit/agent/SessionView.module.css', '.work', 'color', 'var(--hx-muted)'),
-      css('kit/agent/SessionView.module.css', '.work', 'background', 'var(--hx-raised)'),
+      css('kit/agent/SessionView.module.css', '.work', 'background', 'var(--hx-card)'),
     ],
   },
   currentRow: {
-    name: 'a mark on the yellow current row of the side navigation, at rest and hovered',
-    mark: '--hx-acc-text-on',
-    ground: '--hx-acc',
-    binds: [css('shell/Sidebar.module.css', '.current,\n.current[data-hovered]', 'background', 'var(--hx-acc)'), css('shell/Sidebar.module.css', '.current,\n.current[data-hovered]', 'color', 'var(--hx-acc-text-on)')],
+    name: 'the current navigation mark at rest, on hover and while pressed',
+    mark: '--nav-pick-ink',
+    ground: '--nav-pick',
+    binds: [
+      css('shell/Sidebar.module.css', '.current,\n.current[data-hovered],\n.current[data-pressed]', 'background', 'var(--nav-pick)'),
+      css('shell/Sidebar.module.css', '.current,\n.current[data-hovered],\n.current[data-pressed]', 'color', 'var(--nav-pick-ink)'),
+    ],
   },
-  currentRowPressed: {
-    name: 'a mark on the current row while it is pressed (a touch has no hover)',
-    mark: '--hx-acc-text-on',
-    ground: '--hx-acc-press',
-    binds: [css('shell/Sidebar.module.css', '.current[data-pressed]', 'background', 'var(--hx-acc-press)'), css('shell/Sidebar.module.css', '.current[data-pressed]', 'color', 'var(--hx-acc-text-on)')],
+  orbit: {
+    name: 'the Hub mark on the white block in the domain illustration',
+    mark: '--hx-acc-ink',
+    ground: '--hx-paper',
+    binds: [
+      text('pages/domains/parts/Orbit.tsx', "const white = 'var(--hx-paper)'"),
+      text('pages/domains/parts/Orbit.tsx', "const black = 'var(--hx-acc-ink)'"),
+      text('pages/domains/parts/Orbit.tsx', '<Block {...LOGO} fill={white} side={white} stroke={black} />'),
+      text('pages/domains/parts/Orbit.tsx', '<path d={MARK_BARS} transform={face(LOGO.x0, LOGO.y1, BASE.h + LOGO.h, (LOGO.x1 - LOGO.x0) / MARK)} fill={black}'),
+    ],
+  },
+  agentSummary: {
+    name: 'the selected Hoody model on a model summary',
+    mark: '--hx-verdict-bg',
+    ground: '--hx-acc',
+    binds: [
+      text('kit/pickers/ModelBrowser.tsx', "icon={source?.id.startsWith('hoody-ai') ? 'logo' : 'ai'}"),
+      css('kit/states/PanelSummary.module.css', '.mark', 'color', 'var(--hx-verdict-bg)'),
+      css('kit/states/PanelSummary.module.css', '.mark', 'background', 'var(--hx-acc)'),
+    ],
+  },
+  computerInclusion: {
+    name: 'the included agent on the new computer summary',
+    mark: '--hx-feature-ink',
+    ground: '--hx-feature-bg',
+    binds: [css('kit/states/FeaturePlate.module.css', '.chips li', 'color', 'var(--hx-feature-ink)'), css('kit/states/Verdict.module.css', '.tone_state', 'background', 'var(--hx-feature-bg)')],
+  },
+  disconnect: {
+    name: 'the affected agent in the confirmation dialog',
+    mark: '--hx-danger',
+    ground: '--hx-raised',
+    binds: [text('kit/overlays/Dialog.tsx', '<Icon name={consequenceIcons[i]} tone="danger" />'), css('kit/icons.module.css', '.toneDanger', 'color', 'var(--hx-danger)'), css('kit/overlays/Dialog.module.css', '.modal', 'background', 'var(--hx-raised)')],
+  },
+  supportAuthor: {
+    name: 'the Hub mark beside the author of a Support reply',
+    mark: '--hx-ink',
+    ground: '--hx-card',
+    binds: [
+      text('pages/support/parts/Message.tsx', "name={m.from === 'support' ? 'logo' : 'account'}"),
+      css('kit/base.css', 'body', 'color', 'var(--hx-ink)'),
+      css('pages/support/parts/parts.module.css', '.staff', 'background', 'var(--hx-card)'),
+    ],
+  },
+  managedEntry: {
+    name: 'the Hub logo on a managed entry',
+    mark: '--hx-verdict-good',
+    ground: '--hx-verdict-bg',
+    binds: [
+      text('pages/vault/parts/EntryMark.tsx', '<IconMark icon="logo" tone="verdict" />'),
+      css('kit/data/Marks.module.css', '.tone_verdict', 'color', 'var(--hx-verdict-good)'),
+      css('kit/data/Marks.module.css', '.tone_verdict', 'background', 'var(--hx-verdict-bg)'),
+    ],
+  },
+  install: {
+    name: 'the app installation mark',
+    mark: '--hx-ink',
+    ground: '--hx-card',
+    binds: [text('shell/install/InstallApp.tsx', '<BrandMark words={false} size="lg" />'), css('kit/data/BrandMark.module.css', '.brand', 'color', 'var(--hx-ink)')],
   },
   agentsRailNow: {
     name: 'the Hoody mark (Agents) on the AI rail\'s current tile',
     mark: '--hx-ink',
-    ground: '--hx-rail-tile-now-bg',
-    binds: [css('kit/layouts/RailPane.module.css', '.navItem[aria-current]', 'color', 'var(--hx-ink)'), css('kit/layouts/RailPane.module.css', '.navItem[aria-current]', 'background', 'var(--hx-rail-tile-now-bg)')],
+    ground: '--hx-card',
+    washes: ['--hx-selected'],
+    binds: [
+      css('kit/layouts/RailPane.module.css', '.rail', 'background', 'var(--hx-card)'),
+      css('kit/layouts/RailPane.module.css', '.navItem[aria-current]', 'color', 'var(--hx-ink)'),
+      css('kit/layouts/RailPane.module.css', '.navItem[aria-current]', 'background', 'var(--hx-selected)'),
+    ],
   },
   agentsRail: {
     name: 'the Hoody mark (Agents) on the AI rail\'s other tiles',
@@ -271,9 +416,9 @@ const PLACES: Record<string, Place> = {
   },
   agentsEmpty: {
     name: 'the Hoody mark on an empty state\'s icon tile (Agents, a gone agent)',
-    mark: '--hx-ink',
-    ground: '--hx-card',
-    binds: [css('kit/states/States.module.css', '.emptyIcon', 'color', 'var(--hx-ink)'), css('kit/states/States.module.css', '.card', 'background', 'var(--hx-card)')],
+    mark: '--hx-acc',
+    ground: '--hx-verdict-bg',
+    binds: [css('kit/states/States.module.css', '.emptyIcon', 'color', 'var(--hx-acc)'), css('kit/states/States.module.css', '.emptyIcon', 'background', 'var(--hx-verdict-bg)')],
   },
   agentChip: {
     name: 'the Hoody mark on New chat\'s agent chip (a ghost button)',
@@ -281,6 +426,83 @@ const PLACES: Record<string, Place> = {
     ground: '--hx-btn-plate',
     // A ghost button with a label keeps the plate (only an icon-only ghost clears it).
     binds: [css('kit/controls/Button.module.css', '.ghost', 'color', 'var(--ghost-text, var(--hx-btn-text))'), css('kit/controls/Button.module.css', '.button', '--plate', 'var(--hx-btn-plate)')],
+  },
+  // The notifications feed. News from Hoody takes the Hub mark as its kind icon (KIND_ICON news: 'logo'), so every
+  // colour a feed row gives its kind icon is a colour the mark is drawn in: ink or a level's colour on an unread row,
+  // their quiet steps on a read one. A row's ground is the framed table's card under the row's wash.
+  feedUnread: {
+    name: 'the Hub mark on an unread news row of the notifications feed (ink on the row at rest, under the pointer, selected)',
+    mark: '--hx-ink',
+    ground: '--hx-card',
+    washes: UNREAD_ROW,
+    binds: [...FEED_ROW, ...FEED_UNREAD, css('kit/icons.module.css', '.toneInk', 'color', 'var(--hx-ink)')],
+  },
+  feedUnreadDanger: {
+    name: 'the Hub mark on an unread news row marked an error',
+    mark: '--hx-danger',
+    ground: '--hx-card',
+    washes: UNREAD_ROW,
+    binds: [...FEED_ROW, ...FEED_UNREAD, ...FEED_LEVEL, css('kit/icons.module.css', '.toneDanger', 'color', 'var(--hx-danger)')],
+  },
+  feedUnreadWarn: {
+    name: 'the Hub mark on an unread news row marked a warning',
+    mark: '--hx-warn',
+    ground: '--hx-card',
+    washes: UNREAD_ROW,
+    binds: [...FEED_ROW, ...FEED_UNREAD, ...FEED_LEVEL, css('kit/icons.module.css', '.toneWarn', 'color', 'var(--hx-warn)')],
+  },
+  feedRead: {
+    name: 'the Hub mark on a read news row of the notifications feed (muted on the row at rest, under the pointer, selected)',
+    mark: '--hx-muted',
+    ground: '--hx-card',
+    washes: READ_ROW,
+    binds: [...FEED_ROW, css('kit/icons.module.css', '.toneMuted', 'color', 'var(--hx-muted)')],
+  },
+  feedReadDanger: {
+    name: 'the Hub mark on a read news row marked an error (the quiet red)',
+    mark: '--hx-danger-quiet',
+    ground: '--hx-card',
+    washes: READ_ROW,
+    binds: [...FEED_ROW, ...FEED_LEVEL, css('kit/icons.module.css', '.toneDangerQuiet', 'color', 'var(--hx-danger-quiet)')],
+  },
+  feedReadWarn: {
+    name: 'the Hub mark on a read news row marked a warning (the quiet warn colour)',
+    mark: '--hx-warn-quiet',
+    ground: '--hx-card',
+    washes: READ_ROW,
+    binds: [...FEED_ROW, ...FEED_LEVEL, css('kit/icons.module.css', '.toneWarnQuiet', 'color', 'var(--hx-warn-quiet)')],
+  },
+  noticeHead: {
+    name: 'the Hub mark before a news notice\'s title in the inspector (muted on the pane\'s card)',
+    mark: '--hx-muted',
+    ground: '--hx-card',
+    binds: [
+      text('pages/notifications/parts/Inbox.tsx', "leading={<Icon name={KIND_ICON[currentEvent?.kind ?? 'other']} tone=\"muted\" />}"),
+      css('kit/icons.module.css', '.toneMuted', 'color', 'var(--hx-muted)'),
+      css('kit/layouts/ListDetailPage.module.css', '.detailHeader', 'background', 'var(--hx-card)'),
+    ],
+  },
+  noticeHeadOnePane: {
+    name: 'the same mark where the notice takes the whole page (one pane: the header paints the page ground)',
+    mark: '--hx-muted',
+    ground: '--hx-bg',
+    binds: [
+      text('pages/notifications/parts/Inbox.tsx', "leading={<Icon name={KIND_ICON[currentEvent?.kind ?? 'other']} tone=\"muted\" />}"),
+      css('kit/icons.module.css', '.toneMuted', 'color', 'var(--hx-muted)'),
+      css('kit/layouts/ListDetailPage.module.css', '.detailHeader', 'background', 'var(--hx-bg)'),
+    ],
+  },
+  newsCard: {
+    name: 'the Hub mark on the "From Hoody" card above the feed (the page\'s text ink on the raised card)',
+    mark: '--hx-ink',
+    ground: '--hx-raised',
+    binds: [
+      text('pages/notifications/parts/Inbox.tsx', "id: 'news',\n            icon: 'logo' as const,"),
+      // The card's icon takes no tone and the card sets no colour: the mark is the text ink it inherits.
+      text('kit/data/ActionCards.tsx', '{c.icon && <Icon name={c.icon} />}'),
+      css('kit/base.css', 'body', 'color', 'var(--hx-ink)'),
+      css('kit/data/ActionCards.module.css', '.card', 'background', 'var(--hx-raised)'),
+    ],
   },
   qr: {
     name: 'the Hub mark in a QR code (the code\'s own ink on its own white, in both themes)',
@@ -293,7 +515,7 @@ const PLACES: Record<string, Place> = {
 /** Every source file that draws a Hoody or Hub mark, and the places it draws. */
 const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'kit/data/BrandMark.tsx': ['sidebarLockup', 'lockLogo', 'signinLogo', 'maintenanceLogo'],
-  'shell/Sidebar.tsx': ['sidebarLockup', 'currentRow', 'currentRowPressed'],
+  'shell/Sidebar.tsx': ['sidebarLockup', 'currentRow'],
   'shell/LockScreen.tsx': ['lockLogo'],
   'standalone/Card.tsx': ['signinLogo', 'gridLit', 'gridMark'],
   'standalone/HGrid.tsx': ['gridLit', 'gridMark'],
@@ -303,9 +525,18 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
   'kit/states/HoodyLoader.tsx': ['workBar'],
   'kit/agent/SessionView.tsx': ['workBar'],
   'kit/states/LoadScreen.tsx': ['tally', 'agentLesson'],
-  'pages/onboarding/view.tsx': ['tally', 'agentLesson'],
+  'pages/domains/parts/Orbit.tsx': ['orbit'],
+  'kit/pickers/ModelBrowser.tsx': ['agentSummary'],
+  'pages/ai/parts/Connect.tsx': ['disconnect'],
+  'pages/computers/parts/create/Summary.tsx': ['computerInclusion'],
+  'pages/support/parts/Message.tsx': ['supportAuthor'],
+  'pages/vault/parts/EntryMark.tsx': ['managedEntry'],
+  'shell/install/InstallApp.tsx': ['install'],
   'kit/widgets/WorldArt.tsx': ['mapPin'],
   'pages/home/parts/SetupPanel.tsx': ['mapPin'],
+  'pages/notifications/parts/Inbox.tsx': ['feedUnread', 'feedUnreadDanger', 'feedUnreadWarn', 'feedRead', 'feedReadDanger', 'feedReadWarn', 'noticeHead', 'noticeHeadOnePane', 'newsCard'],
+  // kindMark paints the feed row's icon in the tone it is handed; noticeBody draws the map banner over news.
+  'pages/notifications/parts/noticeBits.tsx': ['feedUnread', 'feedUnreadDanger', 'feedUnreadWarn', 'feedRead', 'feedReadDanger', 'feedReadWarn', 'mapPin'],
   'kit/qr/Qr.tsx': ['qr'],
   'kit/qr/qr.ts': ['qr'],
   'pages/ai/parts/Pane.pure.ts': ['agentsRail', 'agentsRailNow'],
@@ -318,6 +549,7 @@ const INVENTORY: Record<string, (keyof typeof PLACES)[]> = {
  *  shared geometry, or names the Hoody mark icon or the Hub mark icon. */
 const DRAWS = [
   /<BrandMark\b/,
+  /\bMARK_BARS\b/,
   /<HoodyLoader\b/,
   /<WorldArt\b/,
   /<LoadScreen\b/,
@@ -330,6 +562,7 @@ const DRAWS = [
   /from '(?:\.\.?\/)+(?:kit\/)?hubMark\.pure'|from '@kit\/hubMark\.pure'/,
   /['"]hoody-ai-agent['"]/,
   /(?:name|icon)=["']logo["']|(?:name|icon): ['"]logo['"]/,
+  /(?:name|icon)=\{[^}]*\?\s*['"]logo['"]/,
 ];
 
 function sources(): string[] {
@@ -359,6 +592,7 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
 
   it('the draw patterns catch a file that imports and renders the QR logo path, and not the Bot logo path', () => {
     const drawsIt = (src: string) => DRAWS.some((re) => re.test(src));
+    expect(drawsIt("<Icon name={staff ? 'logo' : 'account'} />")).toBe(true);
     expect(drawsIt("import { LOGO_PATH } from '@kit/qr/Qr';\nconst a = <path d={LOGO_PATH} />;")).toBe(true);
     expect(drawsIt("import { BOT_LOGO_PATH } from './bot';\nconst a = <path d={BOT_LOGO_PATH} />;")).toBe(false);
   });
@@ -386,12 +620,14 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
 
     for (const theme of THEMES)
       for (const hl of HIGHLIGHTS)
-        it(`passes in ${theme}, highlight ${hl || 'yellow'}`, () => {
-          const map = themeMap(theme, hl);
-          const mark = colour(map, place.mark.startsWith('#') ? place.mark : `var(${place.mark})`);
-          const ground = colour(map, place.ground.startsWith('#') ? place.ground : `var(${place.ground})`);
-          expect(pairFault(mark, ground), place.name).toBeNull();
-        });
+        for (const state of place.washes ?? ['bare'])
+          it(`passes in ${theme}, highlight ${hl || 'yellow'}${state === 'bare' ? '' : `, under ${state}`}`, () => {
+            const map = themeMap(theme, hl);
+            const mark = colour(map, place.mark.startsWith('#') ? place.mark : `var(${place.mark})`);
+            const bare = colour(map, place.ground.startsWith('#') ? place.ground : `var(${place.ground})`);
+            const ground = state === 'bare' ? bare : under(bare, wash(map, `var(${state})`));
+            expect(pairFault(mark, ground), place.name).toBeNull();
+          });
   });
 
   // The pair the rule forbids is what the light ground would get from the highlight itself: this is why the lit grid H

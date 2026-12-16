@@ -52,7 +52,7 @@ async function outInA(lock: string, identity: Record<string, unknown>) {
 }
 
 async function rowMenu(name: string) {
-  await screen.findAllByRole('button', { name: `Restart ${name}` });
+  await screen.findAllByText(name);
   const row = screen.getAllByText(name).map((el) => el.closest('tr')).find((tr): tr is HTMLTableRowElement => !!tr);
   if (!row) throw new Error('no row');
   await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));

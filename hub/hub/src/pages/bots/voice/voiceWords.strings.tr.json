@@ -53,5 +53,9 @@
   "textResult.other": "Mesaj gönderilmedi.",
   "textDropped.access_revoked": "Mesaj gönderilmedi. Gönderenin bu Bot'a mesaj gönderme izni artık olmayabilir.",
   "textDropped.key_conflict": "Mesaj gönderilmedi. Bot mesajı iletemedi. Tekrar gönderin.",
+  "textDropped.file_unavailable": "Mesaj gönderilmedi. Bot mesajın dosyalarını hazırlayamadı. Tekrar gönderin.",
+  "textDropped.file_busy": "Mesaj gönderilmedi. Bir dosya, bekleyen çok fazla mesaja veya göreve ekli. Daha sonra tekrar gönderin.",
+  "textDropped.file_too_large": "Mesaj gönderilmedi. Görselleri Bot için fazla büyük. Daha az veya daha küçük görsel gönderin.",
+  "textDropped.outcome_unknown": "Bot bu mesajın ulaştığını doğrulayamadı. Tekrar göndermeden önce konuşmayı kontrol edin.",
   "textDropped.other": "Mesaj gönderilmedi ve gönderilmeyecek."
 }

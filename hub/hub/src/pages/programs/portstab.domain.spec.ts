@@ -55,25 +55,7 @@ for (const width of [1440, 390]) {
     // Nothing shows the host name a second time: the old "Your domain points to" column is gone.
     await expect(sec.getByText('Your domain points to')).toHaveCount(0);
     await expect(sec.getByText(`${SHORT}.atlas.computers.example.test`, { exact: true })).toHaveCount(1);
-  });
-
-  test(`at ${width} px the own-domain Why sits at the section's inset, its chevron in line with the column it heads`, async ({ page }) => {
-    await open(page, width);
-    const sec = section(page);
-    const trigger = sec.getByRole('button', { name: strings['pa.why.q'] });
-    const chevron = await trigger.locator('svg').first().boundingBox(); // the trigger's one icon: its chevron
-    // The fold starts where the table's first column does: at a wide width in line with the alias names, and on a phone
-    // (list rows, which keep a narrower inset of their own) in line with the section's title, at the card's inset.
-    const anchor = width >= 1024 ? row(page).getByText(SHORT, { exact: true }) : sec.getByRole('heading', { name: strings['pa.aliases.title'] });
-    const textLeft = await anchor.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getBoundingClientRect().left;
-    });
-    expect(chevron, 'the Why has its chevron').not.toBeNull();
-    expect(Math.abs(chevron!.x - textLeft), `chevron at ${chevron!.x}, text at ${textLeft}`).toBeLessThanOrEqual(2);
-    await trigger.click();
-    await expect(sec.getByText(strings['pa.why.a'])).toBeVisible(); // the answer's text, its FAQ link after it
-    await expect(sec.getByRole('link', { name: strings['pa.why.more'] })).toBeVisible();
+    // The own-domain steps live in the Questions FAQ without a duplicate disclosure card.
+    await expect(sec.getByRole('button', { name: strings['pa.why.q'] })).toHaveCount(0);
   });
 }

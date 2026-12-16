@@ -4,11 +4,11 @@
 // a Claude Code helper runs on the model picked here, else this computer's Claude Code default. The fields are the page's Helpers form
 // (the footer saves them with the rest of the section); nothing here sends anything. Every part draws kit setting rows, for the
 // SettingGroup its caller puts around them.
-import { providers } from '@core';
-import type { ReactNode } from 'react';
-import { Band, Combobox, PickerPanel, SegmentedControl, Select, SettingRow, Switch, TextButton, followPageLink, useGo, usePageLink, useStrings, type Option, type PickerItem } from '@kit';
+import { agent, providers } from '@core';
+import { useState, type ReactNode } from 'react';
+import { Band, Button, ChoiceCards, Combobox, PickerPanel, Select, SettingGroup, SettingRow, SettingSwitch, followPageLink, useGo, usePageLink, useStrings, type Option, type PickerItem, type SettingIds } from '@kit';
 import { ROUTE_THINKING, specLabel, WORKER_EFFORTS, type HelperAgents, type ModelRow, type RouteThinking, type WorkerEffort } from '../data';
-import type { RoutingForm } from '../logic';
+import { agyTypedModelOf, type RoutingForm } from '../logic';
 import strings from '../strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -81,6 +81,8 @@ function Tier({ tier, form, onChange, models, disabled, problem, t }: TierProps)
 const OWN_MODEL = 'own';
 
 interface PickProps {
+  hideModel?: boolean;
+  onPick?: () => void;
   models: readonly ModelRow[];
   model: string;
   thinking: RouteThinking;
@@ -94,14 +96,18 @@ interface PickProps {
  * The model new Hoody-model helpers start on when no Routing tier applies, and its thinking ('' = the agent's own choice: the model the
  * helper's agent names, else the AI helper's model). A model that thinks offers its thinking; a held thinking stays editable.
  */
-export function HelperModelPick({ models, model, thinking, onChange, disabled, refused }: PickProps) {
+export function HelperModelPick({ hideModel, onPick, models, model, thinking, onChange, disabled, refused }: PickProps) {
   const t = useStrings(strings);
   const row = models.find((m) => m.spec === model);
   const thinks = model !== '' && (row?.reasoning === true || thinking !== '');
   return (
     <>
-      <SettingRow label={t('workers.hModel')} help={t('workers.hModel.help')}>
-        {(ids) => (
+      {!hideModel && <SettingRow label={t('workers.hModel')} help={t('workers.hModel.help')}>
+        {(ids) => onPick ? (
+          <Button variant="secondary" aria-label={t('workers.hModel')} aria-describedby={ids.helpId} iconEnd="chevron-right" onPress={onPick} isDisabled={disabled} literal>
+            {model ? nameOf(models, model) : t('model.helperDefault')}
+          </Button>
+        ) : (
           <Combobox
             aria-label={t('workers.hModel')}
             aria-describedby={ids.helpId}
@@ -118,7 +124,7 @@ export function HelperModelPick({ models, model, thinking, onChange, disabled, r
             }}
           />
         )}
-      </SettingRow>
+      </SettingRow>}
       {thinks && (
         <SettingRow label={t('workers.hThinking')}>
           <Select<RouteThinking>
@@ -151,47 +157,46 @@ interface HoodyProps {
   picked: readonly string[];
   onPicked: (ids: string[]) => void;
   disabled: boolean;
-  /** Routing is drawn by the caller (RoutingSettings, in its own section) and not here. */
-  routingElsewhere?: boolean;
+
 }
 
-/** Routing: how a Hoody-model helper's model is chosen (the mode, whose help says what the chosen mode does, and the light and heavy tiers). */
+/** Routing: how a Hoody-model helper's model is chosen, with light and heavy tier choices inside the selected card. */
 export function RoutingSettings({ routing, onRouting, routingProblem, models, disabled }: Pick<HoodyProps, 'routing' | 'onRouting' | 'routingProblem' | 'models' | 'disabled'>) {
   const t = useStrings(strings);
+  const tiers = (
+    <SettingGroup variant="field" label={t('routing.mode')}>
+      <Tier tier="light" form={routing} onChange={onRouting} models={models} disabled={disabled} problem={routingProblem} t={t} />
+      <Tier tier="heavy" form={routing} onChange={onRouting} models={models} disabled={disabled} problem={routingProblem} t={t} />
+    </SettingGroup>
+  );
   return (
-    <>
-      <SettingRow label={t('routing.mode')} help={t(`routing.mode.${routing.mode}.help`)}>
-        {(ids) => (
-          <Band
-            tone="danger"
-            /* noDetails: the words come from the refusal's code and details (routingRefusal); the agent's own text is not shown */
-            attach={
-              <SegmentedControl<RoutingForm['mode']>
-                label={t('routing.mode')}
-                aria-describedby={ids.helpId}
-                isDisabled={disabled}
-                value={routing.mode}
-                onChange={(mode) => onRouting({ ...routing, mode })}
-                items={(['off', 'suggest', 'auto'] as const).map((m) => ({ id: m, label: t(`routing.mode.${m}`) }))}
-              />
-            }
-          >
-            {routingProblem?.field === 'mode' ? t('routing.refused.mode') : undefined}
-          </Band>
-        )}
-      </SettingRow>
-      {routing.mode !== 'off' && (
-        <>
-          <Tier tier="light" form={routing} onChange={onRouting} models={models} disabled={disabled} problem={routingProblem} t={t} />
-          <Tier tier="heavy" form={routing} onChange={onRouting} models={models} disabled={disabled} problem={routingProblem} t={t} />
-        </>
-      )}
-    </>
+    <SettingRow label={t('routing.mode')} help={t('workers.routing.desc')}>
+      <Band
+        tone="danger"
+        /* noDetails: the words come from the refusal's code and details (routingRefusal); the agent's own text is not shown */
+        attach={
+          <ChoiceCards<RoutingForm['mode']>
+            label={t('routing.mode')}
+            isDisabled={disabled}
+            value={routing.mode}
+            onChange={(mode) => onRouting({ ...routing, mode })}
+            options={(['off', 'suggest', 'auto'] as const).map((m) => ({
+              value: m,
+              name: t(`routing.mode.${m}`),
+              line: t(`routing.mode.${m}.help`),
+              ...(m !== 'off' ? { detail: tiers, detailWide: true } : {}),
+            }))}
+          />
+        }
+      >
+        {routingProblem?.field === 'mode' ? t('routing.refused.mode') : undefined}
+      </Band>
+    </SettingRow>
   );
 }
 
-/** Hoody-model helpers: what they run on now (one line; the section's Why has the rest), Routing (unless the caller draws it), and the agents a task may name. */
-export function HoodyHelpers({ pick, modelPicked, agents, models, routing, onRouting, routingProblem, anyAgent, onAnyAgent, picked, onPicked, disabled, routingElsewhere }: HoodyProps) {
+/** Hoody-model helpers: what they run on now (one line; the section's Why has the rest), routing, and the agents a task may name. */
+export function HoodyHelpers({ pick, modelPicked, agents, models, routing, onRouting, routingProblem, anyAgent, onAnyAgent, picked, onPicked, disabled }: HoodyProps) {
   const t = useStrings(strings);
   const go = useGo();
   const aiLink = usePageLink('ai');
@@ -206,15 +211,14 @@ export function HoodyHelpers({ pick, modelPicked, agents, models, routing, onRou
   return (
     <>
       <SettingRow
-        label={t('workers.llm.runOnLabel')}
-        help={modelPicked ? t('workers.llm.runOnPicked') : helperModel !== null ? t('workers.llm.runOn', { model: helperModel }) : t('workers.llm.runOnUnknown')}
-        actions={aiLink ? <TextButton onPress={() => followPageLink(aiLink, go)}>{t('workers.llm.aiLink')}</TextButton> : undefined}
-      />
-      {pick}
-      {!routingElsewhere && <RoutingSettings routing={routing} onRouting={onRouting} routingProblem={routingProblem} models={models} disabled={disabled} />}
-      <SettingRow label={t('agents.any')} help={t('agents.anyHelp')}>
-        {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={anyAgent} onChange={onAnyAgent} isDisabled={disabled} />}
+        label={t(modelPicked ? 'workers.hModel' : 'workers.llm.runOnLabel')}
+        help={modelPicked ? t('model.helperOverride') : helperModel !== null ? t('workers.llm.runOn', { model: helperModel }) : t('workers.llm.runOnUnknown')}
+      >
+        {aiLink && <Button variant="secondary" size="sm" chip={false} iconEnd="chevron-right" onPress={() => followPageLink(aiLink, go)}>{t('workers.llm.aiLink')}</Button>}
       </SettingRow>
+      {pick}
+      <RoutingSettings routing={routing} onRouting={onRouting} routingProblem={routingProblem} models={models} disabled={disabled} />
+      <SettingSwitch label={t('agents.any')} help={t('agents.anyHelp')} isSelected={anyAgent} onChange={onAnyAgent} isDisabled={disabled} />
       {!anyAgent && (
         <SettingRow label={t('agents.label')}>
           <Band tone="warn" /* noDetails: a read that failed or a pick the form cannot send, not a rejection */ attach={<PickerPanel label={t('agents.label')} mode="multi" items={agentItems} value={[...picked]} onChange={onPicked} emptyText={t('agents.none')} isDisabled={disabled} />}>
@@ -234,43 +238,106 @@ interface ClaudeProps {
   disabled: boolean;
   /** The helpers' effort and its change; absent when the agent does not take one (the words say where it comes from then). */
   effort?: { value: WorkerEffort; onChange: (e: WorkerEffort) => void; refused: boolean };
+  /** The helpers run Antigravity: its models (the same shape, suggestions only: a typed id the agent's grammar takes is kept too,
+   *  since a helper may run on another computer), its words, and only the efforts it takes. */
+  agy?: boolean;
+  /** Antigravity: the box holds typed text the agent would refuse, kept by the caller's form so its Save can wait on it (with
+   *  `onEntryBad`, told each time that changes; without, the part keeps it itself). A pick or a taken entry goes to `onChange`,
+   *  which the caller treats as clearing it. */
+  entryBad?: boolean;
+  onEntryBad?: (bad: boolean) => void;
 }
 
+/** The efforts an Antigravity helper takes ('' = its own setting). */
+const AGY_WORKER_EFFORTS: readonly WorkerEffort[] = ['', ...agent.AGY_EFFORTS];
+
 /** Claude Code helpers: the model they start on ('' is this computer's Claude Code default), and where their effort comes from. */
-export function ClaudeHelpers({ models, value, onChange, disabled, effort }: ClaudeProps) {
+export function ClaudeHelpers({ models, value, onChange, disabled, effort, agy = false, entryBad, onEntryBad }: ClaudeProps) {
   const t = useStrings(strings);
-  const options: Option[] = [{ value: '', label: t('workers.model.own') }, ...(models ?? []).map((m) => ({ value: m.id, label: m.label }))];
+  // The words of the agent the helpers run (rows keep literal labels: the Jump to index reads them).
+  const w = agy
+    ? { model: t('workers.agyModel'), own: t('workers.agyModel.own'), read: t('workers.agyModel.read'), effort: t('workers.agyEffortPick'), effortOwn: t('workers.agyEffort.own') }
+    : { model: t('workers.model'), own: t('workers.model.own'), read: t('workers.model.read'), effort: t('workers.effortPick'), effortOwn: t('workers.effort.own') };
+  const options: Option[] = [{ value: '', label: w.own }, ...(models ?? []).map((m) => ({ value: m.id, label: m.label }))];
   if (value && !options.some((o) => o.value === value)) options.push({ value, label: value });
+  const efforts = agy ? AGY_WORKER_EFFORTS : WORKER_EFFORTS;
+  // Antigravity: a typed model id is taken when the agent's grammar takes it (bare or antigravity/<id>), before any row whose name
+  // reads the same (a typed id means that id); otherwise a typed name of a listed row picks that row; anything else stays in the
+  // box with why, and the caller's Save waits on it. The agent still judges the save.
+  const [ownBad, setOwnBad] = useState(false);
+  const typedBad = onEntryBad ? entryBad === true : ownBad;
+  const setBad = (bad: boolean) => {
+    setOwnBad(bad);
+    if (onEntryBad && bad !== typedBad) onEntryBad(bad);
+  };
+  const pick = (id: string) => {
+    setOwnBad(false);
+    onChange(id);
+  };
+  const commitTyped = (text: string): boolean => {
+    const typed = text.trim();
+    if (typed === '') { setBad(false); return false; }
+    const id = agyTypedModelOf(typed) ?? options.find((o) => o.label.toLowerCase() === typed.toLowerCase())?.value ?? null;
+    if (id === null) { setBad(true); return false; }
+    // A new value: the box shows its row once it is picked. The same one: the text stays as it is.
+    if (id === value) { setBad(false); return false; }
+    pick(id);
+    return true;
+  };
+  const modelPick = (ids: SettingIds) => (
+    <Band
+      tone="warn"
+      /* noDetails: the model list is a read that failed, not a rejection; the words say what is kept */
+      attach={agy ? (
+        <Combobox
+          aria-label={w.model}
+          aria-describedby={ids.helpId}
+          options={options}
+          value={value}
+          isDisabled={disabled}
+          onChange={pick}
+          onCommitText={commitTyped}
+          errorMessage={typedBad ? t('workers.agyModel.bad') : undefined}
+        />
+      ) : <Select aria-label={w.model} aria-describedby={ids.helpId} options={options} value={value} isDisabled={disabled} onChange={onChange} />}
+    >
+      {models === null ? w.read : undefined}
+    </Band>
+  );
+  const effortPick = (ids: SettingIds) =>
+    effort && (
+      <Select<WorkerEffort>
+        aria-label={w.effort}
+        aria-describedby={ids.helpId}
+        options={efforts.map((e) => ({ value: e, label: e === '' ? w.effortOwn : t(`routing.thinking.${e}`) }))}
+        value={effort.value}
+        isDisabled={disabled}
+        errorMessage={effort.refused ? t('workers.refused.worker_delegated_effort') : undefined}
+        onChange={effort.onChange}
+      />
+    );
   return (
     <>
-      <SettingRow label={t('workers.model')} help={t('workers.model.help')}>
-        {(ids) => (
-          <Band
-            tone="warn"
-            /* noDetails: the model list is a read that failed, not a rejection; the words say what is kept */
-            attach={<Select aria-label={t('workers.model')} aria-describedby={ids.helpId} options={options} value={value} isDisabled={disabled} onChange={onChange} />}
-          >
-            {models === null ? t('workers.model.read') : undefined}
-          </Band>
-        )}
-      </SettingRow>
-      {effort ? (
-        <SettingRow label={t('workers.effortPick')} help={t('workers.effortPick.help')}>
-          {(ids) => (
-            <Select<WorkerEffort>
-              aria-label={t('workers.effortPick')}
-              aria-describedby={ids.helpId}
-              options={WORKER_EFFORTS.map((e) => ({ value: e, label: t(e === '' ? 'workers.effort.own' : `routing.thinking.${e}`) }))}
-              value={effort.value}
-              isDisabled={disabled}
-              errorMessage={effort.refused ? t('workers.refused.worker_delegated_effort') : undefined}
-              onChange={effort.onChange}
-            />
-          )}
+      {agy ? (
+        <SettingRow label={t('workers.agyModel')} help={effort ? t('workers.agyModel.help') : `${t('workers.agyModel.help')} ${t('workers.agyEffort')}`}>
+          {modelPick}
         </SettingRow>
       ) : (
-        <SettingRow label={t('workers.effortPick')} help={t('workers.effort')} />
+        <SettingRow label={t('workers.model')} help={effort ? t('workers.model.help') : `${t('workers.model.help')} ${t('workers.effort')}`}>
+          {modelPick}
+        </SettingRow>
       )}
+      {effort ? (
+        agy ? (
+          <SettingRow label={t('workers.agyEffortPick')} help={t('workers.agyEffortPick.help')}>
+            {effortPick}
+          </SettingRow>
+        ) : (
+          <SettingRow label={t('workers.effortPick')} help={t('workers.effortPick.help')}>
+            {effortPick}
+          </SettingRow>
+        )
+      ) : null}
     </>
   );
 }

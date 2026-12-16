@@ -5,8 +5,7 @@
 // the kit's endpoint guard; a built-in provider's key is sent as before. Every send belongs to the
 // scope it began in (account, realm, computer), as the kit's KeySetup's does: its end, even one undone before anything
 // asks, drops the step's "may have been saved" line and closes the leave toast the step left.
-import { Button, ConfirmDialog, EndpointRevNote, Form, FormFooter, SecretInput, useEndpointRev, useOutcome, usePendingToast, useStrings } from '@kit';
-import { HeldBand } from '@kit';
+import { ConfirmDialog, EndpointRevNote, Form, FormFooter, HeldBand, Row, RowNote, SecretInput, Stack, TextButton, useEndpointRev, useOutcome, usePendingToast, useStrings } from '@kit';
 import { providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { checkDisconnect, disconnectAtOf, stopDisconnect, useHeldDisconnect } from '../disconnectHold';
@@ -17,10 +16,10 @@ import { shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, pendingUi, type Ui } from './outcome';
-import s from './parts.module.css';
 
 export type Saved = { how: 'valid' | 'inconclusive' | 'untested' | 'saved' };
 
+/** Check and save a key for the selected provider or endpoint revision. */
 export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }: { providerId: string; providerLabel: string; endpoint?: boolean; onSaved: (r: Saved) => void }) {
   const t = useStrings(strings);
   const { api, env, m } = useAi();
@@ -228,7 +227,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
 
   return (
     <Form onSubmit={() => void submit()}>
-      <div className={s.stack}>
+      <Stack>
         {removal && (
           <HeldBand
             text={t('key.removalHeld', { provider: providerLabel })}
@@ -257,7 +256,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
         )}
         <SecretInput
           label={t('key.label', { provider: providerLabel })}
-          description={t('key.stored', { computer: m.computer?.name ?? t('key.thisComputer') })}
+          description={(!key.trim() && !out && !busy && removal === null && band === null && (!endpoint || ep.state.s === 'ok') ? t('key.enter') + ' ' : '') + t('key.stored', { computer: m.computer?.name ?? t('key.thisComputer') })}
           value={key}
           onChange={setKey}
           isDisabled={busy || out?.kind === 'pending' || removal !== null || band !== null}
@@ -267,12 +266,10 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
           focusOnError
         />
         {out?.kind === 'pending' && (
-          <>
-            <p className={s.muted}>{t('key.pendingHint')}</p>
-            <Button variant="secondary" size="sm" onPress={() => setAskRetype(true)}>
-              {t('key.typeAgain')}
-            </Button>
-          </>
+          <Row gap={2} wrap align="center">
+            <RowNote>{t('key.pendingHint')}</RowNote>
+            <TextButton onPress={() => setAskRetype(true)}>{t('key.typeAgain')}</TextButton>
+          </Row>
         )}
         {endpoint && <EndpointRevNote rev={ep} endpoint={providerLabel} />}
         <ConfirmDialog
@@ -288,7 +285,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
           }}
         />
         <FormFooter toastOnLeave={false} dirty={key.trim().length > 0} busy={busy} outcome={out ?? undefined} onCheck={again} checking={checking} submitLabel={t('key.save')} submitDisabled={removal !== null || band !== null || (endpoint && ep.state.s !== 'ok')} />
-      </div>
+      </Stack>
     </Form>
   );
 }

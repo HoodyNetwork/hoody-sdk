@@ -1,8 +1,8 @@
 // New Bot's model chooser on a computer whose agent lists Claude Code, through the shell (Bots and AI mounted in the app's
-// router, as the app mounts them). Anthropic's setup step offers "Use your Claude plan" beside "Use an API key". A Bot's own
-// model cannot run on a Claude plan (its rules take no Claude Code model), so the key stays the chosen way; the plan way
-// says what a Bot can do with the plan (its helpers run in Claude Code: Settings, Helpers) and its button is the real
-// setup: the trip to the AI page's connect drawer at Anthropic, opened on the plan, with Go back to the drawer.
+// router, as the app mounts them). Anthropic's setup step offers "Use your Claude account" beside "Use an API key". The key
+// stays the chosen way for a model from the list; the account card says what it runs through (Claude Code on the Bot's
+// computer) and its state, and its Sign in is the real setup: the trip to the AI page's Claude Code section, with Go back
+// to the drawer.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { loadCoreRules } from '@app/fixtures';
@@ -10,6 +10,7 @@ import type * as Core from '@core';
 import { agent, answers, bootFixtureCore, capture, containersRoute, CoreQueryProvider, fixtureWorld, handoff, queryClient, reply, type providers } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the app's router with the shell, not page code
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import mcStrings from '@kit/pickers/ModelChooser.strings.en.json';
 import setupStrings from '@kit/pickers/ProviderSetup.strings.en.json';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import { buildRouter } from '../../app/router';
@@ -17,6 +18,7 @@ import { buildRouter } from '../../app/router';
 import aiPage from '../ai/page';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import aiStrings from '../ai/strings.en.json';
+import fixtures from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -67,6 +69,7 @@ const claudeReport = reply(agent.agentRoutes.acp, () => {
 async function openAnthropicSetup(claude: boolean) {
   W.claude = claude;
   W.asked = 0;
+  (fixtures.states.many as { leadCap?: { data: boolean } }).leadCap = { data: claude };
   const rules = await loadCoreRules(['bots', 'ai'], null);
   bootFixtureCore({ rules: [shellComputers, claudeReport, ...rules] });
   queryClient.clear();
@@ -89,38 +92,43 @@ async function openAnthropicSetup(claude: boolean) {
   return { router, d };
 }
 const S = setupStrings as Record<string, string>;
-const words = (key: string) => (content: string) => content.includes(S[key]!.replace('{{computer}}', 'cinder'));
 
 describe('New Bot: Anthropic in the model chooser on a computer with Claude Code', () => {
-  it('offers the Claude plan beside the key, says what a Bot can do with it, and its button is the real setup', async () => {
+  it('offers the Claude account beside the key and routes setup to the AI page with Go back', async () => {
     const { router, d } = await openAnthropicSetup(true);
-    expect(await within(d).findByText('Needs setup · Claude plan or API key', undefined, SLOW)).toBeInTheDocument();
+    expect(await within(d).findByText(`Needs setup · ${mcStrings['dir.how.anthropic']}`, undefined, SLOW)).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Set up Anthropic' }));
     // Both ways, the key chosen: it is the way that works for a Bot's own model.
-    const plan = within(d).getByRole('radio', { name: new RegExp(`^${S['ps.how.plan']}`) });
+    const account = within(d).getByRole('radio', { name: new RegExp(`^${mcStrings['mc.account.claude']}`) });
     expect(within(d).getByRole('radio', { name: new RegExp(`^${S['ps.how.key']}`) })).toBeChecked();
     expect(within(d).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
-    await userEvent.click(plan);
-    expect(within(d).getByText(words('plan.helpers'))).toBeInTheDocument();
-    expect(within(d).getByText(words('plan.keyHere'))).toBeInTheDocument();
-    expect(within(d).queryByText(words('plan.where')), 'a way to the AI page exists: a button, not words').toBeNull();
-    // The setup: the AI page's connect drawer at Anthropic, on the plan, with the trip's band and Go back.
-    await userEvent.click(within(d).getByRole('button', { name: S['plan.go'] }));
-    await waitFor(() => expect(router.state.location.pathname.startsWith('/ai')).toBe(true), SLOW);
-    const connect = await screen.findByRole('dialog', { name: aiStrings['connect.titleFor'].replace('{{provider}}', 'Anthropic') }, SLOW);
-    expect(await within(connect).findByRole('radio', { name: new RegExp(`^${aiStrings['connect.plan']}`) }, SLOW)).toBeChecked();
+    // What a Bot can do with the account is said on its card: it runs through Claude Code on the Bot's computer, signed out there.
+    expect(account).toHaveAccessibleName(`${mcStrings['mc.account.claude']} ${mcStrings['mc.via.claude'].replace('{{computer}}', 'cinder')}\n${mcStrings['mc.account.signedOut']}`);
+    await userEvent.click(account);
+    // A way to the AI page exists: a button, not words naming the place.
+    expect(within(d).queryByText(S['plan.where']!)).toBeNull();
+    // Signed-out Claude account offers Sign in, which is the real setup: the AI page's Claude Code section, with Go back.
+    await userEvent.click(await within(d).findByRole('button', { name: mcStrings['mc.account.sign'] }, SLOW));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ai/models'), SLOW);
+    expect(new URLSearchParams(router.state.location.searchStr).get('section')).toBe('claude');
+    // The section shown is the Claude plan's own: its description names the plan and Claude Code on this computer.
+    expect(await screen.findByText(aiStrings['sec.claudeDesc'], undefined, SLOW)).toBeInTheDocument();
     const band = aiStrings['ho.band'].replace('{{origin}}', strings['newBot.title']).replace('{{computer}}', 'cinder');
     expect((await screen.findAllByText(band, undefined, SLOW)).length).toBeGreaterThan(0);
-    expect(within(connect).getByRole('button', { name: aiStrings['ho.back'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: aiStrings['ho.back'] })).toBeInTheDocument();
     expect(capture().target?.container.id, 'the shell shows the Bot computer').toBe(BOT_COMPUTER);
   }, 60_000);
 
-  it('the agent lists no Claude Code: Anthropic is the key alone', async () => {
-    const { d } = await openAnthropicSetup(false);
-    expect(await within(d).findByText('Needs setup · API key', undefined, SLOW)).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('button', { name: 'Set up Anthropic' }));
-    expect(within(d).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
-    expect(within(d).queryByRole('radio', { name: new RegExp(`^${S['ps.how.plan']}`) })).toBeNull();
+  it('the agent lists no bot_backend: Anthropic is the key alone', async () => {
+    try {
+      const { d } = await openAnthropicSetup(false);
+      expect(await within(d).findByText('Needs setup · API key', undefined, SLOW)).toBeInTheDocument();
+      await userEvent.click(within(d).getByRole('button', { name: 'Set up Anthropic' }));
+      expect(within(d).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
+      expect(within(d).queryByRole('radio', { name: new RegExp(`^${mcStrings['mc.account.claude']}`) })).toBeNull();
+    } finally {
+      (fixtures.states.many as { leadCap?: { data: boolean } }).leadCap = { data: true };
+    }
   }, 60_000);
 
   it('closed from the chooser and opened again: the new opening starts on its form and asks no Claude Code read of the last computer', async () => {

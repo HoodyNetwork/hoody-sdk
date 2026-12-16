@@ -62,6 +62,15 @@ describe('MarkdownViewer: anatomy and the two views', () => {
     expect(region()).toHaveAttribute('tabindex', '0');
   });
 
+  it('the switch, copy and download share the default toolbar height and touch minimum', () => {
+    render(<MarkdownViewer label="SKILL.md" source={DOC} />);
+    const group = toggle().closest('[data-tb-size="default"]');
+    expect(group).toContainElement(screen.getByRole('button', { name: tx('viewer.copy', { label: 'SKILL.md' }) }));
+    expect(group).toContainElement(screen.getByRole('button', { name: tx('viewer.download', { file: 'SKILL.md' }) }));
+    const css = readFileSync(join(import.meta.dirname, 'MarkdownViewer.module.css'), 'utf8');
+    expect(css).not.toMatch(/--group-control-h\s*:/);
+  });
+
   it('Rendered: the reply renderer: a heading, a list, a clickable link, a coloured fence; prose reads in its own direction', () => {
     render(<MarkdownViewer label="SKILL.md" source={DOC} />);
     const r = region();

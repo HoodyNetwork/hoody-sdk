@@ -9,6 +9,7 @@ import { ground } from './tokens';
 import { clearHover } from './Hover';
 import { useTerminalBlur } from './terminalFocus';
 
+/** Provides the root layout for the terminal screen. */
 export function ScreenRoot({ children }: { children?: ReactNode }): ReactElement {
   const { width, height } = useTerminalDimensions();
   // A pointer that leaves the terminal window sends nothing more, so the part it was on would stay on the hover

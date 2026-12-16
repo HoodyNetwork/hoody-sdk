@@ -29,7 +29,7 @@
        "signature": "copy(id: string, data: object)"
       },
       "update": {
-       "operationId": "api_updateAuthTokenPatch",
+       "operationId": "api_updateAuthToken",
        "signature": "update(id: string, data: object)"
       }
      }

@@ -1,3 +1,4 @@
+// The clock hook updates a timestamp only while its caller needs ticks.
 import { useEffect, useState } from 'react';
 
 /**

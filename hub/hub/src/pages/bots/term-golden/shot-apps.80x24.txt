@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
- Chief  ● Idle                                               [Bot settings] [⋯]
-   SG atlas    Hoody Free  · Allow everything is off +2
+ Chief  ● Idle                                                   [Settings] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps
 
-  Activity   Link and keys   Chat apps 2 waiting   Work 2 open
- ───────────────────────────━━━━━━━━━━━━━━━━━━━━━──────────────────────────────
-
-  ── At a glance ─────────────────────────────────────────────────────────────
-  Apps             3                      People           4
-  Waiting for you  2                      Chats            3
-
+  Messages   Tasks · 2   Chat apps · 2   Link and keys
+ ───────────────────────━━━━━━━━━━━━━━━────────────────────────────────────────
 
   ── Chat apps ──────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
-  Let people talk to this Bot from the chat apps they already use.
+  3 apps · 2 waiting for you · 4 people · 3 chats
     App              Kind        State      Needs you
     Support chat     Telegram    ● Running  Privacy on          [How to fix] ⋯
     Team workspace   Slack       ● No owner No owner yet        [Owner code] ⋯
     Community server Discord     ● Paused   Nothing                 [Manage] ⋯
+
+
+
+
+
+
 
 
 

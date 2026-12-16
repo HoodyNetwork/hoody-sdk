@@ -51,9 +51,11 @@ function byFocus(list: readonly PageShortcut[], focus: FocusControl): readonly P
   });
 }
 
+/** Returns the shared shortcut identifier for a terminal binding. */
 export const pageShortcutId: typeof Web.pageShortcutId = (s) => idOf(s);
 /** Mod is Ctrl in a terminal: the platform is never Apple's here. */
 export const pageShortcutKeys: typeof Web.pageShortcutKeys = (s, apple = false) => keysOf(s, apple);
+/** Groups terminal shortcuts for display. */
 export const pageShortcutGroups: typeof Web.pageShortcutGroups = (list) => groupsOf(list);
 
 /** The DOM event path of the web shell: no KeyboardEvent arrives in a terminal (the shell keymap calls the store). */
@@ -65,6 +67,7 @@ export const claimPageKeyOrder: typeof Web.claimPageKeyOrder = () => {
   return () => { shellHandlers -= 1; };
 };
 
+/** Registers the page's terminal bindings for its mounted lifetime. */
 export const usePageShortcuts: typeof Web.usePageShortcuts = (list) => {
   const latest = useRef(list);
   latest.current = list;
@@ -93,9 +96,12 @@ export const usePageShortcuts: typeof Web.usePageShortcuts = (list) => {
   });
 };
 
+/** Follows the active page's terminal bindings. */
 export const useCurrentPageShortcuts: typeof Web.useCurrentPageShortcuts = () => useSyncExternalStore(subscribePageShortcuts, pageShortcutSnapshot, pageShortcutSnapshot);
+/** Groups the currently available bindings for the shortcut help view. */
 export const usePageShortcutGroups: typeof Web.usePageShortcutGroups = () => {
   const list = useCurrentPageShortcuts();
   return useMemo(() => groupsOf(list), [list]);
 };
+/** Dispatches one available terminal binding by id. */
 export const runPageShortcut: typeof Web.runPageShortcut = (id) => runById(id);

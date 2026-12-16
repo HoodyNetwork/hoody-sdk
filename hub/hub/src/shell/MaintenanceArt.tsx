@@ -1,3 +1,4 @@
+// Draw the Hub mark on the maintenance screen.
 import { useId } from 'react';
 import { BRAND_MARK_PATH } from '@kit/data/BrandMark';
 import s from './Maintenance.module.css';

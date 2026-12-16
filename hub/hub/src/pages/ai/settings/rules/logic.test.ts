@@ -139,7 +139,7 @@ describe('ruleProblem', () => {
   ])('refuses %s', (_n, r) => {
     expect(ruleProblem([], r)).not.toBeNull();
   });
-  // forms-required, "Add / Edit rule dialog": the Rule box takes Enter, and the agent refuses any control
+  // Add / Edit rule dialog: the Rule box takes Enter, and the agent refuses any control
   // character with a 400 the dialog could only show as a generic refusal. Named here first, at the field.
   it.each([
     ['a line break', 'Never push.\nAsk first.'],

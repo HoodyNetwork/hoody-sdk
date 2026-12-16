@@ -9,7 +9,7 @@ const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
  * The environment of hub:check's vitest runs: the agent's own Vite cache folder, and the module cache off
- * (HUB_FS_CACHE=0), so the check before a land transforms every module fresh, whatever the caller's shell sets.
+ * (HUB_FS_CACHE=0), so every hub:check run transforms every module fresh, whatever the caller's shell sets.
  */
 export function checkVitestEnv(work: string, page?: string): Record<string, string> {
   return { HUB_CACHE_DIR: path.join(work, 'vite-test'), HUB_FS_CACHE: '0', ...(page ? { HUB_CHECK_PAGE: page } : {}) };

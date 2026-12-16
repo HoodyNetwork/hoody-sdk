@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ────────────────────━━━━━━━──────────────────────────────────────────────────────────────────
- Vault                 │  ── Ports ─────────────────────────────────────────────────────────────────────  Edit ports  ─
-                       │  Ports that lead into the VM.
-On atlas ▾             │    Protocol                                   On the computer      In the VM
- Programs              │    TCP                                        8080                 80                 [Open] ⋯
- Schedules             │    TCP                                        2222                 22                 [Open] ⋯
- Scripts               │  A web link works when the VM serves HTTP there. Reach other services at localhost:<port>
- Logs                  │  inside the computer.
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ────────────────────━━━━━━━──────────────────────────────────────────────────────────────────
+ Board                 │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Ports that lead into the VM. Shut the VM down to change this.
+ Vault                 │  8080 → 80                                                                                 [⋯]
+                       │    TCP
+On atlas ▾             │  2222 → 22                                                                                 [⋯]
+ Programs              │    TCP
+ Schedules             │  A web link works when the VM serves HTTP there. Reach other services at localhost:<port>
+ Scripts               │  inside the computer.
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,7 +1,7 @@
 // UpgradeLink: the one upsell piece. It shows only where the upgrade exists
 // and this session may follow it (page served, permission leaf, not framed, not Market-banned); quiet below 75 %, near
 // from 75 (the Meter's warn line), full when full; at most one per UpgradeScope; the visible text is its whole name.
-// 1b: the scope is a store (claims in effects, so unmounts, StrictMode and late eligibility keep exactly one drawn) and
+// The scope is a store (claims in effects, so unmounts, StrictMode and late eligibility keep exactly one drawn) and
 // the Market ban latch is read as a store (a ban set after render hides the piece at once).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

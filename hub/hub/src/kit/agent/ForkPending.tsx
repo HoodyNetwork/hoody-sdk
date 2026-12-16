@@ -20,6 +20,7 @@ import type { ForkOutcome, ForkRowView } from './source';
 import strings from './ForkPending.strings.en.json';
 
 export interface ForkPendingProps {
+  /** Rows to display in order. */
   rows: readonly ForkRowView[];
   /** Checks the fork of create key k1. */
   check(k1: string): Promise<ForkOutcome>;
@@ -35,6 +36,7 @@ export interface ForkPendingProps {
   faqItem?: FaqItem;
 }
 
+/** Show the status of a pending conversation fork. */
 export function ForkPending({ rows, check, hide, onOpened, hidden = 'omit', elsewhere = [], faqItem }: ForkPendingProps) {
   const t = useStrings(strings);
   const flush = Boolean(useListPane().rail);

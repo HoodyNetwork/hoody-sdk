@@ -201,7 +201,9 @@ describe('delete: the one planner', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1' });
     await rowAction(/\bsrv\b/, strings['action.delete']);
     const d = await dialog();
-    expect(await within(d).findByText(fill(strings['delete.holdsMount'], { name: 'Photos' }))).toBeInTheDocument();
+    expect(await within(d).findByRole('heading', { name: fill(strings['delete.refusedTitleOne'], { name: 'srv' }) })).toBeInTheDocument();
+    expect(within(d).getByText(fill(strings['delete.holdsMount'], { name: 'Photos' }))).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: strings['delete.openStorage'] })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['action.delete'] })).toBeNull();
   });
 
@@ -345,16 +347,35 @@ describe('delete: the one planner', () => {
 });
 
 describe('changes off', () => {
-  it('a token session without exec keeps the buttons, off, and says why', async () => {
+  it('a token session without exec hides the change actions and says "Read only" once in the folder bar, its sentence on press', async () => {
     await renderPage(page, { path: ADA, state: 'tokenRead' });
     await table();
-    const b = within(paneA()).getByRole('button', { name: strings['action.newFolder'] });
-    // Off with its reason on the button itself (a soft-disabled control stays focusable and names why).
-    expect(b).toHaveAttribute('aria-disabled', 'true');
-    expect(b).toHaveAccessibleDescription(strings['changes.off']);
-    // The pane's own notice says the session can read, not change (the buttons' reason tips are hidden until asked for).
-    expect(within(paneA()).getAllByText(strings['changes.readOnly']).filter((el) => !el.closest('[hidden]'))).toHaveLength(1);
+    expect(within(paneA()).queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
+    expect(within(paneA()).queryByRole('button', { name: 'Upload' })).toBeNull();
+    // No notice band of its own: the sentence is not on screen until the bar's word is pressed.
+    const shown = () => within(paneA()).queryAllByText(strings['changes.readOnly']).filter((el) => !el.closest('[hidden]'));
+    expect(shown()).toHaveLength(0);
+    const ro = within(paneA()).getAllByRole('button', { name: strings['changes.readOnlyShort'] });
+    expect(ro).toHaveLength(1);
+    await userEvent.click(ro[0]!);
+    expect(await screen.findByText(strings['changes.readOnly'])).toBeVisible();
   });
+});
+
+describe('a folder not listed', () => {
+  // No folder actions over a folder that is not listed: the listing's own state says why, in the same pane.
+  for (const [what, path, reason] of [
+    ['a folder that is gone', '/files?a=atlas.00a1&ap=%2Fnope', strings['pr.gone']],
+    ['a stopped computer', '/files?a=cedar.00c3', fill(strings['st.stopped'], { name: 'cedar' })],
+  ] as const) {
+    it(`${what}: no New folder or Upload, and the reason shows`, async () => {
+      await renderPage(page, { path });
+      expect(await within(paneA()).findByText(reason)).toBeVisible();
+      expect(within(paneA()).queryByRole('button', { name: strings['action.newFolder'] })).toBeNull();
+      expect(within(paneA()).queryByRole('button', { name: 'Upload' })).toBeNull();
+      expect(within(paneA()).queryByRole('button', { name: strings['changes.readOnlyShort'] })).toBeNull();
+    });
+  }
 });
 
 describe('conformance', () => {

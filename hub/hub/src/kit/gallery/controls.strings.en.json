@@ -1,5 +1,13 @@
 {
   "tab": "Controls",
+  "frame.title": "Control sizes",
+  "frame.meta": "Change the size of the whole row. Both sizes use full touch targets.",
+  "frame.regular": "Regular",
+  "frame.compact": "Compact",
+  "frame.reset": "Reset example",
+  "filter.label": "Control",
+  "filter.all": "All controls",
+  "filter.empty": "No matching controls. Change the control or clear the search.",
   "sec.soft": "Disabled, and saying why",
   "sec.softDesc": "A disabled control that stays focusable and shows its reason. In a form, as a link and as a trigger it does nothing.",
   "label.reason": "Stop the computer first",

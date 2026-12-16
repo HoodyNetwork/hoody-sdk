@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New email                                                                            [× Close]
+ Computers             │ A plain text email.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ │ ! Today's AI filter allowance is used up. Wait for the daily    [Turn off outgoing filter] █
+ Domains               │ │   reset, or turn off the outgoing filter for this mailbox.                                 █
+ Board                 │                                                                                              █
+ Demo                  │ From                                                                                         █
+ Vault                 │ │ ada@hoody.email ▾                                                                          █
+                       │                                                                                              █
+On atlas ▾             │ To                                                                                           █
+ Programs              │ │ ___________________________________________________________________________________________█
+ Schedules             │ billing@acme.example.test x                                                                  █
+ Scripts               │                                                                                              █
+ Logs                  │ [+ Add Cc] [+ Add Bcc]                                                                       █
+ Tunnels               │                                                                                              █
+ Notes                 │ Subject                                                                                      █
+ AI                    │ ┃ Hello                                                                                      █
+ VMs                   │                                                                                              █
+                       │ Message                                                                                      █
+                       │ │ Write your message…                                                                        █
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │ ⇗ Choosing files from this computer needs the web Hub.  [c Copy link] [r QR code]
+                       │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?new=1
+ + Rent servers        │
+ Guide                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ✗ Didn't go through                                                           [Cancel]   Send
+                       │ This email was blocked and didn't go out. Your draft is still here: fix what
+hub.example.test       │ is said above, then send.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -6,7 +6,7 @@ import type { Key } from './ChatSettings.pure';
 export { emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
 export type { SettingsDraft } from './ChatSettings.pure';
 import type { SettingsDraft } from './ChatSettings.pure';
-import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, IconButton, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
 import { Fragment, useEffect, useState } from 'react';
 import {
   SETTING_GROUPS,
@@ -88,6 +88,7 @@ const INFO_NOTES: ReadonlySet<string> = new Set(['home_chat_default']);
 
 export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped }: FormProps) {
   const t = useStrings(strings);
+  const [group, setGroup] = useState('all');
   const homeIds = homeChatOptions(chats).map((c) => c.id);
   const word = (r: SettingRowDef, v: unknown): string => {
     if (v === true) return t('set.on');
@@ -157,15 +158,41 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       );
     }
     // Where the value comes from: plain words at the start of the row's help, under its name like every other help line.
-    const from = edited && draft.edits[r.name] === null ? t('set.willDefault') : source === 'bot' ? t('set.from.bot') : source === 'channel' ? t('set.from.channel') : source === 'chat' ? t('set.from.chat') : source === 'default' ? t('set.from.default') : undefined;
-    // The way back to the default for a value set at this scope: the row's reset cell. Every row keeps the cell (hidden
-    // while there is nothing to reset), so the controls of a group share one width.
+    const from =
+      edited && draft.edits[r.name] === null
+        ? t('set.willDefault')
+        : source === 'bot'
+          ? t('set.from.bot')
+          : source === 'channel'
+            ? t('set.from.channel')
+            : source === 'chat'
+              ? t('set.from.chat')
+              : source === 'default'
+                ? t('set.from.default')
+                : undefined;
+    // The way back to the default for a value set at this scope: the row's reset cell.
     const reset = { shown: source === scope && !edited && !disabled, label: t('set.reset'), onPress: () => setEdit(r, null, false) };
     const restart = r.restart ? t('set.restart') : undefined;
-    const help = from !== undefined && restart !== undefined ? `${from} \u00b7 ${restart}` : (from ?? restart);
+    const baseHelp = from !== undefined && restart !== undefined ? `${from} \u00b7 ${restart}` : (from ?? restart);
+    const helpWithWarn =
+      baseHelp === undefined && warn === undefined ? undefined : (
+        <>
+          {baseHelp}
+          {baseHelp !== undefined && warn !== undefined && ' · '}
+          {warn}
+        </>
+      );
     if (r.kind === 'bool') {
+      // What the agent notes about the setting is a warn band attached to the switch, read with it; the way back to the
+      // default is the row's own action.
       return (
-        <SettingRow key={r.name} label={label} help={help} reset={reset}>
+        <SettingRow
+          key={r.name}
+          label={label}
+          help={baseHelp}
+          data-chat-field=""
+          actions={reset.shown ? <IconButton icon="reload" size="sm" variant="ghost" label={reset.label} onPress={reset.onPress} /> : undefined}
+        >
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={v === true} isDisabled={disabled} onChange={(on) => take(r, on)} />}>
               {warn}
@@ -176,7 +203,7 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     }
     if (r.kind === 'enum') {
       return (
-        <SettingRow key={r.name} label={label} help={help} reset={reset}>
+        <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : undefined} isDisabled={disabled} options={enumFor(r, kind).map((x) => ({ value: x, label: word(r, x) }))} onChange={(x) => take(r, x)} />}>
               {warn}
@@ -190,9 +217,10 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       const auto = home?.source === 'owner_dm' ? chats.find((c) => c.id === home.chatId) : undefined;
       const none = auto ? t('set.home.auto', { chat: auto.title || auto.platformChat || t('chan.chat.noTitle') }) : t('set.home.none');
       const options = [{ value: '', label: none }, ...homeChatOptions(chats).map((c) => ({ value: c.id, label: c.title || c.platformChat || t('chan.chat.noTitle') }))];
+      // An informational note (the automatic home) is neutral; anything else the agent notes (updates not delivered) is a warning.
       const tone = noted.length > 0 && noted.every((n) => INFO_NOTES.has(n.code)) ? 'neutral' : 'warn';
       return (
-        <SettingRow key={r.name} label={label} help={help} reset={reset}>
+        <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
           {(ids) => (
             <Band tone={tone} /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : ''} isDisabled={disabled} options={options} onChange={(x) => take(r, x)} />}>
               {warn}
@@ -203,28 +231,17 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     }
     if (r.kind === 'set') {
       const picked = Array.isArray(v) ? v.map(String) : [];
-      // A set of tick boxes is no single field a band can attach to: what the agent noted joins the row's help.
+      const total = (r.values ?? []).length;
       return (
-        <SettingRow
-          key={r.name}
-          label={label}
-          help={
-            help === undefined && warn === undefined ? undefined : (
-              <>
-                {help}
-                {help !== undefined && warn !== undefined && ' '}
-                {warn}
-              </>
-            )
-          }
-          reset={reset}
-        >
+        <SettingRow key={r.name} label={label} help={helpWithWarn} data-chat-field="" reset={reset}>
           {(ids) => (
-            <CheckboxGroup aria-labelledby={ids.nameId} aria-describedby={ids.helpId} isDisabled={disabled} value={picked} onChange={(next) => take(r, next)}>
-              {(r.values ?? []).map((x) => (
-                <Checkbox key={x} value={x} label={word(r, x)} />
-              ))}
-            </CheckboxGroup>
+            <Disclosure title={t('set.push.summary', { on: picked.length, total })} defaultExpanded={total <= 4}>
+              <CheckboxGroup aria-labelledby={ids.nameId} aria-describedby={ids.helpId} isDisabled={disabled} value={picked} onChange={(next) => take(r, next)} className={s.checkGrid}>
+                {(r.values ?? []).map((x) => (
+                  <Checkbox key={x} value={x} label={word(r, x)} />
+                ))}
+              </CheckboxGroup>
+            </Disclosure>
           )}
         </SettingRow>
       );
@@ -241,7 +258,7 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     // A number stays a text field: what is typed is judged as typed (a refused value stays on screen with its error, and
     // zero can mean off below the range's start), which a stepping number field would clamp or drop on blur.
     return (
-      <SettingRow key={r.name} label={label} help={help} reset={reset}>
+      <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
         {(ids) => (
           <Band
             tone="warn"
@@ -271,16 +288,33 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
   };
 
   if (!grouped) return <SettingGroup variant="field">{rows.map(row)}</SettingGroup>;
+  // One draft, including unmounted fields. Keep refused values discoverable from every group.
+  const groups = SETTING_GROUPS.flatMap((g) => {
+    const fields = rows.filter((r) => r.group === g);
+    if (fields.length === 0) return [];
+    const title = t(key(`set.g.${g}`));
+    const invalid = fields.some((r) => draft.bad.includes(r.name));
+    const edited = fields.some((r) => r.name in draft.edits);
+    const label = invalid || edited ? t(invalid ? 'set.group.fix' : 'set.group.edit', { group: title }) : title;
+    return [{ value: g, title, label, fields }];
+  });
+  const selectedGroup = groups.some((g) => g.value === group) ? group : 'all';
   return (
     <div className={s.formStack}>
-      {SETTING_GROUPS.map((g) => {
-        const inGroup = rows.filter((r) => r.group === g);
-        return inGroup.length === 0 ? null : (
-          <SettingGroup key={g} variant="field" title={t(key(`set.g.${g}`))}>
-            {inGroup.map(row)}
-          </SettingGroup>
-        );
-      })}
+      <div className={s.groupFilter}>
+        <Select<string>
+          label={t('set.group')}
+          description={t('set.group.help')}
+          options={[{ value: 'all', label: t('set.group.all') }, ...groups.map(({ value, label }) => ({ value, label }))]}
+          value={selectedGroup}
+          onChange={setGroup}
+        />
+      </div>
+      {groups.map(({ value, title, fields }) => selectedGroup === 'all' || value === selectedGroup ? (
+        <SettingGroup key={value} variant="field" title={title}>
+          {fields.map(row)}
+        </SettingGroup>
+      ) : null)}
     </div>
   );
 }
@@ -296,39 +330,76 @@ export interface SettingsFoot {
 
 /** Save and Discard for a chat app's draft, as the parts of the drawer's foot; what Save sends is one change of the whole draft.
  *  `active`: the Settings section is the one shown ("Saved" does not outlive a visit to another section). */
-export function useSettingsSave({ channel, change, draft, onDraft, active }: { channel: Channel | undefined; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void; active: boolean }): SettingsFoot {
+export function useSettingsSave({
+  channel,
+  change,
+  draft,
+  onDraft,
+  active,
+  extraDirty = false,
+  extraSendable = false,
+  onSaveExtra,
+  onDiscardExtra,
+}: {
+  channel: Channel | undefined;
+  change: ChangeT;
+  draft: SettingsDraft;
+  onDraft: (d: SettingsDraft) => void;
+  active: boolean;
+  extraDirty?: boolean;
+  extraSendable?: boolean;
+  onSaveExtra?: () => Promise<boolean>;
+  onDiscardExtra?: () => void;
+}): SettingsFoot {
   const t = useStrings(strings);
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (!active) setSaved(false);
   }, [active]);
   const busy = change.running || change.outcome === 'pending';
-  const dirty = draftDirty(draft);
+  const dirty = draftDirty(draft) || extraDirty;
+  const canSend = draftSendable(draft) || extraSendable;
   const edit = (d: SettingsDraft) => {
     setSaved(false);
     onDraft(d);
   };
-  const save = () => {
+  const save = async () => {
     if (!channel) return;
-    void change.run({ channelId: channel.id, action: 'settings', settings: draft.edits }).then((r) => {
+    let ok = true;
+    if (extraSendable && onSaveExtra) {
+      ok = await onSaveExtra();
+      if (!ok) return;
+    }
+    if (draftSendable(draft)) {
+      const r = await change.run({ channelId: channel.id, action: 'settings', settings: draft.edits });
       if (r.outcome !== 'done') return;
       onDraft(draftAfterSave(draft));
-      setSaved(true);
-    });
+    }
+    setSaved(true);
   };
+  if (!dirty && !saved && draft.bad.length === 0) {
+    return { onDraft: edit, reason: undefined, secondary: undefined, primary: undefined };
+  }
   return {
     onDraft: edit,
     reason: draft.bad.length > 0 ? t('set.skipsBad') : dirty ? t('set.unsaved') : saved ? t('set.saved') : undefined,
-    secondary: (
-      <Button variant="ghost" isDisabled={!dirty || busy} onPress={() => edit(emptyDraft)}>
+    secondary: dirty ? (
+      <Button
+        variant="ghost"
+        isDisabled={busy}
+        onPress={() => {
+          edit(emptyDraft);
+          onDiscardExtra?.();
+        }}
+      >
         {t('set.discard')}
       </Button>
-    ),
-    primary: (
-      <Button variant="primary" busy={change.running} isDisabled={!draftSendable(draft) || busy} onPress={save}>
+    ) : undefined,
+    primary: dirty ? (
+      <Button variant="primary" busy={change.running} isDisabled={!canSend || busy} onPress={() => void save()}>
         {t('set.save')}
       </Button>
-    ),
+    ) : undefined,
   };
 }
 

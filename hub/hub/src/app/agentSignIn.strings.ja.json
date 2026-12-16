@@ -1,4 +1,7 @@
 {
+  "signin.agent": "{{computer}} のエージェント",
+  "signin.notSignedIn": "未ログイン",
+  "signin.signedOut": "ログアウト済み",
   "signin.need": "アシスタントは{{computer}}上のエージェントを通じて作業します。このエージェントはまだログインしていません。",
   "signin.needAgain": "{{computer}}上のエージェントはログアウトしています。",
   "signin.tick": "エージェントを自分のHoodyアカウントにログインさせる",

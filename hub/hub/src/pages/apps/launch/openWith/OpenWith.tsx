@@ -429,13 +429,12 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
     body = (
       <div className={s.stack}>
         {studio ? (
-          <section className={s.section}>
-            <h3 className={s.head}>{t('ow.sqlite.section')}</h3>
+          <SubSection title={t('ow.sqlite.section')} state={{ kind: 'ready' }}>
             <div className={s.row}>
               <LinkButton variant="secondary" icon="database" href={studio} iconEnd="external">{t('ow.sqlite.name')}</LinkButton>
               <span className={s.note}>{t('ow.sqlite.note')}</span>
             </div>
-          </section>
+          </SubSection>
         ) : null}
         {/* What stops or limits a start here, one verdict: the first reason marked, a display we couldn't confirm as its next line. */}
         {notes.length ? (
@@ -464,17 +463,15 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
           </SubSection>
         ) : null}
         {dir ? (
-          <section className={s.section}>
-            <h3 className={s.head}>{t('ow.chooser.folderSection')}</h3>
+          <SubSection title={t('ow.chooser.folderSection')} state={{ kind: 'ready' }}>
             <div className={s.actions}>
               <Button variant="ghost" icon="terminal" isDisabled={!canLaunch} onPress={() => void press(herePick())}>{t('ow.chooser.here')}</Button>
               <Button variant="ghost" icon="apps" isDisabled={!exec || busy} onPress={() => setAsk({ kind: 'apphere', dir: file })}>{t('ow.chooser.appHere')}</Button>
             </div>
-          </section>
+          </SubSection>
         ) : null}
         {/* Your own command is a section of its own: the kit has no reveal row for a setting group. */}
-        <section className={s.section}>
-          <h3 className={s.head}>{t('ow.chooser.ownSection')}</h3>
+        <SubSection title={t('ow.chooser.ownSection')} state={{ kind: 'ready' }}>
           <TextField
             label={t('ow.chooser.cmdLabel')}
             description={t(dir ? 'ow.chooser.cmdHelpDir' : 'ow.chooser.cmdHelp')}
@@ -484,23 +481,24 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
             errorMessage={cmdBytes > CMD_MAX_BYTES ? t('ow.chooser.cmdTooLong', { n: CMD_MAX_BYTES }) : undefined}
           />
           <RadioGroup
+            variant="cards"
+            columns={2}
             label={t('ow.chooser.cmdOpens')}
             orientation="horizontal"
             value={cmdOpens}
             onChange={setCmdOpens}
-            options={[{ value: 'terminal', label: t('ow.chooser.terminal') }, { value: 'screen', label: t('ow.chooser.screen') }]}
+            options={[{ value: 'terminal', icon: 'terminal', label: t('ow.chooser.terminal') }, { value: 'screen', icon: 'display', label: t('ow.chooser.screen') }]}
           />
           <div className={s.actions}>
-            <Button size="sm" isDisabled={!canLaunch || !cmd.trim() || cmdBytes > CMD_MAX_BYTES} onPress={() => void press(cmdPick(cmd, cmdOpens))}>{t('ow.chooser.cmdRun')}</Button>
+            <Button size="sm" icon="play" isDisabled={!canLaunch || !cmd.trim() || cmdBytes > CMD_MAX_BYTES} onPress={() => void press(cmdPick(cmd, cmdOpens))}>{t('ow.chooser.cmdRun')}</Button>
           </div>
-        </section>
+        </SubSection>
         {ask.browser?.length ? (
-          <section className={s.section}>
-            <h3 className={s.head}>{t('ow.chooser.browserSection')}</h3>
+          <SubSection title={t('ow.chooser.browserSection')} state={{ kind: 'ready' }}>
             <div className={s.actions}>
               {ask.browser.map((b) => <Button key={b.id} size="sm" variant="ghost" isDisabled={!!b.isDisabled} onPress={b.onPress}>{b.label}</Button>)}
             </div>
-          </section>
+          </SubSection>
         ) : null}
         {type ? (
           <div className={s.remember}>
@@ -539,7 +537,7 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
       title={title}
       size="md"
       cancel={t('ow.chooser.close')}
-      actions={ask.kind === 'choose' ? <Button size="sm" variant="ghost" icon="reload" onPress={probes.refresh}>{t('ow.chooser.refresh')}</Button> : undefined}
+      actions={ask.kind === 'choose' ? <Button variant="ghost" icon="reload" onPress={probes.refresh}>{t('ow.chooser.refresh')}</Button> : undefined}
     >
       {ask.kind === 'apphere' ? <div className={s.stack}>{status}{body}</div> : body}
     </Drawer>

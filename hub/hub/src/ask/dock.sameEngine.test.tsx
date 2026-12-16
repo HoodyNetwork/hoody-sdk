@@ -84,7 +84,7 @@ async function withSession(): Promise<{ R: typeof Reg; eng: AskEngine; sid: stri
   eng.send('Build me a dashboard');
   await vi.waitFor(() => {
     expect(sidOf(eng)).not.toBe('');
-    expect(Object.values(eng.getSnapshot().conv.users).every((u) => u.state === 'sent')).toBe(true);
+    expect(rowStates(eng)).toEqual(['sent']);
   }, { timeout: 8000 });
   await vi.waitFor(() => expect(fake().openStreams(sidOf(eng))).toBe(1), { timeout: 5000 });
   return { R, eng, sid: sidOf(eng) };
@@ -102,7 +102,7 @@ describe('the dock over its own engine', () => {
     v.rerender(<Dock eng={eng} />);
     await vi.waitFor(() => expect(log(), 'the SessionView is not drawn').not.toBeNull(), { timeout: 5000 });
     expect(screen.queryByText('THE COLUMN')).toBeNull();
-    expect(screen.getByText('Build me a dashboard')).toBeTruthy();
+    expect(within(log()!).getAllByText('Build me a dashboard')).toHaveLength(1);
     await act(async () => { await tick(200); });
     // The dock still holds its conversation (the SessionView did not take it away), and one engine streams it.
     expect(eng.session(), 'the dock engine lost its session').toBe(sidOf(eng));
@@ -114,7 +114,12 @@ describe('the dock over its own engine', () => {
     const v = render(<Dock eng={eng} />);
     await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
     await act(async () => { eng.send('and a chart'); await tick(100); });
-    await vi.waitFor(() => expect(screen.getByText('and a chart')).toBeTruthy(), { timeout: 5000 });
+    await vi.waitFor(() => {
+      const chat = within(log()!);
+      const visit = chat.getByText('This visit');
+      const prompts = chat.getAllByText('and a chart');
+      expect(prompts.filter(p => visit.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING)).toHaveLength(1);
+    }, { timeout: 5000 });
     v.unmount();
     expect(eng.getSnapshot().phase).not.toBe('ended');
     expect(eng.session()).toBe(sid);

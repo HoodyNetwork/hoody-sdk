@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Reply all                                                                            [× Close]
+ Computers             │ Goes to all on the email.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ │ ! This reply can't go to o'neil@lab.example.test. Addresses can use  [Reply to the sender] █
+ Domains               │ │   a-z, 0-9 and . _ - + only, with no sign at the ends or two in a                          █
+ Board                 │ │   row. You can reply to the sender alone.                                                  █
+ Demo                  │                                                                                              █
+ Vault                 │ From                                                                                         █
+                       │ │ ada@hoody.email ▾                                                                          █
+On atlas ▾             │ The mailbox's main address.                                                                  █
+ Programs              │                                                                                              █
+ Schedules             │ To                                                                                           █
+ Scripts               │ Recipients are fixed on a reply.                                                             █
+ Logs                  │ billing@acme.example.test                                                                    █
+ Tunnels               │                                                                                              █
+ Notes                 │ Cc                                                                                           █
+ AI                    │ o'neil@lab.example.test                                                                      █
+ VMs                   │                                                                                              █
+                       │ Subject (read only)                                                                          █
+                       │ │ Re: Your invoice for October                                                               █
+                       │                                                                                              █
+                       │ Message                                                                                      █
+                       │ ┃ Thanks                                                                                     ▀
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │ ▸ Original email
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                               [Cancel]   Send
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

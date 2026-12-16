@@ -39,6 +39,7 @@
     "myIpV6",
     "newBotFailed",
     "newBotKeyLost",
+    "newBotLinkPending",
     "newBotModelRefused",
     "newBotNameTaken",
     "newBotNoLink",

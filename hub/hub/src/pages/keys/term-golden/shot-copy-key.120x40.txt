@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Keys and tokens                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Copy ci-deploy                                                                       [× Close]
  Computers             │ Same rights, realms and addresses, with a new secret. The original keeps
  Files                 │ working.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ Name
- Vault                 │ ┃
-                       │ Leave it empty and the copy is named for you.
-On atlas ▾             │
- Programs              │ Ends
- Schedules             │ (•) Same as the key it copies  ( ) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+ Email               3 │
+ Domains               │ Name
+ Board                 │ ┃
+ Demo                  │ Leave it empty and the copy is named for you.
+ Vault                 │
+                       │ Ends
+On atlas ▾             │ (•) Same  ( ) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                          [Cancel]   Make copy
+hub.example.test       │                                                                          [Cancel]   Make copy
  Typing · Esc leaves the field · Ctrl+K commands

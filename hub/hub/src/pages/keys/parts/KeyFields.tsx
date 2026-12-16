@@ -1,17 +1,18 @@
 // The fields of a key, shared by New key and Edit: one column, Basics, Realms, Limits and Access, each a kit SubSection
-// (each region's help stays inside the explanation budget). The drawer
+// (each region's help stays inside the explanation budget; the picked realms open under their card, the kit's reveal). The drawer
 // owns the form, its errors and the send; this owns the helpers of the fields (add a realm by id; Add my IP is
 // IpAllowlistField's, shared with Share realm). Edit differs only where the server does: a realm-limited
 // key cannot become an all-realms key, and without the catalogue its rights cannot be changed.
 import {
-  Button,
-  Checkbox,
   DateField,
   PickerPanel,
   matchesSearch,
   RadioGroup,
+  RowNote,
   SegmentedControl,
+  SettingGroup,
   SettingRow,
+  SettingSwitch,
   SubSection,
   TextField,
   useStrings,
@@ -25,7 +26,6 @@ import type { Catalogue, Ends, NewKeyForm, Realm } from "../types";
 import { IpAllowlistField } from "./IpAllowlistField";
 import { RightsPicker } from "./RightsPicker";
 import { composing, realmName, type K } from "./words";
-import s from "./keys.module.css";
 
 export type SetField = <F extends keyof NewKeyForm>(
   k: F,
@@ -93,11 +93,11 @@ export function KeyFields({
   };
 
   const pickable = [...new Set([...(realms ?? []).map((r) => r.id), ...extra])];
+  // Show realm names cleanly (raw ids stay searchable via id/keywords, never printed under every checkbox).
   const items = [...new Set([...pickable, ...form.picked])].map((id) => ({
     id,
     label: realmName(realms, id),
-    // Its short handle, never the full id: the id is the value only.
-    description: realmName(undefined, id),
+    keywords: [realmName(undefined, id)],
   }));
   // Enter in the realm search (a filter): the one realm it shows is ticked; several or none shown, nothing is. It
   // never sends; Ctrl/Cmd+Enter still sends, an input method's Enter is its own. An id not listed is added only in
@@ -112,12 +112,65 @@ export function KeyFields({
     if (sendingRef.current) return;
     const q = el.value.trim();
     if (!q) return;
-    const shown = items.filter((i) => matchesSearch([i.label, i.description, i.id], q));
+    const shown = items.filter((i) => matchesSearch([i.label, ...i.keywords, i.id], q));
     if (shown.length === 1) tick(shown[0]!.id);
   };
 
+  // Pick realms: the realms to tick and the add-by-id row, revealed under the picked card (the kit's paired reveal).
+  const pickFields = (
+    <>
+      {pickable.length === 0 && form.picked.length === 0 ? (
+        <RowNote>{t("nk.noRealms")}</RowNote>
+      ) : (
+        <div role="presentation" onKeyDown={searchEnter}>
+          <PickerPanel
+            label={t("nk.pickList")}
+            showLabel
+            searchLabel={t("nk.findRealm")}
+            mode="multi"
+            // The account's realms, then ids added by hand or already on the key (shown even when not listed).
+            items={items}
+            value={form.picked}
+            onChange={(ids) => set("picked", ids)}
+            isDisabled={sending}
+          />
+        </div>
+      )}
+      <TextField
+        label={t("nk.add")}
+        placeholder={t("nk.addPh")}
+        value={addText}
+        onChange={(v) => {
+          setAddError("");
+          set("realmDraft", v);
+        }}
+        // Enter here adds the realm typed (the drawer's own Enter would send without it); Ctrl/Cmd+Enter still sends,
+        // and an input method's Enter is its own (enterSubmits leaves it too). Enter in the empty field adds nothing
+        // and says nothing (no bad-id error for an id never typed); it still does not send. On the field itself,
+        // not on a wrapper: the terminal's fields hand no key to a wrapper, and there a prevented Enter is what
+        // keeps the field from sending the form. Every other key goes on to the drawer (React Aria stops a key
+        // unless told to continue).
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || e.metaKey || e.ctrlKey || composing(e)) {
+            e.continuePropagation();
+            return;
+          }
+          e.preventDefault();
+          if (!addText.trim()) return;
+          addRealm();
+        }}
+        errorMessage={addError || err("realmDraft")}
+        mono
+        maxLength={24}
+        // The kit's field action: Add sits after the box (under it on a narrow drawer); Enter in the field never presses it.
+        // Off, with its reason, while the key is being sent.
+        action={{ id: "add-realm", label: t("nk.addGo"), onPress: addRealm, ...(sending ? { disabledReason: t("nk.addWait") } : {}) }}
+      />
+    </>
+  );
+
   return (
-    <div className={s.newCol}>
+    <>
       <SubSection title={t("nk.basics")}>
         <TextField
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the first field of a drawer takes focus
@@ -132,14 +185,13 @@ export function KeyFields({
               : err("name")
           }
           isDisabled={sending}
-
           maxLength={254}
         />
       </SubSection>
       <SubSection title={t("nk.realmsTitle")}>
         {bound ? (
-          // A key made in a realm works only there: a fact, not a choice.
           <SettingRow
+            fact
             label={t("nk.works")}
             help={t("nk.onlyH")}
             {...(err("realms") ? { outcome: "not_sent" as const, detail: err("realms") } : {})}
@@ -149,6 +201,8 @@ export function KeyFields({
         ) : (
         <RadioGroup
           variant="cards"
+          columns={2}
+          revealAfterRow
           label={t("nk.works")}
           value={form.worksIn}
           onChange={(v) => set("worksIn", v)}
@@ -166,6 +220,7 @@ export function KeyFields({
                     value: "pick",
                     label: t("nk.pick"),
                     description: t("nk.pickH"),
+                    reveal: pickFields,
                   },
                 ]}
         />
@@ -174,59 +229,6 @@ export function KeyFields({
           <Why question={t("nk.realmsMore")} faq={{ item: realmsFaq, label: realmsFaq.q }}>
             {t("nk.realmsWhy")}
           </Why>
-        )}
-        {!bound && form.worksIn === "pick" && (
-          <div className={s.pick}>
-            {pickable.length === 0 && form.picked.length === 0 ? (
-              <p className={s.help}>{t("nk.noRealms")}</p>
-            ) : (
-              <div role="presentation" onKeyDown={searchEnter}>
-                <PickerPanel
-                  label={t("nk.pickList")}
-                  showLabel
-                  searchLabel={t("nk.findRealm")}
-                  mode="multi"
-                  // The account's realms, then ids added by hand or already on the key (shown even when not listed).
-                  items={items}
-                  value={form.picked}
-                  onChange={(ids) => set("picked", ids)}
-                  isDisabled={sending}
-                />
-              </div>
-            )}
-            <div className={s.addRow}>
-              <TextField
-                label={t("nk.add")}
-                placeholder={t("nk.addPh")}
-                value={addText}
-                onChange={(v) => {
-                  setAddError("");
-                  set("realmDraft", v);
-                }}
-                // Enter here adds the realm typed (the drawer's own Enter would send without it); Ctrl/Cmd+Enter still sends,
-                // and an input method's Enter is its own (enterSubmits leaves it too). Enter in the empty field adds nothing
-                // and says nothing (no bad-id error for an id never typed); it still does not send. On the field itself,
-                // not on a wrapper: the terminal's fields hand no key to a wrapper, and there a prevented Enter is what
-                // keeps the field from sending the form. Every other key goes on to the drawer (React Aria stops a key
-                // unless told to continue).
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" || e.metaKey || e.ctrlKey || composing(e)) {
-                    e.continuePropagation();
-                    return;
-                  }
-                  e.preventDefault();
-                  if (!addText.trim()) return;
-                  addRealm();
-                }}
-                errorMessage={addError || err("realmDraft")}
-                mono
-                maxLength={24}
-              />
-              <Button onPress={addRealm} isDisabled={sending}>
-                {t("nk.addGo")}
-              </Button>
-            </div>
-          </div>
         )}
       </SubSection>
       <SubSection title={t("nk.limitsTitle")}>
@@ -251,7 +253,6 @@ export function KeyFields({
             onChange={(v) => set("date", v)}
             description={t("nk.endsUtc")}
             errorMessage={err("date")}
-            mono
           />
         )}
         <IpAllowlistField
@@ -262,17 +263,20 @@ export function KeyFields({
           errorMessage={err("ips")}
           isDisabled={sending}
         />
-        <Checkbox
-          label={t("nk.delegate")}
-          description={err("delegate") ?? t("nk.delegateH")}
-          isSelected={form.delegate}
-          onChange={(v) => set("delegate", v)}
-          isDisabled={sending || !cat?.full}
-        />
+        <SettingGroup>
+          <SettingSwitch
+            label={t("nk.delegate")}
+            help={err("delegate") ?? t("nk.delegateH")}
+            isSelected={form.delegate}
+            onChange={(v) => set("delegate", v)}
+            isDisabled={sending || !cat?.full}
+          />
+        </SettingGroup>
       </SubSection>
       <SubSection title={t("nk.accessTitle")}>
         <RadioGroup
           variant="cards"
+          columns={2}
           value={form.access}
           onChange={(v) => set("access", v)}
           // Edit without the catalogue: what the key holds cannot be shown, so it cannot be changed either.
@@ -314,6 +318,6 @@ export function KeyFields({
           </Why>
         )}
       </SubSection>
-    </div>
+    </>
   );
 }

@@ -247,6 +247,9 @@ describe('the real engines: the admitted key travels from the answer that holds 
     const { a, sid, first } = await firstTurnDone({ noTurnId: true });
     const b = w!.pinned(sid, 'B');
     b.open(); await flush(900);
+    // Freeze B before the state or stream can report the busy slot.
+    // A positive busy reading would block the second POST locally.
+    b.suspend();
     const held = holdFirst('turn');
     a.send('Two');
     await flush(300);

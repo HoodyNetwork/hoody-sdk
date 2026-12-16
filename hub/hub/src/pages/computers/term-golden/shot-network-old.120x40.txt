@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
- Scripts               │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
- Logs                  │  Internet access      Allowed                    Firewall             4 of 500 █░░░░░░░░░    █
- Tunnels               │                                                                                              █
- Notes                 │  Traffic leaves from  socks5h://exit.example.net:1080, not reported whether it works         █
- AI                    │                                                                                              █
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ✓Internet access Allowed                                                                 │█
+ Programs              │  │ Traffic leaves from socks5h://exit.example.net:1080, not reported whether it works       │█
+ Schedules             │  │ Firewall 4 of 500 █░░░░░░░░░                                                             │█
+ Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█
+ Notes                 │  Whether atlas can open new connections to the internet.                                     █
+ AI                    │      ✓ Allowed atlas can open connections to the internet.                                   █
  VMs                   │                                                                                              █
-                       │  ── Internet access ⓘ ─────────────────────────────────────────────  Block internet access  ─█
-Account                │  Whether atlas can open new connections to the internet.                                     █
- Plans & Billing       │  ✓ Allowed atlas can open connections to the internet.                                       █
- Referrals             │                                                                                              █
- Keys and tokens       │                                                                                              █
- API                   │  ── Where your traffic comes out ────────────────────────────────────────────────────────────█
- Notifications      26 │                  [Exit addresses in the docs] [VPN inside a computer]  Use another exit…  [⋯]█
- Account               │  Sites see the exit, not you. A change applies to everyone who uses                          █
+                       │                                                                                              █
+                       │  ── Where your traffic comes out ────────────────────────────────── [Use another exit…] [⋯] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
- + Rent servers        │                                  Exit                                  The internet          █
- Guide                 │   Your app  →  atlas's proxy  →  socks5h://exit.example.net:1080    →  websites and services █
- Support               │                                  set
+                       │                                   Exit                                                       █
+                       │                                   socks5h://exit.example.net:1080     The internet           █
+Account                │    Your app  →  atlas's proxy  →  set                              →  websites and services  ▀
+ Plans & Billing       │                                   (current exit)
+ Referrals             │
+ Keys and tokens       │  Requests are set to leave through socks5h://exit.example.net:1080.
+ API                   │  atlas doesn't report whether this exit works.
+ Notifications      26 │  Exit addresses in the docs  VPN inside a computer
+ Account               │
                        │
-                       │  i atlas doesn't report whether this exit works.
-                       │
-                       │
-                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
-                       │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-                       │      Action          Traffic                      From or to      Note
+ + Rent servers        │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+ Guide                 │  Anything not blocked is allowed. A block always wins over an allow,
+ Support             2 │  whatever the order.
                        │  ▾ Inbound · 3
+hub.example.test       │       ×  Block TCP port 3306                                                         [Edit] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

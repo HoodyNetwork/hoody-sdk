@@ -3,38 +3,38 @@
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can list, read and write
  Files                 │ the keys in your vault through the Hoody API, when its sign-in allows
  Bots                  │ the vault.
- Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │                                                                                              █
-▌Vault                 │  Prompts   Set up   Access   Can do                                                          █
-                       │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ Acts on                                                                                      █
- Scripts               │ Realm  ■ Personal f1f1…f1f1                     Vault  this realm's vault                    █
- Logs                  │ Names the realm so your agent acts on the right one.                                         █
- Tunnels               │                                                                                              █
- Notes                 │ Start here                                                                                   █
- AI                    │ Work with this vault                                                                         █
- VMs                   │ Your agent asks you what you want before it does anything.                                   █
-                       │                                                                                              █
-Account                │  ✦ Ask Hoody Agent   ⧉ Copy for your agent                                                   █
- Plans & Billing       │                                                                                              █
- Referrals             │ Two ways to use it                                                                           █
- Keys and tokens       │ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's message box; it
- API                   │                 waits there until you press Send.
- Notifications      26 │ Your own agent  Copy the prompt and paste it in. Set your agent up once in Set up.
- Account               │
-                       │  Use the Hoody skill.
- + Rent servers        │
- Guide                 │  Target
- Support               │  - Realm: "Personal" (id f1f1f1f1f1f1f1f1f1f1f1f1)
-                       │  - Vault: this realm's vault
-                       │  If you cannot find this realm, stop and ask me.
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  Prompts   Set up   Access   Can do
+ Demo                  │ ━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+▌Vault                 │
                        │
-                       │  Steps
-                       │  1. Ask me which key I want to read, add or change, and what it is for. Do nothing else
-                       │  until I answer.
-                       │  2. Tell me your plan in one line and wait for my OK.
+On atlas ▾             │ (•) Hoody Agent
+ Programs              │     Opens a draft in chat. Press Send when ready.
+ Schedules             │ ( ) Your own agent
+ Scripts               │     Connect once in Set up, then copy and paste.
+ Logs                  │
+ Tunnels               │ Acts on
+ Notes                 │ Realm  ■ Personal f1f1…f1f1 ⧉                    Vault  this realm's vault
+ AI                    │
+ VMs                   │ Choose a task
+                       │
+                       │ Work with this vault
+                       │ Your agent asks you what you want before it does anything.
+                       │  ✦ Ask Hoody Agent   [Copy]
+                       │ ▸ Show prompt
+                       │
+Account                │ List key names
+ Plans & Billing       │ Check which keys are stored without revealing values.
+ Referrals             │ [✦ Ask Hoody Agent]  [Copy]
+ Keys and tokens       │ ▸ Show prompt
+ API                   │
+ Notifications      26 │ Add a key safely
+ Account               │ Store a new key without replacing an existing one.
+                       │ [✦ Ask Hoody Agent]  [Copy]
+ + Rent servers        │ ▸ Show prompt
+ Guide                 │
+ Support             2 │ ▸ What every prompt includes
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Skills in the Guide                                                          Hide on this page
+hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

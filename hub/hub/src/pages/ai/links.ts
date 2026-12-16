@@ -17,7 +17,7 @@ const HANDLE = /^[^\s/?#]{1,80}$/;
 const SID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-export type ModelsSection = 'default' | 'accounts' | 'claude' | 'allowance' | 'spending' | 'advanced';
+export type ModelsSection = 'default' | 'accounts' | 'claude' | 'antigravity' | 'allowance' | 'spending' | 'advanced';
 
 const MODELS = '/ai/models';
 
@@ -77,9 +77,11 @@ export function chatAgentLink(name: string, realm: string, shown: string, pinned
 
 /** A conversation: `/ai/c/<sid>?computer=<handle>&realm=<realm>`; '' when a part of the reference is not one a link may
  *  carry (link nothing then). Outside `links`: app/conformance calls every `links` function with a string id. */
-export function chatLink(r: ChatRef): string {
+export function chatLink(r: ChatRef, details?: 'model'): string {
   if (!isRealmOrGlobal(r.realm) || !SID.test(r.sid) || !HANDLE.test(r.computer) || LONE_SURROGATE.test(r.computer)) return '';
-  return `/ai/c/${encodeURIComponent(r.sid)}?${new URLSearchParams({ computer: r.computer, realm: r.realm }).toString()}`;
+  const search = new URLSearchParams({ computer: r.computer, realm: r.realm });
+  if (details) search.set('details', details);
+  return `/ai/c/${encodeURIComponent(r.sid)}?${search.toString()}`;
 }
 
 /** A folder on a computer in a realm: the same computer handle and realm rules as a ChatRef, and the folder's absolute

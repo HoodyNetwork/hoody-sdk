@@ -4,6 +4,7 @@
 // test watches every fetch of the containers route while each page renders and its hint opens.
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { within } from '@testing-library/react';
 import { containersRoute, queryClient } from '@core';
 import keys from '../pages/keys/page';
 import vault from '../pages/vault/page';
@@ -27,7 +28,10 @@ describe('the agent hint on Keys and Vault reads no computers', () => {
       const r = await renderPage(page);
       await userEvent.click(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 30_000 }));
       const sheet = await screen.findByRole('dialog', { name: 'Use with your agent' });
-      await waitFor(() => expect(sheet.querySelector('[data-prompt="main"]')?.textContent ?? '').toMatch(/^Use the Hoody skill\./), { timeout: 15_000 });
+      await userEvent.click(within(sheet).getByRole('radio', { name: 'Your own agent' }));
+      const main = within(within(sheet).getByRole('list', { name: 'Choose a task' })).getAllByRole('listitem')[0]!;
+      await userEvent.click(within(main).getByRole('button', { name: 'Show prompt' }));
+      await waitFor(() => expect(main.querySelector('pre')?.textContent ?? '').toMatch(/^Use the Hoody skill\./), { timeout: 15_000 });
       // Past the page's own first reads and their answers (fixture latency is instant): a read the hint asked for has started.
       await new Promise((done) => setTimeout(done, 300));
       expect(seen).toEqual([]);

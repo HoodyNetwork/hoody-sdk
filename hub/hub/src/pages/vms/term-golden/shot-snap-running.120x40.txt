@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
- Vault                 │  ── Snapshots ──────────────────────────────────────────────────────────── [Take a snapshot] ─
-                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
-On atlas ▾             │    Label                  Taken                  Disk size  Restore
- Programs              │    v1                     Oct 15, 2025, 3:46 AM      20 GB  ● Possible             [Restore] ⋯
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Board                 │  ── Snapshots ────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+ Vault                 │  Shut the VM down first.
+                       │  v1                                                                                        [⋯]
+On atlas ▾             │    20 GB · last year
+ Programs              │
  Schedules             │
- Scripts               │  ── Move this VM ─────────────────────────────────────────────────────────────────────────────
+ Scripts               │  Move this VM
  Logs                  │  To move a VM to another computer, export a snapshot with the CLI.
- Tunnels               │                                                                                        ⧉ copy
- Notes                 │   $ hoody vm snapshots export create web-1 v1
- AI                    │
+ Tunnels               │
+ Notes                 │                                                                                        ⧉ copy
+ AI                    │   $ hoody vm snapshots export create web-1 v1
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

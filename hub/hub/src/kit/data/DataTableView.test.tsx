@@ -29,7 +29,7 @@ const COLUMNS = [
 
 let last: DataView<Box> | undefined;
 
-function Page({ pageSize, more }: { pageSize?: number; more?: boolean }) {
+function Page({ pageSize, more, fill }: { pageSize?: number; more?: boolean; fill?: boolean }) {
   const view = useDataView({
     rows: ROWS,
     columns: COLUMNS,
@@ -44,7 +44,7 @@ function Page({ pageSize, more }: { pageSize?: number; more?: boolean }) {
     more,
   });
   last = view;
-  return <DataTable label="Boxes" columns={COLUMNS} view={view} presentation="table" />;
+  return <DataTable label="Boxes" columns={COLUMNS} view={view} presentation="table" fill={fill} />;
 }
 
 async function mount(path: string, el: () => ReactElement = () => <Page />) {
@@ -96,12 +96,18 @@ describe('useDataView + DataTable', () => {
     expect(last?.query.q).toBe('e');
   });
 
-  it('shows more rows with "Show more" and says how many of how many', async () => {
-    await mount('/', () => <Page pageSize={2} more />);
+  it.each([true, false])('shows more rows and their count with fill=%s', async (fill) => {
+    await mount('/', () => <Page pageSize={2} more fill={fill} />);
+    const frame = document.querySelector('[data-table-frame]');
+    expect(frame?.hasAttribute('data-fill')).toBe(fill);
+    expect(frame?.querySelector('[class*="capped"]')).toBeNull();
     expect(names()).toHaveLength(2);
     expect(screen.getByText('Showing 2 of 5')).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show more' })));
     expect(names()).toHaveLength(4);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Show more' })));
+    expect(names()).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   });
 
   it('opens a row into ?sel= with Enter', async () => {
@@ -187,13 +193,14 @@ describe('option counts', () => {
         search: ['name'],
         filters: [
           { id: 'state', label: 'State', value: (r) => r.state, options: [{ value: 'running', label: 'Running' }, { value: 'paused', label: 'Paused' }, { value: 'failed', label: 'Failed', count: 9 }] },
-          { id: 'pick', label: 'Pick', value: () => '', apply: false, options: [{ value: 'x', label: 'X' }] },
+          { id: 'pick', label: 'Pick', anyLabel: 'All', value: () => '', apply: false, options: [{ value: 'x', label: 'X' }] },
         ],
       });
       last = view;
       return <DataTable label="Boxes" columns={COLUMNS} view={view} presentation="table" />;
     }
     await mount('/?q=b', () => <Listed />);
+    expect(last?.chips.find((c) => c.id === 'pick')?.anyLabel).toBe('All');
     expect(counts('state')).toEqual({ running: 1, paused: 0, failed: 9 });
     // apply:false: the rows say nothing about it, so no count is made up.
     expect(counts('pick')).toEqual({ x: undefined });

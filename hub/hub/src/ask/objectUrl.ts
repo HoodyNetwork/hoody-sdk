@@ -5,6 +5,7 @@
 export function objectUrl(bytes: Uint8Array, media: string): string {
   try { return URL.createObjectURL(new Blob([bytes as BlobPart], { type: media })); } catch { return ''; }
 }
+/** Releases a temporary attachment URL. */
 export function revoke(url: string): void {
   if (!url) return;
   try { URL.revokeObjectURL(url); } catch { /* already gone */ }

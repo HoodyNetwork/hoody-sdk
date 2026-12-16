@@ -11,15 +11,28 @@ import { sshKeyBody as keyBody, sshKeyPrint as keyPrint } from "@core";
 export { keyBody, keyPrint };
 // The paste classifier: core's one (core/ssh-paste.ts), the same rules as the Computers drawer and Get a computer, so
 // the same paste gets the same answer on both pages (a security key's public line is kept and answered "notkey").
-export { checkSshKey, secretLike, startsLikePublicKey, type SshCheck } from "@core/pure";
+export { SSH_KEY_TEXT_MAX, checkSshKey, secretLike, startsLikePublicKey, type SshCheck } from "@core/pure";
 const HOST_RE = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
 
 export interface SshDisplay {
   /** The comment, cleaned and at most 24 characters; null when there is none. */
   name: string | null;
+  /** Short readable algorithm name (ed25519, rsa, ecdsa). */
+  algo: string;
   /** The algorithm and the TAIL of the body: its head is a per-algorithm constant and identifies nothing. */
   detail: string;
 }
+
+const shortAlgo = (raw: string): string =>
+  raw.startsWith("sk-ssh-")
+    ? raw.slice(7).split("@")[0] || raw
+    : raw.startsWith("sk-ecdsa-")
+      ? "ecdsa"
+      : raw.startsWith("ssh-")
+        ? raw.slice(4)
+        : raw.startsWith("ecdsa-")
+          ? "ecdsa"
+          : raw;
 
 /** Comment-first display of a public key, with control and bidi characters stripped. null for anything else. */
 export function sshKeyDisplay(key: unknown): SshDisplay | null {
@@ -41,7 +54,7 @@ export function sshKeyDisplay(key: unknown): SshDisplay | null {
     if (comment)
       name = comment.length > 24 ? `${comment.slice(0, 21)}…` : comment;
   }
-  return { name, detail: `${algo} ${tail}` };
+  return { name, algo: shortAlgo(algo), detail: `${algo} ${tail}` };
 }
 
 /** The host to connect to, only when it is a plain host name. */

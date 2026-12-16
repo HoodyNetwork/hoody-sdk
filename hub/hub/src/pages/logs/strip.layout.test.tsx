@@ -1,10 +1,9 @@
-// The problem strip is its question on a line of its own with the chips as one start-aligned group under it, light and
-// dark, and every chip is one square 30 px chip in both themes (no pill, no theme branch). The look is
-// read from the module's own rules (vitest CSS modules are non-scoped, so class names are the module's own).
+// The problem strip is a collapsible heading over a compact ItemList of recurring problems (with optional folded spike),
+// each row pressable with one frameless ⋯ menu holding Around this moment and Explain.
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@app/testing';
+import { cleanup, render, within } from '@app/testing';
 import { ProblemStrip } from './parts/Bands';
 import type * as R from './rules';
 import strings from './strings.en.json';
@@ -18,7 +17,6 @@ const t = ((k: string, o?: Record<string, unknown>) => {
 
 const css = fs.readFileSync(path.join(__dirname, 'parts/Logs.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** Every rule as [selectors, declarations], at-rule bodies included (their inner rules are matched too). */
 function rules(): [string[], Map<string, string>][] {
   const out: [string[], Map<string, string>][] = [];
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -33,8 +31,6 @@ function rules(): [string[], Map<string, string>][] {
   }
   return out;
 }
-/** A value that clears a native control's own look (the chip's button reset), never a chip shape or colour. */
-const RESET = /^(?:none|0|transparent)$/;
 const rule = (sel: string) => rules().find(([sels]) => sels.includes(sel))?.[1] ?? new Map<string, string>();
 
 const group = (key: string, program: string, cls: string, count: number): R.ProblemGroup =>
@@ -43,105 +39,58 @@ const groups = (n: number, exact = true): R.Groups => ({
   groups: Array.from({ length: n }, (_, i) => group(`k${i}`, i === 0 ? '' : `prog${i}`, i % 2 ? '5xx' : '4xx', i + 1)),
   read: 10, total: exact ? 10 : 400, exact,
 });
-const strip = (g: R.Groups, closed = false) =>
-  render(<ProblemStrip t={t} groups={g} closed={closed} onToggle={() => {}} onGroup={() => {}} onAround={() => {}} onExplain={() => {}} />).container
+const strip = (g: R.Groups, closed = false, spike?: { ms: number; count: number } | null) =>
+  render(<ProblemStrip t={t} groups={g} closed={closed} onToggle={() => {}} onGroup={() => {}} onAround={() => {}} onExplain={() => {}} spike={spike} />).container
     .firstElementChild as HTMLElement;
 
 describe('problem strip layout', () => {
   afterEach(cleanup);
 
-  it('is a column: the heading line (a 40 px row) over the chips, with no padding of its own', () => {
+  it('is a column: the heading line over a compact ItemList, with no padding of its own', () => {
     const r = rule('.strip');
     expect(r.get('display')).toBe('flex');
     expect(r.get('flex-direction')).toBe('column');
     expect(r.get('padding-block')).toBe('0');
     const h = rule('.stripHead');
-    expect(h.get('min-block-size')).toBe('40px');
     expect(h.get('align-items')).toBe('center');
   });
 
-  it('puts the question on its own line and every chip in one group under it that wraps from the start', () => {
+  it('draws a collapsible heading over natural-language problem rows with frameless ⋯ menus', () => {
     const el = strip(groups(3));
-    const kids = [...el.children];
-    expect(kids.map((k) => [...k.classList])).toEqual([['stripHead'], ['chips']]);
-    const head = [...kids[0]!.children];
-    expect(head).toHaveLength(1);
-    expect(head[0]!.tagName).toBe('BUTTON');
-    expect(head[0]!.getAttribute('aria-expanded')).toBe('true');
-    expect([...kids[1]!.children].map((k) => k.className)).toEqual(['chipGroup', 'chipGroup', 'chipGroup']);
-    const r = rule('.chips');
-    expect(r.get('display')).toBe('flex');
-    expect(r.get('flex-wrap')).toBe('wrap');
-    expect(r.get('justify-content')).toBe('flex-start');
-    expect(r.has('flex'), 'the chips are a row of their own, not a column beside the question').toBe(false);
-    expect(r.get('gap')).toBe('var(--sp-2)');
+    const head = el.firstElementChild as HTMLElement;
+    const toggle = within(head).getByRole('button', { name: table['g.title'] });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const items = [...el.querySelectorAll('[data-hub-item]')];
+    expect(items).toHaveLength(3);
+    expect(items[0]?.textContent).toContain('Web: 1 problem');
+    expect(items[1]?.textContent).toContain('Prog1 failed 2 times');
+    for (const row of items) {
+      expect(row.querySelector('button[aria-haspopup]')).not.toBeNull();
+    }
   });
 
-  it('ends the heading line with the sampled-read note when the read is a sample; the chip group holds only chips', () => {
+  it('folds a problem spike as the first row of the list when present', () => {
+    const el = strip(groups(2), false, { ms: 1_700_000_000_000, count: 41 });
+    const items = [...el.querySelectorAll('[data-hub-item]')];
+    expect(items).toHaveLength(3);
+    expect(items[0]?.getAttribute('data-hub-item')).toBe('spike');
+  });
+
+  it('ends the heading line with the sampled-read note when the read is a sample', () => {
     const el = strip(groups(2, false));
-    expect([...el.children[0]!.children].map((k) => (k.tagName === 'BUTTON' ? 'BUTTON' : k.className))).toEqual(['BUTTON', 'one']);
-    expect([...el.children[1]!.children].map((k) => k.className)).toEqual(['chipGroup', 'chipGroup']);
+    const head = el.firstElementChild as HTMLElement;
+    expect(head.textContent).toContain('Based on the newest 10 of 400 problems.');
+    expect(el.querySelectorAll('[data-hub-item]')).toHaveLength(2);
   });
 
-  it('shows only the question while closed', () => {
+  it('shows only the toggle while closed', () => {
     const el = strip(groups(3), true);
     expect(el.children).toHaveLength(1);
-    expect([...el.children[0]!.classList]).toEqual(['stripHead']);
-    expect(el.children[0]!.children).toHaveLength(1);
-    expect(el.querySelector('.chips')).toBeNull();
+    expect(el.querySelectorAll('[data-hub-item]')).toHaveLength(0);
   });
 
   it('gives the Live switch group a 10 px gap', () => {
     expect(rule('.barActs').get('column-gap')).toBe('calc(var(--sp-2) + var(--sp-half))');
     expect(rule('.barActs').has('gap')).toBe(false);
-  });
-});
-
-describe('one square chip in both themes', () => {
-  afterEach(cleanup);
-
-  it('is square, 30 px, on the input fill with the panel line', () => {
-    const r = rule('.chipGroup');
-    expect(r.get('border-radius')).toBe('var(--r-0)');
-    expect(r.get('min-block-size')).toBe('max(30px, var(--xs-press-h))');
-    expect(r.get('padding-block')).toBe('0');
-    expect(r.get('padding-inline')).toBe('var(--sp-3) calc(var(--sp-1) + var(--sp-half))');
-    expect(r.get('background')).toBe('var(--hx-input-bg)');
-    expect(r.get('border')).toBe('1px solid var(--hx-panel-line)');
-  });
-
-  it('keeps its label at least the More press reach away, so a press never covers the label', () => {
-    const r = rule('.chipGroup');
-    expect(r.get('column-gap')).toBe('max(var(--sp-2), var(--xs-press-out))');
-    expect(r.has('gap')).toBe(false);
-  });
-
-  it('is never shorter than the xs More press (the kit token: the 24 px box plus its coarse reach each way), so stacked rows never share a press', () => {
-    const tokens = fs.readFileSync(path.join(__dirname, '../../kit/tokens.css'), 'utf8');
-    expect(tokens).toMatch(/--xs-press-h: calc\(var\(--ctl-h-xs\) \+ 2 \* var\(--xs-press-out\)\);/);
-    expect(css).not.toMatch(/pointer:\s*coarse/);
-    expect([...css.matchAll(/\.chipGroup\s*\{/g)]).toHaveLength(1);
-  });
-
-  it('has no other rule that reshapes or recolours a chip (no theme branch)', () => {
-    const others = rules().filter(([sels]) => sels.some((x) => /\.chip(Group|Main)\b/.test(x) && x !== '.chipGroup'));
-    for (const [sels, d] of others)
-      for (const p of ['border-radius', 'background', 'background-color', 'border', 'border-color', 'block-size', 'height', 'min-block-size'])
-        expect(d.has(p) && !RESET.test(d.get(p)!), `${sels.join(', ')} sets ${p}: ${d.get(p)}`).toBe(false);
-    expect(css).not.toMatch(/data-hx-theme[^{]*\.chip/);
-  });
-
-  it('draws every chip, one problem or many, from the same class, with a 24 px More button that fits the 30 px chip', () => {
-    for (const n of [1, 5]) {
-      const el = strip(groups(n));
-      const chips = [...el.children[1]!.children];
-      expect(chips).toHaveLength(n);
-      for (const c of chips) {
-        expect([...c.classList]).toEqual(['chipGroup']);
-        const more = c.querySelector('button[aria-haspopup]');
-        expect(more?.classList.contains('xs'), 'the More trigger is the xs icon button').toBe(true);
-      }
-      cleanup();
-    }
   });
 });

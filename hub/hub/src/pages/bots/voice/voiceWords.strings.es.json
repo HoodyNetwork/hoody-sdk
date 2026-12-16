@@ -53,5 +53,9 @@
   "textResult.other": "No se envió el mensaje",
   "textDropped.access_revoked": "No se envió este mensaje porque quien lo envió ya no tiene permiso para escribirle a este Bot",
   "textDropped.key_conflict": "No se envió este mensaje porque el Bot no pudo entregarlo. Reenvíalo",
+  "textDropped.file_unavailable": "No se envió este mensaje porque el Bot no pudo preparar sus archivos. Reenvíalo",
+  "textDropped.file_busy": "No se envió este mensaje porque un archivo está adjunto a demasiados mensajes o tareas en espera. Reenvíalo más tarde",
+  "textDropped.file_too_large": "No se envió este mensaje porque sus imágenes son demasiado grandes para el Bot. Envía menos imágenes o imágenes más pequeñas",
+  "textDropped.outcome_unknown": "El Bot no pudo confirmar que este mensaje llegara. Revisa la conversación antes de volver a enviarlo",
   "textDropped.other": "El mensaje no se envió y ya no se enviará"
 }

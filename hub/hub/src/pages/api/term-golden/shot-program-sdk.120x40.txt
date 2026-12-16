@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  API                                                                     [Use with your agent]
- Computers             │
- Files                 │   Endpoints   Overview
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ‹ API  Esc
- Vault                 │  GET /api/v1/browser/start                              (•) Placeholders  ( ) Current computer
-                       │  Create or retrieve browser instance
-On atlas ▾             │
- Programs              │  ── Authorisation ────────────────────────────────────────────────────────────────────────────
- Schedules             │  A program on your computer. Its proxy permissions decide access; never
- Scripts               │  send it your token.
- Logs                  │
- Tunnels               │  ── How to call it ───────────────────────────────────────────────────────────────────────────
- Notes                 │  ( ) cURL  (•) JavaScript  ( ) Python (requests)  ( ) CLI  ( ) URL
- AI                    │  JavaScript example                                                                 ⧉ Copy all
- VMs                   │   import { HoodyClient } from 'hoody-sdk';                                             ⧉ copy
+ ▐━┓ HOODY HUB            Connect agents and tools               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Connect agents and tools  Esc
+ Computers             │  GET /api/v1/browser/start                              (•) Placeholders  ( ) Current computer
+ Files                 │  Create or retrieve browser instance
+ Bots                  │
+ Email               3 │  ── How to call it ───────────────────────────────────────────────────────────────────────────
+ Domains               │  ( ) cURL  (•) JavaScript  ( ) Python (requests)  ( ) CLI  ( ) URL
+ Board                 │   JavaScript example                                                                   ⧉ copy
+ Demo                  │   import { HoodyClient } from 'hoody-sdk';
+ Vault                 │
+                       │   const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });
+On atlas ▾             │   const box = await hoody.withComputer({ id: '<computer-id>', project_id: '<project-id>',
+ Programs              │   server_name: '<server>' });
+ Schedules             │   console.log(await box.browser.instances.start());
+ Scripts               │
+ Logs                  │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
+ Tunnels               │  Operation ID                                                    browser_startInstance  ⧉ copy
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │  Service                                                                               Browser
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Docs                                  https://docs.hoody.com/api/browser/instance-management/
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
-Account                │   const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });
- Plans & Billing       │   const box = await hoody.withComputer({ id: '<computer-id>', project_id: '<project-
- Referrals             │   id>', server_name: '<server>' });
- Keys and tokens       │   console.log(await box.browser.instances.start());
+                       │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it
+                       │                 your token.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
 ▌API                   │
- Notifications      26 │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
- Account               │  Operation ID  browser_startInstance  ⧉ copy     Docs          https://docs.hoody.com/api/
-                       │  Service       Browser                                         browser/instance-management/
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

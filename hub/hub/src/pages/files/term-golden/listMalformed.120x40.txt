@@ -3,11 +3,13 @@
  Computers             │  The folders on your computers.
 ▌Files                 │
  Bots                  │
- Board                 │  ✗ Couldn't load your computers
- Demo                  │    Files needs the list of your computers. Try again.
- Vault                 │
-                       │    [Try again]
-On this computer       │    ▸ Details
+ Email               3 │  ✗ Couldn't load your computers
+ Domains               │    Files needs the list of your computers.
+ Board                 │
+ Demo                  │    [Try again]
+ Vault                 │    ▸ Details
+                       │
+On this computer       │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On this computer       │    ▸ Details
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

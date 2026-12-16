@@ -59,6 +59,7 @@
   "agent.auto": "すべて許可",
   "agent.autoNotKnown": "不明",
   "agent.autoOn": "オン",
+  "agent.table": "会話内の表",
   "agent.code": "コード",
   "agent.codeFolded": "残り{{n}}行",
   "agent.composer": "エージェントへのメッセージ",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "（開くと何らかの処理が実行される可能性があるため、リンクは表示されません。）",
   "agent.linkTip": "{{host}}を開きます",
   "agent.linkCopy": "{{host}}のアドレスをコピー",
-  "agent.needsAnswer": "エージェントからの質問",
+  "agent.needsAnswer": "質問があります",
   "agent.needsApproval": "エージェントが承認を求めています",
   "agent.needsYou": "対応待ち",
-  "agent.questionTitle": "エージェントからの質問",
+  "agent.questionTitle": "質問があります",
   "agent.questionN": "質問{{n}}",
   "agent.reason": "拒否時に送信する理由",
   "agent.send": "送信",
@@ -163,5 +164,10 @@
   "result.files": "{{n}}件のファイルを変更",
   "result.review": "確認",
   "result.reviewName": "「詳細」で変更された{{n}}件のファイルを確認",
-  "agent.gateArming": "すでに入力されて処理待ちのキーで回答しないよう、ここではキー入力の受け付けを少し遅らせます。"
+  "agent.gateArming": "すでに入力されて処理待ちのキーで回答しないよう、ここではキー入力の受け付けを少し遅らせます。",
+  "agent.decline": "回答を辞退",
+  "agent.declineRefused": "回答を送信できませんでした。質問を確認して、もう一度お試しください。",
+  "agent.comment": "コメント（任意）",
+  "agent.declineMessage": "回答を辞退します。",
+  "agent.declineComment": "回答を辞退します。 {{comment}}"
 }

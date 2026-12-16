@@ -1,0 +1,21 @@
+{
+  "plan": "付费方案",
+  "type": "服务器类型",
+  "memory": "RAM",
+  "noRenewal": "无需续订",
+  "left_other": "剩余 {{count}} 个名额",
+  "slots": "已用 {{used}} / {{max}} 个名额",
+  "max_other": "方案上限为 {{count}} 台电脑",
+  "here_other": "此领域中有 {{count}} 台电脑",
+  "paidThrough": "已付费至 {{date}}",
+  "missing": "无法获取电脑数量",
+  "planSize": "订阅列出的是 {{size}}。服务器规格说明的是独享硬件配置。",
+  "history": "租用记录",
+  "rental": "第 {{number}} 次租用",
+  "rentalState": "租用 · {{state}}",
+  "partial": "无法加载全部订阅。刷新以查看账单和付费服务器。",
+  "serversFailed": "无法加载服务器列表",
+  "items_other": "{{count}} 条记录",
+  "more_other": "另有 {{count}} 台",
+  "peak": "{{lane}} · {{pct}}%"
+}

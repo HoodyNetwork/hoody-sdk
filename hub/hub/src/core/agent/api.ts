@@ -8,6 +8,7 @@ import { call } from '../providers/call';
 import { obj } from '../providers/catalogue';
 import { isStale, isUnknown } from '../providers/api';
 import type { Outcome, Settled } from '../providers/types';
+import { agyHereOf, type AgySet } from './antigravity';
 import { approvalOf } from './approval';
 import { claudeModelOf, claudeSetOf, claudeSpec } from './claude';
 import { agentRoutes as routes } from './routes';
@@ -42,6 +43,23 @@ export function agentApi(target?: Target, realm?: string): AgentApi {
 const oneOf = <T extends string>(set: readonly T[], v: unknown): T | null => (typeof v === 'string' && (set as readonly string[]).includes(v) ? (v as T) : null);
 
 /**
+ * What a row's `model_settings.thinking` fixes for a delegated chat's whole life (the agent lets it win over PATCH /effort): a level, 'off' (thinking disabled), null when nothing is fixed (no model_settings, no thinking, or
+ * thinking enabled without a level), 'unknown' when the member is not that shape.
+ */
+export function fixedEffortOf(row: Record<string, unknown>): Effort | 'off' | 'unknown' | null {
+  if (!('model_settings' in row) || row.model_settings === null || row.model_settings === undefined) return null;
+  const ms = row.model_settings;
+  if (!obj(ms)) return 'unknown';
+  if (!('thinking' in ms) || ms.thinking === null || ms.thinking === undefined) return null;
+  const th = ms.thinking;
+  if (!obj(th)) return 'unknown';
+  if (th.type === 'disabled') return th.effort === undefined ? 'off' : 'unknown';
+  if (th.type !== 'enabled') return 'unknown';
+  if (th.effort === undefined || th.effort === '') return null;
+  return oneOf(EFFORTS, th.effort) ?? 'unknown';
+}
+
+/**
  * The two settled reads as SessionSettings, or null when the conversation read failed. A value the agent did not
  * send stays null (effort and verbosity are reported only while the conversation is live).
  */
@@ -51,23 +69,31 @@ export function settingsOf(id: string, s: Settled<unknown>, a: Settled<unknown> 
   // The agent's row always carries its id (as liveOf): a row without one, or with another, is not this conversation.
   if (row.id !== id) return null;
   const claude = row.backend_kind === 'acp' && row.delegated_agent === 'claude';
+  // An Antigravity chat: no catalogue model (its model is live.ts agyModel); its effort reads as any live chat's.
+  const agy = row.backend_kind === 'acp' && row.delegated_agent === 'antigravity';
   // Only a live conversation reports its verbosity (and its effort when one is set). A dormant one's effort and
   // reply length stay unknown: delegated_effort is what a Claude Code conversation was configured with, never proof
   // of the effort it runs with now.
   const live = typeof row.verbosity === 'string' || typeof row.effort === 'string';
   let model: string | null = null;
-  if (claude) {
+  if (agy) model = null;
+  else if (claude) {
     const spec = claudeSpec(typeof row.delegated_model === 'string' ? row.delegated_model : '');
     model = claudeModelOf(spec) === null ? null : spec;
   }
   else if (typeof row.model === 'string' && row.model) model = row.model;
   const effort = !live ? null : (oneOf(EFFORTS, row.effort) ?? (row.effort === undefined ? '' : null));
+  // An Antigravity chat's fixed thinking wins over PATCH /effort (the agent's delegatedEffectiveEffort): shown as fixed. Thinking
+  // off runs Antigravity's lowest level, so it shows as Low. Claude Code's and native chats' controls read as they always did.
+  const fixed = agy ? fixedEffortOf(row) : null;
+  const fixedEffort = fixed === 'off' ? 'low' : fixed;
   return {
     id,
     fresh: row.started === false,
-    backend: claude ? 'claude_code' : 'hoody',
+    backend: agy ? 'antigravity' : claude ? 'claude_code' : 'hoody',
     model,
     effort,
+    ...(fixedEffort !== null ? { fixedEffort } : {}),
     verbosity: oneOf(VERBOSITY, row.verbosity),
     // The approval read through its one parser (a malformed or contradictory answer: unknown).
     yolo: a ? (approvalOf(a)?.yolo ?? null) : null,
@@ -114,10 +140,11 @@ export async function saveField(api: AgentApi, id: string, change: FieldValue): 
   return r.state === 'sent' ? confirmField(api, id, change) : r;
 }
 
-/** Claude Code on this computer (an agent without the routes reads absent). */
-export async function readClaude(api: AgentApi): Promise<{ stale: boolean; set: ClaudeSet }> {
+/** Claude Code on this computer (an agent without the routes reads absent), and Antigravity from the same answer (a failed read:
+ *  unknown, with no models or efforts). */
+export async function readClaude(api: AgentApi): Promise<{ stale: boolean; set: ClaudeSet; agy: AgySet }> {
   const r = await api.acp();
-  return { stale: isStale(r), set: claudeSetOf(r) };
+  return { stale: isStale(r), set: claudeSetOf(r), agy: r.ok ? agyHereOf(r.body) : { state: 'unknown', models: null, efforts: [] } };
 }
 
 /** The picker spec as an AgentModel; null for a spec that is neither a catalogue spec nor a Claude Code pick. */

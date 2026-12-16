@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing               ! Balance $42.50  Low · 8 servers on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
+ Home                  │  Plans & Billing                          ! Wallet $42.50  Low · 8 unpaid servers   Add funds
+ Computers             │  See what’s due, pay for your servers and track Free AI.
  Files                 │
  Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Demo                  │  │ ✗ node-2: On hold — will be deleted Nov 17, 2026 UTC                             [Pay now]
- Vault                 │  │ ✗ node-5: On hold — will be deleted Nov 17, 2026 UTC                             [Pay now]
-                       │  │ ✗ node-8: On hold — will be deleted Nov 17, 2026 UTC                             [Pay now]
-On atlas ▾             │  │ ! 5 more servers are held                                                 [Wallet & usage]
- Programs              │
- Schedules             │                                                                                              █
- Scripts               │    WALLET                                                                                    █
- Logs                  │    $42.50                                                                                    █
- Tunnels               │    Pays for servers and plans.                                                               █
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │    GITHUB BONUS  $10.00 in Wallet credit is available.                                       █
-                       │    [Claim bonus] GitHub account: @octocat                                                    █
-Account                │    Limit: one bonus per Hoody account and one per GitHub account.
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │  │ ✗ 8 servers on hold · first deleted in 6 days
+ Board                 │  │   node-2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Demo                  │  │   node-5: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Vault                 │  │   node-8: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+                       │  │   5 more servers are held
+On atlas ▾             │
+ Programs              │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Schedules             │  │                                           │  │ Next renewals                             │█
+ Scripts               │  │    Available balance                      │  │                                           │█
+ Logs                  │  │   $42.50                                  │  │ N node-1                                  │█
+ Tunnels               │  │                                           │  │   Renews Nov 22, 2026                     │█
+ Notes                 │  │                                           │  │                                           │█
+ AI                    │  │   Use your balance for servers and        │  │ N node-4                                  │
+ VMs                   │  │   renewals.                               │  │   Renews Nov 22, 2026                     │
+                       │  │   Review AI usage Reservation history     │  │                                           │
+                       │  └───────────────────────────────────────────┘  │ ▸ More renewal dates (6)                  │
+                       │                                                 │                                           │
+                       │                                                 │ Paid servers 24 · Auto-renew on 8         │
+                       │                                                 │                                           │
+                       │                                                 │ Manage subscriptions                      │
+Account                │                                                 └───────────────────────────────────────────┘
 ▌Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │  Server subscriptions
- Notifications      26 │  What you pay for, when it renews, and what needs you. What happens when auto-renew is off
- Account               │
-                       │  / Search                   State ▾                                   24 servers  [↻ Refresh]
+ Referrals             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+ Keys and tokens       │  │  GitHub bonus                                                                            │
+ API                   │  │ Claim $10.00 in wallet credit.                                                           │
+ Notifications      26 │  │ [Claim bonus] GitHub account: @octocat                                                   │
+ Account               │  │ One bonus per Hoody account and per GitHub account.                                      │
+                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  + Rent servers        │
- Guide                 │    Plan ↑             Server              State                           Price
- Support               │    Medium             DE node-2           ● On hold                   $29.00/mo    [Pay now]█
-                       │                       Frankfurt, Germany                                                    █
-                       │    Medium             DE node-5           ● On hold                   $29.00/mo    [Pay now]█
-                       │                       Frankfurt, Germany                                                    █
-                       │    Medium             DE node-8           ● On hold                   $29.00/mo    [Pay now]█
-                       │                       Frankfurt, Germany                                                    █
-                       │    Medium             DE node-11          ● On hold                   $29.00/mo    [Pay now]█
-                       │                       Frankfurt, Germany                                                    █
-                       │    Medium             DE node-14          ● On hold                   $29.00/mo    [Pay now]█
-                       │                       Frankfurt, Germany                                                    █
+ Guide                 │
+ Support             2 │  Server subscriptions
+                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

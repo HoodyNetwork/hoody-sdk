@@ -540,8 +540,10 @@ describe('the Bot log: a chat app row', () => {
     expect(off.textContent).not.toContain('wake_replies');
     expect(off.dataset.tone).toBeUndefined();
     expect(within(off).getByText(strings['log.kind.channel'])).toBeInTheDocument();
-    const audit = await li('[channel] Support chat: Ana paired');
+    const audit = await li('Ana paired');
     expect(audit.dataset.tone).toBeUndefined();
+    expect(audit.textContent).not.toContain('[channel]');
+    expect(within(audit).getByText('Support chat')).toBeInTheDocument();
     expect(within(audit).queryByText(strings['log.kind.channel'])).toBeNull();
   }, 60_000);
 });

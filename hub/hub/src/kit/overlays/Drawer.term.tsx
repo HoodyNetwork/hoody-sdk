@@ -30,7 +30,7 @@ import { useStrings } from '../strings';
 import { DrawerContext, drawsSomething, NavGuard, useDrawer, useDrawerReports, type DrawerApi } from './Drawer.shared';
 import { useCloseOnContextEnd, useOverlayStack } from './shared';
 import strings from './strings.en.json';
-import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, useKeys, isPressKey, type Key } from '../../term/prim';
+import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, useKeys, isPressKey, type Focusable, type Key } from '../../term/prim';
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { Layer, useLayer } from '../../term/prim/Overlay';
 import { Measure, PAGE_STRIP_MIN, PressFace, usePaneRect } from '@term/kit';
@@ -76,6 +76,7 @@ const STEP_BIG = 8;
 /** The widths people set, per resizeKey + size, for this process. */
 const kept = new Map<string, number>();
 
+/** Terminal DrawerCancel — request closure through the enclosing drawer’s discard guard. */
 export const DrawerCancel: typeof Web.DrawerCancel = ({ label, variant = 'secondary' }) => {
   const t = useStrings(strings);
   const drawer = useDrawer();
@@ -102,7 +103,7 @@ function FocusedButton({ label, onPress, tone }: { label: string; onPress: () =>
 function HeadButton({ label, name, disabled, onPress, rest }: { label: string; name: string; disabled: boolean; onPress: () => void; /** The layer's resting control (its ×). */ rest?: boolean }) {
   const layer = useLayer();
   return (
-    <Pressable dir="row" shrink={0} disabled={disabled || layer?.settled === false} onPress={onPress} sem={{ name }} {...(rest && layer ? { handle: layer.rest as never } : {})}>
+    <Pressable dir="row" shrink={0} disabled={disabled || layer?.settled === false} onPress={onPress} sem={{ name }} {...(rest && layer ? { handle: layer.rest as { current: Focusable | null } } : {})}>
       {/* Off (busy): faint and dim, so it reads as off with colour too (mono draws no faint ink, only the dim). */}
       {({ focused }) => <Text colour={disabled ? 'faint' : 'muted'} dim={disabled} {...focusInk(focused)}>{label}</Text>}
     </Pressable>
@@ -202,16 +203,20 @@ function DrawerBody({ topNote, children }: { topNote?: string | number | null; c
   return <Scroll followFocus grow={1} shrink={1} scrollRef={ref}>{height >= BODY_AIR_ROWS ? <Box height={1} shrink={0} /> : null}{children}</Scroll>;
 }
 
+/** Terminal Drawer — keep a side panel’s title and actions available while its content scrolls. */
 export const Drawer: typeof Web.Drawer = ({
   isOpen,
   onOpenChange,
   title,
-  subtitle,
+  meta,
+  subtitle = meta,
+  tabs,
   size = 'md',
   primary,
   secondary,
   outcome,
   reason,
+  reasonAtField,
   cancel,
   footer,
   actions,
@@ -277,9 +282,12 @@ export const Drawer: typeof Web.Drawer = ({
   if (escRefused && (!busy || !isOpen)) setEscRefused(false);
   const requestClose = useCallback(() => {
     if (busy) return;
+    // A leave question still open is withdrawn first (the router's guard stays blocked until it is told): the close
+    // question replaces it.
+    if (ask?.kind === 'nav') ask.reset();
     if (asks) asking({ kind: 'close' });
     else onOpenChange(false);
-  }, [busy, asks, onOpenChange, asking]);
+  }, [busy, asks, ask, onOpenChange, asking]);
   const discard = () => {
     if (busyRef.current) return;
     const current = ask;
@@ -305,7 +313,7 @@ export const Drawer: typeof Web.Drawer = ({
   const showCancel = cancel === undefined ? structured : cancel !== false;
   const cancelLabel = typeof cancel === 'string' ? cancel : undefined;
   const hasFooter = footer !== undefined || structured || showCancel;
-  const reasonNode: ReactNode = reason !== undefined && reason !== null ? (typeof reason === 'string' ? <Text colour="muted">{reason}</Text> : reason) : null;
+  const reasonNode: ReactNode = !reasonAtField && reason !== undefined && reason !== null ? (typeof reason === 'string' ? <Text colour="muted">{reason}</Text> : reason) : null;
 
   return (
     <Layer
@@ -340,6 +348,7 @@ export const Drawer: typeof Web.Drawer = ({
             </Box>
             {/* Fills the width it gets (never a counted rule that wraps when the panel is clamped). */}
             <Box height={1} shrink={0} border={['top']} borderColour="line" />
+            {tabs}
             <PaneSize shrink={1}><DrawerBody topNote={topNote}>{children}</DrawerBody></PaneSize>
             {(busyRefused || escRefused) && <Text colour="warn" shrink={0}>! {busyRefused ? t('busyLeave') : t('busyHint')}</Text>}
             {ask && !busy ? (

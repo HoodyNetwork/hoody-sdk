@@ -3,12 +3,14 @@
  Computers             │ This list replaces the VM's ports. It applies when the VM next starts.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail:
- Demo                  │ │   try again.
- Vault                 │
-                       │ │ TCP ▾          │ [−] 8000                 [+] │ [−] 8000                 [+] [Remove port 1]
-On atlas ▾             │
- Programs              │ [+ Add a port]
+ Email               3 │ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail:
+ Domains               │ │   try again.
+ Board                 │
+ Demo                  │ Protocol of po… Port 1 on the computer         Port 1 in the VM
+ Vault                 │ │ TCP ▾         │ [−] 8000                 [+] │ [−] 8000                  [+] [Remove port 1]
+                       │
+On atlas ▾             │ [+ Add a port]
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ● Unsaved changes                                                        [Cancel]  Save ports
+hub.example.test       │ ● Unsaved changes                                                        [Cancel]  Save ports
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

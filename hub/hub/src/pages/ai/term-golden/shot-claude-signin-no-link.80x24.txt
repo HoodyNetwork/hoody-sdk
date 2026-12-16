@@ -4,13 +4,13 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
- ‹ 2   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
+ ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending    2 ›
  ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
  ── Claude Code ──────────────────────────────────────────────────────────────
  Use your own Claude plan through Claude Code on this computer.
  ─────────────────────────────────────────────────────────────────────────────▄
                                                                               █
- Claude Code on this computer                                                 ▀
+ Claude Code on this computer
  Not signed in to Claude Code
 
 

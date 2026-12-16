@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ i atlas is stopped. Start it to see the VMs inside it.
- Vault                 │
-                       │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  · Start atlas to see its VMs.
- Programs              │    VMs and their images are read from the computer
- Schedules             │    while it runs. KVM can be changed while it is
- Scripts               │    stopped.
- Logs                  │     Open Computers
- Tunnels               │
- Notes                 │  ── This computer ────────────────────────────────────────────────────────────────────────────
- AI                    │  VMs need a bare-metal server, with KVM on for the computer.
-▌VMs                   │
-                       │  KVM
-Account                │  ──────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │
- Referrals             │  Run VMs on this computer        [■ on ]
- Keys and tokens       │  KVM is on for this computer.
- API                   │
- Notifications      26 │  Server  Bare metal
- Account               │
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  · Start atlas to see its VMs.
+ Vault                 │    VMs and their images are read from the computer
+                       │    while it runs. KVM can be changed while it is
+On atlas ▾             │    stopped.
+ Programs              │     Open Computers
+ Schedules             │
+ Scripts               │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Logs                  │  VMs need a bare-metal server, with KVM on for the computer.
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │
+ AI                    │  Run VMs on this computer        [■ on ]
+▌VMs                   │  Bare metal · KVM is on for
+                       │  this computer.
+                       │
+                       │
+                       │
+                       │
+                       │  Questions
+Account                │  ▸ What is a VM?
+ Plans & Billing       │  ▸ Why can't my computer run VMs?
+ Referrals             │  ▸ How do I see a VM's screen?
+ Keys and tokens       │  ▸ How do I install Windows?
+ API                   │  ▸ How do I reach a website that runs in a VM?
+ Notifications      26 │  ▸ Why did my VM stop or not start?
+ Account               │  ▸ Is the console line a terminal?
                        │
  + Rent servers        │
- Guide                 │  Questions
- Support               │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -39,13 +39,13 @@ describe('the alias read line follows Create alias', () => {
 
   it('says nothing while the page cannot open the alias drawer (no onAlias)', async () => {
     show({});
-    await screen.findByRole('table', { name: 'Ports of web' });
+    await screen.findByRole('list', { name: 'Ports of web' });
     expect(screen.queryByText(strings['address.aliasesReading'])).toBeNull();
   });
 
   it('says nothing on a system program (no offer), even with the drawer', async () => {
     show({ row: { ...row, scope: 'system' }, onAlias: vi.fn() });
-    await screen.findByRole('table', { name: 'Ports of web' });
+    await screen.findByRole('list', { name: 'Ports of web' });
     expect(screen.queryByText(strings['address.aliasesReading'])).toBeNull();
   });
 });

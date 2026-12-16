@@ -6,19 +6,19 @@
  ┌────────│ ! Remove this account's local data from this       Esc × │───────┐█
  │ Securit│   device?                                                │       │▀
  │ ✓ Your │ ──────────────────────────────────────────────────────── │       │
- │ ✓ Two-s│ computers and your data on the server stay as they are.  │       │
- │ i 11 ot│                                                          │eview] │
- └────────│ What this removes                                      ▄ │───────┘
- ── Profil│                                                        █ │────────
-          │ • Close any other Hub open for this account on this    █ │
- Display n│ device before you start.                               █ │ay name]
-          │ • Records of other accounts on this device stay: the   █ │
- Username │ Hub keeps each account's apart.                        █ │
-          │ │ i Nothing was removed                                █ │
- Email    │ │   The Hub could not start removing                   █ │e email]
-          │ │   It could not confirm that it was safe to start.    ▀ │
- Member si│ │   Try again.                                           │
+ │ ✓ Two-s│ out: to sign out, run hoody logout. Your account, your   │       │
+ │ i 11 ot│ computers and your data on the server stay as they are.  │eview] │
+ └────────│                                                        ▄ │───────┘
+ ── Profil│ What this removes                                      █ │────────
+          │                                                        █ │
+ Display n│ • Close any other Hub open for this account on this    █ │ay name]
+          │ device before you start.                               █ │
+ Username │ • Records of other accounts on this device stay: the   █ │
+          │ Hub keeps each account's apart.                        █ │
+ Email    │ │ i Nothing was removed                                █ │e email]
+          │ │   The Hub could not start removing It could not      ▀ │
+ Member si│ │   confirm that it was safe to start. Try again.        │
           │                                                          │
  Account I│                     [Cancel]  [Remove and leave the Hub] │
- Account d└──────────────────────────────────────────────────────────┘
+          └──────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

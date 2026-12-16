@@ -16,6 +16,31 @@ export function useMedia(query: string): boolean {
   );
 }
 
+/** The theme the page is drawn in. */
+export type DocumentTheme = 'light' | 'dark';
+
+const drawnTheme = (): DocumentTheme =>
+  typeof document !== 'undefined' && document.documentElement.getAttribute('data-hx-theme') === 'dark' ? 'dark' : 'light';
+
+/**
+ * The theme the page is drawn in, from `<html data-hx-theme>` (kit/tokens.css), followed as it changes: a theme the
+ * person pinned against the device's, and the device's own switch, both end there. Not the device's preference (a
+ * prefers-color-scheme query): the Hub's theme can differ from it. 'light' where there is no document. For a picture
+ * that has a dark variant: one picture is drawn, so only one is fetched.
+ */
+export function useDocumentTheme(): DocumentTheme {
+  return useSyncExternalStore(
+    (onChange) => {
+      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
+      const mo = new MutationObserver(onChange);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hx-theme'] });
+      return () => mo.disconnect();
+    },
+    drawnTheme,
+    () => 'light',
+  );
+}
+
 /** The width a row needs to draw its current step whole. */
 export type RowNeed = (el: HTMLElement) => number;
 

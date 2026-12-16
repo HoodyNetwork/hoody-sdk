@@ -46,8 +46,9 @@ describe('files pageFaq', () => {
   it('the limits answer names the bounds the upload, copy, search and depth checks use', () => {
     const a = byId.limits.a;
     expect(a).toContain(`${thousands(LIMITS.files)} files`);
-    expect(a).toContain(`${LIMITS.batchBytes / GiB} GB`);
-    expect(a).toContain(`${LIMITS.fileBytes / GiB} GB a file`);
+    // Binary units, as the bounds are counted (LIMITS / GiB) and as the upload panel says them: "50 GiB", "10 GiB a file".
+    expect(a).toContain(`${LIMITS.batchBytes / GiB} GiB`);
+    expect(a).toContain(`${LIMITS.fileBytes / GiB} GiB a file`);
     expect(a).toContain(`${SEVERAL_MAX} items`);
     expect(a).toContain(`${SEVERAL_FOLDERS_MAX} of them`);
     expect(a).toContain(`${MAX_DEPTH} levels deep`);

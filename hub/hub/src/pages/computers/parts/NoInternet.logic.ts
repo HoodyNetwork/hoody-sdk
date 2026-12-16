@@ -6,8 +6,9 @@
 // The Hoody API takes only tcp, udp or icmp4 rules (protocol is required) and no IPv6 address, so the switch is three
 // rules with no destination (no destination matches every address, IPv4 and IPv6): every TCP port, every UDP port,
 // and every IPv4 ICMP message (ping included). The host's network rules let through, before these: traffic of
-// connections already open, and the computer's DNS and DHCP with the host. Left open too: IPv6 ICMP (ping) and rarely
-// used protocols. The words on the page say all of this.
+// connections already open, and the computer's DNS and DHCP with the host. Left open too: IPv6 ICMP and rarely used
+// protocols. The words on the page name no IP version (the Hub offers no IPv6): "TCP and UDP on every port, and ping"
+// blocked; open connections, inbound traffic, DNS and DHCP with the host, and rarely used protocols still open.
 //
 // The marker is the rules' description: a fixed text, never translated (a reader in another language must find the
 // same rules), and the only thing that ties a rule to the switch.

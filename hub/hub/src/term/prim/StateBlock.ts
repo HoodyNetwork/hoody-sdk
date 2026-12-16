@@ -48,6 +48,7 @@ export interface StateBlockProps {
 
 const shown = (n: ReactNode): boolean => n !== undefined && n !== null && n !== false && n !== '';
 
+/** Renders a state message and its available actions. */
 export function StateBlock({ tone, title, body, actions, after, size = 'block', air, lineInk = 'muted', sem }: StateBlockProps): ReactElement {
   const mark = createElement(Text, { key: 'm', colour: INK[tone], bold: true, shrink: 0 }, MARK[tone]);
   if (size === 'line') {

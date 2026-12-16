@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  i Showing 8 of 9 computers. Open Computers
+ Email               3 │  i Showing 8 of 9 computers. Open Computers
+ Domains               │
+ Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Vault                 │      Title                                  Section                             Changed ↓
+                       │  ▾ atlas · 6  Open Notes ⇗
+On atlas ▾             │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
+ Programs              │      D Deploy checklist                     Work                              2 hours ago    ⋯
+ Schedules             │      R Reading list                         Personal                          7 hours ago    ⋯
+ Scripts               │      M Meeting notes: storefront review     Work                                yesterday    ⋯
+ Logs                  │      T Trip ideas                           Personal                           4 days ago    ⋯
+ Tunnels               │      B Backup schedule                      Projects                           9 days ago    ⋯
+▌Notes                 │
+ AI                    │  ▾ borealis · 4  Open Notes ⇗
+ VMs                   │      S Staging release notes                Work                           40 minutes ago    ⋯
+                       │      C Customer feedback                    Work                              5 hours ago    ⋯
+                       │      L Launch timeline                      Projects                           3 days ago    ⋯
+                       │      O Open questions                       Work                                             ⋯
                        │
-On atlas ▾             │      Title                                  Section                  Changed ↓
- Programs              │  ▾ atlas · 6  Open Notes ⇗ · New note
- Schedules             │  ▌   Weekly plan                            Work                     12 minutes ago          ⋯
- Scripts               │      Deploy checklist                       Work                     2 hours ago             ⋯
- Logs                  │      Reading list                           Personal                 7 hours ago             ⋯
- Tunnels               │      Meeting notes: storefront review       Work                     yesterday               ⋯
-▌Notes                 │      Trip ideas                             Personal                 4 days ago              ⋯
- AI                    │      Backup schedule                        Projects                 9 days ago              ⋯
- VMs                   │
-                       │  ▾ borealis · 4  Open Notes ⇗ · New note
-Account                │      Staging release notes                  Work                     40 minutes ago          ⋯
- Plans & Billing       │      Customer feedback                      Work                     5 hours ago             ⋯
- Referrals             │      Launch timeline                        Projects                 3 days ago              ⋯
- Keys and tokens       │      Open questions                         Work                     —                       ⋯
- API                   │
- Notifications      26 │    cedar This computer is stopped. Computers
- Account               │
-                       │    dune This computer is starting. Its notes show when it is ready. Computers
- + Rent servers        │
- Guide                 │    ember This computer needs attention before its notes can be read. Computers
- Support               │
-                       │    fjord This computer is stopped. Computers
+                       │    cedar This computer is stopped. Computers
                        │
-                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+Account                │    dune This computer is starting. Its notes show when it is ready. Computers
+ Plans & Billing       │
+ Referrals             │    ember This computer needs attention before its notes can be read. Computers
+ Keys and tokens       │
+ API                   │    fjord This computer is stopped. Computers
+ Notifications      26 │
+ Account               │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
                        │
-                       │    harbor No notes yet. Open Notes ⇗ · New note
+ + Rent servers        │    harbor No notes yet. Open Notes ⇗
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

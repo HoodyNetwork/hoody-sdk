@@ -10,23 +10,27 @@ export interface ComputerPickProps {
   shell: ShellData;
   currentId: string;
   onPick: (id: string) => void;
-  t: (k: 'f.computer' | 'pick.running' | 'pick.stopped') => string;
+  t: (k: 'f.computer' | 'pick.running' | 'pick.stopped' | 'comp.notLoaded') => string;
 }
 
+/** Toolbar computer selector backed by the shell's computer list. */
 export function ComputerPick({ shell, currentId, onPick, t }: ComputerPickProps) {
   if (!shell.setComputer) return null;
   const rows = shell.computers;
   const read = rows.length ? undefined : shell.computersRead;
   if (rows.length <= 1 && !read) return null;
   const realm = shell.realmId === 'all' ? null : shell.realms.find((r) => r.id === shell.realmId) ?? null;
-  const computers: ComputerChoice[] | undefined = rows.length ? computerChoices(rows, currentId, realm, t) : undefined;
+  const unknown = read === 'unknown';
+  const computers: ComputerChoice[] | undefined = rows.length ? computerChoices(rows, currentId, realm, t) : unknown ? [] : undefined;
   return (
     <ComputerPicker
       label={t('f.computer')}
+      size="toolbar"
       computers={computers}
       value={currentId}
+      placeholder={unknown ? t('comp.notLoaded') : undefined}
       onChange={onPick}
-      status={read === 'unknown' ? { error: true, onRetry: shell.retryComputers } : undefined}
+      status={unknown ? { error: true, onRetry: shell.retryComputers } : undefined}
     />
   );
 }

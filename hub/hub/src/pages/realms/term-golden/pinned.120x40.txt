@@ -3,11 +3,13 @@
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
- Board                 │  ▌1 Name and colour   2 Computers   3 Create
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │
-                       │  · A shared-access session can't create realms
-On atlas ▾             │    Sign in with your own account to create a realm.
+ Email                 │
+ Domains               │  · A shared-access session can't create realms
+ Board                 │    Sign in with your own account to create a realm.
+ Demo                  │
+ Vault                 │    [Leave the Hub]
+                       │
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    Sign in with your own account to create a realm.
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

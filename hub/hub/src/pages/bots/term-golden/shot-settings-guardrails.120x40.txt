@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Guardrails and limits ─────────────────────────────────────────────
- Demo                  │ │ Model                 Limits on the work this Bot and its new tasks may do. They aren't
- Vault                 │ │ Runs on               instructions to the Bot.
-                       │ │ Behaviour             ──────────────────────────────────────────────────────────────────────
-On atlas ▾             │ │ Voice
- Programs              │ │ The helpers it        Rules                           │ Never delete data without asking.
- Schedules             │ │ starts                One rule per line. Tasks          Stay inside the shop repository.
- Scripts               │ │ Helpers               already running keep the
- Logs                  │ │▌Guardrails and        limits they started with.
- Tunnels               │ │ limits
- Notes                 │ │ Advanced              Check
- AI                    │                         Work that may break a rule is refused, and so is work that can't be
- VMs                   │                         checked.
-                       │                         (•) Strict (recommended)  ( ) Lenient  ( ) Off
-Account                │
- Plans & Billing       │                         Tasks may use any computer      [■ on ]
- Referrals             │                         Turn it off to limit its tasks
- Keys and tokens       │                         to the computers you list.
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │ Model                     │   ── Guardrails and limits ───────────────────────────────────
+ Board                 │ │ Behaviour                 │   Limits on the work this Bot and its new tasks may do. They
+ Demo                  │ │ Voice                     │   aren't instructions to the Bot.
+ Vault                 │ │ The helpers it starts     │   ── Task rules ──────────────────────────────────────────────
+                       │ │ Helpers                   │
+On atlas ▾             │ │▌Guardrails and limits     │   Rules                           │ Never delete data without
+ Programs              │ │                           │   One rule per line. Tasks          asking.
+ Schedules             │ │                           │   already running keep the          Stay inside the shop
+ Scripts               │ │ Advanced                  │   limits they started with.         repository.
+ Logs                  │                             │
+ Tunnels               │                             │   Check
+ Notes                 │                             │   Work that may break a rule is refused, and so is work that
+ AI                    │                             │   can't be checked.
+ VMs                   │                             │   (•) Strict (recommended)  ( ) Lenient  ( ) Off
+                       │                             │
+                       │                             │   ── Where tasks can run ─────────────────────────────────────
+                       │                             │
+                       │                             │   Tasks may use any computer      [■ on ]
+                       │                             │   Turn it off to limit its tasks
+                       │                             │   to the computers you list.
+Account                │                             │
+ Plans & Billing       │                             │
+ Referrals             │                             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                      [Discard] [Cancel]  Save
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

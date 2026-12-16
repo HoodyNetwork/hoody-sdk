@@ -3,19 +3,26 @@
  Computers             │ This list replaces the VM's ports. It applies when the VM next starts.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail:
- Demo                  │ │   try again.
- Vault                 │
-                       │ │ TCP ▾
-On atlas ▾             │ ┃ [−] 8080                 [+]
- Programs              │ ✗ Port 8080 (TCP) on the computer is already used by the VM web-1. Pick another port, or
- Schedules             │   change web-1 first.
- Scripts               │ │ [−] 80                   [+] [Remove port 1]
+ Email               3 │ │ i Ports on the computer start at 1024. The first connection after the VM starts can fail:
+ Domains               │ │   try again.
+ Board                 │
+ Demo                  │ Protocol of po… Port 1 on the computer         Port 1 in the VM
+ Vault                 │ │ TCP ▾         ┃ [−] 8080                 [+] │ [−] 80                    [+] [Remove port 1]
+                       │ ✗ Port 8080 (TCP) on the computer is already used by the VM web-1. Pick another port, or
+On atlas ▾             │   change web-1 first.
+ Programs              │
+ Schedules             │ [+ Add a port]
+ Scripts               │
  Logs                  │
- Tunnels               │ [+ Add a port]
+ Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ ✗ Didn't go through                                   Details
-                       │ A port on the computer is already used by another VM.                    [Cancel]  Save ports
+hub.example.test       │ A port on the computer is already used by another VM.                    [Cancel]  Save ports
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

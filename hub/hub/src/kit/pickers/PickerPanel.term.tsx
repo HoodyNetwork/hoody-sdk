@@ -19,6 +19,7 @@ import { focusInk } from '../../term/prim/FocusInk';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
+import { CountryFlag } from '../controls/CountryFlag';
 import { SearchField } from '../forms/fields';
 import { useFieldLock } from '../forms/lock';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
@@ -42,6 +43,7 @@ const foldKey = (title: string) => `\u0000fold:${title}`;
 const NONE: ReadonlySet<string> = new Set();
 const printable = (k: Key) => !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && k.sequence.length === 1 && k.sequence > ' ';
 
+/** Terminal PickerPanel — filter and select keyed rows, retaining group and selection state. */
 export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-describedby': describedBy, maxRows, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, summary, onConfirm, footer, isDisabled: disabledProp, onQuery, searchTally }) => {
   const t = useStrings(strings);
   const hintId = useId();
@@ -69,14 +71,19 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
   const loading = items === undefined && !failed;
   const total = items?.length ?? 0;
   const hasSearch = items !== undefined && (searchable ?? total > SEARCH_ABOVE);
-  const groups = items ? arrange(filterItems(items, hasSearch ? query : ''), keepOrder ? NONE : (first ?? NONE)) : [];
+  const filter = hasSearch ? query : '';
+  const groups = useMemo(
+    () => items ? arrange(filter ? filterItems(items, filter) : items, keepOrder ? NONE : (first ?? NONE)) : [],
+    [items, filter, keepOrder, first],
+  );
+  const pickedIds = useMemo(() => new Set(value), [value]);
   const shown = groups.flatMap((g) => g.rows);
   const stops: Stop[] = groups.flatMap((g) => {
     const head: Stop[] = foldable(g.title) ? [{ key: foldKey(g.title), fold: g.title }] : [];
     const open = !foldable(g.title) || !isFolded(g.title);
     return [...head, ...(open ? g.rows.filter((i) => !i.isDisabled && !isDisabled).map((i) => ({ key: i.id, item: i })) : [])];
   });
-  const tab = stops.find((x) => x.key === active) ?? stops.find((x) => x.item && value.includes(x.item.id)) ?? stops[0];
+  const tab = stops.find((x) => x.key === active) ?? stops.find((x) => x.item && pickedIds.has(x.item.id)) ?? stops[0];
   // The caller hears every search text (a caller that offers more rows while a search is typed), as on the web.
   const changeQuery = (q: string) => { setQuery(q); setSearchFolded(new Set()); onQuery?.(q); };
   // maxRows: the lines its first maxRows rows take (a row's description and facts are lines of their own).
@@ -158,14 +165,14 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
   const live = [count, hasSearch && searching ? (searchTally ? searchTally(shown.length) : t('pp.shown', { shown: shown.length, total })) : null].filter(Boolean).join(' · ');
 
   const row = (i: PickerItem) => {
-    const on = value.includes(i.id);
+    const on = pickedIds.has(i.id);
     const off = Boolean(i.isDisabled || isDisabled);
     const sub = off && i.disabledReason ? i.disabledReason : i.description;
     const mark = mode === 'multi' ? (on ? GLYPH.checkOn : GLYPH.checkOff) : on ? GLYPH.radioOn : GLYPH.radioOff;
     // The row's text as the web reads it: the label, its note, then what the aside draws (its words are `keywords`).
     const said = [i.label, i.note].filter((w): w is string => !!w);
     // Then the description (or a disabled row's reason) and the facts: the web reads them as part of the row too.
-    const name = [...said, ...(i.keywords ?? []).filter((w) => !said.includes(w)), sub, i.facts].filter(Boolean).join(' ');
+    const name = [...said, ...(i.keywords ?? []).filter((w) => !said.includes(w)), ...(i.figures ?? []), sub, i.facts].filter(Boolean).join(' ');
     return (
       <StopBox
         key={i.id}
@@ -189,10 +196,16 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
             <Box dir="row" gap={1} shrink={0} sem={{ hidden: true }}>
               <Text colour={off ? 'faint' : 'ink'} {...focusInk(focused)}>{gutterText(focused ? 'cursor' : 'none')}{mark}</Text>
               {i.lead !== undefined ? <Box dir="row" shrink={0} gap={1}>{i.lead}</Box> : null}
+              {i.flag !== undefined ? <Box shrink={0}><CountryFlag code={i.flag} /></Box> : null}
               <Text truncate colour={off ? 'faint' : 'ink'} {...focusInk(focused)} bold={on}>{i.label}</Text>
               {i.note ? <Text colour="muted" shrink={0}>{i.note}</Text> : null}
               {i.aside !== undefined ? <Box dir="row" grow={1} justify="end" shrink={0} gap={1}>{i.aside}</Box> : null}
             </Box>
+            {i.figures && i.figures.length > 0 ? (
+              <Box dir="row" justify="end" pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}>
+                <Text colour="muted">{i.figures.join('  ')}</Text>
+              </Box>
+            ) : null}
             {sub ? <Box pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}><Text colour="muted" truncate>{sub}</Text></Box> : null}
             {i.facts ? <Box pad={{ left: 5 }} shrink={0} sem={{ hidden: true }}><Text colour="faint" truncate>{i.facts}</Text></Box> : null}
           </>

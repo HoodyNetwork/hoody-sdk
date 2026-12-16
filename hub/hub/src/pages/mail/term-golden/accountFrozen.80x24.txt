@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Mail ▾
+ Mail                                                                ✎ Compose
+  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
+ ━━━━━━━━━─────────────────────────────────────────────────────────────────────
+ │ ! Email on this account is paused. You can still read your  Contact support
+ │   mail; sending and changes are off for now. Contact
+ │   support if you need it lifted.
+ / Search Inbox         Filters ▾
+ 50 conversations  [↻ Refresh]  View options ▾
+ Pick one mailbox under Filters to see its +tags.
+   From                            Subject                   To          When
+ ▌•billing@acme.example.test  +1 @ Your invoice for Oc…  att     Oct 23, 2026 █
+  •ada@hoody.email  +1 @           Welcome to Hoody Email        Oct 23, 2026 █
+   atlas@ada.hoody.email           Sign-in code                  Oct 23, 2026 ░
+   reports@lab.example.test        Sign-in code  att             Oct 23, 2026 ░
+  •billing@acme.example.test  +1 @ Notes from Tuesday            Oct 23, 2026 ░
+   ada@hoody.email                 Build finished on atlas       Oct 23, 2026 ░
+  •notes@personal.example.test  @  Build finished on a…  att     Oct 23, 2026 ░
+   atlas@ada.hoody.email           Weekly lab report             Oct 23, 2026 ░
+  •billing@acme.example.test  @    Meeting moved to Thursday     Oct 22, 2026 ░
+   ada@hoody.email                 Receipt for your order        Oct 22, 2026 ░
+ Show more
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

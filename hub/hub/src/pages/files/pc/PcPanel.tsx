@@ -12,12 +12,13 @@
 // ~/hoody/ (logic mountFolderName: a name or leaf that could leave it gives the id tail instead), and a pane A path that
 // is not one the page opens, or holds a ' or a control character, gets no folder-only line (logic mountPathOk).
 // Layout: kit sections only.
-import { AddressField, AnatomySection, Band, CodeBlock, Disclosure, Facts, RadioGroup, SegmentedControl, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, type CodeLine, type Fact } from '@kit';
+import { AddressText, AnatomySection, Band, Button, CodeBlock, CopyButton, Disclosure, Facts, QrButton, RadioGroup, Row, RowNote, SegmentedControl, SettingGroup, SettingRow, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, webAddress, type CodeLine, type Fact } from '@kit';
 import { hostEnv, maskAddress } from '@core';
-import { useState } from 'react';
-import { DriveSection, MountButton } from '../Mount';
+import { useMemo, useState } from 'react';
+import { DriveSection, MountDialog } from '../Mount';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
 import { mountFolderName, mountPathOk, paneComputer, panesOf, partsOf } from '../logic';
+import mountStrings from '../Mount.strings.en.json';
 import strings from './pc.strings.en.json';
 
 /** A shell word: as is when it needs no quoting, else in single quotes. */
@@ -54,17 +55,21 @@ export function PcPanel({ computers }: { computers: FilesComputers }) {
   const canChange = useCanChange();
   const [wayParam, setWay] = useSearchParam('way');
   const c = paneComputer(computers.rows ?? [], panesOf(search).a);
+  const wayOptions = useMemo(
+    () => WAYS.map((w) => ({ value: w, label: t(`way.${w}`, { name: c?.name ?? '' }), description: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
+    [t, c?.name],
+  );
   if (!c) return <AnatomySection id="files-pc-pick" title={t('pick.title')} description={t('pick.body')} />;
   const address = filesAddress(c);
   const way = wayOf(typeof wayParam === 'string' ? wayParam : undefined);
   const name = c.name;
   return (
     <Stack>
-      <AnatomySection id="files-pc-way" title={t('way.title')} description={t('way.body')} note={t('notOffered')}>
+      <AnatomySection id="files-pc-way" title={t('way.title')} description={t('way.body')} note={t('notOffered')} notePlacement="header">
         <RadioGroup<Way>
           aria-label={t('way.title')}
           variant="cards"
-          options={WAYS.map((w) => ({ value: w, label: t(`way.${w}`, { name }), description: t(`way.${w}.what`, { name }) }))}
+          options={wayOptions}
           value={way}
           onChange={(w) => setWay(w === WAYS[0] ? undefined : w)}
         />
@@ -164,7 +169,7 @@ function Needs({ c, step, fuse }: { c: FilesComputer; step: number; fuse?: boole
   ];
   return (
     <AnatomySection id="files-pc-needs" title={t('step', { n: String(step), what: t('need.more') })} description={t('need.moreBody')}>
-      <Facts items={needs} columns={1} label={t('need.more')} />
+      <Facts layout="plain" items={needs} columns={1} label={t('need.more')} />
     </AnatomySection>
   );
 }
@@ -215,14 +220,10 @@ function MountLines({ c, path, canChange, address }: { c: FilesComputer; path: s
       id="files-pc-mount"
       title={t('step', { n: '3', what: t('mount.title', { name: c.name }) })}
       description={t('mount.get', { name: c.name, dir })}
-      notices={c.rules === 'open' && canChange ? undefined : (
-        <>
-          {c.rules === 'open' ? null : <Band size="table">{t(c.rules === 'set' ? 'mount.rules' : 'mount.rulesUnknown', { name: c.name })}</Band>}
-          {canChange ? null : <Band size="table">{t('mount.signIn')}</Band>}
-        </>
-      )}
     >
-      <Stack>
+      <Stack gap={2}>
+        {c.rules === 'open' ? null : <RowNote>{t(c.rules === 'set' ? 'mount.rules' : 'mount.rulesUnknown', { name: c.name })}</RowNote>}
+        {canChange ? null : <RowNote>{t('mount.signIn')}</RowNote>}
         <CodeBlock lang="shell" label={t('mount.label', { name: c.name })} lines={lines} footer={quoted ? t('shell.quote') : t('shell.posix')} />
         <Disclosure title={t('mount.more')} description={t('mount.forceNote')}>
           <CodeBlock lang="shell" label={t('mount.moreLabel', { name: c.name })} lines={more} footer={quoted ? t('shell.quote') : t('shell.posix')} />
@@ -247,14 +248,12 @@ function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) 
       id="files-pc-share"
       title={t('step', { n: '3', what: t('share.title', { name: c.name }) })}
       description={t('share.get', { name: c.name })}
-      notices={
-        <>
-          <Band /* noDetails: a standing warning, nothing was refused */ tone="warn" size="table">{t('share.deletes')}</Band>
-          {canChange ? null : <Band size="table">{t('share.signIn', { name: c.name })}</Band>}
-        </>
-      }
+      notices={<Band /* noDetails: a standing warning, nothing was refused */ tone="warn" size="table">{t('share.deletes')}</Band>}
     >
-      <CodeBlock lang="shell" label={t('share.label', { name: c.name })} lines={lines} />
+      <Stack gap={2}>
+        {canChange ? null : <RowNote>{t('share.signIn', { name: c.name })}</RowNote>}
+        <CodeBlock lang="shell" label={t('share.label', { name: c.name })} lines={lines} />
+      </Stack>
     </AnatomySection>
   );
 }
@@ -282,13 +281,15 @@ function SdkLines({ name, address }: { name: string; address: string }) {
   );
 }
 
-/** About this computer: its name, id, access rules, what this session may do, and its files address (with the Mount
- *  dialog) wherever the network-drive way does not already show it. */
+/** About this computer: its name, access rules, what this session may do, a copy action for its id, and its files
+ *  address row (with Mount as that row's action) wherever the network-drive way does not already show it. */
 function About({ c, address, canChange, drive }: { c: FilesComputer; address: string; canChange: boolean; drive: boolean }) {
   const t = useStrings(strings);
+  const tm = useStrings(mountStrings);
+  const [mounting, setMounting] = useState(false);
+  const web = webAddress(address);
   const facts: Fact[] = [
-    { label: t('atGlance.computer'), value: c.name },
-    { label: t('atGlance.id'), id: c.id },
+    { label: t('atGlance.computer'), value: <Row gap={2} align="center">{c.name}<CopyButton text={c.id} label={t('atGlance.copyId')} /></Row> },
     { label: t('atGlance.rules'), value: t(c.rules === 'set' ? 'atGlance.rules.set' : c.rules === 'open' ? 'atGlance.rules.open' : 'atGlance.rules.unknown') },
     { label: t('atGlance.session'), value: t(canChange ? 'atGlance.session.change' : 'atGlance.session.read') },
     ...(address ? [] : [{ label: t('atGlance.address'), value: t('atGlance.noAddress') }]),
@@ -296,9 +297,24 @@ function About({ c, address, canChange, drive }: { c: FilesComputer; address: st
   return (
     <AnatomySection id="files-pc-glance" title={t('atGlance.title')} description={t('atGlance.body')}>
       <Stack>
-        <Facts items={facts} label={t('atGlance.title')} />
-        {address && !drive ? <AddressField url={address} label={t('atGlance.address')} resetKey={address} /> : null}
-        {address && !drive ? <MountButton name={c.name} url={address} /> : null}
+        <Facts layout="plain" columns={1} items={facts} label={t('atGlance.title')} />
+        {address && !drive ? (
+          <SettingGroup label={t('atGlance.address')}>
+            <SettingRow
+              label={t('atGlance.address')}
+              actions={(
+                <>
+                  <CopyButton text={address} label={t('atGlance.copyAddress')} />
+                  <QrButton url={web || undefined} name={t('atGlance.address')} size="sm" resetKey={address} />
+                  <Button size="sm" variant="ghost" icon="link" literal onPress={() => setMounting(true)}>{tm('mount.short')}</Button>
+                </>
+              )}
+            >
+              <AddressText url={address} open name={t('atGlance.address')} />
+            </SettingRow>
+          </SettingGroup>
+        ) : null}
+        {mounting && address ? <MountDialog name={c.name} url={address} onClose={() => setMounting(false)} /> : null}
       </Stack>
     </AnatomySection>
   );

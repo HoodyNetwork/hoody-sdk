@@ -3,15 +3,14 @@
 // active outline.
 // The Board's only slot, empty (a first visit, a new Board, a Board whose last tile closed): the welcome is one sentence
 // in the kit's empty card, Add is its primary action, Open a terminal (a new terminal on the current computer) is the one
-// quick action under it, then the recent picks. Beside the card two faint slots show what else goes on a Board (a picture
-// only, hidden from assistive technology; a narrow Board shows none). With no current computer in the Board's list there
-// is no Open a terminal; with one that is not running it stays, off, and says why.
+// quick action under it, then the recent picks. With no current computer in the Board's list there is no Open a
+// terminal; with one that is not running it stays, off, and says why.
 // The add flow: while the picker is open for this slot, the picker is the slot's content:
 // its own Add and recent picks hide (kept in place, so Add gets focus back when the picker closes), and the picker is
 // placed against the slot's body, not the button: centred under its top edge (inside the slot when it fits, else
 // flipping to the larger side; the screen edge pushes it in). Add names its key (N) in its tooltip only, as the bar's
 // Add does (no key cap in the label), and only on the slot N opens (the Board's first empty slot, addKey).
-import { Button, EmptyState, IconButton, Popover, Stack, Tag, Tooltip, cx, pressClasses } from '@kit';
+import { Button, CardScope, EmptyState, IconButton, Row, useIsPhone, Popover, Stack, Tooltip, cx, pressClasses } from '@kit';
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useRef } from 'react';
 import type { Tile, TileRef } from '../model/boards';
 import { useT } from './text';
@@ -49,6 +48,7 @@ export interface EmptySlotProps {
 
 export function EmptySlot(p: EmptySlotProps) {
   const t = useT();
+  const phone = useIsPhone();
   const body = useRef<HTMLSpanElement>(null);
   const key = p.keys && !!p.addKey;
   // One tree whether or not the slot names N (a slot's activation on pointer down must not remount the pressed Add):
@@ -99,6 +99,23 @@ export function EmptySlot(p: EmptySlotProps) {
       ))}
     </div>
   );
+  const welcome = p.only ? (
+    <EmptyState
+      place="center"
+      icon="hoody-canvas"
+      title={t('empty.first')}
+      body={t(phone ? 'empty.phoneHint' : 'empty.hint')}
+      action={
+        <Stack gap={3} align="center">
+          <Row wrap justify="center">
+            {add}
+            {quick}
+          </Row>
+          {recents}
+        </Stack>
+      }
+    />
+  ) : null;
   return (
     <div
       id={p.domId}
@@ -122,36 +139,7 @@ export function EmptySlot(p: EmptySlotProps) {
         <span ref={body} className={s.emptyAnchor} aria-hidden="true" />
         {p.only ? (
           <div className={s.welcome}>
-            {/* Three slots, as on a Board: the welcome (the kit's empty card) in the big one, the faint ones beside it. */}
-            <div className={cx(s.tile, s.empty, s.faintSlot)}>
-              <div className={s.emptyBody}>
-                <EmptyState
-                  place="center"
-                  icon="hoody-canvas"
-                  title={t('empty.first')}
-                  action={
-                    <Stack gap={3} align="center">
-                      {add}
-                      {quick}
-                      {recents}
-                    </Stack>
-                  }
-                />
-              </div>
-            </div>
-            {/* The faint slots: drawn as the Board's own empty slots, one label each. */}
-            <div className={s.faint} aria-hidden="true">
-              <div className={cx(s.tile, s.empty, s.faintSlot)}>
-                <div className={s.emptyBody}>
-                  <Tag>{t('empty.slotApp')}</Tag>
-                </div>
-              </div>
-              <div className={cx(s.tile, s.empty, s.faintSlot)}>
-                <div className={s.emptyBody}>
-                  <Tag>{t('empty.slotAgent')}</Tag>
-                </div>
-              </div>
-            </div>
+            <CardScope>{welcome}</CardScope>
           </div>
         ) : (
           <>

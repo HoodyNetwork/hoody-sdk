@@ -1,127 +1,50 @@
-/* Referrals page parts: placement only (grids, columns, wrapping). Every look (cards, type, colour, buttons) is the
-   kit's, and so is the spacing between and inside sections (Stack, Section, SubSection): no row gap here is above the
-   small step. */
-
-/* Row A: the page's 12 columns; Your links on 8, Referral credit on 4, one height. Under 900 px the two join the page's
-   stack (display: contents), so the kit's spacing sits between them, in DOM order (layout.ts). */
-.cols {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  align-items: stretch;
-  column-gap: var(--sp-4);
-  min-width: 0;
-}
-
-/* A cell is a one-track grid, so the card in it takes the cell's whole width and height (both cards end level). */
-.span8,
-.span4 {
+/* Cards always share a baseline on a wide page. The wrappers also let
+   the page stack own the space between adjacent sections on mobile. */
+.cell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
+  min-inline-size: 0;
 }
 
-.span8 {
-  grid-column: span 8;
-}
-
-.span4 {
-  grid-column: span 4;
-}
-
-@container content (width < 900px) {
-  .cols {
-    display: contents;
-  }
-}
-
-/* The enrolled Row A: the wallet takes the room, Referral credit a 280 to 340 px column beside it, both one
-   height; under 1060 px of content (about a 1180 px window with the default rail) the two join the page's stack. */
-.cols.walletCols {
-  grid-template-columns: minmax(0, 1fr) minmax(calc(7 * var(--sp-8)), calc(8 * var(--sp-8) + var(--sp-5)));
-  column-gap: var(--sp-6);
-}
-
-.walletCols > :is(.span8, .span4) {
-  grid-column: auto;
-}
-
-@container content (width < 1060px) {
-  .cols.walletCols {
-    display: contents;
-  }
-}
-
-/* Your links: every custom row (and a main row that is not the wallet) shares three columns, so every link box starts
-   and ends at one x and Retire… sits in the action column. The action column holds the widest action with its InfoTip
-   beside it (Retire… and its tip), so no tip drops under its button. */
-.links {
-  --code-col: minmax(7.5rem, 9rem);
-  --act-col: 11rem;
-
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-block);
-  min-width: 0;
-}
-
-.codes {
+.pair {
   display: grid;
-  grid-template-columns: var(--code-col) minmax(0, 1fr) var(--act-col);
-  gap: var(--sp-2) var(--sp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  column-gap: var(--sp-4);
+  min-inline-size: 0;
 }
 
-.code {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: 0;
+@container content (width < 780px) {
+  .pair {
+    display: contents;
+  }
 }
 
-/* The code itself (a <code>, in the kit's code face): a long one wraps inside the code column. */
-.codeText {
-  min-width: 0;
+.path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  align-items: start;
+}
+
+.pathArrow {
+  padding-block-start: var(--sp-2);
+}
+
+.mainCode {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-/* A code row: [code + kind] [link] [action]; one column when the content is under 600 px. */
-.row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  row-gap: var(--sp-2);
-  align-items: center;
-  min-width: 0;
+.entry {
+  max-inline-size: 36rem;
 }
 
-.link {
-  grid-column: 2;
-  min-width: 0;
-}
-
-/* The action cell of a code row: the button at its own width with its InfoTip beside it. */
-.actions {
-  display: flex;
-  grid-column: 3;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
-/* The main code's wallet ticket takes the whole row of the codes grid. */
-.mainTicketRow {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-/* New code, the next blank ticket: it ends where the wallet's front ticket does (the wallet keeps room for its three
-   tickets behind at the end). */
-.codeEntry {
-  min-width: 0;
-  padding-inline-end: calc(3 * var(--ticket-stack-step));
+/* The kit field stacks its action below the box under 20rem. */
+@container content (width < 480px) {
+  .entry {
+    max-inline-size: 19.75rem;
+  }
 }
 
 /* How you earn: four numbered notes two by two, one height per row, so a body line keeps about 60 characters; one
@@ -142,34 +65,8 @@
 }
 
 @container content (width < 600px) {
-  .codes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .link,
-  .actions {
-    grid-column: 1;
-  }
-
-  .codeEntry {
-    padding-inline-end: calc(3 * (var(--sp-1) + var(--sp-half)));
-  }
-
   .earn {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* The page's three plain note lines (no codes yet, the code rules, no more codes can be made): muted, the last two
-   small. They move to a kit note part once the kit has one. */
-.muted {
-  color: var(--hx-muted);
-}
-
-.small {
-  font: var(--t-small);
-}
-
-.p {
-  margin: 0;
-}

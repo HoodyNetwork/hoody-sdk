@@ -1,9 +1,8 @@
 /* New script steps: kit tokens only. The WizardPage (variant flow) owns the strip, the side card's place and the footer. */
 
-.heading {
-  margin: 0;
-  font: var(--t-heading);
-  color: var(--hx-ink);
+/* Bottom scroll clearance so sticky wizard footers never cover the bottom field on short/narrow screens. */
+.stepWrap {
+  padding-block-end: var(--sp-8);
 }
 
 .lead {
@@ -86,19 +85,9 @@
   -webkit-box-orient: vertical;
 }
 
-/* The pause band in place of the step body. */
-.band {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-5);
-  background: var(--hx-fill);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
+@container (width < 520px) {
+  .card {
+    padding: var(--sp-3);
+  }
 }
 
-.bandActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-}

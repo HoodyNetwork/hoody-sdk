@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
- Board                 │  ────────────────────────━━━━━━━━━━───────────────────────────────────────────────────────────
- Demo                  │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
- Vault                 │  Each computer takes one SSH key, set on that computer.
-                       │  / Search                                                         5 computers  [↻ Refresh]
-On atlas ▾             │
- Programs              │    Computer ↑        Key
- Schedules             │    atlas             ED25519 …AcctKey1
- Scripts               │                      ada@laptop
- Logs                  │    borealis          · No key
- Tunnels               │    cedar             RSA …lyCedar9
- Notes                 │    fjord             · No key
- AI                    │    granite           ED25519 …Granite7
- VMs                   │                      ci-deploy@build-runner-07.acme.example (rotated 2026-11-01, owner
-                       │                      platform team, read-only)
-Account                │  Only the first 100 computers in this realm are listed. Open Computers to see the rest.
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │  ── Emails ───────────────────────────────────────────────────────────────────────────────
- API                   │  What Hoody also sends to your email address.                                             ▄
- Notifications      26 │  ─────────────────────────────────────────────────────────────────────────────────────────█
-▌Account               │                                                                                           █
-                       │  Support replies                 [■ on ]                                                  █
- + Rent servers        │  Email me when support replies                                                            █
- Guide                 │  to one of my tickets. The                                                                █
- Support               │  email names no ticket and
-                       │  shows none of its text.
+ Email               3 │  ────────────────────────━━━━━━━━━━───────────────────────────────────────────────────────────
+ Domains               │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
+ Board                 │  Each computer takes one SSH key, set on that computer.
+ Demo                  │  / Search                                                         5 computers  [↻ Refresh]
+ Vault                 │  Only the first 100 computers in this realm are listed. Open Computers to see the rest.
                        │
-                       │  Product updates                 [■ on ]
+On atlas ▾             │    Computer ↑        Key
+ Programs              │    atlas             ED25519 …AcctKey1
+ Schedules             │                      ada@laptop
+ Scripts               │    borealis          · No key
+ Logs                  │    cedar             RSA …lyCedar9
+ Tunnels               │    fjord             · No key
+ Notes                 │    granite           ED25519 …Granite7
+ AI                    │                      ci-deploy@build-runner-07.acme.example (rotated 2026-11-01, owner
+ VMs                   │                      platform team, read-only)
+                       │
+                       │
+                       │  ── Emails ───────────────────────────────────────────────────────────────────────────────
+                       │  What Hoody also sends to your email address.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────▄
+                       │                                                                                           █
+Account                │  Support replies                 [■ on ]                                                  █
+ Plans & Billing       │  Email me when support replies                                                            █
+ Referrals             │  to one of my tickets. The                                                                █
+ Keys and tokens       │  email names no ticket and                                                                █
+ API                   │  shows none of its text.
+ Notifications      26 │
+▌Account               │  Product updates                 [■ on ]
                        │  Email me about new features
-                       │  and announcements from Hoody.
-                       │  Sign-in, security and service
-                       │  emails always arrive, whatever
+ + Rent servers        │  and announcements from Hoody.
+ Guide                 │  Sign-in, security and service
+ Support             2 │  emails always arrive, whatever
                        │  you choose here.
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

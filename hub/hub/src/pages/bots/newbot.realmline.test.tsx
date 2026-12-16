@@ -7,7 +7,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, within } from '@app/testing';
 const cleanupNow = cleanup;
-import { answers, bootFixtureCore, CoreQueryProvider, fixtureSession, reply } from '@core';
+import { answers, bootFixtureCore, CoreQueryProvider, fixtureSession, reply, suggestName } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { createBotFlow, registerTargets, ROUTES, type BotRow, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
@@ -42,22 +42,22 @@ describe('New Bot: the realm line beside the computer', () => {
   it('All realms, signed in with the account: the computer field says it will be a Global Bot', async () => {
     bootFixtureCore({ realm: 'all' });
     const { d, picker, createButton } = await mount();
-    expect(picker).toHaveAccessibleDescription(expect.stringContaining(strings['newBot.realmGlobal']));
-    expect(within(d).getByText(strings['newBot.realmGlobal'])).toBeVisible();
+    expect(picker).toHaveAccessibleDescription(expect.stringContaining(strings['newbot.global']));
+    expect(within(d).getByText(strings['newbot.global'])).toBeVisible();
     expect(createButton).not.toBeDisabled();
   });
 
-  it('one realm selected: no realm line', async () => {
+  it('one realm selected: no All-realms Global Bot warning', async () => {
     const { d, picker } = await mount();
-    expect(within(d).queryByText(strings['newBot.realmGlobal'])).toBeNull();
-    expect(picker).not.toHaveAccessibleDescription(expect.stringContaining(strings['newBot.realmGlobal']));
+    expect(within(d).queryByText(strings['newbot.global'])).toBeNull();
+    expect(picker).not.toHaveAccessibleDescription(expect.stringContaining(strings['newbot.global']));
   });
 
   it('a token session pinned to All realms: the field says it will be a Global Bot, Create is on, the link switch is off and says why', async () => {
     bootFixtureCore({ realm: 'all', rules: [TOKEN_ALL] });
     const { d, picker, createButton } = await mount();
     expect(picker).toHaveAccessibleDescription(expect.stringContaining(strings['newBot.realmTokenAll']));
-    expect(within(d).queryByText(strings['newBot.realmGlobal'])).toBeNull();
+    expect(within(d).queryByText(strings['newbot.global'])).toBeNull();
     expect(createButton).not.toBeDisabled();
     const link = within(d).getByRole('switch', { name: strings['newBot.link'] });
     expect(link).toBeDisabled();
@@ -123,14 +123,38 @@ describe('New Bot: a taken name is one of the same realm', () => {
 
 // The name the form suggests (on opening, and Suggest another) is never one the computer and realm
 // the Bot goes in already hold; one taken only in another realm is still offered.
+// It comes from core's suggestName (crypto.getRandomValues, as the Computers drawer), never from Math.random: a page part
+// that draws Math.random first (Board's count reader) cannot move it in the terminal goldens (scripts/term/clock.ts).
 describe('New Bot: the suggested name avoids the names taken where the Bot goes', () => {
   const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
   const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-  const FIRST = 'quiet-amber-otter'; // suggestName(() => 0)
+  const FIRST = suggestName(() => 0); // core's first name: every pick 0
   const row = (realm: string): BotRow => ({ key: `c1~${realm}~${FIRST}`, id: FIRST, computerId: 'c1', realm }) as unknown as BotRow;
   const nameOf = (d: HTMLElement) => (within(d).getByRole('textbox', { name: strings['newBot.name'] }) as HTMLInputElement).value;
+  /** core suggestName's secure draws (one Uint32 per pick) answer `first` zeros, then 1s; other draws stay real. */
+  const pinPicks = (first = Infinity) => {
+    const real = crypto.getRandomValues.bind(crypto);
+    let n = 0;
+    return vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(a: T): T => {
+      if (a instanceof Uint32Array && a.length === 1) { a[0] = n++ < first ? 0 : 1; return a; }
+      return real(a as never) as T;
+    });
+  };
+  it('the name comes from core suggestName (crypto), not Math.random', async () => {
+    const picks = pinPicks();
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    try {
+      const { d } = await mount();
+      expect(FIRST).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+      expect(nameOf(d)).toBe(FIRST);
+      expect(picks).toHaveBeenCalled();
+    } finally {
+      rnd.mockRestore();
+      picks.mockRestore();
+    }
+  });
   it('taken in the same realm: another name is offered, and the form does not refuse it', async () => {
-    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const picks = pinPicks(3); // the first name is FIRST, the next one another
     try {
       bootFixtureCore({ realm: R1 });
       const { d } = await mount([row(R1)]);
@@ -138,17 +162,28 @@ describe('New Bot: the suggested name avoids the names taken where the Bot goes'
       expect(nameOf(d)).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
       expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
     } finally {
-      rnd.mockRestore();
+      picks.mockRestore();
     }
   });
   it('taken only in another realm: the name is free here and is offered', async () => {
-    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const picks = pinPicks();
     try {
       bootFixtureCore({ realm: R1 });
       const { d } = await mount([row(R2), row('global')]);
       expect(nameOf(d)).toBe(FIRST);
     } finally {
-      rnd.mockRestore();
+      picks.mockRestore();
+    }
+  });
+  it('every draw taken: the field is left empty for a typed name, never a name the form would refuse', async () => {
+    const picks = pinPicks();
+    try {
+      bootFixtureCore({ realm: R1 });
+      const { d } = await mount([row(R1)]);
+      expect(nameOf(d)).toBe('');
+      expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
+    } finally {
+      picks.mockRestore();
     }
   });
 });

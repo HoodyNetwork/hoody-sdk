@@ -30,7 +30,7 @@ describe('heldAny() lists every sender\'s held sends, frees nothing', () => {
     expect((await m.run({ x: 3 })).outcome).toBe('pending');
     const rows = m.heldAny();
     expect(rows.map((r) => r.identity)).toEqual([{ x: 1 }, { x: 2 }, { x: 3 }]);
-    expect(rows.every((r) => Object.isFrozen(r) && Object.keys(r).sort().join() === 'account,at,by,hold,identity,target')).toBe(true);
+    expect(rows.every((r) => Object.isFrozen(r) && Object.keys(r).sort().join() === 'account,at,by,hold,identity,key,target')).toBe(true);
     // Whose each one is, for the sender that reads: another page's, nobody's (no sender recorded), its own. Never an id.
     expect(rows.map((r) => r.by)).toEqual(['other', 'nobody', 'self']);
     // Read by the other page's sender: its own first, nobody's still nobody's, this definition's is another's.

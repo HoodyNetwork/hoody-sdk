@@ -1,5 +1,7 @@
 {
   "title": "Panel steps",
+  "thread.you": "You",
+  "thread.support": "Support",
   "steps.label": "How to let the bot read group messages",
   "where.app": "In the chat app",
   "where.here": "Back here",

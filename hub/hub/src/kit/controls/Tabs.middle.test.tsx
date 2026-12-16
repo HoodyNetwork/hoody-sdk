@@ -1,4 +1,4 @@
-// Vitest: editable Tabs, S-strip: a middle-click on an enabled tab calls edit.onMiddleClick
+// Vitest: editable Tabs: a middle-click on an enabled tab calls edit.onMiddleClick
 // (never on a disabled tab, off the tabs, with another button, or while a tab is being renamed), and its press is held
 // off so the browser starts no autoscroll there. dropTargetId draws one tab as the place a page drag would land.
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';

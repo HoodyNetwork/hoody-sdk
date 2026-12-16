@@ -1,12 +1,14 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  Invoice shows the wrong country  ◷ Waiting for support                                    [⋯]
- Board                 │  Billing 0000…a1b4
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  Invoice shows the wrong country                                                           [⋯]
+ Files                 │  Billing ◷ Waiting for support
+ Bots                  │
+ Email               3 │  You · Nov 2, 2026, 12:00 PM
+ Domains               │  The invoice for October lists Germany, but my billing address is in Austria.
+ Board                 │
  Demo                  │
- Vault                 │  You · Nov 2, 2026, 12:00 PM
-                       │  The invoice for October lists Germany, but my billing address is in Austria.
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -17,24 +19,22 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │  We'll answer here. You'll get a notice when we reply.
- Guide                 │  │ ✗ This didn't go through
-▌Support               │  │   Support is taking no new messages until 12:00 AM (midnight UTC).
-                       │  │   ▸ Details
-                       │  │   [Hide this note]
-                       │  Your reply
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  We'll answer here. You'll get a notice when we reply.
+ Referrals             │  │ ✗ This didn't go through
+ Keys and tokens       │  │   Support is taking no new messages until 12:00 AM (midnight UTC).
+ API                   │  │   ▸ Details
+ Notifications      26 │  │   [Hide this note]
+ Account               │  Your reply
                        │  ┃ Any news on this?
-                       │
-                       │
-                       │
+ + Rent servers        │
+ Guide                 │
+▌Support             2 │
                        │  17 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                         [Send]
+hub.example.test       │                                                                                         [Send]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -8,5 +8,6 @@
   "path.noMatch": "Aucun résultat.",
   "path.hidden": "Saisissez un point pour afficher les noms masqués.",
   "path.inside": "Les chemins se trouvent dans {{root}}.",
-  "path.outside": "Seuls les chemins dans {{root}} sont listés."
+  "path.outside": "Seuls les chemins dans {{root}} sont listés.",
+  "path.typeSlash": "Commencez par / pour voir les dossiers ou appuyez sur Parcourir."
 }

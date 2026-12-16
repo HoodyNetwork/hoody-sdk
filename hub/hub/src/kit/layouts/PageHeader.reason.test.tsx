@@ -10,6 +10,20 @@ vi.mock('../ask', () => ({ useAskDock: () => ({ isOpen: false }) }));
 const REASON = 'No computer can take a new note right now.';
 
 describe('PageHeader primary: the reason it is off', () => {
+  it.each([false, true])('decorative marks replace the glyph and name the payment methods, quiet=%s', (quiet) => {
+    const onPress = vi.fn();
+    const ariaLabel = 'Add funds, by card or crypto';
+    render(<PageHeader title="Billing" primaryQuiet={quiet} primaryAsFab={false}
+      primary={{ label: 'Add funds', ariaLabel, glyph: 'dollar', marks: <><svg /><svg /></>, onPress }} />);
+    const b = screen.getByRole('button', { name: ariaLabel });
+    expect(b).toHaveTextContent(/^Add funds$/);
+    expect(b.querySelectorAll('[aria-hidden="true"] > svg')).toHaveLength(2);
+    expect(b.querySelector('[data-glyph-mark], [data-px="dollar"]')).toBeNull();
+    expect(b).toHaveAttribute('data-variant', quiet ? 'secondary' : 'primary');
+    b.click();
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
   it('an off primary with a reason is soft-disabled and described by the reason', () => {
     render(<PageHeader title="Notes" primary={{ label: 'New note', onPress: () => undefined, isDisabled: true, disabledReason: REASON }} />);
     const b = screen.getByRole('button', { name: 'New note' });

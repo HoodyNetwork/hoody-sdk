@@ -12,12 +12,13 @@ afterEach(() => { s?.close(); s = null; });
 const TITLE = strings['plans.cmp.title'];
 /** Every row the fixture's table has, top to bottom. */
 const ROWS = [
-  strings['col.price'], strings['buy.resComputers'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'],
-  strings['plans.hardware'], strings['plans.regions'],
-  strings['buy.resSnapshots'], strings['buy.resBotUrls'], strings['buy.resAliases'], strings['plans.aiLabel'], strings['plans.cmp.realms'], strings['plans.cmp.vms'],
+  strings['col.price'], strings['buy.resComputers'], strings['plans.aiLabel'], strings['plans.email'],
+  strings['buy.resSnapshots'], strings['buy.resBotUrls'], strings['buy.resAliases'], strings['plans.cmp.realms'],
+  strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'],
+  strings['plans.cmp.vms'], strings['plans.regions'],
 ];
-/** The rows after Regions (the catalogue's lower facts and the one the page words). */
-const BOTTOM = ROWS.slice(ROWS.indexOf(strings['plans.regions']) + 1);
+/** The lower rows after Hardware (reached in the table's scroll on narrow screens). */
+const BOTTOM = ROWS.slice(ROWS.indexOf(strings['plans.hardware']) + 1);
 
 /** The table's lines in one frame: from under its title to the next section's frame, without the sidebar, the cursor
  *  mark and the scroll bar. */
@@ -35,49 +36,95 @@ function tableLines(frame: string): string[] {
   return out;
 }
 
-/** Each row's words, read over the frames as the cursor walks down the table: label -> its value lines, joined. */
-async function walk(cols: number, rows: number): Promise<Map<string, string>> {
+/** Each row's words, read over the frames: card/list rows walked by cursor on narrow screens, or table rows on wide screens. */
+async function walk(cols: number, rows: number): Promise<{ mode: 'table' | 'cards'; header: string; seen: Map<string, string> }> {
   s = await renderPage({ page: 'billing', cols, rows });
   let frame = await s.settle();
   const lines = frame.split('\n');
-  const y = lines.findIndex((l, i) => i > lines.findIndex((m) => m.includes(TITLE)) && l.replace(/[›▌█░│┃]/g, ' ').trim() === ROWS[0]);
-  expect(y, 'the Price row is drawn under the title').toBeGreaterThan(0);
-  await s.click(lines[y]!.indexOf(ROWS[0]!) + 1, y);
-  const seen = new Map<string, string>();
-  for (let step = 0; step <= ROWS.length + 2; step++) {
-    frame = await s.settle();
-    const body = tableLines(frame);
-    let label: string | null = null;
-    for (const l of body) {
-      if (ROWS.includes(l)) { label = l; if (!seen.has(l)) seen.set(l, ''); continue; }
-      if (label !== null && l !== '') seen.set(label, mergeLine(seen.get(label)!, l));
+  const titleAt = lines.findIndex((m) => m.includes(TITLE));
+  expect(titleAt, 'Compare plans title is drawn').toBeGreaterThan(0);
+  const y = lines.findIndex((l, i) => i > titleAt && l.replace(/[›▌█░│┃]/g, ' ').trim() === ROWS[0]);
+  if (y > 0) {
+    await s.click(lines[y]!.indexOf(ROWS[0]!) + 1, y);
+    const seen = new Map<string, string>();
+    for (let step = 0; step <= ROWS.length + 2; step++) {
+      frame = await s.settle();
+      const body = tableLines(frame);
+      let label: string | null = null;
+      for (const l of body) {
+        if (ROWS.includes(l)) { label = l; if (!seen.has(l)) seen.set(l, ''); continue; }
+        if (label !== null && l !== '') seen.set(label, mergeLine(seen.get(label)!, l));
+      }
+      await s.keys.press('down');
     }
-    await s.keys.press('down');
+    expect(s.failures).toEqual([]);
+    return { mode: 'cards', header: '', seen };
+  }
+  // Wide table mode: every column fits on one row, with plan names in the header.
+  const body = tableLines(frame);
+  const header = body.find((l) => l.includes('Plus') && l.includes('Pro') && l.includes(strings['plans.bareMetal'])) ?? '';
+  expect(header, 'the table header names every plan on sale and Bare metal').not.toBe('');
+  const seen = new Map<string, string>();
+  let label: string | null = null;
+  for (const l of body) {
+    const match = ROWS.find((r) => l === r || l.startsWith(`${r} `));
+    if (match) {
+      label = match;
+      seen.set(label, l.slice(match.length).trim());
+      continue;
+    }
+    if (label !== null && l !== '' && l !== header) seen.set(label, mergeLine(seen.get(label)!, l));
   }
   expect(s.failures).toEqual([]);
-  return seen;
+  return { mode: 'table', header, seen };
 }
 
 /** A row's value lines kept once each, in the order first seen (a row is drawn in several frames, sometimes in part). */
 const mergeLine = (have: string, line: string): string => (` ${have} `.includes(` ${line} `) ? have : `${have} ${line}`.trim());
 
+/** The Email row's words for the fixture's mail plans (Plus and Pro 10 mailboxes, Plus 50 and Pro 250 emails a day, each
+ *  plan's own limits; Bare metal 100 and 2,000), each in the row's own plural form. */
+const boxes = (n: string) => strings['plans.emailMailboxes_other'].replace('{{n}}', n);
+const sends = (n: string) => strings['plans.emailSendsShort_other'].replace('{{n}}', n);
+
 for (const [cols, rows] of [[120, 300], [80, 160]] as const) {
-  test(`${cols} columns: every row names the plans on sale and Bare metal, and the cursor reaches the rows after Regions`, async () => {
-    const seen = await walk(cols, rows);
+  test(`${cols} columns: every row names the plans on sale and Bare metal, and reaches every lower row`, async () => {
+    const { mode, header, seen } = await walk(cols, rows);
     expect([...seen.keys()]).toEqual(ROWS);
     for (const label of BOTTOM) expect(seen.has(label), label).toBe(true);
-    const names = ['Small', 'Medium', 'Large', strings['plans.bareMetal']];
-    for (const label of [strings['col.price'], strings['plans.hardware'], strings['plans.cmp.vms']]) {
-      const value = seen.get(label)!;
+    const names = ['Plus', 'Pro', strings['plans.bareMetal']];
+    if (mode === 'table') {
       let from = 0;
       for (const name of names) {
-        const at = value.indexOf(name, from);
-        expect(at, `${label}: ${name} in "${value}"`).toBeGreaterThanOrEqual(0);
+        const at = header.indexOf(name, from);
+        expect(at, `header: ${name} in "${header}"`).toBeGreaterThanOrEqual(0);
         from = at + name.length;
       }
+      expect(seen.get(strings['col.price'])).toContain(strings['plans.cmp.price'].replace('{{price}}', '$25'));
+      expect(seen.get(strings['plans.hardware'])).toContain(strings['plans.cmp.dedicated']);
+      // Each plan's Email value in its column, in plan order: mailboxes, then what it may send a day.
+      const email = seen.get(strings['plans.email'])!;
+      expect(email).toContain(`${boxes('10')} ${boxes('10')} ${boxes('100')}`);
+      expect(email).toContain(`${sends('50')} ${sends('250')} ${sends('2,000')}`);
+    } else {
+      for (const label of [strings['col.price'], strings['plans.hardware'], strings['plans.cmp.vms']]) {
+        const value = seen.get(label)!;
+        let from = 0;
+        for (const name of names) {
+          const at = value.indexOf(name, from);
+          expect(at, `${label}: ${name} in "${value}"`).toBeGreaterThanOrEqual(0);
+          from = at + name.length;
+        }
+      }
+      expect(seen.get(strings['col.price'])).toContain(`Pro ${strings['plans.cmp.price'].replace('{{price}}', '$25')}`);
+      expect(seen.get(strings['plans.hardware'])).toContain(`${strings['plans.bareMetal']} ${strings['plans.cmp.dedicated']}`);
+      // Each plan's Email value named by its plan: its mailboxes, then what it may send a day. Plus and Pro sit side by
+      // side, so their lines read in turn (Plus 50, then Pro 250: each plan's own limits).
+      const email = seen.get(strings['plans.email'])!;
+      expect(email).toContain(`Plus ${boxes('10')}`);
+      expect(email).toContain(`Pro ${boxes('10')}`);
+      expect(email).toContain(`${sends('50')} ${sends('250')}`);
+      expect(email).toContain(`${strings['plans.bareMetal']} ${boxes('100')} ${sends('2,000')}`);
     }
-    // The values themselves, not only the names: Large's price and Bare metal's own words.
-    expect(seen.get(strings['col.price'])).toContain('Large $59 a month');
-    expect(seen.get(strings['plans.hardware'])).toContain(`${strings['plans.bareMetal']} ${strings['plans.cmp.dedicated']}`);
   }, 180_000);
 }

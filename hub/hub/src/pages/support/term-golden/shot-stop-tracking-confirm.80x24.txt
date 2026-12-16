@@ -1,11 +1,11 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Support                                                         [+ New ticket]
+ ≡  ▐━┓ HOODY  Support                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Support  Esc
- Invoice shows the wrong country  ◷ Waiting for support                     [⋯]
- Billing 0┌──────────────────────────────────────────────────────────┐
-          │ Stop tracking this?                                Esc × │
- You · Nov│ ──────────────────────────────────────────────────────── │
- The invoi│ Stop tracking only if you know it did not go through. If │ustria.
+ Invoice shows the wrong country                                            [⋯]
+ Billing ◷ Waiting for support
+          ┌──────────────────────────────────────────────────────────┐
+ You · Nov│ Stop tracking this?                                Esc × │
+ The invoi│ ──────────────────────────────────────────────────────── │ustria.
+          │ Stop tracking only if you know it did not go through. If │
           │ it did, sending again makes a second one.                │
           │                                                          │
           │                         [Cancel]   Stop tracking anyway  │

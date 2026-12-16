@@ -89,6 +89,7 @@ const asMenuItem = (a: Exclude<AnyAction, { href: string }>): MenuAction => ({
   onAction: a.onPress,
 });
 
+/** Organise related sections under one heading. */
 export function SectionGroup({ title, firstUse, children }: SectionGroupProps) {
   const t = useStrings(kitStrings);
   const titleId = useId();

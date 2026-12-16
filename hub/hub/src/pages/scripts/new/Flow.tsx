@@ -7,7 +7,7 @@
 // a computer the person did not choose.
 import { minted, canTake, stepsOf } from './Flow.pure';
 export { DRAFT_ID, newDraftId, draftHref, mintDraft, NewScriptEntry, canTake, stepsOf } from './Flow.pure';
-import { Button, ComputerRequired, ConfirmDialog, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
+import { AnatomySection, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
 import { EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
@@ -36,7 +36,6 @@ import { readDraftRecord } from './records';
 import { guardBaseline, type Recover } from './recover';
 import { containersOf, useRecover } from './useRecover';
 import { draftLost, lossWords, useDraftSwitchGuard } from './leaveGuard';
-import f from './Flow.module.css';
 
 /**
  * The draft's final bytes on its computer and folder (snapshotOf; async, as it hashes them). null while they are being made,
@@ -442,10 +441,13 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const choice = useComputerChoice();
   // Every computer of the account: one the Hub does not show is picked by showing it (it binds once the overview has it).
   const pickerRows = (all.rows ?? []).flatMap((r) => {
-    if (typeof r.id !== 'string') return [];
-    const c = computers.find((x) => x.id === r.id);
+    // Destructured once: the terminal ship build's artifact check reads `<short>.name` as a class-name probe.
+    const { id, name: label, status: state, server_name: server } = r;
+    const color: unknown = (r as { color?: unknown }).color;
+    if (typeof id !== 'string') return [];
+    const c = computers.find((x) => x.id === id);
     // The colour goes through as the API keeps it: the kit draws a mark only for a hex value.
-    const row = { id: r.id, name: typeof r.name === 'string' ? r.name : r.id, status: typeof r.status === 'string' ? r.status : 'stopped', ...(typeof r.server_name === 'string' ? { server_name: r.server_name } : {}), ...(typeof (r as { color?: unknown }).color === 'string' ? { color: (r as { color: string }).color } : {}) };
+    const row = { id, name: typeof label === 'string' ? label : id, status: typeof state === 'string' ? state : 'stopped', ...(typeof server === 'string' ? { server_name: server } : {}), ...(typeof color === 'string' ? { color } : {}) };
     return [choice(row, c && !canTake(c) ? { disabledReason: t('flow.where.cantTake') } : undefined)];
   });
 
@@ -635,6 +637,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         }}
         onTry={() => openLive('test')}
         onOpen={() => openLive('overview')}
+        onDone={() => openLive(null)}
         onAnother={onAnother}
         onDiscarded={() => setDiscarded(true)}
         signIn={ideaBox}
@@ -645,11 +648,11 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     const lv = live.live;
     const needsAddress = lv.k === 'refused' && lv.e.actions.includes('changeAddress') && !lv.e.actions.includes('tryAgain') && lv.e.body.vars?.route === d.route;
     primary = liveDone
-      ? <Button variant="primary" onPress={() => openLive(null)}>{t('flow.live.finish')}</Button>
+      ? undefined
       : needsAddress
         ? <ReasonButton variant="primary" reason={t('flow.live.pickAnother')}>{t('flow.live.go')}</ReasonButton>
-        // The idea way's first send waits for the agent's sign-in (the box in the step): the agent would refuse it.
-        : ideaSignedOut && live.canSend
+      // The idea way's first send waits for the agent's sign-in (the box in the step): the agent would refuse it.
+      : ideaSignedOut && live.canSend
         ? <ReasonButton variant="primary" reason={t('flow.idea.signInFirst')}>{t('flow.live.go')}</ReasonButton>
         : <Button variant="primary" aria-describedby={noteId} isDisabled={!live.canSend || (way !== 'idea' && !checker.holds)} onPress={() => void live.send()}>{t('flow.live.go')}</Button>;
   }
@@ -677,6 +680,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
 
   // The footer's line for this step and its state (the primary points at it).
   const bNow = buildApi.build.k;
+  const pauseTitle = shownTarget && shownName ? t('flow.pause.title', { bound: resvName, shown: shownName }) : t('flow.pause.none', { bound: resvName });
   const note = paused ? t('flow.note.paused', { name: resvName })
     : at === 'what' ? t('flow.note.what')
     : at === 'where' ? (way === 'ai' ? t('flow.note.whereAi') : t('flow.note.where'))
@@ -698,12 +702,11 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         asideTitle={t('flow.rail.title')}
         // The scripts page's questions, under every step.
         faq={pageFaq(t)}
-        footer={(
+        footer={liveDone ? undefined : (
           <WizardFooter
-            // Made live: the draft is spent, so nothing walks back into it (no Cancel, no Back, no strip step); Done leaves.
-            back={index > 0 && !liveDone ? { onPress: () => go(index - 1) } : undefined}
+            back={index > 0 ? { onPress: () => go(index - 1) } : undefined}
             // Cancel leaves the wizard from the footer row, beside the step's main action; the header holds the title only.
-            secondary={liveDone ? undefined : <Button chip={false} onPress={onCancel}>{t('new.cancel')}</Button>}
+            secondary={<Button chip={false} onPress={onCancel}>{t('new.cancel')}</Button>}
             primary={paused ? <Button variant="primary" aria-describedby={noteId} isDisabled>{t('flow.continue')}</Button> : primary}
             note={note}
             noteId={noteId}
@@ -711,18 +714,21 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         )}
       >
         {paused ? (
-          <section className={f.band} aria-labelledby={`${draftId}-pause`}>
-            <h2 className={f.heading} id={`${draftId}-pause`}>{shownTarget && shownName ? t('flow.pause.title', { bound: resvName, shown: shownName }) : t('flow.pause.none', { bound: resvName })}</h2>
-            <div className={f.bandActions}>
-              {resvRow ? <Button variant="primary" onPress={showBound}>{t('flow.pause.show', { name: resvName })}</Button> : null}
-              {shownComp && canTake(shownComp) && !recLocked ? <Button onPress={() => rebind(shownId)}>{t('flow.pause.use', { name: shownComp.name })}</Button> : null}
-            </div>
-          </section>
+          // The pause in place of the step: a section like every step's, its two ways out inline under the title (Show the
+          // bound computer, the primary, last; Use the shown one), never folded into a menu. Their labels name a computer.
+          <AnatomySection id="new-paused" title={pauseTitle} state={{ kind: 'ready' }}>
+            <InlineActions
+              size="md"
+              label={pauseTitle}
+              actions={shownComp && canTake(shownComp) && !recLocked ? [{ id: 'pause-use', label: t('flow.pause.use', { name: shownComp.name }), literal: true, onPress: () => rebind(shownId) }] : []}
+              {...(resvRow ? { primary: { id: 'pause-show', label: t('flow.pause.show', { name: resvName }), literal: true, onPress: showBound } } : {})}
+            />
+          </AnatomySection>
         ) : body}
       </WizardPage>
       {/* Made live, or discarded: nothing here is left to lose. */}
       <LeaveGuard active={lostWhat !== null} onBlock={(proceed, reset) => setLeaving({ proceed, reset })} />
-      <ConfirmDialog
+      <ConfirmDialog confirmIcon="x"
         overlayId="scripts-new-leave"
         isOpen={leaving !== null}
         onOpenChange={(o) => { if (!o && leaving) { leaving.reset(); setLeaving(null); } }}

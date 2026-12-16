@@ -1,3 +1,4 @@
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
 /* NumberField, Select, Combobox, RadioGroup, Form, FormFooter and TimeField (one file each in forms/), one block each.
    PathField imports the popover and list classes for its own list. */
 
@@ -65,7 +66,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-2) 0 var(--field-pad-x);
+  padding-block: 0;
+  padding-inline: var(--field-pad-x) var(--sp-2);
   text-align: start;
   cursor: pointer;
 }
@@ -120,6 +122,12 @@
   color: var(--hx-muted);
 }
 
+/* Off: the chevron stays, dimmed as a disabled Combobox's and a NumberField's steppers are, so a locked picker still reads as
+   a picker (not a plain text field) and the value does not move when the field turns on or off. */
+.selectBtn[data-disabled] .chev {
+  opacity: var(--ctl-off-opacity);
+}
+
 /* Combobox */
 .combo {
   position: relative;
@@ -167,7 +175,8 @@
 .searchInput {
   flex: 1;
   min-width: 0;
-  padding: 0 var(--sp-2) 0 var(--sp-6);
+  padding-block: 0;
+  padding-inline: var(--sp-6) var(--sp-2);
 }
 
 .searchInput:focus-visible {
@@ -182,10 +191,9 @@
 /* The one group label shape: Menu groups, Select sections, PickerPanel groups. */
 .sectionHead {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: var(--t-group);
 }
 
 .more {
@@ -236,6 +244,33 @@
   outline: none;
 }
 
+.singleChoice .option::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
+  border-radius: var(--r-round);
+  border: var(--bw) solid var(--ctl-line-toggle);
+  background: var(--hx-card);
+}
+
+.singleChoice .option[data-selected]::before {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  box-shadow: inset 0 0 0 var(--sp-1) var(--hx-card);
+}
+
+.singleChoice .optionCheck {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .singleChoice .option[data-selected]::before {
+    border: var(--sp-1) double Highlight;
+  }
+}
+
 .option[data-focused] {
   background: var(--pop-hover);
 }
@@ -249,9 +284,13 @@
   margin-block-start: var(--pop-row-gap);
 }
 
+.option[data-disabled] {
+  opacity: var(--ctl-off-opacity);
+}
+
 .option[data-disabled],
 .option[data-disabled] .optionCheck {
-  color: var(--pop-off);
+  color: var(--hx-ink);
 }
 
 /* A theme option's palette: up to three dots before its label. */
@@ -279,6 +318,30 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
+}
+
+/* RadioGroup: a label with an aside (Option.aside) at the end of the same row; on a narrow row the aside wraps under
+   the label and keeps to the end, so the asides of a list stay in one column. */
+.optionMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.optionAside {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-inline-start: auto;
+}
+
+.optionAsideText {
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .optionDesc {
@@ -324,13 +387,14 @@
   column-gap: var(--sp-5);
 }
 
-[aria-orientation='horizontal'] > .radios {
+[aria-orientation=horizontal] > .radios {
   flex-flow: row wrap;
 }
 
 /* An option's reveal: right under the selected option, its start lined up with the option's label (past the dot). */
 .radioReveal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   min-width: 0;
   padding-inline-start: calc(var(--toggle-box) + var(--sp-2));
@@ -341,7 +405,7 @@
 
   /* At most one column per card (--radio-cards, the option count): a reveal spans the whole row, and without the
      bound its row kept every 180 px track auto-fit could make, so the cards shrank to one track each. */
-  grid-template-columns: repeat(auto-fit, minmax(max(180px, calc((100% - (var(--radio-cards, 99) - 1) * var(--sp-2)) / var(--radio-cards, 99))), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(180px, calc((100% - (var(--radio-cards, 99) - 1) * var(--sp-2)) / var(--radio-cards, 99)))), 1fr));
 }
 
 .radio {
@@ -357,6 +421,9 @@
 }
 
 .radioCard {
+  min-inline-size: 0;
+  min-block-size: var(--touch-min);
+  overflow-wrap: anywhere;
   padding: var(--sp-3);
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-2);
@@ -364,7 +431,7 @@
 }
 
 .radioCard[data-hovered] {
-  border-color: var(--hx-line-strong);
+  border-color: var(--hx-field-line);
 }
 
 .radioCard[data-selected] {
@@ -412,6 +479,116 @@
   opacity: var(--ctl-off-opacity);
 }
 
+/* Paired radio cards reflow on the field width, including a resized drawer. */
+.panelCards {
+  container: choices / inline-size;
+  gap: var(--sp-2);
+}
+
+.panelCards > :first-child {
+  font: var(--t-group);
+}
+
+.panelCards .radioCards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container choices (width >= 480px) {
+  .panelCards .radioCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.panelCards .radioCard {
+  min-block-size: var(--ctl-h);
+  padding-block: var(--sp-2);
+  border-color: var(--hx-panel-line);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.panelCards .radioCard[data-wide] {
+  grid-column: 1 / -1;
+  align-items: start;
+}
+
+.panelCards .optionText {
+  gap: var(--sp-1);
+}
+
+.panelCards .optionDesc {
+  font: var(--t-small);
+}
+
+.panelCards .radioCard[data-hovered] {
+  border-color: var(--hx-field-line);
+}
+
+.panelCards .radioCard[data-selected] {
+  border-color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+  box-shadow: none;
+}
+
+.panelCards .radioCard[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+.panelCards .radioCard[data-focus-visible] .radioDot {
+  box-shadow: none;
+}
+
+.radioCard:has(.optionDesc, .optionAside) {
+  align-items: flex-start;
+}
+
+.radioCard .optionMain {
+  flex-direction: column;
+  align-items: stretch;
+  overflow-wrap: anywhere;
+}
+
+.radioCard .optionAside {
+  justify-content: flex-start;
+  margin-inline-start: 0;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.radioCard .optionAsideText {
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.radioCard .optionLabel {
+  font-weight: var(--fw-semibold);
+}
+
+.radioCard .optionText {
+  gap: var(--sp-1);
+}
+
+.radioCard[data-disabled]:has(.optionDesc, .optionAside),
+.panelCards .radioCard[data-disabled] {
+  background: var(--hx-table-head-bg);
+  color: var(--hx-muted);
+  opacity: 1;
+}
+
+.radioCard[data-disabled]:has(.optionDesc, .optionAside) .radioDot,
+.panelCards .radioCard[data-disabled] .radioDot {
+  opacity: var(--ctl-off-opacity);
+}
+
+.panelCards .radioCard[data-disabled]:not([data-wide]) .optionText {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.panelCards .radioCard[data-disabled] .optionDesc {
+  font-weight: var(--fw-medium);
+}
+
 /* Form */
 .form {
   --form-gap: var(--sp-4); /* read by a FormSection in the column */
@@ -448,22 +625,24 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2) var(--sp-3);
+  gap: var(--gap-actions);
   width: 100%;
 }
 
 .footerState {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 10rem;
   align-items: center;
   min-width: 0;
+  overflow-wrap: anywhere;
   min-height: var(--btn-h); /* level with the footer's buttons */
   color: var(--hx-muted);
   font: var(--t-small);
 }
 
 .footerDirty {
-  color: var(--hx-muted);
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
 }
 
 /* With nothing to say the state slot is not drawn: under 440 px it would be an empty row of its own above the buttons
@@ -474,6 +653,7 @@
 }
 
 .footerActions {
+  max-inline-size: 100%;
   display: flex;
   flex: none;
   flex-wrap: wrap-reverse; /* buttons never shrink below their words, so a row that cannot hold them
@@ -486,11 +666,13 @@
 
 @container footer (width < 440px) {
   .footerState {
+    min-block-size: 0;
     flex-basis: 100%;
   }
 
   .footerActions {
     flex: 1 1 100%;
+    max-inline-size: 100%;
   }
 }
 

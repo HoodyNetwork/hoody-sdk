@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Find a domain
+ Check up to 10 names at once, separated by commas or spaces. Prices are
+ per year, in US dollars.
+  Your domains   Find a domain   Prices   Contacts
+ ───────────────━━━━━━━━━━━━━━━────────────────────────────────────────────────
+                                                                              █
+   What would you like to call it?                                            █
+                                                                              █
+   │ Try a name or a full domain                                      Check   █
+                                                                              █
+   Enter a name without an ending to compare options.                         █
+                                                                              █
+ Popular endings                                                See all prices▀
+
+
+   .com                                   .net
+   $18.99 / yr                            $19.99 / yr
+
+
+   .org                                   .dev                  Lowest here
+   $17.99 / yr                            $16.99 / yr
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

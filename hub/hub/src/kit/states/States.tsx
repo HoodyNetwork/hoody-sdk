@@ -26,11 +26,12 @@ export interface SkeletonProps {
   /** Number of placeholder rows. */
   rows?: number;
   /** The real layout it stands in for (a skeleton mirrors the page). */
-  variant?: 'rows' | 'table' | 'card' | 'text' | 'detail' | 'widget';
+  variant?: 'rows' | 'list' | 'cards' | 'table' | 'card' | 'text' | 'detail' | 'widget';
   /** Columns of a `table` skeleton (default 4). */
   columns?: number;
   /** Show it at once instead of after 150 ms (fast answers never flash a skeleton). */
   immediate?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -59,7 +60,16 @@ export function Skeleton({ rows = 6, variant = 'rows', columns = 4, immediate, c
       )}
       {lines.map((i) => (
         <div key={i} className={s.skRow} aria-hidden="true">
-          {variant === 'table' ? (
+          {variant === 'list' || variant === 'cards' ? (
+            <>
+              <div className={cx(s.bar, s.skMark)} />
+              <div className={s.skLines}>
+                <div className={s.bar} style={{ width: `${widthAt(i)}%` }} />
+                <div className={s.bar} style={{ width: `${widthAt(i + 1)}%` }} />
+              </div>
+              <div className={cx(s.bar, s.barPill)} />
+            </>
+          ) : variant === 'table' ? (
             cols.map((c) => (
               <div key={c} className={s.skCell}>
                 <div className={s.bar} style={{ width: `${widthAt(i * 3 + c * 7)}%` }} />
@@ -119,6 +129,7 @@ export function LoadingNote() {
 }
 
 export interface EmptyStateProps {
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** What the place is for ("Your computers live here"); in `compact`, the one sentence. */
   title: string;
@@ -137,23 +148,36 @@ export interface EmptyStateProps {
   size?: 'sm' | 'md' | 'compact';
   /** Where an `md` card sits; by default the nearest EmptyPlace's, else `center`. */
   place?: EmptyPlaceKind;
-  // Without `size`, a rail's empty state is `sm` and plain (EmptyRail); elsewhere `md`.
+  /** Extra class for the empty state. */
   className?: string;
 }
 
 // The type, the contexts and their providers live in emptyScope.tsx (the overlays' reset ends them without a cycle).
 export { EmptyPlace, EmptyRail, type EmptyPlaceKind } from './emptyScope';
 
-export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, className }: EmptyStateProps) {
-  const rail = useInRail();
-  const size = asked ?? (rail ? 'sm' : 'md');
-  // Inside a strict section the title is not a heading: the section's own title is.
-  const Title = useInStrictSection() ? 'p' : 'h2';
+// Page states share one frame. A list supplies its width and a surrounding card supplies its own edge.
+function useStateFrame(asked: EmptyStateProps['size'], place?: EmptyPlaceKind) {
   const near = useEmptyPlace();
+  const rail = useInRail();
   const cut = useCardCut();
+  const size = asked ?? (rail ? 'sm' : 'md');
+  const at = place ?? near;
+  const card = size !== 'compact' && 'data-card-cut' in cut && (rail ? asked === 'md' : size === 'md' || at === 'frame');
+  return {
+    card,
+    size,
+    frameClass: cx(s.empty, s[size], card && s.card, card && at === 'frame' && s.frame),
+    attrs: card ? { ...cut, 'data-empty-place': at } : undefined,
+  };
+}
+
+/** Describe an empty collection and its next available action. */
+export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, className }: EmptyStateProps) {
+  const { size, card, frameClass, attrs } = useStateFrame(asked, place);
+  const Title = useInStrictSection() ? 'p' : 'h2';
   if (size === 'compact') {
     return (
-      <p className={cx(s.compact, className)}>
+      <p className={cx(s.compact, className)} data-empty-compact="">
         <Icon name={icon} size="sm" className={s.compactIcon} />
         <span className={s.compactText}>{title}</span>
         {action && (
@@ -167,15 +191,8 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
       </p>
     );
   }
-  // The md empty state is a card with the Hub's slanted corner (CardEdge draws its line), and so is any empty state that
-  // takes a list's table frame's place; an sm one elsewhere sits inside a panel and stays plain. Inside a card
-  // (CardScope) it is never a card of its own: the card around it is the frame.
-  const at = place ?? near;
-  const inCard = !('data-card-cut' in cut);
-  // In a rail only an explicit md is a card (the rail's own list frame is not a page's).
-  const card = !inCard && (rail ? asked === 'md' : size === 'md' || at === 'frame');
   return (
-    <div className={cx(s.empty, s[size], card && s.card, card && at === 'frame' && s.frame, className)} {...(card ? { ...cut, 'data-empty-place': at } : {})}>
+    <div className={cx(frameClass, className)} {...attrs} data-empty-sm={size === 'sm' ? '' : undefined}>
       {card && <CardEdge />}
       <div className={s.emptyIcon}>
         <Icon name={icon} size="lg" />
@@ -194,12 +211,16 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
 }
 
 export interface ErrorStateProps {
+  /** Select a centred card or fill the space reserved for a list. */
+  place?: EmptyPlaceKind;
   /** What failed, in plain words ("Couldn't read your computers"). */
   title?: string;
   /** What to try. Not shown in `compact` (an `error`'s mapped sentence is, after the title). Defaults to the generic wording only when `title` is not
    *  given either; `null` shows none. */
   body?: ReactNode;
+  /** Retry the last unsuccessful read. */
   onRetry?: () => void;
+  /** A retry is already in progress. */
   retrying?: boolean;
   /** When retrying won't help: a link to status or the Guide. Not shown under facts that say pending. */
   secondary?: ReactNode;
@@ -212,10 +233,13 @@ export interface ErrorStateProps {
   error?: unknown;
   /** For `error`: a program URL's gateway answer reads "still starting"; a page's own sentence for one code. */
   errorWords?: ErrorWordsOptions;
+  /** Extra class for the component root. */
   className?: string;
 }
 
-export function ErrorState({ title, body, onRetry, retrying, secondary, pendingSecondary, size = 'md', error, errorWords, className }: ErrorStateProps) {
+/** Explain a failed read and provide the available recovery action. */
+export function ErrorState({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, place, error, errorWords, className }: ErrorStateProps) {
+  const { size, card, frameClass, attrs } = useStateFrame(asked, place);
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   const info = useErrorInfo(error);
@@ -257,7 +281,8 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
     );
   }
   return (
-    <div className={cx(s.empty, !pending && s.error, s[size], className)} role="alert" data-outcome={pending ? 'pending' : undefined}>
+    <div className={cx(frameClass, !pending && s.error, className)} {...attrs} role="alert" data-outcome={pending ? 'pending' : undefined}>
+      {card && <CardEdge />}
       <div className={cx(s.emptyIcon, !pending && s.errorIcon)}>
         <Icon name={icon} size="lg" />
       </div>
@@ -279,6 +304,7 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
 }
 
 export interface OutcomeBannerProps {
+  /** Type of result to present. */
   kind: OutcomeKind;
   /** Override the title (resolved string). */
   title?: string;
@@ -289,14 +315,17 @@ export interface OutcomeBannerProps {
    *  place of `body`: what we know; what Check again reads; what Stop tracking does. Pass `checkLine` and `stopLine`
    *  only while that button is offered (on the banner or beside it). Pages pass the lines; they never join them. */
   known?: ReactNode;
+  /** Instructions for checking the result. */
   checkLine?: ReactNode;
   /** What the last Check again found, on its own line under `checkLine` (which stays: it says what the button does).
    *  A status region, so a new result is read aloud. Pass `null` until there is a result: the region is mounted empty
    *  first, so the first result is announced too. Not given: no region. A promoted banner drops it with the lines. */
   result?: ReactNode;
+  /** Explanation of what happens when tracking stops. */
   stopLine?: ReactNode;
   /** For `pending`: read back the authoritative state (never resend). */
   onCheck?: () => void;
+  /** A check for the latest result is in progress. */
   checking?: boolean;
   /** Close the banner. On `pending` it usually forgets a change that may have gone through (its hold is lifted,
    *  so the next press is a fresh send): the kit asks "Stop tracking this?" first. */
@@ -318,7 +347,9 @@ export interface OutcomeBannerProps {
   /** The rejection (core): the body defaults to its mapped sentence (not on `pending`, whose unknown-outcome guidance
    *  stays), and a Details fold shows its facts with "Copy details for support". */
   error?: unknown;
+  /** Caller-provided explanation of the failure. */
   errorWords?: ErrorWordsOptions;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -413,7 +444,7 @@ export function OutcomeBanner({
         {((kind === 'pending' && onCheck) || onDismiss || hasActions) && (
           <div className={s.outcomeActions}>
             {kind === 'pending' && onCheck && (
-              <Button size="sm" onPress={onCheck} busy={checking}>
+              <Button size="sm" variant="ghost" onPress={onCheck} busy={checking}>
                 {t('outcome.pending.check')}
               </Button>
             )}

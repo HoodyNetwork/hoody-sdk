@@ -25,6 +25,7 @@ export interface TabFaceProps {
 export const tabFaceCells = (label: string, badge?: string | null, dot?: boolean): number =>
   TAB_FRAME_CELLS + cellWidth(label) + (badge !== undefined && badge !== null && badge !== '' ? cellWidth(badge) + 1 : dot ? 2 : 0);
 
+/** Draws the visible label of a terminal tab. */
 export function TabFace({ label, badge, dot, open, focused, off }: TabFaceProps): ReactElement {
   const after = badge !== undefined && badge !== null && badge !== '' ? ` ${badge}` : dot ? ' •' : '';
   return createElement(Fragment, null,

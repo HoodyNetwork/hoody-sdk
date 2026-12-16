@@ -12,6 +12,7 @@ export interface MeasureProps {
   max?: number;
 }
 
+/** Limits prose to a readable number of columns. */
 export function Measure({ children, max = MEASURE }: MeasureProps): ReactElement {
   return createElement(Box, { dir: 'column', shrink: 0, maxWidth: max, alignSelf: 'start' }, children);
 }

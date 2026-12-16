@@ -672,9 +672,9 @@ describe('Import: leaving the page mid-run', () => {
     });
     return back!;
   };
-  /** The view has mounted and taken whatever waited (its stats strip is drawn), and a moment more. */
+  /** The view has mounted and taken whatever waited (its header stats line is drawn), and a moment more. */
   const settled = async () => {
-    await screen.findByText(strings['stats.entries'], {}, { timeout: 10_000 });
+    await screen.findByText(/of \d+ MB/, {}, { timeout: 10_000 });
     await act(() => new Promise((r) => setTimeout(r, 300)));
   };
 

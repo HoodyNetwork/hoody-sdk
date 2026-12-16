@@ -11,14 +11,14 @@
    Signed in                    20 days ago  192.0.2.88 · US      Browser
    Signed in                    20 days ago  198.51.100.130 · GB  Browser
    Signed in                    20 days ago  203.0.113.24 · SG    Browser
-   Signed in                    21 days ago  192.0.2.88 · US      Hoody CLI   █
-   Signed in                    21 days ago  198.51.100.130 · GB  Browser     ▀
+   Signed in                    21 days ago  192.0.2.88 · US      Hoody CLI   ▄
+   Signed in                    21 days ago  198.51.100.130 · GB  Browser     █
    Signed in                    22 days ago  203.0.113.24 · SG    Browser
    Signed in                    22 days ago  192.0.2.88 · US      Browser
    Signed in                    22 days ago  198.51.100.130 · GB  Browser
  ── SSH keys ─────────────────────────────────────────────────────────────────
  Each computer takes one SSH key, set on that computer.
  / Search                                             5 computers  [↻ Refresh]
-   Computer ↑        Key
-   atlas             ED25519 …AcctKey1
+ Only the computers in this realm are listed. Pick All realms in the realm
+ menu to see every computer.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

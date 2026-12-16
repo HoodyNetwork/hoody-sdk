@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
+  Plans   Bare metal   Wallet & usage
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ (•) Buy a new server  ( ) Upgrade a server 2                                 █
+                                                                              ▀
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ ✦ Recommended · 2 on this plan                                            │
+ │ Plus                                                                      │
+ │ $10 / month                                                               │
+ │ Paid monthly from your wallet                                             │
+ │                                                                           │
+ │                  │                  │                  │                  │
+ │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
+ │ vCPU             │ Memory           │ Disk             │ Network          │
+ │                  │                  │                  │                  │
+ │                                                                           │
+ │ Host a site or keep a bot running.                                        │
+ │ Up to 12 computers                                                        │
+ │ @ —                                                                       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Turn off two-step sign-in?                                                           [× Close]
- Computers             │ Your password alone will sign in to your account again. Every other
- Files                 │ session is signed out.
- Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ │ ◷ This may have gone through
- Vault                 │ │   The server didn't confirm the result. Don't send it again: check the current state first.
-                       │
-On atlas ▾             │ Current password (unavailable)
- Programs              │ │ ______________
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ │ ◷ This may have gone through
+ Email               3 │ │   The server didn't confirm the result. Don't send it again: check the current state first.
+ Domains               │
+ Board                 │ Current password (unavailable)
+ Demo                  │ │ ______________
+ Vault                 │
+                       │ 6-digit code or backup code (unavailable)
+On atlas ▾             │ ┃
+ Programs              │
  Schedules             │
- Scripts               │ 6-digit code or backup code (unavailable)
- Logs                  │ ┃
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Close]   Check again
+hub.example.test       │                                                                         [Close]   Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

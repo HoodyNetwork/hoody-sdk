@@ -11,8 +11,8 @@ const empty: FactsInput = {
 };
 const full: FactsInput = {
   ...empty, kind: 'stock', model: 'AMD EPYC 9454P', cores: 48, threads: 96, cpuScore: 71000, cpuScoreType: 'geekbench_multi', ramGb: 384, ramType: 'DDR5 ECC',
-  ramMhz: 4800, disks: [{ count: 2, gb: 1920, type: 'nvme', iface: 'PCIe', model: 'Samsung PM9A3' }, { count: 4, gb: 16384, type: 'HDD', iface: null, model: null }],
-  diskGb: 69376, bandwidthMbps: 10000, trafficUnlimited: true, ipv4Count: 2, isVm: false, category: 'storage', datacenter: 'HEL1', city: 'Helsinki',
+  ramMhz: 4800, disks: [{ count: 2, gb: 1920, type: 'nvme', iface: 'PCIe', model: 'Samsung PM9A3' }, { count: 4, gb: 16000, type: 'HDD', iface: null, model: null }],
+  diskGb: 67840, bandwidthMbps: 10000, trafficUnlimited: true, ipv4Count: 2, isVm: false, category: 'storage', datacenter: 'HEL1', city: 'Helsinki',
   country: 'FI', deliveryHours: 0, setupMinutes: 20, stockLeft: 0,
 };
 const val = (row: FactsInput, key: string) => listingFacts(row).find((f) => f.key === key)?.value;
@@ -23,7 +23,7 @@ describe('listingFacts', () => {
     expect(listingFacts(asRow).length).toBeGreaterThan(0);
   });
 
-  it('a full stock row: every fact in words, disk groups one per line, sizes in TB from 1024 GB', () => {
+  it('a full stock row: every fact in words, disk groups one per line, sizes in TB from 1000 GB', () => {
     expect(listingFacts(full).map((f) => [f.key, f.label, f.value])).toEqual([
       ['cpu', W['fact.cpu'], 'AMD EPYC 9454P'],
       ['cores', W['fact.cores'], '48 cores · 96 threads'],
@@ -31,8 +31,8 @@ describe('listingFacts', () => {
       ['ram', W['fact.ram'], '384 GB'],
       ['ramType', W['fact.ramType'], 'DDR5 ECC'],
       ['ramSpeed', W['fact.ramSpeed'], '4,800 MHz'],
-      ['disks', W['fact.disks'], ['2 × 1.88 TB NVMe (PCIe, Samsung PM9A3)', '4 × 16 TB HDD']],
-      ['diskTotal', W['fact.diskTotal'], '67.75 TB'],
+      ['disks', W['fact.disks'], ['2 × 1.92 TB NVMe (PCIe, Samsung PM9A3)', '4 × 16 TB HDD']],
+      ['diskTotal', W['fact.diskTotal'], '67.84 TB'],
       ['bandwidth', W['fact.bandwidth'], '10 Gbit/s'],
       ['traffic', W['fact.traffic'], W['value.unlimited']],
       ['ipv4', W['fact.ipv4'], '2'],
@@ -95,9 +95,14 @@ describe('listingFacts', () => {
 
 describe('one-line words and the promise', () => {
   it('disksLine joins every group; ramLine gives size and type; both are empty when the row says nothing', () => {
-    expect(disksLine(full)).toBe('2 × 1.88 TB NVMe + 4 × 16 TB HDD');
-    expect(disksLine({ disks: [], diskGb: 2048, diskSummary: '2 x 1 TB nvme' })).toBe('2 TB NVMe');
+    expect(disksLine(full)).toBe('2 × 1.92 TB NVMe + 4 × 16 TB HDD');
+    expect(disksLine({ disks: [], diskGb: 2000, diskSummary: '2 x 1 TB nvme' })).toBe('2 TB NVMe');
+    expect(disksLine({ disks: [], diskGb: 2880, diskSummary: null })).toBe('2.88 TB');
+    expect(disksLine({ disks: [{ count: 6, gb: 480, type: 'SSD', iface: null, model: null }], diskGb: 2880, diskSummary: null })).toBe('6 × 480 GB SSD');
     expect(ramLine(full)).toBe('384 GB DDR5 ECC');
+    // Memory keeps its own step: 1,024 GB of memory is 1 TB, where a 1,024 GB disk is 1.02 TB.
+    expect(ramLine({ ramGb: 1024, ramType: 'DDR5' })).toBe('1 TB DDR5');
+    expect(disksLine({ disks: [], diskGb: 1024, diskSummary: null })).toBe('1.02 TB');
     expect([disksLine(empty), ramLine(empty)]).toEqual(['', '']);
   });
 

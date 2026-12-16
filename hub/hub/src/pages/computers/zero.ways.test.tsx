@@ -22,6 +22,8 @@ describe('computers zero state: the ways out', () => {
     ['emptyReinstalled', 'zero.reinstalled.projects'],
   ] as const)('%s: its main action is the one primary', async (state, key) => {
     await renderPage(page, { state, realm: R1 });
+    // The zero state first: while the list loads the page header carries a button with the same words.
+    if (state === 'emptyNone') await screen.findByText(strings['zero.empty.title'], undefined, { timeout: 8000 });
     const main = await screen.findByRole('button', { name: strings[key] }, { timeout: 8000 });
     expect(main.getAttribute('data-variant')).toBe('primary');
     expect(primaries()).toHaveLength(1);
@@ -34,7 +36,7 @@ describe('computers zero state: the ways out', () => {
     // The zero state first: while the list loads the page header offers its own Get a computer.
     await screen.findByText(strings['zero.empty.bodyElsewhere'], undefined, { timeout: 8000 });
     expect(button(strings['action.get'])).not.toBeNull();
-    expect(button(strings['zero.empty.create'])).toBeNull();
+    expect(screen.queryByText(strings['zero.empty.body'])).toBeNull();
   }, 30000);
 
   it('a refused check offers Support, which opens Support', async () => {

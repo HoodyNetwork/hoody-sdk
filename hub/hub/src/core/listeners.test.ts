@@ -1,3 +1,4 @@
+// Checks delivery and removal of listener subscriptions.
 import { describe, expect, it } from 'vitest';
 import { createListeners } from './listeners';
 

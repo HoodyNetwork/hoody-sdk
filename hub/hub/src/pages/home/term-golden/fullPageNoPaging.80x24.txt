@@ -9,16 +9,16 @@
  ── First steps ───────────────── [⋯] ─ ── Bots ───────────────── View all › ─█
  █████░░░░░ 1 of 2                        Chief · atlas               [Review]█
    You have a computer           ✓ Done   ◆ Waiting for you                   █
- · Make an API key                        Support · atlas            i Working█
+ · Make an API key                        Support · atlas            ✓ Working█
                                           Digest · atlas  i 2 messages waiting█
  TRY NEXT                                 Ledger · cinder             ! Paused█
- · Make a Bot                             Scout · cinder                · Idle█
-                                                                              █
+ · Make a Bot                             Scout · cinder                · Idle
+
  New to Hoody? See how it fits together
  ── Billing ────────────── View all › ─ ── Notifications ──────── View all › ─
  $42.50                                 ✗ Computer atlas stopped   19 days ago
  Wallet balance                         ✓ Payment received for borealis
                                           19 days ago
- SERVERS                                ! Server cedar rental ends in 3 days
+ Servers                                ! Server cedar rental ends in 3 days
    fra-7                      ✗ On hold   19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

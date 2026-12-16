@@ -9,7 +9,7 @@
 // (McpImport.tsx) is previewed first and sent as previewed, checked like any change.
 import { useCurrentComputer, type Target } from '@core';
 import {
-  Band, Button, ButtonStrip, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, OutcomeBanner,
+  ActionBar, Band, Button, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, Facts, OutcomeBanner,
   RadioGroup, Row, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type RowActionEntry,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -87,26 +87,25 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
   const nextListed = shown !== null ? placeKey : keep ? listedKey : null;
   useEffect(() => { if (nextListed !== listedKey) setListedKey(nextListed); }, [nextListed, listedKey]);
 
-  // The section's actions are one header cluster, Add the one primary and Import and
-  // Reconnect a quiet strip, the same with or without servers. The Listing owns what they do and hands them up here;
-  // until it does (opening, loading, failed), they wait with the reason said.
+  // The visible list supplies the actions. While its session opens or a read fails, each button explains the wait.
   const press = useRef<Presses | null>(null);
   const [offs, setOffs] = useState<Offs>(ALL_OFF);
   const setPress = useCallback((p: Presses | null) => { press.current = p; }, []);
   const bind = useMemo(() => ({ setPress, setOffs }), [setPress]);
-  const off = (why: OffWhy) => (why === null ? {} : { isDisabled: true, disabledReason: t(why) });
+  const addReason = offs.add === null ? undefined : t(offs.add);
   const head = (
-    <>
-      <ButtonStrip label={t('more')}>
-        <Button icon="upload" {...off(offs.add)} onPress={() => press.current?.import()}>{t('import')}</Button>
-        <Button icon="reload" {...off(offs.reconnect)} onPress={() => press.current?.reconnect()}>{t('reconnect')}</Button>
-      </ButtonStrip>
-      <Button variant="primary" icon="plus" {...off(offs.add)} onPress={() => press.current?.add()}>{t('add')}</Button>
-    </>
+    <ActionBar
+      label={t('more')}
+      primary={{ id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', disabledReason: addReason, onPress: () => press.current?.add() }}
+      secondary={[
+        { id: 'import', label: t('import'), icon: 'upload', opens: 'dialog', disabledReason: addReason, onPress: () => press.current?.import() },
+        { id: 'reconnect', label: t('reconnect'), icon: 'reload', disabledReason: offs.reconnect === null ? undefined : t(offs.reconnect), onPress: () => press.current?.reconnect() },
+      ]}
+    />
   );
 
   return (
-    <Widget size="l" title={t('title')} description={t('description', { computer })} actions={head}>
+    <Widget size="l" tall title={t('title')} description={t('description', { computer })} actions={head}>
       <Stack gap={4}>
         <SettingGroup label={t('place')}>
           <SettingRow label={t('place')}>
@@ -392,16 +391,16 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
 
   const columns = useMemo(
     () => [
-      col.display({ id: 'name', header: t('col.name'), meta: { minWidth: 160 }, cell: (c) => `${c.row.original.name} · ${word(t, `kind.${c.row.original.transport}`)}` }),
-      col.display({ id: 'effect', header: t('col.effect'), meta: { minWidth: 240 }, cell: (c) => effectText(effectOf(c.row.original), computer, t) }),
+      col.display({ id: 'name', header: t('col.name'), meta: { minWidth: 160, wraps: true, list: 'primary', listWraps: true }, cell: (c) => `${c.row.original.name} · ${word(t, `kind.${c.row.original.transport}`)}` }),
+      col.display({ id: 'effect', header: t('col.effect'), meta: { minWidth: 240, wraps: true, list: 'meta', listWraps: true }, cell: (c) => effectText(effectOf(c.row.original), computer, t) }),
       col.display({
-        id: 'state', header: t('col.state'),
+        id: 'state', header: t('col.state'), meta: { list: 'status' },
         cell: (c) => {
           const s = c.row.original;
           return <StatusPill tone={s.revoked ? 'danger' : s.enabled && s.connected ? 'ok' : 'neutral'}>{stateText(s, t)}</StatusPill>;
         },
       }),
-      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), cell: (c: { row: { original: McpServer } }) => scopeText(c.row.original.scope, t, false) })] : []),
+      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), meta: { list: 'meta', listWraps: true }, cell: (c: { row: { original: McpServer } }) => scopeText(c.row.original.scope, t, false) })] : []),
     ],
     [t, computer, folderPlace],
   );
@@ -423,7 +422,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: open({ kind: 'remove', row, layers }) },
     ];
   };
-  const view = useDataView({ rows: list?.servers ?? [], columns, getRowId: (r: McpServer) => r.name, search: [], param: 'mcp' });
+  const view = useDataView({ rows: list?.servers ?? [], columns, getRowId: (r: McpServer) => r.name, search: [], param: 'mcp', pageSize: 6, more: true });
   const nowOf = (name: string) => list?.servers.find((s) => s.name === name) ?? null;
   // Compare never edits on its own: an add reopens its kept draft (checked against the hashes seen at that reopen); an edit
   // reopens only when the entry now is readable AND still comes from the layer the edit was for, so its scope never changes.
@@ -487,6 +486,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
         <Band tone="neutral" size="table">{t('opening', { computer })}</Band>
       ) : (
         <DataTable<McpServer>
+          fill={false}
           label={t('title')}
           columns={columns}
           view={view}

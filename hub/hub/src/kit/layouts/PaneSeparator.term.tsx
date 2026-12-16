@@ -13,6 +13,7 @@ export type { PaneRange, PaneSeparatorProps } from './PaneSeparator';
 const STEP = 16;
 const CELL_PX = 8;
 
+/** Terminal usePaneWidth — track the available width of the surrounding pane. */
 export const usePaneWidth: typeof Web.usePaneWidth = useStoredPaneWidth;
 
 /** A ref reaches no element in a terminal: the element's width is the room of the nearest measured pane (prim PaneSize),
@@ -22,6 +23,7 @@ export const useElementWidth: typeof Web.useElementWidth = (_ref, on) => {
   return on ? cols * CELL_PX : undefined;
 };
 
+/** Terminal PaneSeparator — separate adjacent panes and expose the available resize controls. */
 export const PaneSeparator: typeof Web.PaneSeparator = ({ value, range, onChange, dir, label }) => {
   const drag = useRef<{ x: number; w: number } | null>(null);
   const f = useFocusable({

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            [Use with your agent]   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on
- your laptop. 1 session connected to atlas · tunnel program running since
- 06:00 AM
- / Search by address…   Filters ▾                      60 entries  [↻ Refresh]█
-     Shared as                      Address                                   █
- ▾ Session 4f2a9c… · from 203.0.113.x · 12 streams of 1024 · 50              ██
- ▌   Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯██
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯██
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯██
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░█
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░█
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░█
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░█
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░█
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░▀
-     Web address                    https://6a00…0001-c0a7…00a1-http-300…   ⋯░
-     Web address                    https://6a00…0001-c0a7…00a1-http-301…   ⋯░
-     Web address                    https://6a00…0001-c0a7…00a1-http-301…   ⋯░
-     Web address                    https://6a00…0001-c0a7…00a1-http-301…   ⋯░
-     Web address                    https://6a00…0001-c0a7…00a1-http-301…   ⋯░
+ Tunnels                            [Use with your agent]   + Connect a device
+ Publish an app from your device through atlas, or give atlas access to a
+ service on your device. 1 session connected to atlas · tunnel program
+ running since 3 hours ago
+ / Search by address…   Filters ▾                                             █
+ 60 entries  [Sort by port (highest first)]  [↻ Refresh]                      █
+ ▾ Device at 203.0.113.x · 50 ● Connected                                    ██
+ ▌     :3000 · Web address                                                  ⋯██
+       https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid             ░█
+       :3001 · Web address                                                  ⋯░█
+       https://6a00…0001-c0a7…00a1-http-3001.n12.fixture.invalid             ░█
+       :3002 · Web address                                                  ⋯░█
+       https://6a00…0001-c0a7…00a1-http-3002.n12.fixture.invalid             ░█
+       :3003 · Web address                                                  ⋯░█
+       https://6a00…0001-c0a7…00a1-http-3003.n12.fixture.invalid             ░█
+       :3004 · Web address                                                  ⋯░
+       https://6a00…0001-c0a7…00a1-http-3004.n12.fixture.invalid             ░
+       :3005 · Web address                                                  ⋯░
+       https://6a00…0001-c0a7…00a1-http-3005.n12.fixture.invalid             ░
+       :3006 · Web address                                                  ⋯░
+       https://6a00…0001-c0a7…00a1-http-3006.n12.fixture.invalid             ░
  1–50 of 60 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,6 +5,8 @@ import { fixtureWorld, type WorldComputer } from '@core/world';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Fragment, useMemo, useState } from 'react';
 import { Button } from '../controls/Button';
+import { CountryFlag } from '../controls/CountryFlag';
+import { flagged } from '../format';
 import { Icon } from '../icons';
 import { Link } from '../controls/Link';
 import { useSearchParam } from '../nav';
@@ -100,7 +102,7 @@ function useComputerColumns(t: T, tip: boolean | 'head' = false) {
         meta: { width: '170px', priority: 2, list: 'meta' },
         cell: (c) => (
           <span>
-            {c.row.original.flag} {c.getValue()} <span className={s.muted}>· {c.row.original.city}</span>
+            <CountryFlag code={c.row.original.flag}>{c.getValue()}</CountryFlag> <span className={s.muted}>· {c.row.original.city}</span>
           </span>
         ),
       }),
@@ -351,11 +353,11 @@ function ListPresentation({ t }: { t: T }) {
 function CellWraps({ t }: { t: T }) {
   const columns = useMemo(
     () => [
-      col.accessor('name', { header: t('col.name'), meta: { pinned: true, minWidth: 140 } }),
+      col.accessor('name', { header: t('col.name'), meta: { pinned: true, minWidth: 104 } }),
       col.display({
         id: 'note',
         header: t('col.note'),
-        meta: { wraps: true, priority: 1, minWidth: 200 },
+        meta: { wraps: true, priority: 1, minWidth: 154 },
         cell: (c) => (c.row.index % 3 === 0 ? t('note.link') : c.row.index % 3 === 1 ? t('note.token') : t('note.tag')),
       }),
       col.accessor('project', { header: t('col.project'), meta: { width: '140px', priority: 2 } }),
@@ -753,7 +755,7 @@ function ComputerDetail({ t, c, side }: { t: T; c: Computer; side: boolean }) {
         }
         meta={
           <span>
-            {c.flag} {c.server} · {c.project}
+            <CountryFlag code={c.flag}>{c.server}</CountryFlag> · {c.project}
           </span>
         }
         actions={
@@ -770,7 +772,7 @@ function ComputerDetail({ t, c, side }: { t: T; c: Computer; side: boolean }) {
           label={t('detail.facts')}
           columns={side ? 1 : 2}
           items={[
-            { label: t('detail.server'), value: `${c.flag} ${c.server} · ${c.city}` },
+            { label: t('detail.server'), value: flagged(c.flag, `${c.server} · ${c.city}`) },
             { label: t('detail.project'), value: c.project },
             { label: t('detail.size'), value: t('size', { count: c.cpu, ram: c.ram }) },
             { label: t('detail.image'), value: 'ubuntu-24.04', mono: true },

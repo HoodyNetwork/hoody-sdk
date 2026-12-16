@@ -49,7 +49,8 @@ export const routes = {
     path: "/auth/tokens/:id/copy",
     scope: "base",
     baseOnly: true,
-    body: ["alias", "expires_at"],
+    // current_password: the proof for a copy of a key that can move domains (domains.transfer).
+    body: ["alias", "expires_at", "current_password"],
     secret: true,
     codes: MINT_CODES,
   }),
@@ -58,7 +59,8 @@ export const routes = {
     path: "/auth/tokens/:id",
     scope: "base",
     baseOnly: true,
-    body: ["is_enabled"],
+    // current_password: a Resume of a key that can move domains (domains.transfer) needs the account holder's proof.
+    body: ["is_enabled", "current_password"],
   }),
   // Edit a key: only the fields changed are sent (logic.ts editBody). Never the secret, never is_enabled (Pause).
   update: defineRoute<{ data?: RawToken }, Record<string, unknown>>({
@@ -75,6 +77,8 @@ export const routes = {
       "event_access",
       "expires_at",
       "ip_whitelist",
+      // The proof for an edit of a key that can move domains (domains.transfer), or that gives it that right.
+      "current_password",
     ],
   }),
   remove: defineRoute({

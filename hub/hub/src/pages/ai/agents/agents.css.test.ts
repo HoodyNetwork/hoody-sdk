@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(__dirname, 'agents.module.css'), 'utf8');
+const view = readFileSync(join(__dirname, 'AgentsView.tsx'), 'utf8');
 const rule = (sel: string) => css.match(new RegExp(`^\\${sel} \\{([^}]*)\\}`, 'm'))?.[1] ?? '';
 
 describe('agents.module.css', () => {
@@ -17,7 +18,8 @@ describe('agents.module.css', () => {
     expect(rule('.nameCell')).toMatch(/display:\s*inline-flex/);
     expect(rule('.nameCell')).toMatch(/min-inline-size:\s*0/);
   });
-  it('the detail stacks the overview, tools and file with room between them', () => {
-    expect(rule('.detail')).toMatch(/flex-direction:\s*column/);
+  it('the detail stacks the overview, tools and file with room between them via kit Stack', () => {
+    expect(rule('.detail')).toBe('');
+    expect(view).toMatch(/<Stack gap=\{6\}>\s*[\s\S]*<AgentOverview[\s\S]*<AgentTools[\s\S]*<AgentSource/);
   });
 });

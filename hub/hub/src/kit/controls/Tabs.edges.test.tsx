@@ -4,7 +4,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tabs, useStripEdges } from './Tabs';
-import ts from './Tabs.module.css';
 
 // A ResizeObserver that fires only when a test says an element resized, for the observers still watching it.
 interface FakeRO { cb: () => void; watched: Set<Element>; off: boolean }
@@ -153,18 +152,28 @@ describe('useStripEdges: items added later', () => {
   });
 });
 
-// A badge wholly past an edge puts a dot on that side's chevron. Badges sit by their tab: the Chat apps
-// tab's at 400 px (past the 300 px scroller), any other tab's at 100 px (in view). The scroller spans 0 to 300.
+// A badge in a clipped tab puts a dot on that side's chevron. Badges sit by their tab: the Chat apps
+// tab spans 280 to 340 px (across the end of the 300 px scroller), any other tab's at 100 px (in view). The scroller spans 0 to 300.
 describe('Tabs: a badge past an edge', () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       const at = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 20, width, height: 20, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
       if (isTabsScroller(this)) return at(0, 300);
-      if (this.classList.contains(ts.badge ?? 'badge')) return at(this.closest('[role=tab]')?.textContent?.startsWith('Chat apps') ? 400 : 100, 20);
+      if (this.matches('[role=tab]') && this.textContent?.startsWith('Wide')) return at(0, 450);
+      if (this.closest('[role=tab]')?.textContent?.startsWith('Wide')) return at(155, 24);
+      if (this.matches('[role=tab]')) return at(this.textContent?.startsWith('Chat apps') ? 280 : 100, 60);
       return at(0, 0);
     });
   });
   const dotted = () => [...document.querySelectorAll('[data-more][data-attention]')].map((b) => b.getAttribute('data-more'));
+
+  it('keeps the chevron plain when an oversized tab has a visible badge', async () => {
+    content = 600;
+    render(<Tabs label="Bot" items={[...VIEWS, { id: 'd', label: 'Wide', badge: 2 }]} value="a" />);
+    await act(async () => resized(screen.getByRole('tablist')));
+    expect(chevrons()).toEqual(['end']);
+    expect(dotted()).toEqual([]);
+  });
 
   it('a count on a tab past the end edge marks the end chevron; a count in view marks nothing', async () => {
     content = 600;

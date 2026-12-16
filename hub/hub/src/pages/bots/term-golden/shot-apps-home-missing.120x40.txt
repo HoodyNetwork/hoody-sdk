@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ Setup                 ! Updates are not sent: this app has no home      [Choose a home chat]
- Demo                  │ │ People                  chat.
- Vault                 │ │▌Chats
-                       │ │ Settings
-On atlas ▾             │                         ▸ Add the Bot to a group
- Programs              │
- Schedules             │
- Scripts               │                         ── Chats ─────────────────────────────────────────────────────────────
- Logs                  │                         A private chat shows here when someone writes to the Bot; a group,
- Tunnels               │                         when it asks to join.
- Notes                 │                           Chat              Kind             State
- AI                    │                           Support chat      Group            ● Approved      [Chat settings] ⋯
- VMs                   │                           Ana               Direct message   ● Approved      [Chat settings] ⋯
+ Email               3 │ │ Setup                     │
+ Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
+ Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
+ Demo                  │ │ Settings                  │   group, when it asks to join.
+ Vault                 │                             │   ! Updates are not sent: this app has no [Choose a home chat]
+                       │                             │     home chat.
+On atlas ▾             │                             │     Support chat ● Approved…                                 ⋯
+ Programs              │                             │
+ Schedules             │                             │     Ana ● Approved…                                          ⋯
+ Scripts               │                             │
+ Logs                  │                             │
+ Tunnels               │                             │
+ Notes                 │                             │   ▸ Add the Bot to a group
+ AI                    │                             │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

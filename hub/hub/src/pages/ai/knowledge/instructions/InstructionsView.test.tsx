@@ -85,7 +85,7 @@ describe('instructions: read', () => {
     expect(gets).toHaveLength(1);
     expect(gets[0]!.method).toBe('GET');
     realmIs(gets[0]!);
-    expect(save()).toBeDisabled(); // nothing changed yet
+    expect(screen.queryByRole('button', { name: strings.save })).toBeNull(); // clean: footer is omitted until edited
   });
 
   it('Read again is the header toolbar icon, as on list pages: named for screen readers, no visible word', async () => {
@@ -273,7 +273,9 @@ describe('instructions: write', () => {
     await screen.findByText(strings['effect.given']);
     await userEvent.type(textBox(), '!');
     await userEvent.click(save());
-    expect(await screen.findByText(strings.unsure)).toBeInTheDocument();
+    const warning = await screen.findByText(strings.unsure);
+    expect(warning).toBeInTheDocument();
+    expect(warning.closest('[data-outcome="pending"]')).toBeInTheDocument();
     expect(textBox()).toBeDisabled();
     expect(save()).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: strings['unsure.check'] }));
@@ -281,6 +283,7 @@ describe('instructions: write', () => {
     expect(screen.getByText(strings.unsure)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['unsure.check'] }));
     await waitFor(() => expect(screen.queryByText(strings.unsure)).toBeNull());
+    expect(document.querySelector('[data-outcome="pending"]')).toBeNull();
     expect(textBox()).not.toBeDisabled();
     expect(puts).toHaveLength(1);
   });

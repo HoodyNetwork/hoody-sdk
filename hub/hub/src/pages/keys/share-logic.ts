@@ -457,38 +457,29 @@ export function resetLedgers(): void {
   ledgerAccount = undefined;
 }
 
+/** The stable part of a share alias. A details link carries neither the key id nor the recipient's label. */
+export function shareHandle(r: ShareListRow): string | undefined {
+  return /^hoody share ([a-z0-9]{12})(?: |$)/.exec(r.raw.alias ?? "")?.[1];
+}
+
+/** The Shared table's fixed floors (px): Made's, State's and the ⋯ menu's. Ends' floor is its widest date. */
+export const SHARE_MADE_FLOOR = 120;
+export const SHARE_STATE_WIDTH = 144;
+export const SHARE_ACTION_WIDTH = 80;
+
 /**
- * The Shared access table's column layout. Stop is the row's one action, so it is the list row's status (line 1,
- * right): where the first column, Stop and one more cannot all fit, the table becomes the two-line list instead of
- * dropping Stop (at 390 px the table would shed Stop first, the rightmost priority-1 column). When a share ends is
- * never dropped or cut: Ends is priority 1, so it is the "one more" the list switch counts, and a
- * table too narrow for its whole date becomes the list. Across all realms the realm says which share it is: it is
- * line 1 of a list row (line 2 clips what does not fit) and priority 1 in the table, so a share is never shown for
- * stopping without its realm; Made (priority 2) and Can give way first. The switch counts Made (the first column),
- * Stop and Ends; once Made is dropped the table needs Ends, Realm and Stop, the same room only while Made's and
- * Realm's floors are equal (both the default 120; pinned by pages/keys/table.fit.test.tsx). A list row's line 2 is
- * one clipped line, so there it holds only when the share ends (Made and Ends together clip Ends at 320 px); Made
- * stays a table column. Ends carries its column name there (kit listLabel): a bare date on a phone does not say what
- * it is.
+ * The Shared table's columns, as the kit's planner reads them. Made, Ends, State and the ⋯ menu are pinned: the table
+ * never drops one of them, so the list switch is where those four stop fitting at their floors (Made 120, Ends its
+ * widest date, State 144, the menu 80), and 1 px below it the two-line list takes over. Realm gives way before them.
  */
 export function shareColumns(bound: boolean) {
-  const action = { width: "260px", priority: 1 as const, list: "status" as const };
-  // What it can do is a table column only: never list meta, so it never hides Ends or Paused on a phone.
-  const can = { priority: 3 as const, list: false as const };
-  return bound
-    ? {
-        made: { priority: 1 as const, list: "primary" as const },
-        ends: { priority: 1 as const, list: "meta" as const, listLabel: true },
-        can,
-        action,
-      }
-    : {
-        made: { priority: 2 as const, list: false as const },
-        ends: { priority: 1 as const, list: "meta" as const, listLabel: true },
-        realm: { priority: 1 as const, list: "primary" as const },
-        can,
-        action,
-      };
+  return {
+    made: { pinned: true, minWidth: SHARE_MADE_FLOOR, priority: 1 as const, list: false as const },
+    realm: { priority: bound ? 3 as const : 2 as const, list: "meta" as const },
+    ends: { pinned: true, priority: 1 as const, list: "meta" as const, listLabel: true },
+    state: { pinned: true, width: `${SHARE_STATE_WIDTH}px`, list: "tail" as const },
+    action: { pinned: true, width: `${SHARE_ACTION_WIDTH}px`, priority: 1 as const, list: "status" as const },
+  };
 }
 
 // ── the rights a share holds ─────────────────────────

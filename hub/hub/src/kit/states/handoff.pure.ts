@@ -103,6 +103,8 @@ export interface KnownComputer { readonly id: string; readonly name: string }
  *    and a section of the page by their fixed names; it needs no list.
  *  - /home?setup=1: Home's setup panel (the free-server check, Home's links.setup). Only that fixed key and value, no
  *    free text: any other key or value, or setup given twice, leaves /home alone.
+ *  - /mail with its folder, the open email and one compose drawer (mailRoute below): fixed words and 24-hex ids only; it
+ *    needs no list.
  *  No list (outside a shell, or not loaded yet) = the declared page only (Home's setup=1 and Get notified need no list).
  *  Script views (free route text), any other key and any other page carry nothing extra. Kept here, not taken from the
  *  page, so the whole surface is reviewed in one place. Regex literals only: loading this module builds no RegExp or
@@ -120,12 +122,45 @@ const homeSetup = (to: string): boolean => {
   const setup = new URLSearchParams(rest.split('#', 1)[0] ?? '').getAll('setup');
   return setup.length === 1 && setup[0] === '1';
 };
+/** Email's own view (/mail, no sub-path): what a browser needs to open on the same email or drawer, rebuilt from fixed
+ *  words and ids only, each key given once: a mailbox id is 24 lowercase hex, a conversation or email id is what the API
+ *  names it (1 to 64 of letters, digits, `_` and `-`), never one that starts `hdy_` (the shape of a Hoody key):
+ *  box (a folder by its fixed name), group=0, sel (mailbox/conversation or mailbox/email), m (an email of the open
+ *  conversation, with sel), and at most one compose drawer: reply (mailbox/email, optionally /all), else fwd, else
+ *  new=1. A search, a filter, any other key or a value not exactly of its shape never travels. */
+const MAIL_BOX = /^(inbox|held|spam|sent|trash|archive)$/;
+const MAIL_PAIR = /^([0-9a-f]{24})\/((?!hdy_)[0-9A-Za-z_-]{1,64})$/;
+const MAIL_REPLY = /^([0-9a-f]{24})\/((?!hdy_)[0-9A-Za-z_-]{1,64})(\/all)?$/;
+const MAIL_ID = /^(?!hdy_)[0-9A-Za-z_-]{1,64}$/;
+const mailRoute = (to: string): string => {
+  const [pathPart = '', rest = ''] = to.split('?', 2);
+  if (pathPart.toLowerCase() !== '/mail') return '/mail';
+  const q = new URLSearchParams(rest.split('#', 1)[0] ?? '');
+  const once = (k: string): string | null => { const v = q.getAll(k); return v.length === 1 ? v[0]! : null; };
+  const out: string[] = [];
+  const box = MAIL_BOX.exec(once('box') ?? '');
+  if (box) out.push(`box=${box[1]}`);
+  if (once('group') === '0') out.push('group=0');
+  const sel = MAIL_PAIR.exec(once('sel') ?? '');
+  if (sel) {
+    out.push(`sel=${sel[1]}%2F${sel[2]}`);
+    const m = once('m');
+    if (m !== null && MAIL_ID.test(m)) out.push(`m=${m}`);
+  }
+  const reply = MAIL_REPLY.exec(once('reply') ?? '');
+  const fwd = MAIL_PAIR.exec(once('fwd') ?? '');
+  if (reply) out.push(`reply=${reply[1]}%2F${reply[2]}${reply[3] ? '%2Fall' : ''}`);
+  else if (fwd) out.push(`fwd=${fwd[1]}%2F${fwd[2]}`);
+  else if (once('new') === '1') out.push('new=1');
+  return out.length > 0 ? `/mail?${out.join('&')}` : '/mail';
+};
 
 /** The route a hand-off carries for page `base` (a declaredRoute result): `base`, plus the Board extras that name a
- *  verified target, Home's setup=1 or Get notified (see above); for any other page, or with no `known` list on the
+ *  verified target, Home's setup=1, Get notified or Email's view (see above); for any other page, or with no `known` list on the
  *  Board, `base` alone. */
 export function pageRoute(to: string, base: string, known?: readonly KnownComputer[]): string {
   if (base === '/home') return isHubRoute(to) && homeSetup(to) ? '/home?setup=1' : base;
+  if (base === '/mail') return isHubRoute(to) ? mailRoute(to) : base;
   if (base === '/notifications') {
     // What travels is rebuilt from the fixed words, never copied from the route.
     const m = isHubRoute(to) ? NOTIFY_LEARN.exec(to) : null;

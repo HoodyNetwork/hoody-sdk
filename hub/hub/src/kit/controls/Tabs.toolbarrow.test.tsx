@@ -26,11 +26,14 @@ describe('Tabs toolbarRow', () => {
   });
 
   it('the strip is the controls height plus --sp-2; tabs and slots keep --sp-2 under them', () => {
-    expect(rule('.bar[data-toolbar-row] .list')).toMatch(/height: calc\(max\(var\(--tb-ctl-h, var\(--ctl-h-sm\)\), var\(--touch-min, 0px\)\) \+ var\(--sp-2\)\);/);
-    expect(rule('.bar[data-toolbar-row] .tab,\n.bar[data-toolbar-row] .tabMenu')).toMatch(/padding-block-end: var\(--sp-2\);/);
-    // A grey tab starts --tabs-lift lower and has no top border: the same centre line as the open tab's label.
-    expect(rule('.bar[data-toolbar-row] .tab:not([data-selected])')).toMatch(/padding-block-end: calc\(var\(--sp-2\) \+ var\(--tabs-lift\) - var\(--bw\)\);/);
-    expect(rule('.tab[data-selected]')).toMatch(/padding-block-start: 0;/);
+    const list = rule('.bar[data-toolbar-row] .list');
+    expect(list).toMatch(/height: calc\(var\(--tabs-h\) \+ var\(--sp-2\)\);/);
+    expect(list).toContain('padding-block-end: var(--sp-2);');
+    expect(rule('.bar[data-toolbar-row] .tabMenu,\n.bar[data-toolbar-row] .more,\n.bar[data-toolbar-row]:not([data-stacked]) .end')).toContain('padding-block-end: var(--sp-2);');
+    const line = rule('.bar[data-toolbar-row] .tab[data-selected]::after');
+    expect(line).toContain('inset-block-end: calc(-1 * var(--sp-2));');
+    expect(line).toContain('border-block-end: var(--bw-2) solid var(--hx-selected-bar);');
+    expect(rule('.tab[data-selected]')).toContain('var(--hx-selected-bar)');
     // The plain bar keeps its own height.
     expect(rule('.list')).toMatch(/height: var\(--tabs-h\);/);
   });

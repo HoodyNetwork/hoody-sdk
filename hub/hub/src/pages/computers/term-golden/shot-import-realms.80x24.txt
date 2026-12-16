@@ -12,13 +12,13 @@
   [x] █   Lab
       2 computers · Shown in the top bar now
 
- i Keys and shared access limited to one realm see only the computers in it.
+ Keys and shared access limited to one realm see only the computers in it.
 
- [Rename realms…] [New realm…]
+ [Rename realms…] [+ New realm…]
 
 
 
 
 
  ──────────────────────────────────────────────────────────────────────────────
- ● Unsaved changes                                       [Cancel]  Save realms
+ ● Unsaved changes                             [Discard] [Cancel]  Save realms

@@ -4,11 +4,11 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ────────────────────────────━━━━━━━━━─────────────────────────────────────────
- ── Storage ──────────────────────────────────────────  Make the disk bigger  ─
+ ── Storage ────────────────────────────────────────── [Make the disk bigger] ─
  The VM's disk, its disc drives and its shared folder.
- Size  20 GB
-   Drive            Disc
-   Drive 1          /var/lib/hoody-vm/isos/debian-13.iso        [Change disc] ⋯
+ Size                             20 GB
+ ──────────────────────────────────────
+ Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                             [⋯]
 
 
 

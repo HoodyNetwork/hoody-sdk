@@ -1,6 +1,6 @@
-// Vitest: the Connect a laptop drawer is one calm Verdict and one flat Track. The Verdict says what you get; the Track
+// Vitest: the Connect a device drawer is one calm Verdict and one flat Track. The Verdict says what you get; the Track
 // has three steps, What to connect, On the
-// laptop, Run it on the laptop, and a wait row naming the outcome. The run step is the one framed step. Warnings about a
+// laptop, Run it on the device, and a wait row naming the outcome. The run step is the one framed step. Warnings about a
 // field sit under that field (Band attach), never free-standing; the FAQ links sit only inside a Why or a Band's actions.
 import { describe, expect, it } from 'vitest';
 import { interpolate } from '@kit';
@@ -8,7 +8,7 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-const TITLE = 'Connect a laptop to atlas';
+const TITLE = 'Connect a device to atlas';
 const named = (key: keyof typeof strings) => interpolate(strings[key], { name: 'atlas' });
 const open = async () => {
   await userEvent.click(await screen.findByRole('button', { name: strings['setup.open'] }));
@@ -22,12 +22,11 @@ const step = (dlg: HTMLElement, id: string) => {
 };
 
 describe('tunnels setup: Verdict and Track', () => {
-  it('a calm Verdict says what you get, naming the computer, and what comes next', async () => {
+  it('puts the intro sentence in the drawer subtitle naming the computer (no redundant verdict card)', async () => {
     await renderPage(page);
     const dlg = await open();
-    const plate = within(dlg).getByRole('group', { name: strings['setup.verdict'] });
-    expect(within(plate).getByText(named('setup.intro'))).toBeInTheDocument();
-    expect(within(plate).getByText(strings['setup.next'])).toBeInTheDocument();
+    expect(within(dlg).getByText(named('setup.intro'))).toBeInTheDocument();
+    expect(within(dlg).queryByRole('group', { name: strings['setup.verdict'] })).toBeNull();
   });
 
   it('the track has the three steps in order and the wait row; the run step is the one open, framed step', async () => {
@@ -59,7 +58,7 @@ describe('tunnels setup: Verdict and Track', () => {
     expect(within(step(dlg, 'online')).getByText(strings['setup.listed'])).toBeInTheDocument();
   });
 
-  it('with a field to fix, the laptop step is the open one and the run step waits', async () => {
+  it('with a field to fix, the laptop step is the open one, the run step waits, and tool tabs stay hidden', async () => {
     await renderPage(page);
     const dlg = await open();
     const port = within(dlg).getByRole('textbox', { name: strings['setup.port'] });
@@ -68,7 +67,7 @@ describe('tunnels setup: Verdict and Track', () => {
     await waitFor(() => expect(step(dlg, 'laptop')).toHaveAttribute('data-state', 'now'));
     expect(step(dlg, 'run')).toHaveAttribute('data-state', 'later');
     expect(step(dlg, 'laptop').contains(within(dlg).getByRole('region'))).toBe(true);
-    expect(within(within(dlg).getByRole('group', { name: strings['setup.verdict'] })).getByText(strings['setup.next.fix'])).toBeInTheDocument();
+    expect(within(step(dlg, 'run')).queryByRole('radiogroup', { name: strings['setup.tool'] })).toBeNull();
   });
 
   it('a database port warns under the Port field, which names the warning; no band stands alone', async () => {

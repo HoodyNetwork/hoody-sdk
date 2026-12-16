@@ -15,10 +15,10 @@
   margin: 0 auto var(--sp-2);
   padding-block: var(--sp-1);
   padding-inline: var(--sp-3) var(--sp-1);
-  border: var(--bw) solid var(--hx-line);
+  border: var(--bw) solid var(--hx-panel-line);
   border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);
-  border-radius: var(--r-2);
-  background: var(--hx-raised);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
   font: var(--t-small);
 }
 

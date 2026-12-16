@@ -592,7 +592,7 @@ function setStaleTimer(stored: number): void {
  *  earliest remembered `away` stamp (one already expired fires about 50 ms later). Its own read unreadable: a finite
  *  `deadline` goes to setStaleTimer, an infinite one adds no timer. Readable: the earliest live older stamp still
  *  stored; when none is live, the turn saw one (finite `deadline`) and an older record still needs converting (it
- *  went stale or was released before this ran), one re-read now. When neither a stamp nor that retry gives a time,
+ *  expires or is released in the meantime), re-read once. When neither a stamp nor that retry gives a time,
  *  no timer, so a lasting refusal ends after the stamps go stale. */
 function armStale(deadline: number): void {
   const rd = readChangesState();
@@ -995,6 +995,7 @@ export interface SettleAsk {
    *  Dismiss), which says nothing of what this call proved. The answer itself is unchanged. */
   readonly transition?: { own: boolean };
 }
+/** Resolves a retained change using the evidence available for it. */
 export async function settleChange(ask: SettleAsk): Promise<SettleResult> {
   const own = ask.owner ?? owner(), ctx = ask.ctx ?? ctxGen;
   if (typeof ask.hold !== 'string' || !ask.hold || own !== owner() || ctx !== ctxGen) return 'refused';
@@ -1145,7 +1146,10 @@ export function heldInstance(base: string, hold: string, kept = false): { scope:
  *  lists only these), 'other' another sender's (another page's: only that page shows or frees it), 'nobody' a hold
  *  recording no sender (an older build's, converted on load: no page can prove it, and only the person's warned
  *  Dismiss frees it). Never the sender's id. */
-export interface HeldRow { readonly hold: string; readonly at: number; readonly identity: unknown; readonly target: ChangeTarget | null; readonly account: string; readonly by: 'self' | 'other' | 'nobody' }
+/** One held send as a page lists it. `key`: the idempotency key it was sent with (null: its route takes none), kept
+ *  across reloads: a Check again reads the outcome back by it, and a later run of the same change replays it. Core's
+ *  lists always set it. */
+export interface HeldRow { readonly hold: string; readonly key?: string | null; readonly at: number; readonly identity: unknown; readonly target: ChangeTarget | null; readonly account: string; readonly by: 'self' | 'other' | 'nobody' }
 /** HeldRow.by of a held change for the sender `reader`: the one rule heldByOther, foreignLock and nobodysHeld decide
  *  on (a recorded sender equal to the reader, another recorded sender, none recorded). */
 export function heldRowBy(h: Pick<HeldChange, 'by'>, reader: string): HeldRow['by'] {
@@ -1224,7 +1228,7 @@ export function nobodysHeld(lock: string, o?: { realm?: string | null }): HeldRo
   let account: string;
   try { account = owner(); } catch { return []; }
   return heldChanges(lock, o).filter((h) => h.by === undefined && typeof h.hold === 'string' && h.hold !== '')
-    .map((h) => Object.freeze({ hold: h.hold as string, at: h.at, identity: h.identity, target: h.target, account, by: 'nobody' as const }));
+    .map((h) => Object.freeze({ hold: h.hold as string, key: h.key, at: h.at, identity: h.identity, target: h.target, account, by: 'nobody' as const }));
 }
 // The view filter heldChanges and sendingChanges share: this account's locks of `base` only. o.realm (the realm
 // shown; 'all' shows every realm): a change sent in another realm is left out, so a page never blocks on a hold it
@@ -1405,6 +1409,7 @@ export function heldByOther(scope: string, digest: string, by: string): HeldByOt
   const owner = senderOf(l?.meta);
   return l && owner !== undefined && owner !== by ? { outcome: 'not_sent', code: 'HELD_BY_OTHER', heldFrom: heldFromMeta(l.meta) } : null;
 }
+/** Finds the sender associated with a change lock. */
 export function senderOfLock(scope: string, digest: string): string | undefined { return senderOf(reg.get(idOf(scope, digest))?.meta); }
 /** True when the lock of (scope, digest) exists and is not `by`'s: another sender's, or one recording no sender
  *  (nobody's to prove: only a warned Dismiss frees it). No lock: false. */
@@ -1625,6 +1630,7 @@ export function isBusy(scope: string, digest?: string, compat?: Compat): boolean
 export function subscribeChanges(fn: () => void): () => void {
   return listeners.add(fn);
 }
+/** Returns the current revision of the change registry. */
 export const changesVersion = (): number => version;
 /** Re-renders when an unknown-outcome lock moves (a change went pending, was released or discarded, or a bump dropped them). */
 export function useChangesVersion(): number { return useSyncExternalStore(subscribeChanges, changesVersion, changesVersion); }

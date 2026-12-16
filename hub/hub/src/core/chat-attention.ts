@@ -8,7 +8,10 @@
 //     key, so on /ai one read per tick serves both) and its realm rule (chatListRealm: `all`, or the plain listing once
 //     the agent refused `all` with 400 realm_scope_unsupported). It reads again SLOW_MS after the last answer, from
 //     whoever asked (an AI page re-list counts), while the tab is visible; a hidden tab sends nothing. A failed read
-//     waits twice as long each time, up to 16 ticks, and a success resets it.
+//     waits twice as long each time, up to 16 ticks, and a success resets it. While the computer's agent asks for a
+//     password (agent-backoff.ts agentHeld) the observer reads nothing, ticks no place (an AI page of that computer
+//     keeps its own timer then) and counts no gate (attentionGates() is null); once the hold ends it reads at once if
+//     its wait is over.
 //   - attentionGates() is what that read found, for the shown account and computer: the gates whose realm the login
 //     serves (the realm list; a gate of any other realm, or any gate while the list is unknown, never counts) and not
 //     a Bot's own session. The Ask registry ORs "such a gate whose chat no engine holds" into anyWaiting.
@@ -26,6 +29,7 @@ export { SLOW_MS, NOTES_MAX, NOTE_TTL_MS, onChatAttention, chatAttentionRev, use
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 import { useVisible } from './chat-attention.web';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { agentHeld, useAgentBackoffRev } from './agent-backoff';
 import { chatListRealm, chatPlace, markPinned, onPinned, pinnedRev, type ChatGatePage, type ChatListIn, type ChatSessionPage } from './chat-lists';
 import { useCurrentComputer } from './computer';
 import { queryClient, useCore } from './query';
@@ -71,6 +75,10 @@ export function useChatAttention(): void {
   const visible = useVisible();
   const account = core.account;
   const on = account !== null && !core.loggingOut && target !== null;
+  // The computer's agent asks for a password: no read and no tick while it is held (agent-backoff.ts).
+  useAgentBackoffRev();
+  const held = agentHeld(target);
+  const reads = on && visible && !held;
   const shown = realms.selected;
   useSyncExternalStore(onPinned, pinnedRev, pinnedRev);
   const place = target ? chatPlace(target, shown) : '';
@@ -83,20 +91,21 @@ export function useChatAttention(): void {
   // no read goes past the failure backoff. The cached answer still reaches this hook while disabled.
   const gName = here ? 'chats.gatesHere' : 'chats.gates';
   const gHash = listSource.useQueryHash(gName, p);
-  const gq = listSource.useQuery<ChatGatePage, ChatListIn>(gName, p, { enabled: on && visible && !answeredKey(gHash), refetchInterval: false });
-  useTick(gq, on && visible);
+  const gq = listSource.useQuery<ChatGatePage, ChatListIn>(gName, p, { enabled: reads && !answeredKey(gHash), refetchInterval: false });
+  useTick(gq, reads);
   useEffect(() => {
-    ticked = on && visible ? place : null;
+    ticked = reads ? place : null;
     emit();
     return () => { ticked = null; emit(); };
-  }, [on, visible, place]);
+  }, [reads, place]);
   useEffect(() => {
     if (shown === 'all' && !here && gq.error?.code === 'realm_scope_unsupported' && place) markPinned(place);
   }, [shown, here, gq.error?.code, place]);
 
-  // The gates that count, for this account and computer: from the last answer that has not failed since.
+  // The gates that count, for this account and computer: from the last answer that has not failed since. None while the
+  // computer is held: an answer from before the hold proves nothing now.
   const served = realms.rows ? realms.rows.map((r) => r.id) : null;
-  const gates = on && gq.data && !gq.isError ? countedGates(gq.data.gates, shown, served) : null;
+  const gates = on && !held && gq.data && !gq.isError ? countedGates(gq.data.gates, shown, served) : null;
   const computer = target?.container.id ?? '';
   const gk = gates ? JSON.stringify(gates.map((g) => [g.realm, g.sid])) : '';
   useEffect(() => {
@@ -109,8 +118,8 @@ export function useChatAttention(): void {
   const noted = useChatNotes(computer).length > 0;
   const sName = here ? 'chats.sessionsHere' : 'chats.sessions';
   const sHash = listSource.useQueryHash(sName, p);
-  const sq = listSource.useQuery<ChatSessionPage, ChatListIn>(sName, p, { enabled: on && noted && visible && !answeredKey(sHash), refetchInterval: false });
-  useTick(sq, on && visible && noted);
+  const sq = listSource.useQuery<ChatSessionPage, ChatListIn>(sName, p, { enabled: reads && noted && !answeredKey(sHash), refetchInterval: false });
+  useTick(sq, reads && noted);
   const rows = sq.data && !sq.isError ? sq.data.sessions : null;
   useEffect(() => {
     if (rows && account && computer) noteChatStates(account, computer, rows);

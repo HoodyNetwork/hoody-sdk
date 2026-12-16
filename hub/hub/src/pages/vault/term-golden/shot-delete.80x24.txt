@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                [Use with your agent]   + New entry   [⋯]
+ ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
  deploy.notes                                      ⧉ copy [✎ Replace value] [⋯]
+
           ┌──────────────────────────────────────────────────────────┐
- ── About │ ! Delete deploy.notes?                             Esc × │────────█
- Belongs t│ ──────────────────────────────────────────────────────── │        █
- Encryptio│ The entry deploy.notes is removed from Personal. Tools   │        █
- Size     │ that read it stop finding it. This cannot be undone.     │        █
- Updated  │                                                          │        █
- Created  │                                       [Cancel]  [Delete] │        █
- Other det└──────────────────────────────────────────────────────────┘        █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────█
-                                                                              █
- Protect with a password         [Encrypt…]                                   █
- No encryption is recorded for                                                █
- this entry. To protect this
- value with a password, press
- Encrypt.
+ About thi│ ! Delete deploy.notes?                             Esc × │
+ Belongs t│ ──────────────────────────────────────────────────────── │ days ago
+ ─────────│ The entry deploy.notes is removed from Personal. Tools   │─────────
+ Size     │ that read it stop finding it. This cannot be undone.     │ days ago
+ ─────────│                                                          │─────────
+          │                                       [Cancel]  [Delete] │
+ Encryptio└──────────────────────────────────────────────────────────┘ Encrypt…
 
 
- ── Metadata ─────────────────────────────────────────────────────────────────
+ Metadata
+ owner                                                                      ops
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Value
+ │ •••••••••••• (Not read yet) [Show value] [Copy value]
+ ▸ How is the value read, and what about encrypted values?
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

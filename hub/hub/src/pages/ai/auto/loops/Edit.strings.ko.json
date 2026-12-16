@@ -1,4 +1,6 @@
 {
+  "f.limits": "중지 조건",
+  "f.schedule": "일정",
   "a.pause": "일시정지",
   "a.resume": "재개",
   "a.runNow": "지금 실행",

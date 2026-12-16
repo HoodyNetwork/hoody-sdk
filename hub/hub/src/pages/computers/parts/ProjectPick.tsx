@@ -10,7 +10,6 @@ import type { RealmProject } from './ProjectPick.pure';
 import { Band, ErrorState, PickerField, ProjectPicker, TextButton, useStrings, type ProjectChoice } from '@kit';
 import { computerColor } from '../logic';
 import strings from '../strings.en.json';
-import s from './parts.module.css';
 
 /** The project field and its states: the picker (always when a pick is owed), no project, unread with Retry, loading.
  *  With onNewProject, "no project" and the picker's last stop offer making one (inRealm: "New project in this realm",
@@ -47,7 +46,7 @@ export function ProjectPick({ pick, onChange, onRetry, error, outsideText, noneT
       ) : state === 'unread' ? (
         <ErrorState size="compact" error={error} title={t('create.projectsFail')} onRetry={onRetry} />
       ) : state === 'loading' ? (
-        <p className={s.help} role="status" /* one-line hint while the projects list loads: nothing to retry or check yet */>{t('create.projectsLoading')}</p>
+        <Band size="table" /* noDetails: a hint while the projects list loads; nothing to retry or check yet */>{t('create.projectsLoading')}</Band>
       ) : null}
     </>
   );

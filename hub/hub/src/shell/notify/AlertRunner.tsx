@@ -37,6 +37,7 @@ export const coreSource: NotificationSource = {
   onSummary: (l) => onNotificationSummary(() => l()),
 };
 
+/** Connects browser alerts to the shell for the displayed account. */
 export function AlertRunner({ source = coreSource }: { source?: NotificationSource }) {
   const t = useStrings(strings);
   const go = useGo();

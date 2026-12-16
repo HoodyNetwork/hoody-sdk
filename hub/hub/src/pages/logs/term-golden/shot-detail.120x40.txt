@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Logs                                                 [Use with your agent]  [See what failed]
- Computers             │  55 events failed in the last hour; 99 had a problem. 19 kinds of
- Files                 │  problem.
- Bots                  │
- Board                 │  ‹ Logs  Esc
- Demo                  │  Files: opened  ● OK
- Vault                 │
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  │ WHAT HAPPENED                                                                             │
- Programs              │  │ OK · Nov 11, 08:46 AM · 68 ms · Visits                                                    │
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │
-▌Logs                  │  [Around this moment] [This computer]  ✦ Explain  [⋯]
- Tunnels               │
- Notes                 │
- AI                    │  Request
- VMs                   │  Time             2026-11-11T08:46:57.000Z  ⧉ copy
-                       │  Method           GET  ⧉ copy
-Account                │  Status           200  ⧉ copy
- Plans & Billing       │  Request ID       e3f5…5d29 ⧉
- Referrals             │  Visitor address  93.184.216.225
- Keys and tokens       │  Program          files  ⧉ copy
- API                   │
- Notifications      26 │  Address          /download/backup.tar.gz  ⧉ copy
+ ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Logs  Esc
+ Computers             │  Files: opened  ● OK                                                                       [⋯]
+ Files                 │
+ Bots                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Email               3 │  │                                                                                           │
+ Domains               │  │         What happened                                                                     │
+ Board                 │  │         Nov 11, 08:46 AM · 68 ms · Visits                                                 │
+ Demo                  │  │                                                                                           │
+ Vault                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+                       │
+On atlas ▾             │
+ Programs              │  Request
+ Schedules             │  Method                                                                            GET  ⧉ copy
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+▌Logs                  │  Status                                                                            200  ⧉ copy
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Request ID                                                                  e3f5…5d29  ⧉ copy
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │  Visitor address                                                                93.184.216.225
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Program                                                                         files  ⧉ copy
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │  Address                                                       /download/backup.tar.gz  ⧉ copy
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+Account                │
+ Plans & Billing       │
+ Referrals             │  Details
+ Keys and tokens       │  Level                                                                            info  ⧉ copy
+ API                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │
  Account               │
                        │
- + Rent servers        │  Details
- Guide                 │  Level  info  ⧉ copy
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                             [Around this moment]  [This computer]   ✦ Explain
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

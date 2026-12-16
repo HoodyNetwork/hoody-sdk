@@ -1,12 +1,14 @@
  ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Tunnels
- Computers             │  Laptops connected to a computer, and what each one shares with it.
- Files                 │
+ Computers             │  See which devices are connected to your Hoody computer and what they
+ Files                 │  share.
  Bots                  │
- Board                 │  · Pick a computer
- Demo                  │    Tunnels show what is connected to one computer. Pick one in the top bar.
- Vault                 │
-                       │    [Pick a computer]
+ Email               3 │
+ Domains               │  · Pick a computer
+ Board                 │    Tunnels show what is connected to one computer. Pick one in the top bar.
+ Demo                  │
+ Vault                 │    [Pick a computer]
+                       │
 On this computer ▾     │
  Programs              │
  Schedules             │
@@ -16,6 +18,11 @@ On this computer ▾     │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

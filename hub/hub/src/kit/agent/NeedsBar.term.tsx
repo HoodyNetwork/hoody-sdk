@@ -19,6 +19,7 @@ const MAX = 95;
 /** The accent mark: needs-you is the accent everywhere (the status pill's mark); it reads without colour. */
 const MARK = '◆';
 
+/** Terminal NeedsBar — summarise outstanding requests that need a decision. */
 export const NeedsBar: typeof Web.NeedsBar = ({ gates, onShow, end }) => {
   const t = useStrings(strings);
   const [size, onSize] = useBoxSize();

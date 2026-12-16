@@ -3,22 +3,22 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search               Filters ▾         80 notes  [↻ Refresh]  View options ▾
-     Title                   Section                  Changed ↓
- ▾ atlas · 13  Open Notes ⇗ · New note                                        █
- ▌   Backup schedule         Work                     10 minutes ago         ⋯█
-     Release notes           Personal                 3 hours ago            ⋯█
-     Customer feedback       Projects                 6 hours ago            ⋯█
-     Launch timeline         Work                     10 hours ago           ⋯░
-     Open questions          Personal                 13 hours ago           ⋯░
-     Schema changes          Projects                 16 hours ago           ⋯░
-     Index review            Work                     19 hours ago           ⋯░
-     Weekly plan             Personal                 yesterday              ⋯░
-     Deploy checklist        Projects                 yesterday              ⋯░
-     Reading list            Work                     yesterday              ⋯░
-     Meeting notes           Personal                 yesterday              ⋯░
-     Trip ideas              Projects                 yesterday              ⋯░
-     Backup schedule         Work                     2 days ago             ⋯░
- ▾ borealis · 13  Open Notes ⇗ · New note                                     ░
-     Launch timeline         Work                     10 minutes ago         ⋯░
+     Title                   Section                             Changed ↓
+ ▾ atlas · 13  Open Notes ⇗                                                   █
+ ▌   B Backup schedule       Work                           10 minutes ago   ⋯█
+     R Release notes         Personal                          3 hours ago   ⋯█
+     C Customer feedback     Projects                          6 hours ago   ⋯█
+     L Launch timeline       Work                             10 hours ago   ⋯░
+     O Open questions        Personal                         13 hours ago   ⋯░
+     S Schema changes        Projects                         16 hours ago   ⋯░
+     I Index review          Work                             19 hours ago   ⋯░
+     W Weekly plan           Personal                            yesterday   ⋯░
+     D Deploy checklist      Projects                            yesterday   ⋯░
+     R Reading list          Work                                yesterday   ⋯░
+     M Meeting notes         Personal                            yesterday   ⋯░
+     T Trip ideas            Projects                            yesterday   ⋯░
+     B Backup schedule       Work                               2 days ago   ⋯░
+ ▾ borealis · 13  Open Notes ⇗                                                ░
+     L Launch timeline       Work                           10 minutes ago   ⋯░
  1–50 of 80 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

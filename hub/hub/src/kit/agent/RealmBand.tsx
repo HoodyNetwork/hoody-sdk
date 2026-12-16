@@ -25,6 +25,7 @@ export interface RealmBandProps {
   realm: string;
   /** The computer the agent runs on, by name. */
   computer: string;
+  /** Host associated with the current session. */
   host: RealmBandHost;
   /** Memory capture on or off; null when not known (left out). */
   memory: boolean | null;
@@ -54,6 +55,7 @@ export function realmBandWords(t: ReturnType<typeof useStrings<typeof strings>>,
   return { parts, warn: !serving, retry: RETRY.includes(key) };
 }
 
+/** Name the realm to which the current view applies. */
 export function RealmBand({ realm, computer, host, memory, onRetry, action, details }: RealmBandProps) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);

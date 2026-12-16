@@ -1,4 +1,5 @@
 // AI → Models & keys → Claude Code: copy Claude Code's sign-in or its settings from one computer of the realm to another
+// (and under Antigravity, `agent="antigravity"`: its sign-in only, with its own words and its own copies, copyStoreOf).
 // Each copy is two steps in a drawer: Preview (the agent reads both computers and writes nothing: what
 // would be written, what the target already holds) and Copy (the agent applies exactly that preview, once). Rules:
 //   - Copy needs a preview made from the drawer's current inputs; changing From, To or what drops it.
@@ -12,16 +13,20 @@
 //     previews of that computer have read every one of those paths with a known state (settleCopies). A preview that could
 //     not check them, read other files or only some of them keeps the rest unknown. A preview that fails says the target
 //     could not be checked; it never says nothing was copied.
+//   - Antigravity's sign-in copy only: when it may have REPLACED a sign-in (the target held one, or could not be checked),
+//     it is settled only by a read that finds no file there (a file found cannot be told from the copied one). Until then
+//     it is a held band whose warned Stop tracking (copyStore forget) is the person's call; Copy there stays off meanwhile.
+//     Claude Code's copies record no replaced paths, so a `present` read settles them as before.
 //   - A preview settles only copies already unknown when it was sent (eligibleOf): one still out may write after the read.
 //   - The account owns the unknown copies (copyStore, a module store outside React), never a component: closing a drawer,
 //     choosing another computer or realm, or the page going and coming back leaves each one bound to its own copy. Shown
-//     under the Claude Code section (ClaudeCopies, above its loading, error and unavailable returns) or in whichever
+//     under the agent's section (ClaudeCopies, above its loading, error and unavailable returns) or in whichever
 //     drawer is open; with no section shown, the store holds each copy's one sticky toast, showing its current state, and
 //     retires it when the copy settles (the applies go with the copy's context, so core adds no notice). Every preview
-//     settles through the store (copyStore.settle), so a drawer gone before its answer changes nothing.
+//     settles through the agent's store (its settle), so a drawer gone before its answer changes nothing.
 //   - The drawers belong to the top bar's computer and one realm: another computer or realm starts them over.
 import {
-  Band, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
+  Band, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, HeldBand, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
   createColumnHelper, formatBytes, useShellData, useStrings, type ComputerChoice, type OutcomeLike,
 } from '@kit';
 import { useCurrentComputer } from '@core';
@@ -30,10 +35,10 @@ import { useAiRealm } from '../../aiRealm';
 import strings from './Transfer.strings.en.json';
 import {
   applyResultOf, askedPath, expired, filesApplyable, filesDoneOf, filesPlanOf, loginApplyable, loginDoneOf, loginPlanOf, needsConsent, onTheWay,
-  overwriteOf, pathOk, refusalKey, writesOf, writtenPathsOf, EXPIRY_MARGIN_MS, type ApplyResult, type FilePlanRow, type FilesDone,
+  overwriteOf, pathOk, refusalKey, replacesFiles, writesOf, writtenPathsOf, EXPIRY_MARGIN_MS, type ApplyResult, type CopyAgent, type FilePlanRow, type FilesDone,
   type FilesPlan, type LoginDone, type LoginPlan, type Source, type TargetRead, type UnknownCopy,
 } from './transfer';
-import { copyCtx, copyStore, type CopyRecord } from './copyStore';
+import { copyCtx, copyStoreOf, type CopyRecord, type CopyStore } from './copyStore';
 import { applyFiles, applyLogin, previewFiles, previewLogin, type CopyAt } from './transferApi';
 import type { Settled } from '../../types';
 import { useFolders } from '../../new/data';
@@ -43,22 +48,44 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 const RE24 = /^[0-9a-f]{24}$/;
 const SETTINGS_DIR = '.claude';
 
+/** The sign-in words that name the agent (every other word is shared). Antigravity has no settings to copy here. */
+const LOGIN_WORDS = {
+  claude: {
+    title: 'login.title', subject: 'login.subject', done: 'login.done', doneReplaced: 'login.doneReplaced',
+    absent: 'login.absent', present: 'login.present', unknown: 'login.unknown', sourceEmpty: 'why.source_empty', notAllowed: 'why.notAllowed',
+  },
+  antigravity: {
+    title: 'agy.login.title', subject: 'agy.login.subject', done: 'agy.login.done', doneReplaced: 'agy.login.doneReplaced',
+    absent: 'agy.login.absent', present: 'agy.login.present', unknown: 'agy.login.unknown', sourceEmpty: 'agy.why.source_empty', notAllowed: 'agy.why.notAllowed',
+  },
+} as const;
+type LoginWords = (typeof LOGIN_WORDS)[CopyAgent];
+
+/** A refusal's words key (refusalKey), in the agent's words where they name it. */
+const whyOf = (words: LoginWords, code: string, reason: string) => {
+  const k = refusalKey(code, reason);
+  return k === 'why.source_empty' ? words.sourceEmpty : k === 'why.notAllowed' ? words.notAllowed : (k as 'why.other');
+};
+
 /** The top bar's computer and the page's one realm (aiRealm.ts: under All realms the computer's own; never All realms), or
  *  null. */
-function useCopyAt(): CopyAt | null {
+function useCopyAt(agent: CopyAgent): CopyAt | null {
   const target = useCurrentComputer();
   const { realm } = useAiRealm();
-  return useMemo(() => (target && (realm === 'global' || RE24.test(realm)) ? { target, realm } : null), [target, realm]);
+  return useMemo(() => (target && (realm === 'global' || RE24.test(realm)) ? { target, realm, agent } : null), [target, realm, agent]);
 }
 
-export function ClaudeTransfer() {
+/** The copy rows of an agent's section: Claude Code's sign-in and settings, or (`agent="antigravity"`) Antigravity's sign-in
+ *  only. Inside the same agent's ClaudeCopies. */
+export function ClaudeTransfer({ agent = 'claude' }: { agent?: CopyAgent } = {}) {
   const t = useStrings(strings);
-  const at = useCopyAt();
+  const at = useCopyAt(agent);
   const hasComputer = useCurrentComputer() !== null;
   const [open, setOpen] = useState<'login' | 'files' | null>(null);
   const why = at ? undefined : t(hasComputer ? 'noRealm' : 'noComputer');
   const key = at ? `${at.target.container.id}\u0000${at.realm}` : '';
-  const copies = useCopies();
+  const copies = useCopies(agent);
+  const agy = agent === 'antigravity';
   // The page's notices step aside while a drawer is open (it shows them itself), and come back when this section goes.
   const setDrawerOpen = copies.setDrawerOpen;
   useEffect(() => {
@@ -70,17 +97,19 @@ export function ClaudeTransfer() {
       <SettingGroup>
         <SettingRow
           label={t('login.row')}
-          help={why ?? t('login.help')}
+          help={why ?? (agy ? t('agy.login.help') : t('login.help'))}
           actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setOpen('login')}>{t('login.open')}</Button>}
         />
-        <SettingRow
-          label={t('files.row')}
-          help={why ?? t('files.help')}
-          actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setOpen('files')}>{t('files.open')}</Button>}
-        />
+        {!agy && (
+          <SettingRow
+            label={t('files.row')}
+            help={why ?? t('files.help')}
+            actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setOpen('files')}>{t('files.open')}</Button>}
+          />
+        )}
       </SettingGroup>
       {at && <LoginDrawer key={`l${key}`} at={at} copies={copies} isOpen={open === 'login'} onClose={() => setOpen(null)} t={t} />}
-      {at && <FilesDrawer key={`f${key}`} at={at} copies={copies} isOpen={open === 'files'} onClose={() => setOpen(null)} t={t} />}
+      {at && !agy && <FilesDrawer key={`f${key}`} at={at} copies={copies} isOpen={open === 'files'} onClose={() => setOpen(null)} t={t} />}
     </>
   );
 }
@@ -130,20 +159,20 @@ interface Note { o: OutcomeLike; title: string }
 
 /** What a preview's failure says: nothing was planned. A preview never writes, so it says nothing about what an earlier
  *  copy did; when one to this target is unknown, it says the target could not be checked (`unknownTo`: its name). */
-function previewNote(r: Settled<unknown>, t: T, unknownTo: string | null): Note | null {
+function previewNote(r: Settled<unknown>, t: T, unknownTo: string | null, words: LoginWords = LOGIN_WORDS.claude): Note | null {
   if (!r.ok && r.err.kind === 'stale') return null;
-  const message = r.ok ? t('preview.bad') : r.err.kind === 'pending' ? t('preview.noAnswer') : t(refusalKey(r.err.code, r.err.details.reason ?? '') as 'why.other');
+  const message = r.ok ? t('preview.bad') : r.err.kind === 'pending' ? t('preview.noAnswer') : t(whyOf(words, r.err.code, r.err.details.reason ?? ''));
   const kind = !r.ok && r.err.kind === 'not_sent' ? 'not_sent' : 'failed';
   return { o: { kind, message: unknownTo ? `${t('preview.checkFailed', { to: unknownTo })} ${message}` : message }, title: t('preview.failedTitle') };
 }
 
 /** What an apply's definite answer says (a pending one is an Unresolved instead). Every kind leads to Preview again. */
-function applyNote<B>(res: Exclude<ApplyResult<B>, { kind: 'pending' }>, to: string, t: T, done: (b: B) => string): Note | null {
+function applyNote<B>(res: Exclude<ApplyResult<B>, { kind: 'pending' }>, to: string, t: T, done: (b: B) => string, words: LoginWords = LOGIN_WORDS.claude): Note | null {
   switch (res.kind) {
     case 'gone': return null;
     case 'done': return { o: { kind: 'done', message: done(res.body) }, title: '' };
     case 'stale': return { o: { kind: 'failed', message: t(`stale.${res.why}`, { to }) }, title: t('refused.title') };
-    case 'refused': return { o: { kind: 'failed', message: `${t(refusalKey(res.code, res.reason) as 'why.other')} ${t('refused.nothingWritten')}` }, title: t('refused.title') };
+    case 'refused': return { o: { kind: 'failed', message: `${t(whyOf(words, res.code, res.reason))} ${t('refused.nothingWritten')}` }, title: t('refused.title') };
   }
 }
 
@@ -153,7 +182,7 @@ type FileAsk = { mode: 'file' | 'dir'; path: string };
  *  reads every path it may have written comes first (no resend over an unknown). */
 const heldFor = (mine: readonly UnknownCopy[], plan: { to: string; at: CopyAt }) => mine.some((u) => u.to === plan.to && u.realm === plan.at.realm);
 /** The words of a copy's leave toast, fixed when it is sent. */
-const toastOf = (t: T, subject: 'login.subject' | 'files.subject', to: string) => ({ title: t('toast.title', { subject: t(subject, { to }) }), body: t('toast.body'), check: t('check') });
+const toastOf = (t: T, subject: LoginWords['subject'] | 'files.subject', to: string) => ({ title: t('toast.title', { subject: t(subject, { to }) }), body: t('toast.body'), check: t('check') });
 /** A sign-in preview, parsed once: the answer and its plan (null when it planned nothing). */
 const loginAsk = (at: CopyAt, src: Source, to: string) => async () => {
   const r = await previewLogin(at, src, to);
@@ -176,30 +205,35 @@ const filesRead = (at: CopyAt, src: Source, to: string, ask: FileAsk) => async (
 /** The page's copies whose outcome is not known yet: one entry per apply, from its send until a definite answer or until
  *  reads have settled every path it may have written. Kept past settlement (state `settled`) so its notice unmounts never;
  *  it only stops showing, and its leave toast is retired rather than fired. */
-/** The account's copies, live, and whether a drawer is open (the page's notices step aside while one is). */
-interface Copies { list: readonly CopyRecord[]; drawerOpen: boolean; setDrawerOpen: (open: boolean) => void }
-const CopiesCtx = createContext<Copies | null>(null);
-function useCopies(): Copies {
-  const c = useContext(CopiesCtx);
+/** The account's copies of one agent (its store), live, and whether a drawer is open (the page's notices step aside while
+ *  one is). */
+interface Copies { list: readonly CopyRecord[]; drawerOpen: boolean; setDrawerOpen: (open: boolean) => void; store: CopyStore }
+/** The copies by agent: a section of one agent never reads the other's copies, nested or not. */
+const CopiesCtx = createContext<Partial<Record<CopyAgent, Copies>>>({});
+function useCopies(agent: CopyAgent): Copies {
+  const c = useContext(CopiesCtx)[agent];
   if (!c) throw new Error('ClaudeTransfer outside ClaudeCopies');
   return c;
 }
 const unknownOf = (copies: Copies, op?: UnknownCopy['op']) => copies.list.filter((c) => (!op || c.op === op) && c.state === 'unknown');
 
-/** Shows the account's unknown copies around the whole Claude Code section, above its loading, error and unavailable
- *  returns: under the section while no drawer is open. While it is attached the store holds no toasts. */
-export function ClaudeCopies({ children }: { children: ReactNode }) {
+/** Shows the account's unknown copies of `agent` (Claude Code's by default) around the whole section of that agent, above
+ *  its loading, error and unavailable returns: under the section while no drawer is open. While it is attached the agent's
+ *  store holds no toasts. */
+export function ClaudeCopies({ children, agent = 'claude' }: { children: ReactNode; agent?: CopyAgent }) {
   const t = useStrings(strings);
-  const list = useSyncExternalStore(copyStore.subscribe, copyStore.get);
+  const store = copyStoreOf(agent);
+  const list = useSyncExternalStore(store.subscribe, store.get);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  useEffect(() => copyStore.attach(), []);
+  useEffect(() => store.attach(), [store]);
   const shell = useShellData();
   const nameOf = (id: string) => shell.computers.find((c) => c.id === id)?.name ?? id;
-  const value = useMemo(() => ({ list, drawerOpen, setDrawerOpen }), [list, drawerOpen]);
+  const outer = useContext(CopiesCtx);
+  const value = useMemo(() => ({ ...outer, [agent]: { list, drawerOpen, setDrawerOpen, store } }), [outer, agent, list, drawerOpen, store]);
   return (
     <CopiesCtx.Provider value={value}>
       {children}
-      {!drawerOpen && list.filter((c) => c.state === 'unknown').map((c) => <UnknownLine key={c.id} c={c} name={nameOf(c.to)} t={t} />)}
+      {!drawerOpen && list.filter((c) => c.state === 'unknown').map((c) => <UnknownLine key={c.id} c={c} store={store} name={nameOf(c.to)} t={t} />)}
     </CopiesCtx.Provider>
   );
 }
@@ -251,14 +285,22 @@ function FooterOutcome({ note }: { note: Note | null }) {
   );
 }
 
-/** One unknown copy's line (unknown-outcome words only). */
-function UnknownLine({ c, name, t }: { c: CopyRecord; name: string; t: T }) {
+/** One unknown copy's line (unknown-outcome words only). An Antigravity sign-in copy that may have replaced one is a held
+ *  band instead: no preview can tell the old file from the copied one while one is there, so Check again settles it only
+ *  when the file is gone, and a warned Stop tracking ends it. */
+function UnknownLine({ c, store, name, t }: { c: CopyRecord; store: CopyStore; name: string; t: T }) {
+  if (replacesFiles(c)) {
+    return (
+      <HeldBand text={t('pending.replaced.login', { to: name })} readOnly={false} attempt={c.id}
+        overlayId="claude-copy-stop" dismissBody={t('pending.stopBody', { to: name })} onCheck={() => store.check(c.id)} onDismiss={() => store.forget(c.id)} />
+    );
+  }
   return (
     <Outcome
       // noDetails: a lost or unreadable answer has no rejection to show; unknown-outcome words only.
       variant="block"
       outcome={UNKNOWN}
-      onCheck={() => copyStore.check(c.id)}
+      onCheck={() => store.check(c.id)}
       title={t(c.op === 'login' ? 'pending.title.login' : 'pending.title.files')}
       detail={t(c.unreadable ? 'pending.unreadable' : 'pending.body', { to: name })}
     />
@@ -266,8 +308,8 @@ function UnknownLine({ c, name, t }: { c: CopyRecord; name: string; t: T }) {
 }
 
 /** An open drawer's unknown copies, of both kinds (the page's notices step aside while it is open). */
-function UnknownCopies({ list, nameOf, t }: { list: readonly CopyRecord[]; nameOf: (id: string) => string; t: T }) {
-  return <>{list.map((c) => <UnknownLine key={c.id} c={c} name={nameOf(c.to)} t={t} />)}</>;
+function UnknownCopies({ list, store, nameOf, t }: { list: readonly CopyRecord[]; store: CopyStore; nameOf: (id: string) => string; t: T }) {
+  return <>{list.map((c) => <UnknownLine key={c.id} c={c} store={store} name={nameOf(c.to)} t={t} />)}</>;
 }
 
 // ── the sign-in ──────────────────────────────────────────────────────────────────────────────────
@@ -278,6 +320,7 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
   const c = useCopyState();
   const unknown = unknownOf(copies);
   const mine = unknownOf(copies, 'login');
+  const words = LOGIN_WORDS[at.agent];
   const [plan, setPlan] = useState<{ p: LoginPlan; to: string; from: string; src: Source; at: CopyAt } | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<'preview' | 'apply' | null>(null);
@@ -290,11 +333,11 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     setBusy('preview');
     c.setNote(null);
     // Settled in the store: a drawer gone before the answer changes nothing.
-    const { r, p } = await copyStore.settle('login', to, at.realm, loginAsk(at, e.source, to), loginReadOf(to, at.realm));
+    const { r, p } = await copies.store.settle('login', to, at.realm, loginAsk(at, e.source, to), loginReadOf(to, at.realm));
     if (!alive.current) return;
     setBusy(null);
     if (p) { setPlan({ p, to, from: e.ends.from, src: e.source, at }); setConsent(false); }
-    else c.setNote(previewNote(r, t, mine.some((u) => u.to === to) ? e.nameOf(to) : null));
+    else c.setNote(previewNote(r, t, mine.some((u) => u.to === to) ? e.nameOf(to) : null, words));
   };
   const apply = async () => {
     if (!plan || !loginApplyable(plan.p, consent, Date.now())) return;
@@ -304,19 +347,19 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     if (!c.spend(p.token)) return;
     setBusy('apply');
     const ctx = copyCtx(where.target);
-    const id = copyStore.begin({ op: 'login', to: dest, realm: where.realm, paths: [p.targetPath], toast: toastOf(t, 'login.subject', e.nameOf(dest)), check: loginRead(where, src, dest), ctx });
+    const id = copies.store.begin({ op: 'login', to: dest, realm: where.realm, paths: [p.targetPath], ...(where.agent === 'antigravity' && needsConsent(p.targetState) ? { replaced: [p.targetPath] } : {}), toast: toastOf(t, words.subject, e.nameOf(dest)), check: loginRead(where, src, dest), ctx });
     setPlan(null);
     const r = await applyLogin(where, p.token, needsConsent(p.targetState) && consent, ctx);
     const res = applyResultOf(r, loginDoneOf);
     // The page's record of the copy is settled even when this drawer has gone (another computer chosen meanwhile).
-    copyStore.end(id, res.kind === 'pending' ? (res.unreadable ? 'unreadable' : 'unknown') : 'settled');
+    copies.store.end(id, res.kind === 'pending' ? (res.unreadable ? 'unreadable' : 'unknown') : 'settled');
     if (!alive.current) return;
     setBusy(null);
     setConsent(false);
     const toName = e.nameOf(dest);
     if (res.kind === 'pending') { c.setNote(null); return; }
-    c.setNote(applyNote<LoginDone>(res, toName, t, (b) => t(b.overwrote ? 'login.doneReplaced' : 'login.done', { to: toName })
-      + (b.ownerOnly ? '' : ` ${t('login.notOwnerOnly', { to: toName })}`)));
+    c.setNote(applyNote<LoginDone>(res, toName, t, (b) => t(b.overwrote ? words.doneReplaced : words.done, { to: toName })
+      + (b.ownerOnly ? '' : ` ${t('login.notOwnerOnly', { to: toName })}`), words));
   };
 
   const showPlan = plan && !isExpired ? plan : null;
@@ -340,10 +383,10 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     <Button variant={plan || c.note || mine.length ? 'secondary' : 'primary'} busy={busy === 'preview'} isDisabled={!to || busy !== null} onPress={() => void preview()}>{t(plan || c.note || mine.length ? 'preview.again' : 'preview')}</Button>
   );
   return (
-    <Drawer resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('login.title')} subtitle={t('login.subtitle')}
+    <Drawer resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t(words.title)} subtitle={t('login.subtitle')}
       size="sm" height="fit" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
-      <UnknownCopies list={unknown} nameOf={e.nameOf} t={t} />
+      <UnknownCopies list={unknown} store={copies.store} nameOf={e.nameOf} t={t} />
       <EndPickers e={e} onChange={drop} t={t} isDisabled={busy !== null} />
       {plan && isExpired && (
         <Band
@@ -363,7 +406,7 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
           <Band
             // noDetails: what the target holds, read from a successful preview; advice before the copy, not a rejection.
             tone={needsConsent(showPlan.p.targetState) ? 'warn' : 'neutral'}
-          >{t(`login.${showPlan.p.targetState}`, { to: toName })}</Band>
+          >{t(words[showPlan.p.targetState], { to: toName })}</Band>
           {needsConsent(showPlan.p.targetState) && (
             <Checkbox label={t('login.consent', { to: toName })} isSelected={consent} onChange={setConsent} isDisabled={busy !== null} />
           )}
@@ -418,7 +461,7 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     if (!to || !askOk) return;
     setBusy('preview');
     c.setNote(null);
-    const { r, p } = await copyStore.settle('files', to, at.realm, filesAsk(at, e.source, to, ask), filesReadOf(to, at.realm));
+    const { r, p } = await copies.store.settle('files', to, at.realm, filesAsk(at, e.source, to, ask), filesReadOf(to, at.realm));
     if (!alive.current) return;
     setBusy(null);
     if (p) { setPlan({ p, to, src: e.source, ask, at }); setConsent(new Set()); }
@@ -433,12 +476,12 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     if (!c.spend(p.token)) return;
     setBusy('apply');
     const ctx = copyCtx(where.target);
-    const id = copyStore.begin({ op: 'files', to: dest, realm: where.realm, paths: writtenPathsOf(p, consent), toast: toastOf(t, 'files.subject', e.nameOf(dest)), check: filesRead(where, src, dest, asked), ctx });
+    const id = copies.store.begin({ op: 'files', to: dest, realm: where.realm, paths: writtenPathsOf(p, consent), toast: toastOf(t, 'files.subject', e.nameOf(dest)), check: filesRead(where, src, dest, asked), ctx });
     setPlan(null);
     const r = await applyFiles(where, p.token, overwrite, ctx);
     const res = applyResultOf(r, filesDoneOf);
     // The page's record of the copy is settled even when this drawer has gone (another computer chosen meanwhile).
-    copyStore.end(id, res.kind === 'pending' ? (res.unreadable ? 'unreadable' : 'unknown') : 'settled');
+    copies.store.end(id, res.kind === 'pending' ? (res.unreadable ? 'unreadable' : 'unknown') : 'settled');
     if (!alive.current) return;
     setBusy(null);
     setConsent(new Set());
@@ -484,7 +527,7 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
     <Drawer resizeKey="ai-claude-files-copy" overlayId="claude-copy-files" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('files.title')} subtitle={t('files.subtitle')}
       size="md" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
-      <UnknownCopies list={unknown} nameOf={e.nameOf} t={t} />
+      <UnknownCopies list={unknown} store={copies.store} nameOf={e.nameOf} t={t} />
       <EndPickers e={e} onChange={drop} t={t} isDisabled={busy !== null} />
       <RadioGroup label={t('what')} value={what} isDisabled={busy !== null} onChange={(v) => { setWhat(v); drop(); }}
         options={[{ value: 'settings', label: t('what.settings'), description: t('what.settingsNote') }, { value: 'path', label: t('what.path') }]} />

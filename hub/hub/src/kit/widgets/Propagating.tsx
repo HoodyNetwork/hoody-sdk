@@ -13,7 +13,9 @@ export { PROPAGATION_MS, isFresh, useFresh } from './Propagating.pure';
 export interface PropagatingNoteProps {
   /** The link's created time from the server (row variant). */
   createdAt?: string | null;
+  /** Choose the visual treatment. */
   variant?: 'row' | 'created';
+  /** Extra class for the component root. */
   className?: string;
 }
 

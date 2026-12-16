@@ -1,20 +1,17 @@
-// Vitest: the header's Add funds ends in a dollar sign on Plans and on Wallet & usage, never the
-// plus or the arrow the kit would pick for its label.
+// Each Billing header names the payment methods and shows their marks beside Add funds.
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-async function headerAddFunds(path: string) {
-  await renderPage(page, { path });
-  const [button] = await screen.findAllByRole('button', { name: strings.addFunds }, { timeout: 8000 });
-  return button!;
-}
-
-describe('Add funds shows the dollar glyph', () => {
-  it.each([['/billing'], ['/billing?view=wallet']])('%s', async (path) => {
-    const button = await headerAddFunds(path);
-    expect(button.querySelector('[data-glyph-mark] [data-px]')?.getAttribute('data-px')).toBe('dollar');
+describe('Add funds shows both payment methods', () => {
+  it.each(['/billing', '/billing?view=wallet', '/billing?view=servers'])('%s', async (path) => {
+    await renderPage(page, { path });
+    const button = await screen.findByRole('button', { name: strings['addFunds.name'] }, { timeout: 8000 });
+    expect(button).toHaveTextContent(strings.addFunds);
+    expect(button.querySelectorAll('[aria-hidden="true"] > svg')).toHaveLength(2);
+    expect(button.querySelector('[data-glyph-mark], [data-px="dollar"]')).toBeNull();
+    expect(button).not.toHaveTextContent('$');
     cleanup();
   });
 });

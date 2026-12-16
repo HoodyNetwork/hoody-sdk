@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "No se pudo confirmar el recorte. Vuelve a comprobarlo para ver el historial guardado más reciente.",
   "conv.elsewhere": "Este chat se ejecuta en {{computer}}. Muestra esa computadora en la barra superior para leerlo aquí.",
   "conv.unavailable": "Por ahora no se puede leer este chat aquí.",
+  "conv.empty": "Todavía no hay mensajes",
+  "conv.emptyBody": "Envía un mensaje para iniciar la conversación.",
   "conv.reading": "Leyendo este chat…",
   "conv.placeholder": "Escribir a tu agente",
   "slash.compact": "Resume los mensajes anteriores para liberar espacio",
@@ -171,5 +174,7 @@
   "conv.add.url.checkAgain": "Volver a revisar",
   "conv.add.url.redirected": "Esta dirección redirige a una dirección local o privada, o redirige demasiadas veces, así que no se adjuntó nada.",
   "conv.add.url.failed": "No se pudo leer la dirección desde tu computadora, así que no se adjuntó nada.",
-  "conv.add.url.failedMd": "Esta computadora no pudo leer la página en Markdown, así que no se adjuntó nada. Prueba Tal cual."
+  "conv.add.url.failedMd": "Esta computadora no pudo leer la página en Markdown, así que no se adjuntó nada. Prueba Tal cual.",
+  "conv.gate.skipQuestion": "Si envías un mensaje, te saltas esta pregunta.",
+  "conv.gate.skipTurnEnd": "Si envías un mensaje, te saltas esta pregunta. Claude Code leerá tu mensaje cuando termine esta respuesta."
 }

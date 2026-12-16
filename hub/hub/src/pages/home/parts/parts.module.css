@@ -9,26 +9,7 @@
   max-inline-size: var(--measure);
 }
 
-.setupBody {
-  color: var(--hx-muted);
-}
-
-.pickRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.hint {
-  color: var(--hx-faint);
-  font-size: var(--fs-sm);
-}
-
 /* Ask strip */
-.askCard {
-  min-height: 0;
-}
-
 /* The card's handoff while the dock is open: one line, then Focus Ask right after it (at the start, so a dock
    that covers the page's end edge at narrow widths never hides the button). */
 .askOpen {
@@ -46,6 +27,7 @@
 /* What happened to a quick ask that did not go through: under the box, or across the handoff line. */
 .askNote {
   flex-basis: 100%;
+  padding: var(--sp-2) var(--sp-4);
   margin: 0;
   color: var(--hx-warn);
   font: var(--t-small);
@@ -63,7 +45,19 @@
 .ask {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
+  container: suggestions / inline-size;
+}
+
+.chips.heroIdeas {
+  padding-inline: var(--sp-4);
+  padding-block-end: var(--sp-2);
+}
+
+@container suggestions (width < 540px) {
+  .chips.heroIdeas {
+    padding-inline: var(--sp-2);
+  }
 }
 
 .askRow {
@@ -81,10 +75,48 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.chips > li {
+  min-inline-size: 0;
+}
+
+.chips .ideaButton {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: calc(var(--sp-5) + var(--sp-2));
+  padding-inline: var(--sp-1);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container suggestions (width < 540px) {
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chips > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .chips .ideaButton {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .chips .ideaButton {
+    min-block-size: 44px;
+  }
 }
 
 /* Empty realm */
@@ -92,16 +124,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   grid-column: 1 / -1;
-  padding-block: var(--sp-8);
+  padding-block: var(--sp-4);
 }
 
 /* Setup */
-.setupPanel {
-  min-height: 0;
-}
-
 .loadMore {
   display: block;
 }
@@ -155,9 +183,9 @@
 
 /* Widget bodies */
 
-/* Ask is at least 160 px wide. Its height is the kit toolbar size, as high as the field beside it. */
+/* Give the field the extra space on phones. Its height is the kit toolbar size, as high as the field beside it. */
 .askBtn {
-  min-inline-size: 160px;
+  min-inline-size: clamp(var(--sp-10), 22cqi, 160px);
 }
 
 /* No box of its own: What is Hoody? and Customize are the kit header's action items, spaced by its gap. */

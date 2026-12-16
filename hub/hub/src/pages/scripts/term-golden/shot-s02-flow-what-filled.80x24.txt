@@ -3,19 +3,19 @@
  ▌1 What it does   2 Where it answers   3 Build it   4 Check it
   5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
- How to start
- ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
+
+ How to start                                                                 ▄
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
- │  Describe it          │ │  Start from an idea   │ │  Write the code       │█
+ │  ✦  Describe it       │ │   Start from an idea  │ │   Write the code      │█
  │  The assistant        │ │  Ready-made scripts   │ │  myself               │█
  │  builds it from your  │ │  you set up in a      │ │  For when you         │█
- │  words.               │ │  minute.              │ │  already know the     │█
- │                       │ │                       │ │  code.                │█
+ │  words.               │ │  minute.              │ │  already know the     │▀
+ │                       │ │                       │ │  code.                │
  └───────────────────────┘ └───────────────────────┘ │                       │
                                                      └───────────────────────┘
  What it does
  ┃ Count last week's sign-ups and send me the number
-
 
 
  ──────────────────────────────────────────────────────────────────────────────

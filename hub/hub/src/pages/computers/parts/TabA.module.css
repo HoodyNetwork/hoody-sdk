@@ -1,0 +1,299 @@
+/* Computer tabs share section headings, gutters and responsive rows. */
+.tab {
+  container: taba / inline-size;
+}
+
+/* Two columns of groups on a wide tab, one below. Each column keeps its own rhythm. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+  min-inline-size: 0;
+}
+
+@container taba (width >= 760px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* A list of rows, edge to edge in a flush section body. Two across on a wide tab when asked. */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 0;
+}
+
+@container taba (width >= 720px) {
+  .rows[data-across='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The seam between the two columns. */
+  .rows[data-across='2'] > .row:nth-child(odd) {
+    border-inline-end: var(--bw) solid var(--hx-line-2);
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding-inline-end: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+/* The row's press target: the mark, the name and its quiet line. It fills the row up to the actions. */
+.rowMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  align-self: stretch;
+  min-inline-size: 0;
+  padding-block: var(--sp-2);
+  padding-inline: var(--pad-card) var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row[data-press]:hover:not([data-disabled]) {
+  background: var(--hx-hover);
+}
+
+.rowMain:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.rowMain:disabled {
+  cursor: default;
+  opacity: var(--ctl-off-opacity);
+}
+
+/* The same place in a row that is read, not pressed. */
+.rowLead {
+  display: flex;
+  flex: 1 1 7rem;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  padding-block: var(--sp-2);
+  padding-inline: var(--pad-card) var(--sp-2);
+}
+
+/* The lead mark: a small plate holding the glyph. */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.rowName {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* Frameless actions at the row's end: quiet at rest, full ink when the row is hovered or holds the focus. */
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0;
+}
+
+.row:hover .rowActions button,
+.row:focus-within .rowActions button {
+  color: var(--hx-ink);
+}
+
+@media (hover: none) {
+  .rowActions button {
+    color: var(--hx-ink);
+  }
+}
+
+/* On a narrow tab a row's actions keep their size and the name wraps. */
+@container taba (width < 420px) {
+  .rowMain,
+  .rowLead {
+    padding-inline-start: var(--sp-3);
+  }
+}
+
+/* Facts as rows: the pair's name and value are the row's two lines beside its lead glyph, what changes the fact sits at
+   the row's end. The term and its description lend their children to the row's grid (display: contents), so the list
+   stays a description list. */
+.factRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.factRow {
+  display: grid;
+
+  /* The lead's track is its own width (the glyph keeps at least a mark's width): where a grid's placement is not drawn
+     (the terminal lays the items out in turn), no item is squeezed into a fixed track. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--sp-3);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding: var(--sp-2) var(--pad-card);
+  border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+.factRow[data-single] .factLead,
+.factRow[data-single] .factEnd {
+  grid-row: 1;
+}
+
+.factRow:last-child {
+  border-block-end: 0;
+}
+
+.factName,
+.factBody {
+  display: contents;
+}
+
+.factName {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.factLead {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  align-items: center;
+  justify-content: center;
+
+  /* A pressable lead grows to a finger's size on a touch screen; every lead takes that width so the names line up. */
+  min-inline-size: max(var(--sp-8), var(--touch-min));
+  color: var(--hx-muted);
+}
+
+.factWords {
+  display: inline-flex;
+  flex-wrap: wrap;
+  grid-row: 2;
+  grid-column: 2;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.factEnd {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  align-items: center;
+  justify-content: flex-end;
+  min-inline-size: 0;
+}
+
+/* On a narrow group what changes the fact goes under its value, at the start. */
+@container taba (width < 420px) {
+  .factRow {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .factEnd {
+    grid-row: 3;
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+/* ── Inside a group ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* A value's pieces side by side at the end of a ruled row. */
+.end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* Two things that read as one (a padlock and its word): they wrap together, never apart. */
+.keep {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* One quiet line about the choice, its info tip right after the words (beside them when they wrap: a finger-sized
+   tip never opens a gap between two lines). */
+.quietNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.quietWords {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The row a change is saved from: a tinted band under the cards, there only while there is something to save. */
+.saveRow {
+  padding: var(--sp-2) var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-sec-bg);
+}

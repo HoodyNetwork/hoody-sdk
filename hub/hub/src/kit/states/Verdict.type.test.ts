@@ -1,6 +1,6 @@
 // The Verdict's sentence is a status sentence, not a page title:
 // it takes --t-heading (18/24), one step under the page title's --t-title (26/32), on every
-// page; the small caps label stays --t-label. One rule in the kit, no per-page size.
+// page; the label uses --t-group. One rule in the kit, no per-page size.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ describe('Verdict type', () => {
     expect(rule('.sentence')).toMatch(/font:\s*var\(--t-heading\)/);
     expect(css).not.toMatch(/--t-title|--t-display/);
   });
-  it('the label keeps the small caps label face', () => {
-    expect(css).toMatch(/\.label,\s*\.count\s*\{[^}]*font:\s*var\(--t-label\)/);
+  it('the label and count share the group face', () => {
+    expect(css).toMatch(/\.label,\s*\.count\s*\{[^}]*font:\s*var\(--t-group\)/);
   });
 });

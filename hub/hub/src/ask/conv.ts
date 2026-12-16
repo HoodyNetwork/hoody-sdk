@@ -10,6 +10,7 @@
 import { chatTitle } from '@kit/ask';
 import type { Img, TextFile } from './attach';
 import { addEdit, editOf, settleEdit, turnFiles } from './edits';
+import type { Saved } from './saved';
 import * as L from './logic';
 import type { AskRecord, AskState, AskStore, Step } from './logic';
 
@@ -19,11 +20,20 @@ export type SendState = 'sending' | 'unknown' | 'queued' | 'sent' | 'notSent' | 
 export type Via = 'create' | 'turn' | 'command';
 
 export interface UserMsg {
+  /** Which visit turn preceded a message that has no destination yet. */
+  afterTurn?: string | null;
   id: string;
   text: string;
   at: number;
   key: string;
   via: Via;
+  /** The question this message replaces. In memory only, checked again at dispatch. */
+  skipQuestion?: { id: string; generation: number };
+  /** An explicit card decline cannot turn into an ordinary message on retry. */
+  decline?: true;
+  /** Unused or refused admission replaced by a waiting command during this send. */
+  replaces?: string;
+  turnEnd?: true;
   state: SendState;
   turnId: string | null;
   commandId: string | null;
@@ -47,13 +57,25 @@ export interface UserMsg {
 
 /** A follow-up committed into a running turn: the turn's steps from `step` and segments from `seg` follow it. */
 /** Where a follow-up joined its turn: after `step` steps and `seg` reply segments, and (`dec`) after that many decided cards. */
-export interface Mark { user: string; step: number; seg: number; dec?: number }
+export interface Mark { unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number }
 /** A decided card, folded to one line where it was decided (after `step` steps of its turn). An answered question: `text` is its
  *  question, `answer` the listed option sent, `typed` an answer the person wrote (never kept: it may hold a secret), `more` how many
  *  further questions the card asked. */
 export interface Decided { step: number; kind: 'once' | 'session' | 'deny' | 'answered' | 'declined' | 'elsewhere'; tool: string; text: string; answer?: string; typed?: true; more?: number }
 
 export interface TurnBlock {
+  /** Command ids that supplied the initial prompt, in commit order. */
+  batch?: readonly string[];
+  /** A single-command receipt names the destination, but cannot enumerate the other senders. */
+  awaitingBatch?: boolean;
+  /** A passive command turn follows the turn that received its prompt. */
+  afterTurn?: string | null;
+  recovered?: boolean;
+  superseded?: true;
+  retryNote?: 'ask.retrySuperseded' | 'ask.retryBusy' | 'ask.retryUnavailable';
+  blind?: { since: number; incarnation: string | null };
+  /** An operation with its own receipt, outside the active execution. */
+  background?: boolean;
   s: AskState;
   /** The messages of this turn, in order: its prompt first, then follow-ups that reached it. */
   users: string[];
@@ -76,9 +98,26 @@ export interface TurnBlock {
   /** History only, the last turn: the record says its turn failed, but the agent's turn list could not confirm that
    *  this is that turn (its two reads disagreed, or one failed). Neither failed nor done is shown: Check again. */
   unsure?: true;
+  /** This turn was started by a review's findings a person asked to have fixed (the review machinery's message, never the person's). */
+  reviewFix?: true;
+  /** History only: a turn of the saved progress (after the last turn boundary): it may still be running, so an answer a correction
+   *  followed is not known to be its last. */
+  open?: true;
 }
 
 export interface Conv {
+  /** Saved records never participate in request, gate or receipt lookup. */
+  saved?: Saved;
+  observed?: boolean;
+  unnamedBusy?: boolean;
+  rewritePending?: boolean;
+  trimUnknown?: object;
+  shorter?: boolean;
+  updated?: object;
+  /** Open progress already visible when a new prompt was dispatched. */
+  priorProgress?: { blocks: Block[]; end: number };
+  memory?: boolean;
+  notices?: Block[];
   sid: string | null;
   users: Record<string, UserMsg>;
   turns: TurnBlock[];
@@ -91,17 +130,19 @@ export interface Conv {
   gapTop: boolean;
 }
 
+/** Creates the starting conversation state for a session. */
 export function emptyConv(sid: string | null = null): Conv {
   return { sid, users: {}, turns: [], loose: [], gapTop: false };
 }
 
+/** Finds the turn that currently owns the conversation. */
 export function current(c: Conv): TurnBlock | null {
   return c.turns.length ? (c.turns[c.turns.length - 1] as TurnBlock) : null;
 }
 
 /** A turn still runs (it has not reached its receipt's terminal state). */
 export function running(t: TurnBlock | null): boolean {
-  return !!t && !t.history && !t.s.terminal;
+  return !!t && !t.background && !t.history && !t.s.terminal && !t.s.done && !t.s.discarded;
 }
 
 /** Which call a new message takes now. */
@@ -145,7 +186,9 @@ export function addTurn(c: Conv, o: { turnId?: string | null; user?: string | nu
   const s = prev ? L.nextTurn(prev.s, { turnId: o.turnId, loose: o.loose }) : L.initial({ turnId: o.turnId, loose: o.loose });
   const users = o.user ? [o.user] : [];
   const t: TurnBlock = { s, users, marks: [], decided: [], startedAt: o.now, endedAt: null, history: false, ...(o.user ? {} : { noPrompt: true as const }) };
-  return { ...c, turns: [...c.turns, t], loose: o.user ? c.loose.filter((x) => x !== o.user) : c.loose };
+  const priorProgress = o.user && c.saved?.progress.length
+    ? { blocks: c.saved.progress, end: c.saved.body.messages.length - 1 } : c.priorProgress;
+  return { ...c, priorProgress, turns: [...c.turns, t], loose: o.user ? c.loose.filter((x) => x !== o.user) : c.loose };
 }
 
 /** Applies a reducer action to the current turn. */
@@ -159,14 +202,16 @@ export function onTurn(c: Conv, a: L.Action, now?: number): Conv {
   return { ...c, turns: [...c.turns.slice(0, -1), nt] };
 }
 
+/** Updates a user message by its stable id. */
 export function patchUser(c: Conv, id: string, p: Partial<UserMsg>): Conv {
   const u = c.users[id];
   if (!u) return c;
   return { ...c, users: { ...c.users, [id]: { ...u, ...p } } };
 }
 
+/** Adds a user message to the conversation. */
 export function addUser(c: Conv, u: UserMsg): Conv {
-  return { ...c, users: { ...c.users, [u.id]: u }, loose: [...c.loose, u.id] };
+  return { ...c, users: { ...c.users, [u.id]: { ...u, afterTurn: current(c)?.s.turnId ?? null } }, loose: [...c.loose, u.id] };
 }
 
 /** A follow-up reached the running turn (receipt how next_step, or event.command_committed): it is attached
@@ -182,6 +227,7 @@ export function commitIntoTurn(c: Conv, id: string): Conv {
   return { ...patchUser({ ...c, turns: [...c.turns.slice(0, -1), nt] }, id, { state: 'sent', turnId: t.s.turnId }), loose: c.loose.filter((x) => x !== id) };
 }
 
+/** Records a completed gate decision with its step. */
 export function addDecided(c: Conv, d: Omit<Decided, 'step'>): Conv {
   const t = current(c);
   if (!t) return c;
@@ -214,9 +260,7 @@ function summaryOf(name: string, input: unknown): string {
   return '';
 }
 
-/** How the agent's compaction summary starts: it stores the summary as a user message carrying this fixed first line (its
- *  only mark), followed by the summary. Matched exactly, at the start of the message only. The
- *  agent never answers its summary: a message with these words that got an answer is one a person typed, and stays theirs. */
+// The prefix is ordinary text on the wire.
 export const COMPACTION_SUMMARY_PREFIX = '[Summary of earlier conversation, compacted to save context]\n\n';
 
 /**
@@ -225,16 +269,7 @@ export const COMPACTION_SUMMARY_PREFIX = '[Summary of earlier conversation, comp
  * and a tool_result settles its step. `liveTail`: the messages after the last turn boundary (a turn still running)
  * are left out, because the replay rebuilds that turn.
  */
-/** `lastFailed`: the agent's own record of the conversation's last turn says it failed (the record's phase, from its
- *  receipt). Only then does the last transcript turn's close marker read as that failure; a reply that merely ends in
- *  marker text (on any other turn, or a last turn that did not fail) is kept as it was said.
- *  `failCode`: the error code the agent's turn list names for that failed turn. The transcript names no turn, so a trim
- *  between the reads can leave an older failed turn last: a close marker with another code is not that turn's, and
- *  the last turn reads unsure (`unsure` in the result), never failed. An empty code binds nothing: the agent leaves it
- *  empty for an ordinary request failure whose marker still names a code, so any marker reads as before.
- *  `strictCode`: the failure was not this browser's own turn (a cold open), so nothing but the code ties the marker to it:
- *  a marker reads as the failure only when `failCode` names that same code; with an empty code any marker reads unsure. */
-export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: number) => string; at: number; lastFailed?: boolean | 'unsure'; failCode?: string; strictCode?: boolean }): { users: UserMsg[]; turns: TurnBlock[]; unsure?: true } {
+export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: number) => string; at: number; uncertain?: boolean; open?: boolean }): { users: UserMsg[]; turns: TurnBlock[]; unsure?: true } {
   const ms = L.isObj(body) && Array.isArray(body.messages) ? (body.messages as unknown[]) : [];
   const bounds = L.isObj(body) && Array.isArray(body.turn_boundaries) ? (body.turn_boundaries as unknown[]).filter((x): x is number => typeof x === 'number' && Number.isInteger(x)) : [];
   const lastEnd = bounds.reduce((m, b) => Math.max(m, b), -1);
@@ -243,20 +278,26 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
   const starts: number[] = [];
   let t: TurnBlock | null = null;
   let tStart = 0;
-  // The compaction summary waiting for the turn it is drawn above (the next one that starts).
-  let summary: string | null = null;
-  // The last message read as the summary, until the next message shows it was one (see COMPACTION_SUMMARY_PREFIX).
-  type Pending = { i: number; blocks: Record<string, unknown>[]; said: string; before: string | null; t: TurnBlock | null };
-  let pend: Pending | null = null;
+  const ends = new Set(bounds);
+  let closedAt = -1;
   // A message of the person's at index i: a new turn, or a follow-up inside the current one.
   const person = (i: number, blocks: Record<string, unknown>[], said: string): void => {
-    const raw = withoutCommandHeader(said);
+    const raw = said;
     for (const b of blocks) if (b.kind === 'tool_result' && t) settle(t.s, b);
     const { text, pics } = historyPics(raw, blocks);
     if (!text && !pics.length) return;
+    if (!pics.length && text.startsWith(COMPACTION_SUMMARY_PREFIX)) {
+      const s = L.initial();
+      s.terminal = { state: 'completed', code: '', retryAt: null, effects: false };
+      t = { s, summary: text, users: [], noPrompt: true, marks: [], decided: [], startedAt: null, endedAt: null, history: true };
+      tStart = i;
+      starts.push(i);
+      turns.push(t);
+      return;
+    }
     const u: UserMsg = { id: o.idOf(users.length), text, at: o.at, key: '', via: 'turn', state: 'sent', turnId: null, commandId: null, reason: '', ...(pics.length ? { pics } : {}) };
     users.push(u);
-    if (t && bounds.length && !bounds.some((b) => b >= tStart && b < i)) {
+    if (t && bounds.length && closedAt < tStart) {
       // a follow-up inside the same turn
       const cur: TurnBlock = t;
       const s = L.reduce(cur.s, { type: 'split' });
@@ -265,41 +306,70 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
     } else {
       const s = L.initial();
       s.terminal = { state: 'completed', code: '', retryAt: null, effects: false };
-      t = { s, users: [u.id], marks: [], decided: [], startedAt: null, endedAt: null, history: true, ...(summary ? { summary } : {}) };
-      summary = null;
+      t = { s, users: [u.id], marks: [], decided: [], startedAt: null, endedAt: null, history: true };
       tStart = i;
       starts.push(i);
       turns.push(t);
     }
   };
+  const begin = (i: number): TurnBlock => {
+    const s = L.initial();
+    s.terminal = { state: 'completed', code: '', retryAt: null, effects: false };
+    const next: TurnBlock = { s, users: [], noPrompt: true, marks: [], decided: [], startedAt: null, endedAt: null, history: true };
+    turns.push(next);
+    starts.push(i);
+    tStart = i;
+    return next;
+  };
   const end = o.liveTail ? lastEnd + 1 : ms.length;
   for (let i = 0; i < end && i < ms.length; i++) {
+    if (ends.has(i - 1)) closedAt = i - 1;
     const m = ms[i];
     if (!L.isObj(m) || !Array.isArray(m.blocks)) continue;
     const blocks = (m.blocks as unknown[]).filter(L.isObj);
-    if (m.role === 'user') {
-      const said = blocks.filter((b) => b.kind === 'text' && typeof b.text === 'string').map((b) => b.text as string).join('\n');
-      // The agent's summary of what it compacted: not a message of the person's, and no turn of its own; the next turn starts fresh.
-      // Held until the next message shows whose it is: an answer right after it means a person typed these words.
-      if (said.startsWith(COMPACTION_SUMMARY_PREFIX)) {
-        pend = { i, blocks, said, before: summary, t };
-        const sum = said.slice(COMPACTION_SUMMARY_PREFIX.length).trim();
-        if (sum) summary = summary ? summary + '\n\n' + sum : sum;
-        t = null;
-        continue;
+    if (m.role !== 'user' && m.role !== 'assistant') continue;
+    if (m.role === 'user' && typeof m.provenance === 'string' && m.provenance !== '') {
+      // Written by the agent's own review machinery (provenance auto_review, turn_check, or one this Hub does not know): never the
+      // person's words. Inside a turn it splits the answer before it from the answer after (the turn's answer is the later one);
+      // after a closed turn it starts a turn of its own (the findings of a review a person asked to have fixed).
+      for (const b of blocks) if (b.kind === 'tool_result' && t) settle(t.s, b);
+      if (t && (!bounds.length || closedAt < tStart)) {
+        L.markFix(t.s, m.provenance === 'auto_review' ? 'review' : 'other');
+      } else {
+        t = begin(i);
+        t.reviewFix = true;
       }
-      pend = null;
-      person(i, blocks, said);
       continue;
     }
-    // The agent answered the "summary": it was the person's message with those words, drawn as theirs (the answer joins its turn).
-    if (m.role === 'assistant' && pend) { const p: Pending = pend; pend = null; summary = p.before; t = p.t; person(p.i, p.blocks, p.said); }
-    if (m.role !== 'assistant' || !t) continue;
+    if (m.role === 'user') {
+      // Unknown content is a notice between runs of authored words. Never
+      // put the placeholder inside the prompt or move a picture past it.
+      let start = 0;
+      for (let j = 0; j <= blocks.length; j++) {
+        if (j < blocks.length && blocks[j]!.kind !== 'unsupported') continue;
+        const part = blocks.slice(start, j);
+        const said = part.filter(b => b.kind === 'text' && typeof b.text === 'string').map(b => b.text).join('\n');
+        person(i, part, said);
+        if (j < blocks.length) {
+          if (!t || closedAt >= tStart) t = begin(i);
+          const s = t.s;
+          if (s.segs.at(-1)) s.segs.push('');
+          t.marks.push({ user: '', step: s.stepsTotal, seg: s.segs.length - 1, unsupported: true });
+        }
+        start = j + 1;
+      }
+      continue;
+    }
+    if (!t || closedAt >= tStart) t = begin(i);
     for (const b of blocks) {
       if (b.kind === 'text' && typeof b.text === 'string') {
         const s = t.s;
         s.segs[s.segs.length - 1] += b.text;
         s.replyLen += b.text.length;
+      } else if (b.kind === 'unsupported') {
+        const s = t.s;
+        if (s.segs.at(-1)) s.segs.push('');
+        t.marks.push({ user: '', step: s.stepsTotal, seg: s.segs.length - 1, unsupported: true });
       } else if (b.kind === 'tool_use') {
         const s = t.s, name = typeof b.tool_name === 'string' ? b.tool_name : '';
         if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
@@ -312,12 +382,6 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
       } else if (b.kind === 'tool_result') settle(t.s, b);
     }
   }
-  // A summary with no message after it is drawn on its own (a turn with no prompt and nothing else: no index, no outcome).
-  if (summary) {
-    const s = L.initial();
-    s.terminal = { state: 'completed', code: '', retryAt: null, effects: false };
-    turns.push({ s, users: [], noPrompt: true, marks: [], decided: [], startedAt: null, endedAt: null, history: true, summary });
-  }
   // The turn index fork and trim take is the turn's place among the boundaries: named only for a turn whose own boundary lies inside it.
   // (Boundaries are ascending; a turn is the messages from its first user text to the next turn's.)
   const sorted = bounds.every((b, i) => i === 0 || b >= (bounds[i - 1] as number));
@@ -327,15 +391,12 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
       if (b !== undefined && b >= (starts[i] as number) && (i + 1 >= starts.length || b < (starts[i + 1] as number))) { tb.idx = i; tb.pin = b; }
     });
   }
-  // The last turn, known failed, ends with the daemon's close marker: it reads as the failed outcome it was live.
-  const ht = o.lastFailed === true && !o.liveTail ? turns[turns.length - 1] : undefined;
-  if (ht) {
-    const s = ht.s, last = s.segs.length - 1, f = failedClose(s.segs[last] ?? '');
-    if (f.code && (o.failCode || o.strictCode) && f.code !== o.failCode) { ht.unsure = true; return { users, turns, unsure: true }; }
-    if (f.code) { s.segs[last] = f.text; s.terminal = { state: 'failed', code: f.code, retryAt: null, effects: false }; }
+  if (o.open) for (const tb of turns) tb.open = true;
+  if (o.uncertain && !o.liveTail) {
+    const last = turns.at(-1);
+    if (last) last.unsure = true;
+    else return { users, turns, unsure: true };
   }
-  const hu = o.lastFailed === 'unsure' && !o.liveTail ? turns[turns.length - 1] : undefined;
-  if (hu) hu.unsure = true;
   return { users, turns };
 }
 function settle(s: AskState, b: Record<string, unknown>): void {
@@ -352,14 +413,17 @@ export interface TrailRow { k: 'step'; step: Step }
 export interface NoteRow { k: 'note'; text: string }
 export type Row = TrailRow | NoteRow;
 
-export type Block =
+export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: string } & (
+  | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewFix' }
   | { k: 'user'; key: string; msg: UserMsg }
   | { k: 'trail'; key: string; rows: Row[]; total: number; shown: number; live: Step | null; failed: boolean; unknown: boolean; done: boolean; ms: number | null }
   | { k: 'reply'; key: string; text: string; streaming: boolean; cut: boolean; cost: number | null; at: number | null; final: boolean; turn?: number;
       /** The final chunk of a finished turn only: how many files the turn's edit tools changed (or may have), a count, never the list. */
-      files?: number }
+      files?: number;
+      /** The turn's own automatic review runs: this answer may still be replaced (event.auto_review `answer: provisional`). */
+      underReview?: true }
   | { k: 'decided'; key: string; d: Decided }
-  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null }
+  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure'] }
   | { k: 'error'; key: string; code: string; retryAt: string | null }
   | { k: 'unsure'; key: string }
   /** The running turn's Stop got no answer and the turn never showed it ended (AskState.stopUnsure): may have gone through, Check again. */
@@ -367,29 +431,111 @@ export type Block =
   /** Hooks held a step: the trust card, once, after the last turn with such a step. */
   | { k: 'hooks'; key: string }
   /** The agent's summary of the conversation before this turn (TurnBlock.summary). */
-  | { k: 'summary'; key: string; text: string };
+  | { k: 'summary'; key: string; text: string }
+  /** The automatic review of the turn's work (AskState.review), under its reply: the step that runs, then the report. `since`: when
+   *  this page saw it start (null: it did not). */
+  | { k: 'review'; key: string; review: L.AskState['review'] & object; since: number | null; lost?: true });
 
 export const SHOW_STEPS = 5;
 
-/**
- * The column, top to bottom. `expanded` names trails the person opened (by key) and `all` the ones showing every
- * step. now: the clock for a running turn's duration.
- */
+/** Retry a combined prompt only when the entire message is available here. */
+export function retryText(c: Conv, turn: TurnBlock): string | undefined {
+  if (turn.awaitingBatch) return;
+  const first = c.users[turn.users[0] ?? ''];
+  if (!turn.batch || turn.batch.length === 1 && first?.commandId === turn.batch[0]) return first?.text;
+  const rows = turn.batch.map(id => c.users[turn.users.find(key => c.users[key]?.commandId === id) ?? '']);
+  if (!rows.every(u => u?.key && u.text && u.state === 'sent' && !u.decline && !u.lostFiles &&
+    !u.pics?.length && !u.files?.length && !u.imgs?.length)) return;
+  const text = rows.map(u => u!.text).join('\n\n');
+  return L.checkText(text) ? undefined : text;
+}
+
+/** Checks whether the conversation allows a retry. */
+export function retryable(user: UserMsg, turn: TurnBlock): boolean {
+  return !turn.history && !!user.key && !!user.turnId && user.turnId === turn.s.turnId && turn.users[0] === user.id &&
+    user.state === 'sent' && !user.lostFiles && !user.pics?.length && !user.decline &&
+    !!(user.text || user.files?.length || user.imgs?.length) && turn.s.terminal?.state === 'failed';
+}
+
+/** Only a durable operation identity could establish membership in this record. */
+function provenSaved(_item: TurnBlock, _saved?: Saved): boolean {
+  return false;
+}
+
+/** Identifies a request that still needs a definitive result. */
+export function unresolved(u?: UserMsg): boolean {
+  return u?.state === 'queued' || u?.state === 'sending' || u?.state === 'unknown';
+}
+
+/** Builds the ordered display blocks from saved and live conversation state. */
 export function blocks(c: Conv, now: number): Block[] {
   const out: Block[] = [];
+  const notice = (label: Extract<Block, { k: 'notice' }>['label']) => out.push({ k: 'notice', key: label, label });
+  const active = current(c);
+  const newest = c.turns.findLast(t => !!t.s.turnId);
+  const canRetry = !running(active) && !c.unnamedBusy && !c.loose.some(id => unresolved(c.users[id]));
+  const gap = c.gapTop || running(active) && (active?.s.gap || active?.s.cut || active?.blind);
+
+  if (c.saved) {
+    for (const b of c.saved.closed) if (b.k !== 'hooks' || !c.turns.some(t => t.s.steps.some(s => s.held))) out.push(b);
+    const prior = c.priorProgress;
+    const progress = prior && (!gap || !c.saved.progress.length) ? prior.blocks : c.saved.progress;
+    if (progress.length && (prior || gap || !running(active) || !active?.s.turnId || active.noPrompt || active.s.provisional || !active.s.replyLen && !active.s.stepsTotal && c.saved.progress.some(b => b.k !== 'user'))) {
+      notice('ask.savedProgress');
+      for (const b of progress) out.push(b);
+    }
+  }
+  const visitStart = out.length;
+  if (c.notices) out.push(...c.notices);
+  const trailing = new Map<string | null, Block[]>();
+  for (const id of c.loose) {
+    const u = c.users[id];
+    if (!u) continue;
+    const after = u.afterTurn ?? null;
+    const list = trailing.get(after) ?? [];
+    list.push({ k: 'user', key: 'u' + u.id, msg: u, area: unresolved(u) ? 'pending' : 'recent' });
+    trailing.set(after, list);
+  }
+  const drawFollowing = (id: string | null) => {
+    const list = trailing.get(id);
+    if (list) { out.push(...list); trailing.delete(id); }
+  };
+  drawFollowing(null);
   let heldTurn = -1;
-  c.turns.forEach((t, ti) => { if (t.s.steps.some((x) => x.held)) heldTurn = ti; });
+  const ahead = new Set<string>();
   c.turns.forEach((t, ti) => {
+    if (t.s.steps.some((x) => x.held)) heldTurn = ti;
+    if (t.s.turnId) ahead.add(t.s.turnId);
+  });
+  c.turns.forEach((t, ti) => {
+    if (!t.history && provenSaved(t, c.saved)) return;
+    const isCurrent = t === active && running(t);
+    const offset = out.length;
     if (t.summary) out.push({ k: 'summary', key: 'c' + ti, text: t.summary });
+    if (t.reviewFix) out.push({ k: 'notice', key: 'rvf' + ti, label: 'ask.reviewFix' });
     const live = running(t);
+    // The turn's own review while it runs (its answer so far may be replaced), or a saved turn that may still run and whose answer a
+    // correction followed: that answer is not known to be its last.
+    const own = t.s.review && !t.s.review.requested ? t.s.review : null;
+    const provisional = (!!own && own.state !== 'done' && own.answer === 'provisional' && live) || (!!t.open && t.s.fixes.length > 0);
     // The first chunk opens with the turn's prompt. A turn started without it (noPrompt: a chat opened while another client's turn
     // runs) holds only follow-ups in `users`, and each of those is drawn at its own mark: never a second time as the prompt.
-    const cuts = [{ user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...t.marks];
+    const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...t.marks];
+    const drawn = new Set<string>();
     cuts.forEach((m, ci) => {
       const next = cuts[ci + 1];
       const lastChunk = !next;
       const u = m.user ? c.users[m.user] : undefined;
-      if (u) out.push({ k: 'user', key: 'u' + u.id, msg: u });
+      if (m.unsupported) out.push({ k: 'notice', key: 'unsupported-' + ti + ':' + ci, label: 'ask.unsupportedItem' });
+      const members = m.commands && (!u || u.key) ? m.commands.flatMap(id => {
+        const row = t.users.find(key => c.users[key]?.commandId === id);
+        return row ? [c.users[row]!] : [];
+      }) : u ? [u] : [];
+      for (const msg of members) {
+        if (drawn.has(msg.id)) continue;
+        drawn.add(msg.id);
+        out.push({ k: 'user', key: 'u' + msg.id, msg });
+      }
       const stepEnd = next ? next.step : Number.MAX_SAFE_INTEGER;
       const segEnd = next ? next.seg : t.s.segs.length;
       const steps = t.s.steps.filter((x) => x.n >= m.step && x.n < stepEnd);
@@ -404,6 +550,11 @@ export function blocks(c: Conv, now: number): Block[] {
         }
       };
       for (const st of steps) { pushNotes(st.seg); rows.push({ k: 'step', step: st }); }
+      // A correction in this chunk (the review's findings, or another message of the review machinery): every answer before the last
+      // one goes with the steps, so only the answer after it can be a reply. An earlier answer exists only when text came before it.
+      const fix = [...t.s.fixes].reverse().find((f) => f.seg > m.seg && f.seg <= replyIdx);
+      const earlier = !!fix && t.s.segs.slice(m.seg, fix.seg).some((x) => x.trim() !== '');
+      if (fix) pushNotes(fix.seg);
       if (total > 0 || rows.length) {
         const liveStep = live && lastChunk ? [...steps].reverse().find((x) => x.ok === null) ?? null : null;
         const first = steps.find((x) => x.at !== undefined), last = [...steps].reverse().find((x) => x.end !== undefined || x.at !== undefined);
@@ -420,31 +571,73 @@ export function blocks(c: Conv, now: number): Block[] {
         if (from && to) out.push({ k: 'decided', key: 'd' + ti + ':' + di + ':' + d.kind, d });
       });
       const raw = replyIdx >= m.seg ? t.s.segs[replyIdx] ?? '' : '';
-      const text = lastChunk && (t.s.terminal?.state === 'failed' || !!t.s.error?.code) ? failedClose(raw).text : raw;
+      const text = raw;
       const streaming = live && lastChunk;
+      if (fix && earlier && !provisional) out.push({ k: 'notice', key: 'rvc' + ti + ':' + ci, label: fix.by === 'review' ? 'ask.reviewCorrected' : 'ask.reviewChecked' });
       if (text || streaming) {
-        out.push({ k: 'reply', key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut, cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
+        out.push({ k: 'reply', ...(provisional && lastChunk ? { underReview: true as const } : {}), key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut, cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
       }
     });
-    // A transcript turn has an outcome only when it failed (its close marker); it is never retried from history.
+    if (t.s.review) out.push({ k: 'review', key: 'rv' + ti, review: t.s.review, since: t.s.reviewSince, ...(!live && t.s.terminal && t.s.review.state !== 'done' ? { lost: true as const } : {}) });
+    // Execution can end before a receipt is available. Show the observed
+    // result, but only an identified failure with its payload offers Retry.
+    if (!t.s.terminal && (t.s.done || t.s.discarded)) {
+      const outcome = t.s.done?.outcome;
+      if (outcome === 'failed' || outcome === 'cancelled' || outcome === 'interrupted') {
+        out.push({ k: 'outcome', key: 'end' + ti, state: outcome, code: t.s.creditFailure && outcome === 'failed' ? 'hoody_budget_exceeded' : t.s.done?.code || t.s.error?.code || '',
+          retryAt: t.s.error?.retryAt ?? null, effects: false, retry: null, creditProvider: t.s.creditFailure });
+      } else if (outcome !== 'completed') out.push({ k: 'unsure', key: 'pending' + ti });
+    }
     if (t.s.terminal && (!t.history || t.s.terminal.state === 'failed')) {
       const tm = t.s.terminal;
       if (tm.state !== 'completed') {
         const first = t.users[0] ? c.users[t.users[0]] : undefined;
-        out.push({ k: 'outcome', key: 'o' + ti, state: tm.state, code: tm.code, retryAt: tm.retryAt ?? t.s.error?.retryAt ?? null, effects: tm.effects, retry: tm.state === 'failed' && first && !t.history ? first.id : null });
+        if (tm.effects && tm.state === 'failed') out.push({ k: 'notice', key: 'effects' + ti, label: 'ask.effects' });
+        out.push({ k: 'outcome', key: 'o' + ti, state: tm.state, code: t.s.creditFailure && tm.state === 'failed' ? 'hoody_budget_exceeded' : tm.code, retryAt: tm.retryAt ?? t.s.error?.retryAt ?? null, effects: tm.effects, creditProvider: t.s.creditFailure, retry: tm.state === 'failed' && first && !t.history && (!c.memory || t === newest && canRetry && !t.superseded && retryable(first, t) && retryText(c, t)) ? first.id : null });
       }
     } else if (live && t.s.error && t.s.error.code) {
       out.push({ k: 'error', key: 'e' + ti, code: t.s.error.code, retryAt: t.s.error.retryAt });
     }
+    if (t.retryNote) out.push({ k: 'notice', key: 'retry-note-' + ti, label: t.retryNote });
     if (t.history && t.unsure) out.push({ k: 'unsure', key: 'q' + ti });
     if (live && t.s.stopUnsure) out.push({ k: 'stopUnsure', key: 's' + ti });
     if (ti === heldTurn) out.push({ k: 'hooks', key: 'h' + ti });
+    if (c.memory) {
+      if (t.recovered) out.splice(offset, 0, { k: 'notice', key: 'recovered-' + ti, label: 'ask.recovered' });
+      if (t.blind || t.s.gap || t.s.cut) out.push({ k: 'notice', key: 'gap-' + ti, label: 'ask.gap' });
+    }
+    for (let i = offset; i < out.length; i++) {
+      const b = out[i]!;
+      if (!t.history) {
+        b.area = isCurrent ? 'current' : 'recent';
+        b.operation = t.s.turnId ?? undefined;
+      }
+    }
+    if (t.s.turnId) {
+      ahead.delete(t.s.turnId);
+      drawFollowing(t.s.turnId);
+    }
+    // Receipt recovery cannot take over the running dispatch. A new turn
+    // that it identifies still reads after the prompt's original dispatch.
+    if (t.afterTurn && ahead.has(t.afterTurn)) {
+      const list = trailing.get(t.afterTurn) ?? [];
+      list.push(...out.splice(offset));
+      trailing.set(t.afterTurn, list);
+    }
   });
   if (c.unsure && !c.turns.length) out.push({ k: 'unsure', key: 'q' });
-  for (const id of c.loose) {
-    const u = c.users[id];
-    if (u) out.push({ k: 'user', key: 'u' + u.id, msg: u });
+  for (const id of trailing.keys()) drawFollowing(id);
+  if (c.memory && out.length > visitStart) {
+    const help = running(active) || c.unnamedBusy || !c.turns.some(t => t.s.terminal) ? 'ask.visitRunning'
+      : c.saved?.closed.length ? 'ask.visitHelp' : 'ask.visitOnly';
+    out.splice(visitStart, 0, { k: 'notice', key: 'ask.visit', label: 'ask.visit' },
+      { k: 'notice', key: help, label: help });
+    if (c.saved?.closed.length) out.unshift({ k: 'notice', key: 'ask.savedHistory', label: 'ask.savedHistory' });
   }
+  if (c.shorter) notice('ask.shorter');
+  if (c.updated) notice('ask.historyUpdated');
+  if (c.trimUnknown) notice('ask.trimUnknown');
+  else if (c.rewritePending) notice('ask.historyChanged');
   return out;
 }
 
@@ -495,6 +688,7 @@ export function usageRev(c: Conv): number {
 export function shownUsage(list: readonly UsageEntry[]): UsageEntry[] {
   return list.map(({ runs: _runs, ...e }) => e);
 }
+/** Combines reported usage for the conversation. */
 export function mergeUsage(kept: readonly UsageEntry[], now: readonly UsageEntry[]): UsageEntry[] {
   const at = new Map(now.map((e) => [e.key, e]));
   const entry = (k: UsageEntry, runs: readonly (readonly L.ResponseCounts[])[], o: { turn: number; asked: string; promptless?: true }): UsageEntry => ({
@@ -553,9 +747,10 @@ function addRun(runs: readonly (readonly L.ResponseCounts[])[], run: readonly L.
 
 /** The status line, or null at rest. */
 export type Status = 'working' | 'waiting' | 'stopping' | 'reconnecting' | 'lost' | null;
+/** Derives the visible chat status from turn and connection state. */
 export function statusOf(c: Conv, conn: { lost: boolean; reconnecting: boolean }): Status {
   const t = current(c);
-  if (!running(t)) return null;
+  if (!running(t)) return c.unnamedBusy ? 'working' : null;
   if (conn.lost) return 'lost';
   if (conn.reconnecting) return 'reconnecting';
   const ph = L.phase((t as TurnBlock).s);
@@ -582,10 +777,12 @@ function cloneStore(store: AskStore | null): AskStore {
   return out;
 }
 const LIVE: Readonly<Record<string, 1>> = { opening: 1, sending: 1, working: 1, waiting: 1, stopping: 1, finishing: 1, unknown: 1 };
+/** Recognizes a phase in which work can still arrive. */
 export function isLivePhase(ph: string): boolean { return L.own(LIVE, ph); }
 
 /** A Recent row's state. A send whose outcome is unknown is its own state: never Running, Failed or Done. */
 export type RowState = 'Waiting' | 'Unknown' | 'Running' | 'Failed' | 'Stopped' | 'Interrupted' | 'Gone' | 'Done';
+/** Maps a session phase to the state shown on its row. */
 export function rowState(ph: string): RowState {
   if (ph === 'waiting') return 'Waiting';
   if (ph === 'unknown') return 'Unknown';
@@ -616,6 +813,7 @@ function bound(list: AskRecord[]): AskRecord[] {
   return out;
 }
 
+/** Checks whether an account id can be used as a record key. */
 export const validAccount = (account: string): boolean => /^(?!__proto__$)[A-Za-z0-9_-]{1,64}$/.test(account);
 /** Whether putConv would take this record for this account (a valid record, a valid account). */
 export const validPut = (account: string, rec: AskRecord): boolean => validAccount(account) && L.validRec(rec) !== null;
@@ -653,6 +851,7 @@ export type DockAnswer = boolean | 'recentFull';
 type Identity = Pick<AskRecord, 'k1' | 'p' | 'c' | 'r'>;
 /** The one identity of a dock record (putConv, overlayOp, the journal's extras and the engine's ops all match on it). */
 export const sameRec = (a: Identity, b: Identity): boolean => a.k1 === b.k1 && a.p === b.p && a.c === b.c && a.r === b.r;
+/** Encodes the fields that identify a conversation slot. */
 export const idKey = (r: Identity): string => JSON.stringify([r.k1, r.p, r.c, r.r]);
 /** The op applied to an in-memory store (stores without a journal): the same result putConv / dropConv give. Null: nothing to write. */
 export function applyOp(store: AskStore | null, account: string, op: DockOp): AskStore | null {
@@ -684,31 +883,6 @@ export function waitingRecs(store: AskStore | null, account: string): AskRecord[
   return list.filter((x) => x.ph === 'waiting' && !!x.s);
 }
 
-/**
- * A reply without the daemon's closing marker. A turn that did not complete ends its history with one text chunk
- * such as "[response interrupted: cancelled by the user]" (daemon sendTurnClose); the column already says
- * "Stopped" from the turn's outcome, so the marker is never shown.
- */
-export function withoutCloseMarker(text: string): string {
-  return text.replace(/\s*\[response interrupted: [^\]\n]{1,80}\]\s*$/, '');
-}
-
-// A failed turn's close marker, exactly as the daemon writes it (its turn close, and the delegated
-// rejection close): the marker alone, or after the partial reply and a blank line. Matched only on a turn known to
-// have failed: live, by its outcome or error frame; in a transcript, only the last turn when the agent's record says
-// that turn failed. Any other reply keeps its text.
-const FAILED_MARK = /(?:^|\n\n)\[response failed: ([a-z0-9_.-]{1,64})\]\s*$/;
-/** text without a failed turn's close marker, and the code the marker named ('' when there was none). */
-export function failedClose(text: string): { text: string; code: string } {
-  const m = FAILED_MARK.exec(text);
-  return m ? { text: text.slice(0, m.index), code: m[1] as string } : { text, code: '' };
-}
-
-/**
- * A transcript user message without the daemon's command header. A message sent through /commands is stored as
- * "[Message from the user while you were working, sent <time> — …]\n<text>" (or "[Message from …, sent <time>]")
- * for the model; the column shows only what the person wrote.
- */
 /** One picture of a message in the agent's record: its id there (absent when the agent cannot serve it), its type and size,
  *  and the file's name when the message's own text names it. */
 export interface HistPic { id: string | null; name: string; media?: string; bytes?: number }
@@ -716,12 +890,8 @@ export interface HistPic { id: string | null; name: string; media?: string; byte
 const PIC_LINE = /^\[Image: ([^\]\n]{1,200})\]$/;
 const PIC_MEDIA = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const PIC_BLOCKS_MAX = 16;
-/** A user message's pictures, from its image blocks (an agent that keeps none sends none, and then nothing here changes). The
- *  agent writes one "[Image: name]" line per attached picture at the top of the message's text, but none for a picture placed
- *  inside the text (a terminal client's "[Image #1]"), and its record does not say which block was which. So the leading lines
- *  are names only when there are exactly as many as image blocks (then they pair in order, and are dropped from the text with
- *  the blank line after them); with any other count the pictures have no names and the text stays as the agent gave it. A
- *  line the person typed themselves is never taken, since without image blocks no line is. */
+// Only an image block establishes a picture. Leading image labels can
+// suggest display names but may be ordinary text, so retain every line.
 export function historyPics(text: string, blocks: readonly Record<string, unknown>[]): { text: string; pics: HistPic[] } {
   const imgs = blocks.filter((b) => b.kind === 'image').slice(0, PIC_BLOCKS_MAX);
   if (!imgs.length) return { text, pics: [] };
@@ -732,17 +902,11 @@ export function historyPics(text: string, blocks: readonly Record<string, unknow
     lead.push(m[1] as string);
   }
   const named = lead.length === imgs.length && blocks.filter((b) => b.kind === 'image').length === imgs.length;
-  let rest = lines.slice(lead.length);
-  if (named && rest.length && rest[0] === '') rest = rest.slice(1);
   const pics = imgs.map((b, i): HistPic => {
     const id = typeof b.image_id === 'string' && /^[0-9a-f]{64}$/.test(b.image_id) ? b.image_id : null;
     const media = typeof b.media_type === 'string' && PIC_MEDIA.has(b.media_type) ? b.media_type : undefined;
     const bytes = typeof b.bytes === 'number' && Number.isSafeInteger(b.bytes) && b.bytes > 0 ? b.bytes : undefined;
     return { id: id && media ? id : null, name: named ? lead[i] as string : '', ...(media ? { media } : {}), ...(bytes !== undefined ? { bytes } : {}) };
   });
-  return { text: named ? rest.join('\n') : text, pics };
-}
-
-export function withoutCommandHeader(text: string): string {
-  return text.replace(/^\[Message from [^\]\n]{1,60}?(?: while you were working)?, sent [^\]\n]{1,120}\]\n/, '');
+  return { text, pics };
 }

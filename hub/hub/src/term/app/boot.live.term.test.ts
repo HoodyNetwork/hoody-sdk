@@ -485,6 +485,27 @@ test('cancel after send still answers', async () => {
   session.end();
 });
 
+test('aborting a peer read also aborts its client request', async () => {
+  const { client, held } = holdingClient();
+  const session = beginT();
+  const boot = liveBootT(client, { profile: 'test', realmId: 'all' }, () => '/');
+  await boot.start(session, () => {});
+  const read = defineRoute({ method: 'GET', path: '/bot-peers/:id', scope: 'realm' });
+  const controller = new AbortController();
+  const peer = api(read, { params: { id: `bp_${'1'.repeat(24)}` }, signal: controller.signal, abortFetch: true }).catch((e: unknown) => e);
+  const other = api(defineRoute({ method: 'GET', path: '/notes', scope: 'base' }), {}).catch((e: unknown) => e);
+  for (let i = 0; i < 100 && held.length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+  const peerWire = held.find((h) => h.path.startsWith('/bot-peers/'))!;
+  const otherWire = held.find((h) => h.path === '/notes')!;
+  expect(peerWire.o.beforeWire()).toBe(true);
+  controller.abort();
+  expect(peerWire.o.signal.aborted).toBe(true);
+  expect(otherWire.o.signal.aborted).toBe(false);
+  otherWire.ok({ data: { n: 1 } });
+  expect(await other).toEqual({ data: { n: 1 } });
+  await peer;
+});
+
 test('realm by session kind', async () => {
   const A = 'a1a1a1a1a1a1a1a1a1a1a1a1', B = 'b2b2b2b2b2b2b2b2b2b2b2b2', C = 'c3c3c3c3c3c3c3c3c3c3c3c3';
   const realms = {

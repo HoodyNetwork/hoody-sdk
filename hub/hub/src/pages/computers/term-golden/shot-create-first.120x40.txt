@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ Everything is filled in for you. Change what you like, then get it.
+▌Computers             │ It's ready to go. Press Get computer, or make it yours first.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │ Name                            ┃ proud-rust-llama   [Suggest another name]
-                       │ Suggested for you. Keep it or
-On this computer       │ type your own.
- Programs              │
- Schedules             │ Server                          │ SG n12 · Singapore ▾
- Scripts               │ Computers on a server share
- Logs                  │ its cores, memory and disk.
- Tunnels               │
- Notes                 │ Project                         │ █ Home base ▾
- AI                    │ Groups computers. Its people    [+ New project in this realm]
- VMs                   │ and access rules apply to this
-                       │ one too.
-Account                │
- Plans & Billing       │ Realm                            █  Personal
- Referrals             │ Always added: you're getting
- Keys and tokens       │ this computer inside this
- API                   │ realm.
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │ ▸ More options  Colour, software, SSH key, a note and variables. All optional.
- Guide                 │
- Support               │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ YOU GET
-                       │ A new computer on n12, Singapore.
-                       │ Size      16 dedicated cores, 64 GB RAM, shared by your computers
-                       │ System    Debian 13
-                       │ Software  Hoody Kit, Developer kit, Hoody AI
-                       │
-                       │
+ Bots                  │                                                                                              █
+ Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │ │ You get                                                                                   │█
+ Board                 │ │ Debian 13                                                                                 │█
+ Demo                  │ │ P                                                                                       █ │█
+ Vault                 │ │ plucky-ruby-cobra                                                                         │█
+                       │ │ SG A new computer on n12, Singapore.                                                      │█
+On this computer       │ │ dedicated cores 16                                                                        │█
+ Programs              │ │ RAM 64 GB                                                                                 │█
+ Schedules             │ │ disk 1 TB                                                                                 │█
+ Scripts               │ │ The server's size. Your computers on it share its cores, memory and disk.                 │█
+ Logs                  │ │ Comes with Terminal Desktop Files Browser AI agent Programs with their own links          │█
+ Tunnels               │ │ Developer tools Hoody AI                                                                  │█
+ Notes                 │ │ Project █ Home base  Realm █   Personal                                                   │█
+ AI                    │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ VMs                   │                                                                                              █
+                       │ ── Make it yours ────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │ Name and colour                 ┃ plucky-ruby-cobra                    [Suggest another name]█
+                       │ Both are suggested for you.                                                                  █
+                       │ Keep them or choose your own.   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
+                       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
+Account                │                                 (•) ██ Sunflower                                             █
+ Plans & Billing       │                                 Hex code                                                     █
+ Referrals             │                                 │ #F7DC6F                      ████                          █
+ Keys and tokens       │
+ API                   │ Where it runs                    (•) SG n12 Singapore
+ Notifications      26 │ Computers on a server share                                     16 dedicated cores, 64 GB RAM
+ Account               │ its cores, memory and disk.      ( ) DE fra-7 Frankfurt
+                       │                                                                              4 vCPU, 8 GB RAM
+ + Rent servers        │                                  ( ) US ash-3 Ashburn
+ Guide                 │                                                                              4 vCPU, 8 GB RAM
+ Support             2 │                                 [+ Get a new server]
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                        [Cancel]  Get computer
+hub.example.test       │                                                                        [Cancel]  Get computer
  Typing · Esc leaves the field · Ctrl+K commands

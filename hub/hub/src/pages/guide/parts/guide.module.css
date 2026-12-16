@@ -5,9 +5,9 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 200px minmax(0, 760px) 280px;
-  gap: var(--sp-7);
-  padding-block-end: var(--sp-9);
+  grid-template-columns: 192px minmax(0, 1fr) 260px;
+  row-gap: var(--sp-2);
+  column-gap: var(--sp-5);
   align-items: start;
 }
 
@@ -18,24 +18,22 @@
   flex-direction: column;
   gap: var(--sp-half);
 
-  /* The items take the kit section-menu look (dashed rail, 34 px rows, the ink bar); the index sets only their size. */
+  /* The items take the kit section-menu look (solid rail, 34 px rows, the selection bar); the index sets only their size. */
   font-size: var(--fs-sm);
 }
 
 .hint {
-  margin-block-start: var(--sp-3);
+  padding-block-start: var(--sp-3);
   padding-inline: var(--sp-3);
-  color: var(--hx-faint);
-  font-size: var(--fs-xs);
 }
 
 /* The reading column: one strict section after another, the same width, the same space between them. */
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
   min-width: 0;
-  max-inline-size: 760px;
+  max-inline-size: 880px;
 }
 
 /* A jumped-to section stops a little under the top, not flush against it. */
@@ -46,20 +44,6 @@
 .rail {
   position: sticky;
   inset-block-start: var(--sp-4);
-}
-
-.railTitle {
-  margin: 0 0 var(--sp-1);
-  color: var(--hx-muted);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
-}
-
-.railNote {
-  margin: 0 0 var(--sp-3);
-  color: var(--hx-muted);
-  font-size: var(--fs-xs);
 }
 
 /* The narrow frame's fold of the facts; the wide rail shows them open (.railFacts). */
@@ -81,34 +65,16 @@
 }
 
 .panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
   min-width: 0;
-  padding: var(--plate-pad-top) var(--sp-4) var(--plate-pad-bottom);
-}
-
-.note {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
-.pathLine {
-  margin: 0;
-  padding: var(--sp-3);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-fill);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  padding: var(--sp-4);
 }
 
 .address {
   display: grid;
-  grid-template-columns: 120px minmax(0, max-content) auto;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
   justify-content: start;
-  gap: var(--sp-3);
+  row-gap: var(--sp-1);
+  column-gap: var(--sp-3);
   align-items: center;
   min-height: var(--row-h);
   border-block-end: var(--bw) solid var(--hx-line-2);
@@ -116,57 +82,45 @@
 
 .addressName {
   font-weight: var(--fw-medium);
+  white-space: nowrap;
 }
 
+/* The masked address wraps anywhere, so it is always read whole. */
 .addressValue {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.topic {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  max-inline-size: var(--measure);
-  margin-block-end: var(--sp-6);
+.addressActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  flex-shrink: 0;
 }
 
-.topic p {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.6;
+.addressSpacer {
+  inline-size: var(--touch-min);
+  flex-shrink: 0;
 }
 
-.topicTitle {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-semibold);
-}
-
-.topicFrom {
-  color: var(--hx-faint);
-  font-size: var(--fs-xs);
-}
-
-/* Below 1180px the facts fold into one line above the reading column ("atlas · Running · Personal"), so the
-   sections start at the top of the page; the index keeps the left column beside both. */
-@container guide (width < 1180px) {
+/* Below 1100px the facts fold into one disclosure under the reading flow, so the sections start cleanly at the top. */
+@container guide (width < 1100px) {
   .grid {
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: 192px minmax(0, 1fr);
   }
 
   .index {
     grid-row: 1 / span 2;
   }
 
-  .rail {
-    position: static;
+  .content {
     grid-column: 2;
     grid-row: 1;
   }
 
-  .content {
+  .rail {
+    position: static;
     grid-column: 2;
     grid-row: 2;
   }
@@ -175,9 +129,7 @@
     display: block;
   }
 
-  .railFacts,
-  .rail > .railNote,
-  .railTitle {
+  .railFacts {
     display: none;
   }
 }
@@ -189,17 +141,8 @@
   }
 
   .grid {
+    gap: var(--sp-2);
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rail {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .content {
-    grid-column: 1;
-    grid-row: 3;
   }
 
   /* The strip keeps its own look through the section-menu hooks, the same as the settings strip (Account, AI): no rail
@@ -213,12 +156,23 @@
 
     position: sticky;
     z-index: var(--z-sticky);
-    grid-row: 2;
+    grid-column: 1;
+    grid-row: 1;
     flex-direction: row;
     overflow-x: auto;
     background: var(--hx-bg);
     inset-block-start: 0;
     mask-image: linear-gradient(to right, transparent 0, var(--hx-ink) 12px, var(--hx-ink) calc(100% - 28px), transparent 100%);
+  }
+
+  .content {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .rail {
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .hint {
@@ -242,7 +196,7 @@
   }
 
   .address {
-    grid-template-columns: minmax(0, max-content) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .addressName {
@@ -256,24 +210,14 @@
   list-style: none;
 }
 
-.footerLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
-}
-
 /* Skills and "Build your own": the numbered steps. */
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
   max-inline-size: var(--measure);
   margin: 0;
   padding-inline-start: var(--sp-5);
   line-height: var(--lh-normal);
   list-style: decimal;
-}
-
-.steps > li > * + * {
-  margin-block-start: var(--sp-2);
 }

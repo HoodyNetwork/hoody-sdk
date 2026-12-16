@@ -75,5 +75,7 @@
   "f.run.primary": "Copier la commande",
   "t.steps.label": "Désactiver la confidentialité",
   "t.steps.restart": "Redémarrer cette application",
-  "t.steps.restart.note": "L’agent lit le paramètre au démarrage de l’application."
+  "t.steps.restart.note": "L’agent lit le paramètre au démarrage de l’application.",
+  "thread.you": "Vous",
+  "thread.support": "Assistance"
 }

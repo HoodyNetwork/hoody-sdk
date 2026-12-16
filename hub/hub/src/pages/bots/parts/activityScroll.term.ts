@@ -76,6 +76,8 @@ export const keepRowInPlace: typeof Web.keepRowInPlace = (col, seq) => {
   };
 };
 export const bringTopIntoView: typeof Web.bringTopIntoView = () => false;
+/** The terminal keeps the one scroll (its CSS has no @supports branch): nothing to size. */
+export const fitThread: typeof Web.fitThread = () => undefined;
 export const isScrollOf: typeof Web.isScrollOf = (e, sc) => e.target === sc;
 
 /**

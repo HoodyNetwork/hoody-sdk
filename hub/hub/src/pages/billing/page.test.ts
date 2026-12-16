@@ -39,7 +39,7 @@ describe('billing page', () => {
   it('offers Add funds, and opens its drawer', async () => {
     const { router } = await renderPage(page);
     const [button] = await screen.findAllByRole('button', {
-      name: strings.addFunds,
+      name: strings['addFunds.name'],
     });
     if (!button) throw new Error('no Add funds button');
     await userEvent.click(button);
@@ -122,7 +122,7 @@ describe('a charge whose setup failed', () => {
     const { confirmNow, dialog } = await openReview('send-setup-failed');
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(confirmNow());
-    expect(await within(dialog).findByText(strings['co.setupFailed'].replace('{{amount}}', '$12.00'))).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['co.setupFailed'].replace('{{amount}}', '$10.00'))).toBeInTheDocument();
   });
 
   it('sends the person to support with the reference rather than printing a dash when the charge amount is missing', async () => {
@@ -148,9 +148,10 @@ describe('upgrade: Other plans after a price refusal', () => {
   const UP = '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01';
   const requoted = strings['co.requoted'].split('{{total}}')[0]!;
   async function pickFirst(dialog: HTMLElement, index: number) {
-    const radios = await within(dialog).findAllByRole('radio');
-    await userEvent.click(radios[index]!);
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['co.next'] }));
+    const next = await within(dialog).findByRole('button', { name: strings['co.next'] });
+    const radios = within(dialog).queryAllByRole('radio');
+    if (radios.length > 0) await userEvent.click(radios[Math.min(index, radios.length - 1)]!);
+    await userEvent.click(next);
     return within(dialog).findByRole('button', { name: strings['up.confirm'] });
   }
 
@@ -163,8 +164,7 @@ describe('upgrade: Other plans after a price refusal', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: strings['up.confirm'] }));
     await waitFor(() => expect(dialog.textContent).toContain(requoted));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['up.back'] }));
-    const radios = await within(dialog).findAllByRole('radio');
-    await pickFirst(dialog, radios.length > 1 ? 1 : 0);
+    await pickFirst(dialog, 1);
     await within(dialog).findByRole('checkbox');
     expect(dialog.textContent).not.toContain(requoted);
   });

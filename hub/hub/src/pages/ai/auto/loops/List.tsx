@@ -3,7 +3,7 @@
 // the chat. New loop and a loop's changes live in Edit.tsx. The host gives the computer's name and, when it has one, the
 // link to a chat.
 import {
-  DataTable, DetailBody, EmptyState, ErrorState, FaqLink, ListDetailPage, Link, Stack, StatusPill, Tag, Why, createColumnHelper,
+  DataTable, DetailBody, EmptyState, ErrorState, FaqLink, ListDetailPage, Link, Stack, StatusPill, Why, createColumnHelper,
   When, formatRelative, useDataView, useStrings, type Tone,
 } from '@kit';
 import { useMemo } from 'react';
@@ -44,7 +44,7 @@ const spentText = (t: T, r: LoopRow) => {
   return t(sp.k === 'small' ? 'spent.small' : sp.k === 'free' ? 'spent.free' : 'spent.none');
 };
 const pill = (t: T, st: LoopState) => (
-  <StatusPill tone={TONE[st]} dot={st === 'running' || st === 'firing'}>
+  <StatusPill tone={TONE[st]} dot>
     {t(`st.${st}`)}
   </StatusPill>
 );
@@ -85,7 +85,7 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
       col.accessor('intervalMs', { header: t('col.every'), meta: { width: '96px', priority: 2 }, cell: (c) => everyText(t, c.getValue()) }),
       col.accessor((r) => r.runs.n, { id: 'runs', header: t('col.runs'), meta: { width: '96px', priority: 3 }, cell: (c) => runsText(t, c.row.original) }),
       col.accessor('spentUsd', { id: 'spent', header: t('col.spent'), meta: { width: '104px', priority: 4 }, cell: (c) => spentText(t, c.row.original) }),
-      col.accessor('state', { header: t('col.state'), meta: { width: '170px', priority: 1 }, cell: (c) => pill(t, c.getValue()) }),
+      col.accessor('state', { header: t('col.state'), meta: { width: '170px', priority: 1, list: 'status' }, cell: (c) => pill(t, c.getValue()) }),
     ],
     // chatOf reads only chatHref and t.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,8 +115,8 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
   });
 
   // The count only from a listing that answered: never a guess while it cannot be read.
-  const cap = q.active === null ? undefined : <Tag>{t(q.scope === 'all' ? 'cap' : 'capHere', { n: q.active, max: LOOP_CAP, computer })}</Tag>;
-  const header = { title: t('title'), meta: cap, subtitle: t('desc'), actions: <NewLoop computer={computer} /> };
+  const cap = q.active === null ? '' : t(q.scope === 'all' ? 'cap' : 'capHere', { n: q.active, max: LOOP_CAP, computer });
+  const header = { title: t('title'), subtitle: cap ? `${t('desc')} · ${cap}` : t('desc'), actions: <NewLoop computer={computer} /> };
   const current = rows?.find((r) => r.key === view.activeId);
 
   if (q.error && !q.rows) {
@@ -181,10 +181,10 @@ export function LoopsList({ computer, chatHref }: LoopsListProps) {
 function LoopDetail({ row, chat, computer }: { row: Row; chat: React.ReactNode; computer: string }) {
   const t = useStrings(strings);
   const facts = [
-    { label: t('col.chat'), value: chat },
     { label: t('col.every'), value: everyText(t, row.intervalMs) },
     { label: t('col.runs'), value: runsText(t, row) },
     { label: t('col.spent'), value: spentText(t, row) },
+    { label: t('col.chat'), value: chat },
     { label: t('d.started'), value: when(row.createdAt) },
     // "Not yet" only before the first run; a run whose time the agent did not give is left out.
     { label: t('d.lastRun'), value: when(row.lastRunAt) ?? (row.runs.n === 0 ? t('d.notYet') : null) },

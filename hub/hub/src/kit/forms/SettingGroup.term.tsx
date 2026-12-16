@@ -22,7 +22,8 @@ import { isUnknown } from '../outcome';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { FormStateProvider, useFormState } from './lock';
 import { Outcome, useDoneFlash, useOutcome, useOutcomeFacts, usePendingToast } from './Outcome';
-import { Switch } from './fields';
+import { Switch, SearchField } from './fields';
+import { Select } from './more';
 import { useStrings } from '../strings';
 import strings from './forms.strings.en.json';
 
@@ -41,6 +42,7 @@ const VALUE_BESIDE_MIN = 12;
 
 const SettingGroupContext = createContext<{ variant: Web.SettingGroupVariant } | null>(null);
 
+/** Terminal useSettingGroup — read layout and label information from the enclosing settings group. */
 export const useSettingGroup: typeof Web.useSettingGroup = () => useContext(SettingGroupContext);
 
 let nextId = 0;
@@ -50,6 +52,7 @@ const useStableId = (prefix: string): string => {
   return id.current;
 };
 
+/** Terminal SettingGroup — group settings that share a heading and row layout. */
 export const SettingGroup: typeof Web.SettingGroup = ({ variant = 'value', title, tone = 'default', label, 'aria-describedby': describedBy, children }) => {
   const danger = tone === 'danger';
   return (
@@ -312,3 +315,13 @@ export const SettingSwitch: typeof Web.SettingSwitch = ({ isSelected, onChange, 
   );
   return inGroup ? body : <SettingGroup>{body}</SettingGroup>;
 };
+
+export type { SettingGroupFilterProps } from './SettingGroup';
+/** Terminal SettingGroupFilter — choose or search for settings within the group. */
+export const SettingGroupFilter: typeof Web.SettingGroupFilter = ({ label, allLabel, searchLabel, groups, selected, query, onSelect, onQuery }) => (
+  <Box dir="column" shrink={0}>
+    <Select label={label} value={selected ?? ''} onChange={(id) => onSelect(id || null)}
+      options={[{ value: '', label: allLabel }, ...groups.map(g => ({ value: g.id, label: g.state ? `${g.label} · ${g.state}` : g.label }))]} />
+    <SearchField label={searchLabel} value={query} onChange={onQuery} />
+  </Box>
+);

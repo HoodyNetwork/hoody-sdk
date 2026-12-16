@@ -4,7 +4,7 @@
 // program's own bounds are checked here. A save whose answer is lost is held until a fresh read of the same VM shows
 // every sent field, or the person stops tracking it; nothing is sent again by the page.
 import { isFramed } from '@core';
-import { AnatomySection, Band, Form, FormFooter, HeldBand, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings } from '@kit';
+import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
 import { useEffect, useState } from 'react';
 import type { Host } from '../data';
 import { memoryUse, type VmReady } from '../logic';
@@ -33,6 +33,7 @@ function sameAsRead(e: Partial<SettingsForm>, read: SettingsForm): Partial<Setti
   return keep.length === Object.keys(e).length ? e : (Object.fromEntries(keep) as Partial<SettingsForm>);
 }
 
+/** The Settings tab of one VM: editable while stopped, read-only summary while running. */
 export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
   const t = useStrings(strings);
   const ch = useVmChanges(host.target, vm);
@@ -70,12 +71,30 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
   const result = ch.result && ch.result.op === 'settings' ? ch.result : null;
   const reason = held?.own && ch.heldError ? heldReason(ch.heldError) : null;
   const locked = why !== null;
+  // While the VM runs or is paused (and no hold, framed Hub or unsure name overrides it), the settings show as
+  // read-only values, with the reason.
+  const readOnlyRunning = stoppedOnly && !held && !framed && !unsure;
+  const readOnlyFacts: Fact[] = readOnlyRunning
+    ? [
+        { label: t('settings.memory'), value: formatBinaryBytes(form.memoryMib * MIB) },
+        { label: t('settings.cpus'), value: String(form.vcpus) },
+        { label: t('settings.autostart'), value: t(form.autostart ? 'vm.yes' : 'vm.no') },
+        { label: t('settings.grace'), value: form.graceSeconds !== null ? t('settings.readOnly.grace', { n: form.graceSeconds }) : t('settings.readOnly.default', { n: GRACE_DEFAULT }) },
+        { label: t('settings.screen.on'), value: t(form.screen ? 'vm.on' : 'vm.off') },
+        { label: t('settings.diskBps'), value: form.diskBps !== null ? t('settings.readOnly.bps', { n: Math.round((form.diskBps / MIB) * 100) / 100 }) : t('settings.none') },
+        { label: t('settings.diskIops'), value: form.diskIops !== null ? t('settings.readOnly.iops', { n: form.diskIops }) : t('settings.none') },
+        ...(vm.spec.fileSharing
+          ? [{ label: t('settings.shareQuota'), value: form.shareQuotaBytes !== null ? t('settings.readOnly.quota', { gib: Math.round((form.shareQuotaBytes / GIB) * 100) / 100 }) : t('settings.none') }]
+          : []),
+      ]
+    : [];
 
   return (
     <AnatomySection
       id="vm-settings"
       title={t('settings.title')}
-      description={t('settings.about')}
+      headless
+      description={readOnlyRunning ? t('settings.chg.why.notStopped') : t('settings.about')}
       state={{ kind: 'ready' }}
       notices={
         held ? (
@@ -91,115 +110,118 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
           />
         ) : result && result.outcome !== 'done' ? (
           <Outcome outcome={{ kind: result.outcome }} detail={result.outcome === 'failed' ? t(refusalKey(result.error)) : undefined} error={result.error} />
-        ) : why && (stoppedOnly || framed || unsure) ? (
+        ) : why && (framed || unsure) ? (
           <Band tone="neutral" /* noDetails: why the form is locked, before anything is sent */>{t(why)}</Band>
         ) : undefined
       }
     >
-      <Form onSubmit={submit} busy={ch.sending === 'settings'} locked={locked}>
-        <SettingGroup variant="field" title={t('settings.size')}>
-          <SettingRow label={t('settings.memory')} help={free !== null ? (overFree ? t('settings.err.memoryFree', { free: gibOf(free) }) : t('settings.memory.help', { free: gibOf(free) })) : undefined}>
-            {(ids) => (
-              <NumberField
-                aria-label={t('settings.memory')}
-                aria-describedby={ids.helpId}
-                value={shown(form.memoryMib, 1024)}
-                onChange={(v) => set({ memoryMib: stored(v, 1024) })}
-                formatOptions={DEC}
-                step={0.5}
-                errorMessage={err('memory')}
-                width="sm"
-              />
-            )}
-          </SettingRow>
-          <SettingRow label={t('settings.cpus')}>
-            <NumberField aria-label={t('settings.cpus')} value={form.vcpus} onChange={(v) => set({ vcpus: v })} formatOptions={NUM} errorMessage={err('vcpus')} width="sm" />
-          </SettingRow>
-        </SettingGroup>
-        <SettingGroup variant="field" title={t('settings.startStop')}>
-          <SettingRow label={t('settings.autostart')} help={t('settings.autostart.help')}>
-            {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.autostart} onChange={(on) => set({ autostart: on })} />}
-          </SettingRow>
-          <SettingRow label={t('settings.grace')} help={t('settings.grace.help')}>
-            {(ids) => (
-              <NumberField
-                aria-label={t('settings.grace')}
-                aria-describedby={ids.helpId}
-                value={shown(form.graceSeconds)}
-                onChange={(v) => set({ graceSeconds: Number.isFinite(v) ? v : null })}
-                formatOptions={NUM}
-                placeholder={String(GRACE_DEFAULT)}
-                errorMessage={err('grace')}
-                width="sm"
-              />
-            )}
-          </SettingRow>
-        </SettingGroup>
-        <SettingGroup variant="field" title={t('settings.screen')}>
-          <SettingRow label={t('settings.screen.on')} help={t('settings.screen.help')}>
-            {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.screen} onChange={(on) => set({ screen: on })} />}
-          </SettingRow>
-          {err('screen') && <Band tone="danger" /* noDetails: a check made before sending */>{err('screen')}</Band>}
-        </SettingGroup>
-        <SettingGroup variant="field" title={t('settings.limits')}>
-          <SettingRow label={t('settings.diskBps')} help={t('settings.diskBps.help')}>
-            {(ids) => (
-              <NumberField
-                aria-label={t('settings.diskBps')}
-                aria-describedby={ids.helpId}
-                value={shown(form.diskBps, MIB)}
-                onChange={(v) => set({ diskBps: Number.isFinite(v) ? stored(v, MIB) : null })}
-                formatOptions={{ useGrouping: false, maximumFractionDigits: 4 }}
-                placeholder={t('settings.none')}
-                errorMessage={err('diskBps')}
-                width="sm"
-              />
-            )}
-          </SettingRow>
-          <SettingRow label={t('settings.diskIops')} help={t('settings.diskIops.help')}>
-            {(ids) => (
-              <NumberField
-                aria-label={t('settings.diskIops')}
-                aria-describedby={ids.helpId}
-                value={shown(form.diskIops)}
-                onChange={(v) => set({ diskIops: Number.isFinite(v) ? v : null })}
-                formatOptions={NUM}
-                placeholder={t('settings.none')}
-                errorMessage={err('diskIops')}
-                width="sm"
-              />
-            )}
-          </SettingRow>
-          {vm.spec.fileSharing && (
-            <SettingRow label={t('settings.shareQuota')} help={t('settings.shareQuota.help')}>
+      {readOnlyRunning ? (
+        <Facts label={t('settings.title')} items={readOnlyFacts} layout="spec" columns={1} />
+      ) : (
+        <Form layout="bare" onSubmit={submit} busy={ch.sending === 'settings'} locked={locked}>
+          <SettingGroup variant="field" title={t('settings.size')}>
+            <SettingRow label={t('settings.memory')} help={free !== null ? (overFree ? t('settings.err.memoryFree', { free: gibOf(free) }) : t('settings.memory.help', { free: gibOf(free) })) : t('size.memoryHelp')}>
               {(ids) => (
                 <NumberField
-                  aria-label={t('settings.shareQuota')}
+                  aria-label={t('settings.memory')}
                   aria-describedby={ids.helpId}
-                  value={shown(form.shareQuotaBytes, GIB)}
-                  onChange={(v) => set({ shareQuotaBytes: Number.isFinite(v) ? stored(v, GIB) : null })}
+                  value={shown(form.memoryMib, 1024)}
+                  onChange={(v) => set({ memoryMib: stored(v, 1024) })}
                   formatOptions={DEC}
-                  placeholder={t('settings.none')}
-                  errorMessage={err('shareQuota')}
+                  step={0.5}
+                  errorMessage={err('memory')}
                   width="sm"
                 />
               )}
             </SettingRow>
-          )}
-        </SettingGroup>
-        <FormFooter
-          /* noDetails: refusals and unknown outcomes are the section's notices, in the page's words */
-          dirty={dirty}
-          busy={ch.sending === 'settings'}
-          outcome={result?.outcome === 'done' ? 'done' : undefined}
-          doneText={t('settings.saved')}
-          doneFor={Infinity}
-          submitLabel={t('settings.save')}
-          submitDisabled={locked || (tried && problems.length > 0)}
-          onDiscard={() => { setEdits({}); setTried(false); ch.clearResult(); }}
-          toastOnLeave={false}
-        />
-      </Form>
+            <SettingRow label={t('settings.cpus')} help={t('size.cpuHelp')}>
+              <NumberField aria-label={t('settings.cpus')} value={form.vcpus} onChange={(v) => set({ vcpus: v })} formatOptions={NUM} errorMessage={err('vcpus')} width="sm" />
+            </SettingRow>
+          </SettingGroup>
+          <SettingGroup variant="field" title={t('settings.startStop')}>
+            <SettingRow label={t('settings.autostart')} help={t('settings.autostart.help')}>
+              {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.autostart} onChange={(on) => set({ autostart: on })} />}
+            </SettingRow>
+            <SettingRow label={t('settings.grace')} help={t('settings.grace.help')}>
+              {(ids) => (
+                <NumberField
+                  aria-label={t('settings.grace')}
+                  aria-describedby={ids.helpId}
+                  value={shown(form.graceSeconds)}
+                  onChange={(v) => set({ graceSeconds: Number.isFinite(v) ? v : null })}
+                  formatOptions={NUM}
+                  placeholder={String(GRACE_DEFAULT)}
+                  errorMessage={err('grace')}
+                  width="sm"
+                />
+              )}
+            </SettingRow>
+          </SettingGroup>
+          <SettingGroup variant="field" title={t('settings.screen')}>
+            <SettingRow label={t('settings.screen.on')} help={t('settings.screen.help')}>
+              {(ids) => <Switch labelledBy={ids.nameId} aria-describedby={ids.helpId} isSelected={form.screen} onChange={(on) => set({ screen: on })} />}
+            </SettingRow>
+            {err('screen') && <Band tone="danger" /* noDetails: a check made before sending */>{err('screen')}</Band>}
+          </SettingGroup>
+          <SettingGroup variant="field" title={t('settings.limits')}>
+            <SettingRow label={t('settings.diskBps')} help={t('settings.diskBps.help')}>
+              {(ids) => (
+                <NumberField
+                  aria-label={t('settings.diskBps')}
+                  aria-describedby={ids.helpId}
+                  value={shown(form.diskBps, MIB)}
+                  onChange={(v) => set({ diskBps: Number.isFinite(v) ? stored(v, MIB) : null })}
+                  formatOptions={{ useGrouping: false, maximumFractionDigits: 4 }}
+                  placeholder={t('settings.none')}
+                  errorMessage={err('diskBps')}
+                  width="sm"
+                />
+              )}
+            </SettingRow>
+            <SettingRow label={t('settings.diskIops')} help={t('settings.diskIops.help')}>
+              {(ids) => (
+                <NumberField
+                  aria-label={t('settings.diskIops')}
+                  aria-describedby={ids.helpId}
+                  value={shown(form.diskIops)}
+                  onChange={(v) => set({ diskIops: Number.isFinite(v) ? v : null })}
+                  formatOptions={NUM}
+                  placeholder={t('settings.none')}
+                  errorMessage={err('diskIops')}
+                  width="sm"
+                />
+              )}
+            </SettingRow>
+            {vm.spec.fileSharing && (
+              <SettingRow label={t('settings.shareQuota')} help={t('settings.shareQuota.help')}>
+                {(ids) => (
+                  <NumberField
+                    aria-label={t('settings.shareQuota')}
+                    aria-describedby={ids.helpId}
+                    value={shown(form.shareQuotaBytes, GIB)}
+                    onChange={(v) => set({ shareQuotaBytes: Number.isFinite(v) ? stored(v, GIB) : null })}
+                    formatOptions={DEC}
+                    placeholder={t('settings.none')}
+                    errorMessage={err('shareQuota')}
+                    width="sm"
+                  />
+                )}
+              </SettingRow>
+            )}
+          </SettingGroup>
+          <FormFooter
+            /* noDetails: refusals and unknown outcomes are the section's notices, in the page's words */
+            dirty={dirty}
+            busy={ch.sending === 'settings'}
+            outcome={result?.outcome === 'done' ? 'done' : undefined}
+            doneText={t('settings.saved')}
+            submitLabel={t('settings.save')}
+            submitDisabled={locked || (tried && problems.length > 0)}
+            onDiscard={() => { setEdits({}); setTried(false); ch.clearResult(); }}
+            toastOnLeave={false}
+          />
+        </Form>
+      )}
     </AnatomySection>
   );
 }

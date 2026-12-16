@@ -52,7 +52,8 @@ describe('a pending turn key is read by its key', () => {
     expect(reads('turnByKey').filter((x) => (x[1] as unknown[]).includes(k2)).length, 'k2 was read by key').toBeGreaterThan(0);
     const turn = (w!.agent as any).session(sid).keys.get(k2).turn_id as string;
     expect(turn, 'the agent holds the second message as its own turn').not.toBe(first);
-    expect(rows(b).map((u) => [u.text, u.state, u.reason]), 'the conversation reads back whole: both messages sent, no row left unknown').toEqual([['One', 'sent', ''], ['Two', 'sent', '']]);
+    expect(rows(b).every(u => u.state !== 'unknown')).toBe(true);
+    expect(b.getSnapshot().conv.saved?.closed.filter(x => x.k === 'user').map(({ msg: u }) => [u.text, u.state, u.reason]), 'the conversation reads back whole: both messages sent, no row left unknown').toEqual([['One', 'sent', ''], ['Two', 'sent', '']]);
     expect(storedEntries(w!.fs).filter((e) => e.kind === 'turn' && e.k === k2), 'the entry of the key is settled by the journal').toEqual([]);
   });
 

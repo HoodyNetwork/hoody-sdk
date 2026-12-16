@@ -1,21 +1,21 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- At least 8 schedules on atlas · next: sync-photos in 8 minutes
- 1 failed today · Computers › · 9 programs running ›
- ! This computer's Scripts program is too old to list schedules here.
- ! Web request schedules can't be listed right now.
- ! Agent loops: this computer doesn't let the Hub in.
+ Schedules                         [Use with your agent]   + New schedule   [⋯]
+ On atlas · next: sync-photos in 8 minutes · 1 failed today
+ Not listed: Scripts, Web requests, Agent loops
+ ▸ Why
  / Search schedules     Filters ▾
  At least 8 schedules  [↻ Refresh]  View options ▾
-   Name                           Next run ↑      Last result            On
- ▌ ! sync-photos   Command        in 8 minutes    ✗ Failed         [■ on ]    ⋯
-     Nightly backup   Command     in 9 hours      ✓ Worked         [■ on ]    ⋯
-     morning-check   Agent timer  in 15 hours     · In chat        [■ on ]    ⋯
-     rotate-logs   Command        in 3 days       ✓ Worked         [■ on ]    ⋯
-     cleanup-tmp   Command        in 9 days       · Not run yet    [■ on ]    ⋯
-     old-report   Command         Paused          ✓ Worked         [□ off]    ⋯
-     poll.sh   Hand-written       Can't tell      · No results            −
-     warm-cache   Command         At start        · Not run yet    [■ on ]    ⋯
+   Next run ↑          Name                            Last result
+ ▌ in 8 minutes        ! sync-photos   Command         ✗ Failed               ⋯
+   in 9 hours            Nightly backup   Command      ✓ Worked               ⋯
+   in 15 hours           morning-check   Agent timer   · In chat              ⋯
+   in 3 days             rotate-logs   Command         ✓ Worked               ⋯
+   in 9 days             cleanup-tmp   Command         · Not run yet          ⋯
+   Paused                old-report   Command          ✓ Worked               ⋯
+   Can't tell            poll.sh   Hand-written        · No results
+   At start              warm-cache   Command          · Not run yet          ⋯
+
+
 
 
 

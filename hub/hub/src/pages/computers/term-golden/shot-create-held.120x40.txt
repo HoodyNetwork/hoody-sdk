@@ -2,9 +2,11 @@
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ ! A computer named noble-sage-raven may already have been made. [Check again]  [Stop tracking]
- Board                 │   Check the list before trying again.
- Demo                  │
+ Bots                  │ · May have gone through
+ Email               3 │   A computer named plucky-ruby-cobra may already
+ Domains               │   have been made. Check the list before trying
+ Board                 │   again.
+ Demo                  │    Check again   [Stop tracking]
  Vault                 │
                        │
 On atlas ▾             │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                        [Cancel] [Get computer]
+hub.example.test       │                                                                                        [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

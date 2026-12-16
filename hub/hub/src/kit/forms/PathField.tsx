@@ -2,7 +2,8 @@
 // rows; the "@" picker's rules, pathPick.ts), or chosen with Browse (the kit FileChooser on the same reads: the place, Up, the
 // folder's entries, Use this folder). The path is relative to a root the host chose (shown before it as `rootLabel`, with one "/" after it) and never leaves it by name; the host
 // reads the folders through `read` (PathReads, the composer's ComposerMention shape) and never goes into a link. The typed text
-// is always the value: the field never refuses it, the page checks it (errorMessage).
+// is always the value: the field never refuses it, the page checks it (errorMessage). A host that can read the whole computer
+// (`browseComputer`) also gets a typed absolute path listed and Browse from "/", even with no root of its own.
 import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ButtonContext, ComboBox, ComboBoxStateContext, FieldError, Input, Label, ListBox, ListBoxItem, Popover, Text } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
@@ -39,19 +40,25 @@ export interface PathFieldProps extends FieldChrome {
    *  (nothing can be listed here), so the field is a plain typed path: no prefix, no Browse, and its list only says
    *  that the path is typed (never a Browse or a list that can only say the folder couldn't be read). */
   rootLabel: string | null;
+  /** Hint shown while the field is empty. */
   placeholder?: string;
+  /** Requested width within the available space. */
   width?: FieldWidth;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
   /** Called on Enter in the box and when the box loses focus (after a pick from the list too): a host that chooses the typed
    *  path only then, not per keystroke, chooses it here. */
   onCommit?: () => void;
   /** Accessible name when there is no visible label. */
   'aria-label'?: string;
-  /** Browse shows the whole computer, not the root alone: these reads list folders from the computer's top folder "/"
-   *  (paths under it, as `read`'s are under the root). Used only when `rootLabel` is an absolute folder: Browse opens
-   *  there and offers it as Home. What is chosen is written back as its absolute path ("/etc/"), which the field reads as
-   *  itself; the typed list still lists under the root. */
+  /** The whole computer, not the root alone: these reads list folders from the computer's top folder "/" (paths under it,
+   *  as `read`'s are under the root). Browse shows the whole computer, opening on the root when `rootLabel` is an absolute
+   *  folder (offered as Home), else on "/"; a typed absolute path ("/ho") lists that folder's entries through them. What is
+   *  chosen is written back as its absolute path ("/etc/"), which the field reads as itself; a relative path still lists
+   *  under the root. With `rootLabel` null they are the field's only reads: Browse is offered, and only an absolute path
+   *  is listed as it is typed. */
   browseComputer?: PathReads;
   /** The computer's name, for Browse's title ("Choose a folder on shop-1"). */
   computerName?: string;
@@ -96,6 +103,7 @@ function AfterPick({ pick }: { pick: { n: number; dir: boolean } }): null {
   return null;
 }
 
+/** Type a path or browse for a location. */
 export function PathField({ label, description, errorMessage, className, value, onChange, read, mode = 'any', rootLabel, placeholder, width, onCommit, browseComputer, computerName, ...rest }: PathFieldProps): ReactNode {
   const t = useStrings(strings);
   const isDisabled = useFieldLock(rest.isDisabled);
@@ -107,9 +115,11 @@ export function PathField({ label, description, errorMessage, className, value, 
   const typedDir = split === 'outside' ? null : split.dir;
   const name = split === 'outside' ? '' : split.name;
   // One folder is asked for at a time: the one Browse shows, else the typed one while its list is open; none otherwise.
-  // With browseComputer, Browse asks its own host: this one is asked only for the typed list.
+  // With browseComputer, Browse and a typed absolute path ask its own host: this one is asked only for a typed relative path.
   const homeAt = rootLabel?.startsWith('/') ? rootLabel.split('/').filter(Boolean).map((p) => `${p}/`).join('') : null;
-  const whole = homeAt === null || !browseComputer ? undefined : { read: browseComputer, at: homeAt };
+  const whole = browseComputer ? { read: browseComputer, at: homeAt } : undefined;
+  // A typed absolute path, under the computer's top folder (listed only through the whole computer's reads).
+  const absTyped = whole && value.startsWith('/') ? pathSplit(value.slice(1)) : 'outside';
   const asked = rootLabel === null ? null : whole ? (browse === null && listOpen ? typedDir : null) : (browse ?? (listOpen ? typedDir : null));
   // One host asks at a time: when the folder asked for changes, the field goes, or the host's `want` is replaced (another host),
   // the host that was asked is told want(null) and the current one is asked. `want` must be stable (useCallback), as the
@@ -132,29 +142,41 @@ export function PathField({ label, description, errorMessage, className, value, 
   useEffect(() => {
     if (isDisabled) setBrowse(null);
   }, [isDisabled]);
-  // Browse's host when it shows the whole computer: asked for the folder Browse shows, and told want(null) when it closes.
+  // The whole computer's host: asked for the folder Browse shows, else the typed absolute one while its list is open, and
+  // told want(null) when neither is.
   const wholeWant = whole?.read.want;
+  const wholeAsked = browse ?? (listOpen && absTyped !== 'outside' ? absTyped.dir : null);
   useEffect(() => {
     if (!wholeWant) return;
-    wholeWant(isDisabled ? null : browse);
+    wholeWant(isDisabled ? null : wholeAsked);
     return () => wholeWant(null);
-  }, [wholeWant, browse, isDisabled]);
+  }, [wholeWant, wholeAsked, isDisabled]);
 
-  const typedAll = typedDir === null ? null : insideOf(entriesOf(read, typedDir), typedDir);
-  const shown = useMemo(() => (typedAll === null ? [] : pathMatches(mode === 'folder' ? typedAll.filter((e) => e.dir) : typedAll, name)), [typedAll, mode, name]);
-  const note = useNote(split === 'outside' ? { ...read, outside: true } : read, typedDir ?? '', shown, name, mode, rootLabel ?? '');
+  // The typed list: an absolute path's folder from the whole computer ("/" before it), else a relative one's under the root.
+  const abs = whole && absTyped !== 'outside' ? { read: whole.read, dir: absTyped.dir, name: absTyped.name } : null;
+  const listRead = abs ? abs.read : read;
+  const listDir = abs ? abs.dir : typedDir;
+  const listName = abs ? abs.name : name;
+  const typedAll = listDir === null ? null : insideOf(entriesOf(listRead, listDir), listDir);
+  const shown = useMemo(() => (typedAll === null ? [] : pathMatches(mode === 'folder' ? typedAll.filter((e) => e.dir) : typedAll, listName)), [typedAll, mode, listName]);
+  // A path that may leave where it is listed from ("..", "~", or an absolute one with no whole computer) is not listed.
+  const noteRoot = whole && value.startsWith('/') ? '/' : (rootLabel ?? '');
+  const note = useNote(!abs && split === 'outside' ? { ...listRead, outside: true } : listRead, listDir ?? '', shown, listName, mode, noteRoot);
+  // Nothing can be listed for what is typed: no root (and a relative path, or no whole computer), so the path is typed.
+  const typeOnly = !abs && rootLabel === null;
 
   // Browse reads through this field: the chooser's folder is the one asked of the host (one host is asked at a time).
   const browseWant = useCallback((place: ChooserPlace | null) => { if (place) setBrowse(place.dir); }, []);
   const browseRead = whole ? whole.read : read;
   const browseReads = useMemo<ChooserReads>(() => ({ folder: chooserFolderOf(browseRead), want: browseWant }), [browseRead, browseWant]);
-  // Where Browse opens: the typed folder (an absolute one as typed, on the whole computer), else the root.
-  const absTyped = value.startsWith('/') ? pathSplit(value.slice(1)) : 'outside';
-  const browseStart = !whole ? (typedDir ?? '') : absTyped !== 'outside' ? absTyped.dir : whole.at + (typedDir ?? '');
+  // Where Browse opens: the typed folder (an absolute one as typed, on the whole computer), else the root (the top folder
+  // when there is none).
+  const browseStart = !whole ? (typedDir ?? '') : absTyped !== 'outside' ? absTyped.dir : whole.at === null ? '' : whole.at + (typedDir ?? '');
+  const canBrowse = rootLabel !== null || !!whole;
 
   const pick = (e: PathEntry) => {
-    if (typedDir === null) return;
-    onChange(pathJoin(typedDir, e), 'picked');
+    if (listDir === null) return;
+    onChange((abs ? '/' : '') + pathJoin(listDir, e), 'picked');
     setPicked((p) => ({ n: p.n + 1, dir: e.dir }));
   };
 
@@ -194,7 +216,7 @@ export function PathField({ label, description, errorMessage, className, value, 
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) onCommit?.(); }}
             onBlur={() => onCommit?.()}
           />
-          {rootLabel !== null && <div className={f.suffix}>
+          {canBrowse && <div className={f.suffix}>
             {/* Not the ComboBox's own trigger: its ButtonContext would name and wire this button as "show suggestions". */}
             <ButtonContext.Provider value={null}>
               <IconButton icon="files" size="sm" variant="ghost" label={t('path.browse')} isDisabled={isDisabled} onPress={() => setBrowse(browseStart)} />
@@ -209,9 +231,9 @@ export function PathField({ label, description, errorMessage, className, value, 
         </Text>
         <FieldError className={f.error}>{errorMessage}</FieldError>
         <Popover className={m.popover}>
-          <ListBox className={m.listbox} renderEmptyState={() => <div className={m.empty}>{rootLabel === null ? t('path.typeOnly') : note}</div>}>
+          <ListBox className={m.listbox} renderEmptyState={() => <div className={m.empty}>{typeOnly ? t(whole ? 'path.typeSlash' : 'path.typeOnly') : note}</div>}>
             {(e: PathEntry) => (
-              <ListBoxItem id={e.name} textValue={typedDir === null ? e.name : pathJoin(typedDir, e)} className={m.option}>
+              <ListBoxItem id={e.name} textValue={listDir === null ? e.name : (abs ? '/' : '') + pathJoin(listDir, e)} className={m.option}>
                 <Icon name={e.dir ? 'files' : 'file'} size="sm" />
                 <span className={s.name}>{e.dir ? `${e.name}/` : e.name}</span>
               </ListBoxItem>
@@ -219,14 +241,14 @@ export function PathField({ label, description, errorMessage, className, value, 
           </ListBox>
         </Popover>
       </ComboBox>
-      {browse !== null && rootLabel !== null && (
+      {browse !== null && canBrowse && (
         <FileChooser
           isOpen
           overlayId="path-browse"
           mode={mode}
-          rootLabel={whole ? '/' : rootLabel}
+          rootLabel={whole ? '/' : (rootLabel ?? '/')}
           start={browse}
-          {...(whole ? { home: whole.at } : {})}
+          {...(whole && whole.at !== null ? { home: whole.at } : {})}
           {...(computerName ? { computerName } : {})}
           reads={browseReads}
           onClose={() => setBrowse(null)}

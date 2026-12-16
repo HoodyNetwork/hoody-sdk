@@ -96,8 +96,8 @@ export const MEASURE: Readonly<Record<ControlId, string>> = {
 };
 /**
  * Where a cell's measure moves, by `<control>.<prop>` or `<control>.<state>` (the first that matches): a toggle's line,
- * height and ring are its drawn box; a segmented strip's focus and disabled look are its first option's; a NumberField's
- * disabled ink is its input's.
+ * height, ring and off fade are its drawn box (its label keeps the field off ink); a segmented strip's focus and
+ * disabled look are its first option's; a NumberField's disabled ink is its input's.
  */
 export const MEASURE_AT: Readonly<Partial<Record<string, string>>> = {
   // A disabled link has no href, so React Aria draws it as a span.
@@ -105,9 +105,11 @@ export const MEASURE_AT: Readonly<Partial<Record<string, string>>> = {
   'checkbox.height': 'label > span[aria-hidden="true"]',
   'checkbox.borderColor': 'label > span[aria-hidden="true"]',
   'checkbox.focusShadow': 'label > span[aria-hidden="true"]',
+  'checkbox.disabled': 'label > span[aria-hidden="true"]',
   'switch.height': 'label > span[aria-hidden="true"]',
   'switch.borderColor': 'label > span[aria-hidden="true"]',
   'switch.focusShadow': 'label > span[aria-hidden="true"]',
+  'switch.disabled': 'label > span[aria-hidden="true"]',
   'radio.height': 'label > span[aria-hidden="true"]',
   'radio.borderColor': 'label > span[aria-hidden="true"]',
   'radio.focusShadow': 'label > span[aria-hidden="true"]',
@@ -160,13 +162,13 @@ export function targetIn(c: Pick<SpecCell, 'target' | 'by'>, ctx: Ctx): Target {
 
 // Cells write their targets out (kit modules do nothing at load, kitpure.conformance.test.ts: no spreads or reads of a
 // shared const). The recurring ones:
-//   button md    target: 32, by: { coarse: 44 }           --btn-h; on a coarse pointer a button with words is its own
+//   button md    target: 40, by: { coarse: 44 }           --btn-h; on a coarse pointer a button with words is its own
 //                box of at least --touch-min (44) both ways
-//   button sm    target: 28, by: { coarse: { min: 44 } }  --btn-h-sm; coarse as md
+//   button sm    target: 32, by: { coarse: { min: 44 } }  --btn-h-sm; coarse as md
 //   button xs    target: 24                               --ctl-h-xs, drawn 24 on every pointer; on a coarse one its
 //                press reaches 44 through the button's own ::after (its hit cell)
-//   icon md      target: 32, by: { coarse: 44 }           an icon-only button is a square of its size's height, never
-//   icon sm      target: 28, by: { coarse: 44 }           under --icon-hit: drawn 44 on a coarse pointer, its press the
+//   icon md      target: 40, by: { coarse: 44 }           an icon-only button is a square of its size's height, never
+//   icon sm      target: 32, by: { coarse: 44 }           under --icon-hit: drawn 44 on a coarse pointer, its press the
 //                box it draws
 //   toolbar      target: 40, by: { coarse: 44 }           --tb-ctl-h: a toolbar's buttons and its search field
 //   field md     target: 40, by: { coarse: 44 }           --ctl-h-md: every field box
@@ -188,51 +190,51 @@ export const CONTROL_SPEC: readonly SpecCell[] = [
   { control: 'button', size: 'xs', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 xs hit >= 44 coarse, built in (--xs-press-out)' },
   { control: 'iconButton', size: 'xs', state: 'rest', prop: 'height', target: 24, source: '5.1 --ctl-h-xs, drawn 24 whatever the pointer' },
   { control: 'iconButton', size: 'xs', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 xs hit >= 44 coarse, built in (--xs-press-out)' },
-  { control: 'fileButton', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (FileButton takes the Button sizes)' },
-  { control: 'fileButton', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (FileButton takes the Button sizes)' },
+  { control: 'fileButton', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (FileButton takes the Button sizes)' },
+  { control: 'fileButton', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (FileButton takes the Button sizes)' },
   { control: 'fileButton', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'fileButton', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'fileButton', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
   { control: 'linkButton', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'button', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (secondary, end glyph)' },
-  { control: 'button', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (secondary, end glyph)' },
+  { control: 'button', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (secondary, end glyph)' },
+  { control: 'button', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (secondary, end glyph)' },
   { control: 'button', size: 'toolbar', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --tb-ctl-h (secondary, no glyph at this size)' },
   { control: 'button', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'button', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'button', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'buttonGhost', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (ghost, no glyph)' },
-  { control: 'buttonGhost', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (ghost, no glyph)' },
+  { control: 'buttonGhost', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (ghost, no glyph)' },
+  { control: 'buttonGhost', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (ghost, no glyph)' },
   { control: 'buttonGhost', size: 'toolbar', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --tb-ctl-h (ghost, no glyph)' },
   { control: 'buttonGhost', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'buttonGhost', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'buttonGhost', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'buttonPrimary', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (primary, end glyph)' },
-  { control: 'buttonPrimary', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (primary, end glyph)' },
+  { control: 'buttonPrimary', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (primary, end glyph)' },
+  { control: 'buttonPrimary', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (primary, end glyph)' },
   { control: 'buttonPrimary', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'buttonPrimary', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
-  { control: 'buttonPrimary', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'buttonDanger', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (danger tone, no glyph)' },
-  { control: 'buttonDanger', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (danger tone, no glyph)' },
+  { control: 'buttonPrimary', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, by: { dark: 1 }, source: '5.4 disabled pressables (--ctl-off-opacity); dark draws its off line and label at full strength (--hx-btn-off-opacity)' },
+  { control: 'buttonDanger', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (danger tone, no glyph)' },
+  { control: 'buttonDanger', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (danger tone, no glyph)' },
   { control: 'buttonDanger', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'buttonDanger', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'buttonDanger', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'buttonDangerSolid', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (primary in the danger tone, no glyph)' },
-  { control: 'buttonDangerSolid', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (primary in the danger tone, no glyph)' },
+  { control: 'buttonDangerSolid', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (primary in the danger tone, no glyph)' },
+  { control: 'buttonDangerSolid', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (primary in the danger tone, no glyph)' },
   { control: 'buttonDangerSolid', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'buttonDangerSolid', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'buttonDangerSolid', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'buttonRow', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (row)' },
-  { control: 'buttonRow', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (row)' },
+  { control: 'buttonRow', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (row)' },
+  { control: 'buttonRow', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: { min: 44 } }, source: '5.1 --btn-h-sm (row)' },
   { control: 'buttonRow', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--touch-min)' },
   { control: 'buttonRow', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'buttonRow', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
   { control: 'buttonBubble', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 hit >= 44 coarse (--touch-min)' },
   { control: 'buttonBubble', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
   { control: 'buttonBubble', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled pressables (--ctl-off-opacity)' },
-  { control: 'linkButton', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h (LinkButton takes the Button looks)' },
+  { control: 'linkButton', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h (LinkButton takes the Button looks)' },
   { control: 'linkButton', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring' },
-  { control: 'iconButton', size: 'md', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h, a square; --icon-hit 44 on a coarse pointer' },
-  { control: 'iconButton', size: 'sm', state: 'rest', prop: 'height', target: 28, by: { coarse: 44 }, source: '5.1 --btn-h-sm, a square; drawn at --icon-hit 44 on a coarse pointer, its press the box it draws' },
+  { control: 'iconButton', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --btn-h, a square; --icon-hit 44 on a coarse pointer' },
+  { control: 'iconButton', size: 'sm', state: 'rest', prop: 'height', target: 32, by: { coarse: 44 }, source: '5.1 --btn-h-sm, a square; drawn at --icon-hit 44 on a coarse pointer, its press the box it draws' },
   { control: 'iconButton', size: 'toolbar', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --tb-ctl-h' },
   { control: 'iconButton', size: 'md', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 hit >= 44 coarse (--icon-hit)' },
   { control: 'iconButton', size: 'sm', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 sm hit >= 44 coarse (--icon-hit)' },
@@ -287,15 +289,15 @@ export const CONTROL_SPEC: readonly SpecCell[] = [
   { control: 'radio', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 disabled toggles' },
   // Strips (5.1 a segmented track of --tog-h options, as tall as a toolbar control; --tabs-h; 5.3 one focus shape;
   // 5.4 one disabled recipe)
-  { control: 'segmented', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 the track: a --tog-h option plus --tog-pad and the frame each side = 40, the height of --tb-ctl-h; --touch-min 44 coarse' },
+  { control: 'segmented', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 the track: the full-height option includes the inset thumb, the height of --tb-ctl-h; --touch-min 44 coarse' },
   { control: 'segmented', size: 'md', state: 'focus', prop: 'focusShadow', target: 'var(--focus-ring)', source: '5.3 --focus-ring only (no outline)' },
   { control: 'segmented', size: 'md', state: 'disabled', prop: 'opacity', target: 0.5, source: '5.4 one disabled recipe (--ctl-off-opacity)' },
-  { control: 'segmentedOption', size: 'md', state: 'rest', prop: 'height', target: 32, only: 'fine', source: '5.1 --tog-h 32' },
+  { control: 'segmentedOption', size: 'md', state: 'rest', prop: 'height', target: 40, only: 'fine', source: '5.1 --tb-ctl-h 40' },
   { control: 'segmentedOption', size: 'md', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 coarse 44' },
-  { control: 'segmentedFolder', size: 'md', state: 'rest', prop: 'height', target: 34, by: { coarse: 44 }, source: '5.1 --tabs-h (folder segments)' },
-  { control: 'segmentedIcon', size: 'md', state: 'rest', prop: 'height', target: 32, only: 'fine', source: '5.1 --tog-h 32 (an icon-only option)' },
+  { control: 'segmentedFolder', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --tabs-h (folder segments)' },
+  { control: 'segmentedIcon', size: 'md', state: 'rest', prop: 'height', target: 40, only: 'fine', source: '5.1 --tb-ctl-h 40 (an icon-only option)' },
   { control: 'segmentedIcon', size: 'md', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 coarse 44' },
-  { control: 'tabs', size: 'md', state: 'rest', prop: 'height', target: 34, by: { coarse: 44 }, source: '5.1 --tabs-h 34, coarse 44' },
+  { control: 'tabs', size: 'md', state: 'rest', prop: 'height', target: 40, by: { coarse: 44 }, source: '5.1 --tabs-h 40, coarse 44' },
   { control: 'tabs', size: 'md', state: 'rest', prop: 'hit', target: { min: 44 }, only: 'coarse', source: '5.1 coarse 44' },
 ];
 

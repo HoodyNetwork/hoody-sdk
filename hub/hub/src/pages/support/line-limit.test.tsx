@@ -92,18 +92,18 @@ describe('Support New ticket message: one line of at most 2,000 code points', ()
 
 describe('both boxes: a message that cleans to nothing is empty', () => {
   const blank = '\u200b'.repeat(BODY_MAX_LINE + 1);
-  it('the reply box: Send off, the message named, nothing sent', { timeout: 60000 }, async () => {
+  it('the reply box: pressing Send asks for the message and sends nothing', { timeout: 60000 }, async () => {
     const send = await reply(blank);
-    await waitFor(() => expect(send).toHaveAttribute('aria-disabled', 'true'), SLOW);
-    expect(send).toHaveAccessibleDescription(strings['new.need.message']);
-    await userEvent.click(send).catch(() => undefined);
+    expect(screen.queryByText(strings['text.lineTooLong'])).toBeNull();
+    await userEvent.click(send);
+    expect(await screen.findByText(strings['new.need.message'], undefined, SLOW)).toBeInTheDocument();
     expect(sends('reply')).toBe(0);
   });
-  it('New ticket: Send off, the message named, nothing sent', { timeout: 60000 }, async () => {
+  it('New ticket: pressing Send ticket asks for the message and sends nothing', { timeout: 60000 }, async () => {
     const send = await create(blank);
-    await waitFor(() => expect(send).toHaveAttribute('aria-disabled', 'true'), SLOW);
-    expect(send).toHaveAccessibleDescription(strings['new.need.message']);
-    await userEvent.click(send).catch(() => undefined);
+    expect(screen.queryByText(strings['text.lineTooLong'])).toBeNull();
+    await userEvent.click(send);
+    expect(await screen.findByText(strings['new.need.message'], undefined, SLOW)).toBeInTheDocument();
     expect(sends('create')).toBe(0);
   });
 });

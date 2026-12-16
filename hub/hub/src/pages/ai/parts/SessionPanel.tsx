@@ -28,13 +28,14 @@ export interface SessionPanelProps {
   /** The page's approvals read of this chat and the source's switch of Allow everything: the tab shows and changes the same
    *  state as the composer's approval-mode chip. */
   approval?: ApprovalData;
+  modelFocus?: number;
   setYolo?: (want: boolean) => boolean;
 }
 
 const none = () => () => undefined;
 const nothing = () => null;
 
-export function SessionPanel({ target, session, computer, realm, realmId, source, approval, setYolo }: SessionPanelProps) {
+export function SessionPanel({ target, session, computer, realm, realmId, source, approval, setYolo, modelFocus }: SessionPanelProps) {
   // Drawn again whenever the chat's facts move (asleep → awake), so the tab reads the table afresh.
   useSyncExternalStore(source ? source.subscribe : none, source ? source.snapshot : nothing);
   const { names: agents } = useSessionAgents(target, realmId);
@@ -42,5 +43,5 @@ export function SessionPanel({ target, session, computer, realm, realmId, source
   // The approvals' Strict option ends its Why with the tab's question (the kit cannot read a page's FAQ).
   const { byId } = pageFaq(useStrings(strings));
   const setUp = (m: ModelChoice) => go(m.providerId === agent.CLAUDE ? links.section('claude') : links.connect(m.providerId));
-  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} claudeCode onSetup={setUp} onProviders={() => go(links.connect())} strictFaq={byId.strictApprovals} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} />;
+  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode onSetup={setUp} onProviders={() => go(links.connect())} strictFaq={byId.strictApprovals} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} />;
 }

@@ -38,7 +38,7 @@ async function setup(o: Partial<FakeOptions> = {}) {
   return { agent, eng, store, clock, flush, revoked, snap: () => eng.getSnapshot() };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
-const users = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
+const users = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg);
 let n = 0;
 const image = (name: string, size = 1200) => {
   const b = new Uint8Array(size); b.set(PNG); for (let i = PNG.length; i < size; i++) b[i] = (i * 7 + n) % 256;

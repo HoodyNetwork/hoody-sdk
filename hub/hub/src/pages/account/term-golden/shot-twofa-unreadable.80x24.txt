@@ -5,9 +5,9 @@
  ────────────────━━━━━━━━━━━━━━━━━━────────────────────────────────────────────
  ── Two-step sign-in ─────────────────────────────────────────────────────────
  │ ✗ Couldn't read your two-step sign-in status
- │   The Hub could not tell whether it is on or off.                          ▄
+ │   The Hub could not tell whether it is on or off.
  │   [Try again]                                                              █
- ── Passcode lock ────────────────────────────────────────────────────────────▀
+ ── Passcode lock ────────────────────────────────────────────────────────────█
 
  No passcode
  The terminal Hub has no

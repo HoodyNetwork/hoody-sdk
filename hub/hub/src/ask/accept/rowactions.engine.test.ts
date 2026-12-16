@@ -1,5 +1,5 @@
 // Send again through the activated source on a REAL engine (real journal over the production-faithful storage, the FakeAgent).
-// The proof that matters (X5): a message the agent refused is sent again under a NEW key, the refused key is never asked again,
+// A refused message gets a fresh key on resend. The engine never retries the refused key,
 // the agent runs it once, and the outcome is read from the row the engine moved to that new key.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,7 +59,7 @@ describe('Send again on a real engine', () => {
     await w!.flush(800);
     const out = await p;
     expect(out, JSON.stringify(out)).toEqual({ k: 'done' });
-    const after = rows(dock).find((u) => u.id === row.id)!;
+    const after = [...dock.conversation().attempts.values()].find(u => u.id === row.id && u.state === 'sent')!;
     expect(after.key, 'a tried key is never reused with a journal').not.toBe(tried);
     const keysAsked = turnsAsked().map((x) => JSON.stringify(x[1]));
     expect(keysAsked.filter((k) => k.includes(tried)).length, 'the refused key was asked once, before').toBe(asked0);

@@ -44,6 +44,7 @@ export interface FaqSpec {
 }
 
 export interface FaqProps {
+  /** Questions and answers for this page. */
   faq: FaqSpec;
   /** Heading levels: the section title and its questions. 2 and 3 on a page root; 3 and 4 in a ListDetail list pane or inspector. */
   titleLevel?: 2 | 3;
@@ -52,7 +53,9 @@ export interface FaqProps {
 }
 
 export interface FaqLinkProps {
+  /** Entry to display. */
   item: FaqItem;
+  /** Content supplied by the caller. */
   children: string;
 }
 
@@ -157,6 +160,7 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], [data-hub-overlay]';
 const behindOverlay = (): boolean => overlaysBusy();
 
 
+/** List expandable questions and support links to individual answers. */
 export function Faq({ faq, titleLevel = 2, className }: FaqProps) {
   if (import.meta.env.DEV) validate(faq.items);
   const t = useStrings(strings);

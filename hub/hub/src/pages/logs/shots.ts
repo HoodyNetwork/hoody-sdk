@@ -16,7 +16,7 @@ export default [
   { name: 'quiet', state: 'quiet', path: '?src=everything' },
   { name: 'long-text', state: 'long', path: '?src=everything', extra: ['390-dark'] },
   { name: 'many-rows', state: 'manyRows', path: '?src=everything' },
-  { name: 'live', state: 'live', path: '?src=everything', act: [{ waitFor: 'Terminal: opened' }, { click: 'role=group[name="Logs"] >> text=Live' }, { waitFor: 'Live: new activity appears at the top.' }, { click: 'role=region[name="Activity"] >> role=button >> nth=3' }, { waitFor: 'css=button:has-text("Jump to newest"), h3:text-is("Request")' }] },
+  { name: 'live', state: 'live', path: '?src=everything', act: [{ waitFor: 'Terminal: opened' }, { click: 'role=group[name="Logs"] >> text=Live' }, { waitFor: 'Live · newest first' }, { click: 'role=region[name="Activity"] >> role=button >> nth=3' }, { waitFor: 'css=button:has-text("Jump to newest"), h3:text-is("Request")' }] },
   { name: 'empty', state: 'empty', path: '?src=everything' },
   { name: 'loading', state: 'loading', path: '?src=everything' },
   { name: 'error', state: 'error', path: '?src=everything' },
@@ -30,8 +30,8 @@ export default [
   { name: 'no-computer', state: 'noComputer', path: '?src=everything' },
   // Explain is asked from an open row: its button is on the screen at every size (the problem strip, whose chips also
   // offer it, folds to one line on a short terminal).
-  { name: 'explain', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }] },
-  { name: 'explain-lost', state: 'explainLost', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { click: 'Ask your AI helper' }] },
-  { name: 'explain-model', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { click: 'role=dialog >> role=button[name="Change"]' }, { waitFor: 'Set up a provider' }] },
+  { name: 'explain', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { waitFor: 'Ask your AI helper' }] },
+  { name: 'explain-lost', state: 'explainLost', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { waitFor: 'Ask your AI helper' }, { click: 'Ask your AI helper' }] },
+  { name: 'explain-model', path: '?src=everything&sel=k300', act: [{ waitFor: 'Explain' }, { click: 'Explain' }, { waitFor: 'Change' }, { click: 'role=dialog >> role=button[name="Change"]' }, { waitFor: 'Set up a provider' }] },
   { name: 'export', path: '?src=everything', act: [{ click: 'role=button[name="More for this view"]' }, { click: 'role=menuitem[name=/^Export/]' }] },
 ] satisfies Shots;

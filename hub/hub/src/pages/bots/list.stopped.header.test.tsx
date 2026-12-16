@@ -1,6 +1,5 @@
-// Vitest (axe empty-table-header): when no computer runs, the Bots page offers the stopped computers in a small
-// table whose second column holds each Start button. Every column header has a visible name: the Start column says Start,
-// never an empty header.
+// Vitest: when no computer runs, the Bots page offers the stopped computers in a headerless
+// list inside EmptyState (no nested table); each row has a Start button named for its computer.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
@@ -10,13 +9,16 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 
-describe('bots: the stopped computers table when none runs', () => {
-  it.each(['noRunning', 'noRunningLong', 'startUnknown'])('%s: every column header is named; the Start column says Start', async (state) => {
+describe('bots: the stopped computers list when none runs', () => {
+  it.each(['noRunning', 'noRunningLong', 'startUnknown'])('%s: lists stopped computers in a named list with Start buttons, no table', async (state) => {
     await renderPage(page, { state });
-    const table = await screen.findByRole('table', { name: strings['list.noRunning.title'] });
-    const heads = within(table).getAllByRole('columnheader');
-    expect(heads.map((h) => (h.textContent ?? '').trim())).toEqual([strings['col.computer'], strings['list.startShort']]);
-    // The Start buttons are still each named by their computer.
-    expect(within(table).getAllByRole('button', { name: /^Start / }).length).toBeGreaterThan(0);
+    const list = await screen.findByRole('list', { name: strings['list.noRunning.title'] });
+    expect(screen.queryByRole('table', { name: strings['list.noRunning.title'] })).toBeNull();
+    const items = within(list).getAllByRole('listitem');
+    expect(items.length).toBeGreaterThan(0);
+    // The Start buttons are each named by their computer and display Start.
+    const buttons = within(list).getAllByRole('button', { name: /^Start / });
+    expect(buttons).toHaveLength(items.length);
+    for (const b of buttons) expect(b).toHaveTextContent(strings['list.startShort']);
   });
 });

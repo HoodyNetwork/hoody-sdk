@@ -19,11 +19,13 @@ import s from './ShellJobRows.module.css';
 export { shownShellJobs, type ShownJob };
 
 export interface ShellJobRowsProps {
+  /** Stop actions for the listed jobs. */
   stops: ShellJobStops;
   /** The time the ages are read against (ms). */
   now: number;
 }
 
+/** List active jobs and their available controls. */
 export function ShellJobRows({ stops, now }: ShellJobRowsProps) {
   const t = useStrings(strings);
   const snap = useSyncExternalStore(stops.subscribe, stops.snapshot, stops.snapshot);

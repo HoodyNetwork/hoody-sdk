@@ -119,6 +119,7 @@ function tryLock(locks: LocksApi, name: string): Promise<(() => Promise<void>) |
 
 const sameMode = (a: ModeInfo, b: ModeInfo) => a.mode === b.mode && a.why === b.why;
 
+/** Creates the shared capacity tracker for live streams. */
 export function createStreamBudget(o: { limit?: number; reserve?: number; retryMs?: number; cutWaitMs?: number } = {}): StreamBudget {
   const limit = o.limit ?? 8, reserve = Math.min(Math.max(o.reserve ?? 1, 0), limit), retryMs = o.retryMs ?? 5000, cutWaitMs = o.cutWaitMs ?? 3000;
   const comps = new Map<string, Comp>();

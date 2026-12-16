@@ -401,6 +401,7 @@ function deferredChannel(name: string): HostChannel {
   };
 }
 
+/** Returns the platform services available to this instance of the Hub. */
 export function hostEnv(): HostEnv {
   return face;
 }

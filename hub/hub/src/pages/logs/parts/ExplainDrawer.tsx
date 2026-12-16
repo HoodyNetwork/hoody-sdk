@@ -7,12 +7,13 @@
 // fallback specs), the price line as facts, no endpoint and no trip to the AI page; setup happens inline. The
 // evidence goes to the flow on every change; Ask carries the snapshot this render shows and is judged on exactly that,
 // so the final action never judges an older snapshot than the one the chooser shows (Use it anyway syncs it first too).
-import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, Verdict, useClaudePlan, useFocusInto, useModelCatalogue, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
+import { Button, Disclosure, Drawer, ModelChooser, OutcomeBanner, Prose, SettingGroup, SettingRow, Spinner, TextButton, PanelSummary, PanelNote, Stack, useClaudePlan, useFocusInto, useModelCatalogue, useStrings, type CatalogueReads, type ModelChooserProps, type PlanRead } from '@kit';
 import type { ComputerRow, Ctx, Target } from '@core';
 import { modelOptions } from '../pickers';
 import { useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
 import type { ExplainFlow, ExplainOut } from '../explain-flow';
 import s from './Logs.module.css';
+import strings from '../strings.en.json';
 import type { T } from './words';
 
 const OUT_KEY: Record<string, string> = {
@@ -26,7 +27,8 @@ const OFFER = { endpoint: false, claude: false } as const;
 const OPENS_PICKER = new Set(['ineligible', 'gone', 'needs_setup', 'scope']);
 
 export interface ExplainDrawerProps {
-  t: T;
+  /** Kept for callers; the drawer reads the Logs strings itself (its own chunk, mounted only while a flow is open). */
+  t?: T;
   flow: ExplainFlow | null;
   onClose: () => void;
   /** The computer Explain reads from (the chooser's reads and setup go there); null = none. */
@@ -38,7 +40,8 @@ export interface ExplainDrawerProps {
   seams?: { reads?: (target: Target, ctx: Ctx) => CatalogueReads; plan?: PlanRead; api?: ModelChooserProps['api']; go?: ModelChooserProps['go'] };
 }
 
-export function ExplainDrawer({ t, flow, onClose, target = null, computer = null, realm = null, seams }: ExplainDrawerProps) {
+export function ExplainDrawer({ flow, onClose, target = null, computer = null, realm = null, seams }: ExplainDrawerProps) {
+  const t = useStrings(strings);
   const v = useSyncExternalStore((fn) => (flow ? flow.subscribe(fn) : () => {}), () => (flow ? flow.get() : null), () => null);
   const open = !!flow && !!v && !v.closed;
   const wanted = useMemo(() => [v?.pick, v?.defaultSpec].filter((x): x is string => !!x), [v?.pick, v?.defaultSpec]);
@@ -65,9 +68,8 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
   const out = v.out;
   const footer = (
     <>
-      {v.asked && <span className={s.footNote}>{t('explain.againNote')}</span>}
-      <Button variant="secondary" onPress={onClose}>{t('explain.close')}</Button>
-      <Button variant={v.asked ? 'secondary' : 'primary'} busy={v.busy} isDisabled={!v.pick || v.loading || v.busy} disabledReason={v.loading ? t('explain.model.loading') : t('explain.model.none')} onPress={() => flow.ask({ ev: cat.evidence, scope: cat.scope })}>{v.asked ? t('explain.again') : t('explain.ask')}</Button>
+      <Button variant="secondary" chip={false} onPress={onClose}>{t('explain.close')}</Button>
+      <Button icon="sparkle" variant="primary" busy={v.busy} isDisabled={!v.pick || v.loading || v.busy} disabledReason={v.loading ? t('explain.model.loading') : t('explain.model.none')} onPress={() => flow.ask({ ev: cat.evidence, scope: cat.scope })}>{v.asked ? t('explain.again') : t('explain.ask')}</Button>
     </>
   );
   const cost = v.cost ? t(('explain.' + v.cost[0]) as never, v.cost[1]) : '';
@@ -76,18 +78,18 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
   // What the AI helper reads, exactly, and the instructions sent with it.
   const payload = (
     <>
-      <div>
+      <Stack gap={2}>
         <label className={s.sectionTitle} htmlFor="logs-explain-text">{t('explain.exactly')}</label>
         <textarea id="logs-explain-text" className={s.exact} readOnly spellCheck={false} rows={10} value={v.text} />
-        <p className={s.one}>{t('explain.scrubbed')}{v.fewer ? ' ' + t(v.fewer.output ? 'explain.fewer.output' : 'explain.fewer.entries', { n: String(v.fewer.shown), total: String(v.fewer.total) }) : ''}</p>
-      </div>
+        <PanelNote icon="lock">{t('explain.scrubbed')}{v.fewer ? ' ' + t(v.fewer.output ? 'explain.fewer.output' : 'explain.fewer.entries', { n: String(v.fewer.shown), total: String(v.fewer.total) }) : ''}</PanelNote>
+      </Stack>
       <Disclosure title={t('explain.instructions')}>
         <textarea className={s.exact} readOnly spellCheck={false} rows={4} value={v.system} aria-label={t('explain.instructions')} />
       </Disclosure>
     </>
   );
   return (
-    <Drawer resizeKey="logs-explain-drawer" isOpen={!v.closed} onOpenChange={(o) => { if (!o) onClose(); }} title={t('explain.title')} subtitle={v.name ? t('explain.on', { name: v.name }) : undefined} size="md" footer={footer} /* an outcome of a sent request stands first: the body goes back up to it */ topNote={out && out.kind !== 'judge' ? out.kind : null}>
+    <Drawer height="full" resizeKey="logs-explain-drawer" isOpen={!v.closed} onOpenChange={(o) => { if (!o) onClose(); }} title={t('explain.title')} subtitle={v.name ? t('explain.on', { name: v.name }) : undefined} size="md" footer={footer} /* an outcome of a sent request stands first: the body goes back up to it */ topNote={out && out.kind !== 'judge' ? out.kind : null}>
       <div className={s.drawer}>
         {/* Once an answer is in, it is the verdict at the top, and what was read folds away
             under it; before that, what will be read stays open: it is the consent view. */}
@@ -98,22 +100,15 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
           {answer && <AnswerVerdict t={t} out={answer} />}
           {out && out.kind !== 'judge' && <Result t={t} out={out} model={modelName} where={where} onConsent={consent} />}
         </div>
-        {answer ? (
-          <Disclosure title={t('explain.read')}>
-            {payload}
-          </Disclosure>
-        ) : (
-          payload
-        )}
         <SettingGroup>
           <SettingRow
             label={t('explain.model')}
-            {...(cost ? { help: cost } : {})}
             actions={<TextButton onPress={() => { changed.current = true; flow.togglePicker(); }} aria-expanded={v.picker}>{t('explain.model.change')}</TextButton>}
           >
             <span data-explain-model="">
               {v.loading ? t('explain.model.loading') : v.pick ? <b>{modelName}</b> : t('explain.model.none')}
-              {v.pick && v.ready && v.ready !== 'ready' ? <span className={s.muted}>{' · ' + t((READY_KEY[v.ready] || 'explain.model.unknown') as never)}</span> : null}
+              {v.pick && cost ? <><span className={s.muted} aria-hidden="true">{' · '}</span><span className={s.muted}>{cost}</span></> : null}
+              {v.pick && v.ready && v.ready !== 'ready' ? <><span className={s.muted} aria-hidden="true">{' · '}</span><span className={s.muted}>{t((READY_KEY[v.ready] || 'explain.model.unknown') as never)}</span></> : null}
             </span>
           </SettingRow>
         </SettingGroup>
@@ -147,6 +142,14 @@ export function ExplainDrawer({ t, flow, onClose, target = null, computer = null
         </div>
         {/* What the Hub decided at Ask without sending (pick a model, set one up) stays by the model it is about. */}
         {out?.kind === 'judge' && <Result t={t} out={out} model={modelName} where={where} onConsent={consent} />}
+        {answer ? (
+          <Disclosure title={t('explain.read')}>
+            {payload}
+          </Disclosure>
+        ) : (
+          payload
+        )}
+        {v.asked && <PanelNote icon="info">{t('explain.againNote')}</PanelNote>}
       </div>
     </Drawer>
   );
@@ -199,7 +202,7 @@ function Result({ t, out, model, where, onConsent }: { t: T; out: ExplainOut | n
 function AnswerVerdict({ t, out }: { t: T; out: Extract<ExplainOut, { kind: 'answer' }> }) {
   return (
     <div className={s.answer}>
-      <Verdict label={t('explain.answer.label')}>{t('explain.answer.done')}</Verdict>
+      <PanelSummary icon="sparkle" label={t('explain.answer.label')} value={t('explain.answer.done')} />
       {/* The model's text is Markdown, drawn by the kit renderer the Agent's replies use (bold, lists, code, web links only;
           never markup). It arrives whole, so nothing is drawn half-written. */}
       <Prose text={out.text} />

@@ -6,6 +6,8 @@
   "mount.pc": "터미널이나 코드로 쓰고 싶나요?",
   "mount.pcLink": "내 PC에서 사용",
   "mount.address": "파일 주소",
+  "mount.addressLabel": "파일 주소",
+  "mount.copyAddress": "파일 주소 복사",
   "mount.copyDavs": "Linux 주소 복사",
   "mount.copyKde": "KDE 주소 복사",
   "mount.system": "내 기기",

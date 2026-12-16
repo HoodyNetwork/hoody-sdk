@@ -1,7 +1,7 @@
-// New realm, names not read: Next is closed, and the footer says why beside it, so a short screen that shows the
-// footer and not the field's warning still says what Next waits for and where Try again is.
+// New realm, names not read: the failure sits directly under the Name field with Try again and Details (no band wedged
+// between fields), and Next stays live — pressing it keeps step 1 and focuses the Name field.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { renderPage, screen, userEvent } from '@app/testing';
 import { resetRealmsWorld } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -9,13 +9,16 @@ import strings from './strings.en.json';
 beforeEach(() => resetRealmsWorld());
 
 describe('realms: names not read', () => {
-  it('the footer says why Next is closed, above Next', async () => {
+  it('shows the inline failure under Name and keeps Next live to focus the field', async () => {
     await renderPage(page, { path: '/realms/new', state: 'namesFailed' });
-    const note = await screen.findByText(strings['names.waitNext'], undefined, { timeout: 8000 });
-    const next = screen.getByRole('button', { name: new RegExp(`^${strings.next}`) });
-    expect(note.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The full reason (under the field, and as Next's reason) and Try again stay.
-    expect(screen.getAllByText(strings['names.failed']).length).toBeGreaterThan(0);
+    expect(await screen.findByText(strings['names.failedShort'], undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['names.retry'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /details/i })).toBeInTheDocument();
+    expect(screen.queryByText(strings['names.waitNext'])).toBeNull();
+    const next = screen.getByRole('button', { name: strings.next });
+    expect(next).toBeEnabled();
+    await userEvent.click(next);
+    const field = screen.getByLabelText(strings['name.label']);
+    expect(field).toHaveFocus();
   });
 });

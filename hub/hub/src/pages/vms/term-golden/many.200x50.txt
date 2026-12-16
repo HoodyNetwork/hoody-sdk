@@ -3,48 +3,48 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │
- Vault                 │  ┌ VMs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │/ Search                        State ▾                                                                                                 17 VMs  [↻ Refresh]  View options ▾│
-On atlas ▾             │  │                                                                                                                                                                           │
- Programs              │  │  Name                                   State ↑                                Memory           CPUs                 Disk  Screen                   Ports                 │
- Schedules             │  │  batch                                  ✗ Failed                                32 GB              8                20 GB  Off                          0        [Start] ⋯│
- Scripts               │  │  import-1                               ✗ Not created                               —              —                    —  —                            —         [Remove]│
- Logs                  │  │  ghost                                  ● Needs repair                           2 GB              2                20 GB  Off                          0                 │
- Tunnels               │  │  build                                  ● Creating                                  —              —                    —  —                            —                 │
- Notes                 │  │  cache                                  ● Starting                               1 GB              1                20 GB  Off                          0                ⋯│
- AI                    │  │  old-api                                ● Stopping                               2 GB              2                20 GB  Off                          0                ⋯│
-▌VMs                   │  │  web-1                                  ● Running                                2 GB              2                20 GB  On                           2    [Shut down] ⋯│
-                       │  │  stuck                                  ! Not answering                          1 GB              1                20 GB  On                           0    [Power off] ⋯│
-Account                │  │  db-1                                   ● Paused                                 4 GB              4               100 GB  Off                          1       [Resume] ⋯│
- Plans & Billing       │  │  win11                                  ● Stopped                                4 GB              2                64 GB  On                           0        [Start] ⋯│
- Referrals             │  │                                                                                                                                                                           │
- Keys and tokens       │  │1–10 of 17 ‹ ›                                                                                                                                                             │
- API                   │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- Notifications      26 │  ┌ This computer ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- Account               │  │ VMs need a bare-metal server, with KVM on for the computer.                                                                                                               │
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌ VMs ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ Demo                  │  │/ Search                        State ▾                                                                                                 17 VMs  [↻ Refresh]  View options ▾│
+ Vault                 │  │                                                                                                                                                                           │
+                       │  │  Name                                        State ↑                                   Memory            CPUs                  Disk  Screen                     Ports     │
+On atlas ▾             │  │    batch                                     ✗ Failed                                   32 GB               8                 20 GB  Off                            0    ⋯│
+ Programs              │  │    import-1                                  ✗ Not created                                  —               —                     —  —                              —    ⋯│
+ Schedules             │  │    ghost                                     ● Needs repair                              2 GB               2                 20 GB  Off                            0     │
+ Scripts               │  │    build                                     ● Creating                                     —               —                     —  —                              —     │
+ Logs                  │  │    cache                                     ● Starting                                  1 GB               1                 20 GB  Off                            0    ⋯│
+ Tunnels               │  │    old-api                                   ● Stopping                                  2 GB               2                 20 GB  Off                            0    ⋯│
+ Notes                 │  │    web-1                                     ● Running                                   2 GB               2                 20 GB  On                             2    ⋯│
+ AI                    │  │    stuck                                     ! Not answering                             1 GB               1                 20 GB  On                             0    ⋯│
+▌VMs                   │  │    db-1                                      ● Paused                                    4 GB               4                100 GB  Off                            1    ⋯│
+                       │  │    win11                                     ● Stopped                                   4 GB               2                 64 GB  On                             0    ⋯│
                        │  │                                                                                                                                                                           │
- + Rent servers        │  │ KVM                                                                                                                                                                       │
- Guide                 │  │ ──────────────────────────────────────────────────────────────────────────────────────────                                                                                │
- Support               │  │                                                                                                                                                                           │
+                       │  │1–10 of 17 ‹ ›                                                                                                                                                             │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                       │  ┌ This computer ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ VMs need a bare-metal server, with KVM on for the computer.                                                                                                               │
+                       │  │ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
+                       │  │                                                                                                                                                                           │
                        │  │ Run VMs on this computer        [■ on ]                                                                                                                                   │
                        │  │ KVM is on for this computer.                                                                                                                                              │
                        │  │                                                                                                                                                                           │
                        │  │                                                                                                                                                                           │
                        │  │ Room for VMs                                                                                                                                                              │
-                       │  │ Server               Bare metal                                                       Running VMs          ██░░░░░░░░ 3 of 16                                             │
-                       │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use                                VM CPUs in use       ██░░░░░░░░ 8 of 64                                             │
-                       │  │ Largest VM to start  8 GB                                                             Free disk            410 GB                                                         │
+                       │  │ Server               Bare metal                          Largest VM to start  8 GB                                 VM CPUs in use       ██░░░░░░░░ 8 of 64                │
+                       │  │ Memory for VMs       █████░░░░░ 7.8 GB of 16 GB in use   Running VMs          ██░░░░░░░░ 3 of 16                   Free disk            410 GB                            │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-                       │
-                       │  Questions
-                       │  ▸ What is a VM?
-                       │  ▸ Why can't my computer run VMs?
-                       │  ▸ How do I see a VM's screen?
-                       │  ▸ How do I install Windows?
+Account                │
+ Plans & Billing       │
+ Referrals             │  Questions
+ Keys and tokens       │  ▸ What is a VM?
+ API                   │  ▸ Why can't my computer run VMs?
+ Notifications      26 │  ▸ How do I see a VM's screen?
+ Account               │  ▸ How do I install Windows?
                        │  ▸ How do I reach a website that runs in a VM?
-                       │  ▸ Why did my VM stop or not start?
-                       │  ▸ Is the console line a terminal?
+ + Rent servers        │  ▸ Why did my VM stop or not start?
+ Guide                 │  ▸ Is the console line a terminal?
+ Support             2 │
+                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

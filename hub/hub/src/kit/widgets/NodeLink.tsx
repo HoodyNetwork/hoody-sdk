@@ -14,10 +14,13 @@ export interface NodeLinkNode { id: string; label: string }
 export interface NodeLinkEdge { id: string; source: string; target: string; relation: string }
 
 export interface NodeLinkProps {
+  /** Items in the diagram. */
   nodes: readonly NodeLinkNode[];
+  /** Connections between the items. */
   edges: readonly NodeLinkEdge[];
   /** The entity in the centre. Not among `nodes`: nothing draws. */
   selected: string;
+  /** Receive the selected entry. */
   onSelect: (id: string) => void;
   /** What the drawing is, read by assistive technology. */
   label: string;

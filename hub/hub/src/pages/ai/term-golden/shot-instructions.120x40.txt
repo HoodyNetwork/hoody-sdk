@@ -2,39 +2,39 @@
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │   Skills  ▌Instructions   Memory
  Files                 │  Instructions  ● On                                                               [Read again]
- Bots                  │  The text this realm's agents get with their instructions on this
- Board                 │  computer, and its on/off.
+ Bots                  │  Set the guidance this realm’s agents receive on this computer.
+ Email               3 │
+ Domains               │
+ Board                 │  ──────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │
-                       │  ──────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │  Give agents these instructions  [■ on ]
- Schedules             │  On. This text is added
- Scripts               │  whenever an agent's
- Logs                  │  instructions are built, unless
- Tunnels               │  the chat's or agent's prompt
- Notes                 │  settings leave it out.
-▌AI                    │
- VMs                   │
+ Vault                 │  Give agents these instructions  [■ on ]
+                       │  On. This text is added
+On atlas ▾             │  whenever an agent's
+ Programs              │  instructions are built, unless
+ Schedules             │  the chat's or agent's prompt
+ Scripts               │  settings leave it out.
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+▌AI                    │  Instructions text
+ VMs                   │  │ Answer in English.
+                       │    Keep pull requests small and explain why a change is needed.
+                       │    Run the tests before you say a change is done.
                        │
-Account                │  Instructions text
- Plans & Billing       │  │ Answer in English.
- Referrals             │    Keep pull requests small and explain why a change is needed.
- Keys and tokens       │    Run the tests before you say a change is done.
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │  Chats use your changes on the next turn. Helpers and workflow steps already running keep
+ Referrals             │  their original instructions.
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │  A chat picks up a change at its next turn; a helper or workflow step already running keeps
-                       │  the version it started with.
+ Support             2 │
                        │
-                       │  [Discard]  Save
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

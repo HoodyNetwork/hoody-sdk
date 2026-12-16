@@ -160,7 +160,7 @@ describe("share advanced: the drawer", () => {
 
   it("Start and stop, an address and a name go out in one create", async () => {
     const d = await openDrawer();
-    await userEvent.click(await within(d).findByRole("radio", { name: strings["share.start.act"] }));
+    await userEvent.click(await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.act"]}`) }));
     await userEvent.type(within(d).getByLabelText(strings["share.ips"]), "203.0.113.7");
     await userEvent.type(within(d).getByLabelText(strings["share.who"]), "Alex");
     const b = await create(d);
@@ -192,6 +192,6 @@ describe("share advanced: the drawer", () => {
 
   it("the Shared list names who a share was made for", async () => {
     await renderPage(page, { state: "sharedNamed", realm: REALM_A, path: links.shared });
-    expect(await screen.findByText(/^Alex · /, {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText("Alex", {}, { timeout: 8000 })).toBeInTheDocument();
   });
 });

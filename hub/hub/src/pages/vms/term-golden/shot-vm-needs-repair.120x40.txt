@@ -3,19 +3,26 @@
  Computers             │  ghost  ● Needs repair
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  │ ! This VM needs repair: what is left of its last run cannot be matched to it. Nothing here
- Demo                  │  │   can start or stop it.
- Vault                 │
-                       │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
-On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Programs              │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Memory                2 GB                      Disk connection       VirtIO
- Scripts               │  CPUs                  2                         Screen                Off
- Logs                  │  Disk                  20 GB                     Open ports            0
- Tunnels               │  Starts with           UEFI                      Starts with computer  No
- Notes                 │  TPM                   No
- AI                    │
-▌VMs                   │
+ Email               3 │  │ ! This VM needs repair: what is left of its last run cannot be matched to it. Nothing here
+ Domains               │  │   can start or stop it.
+ Board                 │
+ Demo                  │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Memory                                   2 GB   Disk connection                        VirtIO
+ Programs              │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Schedules             │  CPUs                                        2   Screen                                  Off ›
+ Scripts               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Logs                  │  Disk                                    20 GB   Open ports                                0 ›
+ Tunnels               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Notes                 │  Starts with                              UEFI   Starts with computer                       No
+ AI                    │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+▌VMs                   │  TPM                                        No
+                       │  ─────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

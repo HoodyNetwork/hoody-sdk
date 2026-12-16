@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Behaviour ─────────────────────────────────────────────────────────
- Demo                  │ │ Model                 Its name, role and standing instructions.
- Vault                 │ │ Runs on               ──────────────────────────────────────────────────────────────────────
-                       │ │▌Behaviour
-On atlas ▾             │ │ Voice                 Name                            │ Chief
- Programs              │ │ The helpers it
- Schedules             │ │ starts                Role
- Scripts               │ │ Helpers               One line that says what it is for.
- Logs                  │ │ Guardrails and        │ Runs the team day: triage, approvals and summaries
- Tunnels               │ │ limits
- Notes                 │ │ Advanced              Instructions                    │ Be brief and kind. Ask before
- AI                    │                         How it should work and talk.      anything that costs money. Never
- VMs                   │                         Guardrails are separate.          reveal keys or addresses.
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │ Model                     │   ── Behaviour ───────────────────────────────────────────────
+ Board                 │ │▌Behaviour                 │   Give this Bot a role and decide when it should ask for
+ Demo                  │ │ Voice                     │   permission.
+ Vault                 │ │ The helpers it starts     │   ── Name and instructions ───────────────────────────────────
+                       │ │ Helpers                   │
+On atlas ▾             │ │ Guardrails and limits     │   Name                            │ Chief
+ Programs              │ │                           │   How this Bot appears in the
+ Schedules             │ │                           │   Hub.
+ Scripts               │ │ Advanced                  │
+ Logs                  │                             │   Role
+ Tunnels               │                             │   One line that says what it is for.
+ Notes                 │                             │   │ Runs the team day: triage, approvals and summaries
+ AI                    │                             │
+ VMs                   │                             │   Instructions
+                       │                             │   How it should work and talk. Guardrails are separate.
+                       │                             │   │ Be brief and kind. Ask before anything that costs money.
+                       │                             │     Never reveal keys or addresses.
+                       │                             │
+                       │                             │
+                       │                             │
+Account                │                             │
+ Plans & Billing       │                             │   ── Permissions and notifications ───────────────────────────
+ Referrals             │                             │
+ Keys and tokens       │                             │   Allow everything                [□ off]
+ API                   │                             │   Off: its helpers ask you when
+ Notifications      26 │                             │   a step needs you; your rules
+ Account               │                             │   and hooks can let a step run
+                       │                             │   without asking.
+ + Rent servers        │                             │
+ Guide                 │                             │
+ Support             2 │                             │
                        │
-Account                │
- Plans & Billing       │
- Referrals             │                         Allow everything                [□ off]
- Keys and tokens       │                         Off: its helpers ask you when
- API                   │                         a step needs you; your rules
- Notifications      26 │                         and hooks can let a step run
- Account               │                         without asking.
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                      [Discard] [Cancel]  Save
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

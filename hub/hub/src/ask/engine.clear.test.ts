@@ -32,8 +32,8 @@ async function setup(o: Partial<FakeOptions> = {}) {
   return { agent, eng, flush, snap: () => eng.getSnapshot() };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
-const replies = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
-const users = (s: any) => C.blocks(s.conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg?.text);
+const replies = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'reply').map((b: any) => b.text);
+const users = (s: any) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg?.text);
 const CLEAR: Beat[] = [{ k: 'clear' }];
 
 describe('event.clear', () => {
@@ -56,18 +56,19 @@ describe('event.clear', () => {
     t.eng.send('/clear');
     await t.flush(3000);
     expect(calls(t.agent, 'transcript').length).toBeGreaterThan(before);
-    expect(replies(t.snap())).toEqual([]);
-    expect(users(t.snap())).not.toContain('Build me a small dashboard');
+    expect(t.snap().conv.saved?.closed).toEqual([]);
+    expect(users(t.snap())).toContain('/clear');
+    expect(users(t.snap())).toContain('Build me a small dashboard');
   });
 
-  it('a turn without event.clear is not read again on its own', async () => {
+  it('a turn without event.clear also requests a new saved record', async () => {
     const t = await setup({ script: [scripts.dashboard, [{ k: 'text', text: 'Done.' }]] });
     t.eng.send('Build me a small dashboard');
     await t.flush(3000);
     const before = calls(t.agent, 'transcript').length;
     t.eng.send('And again');
     await t.flush(3000);
-    expect(calls(t.agent, 'transcript').length).toBe(before);
+    expect(calls(t.agent, 'transcript').length).toBeGreaterThan(before);
     expect(users(t.snap())).toContain('Build me a small dashboard');
   });
 });

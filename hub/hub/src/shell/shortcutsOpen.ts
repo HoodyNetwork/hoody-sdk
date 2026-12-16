@@ -15,3 +15,18 @@ export function setShortcutsOpener(fn: () => void): () => void {
 export function openShortcutsSheet(): void {
   opener?.();
 }
+
+let paletteOpener: (() => void) | undefined;
+
+/** AppShell installs the same opener used by the top bar. */
+export function setPaletteOpener(fn: () => void): () => void {
+  paletteOpener = fn;
+  return () => {
+    if (paletteOpener === fn) paletteOpener = undefined;
+  };
+}
+
+/** Open the shell command palette from a page control, including on touch screens. */
+export function openCommandPalette(): void {
+  paletteOpener?.();
+}

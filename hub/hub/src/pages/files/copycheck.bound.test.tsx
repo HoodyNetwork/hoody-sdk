@@ -88,7 +88,10 @@ describe('a held folder copy\'s check reads SHA-256s in small batches', () => {
     await drain(h, () => { expect(h.total()).toBeGreaterThanOrEqual(FILL); expect(h.open()).toBe(0); });
     expect(h.peakOf(FILL)).toBeLessThanOrEqual(MOST_OPEN);
     await userEvent.click(screen.getAllByRole('button', { name: /check again/i })[0]!);
-    await drain(h, () => expect(screen.getAllByText(`${held} ${part(1)}`)).not.toHaveLength(0));
+    await drain(h, () => {
+      expect(screen.getAllByText(held)).not.toHaveLength(0);
+      expect(screen.getAllByText(part(1))).not.toHaveLength(0);
+    });
     expect(sentChanges).toEqual(['copy:/home/ada/projects>/tmp/projects']);
   }, 40_000);
 });

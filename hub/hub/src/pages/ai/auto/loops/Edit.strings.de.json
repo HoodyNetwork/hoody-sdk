@@ -1,4 +1,6 @@
 {
+  "f.limits": "Wann stoppen",
+  "f.schedule": "Zeitplan",
   "a.pause": "Pausieren",
   "a.resume": "Fortsetzen",
   "a.runNow": "Jetzt ausführen",

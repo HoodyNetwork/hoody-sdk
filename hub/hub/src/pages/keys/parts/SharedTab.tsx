@@ -4,27 +4,42 @@ import {
   ActionMenu,
   Band,
   Button,
+  CellLines,
   ConfirmDialog,
+  Drawer,
+  Facts,
+  Icon,
+  MarkCell,
+  Monogram,
+  RowNote,
+  Stack,
+  When,
   createColumnHelper,
   DataTable,
+  DetailPage,
   EmptyState,
   ErrorState,
+  Faq,
   OutcomeBanner,
   Skeleton,
+  SR_ONLY,
   StatusPill,
+  byLocale,
+  fitWidth,
+  formatDateTime,
+  formatTime,
   showToast,
   useDataView,
   useGo,
+  useNow,
   useSearch,
+  useSearchParam,
   useStrings,
+  type MenuEntry,
   type OutcomeKind,
-  fitWidth,
-  statusPillMetrics,
-  textWidth,
-  useFontsReady,
 } from "@kit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { capture, useAttemptsVersion, useRealms as useCoreRealms } from "@core";
+import { capture, servedHubUrl, useAttemptsVersion, useRealms as useCoreRealms } from "@core";
 import {
   anyChangePending,
   elsewhereOfChange,
@@ -50,6 +65,7 @@ import {
 import {
   shareColumns,
   shareConforms,
+  shareHandle,
   dismissUnknown,
   ledgerFor,
   settle,
@@ -68,13 +84,12 @@ import { links } from "../links";
 import { editProven, enabledProven, RID, type Body } from "../logic";
 import type { RawToken } from "../types";
 import strings from "../strings.en.json";
-import { DismissButton } from "./Dismiss";
-import { Frame } from "./Frame";
+import { DismissButton, DismissDialog } from "./Dismiss";
+import { hasBanner, KeysBanner, useKeysChrome } from "./Frame";
+import { pageFaq } from "../faq";
 import { ShareDrawer } from "./ShareDrawer";
-import { shareNote } from "./ShareNote";
 import { ShareEditDrawer, type ShareSave } from "./ShareEditDrawer";
 import { outcomeText, realmName, stopScope } from "./words";
-import { ElsewhereLink } from "./Elsewhere";
 import s from "./keys.module.css";
 
 /** A stop that may have gone through: this page's (`hold`: core's hold of that send; Check again or Dismiss free
@@ -97,15 +112,16 @@ type ShareOp =
     };
 type Unknown = Extract<ShareOp, { kind: "unknown" }>;
 
-const col = createColumnHelper<ShareListRow & { realm: string }>();
+// Highlight the last day, including when a tab stays open overnight.
+const LAST_DAY = 24 * 60 * 60 * 1000;
+type Share = ShareListRow & { realm: string };
+const col = createColumnHelper<Share>();
+const shortDate = byLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }));
+const relativeDay = byLocale((locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }));
 
-/** Ends' floor: the widest a share's end date draws, every digit drawn as the cell font's widest digit. Cells draw
- *  proportional digits (no tabular-nums), so a date with more of a wide digit (a midnight end's zeros) is wider than a
- *  sample date. Digits are compared over a run of 12 (fitWidth rounds up), so a difference under
- *  about a twelfth of a pixel per glyph can tie; a tie keeps the earlier digit, and the date's width is then within that. */
-function widestDate(): number {
-  const digit = [..."0123456789"].reduce((w, d) => (fitWidth([d.repeat(12)]) > fitWidth([w.repeat(12)]) ? d : w));
-  return fitWidth([utc("2000-08-28T08:08:00Z").replace(/\d/g, digit)]);
+// Compare local calendar days. A daylight saving change can make consecutive midnights 23 or 25 hours apart.
+function dayOf(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / LAST_DAY;
 }
 
 export function SharedTab({ keysCount }: { keysCount?: number }) {
@@ -133,9 +149,14 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   const [ops, setOps] = useState<Record<string, ShareOp>>({});
   const opsNow = useRef(ops);
   opsNow.current = ops;
-  const [editing, setEditing] = useState<(ShareListRow & { realm: string }) | null>(null);
-  const [replacing, setReplacing] = useState<(ShareListRow & { realm: string }) | null>(null);
+  const [editing, setEditing] = useState<(Share & { readOnly?: boolean }) | null>(null);
+  const [replacing, setReplacing] = useState<Share | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [dismissing, setDismissing] = useState<
+    | { kind: "stop"; id: string; realm: string; held: Unsure }
+    | { kind: "op"; row: Share; op: Unknown }
+    | null
+  >(null);
   const [stopping, setStopping] = useState<{
     id: string;
     /** The shared realm's name, taken when Stop was pressed (its toasts name it after the row is gone). */
@@ -209,7 +230,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   // One array per list read, ledger change or realm choice: a new one every render rebuilds the table's rows.
   // A share that reaches several realms is one row, under the first realm shown that it reaches.
   // Judged at a time taken again on each read and at the next share's expiry (useExpiryNow).
-  const listNow = useExpiryNow(list.data?.rows);
+  const listNow = useExpiryNow(list.data?.rows, LAST_DAY);
   const rows = useMemo(() => {
     if (!list.data) return [];
     const seen = new Set<string>();
@@ -225,6 +246,25 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.data, sel, realms, rev, attempts, listNow]);
   const states = scan.map((r) => status(ledgerFor(ACCOUNT, r)));
+  const canManage = useCallback((r: Share) => r.conforms && !r.lost && !unknown[r.id] && !ops[r.id], [unknown, ops]);
+  // Decide once at open. Saving sets the row busy and must keep the form mounted with its draft.
+  const openDetails = useCallback((r: Share) => setEditing({ ...r, readOnly: !canManage(r) }), [canManage]);
+  // A link to the owner's details is safe to bookmark. The recipient's sign-in link only exists at creation.
+  const [details, setDetails] = useSearchParam("details");
+  // A details link that names no single share here (gone, or not in this realm).
+  const [missingDetails, setMissingDetails] = useState(false);
+  useEffect(() => {
+    if (details === undefined || !list.data || !realms || search.open_realm !== undefined) return;
+    setDetails(undefined, { replace: true });
+    if (wantShare !== undefined || drawer || editing || replacing || stopping) return;
+    const matches = rows.filter((r) => shareHandle(r) === details);
+    if (matches.length === 1) {
+      setMissingDetails(false);
+      openDetails(matches[0]!);
+    }
+    // No one share answers the link: said above the table, where the person landed, until they close it.
+    else setMissingDetails(true);
+  }, [details, setDetails, list.data, realms, search.open_realm, rows, wantShare, drawer, editing, replacing, stopping, openDetails, t]);
   const cantCheck = states.some((x) => x.state === "cantCheck");
   const lostText = states.some((x) => x.state === "lostSecret");
 
@@ -636,7 +676,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       }));
       // Another page's stop: its row shows it read-only; this dialog has nothing to check.
       if (away) {
-        showToast({ title: t("share.heldElsewhere", { realm: stopping.realm }), tone: "warn" });
+        showToast({ /* noDetails: another page holds the stop, no rejection */ title: t("share.heldElsewhere", { realm: stopping.realm }), tone: "warn" });
         setStopping(null);
       } else
         setStopping({
@@ -690,198 +730,238 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   const rowActs = useRef({ toggleShare, checkShareOp, dismissShareOp });
   rowActs.current = { toggleShare, checkShareOp, dismissShareOp };
   const cols = useMemo(() => shareColumns(bound), [bound]);
-  // Measured columns: Made, Ends and Can take their words' width, Realm (all realms) takes the rest; the action
-  // buttons keep their 260 px. The words a Made cell shows, for its cell and its measured width.
-  const madeWords = useCallback(
-    (r: ShareListRow) => {
-      const date = r.made ? utc(r.made) : "";
-      // Every row names who it is for (or that it was made for whoever gets the link), so no row is only a date.
-      return t("share.madeFor", { who: r.who || t("share.rvNoWho"), date });
-    },
-    [t],
+  const today = dayOf(new Date(useNow(rows.length > 0, 60_000)));
+  // The end as a medium date (the exact time on hover and focus via <When>); a share ending within a day shows its time
+  // on screen, as "Today 14:30" or "Tomorrow 09:00".
+  const endLabel = useCallback((r: ShareListRow) => {
+    if (!r.ends) return t("share.unconfirmedEnd");
+    const end = new Date(r.ends);
+    if (end.getTime() > listNow + LAST_DAY) return shortDate().format(end);
+    return t(dayOf(end) === today ? "share.todayAt" : "share.tomorrowAt", { time: formatTime(end) });
+  }, [listNow, today, t]);
+  const endsFloor = useMemo(
+    () => (rows.length ? fitWidth(rows.map(endLabel)) : undefined),
+    [rows, endLabel],
   );
-  // When a share ends is never cut or dropped: Ends fits its whole date and time
-  // with a paused share's pill before it (the pill's own measure, statusPillMetrics, plus the --sp-2 gap). Its floor is
-  // the widest date (widestDate: cells draw proportional digits): narrower than date + pill, the pill wraps above the
-  // date (.shareEnds wraps; the date never breaks). Ends is priority 1 in both layouts (shareColumns), so a table too
-  // narrow for that floor becomes the two-line list, which shows "Ends <date>" whole. Both are measured again once the
-  // web fonts load (as DataTable's own fit widths are), so a floor measured in a fallback font never stays.
-  const fontsReady = useFontsReady();
-  const { endsPill, endsFloor } = useMemo(
-    () => ({ endsPill: textWidth([t("state.paused")], statusPillMetrics()) + 8, endsFloor: widestDate() }),
-    // fontsReady: the faces arrived, so a fallback font's measures are stale (as DataTable's fit widths, LogList).
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fontsReady measures again once the web fonts load
-    [t, fontsReady],
-  );
-  const columns = useMemo(
-    () => [
+  const columns = useMemo(() => {
+    const mark = (r: Share, size: "sm" | "md") =>
+      r.who ? <Monogram name={r.who} tintKey={r.who} size={size} /> : <Icon name="link" size={size} />;
+    return [
+      col.display({ id: "mark", meta: { table: false, list: "lead" }, cell: (c) => mark(c.row.original, "md") }),
+      col.display({
+        id: "recipient",
+        meta: { table: false, list: "primary", listWraps: true },
+        cell: (c) => c.row.original.who || t("share.linkRow"),
+      }),
       col.accessor("made", {
         id: "made",
         header: t("share.colMade"),
-        // The first cell's wider start (16 px, not 12) is the kit's: DataTable pads whichever 'fit' column is drawn first.
-        meta: { ...cols.made, size: "fit", fitText: madeWords },
-        // Who it was made for (Advanced) leads, so a phone's list row names the share.
-        cell: (c) => madeWords(c.row.original),
+        meta: { ...cols.made, size: "fill", headerWraps: true, grow: 2, wraps: true, listWraps: true },
+        cell: (c) => {
+          const r = c.row.original;
+          const made = dayOf(new Date(r.made));
+          const canText = r.can ? t(`share.start.${r.can}`) : null;
+          return (
+            <MarkCell mark={mark(r, "sm")}>
+              <CellLines>
+                {r.who || t("share.linkRow")}
+                <RowNote>
+                  {canText ? `${canText} · ` : null}
+                  {Number.isFinite(made) ? (
+                    <When at={r.made} text={t("share.madeDate", { date: relativeDay().format(made - today, "day") })} />
+                  ) : null}
+                </RowNote>
+              </CellLines>
+            </MarkCell>
+          );
+        },
+      }),
+      col.accessor((r) => realmName(realms, r.realm), {
+        id: "realm",
+        header: t("share.colRealm"),
+        meta: { ...cols.realm, size: "fill", listWraps: true, wraps: true },
       }),
       col.accessor((r) => r.ends ?? "", {
         id: "ends",
         header: t("share.colEnds"),
         meta: {
           ...cols.ends,
+          listWraps: true,
           size: "fit",
-          // Its date, whole. When Ends is drawn first (Made dropped across all realms, or hidden), last (Stop hidden) or
-          // alone, the kit adds that edge cell's 4 px (DataTable Edges, table-fit-first-cell-pad), so it is not added here.
           minWidth: endsFloor,
-          fitText: (r: ShareListRow) => (r.ends ? utc(r.ends) : ""),
-          fitPad: endsPill,
+          wraps: true,
+          fitText: endLabel,
         },
-        // A paused share says so first, so a phone's line 2 shows it before the end.
-        cell: (c) => {
-          const ends = c.getValue() ? utc(c.getValue()) : "";
-          return c.row.original.paused ? (
-            <span className={s.shareEnds}>
-              <StatusPill tone="neutral">{t("state.paused")}</StatusPill>
-              {ends}
-            </span>
-          ) : (
-            ends
-          );
-        },
+        cell: (c) => (c.getValue() ? <When at={c.getValue()} text={endLabel(c.row.original)} /> : t("share.unconfirmedEnd")),
       }),
-      col.accessor((r) => (r.can ? t(`share.start.${r.can}` as "share.start.see") : ""), {
-        id: "can",
-        header: t("share.colCan"),
-        meta: { ...cols.can, size: "fit" },
-        enableSorting: false,
-      }),
-      ...(bound
-        ? []
-        : [
-            col.accessor((r) => realmName(realms, r.realm), {
-              id: "realm",
-              header: t("share.colRealm"),
-              meta: { ...shareColumns(false).realm, size: "fill" },
-              // Across all realms Made is no list column, so a phone's row names who it is for here.
-              cell: (c) => {
-                const realm = String(c.getValue());
-                const who = c.row.original.who;
-                return who ? t("share.realmFor", { realm, who }) : realm;
-              },
-            }),
-          ]),
       col.display({
-        id: "action",
-        header: t("share.colAction"),
-        enableSorting: false,
-        // Stop is the row's list status, so a narrow screen shows the two-line list rather than shed it.
-        meta: cols.action,
+        id: "state",
+        header: t("share.colState"),
+        meta: { ...cols.state, listWraps: true },
         cell: (c) => {
           const r = c.row.original;
           const held = unknown[r.id];
-          // Another page's stop: that page checks or dismisses it; nothing to press here.
-          if (held?.away)
-            return (
-              <span className={s.shareActions}>
-                {shareNote(t("op.heldElsewhere"), t("state.heldElsewhere"))}
-                <ElsewhereLink away={held.away} />
-              </span>
-            );
           const op = ops[r.id];
+          if (held?.away || (op?.kind === "unknown" && op.away)) {
+            return (
+              <StatusPill plain dot tone="warn">
+                {t("state.heldElsewhere")}
+              </StatusPill>
+            );
+          }
+          if (!held && op?.kind === "busy") {
+            return <StatusPill dot live>{t(op.word)}</StatusPill>;
+          }
+          // A share whose text never reached this page says so: it is stopped and made again, never left as Active.
+          if (r.lost && !held && !op) {
+            return (
+              <StatusPill plain dot tone="danger">
+                {t("share.lostRowShort")}
+              </StatusPill>
+            );
+          }
+          const pending = !!held || op?.kind === "unknown";
+          const ending = r.ends && Date.parse(r.ends) <= listNow + LAST_DAY;
           return (
-            <span className={s.shareActions}>
-              {/* A change on its way or held is shown, checked and dismissed whether or not the share still conforms. */}
-              {!r.conforms && !op && !held && shareNote(t(r.opens ? "share.notManaged" : "share.cantOpen"), t(r.opens ? "share.notManagedShort" : "share.cantOpenShort"))}
-              {!held && op?.kind === "busy" && (
-                shareNote(
-                  <>
-                    <span className={s.pulseDot} aria-hidden="true" />
-                    {" "}
-                    {t(op.word)}
-                  </>,
-                )
+            <>
+              <StatusPill plain dot tone={pending ? "warn" : !r.opens ? "danger" : r.paused ? "neutral" : ending ? "warn" : "ok"}>
+                {!held && op?.kind === "unknown" && op.said
+                  ? op.said.short
+                  : t(pending ? "state.unknown" : !r.opens ? "share.cantOpenShort" : r.paused ? "state.paused" : ending ? "share.ending" : "state.active")}
+              </StatusPill>
+              {!held && op?.kind === "unknown" && op.said && (
+                <span className={SR_ONLY} role="status">{/* reason: spoken words of the row's last Check, which answers in place */}
+                  {op.said.full}
+                </span>
               )}
-              {!held && op?.kind === "unknown" && op.away && (
-                <>
-                  {shareNote(t("state.heldElsewhere"))}
-                  <ElsewhereLink away={op.away} />
-                </>
-              )}
-              {!held && op?.kind === "unknown" && !op.away && (
-                <>
-                  {op.said ? (
-                    <>
-                      <StatusPill tone="warn" dot>
-                        {op.said.short}
-                      </StatusPill>
-                      <span className={s.srOnly} role="status">{/* reason: spoken words of the row's last Check, which answers in place */}
-                        {op.said.full}
-                      </span>
-                    </>
-                  ) : (
-                    shareNote(t("state.unknown"))
-                  )}
-                  <Button
-                    variant="row"
-                    size="sm"
-                    busy={checkingIds.has(r.id)}
-                    onPress={() => void rowActs.current.checkShareOp(r, op)}
-                  >
-                    {t("state.checkAgain")}
-                  </Button>
-                  <DismissButton
-                    key={op.hold ?? ""}
-                    variant="row"
-                    isDisabled={checkingIds.has(r.id)}
-                    onDismiss={() => rowActs.current.dismissShareOp(r, op)}
-                    {...(op.edit !== undefined ? { body: t("dismiss.bodyEdit") } : {})}
-                  />
-                </>
-              )}
-              {r.conforms && !held && !op && (
-                <ActionMenu
-                  size="sm"
-                  label={t("share.menu", { realm: realmName(realms, r.realm) })}
-                  items={[
-                    { id: "edit", label: t("share.editDetails"), opens: true, onAction: () => setEditing(r) },
-                    { id: "rights", label: t("share.changeRights"), opens: true, onAction: () => setReplacing(r) },
-                    r.paused
-                      ? { id: "resume", label: t("share.resume"), onAction: () => void rowActs.current.toggleShare(r, true) }
-                      : { id: "pause", label: t("share.pause"), onAction: () => void rowActs.current.toggleShare(r, false) },
-                  ]}
-                />
-              )}
-              {r.lost && (
-                shareNote(t("share.lostRow"), t("share.lostRowShort"))
-              )}
-              {unknown[r.id] && (
-                shareNote(t("share.stopUnknown"))
-              )}
-              {held && (
-                <DismissButton
-                  key={held.hold ?? ""}
-                  onDismiss={() => dismissStop(r.id, realmName(realms, r.realm), held)}
-                />
-              )}
-              {/* A stop that may have gone through is checked, never stopped again: its Check again opens the dialog as
-                  unconfirmed (its read-back, nothing sent). A lost share (no stop sent) is stopped again, in danger. */}
-              <Button
-                size="sm"
-                tone={r.lost && !unknown[r.id] ? "danger" : "default"}
-                onPress={() => void openStop(r.id, realmName(realms, r.realm), stopScope(realms, r))}
-              >
-                {unknown[r.id]
-                  ? t("share.checkStop")
-                  : r.lost
-                    ? t("share.stopAgain")
-                    : t("share.stop")}
-              </Button>
-            </span>
+            </>
           );
         },
       }),
-    ],
-    [t, bound, cols, realms, unknown, ops, checkingIds, dismissStop, openStop, madeWords, endsPill, endsFloor],
-  );
+      col.display({
+        id: "action",
+        header: t("share.colAction"),
+        meta: {
+          ...cols.action,
+          label: t("share.colAction"),
+          listWraps: true,
+        },
+        cell: (c) => {
+          const r = c.row.original;
+          const realmLabel = realmName(realms, r.realm);
+          const menuLabel = t("share.menu", { realm: realmLabel });
+          if (canManage(r)) {
+            const handle = shareHandle(r);
+            const link = handle && servedHubUrl(`${links.shared}?details=${handle}&open_realm=${encodeURIComponent(r.realm)}`);
+            return (
+              <ActionMenu
+                label={menuLabel}
+                size="sm"
+                plain
+                items={[
+                  r.paused
+                    ? { id: "resume", label: t("share.resume"), onAction: () => void rowActs.current.toggleShare(r, true) }
+                    : { id: "pause", label: t("share.pause"), onAction: () => void rowActs.current.toggleShare(r, false) },
+                  {
+                    id: "copy", label: t("share.copyDetails"), description: t("share.copyDetailsHint"),
+                    ...(link ? { copy: link } : { isDisabled: true, disabledReason: t("share.noDetailsLink") }),
+                    onAction: () => undefined,
+                  },
+                  { id: "edit", label: t("share.editDetails"), opens: true, onAction: () => openDetails(r) },
+                  { id: "rights", label: t("share.changeRights"), opens: true, onAction: () => setReplacing(r) },
+                  {
+                    id: "stop", tone: "danger", label: t("share.stopGo"), opens: true,
+                    onAction: () => void openStop(r.id, realmLabel, stopScope(realms, r)),
+                  },
+                ]}
+              />
+            );
+          }
+          const held = unknown[r.id];
+          const op = ops[r.id];
+          const busy = checkingIds.has(r.id);
+          const items: MenuEntry[] = [];
+          if (held && !held.away) {
+            items.push(
+              {
+                id: "check-stop",
+                icon: "reload",
+                label: t("state.checkAgain"),
+                description: t("share.stopUnknown"),
+                onAction: () => void openStop(r.id, realmLabel, stopScope(realms, r)),
+              },
+              {
+                id: "dismiss-stop",
+                icon: "x",
+                label: t("dismiss.act"),
+                opens: true,
+                onAction: () => setDismissing({ kind: "stop", id: r.id, realm: realmLabel, held }),
+              },
+            );
+          } else if (!held && op?.kind === "unknown" && !op.away) {
+            items.push(
+              {
+                id: "check-op",
+                icon: "reload",
+                label: t("state.checkAgain"),
+                isDisabled: busy,
+                disabledReason: busy ? t("act.why.busy", { name: r.who || realmLabel }) : undefined,
+                onAction: () => void rowActs.current.checkShareOp(r, op),
+              },
+              {
+                id: "dismiss-op",
+                icon: "x",
+                label: t("dismiss.act"),
+                opens: true,
+                isDisabled: busy,
+                disabledReason: busy ? t("act.why.busy", { name: r.who || realmLabel }) : undefined,
+                onAction: () => setDismissing({ kind: "op", row: r, op }),
+              },
+              "-",
+              {
+                id: "stop",
+                tone: "danger",
+                label: t("share.stopGo"),
+                opens: true,
+                onAction: () => void openStop(r.id, realmLabel, stopScope(realms, r)),
+              },
+            );
+          } else {
+            const away = held?.away ?? (op?.kind === "unknown" ? op.away : undefined);
+            if (away?.from) {
+              const targetPath = away.from.path;
+              items.push({
+                id: "open-sender",
+                icon: "external",
+                label: t("op.openSender"),
+                description: t("op.heldElsewhere"),
+                onAction: () => go(targetPath),
+              });
+            }
+            items.push({
+              id: "stop",
+              tone: "danger",
+              label: r.lost ? t("share.stopAgain") : t("share.stopGo"),
+              opens: true,
+              description: !r.conforms && !op && !held
+                ? t(r.opens ? "share.notManaged" : "share.cantOpen")
+                : r.lost
+                  ? t("share.lostRow")
+                  : undefined,
+              // Only a stop another page holds keeps Stop off (that page checks or stops tracking it). A pause, resume
+              // or edit another page holds leaves Stop free here.
+              isDisabled: !!held?.away,
+              disabledReason: held?.away
+                ? t("op.heldElsewhereOf", { name: r.who || realmLabel })
+                : undefined,
+              onAction: () => void openStop(r.id, realmLabel, stopScope(realms, r)),
+            });
+          }
+          return <ActionMenu label={menuLabel} size="sm" plain items={items} />;
+        },
+      }),
+    ];
+  }, [t, cols, realms, unknown, ops, checkingIds, openStop, listNow, today, endLabel, endsFloor, canManage, openDetails, go]);
   const dv = useDataView<(typeof rows)[number]>({
     rows: list.data ? rows : undefined,
     columns,
@@ -906,8 +986,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
     );
   else
     body = (
-      <div className={s.shared}>
-        <p className={s.sharedLede}>{t("share.header")}</p>
+      <Stack gap={3}>
         {cantCheck && (
           <div className={s.heldBanner}>
             <OutcomeBanner
@@ -938,23 +1017,27 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
             checking={checking}
           />
         )}
-        {list.data?.truncated && (
-          <Band size="table">{t("share.truncated")}</Band>
+        {missingDetails && (
+          <Band tone="warn" onDismiss={() => setMissingDetails(false)} /* noDetails: a link that names no share; nothing was asked of the server */>
+            {t("share.missingDetails")}
+          </Band>
         )}
-        <h2 className={s.sectionTitle}>{t("share.active")}</h2>
         <DataTable
           label={t("share.active")}
           columns={columns}
           view={dv}
+          // A row opens its details: editable for a managed share, read-only for one this page cannot change
+          // (unmanaged, lost, busy or held), which has no other way to them.
+          onRowAction={openDetails}
           onRetry={() => void list.refetch()}
           onRefresh={() => void list.refetch()}
           empty={
             <EmptyState
               icon="share"
-              size="sm"
+              size="md"
+              place="frame"
               title={bound ? t("share.empty.title") : t("share.allEmpty.title")}
               body={bound ? t("share.empty.body") : t("share.allEmpty.body")}
-              // Its next step in place, the header's own action (the header can sit screens above an empty list).
               action={
                 bound || (realms ?? []).length > 0 ? (
                   <Button variant="primary" icon="share" onPress={() => setDrawer(true)}>
@@ -965,28 +1048,32 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
             />
           }
           noMatch={t("share.noMatch")}
-          countLabel={(n) => t("share.count", { count: n })}
+          countLabel={(n) =>
+            list.data?.truncated ? t("share.countTruncated", { count: n }) : t("share.count", { count: n })
+          }
           storageKey="keys-shared"
         />
-      </div>
+      </Stack>
     );
 
+  const chrome = useKeysChrome({
+    tab: "shared",
+    primary: list.isPending || (list.data && rows.length === 0) ? undefined : {
+      // With no realm chosen the drawer asks which one: the button says so too.
+      label: bound ? t("action.share") : t("share.titleAll"),
+      icon: "share",
+      isDisabled: !bound && (realms ?? []).length === 0,
+      onPress: () => setDrawer(true),
+    },
+    counts: { keys: keysCount, shared: list.data ? rows.length : undefined },
+  });
+
   return (
-    <Frame
-      tab="shared"
-      primary={{
-        // With no realm chosen the drawer asks which one: the button says so too.
-        label: bound ? t("action.share") : t("share.titleAll"),
-        icon: "share",
-        isDisabled: !bound && (realms ?? []).length === 0,
-        onPress: () => setDrawer(true),
-      }}
-      counts={{ keys: keysCount, shared: list.data ? rows.length : undefined }}
-      // A loaded empty list offers Share in place (its EmptyState's one accent): the header's steps aside.
-      primaryQuiet={!!list.data && rows.length === 0 && (bound || (realms ?? []).length > 0)}
-    >
+    <DetailPage header={{ ...chrome.header, subtitle: t("share.tabIntro") }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
       {body}
-      {editing && (
+      {/* Keep the questions one section gap below the list, even on a tall screen. */}
+      <Faq faq={pageFaq(t)} />
+      {editing && (!editing.readOnly ? (
         <ShareEditDrawer
           key={editing.id}
           share={editing.raw}
@@ -994,7 +1081,25 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           onClose={() => setEditing(null)}
           onSave={(field, opened, body) => saveShare(editing, field, opened, body)}
         />
-      )}
+      ) : (
+        <Drawer
+          overlayId="keys-share-details"
+          resizeKey="keys-share-details"
+          isOpen
+          onOpenChange={(open) => !open && setEditing(null)}
+          title={t("share.details")}
+          size="md"
+          height="fit"
+          cancel={t("share.done")}
+        >
+          <Facts items={[
+            { label: t("share.colMade"), value: editing.who || t("share.linkRow") },
+            { label: t("share.colRealm"), value: realmName(realms, editing.realm) },
+            { label: t("share.colCan"), value: editing.can ? t(`share.start.${editing.can}`) : t("share.unmanaged") },
+            { label: t("share.colEnds"), value: editing.ends ? formatDateTime(editing.ends) : t("share.unconfirmedEnd") },
+          ]} />
+        </Drawer>
+      ))}
       {replacing && (
         <ShareDrawer
           key={replacing.id}
@@ -1023,9 +1128,24 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           onChanged={() => void list.refetch()}
         />
       )}
+      <DismissDialog
+        key={dismissing?.kind === "stop" ? (dismissing.held.hold ?? "") : (dismissing?.op.hold ?? "")}
+        isOpen={!!dismissing}
+        onOpenChange={(o) => !o && setDismissing(null)}
+        isDisabled={dismissing?.kind === "op" && checkingIds.has(dismissing.row.id)}
+        body={dismissing?.kind === "op" && dismissing.op.edit !== undefined ? t("dismiss.bodyEdit") : undefined}
+        onConfirm={() => {
+          if (!dismissing) return;
+          if (dismissing.kind === "stop") return dismissStop(dismissing.id, dismissing.realm, dismissing.held);
+          return rowActs.current.dismissShareOp(dismissing.row, dismissing.op);
+        }}
+      />
       <ConfirmDialog
+        overlayId="keys-stop-confirm"
+        confirmIcon="lock"
         isOpen={!!stopping}
         onOpenChange={(o) => !o && setStopping(null)}
+        toastOnLeave={false}
         title={
           stopScopeNow?.wide
             ? t("share.stopTitleWide")
@@ -1051,7 +1171,16 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         outcomeAlert
         onCheck={() => checkStop()}
         onConfirm={() => void doStop()}
-      />
-    </Frame>
+      >
+        {stopRowNow?.made && (
+          <RowNote>
+            {t("share.madeFor", {
+              who: stopRowNow.who || t("share.linkRow"),
+              date: t("share.madeDate", { date: utc(stopRowNow.made) }),
+            })}
+          </RowNote>
+        )}
+      </ConfirmDialog>
+    </DetailPage>
   );
 }

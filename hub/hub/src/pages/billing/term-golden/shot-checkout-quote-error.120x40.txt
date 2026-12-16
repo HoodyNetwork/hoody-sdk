@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ ✗ Couldn't check the price.
- Demo                  │   [Try again]
- Vault                 │
-                       │ Location
-On atlas ▾             │ │ Automatic (best available) ▾
- Programs              │ Hoody picks a location with room when you confirm.
+ Email               3 │ ✗ Couldn't check the price.
+ Domains               │   [Try again]
+ Board                 │
+ Demo                  │ Location
+ Vault                 │ │ Automatic (best available) ▾
+                       │ Hoody picks a location with room when you confirm.
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │ │ Automatic (best available) ▾
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                   [Cancel]   Confirm purchase
+hub.example.test       │                                                                   [Cancel]   Confirm purchase
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

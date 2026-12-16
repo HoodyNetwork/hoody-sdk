@@ -1,4 +1,6 @@
 {
+  "edit.destination": "{{partition}}に保存",
+  "edit.protection": "値の保護",
   "title": "保管庫",
   "nav": "保管庫",
   "subtitle": "ツールやエージェントが名前で読み取る値を保管します。トークン、パスワード、設定などを保存でき、一覧には名前だけが表示されます。",
@@ -22,11 +24,13 @@
   "stats.size": "使用容量",
   "stats.used": "アカウントのストレージ",
   "stats.usedDetail": "上限{{limit}}MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "名前",
   "col.lock": "暗号化",
   "col.kind": "種類",
   "col.size": "サイズ",
   "col.updated": "更新日時",
+  "col.updatedInline": "更新",
   "lock.yes": "暗号化済み",
   "lock.no": "記録なし",
   "lock.noLong": "暗号化の記録なし",
@@ -340,5 +344,13 @@
   "import.sum.busy_other": "{{count}}件拒否（処理中のため未保存）",
   "import.sum.notSent_other": "{{count}}件未送信",
   "import.report": "{{partition}}へのインポートを途中で停止しました。結果：{{summary}}。",
-  "import.reportUnread": "{{partition}}へのインポートは最後のエントリーまで進みました。結果を読み取れなかったため、保存を確認できたエントリーはありません。結果：{{summary}}。"
+  "import.reportUnread": "{{partition}}へのインポートは最後のエントリーまで進みました。結果を読み取れなかったため、保存を確認できたエントリーはありません。結果：{{summary}}。",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Hoodyが使用 · 読み取り専用",
+  "edit.plain": "平文",
+  "edit.plainDesc": "入力したまま保存され、ツールやエージェントから読み取れます。",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "再確認",
+  "hold.checking": "確認中…",
+  "hold.stopTracking": "追跡を停止"
 }

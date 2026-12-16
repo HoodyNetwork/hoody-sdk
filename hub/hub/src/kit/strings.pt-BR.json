@@ -135,5 +135,6 @@
   "held.elsewhere": "O envio partiu de outra guia ou página. Você só pode parar de acompanhar por lá.",
   "held.inFlight": "Ainda aguardando a resposta.",
   "rule.met": "Feito",
-  "rule.unmet": "Ainda não"
+  "rule.unmet": "Ainda não",
+  "mark.unread": "Não lido"
 }

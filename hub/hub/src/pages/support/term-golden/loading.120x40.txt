@@ -3,19 +3,26 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Board                 │  [↻ Refresh]  View options ▾
- Demo                  │
+ Email                 │  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Schedules             │
- Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What should I never put in a ticket?
- Notes                 │  ▸ Why does my message look plain?
- AI                    │  ▸ Why is there a limit on tickets?
+On this computer       │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ What should I never put in a ticket?
+ Logs                  │  ▸ Why does my message look plain?
+ Tunnels               │  ▸ Why is there a limit on tickets?
+ Notes                 │
+ AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
 ▌Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

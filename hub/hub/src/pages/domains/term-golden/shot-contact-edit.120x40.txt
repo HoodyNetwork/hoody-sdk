@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Edit Personal                                                                        [× Close]
+ Computers             │ Your existing domains won't change.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ Label                                                                                        █
+▌Domains               │ ┃ Personal                                                                                   █
+ Board                 │                                                                                              █
+ Demo                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │ Owner                                                                                        █
+                       │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
+On atlas ▾             │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to  █
+ Programs              │ it, and a domain can be paused until it is.                                                  █
+ Schedules             │                                                                                              █
+ Scripts               │ First name                                                                                   █
+ Logs                  │ │ Ada                                                                                        █
+ Tunnels               │                                                                                              █
+ Notes                 │ Last name                                                                                    █
+ AI                    │ │ Example                                                                                    █
+ VMs                   │                                                                                              █
+                       │ Organisation (optional)                                                                      █
+                       │ │ ___________________________________________________________________________________________█
+                       │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ How to reach the owner                                                                       █
+                       │                                                                                              █
+Account                │ Email
+ Plans & Billing       │ │ ada@example.com
+ Referrals             │
+ Keys and tokens       │ Phone
+ API                   │ │ [CA +1 ▾] 4165550123
+ Notifications      26 │ Without the calling code. Spaces are fine.
+ Account               │
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │ Address
+ Guide                 │
+ Support             2 │ Street address
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                       [Cancel]   Save contact
+ Typing · Esc leaves the field · Ctrl+K commands

@@ -5,20 +5,20 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ──────────────────────────────────────────────────━━━━━━━━━━──────────────────
 
+ ── Screen ───────────────────────────────────────────────────────────────────
+
  Show a screen                   [■ on ]
  You need it to install a
  system and to use a desktop.
 
-
  ── Limits ───────────────────────────────────────────────────────────────────
 
  Disk speed (MiB/s)              │ [−] No limit             [+]
- Shared by the disk and the
- discs. Empty: no limit.                                                      ▄
+ Shared by the disk and the                                                   █
+ discs. Empty: no limit.                                                      █
                                                                               █
  Disk operations per second      │ [−] No limit             [+]               █
  Empty: no limit.                                                             █
-                                                                              █
                                                                               █
  ✓ Saved                                             [Discard] [Save settings]█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

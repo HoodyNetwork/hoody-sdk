@@ -11,6 +11,7 @@ export function tabHolder(): string {
 
 /** The agent's lease refusal codes, as a kind. */
 export type ApproverRefusal = 'required' | 'invalid' | 'expired' | 'held';
+/** Classify a refusal from the approval service. */
 export function approverRefusalOf(code: string): ApproverRefusal | null {
   switch (code) {
     case 'approver_lease_required': return 'required';

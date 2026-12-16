@@ -12,7 +12,7 @@
   column-gap: var(--sp-6);
   min-width: 0;
   border: var(--sg-bw, var(--bw)) solid var(--hx-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-0);
   background: var(--sg-fill, var(--card-body));
 }
 
@@ -23,13 +23,9 @@
 /* A value group where no row has a value (only actions or switches) keeps no value track: an empty 240 px column would
    leave the label too little room beside a wide action and stack the whole group, its button under the help. The label
    takes that room instead and the actions stay at the end. SettingGroup.tsx reads --setting-value-w from the group, so
-   its stacking judge counts the same 0. The outcome, which sits under value and action, takes the row's width there. */
+   its stacking judge counts the same 0. */
 .group:not(.field, :has(> .row:not(.noValue))) {
   --setting-value-w: 0px;
-}
-
-.group:not(.field, :has(> .row:not(.noValue))) > .row > .outcome {
-  grid-column: 1 / -1;
 }
 
 /* The rows' inline inset: the surface's (--pad-card on a framed group), less what a pane box between the surface and
@@ -43,6 +39,31 @@
   min-height: var(--row-h-2line);
   padding-block: var(--sp-3);
   padding-inline: max(0px, var(--sg-pad, var(--pad-card)) - var(--sg-pane, 0px) + var(--pane-inset, 0px));
+}
+
+/* A fact flows in reading order. Its value needs no fixed field track or empty action column. */
+.row.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  min-block-size: var(--btn-h);
+  padding-block: var(--sp-1);
+}
+
+.fact > .value {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+/* Consecutive readings share an end edge. A copyable value stays beside its label. */
+.fact:is(:has(+ .fact), .fact + .fact):not(:has(> .action)) > .value:not(:has(button, a[href])) {
+  margin-inline-start: auto;
+}
+
+.fact > :is(.outcome, .reveal) {
+  flex-basis: 100%;
 }
 
 /* A tall control (a list, a multi-line field): the label starts with it instead of floating half-way down. */
@@ -59,13 +80,14 @@
   grid-column: 1;
   grid-row: 1;
   flex-direction: column;
-  gap: var(--sp-half);
+  gap: var(--sp-1);
   min-width: 0;
 }
 
 .name {
   color: var(--hx-ink);
   font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -73,8 +95,15 @@
   color: var(--hx-danger);
 }
 
+/* A row whose control is off (a switch or a picker the form or the plan locks, in its control or in its value) takes the
+   off ink for its name, as a disabled field's label does; its help is already the muted step. */
+.row:has(:is(.control, .value) :is([data-disabled], :disabled)) .name:not(.danger) {
+  color: var(--field-off-ink);
+}
+
 .help {
   max-width: 60ch;
+  overflow-wrap: anywhere;
   color: var(--hx-muted);
   font: var(--t-small);
 
@@ -95,6 +124,7 @@
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -124,11 +154,13 @@
   gap: var(--sp-2);
 }
 
-/* A field row's actions sit at the row start, centred on the first control line (--ctl-h), so beside a tall control
+/* A field row's actions sit at the row start, centred on the first control line (--ctl-h-md), so beside a tall control
    (a RadioGroup, a list) Save stays next to the top of it instead of floating mid-way down. */
 .field > .row:not(.switchRow, .noValue) > .action {
+  --group-control-h: var(--ctl-h-md);
+
   align-self: start;
-  min-block-size: var(--ctl-h);
+  min-block-size: var(--ctl-h-md);
 }
 
 /* The reset cell, last in the action cell. Hidden by visibility (out of reach and unread) so it keeps its width and a
@@ -141,12 +173,10 @@
   visibility: hidden;
 }
 
-/* The outcome has its own area under the value, spanning value and action: it never moves the switch or the actions.
-   It fills that area and wraps there (status words, then Check again on the next line when they don't fit), so it
-   never runs past the row; GroupRow passes Outcome `wrap`. */
+/* Reserve a full line below the controls for the result and any recovery action. */
 .row > .outcome {
   flex-wrap: wrap;
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   grid-row: 2;
   justify-self: stretch;
   min-width: 0;
@@ -242,6 +272,17 @@
     grid-column: 1 / -1;
     grid-row: auto;
     margin-block-start: 0;
+  }
+}
+
+/* A field group that mixes switch rows with value rows: a value row with no actions spans the action track too and ends
+   at the switches' edge, so a Select and a switch share one right edge. Side by side only: the narrow and stacked
+   layouts put the value on its own line. */
+@container setting-group (width >= 640px) {
+  .fieldWrap:not([data-stack]) > .field:has(> .switchRow) > .row:not(:has(> .action)) > .value {
+    grid-column: 2 / -1;
+    justify-self: end;
+    inline-size: min(100%, var(--setting-field-w));
   }
 }
 
@@ -393,13 +434,18 @@
   grid-column: 1 / -1;
 }
 
-/* A field group under 400 px: the field takes the whole width, its actions go on the next line at the start. */
+/* Under 400px the field takes the whole width unless its only action is Reset. A lone reset follows
+   the measured 200px field minimum below so a short switch and its reset can share a line. */
 @container setting-group (width < 400px) {
-  .fieldWrap > .field .value {
+  .fieldWrap > .field > .row[data-sg-reset-only] {
+    padding-block: var(--sp-2);
+  }
+
+  .fieldWrap > .field .row:where(:not([data-sg-reset-only])) > .value {
     grid-column: 1 / -1;
   }
 
-  .fieldWrap > .field .row:not(.switchRow, .noValue) > .action {
+  .fieldWrap > .field .row:not(.switchRow, .noValue, [data-sg-reset-only]) > .action {
     grid-column: 1 / -1;
     grid-row: 3;
     min-block-size: 0;
@@ -408,13 +454,13 @@
   }
 }
 
-/* A stacked field row whose actions would leave the field under 200 px (data-sg-drop, measured per row in
+/* A stacked row whose actions would leave its value under 200 px (data-sg-drop, measured per row in
    SettingGroup.tsx) takes the same placement at any width. */
-.fieldWrap > .field > .row[data-sg-drop]:not(.switchRow, .noValue) > .value {
+.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .value {
   grid-column: 1 / -1;
 }
 
-.fieldWrap > .field > .row[data-sg-drop]:not(.switchRow, .noValue) > .action {
+.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .action {
   grid-column: 1 / -1;
   grid-row: 3;
   min-block-size: 0;
@@ -426,13 +472,13 @@
    keeps its place only where it holds a column's width (beside the field), never as an empty line under one. It keeps
    its inline size, which the row's measurement reads. */
 @container setting-group (width < 400px) {
-  .fieldWrap > .field .row:not(.switchRow, .noValue) > .action:not(:has(> .control, > .actions > :not(.resetHidden))) {
+  .fieldWrap > .field .row:not(.switchRow, .noValue, [data-sg-reset-only]) > .action:not(:has(> .control, > .actions > :not(.resetHidden))) {
     block-size: 0;
     overflow: hidden;
   }
 }
 
-.fieldWrap > .field > .row[data-sg-drop]:not(.switchRow, .noValue) > .action:not(:has(> .control, > .actions > :not(.resetHidden))) {
+.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .action:not(:has(> .control, > .actions > :not(.resetHidden))) {
   block-size: 0;
   overflow: hidden;
 }
@@ -459,6 +505,7 @@
   margin: 0 0 var(--sp-2);
   color: var(--hx-ink);
   font: var(--t-group);
+  overflow-wrap: anywhere;
 }
 
 /* A titled group after another group, on a surface where groups are bare (a drawer, a dialog, a panel, a settings
@@ -511,6 +558,10 @@
   outline: none;
 }
 
+.reveal:focus-within {
+  border-color: var(--hx-line-strong);
+}
+
 .revealBody {
   min-width: 0;
 }
@@ -529,5 +580,31 @@
   .reveal:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
+  }
+}
+
+/* Plain values form a scan column. Fields and stacked mobile rows retain their start edge. */
+@container setting-group (width >= 600px) {
+  .wrap:not([data-stack]) > .group:not(.field) .value:not(:has(*)) {
+    text-align: end;
+  }
+}
+
+.groupFilter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--sp-3);
+  align-items: end;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-raised);
+  padding-block: var(--sp-3);
+  background: var(--drawer-body-bg, var(--hx-card));
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+}
+
+@media (height < 480px) {
+  .groupFilter {
+    position: static;
   }
 }

@@ -82,7 +82,7 @@ const rowOf = (table: HTMLElement, cell: string) => {
 describe('computers: Ports & addresses tab, failed reads', () => {
   const glanceOf = async () => {
     const h = await screen.findByRole('heading', { name: strings['ports.glance.title'] }, { timeout: 8000 });
-    return h.closest('section') as HTMLElement;
+    return h.closest('#ports-glance[role="group"]') as HTMLElement;
   };
   const aliasSection = async () => {
     const h = await screen.findByRole('heading', { name: strings['alias.title'] }, { timeout: 8000 });
@@ -174,7 +174,7 @@ describe('computers: Ports & addresses tab', () => {
     extraAlias = false;
     await renderPage(page, { path: `${SEL}&tab=ports` });
     const glance = await screen.findByRole('heading', { name: strings['ports.glance.title'] }, { timeout: 8000 });
-    const sec = glance.closest('section') as HTMLElement;
+    const sec = glance.closest('#ports-glance[role="group"]') as HTMLElement;
     await waitFor(() => expect(sec).toHaveTextContent(WORD));
     expect(sec).toHaveTextContent(strings['ports.glance.who']);
     // The fixture's web 3000 and 8080 and other 5432, and the mocked local 6006.

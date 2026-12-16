@@ -5,6 +5,7 @@
 //   JDropKey   a journal record's identity; a dock identity (conv.ts idKey: k1, p, c, r) is a different string and does not compile here.
 declare const jdropBrand: unique symbol;
 export type JDropKey = string & { readonly [jdropBrand]: true };
+/** Drops a pending entry only with the evidence required for its key. */
 export const jdropKey = (h: string, r: string, s: string | null, k1: string): JDropKey => JSON.stringify([h, r, s, k1]) as JDropKey;
 
 export class DropPend {

@@ -139,17 +139,25 @@ describe('Link settings', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: S['linkSet.deleteGo'] }));
     const ask = await screen.findByRole('alertdialog', { name: S['linkSet.deleteTitle'] });
     expect(removes).toEqual([]);
+    expect(ask).toHaveTextContent(strings['linkSet.deletePairs']);
     await userEvent.click(within(ask).getByRole('button', { name: S['linkSet.deleteGo'] }));
     expect(removes).toEqual([{ action: 'deleteLink' }]);
   });
 });
 
 describe('Re-point', () => {
-  it('says what changes in a verdict plate', async () => {
-    const computers = [{ id: 'c1', name: 'Atlas', server: 's', flag: '', state: 'running', listState: 'ok', suspended: 0, hasMore: false }] as unknown as Computer[];
+  it('marks the current computer unpickable and reveals what changes inside the selected choice card', async () => {
+    const computers = [
+      { id: 'c1', name: 'Atlas', server: 's', flag: '', state: 'running', listState: 'ok', suspended: 0, hasMore: false },
+      { id: 'c2', name: 'Borealis', server: 's2', flag: '', state: 'running', listState: 'ok', suspended: 0, hasMore: false },
+    ] as unknown as Computer[];
     await show(<RepointDrawer open onClose={() => undefined} bot={bot} computers={computers} repoint={stubChange<BotLink, { computerId: string }>([])} />);
     const dlg = await screen.findByRole('dialog', { name: S['repoint.title'] });
     noLooseText(dlg);
-    expect(within(within(dlg).getByRole('group', { name: S['repoint.whatLabel'] })).getByText(S['repoint.what'] as string)).toBeInTheDocument();
+    expect(within(dlg).getByRole('radio', { name: /Atlas/ })).toBeDisabled();
+    await userEvent.click(within(dlg).getByRole('radio', { name: /Borealis/ }));
+    const card = within(dlg).getByRole('group', { name: /Borealis/ });
+    expect(card).toHaveTextContent(strings['repoint.what']);
+    expect(card).toHaveTextContent(strings['repoint.pairs']);
   });
 });

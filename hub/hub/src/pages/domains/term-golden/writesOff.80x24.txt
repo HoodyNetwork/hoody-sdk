@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › ada.dev
+ ada.dev  ● Active
+ Auto-renews Nov 25, 2026
+  Overview   DNS   Point at a computer   Orders   Transfer
+ ───────────━━━━━──────────────────────────────────────────────────────────────
+ │ i Changing DNS records is switched off for now. Your records keep working,
+ │   and you can still read and export them.
+
+ ── Records ⓘ ────────────────────────── [Edit as text] [Export]  Add record  ─
+ Published 2 days ago · TTL set per record, 1 hour unless you choose
+ another. Changes can take a bit of time to reach everyone.
+ / Search               Filters ▾        8 records  [↻ Refresh]  View options ▾
+   Name ↑                  Type   Value                        Cache time
+   _dmarc                  TXT    v=DMARC1; p=quarantine       1 day          ⋯
+   _sip._tcp               SRV    10 5 5060 sip.example.net    1 hour         ⋯
+   @ (the domain itself)   MX     10 mx1.example.net           1 hour         ⋯
+   @ (the domain itself)   MX     20 mx2.example.net           1 hour         ⋯
+   @ (the domain itself)   TXT    v=spf1 include:example.net…  1 hour         ⋯
+   api                     A      192.0.2.10                   1 hour         ⋯
+   api                     AAAA   2001:db8::10                 1 hour         ⋯
+   www                     CNAME  p-7f3c2a.example.net         1 hour         ⋯
+   Added by Point · locked
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

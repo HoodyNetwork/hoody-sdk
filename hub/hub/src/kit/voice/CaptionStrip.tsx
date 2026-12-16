@@ -13,10 +13,13 @@ export interface CaptionLine {
 }
 
 export interface CaptionStripProps {
+  /** Caption for the person speaking. */
   you?: CaptionLine;
+  /** Caption for the assistant. */
   bot?: CaptionLine & { name: string };
 }
 
+/** Place supporting text beside the content it describes. */
 export function CaptionStrip({ you, bot }: CaptionStripProps) {
   const t = useStrings(strings);
   if (!you?.text && !bot?.text) return null;

@@ -15,6 +15,7 @@ import s from './Rules.module.css';
 
 const FORM = 'account-password-form';
 
+
 const FIELD_ERROR: Record<PasswordProblem, 'pw.eCurrent' | 'pw.eWeak' | 'pw.eLong' | 'pw.eSame' | 'pw.eAgain'> = {
   required: 'pw.eCurrent',
   weak: 'pw.eWeak',
@@ -32,6 +33,7 @@ export interface PasswordSheetProps {
   onUnsure: () => void;
 }
 
+/** Drawer to change the account password, or send a reset link when none is set. */
 export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSheetProps) {
   const t = useStrings(strings);
   const change = useChangePassword();
@@ -148,7 +150,8 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
       }}
       title={t('pw.title')}
       subtitle={noPassword ? undefined : t('pw.signsOut')}
-      size="sm" height="fit"
+      size="sm"
+      height="fit"
       dirty={!held && !noPassword && Boolean(current || next || again)}
       busy={change.running}
       footer={
@@ -210,17 +213,19 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
             void submit();
           }}
         >
-          <SecretInput
-            kind="current-password"
-            label={t('pw.current')}
-            // eslint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus
-            reveal={false}
-            isDisabled={held}
-            value={current}
-            onChange={setCurrent}
-            errorMessage={errors.server ?? (errors.current ? t(FIELD_ERROR[errors.current]) : undefined)}
-          />
+          <div className={s.current}>
+            <SecretInput
+              kind="current-password"
+              label={t('pw.current')}
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+              reveal={false}
+              isDisabled={held}
+              value={current}
+              onChange={setCurrent}
+              errorMessage={errors.server ?? (errors.current ? t(FIELD_ERROR[errors.current]) : undefined)}
+            />
+          </div>
           <SecretInput
             kind="new-password"
             label={t('pw.new')}
@@ -230,14 +235,6 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
             onChange={setNext}
             errorMessage={errors.password ? t(FIELD_ERROR[errors.password]) : undefined}
           />
-          <RuleChecklist
-            label={t('pw.rulesLabel')}
-            rules={[
-              { id: 'length', label: t('pw.ruleLength'), met: checks.length },
-              { id: 'classes', label: t('pw.ruleClasses'), met: checks.classes },
-              { id: 'differs', label: t('pw.ruleDiffers'), met: checks.differs },
-            ]}
-          />
           <SecretInput
             kind="new-password"
             label={t('pw.again')}
@@ -246,6 +243,14 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
             value={again}
             onChange={setAgain}
             errorMessage={errors.again ? t(FIELD_ERROR[errors.again]) : undefined}
+          />
+          <RuleChecklist
+            label={t('pw.rulesLabel')}
+            rules={[
+              { id: 'length', label: t('pw.ruleLength'), met: checks.length },
+              { id: 'classes', label: t('pw.ruleClasses'), met: checks.classes },
+              { id: 'differs', label: t('pw.ruleDiffers'), met: checks.differs },
+            ]}
           />
         </form>
       )}

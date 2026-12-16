@@ -1,6 +1,6 @@
 // The page shown stays until the next page's view is ready, never a blank or a
 // skeleton in its place, with a thin pending line while it waits; focus then moves to the new page's title; a left-nav
-// link loads its page's view when the pointer rests on it or it takes focus; once idle, the nav pages load one by one.
+// link preloads on hover or focus. The first two destinations also warm on idle.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -380,13 +380,14 @@ describe('page views load ahead of a visit', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('idle: nav pages load one per idle period, lowest order first; a page with no nav entry never; stop ends it', () => {
+  it('idle loads two nav pages in order, then the dock, skipping busy periods', () => {
     const runs: ((d: { timeRemaining: () => number }) => void)[] = [];
     const idle: IdleScheduler = { request: (r) => runs.push(r), cancel: vi.fn() };
     const a = gated('a', 'A', 30), b = gated('b', 'B', 10), c = gated('c', 'C', 20);
     const hidden = { ...gated('h', 'H', 0).page, nav: undefined } as PageManifest;
     const hiddenLoad = vi.spyOn(hidden, 'load');
-    const stop = preloadOnIdle([a.page, b.page, hidden, c.page], idle);
+    const warmDock = vi.fn();
+    preloadOnIdle([a.page, b.page, hidden, c.page], idle, warmDock);
     runs.shift()!({ timeRemaining: () => 40 });
     expect(b.load).toHaveBeenCalledTimes(1);
     expect(c.load).not.toHaveBeenCalled();
@@ -395,11 +396,61 @@ describe('page views load ahead of a visit', () => {
     expect(c.load).not.toHaveBeenCalled();
     runs.shift()!({ timeRemaining: () => 40 });
     expect(c.load).toHaveBeenCalledTimes(1);
-    stop();
-    expect(idle.cancel).toHaveBeenCalled();
-    runs.shift()?.({ timeRemaining: () => 40 });
+    expect(warmDock).not.toHaveBeenCalled();
+    runs.shift()!({ timeRemaining: () => 40 });
+    expect(warmDock).toHaveBeenCalledTimes(1);
+    expect(runs).toHaveLength(0);
     expect(a.load).not.toHaveBeenCalled();
     expect(hiddenLoad).not.toHaveBeenCalled();
+    preloadPage(a.page);
+    expect(a.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the queued callback and ignores a late delivery', () => {
+    const a = gated('a', 'A', 1);
+    const request = vi.fn<IdleScheduler['request']>(() => 42);
+    const cancel = vi.fn();
+    const stop = preloadOnIdle([a.page], { request, cancel });
+    stop();
+    expect(cancel).toHaveBeenCalledWith(42);
+    request.mock.calls[0]![0]({ timeRemaining: () => 40 });
+    expect(a.load).not.toHaveBeenCalled();
+  });
+
+  it('pauses a pending load while hidden and resumes it once when visible', () => {
+    const a = gated('a', 'A', 1);
+    const request = vi.fn<IdleScheduler['request']>(() => 42);
+    const stop = preloadOnIdle([a.page], { request, cancel: vi.fn() });
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      request.mock.calls[0]![0]({ timeRemaining: () => 40 });
+      expect(a.load).not.toHaveBeenCalled();
+      expect(request).toHaveBeenCalledTimes(1);
+      state.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(request).toHaveBeenCalledTimes(2);
+      request.mock.calls[1]![0]({ timeRemaining: () => 40 });
+      expect(a.load).toHaveBeenCalledTimes(1);
+    } finally {
+      stop();
+      state.mockRestore();
+    }
+  });
+
+  it('cancels the pending resume if the shell unmounts while hidden', () => {
+    const request = vi.fn<IdleScheduler['request']>(() => 42);
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      const stop = preloadOnIdle([], { request, cancel: vi.fn() }, vi.fn());
+      expect(request).not.toHaveBeenCalled();
+      stop();
+      state.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(request).not.toHaveBeenCalled();
+    } finally {
+      state.mockRestore();
+    }
   });
 });
 

@@ -1,0 +1,26 @@
+/* The Hub's one flag size and flag-to-text gap (CountryFlag.tsx). The gap matches the en space of string labels
+   (kit format.ts `flagged`, about half an em of the body text). */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-dot);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  vertical-align: bottom;
+}
+
+/* Centred box, optically low by a hair: the glyph fills the top of its em box, so a centred flag reads high
+   against the text's capitals (about 1px at body size). */
+.flag {
+  flex: none;
+  font-size: 1.15em;
+  line-height: 1;
+  translate: 0 0.06em;
+}
+
+/* Wraps or ellipsizes as its place says (a place with `white-space: nowrap` gets the ellipsis). */
+.text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

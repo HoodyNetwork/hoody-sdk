@@ -104,5 +104,18 @@
   "fs.note": "Anahtar sahibi için not",
   "fs.sum": "Bu bağlantı",
   "fs.sumKeys": "Anahtarlar",
-  "fs.sumKeysValue": "20'de 3"
+  "fs.sumKeysValue": "20'de 3",
+  "al.title": "Adres etiketleri",
+  "al.desc": "Etiket olarak e-posta adresleri: tek tek yazılır veya birçoğu birden yapıştırılır, her birinin biçimi kontrol edilir; çağıran taraf birini bir nedenle işaretleyebilir.",
+  "al.to": "Kime",
+  "al.toHelp": "Adresleri virgül, boşluk veya yeni satırla ayırarak yazın ya da yapıştırın.",
+  "al.markReason": "Örnek alan adının dışında: çağıran taraf bu nedenle işaretledi.",
+  "mf.title": "E-posta çerçevesi",
+  "mf.desc": "Bir e-postanın biçimlendirilmiş görünümü, kilitli bir çerçevede beyaz kâğıt üzerinde; bir durum satırı ve Yeni sekmede aç ile birlikte. Her yüklemede ve her yeni sekmede yeni bir bağlantı kullanılır.",
+  "mf.frameTitle": "Örnek e-posta",
+  "mf.text": "Merhaba Ada, bu bir örnek e-postanın düz metin kısmıdır.",
+  "am.title": "Hoody AI modeli",
+  "am.desc": "AI kredisiyle ödenen bir özellik için Hoody AI kataloğundan bir model: bilgisayar yok, kurulum adımı yok ve kişi seçene kadar hiçbir şey seçili değil.",
+  "am.label": "Model",
+  "am.help": "AI filtresi için kullanılır, AI kredinizden ödenir."
 }

@@ -202,19 +202,18 @@ describe('Use from your PC', () => {
     expect(screen.queryByText(fill(ps['share.signIn'], { name: 'atlas' }))).toBeNull();
   }, 40_000);
 
-  it('At a glance names the computer, its id masked, its access rules and what this session may do', async () => {
+  it('At a glance names the computer, its access rules and what this session may do, with Copy computer ID and the masked files address', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc', state: 'tokenRead' });
     const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
     expect(glance.textContent).toContain('atlas');
-    expect(glance.textContent).toContain(maskId(ATLAS.id));
     expect(glance.textContent).toContain(ps['atGlance.session.read']);
     // the shared world says nothing of access rules: not known
     expect(glance.textContent).toContain(ps['atGlance.rules.unknown']);
     expect(glance.textContent).not.toContain(ATLAS.id);
-    // the files address: masked here, Copy takes the real one
-    // the id: masked here, Copy takes the whole one
-    await userEvent.click(within(glance).getByRole('button', { name: /^Copy full reference/ }));
+    // the id: copied whole via the section action, never shown raw on screen
+    await userEvent.click(within(glance).getByRole('button', { name: ps['atGlance.copyId'] }));
     await waitFor(() => expect(written.at(-1)).toBe(ATLAS.id));
+    // the files address: masked here, Copy takes the real one
     await userEvent.click(within(glance).getByRole('button', { name: /^Copy .*address/i }));
     await waitFor(() => expect(written.at(-1)).toMatch(/^https:\/\//));
     expect(glance.textContent).not.toContain(written.at(-1)!);

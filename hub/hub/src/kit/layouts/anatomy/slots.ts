@@ -11,7 +11,8 @@
 // A RailPane's `handle` takes the one kit PaneSeparator.
 // The kit Composer's Talk slots: each takes exactly its one kit voice part.
 // The list-detail panes: ListDetailPage `list` and `detail` take `pane` content, the `body` parts
-// plus the states a pane shows and the pane's own header, body and footer; its `detailFooter` takes the one kit DetailFooter.
+// plus the states a pane shows and the pane's own header, body and footer; its `detailFooter` takes the one kit DetailFooter,
+// as a DetailPage's `footer` does (the actions that stay in reach under the body: kit/layouts/Layouts.tsx DetailPage).
 // The overlay and banner props: a Dialog, ConfirmDialog or DangerConfirm `body` is the consequence in one
 // or two sentences (inline text) and `titleMark` the computer's colour mark beside the title (mark: aria-hidden, no text of its own, so a ComputerMark only); Dialog
 // `outcomeDetail` and OutcomeBanner `body` are inline text on the outcome's line (a span; the component draws its own
@@ -39,7 +40,7 @@ export const SLOTS = {
     bulkActions: 'actions',
     rowActions: 'actions',
     toolbarEnd: 'toolbar',
-    toolbarNote: 'text',
+    toolbarNote: 'toolbar-note',
     renderExpanded: 'expanded',
     cardRender: 'card',
     cell: 'cell',
@@ -52,6 +53,8 @@ export const SLOTS = {
   EmptyState: { body: 'text', action: 'actions', secondary: 'actions', hint: 'text' },
   IntroPanel: { actions: 'intro-actions', hide: 'actions', calloutAction: 'intro-actions' },
   ErrorState: { body: 'text', action: 'actions', secondary: 'actions' },
+  // A panel frame keeps its navigation, actions and save status in separate regions.
+  PanelFrame: { actions: 'actions', tabs: 'panel-tabs', footer: 'panel-status' },
   PageHeader: { actions: 'page-actions' },
   HeaderReadout: { value: 'inline-text', note: 'inline-text' },
   FirstUseState: { body: 'text', action: 'actions', learn: 'text', hint: 'text' },
@@ -59,12 +62,15 @@ export const SLOTS = {
   SessionView: { empty: 'empty' },
   RailPane: { head: 'actions', nav: 'surface', foot: 'surface', handle: 'handle' },
   RailFoot: { action: 'surface', end: 'actions' },
-  DetailPage: { banner: 'notices', notice: 'notices' },
-  /** A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices. */
-  TablePage: { notice: 'notices' },
+  DetailPage: { banner: 'notices', notice: 'notices', footer: 'detail-footer' },
+  /** A dashboard's bands above its cards (kit/layouts/Layouts.tsx DashboardPage `notice`): page-level notices. */
+  DashboardPage: { notice: 'notices' },
+  /** A table page's band above the table (kit/layouts/Layouts.tsx TablePage `notice`): page-level notices; `stats`: the strip of figures over the table. */
+  TablePage: { notice: 'notices', stats: 'summary' },
   ListDetailPage: { banner: 'notices', list: 'pane', detail: 'pane', detailFooter: 'detail-footer' },
-  // a DetailFooter's start-edge action (Pause): an action, as the buttons after it
-  DetailFooter: { start: 'actions' },
+  // a DetailFooter's start-edge action (Pause): an action, as the buttons after it; its `body` the footer's own full-width
+  // lines above the actions (a reply box: its status line, banners and field), never an action of its own
+  DetailFooter: { start: 'actions', body: 'detail-footer-body' },
   PlanCard: { chip: 'text', lead: 'text', marks: 'text', footnote: 'notices', note: 'text', action: 'actions', actionNote: 'text' },
   /** PlanGrid's switch row: the switch, a quiet note or one small control after it, and the end part (a term control or a line). */
   PlanGrid: { bar: 'field', barNote: 'field', barEnd: 'field', notice: 'notices' },
@@ -82,9 +88,10 @@ export const SLOTS = {
     composer: 'surface',
     session: 'conv-session',
     usage: 'conv-usage',
+    reviews: 'conv-reviews',
   },
   Sheet: { info: 'body' },
-  Dialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' },
+  Dialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions', footer: 'actions' },
   ConfirmDialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' },
   DangerConfirm: { titleMark: 'mark', body: 'inline-text' },
   Drawer: { subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'inline-text', primaryOnPhone: 'actions' },
@@ -107,6 +114,7 @@ export const SLOTS = {
   // next line is inline text, its slot (the thing itself) and facts are body parts.
   TrackStep: { tags: 'inline-text', result: 'inline-text', why: 'inline-text' },
   Verdict: { next: 'inline-text', slot: 'body', facts: 'body' },
+  FeaturePlate: { identity: 'plate-identity', tools: 'plate-tools', footer: 'plate-footer' },
   /** A Widget's head actions: the buttons at the end of its title row. */
   Widget: { actions: 'actions' },
   PickCard: { mark: 'card-mark', end: 'card-tag', line: 'card-text', note: 'card-text', meta: 'card-text' },
@@ -116,13 +124,44 @@ export const SLOTS = {
 };
 
 export const SLOT_TYPES = {
+  /** A feature summary takes its controls beside the heading and supporting readings below. */
+  'plate-identity': ['PlateSentence', 'Row', 'Stack'],
+  'plate-tools': ['ActionBar', 'Button', 'Row'],
+  'plate-footer': ['Facts', 'Row', 'RowNote', 'Stack'],
   /** An IntroPanel's first actions: a button or a link button, or a Handoff around one (a web-only page's link). */
   'intro-actions': ['Button', 'LinkButton', 'Handoff'],
+  'panel-tabs': ['Tabs'],
+  'panel-status': ['StatusLine'],
   outcome: ['Outcome'],
   /** A WizardPage's footer row: the kit WizardFooter, which lays out Back, the secondary and the primary (Layouts.tsx). */
   'wizard-footer': ['WizardFooter'],
-  /** A list-detail pane's sticky footer (ListDetailPage `detailFooter`): the one kit DetailFooter, which holds the buttons. */
+  /** A list-detail pane's sticky footer (ListDetailPage `detailFooter`) or a DetailPage's (`footer`): the one kit DetailFooter, which holds the buttons. */
   'detail-footer': ['DetailFooter'],
+  /** A DetailFooter's `body`: whole lines above its actions. The notices about what the footer does (a reply that may have
+   *  gone through, a refusal), the one status line, and the fields the actions act on; no button (the actions are the
+   *  footer's children, at its end). */
+  'detail-footer-body': [
+    'Band',
+    'OutcomeBanner',
+    'Outcome',
+    'HeldBand',
+    'PauseBand',
+    'StatusLine',
+    'TextField',
+    'ScheduleField',
+    'SearchField',
+    'Switch',
+    'Checkbox',
+    'CheckboxGroup',
+    'NumberField',
+    'Select',
+    'Combobox',
+    'EntityPicker',
+    'RadioGroup',
+    'SecretField',
+    'SecretInput',
+    'SegmentedControl',
+  ],
   /** A ticket's stub (CutFrame footer): one action, or a Row holding the action and its InfoTip. */
   'ticket-footer': ['CopyButton', 'Button', 'Row'],
   /** What that Row holds (the anatomy lint checks a Row in a ticket-footer slot as this type): the action and its InfoTip. */
@@ -268,6 +307,10 @@ export const SLOT_TYPES = {
     'ReasonButton',
     'PickerPanel',
     'SettingGroup',
+    // an address list (its chips' warning: kit/forms/AddressListField.tsx) and a file button (a file it could not attach):
+    // both take the Band's sentence as their aria-describedby
+    'AddressListField',
+    'FileButton',
   ],
   body: [
     'SubSection',
@@ -300,6 +343,8 @@ export const SLOT_TYPES = {
   /** DataTable's toolbar end (toolbarEnd): the actions list plus SegmentedControl, the table's own view switch
    *  (composites pass where the kit declares them, narrow types, not the shared lists). */
   toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'ActionBar', 'SegmentedControl'],
+  /** One sentence of context under the toolbar, with an optional inline action. */
+  'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'Row', 'RowNote', 'TextButton'],
   /** DataTable's card renderer (cardRender): body parts plus CutFrame, the card's own cut-to-fit frame. */
   card: ['SubSection', 'ItemList', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'CutFrame'],
   /** DataTable's expanded row (renderExpanded): body parts plus AddressField, the row's full address. */
@@ -307,10 +352,12 @@ export const SLOT_TYPES = {
   /** A DataTable column cell: text parts plus RowNote, the kit's muted sentence in a row's cell (Display.tsx), CellLines,
    *  the cell's parts stacked as lines (kit/data/cells), MarkCell, a leading mark before the cell's words (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
    *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row). */
-  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'ProviderMark', 'ScaleBar'],
+  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RowNote', 'CellLines', 'MarkCell', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly'],
   /** ConversationView's usage and session panes: the conversation's own panels, nowhere else. */
   'conv-usage': ['UsageTab'],
   'conv-session': ['SessionView', 'SessionTab'],
+  /** ConversationView's Reviews pane: the session's review reports. */
+  'conv-reviews': ['ReviewReports'],
   notices: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand'],
   /** A list-detail pane: `body` plus the states a pane shows (empty, first use, no access, error, loading) and the pane's own header, body and footer. */
   pane: [

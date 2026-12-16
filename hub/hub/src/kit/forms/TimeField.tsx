@@ -8,17 +8,23 @@ import s from './more.module.css';
 import { TIME, normalizeTime, stepTime } from './more.pure';
 
 export interface TimeFieldProps {
+  /** Label that identifies this control. */
   label: string;
   /** 'HH:MM' (24 h); '' while empty. */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (value: string) => void;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** Overrides the built-in "Use HH:MM" message. */
   errorMessage?: string;
   /** Minutes per ↑/↓ press (default 15). */
   step?: number;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 

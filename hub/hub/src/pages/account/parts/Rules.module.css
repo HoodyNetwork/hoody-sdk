@@ -7,3 +7,7 @@
 .banner {
   padding-block-end: var(--sp-4);
 }
+
+.current {
+  padding-block-end: var(--sp-2);
+}

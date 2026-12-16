@@ -56,6 +56,7 @@ export const menuFooterSectionClass = cx(s.section, s.footer, menuFooterClass);
 export const menuSearchClass = s.search;
 
 export interface ActionMenuProps {
+  /** Entries in display order. */
   items: MenuList;
   /** Accessible name and tooltip of the default "⋯" trigger. */
   label?: string;
@@ -65,12 +66,15 @@ export interface ActionMenuProps {
   /** Position the popover against this element instead of the trigger (a tab whose menu it is). Unset: the trigger,
    *  as before. The phone tray does not use it. */
   anchor?: RefObject<Element | null>;
+  /** Kit icon to show with the label. */
   icon?: IconName;
   /** The default trigger's size; 'toolbar' is a toolbar control (`--tb-ctl-h`, so a toolbar size scope sets it). */
   size?: 'sm' | 'md' | 'toolbar';
+  /** Preferred position relative to the trigger. */
   placement?: 'bottom start' | 'bottom end' | 'top start' | 'top end';
   /** Controlled open state, for opening from a key (`.` / Shift F10 on a row). */
   isOpen?: boolean;
+  /** Receive a request to open or close. */
   onOpenChange?: (open: boolean) => void;
   /** Below 600 px the menu is a bottom tray; `'popover'` keeps it anchored, as Popover's `phone` does. */
   phone?: 'tray' | 'popover';
@@ -107,6 +111,7 @@ if (typeof document !== 'undefined') {
  *  right click or drag on the tray's title or scrim must not reach the row the trigger sits in. */
 const keepIn = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
+/** Open a menu of commands from one labelled button. */
 export function ActionMenu({ items, label, trigger, anchor, icon = 'dots', size = 'md', placement = 'bottom end', isOpen, onOpenChange, phone = 'tray', title, plain, footer }: ActionMenuProps) {
   const t = useStrings(strings);
   const tray = useIsPhone() && phone === 'tray';

@@ -267,3 +267,70 @@ describe('Browse', () => {
     expect(want.mock.calls.every(([d]) => d === null)).toBe(true);
   });
 });
+
+/** The whole computer, from "/": paths under the top folder ('' is "/"). */
+const WHOLE: Record<string, PathEntry[]> = { '': [{ name: 'home', dir: true }, { name: 'srv', dir: true }, { name: 'etc', dir: true }], 'srv/': [{ name: 'shop', dir: true }, { name: 'notes.md', dir: false }] };
+
+/** A field with no root of its own (rootLabel null) or an absolute one, and the whole computer's reads. */
+function WholeHost({ rootLabel = null, wholeAsked, ownAsked }: { rootLabel?: string | null; wholeAsked?: (d: string | null) => void; ownAsked?: (d: string | null) => void }) {
+  const [v, setV] = useState('');
+  const [dir, setDir] = useState<string | null>(null);
+  const want = useCallback((d: string | null) => { wholeAsked?.(d); setDir(d); }, [wholeAsked]);
+  const ownWant = useCallback((d: string | null) => { ownAsked?.(d); }, [ownAsked]);
+  const known = dir !== null && dir in WHOLE;
+  const whole: PathReads = { entries: known ? WHOLE[dir]! : [], dir: known ? dir : null, failed: dir !== null && !known, want };
+  return <PathField label="Folder" mode="folder" rootLabel={rootLabel} value={v} onChange={setV} read={{ entries: [], dir: null, failed: true, want: ownWant }} browseComputer={whole} computerName="atlas" />;
+}
+
+describe('the whole computer (browseComputer)', () => {
+  it('no root: an absolute path is listed from "/", a pick writes its absolute path; a relative one says to start with /', async () => {
+    const wholeAsked = vi.fn();
+    const ownAsked = vi.fn();
+    const { container } = render(<WholeHost wholeAsked={wholeAsked} ownAsked={ownAsked} />);
+    expect(container.querySelector('[data-literal]')).toBeNull();
+    await userEvent.click(box());
+    await userEvent.keyboard('sh');
+    await act(async () => {});
+    expect(screen.getByText('Start with / to see the folders, or press Browse.')).toBeInTheDocument();
+    await userEvent.clear(box());
+    await userEvent.keyboard('/s');
+    await act(async () => {});
+    expect(rows()).toEqual(['srv/']);
+    await userEvent.click(screen.getByRole('option', { name: 'srv/' }));
+    await act(async () => {});
+    expect(box()).toHaveValue('/srv/');
+    // Folders only (mode folder): the file is not offered.
+    expect(rows()).toEqual(['shop/']);
+    expect(wholeAsked).toHaveBeenCalledWith('');
+    expect(wholeAsked).toHaveBeenCalledWith('srv/');
+    // The field's own host is never asked for a folder (it has no root).
+    expect(ownAsked.mock.calls.every(([d]) => d === null)).toBe(true);
+  });
+  it('no root: Browse opens on "/" with no Home place, and writes the folder chosen as its absolute path', async () => {
+    render(<WholeHost />);
+    await userEvent.click(screen.getByRole('button', { name: 'Browse' }));
+    await act(async () => {});
+    const dlg = screen.getByRole('dialog', { name: 'Choose a folder on atlas' });
+    expect(dlg.querySelector('[aria-current="location"]')?.textContent).toBe('/');
+    expect(within(dlg).queryByRole('button', { name: /^Home/ })).toBeNull();
+    await userEvent.click(await within(dlg).findByRole('option', { name: 'srv, folder' }));
+    await act(async () => {});
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Use this folder' }));
+    expect(box()).toHaveValue('/srv/');
+  });
+  it('an absolute root: a relative path asks the root\'s host, an absolute one the whole computer\'s', async () => {
+    const wholeAsked = vi.fn();
+    const ownAsked = vi.fn();
+    render(<WholeHost rootLabel="/home/ada" wholeAsked={wholeAsked} ownAsked={ownAsked} />);
+    await userEvent.click(box());
+    await userEvent.keyboard('p');
+    await act(async () => {});
+    expect(ownAsked).toHaveBeenCalledWith('');
+    expect(wholeAsked.mock.calls.every(([d]) => d === null)).toBe(true);
+    await userEvent.clear(box());
+    await userEvent.keyboard('/et');
+    await act(async () => {});
+    expect(rows()).toEqual(['etc/']);
+    expect(wholeAsked).toHaveBeenCalledWith('');
+  });
+});

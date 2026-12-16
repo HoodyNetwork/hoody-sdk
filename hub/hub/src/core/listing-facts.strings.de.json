@@ -27,7 +27,7 @@
   "value.tb": "{{n}} TB",
   "value.unlimited": "Ohne Limit",
   "value.mhz": "{{n}} MHz",
-  "value.whole": "Ein ganzer physischer Server, nur deiner",
+  "value.whole": "Ein ganzer physischer Server mit Hoody, nur deiner",
   "value.vm": "Eine virtuelle Maschine",
   "value.category.compute": "Rechenintensive Aufgaben",
   "value.category.memory": "Hoher RAM-Bedarf",

@@ -59,6 +59,7 @@
   "agent.auto": "اسمح بكل شيء",
   "agent.autoNotKnown": "غير معروف",
   "agent.autoOn": "مفعّل",
+  "agent.table": "جدول في المحادثة",
   "agent.code": "الكود",
   "agent.codeFolded": "الأسطر الإضافية: {{n}}",
   "agent.composer": "رسالة إلى وكيلك",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(لا يوجد رابط لأن فتح هذا العنوان قد يشغّل شيئا.)",
   "agent.linkTip": "يفتح {{host}}",
   "agent.linkCopy": "انسخ العنوان على {{host}}",
-  "agent.needsAnswer": "لدى وكيلك سؤال",
+  "agent.needsAnswer": "سؤال لك",
   "agent.needsApproval": "يحتاج وكيلك إلى موافقتك",
   "agent.needsYou": "يحتاج إلى تدخلك",
-  "agent.questionTitle": "لدى وكيلك سؤال",
+  "agent.questionTitle": "سؤال لك",
   "agent.questionN": "السؤال {{n}}",
   "agent.reason": "السبب المرفق بالرفض",
   "agent.send": "أرسل",
@@ -183,5 +184,10 @@
   "result.files": "الملفات التي تغيّرت: {{n}}",
   "result.review": "راجع",
   "result.reviewName": "راجع الملفات التي تغيّرت ({{n}}) في «التفاصيل»",
-  "agent.gateArming": "لا تستجيب الواجهة للمفاتيح للحظة، حتى لا يسجل ضغط سابق على مفتاح كإجابة."
+  "agent.gateArming": "لا تستجيب الواجهة للمفاتيح للحظة، حتى لا يسجل ضغط سابق على مفتاح كإجابة.",
+  "agent.decline": "تخطّي الإجابة",
+  "agent.declineRefused": "لم يُرسَل ردك. راجع السؤال وحاول مرة أخرى.",
+  "agent.comment": "تعليق (اختياري)",
+  "agent.declineMessage": "أفضّل عدم الإجابة.",
+  "agent.declineComment": "أفضّل عدم الإجابة. {{comment}}"
 }

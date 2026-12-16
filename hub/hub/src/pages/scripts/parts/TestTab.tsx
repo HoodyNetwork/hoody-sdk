@@ -1,8 +1,8 @@
 // The Test tab: two panes at wide widths, the request on the start side and the answer on the other. Saved tests stay
 // with the script on its computer; a request can be saved as one, and a saved one run again or removed.
 import { hostEnv } from '@core';
-import { Button, CodeBlock, ConfirmDialog, EmptyState, Facts, ItemList, NotifyHint, Panel, Select, Stack, Spinner, StatusPill, TextField, cx, formatBytes, notifyAlert, showToast, useStrings } from '@kit';
-import { useEffect, useRef, useState } from 'react';
+import { Button, CodeBlock, ConfirmDialog, Disclosure, EmptyState, Facts, FieldRow, ItemList, NotifyHint, Row, RowNote, Select, Spinner, Stack, StatusPill, SubSection, TextField, formatBytes, notifyAlert, showToast, useStrings } from '@kit';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRunTest, useTests, useTestsDelete, useTestsPut, type RunHeld } from '../data';
 import { links } from '../links';
 import { folderOf, looksJson, methodSuggest, newOpId, probeRoute, savedBody, savedBodyKind, typedBodyKind, type BodyKind } from '../logic';
@@ -38,6 +38,7 @@ const savedOf = (text: string, as: BodyKind): NonNullable<TestCase['body']> => (
 /** The request the banner shows, and the core hold it shows (by token). */
 type Shown = { m: 'GET' | 'POST'; r: string; b: string | null; as?: BodyKind; hold?: string };
 
+/** Send a test request, inspect the answer or save the request for reuse. */
 export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void }) {
   const t = useStrings(strings);
   const grid = useRef<HTMLDivElement>(null);
@@ -216,13 +217,17 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   const shownBody = answer && bodyShown ? answer.body : '';
   // A withheld answer's content type and headers draw only with its body; any other answer shows them at once.
   const factsShown = !!answer && (!answer.withheld || bodyShown);
+  const saveNoteId = useId();
+  const saveReason = saving.locked ? t('test.saveWait') : !tests.data ? t('test.saveNeedsList') : !name.trim() ? t('test.saveNeedName') : undefined;
 
   return (
     <Stack gap={4}>
       <div className={s.testGrid} ref={grid}>
-        <Panel title={t('test.request')} description={t('test.body')}>
+        {/* Each pane in its own cell: two sections side by side are not a run of sections (no rule between them). */}
+        <div className={s.testCell}>
+        <SubSection title={t('test.request')} description={t('test.body')}>
           <Stack gap={3}>
-            <div className={s.testRow}>
+            <FieldRow>
               <Select
                 label={t('test.method')}
                 options={[
@@ -232,18 +237,20 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                 value={method}
                 onChange={(v) => setMethod(v as 'GET' | 'POST')}
               />
-              <TextField label={t('test.address')} value={route} onChange={setRoute} mono className={s.grow} />
-            </div>
+              <div className={s.grow}>
+                <TextField label={t('test.address')} value={route} onChange={setRoute} mono />
+              </div>
+            </FieldRow>
             {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); }} multiline rows={6} mono /> : null}
-            <div className={s.actions}>
+            <Row wrap>
               <Button variant="primary" icon="play" busy={send.busy} isDisabled={send.locked} onPress={() => void go()} data-send="">
                 {t('test.send')}
               </Button>
               <InlineOutcome out={send.out} what="tests" onDismiss={send.settle} />
               {send.out?.kind === 'pending' ? <Button size="sm" icon="reload" onPress={onSendAgain}>{t(again.button)}</Button> : null}
-            </div>
+            </Row>
             <ConfirmDialog
-              overlayId="script-test-remove"
+              overlayId="script-test-remove" confirmIcon="trash"
               isOpen={!!removeAsk}
               onOpenChange={(o) => { if (!o) setRemoveId(null); }}
               title={t('test.removeTitle', { name: removeAsk?.name ?? '' })}
@@ -261,6 +268,8 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
               }}
             />
             <ConfirmDialog
+              overlayId="scripts-test-send-again"
+              confirmIcon="reload"
               isOpen={askAgain !== null}
               onOpenChange={(open) => { if (!open) setAskAgain(null); }}
               title={t(again.title)}
@@ -268,17 +277,25 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
               confirmLabel={t(again.confirm)}
               onConfirm={() => void sendAgain()}
             />
+            {/* A request can be saved as a test before it is run, or when the script does not answer. */}
             {canSave ? (
-              <div className={s.testRow}>
-                <TextField label={t('test.saveName')} value={name} onChange={setName} className={s.grow} />
-                <Button isDisabled={!name.trim() || saving.locked || !tests.data} busy={saving.busy} onPress={() => void saveAsTest()}>
-                  {t('test.saveAs')}
-                </Button>
-              </div>
+              <Stack gap={1}>
+                <FieldRow>
+                  <div className={s.grow}>
+                    <TextField label={t('test.saveName')} value={name} onChange={setName} />
+                  </div>
+                  <Button isDisabled={saveReason !== undefined} aria-describedby={saveReason ? saveNoteId : undefined} busy={saving.busy} onPress={() => void saveAsTest()}>
+                    {t('test.saveAs')}
+                  </Button>
+                </FieldRow>
+                {saveReason ? <RowNote><span id={saveNoteId}>{saveReason}</span></RowNote> : null}
+              </Stack>
             ) : null}
           </Stack>
-        </Panel>
-        <Panel title={t('test.answer')}>
+        </SubSection>
+        </div>
+        <div className={s.testCell}>
+        <SubSection title={t('test.answer')}>
           {send.busy ? (
             <>
               <Spinner label={t('outcome.busy')} />
@@ -289,44 +306,46 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
               <StatusPill tone={answer.unknown ? 'warn' : answer.status < 400 ? 'ok' : 'danger'} dot>
                 {answer.unknown ? t('test.unknown') : answer.status < 400 ? t('test.ok') : t('test.failed')} · {answer.status}
               </StatusPill>
-              <span className={s.faint}>{t('test.took', { ms: answer.ms })}</span>
+              <RowNote>{t('test.took', { ms: answer.ms })}</RowNote>
               {answer.headers && answer.size !== undefined ? (
                 <>
-                  <Facts
-                    className={s.answerWide}
-                    items={[
-                      ...(factsShown ? [{ label: t('test.contentType'), value: answer.headers.find(([k]) => k === 'content-type')?.[1] ?? t('test.noType'), mono: true }] : []),
-                      { label: t('test.size'), value: formatBytes(answer.size) },
-                    ]}
-                  />
+                  <div className={s.answerWide}>
+                    <Facts layout="spec"
+                      items={[
+                        ...(factsShown ? [{ label: t('test.contentType'), value: answer.headers.find(([k]) => k === 'content-type')?.[1] ?? t('test.noType'), mono: true }] : []),
+                        { label: t('test.size'), value: formatBytes(answer.size) },
+                      ]}
+                    />
+                  </div>
                   {factsShown ? (
-                    <>
-                      <span className={cx(s.faintBlock, s.answerWide)} aria-hidden>{t('test.headers')}</span>
+                    <div className={s.answerWide}>
                       {answer.headers.length > 0 ? (
-                        <Facts className={s.answerWide} label={t('test.headers')} columns={1} items={answer.headers.map(([k, v]) => ({ label: k, value: v, mono: true }))} />
+                        <Disclosure title={t('test.headersCount', { count: answer.headers.length })}>
+                          <Facts layout="spec" label={t('test.headers')} columns={1} items={answer.headers.map(([k, v]) => ({ label: k, value: v, mono: true }))} />
+                        </Disclosure>
                       ) : (
-                        <span className={cx(s.faint, s.answerWide)}>{t('test.noHeaders')}</span>
+                        <RowNote>{t('test.noHeaders')}</RowNote>
                       )}
-                    </>
+                    </div>
                   ) : null}
                 </>
               ) : null}
-              {answer.withheld && !bodyShown ? <span className={cx(s.faint, s.answerWide)}>{t('test.withheldNote')}</span> : null}
+              {answer.withheld && !bodyShown ? <div className={s.answerWide}><RowNote>{t('test.withheldNote')}</RowNote></div> : null}
               <span className={s.answerWide}>
-                <Button size="sm" variant="ghost" aria-expanded={bodyShown} onPress={() => setBodyShown((v) => !v)}>
+                <Button variant="ghost" size="sm" icon={bodyShown ? 'chevron-down' : 'chevron-right'} aria-expanded={bodyShown} onPress={() => setBodyShown((v) => !v)}>
                   {answer.withheld ? (bodyShown ? t('test.hideAnswer') : t('test.showAnswer')) : bodyShown ? t('test.hideBody') : t('test.showBody')}
                 </Button>
               </span>
-              {bodyShown ? <CodeBlock className={s.answerCode} label={t('test.answer')} code={shownBody} lang={looksJson(shownBody) ? 'json' : 'plain'} wrap // reason: a response body that is not JSON shows as the server sent it
-              /> : null}
+              {bodyShown ? <div className={s.answerCode}><CodeBlock label={t('test.answer')} code={shownBody} lang={looksJson(shownBody) ? 'json' : 'plain'} wrap // reason: a response body that is not JSON shows as the server sent it
+              /></div> : null}
             </div>
           ) : (
             <EmptyState size="sm" icon="play" title={t('test.noAnswer')} body={t('test.noAnswerBody')} />
           )}
-        </Panel>
+        </SubSection>
+        </div>
       </div>
-      {/* Padded like every card: the rows and their actions keep the panel's inline edges. */}
-      <Panel title={t('test.saved')}>
+      <SubSection title={t('test.saved')} state={{ kind: 'ready' }}>
         <ChangeBanner out={saving.out} what="tests" onDismiss={saving.settle} onCheck={() => opSaved.checkWith(place, saving.settle, () => readBackOf(saving.settle, putH, delH), () => { void tests.refetch(); })} onForce={saving.force} />
         {!comp.caps?.tests ? (
           <EmptyState size="sm" icon="info" title={t('test.oldKit')} body={t('test.oldKitBody')} />
@@ -354,15 +373,27 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                   void go(m, c.route, m === 'POST' ? b : '', m === 'POST' ? (as ?? null) : null);
                 },
               };
-              // Remove waits, with its reason, while another change to the saved tests is still open.
-              const removeIt = { id: 'remove', label: t('test.remove'), ...(saving.locked ? { disabledReason: t('test.removeWait') } : {}), onPress: () => setRemoveId(c.id) };
-              return { id: c.id, title: c.name, meta: [`${c.method} ${c.route}`] as const, actions: { inline: canSave ? ([runIt, removeIt] as const) : ([runIt] as const) } };
+              // Remove lives in the frameless ⋯ menu and waits, with its reason, while another change to the saved tests is open.
+              const removeItem = {
+                id: 'remove',
+                label: t('test.remove'),
+                icon: 'trash' as const,
+                tone: 'danger' as const,
+                ...(saving.locked ? { isDisabled: true, disabledReason: t('test.removeWait') } : {}),
+                onAction: () => setRemoveId(c.id),
+              };
+              return {
+                id: c.id,
+                title: c.name,
+                meta: [`${c.method} ${c.route}`] as const,
+                actions: { inline: [runIt] as const, ...(canSave ? { menu: [removeItem] } : {}) },
+              };
             })}
           />
         ) : (
           <EmptyState size="sm" title={t('test.noSaved')} body={t('test.noSavedBody')} />
         )}
-      </Panel>
+      </SubSection>
     </Stack>
   );
 }

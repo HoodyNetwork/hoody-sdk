@@ -2,7 +2,7 @@
 //  - a mono TextField with label, description, the example placeholder; typing calls onChange with an updater
 //  - "Add my IP" reads the address: a public IPv4 is appended ("✓ Added" + the address)
 //  - already listed: "Already in the list:" + address, list unchanged
-//  - IPv6: "This list takes IPv4 only, and your address is IPv6:" + address, never added
+//  - IPv6: "Use an IPv4 address. Type one in instead.", the address not shown, never added
 //  - private: "Your address looks private…", never added
 //  - a failed or malformed read: "Couldn't read your address. Type it in instead.", nothing shown
 //  - locked (or a Form lock): typing and the button do nothing; a read that lands after a lock began is dropped
@@ -42,7 +42,7 @@ const press = async (t: TestTerm) => {
 test('pure: outcomes and the focused insert', async () => {
   expect(myIpOutcome(null, '').note).toBe('failed');
   expect(myIpOutcome(v4('1.2.3.4/24'), '').note).toBe('failed');
-  expect(myIpOutcome({ ip: '2001:db8::1', version: 6 } as IpDetails, '').note).toBe('v6');
+  expect(myIpOutcome({ ip: '2001:db8::1', version: 6 } as IpDetails, '')).toEqual({ note: 'useV4', show: false });
   expect(myIpOutcome(v4('10.0.0.1'), '').note).toBe('private');
   expect(myIpOutcome(v4('203.0.113.9'), '203.0.113.9').note).toBe('have');
   expect(myIpOutcome(v4('203.0.113.9'), '').note).toBe('added');
@@ -72,10 +72,10 @@ test('frame; typing; Add my IP appends a public IPv4', async () => {
   t.renderer.destroy();
 });
 
-test('already listed, IPv6, private, failed: shown, never added', async () => {
+test('already listed, IPv6, private, failed: never added (an IPv6 answer is never shown)', async () => {
   const cases: Array<[IpDetails | null, string, string]> = [
     [v4('203.0.113.9'), 'Already in the list: 203.0.113.9', '203.0.113.9'],
-    [{ ip: '2001:db8::1', version: 6 } as IpDetails, 'IPv6: 2001:db8::1 (IPv6)', '203.0.113.9'],
+    [{ ip: '2001:db8::1', version: 6 } as IpDetails, 'Use an IPv4 address. Type one in instead.', '203.0.113.9'],
     [v4('192.168.1.4'), 'looks private', '203.0.113.9'],
     [null, "Couldn't read your address. Type it in instead.", '203.0.113.9'],
   ];
@@ -84,6 +84,7 @@ test('already listed, IPv6, private, failed: shown, never added', async () => {
     const t = await drawTest(<P initial={start} read={async () => me} got={got} />, W);
     const f = await press(t);
     expect(f).toContain(line);
+    expect(f).not.toMatch(/2001:db8|IPv6/);
     expect(got).toEqual([]);
     t.renderer.destroy();
   }

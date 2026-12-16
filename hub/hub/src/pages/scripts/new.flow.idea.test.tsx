@@ -33,7 +33,7 @@ async function toWhere(idea: string) {
   const user = userEvent.setup();
   const r = await renderPage(page, { state: 'many', path: `/scripts/new/aaaaaaaaaa?idea=${idea}` });
   const picked = await screen.findByRole('radio', { name: new RegExp(strings[`idea.${idea}` as keyof typeof strings]) }, SLOW);
-  expect(picked.getAttribute('aria-checked')).toBe('true');
+  expect(picked).toBeChecked();
   await user.click(cont());
   await waitFor(() => expect(loc(r)).toMatch(/step=where/));
   const address = screen.getByRole('textbox', { name: strings['new.address'] });

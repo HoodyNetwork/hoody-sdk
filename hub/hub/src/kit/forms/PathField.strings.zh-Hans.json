@@ -8,5 +8,6 @@
   "path.noMatch": "无匹配项。",
   "path.hidden": "输入英文句点即可查看隐藏项的名称。",
   "path.inside": "路径位于 {{root}} 内。",
-  "path.outside": "仅列出 {{root}} 内的路径。"
+  "path.outside": "仅列出 {{root}} 内的路径。",
+  "path.typeSlash": "以 / 开头可查看文件夹，也可以按“浏览”。"
 }

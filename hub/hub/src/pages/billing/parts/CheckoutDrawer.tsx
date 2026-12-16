@@ -1,3 +1,4 @@
+import { ReceiptHead } from '../concept/ReceiptHead';
 // The Checkout drawer: the one place money leaves the wallet for a plan, a payment, an upgrade, a rental or a
 // reservation. It is the only drawer that locks while a charge is in flight (x, Esc and the scrim do nothing), and
 // an outcome that is unknown is "it may already have gone through": Check again only reads, and the kept request is
@@ -8,30 +9,37 @@ import { commerceRules, isStandalone, listingRules, servedHubUrl, useCore } from
 import {
   Button,
   Checkbox,
-  Facts,
+  ChoiceCards,
+  type ChoiceCard,
   ConfirmDialog,
+  Disclosure,
   Drawer,
   DrawerCancel,
   EmptyState,
+  ErrorDetails,
   ErrorState,
+  Facts,
   FaqLink,
   Icon,
   IdChip,
+  Ledger,
+  type LedgerRow,
   Link,
   LinkButton,
   Notice,
   OutcomeBanner,
-  RadioGroup,
+  PanelHint,
   ReasonButton,
+  Row,
+  RowNote,
   Select,
   Skeleton,
   Stack,
   StatusLine,
-  countryFlag,
+  TextButton,
+  flagged,
   formatDate,
   formatDateTime,
-  Ledger,
-  Verdict,
   useFieldLock,
   useGo,
   usePathname,
@@ -39,6 +47,7 @@ import {
   useStringParts,
   useStrings,
 } from '@kit';
+import type { ShowReceipt } from './Receipt';
 import { type MutableRefObject, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type CheckoutTarget,
@@ -70,13 +79,14 @@ import {
 } from '../data';
 import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, shortfall } from '../checkout-logic';
 import type { Listing, ReserveNewShown } from '../data';
-import { type SpecRow, cents, heldRef, pickHeld, refusedHere, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planRows, subHandle, upgradeAi, upgradeCandidates, validPlan } from '../logic';
+import { type SpecRow, cents, heldRef, pickHeld, refusedHere, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planRows, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
 import { type PaidPlace, type PaidRegion, placeName } from '../plans-regions';
 import { carriedReturn, links, returnPath, viewOf } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawPlan, RawSub, Word } from '../types';
 import { pageFaq } from '../faq';
 import { Band, Money, type T, say } from './Bits';
+import { fundsSubtitle } from './Bits.pure';
 import { useFunds } from './Funds';
 import { Resend, ResendHint, RetryIn } from './Resend';
 import { ReserveNew } from './ReserveNew';
@@ -86,6 +96,7 @@ import { TermField } from './TermField';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import strings from '../strings.en.json';
 import { RaidValue } from '../servers/parts/Raid';
+import { StorageTotal } from '../servers/parts/StorageTotal';
 import serverStrings from '../servers/strings.en.json';
 import s from './parts.module.css';
 
@@ -97,7 +108,7 @@ const SUSPENDED_STOPS = new Set<string>(['quoting', 'quote_error', 'review', 'fa
 const isKind = (v: string | undefined): v is CheckoutKind => !!v && KINDS.has(v);
 
 /** Mounts the drawer when the URL asks for one (?checkout=buy|pay|upgrade|rent|reserve). */
-export function CheckoutDrawer({ t, banned }: { t: T; banned: boolean }) {
+export function CheckoutDrawer({ t, banned, onReceipt }: { t: T; banned: boolean; onReceipt?: ShowReceipt }) {
   const q = useSearch();
   const go = useGo();
   const kind = q.checkout;
@@ -107,6 +118,7 @@ export function CheckoutDrawer({ t, banned }: { t: T; banned: boolean }) {
   const close = () => go(from, { replace: true });
   return (
     <Resolver
+      onReceipt={onReceipt}
       key={`${kind}:${q.plan ?? ''}:${q.exact === 'true' ? 'exact' : ''}:${q.sub ?? ''}:${q.item ?? ''}:${q.days ?? ''}:${q.held ?? ''}`}
       t={t}
       kind={kind}
@@ -125,6 +137,7 @@ export function CheckoutDrawer({ t, banned }: { t: T; banned: boolean }) {
 }
 
 interface ResolverProps {
+  onReceipt?: ShowReceipt;
   t: T;
   kind: CheckoutKind;
   plan: string | null;
@@ -172,15 +185,17 @@ interface Frame {
  * Finds what is being bought (a plan that is gone or a server that left the account says so, with the way out), then
  * runs the checkout. Every hook runs on every render, with a null target until the purchase is known.
  */
-function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTerm, heldRef: ref, banned: pageBanned, onClose }: ResolverProps) {
+function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, term: askedTerm, heldRef: ref, banned: pageBanned, onClose }: ResolverProps) {
   const marketPlace = usePlace('market');
   const computers = usePlace('computers');
+  const support = usePlace('support');
   // This checkout's own Hub route (path and query): the served Hub's link to it on the standalone Hub.
   const pathname = usePathname();
   const search = useSearch();
   const here = `${pathname}?${new URLSearchParams(search).toString()}`;
   // The account or realm changed under the open drawer: it closes (an unknown outcome stays in the page's band).
   const core = useCore();
+  const receipt = useRef(onReceipt);
   const opened = useRef({ account: core.account, realm: core.realm });
   useEffect(() => {
     if (core.account !== opened.current.account || core.realm !== opened.current.realm) onClose();
@@ -526,9 +541,9 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
     const plain = (body: ReactNode): Frame => ({
       title,
       body,
-      footer: <Button onPress={onClose}>{t('action.close')}</Button>,
+      footer: <Button variant="secondary" chip={false} onPress={onClose}>{t('action.close')}</Button>,
     });
-    if (loading || !refsReady) return plain(<Skeleton variant="rows" rows={5} />);
+    if (loading || !refsReady) return plain(<Stack gap={2}><StatusLine>{t('buy.checking')}</StatusLine><Skeleton variant="rows" rows={3} /></Stack>);
     if (failed) {
       return plain(
         <ErrorState
@@ -577,12 +592,12 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
         <EmptyState
           size="sm"
           icon="market"
-          title={t('co.planGone')}
-          body={t('buy.goneBody')}
+          title={t('co.planGoneTitle')}
+          body={t('co.planGone')}
           action={
-            <Link href={links.plans} variant="nav">
+            <Button variant="secondary" onPress={() => go(links.plans)}>
               {t('seePlans')}
-            </Link>
+            </Button>
           }
         />,
       );
@@ -611,11 +626,11 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
           icon="market"
           title={t('mkt.listingGone')}
           action={
-            marketPlace && (
+            marketPlace ? (
               <Button size="sm" onPress={marketPlace.open}>
                 {t('servers.browseMarket')}
               </Button>
-            )
+            ) : undefined
           }
         />,
       );
@@ -634,7 +649,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
     if (funds) {
       return {
         title: t('top.title'),
-        subtitle: fundsUi.subtitle,
+        subtitle: fundsSubtitle(t, fundsUi.stage),
         body: fundsUi.body,
         footer: fundsUi.footer,
         // A top-up in flight keeps the step: leaving would lose its recovery and could redirect late.
@@ -652,7 +667,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
     const shown = banned && market && SUSPENDED_STOPS.has(state.phase) ? { ...state, phase: 'banned' as const } : state;
     // Confirm's disabled state and its reason come from one helper, so neither gains a condition alone. `shown` differs
     // from `state` only on a suspension, and Confirm is off then either way. Every kind's closed Confirm is the reasoned
-    // one (`why`); only Buy a plan also shows the footer reason line, which leaves out a reason the body already says.
+    // one (`why`); the footer explains the lock unless the body already says why.
     const cf = confirmFooter(shown, banned, kind);
     // The standalone Hub sends no payment (shared.js refuses it unsent): this checkout is finished in the served Hub.
     const handoff = isStandalone() ? servedHubUrl(here) : null;
@@ -662,18 +677,55 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
     const stepNames =
       kind === 'upgrade' ? [t('co.steps.choose'), t('co.steps.review'), t('co.steps.confirm')] : [t('co.steps.review'), t('co.steps.confirm')];
     const stepIdx = kind === 'upgrade' ? step + 1 : step;
+    // A single longer term has no picker. Name it without implying a monthly price.
+    const subtitleDetail = kind === 'buy' && !heldTitle && !handsOff && listedTerms.length === 1 && termMonths !== null && termMonths > 1
+      ? say(t, termName(termMonths))
+      : heading.tail;
+    // Paid server limit reached: show a blocked state with a way out and no dead form below.
+    const limitReached = shown.phase === 'review' && shown.quote?.blocked?.k === 'buy.limit';
+    if (limitReached && shown.quote?.blocked) {
+      return {
+        title,
+        subtitle: planInSubtitle(kind, shown.phase)
+          ? subtitleDetail
+            ? `${heading.lead} · ${subtitleDetail}`
+            : heading.lead
+          : shownSubject,
+        phase: shown.phase,
+        locked: false,
+        body: (
+          <EmptyState
+            size="sm"
+            icon="server"
+            title={t('buy.limitTitle')}
+            body={say(t, shown.quote.blocked)}
+            action={
+              <Button variant="primary" onPress={() => go(links.subscriptions)}>
+                {t('buy.limitAction')}
+              </Button>
+            }
+          />
+        ),
+        footer: (
+          <Button variant="secondary" chip={false} onPress={onClose}>
+            {t('action.close')}
+          </Button>
+        ),
+      };
+    }
     return {
       title,
       // Buy a plan has one interactive step (the next one is the receipt), so no step list: the plan and its price
       // in the subtitle. The other checkouts keep their step list.
       subtitle: planInSubtitle(kind, shown.phase)
-        ? heading.tail
-          ? `${heading.lead} · ${heading.tail}`
+        ? subtitleDetail
+          ? `${heading.lead} · ${subtitleDetail}`
           : heading.lead
         : shown.phase === 'review' || shown.phase === 'quoting' || shown.phase === 'posting'
           ? <Steps names={stepNames} current={stepIdx} />
           : shownSubject,
       body: renderBody({
+        onReceipt: receipt.current,
         t,
         co,
         state: shown,
@@ -755,16 +807,19 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
       ...(reviewStep(shown.phase) && handoff === null && !moneyInWebHub()
-        ? { foot: reviewFooter({ t, co, disabled: cf.disabled, reason: kind === 'buy' ? cf.reason : null, why: cf.why, confirmLabel }) }
+        ? { foot: reviewFooter({ t, co, total: !cf.disabled ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, confirmLabel }) }
         : {
             footer: renderFooter({
               t,
               co,
               state: shown,
               kind,
+              days: target?.days ?? null,
+              keptPlace: placeOfCode(co.keptRegion),
               onClose,
               banned,
               computers,
+              support,
               handoff,
               onPay,
             }),
@@ -801,6 +856,7 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
       title={frame.title}
       subtitle={frame.subtitle}
       size="md"
+      height={frame.phase === 'unknown' ? 'fit' : 'full'}
       {...(frame.foot ?? { footer: frame.footer })}
       topNote={frame.topNote}
       busy={frame.locked}
@@ -811,7 +867,6 @@ function Resolver({ t, kind, plan, exact, sub, item, days, check, term: askedTer
       <div
         className={s.drawerBody}
         data-phase={frame.phase}
-        data-outcome={frame.phase === 'unknown' || frame.phase === 'checking' ? 'pending' : undefined}
         aria-busy={frame.locked || undefined}
       >
         {frame.body}
@@ -981,6 +1036,8 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
   const options = upgradeCandidates(sub, plans);
   const chosen = sel && options.some((p) => p.id === sel) ? sel : options[0]?.id;
   const server = hostLabel(sub);
+  const planMeta = (p: RawPlan) =>
+    planRows(p).map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }));
   return {
     title: t('up.titleNamed', { server }),
     subtitle: t('co.steps.choose'),
@@ -992,33 +1049,64 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
           title={t('up.topTitle')}
           body={t('up.top', { server })}
           action={
-            market && (
+            market ? (
               <Button size="sm" onPress={market.open}>
                 {t('servers.browseMarket')}
               </Button>
-            )
+            ) : undefined
           }
         />
-      ) : (
+      ) : options.length === 1 ? (() => {
+        const only = options[0]!;
+        const c = planCard(only);
+        const ai = upgradeAi(sub, only);
+        return (
+          <>
+            <ReceiptHead
+              tone="selection"
+              label={t('up.to')}
+              icon="arrow-up"
+              value={c.title}
+              meta={{ label: t('col.price'), value: t('buy.perMonth', { price: cents(c.priceCents) }) }}
+            >
+              <Stack gap={1}>
+                <bdi>{t('up.lede', { server, plan: sub.plan?.title ?? '' })}</bdi>
+                {ai && <bdi>{say(t, ai)}</bdi>}
+              </Stack>
+            </ReceiptHead>
+            <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(only)} />
+            <Row gap={2} wrap align="center">
+              <RowNote>{t('up.oneWay', { server })}</RowNote>
+              <FaqLink item={pageFaq(t).byId.upgrade}>{t('up.more')}</FaqLink>
+            </Row>
+          </>
+        );
+      })() : (
         <>
-          <p className={s.hint}>{t('up.lede', { server, plan: sub.plan?.title ?? '' })}</p>
-          <RadioGroup
+          <ReceiptHead tone="selection" label={t('switch.server')} icon="hoody-virtual-server" value={server} meta={{ label: t('up.from'), value: sub.plan?.title || '—' }}>
+            {t('up.lede', { server, plan: sub.plan?.title ?? '' })}
+          </ReceiptHead>
+          <ChoiceCards<string>
             label={t('up.to')}
             value={chosen}
             onChange={onSel}
-            options={options.map((p) => {
+            options={options.map((p): ChoiceCard<string> => {
               const c = planCard(p);
               const ai = upgradeAi(sub, p);
               return {
                 value: p.id,
-                label: `${c.title} · ${t('buy.perMonth', { price: cents(c.priceCents) })}`,
-                description: ai ? say(t, ai) : undefined,
+                name: c.title,
+                line: ai ? say(t, ai) : undefined,
+                cue: <RowNote>{t('buy.perMonth', { price: cents(c.priceCents) })}</RowNote>,
+                detailWide: true,
+                detail: <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(p)} />,
               };
             })}
           />
-          <p className={s.hint}>
-            {t('up.oneWay', { server })} <FaqLink item={pageFaq(t).byId.upgrade}>{t('up.more')}</FaqLink>
-          </p>
+          <Row gap={2} wrap align="center">
+            <RowNote>{t('up.oneWay', { server })}</RowNote>
+            <FaqLink item={pageFaq(t).byId.upgrade}>{t('up.more')}</FaqLink>
+          </Row>
         </>
       ),
     footer: (
@@ -1037,7 +1125,7 @@ function Steps({ names, current }: { names: string[]; current: number }) {
   return (
     <span className={s.steps}>
       {names.map((n, i) => (
-        <span key={n} aria-current={i + 1 === current ? 'step' : undefined}>
+        <span className={s.step} key={n} aria-current={i + 1 === current ? 'step' : undefined}>
           {i + 1} {n}
         </span>
       ))}
@@ -1046,6 +1134,7 @@ function Steps({ names, current }: { names: string[]; current: number }) {
 }
 
 interface BodyProps {
+  onReceipt?: ShowReceipt;
   t: T;
   co: ReturnType<typeof useCheckout>;
   state: CheckoutState;
@@ -1085,8 +1174,8 @@ interface LocChoice {
 }
 
 /** A location's label in the picker, the same for a listed place and for a choice the list no longer holds: its flag
- *  (kit countryFlag: nothing for no country) and its name. */
-const locLabel = (p: { country: string; name: string }): string => `${countryFlag(p.country)} ${p.name}`.trim();
+ *  (kit flagged: nothing for no country) and its name. */
+const locLabel = (p: { country: string; name: string }): string => flagged(p.country, p.name);
 
 /** A purchase refused for its location (no room there, or anywhere for Automatic; or the location left the list). */
 const LOC_REFUSALS: ReadonlySet<string> = new Set(['loc.refusedFull', 'loc.refusedFullIn', 'loc.refusedAuto', 'loc.refusedUnknown']);
@@ -1195,30 +1284,75 @@ function LocationField({
     [focusRef],
   );
   const selected = value ? locValue(value.code) : LOC_AUTO;
+  const unreadDetail = read.isError ? (
+    <div data-locations-unread="">
+      <Stack gap={2}>
+        <RowNote>{t('loc.listErr')}</RowNote>
+        <Row gap={2} align="center" wrap>
+          {!refusedHere(read.error) && (
+            <TextButton onPress={() => void read.refetch()}>
+              {t('action.tryAgain')}
+            </TextButton>
+          )}
+          <ErrorDetails error={read.error} mode="button" />
+        </Row>
+      </Stack>
+    </div>
+  ) : null;
+  const autoDetail = unreadDetail
+    ?? (read.isPending && !read.isError ? <RowNote>{t('loc.loading')}</RowNote> : null)
+    ?? (note ? <RowNote>{t(note === 'reset' ? 'loc.reset' : 'loc.dropped')}</RowNote> : null)
+    ?? (allFull ? <RowNote>{t('plans.regionsFull')}</RowNote> : null);
+  const chosenDetail = value && !refused
+    ? (
+        <RowNote>
+          {picked && !picked.available
+            ? t('loc.fullNow')
+            : elsewhere
+              ? t('loc.answerSays', { place: placeName(elsewhere) })
+              : t('loc.chosen', { place: value.name })}
+        </RowNote>
+      )
+    : null;
+  const selectedDetail = chosenDetail && unreadDetail
+    ? (
+        <Stack gap={2}>
+          {chosenDetail}
+          {unreadDetail}
+        </Stack>
+      )
+    : chosenDetail ?? unreadDetail ?? undefined;
+  const cardOptions: ChoiceCard<string>[] = [
+    {
+      value: LOC_AUTO,
+      name: t('loc.auto'),
+      line: !allFull && !read.isError ? (autoNow ?? t('loc.autoHelp')) : undefined,
+      detailWide: true,
+      detail: autoDetail ?? undefined,
+    },
+    ...(value && !picked
+      ? [{ value: locValue(value.code), name: locLabel(value), detailWide: true, detail: selectedDetail }]
+      : []),
+    ...list.map((r): ChoiceCard<string> => ({
+      value: locValue(r.region),
+      name: locLabel({ country: r.country, name: placeName(r) }),
+      isDisabled: !r.available,
+      cue: !r.available ? <RowNote>{t('loc.full')}</RowNote> : undefined,
+      detailWide: true,
+      detail: value?.code === r.region ? selectedDetail : undefined,
+    })),
+  ];
   return (
     <Stack gap={2}>
       {radios ? (
         <div ref={box}>
-          <RadioGroup label={t('loc.label')} value={selected} onChange={choose} options={options} description={description} isDisabled={disabled} />
+          <ChoiceCards<string> label={t('loc.label')} value={selected} onChange={choose} options={cardOptions} isDisabled={disabled} />
         </div>
       ) : (
-        <Select label={t('loc.label')} value={selected} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />
-      )}
-      {read.isError && (
-        <Band
-          tone="warn"
-          dataAttr="locations-unread"
-          error={read.error}
-          actions={
-            refusedHere(read.error) ? undefined : (
-              <Button variant="secondary" size="sm" busy={read.isFetching} onPress={() => void read.refetch()}>
-                {t('action.tryAgain')}
-              </Button>
-            )
-          }
-        >
-          {t('loc.listErr')}
-        </Band>
+        <>
+          <Select label={t('loc.label')} value={selected} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />
+          {unreadDetail}
+        </>
       )}
     </Stack>
   );
@@ -1234,7 +1368,10 @@ function WhatYouGet({ t, listing }: { t: T; listing: Listing }) {
   const items = listing.facts.map((f) => ({
     label: f.label,
     value:
-      typeof f.value === 'string' ? (
+      // The total storage carries a tip: part of it is set aside for swap and the system, and support changes the sizes.
+      f.key === 'diskTotal' && typeof f.value === 'string' && f.value !== listingRules.NOT_LISTED ? (
+        <StorageTotal value={listingRules.factText(f.value)} server={listing.name.trim() || listing.machine || ''} machine={listing.machine ?? ''} />
+      ) : typeof f.value === 'string' ? (
         listingRules.factText(f.value)
       ) : (
         <ul className={s.factLines}>
@@ -1251,92 +1388,118 @@ function WhatYouGet({ t, listing }: { t: T; listing: Listing }) {
     items.splice(at < 0 ? items.length : at + 1, 0, { label: st('row.layout'), value: <RaidValue layout={layout} server={listing.name.trim() || listing.machine || ''} machine={listing.machine ?? ''} /> });
   }
   return (
-    <section className={s.whatYouGet} aria-label={t('co.whatYouGet')}>
-      <h4 className={s.whatYouGetTitle}>{t('co.whatYouGet')}</h4>
-      <Facts columns={1} items={items} />
+    <Disclosure title={t('story.hardwareDetails')}>
+      <Facts layout="spec" items={items} />
       {listing.instant && <p className={`${s.muted} ${s.small}`}>{listingRules.instantPromise.footnote}</p>}
-    </section>
+    </Disclosure>
   );
 }
 
 /** What a plan gives, before paying: the Plans comparison's own rows and labels for the chosen plan, in the cards' order
  *  (Computers first), as a calm spec list (one line per fact, no frame): the same look in Buy a plan and Upgrade. */
 function PlanSpecs({ t, rows }: { t: T; rows: SpecRow[] }) {
+  const items = rows.map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }));
   return (
-    <section className={s.whatYouGet} aria-label={t('co.whatYouGet')}>
-      <h4 className={s.whatYouGetTitle}>{t('co.whatYouGet')}</h4>
-      <Facts layout="spec" items={rows.map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }))} />
-    </section>
+    <Disclosure title={t('co.whatYouGet')}>
+      <Facts layout="spec" items={items} />
+    </Disclosure>
   );
 }
 
-/**
- * Buy a plan's top plate: a calm Verdict whose one sentence is what the purchase does (the quote's own co.newServer
- * note: here, not in the notes list, so it is said once) and, when there is one, that the free server stays. The plan's
- * facts are What you get, under the money.
- */
-function BuyPlate({ t, adds, freeServer }: { t: T; adds: Word; freeServer: string | null }) {
+function OrderSummary({ t, kind, heading, days, adds, freeServer, total, warnings }: {
+  t: T; kind: CheckoutKind; heading: BodyProps['heading']; days: number | null; adds: Word | null; freeServer: string | null; total?: QuoteLine; warnings?: readonly Word[];
+}) {
+  const tp = useStringParts(strings);
+  const freeLine = freeServer && kind !== 'pay' && kind !== 'upgrade'
+    ? kind === 'buy'
+      ? tp('keepsFree', { server: <b>{freeServer}</b> })
+      : t('mkt.keepsFree', { name: freeServer })
+    : null;
+  const subline = kind === 'buy'
+    ? adds
+      ? <>{say(t, adds)}{freeLine && <> {freeLine}</>}</>
+      : freeLine
+    : kind === 'pay' && heading.tail
+      ? <bdi>{heading.lead}</bdi>
+      : heading.tail || freeLine
+        ? (
+            <Stack gap={1}>
+              {heading.tail && <bdi>{kind === 'upgrade' ? t('co.planRate', { rate: heading.tail }) : heading.tail}</bdi>}
+              {freeLine && <bdi>{freeLine}</bdi>}
+            </Stack>
+          )
+        : null;
   return (
-    <Verdict label={t('co.buyLabel')}>
-      {say(t, adds)}
-      {freeServer && <> {t('keepsFree', { server: freeServer })}</>}
-    </Verdict>
+    <ReceiptHead
+      tone="purchase"
+      icon={kind === 'rent' || kind === 'reserve' ? 'market' : kind === 'upgrade' ? 'arrow-up' : kind === 'pay' ? 'wallet' : 'hoody-virtual-server'}
+      label={t(kind === 'pay' ? 'switch.server' : kind === 'upgrade' ? 'up.to' : 'co.buyLabel')}
+      value={kind === 'pay' && heading.tail ? heading.tail
+        : (kind === 'rent' || kind === 'reserve') && days && days > 0 && Number.isSafeInteger(days)
+          ? t('mkt.matchSummary', { name: heading.lead, days })
+          : heading.lead}
+      meta={total && { value: cents(total.cents), label: total.label === 'mkt.bdTotal' ? t('co.firstPayment') : t(total.label, total.vars), inLedger: true }}
+    >
+      {(subline || (warnings && warnings.length > 0)) && (
+        <Stack gap={1}>
+          {subline}
+          {warnings && warnings.map((w) => <bdi key={w.k}>{say(t, w)}</bdi>)}
+        </Stack>
+      )}
+    </ReceiptHead>
   );
 }
 
-/**
- * Buy a plan's money. The order: the lines before the quote's strong line, then that line
- * as the total ("Charged now"). The wallet, in its own list: the lines after it (Wallet balance, Referral credit) and,
- * when the purchase is short, a "Short by" warn row with the gate's own number (shortfall()) and the strip under it:
- * the existing short sentence and Add funds (left out while suspended, off while the drawer is locked). Two lists, not
- * one: the kit's total closes its list, and wallet rows under "Charged now" would read as adding up to it.
- */
-function BuyMoney({ t, q, short, onFunds, lock }: { t: T; q: CheckoutQuote; short: number; onFunds: (() => void) | null; lock: boolean }) {
+/** One stacked ledger for order breakdown, total, wallet balance and shortfall (said once with inline Add funds). */
+function OrderMoney({ t, q, short, onFunds, lock }: {
+  t: T; q: CheckoutQuote; short: number; onFunds: (() => void) | null; lock: boolean;
+}) {
   const at = q.lines.findIndex((l) => l.strong);
   const order = at < 0 ? q.lines : q.lines.slice(0, at);
   const total = at < 0 ? null : q.lines[at]!;
   const wallet = at < 0 ? [] : q.lines.slice(at + 1);
-  // A saving reads as an amount taken off (−$24.00, the positive colour) with the offer it comes from under it.
-  const row = (l: QuoteLine, i: number) => ({
-    id: `${l.label}-${i}`,
-    label: t(l.label, l.vars),
-    amount: <Money cents={l.cents} {...(l.tone === 'ok' ? { sign: '-' as const } : {})} />,
-    ...(l.tone ? { tone: l.tone } : {}),
-    ...(l.note ? { note: say(t, l.note) } : {}),
-  });
+  // Drop a single-line plan/price row when it merely repeats the total shown in the summary card above.
+  const redundantSingle = order.length === 1 && !order[0]?.note && total !== null && order[0]?.cents === total.cents;
+  const orderRows = redundantSingle ? [] : order;
+  const toRow = (l: QuoteLine, i: number): LedgerRow => {
+    const baseLabel = t(l.label, l.vars);
+    const foldSaving = l.tone === 'ok' && l.note;
+    return {
+      id: `${l.label}-${i}`,
+      label: foldSaving ? `${baseLabel} (${say(t, l.note!)})` : baseLabel,
+      amount: <Money cents={l.cents} {...(l.tone === 'ok' ? { sign: '-' as const } : {})} />,
+      ...(l.tone ? { tone: l.tone } : {}),
+      ...(!foldSaving && l.note ? { note: say(t, l.note) } : {}),
+    };
+  };
+  const rows: LedgerRow[] = [
+    ...orderRows.map(toRow),
+    ...(total ? [{ id: 'total', label: t(total.label, total.vars), amount: <Money cents={total.cents} /> }] : []),
+    ...wallet.map((l, i) => toRow(l, i + orderRows.length + 1)),
+    ...(short > 0
+      ? [
+          {
+            id: 'short',
+            label: t('buy.shortBy'),
+            amount: <span data-short=""><Money cents={short} /></span>,
+            tone: 'warn' as const,
+            ...(onFunds
+              ? {
+                  note: (
+                    <Button variant="secondary" size="sm" isDisabled={lock} onPress={onFunds}>
+                      {t('addFunds')}
+                    </Button>
+                  ),
+                }
+              : {}),
+          },
+        ]
+      : []),
+  ];
   return (
-    <>
-      <Ledger
-        label={t('co.summary')}
-        rows={order.map(row)}
-        {...(total ? { total: { label: t(total.label, total.vars), amount: <Money cents={total.cents} /> } } : {})}
-      />
-      {(wallet.length > 0 || short > 0) && (
-        <Ledger
-          label={t('wallet')}
-          rows={[
-            ...wallet.map(row),
-            ...(short > 0 ? [{ id: 'short', label: t('buy.shortBy'), amount: <Money cents={short} />, tone: 'warn' as const }] : []),
-          ]}
-          {...(short > 0
-            ? {
-                attach: {
-                  text: t('buy.short', { amount: cents(short) }),
-                  ...(onFunds
-                    ? {
-                        action: (
-                          <Button variant="secondary" size="sm" isDisabled={lock} onPress={onFunds}>
-                            {t('addFunds')}
-                          </Button>
-                        ),
-                      }
-                    : {}),
-                },
-              }
-            : {})}
-        />
-      )}
-    </>
+    <div className={s.breakdown}>
+      <Ledger label={t('co.summary')} rows={rows} />
+    </div>
   );
 }
 
@@ -1357,7 +1520,7 @@ function Consent({ t, on, onChange, disabled }: { t: T; on: boolean; onChange: (
   );
 }
 
-function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banned, freeServer, listing, specs, handoff, term, location, stays, keptPlace }: BodyProps): ReactNode {
+function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onFunds, banned, freeServer, listing, specs, handoff, term, location, stays, keptPlace }: BodyProps): ReactNode {
   const q = state.quote;
   // The standalone hand-off does not wait on the price: the footer has no Confirm while quoting or after a failed quote
   // either, so the band and its link are drawn on those steps too.
@@ -1386,7 +1549,7 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
         <>
           {handoffBand}
           {term}
-          <Skeleton variant="rows" rows={5} />
+          <Stack gap={2}><StatusLine>{t('buy.checking')}</StatusLine><Skeleton variant="rows" rows={3} /></Stack>
           {location}
         </>
       );
@@ -1410,8 +1573,12 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
       // Buy a plan says what it adds in its plate, not in the notes; without that note the old layout stays (no new fact).
       const adds = kind === 'buy' ? (q.notes.find((w) => w.k === 'co.newServer') ?? null) : null;
       const notes = adds ? q.notes.filter((w) => w !== adds) : q.notes;
-      // One line of the warnings or the notes.
-      const item = (key: string, line: ReactNode) => <li key={key}>{line}</li>;
+      // Plain meta notes under the ledger.
+      const noteLines = notes.map((w) => ({ key: w.k, text: say(t, w) }));
+      if (stays) noteLines.push({ key: 'loc.stays', text: stays });
+      // Upgrade warnings (restart, one-way) sit in the summary card's detail.
+      const cardWarnings = kind === 'upgrade' ? q.warnings : [];
+      const bodyWarnings = kind === 'upgrade' ? [] : q.warnings;
       // A refused location is said once, by the refusal's own Band at the top: the price read that then also finds no
       // room there is the same fact (Confirm stays shut on it), not a second Band.
       const refusedLoc = !!state.notice && LOC_REFUSALS.has(state.notice.k);
@@ -1445,67 +1612,33 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
               {say(t, state.notice)}
             </Band>
           )}
-          {kind !== 'buy' && (
-            <h3 className={s.reviewTitle}>
-              <span dir="auto">{heading.lead}</span>
-              {heading.tail && <span className={`${s.muted} ${s.small}`}>{heading.tail}</span>}
-            </h3>
-          )}
-          {/* Buy a plan says blocked first, then what the purchase does, the term, and the money right under the term it
-              changes (the shortfall and Add funds included, so they sit above the fold); what you get comes after. The
-              other checkouts keep their order. */}
-          {kind === 'buy' && blocked}
-          {listing && listing.facts.length > 0 && <WhatYouGet t={t} listing={listing} />}
-          {adds && <BuyPlate t={t} adds={adds} freeServer={freeServer} />}
+          {blocked}
+          <OrderSummary t={t} kind={kind} heading={heading} days={days} adds={adds} freeServer={freeServer} total={q.lines.find((line) => line.strong)} warnings={cardWarnings} />
           {term}
-          {kind === 'buy' && <BuyMoney t={t} q={q} short={short} onFunds={banned ? null : onFunds} lock={lock} />}
-          {specs && specs.length > 0 && <PlanSpecs t={t} rows={specs} />}
           {location}
-          {kind !== 'buy' && blocked}
-          {kind !== 'buy' && (
-            <dl className={s.lines} aria-label={t('co.summary')}>
-              {q.lines.map((l, i) => (
-                <div key={`${l.label}-${i}`} className={`${s.line} ${l.strong ? s.lineStrong : ''}`}>
-                  <dt>{t(l.label, l.vars)}</dt>
-                  <dd>
-                    <Money cents={l.cents} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {/* What to know before paying, in one warn notice (one line, or a short list): never a stack of yellow bars. */}
-          {q.warnings.length === 1 && <Notice level="warn">{say(t, q.warnings[0]!)}</Notice>}
-          {q.warnings.length > 1 && (
+          <OrderMoney t={t} q={q} short={short} onFunds={banned ? null : onFunds} lock={lock} />
+          {bodyWarnings.length === 1 && <Notice level="warn">{say(t, bodyWarnings[0]!)}</Notice>}
+          {bodyWarnings.length > 1 && (
             <Notice level="warn" block>
-              <ul className={s.warnings}>{q.warnings.map((w) => item(w.k, say(t, w)))}</ul>
+              <ul className={s.warnings}>{bodyWarnings.map((w) => <li key={w.k}>{say(t, w)}</li>)}</ul>
             </Notice>
           )}
-          {(notes.length > 0 || stays) && (
-            <ul className={s.notes}>
-              {notes.map((w) => item(w.k, say(t, w)))}
-              {stays && item('loc.stays', stays)}
-            </ul>
-          )}
-          {freeServer && kind !== 'pay' && kind !== 'upgrade' && !adds && (
-            <p className={s.hint}>
-              {t(kind === 'buy' ? 'keepsFree' : 'mkt.keepsFree', kind === 'buy' ? { server: freeServer } : { name: freeServer })}
-            </p>
-          )}
+          {specs && specs.length > 0 && <PlanSpecs t={t} rows={specs} />}
           {q.balanceCents === null && (
             <Band tone="warn" dataAttr="balance" /* noDetails: the quote holds no balance (null), not the read's rejection */>
               {t('mkt.balanceUnavailable')}
             </Band>
           )}
-          {short > 0 && kind !== 'buy' && (
-            <div className={s.short} data-short="">
-              <span>{t(kind === 'pay' ? 'subs.payShort' : kind === 'upgrade' ? 'up.short' : 'buy.short', { amount: cents(short) })}</span>
-              {!banned && (
-                <Button variant="secondary" size="sm" isDisabled={lock} onPress={onFunds}>
-                  {t('addFunds')}
-                </Button>
-              )}
-            </div>
+          {/* Everything the listing says, after the money and what to know about it: the total, the wallet and a
+              shortfall are in view without scrolling, on a phone and in a small terminal too. */}
+          {listing && listing.facts.length > 0 && <WhatYouGet t={t} listing={listing} />}
+          {noteLines.length === 1 && <RowNote>{noteLines[0]!.text}</RowNote>}
+          {noteLines.length > 1 && (
+            <Stack gap={1}>
+              {noteLines.map((n) => (
+                <RowNote key={n.key}>{n.text}</RowNote>
+              ))}
+            </Stack>
           )}
           <Consent t={t} on={state.consent} onChange={co.setConsent} disabled={lock} />
         </>
@@ -1523,7 +1656,7 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
     case 'already':
       return (
         <>
-          <DoneBody t={t} state={state} kind={kind} subject={subject} />
+          <DoneBody show={onReceipt} t={t} state={state} kind={kind} subject={subject} />
           {banned && <SuspendedLine t={t} />}
         </>
       );
@@ -1537,7 +1670,6 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
             onCheck={co.checkAgain}
             /* noDetails: a read-back that found nothing yet, no rejection */
           />
-          <RentAgain t={t} co={co} banned={banned} />
           {banned && <SuspendedLine t={t} />}
         </>
       );
@@ -1554,9 +1686,7 @@ function renderBody({ t, co, state, kind, heading, subject, days, onFunds, banne
             error={state.failure?.info}
           />
           {state.failure?.ref && (
-            <span className={s.ref}>
-              <span className={s.muted}>{t('co.reference')}</span> <IdChip id={state.failure.ref} />
-            </span>
+            <Facts layout="spec" columns={1} label={t('co.reference')} items={[{ label: t('co.reference'), id: state.failure.ref }]} />
           )}
         </>
       );
@@ -1579,7 +1709,7 @@ function RentAgain({ t, co, banned }: { t: T; co: ReturnType<typeof useCheckout>
   const [open, setOpen] = useState(false);
   if (banned || !co.canRentAgain) return null;
   return (
-    <div className={s.cardActions}>
+    <>
       <Button variant="secondary" isDisabled={co.locked} onPress={() => setOpen(true)}>
         {t('mkt.rentAgain')}
       </Button>
@@ -1588,7 +1718,8 @@ function RentAgain({ t, co, banned }: { t: T; co: ReturnType<typeof useCheckout>
         isOpen={open}
         onOpenChange={setOpen}
         title={t('mkt.rentAgainTitle')}
-        body={<p>{t('mkt.rentAgainBody')}</p>}
+        body={t('mkt.rentAgainBody')}
+        consequenceIcons={['wallet']}
         // The most this rent may charge: the price the drawer shows, on screen at the moment of consent.
         consequences={co.state.quote ? [t('mkt.rentAgainAmount', { amount: cents(co.state.quote.chargeCents) })] : undefined}
         confirmLabel={t('mkt.rentAgainConfirm')}
@@ -1597,7 +1728,7 @@ function RentAgain({ t, co, banned }: { t: T; co: ReturnType<typeof useCheckout>
           co.rentAgain();
         }}
       />
-    </div>
+    </>
   );
 }
 
@@ -1629,8 +1760,8 @@ function UnknownBody({
       : t('co.unknownTitle', { subject: subject || t('buy.kicker') });
   // A remembered reservation of another term than this drawer's (core holds the offer on any term's hold) is named by its
   // term, here and in the Start a new purchase confirm that would stop tracking it: never just "the earlier reservation".
-  const otherTerm = (s: ReserveNewShown | null): string | null =>
-    s && 'held' in s && s.held.days !== (days === null ? null : String(days)) ? s.held.days : null;
+  const otherTerm = (shown: ReserveNewShown | null): string | null =>
+    shown && 'held' in shown && shown.held.days !== (days === null ? null : String(days)) ? shown.held.days : null;
   const heldTerm = kind === 'reserve' ? otherTerm(co.reserveNewShown()) : null;
   const body =
     kind === 'reserve'
@@ -1640,38 +1771,7 @@ function UnknownBody({
       : kind === 'rent'
         ? t('mkt.indeterminateRent')
         : t('co.unknownBody');
-  // Only a request this drawer can send again (co.canResend), and never while suspended: a control that cannot send
-  // would only say a charge may follow. A reserve whose kept key may be gone (no resend) may still start a new purchase,
-  // in the same danger dialog. Both are the banner's recovery actions.
   const resend = kind !== 'rent' && !banned && co.canResend;
-  const reserveNew = kind === 'reserve' || resend ? !banned && co.canReserveNew : false;
-  // Resend's label never ticks inside the banner's role="alert" (read again each second): while Retry-After runs, the
-  // line under the banner counts down (RetryIn); once Resend can send, it says what it may charge (its dialog says it too).
-  const resendButton = resend ? (
-    <Resend
-      overlayId="billing-resend-checkout"
-      size="sm"
-      chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place })}
-      busy={checking}
-      countdown={state.retryIn}
-      countdownInLabel={false}
-      prepare={co.resendShown}
-      onSend={co.resend}
-    />
-  ) : null;
-  const reserveNewButton = reserveNew ? <ReserveNew
-      size="sm"
-      prepare={co.reserveNewShown}
-      onStart={co.reserveNew}
-      busy={checking || co.locked}
-      termOf={otherTerm}
-    /> : null;
-  const recover = resend || reserveNew ? (
-    <>
-      {resendButton}
-      {reserveNewButton}
-    </>
-  ) : undefined;
   // What the last Check again found, as one line of words.
   const found =
     [
@@ -1686,17 +1786,16 @@ function UnknownBody({
         kind="pending"
         title={title}
         body={body}
-        onCheck={co.checkAgain}
-        checking={checking}
-        actions={recover}
         // What the last Check again found: the banner's status region, so it is read aloud; empty while a check runs.
         result={checking ? null : found}
       />
-      {/* What the resend may charge, right under the banner whose action it is. */}
+      {/* Plain meta note for what the resend in the footer may charge. */}
       {resend && (
-        <span className={s.hint} data-resend="">
-          {state.retryIn > 0 ? <RetryIn s={state.retryIn} /> : <ResendHint what={{ maxCents: co.resendMax, place }} />}
-        </span>
+        <div data-resend="">
+          <RowNote>
+            {state.retryIn > 0 ? <RetryIn s={state.retryIn} /> : <ResendHint what={{ maxCents: co.resendMax, place }} />}
+          </RowNote>
+        </div>
       )}
       {/* The no-Web-Locks Band below says the same as a noLocks notice, and more: one fact, one Band. */}
       {/* A rent whose Check again saw an active rental: the found line above already says co.checkRented. */}
@@ -1705,7 +1804,6 @@ function UnknownBody({
           {say(t, state.notice)}
         </Band>
       )}
-      {!checking && <RentAgain t={t} co={co} banned={banned} />}
       {/* No Web Locks: this browser can neither send the kept reservation again nor start a new one. */}
       {co.reserveNoLocks && !checking && (
         <Band tone="info" dataAttr="nolocks">
@@ -1716,7 +1814,7 @@ function UnknownBody({
   );
 }
 
-function DoneBody({ t, state, kind, subject }: { t: T; state: CheckoutState; kind: CheckoutKind; subject: string }) {
+function DoneBody({ t, state, kind, subject, show }: { show?: ShowReceipt; t: T; state: CheckoutState; kind: CheckoutKind; subject: string }) {
   const r = state.result;
   const already = state.phase === 'already';
   const when = r?.at ? new Date(r.at) : null;
@@ -1725,7 +1823,6 @@ function DoneBody({ t, state, kind, subject }: { t: T; state: CheckoutState; kin
   const untilText = until && !Number.isNaN(until.getTime()) ? formatDate(until) : null;
   const readyBy = r?.readyBy ? new Date(r.readyBy) : null;
   const readyText = readyBy && !Number.isNaN(readyBy.getTime()) ? formatDate(readyBy) : null;
-  // A failed setup and a finished purchase share one outcome box: its mark, its title, then its lines.
   const failed = !!r?.setupFailed;
   const ref = r?.ref || state.failure?.ref;
   const title = failed
@@ -1741,57 +1838,69 @@ function DoneBody({ t, state, kind, subject }: { t: T; state: CheckoutState; kin
             : kind === 'rent'
               ? t('mkt.rentedTitle')
               : t('mkt.reservedTitle');
+  // The same confirmed debit as the receipt below. A replay is never treated as new spending.
+  const amount = r?.chargedCents;
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (state.phase !== 'done' || amount == null || recorded.current || !show) return;
+    recorded.current = true;
+    show({ detail: title, amount: cents(amount) });
+  }, [show, state.phase, title, amount]);
+  if (failed) {
+    const failedBody = ref
+      ? r?.chargedCents == null
+        ? t('co.setupFailedNoAmount')
+        : t('co.setupFailed', { amount: cents(r.chargedCents) })
+      : r?.chargedCents == null
+        ? t('co.setupFailedNoAmountNoRef', { time: when && !Number.isNaN(when.getTime()) ? formatDateTime(when) : t('co.timeUnknown') })
+        : t('co.setupFailedNoRef', {
+            amount: cents(r.chargedCents),
+            time: when && !Number.isNaN(when.getTime()) ? formatDateTime(when) : t('co.timeUnknown'),
+          });
+    return (
+      <div className={s.outcomeBody} data-outcome="failed">
+        <OutcomeBanner kind="failed" title={title} body={failedBody} /* noDetails: setup failure has its own reference below */ />
+        {ref && <Facts layout="spec" columns={1} label={t('co.reference')} items={[{ label: t('co.reference'), id: ref }]} />}
+      </div>
+    );
+  }
+  const chargeLine =
+    r?.chargedCents == null
+      ? already
+        ? t('buy.alreadyBodyNoAmount')
+        : date
+          ? t('co.chargedUnknown', { date })
+          : t('co.chargedUnknownNoDate')
+      : already
+        ? date
+          ? t('buy.alreadyBody', { date, amount: cents(r.chargedCents) })
+          : t('buy.alreadyBodyNoDate', { amount: cents(r.chargedCents) })
+        : date
+          ? t('co.charged', { amount: cents(r.chargedCents), date })
+          : t('co.chargedNoDate', { amount: cents(r.chargedCents) });
+  const followLine =
+    !already && kind === 'rent' && untilText
+      ? t('mkt.rentedMsg', { date: untilText })
+      : !already && kind === 'reserve'
+        ? (readyText ? t('mkt.readyBy', { date: readyText }) : t('mkt.reservedMsg'))
+        : (kind === 'buy' || kind === 'upgrade' || kind === 'pay') && ((!already && untilText) || (kind === 'buy' && r?.place))
+          ? t(kind === 'buy' && r?.place ? (!already && untilText ? 'co.paidUntilIn' : 'loc.in') : 'co.paidUntil', {
+              date: untilText ?? '',
+              place: r?.place ? placeName(r.place) : '',
+            })
+          : null;
   return (
-    <div className={s.outcomeBody} data-outcome={failed ? 'failed' : already ? 'already' : 'done'}>
-      <span className={`${s.outcomeIcon} ${failed ? s.outcomeIcon_warn : s.outcomeIcon_ok}`}>
-        <Icon name={failed ? 'warn' : 'check-circle'} />
-      </span>
-      <h3 className={s.outcomeTitle}>{title}</h3>
-      {failed ? (
-        <>
-          <p className={s.outcomeText}>
-            {ref
-              ? r?.chargedCents == null
-                ? t('co.setupFailedNoAmount')
-                : t('co.setupFailed', { amount: cents(r.chargedCents) })
-              : r?.chargedCents == null
-                ? t('co.setupFailedNoAmountNoRef', { time: when && !Number.isNaN(when.getTime()) ? formatDateTime(when) : t('co.timeUnknown') })
-                : t('co.setupFailedNoRef', {
-                    amount: cents(r.chargedCents),
-                    time: when && !Number.isNaN(when.getTime()) ? formatDateTime(when) : t('co.timeUnknown'),
-                  })}
-          </p>
-          {ref && <IdChip id={ref} />}
-        </>
-      ) : (
-        <>
-          <p className={s.outcomeText}>
-            {r?.chargedCents == null
-              ? already
-                ? t('buy.alreadyBodyNoAmount')
-                : date
-                  ? t('co.chargedUnknown', { date })
-                  : t('co.chargedUnknownNoDate')
-              : already
-                ? date
-                  ? t('buy.alreadyBody', { date, amount: cents(r.chargedCents) })
-                  : t('buy.alreadyBodyNoDate', { amount: cents(r.chargedCents) })
-                : date
-                  ? t('co.charged', { amount: cents(r.chargedCents), date })
-                  : t('co.chargedNoDate', { amount: cents(r.chargedCents) })}
-          </p>
-          {!already && kind === 'rent' && untilText && <p className={s.outcomeText}>{t('mkt.rentedMsg', { date: untilText })}</p>}
-          {!already && kind === 'reserve' && <p className={s.outcomeText}>{readyText ? t('mkt.readyBy', { date: readyText }) : t('mkt.reservedMsg')}</p>}
-          {(kind === 'buy' || kind === 'upgrade' || kind === 'pay') && ((!already && untilText) || (kind === 'buy' && r?.place)) && (
-            <p className={s.outcomeText}>
-              {t(kind === 'buy' && r?.place ? (!already && untilText ? 'co.paidUntilIn' : 'loc.in') : 'co.paidUntil', {
-                date: untilText ?? '',
-                place: r?.place ? placeName(r.place) : '',
-              })}
-            </p>
-          )}
-        </>
-      )}
+    <div className={s.outcomeBody} data-outcome={already ? 'already' : 'done'}>
+      <ReceiptHead
+        icon="check-circle"
+        label={t('co.summary')}
+        value={<span role="heading" aria-level={3}>{title}</span>}
+      >
+        <Stack gap={1}>
+          <bdi>{chargeLine}</bdi>
+          {followLine && <bdi>{followLine}</bdi>}
+        </Stack>
+      </ReceiptHead>
     </div>
   );
 }
@@ -1803,6 +1912,8 @@ const REASON_ID = 'billing-checkout-reason';
 interface StructuredFoot {
   /** The reason line (undefined: none): the Drawer draws it at the footer's start, on a phone on its own row. */
   reason?: ReactNode;
+  reasonIcon?: 'info';
+  outcome?: ReactNode;
   primary: ReactNode;
   /** Cancel's label. */
   cancel: string;
@@ -1827,12 +1938,15 @@ interface ReviewFooterProps {
    */
   why: Word | null;
   confirmLabel: string;
+  total?: QuoteLine;
 }
 
 /** The review, quoting and quote_error footer: the reason line, Cancel and Confirm. */
-function reviewFooter({ t, co, disabled, reason, why, confirmLabel }: ReviewFooterProps): StructuredFoot {
+function reviewFooter({ t, co, disabled, reason, why, confirmLabel, total }: ReviewFooterProps): StructuredFoot {
   return {
     reason: reason ? <span id={REASON_ID}>{say(t, reason)}</span> : undefined,
+    reasonIcon: 'info',
+    outcome: total ? <PanelHint>{t(total.label, total.vars)} <Money cents={total.cents} /></PanelHint> : undefined,
     cancel: t('action.cancel'),
     // A Confirm that cannot act for a reason it can name stays reachable and says it (the kit ReasonButton has no
     // action: only the Button below sends). With nothing to name (the quote is coming) it is plainly disabled.
@@ -1853,16 +1967,19 @@ interface FooterProps {
   co: ReturnType<typeof useCheckout>;
   state: CheckoutState;
   kind: CheckoutKind;
+  days: number | null;
+  keptPlace: string | null;
   onClose: () => void;
   banned: boolean;
   computers: ReturnType<typeof usePlace>;
+  support: ReturnType<typeof usePlace>;
   /** See BodyProps.handoff: when set, the footer has no Confirm. */
   handoff: string | null;
   /** An upgrade's Pay now after a refusal for its ended period (CheckoutFailure.action 'pay'); null for any other kind. */
   onPay: (() => void) | null;
 }
 
-function renderFooter({ t, co, state, kind, onClose, banned, computers, handoff, onPay }: FooterProps): ReactNode {
+function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, computers, support, handoff, onPay }: FooterProps): ReactNode {
   // The standalone Hub: no Confirm at all; the body's hand-off band (review, quoting, quote error) says why and links
   // to the served Hub.
   // The live terminal likewise (moneyHandoff.term.tsx).
@@ -1872,30 +1989,72 @@ function renderFooter({ t, co, state, kind, onClose, banned, computers, handoff,
     case 'reconciling':
       return (
         <span className={s.footerLock} role="status" /* reason: footer line while a send is in flight, the drawer is locked */>
-          <span className={s.pulse}>
-            <Icon name="lock" size="sm" />
-          </span>
+          <Icon name="lock" size="sm" />
           {t('mkt.posting')}
         </span>
       );
-    case 'done':
-    case 'already':
+    case 'checking':
+    case 'unknown': {
+      const checking = state.phase === 'checking';
+      const resend = kind !== 'rent' && !banned && co.canResend;
+      const reserveNew = kind === 'reserve' || resend ? !banned && co.canReserveNew : false;
+      const otherTerm = (shown: ReserveNewShown | null): string | null =>
+        shown && 'held' in shown && shown.held.days !== (days === null ? null : String(days)) ? shown.held.days : null;
       return (
         <>
-          <Button variant="secondary" onPress={onClose}>
+          <Button variant="secondary" chip={false} isDisabled={checking} disabledReason={checking ? t('ret.checking') : undefined} onPress={onClose}>
+            {t('action.close')}
+          </Button>
+          {!checking && <RentAgain t={t} co={co} banned={banned} />}
+          {reserveNew && (
+            <ReserveNew
+              prepare={co.reserveNewShown}
+              onStart={co.reserveNew}
+              busy={checking || co.locked}
+              termOf={otherTerm}
+            />
+          )}
+          {resend && (
+            <Resend
+              overlayId="billing-resend-checkout"
+              chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place: keptPlace })}
+              busy={checking}
+              countdown={state.retryIn}
+              countdownInLabel={false}
+              prepare={co.resendShown}
+              onSend={co.resend}
+            />
+          )}
+          <Button variant="primary" icon="reload" busy={checking} onPress={co.checkAgain}>
+            {t('buy.checkAgain')}
+          </Button>
+        </>
+      );
+    }
+    case 'done':
+    case 'already': {
+      const setupFailed = !!state.result?.setupFailed;
+      return (
+        <>
+          <Button variant="secondary" chip={false} onPress={onClose}>
             {t('action.done')}
           </Button>
-          {kind !== 'reserve' && computers && (
+          {setupFailed && support ? (
+            <Button variant="primary" onPress={support.open}>
+              {t('co.contactSupport')}
+            </Button>
+          ) : kind !== 'reserve' && computers ? (
             <Button variant="primary" onPress={computers.open}>
               {t('buy.viewServers')}
             </Button>
-          )}
+          ) : null}
         </>
       );
+    }
     case 'failed':
       return (
         <>
-          <Button variant="secondary" onPress={onClose}>
+          <Button variant="secondary" chip={false} onPress={onClose}>
             {t('action.close')}
           </Button>
           {/* A fresh review only after a definite failure: beside a banner that says it may have gone through, a new
@@ -1914,9 +2073,10 @@ function renderFooter({ t, co, state, kind, onClose, banned, computers, handoff,
     case 'not_found':
       return (
         <>
-          <Button variant="secondary" onPress={onClose}>
+          <Button variant="secondary" chip={false} onPress={onClose}>
             {t('action.close')}
           </Button>
+          <RentAgain t={t} co={co} banned={banned} />
           {!co.rentHeld && !banned && (
             <Button variant="secondary" onPress={co.startOver}>
               {t('mkt.recoverNew')}
@@ -1926,7 +2086,7 @@ function renderFooter({ t, co, state, kind, onClose, banned, computers, handoff,
       );
     default:
       return (
-        <Button variant="secondary" onPress={onClose}>
+        <Button variant="secondary" chip={false} onPress={onClose}>
           {t('action.close')}
         </Button>
       );

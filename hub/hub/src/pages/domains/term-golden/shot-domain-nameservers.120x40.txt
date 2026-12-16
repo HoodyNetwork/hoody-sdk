@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Nameservers of granite-labs.net                                                      [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ( ) Hoody DNS
+ Email               3 │     Hoody serves the records you edit on the DNS tab.
+▌Domains               │ (•) Your own nameservers
+ Board                 │     Your DNS provider serves them; edits here stop.
+ Demo                  │     Nameservers
+ Vault                 │     │ ns1.example.net
+                       │       ns2.example.net
+On atlas ▾             │
+ Programs              │
+ Schedules             │     2 to 13 host names, one per line, like ns1.example.net.
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ No changes yet.                                                               [Cancel]   Save
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

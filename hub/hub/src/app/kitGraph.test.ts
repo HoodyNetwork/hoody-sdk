@@ -107,8 +107,18 @@ describe("the kit's module graph", () => {
     expect(aliases.map(([k]) => k).sort()).toEqual(['@app', '@ask/io', '@core', '@kit', '@shell']);
   });
 
-  it('reaches Ask through the shell (so what Ask imports is in it)', () => {
-    expect(graph.has('ask/AskPanel.tsx')).toBe(true);
+  it('the shell reaches the Ask loader and leaves the panel for a dynamic import', () => {
+    const shell = moduleGraph('shell/AppShell.tsx', readFile, fileExists, aliases);
+    expect(graph.has('ask/dockLoad.tsx')).toBe(true);
+    expect(shell.has('ask/dockLoad.tsx')).toBe(true);
+    expect(readFile('ask/dockLoad.tsx')).toContain("import('./AskPanel')");
+    expect(graph.has('ask/AskPanel.tsx')).toBe(false);
+    expect(shell.has('ask/AskPanel.tsx')).toBe(false);
+    const panel = moduleGraph('ask/AskPanel.tsx', readFile, fileExists, aliases);
+    // A lazily loaded panel may use page UI once the kit has finished loading.
+    expect(pagesImportingKit(shell, fileExists, aliases)).toEqual([]);
+    expect(panel.has('pages/board/links.ts')).toBe(false);
+    expect(panel.has('pages/board/BoardAddButton.tsx')).toBe(false);
   });
 
   it("holds no page module that imports the '@kit' barrel", () => {

@@ -1,0 +1,21 @@
+{
+  "plan": "有料プラン",
+  "type": "サーバーの種類",
+  "memory": "RAM",
+  "noRenewal": "更新の必要なし",
+  "left_other": "空きスロット{{count}}件",
+  "slots": "{{max}}スロット中{{used}}使用中",
+  "max_other": "プランの上限：コンピューター{{count}}台",
+  "here_other": "このレルム内のコンピューター{{count}}台",
+  "paidThrough": "{{date}}まで支払い済み",
+  "missing": "コンピューター台数を取得できません",
+  "planSize": "サブスクリプションの記載は{{size}}です。サーバー仕様は専用ハードウェアの性能を示しています。",
+  "history": "レンタル履歴",
+  "rental": "レンタル {{number}}",
+  "rentalState": "レンタル · {{state}}",
+  "partial": "すべてのサブスクリプションを読み込めませんでした。請求と有料サーバーを確認するには更新してください。",
+  "serversFailed": "サーバー一覧を読み込めませんでした",
+  "items_other": "{{count}}件",
+  "more_other": "ほか{{count}}件",
+  "peak": "{{lane}} · {{pct}}%"
+}

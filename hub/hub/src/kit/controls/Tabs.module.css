@@ -1,7 +1,5 @@
-/* Tabs: folder tabs. Grey tabs drawn --tabs-lift under the bar's top, on its one line; the current tab
-   white, the bar's full height (--tabs-h, taller on a coarse pointer and on a narrow screen), framed and open at the
-   bottom. Every tab's box is the bar's height (a full-height target). The edge fades are masks, which read only alpha,
-   so any opaque token serves as their solid stop. */
+/* Underline tabs. The control group sets the target height. The scroller's
+   fades use the alpha channel of an opaque ink token. */
 .tabs {
   display: flex;
   flex-direction: column;
@@ -9,6 +7,7 @@
 }
 
 .bar {
+  --group-control-h: var(--tabs-h);
   display: flex;
   align-items: stretch;
   column-gap: var(--sp-3);
@@ -59,9 +58,11 @@
 /* A stuck bar covers what scrolls under it with the surface it sits on. Its host names that surface
    and the bar's stuck offset: a ListDetail pane passes the card and its header's height, and below
    600px the page ground and 0. A kit DetailHeader above the bar measures that height itself
-   (--detail-head-live: its height while it sticks, 0 once it scrolls away), which wins over the host's guess. */
+   (--detail-head-live: its height while it sticks, 0 once it scrolls away), which wins over the host's guess.
+   A host whose strip sits over nothing that scrolls (a pane whose body scrolls under it) sets --tabs-sticky-position:
+   relative instead of reaching into the bar. */
 .sticky {
-  position: sticky;
+  position: var(--tabs-sticky-position, sticky);
   inset-block-start: var(--detail-head-live, var(--tabs-sticky-top, 0));
   z-index: var(--z-sticky);
 
@@ -87,6 +88,7 @@
   background: none;
   color: var(--hx-muted);
   cursor: pointer;
+  min-inline-size: var(--touch-min);
 }
 
 .more:hover {
@@ -100,12 +102,16 @@
   color: var(--hx-ink);
 }
 
+/* The mark is a dot in the slot's top corner, one step below the height a grey tab starts and one step in from the tab
+   beside it: clear of the chevron's point under it, and never on the corner of the (faded) tab's frame, where a square at
+   the frame's own height read as a stray pixel. */
 .more[data-attention]::after {
   position: absolute;
-  inset-block-start: var(--sp-2);
+  inset-block-start: calc(var(--tabs-lift) + var(--sp-1));
   inset-inline-end: var(--sp-1);
-  inline-size: 6px;
-  block-size: 6px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: var(--r-round);
   background: currentcolor;
   content: '';
 }
@@ -168,26 +174,16 @@
   gap: var(--sp-2);
   box-sizing: border-box;
   padding-inline: var(--tabs-pad);
-  padding-block-start: var(--tabs-lift);
-  border: var(--bw) solid transparent;
-  border-block-start: 0;
-  border-radius: 0;
-
-  /* The grey tab: two layers. Under, the frame: --hx-folder-tab-line on the whole box from --tabs-lift down to the
-     bar's line; its last pixel stays clear, so the bar's one line shows there: painted again it would double dark's
-     translucent line. Over it, the fill on the padding box from one line under the lift, so the frame shows as a
-     hairline top edge and the side borders. Dark's frame token is the fill, so dark draws one grey. */
-  background:
-    linear-gradient(transparent calc(var(--tabs-lift) + var(--bw)), var(--hx-folder-tab) calc(var(--tabs-lift) + var(--bw))) padding-box,
-    linear-gradient(transparent var(--tabs-lift), var(--hx-folder-tab-line) var(--tabs-lift), var(--hx-folder-tab-line) calc(100% - var(--bw)), transparent calc(100% - var(--bw))) border-box;
+  border: 0;
+  background: transparent;
   color: var(--hx-folder-text);
 
-  /* Mono uppercase, as the website's tab rows; the white, framed, taller tab marks the selected one. */
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  /* Keep the full translated label on one line. */
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
   font-weight: var(--fw-medium);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  letter-spacing: normal;
+  text-transform: none;
   white-space: nowrap;
   cursor: pointer;
   outline: none;
@@ -195,15 +191,18 @@
   transition: color var(--dur-press) linear;
 }
 
+.tab[data-clipped]:not(:focus-visible, [data-dragging]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .tab[data-hovered] {
   color: var(--hx-folder-on-text);
 }
 
 .tab[data-selected] {
-  padding-block-start: 0;
-  border: var(--bw) solid var(--hx-folder-line);
-  border-block-end-color: var(--hx-folder-on);
-  background: var(--hx-folder-on);
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar);
+  font-weight: var(--fw-semibold);
   color: var(--hx-folder-on-text);
 }
 
@@ -214,6 +213,7 @@
 .tab[data-disabled] {
   color: var(--hx-faint);
   cursor: default;
+  opacity: var(--ctl-off-opacity);
 }
 
 /* Forced colours drop shadows and gradients. Only the leaves may opt out of forced colours (the
@@ -262,16 +262,32 @@
   }
 }
 
+/* Close the gaps before scrolling. The drop bar follows --tabs-gap.
+   A count's unit belongs to the accessible name at every width. */
+.scroller[data-tight] {
+  --tabs-gap: var(--sp-3);
+}
+
+.scroller[data-tight] .tab {
+  gap: var(--sp-1);
+}
+
+.badgeUnit {
+  position: absolute;
+  inline-size: var(--sp-px);
+  block-size: var(--sp-px);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .badge {
   min-width: var(--kbd-h);
-  padding-inline: var(--sp-1);
-  border-radius: var(--r-1);
-  background: var(--hx-fill);
   color: var(--hx-muted);
-  font: var(--t-mono);
-  font-size: var(--fs-xs);
+  font: var(--t-small);
   line-height: var(--kbd-h);
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .end {
@@ -326,11 +342,13 @@
 /* A body the caller draws under a bar-only strip starts as far below the strip as an item's own panel does. Zero
    weight: a caller's panelClassName that sets its own padding still wins. */
 :where(.bodyPanel) {
+  padding-inline: var(--pane-inset, 0);
   padding-block-start: var(--sp-4);
 }
 
 /* The panel already pads by the pane inset: nothing inside it adds it again. */
-.panel > * {
+.panel > *,
+.bodyPanel > * {
   --pane-inset: 0px; /* a length, never a bare 0: SettingGroup rows compute with it */
 }
 
@@ -441,22 +459,30 @@
   padding-inline-start: var(--sp-2);
 }
 
-/* toolbarRow: the bar shares its row with toolbar controls (the Board strip). The strip is those controls' height
-   (--tb-ctl-h; a touch target on a coarse pointer) plus --sp-2, so the tabs stand on the line while the controls sit
-   --sp-2 above it: each tab keeps --sp-2 under its label (the open tab's label on the controls' text line), and the
-   before and after slots end --sp-2 above the line. A grey tab keeps its --tabs-lift top with no top border, so it keeps
-   that much more under its label, less the open tab's top border: every label on the controls' one centre line. */
+/* The extra space under the Board controls belongs to the strip. Keep the
+   actual tab hit boxes on the buttons' line and the underline on the rule. */
 .bar[data-toolbar-row] .list {
-  height: calc(max(var(--tb-ctl-h, var(--ctl-h-sm)), var(--touch-min, 0px)) + var(--sp-2));
-}
-
-.bar[data-toolbar-row] .tab,
-.bar[data-toolbar-row] .tabMenu {
+  height: calc(var(--tabs-h) + var(--sp-2));
   padding-block-end: var(--sp-2);
 }
 
-.bar[data-toolbar-row] .tab:not([data-selected]) {
-  padding-block-end: calc(var(--sp-2) + var(--tabs-lift) - var(--bw));
+.bar[data-toolbar-row] .tabMenu,
+.bar[data-toolbar-row] .more,
+.bar[data-toolbar-row]:not([data-stacked]) .end {
+  padding-block-end: var(--sp-2);
+}
+
+.bar[data-toolbar-row] .tab[data-selected]:not([data-focus-visible], [data-drop-target]) {
+  box-shadow: none;
+}
+
+.bar[data-toolbar-row] .tab[data-selected]::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--sp-2));
+  border-block-end: var(--bw-2) solid var(--hx-selected-bar);
+  content: '';
+  pointer-events: none;
 }
 
 .srOnly {
@@ -466,4 +492,9 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Keep focus on the active descendant when the tab group also reports it. */
+.tabs[data-focus-visible]:has(:focus-visible):not(:focus) {
+  outline: none;
 }

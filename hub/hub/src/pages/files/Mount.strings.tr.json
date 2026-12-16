@@ -6,6 +6,8 @@
   "mount.pc": "Terminalle veya kodla çalışmayı mı tercih edersiniz?",
   "mount.pcLink": "Bilgisayarınızdan kullanın",
   "mount.address": "dosyaların adresi",
+  "mount.addressLabel": "Dosyaların adresi",
+  "mount.copyAddress": "Dosyaların adresini kopyala",
   "mount.copyDavs": "Linux adresini kopyala",
   "mount.copyKde": "KDE adresini kopyala",
   "mount.system": "Cihazınız",

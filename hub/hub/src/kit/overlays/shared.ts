@@ -15,6 +15,7 @@ export { afterFrames, pageTitle, useFocusReturn, useScrollReach } from './shared
 /** Overlays switch to their phone form below a 600 px viewport. */
 export const PHONE_QUERY = '(width < 600px)';
 
+/** Choose the compact overlay layout for narrow displays. */
 export function useIsPhone(): boolean {
   // Through the kit's one media hook (no window read here): the web follows matchMedia as before; the terminal answers
   // from its own width (media.term.ts), so a shared component asking never touches `window` there.

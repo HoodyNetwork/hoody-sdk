@@ -97,6 +97,7 @@ function barCellFree(n: RowGeo): number {
   return 0;
 }
 
+/** Draws the frame around terminal card content. */
 export function CardFrame({ title, end, tone, density = 'auto', padX = 1, boxRef, raw, sem, box, children }: CardFrameProps): ReactElement {
   const depth = useContext(Depth);
   const framed = useCardFramed(density);

@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  D┌──────────────────────────────────────────────────────────────────────────┐
- E│ Command palette                                                          │
- /│ ──────────────────────────────────────────────────────────────────────── │▾
-  │ ›  Type a command or a page…                                             │
-  │ PAGES                                                                    │█
-  │ ▌ Home                                                               g h │█
+ [│ Command palette                                                          │
+ S│ ──────────────────────────────────────────────────────────────────────── │
+ a│ ›  Type a command or a page…                                             │
+ /│ PAGES                                                                    │▾
+  │ ▌ Home                                                               g h │
   │   AI                                                                     │█
   │   Plans & Billing                                                        │█
   │   Guide                                                                  │█
   │   Programs                                                           g p │█
-  │   Computers                                                          g c │░
+  │   Computers                                                          g c │█
   │   Schedules                                                          g s │░
   │   Support                                                                │░
   │   Files                                                                  │░

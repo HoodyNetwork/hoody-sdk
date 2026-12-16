@@ -6,6 +6,8 @@
   "mount.pc": "Lebih suka terminal atau kode?",
   "mount.pcLink": "Gunakan dari PC",
   "mount.address": "alamat file",
+  "mount.addressLabel": "Alamat file",
+  "mount.copyAddress": "Salin alamat file",
   "mount.copyDavs": "Salin alamat Linux",
   "mount.copyKde": "Salin alamat KDE",
   "mount.system": "Perangkat Anda",

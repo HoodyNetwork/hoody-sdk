@@ -23,6 +23,7 @@ export function blockingInbound(l: FwList): number | null {
   return l.ingress.filter((r) => r.action !== 'allow' && r.state === 'enabled').length;
 }
 
+/** Summarize the firewall and link to its rules on the Network tab. */
 export function PermissionsFirewall({ c }: { c: Computer }) {
   const t = useStrings(strings);
   const tf = useStrings(fwStrings);
@@ -51,6 +52,7 @@ export function PermissionsFirewall({ c }: { c: Computer }) {
   const off = gone ? t('perm.fw.gone', { name: c.name }) : !may ? t('perm.fw.cant') : null;
   return (
     <AnatomySection
+      headingStyle="group"
       id="perm-firewall"
       title={t('perm.fw.title')}
       description={t('perm.fw.lede', { name: c.name })}
@@ -58,7 +60,7 @@ export function PermissionsFirewall({ c }: { c: Computer }) {
       {...(off ? { notices: <Band size="table" /* noDetails: why no firewall facts show, not a rejection */>{off}</Band> } : {})}
       state={{ kind: 'ready' }}
     >
-      {on ? <Facts items={items} columns={2} label={t('perm.fw.title')} /> : null}
+      {on ? <Facts items={items} layout="spec" columns={2} label={t('perm.fw.title')} /> : null}
     </AnatomySection>
   );
 }

@@ -1,4 +1,4 @@
-// links.go-blue-do-dark.spec.ts holds every go link and text button to 4.5:1 on each surface a link can sit on. It leaves out the
+// links.colours.spec.ts holds every go link and text button to 4.5:1 on each surface a link can sit on. It leaves out the
 // backgrounds only a control paints, under its own label: the secondary fill (--hx-sec-bg), the pressed layer
 // (--hx-press) and a button's plate (--hx-btn-plate, its hover and pressed steps, the danger and the pager hover
 // plates, a disabled primary's plate). A link or text button inside a control is interactive content inside interactive content, which HTML does
@@ -144,7 +144,8 @@ const CSS = sources(/\.css$/).map((f) => [f, declsOf(readFileSync(join(SRC, f), 
 
 /** The base tokens and every custom property whose value reaches one (any file, to a fixpoint). */
 function tainted(): Set<string> {
-  const set = new Set(BASE);
+  // Guard the heading band and its readers directly, including themes where its surface is the card.
+  const set = new Set([...BASE, '--card-head']);
   for (let grew = true; grew; ) {
     grew = false;
     const re = names(set);
@@ -307,8 +308,10 @@ describe('contrast surfaces: no link or text button sits on the secondary fill, 
 
   it('only the custom properties known here carry the tokens', () => {
     // --plate: the one property a kit button paints its fill from (Button.module.css; a kit part retints a button
-    // through it). --strip-band: the Computers strip's band.
-    expect([...TAINT].sort()).toEqual([...BASE, '--plate', '--strip-band'].sort());
+    // through it). --card-head sets the surface of a card heading.
+    expect([...TAINT].sort()).toEqual([...BASE, '--plate', '--card-head'].sort());
+    const heads = CSS.flatMap(([, ds]) => ds.filter((d) => d.prop === '--card-head').map((d) => d.value));
+    expect(heads).toEqual(['var(--hx-card)', 'var(--hx-card)']);
   });
 
   it('every declaration that paints one of the tokens is a known one', () => {
@@ -337,7 +340,10 @@ describe('contrast surfaces: no link or text button sits on the secondary fill, 
     expect(PAINTS.test('var(--hx-press, transparent)')).toBe(true);
     expect(PAINTS.test('var( --hx-sec-bg)')).toBe(true);
     expect(PAINTS.test('var(--hx-press-x)')).toBe(false);
-    expect(PAINTS.test('var(--strip-band)')).toBe(true);
+    expect(PAINTS.test('var(--card-head)')).toBe(true);
+    // Plant the CSS fixture locally so the scan does not depend on a page retaining a particular class.
+    const inv = inventory();
+    inv.local.set('pages/computers/parts/parts.module.css', new Set(['tiles']));
     const f = 'pages/computers/x.tsx';
     const head = "import s from './parts/parts.module.css';\nimport { Link as Go } from '@kit';\nimport * as n from './parts/parts.module.css';\n";
     expect(linksInsidePainters(f, "import { Link } from 'react-aria-components';\nimport s from './parts/parts.module.css';\nconst a = <Link className={s.tiles} />;", inv)).toEqual([]);
@@ -397,43 +403,54 @@ describe('contrast surfaces: no link or text button sits on the secondary fill, 
 
 // The inventory (declaration level). A new row is a new surface under a control's own label, or a new place a link
 // could land: check it against the HTML content model before adding it, and if a link or text button can sit on it, add
-// the surface to links.go-blue-do-dark.spec.ts's matrix instead.
+// the surface to links.colours.spec.ts's matrix instead.
 const PAINTERS: readonly string[] = [
   "kit/agent/StepTrail.module.css | .stepRow[data-pressed] | background: var(--hx-press)", // a pressed step row of a turn's trail: the tint is the row's own fill, it holds a mark, the step's kind, its input and its time, no link
   "kit/controls/Button.module.css | .button | --plate: var(--hx-btn-plate)", // every kit button's plate at rest: under the button's own label
   "kit/controls/Button.module.css | .button | background: linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box, linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--plate-cut-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--plate-cut-soft))) border-box",
   "kit/controls/Button.module.css | .button[data-hovered] | --plate: var(--hx-btn-plate-hover)",
   "kit/controls/Button.module.css | .button[data-pressed] | --plate: var(--hx-btn-plate-press)",
+  "kit/controls/Button.module.css | .ghost[data-pressed] | --plate: var(--hx-press)", // The button paints its own label in this state.
+  "kit/controls/Button.module.css | .iconOnly.more | --plate: var(--hx-btn-plate)", // The button paints its own label in this state.
   "kit/controls/Button.module.css | .danger:is([data-hovered], [data-pressed]), .dangerSolid:is([data-hovered], [data-pressed]) | --plate: var(--hx-btn-danger-hover)",
   "kit/controls/Button.module.css | .primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) | --plate: var(--hx-btn-off-plate)",
+  "kit/controls/Button.module.css | .row[data-hovered] | --plate: var(--hx-btn-plate-hover)", // The button paints its own label in this state.
   "kit/controls/Button.module.css | .button.bubble | background: linear-gradient(var(--plate-angle), transparent var(--plate-cut-at), var(--plate) var(--plate-cut-at))", // the bubble paints the same --plate without a frame layer (its fill is --hx-bubble-plate or the accent)
+  "kit/controls/Button.module.css | .bubble[data-hovered], .bubble[data-pressed] | --plate: var(--hx-btn-plate-press)", // The button paints its own label in this state.
   "kit/controls/Button.module.css | .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-hovered] | --plate: var(--hx-btn-plate)",
   "kit/controls/Button.module.css | .iconOnly.ghost:not(.more, .toolbar, .inStrip)[data-pressed] | --plate: var(--hx-btn-plate-hover)",
   "kit/controls/Button.module.css | .button.pressed:not(.iconOnly) | --plate: var(--hx-btn-plate-press)",
   "kit/controls/Button.module.css | .button.iconOnly.pressed | --plate: var(--hx-btn-plate-press)", // a toggled framed icon button: an icon on the pressed step, no link or text on it
   "kit/controls/Button.module.css | .button.toolbar.pressed | --plate: var(--hx-btn-plate-press)",
+  "kit/controls/Button.module.css | .button.inStrip.ghost:not([data-hovered], [data-pressed], .pressed) | --plate: var(--hx-btn-plate)", // The button paints its own label in this state.
+  "kit/controls/Button.module.css | .button.iconOnly.more[data-hovered] | --plate: var(--hx-btn-plate-hover)", // The button paints its own label in this state.
+  "kit/controls/Button.module.css | .button.iconOnly.more[data-pressed] | --plate: var(--hx-btn-plate-press)", // The button paints its own label in this state.
   "kit/controls/ListItemButton.module.css | .item[data-pressed] | background: var(--hx-press)", // a pressed list row (the model chooser's provider rows): the tint is the row's own fill, it holds a mark, its name and its facts, no link
   "kit/controls/SideTabs.module.css | .row[data-pressed] | background: var(--hx-press)", // a pressed side tab: the tint is the row's own fill, it holds only its label, no link
-  "kit/controls/SideTabs.module.css | .row[data-picked][data-pressed] | background: linear-gradient(var(--hx-press), var(--hx-press)), var(--hx-plate-bg)", // the picked side tab keeps its panel fill under the press tint; it holds only its label, no link
   "kit/data/DataTable.module.css | .chipWrap | --plate: var(--hx-btn-plate)", // a table filter chip is a button plate: it holds the chip's own buttons, never a link
-  "kit/data/DataTable.module.css | .chipWrap | background: linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow))) padding-box, linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--btn-cut-line-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--btn-cut-line-soft))) border-box",
+  "kit/data/DataTable.module.css | .chipWrap | background: var(--plate)", // The table uses a chip plate or the heading surface. The link placement test checks both.
   "kit/data/DataTable.module.css | .chipWrap:has([data-hovered]) | --plate: var(--hx-btn-plate-hover)",
   "kit/data/DataTable.module.css | .chipWrap:has([data-pressed]) | --plate: var(--hx-btn-plate-press)",
-  "kit/data/DataTable.module.css | .chipOn .chipX[data-hovered], .chipOn .chipX[data-pressed] | background: linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)), var(--hx-btn-plate-press) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)))", // a set chip's clear button under the pointer: it holds an x, never a link
+  "kit/data/DataTable.module.css | .chipOn .chipX[data-hovered], .chipOn .chipX[data-pressed] | background: var(--hx-press)", // The table uses a chip plate or the heading surface. The link placement test checks both.
   "kit/data/DataTable.module.css | .groupRow > td | background: var(--hx-sec-bg)", // a group header's band; it holds the header
-  // button (label, count) and status pills (`extra`), never a link: the group note is its own unpainted row
   "kit/data/DataTable.module.css | .footer .pager button[data-hovered]:not([data-pressed]) | --plate: var(--hx-btn-pager-hover)", // a frameless pager arrow under the pointer
+  "kit/data/DataTable.module.css | .cardHeadBand | background: var(--card-head)", // The table uses a chip plate or the heading surface. The link placement test checks both.
   "kit/data/Ids.module.css | .stepLine > button.copyCell.lineCopy[data-hovered], .codeInline > button.copyCell.codeInlineCopy[data-hovered] | --plate: var(--hx-btn-plate-hover)", // the step line's and the inline code line's copy cell, an icon button; no link sits on it
   "kit/data/Ids.module.css | .stepLine > button.copyCell.lineCopy[data-pressed], .codeInline > button.copyCell.codeInlineCopy[data-pressed] | --plate: var(--hx-btn-plate-press)",
+  "kit/layouts/Layouts.module.css | .panelHead | background: var(--card-head)", // A panel heading inherits the card surface.
+  "kit/layouts/anatomy/anatomy.module.css | header.groupBand | background: var(--hx-sec-bg)", // A group heading holds its title, note and controls.
   "kit/overlays/Menu.module.css | .item[data-pressed] | background: var(--hx-press)",
   "kit/states/LoadTour.module.css | .nextItem > .nextRow[data-hovered] | --plate: var(--hx-btn-plate-hover)", // a What next row of the setup tour is one kit LinkButton (a control, its own label on its own plate): the row's grey rest plate outweighs the kit's hover and press steps, so these two give them back; no link inside it
   "kit/states/LoadTour.module.css | .nextItem > .nextRow[data-pressed] | --plate: var(--hx-btn-plate-press)",
-  "pages/computers/parts/parts.module.css | .tiles | --strip-band: var(--hx-sec-bg)",
-  "pages/computers/parts/parts.module.css | .tiles | background: var(--strip-band)",
-  "pages/computers/parts/parts.module.css | .stripCell > .stripActions | background-color: var(--strip-band)",
-  "shell/BottomNav.module.css | .tab[data-pressed] | background: var(--hx-press)",
-  "shell/Sidebar.module.css | .item[data-pressed] | background: var(--hx-press)",
+  "pages/ai/new/NewChat.module.css | button.sug:active:not(:disabled) | background: var(--hx-press)", // Only a pressed suggestion button carries this layer.
+  "pages/board/parts/board.module.css | .browseHead | background: var(--card-head)", // The browser heading uses the card surface.
+  "pages/bots/parts/link.module.css | .banner .copy | background: var(--hx-btn-plate)", // The plate belongs to the copy control.
+  "pages/computers/parts/TabA.module.css | .saveRow | background: var(--hx-sec-bg)", // The save row holds its own controls.
   "shell/Switchers.module.css | .sheetItem[data-pressed] | background: var(--hx-press)",
+  "shell/TopBar.module.css | @media (width >= 768px) | .assistant, .account > button | background: var(--hx-btn-plate)", // The top bar paints the pressed or resting button, including its own label.
+  "shell/TopBar.module.css | @media (width >= 768px) | .account > button:is([data-hovered], [aria-expanded='true']) | background: var(--hx-btn-plate-hover)", // The top bar paints the pressed or resting button, including its own label.
+  "shell/TopBar.module.css | @media (width >= 768px) | .parts [data-hub-topbar-part='guide:links'] button | --plate: var(--hx-btn-plate)", // The top bar paints the pressed or resting button, including its own label.
+  "shell/TopBar.module.css | @media (width >= 768px) | .parts [data-hub-topbar-part='guide:links'] button:is([data-hovered], [data-pressed], [aria-expanded='true']) | --plate: var(--hx-btn-plate-hover)", // The top bar paints the pressed or resting button, including its own label.
   "standalone/FirstRun.module.css | .tabOther | background: var(--hx-btn-plate)", // the sign-in card's other tab (Sign in / Sign up) is a button (react-aria's), its own label on its own plate with the hover and press steps; no link inside it
   "standalone/FirstRun.module.css | .tabOther[data-hovered] | background: var(--hx-btn-plate-hover)",
   "standalone/FirstRun.module.css | .tabOther[data-pressed] | background: var(--hx-btn-plate-press)",

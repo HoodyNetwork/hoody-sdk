@@ -1,9 +1,5 @@
-// Playwright: the Usage tiles (and the Connect cards, which share the grid) fit their panel. The tiles sit in the
-// Overview's Status and usage section, under its facts and the usage switch. Nothing in the section
-// reaches past its right edge or scrolls sideways: at real widths in both themes, and in a panel squeezed to 200 px
-// (narrower than a tile's preferred 240 px), which is the case the old fixed minimum overflowed.
-// The server panel's Usage rows (CPU, memory, disk meters with their readings) are measured the same way, with a
-// fixture answering the server's runtime read.
+// The computer and server usage readings and the SSH plate fit their panels in both themes.
+// Measure every descendant of the target, including its frame, at real widths and at 200 px.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
@@ -47,7 +43,7 @@ async function shot(page: Page, sec: Locator, name: string): Promise<void> {
 
 /** Squeeze one section of the detail to `px` wide, as the narrowest panel would. */
 async function squeeze(page: Page, section: string, px: number): Promise<void> {
-  await page.addStyleTag({ content: `section#${section} { width: ${px}px !important; max-width: ${px}px !important; }` });
+  await page.addStyleTag({ content: `[role="group"]#${section} { width: ${px}px !important; max-width: ${px}px !important; }` });
 }
 
 async function computerUsage(page: Page, theme: Theme, widenList: boolean, px?: number): Promise<Locator> {
@@ -60,7 +56,8 @@ async function computerUsage(page: Page, theme: Theme, widenList: boolean, px?: 
     }
   }
   if (px) await squeeze(page, 'status', px);
-  const section = page.locator('section#status');
+  const section = page.locator('[role="group"]#status');
+  if (px) await expect(section).toHaveCSS('width', `${px}px`);
   await section.getByText(strings['usage.show'], { exact: true }).click();
   // The Disk tile's meter (the facts above the tiles have a Disk row of their own).
   await expect(section.getByRole('meter', { name: new RegExp(`^${strings['usage.disk'].split('{{')[0]}`) })).toBeVisible();
@@ -76,7 +73,18 @@ async function serverUsage(page: Page, theme: Theme, px?: number): Promise<Locat
   await expect(head).toBeVisible();
   const section = head.locator('xpath=ancestor::section[1]');
   for (const reading of ['CPU 37%', 'Memory 61%', 'Disk 48%']) await expect(section.getByText(reading, { exact: true })).toBeVisible();
-  if (px) await section.evaluate((el, w) => el.style.setProperty('width', `${w}px`, 'important'), px);
+  if (px) {
+    // The drawer moves by fractional pixels while it opens. Size the panel after the slide so
+    // the frame's ResizeObserver reads its final bounds, then wait for that exact frame.
+    await section.evaluate(async (el, w) => {
+      const motion: Animation[] = [];
+      for (let p: Element | null = el; p; p = p.parentElement) motion.push(...p.getAnimations());
+      await Promise.all(motion.filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished));
+      el.style.setProperty('width', `${w}px`, 'important');
+    }, px);
+    await expect(section).toHaveCSS('width', `${px}px`);
+    await expect(section.locator('svg[data-card-edge]')).toHaveAttribute('width', String(px));
+  }
   return section;
 }
 
@@ -113,8 +121,8 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const sec = await computerUsage(page, theme, false, 200);
     await shot(page, sec, `computer-200-${theme}`);
-    // The tiles: the box that holds all three meters (the section's facts above them are not what this squeeze is about).
-    const o = await overflow(sec, sec.locator("xpath=.//*[@role='meter'][1]/ancestor::div[count(.//*[@role='meter']) >= 3][1]"));
+    // The shared list holds all three readings and their meters.
+    const o = await overflow(sec, sec.locator("xpath=.//*[@role='meter'][1]/ancestor::dl[count(.//*[@role='meter']) >= 3][1]"));
     expect(o.scrolls, o.what).toBe(false);
     expect(o.past, o.what).toBeLessThanOrEqual(1);
   });
@@ -122,9 +130,10 @@ for (const theme of ['light', 'dark'] as const) {
   test(`@usage the Connect SSH section fits a 200 px panel (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await gotoHub(page, '/computers?sel=atlas.00a1&tab=connect', { theme });
-    // The SSH section is a kit section: found by its id, its facts and folds inside.
-    await page.addStyleTag({ content: 'section#connect-ssh { width: 200px !important; max-width: 200px !important; }' });
-    const sec = page.locator('section#connect-ssh');
+    // The SSH plate holds the key status, command and both folds.
+    await page.addStyleTag({ content: '[role="group"]#connect-ssh { width: 200px !important; max-width: 200px !important; }' });
+    const sec = page.locator('[role="group"]#connect-ssh');
+    await expect(sec).toHaveCSS('width', '200px');
     await expect(sec.locator('dd').first()).toBeVisible(); // reason: the key fact shows the section is drawn
     await shot(page, sec, `connect-200-${theme}`);
     const o = await overflow(sec);

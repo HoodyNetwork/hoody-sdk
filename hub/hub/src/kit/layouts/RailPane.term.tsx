@@ -46,7 +46,9 @@ export const RailFrame: typeof Web.RailFrame = ({ width, single, children }) => 
   );
 };
 
-export const RailPane: typeof Web.RailPane = ({ label, head, nav, children, foot, handle, strip }) => {
+/** Terminal RailPane — arrange a collapsible rail beside its active pane. */
+export const RailPane: typeof Web.RailPane = ({ label, head, nav, children, foot, handle, strip, navAt }) => {
+  const low = navAt === 'bottom' && !strip;
   const cols = useContext(RailCols);
   const rows = useRegionRows();
   const self = useRef<BoxRenderable | null>(null);
@@ -58,7 +60,7 @@ export const RailPane: typeof Web.RailPane = ({ label, head, nav, children, foot
       sem={{ role: 'navigation', name: label }}>
       <Box dir="column" grow={1} shrink={1} minWidth={0} minHeight={0}>
         {head ? <Box dir="row" padX={1} shrink={0}>{head}</Box> : null}
-        {nav}
+        {low ? null : nav}
         {/* The body takes the height left; the list in it scrolls itself (the web's .body), so it sees no page
             scroll owner (OwnScroll): a kit list fills the body and windows its rows. */}
         {/* padX: the web's --rail-pad on the list (its toolbar, rows and group rows), the inset of head, links and foot. */}
@@ -69,6 +71,7 @@ export const RailPane: typeof Web.RailPane = ({ label, head, nav, children, foot
             </ListPaneContext.Provider>
           </OwnScroll>
         </Box>
+        {low ? nav : null}
         {foot}
       </Box>
       {handle ?? null}
@@ -100,6 +103,7 @@ function NavRow({ d }: { d: Web.RailNavItem }) {
   );
 }
 
+/** Terminal RailNav — list destinations and mark the current one in a rail. */
 export const RailNav: typeof Web.RailNav = ({ label, items }) => {
   const strip = useContext(RailStrip);
   if (strip) {
@@ -124,6 +128,7 @@ export const RailNav: typeof Web.RailNav = ({ label, items }) => {
   );
 };
 
+/** Terminal RailSubnav — provide secondary navigation for the selected rail item. */
 export const RailSubnav: typeof Web.RailSubnav = ({ label, items, strip }) => {
   const entries = items.map((k) => (
     <SectionMenuItem key={k.id} href={k.href} current={k.current === true} {...(k.current ? { 'aria-current': 'page' as const } : {})}>{k.label}</SectionMenuItem>
@@ -132,6 +137,7 @@ export const RailSubnav: typeof Web.RailSubnav = ({ label, items, strip }) => {
   return <Box dir="column" padX={1} shrink={0} sem={{ role: 'list', name: label }}><SectionMenuList>{entries}</SectionMenuList></Box>;
 };
 
+/** Terminal RailFoot — place persistent actions below the rail’s scrollable content. */
 export const RailFoot: typeof Web.RailFoot = ({ icon, title, note, action, end, children }) => (
   <Box dir="column" border={['top']} borderColour="line" shrink={0}>
     <Box dir="row" padX={1}>

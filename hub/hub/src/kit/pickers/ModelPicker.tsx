@@ -18,6 +18,7 @@
 //   - Ensembles show only with `fusion` (the caller says they run there); Claude Code rows (source claude_code,
 //     from core agent choices) form their own group, after the providers.
 import { useMemo, useState, type ReactNode } from 'react';
+import { PanelSummary } from '../states/PanelSummary';
 import { TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
 import { groupModels, type ModelChoice } from './modelPickerLogic';
@@ -36,9 +37,15 @@ export type { ModelChoice, ModelReady } from './modelPickerLogic';
 export interface ModelPickerProps {
   /** The accessible name of the list ("Model"). */
   label: string;
+  /** Display the field label above the selection. */
   showLabel?: boolean;
+  /** False when the surrounding chat settings already show the current model. */
+  summary?: boolean;
+  /** Available model choices. */
   models: readonly ModelChoice[] | undefined;
+  /** Current controlled value. */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (spec: string) => void;
   /** What runs now (tagged "Current"), when `value` may hold a pick not applied yet. Default: `value`. */
   current?: string;
@@ -56,13 +63,16 @@ export interface ModelPickerProps {
   renderCreate?: () => ReactNode;
   /** The readiness read failed: rows stay, a compact error with Retry shows above them. */
   status?: { error?: unknown; onRetry?: () => void; details?: ReactNode };
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Why the picker is disabled now: the action of the line under the list then stays a keyboard stop and says it. */
   disabledReason?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
-export function ModelPicker({ label, showLabel, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
+/** Open model selection from a field. */
+export function ModelPicker({ label, showLabel, summary = true, models, value, current = value, onChange, defaultSpec, fusion, onSetup, onProviders, maxRows = MAX_ROWS, renderCreate, status, isDisabled, disabledReason, className }: ModelPickerProps) {
   const t = useStrings(strings);
   const [query, setQuery] = useState('');
   const { listed, setup, away, bySpec } = useMemo(() => {
@@ -137,24 +147,36 @@ export function ModelPicker({ label, showLabel, models, value, current = value, 
     if (m.spec !== value) onChange(m.spec);
   };
 
+  const active = current ? bySpec.get(current) : undefined;
   return (
-    <PickerPanel
-      label={label}
-      showLabel={showLabel}
-      items={items}
-      mode="single"
-      value={value ? [value] : []}
-      onChange={pick}
-      onQuery={setQuery}
-      searchTally={(count) => t('mp.shown', { count })}
-      maxRows={maxRows}
-      searchable
-      searchLabel={t('mp.search')}
-      emptyText={setup.length > 0 ? t('mp.noneReady') : t('mp.empty')}
-      renderCreate={setup.length > 0 || renderCreate ? more : undefined}
-      status={status && status.error !== undefined ? { error: status.error, onRetry: status.onRetry, title: t('mp.error'), details: status.details } : undefined}
-      isDisabled={isDisabled}
-      className={className}
-    />
+    <>
+      {summary && active && (
+        <PanelSummary
+          tone="selection"
+          icon="hoody-ai"
+          label={t('mp.current')}
+          value={active.label}
+          meta={active.source === 'claude_code' ? undefined : { value: active.providerLabel }}
+        />
+      )}
+      <PickerPanel
+        label={label}
+        showLabel={showLabel}
+        items={items}
+        mode="single"
+        value={value ? [value] : []}
+        onChange={pick}
+        onQuery={setQuery}
+        searchTally={(count) => t('mp.shown', { count })}
+        maxRows={maxRows}
+        searchable
+        searchLabel={t('mp.search')}
+        emptyText={setup.length > 0 ? t('mp.noneReady') : t('mp.empty')}
+        renderCreate={setup.length > 0 || renderCreate ? more : undefined}
+        status={status && status.error !== undefined ? { error: status.error, onRetry: status.onRetry, title: t('mp.error'), details: status.details } : undefined}
+        isDisabled={isDisabled}
+        className={className}
+      />
+    </>
   );
 }

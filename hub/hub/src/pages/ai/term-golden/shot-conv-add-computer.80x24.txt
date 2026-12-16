@@ -4,18 +4,18 @@
  [│ ──────────────────────────────────────────────────────────────────────── │
 ──│ ┃ ● SG atlas · █ Personal ▾  [Places]                                  █ │──
   │                                                                        █ │
- ││ [Up one folder] [Back] / › home › ada  [View options]                  █ │
- ││                                                                        █ │
-  │ │ / Filter, or type a path                     Find in subfolders      █ │
- ✦│                                                                        █ │
- ▸│  ▴  ..                                                                 █ │
+ ⧉│ [Up one folder] [Back] / › home › ada  [View options]                  █ │
   │                                                                        █ │
- ✗│  ›  backups                                                  2 days ago█ │ █
- m│  ›  projects                                                  yesterday█ │ █
- [│     notes.txt                                        3.2 KB · yesterday█ │ █
-  │     plan.md                                          1.2 KB · yesterday█ │ █
- i│     screenshot.png                                   471 KB · yesterday█ │ █
- t│                                                                        █ │ █
+  │ │ / Filter, or type a path                     Find in subfolders      █ │
+ ││                                                                        █ │
+ ││  ▴  ..                                                                 █ │
+  │                                                                        █ │ ▄
+ ✦│  ›  backups                                                  2 days ago█ │ █
+ ▸│  ›  projects                                                  yesterday█ │ █
+  │     notes.txt                                        3.2 KB · yesterday█ │ █
+ [│     plan.md                                          1.2 KB · yesterday█ │ █
+  │     screenshot.png                                   471 KB · yesterday█ │ █
+ ⧉│                                                                        █ │ █
   │ 0 of 7 chosen                                                            │ █
  ┌│                                                                          │┐
  ││                                                                          ││

@@ -41,18 +41,22 @@ describe.each([
     layout.width = width;
   });
 
-  it('a press that may have gone through: the row shows its own Check again, and its menu has none', async () => {
+  it('a press that may have gone through: the row shows Unsure in State and offers Check again once in its ⋯ menu', async () => {
     await renderPage(page, { state: 'press-pending', path: '/programs' });
     await waitFor(() => rowNow('web'));
     expect(screen.queryAllByRole('columnheader', { name: strings['col.ports'] }).length > 0).toBe(!list);
-    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Restart web' }));
+    const inline = within(rowNow('web')).queryByRole('button', { name: 'Restart web' });
+    if (inline) {
+      await userEvent.click(inline);
+    } else {
+      await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
+      await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Restart web' }));
+    }
     await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.pendingRow'])).toBeInTheDocument());
-    expect(within(rowNow('web')).getAllByRole('button', { name: /Check again/ })).toHaveLength(1);
+    expect(within(rowNow('web')).queryByRole('button', { name: /Check again/ })).toBeNull();
     await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
     const menu = await screen.findByRole('menu');
-    // The menu still holds the row's other actions; Check again is not among them.
-    expect(within(menu).getAllByRole('menuitem').length).toBeGreaterThan(0);
-    expect(within(menu).queryByRole('menuitem', { name: /Check again/ })).toBeNull();
+    expect(within(menu).getAllByRole('menuitem', { name: /Check again/ })).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
   });
 });

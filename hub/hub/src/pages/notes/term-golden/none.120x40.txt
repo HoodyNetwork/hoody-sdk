@@ -3,11 +3,13 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │
- Demo                  │  · Notes live on your computers
- Vault                 │    Notes are saved on a computer. Get a computer to start writing notes.
+ Email               3 │
+ Domains               │  · Notes live on your computers
+ Board                 │    Notes are saved on a computer. Get a computer to start writing notes.
+ Demo                  │
+ Vault                 │     Get a computer
                        │
-On this computer       │     Get a computer
+On this computer       │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On this computer       │     Get a computer
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

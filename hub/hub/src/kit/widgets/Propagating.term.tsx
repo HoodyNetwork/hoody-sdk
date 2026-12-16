@@ -13,6 +13,7 @@ import strings from './Propagating.strings.en.json';
 export type { PropagatingNoteProps } from './Propagating';
 export { PROPAGATION_MS, isFresh, useFresh } from './Propagating.pure';
 
+/** Terminal PropagatingNote — explain that an accepted change is still taking effect. */
 export const PropagatingNote: typeof Web.PropagatingNote = ({ createdAt, variant = 'row' }) => {
   const t = useStrings(strings);
   const fresh = useFresh(createdAt);

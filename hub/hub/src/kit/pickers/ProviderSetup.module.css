@@ -1,3 +1,15 @@
+/* Provider setup keeps the active form mounted as sign-in options arrive. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  margin-block-start: calc(-1 * var(--sp-4));
+  border: var(--bw) solid var(--hx-panel-line);
+  border-inline-start: var(--section-bar-w) solid var(--hx-selected-bar);
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -20,11 +32,18 @@
   gap: var(--sp-2);
 }
 
-/* OpenRouter sign-in's numbered steps (OpenRouterSetup). */
+/* Numbered sign-in steps. */
 .steps {
   display: grid;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   margin: 0;
-  padding-inline-start: var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
+  padding-inline-start: var(--sp-7);
+  background: var(--hx-table-head-bg);
   list-style: decimal;
+}
+
+.steps > li::marker {
+  color: var(--hx-muted);
+  font-weight: var(--fw-semibold);
 }

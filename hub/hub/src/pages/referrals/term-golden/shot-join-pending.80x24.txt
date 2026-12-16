@@ -14,11 +14,11 @@
  │ ✓ Credit pays for servers; Creators may ask to withdraw it                │
  │ How long you earn from each person                                        │
  │ When credit becomes usable                                                │
+ │                                                                           │
+ │ Checking your join…                                                       │
  └───────────────────────────────────────────────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ What you'll get                                                           │
  │ ✓ A link to share, and codes of your own                                  │
- │ ✓ Credit when the people you invite pay for servers                       │
- │ ✓ Totals only: how many signed up and pay, never who                      │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

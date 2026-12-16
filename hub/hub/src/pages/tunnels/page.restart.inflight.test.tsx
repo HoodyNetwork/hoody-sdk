@@ -31,7 +31,7 @@ const rules: FixtureRule[] = [
   reply(routes.sessions, () => answers.ok({ sessions: [{ sessionId: world.session, maxStreams: 64 }] })),
   reply(routes.bindings, () => answers.ok({ bindings: [{ port: 3000, kind: 'http', mode: 'expose', sessionId: world.session, bindId: 1 }] })),
 ];
-const shows = (id: string) => screen.queryAllByText(new RegExp(`Session ${id.slice(2, 8)}`)).length > 0;
+const shows = (id: string) => document.querySelector(`tr[data-row-id^="${id}~"]`) !== null;
 
 beforeEach(() => {
   // eslint-disable-next-line no-restricted-globals -- each test starts with no held change kept by an earlier one

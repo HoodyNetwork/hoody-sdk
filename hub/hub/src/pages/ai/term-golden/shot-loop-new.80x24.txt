@@ -10,15 +10,15 @@
                                                                               █
                                                                               █
  Sent into the chat on every run.                                             █
-                                                                              █
- Every                  Unit                                                  █
- │ 30                   │ minutes ▾                                           █
-                                                                              █
- Ends                           Stop after (runs)                             ▀
- │ Never ▾                      │ 50
+ ─────────────────────────────────────────────────────────────────────────────█
+ Schedule                                                                     █
+                                                                              ▀
+ Every                                  Unit
+ │ 30                                   │ minutes ▾
 
  [ ] Run once now, then on the timer
+ ─────────────────────────────────────────────────────────────────────────────
+ When to stop
 
- Spending limit (US$)           Running-time limit
  ──────────────────────────────────────────────────────────────────────────────
                                                          [Cancel]   Start loop

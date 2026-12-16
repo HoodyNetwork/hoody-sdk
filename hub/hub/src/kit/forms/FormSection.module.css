@@ -10,10 +10,12 @@
   min-width: 0;
 }
 
-/* Every section but the first: a rule above it, the section gap on both sides of the rule. The column around the
-   sections already put its own gap (--form-gap: a Stack, a Form, a Dialog body) before the section, so that is taken
-   off and the space above the rule is the section gap in every holder. */
-.section:not(:first-child) {
+/* Every section but the first section: a rule above it, the section gap on both sides of the rule. The column around
+   the sections already put its own gap (--form-gap: a Stack, a Form, a Dialog body) before the section, so that is
+   taken off and the space above the rule is the section gap in every holder. What stands before the first section (a
+   band, a notice) is not a section: no rule under it. The closing summary keeps that space after loose fields too. */
+.section ~ .section,
+.summary:not(:first-child) {
   margin-block-start: calc(var(--form-section-gap) - var(--form-gap, 0px));
   padding-block-start: var(--form-section-gap);
   border-block-start: var(--bw) solid var(--pop-sep);
@@ -30,9 +32,12 @@
   margin: 0;
   color: var(--hx-ink);
   font: var(--t-group);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .description {
+  overflow-wrap: anywhere;
   max-width: 60ch;
   margin: 0;
   color: var(--hx-muted);

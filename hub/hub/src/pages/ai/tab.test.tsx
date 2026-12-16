@@ -34,7 +34,7 @@ beforeAll(async () => {
     import('./auto/todos/List'),
     import('./auto/workflows/List'),
     import('./knowledge/skills/List'),
-    import('./knowledge/instructions/InstructionsView'),
+    import('./knowledge/instructions/InstructionsRoute'),
     import('./knowledge/memory/Memory'),
     import('./safety'),
     import('./settings/connections/Accounts'),

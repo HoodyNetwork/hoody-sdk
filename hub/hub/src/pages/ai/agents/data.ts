@@ -3,12 +3,13 @@
 import { coreSource } from '@core';
 import { routes } from '../routes';
 import { agentsOf, type AgentRow } from './logic';
+import { agentCreateChange } from './create';
 import { toolsChange } from './toolsApi';
 
 const source = coreSource('ai-agents', {
   // A caller may name the realm (New chat under All realms reads the computer's own realm, which the top bar does not show).
   reads: { list: { route: routes.agents, input: (realm?: string) => (realm ? { realm } : {}) } },
-  changes: { tools: toolsChange },
+  changes: { tools: toolsChange, create: agentCreateChange },
 });
 /** The agents list's source: the tools editor saves through its change, so the save's read-back is this list. */
 export const agentsSource = source;

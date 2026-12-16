@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ○ SG cedar · █ Personal ▾ /            [New folder] [Upload]
+ [Up one folder] │ ○ SG cedar · █ Personal ▾ /
 
  · Start cedar to see its files.
    Open in Computers

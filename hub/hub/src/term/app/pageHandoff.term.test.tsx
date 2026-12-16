@@ -1,3 +1,4 @@
+// Checks that terminal handoff pages leave the page view unloaded.
 import { afterEach, expect, test } from 'bun:test';
 import { createElement, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

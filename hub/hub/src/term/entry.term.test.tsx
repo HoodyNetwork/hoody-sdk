@@ -11,11 +11,12 @@
 // | 9 | The receipt's lastView holds the Hub's vocabulary only: a served page's id and manifest path, no params, never the address shown or its search | 'receipt view' |
 // | 7 | Strict globals on: the Hub itself (Schedules, the shell, the Ask dock) mounts and quits with no trap: ok, exit 0, no problems | 'strict mount is clean' |
 // | 5 | A mount without styles is refused before anything starts (TERM_STYLES_REQUIRED) | 'styles required' |
+// | 11 | A person's mount (live, demo) serves released pages only: a 'hidden' or 'preview' page is in no sidebar, palette or Jump to, and its id opens nothing; development and fixture mounts serve every page | 'hidden pages' |
 // | 4 | One mount at a time: a second while one is open is refused (TERM_SESSION_ACTIVE) | 'one at a time' |
 import { expect, setDefaultTimeout, test } from 'bun:test';
 import { fixtureClient, mountFixtureHub as mountTerminalHub } from './entry.fixture';
 import { mountTerminalHub as mountLive } from './entry';
-import { pageRoute, receiptView } from './entry.live';
+import { everyPage, pageRoute, receiptView, servedPages } from './entry.live';
 import type { HoodyClient, HubTermOptions } from './host-types';
 import { UNSTYLED_FOR_TESTS } from './app/styles';
 import { activeStrictGlobals, expectTraps } from './env/strict-globals';
@@ -213,6 +214,19 @@ test('page route', () => {
   const pages = visiblePages(discoverPages().pages, { preview: true, only: '*', fixtures: false });
   for (const id of ['keys', 'computers', 'realms']) expect(pageRoute(id)).toEqual({ page: id, path: pages.find((p) => p.id === id)!.path });
   for (const id of ['gone-page', '', 'TOKEN_CANARY_ABC123']) expect(pageRoute(id)).toBeNull();
+});
+
+test('hidden pages', () => {
+  const all = discoverPages().pages;
+  const unreleased = all.filter((p) => p.status !== 'ready').map((p) => p.id);
+  expect(unreleased.length).toBeGreaterThan(0);
+  const served = servedPages().map((p) => p.id);
+  expect(served).toEqual(all.filter((p) => p.status === 'ready').map((p) => p.id));
+  for (const id of unreleased) {
+    expect(served).not.toContain(id);
+    expect(pageRoute(id)).toBeNull();
+  }
+  expect(everyPage().map((p) => p.id)).toEqual(expect.arrayContaining(unreleased));
 });
 
 test('the receipt carries the realm the run ended in, only in one of core\'s two shapes', () => {

@@ -44,7 +44,7 @@ describe('Logs: the computer the page shows', () => {
 
 describe('Logs: the toolbar\'s computer control (kit ComputerPicker)', () => {
   afterEach(cleanup);
-  const t = (k: string) => ({ 'f.computer': 'Computer', 'pick.running': 'Running', 'pick.stopped': 'Stopped' } as Record<string, string>)[k] ?? k;
+  const t = (k: string) => ({ 'f.computer': 'Computer', 'comp.notLoaded': 'Computer · Not loaded', 'pick.running': 'Running', 'pick.stopped': 'Stopped' } as Record<string, string>)[k] ?? k;
   const two = [row('c1', 'alpha'), row('c2', 'beta', false)];
   const trigger = () => screen.getByRole('button', { name: /^.+ Computer$/ });
 
@@ -66,10 +66,10 @@ describe('Logs: the toolbar\'s computer control (kit ComputerPicker)', () => {
     expect(trigger()).toBeDisabled();
   });
 
-  it('the list could not be read: the trigger says so, and Try again in its panel reads it again', async () => {
+  it('the list could not be read: the trigger says not loaded, and Try again in its panel reads it again', async () => {
     const retryComputers = vi.fn();
     render(<ComputerPick shell={shell({ computersRead: 'unknown', retryComputers, setComputer: () => {} })} currentId="c1" onPick={() => {}} t={t} />);
-    expect(trigger()).toHaveTextContent('The computer list could not be read');
+    expect(trigger()).toHaveTextContent('Computer · Not loaded');
     expect(trigger()).not.toBeDisabled();
     await userEvent.setup().click(trigger());
     const list = await screen.findByRole('dialog', { name: 'Computer' });

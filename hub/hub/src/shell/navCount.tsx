@@ -4,7 +4,7 @@
 // 0. The reader follows the page's own context (realm, account), so the count moves with a switch by itself.
 // Jump to reads the same reader's `items` (the page's named things, the Board's named Boards) through NavItemsProbes:
 // the same load, the same box, nothing read on the wire.
-import { use, useLayoutEffect } from 'react';
+import { createContext, use, useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { NavCount, PageManifest } from '@kit/page';
 import { lazyReaders, ReaderBox } from './lazyReader';
 
@@ -39,6 +39,63 @@ export function NavCountProbe({ page, onTotal }: { page: PageManifest; onTotal: 
     </ReaderBox>
   );
 }
+
+function PageProbe({ page, onCount }: { page: PageManifest; onCount: (id: string, n: number | null) => void }) {
+  const id = page.id;
+  const onTotal = useCallback((n: number | null) => onCount(id, n), [id, onCount]);
+  return <NavCountProbe page={page} onTotal={onTotal} />;
+}
+
+/**
+ * The counts of every page in `pages` with a navCount, by page id (only the known totals above 0), and the probes that
+ * read them: mount `probes` anywhere beside what shows the counts (they render nothing). The web shell's menus share one
+ * set (NavTotalsProvider); the terminal's sidebar and page list each read their own.
+ */
+export function useNavTotals(pages: readonly PageManifest[]): { totals: Readonly<Record<string, number>>; probes: ReactNode } {
+  const [totals, setTotals] = useState<Readonly<Record<string, number>>>({});
+  const onCount = useCallback((id: string, n: number | null) => {
+    setTotals((prev) => {
+      if (n === null) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return prev[id] === n ? prev : { ...prev, [id]: n };
+    });
+  }, []);
+  // Readers follow their own stores. Route changes leave the set of mounted probes alone.
+  const probes = useMemo(() => pages.map((p) => (p.navCount ? <PageProbe key={p.id} page={p} onCount={onCount} /> : null)), [pages, onCount]);
+  return { totals, probes };
+}
+
+/** The pages whose count is of unread items (their manifest navCount's `unread`: Email, Support): the ones the phone bar's
+ *  More dot and the terminal's page lists show. */
+export const unreadCounted = (pages: readonly PageManifest[]): PageManifest[] => pages.filter((p) => p.navCount?.unread === true);
+
+// The web shell's one set of totals (AppShell): its sidebar and its phone bar both show them, from one set of probes,
+// so a reader's own observers (Support's focus re-read) are registered once, not once per menu.
+const SharedTotals = createContext<Readonly<Record<string, number>> | null>(null);
+
+/** Reads every page's count once for all the menus under it (useSharedNavTotals); the probes render nothing. */
+export function NavTotalsProvider({ pages, children }: { pages: readonly PageManifest[]; children: ReactNode }) {
+  const { totals, probes } = useNavTotals(pages);
+  return (
+    <SharedTotals value={totals}>
+      {probes}
+      {children}
+    </SharedTotals>
+  );
+}
+
+/** The totals of NavTotalsProvider above, with no probes of its own; outside one (a menu drawn alone), its own
+ *  useNavTotals(pages). */
+export function useSharedNavTotals(pages: readonly PageManifest[]): { totals: Readonly<Record<string, number>>; probes: ReactNode } {
+  const shared = use(SharedTotals);
+  const own = useNavTotals(shared ? NONE : pages);
+  return shared ? { totals: shared, probes: null } : own;
+}
+const NONE: readonly PageManifest[] = [];
 
 /** One named thing of a page for Jump to (kit/page NavCount.items). */
 export type NavItem = NonNullable<NavCount['items']>[number];

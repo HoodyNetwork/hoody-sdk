@@ -53,5 +53,9 @@
   "textResult.other": "Le message n’a pas été envoyé.",
   "textDropped.access_revoked": "Le message n’a pas été envoyé : son expéditeur n’a peut-être plus le droit d’écrire à ce Bot.",
   "textDropped.key_conflict": "Le message n’a pas été envoyé : le Bot n’a pas pu le transmettre. Renvoyez-le.",
+  "textDropped.file_unavailable": "Le message n’a pas été envoyé : le Bot n’a pas pu préparer ses fichiers. Renvoyez-le.",
+  "textDropped.file_busy": "Le message n’a pas été envoyé : un fichier est joint à trop de messages ou de tâches en attente. Renvoyez-le plus tard.",
+  "textDropped.file_too_large": "Le message n’a pas été envoyé : ses images sont trop volumineuses pour le Bot. Envoyez moins d’images ou des images plus petites.",
+  "textDropped.outcome_unknown": "Le Bot n’a pas pu confirmer l’arrivée de ce message. Consultez la conversation avant de le renvoyer.",
   "textDropped.other": "Le message n’a pas été envoyé et ne le sera pas."
 }

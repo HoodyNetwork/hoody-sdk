@@ -37,7 +37,7 @@ describe('computers zero state: a reinstalled server', () => {
     expect(await screen.findByText(strings['zero.reinstalled.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(button(strings['zero.reinstalled.projects'])).not.toBeNull();
     expect(button(strings['action.get'])).not.toBeNull();
-    expect(button(strings['zero.empty.create'])).toBeNull();
+    expect(screen.queryByText(strings['zero.empty.body'])).toBeNull();
     expect(screen.getByText(strings['zero.reinstalled.body'])).toBeInTheDocument();
     expect(button(strings['zero.capacity.rent'])).toBeNull();
     expect(button(strings['zero.expired.renew'])).toBeNull();

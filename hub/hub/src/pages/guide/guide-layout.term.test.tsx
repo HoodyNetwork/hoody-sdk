@@ -31,7 +31,7 @@ test('one shortcut a line, the step words above their code', async () => {
   expect(a).toBeGreaterThan(-1);
   expect(b).toBeGreaterThan(a);
   // Steps: the words, then the command on a later line.
-  const w = at('Make a key on the Keys page');
+  const w = at('Make a key on the Keys page and set it in the shell');
   const c = lines.findIndex((l, k) => k > w && l.includes('export HOODY_TOKEN='));
   expect(w).toBeGreaterThan(-1);
   expect(c).toBeGreaterThan(w);

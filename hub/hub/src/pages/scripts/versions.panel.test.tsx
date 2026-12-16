@@ -48,13 +48,13 @@ describe('the Versions panel', () => {
     expect(within(rows()[0]!).queryByText(strings['versions.current'])).toBeNull();
   });
 
-  it('says each row\'s size under its time, only when the computer said', () => {
+  it('says each row\'s size in its meta, only when the computer said', () => {
     render(<CodeTab item={item} comp={comp} ed={edWith(VERSIONS)} />);
     expect(rows()[0]!.textContent).toContain(formatBytes(1834));
     expect(rows()[1]!.textContent).toContain(formatBytes(2048));
-    // No size: nothing under the time.
-    expect(rows()[2]!.querySelector('p')).toBeNull();
-    expect(rows()[3]!.querySelector('p')).toBeNull();
+    // No size: meta shows only the timestamp, never a byte count.
+    expect(rows()[2]!.textContent).not.toMatch(/\b\d+(\.\d+)?\s*(B|KB|MB)\b/);
+    expect(rows()[3]!.textContent).not.toMatch(/\b\d+(\.\d+)?\s*(B|KB|MB)\b/);
   });
 });
 

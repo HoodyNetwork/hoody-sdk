@@ -10,14 +10,10 @@ const API_BASE = '/api/v1';
 //   chose (standaloneChoice).
 // Rules of the standalone origin:
 //   - The file knows its Hoody API: STANDALONE_ORIGIN. Nobody types an address.
-//   - Only listed origins are ever accepted (checkApiOrigin, standaloneOriginListed): STANDALONE_ORIGIN;
-//     and, only while STANDALONE_ALT_ORIGIN differs from it, that origin too and this machine over
-//     http (localhost or 127.0.0.1). The alternative exists only when it differs.
-//   - The link may choose among them with one query parameter, read once when this file loads, from
-//     the raw query (nothing is decoded): hoody=<alternative's short name> (STANDALONE_ALT_ORIGIN), hoody=localhost:<port> or
-//     hoody=127.0.0.1:<port>. Any other value, the key twice, or any value while no alternative exists
-//     is refused and STANDALONE_ORIGIN used; the screen says so and never shows the value. Never a
-//     fragment, a message event or a cookie.
+//   - Only listed origins are ever accepted (checkApiOrigin, standaloneOriginListed): STANDALONE_ORIGIN.
+//   - A link's `hoody` query parameter, read once when this file loads from the raw query (nothing is
+//     decoded), is refused unless it names a listed choice: STANDALONE_ORIGIN is used and the screen
+//     says so, never showing the value. Never a fragment, a message event or a cookie.
 //   - One origin per page load: another one is refused ('locked'); the page reloads to change it.
 //   - The stored record (STANDALONE_API_KEY) names the Hoody the stored credentials belong to. It is
 //     written only while no credential is stored, or for the same origin again. Every send and every
@@ -41,10 +37,9 @@ var STANDALONE_PAGE = STANDALONE_ATTR !== null;
 // FRAMED_SENSITIVE_ROUTES entry) or 'none'. A build-time choice, written into the attribute.
 var STANDALONE_HANDOFF = STANDALONE_ATTR === 'none' || STANDALONE_ATTR === 'sensitive' ? STANDALONE_ATTR : 'payments';
 var standaloneApi = null;
-// The Hoody API this file signs in to, and the alternative its link may choose (see the rules above).
+// The Hoody API this file signs in to, and the second origin it is built with (see the rules above).
 var STANDALONE_ORIGIN = 'https://api.hoody.com';
 var STANDALONE_ALT_ORIGIN = 'https://api.hoody.com';
-var STANDALONE_ALT = STANDALONE_ALT_ORIGIN !== STANDALONE_ORIGIN;
 var STANDALONE_PARAM = 'hoody';
 // This page's raw query, read once when this file loads (null when it cannot be read: refused).
 var STANDALONE_SEARCH = (function () {
@@ -55,12 +50,10 @@ var standaloneChoiceMemo = null;
 
 function hubStandalonePage() { return STANDALONE_PAGE; }
 
-// An origin this file may talk to: STANDALONE_ORIGIN; while an alternative exists, also
-// STANDALONE_ALT_ORIGIN and this machine over http (localhost or 127.0.0.1, any port).
+// An origin this file may talk to (see the rules above).
 function standaloneOriginListed(origin) {
   if (origin === STANDALONE_ORIGIN) return true;
-  if (!STANDALONE_ALT) return false;
-  return origin === STANDALONE_ALT_ORIGIN || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::[1-9][0-9]{0,4})?$/.test(origin);
+  return false;
 }
 
 // The canonical origin of a Hoody API address, or '' when refused: not an origin, or not listed.
@@ -77,9 +70,9 @@ function checkApiOrigin(raw) {
 }
 
 // What a raw query (location.search, with or without its '?') asks for: {origin, asked}, asked
-// 'default' (no `hoody` key, or one with an empty value), 'alt', 'local' or 'refused' (the key twice,
-// any other value, or any value while no alternative exists; STANDALONE_ORIGIN is used). Keys and
-// values are compared as written: nothing is decoded, so an encoded spelling is another value.
+// 'default' (no `hoody` key, or one with an empty value) or 'refused' (the key twice, or any value
+// not listed; STANDALONE_ORIGIN is used). Keys and values are compared as written: nothing is
+// decoded, so an encoded spelling is another value.
 function standaloneChoiceOf(search) {
   var refused = { origin: STANDALONE_ORIGIN, asked: 'refused' };
   if (typeof search !== 'string') return refused;
@@ -92,12 +85,7 @@ function standaloneChoiceOf(search) {
   }
   if (values.length > 1) return refused;
   if (values.length === 0 || values[0] === '') return { origin: STANDALONE_ORIGIN, asked: 'default' };
-  if (!STANDALONE_ALT) return refused;
-  var v = values[0];
-  if (v === 'dev') return { origin: STANDALONE_ALT_ORIGIN, asked: 'alt' };
-  var m = /^(localhost|127\.0\.0\.1):([1-9][0-9]{0,4})$/.exec(v);
-  var local = m && Number(m[2]) <= 65535 ? checkApiOrigin('http://' + m[1] + ':' + m[2]) : '';
-  return local ? { origin: local, asked: 'local' } : refused;
+  return refused;
 }
 // This page's choice, decided once (null on a served page).
 function standaloneChoice() {
@@ -1015,6 +1003,26 @@ var FRAMED_SENSITIVE_ROUTES = [
   { methods: ['PUT', 'PATCH'], path: /^\/subserver-subscriptions\/[^/]+\/billing-term$/, pay: true, setting: true },
   { methods: ['POST'], path: /^\/subserver-subscriptions\/[^/]+\/cancel$/, pay: true, setting: true },
   { methods: ['POST', 'PUT', 'PATCH', 'DELETE'], path: /^\/subserver-subscriptions(?:\/|$)/, pay: true },
+  // Domains: auto-renew on/off charges nothing (settings words), then buying a name and renewing one.
+  { methods: ['PUT', 'PATCH'], path: /^\/domains\/[^/]+\/auto-renew$/, pay: true, setting: true },
+  { methods: ['POST'], path: /^\/domains$/, pay: true },
+  { methods: ['POST'], path: /^\/domains\/[^/]+\/renew$/, pay: true },
+  // Domains: the transfer lock, the transfer code (it moves the domain away) and a change of the owner.
+  { methods: ['PUT', 'PATCH'], path: /^\/domains\/[^/]+\/transfer-lock$/ },
+  { methods: ['POST'], path: /^\/domains\/[^/]+\/auth-code$/ },
+  { methods: ['PATCH'], path: /^\/domains\/[^/]+\/registrant$/ },
+  // Email: a webhook's create, edit and secret rotate (the answer shows its signing secret; the target receives mail),
+  // a mailbox's settings (they can share it with a project), forwarding destinations and rules (mail sent out of the
+  // account), and the one-load link that shows a message.
+  { methods: ['POST'], path: /^\/mail\/hooks$/ },
+  { methods: ['PATCH'], path: /^\/mail\/hooks\/[^/]+$/ },
+  { methods: ['POST'], path: /^\/mail\/hooks\/[^/]+\/rotate-secret$/ },
+  { methods: ['PATCH'], path: /^\/mail\/mailboxes\/[^/]+$/ },
+  { methods: ['POST'], path: /^\/mail\/mailboxes\/[^/]+\/messages\/[^/]+\/view$/ },
+  { methods: ['POST'], path: /^\/mail\/forwarding\/destinations$/ },
+  { methods: ['POST'], path: /^\/mail\/forwarding\/destinations\/[^/]+\/(?:resend-confirmation|resume)$/ },
+  { methods: ['POST'], path: /^\/mail\/forwarding\/rules$/ },
+  { methods: ['PATCH'], path: /^\/mail\/forwarding\/rules\/[^/]+$/ },
   // Bot URL keys (create, list, edit, rotate, revoke, revoke all) and panic.
   { methods: '*', path: /^\/bot-urls\/[^/]+\/keys(?:\/|$)/ },
   { methods: '*', path: /^\/bot-urls\/[^/]+\/panic$/ },
@@ -1191,6 +1199,45 @@ function observationDocHeader(method, url) {
 var TRACE_ID_SHAPE = /^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-fA-F]{16,64})$/;
 // The rejection with its trace id, only when the answer carried one: without one its fields are unchanged.
 function withTraceId(e, traceId) { if (traceId) e.traceId = traceId; return e; }
+// An Idempotency-Key value the API takes: printable ASCII, 1..128 characters.
+var IDEMPOTENCY_KEY_SHAPE = /^[\x21-\x7e]{1,128}$/;
+// A byte answer's file name, from its Content-Disposition (filename*=UTF-8'' first, else filename="..."), or null.
+// What it says is the server's suggestion only: whoever saves the file cleans the name.
+function answerFileName(res) {
+  var cd = res.headers && res.headers.get ? res.headers.get('content-disposition') : null;
+  if (typeof cd !== 'string' || !cd) return null;
+  var star = /filename\*\s*=\s*UTF-8''([^;]{1,1024})/i.exec(cd);
+  if (star) { try { var v = decodeURIComponent(star[1].trim()); if (v) return v.slice(0, 255); } catch (e) { /* the plain form below */ } }
+  var plain = /filename\s*=\s*"([^"]{1,255})"/i.exec(cd) || /filename\s*=\s*([^;"\s]{1,255})/i.exec(cd);
+  return plain ? plain[1] : null;
+}
+// A byte answer's body, read up to `max` bytes: more is refused TOO_LARGE (the rest is never read).
+async function readAnswerBytes(res, max) {
+  var declared = res.headers && res.headers.get ? res.headers.get('content-length') : null;
+  if (typeof declared === 'string' && /^\d+$/.test(declared) && parseInt(declared, 10) > max) {
+    try { if (res.body && typeof res.body.cancel === 'function') await res.body.cancel(); } catch (e) { /* closing it only */ }
+    throw { status: res.status, code: 'TOO_LARGE', message: t('auth.error.generic') };
+  }
+  if (res.body && typeof res.body.getReader === 'function') {
+    var reader = res.body.getReader(), parts = [], n = 0;
+    for (;;) {
+      var r = await reader.read();
+      if (r.done) break;
+      n += r.value.length;
+      if (n > max) {
+        try { await reader.cancel(); } catch (e) { /* closing it only */ }
+        throw { status: res.status, code: 'TOO_LARGE', message: t('auth.error.generic') };
+      }
+      parts.push(r.value);
+    }
+    var out = new Uint8Array(n), at = 0;
+    for (var i = 0; i < parts.length; i++) { out.set(parts[i], at); at += parts[i].length; }
+    return out;
+  }
+  var all = new Uint8Array(await res.arrayBuffer());
+  if (all.length > max) throw { status: res.status, code: 'TOO_LARGE', message: t('auth.error.generic') };
+  return all;
+}
 async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) {
   if (isFramedPage() && (framedSensitiveRoute(method, path) || framedHubChange(method))) throw framedRefusedError();
   var handedOff = STANDALONE_PAGE ? standaloneHandoffRoute(method, path) : null;
@@ -1208,6 +1255,29 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
   if (opts && opts.ifNoneMatch === '*') headers['If-None-Match'] = '*';
   // { onEtag } — called with a success answer's ETag header (null when it has none) right before it is returned,
   // so a page can send it back as If-Match on its next change of the same document. The caller's note only.
+  // { idempotencyKey } — the Idempotency-Key header (a create's key, IDEMPOTENCY_KEY_SHAPE), sent on the request and
+  // on every retry below (a refresh or 2FA retry re-enters with the same opts), so the server answers a repeat with
+  // the first answer. A malformed key refuses the call unsent.
+  if (opts && opts.idempotencyKey !== undefined) {
+    if (typeof opts.idempotencyKey !== 'string' || !IDEMPOTENCY_KEY_SHAPE.test(opts.idempotencyKey)) {
+      throw { status: 0, code: 'IDEMPOTENCY_KEY_INVALID', notSent: true, message: t('auth.error.generic') };
+    }
+    headers['Idempotency-Key'] = opts.idempotencyKey;
+  }
+  // { rawBody } — one file's bytes (a Blob, an ArrayBuffer or a typed array) sent as application/octet-stream in place
+  // of a JSON body, the same bytes on every retry. Never beside a JSON body; anything else refuses the call unsent.
+  var rawBody = opts && opts.rawBody !== undefined ? opts.rawBody : undefined;
+  if (rawBody !== undefined) {
+    var isBlob = typeof Blob === 'function' && rawBody instanceof Blob;
+    if (body || !(isBlob || rawBody instanceof ArrayBuffer || ArrayBuffer.isView(rawBody))) {
+      throw { status: 0, code: 'BODY_INVALID', notSent: true, message: t('auth.error.generic') };
+    }
+    headers['Content-Type'] = 'application/octet-stream';
+  }
+  // { binary: { maxBytes } } — a byte read: a success answer resolves { bytes (Uint8Array), type (its media type, lower
+  // case, '' when none), name (answerFileName) }, read up to maxBytes (more: TOO_LARGE); an error answer is read as
+  // JSON below, as always.
+  var binaryMax = opts && opts.binary && typeof opts.binary.maxBytes === 'number' && opts.binary.maxBytes > 0 ? opts.binary.maxBytes : 0;
 
   // Explicit bearerToken arg wins (PKCE intent-token flow in completeAuth()).
   // Otherwise, attach the localStorage access_token with proactive refresh.
@@ -1290,7 +1360,7 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
     res = await fetch(`${base}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: rawBody !== undefined ? rawBody : body ? JSON.stringify(body) : undefined,
       signal: timeoutCtl ? timeoutCtl.signal : undefined,
       // { noRedirect: true } — a password, 2FA step token or check secret sent to a Hoody the page names (the
       // one-file Hub's sign-in calls): a redirect is refused, so its body never reaches another host. The refusal
@@ -1309,6 +1379,23 @@ async function apiCall(method, path, body, bearerToken, _retried, opts, _opUid) 
   // and response buffer — for the life of the tab; the market's withDeadline
   // wrappers race the CALLER's promise but cannot abort the underlying read, so
   // repeated stalls accumulated indefinitely.
+  if (binaryMax && res.ok) {
+    var got;
+    try {
+      got = await readAnswerBytes(res, binaryMax);
+    } catch (e) {
+      if (timeoutCtl && timeoutCtl.signal.aborted) throw { status: 0, code: 'TIMEOUT', message: t('auth.error.generic') };
+      if (e && e.code === 'TOO_LARGE') throw e;
+      throw { status: 0, code: 'BODY_UNREADABLE', httpStatus: res.status, message: t('auth.error.generic') };
+    } finally {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+    }
+    if (opts && typeof opts.onEtag === 'function') {
+      try { opts.onEtag(res.headers && res.headers.get ? res.headers.get('etag') : null); } catch (e) { /* the caller's note only */ }
+    }
+    var ctype = res.headers && res.headers.get ? res.headers.get('content-type') : null;
+    return { bytes: got, type: typeof ctype === 'string' ? ctype.split(';')[0].trim().toLowerCase() : '', name: answerFileName(res) };
+  }
   let data;
   try {
     // An abort that killed the BODY is a TIMEOUT, not an empty object: "couldn't read it" must never become "the server
@@ -1802,6 +1889,9 @@ var AUTH_STORAGE_REGISTRY = [
   // The notification poller's cached summary and shared poll clock (`hub_notif:*`): a shared
   // browser must not keep the previous account's unread count or latest notification id.
   { area: 'local', prefix: 'hub_notif:', purge: true },
+  // The Email page's counts poller (`hub_mail:<uid>:<realm|base>:summary|attempt`): the last answer and the shared
+  // poll clock, per account and realm view; they leave with the account.
+  { area: 'local', prefix: 'hub_mail:', purge: true },
   // Get notified (hub-notify-core.js): the notices the alert engine has handled name the account's notices, so sign-out removes
   // them; this browser's alert and hint choices (and the browser-wide 'cannot build an alert' flag) are device preferences, kept
   // like the tour state. All are per account.
@@ -2334,9 +2424,48 @@ function holdsSession(s) {
   var now = outgoingSession();
   return !!now && now.uid === s.uid && now.sid === s.sid;
 }
+// The ids of the agent boot token stored for `uid` (hub-boot-token.js's record under hub_boot_token:<uid>): its
+// tokenId and the ids it superseded (priorIds), each a plain id, at most 1 + 8. [] when none is stored or the
+// record is not one. Read without the module, so a page that never loaded it still revokes the token at sign-out.
+var BOOT_TOKEN_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+function storedBootTokenIds(uid) {
+  var ids = [];
+  try {
+    var raw = localStorage.getItem('hub_boot_token:' + uid);
+    if (!raw) return ids;
+    var rec = JSON.parse(raw);
+    if (!rec || typeof rec !== 'object') return ids;
+    var add = function (v) { if (typeof v === 'string' && BOOT_TOKEN_ID_RE.test(v) && ids.indexOf(v) < 0) ids.push(v); };
+    add(rec.tokenId);
+    if (Object.prototype.toString.call(rec.priorIds) === '[object Array]') {
+      for (var i = 0; i < rec.priorIds.length && i < 8; i++) add(rec.priorIds[i]);
+    }
+  } catch (e) { return []; }
+  return ids;
+}
+// The boot token of `s` revoked server-side: through HubBootToken.revoke when that module is on the page (it also
+// fences its own in-flight mints), else by the stored record itself (storedBootTokenIds): first the epoch
+// hub_boot_token_epoch:<uid> is advanced (as the module's revoke does), so a mint another tab has in flight never
+// keeps its token; then DELETE /auth/tokens/<id> for each id, sent only as that user and only while storage still
+// holds that same session. Never rejects.
+function revokeOutgoingBootToken(s, bound) {
+  if (window.HubBootToken && typeof window.HubBootToken.revoke === 'function') {
+    return Promise.resolve().then(function () { return window.HubBootToken.revoke(s.uid); }).then(null, function () {});
+  }
+  if (!holdsSession(s)) return Promise.resolve();
+  try { localStorage.setItem('hub_boot_token_epoch:' + s.uid, freshEpochNonce()); } catch (e) {}
+  var ids = storedBootTokenIds(s.uid);
+  if (!ids.length) return Promise.resolve();
+  return Promise.all(ids.map(function (id) {
+    if (!holdsSession(s)) return undefined;
+    return apiCall('DELETE', '/auth/tokens/' + encodeURIComponent(id), undefined, null, undefined,
+      { owner: s.uid, alive: function () { return holdsSession(s); }, timeoutMs: bound }).then(null, function () {});
+  })).then(function () {}, function () {});
+}
 // Ends the outgoing session server-side while its bearer still exists. Best-effort and bounded:
-// always resolves, within `ms` (default 2000). First the boot token (HubBootToken.revoke, its own
-// owner-bound DELETEs, when that module is on the page), then the login session itself
+// always resolves, within `ms` (default 2000). First the boot token (revokeOutgoingBootToken: the module's own
+// owner-bound DELETEs when it is on the page, else the stored record's ids; at most half of `ms`, so one stalled
+// token DELETE never keeps the session's own DELETE from being sent), then the login session itself
 // (DELETE /users/auth/sessions/<sid>: ends this one session; never POST /users/auth/logout, which
 // ends every device of the account). The session DELETE is sent only as that user and only while
 // storage still holds that same session. A token session has neither: it resolves at once (leaving
@@ -2345,8 +2474,10 @@ function endOutgoingSession(s, ms) {
   if (!s || !s.uid || s.kind === 'token') return Promise.resolve();
   var bound = typeof ms === 'number' && ms > 0 ? ms : 2000;
   var limit = new Promise(function (r) { setTimeout(r, bound); });
+  var half = Math.max(1, Math.floor(bound / 2));
   var work = Promise.resolve().then(function () {
-    if (window.HubBootToken && typeof window.HubBootToken.revoke === 'function') return window.HubBootToken.revoke(s.uid);
+    var tokenLimit = new Promise(function (r) { setTimeout(r, half); });
+    return Promise.race([revokeOutgoingBootToken(s, half), tokenLimit]);
   }).then(null, function () {}).then(function () {
     if (!s.sid || !holdsSession(s)) return;
     return apiCall('DELETE', '/users/auth/sessions/' + encodeURIComponent(s.sid), undefined, null, undefined,

@@ -1,0 +1,98 @@
+.scroll {
+  container-type: inline-size;
+  block-size: 100%;
+  overflow: auto;
+}
+
+.column {
+  inline-size: min(100%, 1280px);
+  margin-inline: auto;
+  padding: var(--sp-3) var(--pad-page);
+}
+
+.frame {
+  container: arrival / inline-size;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--sp-6) var(--sp-7);
+  column-gap: var(--sp-4);
+  align-items: start;
+}
+
+.hero[data-art] {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.copy {
+  overflow-wrap: anywhere;
+}
+
+.message {
+  max-inline-size: 80ch;
+  text-wrap: pretty;
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  inline-size: min(100%, 390px);
+  justify-self: center;
+}
+
+.arrow {
+  display: flex;
+}
+
+.stages {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+@container arrival (width < 760px) {
+  .hero,
+  .hero[data-art] {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-5);
+  }
+
+  .art {
+    display: none;
+  }
+
+  /* The waiting picture stays on a narrow hero, as a small band above the words. */
+  .artWait {
+    display: grid;
+    order: -1;
+    inline-size: min(100%, 272px);
+  }
+}
+
+@container (width < 420px) {
+  .arrow {
+    display: none;
+  }
+
+  .stages {
+    gap: var(--sp-1) var(--sp-3);
+  }
+}
+
+.item {
+  flex: 1 1 210px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

@@ -5,9 +5,10 @@ export const links = {
   servers: '/computers/servers',
   /** The Projects view, where a project's Computers tab deletes its expired computers. */
   projects: '/computers/projects',
-  /** That server's panel in Servers, by its name (a computer's Overview links here). The key is read once and dropped,
-   *  so no server id stays in the URL (parts/ServersView.tsx). */
-  server: (name: string) => `/computers/servers?server=${encodeURIComponent(name)}`,
+  /** That server's panel in Servers, by its name, or by its id (`?server=<id or name>`). A computer's Overview and head
+   *  link here by the computer's server id (parts/serverShown.ts). The key is read once and dropped, so no server id stays
+   *  in the URL (parts/ServersView.tsx). */
+  server: (key: string) => `/computers/servers?server=${encodeURIComponent(key)}`,
   item: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}`,
   /** That computer's Connect tab, where its SSH key is set (the Account page's key list links here). The same URL
    *  Overview's Connect link opens (parts/Overview.tsx, use 'ssh'). */
@@ -61,3 +62,7 @@ export const KIT_PROGRAMS = [
 ] as const satisfies readonly KitProgram[];
 
 export type KitProgramKey = (typeof KIT_PROGRAMS)[number]['key'];
+
+/** How a computer's programs use Hoody AI (base URL, the computer- key, an example): the API page shows it in its
+ *  "Hoody AI endpoint" way. */
+export { HoodyAiExplainer } from './parts/HoodyAiHelp';

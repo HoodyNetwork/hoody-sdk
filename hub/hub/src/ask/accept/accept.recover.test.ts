@@ -2,7 +2,7 @@
 // and only through the entry's own computer and account.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from 'vitest';
-import { ACCOUNT, HANDLE, KEY, REALM, RID, settleReal, slot, storedKeys, world, type World } from './env';
+import { ACCOUNT, HANDLE, KEY, REALM, RID, settleReal, slot, storedKeys, seedChat, world, type World } from './env';
 import { SendToken, type Op } from '../journal';
 import { bindDestForTests, seedEntryForTests } from '../journal/testing';
 
@@ -31,16 +31,20 @@ const spyIO = (container: string) => {
 };
 
 describe('a gate frame closes only the entry of that gate and generation, and says closed, not applied', () => {
-  it('a consumed answer whose frame carries a gateway req- id closes the entry (removed)', () => {
+  it('a consumed answer whose frame carries a gateway req- id closes the entry (removed)', async () => {
     w = world();
+    await seedChat(w);
     seedAnswer(RID('a'), 'G1', 3);
     w.j.observe(spyIO(slot.computer).io, { type: 'gate', r: REALM, sid: 'sess-1', gate: gate('G1', 3, 'question'), data: frame('question', { outcome: 'answered', request_id: 'req-123', provenance: 'decision' }) });
+    await w.flush();
     expect(storedKeys(w.fs)).toEqual([]);
   });
-  it('a late copy with our own request id and outcome cancelled closes the entry; it is not a settlement of a decision', () => {
+  it('a late copy with our own request id and outcome cancelled closes the entry; it is not a settlement of a decision', async () => {
     w = world();
+    await seedChat(w);
     seedDecision(RID('b'), 'G1', 3);
     w.j.observe(spyIO(slot.computer).io, { type: 'gate', r: REALM, sid: 'sess-1', gate: gate('G1', 3, 'confirm'), data: frame('confirm', { outcome: 'cancelled', request_id: RID('b'), provenance: 'cancelled' }) });
+    await w.flush();
     expect(storedKeys(w.fs)).toEqual([]);
   });
   it('a frame for another session, gate or kind changes nothing; so does a pending or contradictory frame', () => {
@@ -55,12 +59,14 @@ describe('a gate frame closes only the entry of that gate and generation, and sa
     w.j.observe(io, { type: 'gate', r: REALM, sid: 'sess-1', gate: gate('G1', 3, 'confirm'), data: frame('confirm', { outcome: 'answered', provenance: 'cancelled' }) });
     expect(storedKeys(w.fs)).toEqual([RID('c')]);
   });
-  it('an entry that stores gn 1 is not closed by a closure for generation 2; one with no gn (a migrated decision) is closed by either', () => {
+  it('an entry that stores gn 1 is not closed by a closure for generation 2; one with no gn (a migrated decision) is closed by either', async () => {
     w = world();
+    await seedChat(w);
     seedDecision(RID('d'), 'G1', 1);
     seedDecision(RID('e'), 'G1', undefined);
     const { io } = spyIO(slot.computer);
     w.j.observe(io, { type: 'gate', r: REALM, sid: 'sess-1', gate: gate('G1', 2, 'confirm'), data: frame('confirm', { outcome: 'answered', provenance: 'decision' }) });
+    await w.flush();
     expect(storedKeys(w.fs)).toEqual([RID('d')]);
   });
 });
@@ -77,6 +83,7 @@ describe('a read by id', () => {
   };
   it('a queued reply is admitted: the entry stays, and a read by the id the reply gave settles it once the command ended', async () => {
     w = world();
+    await seedChat(w);
     const k = await sendCommand({ command_id: 'cmd-1', state: 'queued' });
     expect(storedKeys(w.fs)).toEqual([k]);
     const queued: any = bindDestForTests({ commandGet: () => Promise.resolve({ command_id: 'cmd-1', state: 'queued' }) } as any, slot.computer);
@@ -89,7 +96,8 @@ describe('a read by id', () => {
   it('a read answering 403, 404, 429 or a core not_sent describes the read: the entry stays', async () => {
     for (const e of [{ status: 403, code: 'forbidden' }, { status: 404, code: 'not_found' }, { status: 429, code: 'rate_limited' }, { kind: 'not_sent', notSent: true }]) {
       w = world();
-      const k = await sendCommand({ command_id: 'cmd-1', state: 'queued' });
+      await seedChat(w);
+    const k = await sendCommand({ command_id: 'cmd-1', state: 'queued' });
       const io: any = bindDestForTests({ commandGet: () => Promise.reject(e) } as any, slot.computer);
       expect((await w.j.checkById(io, HANDLE, k)).t, JSON.stringify(e)).toBe('unknown');
       expect(storedKeys(w.fs)).toEqual([k]);

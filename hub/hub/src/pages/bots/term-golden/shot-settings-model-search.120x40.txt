@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Settings for Chief                                                                   [× Close]
- Computers             │ Model, behaviour, guardrails and voice.
+ Computers             │ Choose how the Bot answers, runs tasks and asks for permission.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │ The Bot itself        ── Model ───────────────────────────────────────── [Helpers' models] ─
- Demo                  │ │▌Model                 The model the Bot itself answers you with. Helpers it starts don't use
- Vault                 │ │ Runs on               it.
-                       │ │ Behaviour             Ready to use
-On atlas ▾             │ │ Voice
- Programs              │ │ The helpers it        ┃ / gemini                                  ×
- Schedules             │ │ starts
- Scripts               │ │ Helpers               Showing 1 of 1
- Logs                  │ │ Guardrails and
- Tunnels               │ │ limits                 Can't tell yet · 1
- Notes                 │ │ Advanced               ( ) Gemini 3 Pro
- AI                    │                              Can't tell if it runs here
- VMs                   │
-                       │                         ▸ Do the Bot's helpers use this model?
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
+ Email               3 │ │ The Bot itself            │
+ Domains               │ │▌Model                     │   ── Model ───────────────────────────────────────────────────
+ Board                 │ │ Behaviour                 │   Choose a model or use an account on this computer. Account
+ Demo                  │ │ Voice                     │   changes apply when the conversation restarts.
+ Vault                 │ │ The helpers it starts     │   ┌──────────────────────────────────────────────────────────┐
+                       │ │ Helpers                   │   │                                                          │
+On atlas ▾             │ │ Guardrails and limits     │   │         Current                    Hoody AI · Included   │
+ Programs              │ │                           │   │         Hoody Free                                       │
+ Schedules             │ │                           │   │                                                          │
+ Scripts               │ │ Advanced                  │   └──────────────────────────────────────────────────────────┘
+ Logs                  │                             │
+ Tunnels               │                             │   │ ▸ Do the Bot's helpers use this       [Helpers' models ›]
+ Notes                 │                             │   │   model?
+ AI                    │                             │
+ VMs                   │                             │   Ready to use                                  Showing 1 of 1
+                       │                             │
+                       │                             │   ┃ / gemini                                  ×
+                       │                             │
+                       │                             │    Can't tell yet · 1
+                       │                             │    ( ) Gemini 3 Pro
+                       │                             │        Can't tell if it runs here
+Account                │                             │
+ Plans & Billing       │                             │   Use your account
+ Referrals             │                             │   ┌──────────────────────────────────────────────────────────┐
+ Keys and tokens       │                             │   │ ( ) Google account                                       │
+ API                   │                             │   │     via Antigravity on atlas                             │
+ Notifications      26 │                             │   │     Ready                                                │
+ Account               │                             │   └──────────────────────────────────────────────────────────┘
+                       │                             │
+ + Rent servers        │                             │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

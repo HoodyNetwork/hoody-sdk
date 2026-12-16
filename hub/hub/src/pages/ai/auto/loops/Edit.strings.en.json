@@ -1,4 +1,6 @@
 {
+  "f.limits": "When to stop",
+  "f.schedule": "Schedule",
   "a.pause": "Pause",
   "a.resume": "Resume",
   "a.runNow": "Run now",

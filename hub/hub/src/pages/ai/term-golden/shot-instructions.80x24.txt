@@ -2,8 +2,7 @@
   Chats   Agents   Automations  ▌Knowledge   Settings
   Skills  ▌Instructions   Memory
  Instructions  ● On                                                [Read again]
- The text this realm's agents get with their instructions on this
- computer, and its on/off.
+ Set the guidance this realm’s agents receive on this computer.
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  Give agents these instructions  [■ on ]                                      █
@@ -15,9 +14,10 @@
                                                                               █
                                                                               █
  Instructions text                                                            █
- │ Answer in English.                                                         ▀
-   Keep pull requests small and explain why a change is needed.
-   Run the tests before you say a change is done.
+ │ Answer in English.                                                         █
+   Keep pull requests small and explain why a change is needed.               █
+   Run the tests before you say a change is done.                             █
+                                                                              █
 
 
 

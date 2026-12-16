@@ -11,8 +11,11 @@ import strings from './ConfirmEffect.strings.en.json';
 import s from './ConfirmEffect.module.css';
 
 export interface ConfirmEffectProps {
+  /** Whether the surface is open. */
   isOpen: boolean;
+  /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
+  /** Title shown above the content. */
   title: string;
   /** What will happen, one line each. */
   effects: readonly string[];
@@ -20,11 +23,15 @@ export interface ConfirmEffectProps {
   note?: string;
   /** The text to type before the button arms (a project's name). Omit for a plain confirm. */
   confirmText?: string;
+  /** Wording of the confirmation action. */
   confirmLabel: string;
+  /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
+  /** Run the confirmed action. */
   onConfirm: () => void;
 }
 
+/** Describe an action’s effect alongside its decision. */
 export function ConfirmEffect({ isOpen, onOpenChange, title, effects, note, confirmText, confirmLabel, tone = 'default', onConfirm }: ConfirmEffectProps) {
   const t = useStrings(strings);
   const [typed, setTyped] = useState('');

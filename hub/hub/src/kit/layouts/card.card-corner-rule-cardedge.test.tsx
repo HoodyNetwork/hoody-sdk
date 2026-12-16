@@ -110,7 +110,7 @@ describe('each card frames itself in --card-edge, its former border colour', () 
   it('the layouts cards are one frame rule on the card body fill', () => {
     const body = rule(lay, FRAME);
     expect(decl(body, 'background')).toBe('var(--card-body)');
-    expect(decl(body, 'border-radius')).toBe('var(--r-1)');
+    expect(decl(body, 'border-radius')).toBe('var(--r-0)');
     // No card restates the frame: its own rule sets no edge colour, border or fill.
     for (const sel of ['.panel', '.settingsSection', '.settingsSummaryCard', '.wizardSummary']) {
       const own = rule(lay, sel);

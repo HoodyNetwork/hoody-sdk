@@ -126,7 +126,7 @@ describe('presses that clear or wait', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'ci-token');
     await userEvent.type(screen.getByLabelText(strings['edit.value']), 'fixture-value-ci');
-    await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
     await userEvent.type(screen.getByLabelText(strings['edit.password']), 'pw-one-xyz');
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'pw-two-xyz');
     await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));
@@ -141,7 +141,7 @@ describe('presses that clear or wait', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'ci-token');
     await userEvent.type(screen.getByLabelText(strings['edit.value']), 'fixture-value-ci');
-    await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
     await userEvent.type(screen.getByLabelText(strings['edit.password']), 'pw-same-xyz');
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'pw-same-xyz');
     await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));

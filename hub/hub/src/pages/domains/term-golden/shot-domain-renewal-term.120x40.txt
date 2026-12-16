@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › lumen-labs.ai
+ Computers             │  lumen-labs.ai  ● Active
+ Files                 │  Auto-renews Feb 15, 2028
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │  Website                                                                                     █
+ Demo                  │  Connect www.lumen-labs.ai to a computer.                                                    █
+ Vault                 │  Point to a computer                                                                         █
+                       │                                                                                              █
+On atlas ▾             │  DNS records                                                                                 █
+ Programs              │  Published                                                                                   █
+ Schedules             │  Manage DNS                                                                                  █
+ Scripts               │                                                                                              █
+ Logs                  │  @ Email                                                                                     █
+ Tunnels               │  Get email at this domain.                                                                   █
+ Notes                 │  Set up email                                                                                █
+ AI                    │                                                                                              █
+ VMs                   │  Bots                                                                                        █
+                       │  Connect a Bot’s web app.                                                                    █
+                       │  Open Bots                                                                                   █
+                       │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │  Renewal                                                                    [↻ Renew now] [⋯]█
+                       │  Auto-renew           On · renews Feb 15, 2028   Renewal price            $139.98 for 2 years█
+Account                │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+ Plans & Billing       │  Renews early        35 days before it expires   Your wallet          Covers the next renewal█
+ Referrals             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+ Keys and tokens       │                                                                                              █
+ API                   │  Nameservers                                                             [Change nameservers]
+ Notifications      26 │  Managed by                          Hoody DNS
+ Account               │  ─────────────────────────────────────────────
+                       │
+ + Rent servers        │
+ Guide                 │  ── Owner · Registration ────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │  Owner                                                                 [✎ Update address] [⋯]
+hub.example.test       │  Name                              Ada Example   Email on record              a**@example.com
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

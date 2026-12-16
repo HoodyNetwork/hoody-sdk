@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { durationOf, isData, leadOf, outcomeOf, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, type DataItem } from '../logic';
 import type * as Web from './LogList';
 import { useIpLookup } from './useIpLookup';
-import { asTx, clockTime, dayLabel } from './words';
+import { asTx, clockTime, dayLabel, formatDuration } from './words';
 import { Box, Text, useBoxSize, clipCells, padCells, widestCells } from '@term/prim';
 import { useFocusable, type Focusable, type Key } from '../../../term/prim';
 import { useSem } from '../../../term/prim/semantics';
@@ -101,7 +101,7 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
   // What happened was cut for it at 80 columns. The widths hold while scrolling (every row read is measured, not the
   // rows drawn); they can widen when Live or Show older reads the first row of a new result or source.
   const cols = useMemo(() => {
-    const took = data.map(durationOf).filter((d): d is number => d !== null).map((d) => t('row.ms', { n: formatNumber(d) }));
+    const took = data.map(durationOf).filter((d): d is number => d !== null).map((d) => formatDuration(d, t));
     return {
       time: widestCells([t('col.time'), clockTime(0)]),
       out: widestCells([t('col.outcome'), ...data.map(outcomeOf).filter((o) => o !== 'neutral').map((o) => t(`out.${o}`))]) + DOT,
@@ -182,7 +182,7 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
           </Box>
         );
       }
-      return <Box key={c} width={cols.took} shrink={0} justify="end"><Text colour="muted">{d === null ? '' : padCells(t('row.ms', { n: formatNumber(d) }), cols.took, 'end')}</Text></Box>;
+      return <Box key={c} width={cols.took} shrink={0} justify="end"><Text colour="muted">{d === null ? '' : padCells(formatDuration(d, t), cols.took, 'end')}</Text></Box>;
     };
     return (
       <RowLine
@@ -203,7 +203,7 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
     ? (
       <Box key={it.k} dir="row" height={1} shrink={0} sem={{ role: 'separator' }}>
         <TableMark width={LEAD}>{' '}</TableMark>
-        <Text colour="muted">{`── ${it.div === 'day' ? dayLabel(it.t ?? 0) : t(`live.${it.div}`)} ──`}</Text>
+        <Text colour="muted">{`── ${it.div === 'day' ? dayLabel(it.t ?? 0, t) : t(`live.${it.div}`)} ──`}</Text>
       </Box>
     )
     : isData(it) ? row(it) : null));

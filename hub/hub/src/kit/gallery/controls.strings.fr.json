@@ -34,5 +34,13 @@
   "label.radio": "Offre",
   "label.tabs": "Sections",
   "sec.tabsRow": "Onglets sur une rangée de commandes de barre d’outils",
-  "sec.tabsRowDesc": "toolbarRow : les onglets reposent sur la ligne. Les contrôles qui les encadrent se trouvent 8 px plus haut, au niveau du libellé de l’onglet ouvert."
+  "sec.tabsRowDesc": "toolbarRow : les onglets reposent sur la ligne. Les contrôles qui les encadrent se trouvent 8 px plus haut, au niveau du libellé de l’onglet ouvert.",
+  "frame.title": "Taille des commandes",
+  "frame.meta": "Modifiez la taille de toute la ligne. Les deux tailles conservent la même surface tactile.",
+  "frame.regular": "Normale",
+  "frame.compact": "Compacte",
+  "frame.reset": "Réinitialiser l’exemple",
+  "filter.label": "Commande",
+  "filter.all": "Toutes les commandes",
+  "filter.empty": "Aucune commande ne correspond. Changez de commande ou effacez la recherche."
 }

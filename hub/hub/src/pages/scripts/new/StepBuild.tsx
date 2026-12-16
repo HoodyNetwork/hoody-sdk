@@ -17,7 +17,6 @@ import strings from '../strings.en.json';
 import { askNoteKey, askNoteVars } from '../parts/useAsk';
 import { useBuildRun } from './record';
 import { elapsed, words } from './progress';
-import s from '../parts/parts.module.css';
 import f from './Flow.module.css';
 
 export interface StepBuildProps {
@@ -57,24 +56,24 @@ export function StepBuild(p: StepBuildProps) {
   if (build.k === 'ready') {
     verdict = (
       <>
-        <Verdict label={label} {...(build.beforeStop ? { next: t('flow.built.finishedFirst') } : {})}>{t('flow.built.ready')}</Verdict>
+        <Verdict framed={false} label={label} {...(build.beforeStop ? { next: t('flow.built.finishedFirst') } : {})}>{t('flow.built.ready')}</Verdict>
         {build.summary ? <p className={f.lead}>{build.summary}</p> : null}
         <Disclosure title={t('flow.built.seeCode')}>
-          <CodeEditor label={t('new.code')} value={p.code} onChange={() => undefined} readOnly rows={12} lang="ts" className={s.editor} />
+          <CodeEditor label={t('new.code')} value={p.code} onChange={() => undefined} readOnly rows={12} lang="ts" />
         </Disclosure>
       </>
     );
-  } else if (build.k === 'no_script') verdict = <Verdict label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>;
-  else if (build.k === 'failed') verdict = <Verdict label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
-  else if (build.k === 'stopped') verdict = <Verdict label={label}>{t('flow.built.stopped')}</Verdict>;
-  else if (build.k === 'unknown') verdict = <Verdict label={label}>{t(build.stop ? 'flow.built.stopUnknown' : 'flow.built.unknown', { computer: p.computer })}</Verdict>;
-  else if (build.k === 'not_sent') verdict = <Verdict label={label}>{t('flow.built.notSent')}</Verdict>;
-  else if (build.k === 'refused') verdict = <Verdict label={label}>{t(`flow.built.refused.${build.why}` as never)}</Verdict>;
+  } else if (build.k === 'no_script') verdict = <Verdict framed={false} label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>;
+  else if (build.k === 'failed') verdict = <Verdict framed={false} label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
+  else if (build.k === 'stopped') verdict = <Verdict framed={false} label={label}>{t('flow.built.stopped')}</Verdict>;
+  else if (build.k === 'unknown') verdict = <Verdict framed={false} label={label}>{t(build.stop ? 'flow.built.stopUnknown' : 'flow.built.unknown', { computer: p.computer })}</Verdict>;
+  else if (build.k === 'not_sent') verdict = <Verdict framed={false} label={label}>{t('flow.built.notSent')}</Verdict>;
+  else if (build.k === 'refused') verdict = <Verdict framed={false} label={label}>{t(`flow.built.refused.${build.why}` as never)}</Verdict>;
   // Running: the elapsed time in the plate's head and, under it, a bar that claims no amount (still under reduced motion).
   else if (build.k === 'running' || build.k === 'starting') {
     verdict = (
       <>
-        <Verdict label={label} {...(took ? { count: tr(took) } : {})}>
+        <Verdict framed={false} label={label} {...(took ? { count: tr(took) } : {})}>
           {t('flow.built.running')}
         </Verdict>
         <Meter indeterminate size="fill" label={t('flow.built.running')} />
@@ -115,7 +114,7 @@ export function StepBuild(p: StepBuildProps) {
           ...(build.k === 'no_script' || build.k === 'failed' ? [{ id: 'write-myself', label: t('flow.built.writeMyself'), onPress: p.onWriteMyself }] : []),
         ]}
       />
-      <ConfirmDialog
+      <ConfirmDialog confirmIcon="reload"
         overlayId="scripts-new-build-replace"
         isOpen={p.api.askReplace}
         onOpenChange={(o) => { if (!o) p.api.cancelReplace(); }}

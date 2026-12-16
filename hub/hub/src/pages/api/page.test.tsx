@@ -54,7 +54,7 @@ describe('the endpoint list', () => {
   beforeEach(drawRows);
   afterEach(() => vi.restoreAllMocks());
   it('every service starts closed as a category, with its resource and endpoint counts; opening one shows its resources', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/api?view=endpoints' });
     const l = await list();
     await waitFor(() => expect(heads(l)).toHaveLength(21));
     expect(heads(l).every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
@@ -71,7 +71,7 @@ describe('the endpoint list', () => {
   });
 
   it('a search opens the services and resources with a match, counted by what matches', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/api?view=endpoints' });
     const l = await list();
     await waitFor(() => expect(heads(l)).toHaveLength(21));
     await userEvent.type(screen.getByRole('searchbox'), 'auth/tokens');
@@ -81,7 +81,7 @@ describe('the endpoint list', () => {
   });
 
   it('search narrows by path, summary or id', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/api?view=endpoints' });
     const l = await list();
     await waitFor(() => expect(heads(l)).toHaveLength(21));
     await userEvent.type(screen.getByRole('searchbox'), 'waitlist');
@@ -94,6 +94,14 @@ describe('the endpoint list', () => {
     expect(head(l, 'Agent')).toBeUndefined();
   });
 
+  it('an old search-only link stays on Endpoints after adopting its search', async () => {
+    const r = await renderPage(page, { path: '/api?q=waitlist' });
+    const l = await list();
+    await waitFor(() => expect(within(l).getAllByText('/api/v1/waitlist')).toHaveLength(2));
+    expect(r.router.state.location.search).toMatchObject({ view: 'endpoints' });
+    expect(r.router.state.location.search).not.toHaveProperty('q');
+  });
+
   it('the service filter opens that service', async () => {
     await renderPage(page, { path: '/api?service=agent' });
     const l = await list();
@@ -102,13 +110,13 @@ describe('the endpoint list', () => {
   });
 
   it('what is open is kept across the Overview switch', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/api?view=endpoints' });
     const l = await list();
     await waitFor(() => expect(heads(l)).toHaveLength(21));
     await userEvent.click(head(l, 'Agent')!);
     await userEvent.click(kid(l, 'Agent')!);
     await userEvent.click(screen.getByRole('tab', { name: strings['view.overview'] }));
-    expect(await screen.findByText(strings['ov.desc'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['agent.desc'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: strings['view.endpoints'] }));
     const back = await list();
     await waitFor(() => expect(head(back, 'Agent')?.getAttribute('aria-expanded')).toBe('true'));
@@ -126,6 +134,13 @@ describe('the endpoint list', () => {
 });
 
 describe('one endpoint', () => {
+  it('a full-width example stays full-width while the catalog loads', async () => {
+    const r = await renderPage(page, { path: '/api?op=api_listComputers&lang=js&list=0' });
+    await screen.findByText(strings['auth.account'], undefined, { timeout: 10000 });
+    expect(r.router.state.location.search).toMatchObject({ op: 'api_listComputers', lang: 'js', list: '0' });
+    expect(code()).toHaveTextContent('api.computers.list(');
+  });
+
   it('an account call sends Bearer $HOODY_TOKEN, and the language is kept in ?lang', async () => {
     const r = await renderPage(page, { path: '/api?op=api_listAuthTokens' });
     await screen.findByText(strings['auth.account'], undefined, { timeout: 10000 });
@@ -236,7 +251,8 @@ describe('the Current computer switch', () => {
       await userEvent.click(screen.getByRole('radio', { name: strings['computer.mine'] }));
       await userEvent.click(screen.getByRole('radio', { name: strings['lang.url'] }));
       await waitFor(() => expect(code()).toHaveTextContent('node-example-1'));
-      await userEvent.click(within(code()).getByRole('button', { name: 'Copy all' }));
+      expect(within(code()).getAllByRole('button')).toHaveLength(1);
+      await userEvent.click(within(code()).getByRole('button', { name: 'Copy code' }));
       await waitFor(() => expect(written.length).toBe(1));
       const link = written[0]!;
       // Whole in Copy: the computer's own address, unmasked.
@@ -267,8 +283,30 @@ describe('the Current computer switch', () => {
 
 describe('the overview and the load', () => {
   afterEach(() => vi.restoreAllMocks());
+  it('opens setup by default, with a scoped key and a copyable example for each tool', async () => {
+    const r = await renderPage(page);
+    const install = await screen.findByRole('figure', { name: strings['agent.install'] });
+    expect(install).toHaveTextContent('npx skills add');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByText(/tick only “See computers”/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: strings['key.create'] })).toHaveAttribute('href', expect.stringMatching(/keys\?new=1$/));
+    for (const [id, example] of [
+      ['chat', '@https://hoody.com Connect to Hoody'],
+      ['cli', 'hoody computers list'],
+      ['sdk', 'hoody.api.computers.list()'],
+      ['http', 'Bearer $HOODY_TOKEN'],
+      ['mcp', 'https://<label>.hoody.bot/mcp'],
+    ] as const) {
+      await userEvent.click(screen.getByText(strings[`setup.${id}`]));
+      await waitFor(() => expect(r.router.state.location.search).toMatchObject({ setup: id }));
+      expect(screen.getAllByRole('figure').some((fig) => fig.textContent?.includes(example))).toBe(true);
+    }
+    expect(screen.queryByText(strings['key.create'])).toBeNull();
+  });
+
   it('Overview shows the counts and the links', async () => {
     await renderPage(page, { path: '/api?view=overview' });
+    await userEvent.click(await screen.findByText(strings['ov.title']));
     expect(await screen.findByText(strings['ov.desc'], undefined, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText(strings['link.sdk'])).toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).toBeNull();
@@ -293,6 +331,7 @@ describe('the overview and the load', () => {
     await renderPage(page, { path: '/api?view=overview' });
     const agent = await screen.findByRole('figure', { name: strings['agent.install'] }, { timeout: 10000 });
     expect(agent).toHaveTextContent('npx skills add https://hoody.com/SKILLS/SKILL.md');
+    await userEvent.click(screen.getByText(strings['skill.docs']));
     expect(agent).toHaveTextContent('npx skills add HoodyNetwork/hoody-sdk');
     expect(screen.getByText(strings['agent.desc'])).toBeInTheDocument();
     expect(screen.getByRole('link', { name: strings['agent.guide'] }).getAttribute('href')).toMatch(/guide#skills$/);
@@ -301,6 +340,7 @@ describe('the overview and the load', () => {
 
   it('Overview says where the OpenAPI description is, with real commands', async () => {
     await renderPage(page, { path: '/api?view=overview' });
+    await userEvent.click(await screen.findByText(strings['spec.title']));
     const spec = await screen.findByRole('figure', { name: strings['spec.pkg'] }, { timeout: 10000 });
     expect(spec).toHaveTextContent('npm install hoody-sdk');
     expect(spec).toHaveTextContent('cp node_modules/hoody-sdk/generated/openapi.public.json openapi.json');
@@ -309,6 +349,7 @@ describe('the overview and the load', () => {
 
   it('Overview links the two OpenAPI files in the public repository on GitHub, and gives their raw addresses to import by URL', async () => {
     await renderPage(page, { path: '/api?view=overview' });
+    await userEvent.click(await screen.findByText(strings['spec.title']));
     const raw = await screen.findByRole('figure', { name: strings['spec.raw'] }, { timeout: 10000 });
     const section = document.getElementById('openapi') as HTMLElement;
     expect(section.contains(raw)).toBe(true);
@@ -340,6 +381,7 @@ describe('the overview and the load', () => {
     drawRows();
     await renderPage(page);
     await userEvent.click(await screen.findByRole('button', { name: /Retry|Try again/ }, { timeout: 10000 }));
+    await userEvent.click(await screen.findByRole('button', { name: /Browse all \d+ endpoints/ }));
     const l = await list();
     await waitFor(() => expect(heads(l)).toHaveLength(21));
   });
@@ -379,6 +421,7 @@ describe('on another platform', () => {
 
   it('Overview names the platform\'s account API', async () => {
     await renderPage(page, { path: '/api?view=overview' });
+    await userEvent.click(await screen.findByText(strings['ov.title']));
     await screen.findByText(strings['ov.desc'], undefined, { timeout: 10000 });
     // The address is drawn as a link (Facts makes a URL one), with "with Bearer $HOODY_TOKEN" after it. The description
     // shows before the catalog (a lazy import) has loaded, and the fact needs the catalog: wait for the link itself.

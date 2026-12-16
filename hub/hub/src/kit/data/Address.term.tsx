@@ -20,6 +20,7 @@ export const AddressText: typeof Web.AddressText = ({ url, open, name }) => (ope
   ? <ExtLink url={url} look="nav" icon={false} {...(name !== undefined ? { name } : {})} />
   : <Text colour="ink">{cleanText(maskAddress(url))}</Text>);
 
+/** Terminal AddressField — edit an address with its validation feedback. */
 export const AddressField: typeof Web.AddressField = ({ url, label }) => {
   const t = useStrings(strings);
   if (!url) return <Text colour="faint">—</Text>;
@@ -37,6 +38,7 @@ const drawnAsMask = (url: string, open: boolean | undefined): boolean => {
   return !!web && (secretShape(web) || holdsId(web));
 };
 
+/** Terminal AddressList — show addresses with their associated controls. */
 export const AddressList: typeof Web.AddressList = ({ label, children }) => <Box dir="column" shrink={0} sem={{ role: 'list', ...(label !== undefined ? { name: label } : {}) }}>{children}</Box>;
 
 /** Name, address and actions on one line while they fit; else the address takes its own line under the name. */

@@ -242,6 +242,7 @@ function dbNames(listed: unknown): string[] | null {
  *  ('kept'). */
 export function wipeOriginStorage(o: { ms?: number; idb?: IDBFactory | null; caches?: CacheStorage | null; admit?: () => Promise<boolean> }): Promise<boolean | 'kept'>;
 export function wipeOriginStorage(o?: { ms?: number; idb?: IDBFactory | null; caches?: CacheStorage | null }): Promise<boolean>;
+/** Clears the Hub's stored data for this origin. */
 export async function wipeOriginStorage(o: { ms?: number; idb?: IDBFactory | null; caches?: CacheStorage | null; admit?: () => Promise<boolean> } = {}): Promise<boolean | 'kept'> {
   const idb = o.idb === undefined ? hostEnv().idbFactory : o.idb;
   const cs = o.caches === undefined ? hostEnv().cacheStorage : o.caches;

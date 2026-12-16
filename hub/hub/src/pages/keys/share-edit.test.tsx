@@ -63,7 +63,8 @@ describe("Shared tab: Stop is proved only by the share's absence", () => {
     sharedServer.remove = "lost";
     await renderPage(page, { state: "sharedServer", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
-    await userEvent.click(within(await rowOf("Robin")).getByRole("button", { name: strings["share.stop"] }));
+    await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["share.stopGo"]) }));
+    expect(sharedServer.sent).toHaveLength(0);
     await userEvent.click(await screen.findByRole("button", { name: strings["share.stopGo"] }));
     const dialog = await screen.findByRole("alertdialog");
     const check = await within(dialog).findByRole("button", { name: /Check again/ });
@@ -119,13 +120,52 @@ describe("Shared tab: paused shares, and shares this page does not manage", () =
     for (const who of ["Vault", "Events", "Never", "Far", "NoBase", "Closure", "Paused", "Legacy", "Old"]) {
       const row = await rowOf(who);
       const cant = who === "NoBase" || who === "Old";
-      expect(within(row).getByText(strings[cant ? "share.cantOpen" : "share.notManaged"])).toBeInTheDocument();
-      expect(within(row).queryByText(strings[cant ? "share.notManaged" : "share.cantOpen"])).toBeNull();
-      expect(within(row).getByRole("button", { name: strings["share.stop"] })).toBeInTheDocument();
-      expect(within(row).queryByRole("button", { name: /^More for the / })).toBeNull();
+      await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
+      const menu = await screen.findByRole("menu");
+      expect(within(menu).getByText(strings[cant ? "share.cantOpen" : "share.notManaged"])).toBeInTheDocument();
+      expect(within(menu).queryByText(strings[cant ? "share.notManaged" : "share.cantOpen"])).toBeNull();
+      expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+        expect.stringContaining(strings["share.stopGo"]),
+      ]);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     }
     expect(sharedServer.sent).toEqual([]);
   }, 30000);
+
+  it("pressing a row opens its details: read-only for a share this page does not manage or whose change is held, editable for a managed one", async () => {
+    sharedServer.reset([
+      managedShare(1, 30, { alias: "hoody share bcdefghijklm Vault", vault_access: true }),
+      { ...(shares[0] as object), id: "0123456789abcdef01234567", alias: "hoody share klmnopqrstuv Legacy" },
+      managedShare(10, 30, { alias: "hoody share lmnopqrstuvw Old", permissions: { computers: { read: true, actions: { start: true } } } }),
+      robin(),
+    ] as never);
+    sharedServer.setEnabled = "lost";
+    await openShared();
+    for (const who of ["Vault", "Legacy", "Old"]) {
+      await userEvent.click(within(await rowOf(who)).getByText(who));
+      const d = await screen.findByRole("dialog", { name: strings["share.details"] });
+      expect(within(d).getByText(who)).toBeInTheDocument();
+      expect(within(d).queryByRole("textbox")).toBeNull();
+      expect(within(d).queryByRole("button", { name: strings["share.editChange"] })).toBeNull();
+      await userEvent.click(within(d).getByRole("button", { name: strings["share.done"] }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    // A managed share opens its editable details.
+    await userEvent.click(within(await rowOf("Robin")).getByText("Robin"));
+    const edit = await screen.findByRole("dialog");
+    expect(within(settingRow(edit, "who")).getByText("Robin")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Its pause whose answer is lost holds it: the row now opens the read-only details.
+    await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(await rowOf("Robin")).getByText("Robin"));
+    const held = await screen.findByRole("dialog", { name: strings["share.details"] });
+    expect(within(held).getByText("Robin")).toBeInTheDocument();
+    expect(within(held).queryByRole("button", { name: strings["share.editChange"] })).toBeNull();
+    expect(sharedServer.sent.map((x) => x.kind)).toEqual(["setEnabled"]);
+  }, 40000);
 });
 
 describe("Shared tab: listing is not conformance", () => {
@@ -142,9 +182,14 @@ describe("Shared tab: listing is not conformance", () => {
     await openShared();
     for (const who of ["Two", "Every", "NoRealm", "Forever"]) {
       const row = await rowOf(who);
-      expect(within(row).getByText(strings["share.notManaged"])).toBeInTheDocument();
-      expect(within(row).getByRole("button", { name: strings["share.stop"] })).toBeInTheDocument();
-      expect(within(row).queryByRole("button", { name: /^More for the / })).toBeNull();
+      await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
+      const menu = await screen.findByRole("menu");
+      expect(within(menu).getByText(strings["share.notManaged"])).toBeInTheDocument();
+      expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+        expect.stringContaining(strings["share.stopGo"]),
+      ]);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     }
     expect(screen.queryByRole("row", { name: /Ended/ })).toBeNull();
     expect(sharedServer.sent).toEqual([]);
@@ -180,13 +225,13 @@ describe("Shared tab: Pause and Resume", () => {
     sharedServer.setEnabled = "lost";
     await openShared();
     await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: strings["share.pause"] }));
-    const check = await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
-    await userEvent.click(check);
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }));
     expect(await within(await rowOf("Robin")).findByText(strings["said.notYet"])).toBeInTheDocument();
     // It landed after all: the next Check proves it.
     (sharedServer.rows[0] as { is_enabled: boolean }).is_enabled = false;
-    await userEvent.click(within(await rowOf("Robin")).getByRole("button", { name: strings["state.checkAgain"] }));
-    await waitFor(() => expect(within(screen.getByRole("row", { name: /Robin/ })).queryByRole("button", { name: strings["state.checkAgain"] })).toBeNull(), { timeout: 8000 });
+    await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }));
+    await waitFor(() => expect(within(screen.getByRole("row", { name: /Robin/ })).getByText(strings["state.paused"])).toBeInTheDocument(), { timeout: 8000 });
     expect(sharedServer.sent).toHaveLength(1);
   }, 30000);
 });
@@ -194,7 +239,8 @@ describe("Shared tab: Pause and Resume", () => {
 describe("Shared tab: Stop waits for an edit of the share", () => {
   beforeEach(() => freshStart());
   const stopFrom = async (who: string) => {
-    await userEvent.click(within(await rowOf(who)).getByRole("button", { name: new RegExp(`^${strings["share.stop"]}|^${strings["share.stopAgain"]}`) }));
+    const menu = await openMenu(who);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(`^${strings["share.stopGo"]}|^${strings["share.stopAgain"]}`) }));
     await userEvent.click(await screen.findByRole("button", { name: strings["share.stopGo"] }));
     return screen.findByRole("alertdialog");
   };
@@ -263,7 +309,7 @@ describe("Shared tab: Stop waits for an edit of the share", () => {
     const dlg = await stopFrom("Robin");
     expect(await within(dlg).findByText(strings["out.refused.KEY_SENDING"])).toBeInTheDocument();
     await act(async () => release());
-    await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     await userEvent.click(within(dlg).getByRole("button", { name: strings["share.stopGo"] }));
     expect(await within(dlg).findByText(strings["out.refused.KEY_BUSY"])).toBeInTheDocument();
     expect(within(notSentSlot(dlg)).getByRole("alert")).toHaveTextContent(strings["out.refused.KEY_BUSY"]);
@@ -340,7 +386,7 @@ describe("Shared tab: Stop waits for an edit of the share", () => {
     sharedServer.update = "lost";
     await openShared();
     await saveWho("Sam");
-    await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     const dlg = await stopFrom("Robin");
     expect(await within(dlg).findByText(strings["out.refused.KEY_BUSY"])).toBeInTheDocument();
     expect(within(notSentSlot(dlg)).getByRole("alert")).toHaveTextContent(strings["out.refused.KEY_BUSY"]);
@@ -352,18 +398,21 @@ describe("Shared tab: Stop waits for an edit of the share", () => {
     sharedServer.setEnabled = "lost";
     const view = await openShared();
     await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["share.pause"]) }));
-    await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 });
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     // Changed elsewhere meanwhile: it now reads its vault, so this page no longer manages it.
     (sharedServer.rows[0] as { vault_access: boolean }).vault_access = true;
     await userEvent.click(screen.getByRole("button", { name: /^Refresh/ }));
     await waitFor(() => expect(sharedServer.rows[0]?.vault_access).toBe(true));
-    const row = await rowOf("Robin");
-    expect(within(row).getByRole("button", { name: strings["state.checkAgain"] })).toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: strings["dismiss.act"] })).toBeInTheDocument();
+    const menu = await openMenu("Robin");
+    expect(within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     view.unmount();
     resetAttempts();
     await openShared();
-    expect(await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }, { timeout: 8000 })).toBeInTheDocument();
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    const after = await openMenu("Robin");
+    expect(within(after).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) })).toBeInTheDocument();
     expect(sharedServer.sent).toHaveLength(1);
   }, 40000);
 });
@@ -549,7 +598,8 @@ describe("Shared tab: Edit details", () => {
     const d = await openEdit("Robin");
     await saveIn(await typeWho(d, "Sam"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await within(await rowOf("Robin")).findByRole("button", { name: strings["state.checkAgain"] }));
+    await within(await rowOf("Robin")).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) }));
     expect(await within(await rowOf("Robin")).findByText(strings["said.notYet"])).toBeInTheDocument();
     expect(toasts()).not.toContain(strings["share.editSaved"].replace("{{realm}}", "Personal"));
   }, 30000);
@@ -567,7 +617,10 @@ describe("Shared tab: Change what they can do", () => {
     await openShared();
     await userEvent.click(within(await openMenu("Robin")).getByRole("menuitem", { name: new RegExp(strings["share.changeRights"]) }));
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
-    // Opened as the old share is: start, stop and restart ticked, and who it is for.
+    // The old preset is selected. Opening Custom exposes its individual rights without changing them.
+    const presets = within(await within(d).findByRole("radiogroup", { name: strings["share.can"] }));
+    expect(presets.getByRole("radio", { name: new RegExp(strings["share.start.act"]) })).toBeChecked();
+    await userEvent.click(presets.getByRole("radio", { name: new RegExp(strings["share.start.custom"]) }));
     expect(await within(d).findByRole("checkbox", { name: words("computers.actions.restart") })).toBeChecked();
     expect(within(d).getByLabelText(strings["share.who"])).toHaveValue("Robin");
     await userEvent.click(within(d).getByRole("checkbox", { name: words("computers.actions.restart") }));

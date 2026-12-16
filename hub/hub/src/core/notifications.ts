@@ -33,6 +33,10 @@
 //     that count at once (or its own count lowered by the read), and a summary key a losing poll overwrote reads back
 //     as the record's count, so no tab is left on a count from before the read. A read is bound to the shown account
 //     before it publishes, even as the module's first call.
+//   - notificationRow reads one notice of the list: its own link and a second one (each through safeAnnouncementLink;
+//     the second only beside a first, never the same destination, its words at most 40 code points as stored), and its
+//     picture (noticeImageOf: all or none, by the API's write rule, nothing repaired). A bar-only row (display 'bar')
+//     has neither. A row without those fields (an older API) reads exactly as before.
 //   - readUnreadSince(older, ctx) reads unread notices newest first, 20 a page, until older(row) is true (every row
 //     after it is older) or 5 pages; `capped` says it stopped at the limit with unread notices left. A dead ctx is
 //     'stale' (nothing to show), a failed read, an answer without a list or a page with a row that does not check
@@ -45,6 +49,7 @@ import { onTeardown } from './realm';
 import { defineRoute } from './routes';
 import { realmDomain, storageEntry } from './session';
 import { isoTime, stringOrEmpty as str } from './shape';
+import { storedAnnouncementText } from './announcementText.pure';
 import { LINK_LABEL_MAX, announcementWebHosts, barWire, oneLineText, parseBars, safeAnnouncementLink, type Announcement, type AnnouncementLink } from './announcements.pure';
 
 export interface NotificationSummary {
@@ -75,6 +80,22 @@ export interface NotificationRow {
    *  address), and its words (one line) or null for the page's own. Absent when the notice has none, or its link does
    *  not pass: the notice then shows its words alone. */
   readonly link?: { readonly to: AnnouncementLink; readonly label: string | null };
+  /** A second place the notice leads to (its quieter button), checked as its own link is. Only beside a link, and
+   *  never the same place. Absent otherwise. Its label is the stored one only when the API's write path would store
+   *  it unchanged (storedAnnouncementText), else null and the button keeps its place with words of its own. */
+  readonly secondaryLink?: { readonly to: AnnouncementLink; readonly label: string | null };
+  /** The notice's picture, shown above its words in the detail (never in a list row, the bar or the terminal). Absent
+   *  unless every field checks (noticeImageOf). */
+  readonly image?: NotificationImage;
+}
+/** A notice's picture as the Hub draws it: the stored picture's id (the light one), the dark variant's id when there
+ *  is one (the same size), the words that stand for it, and its size in pixels (the box is kept before it loads). */
+export interface NotificationImage {
+  readonly id: string;
+  readonly darkId?: string;
+  readonly alt: string;
+  readonly width: number;
+  readonly height: number;
 }
 export type UnreadSince =
   | { readonly state: 'ok'; readonly rows: readonly NotificationRow[]; readonly total: number; readonly capped: boolean }
@@ -446,6 +467,35 @@ function bindShown(): void {
 const SEV = new Set(['INFO', 'SUCCESS', 'WARNING', 'ERROR']);
 const TYPES = new Set(['MAINTENANCE', 'ANNOUNCEMENT', 'STATUS_UPDATE', 'BILLING']);
 
+/** A picture's stored id: the sha256 of its bytes, lower-case hex. */
+const IMAGE_ID_RE = /^[0-9a-f]{64}$/;
+const IMAGE_W = [600, 2400] as const;
+const IMAGE_H = [150, 1200] as const;
+const within = (v: unknown, [lo, hi]: readonly [number, number]): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+
+/**
+ * A row's `image` as the Hub draws it, all or none, by the API's own write rule: `id` a picture id, `dark_id` absent,
+ * null or another picture id, the width and height whole pixels within the API's bounds and shape (3:2 to 4:1), `alt`
+ * exactly as the API's write path would store it (storedAnnouncementText: one line, 1..200 code points, nothing to
+ * clean or refuse). Anything else, a dark id equal to the light
+ * one included, is no picture at all (the notice keeps its words); nothing is repaired.
+ */
+export function noticeImageOf(v: unknown): NotificationImage | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const x = v as Record<string, unknown>;
+  if (typeof x.id !== 'string' || !IMAGE_ID_RE.test(x.id)) return null;
+  const dark = x.dark_id;
+  if (dark !== undefined && dark !== null && (typeof dark !== 'string' || !IMAGE_ID_RE.test(dark) || dark === x.id)) return null;
+  if (!within(x.width, IMAGE_W) || !within(x.height, IMAGE_H)) return null;
+  // Its shape as the API takes it: 1.5 <= width/height <= 4, in whole numbers (2w >= 3h and w <= 4h).
+  if (2 * x.width < 3 * x.height || x.width > 4 * x.height) return null;
+  const alt = storedAnnouncementText(x.alt, 'alt');
+  if (alt === null) return null;
+  return Object.freeze({ id: x.id, ...(typeof dark === 'string' ? { darkId: dark } : {}), alt, width: x.width, height: x.height });
+}
+
+const sameLink = (a: AnnouncementLink, b: AnnouncementLink): boolean => (a.kind === 'hub' ? b.kind === 'hub' && a.path === b.path : b.kind === 'web' && a.href === b.href);
+
 /** One notice as the Hub shows it ; unknown severities read as INFO. `hosts`: the web hosts its link may open
  *  (default: this page's platform). */
 export function notificationRow(n: unknown, hosts?: readonly string[]): NotificationRow {
@@ -453,6 +503,13 @@ export function notificationRow(n: unknown, hosts?: readonly string[]): Notifica
   const type = typeof x.type === 'string' && TYPES.has(x.type) ? (x.type as NoticeType) : undefined;
   // A link is read only when the row carries one (an older API sends none): checked as a bar's link is.
   const to = typeof x.link_url === 'string' && x.link_url !== '' ? safeAnnouncementLink(x.link_url, hosts ?? barHosts()) : null;
+  // A bar-only row (display 'bar') is never in the inbox: it carries neither a picture nor a second link.
+  const inbox = x.display !== 'bar';
+  // The second link is read only beside a first one that passed, and never when it goes to the same place (compared
+  // as the browser reads both: scheme and host in lower case, no default port, an empty path is "/").
+  const to2 = inbox && to && typeof x.secondary_link_url === 'string' && x.secondary_link_url !== '' ? safeAnnouncementLink(x.secondary_link_url, hosts ?? barHosts()) : null;
+  const second = to && to2 && !sameLink(to, to2) ? to2 : null;
+  const image = !inbox || x.image === undefined || x.image === null ? null : noticeImageOf(x.image);
   return Object.freeze({
     id: str(x.id), title: str(x.title), message: str(x.message),
     severity: (typeof x.severity === 'string' && SEV.has(x.severity) ? x.severity : 'INFO') as NoticeSeverity,
@@ -461,6 +518,8 @@ export function notificationRow(n: unknown, hosts?: readonly string[]): Notifica
     read: x.is_read === true,
     ...(x.is_global === true ? { global: true as const } : {}),
     ...(to ? { link: Object.freeze({ to, label: oneLineText(x.link_label, LINK_LABEL_MAX) }) } : {}),
+    ...(second ? { secondaryLink: Object.freeze({ to: second, label: storedAnnouncementText(x.secondary_link_label, 'label') }) } : {}),
+    ...(image ? { image } : {}),
   });
 }
 

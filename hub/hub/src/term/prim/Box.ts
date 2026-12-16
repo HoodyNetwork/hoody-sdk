@@ -1,5 +1,5 @@
+// Box lays out terminal children with flexbox in cell units.
 import * as React from 'react';
-// Box: the layout container (flexbox in cells).
 import { cloneElement, createElement, Fragment, isValidElement, useEffect, useMemo, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import { el, TextAttributes, type BoxRenderable, type MouseEvent } from './otui';
 import { colour, fill, isTermDefault, plainInk, textColour, type Colour } from './tokens';
@@ -185,6 +185,7 @@ function inkBare(c: ReactNode, at?: number): ReactNode {
   return c;
 }
 
+/** Lay out terminal children in cells and wrap bare strings in text nodes. */
 export function Box(p: BoxProps): ReactElement {
   const s = layoutOf(p);
   // OWNER_IDS is fixed for the process, so the hook count never changes between renders.
@@ -217,6 +218,7 @@ export const Spacer = (): ReactElement => createElement(Box, { grow: 1 });
  * Keys follow the same rule in focus.ts: the focused thing sees a key first; a key it takes goes nowhere else.
  */
 let armed: object | null = null;
+/** Translates press props into terminal input handlers. */
 export function pressHandlers(fire: (e: MouseEvent) => void): { onMouseDown(this: object, e: MouseEvent): void; onMouseUp(this: object, e: MouseEvent): void } {
   return {
     onMouseDown(this: object, e: MouseEvent) {

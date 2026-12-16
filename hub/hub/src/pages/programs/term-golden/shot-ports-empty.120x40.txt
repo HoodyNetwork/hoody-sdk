@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
+ Home                  │  Programs                                                                [Use with your agent]
  Computers             │  Open ports and aliases on atlas
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
- Vault                 │  Every port a program listens on. Web ports get an address you can open                      █
-                       │  or share.                                                                                   █
-On atlas ▾             │  · Nothing is listening                                                                      █
-▌Programs              │    Start a program that opens a port, and it shows                                           █
- Schedules             │    up here.                                                                                  █
- Scripts               │  1 port Hoody uses itself is not shown.                                                      █
- Logs                  │                                                                                              █
- Tunnels               │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
- Notes                 │  Short addresses that point to a web port or a program. Each one can also                    █
- AI                    │  open at a domain you own.                                                                   █
- VMs                   │  · No aliases yet                                                                            █
-                       │    Create one for any web port, for example port                                             █
-Account                │    3000 as my-shop. Nothing needs to be running on                                           █
- Plans & Billing       │    it yet.                                                                                   █
- Referrals             │    ▸ How do I use my own domain?                                                             █
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  Questions                                                                                   █
+ Email               3 │
+ Domains               │  ── Open ports ──────────────────────────────────────────────────────────────────────────────█
+ Board                 │  Every port a program listens on. Web ports get an address you can open                      █
+ Demo                  │  or share.                                                                                   █
+ Vault                 │  · Nothing is listening                                                                      █
+                       │    Start a program that opens a port, and it shows                                           █
+On atlas ▾             │    up here.                                                                                  █
+▌Programs              │  1 port Hoody uses itself is not shown.                                                      █
+ Schedules             │                                                                                              █
+ Scripts               │  ── Aliases and domains ──────────────────────────────────────────────────── [Create alias] ─█
+ Logs                  │  Short addresses that point to a web port or a program. Each one can also                    █
+ Tunnels               │  open at a domain you own.                                                                   █
+ Notes                 │  · No aliases yet                                                                            █
+ AI                    │    Create one for any web port, for example port                                             █
+ VMs                   │    3000 as my-shop. Nothing needs to be running on                                           █
+                       │    it yet.                                                                                   █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │  Questions                                                                                   █
                        │  ▸ What is a program, and what are Running programs and Apps?                                █
- + Rent servers        │  ▸ What are the system programs, and is it safe to stop one?                                 █
- Guide                 │  ▸ What is the difference between Keep it and Run once?                                      █
- Support               │  ▸ When does a start count as done, and what happens when a program stops?                   █
-                       │  ▸ What does a sandbox limit, and what do the starting points do?                            █
-                       │  ▸ What do the network choices and allowed ranges do?                                        █
-                       │  ▸ When do new sandbox limits take effect, and what does removing them do?                   █
-                       │  ▸ What if a change may have gone through?                                                   █
+Account                │  ▸ What are the system programs, and is it safe to stop one?                                 █
+ Plans & Billing       │  ▸ What is the difference between Keep it and Run once?                                      █
+ Referrals             │  ▸ When does a start count as done, and what happens when a program stops?                   █
+ Keys and tokens       │  ▸ What does a sandbox limit, and what do the starting points do?                            █
+ API                   │  ▸ What do the network choices and allowed ranges do?                                        █
+ Notifications      26 │  ▸ When do new sandbox limits take effect, and what does removing them do?                   █
+ Account               │  ▸ What if a change may have gone through?                                                   █
                        │  ▸ Which open ports get a web address?                                                       █
-                       │  ▸ Why are some ports counted but not shown?                                                 █
-                       │  ▸ What is the difference between a port's address and an alias?
-                       │  ▸ How do I create an alias?
+ + Rent servers        │  ▸ Why are some ports counted but not shown?                                                 █
+ Guide                 │  ▸ What is the difference between a port's address and an alias?                             █
+ Support             2 │  ▸ How do I create an alias?                                                                 █
                        │  ▸ What happens to an alias when its program stops?
+hub.example.test       │  ▸ Who can open a port's address or an alias?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

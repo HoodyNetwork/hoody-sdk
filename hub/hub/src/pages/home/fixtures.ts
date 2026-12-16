@@ -1,7 +1,8 @@
 // Fake-API states of the home page for hub:dev, hub:shots, tests and specs, in core's format: the
 // answers of the routes the page reads, built from the one fixture world (Ada, her realms, atlas).
-import { answers, botsListRoute, claimCheckFixtures, defineFixtures, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, type FixtureRule } from '@core';
+import { answers, botsListRoute, claimCheckFixtures, defineFixtures, fixtureWorld, freeTierRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
 import { containersRoute, tokensRoute } from './data';
+import { optionRules, plansRule } from '../onboarding/fixtures.links';
 
 /** Redeem POSTs the fixture world received (tests assert a held change sends nothing again). */
 export const sent = { redeem: 0, retry: 0 };
@@ -9,7 +10,7 @@ export const sent = { redeem: 0, retry: 0 };
 export const turns = { unknown: false };
 const claimable = { claim_blocked_reason: 'none', hold: { kind: 'timed', release_at: '2026-01-01T00:00:00.000Z', next_action: 'claim', review_state: 'none', denied_reason: null } };
 const checkWaitingRead = { gate_enabled: true, claim_blocked_reason: 'check_waiting', free_server_waiting: false, claim_check: { state: 'not_invited', invited_at: null, ahead: false, passed_at: null, review_reason: null, refused_reason: null, can_start: false } };
-const checkAsked = { gate_enabled: true, claim_blocked_reason: 'check_required', free_server_waiting: false, claim_check: { state: 'invited', invited_at: '2026-11-20T09:00:00.000Z', ahead: false, passed_at: null, review_reason: null, refused_reason: null, can_start: true } };
+const checkAsked = { gate_enabled: true, claim_blocked_reason: 'check_required', free_server_waiting: false, claim_check: { state: 'invited', invited_at: '2026-11-10T09:00:00.000Z', ahead: false, passed_at: null, review_reason: null, refused_reason: null, can_start: true } };
 const inReview = { claim_blocked_reason: 'hold_review', hold: { kind: 'review', release_at: null, next_action: 'review_pending', review_state: 'pending', denied_reason: null } };
 const W = fixtureWorld;
 const personal = W.realms[0]!.id;
@@ -33,12 +34,16 @@ let firstReadAt = 0;
 const firstReads = () => Date.now() - (firstReadAt ||= Date.now());
 
 const many: FixtureRule[] = [list(here.map((c) => raw(c))), keys(2)];
+// A setup state is an account with no paid plan, said outright: where another page's rules answer the subscriptions
+// read with a live plan, that plan would win over every free-server state (core/setup.ts).
+const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200, offset: 0 }));
+const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules];
 // The setup read asks the same route with include_expired: core's setup rule answers that one, the empty list the rest.
 const plainList = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }), { when: (r) => !r.query.include_expired });
-const setup = (kind: Parameters<typeof setupFixtures>[0], failed?: boolean): FixtureRule[] => [plainList([]), ...setupFixtures(kind, { signupCodeFailed: failed }), keys(0)];
+const setup = (kind: Parameters<typeof setupFixtures>[0], failed?: boolean): FixtureRule[] => [plainList([]), ...freeSetup(kind, { signupCodeFailed: failed }), keys(0)];
 // The free-server check: a check state, with the answers its three sends get (core claimCheckFixtures).
 type CheckOpts = Parameters<typeof setupFixtures>[1] & Parameters<typeof claimCheckFixtures>[0];
-const check = (kind: Parameters<typeof setupFixtures>[0], o: CheckOpts = {}): FixtureRule[] => [...claimCheckFixtures(o), plainList([]), ...setupFixtures(kind, o), keys(0)];
+const check = (kind: Parameters<typeof setupFixtures>[0], o: CheckOpts = {}): FixtureRule[] => [...claimCheckFixtures(o), plainList([]), ...freeSetup(kind, o), keys(0), plansRule()];
 
 export default defineFixtures({
   default: 'many',
@@ -62,74 +67,74 @@ export default defineFixtures({
     inviteTrouble: [reply(redeemRoute, answers.refused(429, 'RATE_LIMITED')), ...setup('invite')],
     inviteFailed: setup('invite', true),
     // The redeem answer is lost and the read-back fails: the action stays locked.
-    inviteRedeemLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }), ...setupFixtures('invite'), keys(0)],
+    inviteRedeemLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }), ...freeSetup('invite'), keys(0)],
     // The redeem answer is lost, the first read-back fails and the next one answers: Check again opens the hold.
-    inviteRedeemRecover: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.ok({ data: { computers: [] } })), ...setupFixtures('invite'), keys(0)],
+    inviteRedeemRecover: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.ok({ data: { computers: [] } })), ...freeSetup('invite'), keys(0)],
     // The sign-up code was refused, and a redeem's answer is lost with the read-back failing.
-    inviteFailedThenLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }), ...setupFixtures('invite', { signupCodeFailed: true }), keys(0)],
+    inviteFailedThenLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }), reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }), ...freeSetup('invite', { signupCodeFailed: true }), keys(0)],
     // On the list for a free server: one comes by itself, an email follows; nothing to press but the Guide and plans.
-    waiting: setup('waiting'),
+    waiting: [...setup('waiting'), plansRule()],
     capacity: setup('capacity'),
     mailbox: setup('mailbox'),
     // The free server is given only after a review by the Hoody team: pending, then declined with the team's reason.
     review: setup('review'),
-    reviewDenied: [plainList([]), ...setupFixtures('review', { denied: true, deniedReason: 'We could not confirm this account. An invite code still works.' }), keys(0)],
+    reviewDenied: [plainList([]), ...freeSetup('review', { denied: true, deniedReason: 'We could not confirm this account. An invite code still works.' }), keys(0)],
     // Declined, and a redeem's answer is lost with the read-back still showing the review: the hold stays.
-    reviewDeniedRedeemLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), plainList([]), ...setupFixtures('review', { denied: true }), keys(0)],
+    reviewDeniedRedeemLost: [reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }), plainList([]), ...freeSetup('review', { denied: true }), keys(0)],
     // The free server is on hold for a while after sign-up: until a time, with no time said, and ended (claim it).
     held: setup('held'),
     // No time said: on hold with no end shown. Its time passed and the answer still says wait: the hold has ended.
-    heldNoTime: [plainList([]), ...setupFixtures('held', { releaseAt: null }), keys(0)],
-    heldEnded: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.ok({ data: {} }); }), plainList([]), ...setupFixtures('held', { releaseAt: '2020-01-01T00:00:00.000Z' }), keys(0)],
-    heldClaim: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.ok({ data: {} }); }), plainList([]), ...setupFixtures('held', { claim: true }), keys(0)],
+    heldNoTime: [plainList([]), ...freeSetup('held', { releaseAt: null }), keys(0)],
+    heldEnded: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.ok({ data: {} }); }), plainList([]), ...freeSetup('held', { releaseAt: '2020-01-01T00:00:00.000Z' }), keys(0)],
+    heldClaim: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.ok({ data: {} }); }), plainList([]), ...freeSetup('held', { claim: true }), keys(0)],
     // The claim is refused (the server holds it a while longer).
-    heldClaimRefused: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.refused(403, 'FREE_TIER_HOLD'); }), plainList([]), ...setupFixtures('held', { claim: true }), keys(0)],
+    heldClaimRefused: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.refused(403, 'FREE_TIER_HOLD'); }), plainList([]), ...freeSetup('held', { claim: true }), keys(0)],
     // The claim's answer is lost: it stays held ("may have gone through"), never sent again.
-    heldClaimLost: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.pending5xx(502); }), plainList([]), ...setupFixtures('held', { claim: true }), keys(0)],
+    heldClaimLost: [reply(retrySetupRoute, () => { sent.retry += 1; return answers.pending5xx(502); }), plainList([]), ...freeSetup('held', { claim: true }), keys(0)],
     // The claim's answer is lost but the claim ran: once it is sent the list shows the new computer and Home leaves
     // setup; no read proves the send, so it stays held.
     heldClaimLostMade: [
       reply(retrySetupRoute, () => { sent.retry += 1; return answers.pending5xx(502); }),
       reply(containersRoute, () => answers.ok({ data: { computers: sent.retry > 0 ? [raw(here[0]!)] : [] } }), { when: (r) => !r.query.include_expired }),
-      ...setupFixtures('held', { claim: true }), keys(0),
+      ...freeSetup('held', { claim: true }), keys(0),
     ],
     // The same for an invite code: the redeem's answer is lost, the code was spent and the computer is listed.
     inviteRedeemLostMade: [
       reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }),
       reply(containersRoute, () => answers.ok({ data: { computers: sent.redeem > 0 ? [raw(here[0]!)] : [] } }), { when: (r) => !r.query.include_expired }),
-      ...setupFixtures('invite'), keys(0),
+      ...freeSetup('invite'), keys(0),
     ],
     // The claim is refused because the server turned the hold into a review: the next read shows the review.
     heldClaimToReview: [
       reply(retrySetupRoute, () => { sent.retry += 1; return answers.refused(403, 'FREE_TIER_REVIEW'); }),
       reply(freeTierRoute, () => answers.ok({ data: sent.retry > 0 ? inReview : claimable })),
-      plainList([]), ...setupFixtures('held', { claim: true }), keys(0),
+      plainList([]), ...freeSetup('held', { claim: true }), keys(0),
     ],
     // A good invite code with the free-server check on: the code is taken (200, no server, a check reason) and the
     // next read shows the check, never "that code cannot be used".
     inviteToCheck: [
       reply(redeemRoute, () => { sent.redeem += 1; return answers.ok({ data: { server: null, claim_blocked_reason: 'check_waiting' } }); }),
       reply(freeTierRoute, () => answers.ok({ data: sent.redeem > 0 ? checkWaitingRead : { gate_enabled: true, claim_blocked_reason: 'invite_required' } })),
-      plainList([]), ...setupFixtures('invite'), keys(0),
+      plainList([]), ...freeSetup('invite'), keys(0),
     ],
     // The claim is refused because the free server now needs the check first: the next read shows the check.
     heldClaimToCheck: [
       reply(retrySetupRoute, () => { sent.retry += 1; return answers.refused(403, 'FREE_TIER_CHECK_REQUIRED'); }),
       reply(freeTierRoute, () => answers.ok({ data: sent.retry > 0 ? checkAsked : claimable })),
-      plainList([]), ...setupFixtures('held', { claim: true }), keys(0),
+      plainList([]), ...freeSetup('held', { claim: true }), keys(0),
     ],
     // A claimable state read once, then a reason this Hub does not know (turns.unknown): the panel turns read-only.
     heldClaimThenUnknown: [
       reply(retrySetupRoute, () => { sent.retry += 1; return answers.ok({ data: {} }); }),
       reply(freeTierRoute, () => answers.ok({ data: turns.unknown ? { claim_blocked_reason: 'later_reason', hold: claimable.hold } : claimable })),
-      plainList([]), ...setupFixtures('held', { claim: true }), keys(0),
+      plainList([]), ...freeSetup('held', { claim: true }), keys(0),
     ],
     // A redeem's answer is lost and the next status read shows a recent email change (it can refuse the code unspent):
     // that read proves no redemption, the send stays held.
     inviteRedeemLostThenEmailChange: [
       reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }),
       reply(freeTierRoute, () => answers.ok({ data: sent.redeem > 0 ? { claim_blocked_reason: 'email_change_window' } : { gate_enabled: true, claim_blocked_reason: 'invite_required', signup_code_failed: false } })),
-      plainList([]), ...setupFixtures('invite'), keys(0),
+      plainList([]), ...freeSetup('invite'), keys(0),
     ],
     // The account email was changed recently: the free server waits until that change can no longer be undone.
     emailChange: setup('emailChange'),
@@ -154,19 +159,24 @@ export default defineFixtures({
     checkRefused: check('checkRefused'),
     checkRefusedMessage: check('checkRefused', { refusedMessage: 'Only one free server per person. Your other account already has one.' }),
     expired: setup('expired'),
+    // On the free-server check's list, with a plan just bought that is still being set up (core setupFixtures'
+    // 'paidSetup' answers the plan itself, so no noPlan here): the plan's panel, never a free-server reason.
+    paidSetup: [plainList([]), ...setupFixtures('paidSetup'), keys(0), ...optionRules],
+    // As expired, with a live paid plan: its server takes a computer, so Home shows its empty view with Get a computer.
+    expiredPaid: [reply(subsListRoute, answers.ok({ data: [{ id: 'sub_paid1', state: 'active', server_id: W.servers.find((x) => x.name === 'fra-7')!.id, server_name: 'fra-7', paid_through: '2099-01-01T00:00:00.000Z', active_operation_id: null }], total: 1, limit: 200, offset: 0 })), ...setup('expired')],
     // host_reinstalled: the server of the account's expired computers was reinstalled (delete them in Projects).
     // The account has no server left (its rental ended too): Rent a server beside Projects.
     reinstalled: setup('reinstalled'),
     // It still has a server or slice with room: Get a computer beside Projects.
-    reinstalledServer: [plainList([]), ...setupFixtures('reinstalled', { servers: true }), keys(0)],
+    reinstalledServer: [plainList([]), ...freeSetup('reinstalled', { servers: true }), keys(0)],
     // Only a free slice whose room the answer does not say: Get a computer and Rent a server.
-    reinstalledSlice: [plainList([]), ...setupFixtures('reinstalled', { servers: 'slice' }), keys(0)],
+    reinstalledSlice: [plainList([]), ...freeSetup('reinstalled', { servers: 'slice' }), keys(0)],
     // The server list could not be read: room unknown, so Rent (never Get a computer on a guess).
     reinstalledServersDown: [reply(serversRoute, answers.refused(500, 'SERVER_ERROR')), ...setup('reinstalled')],
     // A brand-new account's first visit: the computer is being made (setup is read), then the next poll finds it, so
     // Home shows the first-run view (its title and Open) that only an observed setup earns.
     // The list is empty for the first 3 s of reads (the shell reads it too), so the first poll (5 s) finds the computer.
-    firstVisit: [reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired && firstReads() < 3000 }), ...setupFixtures('provisioning'), list([raw(here[0]!, new Date().toISOString())]), keys(0)],
+    firstVisit: [reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired && firstReads() < 3000 }), ...freeSetup('provisioning'), list([raw(here[0]!, new Date().toISOString())]), keys(0)],
     // One computer and no API key yet: first steps are half done.
     newAccount: [list([raw(here[0]!, new Date().toISOString())]), keys(0)],
     // A new account whose one computer is still being made: Home opens the tour once (pages/onboarding).
@@ -191,7 +201,7 @@ export default defineFixtures({
     emptyThenFail: [
       reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }),
       reply(containersRoute, answers.refused(500, 'SERVER_ERROR'), { when: (r) => !r.query.include_expired }),
-      ...setupFixtures('provisioning'),
+      ...freeSetup('provisioning'),
       keys(0),
     ],
     // The realm's computers read once, then every list read fails: the rows stay, with the stale band.
@@ -211,7 +221,7 @@ export default defineFixtures({
       reply(redeemRoute, () => { sent.redeem += 1; return answers.pending5xx(502); }),
       reply(containersRoute, answers.ok({ data: { computers: [] } }), { times: 1, when: (r) => !r.query.include_expired }),
       reply(containersRoute, answers.ok({ data: { computers: [{}, null, { id: '' }, { id: 123 }] } }), { when: (r) => !r.query.include_expired }),
-      ...setupFixtures('invite'),
+      ...freeSetup('invite'),
       keys(0),
     ],
     // The account has no computer and its setup state is still being read: the skeleton, never "being prepared".

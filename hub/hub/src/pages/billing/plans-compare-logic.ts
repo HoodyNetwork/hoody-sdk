@@ -2,10 +2,11 @@
 // comparison, the free server's computers, the Bare metal facts of one whole market read, the regions) and words the
 // result itself. A price or a limit is shown only from one of those reads: where the Hub has no live value the cell is
 // "Not listed", never a number copied from the website. The website's words are used only for what no read carries
-// (the kind of hardware, virtual machines).
+// (the kind of hardware, virtual machines). The Email row is GET /mail/plans' own answer for each kind of purchase.
 import { LEGAL, PLAN_REALMS, type commerceRules } from '@core';
-import { formatStorage } from '@kit/pure';
+import { formatMemory, formatStorage } from '@kit/pure';
 import { cardTerm, cardTermLines, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
+import { type MailPlanLimits, type MailPlans, type PurchaseKind, paidPlanLimits } from './mail-plans';
 import type { BareFacts, Span } from './plans-next';
 import type { PlanRegion, PlanRegions } from './plans-regions';
 import { money } from './servers/logic';
@@ -14,7 +15,7 @@ import type { AiTier, Key, Vars, Word } from './types';
 type FactId = commerceRules.PlanFactId;
 
 /** A row of the table: the price, a catalogue fact, or one of the rows only the website words. */
-export type CmpRowId = 'price' | FactId | 'hardware' | 'regions' | 'realms' | 'vms';
+export type CmpRowId = 'price' | FactId | 'hardware' | 'regions' | 'email' | 'realms' | 'vms';
 
 /** The sentence a plan's value shows on hover or focus: its key, with the value it is about as `{{speed}}` (a string,
  *  or a sentence the page words first). */
@@ -30,6 +31,8 @@ export type CmpCell =
   | { kind: 'word'; word: Word; tip?: CmpTip }
   | { kind: 'ai'; tier: AiTier | null; mult: number | null }
   | { kind: 'regions'; regions: readonly PlanRegion[] }
+  /** The email a kind of purchase includes, as GET /mail/plans answers it (the page words it as the plan cards do). */
+  | { kind: 'email'; limits: MailPlanLimits }
   /** A price with its lines under it (how the term is billed, what it saves): each a whole sentence or a standalone offer. */
   | { kind: 'priced'; word: Word; notes: Word[] }
   | { kind: 'none'; why: 'notIncluded' | 'notListed' };
@@ -63,6 +66,9 @@ export interface CmpInput {
   regions: Readonly<Record<string, PlanRegions>>;
   /** The billing term the Plans view shows (months); null or absent: each plan's shortest term. */
   term?: number | null;
+  /** GET /mail/plans, as the plan cards read it; null or absent while it is unread or when it failed (the row's cells are
+   *  then dashes). */
+  mail?: MailPlans | null;
 }
 
 /** One plan's price cell for the term shown: its per-month figure for that term (the API's), how the term is billed
@@ -150,7 +156,7 @@ function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
       return a === b ? word('plans.cmp.bareCores', { count: a }) : word('plans.cmp.bareCoresRange', { from: a, to: b });
     }
     case 'ram':
-      return bare?.ramGb ? bareSpan(bare.ramGb, (n) => formatStorage(n)) : NOT_LISTED;
+      return bare?.ramGb ? bareSpan(bare.ramGb, (n) => formatMemory(n)) : NOT_LISTED;
     case 'disk':
       return bare?.diskGb ? bareSpan(bare.diskGb, (n) => formatStorage(n)) : NOT_LISTED;
     case 'net':
@@ -172,6 +178,19 @@ function planRealms(p: PlanCard): CmpCell {
 }
 
 const hasValue = (c: CmpCell): boolean => c.kind !== 'none';
+
+/** One column's Email cell: the limits the answer names for that kind of purchase, or a dash without them. */
+const emailCell = (mail: MailPlans | null, kind: PurchaseKind): CmpCell => {
+  const limits = mail?.[kind];
+  return limits ? { kind: 'email', limits } : NOT_LISTED;
+};
+
+/** A plan column's Email cell: that plan's own limits (by its ai_tier) when the answer gives them, else the subserver
+ *  plan's, as its card says; a dash without either. */
+const planEmailCell = (mail: MailPlans | null, tier: string | null): CmpCell => {
+  const limits = paidPlanLimits(mail, tier);
+  return limits ? { kind: 'email', limits } : NOT_LISTED;
+};
 
 /** A plan's cores cell as vCPUs ("3 vCPU"): the catalogue gives a count as text; anything that is not a whole count
  *  stays as given. */
@@ -203,10 +222,10 @@ export function aiScale(cells: readonly (CmpCell | CompareCell | undefined)[]): 
 /**
  * The table compares what is for sale: each plan on sale in the catalogue's order, then Bare metal. Free is not a
  * column (its card above says what it has). Rows: the price, the catalogue's facts (labels as the plan cards word
- * them), and the rows the website words. A fact row is drawn when the catalogue has it or when Bare metal has a live
- * value for it; the AI row always is.
+ * them), the Email row (GET /mail/plans) and the rows the website words. A fact row is drawn when the catalogue has it
+ * or when Bare metal has a live value for it; the AI and Email rows always are.
  */
-export function compareTable({ cmp, bare, regions, term = null }: CmpInput): CmpTable {
+export function compareTable({ cmp, bare, regions, term = null, mail = null }: CmpInput): CmpTable {
   const plans: readonly PlanCard[] = cmp?.plans ?? [];
   const columns: CmpColumn[] = [
     ...plans.map((p): CmpColumn => ({ id: `plan:${p.id}`, kind: 'plan', title: p.title })),
@@ -272,8 +291,11 @@ export function compareTable({ cmp, bare, regions, term = null }: CmpInput): Cmp
   // reads core's one table of the realms each plan includes (public plan terms).
   const realms: CmpRow = { id: 'realms', label: 'plans.cmp.realms', cells: across((p) => planRealms(p), text(String(PLAN_REALMS.bareMetal))) };
   const vms: CmpRow = { id: 'vms', label: 'plans.cmp.vms', cells: across(() => NOT_INCLUDED, word('plans.cmp.vmsBare')) };
+  // The cards' own label and kinds of purchase: every plan column is a plan on sale (Free is no column: the catalogue
+  // reads only plans with a price), so that plan's own email (else a subserver plan's); Bare metal's is a rented server's.
+  const email: CmpRow = { id: 'email', label: 'plans.email', cells: across((p) => planEmailCell(mail, p.tier), emailCell(mail, 'server_rental')) };
 
-  return { columns, rows: [price, ...facts('top'), hardware, where, ...facts('bottom'), realms, vms] };
+  return { columns, rows: [price, ...facts('top'), hardware, where, ...facts('bottom'), email, realms, vms] };
 }
 
 /** The least width (px) at which the table keeps every column as a column; below it the page asks the kit for cards,

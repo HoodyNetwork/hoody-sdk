@@ -4,10 +4,9 @@
   gap: var(--sp-2);
 }
 
-.every {
-  width: 9rem;
-}
-
-.unit {
-  width: 10rem;
+.pair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--sp-2) var(--sp-3);
 }

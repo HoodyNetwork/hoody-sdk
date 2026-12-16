@@ -31,5 +31,6 @@
   "aiu.unavailable": "目前无法读取。",
   "aiu.noAccess": "当前登录方式无法查看 AI 用量。",
   "aiu.throttle": "读取过于频繁。1 分钟后重试。",
-  "aiu.loadErr": "无法读取你的 AI 用量。"
+  "aiu.loadErr": "无法读取你的 AI 用量。",
+  "aiu.retry": "重试"
 }

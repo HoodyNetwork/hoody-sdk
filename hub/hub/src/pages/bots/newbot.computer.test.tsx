@@ -4,7 +4,7 @@
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
-import { CoreQueryProvider } from '@core';
+import { bootFixtureCore, CoreQueryProvider } from '@core';
 import pickerStrings from '@kit/pickers/ComputerPicker.strings.en.json';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,12 +51,12 @@ describe('New Bot: Auto-approve', () => {
     await mount([comp('c1', 'Atlas')], 'c1');
     const sw = () => screen.getByRole('switch', { name: strings['newBot.auto'] });
     expect(sw()).toBeChecked();
-    expect(screen.getByText(strings['newBot.autoOn'])).toBeInTheDocument();
+    expect(screen.getByText(strings['newbot.allow'])).toBeInTheDocument();
     await createBot();
     expect(runs.map((v) => v.yolo)).toEqual([true]);
     await userEvent.click(sw());
     expect(sw()).not.toBeChecked();
-    expect(screen.getByText(strings['newBot.autoOff'])).toBeInTheDocument();
+    expect(screen.getByText(strings['newbot.ask'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
     await waitFor(() => expect(runs.map((v) => v.yolo)).toEqual([true, false]));
   });
@@ -80,31 +80,36 @@ describe('New Bot: Auto-approve', () => {
 
 describe('New Bot: the computer picker', () => {
   it('lists running computers with their place and realm, finds one by typing, and picks it', async () => {
-    await mount([
-      comp('c1', 'Atlas', { city: 'Singapore', realmIds: ['r1'] }),
-      comp('c2', 'Borealis'),
-      comp('c3', 'Cinder', { state: 'stopped' }),
-      comp('c4', 'Dune', { listState: 'other_realm' }),
-    ]);
-    await userEvent.click(trigger());
-    const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-    expect(within(list).getByText('Singapore · srv-c1')).toBeInTheDocument();
-    expect(within(list).getByText('srv-c2')).toBeInTheDocument();
-    // More than one realm in the list: the realm is the group's heading, drawn once; its rows still say it to assistive tech.
-    const acme = within(list).getByRole('group', { name: 'Acme client' });
-    const atlas = within(acme).getByRole('radio', { name: /Atlas/ });
-    expect(atlas).toHaveAccessibleName(/Acme client/);
-    expect(within(atlas).getByText('Acme client')).toHaveClass(/srOnly/);
-    expect(within(list).queryByText('Cinder')).toBeNull();
-    expect(within(list).queryByText('Dune')).toBeNull();
-    await userEvent.type(within(list).getByRole('searchbox', { name: pickerStrings.search }), 'bor');
-    expect(within(list).queryByText('Atlas')).toBeNull();
-    await userEvent.click(within(list).getByText('Borealis'));
-    expect(screen.queryByRole('dialog', { name: strings['picker.computer.label'] })).toBeNull();
-    expect(trigger()).toHaveTextContent('Borealis');
-    // The computer picked is the one the Bot is created on.
-    await createBot();
-    expect(runs.map((v) => v.computerId)).toEqual(['c2']);
+    bootFixtureCore({ realm: 'all' });
+    try {
+      await mount([
+        comp('c1', 'Atlas', { city: 'Singapore', realmIds: ['r1'] }),
+        comp('c2', 'Borealis'),
+        comp('c3', 'Cinder', { state: 'stopped' }),
+        comp('c4', 'Dune', { listState: 'other_realm' }),
+      ]);
+      await userEvent.click(trigger());
+      const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
+      expect(within(list).getByText('Singapore')).toHaveAttribute('title', 'Singapore · srv-c1');
+      expect(within(list).getByText('srv-c2')).toBeInTheDocument();
+      // More than one realm in the list: the realm is the group's heading, drawn once; its rows still say it to assistive tech.
+      const acme = within(list).getByRole('group', { name: 'Acme client' });
+      const atlas = within(acme).getByRole('radio', { name: /Atlas/ });
+      expect(atlas).toHaveAccessibleName(/Acme client/);
+      expect(within(atlas).getByText('Acme client')).toHaveClass(/srOnly/);
+      expect(within(list).queryByText('Cinder')).toBeNull();
+      expect(within(list).queryByText('Dune')).toBeNull();
+      await userEvent.type(within(list).getByRole('searchbox', { name: pickerStrings.search }), 'bor');
+      expect(within(list).queryByText('Atlas')).toBeNull();
+      await userEvent.click(within(list).getByText('Borealis'));
+      expect(screen.queryByRole('dialog', { name: strings['picker.computer.label'] })).toBeNull();
+      expect(trigger()).toHaveTextContent('Borealis');
+      // The computer picked is the one the Bot is created on.
+      await createBot();
+      expect(runs.map((v) => v.computerId)).toEqual(['c2']);
+    } finally {
+      bootFixtureCore({});
+    }
   });
 
   it('starts on the computer the page opened it for, and creates the Bot there', async () => {
@@ -203,6 +208,20 @@ describe('New Bot: Public link', () => {
     expect(sw()).not.toBeChecked();
     expect(screen.queryByText('https://quiet-heron.bot.example.test')).toBeNull();
     expect(sw()).toHaveFocus();
+  });
+
+  it('the address it shows is the one the link is created with, whatever the Bot is named', async () => {
+    await mount([comp('c1', 'Atlas')], 'c1', undefined, { door: 'ready', suggestedLabel: 'quiet-heron', zone: 'bot.example.test' });
+    const nameField = screen.getByRole('textbox', { name: strings['newBot.name'] });
+    await userEvent.clear(nameField);
+    await userEvent.type(nameField, 'Atlas Helper');
+    await userEvent.click(screen.getByRole('switch', { name: strings['newBot.link'] }));
+    expect(await screen.findByText('https://quiet-heron.bot.example.test')).toBeInTheDocument();
+    expect(screen.queryByText(/atlas-helper\.bot\.example\.test/)).toBeNull();
+    // The address does not replace who can use it: anyone with the key, whose secret appears once.
+    expect(screen.getByText(strings['newbot.shared'])).toBeInTheDocument();
+    await createBot();
+    expect(runs.map((v) => [v.withLink, v.label])).toEqual([[true, 'quiet-heron']]);
   });
 });
 

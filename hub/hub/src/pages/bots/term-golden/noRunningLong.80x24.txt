@@ -1,13 +1,11 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     [Use with your agent]
- None of your computers is running. A Bot runs on a running computer.
+ Start a computer to bring its Bots online.
  · None of your computers is running
-   A Bot runs on a running computer. Start one to see its Bots and make new
-   ones.
-     Computer                                        Start
-   ▌ SG production-worker-eu-central-01              [Start]
-     DE boreal                                       [Start]
-     US cinder                                       [Start]
+   Choose a computer to see its Bots or create a new one.
+   SG production-worker-eu-central-01                 Start
+   DE boreal                                         [Start]
+   US cinder                                         [Start]
 
  Questions
  ▸ What is a Bot, and where does it run?
@@ -21,4 +19,6 @@
  ▸ Which model answers me, and which do the Bot's helpers use?
  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
  ▸ What is the file that Save as HTML makes?
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

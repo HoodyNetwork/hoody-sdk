@@ -84,5 +84,8 @@
   "problems.labelPlain": "Masalah, hanya baca",
   "problems.notDefined": "'fetch' belum didefinisikan",
   "problems.unused": "Variabel x tidak digunakan",
-  "problems.noExport": "File tidak memiliki export default"
+  "problems.noExport": "File tidak memiliki export default",
+  "picture.title": "Gambar",
+  "picture.alt": "Spanduk lebar dengan garis kuning di atas tulisannya",
+  "picture.caption": "Gambar: {{alt}}"
 }

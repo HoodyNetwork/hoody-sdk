@@ -27,7 +27,7 @@
   "value.tb": "{{n}} TB",
   "value.unlimited": "无流量配额",
   "value.mhz": "{{n}} MHz",
-  "value.whole": "整台机器由你独享",
+  "value.whole": "整台机器由你独享，附带 Hoody",
   "value.vm": "虚拟机",
   "value.category.compute": "计算密集型任务",
   "value.category.memory": "内存密集型任务",

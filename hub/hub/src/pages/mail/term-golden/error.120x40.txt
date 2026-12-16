@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │ ✗ This didn't load
+ Bots                  │     Domains             │   The server had a problem. Try again in a moment.
+▌Email                 │     Forwarding          │   [Try again]
+ Domains               │     Webhooks            │   ▸ Details
+ Board                 │     Senders             │
+ Demo                  │     Usage               │
+ Vault                 │                         │
+                       │                         │
+On this computer       │                         │
+ Programs              │                         │
+ Schedules             │                         │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications       2 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support               │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

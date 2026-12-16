@@ -40,6 +40,7 @@ export function markSizeFor(size: keyof typeof MARK_SIZE, fit?: { cols: number; 
   return !fit || (fit.cols >= want.cols && fit.rows >= want.rows) ? size : 'sm';
 }
 
+/** Draws the Hoody mark in terminal cells. */
 export function Mark({ size = 'sm', fit }: MarkProps): ReactElement {
   const drawn = markSizeFor(size, fit);
   const { cols, rows } = MARK_SIZE[drawn];

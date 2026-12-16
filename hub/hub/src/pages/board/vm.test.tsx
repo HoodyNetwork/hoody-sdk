@@ -214,7 +214,13 @@ describe('Add a program: Virtual machine', () => {
     user.r.rerender(at([], false, { failed: true }));
     expect(await screen.findByText('The computers could not be read.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Choose a computer' }));
-    expect(await screen.findByRole('searchbox', { name: 'Search computers' })).toBeInTheDocument();
+    // Back on the choice of computer, which says the list could not be read and offers to read it again (there is
+    // nothing to search yet, so the step draws no search field).
+    expect(await screen.findByText('Choose a computer', { selector: '[aria-current="step"]' })).toBeInTheDocument();
+    expect(screen.getByText('The computers could not be read.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Run full virtual machines' })).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: 'Search computers' })).toBeNull();
     // The press removed the button that had the focus: the new view's title takes it, never the page.
     await waitFor(() => expect(stepTitle('Choose a computer')).toHaveFocus());
   });

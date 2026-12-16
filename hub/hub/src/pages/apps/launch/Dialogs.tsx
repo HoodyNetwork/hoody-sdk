@@ -19,7 +19,7 @@ export function AppsDialogs({ a, options: frame = 'drawer', optionsBack }: { a: 
   return (
     <>
       {options && frame === 'drawer' ? <OptionsDrawer item={options.item} onClose={() => a.setOptions(null)} onOpen={openWithOptions(a)} {...(optionsBack ? { onBack: optionsBack } : {})} /> : null}
-      <ConfirmDialog overlayId="apps-share"
+      <ConfirmDialog overlayId="apps-share" confirmIcon="share"
         isOpen={share !== null}
         onOpenChange={(o) => !o && a.setShare(null)}
         title={share ? t('share.title', { name: share.item.name }) : ''}
@@ -27,7 +27,7 @@ export function AppsDialogs({ a, options: frame = 'drawer', optionsBack }: { a: 
         confirmLabel={t('share.go')}
         onConfirm={() => confirmShare(a)}
       />
-      <ConfirmDialog overlayId="apps-stop"
+      <ConfirmDialog overlayId="apps-stop" confirmIcon="stop"
         isOpen={stopping !== null}
         onOpenChange={(o) => !o && a.setStopping(null)}
         title={stopping ? t('stop.title', { name: stopping.name }) : ''}
@@ -36,7 +36,7 @@ export function AppsDialogs({ a, options: frame = 'drawer', optionsBack }: { a: 
         busy={a.stopPending || (stopping !== null && snap.patches.get(stopping.key)?.busy === 'stop')}
         onConfirm={() => stopping && void a.stop(stopping)}
       />
-      <ConfirmDialog overlayId="apps-dismiss"
+      <ConfirmDialog overlayId="apps-dismiss" confirmIcon="x"
         isOpen={dismissing !== null}
         onOpenChange={(o) => !o && a.setDismissing(null)}
         title={dismissing ? t('dismiss.title', { name: dismissing.name }) : ''}

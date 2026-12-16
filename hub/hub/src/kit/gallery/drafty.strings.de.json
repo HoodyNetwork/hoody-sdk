@@ -75,5 +75,7 @@
   "f.run.primary": "Befehl kopieren",
   "t.steps.label": "So deaktivierst du den Datenschutzmodus",
   "t.steps.restart": "Diese App neu starten",
-  "t.steps.restart.note": "Der Agent liest die Einstellung beim Start der App."
+  "t.steps.restart.note": "Der Agent liest die Einstellung beim Start der App.",
+  "thread.you": "Du",
+  "thread.support": "Support"
 }

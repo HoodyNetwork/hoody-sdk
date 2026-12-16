@@ -3,38 +3,38 @@
  Computers             │  Full machines that run inside atlas.
  Files                 │
  Bots                  │   VMs   Images   KVM on computers
- Board                 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │  ━━━━━────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
- Vault                 │  ── VMs ─────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                              █
-On atlas ▾             │  · No VMs inside atlas yet                                                                   █
- Programs              │    This server does not allow VMs, so none can be made here. VMs need a                      █
- Schedules             │    bare-metal server that allows them.                                                       █
- Scripts               │                                                                                              █
- Logs                  │    [See bare-metal servers]                                                                  █
- Tunnels               │                                                                                              █
- Notes                 │  ── This computer ───────────────────────────────────────────────────────────────────────────█
- AI                    │  VMs need a bare-metal server, with KVM on for the computer.                                 █
-▌VMs                   │                                                                                              █
-                       │  KVM                                                                                         █
-Account                │  ──────────────────────────────────────────────────────────────────────────────────────────  █
- Plans & Billing       │                                                                                              █
- Referrals             │  Run VMs on this computer        [□ off]                                                     █
- Keys and tokens       │  This server does not allow                                                                  █
- API                   │  VMs, so KVM cannot be turned                                                                █
- Notifications      26 │  on.                                                                                         █
- Account               │                                                                                              █
-                       │                                                                                              █
- + Rent servers        │  Room for VMs                                                                                █
- Guide                 │  Server          Bare metal                      Free disk       410 GB                      █
- Support               │  Memory for VMs  ░░░░░░░░ 0 B of 16 GB in use                                                █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │  Questions                                                                                   █
-                       │  ▸ What is a VM?                                                                             █
-                       │  ▸ Why can't my computer run VMs?                                                            █
-                       │  ▸ How do I see a VM's screen?                                                               █
-                       │  ▸ How do I install Windows?
-                       │  ▸ How do I reach a website that runs in a VM?
+ Vault                 │  · No VMs inside atlas yet
+                       │    This server does not allow VMs, so none can be made here. VMs need a
+On atlas ▾             │    bare-metal server that allows them.
+ Programs              │
+ Schedules             │    [See bare-metal servers]
+ Scripts               │
+ Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+▌VMs                   │  Run VMs on this computer        Off
+                       │  This server does not allow
+                       │  VMs, so KVM cannot be turned
+                       │  on.
+                       │
+                       │
+                       │  Room for VMs
+Account                │  Server          Bare metal                      Free disk       410 GB
+ Plans & Billing       │  Memory for VMs  ░░░░░░░░░ 0 B of 16 GB in use
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │  Questions
+ Account               │  ▸ What is a VM?
+                       │  ▸ Why can't my computer run VMs?
+ + Rent servers        │  ▸ How do I see a VM's screen?
+ Guide                 │  ▸ How do I install Windows?
+ Support             2 │  ▸ How do I reach a website that runs in a VM?
+                       │  ▸ Why did my VM stop or not start?
+hub.example.test       │  ▸ Is the console line a terminal?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

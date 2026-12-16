@@ -6,19 +6,19 @@
  i borealis: Runs an older Scripts program. You can read and test its scripts.█
    To change them, update the computer.                                       █
  ─────────────────────────────────────────────────────────────────────────────█
-   Script ↑                    Status           Address                       █
- ▌ Daily digest  Read-only     —                /daily-digest                ⋯█
-   Order status  Read-only     —                /orders/:id                  ⋯█
-   Weather lookup  Read-only   —                /weather                     ⋯█
+   Script ↑                      Status              Address                  █
+ ▌ Daily digest  Read-only       —                   /daily-digest           ⋯█
+   Writes a summary of the day.                                               █
+   Order status  Read-only       —                   /orders/:id             ⋯█
+   Look up one order by its id.                                               █
+   Weather lookup  Read-only     —                   /weather                ⋯█
+   Current weather for a city.                                                █
                                                                               █
  ▸ Advanced                                                                   █
                                                                               █
- Questions                                                                    █
- ▸ What is a script?                                                          █
- ▸ Do I need to know how to code?                                             █
- ▸ What can a script do?                                                      █
- ▸ How does the assistant write a script?                                     █
- ▸ How do I make a script run on a schedule?
- ▸ What is a public link, and how is its name chosen?
- ▸ How does a script key work?
+ Questions
+ ▸ What is a script?
+ ▸ Do I need to know how to code?
+ ▸ What can a script do?
+ ▸ How does the assistant write a script?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

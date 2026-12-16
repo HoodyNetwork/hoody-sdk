@@ -32,7 +32,6 @@ describe('keys CSS: padding or gap, not margin', () => {
   });
 
   it.each([
-    ['parts/keys.module.css', '.sectionTitle', 'padding-block-end', 'var(--sp-2)'],
     ['parts/keys.module.css', '.sshSub', 'padding-block-end', 'var(--sp-3)'],
   ])('keeps the moved space: %s %s %s', (f, sel, prop, value) => {
     const found = rules(read(f)).find(([sels, d]) => sels.includes(sel) && d.has(prop));

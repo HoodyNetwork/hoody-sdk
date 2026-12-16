@@ -1,6 +1,6 @@
 // The Export dialog (what, format, visitor addresses; progress and the done lines replace the
 // body) and the Save-view dialog; both are forms, so both use the kit Dialog.
-import { Checkbox, Dialog, OutcomeBanner, RadioGroup, Spinner, TextField, formatNumber } from '@kit';
+import { Checkbox, Dialog, PanelNote, OutcomeBanner, RadioGroup, Spinner, TextField, formatNumber } from '@kit';
 import { useState } from 'react';
 import type { ExportState, Logs, Snapshot, TextLine } from '../controller';
 import { isKit } from '../logic';
@@ -27,6 +27,9 @@ export function ExportDialog({ t, snap, logs, isOpen, onClose }: { t: T; snap: S
       isOpen={isOpen}
       onOpenChange={(o) => { if (!o) close(); }}
       title={t('ex.title')}
+      centered
+      size="lg"
+      primaryIcon={done ? 'check' : 'download'}
       primaryLabel={done ? t('act.close') : t('ex.go')}
       busy={working}
       onPrimary={() => { if (done) close(); else logs.startExport({ format, all: offersAll && what === 'all', ips }); }}
@@ -35,11 +38,22 @@ export function ExportDialog({ t, snap, logs, isOpen, onClose }: { t: T; snap: S
         {x.status === 'idle' || x.status === 'error' ? (
           <>
             {offersAll && (
-              <RadioGroup label={t('ex.what')} value={what} onChange={setWhat} options={[{ value: 'view', label: t('ex.view') }, { value: 'all', label: t('ex.all') }]} />
+              <RadioGroup
+                variant="cards"
+                columns={2}
+                orientation="vertical"
+                label={t('ex.what')}
+                value={what}
+                onChange={setWhat}
+                options={[
+                  { value: 'view', label: t('ex.view'), description: t('ex.viewHelp') },
+                  { value: 'all', label: t('ex.allShort'), description: t('ex.allHelp') },
+                ]}
+              />
             )}
-            <RadioGroup label={t('ex.format')} value={format} onChange={setFormat} options={[{ value: 'txt', label: t('ex.txt') }, { value: 'jsonl', label: t('ex.jsonl') }]} />
+            <RadioGroup variant="cards" columns={2} orientation="vertical" label={t('ex.format')} value={format} onChange={setFormat} options={[{ value: 'txt', icon: 'file', label: t('ex.txt'), description: t('ex.txtHelp') }, { value: 'jsonl', icon: 'file-code', label: t('ex.jsonl'), description: t('ex.jsonlHelp') }]} />
             {kit && <Checkbox label={t('ex.ips')} isSelected={ips} onChange={setIps} />}
-            <p className={s.one}>{t(src === 'programs' ? 'ex.sizeProgram' : 'ex.size')}</p>
+            <PanelNote icon="lock">{t(src === 'programs' ? 'ex.sizeProgram' : 'ex.size')}</PanelNote>
             {x.status === 'error' && <OutcomeBanner kind="failed" body={t(x.key as never)} />}
           </>
         ) : working ? (
@@ -60,6 +74,8 @@ export function SaveViewDialog({ t, logs, isOpen, onClose, onSaved }: { t: T; lo
       isOpen={isOpen}
       onOpenChange={(o) => { if (!o) { setName(''); setBad(false); onClose(); } }}
       title={t('v.save')}
+      centered
+      primaryIcon="check"
       primaryLabel={t('v.saveGo')}
       onPrimary={() => {
         const r = logs.saveView(name);

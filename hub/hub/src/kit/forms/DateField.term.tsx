@@ -11,6 +11,7 @@ import strings from './DateTimeField.strings.en.json';
 
 export type { DateFieldProps } from './DateField';
 
+/** Terminal DateField — edit a calendar date with field-level validation. */
 export const DateField: typeof Web.DateField = ({ label, value, onChange, description, errorMessage, isDisabled, isRequired, mono, width, inputRef }) => {
   const t = useStrings(strings);
   const [editing, setEditing] = useState(false);

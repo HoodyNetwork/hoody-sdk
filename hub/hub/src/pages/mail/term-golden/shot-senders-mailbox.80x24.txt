@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Senders ▾
+ Senders                                                      + Block a sender
+  Blocked   Allowed   Unsubscribed
+ ━━━━━━━━━─────────────────────────────────────────────────────────────────────
+ ── Block list ──────────────────────────────────────────── [Show all realms] ─
+ Rules for ada@hoody.email only. Show all realms to see the rules for
+ every mailbox.
+ / Search               Filters ▾        0 senders  [↻ Refresh]  View options ▾
+ · No blocked senders
+   Email from a blocked address or domain goes
+   straight to Spam.
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

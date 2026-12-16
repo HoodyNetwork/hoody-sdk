@@ -35,8 +35,8 @@ for (const [cols, rows] of SIZES) {
   test(`${cols}x${rows}: Pay now and Upgrade are drawn in their rows, once each`, async () => {
     s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: null, cols, rows });
     // The default fixture (fixtures.ts SUBS): fra-7 is on hold (pay), Singapore M and n12 can be upgraded.
-    const frame = await reach('● On hold');
-    expect(lineWith(frame, '● On hold')).toContain('[Pay now]');
+    const frame = await reach('✗ On hold');
+    expect(lineWith(frame, '✗ On hold')).toContain('[Pay now]');
     expect(named('Pay now').length).toBe(1);
     expect(named('Upgrade').length).toBe(2);
     // Said once: where the action is in the row's actions cell there is no Actions column repeating it.
@@ -60,19 +60,20 @@ for (const [cols, rows] of SIZES) {
 
 test('80x24: pressing Pay now opens the pay checkout of that server', async () => {
   s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: null, cols: 80, rows: 24 });
-  const frame = await reach('● On hold');
-  const y = frame.split('\n').findIndex((l) => l.includes('● On hold'));
-  const x = lineWith(frame, '● On hold').indexOf('[Pay now]');
+  const frame = await reach('✗ On hold');
+  const y = frame.split('\n').findIndex((l) => l.includes('✗ On hold'));
+  const x = lineWith(frame, '✗ On hold').indexOf('[Pay now]');
   expect(x).toBeGreaterThan(0);
   await s.click(x + 2, y);
   const after = await s.settle();
   expect(after).toContain('Pay for a server');
-  expect(after).toContain('Medium fra-7');
+  expect(after).toContain('fra-7');
+  expect(after).toContain('Pro');
 }, 180_000);
 
 test('suspended at 80x24: Pay now stays in its row, off, and says why', async () => {
   s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: 'banned', cols: 80, rows: 24 });
-  await reach('● On hold');
+  await reach('✗ On hold');
   const pay = named('Pay now');
   expect(pay.length).toBeGreaterThan(0);
   for (const n of pay) {

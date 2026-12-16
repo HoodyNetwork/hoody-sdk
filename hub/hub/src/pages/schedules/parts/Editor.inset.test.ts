@@ -5,8 +5,9 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 
 it('the chooser keeps the drawer body inset: no padding of its own', () => {
-  const css = readFileSync(path.join(__dirname, 'Editor.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rule = /\.choices\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-  expect(rule).toMatch(/gap:\s*var\(--sp-2\)/);
-  expect(rule).not.toMatch(/padding/);
+  const editor = readFileSync(path.join(__dirname, 'Editor.tsx'), 'utf8');
+  const picker = /const picker\s*=\s*\(\s*<Stack\b([^>]*)>([\s\S]*?)<\/Stack>/.exec(editor);
+  expect(picker?.[1]?.trim()).toMatch(/^gap=\{2\}$/);
+  expect(picker?.[2]).toContain('<PickCard');
+  expect(picker?.[2]).not.toMatch(/\bpadding\b/);
 });

@@ -26,6 +26,7 @@ const W = vi.hoisted(() => ({
   held: [] as Array<() => void>,
   sent: [] as string[],
   reads: 0,
+  // null: the agent says it has no Claude Code (404 `unknown_agent`, core/agent/claude.ts noClaudeCode); another 404 is a failed read.
   acp: null as null | Record<string, unknown>,
   // The next reply-length change's answer is lost (and does not land).
   fieldLost: false,
@@ -134,7 +135,7 @@ vi.mock('@core', async (orig) => {
     setYolo: () => ok({ status: 'ok' }),
     acp: () => {
       W.acpCalls += 1;
-      const r = W.acpFail ? Promise.resolve(err('failed', 'boom', 500)) : W.acp ? ok(W.acp) : Promise.resolve(err('failed', '', 404));
+      const r = W.acpFail ? Promise.resolve(err('failed', 'boom', 500)) : W.acp ? ok(W.acp) : Promise.resolve(err('failed', 'unknown_agent', 404));
       return W.acpHold ? new Promise<Settled>((resolve) => W.acpHeld.push(() => void r.then(resolve))) : r;
     },
   };
@@ -248,6 +249,12 @@ beforeEach(() => {
 const view = () => render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} />);
 const modelRadio = (name: RegExp) => screen.getByRole('radio', { name });
 const free = () => modelRadio(/Hoody Free/);
+async function checkBusyModel() {
+  expect(await screen.findByText(S['st.liveBusy']!)).toBeInTheDocument();
+  const models = await screen.findByRole('button', { name: S['st.models'] });
+  if (models.getAttribute('aria-expanded') !== 'true') fireEvent.click(models);
+  await waitFor(() => expect(free()).toHaveAttribute('aria-disabled', 'true'));
+}
 const sel = (label: string) => screen.getByRole('button', { name: new RegExp(label) });
 const ready = async () => {
   view();
@@ -273,9 +280,11 @@ describe('Details → Session: live and fixed', () => {
     W.row.state = 'running';
     view();
     await waitFor(() => expect(screen.getByText(S['st.liveBusy']!)).toBeInTheDocument());
-    expect(screen.getByText(S['st.busyModel']!)).toBeInTheDocument();
-    expect(free()).toHaveAttribute('aria-disabled', 'true');
-    for (const l of [S['st.agent']!, S['st.verbosity']!]) expect(sel(l)).toBeDisabled();
+    await checkBusyModel();
+    for (const l of [S['st.agent']!, S['st.verbosity']!]) {
+      expect(screen.getByText(l)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: new RegExp(l) })).toBeNull();
+    }
     expect(W.sent).toEqual([]);
   });
 
@@ -283,7 +292,7 @@ describe('Details → Session: live and fixed', () => {
     W.row.pending_gate = true;
     view();
     await waitFor(() => expect(screen.getByText(S['st.liveBusy']!)).toBeInTheDocument());
-    expect(free()).toHaveAttribute('aria-disabled', 'true');
+    await checkBusyModel();
   });
 });
 
@@ -984,7 +993,7 @@ describe('Details → Session: the busy help beside the Claude Code gate', () =>
   it('a Hoody chat that is busy keeps that help; the same tab moved to a busy Claude Code chat drops it for the gate', async () => {
     W.row = { ...W.row, state: 'running' };
     const r = render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" agents={W.agents} />);
-    await waitFor(() => expect(screen.getByText(S['st.busyModel']!)).toBeInTheDocument());
+    await checkBusyModel();
     expect(screen.queryByText(S['st.modelClaudeGated']!)).toBeNull();
     W.row = { ...claudeRow('running'), id: 's2' };
     r.rerender(<SessionTab realmId="r-work" target={TARGET} session="s2" computer="atlas" agents={W.agents} />);
@@ -1072,7 +1081,7 @@ describe('Details → Session: locks, busy chats and read-backs', () => {
       W.row.state = 'running';
       view();
       await screen.findByText(S['st.liveBusy']!);
-      expect(free()).toHaveAttribute('aria-disabled', 'true');
+      await checkBusyModel();
       const before = W.reads;
       W.row.state = 'idle';
       await act(async () => {
@@ -1099,7 +1108,7 @@ describe('Details → Session: locks, busy chats and read-backs', () => {
     await pickModel(/O9 Thinker/);
     await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
     await waitFor(() => expect(screen.getByText(S['st.liveBusy']!)).toBeInTheDocument());
-    expect(free()).toHaveAttribute('aria-disabled', 'true');
+    await checkBusyModel();
     expect(W.sent).toEqual(['model=openai/o9']);
   });
 
@@ -1116,7 +1125,7 @@ describe('Details → Session: locks, busy chats and read-backs', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
     expect(screen.getByText(S['st.liveBusy']!)).toBeInTheDocument();
-    expect(free()).toHaveAttribute('aria-disabled', 'true');
+    await checkBusyModel();
     expect(W.sent).toEqual([]);
   });
 
@@ -1362,8 +1371,11 @@ describe('Details → Session: approvals under the tab\'s lock', () => {
   it('a busy chat disables the approvals mode with the reason, as every live control', async () => {
     W.row.state = 'running';
     view();
-    await waitFor(() => expect(screen.getByText(AP['ap.busy']!)).toBeInTheDocument());
-    expect(strict()).toBeDisabled();
+    await screen.findByText(S['st.liveBusy']!);
+    expect(await screen.findByText(AP['ap.busy']!)).toBeVisible();
+    expect(await screen.findByRole('button', { name: AP['ap.compare'] })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('radio', { name: /^Ask every time/ })).toBeNull();
+    expect(W.sent).toEqual([]);
   });
 
   it('a lost approvals answer holds every other control until Check again settles it', async () => {

@@ -5,4 +5,5 @@
 import type * as Web from './ContentRegion';
 import { PaneSize } from '../../term/prim';
 
+/** Terminal ContentRegion — provide a named region for the active content. */
 export const ContentRegion: typeof Web.ContentRegion = ({ children }) => <PaneSize dir="column" grow={1} minWidth={0} widthOnly>{children}</PaneSize>;

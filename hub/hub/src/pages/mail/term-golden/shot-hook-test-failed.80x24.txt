@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Webhooks › hooks.example.test
+ hooks.example.test  ● Active                                [… Send test]  [⋯]
+ │ i Test sent. Waiting for your program to answer…
+  Settings   Deliveries
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ Sends to                                       https://hooks.example.test/mail
+ ──────────────────────────────────────────────────────────────────────────────
+ When                                                            After delivery
+ ──────────────────────────────────────────────────────────────────────────────
+ Mailboxes                                            All mailboxes, all realms
+ ──────────────────────────────────────────────────────────────────────────────
+ Signing secret                                                    Ends in k3Qz
+ ──────────────────────────────────────────────────────────────────────────────
+ Calls today                                                       37 of 10,000
+ ──────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

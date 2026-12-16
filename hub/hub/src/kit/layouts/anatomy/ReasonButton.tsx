@@ -16,7 +16,9 @@ export interface ReasonButtonProps {
   children: string;
   /** The accessible name when it says more than the label. */
   name?: string;
+  /** Choose the visual treatment. */
   variant?: 'primary' | 'secondary';
+  /** Choose the component size for the available space. */
   size?: ButtonSize;
   /** Stable id of the action, for focus to follow it. */
   actionId?: string;
@@ -36,6 +38,7 @@ export interface ReasonButtonProps {
 /** How long a hover-shown reason stays after the pointer leaves the button, so the pointer can cross the gap onto it. */
 export const REASON_HOVER_GRACE_MS = 300;
 
+/** Expose the reason an action is unavailable. */
 export function ReasonButton({ reason, children, name, variant = 'secondary', size = 'md', actionId, literal, chipIcon, dismiss, onPress, className }: ReasonButtonProps) {
   // Focus, hover and a press each keep the reason up on their own; Escape hides it until one of them starts again.
   const [focused, setFocused] = useState(false);

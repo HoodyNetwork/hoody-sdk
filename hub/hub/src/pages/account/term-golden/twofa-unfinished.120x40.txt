@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
- Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Security                                                                              │█
-                       │  │ ✓ Your email address is verified.                                                     │█
-On atlas ▾             │  │ ! Two-step sign-in setup is not finished.                         [Start setup again] │█
- Programs              │  │ i 11 other browsers or devices are signed in.                                [Review] │█
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────┘▀
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ✓ Your email address is verified.                                                     │█
+ Vault                 │  │ ! Two-step sign-in setup is not finished.                         [Start setup again] │█
+                       │  │ i 11 other browsers or devices are signed in.                                [Review] │█
+On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
+ Programs              │
+ Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Scripts               │
- Logs                  │  ── Profile ──────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Display name                    Ada                                 [Change display name]
  Tunnels               │
- Notes                 │  Display name                    Ada                                 [Change display name]
+ Notes                 │  Username                        ada
  AI                    │
- VMs                   │  Username                        ada
+ VMs                   │  Email                           ada@example.com ✓ Verified                 [Change email]
                        │
-Account                │  Email                           ada@example.com ✓ Verified                 [Change email]
- Plans & Billing       │
- Referrals             │  Member since                    Mar 14, 2025
+                       │  Member since                    Mar 14, 2025
+                       │
+                       │  Account ID                      64f0…0001 ⧉
+                       │
+                       │  Delete account
+Account                │  Account deletion goes through
+ Plans & Billing       │  support.
+ Referrals             │
  Keys and tokens       │
- API                   │  Account ID                      64f0…0001 ⧉
- Notifications      26 │  Account deletion goes through support.
-▌Account               │
-                       │
- + Rent servers        │  ── Password ─────────────────────────────────────────────────────────────────────────────
- Guide                 │
- Support               │  Password                        [Change password]
+ API                   │  ── Password ─────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │
+▌Account               │  Password                        [Change password]
                        │  Changing it signs you out
-                       │  everywhere.
-                       │
-                       │
+ + Rent servers        │  everywhere.
+ Guide                 │
+ Support             2 │
                        │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
-                       │
-                       │  Two-step sign-in                ! Setup not finished                   Start setup again
-                       │  Add a code from an
-                       │  authenticator app to every
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,7 +15,7 @@
   "mark.more": "{{label}}のその他の操作",
   "mark.copy": "アドレスをコピー",
   "mark.runTab": "新しいタブで実行",
-  "mark.board": "Boardに追加",
+  "mark.board": "ボードに追加",
   "mark.retry": "再試行",
   "mark.reading": "{{label}}（確認中）",
   "program.agent": "エージェント",

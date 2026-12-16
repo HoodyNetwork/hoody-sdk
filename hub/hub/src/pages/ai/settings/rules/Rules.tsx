@@ -6,7 +6,7 @@
 import { errorInfo, isRealmOrGlobal, type Target } from '@core';
 import {
   AnatomySection, Band, Button, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, errorSentence, Facts, FaqLink, OutcomeBanner,
-  FormSection, Select, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, type OutcomeLike, type RowActionEntry, type SectionState,
+  FormSection, Select, Stack, TextField, useDataView, useStopQuestion, useStrings, type OutcomeLike, type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -95,8 +95,8 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         : block === null
           ? { kind: 'unknown', text: t('unreadable'), onRecheck: reload }
           : { kind: 'ready' };
-  // The realm's counts are one line under the list; a folder lists each place it holds (Listing). Counted only from a whole list:
-  // a list the agent says may be partial shows its warning and no number.
+  // A complete realm reports its counts beside the description. A folder lists the counts for each place.
+  // A partial list shows a warning and no number.
   const capsNote = state.kind === 'ready' && at !== null && at.cwd === undefined && block !== null && block.complete
     ? t('caps.note', capsOf(scopeRules(block, 'user', undefined)))
     : undefined;
@@ -110,7 +110,9 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
         notices={<HeldNotice change={change} t={t} onStop={() => { const shown = change.held; if (shown) stop.ask(() => change.stopWaiting(shown)); }} />}
         state={state}
         note={capsNote}
+        notePlacement="header"
       >
+        {/* How the settings chat is used is the card's FAQ answer, linked here rather than said on the card. */}
         <p><FaqLink item={byId.rulesHooks}>{t('more')}</FaqLink></p>
         {at !== null && block !== null && (
           <Listing
@@ -264,22 +266,22 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
     () => [
       col.display({
         // The rule text is pinned and the condition ranks first, so a narrow table drops other columns, and then
-        // turns into the list, before it drops the condition; the Type pill takes the list's status slot, so adding the
+        // turns into the list, before it drops the condition; the Type takes the list's status slot, so adding the
         // condition does not push Saved in off a list row.
-        id: 'rule', header: t('col.rule'), meta: { minWidth: 220, pinned: true },
+        id: 'rule', header: t('col.rule'), meta: { minWidth: 220, pinned: true, list: 'primary', wraps: true, listWraps: true },
         cell: (c) => c.row.original.rule.text,
       }),
-      // The read-only condition, one plain line, in its own column only while some rule has one (or one the page cannot show).
+      // The condition column appears for any rule with a condition, including one the page cannot show.
       ...(hasWhen ? [col.display({
-        id: 'when', header: t('col.when'), meta: { minWidth: 200, priority: 1 },
+        id: 'when', header: t('col.when'), meta: { minWidth: 200, priority: 1, list: 'meta', wraps: true, listWraps: true },
         cell: (c: { row: { original: Row } }) => {
           const r = c.row.original;
           return r.whenBad ? t('when.unreadable') : r.rule.when.length > 0 ? t('when.line', { atoms: whenShown(r.rule.when) }) : '';
         },
       })] : []),
-      col.display({ id: 'kind', header: t('col.kind'), meta: { priority: 1, list: 'status' }, cell: (c) => <StatusPill tone="neutral">{word(t, `kind.${c.row.original.rule.kind}`)}</StatusPill> }),
-      col.display({ id: 'applies', header: t('col.applies'), cell: (c) => appliesText(c.row.original.rule, t) }),
-      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), cell: (c: { row: { original: Row } }) => scopeText(c.row.original.scope, t) })] : []),
+      col.display({ id: 'kind', header: t('col.kind'), meta: { priority: 1, grow: 0, list: 'status' }, cell: (c) => word(t, `kind.${c.row.original.rule.kind}`) }),
+      col.display({ id: 'applies', header: t('col.applies'), meta: { list: 'meta', wraps: true, listWraps: true }, cell: (c) => appliesText(c.row.original.rule, t) }),
+      ...(folderPlace ? [col.display({ id: 'scope', header: t('col.scope'), meta: { list: 'meta' }, cell: (c: { row: { original: Row } }) => scopeText(c.row.original.scope, t) })] : []),
     ],
     [t, folderPlace, hasWhen],
   );
@@ -291,7 +293,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => { setDlg({ kind: 'remove', row }); } },
     ];
   };
-  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'rules' });
+  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'rules', pageSize: 6, more: true });
   const addReason = waiting ? t('waiting') : addScopes.length === 0 && reasons[0] ? word(t, `readonly.reasonShort.${reasons[0]}`) : undefined;
   const confirmed = saved !== null && saved.place === place && block.complete && block.revisions[saved.scope] === saved.revision;
 
@@ -302,6 +304,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
       {confirmed && <OutcomeBanner kind="done" /* noDetails: a success, nothing was rejected */ title={t('saved')} onDismiss={() => setSaved(null)} />}
       {res && dlg === null && <ResBanner res={res} t={t} onDismiss={() => setRes(null)} />}
       <DataTable<Row>
+        fill={false}
         label={t('title')}
         columns={columns}
         view={view}

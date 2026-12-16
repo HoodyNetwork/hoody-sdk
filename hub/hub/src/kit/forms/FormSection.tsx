@@ -41,10 +41,13 @@ export interface FormSectionProps {
   docked?: boolean;
   /** The accessible name of an untitled section. */
   label?: string;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
+/** Group fields under a heading and optional instructions. */
 export function FormSection({ title, description, kind = 'group', docked = false, label, className, children }: FormSectionProps) {
   const titleId = useId();
   const descId = useId();

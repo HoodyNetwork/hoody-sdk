@@ -33,6 +33,7 @@ function relationWords(relations: readonly NodeLinkRelation[]): string {
   return relations.map((r) => (r.outgoing ? `${r.relation} →` : `← ${r.relation}`)).join(', ');
 }
 
+/** Terminal NodeLink — link a node name to its detail view. */
 export const NodeLink: typeof Web.NodeLink = ({ nodes, edges, selected, onSelect, label }) => {
   const t = useStrings(strings);
   const [size, onSize] = useBoxSize();

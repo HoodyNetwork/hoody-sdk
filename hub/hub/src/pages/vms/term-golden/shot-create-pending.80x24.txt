@@ -1,10 +1,10 @@
  New VM inside atlas                                                  [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ◷ A VM named new-1 may have been created inside [Check again]  [Stop tracking]
+ ── This may have gone through ────────────────────────────────────────────────
+ · This may have gone through
+   A VM named new-1 may have been created inside
    atlas.
-
-
-
+    Check again
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                                        [Close]
+                                                          Stop tracking [Close]

@@ -1,0 +1,176 @@
+/* A panel summary aligns the subject, its figure and supporting notes. */
+.note,
+.hint {
+  display: flex;
+  gap: var(--sp-2);
+  color: var(--hx-ink);
+  overflow-wrap: anywhere;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  font-weight: var(--fw-medium);
+}
+
+.note {
+  font: var(--t-body);
+  background: var(--hx-table-head-bg);
+  padding: var(--sp-3) var(--sp-4);
+  border-inline-start: var(--section-bar-w) solid var(--hx-panel-line);
+}
+
+.note > svg {
+  flex: none;
+  margin-block-start: var(--sp-half);
+}
+
+.terms {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.terms > ul {
+  padding-block-end: var(--sp-2);
+  margin-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.terms > ul > :first-child {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.summary {
+  container: summary / inline-size;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.frame {
+  --cut-edge: var(--hx-feature-edge);
+}
+
+.face {
+  background: var(--hx-feature-bg);
+  color: var(--hx-feature-ink);
+  box-shadow: var(--sh-feature-top);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  color: var(--hx-verdict-bg);
+  background: var(--hx-acc);
+}
+
+.mark svg {
+  inline-size: 70%;
+  block-size: 70%;
+}
+
+.subject,
+.figure {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--sp-half);
+}
+
+.subject {
+  flex: 1 1 8em;
+}
+
+.label {
+  color: var(--hx-feature-accent);
+  font: var(--t-group);
+}
+
+.value {
+  font: var(--t-stat);
+  letter-spacing: var(--tracking-title);
+}
+
+.figure {
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  text-align: end;
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary.selection .figure {
+  color: var(--hx-feature-accent);
+  font: var(--t-group);
+}
+
+.detail {
+  padding-block-start: var(--sp-3);
+  font: var(--t-body);
+  color: var(--hx-ink);
+}
+
+.summary[data-purchase] .label {
+  color: var(--hx-feature-next);
+}
+
+.summary[data-purchase] .mark {
+  inline-size: var(--sp-9);
+  block-size: var(--sp-9);
+  color: var(--hx-feature-accent);
+  background: transparent;
+}
+
+.summary[data-purchase] .mark svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.summary[data-purchase] .figure {
+  color: var(--hx-feature-accent);
+}
+
+.summary[data-purchase] :is(.value, .figure) {
+  font: var(--t-readout);
+}
+
+@container summary (width < 460px) {
+  .line {
+    padding-inline: var(--sp-4);
+    gap: var(--sp-2);
+  }
+
+  .line .mark,
+  .summary[data-purchase] .mark {
+    inline-size: var(--sp-7);
+    block-size: var(--sp-7);
+  }
+
+  .value {
+    font: var(--t-heading);
+  }
+
+  .figure {
+    font: var(--t-small);
+  }
+
+  .summary[data-purchase] :is(.value, .figure) {
+    font: var(--t-stat);
+  }
+}
+
+@container summary (width < 336px) {
+  .figure {
+    flex-basis: 100%;
+    padding-block-start: var(--sp-2);
+    border-block-start: var(--bw) solid var(--hx-feature-edge);
+    text-align: start;
+  }
+}

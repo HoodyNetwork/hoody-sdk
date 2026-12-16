@@ -153,7 +153,6 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
   }
 
   const heldServer = held ? String(held.serverName ?? serverName) : serverName;
-  const heldSlug = held ? String(held.slug ?? '') : '';
   const elsewherePage = t(shownHeld?.elsewhere?.from?.page === 'computers' ? 'held.from.computers' : 'held.from.other');
   const heldBlock = held ? (
     owner ? (
@@ -183,10 +182,8 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
     )
   ) : null;
   const rows = readState(list.isPending, cmds);
-  // A hold, or a result, shows under the row of its command; when that row is not shown (the list changed or can no longer
-  // be read), it shows at the head of the section instead, so a run that may have happened is never hidden.
-  const heldRow = held && rows.kind === 'ready' ? offered.find((c) => c.slug === heldSlug) : undefined;
-  const shownRow = !held && shown && shown.kind !== 'unproved' && rows.kind === 'ready' ? offered.find((c) => c.id === shown.id) : undefined;
+  // A hold or outcome shows once in the section's notice area (never wedged between rows), so a run that may have
+  // happened stays visible at the top of Server control even if the command list changes or cannot be read.
   const notices: ReactNode[] = [];
   if (rows.kind === 'ready' && notReady && offered.length)
     notices.push(
@@ -194,14 +191,15 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
         {t('sd.cmd.notReady')}
       </Band>,
     );
-  if (held && !heldRow) notices.push(<Fragment key="held">{heldBlock}</Fragment>);
-  if (!held && shown && !shownRow) notices.push(<Outcome key="shown" shown={shown} server={serverName} t={t} /* noDetails: same outcome as the row's, at the section head */ />);
+  if (held) notices.push(<Fragment key="held">{heldBlock}</Fragment>);
+  if (!held && shown && shown.kind !== 'unproved') notices.push(<Outcome key="shown" shown={shown} server={serverName} t={t} /* noDetails: outcome at the section head */ />);
 
   // Nothing to show: a good read that offers this person nothing on this server, with no hold and no outcome here.
   if (rows.kind === 'ready' && !offered.length && !held && !shown) return null;
 
   // Why a Run waits, in the order a person can act on: a run that may still be going, then the server, then the form.
   const why = (missing: boolean): string | undefined => (held ? t('sd.cmd.why.held') : notReady ? t('sd.cmd.notReady') : missing ? t('sd.cmd.why.fields') : undefined);
+  const hasFields = offered.some((c) => c.fields.length > 0);
   const hasReboot = offered.some((c) => c.reboot !== null);
 
   function item(c: ServerCommand, missing: boolean): ItemProps {
@@ -223,6 +221,7 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
       id: c.id,
       title: c.name,
       ...(meta.length === 2 ? { meta: [meta[0] as string, meta[1] as string] as const } : meta.length === 1 ? { meta: [meta[0] as string] as const } : {}),
+      // "Asks before running" is the row's status; its tip says what the confirm covers (for a forced reboot, the caution).
       ...(!asksFirst(c) ? {} : { status: { tone: 'neutral' as const, label: t('sd.cmd.asks'), tip: kind ? t(`sd.cmd.reboot.${kind}.tip`) : t('sd.cmd.asksTip', { server: serverName }) } }),
       actions: { inline: [action] },
     };
@@ -235,22 +234,28 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
         id="server-control"
         title={t('sd.control')}
         info={t('sd.cmd.help')}
+        {...(rows.kind === 'ready' && hasReboot ? { note: t('sd.cmd.reboot.after') } : {})}
         notices={notices.length ? <>{notices}</> : undefined}
         state={rows.kind === 'failed' ? { kind: 'failed', error: list.error, onRetry: () => void list.refetch(), busy: list.isFetching } : rows}
-        {...(rows.kind === 'ready' && hasReboot ? { note: t('sd.cmd.reboot.after') } : {})}
       >
-        {offered.map((c) => {
-          const { missing } = paramsOf(c.fields, values[c.id] ?? {});
-          return (
-            <Stack key={c.id} gap={2}>
-              <ItemList label={c.name} items={[item(c, missing.length > 0)]} />
-              {c.fields.map((f) => (
-                <FieldInput key={f.name} f={f} value={values[c.id]?.[f.name]} onChange={(v) => setValues((all) => ({ ...all, [c.id]: { ...all[c.id], [f.name]: v } }))} />
-              ))}
-              {heldRow === c ? heldBlock : shownRow === c ? <Outcome shown={shown} server={serverName} t={t} /> : null}
-            </Stack>
-          );
-        })}
+        {hasFields ? (
+          offered.map((c) => {
+            const { missing } = paramsOf(c.fields, values[c.id] ?? {});
+            return (
+              <Stack key={c.id} gap={2}>
+                <ItemList label={c.name} items={[item(c, missing.length > 0)]} />
+                {c.fields.map((f) => (
+                  <FieldInput key={f.name} f={f} value={values[c.id]?.[f.name]} onChange={(v) => setValues((all) => ({ ...all, [c.id]: { ...all[c.id], [f.name]: v } }))} />
+                ))}
+              </Stack>
+            );
+          })
+        ) : (
+          <ItemList
+            label={t('sd.control')}
+            items={offered.map((c) => item(c, paramsOf(c.fields, values[c.id] ?? {}).missing.length > 0))}
+          />
+        )}
       </AnatomySection>
 
       <ConfirmDialog overlayId="computers-server-command-confirm"
@@ -258,8 +263,11 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
         onOpenChange={(o) => !o && setConfirm(null)}
         title={confirmKind ? t(`sd.cmd.reboot.${confirmKind}.confirm.title`, { server: serverName }) : t('sd.cmd.confirm.title', { command: confirm?.cmd.name ?? '', server: serverName })}
         body={confirmKind ? t(`sd.cmd.reboot.${confirmKind}.confirm.body`, { server: serverName }) : t('sd.cmd.confirm.body', { command: confirm?.cmd.name ?? '', server: serverName })}
+        confirmIcon="reload"
         confirmLabel={confirmKind ? t(`sd.cmd.reboot.${confirmKind}.confirm.go`) : t('sd.cmd.confirm.go', { command: confirm?.cmd.name ?? '' })}
         tone="danger"
+        consequences={[computerCount === undefined ? t('sd.cmd.confirm.unknown') : t('sd.cmd.confirm.on', { count: computerCount })]}
+        consequenceIcons={['computer']}
         onConfirm={() => {
           const c = confirm;
           setConfirm(null);
@@ -268,15 +276,14 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
           if (!stillOffered(c)) setShown({ kind: 'notSent', id: c.cmd.id, name: c.cmd.name });
           else void send(c.cmd, c.params);
         }}
-      >
-        <Notice>{computerCount === undefined ? t('sd.cmd.confirm.unknown') : t('sd.cmd.confirm.on', { count: computerCount })}</Notice>
-      </ConfirmDialog>
+      />
 
       <ConfirmDialog overlayId="computers-server-command-dismiss"
         isOpen={asked !== null}
         onOpenChange={(o) => !o && setAsked(null)}
         title={t('sd.cmd.dismiss.title', { command: asked?.command ?? '', server: asked?.server ?? '' })}
         body={t('sd.cmd.dismiss.body', { command: asked?.command ?? '', server: asked?.server ?? '' })}
+        confirmIcon="x"
         confirmLabel={t('sd.cmd.stopGo')}
         onConfirm={() => {
           const go = asked;

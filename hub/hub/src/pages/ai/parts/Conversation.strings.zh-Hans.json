@@ -1,6 +1,9 @@
 {
+  "conv.trimUnknown": "无法确认是否已移除后续消息。请再次检查，查看最新保存的历史记录。",
   "conv.elsewhere": "此聊天在 {{computer}} 上运行。在顶部栏切换到这台电脑即可在此读取。",
   "conv.unavailable": "目前无法在此读取此聊天。",
+  "conv.empty": "暂无消息",
+  "conv.emptyBody": "发送一条消息以开始对话。",
   "conv.reading": "正在读取此聊天……",
   "conv.placeholder": "给智能体发消息",
   "slash.compact": "总结之前的消息，腾出空间",
@@ -161,5 +164,7 @@
   "conv.add.url.checkAgain": "重新检查",
   "conv.add.url.redirected": "此网址重定向到了本地或私有地址，或重定向次数过多，未添加任何附件。",
   "conv.add.url.failed": "无法从你的电脑读取此网址，未添加任何附件。",
-  "conv.add.url.failedMd": "此电脑无法以 Markdown 格式读取此网页，未添加任何附件。试试“保留原样”。"
+  "conv.add.url.failedMd": "此电脑无法以 Markdown 格式读取此网页，未添加任何附件。试试“保留原样”。",
+  "conv.gate.skipQuestion": "发送消息会跳过这个问题。",
+  "conv.gate.skipTurnEnd": "发送消息会跳过这个问题。这次回复结束后，Claude Code 会读取你的消息。"
 }

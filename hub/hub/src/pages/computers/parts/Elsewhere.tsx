@@ -1,10 +1,9 @@
 // "On <name>": what the computer holds, as one Overview section. First the tabs of this page with a count where the
 // computer's row or a read this page already makes says one (programs from the Programs tab's read while it runs,
 // snapshots and own addresses from the list row), then the other pages that show this computer (files, schedules,
-// logs, Bots, Board, SSH keys). Each value is a navigation link (ink, ›), never a button. A page this load does not
-// serve is left out (never a dead route); the pages that act on the current computer make this one current first,
-// said in the section's description, never only behind a tip.
-import { hubLocale, AnatomySection, Facts, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact, type IconName, type PageLink } from '@kit';
+// logs, Bots, Board, SSH keys). Each row uses the row system: an icon first, a sentence-case name, a navigation link at the end.
+// A page this load does not serve is left out; pages that act on the current computer make this one current first.
+import { hubLocale, AnatomySection, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName, type PageLink } from '@kit';
 import type { ReactNode } from 'react';
 import { chooseComputer } from '@core';
 import { links as board } from '../../board/links';
@@ -19,6 +18,7 @@ import { bucket, handleOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { IdRow, touchClass } from './PartBits';
+import { FactRow, FactRows } from './TabRows';
 
 /** `current`: the page acts on the current computer, so following the link makes this one current first. */
 interface Place {
@@ -28,6 +28,7 @@ interface Place {
   current: boolean;
 }
 
+/** Builds the list of cross-page destinations for a computer. */
 export function placesOf(c: Computer): Place[] {
   const handle = handleOf(c);
   return [
@@ -47,6 +48,7 @@ function countWords(n: unknown, words: { none: string; some: (count: number) => 
   return n === 0 ? words.none : words.some(n);
 }
 
+/** Renders the "On <name>" Overview group listing this computer's tabs and served Hub pages. */
 export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   const t = useStrings(strings);
   const handle = handleOf(c);
@@ -79,33 +81,18 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   };
   const places = placesOf(c).filter((p) => served[p.id] !== null);
   const makers = current ? [] : places.filter((p) => p.current).map((p) => t(`goto.${p.id}`));
-  const tab = (label: string, href: string, words: string): Fact => ({
-    label,
-    value: <NavTo href={href}>{words}</NavTo>,
+  const addressWords = countWords(c.proxy_domains_count, {
+    none: t('on.addresses.none'),
+    some: (count) => t('on.addresses.count', { count }),
+    unknown: t('on.seeList'),
   });
-  const items: Fact[] = [
-    tab(t('tab.programs'), links.programs(handle), programWords),
-    // A computer row carries no snapshot count (the Backups tab's own list does).
-    tab(t('tab.backups'), links.item(handle) + '&tab=backups', t('on.seeList')),
-    tab(
-      t('on.addresses'),
-      links.ports(handle),
-      countWords(c.proxy_domains_count, {
-        none: t('on.addresses.none'),
-        some: (count) => t('on.addresses.count', { count }),
-        unknown: t('on.seeList'),
-      }),
-    ),
-    ...places.map((p) => ({
-      label: t(`goto.${p.id}`),
-      value: <PlaceLink place={p} link={served[p.id]!} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />,
-    })),
-  ];
   return (
     <AnatomySection
+      headingStyle="group"
       id="on"
       title={t('on.title', { name: c.name })}
       state={{ kind: 'ready' }}
+      flush
       {...(makers.length > 0
         ? {
             description: t('goto.makesCurrent', {
@@ -116,7 +103,27 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
         : {})}
     >
       <nav aria-label={t('goto.title', { name: c.name })}>
-        <Facts items={items} columns={2} label={t('on.title', { name: c.name })} />
+        <FactRows label={t('on.title', { name: c.name })}>
+          <FactRow lead={<Icon name="programs" />} name={t('tab.programs')} end={<NavTo href={links.programs(handle)}>{programWords}</NavTo>}>
+            {null}
+          </FactRow>
+          <FactRow lead={<Icon name="clock" />} name={t('tab.backups')} end={<NavTo href={links.item(handle) + '&tab=backups'}>{t('on.seeList')}</NavTo>}>
+            {null}
+          </FactRow>
+          <FactRow lead={<Icon name="globe" />} name={t('on.addresses')} end={<NavTo href={links.ports(handle)}>{addressWords}</NavTo>}>
+            {null}
+          </FactRow>
+          {places.map((p) => (
+            <FactRow
+              key={p.id}
+              lead={<Icon name={p.icon} />}
+              name={t(`goto.${p.id}`)}
+              end={<PlaceLink place={p} link={served[p.id]!} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />}
+            >
+              {null}
+            </FactRow>
+          ))}
+        </FactRows>
       </nav>
     </AnatomySection>
   );
@@ -138,8 +145,6 @@ function PlaceLink({ place, link, onFollow }: { place: Place; link: PageLink; on
   const t = useStrings(strings);
   const go = useGo();
   const words = t(`on.${place.id}`);
-  // A non-hub link (a classic one, which no load gives any more) would be a full page load, never a router
-  // route.
   if (link.kind !== 'hub') {
     return (
       <TextButton

@@ -1,24 +1,24 @@
  Share Personal                                                       [× Close]
+ Step 2 of 2 · Review access
  ──────────────────────────────────────────────────────────────────────────────
-  ✓  Choose                                                                   █
-  2  Review                                                                   █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Check what you share                                                         █
+ Send a private link or message. They review the access and confirm before    █
+ signing in.                                                                  █
                                                                               █
- Realm      Personal                                                          █
- Ends       Nov 18, 2026, 9:00 AM your time (UTC) · 2026-11-18 09:00 UTC      █
- Addresses  Any address                                                       █
- For        Anyone you send it to                                             █
-                                                                              █
-                                                                              ▀
- They can
- Computers
-   See this realm's computers
- Projects
-   See projects. Also shows your pending project invitations and the people in
-   your projects
-    Shows account details
+ Realm                                                                Personal█
+ ─────────────────────────────────────────────────────────────────────────────
+ Permissions                                                          See only
+ ─────────────────────────────────────────────────────────────────────────────
+ Ends                                    Nov 18, 2026, 9:00 AM your time (UTC)
+                                         2026-11-18 09:00 UTC
+ ─────────────────────────────────────────────────────────────────────────────
+ Addresses                                                         Any address
+ ─────────────────────────────────────────────────────────────────────────────
+ For                                                      Anyone with the link
+ ─────────────────────────────────────────────────────────────────────────────
 
-
- They can't
- A share never holds money rights, your email or history, your vault, your
+ ─────────────────────────────────────────────────────────────────────────────
+ Check these before you share
  ──────────────────────────────────────────────────────────────────────────────
-                                                         [Back]   Create share
+ 3 computers · See only · ends Nov 18                    [Back]   Create share

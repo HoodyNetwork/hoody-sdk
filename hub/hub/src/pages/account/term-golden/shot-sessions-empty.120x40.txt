@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 4   Sign-in sessions   Agent sign-in   Security history   SSH keys   Emails    3 ›
- Board                 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
- Demo                  │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
- Vault                 │  Each browser or device signed in to your account. End one you do not
-                       │  recognise.
-On atlas ▾             │
- Programs              │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
- Schedules             │  / Search                  Filters ▾                               0 sessions  [↻ Refresh]
+ Email               3 │  ─────━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────
+ Domains               │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────
+ Board                 │  Each browser or device signed in to your account. End one you do not
+ Demo                  │  recognise.
+ Vault                 │
+                       │  This device's address ⓘ         PT 203.0.113.7 · Lisbon ⧉ copy (i)
+On atlas ▾             │  / Search by device or…    Filters ▾                               0 sessions  [↻ Refresh]
+ Programs              │
+ Schedules             │  · No ended sessions.
  Scripts               │
- Logs                  │  · No ended sessions.
- Tunnels               │
- Notes                 │
- AI                    │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                           █
-                       │  Days signed in                  │ 90                                                     █
-Account                │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time   █
- Plans & Billing       │  in from this device.            the agent's sign-in is renewed.                          █
- Referrals             │                                                                                           █
- Keys and tokens       │
- API                   │  ── Security history ─────────────────────────────────────────────────────────────────────
- Notifications      26 │  Sign-ins over the last 180 days, newest first.
-▌Account               │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
-                       │
- + Rent servers        │    Event                                    When ↓       From                 Through
- Guide                 │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
- Support               │    Signed in                                20 days ago  192.0.2.88 · US      Browser
-                       │    Signed in                                20 days ago  198.51.100.130 · GB  Browser
-                       │    Signed in                                20 days ago  203.0.113.24 · SG    Browser
-                       │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI
+ Logs                  │
+ Tunnels               │  ── Agent sign-in ────────────────────────────────────────────────────────────────────────
+ Notes                 │                                                                                           █
+ AI                    │  Days signed in                  │ 90                                                     █
+ VMs                   │  How long an agent stays signed  A whole number from 1 to 365. It applies the next time   █
+                       │  in from this device.            the agent's sign-in is renewed.                          █
+                       │                                                                                           █
+                       │                                                                                           █
+                       │  ── Security history ─────────────────────────────────────────────────────────────────────
+                       │  Sign-ins over the last 180 days, newest first.
+                       │  / Search                  Filters ▾                                9 entries  [↻ Refresh]
+Account                │
+ Plans & Billing       │    Event                                    When ↓       From                 Through
+ Referrals             │    Signed in                                19 days ago  203.0.113.24 · SG    Browser
+ Keys and tokens       │    Signed in                                20 days ago  192.0.2.88 · US      Browser
+ API                   │    Signed in                                20 days ago  198.51.100.130 · GB  Browser
+ Notifications      26 │    Signed in                                20 days ago  203.0.113.24 · SG    Browser
+▌Account               │    Signed in                                21 days ago  192.0.2.88 · US      Hoody CLI
                        │    Signed in                                21 days ago  198.51.100.130 · GB  Browser
-                       │    Signed in                                22 days ago  203.0.113.24 · SG    Browser
-                       │    Signed in                                22 days ago  192.0.2.88 · US      Browser
-                       │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
+ + Rent servers        │    Signed in                                22 days ago  203.0.113.24 · SG    Browser
+ Guide                 │    Signed in                                22 days ago  192.0.2.88 · US      Browser
+ Support             2 │    Signed in                                22 days ago  198.51.100.130 · GB  Browser
                        │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

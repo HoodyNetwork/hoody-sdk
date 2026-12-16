@@ -26,6 +26,7 @@ export const MIG_TOTAL_MAX = 64_000;
 
 export const KINDS: readonly Kind[] = ['create', 'turn', 'message', 'interrupt', 'stop', 'decision', 'answer'];
 const KEY = /^hx-[0-9a-f]{24,32}$/;
+/** Combines the journal scope and request key into an entry name. */
 export const nameOf = (h: string, k: string): string => `${h}:${k}`;
 
 /** The validated entry, or null. Unknown fields are dropped (so a stored text could never survive a read). */
@@ -37,6 +38,9 @@ export function validEntry(x: unknown): Entry | null {
   const e: Entry = { k, kind: kind as Kind, h, r, s: s as string | null, c, ct, at: typeof at === 'number' && Number.isFinite(at) ? at : 0 };
   if (typeof g === 'string' && g && g.length <= 256) e.g = g;
   if (typeof gn === 'number' && Number.isInteger(gn) && gn >= 0) e.gn = gn;
+  if (e.g && seg(x.turn)) e.turn = x.turn;
+  if (e.g && seg(x.inc)) e.inc = x.inc;
+  if (e.g && e.kind === 'message' && x.explicit === true) e.explicit = true;
   if (f === 1) e.f = 1;
   return e;
 }

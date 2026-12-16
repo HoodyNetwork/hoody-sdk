@@ -1,0 +1,24 @@
+ Add a contact                                                        [× Close]
+ Owner details for a domain.
+ ──────────────────────────────────────────────────────────────────────────────
+ Label                                                                        █
+ ┃                                                                            █
+                                                                              █
+ [ ] Use as my default contact                                                █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Owner                                                                        █
+ We don't verify the owner's name, phone or address, but please use real ones:
+ they're how you prove a domain is yours. The owner email usually has to be
+ confirmed through a link sent to it, and a domain can be paused until it is.
+
+ First name
+ │ ___________________________________________________________________________
+
+ Last name
+ │ ___________________________________________________________________________
+
+ Organisation (optional)
+ │ ___________________________________________________________________________
+ ──────────────────────────────────────────────────────────────────────────────
+ Fill in the contact's details.                         [Cancel]   Add contact

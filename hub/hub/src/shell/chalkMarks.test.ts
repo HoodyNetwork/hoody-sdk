@@ -1,9 +1,5 @@
-// Under the chalk highlight in the light theme the accent is white, so every shell accent mark takes a line in the
-// muted mark grey (about 3:1 on its ground). One rule per kind of mark and file, scoped to chalk + not dark; no other
-// highlight or theme gets it. A mark that paints its own accent fill (the current item, a dot) draws an inset shadow;
-// an accent count is the kit CountBadge (in a shell CountMark), which draws the same line itself (--hx-count-line), so
-// the shell adds none. chalkShots (Playwright) shows the drawn result for the marks the fixtures draw; this guard covers
-// every mark, the ones that need a waiting agent or bot too.
+// Under chalk, dots on the bars keep an inset line. Sidebar marks instead use contrasting
+// navigation tokens, including when the icon sits on the current page's dark background.
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -25,7 +21,6 @@ const count = (src: string, line: string) => src.split(line).length - 1;
 
 /** Per file: the marks that paint their own accent fill. */
 const MARKS: Record<string, string[]> = {
-  'Sidebar.module.css': ['.current:not([data-focus-visible])', '.railDot.needs'],
   'TopBar.module.css': ['.askDot'],
   'BottomNav.module.css': ['.dot'],
 };
@@ -41,12 +36,17 @@ describe('chalk accent marks', () => {
     });
   }
 
-  it('the accent fills these marks (so the rule names what the line is for)', () => {
+  it('the sidebar uses a contrasting plate, start bar and rail dots independently of the accent', () => {
     const sidebar = read('Sidebar.module.css');
-    expect(sidebar).toMatch(/\.current,\n\.current\[data-hovered\] \{\n {2}background: var\(--hx-acc\);/);
-    expect(sidebar).toMatch(/\.railDot\.needs \{\n {2}background: var\(--hx-acc\);/);
-    expect(read('TopBar.module.css')).toMatch(/\.askDot \{[^}]*\n {2}background: var\(--hx-acc\);/);
-    expect(read('BottomNav.module.css')).toMatch(/\.dot \{[^}]*\n {2}background: var\(--hx-acc\);/);
+    expect(sidebar).toMatch(/\.current,\s*\.current\[data-hovered\],[^{]*\{[^}]*background: var\(--nav-pick\);[^}]*color: var\(--nav-pick-ink\);/);
+    expect(sidebar).toMatch(/\.current::before,\s*\.upgrade\[aria-current='page'\]::before \{[^}]*background: var\(--nav-pick-bar\);/);
+    expect(sidebar).toMatch(/\.railDot\.needs \{[^}]*background: var\(--nav-ink\);/);
+    expect(sidebar).toMatch(/\.item\.current \.railDot \{[^}]*background: var\(--nav-pick-ink\);/);
+  });
+
+  it('waiting dots on the two bars use ink under every accent', () => {
+    expect(read('TopBar.module.css')).toMatch(/\.askDot \{[^}]*background: var\(--hx-ink\);/);
+    expect(read('BottomNav.module.css')).toMatch(/\.dot \{[^}]*background: var\(--nav-ink\);/);
   });
 
   // The accent counts are the kit badge in its accent tone, which carries the chalk line: every place that pins one

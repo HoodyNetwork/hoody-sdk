@@ -1,6 +1,5 @@
-// The Referrals page's rules without DOM or network. The page shows
-// totals and bands only; counts are words, never arithmetic. Money is the API's dollar string or a dash, never a
-// guess. Words leave as { k, v } so the view owns the strings.
+// Customer counts stay in their privacy bands. Balances come from the API.
+// Sum the monthly Earned column only when every row is sound.
 import { commerceRules, type ErrorInfo } from '@core';
 import { hubLocale } from '@kit/pure';
 
@@ -63,8 +62,21 @@ export interface Me {
   credit: { pending: string | null; available: string | null; reversed: string | null; owed: string | null };
   /** Only months with earnings, newest first (the API lists no empty month). */
   monthly: Month[];
+  /** Sum of the Earned column, in cents. The balance and reversals are separate. */
+  earnedCents?: number | null;
   /** ISO, 00:00 UTC of the release day; null hides the line. */
   nextReleaseAt: string | null;
+}
+
+function earnedCents(rows: readonly Month[]): number | null {
+  if (rows.length > 12 || new Set(rows.map((row) => row.month)).size !== rows.length) return null;
+  let total = 0;
+  for (const row of rows) {
+    const cents = commerceRules.buy.centsFromUsdString(row.earned);
+    if (cents === null) return null;
+    total += cents;
+  }
+  return Number.isSafeInteger(total) ? total : null;
 }
 
 /**
@@ -94,6 +106,10 @@ export function selectMe(raw: unknown): Me {
       link: active && typeof r.link === 'string' && r.link ? r.link : null,
     });
   }
+  const monthly = (d.monthly as unknown[])
+    .map(rec)
+    .filter((m) => typeof m.month === 'string' && MONTH.test(m.month))
+    .map((m) => ({ month: m.month as string, earned: money(m.earned), reversed: money(m.reversed) }));
   const next = typeof d.next_release_at === 'string' && !Number.isNaN(Date.parse(d.next_release_at)) ? d.next_release_at : null;
   return {
     eligible: d.eligible,
@@ -109,10 +125,8 @@ export function selectMe(raw: unknown): Me {
     vanityLeft: typeof left === 'number' && Number.isSafeInteger(left) && left >= 0 ? left : null,
     counts: { signedUp: band(counts.signed_up), paying: band(counts.paying), active: band(counts.active) },
     credit: { pending: money(credit.pending), available: money(credit.available), reversed: money(credit.reversed), owed: money(credit.owed) },
-    monthly: (d.monthly as unknown[])
-      .map(rec)
-      .filter((m) => typeof m.month === 'string' && MONTH.test(m.month))
-      .map((m) => ({ month: m.month as string, earned: money(m.earned), reversed: money(m.reversed) })),
+    monthly,
+    earnedCents: monthly.length === d.monthly.length ? earnedCents(monthly) : null,
     nextReleaseAt: next,
   };
 }

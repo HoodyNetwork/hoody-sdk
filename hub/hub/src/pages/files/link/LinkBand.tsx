@@ -2,13 +2,25 @@
 // (how many run, need you or ended, linked to Transfers, where each download is a row with
 // its fixed words and actions: never the link, never the program's error text), and the shared parts those rows use:
 // useLinkLines (the reads, their 2 s / 10 s pace and the settling), the Check again notes and the warned Stop tracking.
-import { Band, Dialog, TextButton, useSearchParam, useStrings } from '@kit';
+import { Band, Dialog, Meter, formatBytes as fmt, TextButton, useSearchParam, useStrings } from '@kit';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { FilesComputer } from '../data';
 import { displayName, partsOf } from '../logic';
 import { forget, ownsHold, settle, stopTracking, useFollowed, useHeldLinks, useLinkEntries, type CheckResult, type HeldLink, type LinkEntry } from './data';
 import type { LinkRecord } from './logic';
 import strings from './link.strings.en.json';
+import s from '../files.module.css';
+type LT = ReturnType<typeof useStrings<typeof strings>>;
+
+/** Bytes moved, from a download's record (the same numbers the band says in words). */
+export function progressOf(lt: LT, r: LinkRecord | undefined): { pct: number | null; words: string } {
+  if (!r || r.current === null) return { pct: null, words: lt('progress.start') };
+  if (r.expected !== null && r.expected > 0) {
+    const pct = Math.floor(r.percent ?? Math.min(100, (100 * r.current) / r.expected));
+    return { pct, words: `${pct}% · ${lt('progress.bytes', { done: fmt(r.current), total: fmt(r.expected) })}` };
+  }
+  return { pct: null, words: lt('progress.some', { done: fmt(r.current) }) };
+}
 
 export const folderName = (c: FilesComputer, folder: string) => (folder === '/' ? c.name : displayName(partsOf(folder).at(-1) ?? folder));
 /** Followed downloads are read every 2 s for their first minute, then every 10 s. */
@@ -84,11 +96,21 @@ export function LinkBand({ c }: { c: FilesComputer }) {
     attention ? t('notice.attention', { count: attention }) : '',
     ended ? t('notice.ended', { count: ended }) : '',
   ].filter(Boolean).join(' · ');
+  // Show the newest active record in the tray. A missing read never advances a meter.
+  const active = mine.find(({ e, rec }) => e.state === 'accepted' && rec?.status === 'downloading');
+  const progress = active ? progressOf(t, active.rec) : null;
   // Only ended ones left: the notice can be dismissed here, as each ended line could; that clears them from Transfers too.
   const clear = running + attention === 0 ? () => { for (const { e } of mine) if (e.state === 'done' || e.state === 'cancelled') forget(e.id); } : undefined;
   return (
     <Band tone={attention ? 'warn' : 'neutral'} size="table" icon="download" onDismiss={clear} actions={<TextButton onPress={() => setTab('transfers')}>{t('notice.open')}</TextButton>} /* noDetails: counts only; each download's words are its Transfers row */>
-      {words}
+      <span className={s.tray}>
+        <bdi>{words}</bdi>
+        {active && progress && <>
+          <bdi>{displayName(active.e.filename)}</bdi>
+          {progress.pct !== null && <Meter value={progress.pct} tone="neutral" label={displayName(active.e.filename)} />}
+          <bdi>{progress.words}</bdi>
+        </>}
+      </span>
     </Band>
   );
 }
@@ -112,7 +134,7 @@ export function StopLink({ c, held, onClose }: { c: FilesComputer; held: HeldLin
   const m = held.meta;
   const p = { name: m ? displayName(m.filename) : '?', folder: m ? folderName(c, m.folder) : '/', computer: c.name };
   return (
-    <Dialog
+    <Dialog centered primaryIcon="x"
       overlayId="files-link-stop"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}

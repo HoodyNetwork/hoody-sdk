@@ -128,7 +128,7 @@ describe('chat edits in Details on the real engine', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
     await act(async () => { await w!.flush(3000); });
     await waitFor(() => expect(editRow('/home/ada/shop/old.ts')).toBeInTheDocument());
-    expect(screen.getByText(kc['result.file'])).toBeInTheDocument();
+    expect(screen.getAllByText(kc['result.file'])).toHaveLength(2);
 
     expect(document.body.innerHTML).not.toContain(SECRET);
     const bytes = stored();

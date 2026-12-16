@@ -9,13 +9,13 @@
 //   base scope:   GET /subserver-plans   GET /wallet/balances   GET /wallet/payment-availability
 //                 GET /wallet/github-bonus   POST /wallet/github-bonus/claim   GET /wallet/payments/{card|crypto}/intents/{id}
 //                 POST /wallet/payments/card/checkout   POST /wallet/payments/crypto/invoice
-//                 GET /users/me/free-ai-usage   GET /servers/available   GET /offers
+//                 GET /users/me/free-ai-usage   GET /mail/plans   GET /servers/available   GET /offers
 //                 POST /offers/{id}/reserve   POST /servers/{id}/rent   GET /reservations   GET /rentals
 // Money rules held by core, not here: every send keeps its idempotency key until a definitive answer, a send
 // whose outcome is unknown is never resent under a new key (Check again only reads; a buy, pay, upgrade, reserve or
 // top-up is resent with the same key only after the person confirms "Send the same request again"; a rent, which has
 // none, is only read), and the key store is written and read back before the send.
-import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
+import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, queryClient, sourceReads, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
 import { formatDate, formatDateTime } from '@kit';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -31,6 +31,7 @@ import {
 } from './checkout-logic';
 import { attemptQuote, attemptChange, purchaseChange, purchaseQuote, type QuoteEnv } from './checkout-live';
 import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
+import { type MailPlans, parseMailPlans } from './mail-plans';
 import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.data';
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
@@ -94,6 +95,8 @@ const AUTO_RENEW_LOCK = 'billing-auto-renew';
 const CLAIM_LOCK = 'billing-claim';
 const BILLING_TERM_LOCK = 'billing-term';
 const usageRoute = defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' });
+/** The email limits of each plan (no account data): the Plans cards' Email row. */
+const mailPlansRoute = defineRoute({ method: 'GET', path: '/mail/plans', scope: 'base' });
 const locale = () => ({ zht: 'zh-TW', br: 'pt-BR' })[commerceRules.lang()] ?? commerceRules.lang();
 
 // The page's one data source: live on a real page (every read names its declared route, never a fixture), the page's
@@ -151,6 +154,8 @@ const source = coreSource(
         },
       },
       usage: { route: usageRoute, select: (r) => rec(r).data ?? {} },
+      // Each kind of purchase's email limits; an answer of another shape is a failed read (the row shows a dash).
+      mailPlans: { route: mailPlansRoute, select: (r): MailPlans => parseMailPlans(rec(r).data) },
       balance: {
         route: R.balancesRoute,
         select: (r) => {
@@ -177,6 +182,7 @@ const source = coreSource(
         select: (r): KindsRead => {
           const kinds: Record<string, 'free' | 'bare_metal'> = {};
           let free: FreeServer | null = null;
+          let freeUsed: number | undefined;
           const list = rec(r).data;
           if (!Array.isArray(list)) return { kinds, free };
           for (const x of list) {
@@ -189,9 +195,12 @@ const source = coreSource(
             if (isFree && !free) {
               const max = cap && typeof cap.max === 'number' && Number.isSafeInteger(cap.max) && cap.max > 0 ? cap.max : null;
               free = { max };
+              // Only a paired reading describes occupancy. A cap alone says nothing about use.
+              const used = cap?.used;
+              if (max !== null && typeof used === 'number' && Number.isSafeInteger(used) && used >= 0 && used <= max) freeUsed = used;
             }
           }
-          return { kinds, free };
+          return { kinds, free, freeUsed };
         },
       },
       availability: {
@@ -268,6 +277,7 @@ export interface ServerKinds {
 export interface KindsRead {
   kinds: ServerKinds;
   free: FreeServer | null;
+  freeUsed?: number;
 }
 
 /** The account's free server, as the Free column shows it: its computers (the name is freeName's, from the usage read). */
@@ -314,6 +324,7 @@ export const usePlanRegions = (planId: string | null) => source.useQuery<PaidReg
 /** The same read for each plan on sale (the Plans view), in the order of `planIds`. */
 export const usePlansRegions = (planIds: readonly string[]) => source.useQueries<PaidRegion[], string>('regions', planIds);
 export const useUsage = () => source.useQuery<RawUsage>('usage');
+export const useMailPlans = () => source.useQuery<MailPlans>('mailPlans');
 export const useBalance = () => source.useQuery<Balance>('balance');
 /** The wallet changed (a purchase completed or was refused on funds, a credit verified): Billing's balance (the hook's
  *  own refetch, which a fixture page answers too) and Bare metal's (its own read, in cents) are both read again, never
@@ -346,12 +357,35 @@ export async function walletCredited(balance: WalletRead): Promise<void> {
   // Another caller replaced this read with its own: that one started after the credit too, so it is waited out.
   for (let i = 0; i < 3 && r.isFetching === true; i += 1) r = await read(false);
 }
+/** Where a new computer can go, as the computers page reads it (its servers, subscriptions and each paid server's own
+ *  read, and the server panel's rows), and the account's setup state (Home, Computers and the tour): a plan just bought
+ *  is offered at once, and no free-server wait is shown as the reason a computer cannot be made. */
+const PLACE_READS = sourceReads('computers', ['servers', 'subscriptions', 'placeFacts', 'serverFacts', 'serverFact']);
+/** The lists a plan just bought first appears in. A paid server's own read is not one: its first answer is kept. */
+const PLACE_LISTS = sourceReads('computers', ['servers', 'subscriptions']);
+export function placementChanged(): void {
+  const setup = (q: { queryKey: readonly unknown[] }): boolean => q.queryKey[q.queryKey.length - 1] === 'setup-state';
+  const mine = (q: { queryKey: readonly unknown[] }): boolean => PLACE_READS(q.queryKey) || setup(q);
+  // A first read of the lists or the setup state still on its way has no answer to replace, so reading again only
+  // joins it, and its answer may be from before the change. Each such read is waited out on its own (a slow one never
+  // holds another back) and then read once more; one not on screen by then is read again when it is next shown. A
+  // second change that arrives meanwhile shares that one new read.
+  const first = queryClient.getQueryCache().findAll({ predicate: (q) => (PLACE_LISTS(q.queryKey) || setup(q)) && q.state.fetchStatus === 'fetching' && q.state.data === undefined });
+  void queryClient.invalidateQueries({ predicate: mine }).catch(() => undefined);
+  for (const q of first) {
+    void Promise.resolve(q.promise)
+      .catch(() => undefined)
+      .then(() => queryClient.invalidateQueries({ predicate: (x) => x === q }, { cancelRefetch: false }))
+      .catch(() => undefined);
+  }
+}
 /** A purchase that completed, wherever its completion was learned (the checkout's own answer or a held purchase's
  *  Check again or resend): the balances read again, the subscriptions read again, and for a reservation a mounted
  *  Reservations walk starts again (it polls only pending rows it already has). */
 export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => unknown }, subs: { refetch: () => unknown }): void {
   walletChanged(balance);
   void subs.refetch();
+  placementChanged();
   if (kind === 'reserve') reservationsChanged();
 }
 export const useBonus = () => source.useQuery<RawBonus | null>('bonus');
@@ -367,9 +401,9 @@ export function useServerKinds(): { data: ServerKinds | undefined } {
 export const useAvailability = () => source.useQuery<Availability>('availability');
 /** The account's free server from the same rentals read: undefined while it loads or when it failed (the Free column then
  *  shows neither a name nor a count, never a guess), null when the account has none. */
-export function useFreeServer(): { data: FreeServer | null | undefined } {
+export function useFreeServer(): { data: FreeServer | null | undefined; used?: number } {
   const q = useKindsRead();
-  return { data: q.data?.free };
+  return q.isError ? { data: undefined } : { data: q.data?.free, used: q.data?.freeUsed };
 }
 /** null: no payment return is waiting. */
 const usePaymentReturnFx = () => source.useQuery<ReturnState | null>('return');
@@ -382,7 +416,7 @@ const useListingFx = (kind?: 'rent' | 'reserve' | null, id?: string | null): Asy
 
 /** Where a verified top-up continues: the purchase it interrupted. null: nothing waits (live: core's readBuyResume / marketResume). */
 /** `pay.sub` is the subscription's whole id (core's resume record), which the link carries. */
-export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'market' } | null;
+export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'domain'; path: string; title: string } | { kind: 'market' } | null;
 const useResumeFx = () => source.useQuery<Resume>('resume');
 
 /** The AI usage read's refusals in words (403 and 429; the fixture's bad_request stands for 429): core's rule, shared with the Servers cards. */
@@ -1258,9 +1292,10 @@ export function usePaymentReturnLive(): Async<ReturnState | null> {
 
 function useResumeLive(): Async<Resume> {
   return useAsync(async (): Promise<Resume> => {
-    const b = commerce.readBuyResume() as { plan?: string; pay?: string } | null;
+    const b = commerce.readBuyResume() as { plan?: string; pay?: string; domain?: string; title?: string } | null;
     if (b && typeof b.plan === 'string') return { kind: 'buy', plan: b.plan };
     if (b && typeof b.pay === 'string') return { kind: 'pay', sub: b.pay };
+    if (b && typeof b.domain === 'string') return { kind: 'domain', path: b.domain, title: b.title ?? '' };
     return commerce.marketResume() ? { kind: 'market' } : null;
   }, []);
 }

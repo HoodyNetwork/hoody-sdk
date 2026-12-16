@@ -36,7 +36,7 @@ describe('home: the shown computer\'s state', () => {
     expect(contextState('failed')).toEqual({ key: 'context.failed', tone: 'danger' });
     expect(contextState('gone')).toEqual({ key: 'context.gone', tone: 'neutral' });
     expect(contextState('reinstalled')).toEqual({ key: 'context.reinstalled', tone: 'neutral' });
-    expect([strings['context.paused'], strings['context.failed'], strings['context.gone'], strings['context.reinstalled']]).toEqual(['Paused', 'Failed', 'Gone', 'Host reinstalled']);
+    expect([strings['context.paused'], strings['context.failed'], strings['context.gone'], strings['context.reinstalled']]).toEqual(['Paused', 'Failed', 'Gone', 'Server reinstalled']);
   });
 
   it('the Welcome\'s Open is the primary unless Start or Resume or Customize holds it', () => {

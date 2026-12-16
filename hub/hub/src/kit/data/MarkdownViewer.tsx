@@ -9,6 +9,7 @@ import { scrubSecrets } from '../agent/code';
 import { Prose } from '../agent/Reply';
 import { Button, cx } from '../controls/Button';
 import { SegmentedControl } from '../controls/SegmentedControl';
+import { toolbarSizeProps } from '../layouts/PageHeader';
 import { ScrollRegion } from '../layouts/ScrollRegion';
 import { ActionMenu } from '../overlays/Menu';
 import { ErrorState, Skeleton } from '../states/States';
@@ -86,10 +87,10 @@ export function MarkdownViewer({ label, source, loading, fileName, height = 'md'
       <div className={s.head}>
         <span className={s.label}>{name}</span>
         {ready && (
-          <div className={s.actions}>
-            {!tooLong && <SegmentedControl label={t('viewer.view', { label: name })} items={items} value={view} onChange={setView} />}
+          <div className={s.actions} {...toolbarSizeProps('default')}>
+            {!tooLong && <SegmentedControl variant="folder" label={t('viewer.view', { label: name })} items={items} value={view} onChange={setView} />}
             <CopyButton label={t('viewer.copy', { label: name })} getValue={() => text} />
-            <Button variant="secondary" size="sm" icon="download" aria-label={t('viewer.download', { file })} onPress={download}>
+            <Button variant="secondary" size="toolbar" icon="download" aria-label={t('viewer.download', { file })} onPress={download}>
               {t('viewer.downloadShort')}
             </Button>
           </div>

@@ -10,10 +10,13 @@ const { default: page } = await import('./page');
 afterEach(cleanup);
 
 describe('Logs page: Programs', () => {
-  it('the bar menu offers no Explain; the output keeps its own', async () => {
+  it('the bar menu offers no Explain; the output keeps its own in its ⋯ menu', async () => {
     await renderPage(page, { path: '/logs?src=programs' });
-    const explain = await screen.findByRole('button', { name: strings['act.explain'] });
-    expect(explain).toBeEnabled();
+    const progMore = await screen.findByRole('button', { name: strings['act.more'] });
+    await userEvent.setup().click(progMore);
+    const progMenu = await screen.findByRole('menu');
+    expect(within(progMenu).getByRole('menuitem', { name: new RegExp('^' + strings['act.explain']) })).toBeInTheDocument();
+    await userEvent.setup().keyboard('{Escape}');
     await userEvent.setup().click(screen.getByRole('button', { name: strings['act.barMore'] }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: new RegExp('^' + strings['v.save']) })).toBeInTheDocument();

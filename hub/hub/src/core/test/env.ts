@@ -44,42 +44,50 @@ export function loadShared(): Shared {
   return make(env);
 }
 
+/** Creates the session fixture for a test account. */
 export function sessionToken(id: string, extra: Record<string, unknown> = {}): string {
   const b64u = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `${b64u({ alg: 'HS256', typ: 'JWT' })}.${b64u({ id, ...extra })}.sig`;
 }
 
+/** Starts a signed-in test session. */
 export function signIn(uid = UID, sid = 'sid0000000000001'): void {
   localStorage.setItem('access_token', sessionToken(uid, { sid, exp: Math.floor(Date.now() / 1000) + 3600 }));
   localStorage.setItem('refresh_token', sessionToken(uid, { sid, exp: Math.floor(Date.now() / 1000) + 86400 }));
 }
 
-export type Reply = { status: number; body?: unknown; delayMs?: number; network?: boolean; headers?: Record<string, string>; text?: string };
+export type Reply = { status: number; body?: unknown; delayMs?: number; network?: boolean; headers?: Record<string, string>; text?: string; bytes?: Uint8Array };
 // Parsed JSON as sent; tests read nested fields directly.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Call = { url: string; method: string; body: any; headers: Record<string, string>; credentials?: string };
+export type Call = { url: string; method: string; body: any; headers: Record<string, string>; credentials?: string; raw?: unknown };
 
 export const calls: Call[] = [];
+type FetchHandler = (c: Call, signal?: AbortSignal | null) => Reply | Promise<Reply>;
 const defaultHandler = (): Reply => ({ status: 200, body: { data: {} } });
-let handler: (c: Call) => Reply | Promise<Reply> = defaultHandler;
+let handler: FetchHandler = defaultHandler;
 /** The gateway a test plays when it sends a session create: a create reads /version first (ask/data.ts gatedCreate), so the handler of such a test
  *  answers that read with this (session protocol 3, the ask capabilities and computer_binding). `withGateway(h)` is that handler. Core's own tests keep
  *  the plain handler: nothing here answers /version for a test that did not ask. */
 export const GATEWAY_VERSION = { api_version: '1.1.0', session_protocol_version: 3, pinned_realm: null,
   capabilities: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'script_writer'].map((name) => ({ name, supported: true, available: true })) };
+/** Recognizes a version check in the test transport. */
 export const isVersionRead = (c: Call): boolean => c.method === 'GET' && /\/api\/v1\/agent\/version(\?|$)/.test(c.url);
-export const withGateway = (h: (c: Call) => Reply | Promise<Reply>): ((c: Call) => Reply | Promise<Reply>) => (c) => (isVersionRead(c) ? { status: 200, body: GATEWAY_VERSION } : h(c));
+/** Runs a test with its gateway fixture. */
+export const withGateway = (h: FetchHandler): FetchHandler => (c, signal) => (isVersionRead(c) ? { status: 200, body: GATEWAY_VERSION } : h(c, signal));
 
-export function onFetch(h: (c: Call) => Reply | Promise<Reply>): void {
+/** Registers a test fetch handler. */
+export function onFetch(h: FetchHandler): void {
   handler = h;
 }
 
 async function fakeFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const headers: Record<string, string> = {};
   new Headers(init.headers || {}).forEach((v, k) => { headers[k.toLowerCase()] = v; });
-  const c: Call = { url: String(url), method: init.method || 'GET', body: init.body ? JSON.parse(String(init.body)) : null, headers, credentials: init.credentials };
+  // A JSON body is parsed; any other body (an upload's bytes) is kept as it was sent, in `raw`.
+  const json = typeof init.body === 'string' || !init.body;
+  const c: Call = { url: String(url), method: init.method || 'GET', body: init.body && json ? JSON.parse(String(init.body)) : null, headers, credentials: init.credentials, ...(json ? {} : { raw: init.body }) };
   calls.push(c);
-  const r = await handler(c);
+  const r = await handler(c, init.signal);
   if (r.delayMs) {
     await new Promise<void>((res, rej) => {
       const t = setTimeout(res, r.delayMs);
@@ -90,7 +98,7 @@ async function fakeFetch(url: string, init: RequestInit = {}): Promise<Response>
   if (r.network) throw new TypeError('Failed to fetch');
   const h = new Headers({ 'content-type': 'application/json', ...(r.headers || {}) });
   const text = r.text !== undefined ? r.text : r.body === undefined ? '' : JSON.stringify(r.body);
-  return new Response(r.status === 204 ? null : text, { status: r.status, headers: h });
+  return new Response(r.status === 204 ? null : r.bytes ? (r.bytes as BodyInit) : text, { status: r.status, headers: h });
 }
 
 function meta(name: string, content: string | null): void {
@@ -145,12 +153,16 @@ export function boot(o: BootOpts = {}): void {
   setTarget(o.target === undefined ? TARGET : o.target);
 }
 
+/** Reads the destination host of a test request. */
 export const hostOf = (url: string) => (/^https:\/\/([^/]+)/.exec(url) || [, 'base'])[1];
+/** Waits one turn of the test event loop. */
 export const tick = () => new Promise((r) => setTimeout(r, 0));
+/** Lets pending test work finish. */
 export async function settle(n = 30) { for (let i = 0; i < n; i++) await tick(); }
 /** Microtasks only (safe under fake timers): enough for a change free's store-lock turn (changes.ts settleChange) to
  *  run and its result to settle. */
 export async function microFlush(n = 50) { for (let i = 0; i < n; i++) await Promise.resolve(); }
+/** Creates a promise the test can resolve or reject. */
 export function deferred<T = void>() {
   let res!: (v: T) => void;
   const p = new Promise<T>((r) => { res = r; });

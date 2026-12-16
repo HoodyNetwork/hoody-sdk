@@ -116,16 +116,16 @@ describe('programs list: ports, end times and empty values', () => {
     expect(screen.queryByRole('button', { name: 'Close details' })).toBeNull();
   });
 
-  it('a row whose press may have gone through offers Check again in the row itself (kit Outcome line)', async () => {
+  it('a row whose press may have gone through shows Unsure in State and offers Check again in its ⋯ menu', async () => {
     await renderPage(page, { state: 'press-pending' });
     const name = await screen.findByText('web', { selector: 'td *, td' });
     const row = name.closest('tr') as HTMLElement;
     await userEvent.click(within(row).getByRole('button', { name: 'Restart web' }));
-    expect(await within(row).findByRole('button', { name: /Check again/ })).toBeInTheDocument();
-    expect(within(row).getByText(strings['op.pendingRow'])).toBeInTheDocument();
-    // The row's Check again reads back (it never resends): with nothing proved the press stays held.
+    expect(await within(row).findByText(strings['op.pendingRow'])).toBeInTheDocument();
+    // The row's Check again in ⋯ reads back (it never resends): with nothing proved the press stays held.
     const liveRow = (await screen.findByText('web', { selector: 'td *, td' })).closest('tr') as HTMLElement;
-    await userEvent.click(within(liveRow).getByRole('button', { name: /Check again/ }));
+    await userEvent.click(within(liveRow).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /Check again/ }));
     await waitFor(() => expect([...opsStore.snapshot()].find(([k]) => k.endsWith('|prog:1'))?.[1].stuck).toBe(true));
   });
 });

@@ -55,11 +55,12 @@ describe('the link tab: the Addresses table', () => {
     expect(within(table).queryAllByRole('link')).toEqual([]);
   });
 
-  it('an address wraps in its cell, never cut: the end of it is what tells one address from the next', async () => {
+  it('an address wraps in its row, never cut: the end of it is what tells one address from the next', async () => {
     const sec = await addresses();
     const table = sec.getByRole('table', { name: strings['addr.title'] });
-    const cell = within(table).getByText(/^https:\/\/[a-z-]+\.hoody\.bot\/v1$/).closest('td, [role="cell"], [role="gridcell"]');
-    expect(cell).toHaveAttribute('data-cell-wraps');
+    const endpoint = within(table).getByText(/^https:\/\/[a-z-]+\.hoody\.bot\/v1$/);
+    expect(endpoint.className).toMatch(/endpoint/);
+    expect(endpoint.closest('td, [role="cell"], [role="gridcell"]')).not.toBeNull();
   });
 
   it('Copy copies that row\'s address and says Copied', async () => {
@@ -97,13 +98,14 @@ describe('the link tab: the Addresses table', () => {
     expect(within(d).getByRole('link', { name: strings['link.any.more'] })).toBeInTheDocument();
   });
 
-  it('the chat page\'s drawer opens it and has its QR code, and no example', async () => {
+  it('the chat page\'s drawer opens it and has its inline QR code, and no example', async () => {
     const sec = await addresses();
     await userEvent.click(menuOf(sec, strings['addr.kind.chat']));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', strings['addr.kind.chat'])}`) }));
     const d = await screen.findByRole('dialog', { name: `${strings['addr.kind.chat']} address` });
     expect(within(d).getByRole('link', { name: strings['link.any.open.chat'] })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/[a-z-]+\.hoody\.bot\/$/));
-    expect(within(d).getByRole('button', { name: /QR/ })).toBeInTheDocument();
+    expect(within(d).getByRole('heading', { name: strings['link.door.qrTitle'] })).toBeInTheDocument();
+    expect(within(d).getByRole('img', { name: strings['keyShare.qrPlainLabel'] })).toBeInTheDocument();
     expect(within(d).queryByRole('heading', { name: strings['connect.kind.curl'] })).toBeNull();
   });
 
@@ -127,13 +129,13 @@ describe('the link tab: the Addresses table', () => {
     const d = await screen.findByRole('dialog', { name: `${kind} address` });
     const shown = KINDS.filter((k) => within(d).queryByRole('heading', { name: strings[`connect.kind.${k}`] }) !== null);
     expect(shown).toEqual(want.examples);
-    expect(within(d).queryByRole('button', { name: /QR/ }) !== null).toBe(want.qr);
+    expect(within(d).queryByRole('img', { name: strings['keyShare.qrPlainLabel'] }) !== null).toBe(want.qr);
     expect(d.textContent).not.toMatch(/EXAMPLEnotArealKey/);
   });
 
   it('says there is no address when the link has none, and lists nothing to copy', async () => {
     const sec = await addresses('linkNoZone');
-    expect(sec.getByText(strings['link.any.noAddress'])).toBeInTheDocument();
+    expect(screen.getByText(strings['link.any.noAddress'])).toBeInTheDocument();
     expect(sec.queryByRole('table')).toBeNull();
     expect(sec.queryByText(strings['addr.kind.chat'])).toBeNull();
   });

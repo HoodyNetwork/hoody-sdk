@@ -88,6 +88,7 @@ export interface AlertEngine {
   visibility: () => void;
 }
 
+/** Creates the alert coordinator for one browser environment. */
 export function createAlertEngine(d: EngineDeps): AlertEngine {
   let run: Run | null = null;
   const live = (r: Run) => run === r && d.shownUid() === r.uid;

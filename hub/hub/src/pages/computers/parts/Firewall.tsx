@@ -24,7 +24,7 @@ import { readProblem, refusalOf, unreadableIn, namedBlocked, toggleBlocked, acce
 import type { T, Outcome } from './Firewall.pure';
 export { readProblem, shownOrder, refusalOf, namedBlocked, toggleBlocked, accessPill } from './Firewall.pure';
 export type { ReadProblem } from './Firewall.pure';
-import { AnatomySection, AskAgentDrawer, Band, Button, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, EmptyState, FormFooter, FormSection, IpAllowlistField, readIpFrom, resetAskAgentForTests, SegmentedControl, Select, Stack, StatusPill, Switch, Tag, TextField, ReasonButton, useAskAgent, Verdict, useStrings, withAskAgent, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
+import { AnatomySection, AskAgentDrawer, Band, Button, ChoiceCards, createColumnHelper, DataTable, ConfirmDialog, DangerConfirm, Drawer, EmptyState, FormFooter, FormSection, IconMark, IpAllowlistField, readIpFrom, resetAskAgentForTests, Row, SegmentedControl, Select, Stack, StatusPill, Switch, TextField, ReasonButton, useAskAgent, Verdict, useStrings, withAskAgent, type IpDetails, type OutcomeLike, type RowActionEntry, type SectionActions, type SectionState } from '@kit';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMyIp } from '../data';
 import type { Computer } from '../types';
@@ -56,6 +56,7 @@ import {
 } from './Firewall.logic';
 import { inPlace, isNoInternetRule, NO_INTERNET_RULES, nextStep, noInternetState, type NoInternetHandle } from './NoInternet.logic';
 import { ExitIp } from './ExitIp';
+import { QuietNote } from './TabA';
 import strings from './Firewall.strings.en.json';
 import f from './Firewall.module.css';
 import s from './parts.module.css';
@@ -499,34 +500,23 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
   return (
     <>
     <AnatomySection
+      headingStyle="group"
       id="net-access"
       title={t('ni.title')}
       description={t('ni.desc', { name: c.name })}
       info={t('ni.what')}
       // A read-only session gets no write action: the state and its line stay.
-      actions={canWrite ? {
-        primary: ni === 'on'
+      // Secondary: the tab's one decisive action is the firewall's Add a rule.
+      // When partial, the header has no action: Finish blocking and Remove its rules sit on the state row.
+      actions={canWrite && ni !== 'partial' ? {
+        secondary: [ni === 'on'
           ? { id: 'ni-allow', label: t('ni.allowGo'), onPress: () => void runGroup('off'), ...(accessReason ? { disabledReason: accessReason } : {}) }
-          : { id: 'ni-block', label: t('ni.blockGo'), opens: 'dialog', onPress: () => setNiAsk(c.id), ...(accessReason ? { disabledReason: accessReason } : {}) },
+          : { id: 'ni-block', label: t('ni.blockGo'), opens: 'dialog', onPress: () => setNiAsk(c.id), ...(accessReason ? { disabledReason: accessReason } : {}) }],
       } : undefined}
       notices={
         groupRun ? (
           <Band /* noDetails: nothing was refused; this page's own Block / Allow run is on its way */ tone="neutral" size="table">
             {t(groupRun === 'on' ? 'ni.working.on' : 'ni.working.off', { name: c.name })}
-          </Band>
-        ) : ni === 'partial' && l ? (
-          <Band
-            /* noDetails: no rejection; the rules read show the group only partly in place */
-            tone="warn"
-            size="table"
-            actions={canWrite ? (
-              <>
-                {waiting ? <ReasonButton size="sm" reason={waitWhyText}>{t('ni.finish')}</ReasonButton> : <Button size="sm" onPress={() => setNiAsk(c.id)}>{t('ni.finish')}</Button>}
-                {waiting ? <ReasonButton size="sm" reason={waitWhyText}>{t('ni.remove')}</ReasonButton> : <Button size="sm" variant="ghost" onPress={() => void runGroup('off')}>{t('ni.remove')}</Button>}
-              </>
-            ) : undefined}
-          >
-            {t('ni.partial', { name: c.name, have: inPlace(l), total: NO_INTERNET_RULES.length })}
           </Band>
         ) : ni === 'unknown' && !q.isPending ? (
           <Band
@@ -542,13 +532,29 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
       state={{ kind: 'ready' }}
     >
       {pill && (ni === 'on' || ni === 'off') ? (
-        <p className={s.row}>
-          <StatusPill tone={pill.tone}>{t(pill.key)}</StatusPill>
-          <span className={s.help}>{t(ni === 'on' ? 'ni.now.on' : 'ni.now.off', { name: c.name })}</span>
+        <p className={f.state}>
+          <IconMark icon="globe" tone={pill.tone === 'ok' ? 'ok' : pill.tone === 'danger' ? 'danger' : pill.tone === 'warn' ? 'warn' : 'neutral'} />
+          <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>
+          <span className={f.stateLine}>{t(ni === 'on' ? 'ni.now.on' : 'ni.now.off', { name: c.name })}</span>
         </p>
+      ) : pill && ni === 'partial' && l ? (
+        <Row gap={3} wrap align="center" justify="between">
+          <p className={f.state}>
+            <IconMark icon="globe" tone="warn" />
+            <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>
+            <span className={f.stateLine}>{t('ni.partial', { name: c.name, have: inPlace(l), total: NO_INTERNET_RULES.length })}</span>
+          </p>
+          {canWrite ? (
+            <Row gap={2} wrap>
+              {waiting ? <ReasonButton size="sm" reason={waitWhyText}>{t('ni.finish')}</ReasonButton> : <Button size="sm" onPress={() => setNiAsk(c.id)}>{t('ni.finish')}</Button>}
+              {waiting ? <ReasonButton size="sm" reason={waitWhyText}>{t('ni.remove')}</ReasonButton> : <Button size="sm" variant="ghost" onPress={() => void runGroup('off')}>{t('ni.remove')}</Button>}
+            </Row>
+          ) : null}
+        </Row>
       ) : pill ? (
-        <p className={s.row}>
-          <StatusPill tone={pill.tone}>{t(pill.key)}</StatusPill>
+        <p className={f.state}>
+          <IconMark icon="globe" tone={pill.tone === 'ok' ? 'ok' : pill.tone === 'danger' ? 'danger' : pill.tone === 'warn' ? 'warn' : 'neutral'} />
+          <StatusPill tone={pill.tone} dot={false} plain>{t(pill.key)}</StatusPill>
         </p>
       ) : null}
       <ConfirmDialog overlayId="computers-firewall-ni-ask"
@@ -556,12 +562,14 @@ export function Firewall({ c, canWrite, withExit = false }: { c: Computer; canWr
         onOpenChange={(o) => !o && setNiAsk(null)}
         title={t('ni.ask.title', { name: c.name })}
         body={t('ni.ask.body', { name: c.name })}
+        confirmIcon="lock"
         confirmLabel={t('ni.ask.go')}
         onConfirm={() => { if (niAsk === c.id && canWrite) void runGroup('on'); }}
       />
     </AnatomySection>
     {withExit ? <ExitIp c={c} canWrite={canWrite} noInternet={niHandle} /> : null}
     <AnatomySection
+      headingStyle="group"
       id="net-firewall"
       title={t('fw.title')}
       description={t('fw.howApplied')}
@@ -672,6 +680,7 @@ function AskDialogs({ ask, name, l, t, waiting, stale, onClose, onChange, guarde
         tone="danger"
         title={t('fw.delete.title')}
         body={ask?.kind === 'delete' ? `${t('fw.delete.body', { rule: ruleSentence(ask.rule, t), name })}${naming ? ` ${naming}` : ''}` : ''}
+        confirmIcon="trash"
         confirmLabel={t('fw.delete.go')}
         confirmDisabled={blocked || held}
         onConfirm={() => ask?.kind === 'delete' && void runDelete(ask.rule)}
@@ -696,8 +705,10 @@ function AskDialogs({ ask, name, l, t, waiting, stale, onClose, onChange, guarde
         title={t('fw.cut.title', { name })}
         body={ask?.kind === 'cut' ? [t('fw.cut.body', { ports: ask.ports.join(', '), name }), held ? heldWhy : ''].filter(Boolean).join(' ') : ''}
         busy={waiting}
+        consequenceIcons={['lock', 'server']}
         consequences={[t('fw.cut.c1', { name }), t('fw.cut.c2')]}
         confirmText={name}
+        confirmIcon="lock"
         confirmLabel={t('fw.cut.go')}
         onConfirm={() => {
           if (ask?.kind !== 'cut' || stale) return;
@@ -745,8 +756,10 @@ function AskDialogs({ ask, name, l, t, waiting, stale, onClose, onChange, guarde
         title={t('fw.reset.title', { name })}
         body={[t('fw.reset.body', { name }), held ? heldWhy : ''].filter(Boolean).join(' ')}
         busy={waiting}
+        consequenceIcons={['trash', 'globe']}
         consequences={[t('fw.reset.c1'), t('fw.reset.c2', { name })]}
         confirmText={name}
+        confirmIcon="trash"
         confirmLabel={t('fw.reset.go')}
         onConfirm={() => { if (!stale) void runReset(); }}
       />
@@ -863,21 +876,37 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
       <Stack gap={4}>
         <FormSection label={t('fw.form.sec.rule')}>
           <SegmentedControl<Direction> label={t('fw.form.direction')} showLabel items={[{ id: 'ingress', label: t('fw.inbound') }, { id: 'egress', label: t('fw.outbound') }]} value={form.direction} onChange={(v) => set({ direction: v })} />
-          <Select<Action> label={t('fw.form.action')} description={form.action === 'allow' ? t('fw.form.allowNote') : undefined} options={ACTION_OPTS.map((v) => ({ value: v, label: t(`fw.form.action.${v}`) }))} value={form.action} onChange={(v) => set({ action: v })} />
+          <ChoiceCards<Action>
+            label={t('fw.form.action')}
+            value={form.action}
+            onChange={(v) => set({ action: v })}
+            options={ACTION_OPTS.map((v) => ({
+              value: v,
+              icon: v === 'allow' ? 'check' : 'x',
+              name: t(`fw.form.action.${v}`),
+              ...(v === 'allow' ? { detail: <QuietNote>{t('fw.form.allowNote')}</QuietNote> } : {}),
+            }))}
+          />
         </FormSection>
         <FormSection title={t('fw.form.sec.match')}>
           <Select<Protocol> label={t('fw.form.protocol')} options={PROTO_OPTS.map((v) => ({ value: v, label: t(`fw.form.protocol.${v}`) }))} value={form.protocol} onChange={(v) => set({ protocol: v })} />
           {form.protocol !== 'icmp4' ? (
-            <TextField label={t('fw.form.ports')} description={blocksSsh(form) ? t('fw.form.ports.helpSsh') : t('fw.form.ports.help')} value={form.ports} onChange={(v) => set({ ports: v })} errorMessage={err('ports', touched(form.ports) || p.ports !== 'needed')} inputMode="numeric" mono />
+            <Stack gap={1}>
+              <TextField label={t('fw.form.ports')} description={blocksSsh(form) ? t('fw.form.ports.helpSsh') : t('fw.form.ports.help')} value={form.ports} onChange={(v) => set({ ports: v })} errorMessage={err('ports', touched(form.ports) || p.ports !== 'needed')} inputMode="numeric" mono />
+              {cut.length ? (
+                <QuietNote>
+                  {cut.length > 5 ? t('fw.cut.inlineMany', { count: cut.length }) : t('fw.cut.inline', { ports: cut.join(', ') })}
+                </QuietNote>
+              ) : null}
+            </Stack>
           ) : (
             <>
               <TextField label={t('fw.form.icmpType')} description={t('fw.form.icmpType.help')} value={form.icmpType} onChange={(v) => set({ icmpType: v })} errorMessage={err('icmpType', true)} inputMode="numeric" mono />
               <TextField label={t('fw.form.icmpCode')} value={form.icmpCode} onChange={(v) => set({ icmpCode: v })} errorMessage={err('icmpCode', true)} inputMode="numeric" mono />
             </>
           )}
-          {/* One Band, in view when the drawer opens: the form's wait, else the cut-off warning under the ports it is about. */}
-          {locked || cut.length ? (
-            <Band /* noDetails: nothing was refused; the form waits, or warns before anything is sent */ tone="warn" size="table">{locked ? lockedWhy : t('fw.cut.inline', { ports: cut.join(', ') })}</Band>
+          {locked ? (
+            <Band /* noDetails: nothing was refused; the form waits while another firewall change is held */ tone="warn" size="table">{lockedWhy}</Band>
           ) : null}
           <IpAllowlistField
             label={form.direction === 'ingress' ? t('fw.form.addresses.in') : t('fw.form.addresses.out')}
@@ -896,7 +925,7 @@ function RuleDrawer({ editing, busy, locked, lockedWhy, captured, outcome, onCha
         {/* Not the pinned summary: on this form every field, the On switch included, stays in view above the footer.
             The plate names itself (kit Verdict): the section adds no second name. */}
         <FormSection>
-          <Verdict label={t('fw.form.previewLabel')}>{formReady(form) ? t('fw.form.preview', { rule: ruleSentence(ruleOfForm(form), t) }) : missing ? t(`fw.form.previewNeeds.${missing}` as Parameters<T>[0]) : t('fw.form.previewEmpty')}</Verdict>
+          <Verdict tone="state" label={t('fw.form.previewLabel')}>{formReady(form) ? t('fw.form.preview', { rule: ruleSentence(ruleOfForm(form), t) }) : missing ? t(`fw.form.previewNeeds.${missing}` as Parameters<T>[0]) : t('fw.form.previewEmpty')}</Verdict>
         </FormSection>
       </Stack>
       </div>
@@ -971,6 +1000,7 @@ function useFirewallAsk(c: Computer, account: string, realm: string | null | und
     subject: t('fw.agent.subject', { name: c.name }),
     source: t('fw.title'),
     computer: c,
+    // What the Agent reads: Explain's context; once words are typed the drawer shows the context Send sends instead.
     ...(explainStart ? { reads: explainStart.context } : {}),
     // A failed re-read still opens the drawer: it says why and holds "Read the rules again".
     ...(stale || !l ? { disabledReason: t('fw.agent.stale', { name: c.name }), opensDisabled: true } : {}),
@@ -1030,23 +1060,35 @@ function RulesTable({ name, l, actions }: { name: string; l: FwList; actions?: R
     return note === undefined ? undefined : t('fw.dir.line', { dir: t(d === 'ingress' ? 'fw.inbound' : 'fw.outbound'), note });
   };
   const col = createColumnHelper<RuleRow>();
+  // One row per rule, in the Hub's row system: a mark for what the rule does (a rule that is off stays grey), then the
+  // rule as its own sentence: the verb in its colour, the traffic as the name, and Off as the one quiet state (a rule
+  // that is on says nothing more). Where and the note sit on the quiet line. The verb, Off and the traffic are one cell
+  // in that order, so a row read aloud is the rule's sentence; the look moves Off to the end of the line.
+  const off = (r: FwRule) => r.state === 'disabled';
   const columns = [
-    // Action and state share the one status cell: the list layout (390) shows a single status, so an off rule must say
-    // Off beside its verb there too. Sized for the drawn tags (fitPad), not their bare words.
     col.display({
-      id: 'action',
+      id: 'lead',
       header: t('fw.col.action'),
-      meta: { size: 'fit', fitText: (x: RuleRow) => `${ruleParts(x.r, t).verb}${x.r.state === 'disabled' ? ` ${t('fw.off')}` : ''}`, fitPad: 40, list: 'status', label: t('fw.col.action') },
-      cell: (x) => (
-        <>
-          <Tag tone={x.row.original.r.action === 'allow' ? 'ok' : 'warn'}>{ruleParts(x.row.original.r, t).verb}</Tag>
-          {x.row.original.r.state === 'disabled' ? <> <Tag>{t('fw.off')}</Tag></> : null}
-        </>
-      ),
+      meta: { list: 'lead', table: false, card: false },
+      cell: (x) => <IconMark icon={x.row.original.r.action === 'allow' ? 'check' : 'x'} tone={off(x.row.original.r) ? 'neutral' : x.row.original.r.action === 'allow' ? 'ok' : 'warn'} />,
     }),
-    col.display({ id: 'what', header: t('fw.col.what'), meta: { pinned: true, list: 'primary', label: t('fw.col.what') }, cell: (x) => ruleParts(x.row.original.r, t).what }),
+    col.display({
+      id: 'what',
+      header: t('fw.col.what'),
+      meta: { pinned: true, list: 'primary', listWraps: true, label: t('fw.col.what') },
+      cell: (x) => {
+        const r = x.row.original.r;
+        return (
+          <span className={f.ruleLine}>
+            <span className={f.ruleVerb} data-tone={off(r) ? 'off' : r.action === 'allow' ? 'ok' : 'warn'}>{ruleParts(r, t).verb}</span>
+            {off(r) ? <> <StatusPill dot plain>{t('fw.off')}</StatusPill></> : null}{' '}
+            <strong className={f.ruleName}>{ruleParts(r, t).what}</strong>
+          </span>
+        );
+      },
+    }),
     col.display({ id: 'where', header: t('fw.col.where'), meta: { mono: true, list: 'meta', label: t('fw.col.where') }, cell: (x) => { const p = ruleParts(x.row.original.r, t); return p.sourcePorts ? `${p.where} ${t('fw.sourcePorts', { ports: p.sourcePorts })}` : p.where; } }),
-    col.display({ id: 'note', header: t('fw.col.note'), meta: { priority: 2, list: 'meta', label: t('fw.col.note') }, cell: (x) => x.row.original.r.description }),
+    col.display({ id: 'note', header: t('fw.col.note'), meta: { priority: 2, list: 'meta', listWraps: true, label: t('fw.col.note') }, cell: (x) => x.row.original.r.description }),
   ];
   return (
     <DataTable
@@ -1059,6 +1101,9 @@ function RulesTable({ name, l, actions }: { name: string; l: FwList; actions?: R
       noViewMenu
       sortParam={false}
       onRowAction={false}
+      presentation="list"
+      railLayout={{ standalone: true }}
+      railTextWord
       groupBy={(x) => x.r.direction}
       groups={none ? [] : (['ingress', 'egress'] as const).map((d) => ({ id: d, label: t(d === 'ingress' ? 'fw.inbound' : 'fw.outbound'), showEmpty: true, note: noteOf(d) }))}
       countLabel={(n) => t('fw.count', { count: n })}

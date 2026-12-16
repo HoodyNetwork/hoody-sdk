@@ -520,7 +520,7 @@ describe('the library under the one box', () => {
     expect(screen.getByText(fill('gh.inLibrary'))).toBeTruthy();
     expect(screen.getByText('devbox')).toBeTruthy();
     const steps = screen.getByRole('group', { name: fill('gh.stepsHow') });
-    expect(within(steps).getAllByRole('listitem').map((li) => li.textContent)).toEqual([`01${fill('gh.step.clone')}`, `02${fill('gh.step.install')}`, `03${fill('gh.step.start')}`]);
+    expect(within(steps).getAllByRole('listitem').map((li) => li.textContent)).toEqual([`1${fill('gh.step.clone')}`, `2${fill('gh.step.install')}`, `3${fill('gh.step.start')}`]);
     // No approvals choice on Ready (every approval is decided at its gate).
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.getByText(fill('gh.ready.caution', { repo: `${p.owner}/${p.repo}`, computer: 'devbox' }))).toBeTruthy();

@@ -10,6 +10,7 @@ import { providers } from '@core';
 import { Button, IconButton } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { StatusPill, Tag, type Tone } from '../data/Display';
+import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { clean, scrubSecrets } from './code';
 import type { ConvMeta } from './source';
@@ -43,10 +44,15 @@ export interface ConvModel {
 }
 
 export interface ConvHeaderProps {
+  /** Choose the component size for the available space. */
   size: SizeClass;
+  /** Title shown above the content. */
   title: string | null;
+  /** Secondary information alongside the title. */
   meta: ConvMeta | undefined;
+  /** Whether the details pane is visible. */
   detailsOpen: boolean;
+  /** Request a change to the details view. */
   onDetails: () => void;
   /** Below 840 the conversation has a way back to the list. */
   onBack?: () => void;
@@ -61,6 +67,7 @@ export interface ConvHeaderProps {
   onModel?: () => void;
 }
 
+/** Keep the conversation identity and controls together. */
 export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, actions, capability, model, onModel }: ConvHeaderProps) {
   const t = useStrings(strings);
   // Keys hidden first, then cleaned and bounded, as Details shows the same fields.
@@ -73,21 +80,21 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
     <header className={s.head} data-size={size}>
       {isSmall(size) && onBack && <IconButton icon="arrow-left" label={t('head.back')} onPress={onBack} className={s.back} />}
       <div className={s.text}>
-        {/* One line: a long title is cut, and the whole of it is the tooltip. */}
+        {/* Allow two lines on small screens. The tooltip always has the full title. */}
         <h2 className={s.title} translate="no" title={shown}>{shown}</h2>
         {/* Where it runs, then the model chip at the end of the same row (one header row less than a chip on its own row). */}
         {(meta || (model && onModel)) && (
           <div className={s.where}>
             {meta && (
               <ul className={s.meta} aria-label={t('head.meta')}>
-                <li translate="no">{place}</li>
-                {folder && <li className={s.folder} translate="no">{folder}</li>}
+                <li translate="no"><Icon name="computer" size="sm" />{place}</li>
+                {folder && <li className={s.folder} translate="no"><Icon name="files" size="sm" />{folder}</li>}
                 {meta.agent && <li className={s.opt} translate="no">{meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : text(meta.agent, 80)}</li>}
                 {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(meta.model, 80)}</li>}
               </ul>
             )}
             {model && onModel && (
-              <Button variant="ghost" size="xs" icon="hoody-ai" literal shrink className={s.model} onPress={onModel} aria-label={t('head.model', { name: modelName })}>
+              <Button variant="ghost" size="xs" icon="hoody-ai" iconEnd="chevron-down" literal shrink className={s.model} onPress={onModel} aria-label={t('head.model', { name: modelName })}>
                 {modelName}
               </Button>
             )}
@@ -104,7 +111,7 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
       <div className={s.actions}>
         {meta && pillShown(meta.status, size) && <StatusPill tone={TONE[meta.status]} dot={meta.status === 'running' || meta.status === 'needs'}>{t(`head.status.${meta.status}` as 'head.status.idle')}</StatusPill>}
         {actions}
-        <IconButton data-details-toggle icon="panel-right" label={detailsOpen ? t('head.detailsClose') : t('head.details')} pressed={detailsOpen} onPress={onDetails} />
+        <IconButton data-details-toggle size="sm" icon="panel-right" label={detailsOpen ? t('head.detailsClose') : t('head.details')} pressed={detailsOpen} onPress={onDetails} />
       </div>
     </header>
   );

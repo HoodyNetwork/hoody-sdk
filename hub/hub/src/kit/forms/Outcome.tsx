@@ -22,6 +22,7 @@ export { useOutcome, useCheck, usePendingToast, useOutcomeFacts, useDoneFlash } 
 export type { CheckFn } from './Outcome.pure';
 
 export interface OutcomeLineProps {
+  /** Result of the latest operation. */
   outcome: OutcomeInput;
   /** Read the current state back (never a resend). Shown on `pending`. */
   onCheck?: CheckFn;
@@ -29,6 +30,7 @@ export interface OutcomeLineProps {
   checking?: boolean;
   /** Offer sending again after a definite failure (failed / not_sent / stale only). */
   onRetry?: () => void;
+  /** Request dismissal of this surface. */
   onDismiss?: () => void;
   /** `pending` only: "Stop tracking", after Check again (OutcomeBanner's order). The page asks first in its own words
    *  when it must (OutcomeBanner `dismissWarned`): the kit adds no second warning. Absent = no button, e.g. while a
@@ -53,7 +55,9 @@ export interface OutcomeLineProps {
   /** The rejection (core): the detail defaults to its mapped sentence (before the outcome's message; on pending the
    *  unknown-outcome guidance), and a Details button shows its facts with "Copy details for support". Not on `done`. */
   error?: unknown;
+  /** Caller-provided explanation of the failure. */
   errorWords?: ErrorWordsOptions;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -83,6 +87,22 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
   const body = promoted ? mapped : (detail ?? mapped ?? o.message ?? (k === 'pending' && !short ? t('outcome.pendingBody') : undefined));
   // Never offer to send again what may have gone through.
   const retryable = k === 'failed' || k === 'not_sent' || k === 'stale';
+  const recovery = (
+    <>
+      {check && (
+        <Button size="sm" busy={busy} onPress={check} className={s.action}>
+          {busy ? t('outcome.checking') : t('outcome.check')}
+        </Button>
+      )}
+      {/* Stop tracking ends a pending outcome the page itself tracks; a line promoted to pending by its facts is not
+          one the page tracks, so stopping it would end nothing (Check again still reads it back). */}
+      {!promoted && onStop && (
+        <TextButton onPress={onStop} className={s.action}>
+          {ts('err.stopTracking')}
+        </TextButton>
+      )}
+    </>
+  );
   return (
     <div
       className={cx(s.outcome, s[`k_${k}`], short ? s.line : s.block, short && wrap && s.wrap, className)}
@@ -95,17 +115,8 @@ export function Outcome({ outcome, onCheck, checking, onRetry, onDismiss, onStop
         {body && <span className={s.detail}>{body}</span>}
       </span>
       {info && <ErrorDetails error={info} mode="button" className={s.action} />}
-      {k === 'pending' && check && (
-        <Button size="sm" busy={busy} onPress={check} className={s.action}>
-          {busy ? t('outcome.checking') : t('outcome.check')}
-        </Button>
-      )}
-      {/* Stop tracking ends a pending outcome the page itself tracks; a line promoted to pending by its facts is not
-          one the page tracks, so stopping it would end nothing (Check again still reads it back). */}
-      {k === 'pending' && !promoted && onStop && (
-        <TextButton onPress={onStop} className={s.action}>
-          {ts('err.stopTracking')}
-        </TextButton>
+      {k === 'pending' && (check || (!promoted && onStop)) && (
+        short && wrap ? <span className={s.recovery}>{recovery}</span> : recovery
       )}
       {k === 'pending' && actions && <span className={cx(s.action, s.extra)}>{actions}</span>}
       {retryable && onRetry && (

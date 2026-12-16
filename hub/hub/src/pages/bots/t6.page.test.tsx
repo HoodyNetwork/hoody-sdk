@@ -25,11 +25,11 @@ describe('the Bot header', () => {
     expect(pill.querySelector('[class*="dot"]')).toBeNull();
   });
 
-  it('a Fix reason has the warn icon before it', async () => {
+  it('a Fix reason has the warn icon in its status pill', async () => {
     await renderPage(page, { state: 'chatAppAttention', path: at() });
-    const tag = within(await header()).getByText(strings['bot.why.awaiting_owner']);
-    const prev = (tag.closest('[data-hx-tag]') as HTMLElement).previousElementSibling;
-    expect(prev?.tagName.toLowerCase()).toBe('svg');
+    const pill = within(await header()).getByText(strings['bot.why.awaiting_owner']).closest('span') as HTMLElement;
+    expect(pill.querySelector('svg')).not.toBeNull();
+    expect(pill.querySelector('[class*="dot"]')).toBeNull();
   });
 
   it('the paused notice stays between the header and the tabs', async () => {
@@ -44,10 +44,10 @@ describe('the Bot header', () => {
 });
 
 describe('the confirms and the menu', () => {
-  it('Stop names the Bot and the Work tab', async () => {
+  it('Stop names the Bot and the Tasks tab', async () => {
     await renderPage(page, { state: 'working', path: at('&do=stop') });
     const d = await screen.findByRole('alertdialog', { name: 'Stop what Chief is doing?' });
-    expect(d.textContent).toContain('under Work.');
+    expect(d.textContent).toContain(`under ${strings['tab.work']}.`);
     expect(d.textContent).not.toContain('Work in progress');
   });
 

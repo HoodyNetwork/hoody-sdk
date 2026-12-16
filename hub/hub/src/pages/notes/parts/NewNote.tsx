@@ -8,7 +8,7 @@
 // The hold is the Notes store's (holds.ts), shared with the Board's New page and other tabs: a create is sent only once
 // the store confirms this dialog's claim on the computer, never over a hold put there since the dialog opened.
 export { notesUrl } from './NewNote.pure';
-import { ConfirmDialog, Dialog, IconButton, LinkButton, TextButton, TextField, formatDateTime, useStrings } from '@kit';
+import { ConfirmDialog, Dialog, IconButton, Link, RowNote, Stack, TextButton, TextField, formatDateTime, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from '../api';
 import { checkNote, createNote, type CreateResult } from '../flows';
@@ -18,7 +18,6 @@ import type { HeldNote } from '../holds';
 import type { Computer, Me, SentNote } from '../types';
 import { notesUrl } from './NewNote.pure';
 import { HOLD_ENDS_AT_CLOSE, QUICK_TITLE_SHORT } from './notesPlan';
-import s from './parts.module.css';
 
 export interface NewNoteProps {
   api: Api;
@@ -210,23 +209,24 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   // Where a held note lasts only while the Hub is open (notesPlan HOLD_ENDS_AT_CLOSE), the warning says so: closing it
   // forgets the note, and creating it again could make a second one.
   const keepOpen = HOLD_ENDS_AT_CLOSE ? ` ${t('new.keepOpen')}` : '';
+  const notSentInline = !sentOf && phase.k === 'result' && phase.r.kind === 'notSent';
   if (sentOf) outcome = { kind: 'pending', message: t(sendingOut ? 'new.sendingOut' : phase.k === 'unsure' && phase.sent.id === sentOf.id ? (phase.blind ? 'new.cantCheck' : 'new.unsure') : 'new.pending') + keepOpen };
   else if (phase.k === 'notClaimed') outcome = { kind: 'not_sent', message: t('new.notClaimed') };
   else if (phase.k === 'result') {
     const r = phase.r;
-    if (r.kind === 'notSent') outcome = { kind: 'not_sent', message: t('new.notSent') };
-    else if (r.kind === 'final') outcome = { kind: 'failed', message: t(`new.${r.outcome}`) };
+    if (r.kind === 'final') outcome = { kind: 'failed', message: t(`new.${r.outcome}`) };
   }
 
   const body = place.section ? t('new.body', { computer: computer.name, section: place.section }) : t('new.bodyNoSection', { computer: computer.name });
-  // A refusal the same Create would only meet again (no right to add, no place, the notebook gone): Create is off, and
-  // the outcome says why. A protected Notes is signed in to in Notes itself (Open Notes), then Create tries again.
+  // A refusal the same Create would only meet again (no right to add, no place, the notebook gone): drop Create and
+  // leave one Close button — the outcome already explains why. A protected Notes puts Open Notes inside the outcome.
   const refusal = phase.k === 'result' && phase.r.kind === 'final' ? phase.r.outcome : null;
   const repeats = editable && (refusal === 'cantAdd' || refusal === 'noPlace' || refusal === 'gone') ? refusal : null;
   const notesAt = refusal === 'protected' || refusal === 'noPlace' ? notesUrl(computer) : null;
   // The clock button's name, and the field help where that name is the short one (notesPlan QUICK_TITLE_SHORT).
   const quickLabel = QUICK_TITLE_SHORT ? t('new.quickTitleShort') : t('new.quickTitleName');
-  const quickHelp = QUICK_TITLE_SHORT ? t('new.quickTitleName') : undefined;
+  const quickHelp = QUICK_TITLE_SHORT ? t('new.quickTitleName') : t('new.clockHelp');
+  const isChecking = !!sentOf && phase.k === 'checking' && phase.sent.id === sentOf.id;
 
   return (
     <>
@@ -235,27 +235,41 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
       onOpenChange={close}
       title={t('new.title')}
       body={body}
-      // A held create has no primary: its outcome is unknown, so the one thing to do is Check again (in the outcome
-      // block); a button that could never be pressed is not drawn.
-      {...(sentOf ? {} : { primaryLabel: t('new.create'), onPrimary: () => void create() })}
-      primaryDisabled={phase.k === 'sending' || phase.k === 'checking' || phase.k === 'done' || repeats !== null}
-      {...(repeats ? { primaryDisabledReason: t(`new.${repeats}`) } : {})}
-      // A held create's dialog has nothing to cancel: its way out is Close (the hold stays).
-      {...(sentOf ? { cancelLabel: t('new.close') } : {})}
+      // On a held create, wire Dialog's own Check again (reads only, never resends, and moves to the close toast).
+      // On a fatal refusal (`repeats`), omit Create and leave one Close button.
+      {...(sentOf
+        ? !sendingOut
+          ? { onCheck: () => check(sentOf), checking: isChecking }
+          : {}
+        : repeats
+          ? {}
+          : { primaryLabel: t('new.create'), onPrimary: () => void create() })}
+      primaryDisabled={phase.k === 'sending' || isChecking || phase.k === 'done'}
+      // A held create or fatal refusal has nothing to cancel: its way out is Close.
+      {...(sentOf || repeats ? { cancelLabel: t('new.close') } : {})}
       busy={phase.k === 'sending' || phase.k === 'done'}
       {...(outcome ? { outcome } : {})}
-      {...(sentOf && !sendingOut ? { onCheck: () => check(sentOf), checking: phase.k === 'checking' && phase.sent.id === sentOf.id } : {})}
-      // Stop tracking comes after the warning that explains it and after Check again, on the outcome itself. Short words:
-      // the whole one fits no phone dialog as a chip button; its own dialog says allow creating again.
+      // Keep Stop tracking on the pending outcome, and place Open Notes inside protected/noPlace failed outcomes.
       {...(sentOf
-        ? { outcomeActions: <TextButton isDisabled={phase.k === 'checking' || sendingOut} onPress={() => setWarn(sentOf.id)}>{t('new.allowAgainShort')}</TextButton> }
-        : {})}
+        ? { outcomeActions: <TextButton isDisabled={isChecking || sendingOut} onPress={() => setWarn(sentOf.id)}>{t('new.allowAgainShort')}</TextButton> }
+        : notesAt && outcome
+          ? {
+              outcomeDetail: (
+                <>
+                  {outcome.message}{' '}
+                  <Link href={notesAt} variant="inline" iconEnd="external">
+                    {t('action.openNotesOn', { computer: computer.name })}
+                  </Link>
+                </>
+              ),
+            }
+          : {})}
     >
       {sentOf ? (
         // The held create stays where it was typed: the Title field, off, holding the name that is out.
         <TextField label={t('new.field')} value={sentOf.name} onChange={() => undefined} isDisabled />
       ) : (
-        <div className={s.stack}>
+        <Stack gap={2}>
           <TextField
             label={t('new.field')}
             value={title}
@@ -266,19 +280,14 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
             // say the same thing).
             focusOnError
             // The error's row is kept while it may come; with an answer shown under the field, that answer is the line.
-            reserveError={!outcome}
+            reserveError={!outcome && !notSentInline}
             {...(editable && quickHelp ? { description: quickHelp } : {})}
             // A quick note needs no name of its own: the clock inside the field's end names it from the date and time
             // (as New Bot's re-roll). It replaces what is there; only while the title can be typed.
             {...(editable ? { suffix: <IconButton icon="clock" size="sm" label={quickLabel} onPress={() => { setTitle(t('new.quickTitle', { when: formatDateTime(Date.now()) })); setErr(null); }} /> } : {})}
           />
-          {/* Notes itself is where a protected computer is signed in to, or a note is added when Notes gives no place. */}
-          {notesAt ? (
-            <LinkButton literal href={notesAt} iconEnd="external">
-              {t('action.openNotesOn', { computer: computer.name })}
-            </LinkButton>
-          ) : null}
-        </div>
+          {notSentInline && <RowNote>{t('new.notSentLine')}</RowNote>}
+        </Stack>
       )}
     </Dialog>
     <ConfirmDialog isOpen={warn !== null} onOpenChange={(o) => { if (!o) setWarn(null); }} title={t('new.allowAgain')} body={t('new.allowAgainBody')} confirmLabel={t('new.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />

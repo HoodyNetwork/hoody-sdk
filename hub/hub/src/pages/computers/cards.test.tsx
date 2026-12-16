@@ -1,4 +1,4 @@
-// Vitest: Servers are grouped Free / Subservers / Bare metal (and Other servers when the answer
+// Vitest: Servers are grouped Free / Paid plans / Bare metal (and Other servers when the answer
 // does not say), in list and in cards; the Cards / List switch is one choice shared by Computers, Servers and Projects,
 // kept on reload; a full server's card keeps its Upgrade button in the footer.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
@@ -22,24 +22,31 @@ afterEach(() => {
 });
 
 const serversTable = () => screen.getByRole('table', { name: strings['srv.title'] });
-const rowsOf = (table: HTMLElement) =>
-  [...table.querySelectorAll('tbody tr')].map((r) => (r.querySelector('strong')?.textContent ?? r.textContent?.replace(/\d+$/, '').trim()) || '');
-const groupNames = () => within(serversTable()).getAllByRole('button', { expanded: true }).map((b) => b.textContent?.replace(/\d+$/, '').trim());
 const cardOf = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('[data-row-id]') as HTMLElement;
 
 describe('computers: Servers grouped by kind', () => {
-  it('shows Free, Subservers and Bare metal, with each server under its own heading', async () => {
+  it('shows Free, Paid plans and Bare metal, with each server labelled by its kind and filterable by Type', async () => {
     await renderPage(page, { path: '/computers/servers' });
     await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
-    expect(groupNames()).toEqual(['Free', 'Subservers', 'Bare metal']);
-    expect(rowsOf(serversTable())).toEqual(['Free', 'ash-3', 'Subservers', 'fra-7', 'Bare metal', 'n12']);
+    expect(within(cardOf('ash-3')).getByText(strings['srv.group.free'])).toBeInTheDocument();
+    expect(within(cardOf('fra-7')).getByText('Paid plan')).toBeInTheDocument();
+    expect(within(cardOf('n12')).getByText(strings['srv.group.metal'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
+    const pop = await screen.findByRole('dialog');
+    for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal']]) {
+      expect(within(pop).getByText(label)).toBeInTheDocument();
+    }
   });
 
   it('puts a server whose answer does not say what it is under Other servers, never a guessed group', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversKinds' });
     await screen.findByText('old-1', { selector: 'strong' }, { timeout: 8000 });
-    expect(groupNames()).toEqual(['Free', 'Subservers', 'Bare metal', 'Other servers']);
-    expect(rowsOf(serversTable()).slice(-2)).toEqual(['Other servers', 'old-1']);
+    expect(within(cardOf('old-1')).getByText(strings['srv.group.other'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
+    const pop = await screen.findByRole('dialog');
+    for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal'], strings['srv.group.other']]) {
+      expect(within(pop).getByText(label)).toBeInTheDocument();
+    }
   });
 });
 
@@ -121,7 +128,7 @@ describe('computers: one Cards / List switch for Computers, Servers and Projects
     });
     const btn = await screen.findByRole('link', { name: new RegExp(strings['srv.upgrade']) });
     expect(btn).toHaveAttribute('data-upgrade', 'full');
-    expect(btn.closest('[class*="cardFoot"]')).not.toBeNull();
+    expect(btn.closest('[class*="allowance"]')).not.toBeNull();
     expect(within(btn.closest('[data-row-id]') as HTMLElement).getByText('node-7', { selector: 'strong' })).toBeTruthy();
   });
 });

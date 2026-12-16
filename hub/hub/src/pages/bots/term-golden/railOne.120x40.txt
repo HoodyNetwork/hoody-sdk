@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                       [Use with your agent]   + New Bot
- Computers             │  Every Bot on your running computers, and the page of each one.
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
  Files                 │
-▌Bots                  │  Bots             Working now    ! Need you    In chat apps
- Board                 │  1                0              1             1
- Demo                  │  on 1 computer    All quiet      Show          Show
+▌Bots                  │  Bots             ! Need you    Working now    In chat apps
+ Email               3 │  1                1             0              1
+ Domains               │  on 1 computer    Show          All quiet      Show
+ Board                 │
+ Demo                  │  / Search                   Filters ▾                       1 Bot  [↻ Refresh]  View options ▾
  Vault                 │
-                       │  / Search                   Filters ▾                       1 Bot  [↻ Refresh]  View options ▾
-On atlas ▾             │
- Programs              │  ▌ C Chief                                                        ● Waiting for you [Answer] ⋯
- Schedules             │      Asked you something: answer to let it go on
- Scripts               │       · Runs the team day: triage, approvals and summaries · atlas · Acme client
- Logs                  │       · Model Hoody Free
- Tunnels               │      Telegram Slack Discord  Public link
- Notes                 │
- AI                    │
- VMs                   │  Questions
-                       │  ▸ What is a Bot, and where does it run?
-Account                │  ▸ What is the default Bot of a realm?
- Plans & Billing       │  ▸ What is a link, and what do keys do?
- Referrals             │  ▸ What do Other websites (CORS) and the call limits mean?
- Keys and tokens       │  ▸ What does Allow everything do, and what does mixed mean?
- API                   │  ▸ Who becomes the owner of a chat app, and how do others join?
- Notifications      26 │  ▸ What does the warning that privacy is on mean?
- Account               │  ▸ What does the Bot read in a group?
-                       │  ▸ Which model answers me, and which do the Bot's helpers use?
- + Rent servers        │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- Guide                 │  ▸ What is the file that Save as HTML makes?
- Support               │
+                       │  ▌ C Chief                                                        ● Waiting for you [Answer] ⋯
+On atlas ▾             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries
+ Programs              │       · atlas · Acme client · Model Hoody Free
+ Schedules             │      Telegram Slack Discord
+ Scripts               │       Public link
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What is a Bot, and where does it run?
+ VMs                   │  ▸ What is the default Bot of a realm?
+                       │  ▸ What is a link, and what do keys do?
+                       │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+Account                │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Plans & Billing       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Referrals             │  ▸ What is the file that Save as HTML makes?
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

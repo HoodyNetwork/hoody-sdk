@@ -10,12 +10,13 @@ import {
   useStrings,
 } from "@kit";
 import { useRef, useState } from "react";
-import { useRealm } from "../data";
+import { useHasPassword, useRealm } from "../data";
 import { copyableIn, copyBody, RID } from "../logic";
 import strings from "../strings.en.json";
 import type { CopyEnds, CopyInput, Key, Realm } from "../types";
 import { useMintFlow } from "./mint-flow";
 import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
+import { PROOF_FIELD_CODES, TransferProof, grantsTransfer } from "./TransferProof";
 import type { Catalogue } from "../types";
 import { enterSubmits } from "./words";
 import s from "./keys.module.css";
@@ -46,6 +47,11 @@ export function CopyKeyDrawer({
   const [nameError, setNameError] = useState<string | undefined>();
   const { realm } = useRealm();
   const flow = useMintFlow(cat, onChanged, `copy:${source.id}`);
+  // A copy of a key that can move domains is made with the account password (only in its request, never kept).
+  const needsProof = grantsTransfer(source.perms);
+  const hasPassword = useHasPassword();
+  const [pw, setPw] = useState("");
+  const [pwError, setPwError] = useState<string | undefined>(undefined);
   const phase = flow.phase;
   const sending = phase.kind === "sending";
   // "Same as the key it copies" cannot be sent for a key that has ended (the API refuses to copy a past end and asks
@@ -72,15 +78,22 @@ export function CopyKeyDrawer({
     }
     setError(undefined);
     setNameError(undefined);
+    if (needsProof && hasPassword !== false && pw === "") {
+      setPwError("required");
+      return;
+    }
     // Checked at send, against the realm the page shows now: the row that opened this drawer may be from another.
     if (!copyableIn(source, RID.test(realm) ? realm : undefined)) {
       flow.refuse("NOT_HERE");
       return;
     }
     const alias = typeof r.body.alias === "string" ? r.body.alias : null;
-    const res = await flow.start({ kind: "copy", body: r.body, source, alias });
+    const res = await flow.start({ kind: "copy", body: r.body, source, alias, ...(needsProof && pw !== "" ? { proof: pw } : {}) });
     // The name is taken (the flow sets no banner for it): said at the Name field, as New key does.
     if (res?.code === "DUPLICATE_ALIAS") setNameError(t("out.err.DUPLICATE_ALIAS"));
+    // The password refused: said at its field; anything else ends its use here.
+    if (res?.code && PROOF_FIELD_CODES.has(res.code)) setPwError(res.code);
+    else setPw("");
   };
 
   // The kit Drawer asks first when typed input or a shown-once key would be lost; this runs once it is agreed.
@@ -103,7 +116,7 @@ export function CopyKeyDrawer({
   } else {
     body = (
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>
-        <Form onSubmit={() => void submit()} className={s.newForm}>
+        <Form onSubmit={() => void submit()}>
           <div className={s.newCol}>
             <TextField
               label={t("nk.name")}
@@ -126,7 +139,7 @@ export function CopyKeyDrawer({
               onChange={(v) => setInput({ ...input, ends: v })}
               isDisabled={sending}
               items={[
-                { id: "same", label: t("nk.endsSame") },
+                { id: "same", label: t("nk.endsSameShort") },
                 { id: "never", label: t("nk.endsNever") },
                 { id: "90d", label: t("nk.ends90") },
                 { id: "1y", label: t("nk.ends1y") },
@@ -140,10 +153,20 @@ export function CopyKeyDrawer({
                 onChange={(v) => setInput({ ...input, date: v })}
                 description={t("nk.endsUtc")}
                 errorMessage={error}
-                mono
               />
             )}
           </div>
+          {needsProof ? (
+            <TransferProof
+              hasPassword={hasPassword}
+              value={pw}
+              onChange={(v) => {
+                setPw(v);
+                setPwError(undefined);
+              }}
+              error={pwError}
+            />
+          ) : null}
         </Form>
       </div>
     );
@@ -170,13 +193,13 @@ export function CopyKeyDrawer({
   }
 
   return (
-    <Drawer resizeKey="keys-copy"
+    <Drawer overlayId="keys-copy-drawer" resizeKey="keys-copy"
       isOpen
       onOpenChange={request}
       title={title}
       // What a copy is, in the header while the form shows (the header line, not a body paragraph).
       {...(result ? {} : { subtitle: t("cp.intro") })}
-      size="sm" height="fit"
+      size={result ? "sm" : "md"} height="fit"
       {...foot}
       {...(phase.kind === "shown"
         ? { discardText: t("sh.closeAsk"), discardLabel: t("sh.closeNow") }

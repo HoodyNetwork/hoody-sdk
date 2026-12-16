@@ -6,6 +6,7 @@ import strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
 
+/** Returns the localized display name for an API service id, falling back to the raw id. */
 export const serviceWord = (t: T, id: string): string => {
   const k = `svc.${id}`;
   return Object.hasOwn(strings, k) ? t(k as Parameters<T>[0]) : id;

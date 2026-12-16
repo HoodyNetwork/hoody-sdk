@@ -1,3 +1,4 @@
+/* Arranges shortcut groups and their key combinations. */
 .groups {
   display: flex;
   flex-direction: column;
@@ -11,10 +12,8 @@
 }
 
 .groupTitle {
-  color: var(--hx-faint);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  color: var(--hx-ink);
+  font: var(--t-section);
 }
 
 .list {
@@ -28,17 +27,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  min-height: 32px;
+  min-block-size: var(--pop-row-h);
+  padding-block: var(--sp-1);
   border-block-end: var(--bw) solid var(--hx-line);
 }
 
 .label {
+  overflow-wrap: anywhere;
   color: var(--hx-ink);
   font: var(--t-body);
 }
 
 .keys {
   display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: var(--sp-1);
   margin: 0;
 }

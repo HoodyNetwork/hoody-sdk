@@ -1,4 +1,8 @@
 {
+  "panel.sections": "Kutucuk ayarları",
+  "panel.defaults": "Varsayılan ayarlar",
+  "panel.draft": "Kaydedilmemiş değişiklikler",
+  "panel.pageHint": "Bu ayarlar terminalin yanında gösterilen web sayfası için geçerlidir. Kullanmak için sayfanın adresini girin.",
   "panel.title": "{{name}} seçenekleri",
   "panel.subtitle": "Bilgisayar: {{computer}}",
   "panel.subtitleName": "Bilgisayar",
@@ -52,7 +56,7 @@
   "preview.dir2": "docs",
   "preview.file1": "README.md",
   "preview.file2": "build.sh",
-  "preview.bold": "Build finished in 2.1s",
+  "preview.bold": "Derleme 2,1 sn'de tamamlandı",
   "choice.default": "Varsayılan",
   "choice.on": "Açık",
   "choice.off": "Kapalı",

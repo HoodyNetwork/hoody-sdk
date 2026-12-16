@@ -578,10 +578,12 @@ export function attemptStored(id: string, by: string): Tri<StoredHold> {
   return { s: 'ok', acct, v: { id: r.id, incarnation: incarnationOf(r.id), key: r.key ?? '', by, realm: r.meta?.realm ?? null, meta: r.attempt ?? null, metaVersion: r.metaVersion ?? 0, stampHere } };
 }
 
+/** Subscribes to changes in the attempt registry. */
 export function subscribeAttempts(fn: () => void): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
+/** Returns the registry revision for external store readers. */
 export const attemptsVersion = (): number => version;
 /** React: re-render when any hold of any tab changes (read heldAttempts() in the render). */
 export function useAttemptsVersion(): number { return useSyncExternalStore(subscribeAttempts, attemptsVersion, attemptsVersion); }

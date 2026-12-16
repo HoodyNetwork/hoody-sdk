@@ -57,6 +57,7 @@ describe.each([
     // The presentation the width asks for: a table has its Action column header, a list row has none.
     expect(screen.queryAllByRole('columnheader', { name: strings['col.action'] }).length > 0).toBe(!list);
     const open = within(firefox).getByRole('link', { name: new RegExp(strings['act.screen']) });
+    expect(open).toHaveAttribute('data-row-primary');
     expect(open).toHaveAttribute('href', 'https://15005-atlas.example.invalid/screen');
     // One action per row: it is not repeated in the row.
     expect(within(firefox).getAllByRole('link', { name: new RegExp(strings['act.screen']) })).toHaveLength(1);

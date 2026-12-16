@@ -156,7 +156,7 @@ describe("the drawer takes Confirm's disabled state from confirmFooter alone", (
     expect(drawer.match(/onPress=\{co\.confirm\}/g)).toHaveLength(1);
     expect(drawer).toContain('const cf = confirmFooter(shown, banned, kind);');
     expect(drawer).toContain('disabled: cf.disabled,');
-    expect(drawer).toContain("reason: kind === 'buy' ? cf.reason : null,");
+    expect(drawer).toContain('reason: cf.reason,');
     expect(drawer).toContain('why: cf.why,');
   });
 });

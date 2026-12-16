@@ -10,7 +10,7 @@
 //     the verb alone, and a search that hides rows counts "0 of 17 VMs".
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
+import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import { requestLog } from './fixtures';
 import { kvmLog, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
 import { changeLog, resetPowerFixtures } from './fixtures.power';
@@ -83,7 +83,6 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`${cols}x${rows} access rules refuse the Hub: said as such, never as "cannot reach", where the rules are set, with Check again`, async () => {
     await open({ fx: 'blocked', cols, rows: rows === 24 ? 60 : rows });
     clean();
-    expect(says(say('st.refused', ATLAS))).toBe(true);
     expect(says(say('st.unreachable', ATLAS))).toBe(false);
     expect(says(say('blocked.unreachable.title', ATLAS))).toBe(false);
     expect(says(say('blocked.refused.title', ATLAS))).toBe(true);
@@ -95,7 +94,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
 }
 
 for (const fx of ['unreachable', 'computer-stopped', 'shared', 'blocked'] as const) {
-  test(`${fx}: the notice says the reason only; the next step and its action are said once, in the list's place`, async () => {
+  test(`${fx}: the reason and next step are said once, in the list's place`, async () => {
     await open({ fx, cols: 120, rows: 60 });
     clean();
     // One Check again, one Open Computers, one See bare-metal servers at most on the whole screen.
@@ -115,24 +114,18 @@ test('a server that does not allow VMs offers no New VM, and the empty list says
   expect(says(strings['list.empty.body'])).toBe(false);
 }, 120_000);
 
-// ── 5. Warnings with their next step ─────────────────────────────────────────────────────
-test('KVM on and not usable inside: a warning in "This computer" with Open Computers, not muted help under the switch', async () => {
+// ── 5. KVM row inline notices and next steps ─────────────────────────────────────────────
+test('KVM on and not usable inside: folded into the KVM row with Open Computers', async () => {
   await open({ fx: 'kvm-not-inside', cols: 120, rows: 60 });
   clean();
-  const line = s!.frame.split('\n').find((l) => l.includes('KVM is on and not available'));
-  expect(line).toBeDefined();
-  expect(line!).toMatch(/! KVM is on and not available/);
+  expect(says(strings['host.note.notInsidePlain'])).toBe(true);
   expect(inSection(strings['host.title'], 'link', strings['st.openComputers']).length).toBe(1);
-  const sw = all('switch', strings['kvm.switch'])[0];
-  if (sw) expect(sw.description ?? '').not.toContain(strings['host.note.notInside']);
 }, 120_000);
 
-test('a server kind that could not be checked: a warning in "This computer" with Check again', async () => {
+test('a server kind that could not be checked: folded into the KVM row with Check again', async () => {
   await open({ fx: 'kind-not-known', cols: 120, rows: 60 });
   clean();
-  const line = s!.frame.split('\n').find((l) => l.includes(strings['host.note.kindUnknown']));
-  expect(line).toBeDefined();
-  expect(line!).toContain(`! ${strings['host.note.kindUnknown']}`);
+  expect(says(strings['host.note.kindUnknown'])).toBe(true);
   expect(inSection(strings['host.title'], 'button', strings['st.check']).length).toBe(1);
 }, 120_000);
 
@@ -164,14 +157,17 @@ test('the note about rows not read sits above the table', async () => {
   expect(note).toBeLessThan(lineOf(frame, strings['list.col.name']));
 }, 120_000);
 
-test('a VM that was not created: its row says Remove, and the button keeps its full name', async () => {
+test('a VM that was not created: its removal lives inside its row menu', async () => {
   await open({ cols: 120, rows: 60 });
   clean();
   const row = rowNamed('import-1');
   expect(row).toBeDefined();
-  const buttons = flat(row!.children).filter((n) => n.role === 'button' && n.name !== 'Row actions');
-  expect(buttons.map((b) => b.name)).toEqual([strings['delete.remove.go']]);
-  expect(s!.frame).not.toContain(`[${strings['delete.remove']}]`);
+  const more = flat(row!.children).find((n) => n.role === 'button' && n.name === 'Row actions');
+  expect(more).toBeDefined();
+  act(more!, 'click');
+  await s!.settle();
+  const items = queryAllByRole(tree(), 'menuitem');
+  expect(items.map((i) => i.name)).toEqual([`${say('delete.remove.named', { vm: 'import-1' })}…`]);
 }, 120_000);
 
 test('a search that hides every row counts 0 of all the VMs', async () => {

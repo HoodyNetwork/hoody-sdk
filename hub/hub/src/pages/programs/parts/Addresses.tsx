@@ -1,23 +1,20 @@
-// A program's ports, in one table (the Computer > Backups pattern): a row for every configured port (a single-port
-// program's one port; every port of a range, not only those the model gives a part for, a page at a time), with its
-// state, its web address and its aliases. A range port's Start or Restart is on its row; Create alias, Logs and Stop are
-// in its ⋯ menu, and its expanded part holds the whole address (Copy, Open, QR code). A single-port program's Start,
-// Stop and Restart are the inspector header's (one place for each), so its row offers only Create alias. Create alias
-// is offered only on the person's own programs (aliasOffered) and only while the page can open the alias drawer
-// (onAlias). The alias read speaks once for the whole table, in the section's notices: one line while the first read is
-// out (only where Create alias is offered), one failed line with Try again.
+// A program's ports as a compact row list inside the detail panel: one line per port (number, dot+word state,
+// running link or plain non-link idle text, aliases) with one frameless ⋯ menu (Start/Restart/Copy/Address & QR/
+// Create alias/Logs/Stop). Ranges larger than 10 ports show the first 10 with "Show all N" (paginated for huge
+// ranges). Create alias is offered only on the person's own programs (aliasOffered) and when onAlias is provided.
 import type { AliasRow } from '@core';
 import {
-  AddressField, AnatomySection, Band, Button, DataTable, Dialog, Form, Link, Outcome, Row, StatusPill, TextField, createColumnHelper, useStrings, type RowActionEntry,
+  AddressField, AnatomySection, Band, Button, Dialog, Form, ItemList, Link, Outcome, Row, RowNote, TextButton, TextField, formatNumber, openOutside, useStrings, type Fact, type ItemProps, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Action, type Part, type Row as ProgramRow, parsePort, portText, tone } from '../logic';
 import strings from '../strings.en.json';
-import { EMPTY_ALIAS_COLUMN } from './listPlan';
 import sbStrings from '../sandbox/strings.en.json';
 import { stateLabel } from './words';
 
-const PORTS_PAGE = 16;
+const PORTS_CAP = 10;
+const PORTS_DIRECT_MAX = 64;
+const PORTS_PAGE = 20;
 
 export interface AliasesFailedProps {
   error: unknown;
@@ -43,8 +40,7 @@ function bounds(range: { start: number; end: number }): { lo: number; n: number 
   return { lo, n: Math.max(0, hi - lo + 1) };
 }
 
-/** One row of the table: a port, and the part the model gives for it (none: a range port not started yet; a
- *  single-port program's row carries none either, its state is the program's). */
+/** One row of the list: a port and its part if the range model reports one. */
 interface PortLine {
   port: number;
   part: Part | null;
@@ -69,15 +65,15 @@ export interface PortsProps {
   aliasesLoading?: boolean;
 }
 
-const col = createColumnHelper<PortLine>();
-
-/** Keyed by the program row, so another program starts on its first page with no dialog or copy line open. */
+/** Keyed by the program row, so another program starts collapsed with no dialog open. */
 export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, onAlias, aliases, aliasesFailed, aliasesLoading = false }: PortsProps) {
   const t = useStrings(strings);
   const ts = useStrings(sbStrings);
+  const [expanded, setExpanded] = useState(false);
   const [page, setPage] = useState(0);
   const [starting, setStarting] = useState(false);
   const [draft, setDraft] = useState('');
+  const [addressPort, setAddressPort] = useState<number | null>(null);
   const offered = aliasOffered(row);
   const alias = offered ? onAlias : undefined;
   const range = row.range;
@@ -85,10 +81,12 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
   if (!range && single === null) return null;
 
   const { lo, n } = range ? bounds(range) : { lo: single ?? 0, n: 1 };
-  const pages = Math.max(1, Math.ceil(n / PORTS_PAGE));
+  const capped = range && n > PORTS_CAP && !expanded;
+  const paged = range && expanded && n > PORTS_DIRECT_MAX;
+  const pages = paged ? Math.max(1, Math.ceil(n / PORTS_PAGE)) : 1;
   const at = Math.min(page, pages - 1);
-  const first = at * PORTS_PAGE;
-  const count = Math.min(PORTS_PAGE, n - first);
+  const first = paged ? at * PORTS_PAGE : 0;
+  const count = capped ? PORTS_CAP : paged ? Math.min(PORTS_PAGE, n - first) : n;
   const parts = new Map<number, Part>(row.parts.map((p) => [p.port, p]));
   const lines: PortLine[] = range ? Array.from({ length: Math.max(0, count) }, (_, i) => ({ port: lo + first + i, part: parts.get(lo + first + i) ?? null })) : [{ port: lo, part: null }];
 
@@ -99,86 +97,68 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
   const portValue = range ? parsePort(draft, row) : null;
   const urlOf = (port: number): string => (addressOf ? addressOf(port) : '');
 
-  const actions = (l: PortLine): RowActionEntry[] => {
+  const menuOf = (l: PortLine): MenuEntry[] => {
     const v = { name: nameText, port: portText(l.port) };
+    const url = urlOf(l.port);
     const can = range ? (l.part?.can ?? { start: row.can.portStart, stop: false, restart: false }) : { start: false, stop: false, restart: false };
-    const act = (a: 'start' | 'restart' | 'stop', inline: boolean) => ({
+    const act = (a: 'start' | 'restart' | 'stop', icon: 'play' | 'reload' | 'stop') => ({
       id: a,
       label: t(`action.${a}Port` as 'action.startPort', v),
-      short: t(`action.${a}`),
-      ...(inline ? { inline: true } : {}),
+      icon,
       // One port only (range false): a whole-program press is the header's (links.ts programOp widens range presses).
       onAction: () => onAct(a, { port: l.port, range: false }),
       ...offProps,
     });
-    const main = can.start ? 'start' : can.restart ? 'restart' : null;
-    const out: RowActionEntry[] = [];
-    if (main) out.push(act(main, true));
-    if (main === 'start' && can.restart) out.push(act('restart', false));
-    if (alias) out.push({ id: 'alias', label: t('address.aliasFor', { port: v.port }), opens: true, onAction: () => alias(l.port) });
-    if (range && onLogs) out.push({ id: 'logs', label: t('action.logsPort', v), onAction: () => onLogs(l.port) });
-    if (can.stop) out.push('-', act('stop', false));
+    const out: MenuEntry[] = [];
+    if (can.start) out.push(act('start', 'play'));
+    if (can.restart) out.push(act('restart', 'reload'));
+    if (url) {
+      const runs = range ? l.part?.state === 'running' : row.state === 'running';
+      if (runs) out.push({ id: 'open', label: t('address.open', { port: v.port }), icon: 'external', onAction: () => openOutside(url, { shownAs: t('address.open', { port: v.port }) }) });
+      out.push({ id: 'copy', label: t('pa.ports.copyName', { port: v.port }), icon: 'copy', copy: url, onAction: () => undefined });
+      out.push({ id: 'address', label: t('address.details'), icon: 'globe', opens: true, onAction: () => setAddressPort(l.port) });
+    }
+    if (alias) out.push({ id: 'alias', label: t('address.aliasFor', { port: v.port }), icon: 'link', opens: true, onAction: () => alias(l.port) });
+    if (range && onLogs) out.push({ id: 'logs', label: t('action.logsPort', v), icon: 'logs', onAction: () => onLogs(l.port) });
+    if (can.stop) out.push('-', act('stop', 'stop'));
     return out;
   };
 
-  const columns = [
-    col.display({
-      id: 'port',
-      header: t('col.part'),
-      meta: { pinned: true, mono: true, list: 'primary', label: t('col.part'), size: 'fit', fitText: (l) => portText(l.port) },
-      cell: (c) => portText(c.row.original.port),
-    }),
-    col.display({
-      id: 'state',
-      header: t('col.state'),
-      meta: { list: 'status', label: t('col.state') },
-      cell: (c) => {
-        const p = c.row.original.part;
-        if (!range) return <StatusPill tone={tone(row.state)} dot>{stateLabel(t, row.state, row.exitCode)}</StatusPill>;
-        return p ? <StatusPill tone={tone(p.state)} dot>{stateLabel(t, p.state, null)}</StatusPill> : <StatusPill tone="neutral">{t('address.notStarted')}</StatusPill>;
-      },
-    }),
-    col.display({
-      id: 'address',
-      header: t('col.address'),
-      // listWraps: on a phone row's meta line the words wrap inside their field, never cut (they are the link's whole
-      // visible name; the address itself is hidden).
-      meta: { listLabel: true, label: t('col.address'), listWraps: true },
-      cell: (c) => {
-        const url = urlOf(c.row.original.port);
-        // A program address is secret by shape: the kit Link opens it in a new tab and shows only these words.
-        // A port that is not running keeps its address; its link says it won't answer until started. `nav`: a link in a
-        // row, not a sentence (its own target on a coarse pointer, 44 px).
-        const port = portText(c.row.original.port);
-        const runs = range ? c.row.original.part?.state === 'running' : row.state === 'running';
-        return url ? <Link href={url} variant="nav">{t(runs ? 'address.open' : 'address.openIdle', { port })}</Link> : '—';
-      },
-    }),
-    // Where listPlan says so (the terminal), only while a port shown has an alias: an empty column took the Address's room.
-    ...(offered && (EMPTY_ALIAS_COLUMN || lines.some((l) => (aliases?.get(l.port) ?? []).length > 0))
-      ? [
-          col.display({
-            id: 'alias',
-            header: t('col.alias'),
-            meta: { listLabel: true, label: t('col.alias') },
-            cell: (c) => {
-              const port = c.row.original.port;
-              const list = aliases?.get(port) ?? [];
-              return list.length === 0 ? '' : (
-                <>
-                  {/* The alias record's own url, as given: never rebuilt from the name. */}
-                  {list.map((a: AliasRow) => (
-                    <Link key={a.id} href={a.url} variant="nav" aria-label={t('address.aliasLink', { name: a.name, port: portText(port) })}>
-                      {a.name}
-                    </Link>
-                  ))}
-                </>
-              );
-            },
-          }),
-        ]
-      : []),
-  ];
+  const items: ItemProps[] = lines.map((l) => {
+    const port = portText(l.port);
+    const url = urlOf(l.port);
+    const runs = range ? l.part?.state === 'running' : row.state === 'running';
+    const status = !range
+      ? { label: stateLabel(t, row.state, row.exitCode), tone: tone(row.state) }
+      : l.part
+        ? { label: stateLabel(t, l.part.state, null), tone: tone(l.part.state) }
+        : { label: t('address.notStarted'), tone: 'neutral' as const };
+    const portAliases = offered ? (aliases?.get(l.port) ?? []) : [];
+    const meta: readonly [string] | undefined = runs && url ? undefined : [t('address.idlePlain')];
+    const details: readonly Fact[] | undefined = portAliases.length > 0
+      ? [{
+          label: t('pa.ports.col.aliases'),
+          value: (
+            <Row gap={2} wrap>
+              {portAliases.map((a) => (
+                <Link key={a.id} href={a.url} variant="nav" aria-label={t('address.aliasLink', { name: a.name, port })}>
+                  {a.name}
+                </Link>
+              ))}
+            </Row>
+          ),
+        }]
+      : undefined;
+    const menu = menuOf(l);
+    return {
+      id: port,
+      title: port,
+      status,
+      ...(meta ? { meta } : {}),
+      ...(details ? { details } : {}),
+      ...(menu.length > 0 ? { actions: { menu } } : {}),
+    };
+  });
 
   const notices = (
     <>
@@ -201,27 +181,20 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
     onAct('start', { port: portValue, range: true });
   };
 
+  const shownUrl = addressPort !== null ? urlOf(addressPort) : '';
+  const shownRuns = addressPort !== null && (range ? parts.get(addressPort)?.state === 'running' : row.state === 'running');
+
   return (
     <AnatomySection id="ports" title={t('detail.ports')} state={{ kind: 'ready' }} {...(description ? { description } : {})} {...(start ? { actions: { primary: start } } : {})} notices={notices} flush>
-      <DataTable
-        label={t('detail.portsOf', { name: nameText })}
-        data={lines}
-        columns={columns}
-        getRowId={(l) => String(l.port)}
-        fill={false}
-        bare
-        noViewMenu
-        sortParam={false}
-        onRowAction={false}
-        actions={actions}
-        // A port's whole address, with Copy, Open and its QR code, in the row's expanded part (the kit address field).
-        renderExpanded={(l) => (urlOf(l.port) ? <PortAddress url={urlOf(l.port)} port={l.port} idle={(range ? l.part?.state : row.state) !== 'running'} resetKey={row.key} /> : null)}
-      />
-      {pages > 1 && (
-        // The summary first, the two chip buttons after it: when they do not fit beside it they go under it, and under
-        // each other on a coarse pointer at 390, with their whole labels.
+      <ItemList label={t('detail.portsOf', { name: nameText })} items={items} />
+      {capped && (
+        <Row gap={2} align="center">
+          <TextButton onPress={() => setExpanded(true)}>{t('address.showAll', { n: formatNumber(n) })}</TextButton>
+        </Row>
+      )}
+      {paged && pages > 1 && (
         <Row gap={2} align="center" wrap>
-          <span>{t('address.page', { a: portText(lines[0]?.port ?? lo), b: portText(lines[lines.length - 1]?.port ?? lo), n })}</span>
+          <RowNote>{t('address.page', { a: portText(lines[0]?.port ?? lo), b: portText(lines[lines.length - 1]?.port ?? lo), n })}</RowNote>
           <Row gap={2} align="center" wrap>
             <Button size="sm" variant="secondary" isDisabled={at === 0} onPress={() => setPage(at - 1)}>
               {t('address.prev')}
@@ -232,9 +205,22 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
           </Row>
         </Row>
       )}
+      {addressPort !== null && shownUrl && (
+        <Dialog
+          overlayId="programs-port-address"
+          centered
+          isOpen
+          onOpenChange={(o) => !o && setAddressPort(null)}
+          title={t('address.port', { port: portText(addressPort) })}
+        >
+          <PortAddress url={shownUrl} port={addressPort} idle={!shownRuns} resetKey={row.key} />
+        </Dialog>
+      )}
       {start && rangeV && (
         <Dialog
           overlayId="programs-start-port"
+          centered
+          primaryIcon="play"
           isOpen={starting}
           onOpenChange={(o) => {
             setStarting(o);
@@ -266,7 +252,6 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
     </AnatomySection>
   );
 }
-
 
 /** One port's address in full: the kit field (masked, Copy, Open, QR code). */
 function PortAddress({ url, port, idle, resetKey }: { url: string; port: number; idle: boolean; resetKey: string }) {

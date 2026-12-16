@@ -3,11 +3,14 @@
 // until its row is added here).
 import type { NavGroup, PageManifest } from '@kit/page';
 
+export const PLANS_TAIL = '?view=plans#plans';
+
 export const NAV_PLACE: Readonly<Record<string, { group: NavGroup; order: number }>> = {
   home: { group: 'main', order: 10 },
   computers: { group: 'main', order: 20 },
   files: { group: 'main', order: 25 },
   bots: { group: 'main', order: 30 },
+  mail: { group: 'main', order: 35 },
   apps: { group: 'main', order: 40 },
   board: { group: 'main', order: 50 },
   programs: { group: 'build', order: 10 },

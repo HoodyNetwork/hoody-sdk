@@ -1,3 +1,4 @@
+/* The toolbar example shows how controls inherit their size. */
 .scopeRow {
   display: flex;
   flex-wrap: wrap;

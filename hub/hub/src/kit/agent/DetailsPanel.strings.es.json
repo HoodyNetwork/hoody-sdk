@@ -43,5 +43,6 @@
   "det.lost": "Puede que se haya perdido tu respuesta (ya no está pendiente): {{what}}",
   "det.helper": "lo solicita el auxiliar “{{name}}”",
   "det.helperAnon": "lo solicita un auxiliar",
-  "det.show": "Mostrar"
+  "det.show": "Mostrar",
+  "det.files": "Cambios en archivos"
 }

@@ -14,10 +14,10 @@ import strings from './strings.en.json';
 const N12 = 'a1b2c3d4e5f60718293a4b01';
 const ctl = vi.hoisted(() => {
   const subs = new Set<() => void>();
-  const c = { orphanNext: false, failRead: false, moveRead: false, runs: 0, version: 0 };
+  const c = { orphanNext: false, failRead: false, moveRead: false, held: false, runs: 0, version: 0 };
   return {
     c,
-    set(k: 'orphanNext' | 'failRead' | 'moveRead', v: boolean) {
+    set(k: 'orphanNext' | 'failRead' | 'moveRead' | 'held', v: boolean) {
       c[k] = v;
       c.version++;
       for (const f of subs) f();
@@ -69,7 +69,15 @@ vi.mock('./data', async (orig) => {
     },
     useBillingTerm: () => {
       const b = real.useBillingTerm();
-      return useMemo(() => ({ ...b, run: (...a: Parameters<typeof b.run>) => (ctl.c.runs++, b.run(...a)) }), [b]);
+      // held: core keeps an unread term change for every row (a hold from an earlier visit).
+      return useMemo(
+        () => ({
+          ...b,
+          run: (...a: Parameters<typeof b.run>) => (ctl.c.runs++, b.run(...a)),
+          ...(ctl.c.held ? { rowHeld: () => true, holds: async () => [{ vars: { id: N12, term_months: 1 }, hold: 'h-term' }] } : {}),
+        }),
+        [b],
+      );
     },
   };
 });
@@ -78,6 +86,7 @@ afterEach(() => {
   ctl.c.orphanNext = false;
   ctl.c.failRead = false;
   ctl.c.moveRead = false;
+  ctl.c.held = false;
   ctl.c.runs = 0;
 });
 
@@ -95,24 +104,25 @@ describe('Change billing term', () => {
     expect(radio(dialog, 'Monthly').checked).toBe(true);
     expect(within(dialog).queryByText(strings['switch.quoteErr'])).toBeNull();
   });
-  it('the yearly row opens on its own term (control), which says it is the current term instead of a quote', async () => {
+  it('the yearly row opens on its own term (control), disabling Schedule switch with the footer reason instead of a quote', async () => {
     const dialog = await open();
-    await within(dialog).findByText(strings['switch.isCurrent'], undefined, { timeout: 20000 });
+    const send = await within(dialog).findByRole('button', { name: strings['switch.confirm'] }, { timeout: 20000 });
     expect(radio(dialog, 'Yearly').checked).toBe(true);
     expect(within(dialog).queryByText(/^Next renewal/)).toBeNull();
-    // Another term picked: the quote (its Ledger) comes back, the current-term line goes, and the saving has no note.
+    expect(send).toHaveAttribute('aria-disabled', 'true');
+    expect(send).toHaveAccessibleDescription(strings['switch.pick']);
+    // Another term picked: the quote (its Ledger) comes back and Schedule switch enables.
     await userEvent.click(radio(dialog, 'Monthly'));
     await within(dialog).findByText(/^Next renewal/, undefined, { timeout: 20000 });
-    expect(within(dialog).queryByText(strings['switch.isCurrent'])).toBeNull();
+    await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
   });
   it('the freshness read fails: nothing is sent, and the dialog says the read failed, not that the subscription changed', async () => {
     const dialog = await open();
-    // Opened on its own term: the current-term line, no quote yet.
-    await within(dialog).findByText(strings['switch.isCurrent'], undefined, { timeout: 20000 });
+    await waitFor(() => expect(radio(dialog, 'Yearly').checked).toBe(true), { timeout: 20000 });
     await userEvent.click(radio(dialog, 'Monthly'));
     ctl.set('failRead', true);
     const send = await within(dialog).findByRole('button', { name: strings['switch.confirm'] });
-    await waitFor(() => expect(send).not.toBeDisabled());
+    await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
     await userEvent.click(send);
     expect(await within(dialog).findByText(strings['subs.loadErr'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['switch.unread'])).toBeNull();
@@ -120,15 +130,21 @@ describe('Change billing term', () => {
   });
   it('the freshness read shows the schedule moved: nothing is sent, and the dialog says the subscription changed (control)', async () => {
     const dialog = await open();
-    // Opened on its own term: the current-term line, no quote yet.
-    await within(dialog).findByText(strings['switch.isCurrent'], undefined, { timeout: 20000 });
+    await waitFor(() => expect(radio(dialog, 'Yearly').checked).toBe(true), { timeout: 20000 });
     await userEvent.click(radio(dialog, 'Monthly'));
     ctl.set('moveRead', true);
     const send = await within(dialog).findByRole('button', { name: strings['switch.confirm'] });
-    await waitFor(() => expect(send).not.toBeDisabled());
+    await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
     await userEvent.click(send);
     expect(await within(dialog).findByText(strings['switch.unread'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['subs.loadErr'])).toBeNull();
     expect(ctl.c.runs).toBe(0);
+  });
+  it('an unread change of a server no longer in the list still offers Check again and Stop tracking', async () => {
+    ctl.c.held = true;
+    await renderPage(page, { state: 'subs-terms', path: '/billing?view=wallet&termSwitch=ffffffffffffffffffffffff' });
+    const dialog = await screen.findByRole('dialog', { name: strings['switch.title'] }, { timeout: 20000 });
+    expect(await within(dialog).findByRole('button', { name: strings['hold.dismiss'] }, { timeout: 20000 })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeInTheDocument();
   });
 });

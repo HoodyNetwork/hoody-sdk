@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
- Something is missing. The box below says what.
+ One thing is in the way. The card below says what, and the way out.
  ──────────────────────────────────────────────────────────────────────────────
- ── Computer ─────────────────────────────────────────────────────────────────█
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ You get                                                                   │█
+ │ Debian 13                                                                 │█
+ │ P                                                                       █ │█
+ │ plucky-ruby-cobra                                                         │█
+ │ Not ready yet: you have no server.                                        │█
+ │ Get a new server under Where it runs.                                     │█
+ └───────────────────────────────────────────────────────────────────────────┘█
                                                                               █
- Name                            ┃ proud-rust-llama   [Suggest another name]  █
- Suggested for you. Keep it or                                                █
- type your own.                                                               █
+ ── Make it yours ────────────────────────────────────────────────────────────█
                                                                               █
- Server                          │ Choose… ▾                                  █
- Computers on a server share     You have no server yet                       █
- its cores, memory and disk.                                                  █
-                                                                              █
- Project                         │ █ Home base ▾                              █
- Groups computers. Its people    [+ New project in this realm]                ▀
- and access rules apply to this
- one too.
+ Name and colour                 ┃ plucky-ruby-cobra    [Suggest another name]█
+ Both are suggested for you.
+ Keep them or choose your own.   ( ) ██ Coral  ( ) ██ Turquoise
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
+                                 ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+                                 Hex code
+                                 │ #F7DC6F                      ████
 
- Realm                            █  Personal
- Always added: you're getting
- this computer inside this
- realm.
  ──────────────────────────────────────────────────────────────────────────────
  Not ready yet: you have no server.                     [Cancel]  Get computer

@@ -44,9 +44,10 @@ test('a new key is shown once and wiped on close', async ({ hubPage: page }) => 
   await gotoHub(page, '/scripts');
   await rowOf(page, 'Weather lookup').click();
   await page.getByRole('tab', { name: strings['tab.settings'] }).click();
-  await page.getByRole('button', { name: strings['key.replace'] }).click();
-  await page.getByRole('button', { name: strings['magic.review'] }).click();
-  await page.getByRole('button', { name: /^Save \d+ changes$/ }).click();
+  await page.getByRole('button', { name: strings['magic.secretMenu'].replace('{{name}}', strings['magic.f.token']) }).click();
+  await page.getByRole('menuitem', { name: strings['key.replace'] }).click();
+  await page.getByRole('button', { name: strings['magic.saveAct'] }).click();
+  await page.getByRole('button', { name: /^Save \d+ changes?$/ }).click();
   await expect(page.getByRole('dialog')).toContainText(strings['key.once']);
   await page.getByRole('button', { name: strings['key.done'] }).click();
   await expect(page.getByRole('dialog')).toBeHidden();

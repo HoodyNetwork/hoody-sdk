@@ -1,18 +1,6 @@
-// ⌘K: jump to any page, run any manifest command, or run one of the current page's own keys ("This page",
-// usePageShortcuts), by typing. A page row ends with its g-jump keys. With a passcode set, Commands also offers Lock now:
-// the palette closes, then this tab locks and every other tab of the account gets the lock message.
-// With text in the field it shows one list, best match first (shell/search/match: words and their starts, accents and case
-// folded, synonyms, typos): the page's own keys, pages, commands and, from two letters, what only the pages' views draw
-// (settings sections and rows, page tabs, FAQ questions) from the deep index it loads on its first open,
-// less the places and commands a page's view does not draw now (its manifest's searchHide, read while the palette is open:
-// the empty field's Commands leave out such a command too).
-// A computer is found by its name too: the rows are the shell's own list (the top bar's: the shown realm's computers),
-// each opens that computer on the Computers page; the palette reads nothing for them. Commands also offers Get a computer
-// (the Computers page's own drawer, for a session that may make one) and Sign out (the shell's one sign-out path, which
-// asks first when something is unresolved). Escape closes the palette at once, with text in the field too.
-// Typed text also finds a realm by its name (the shell's own realm list; the row switches to it through the shell's one
-// switch, as the realm menu does) and a page's own named things (its navCount reader's items: a named Board opens that
-// Board). Neither reads anything on the wire.
+// Search pages, commands, current shortcuts, realms and computers. Deep results load
+// on open and respect each page's visibility rules. The shell handles navigation,
+// context switches and account actions just as it does for its own menus.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Autocomplete,
@@ -29,7 +17,9 @@ import {
 import { computerHandle, computerHref, useCan } from '@core';
 import { lockNow, lockSettings } from '@core/shell';
 import { IconButton } from '@kit/controls/Button';
+import { usePanelViewport } from '@kit/overlays/usePanelViewport';
 import { Kbd } from '@kit/controls/Kbd';
+import { RowNote } from '@kit/data/Display';
 import { Icon } from '@kit/icons';
 import { useGo, usePathname } from '@kit/nav';
 import { hidesTail, type PageManifest, type SearchHide } from '@kit/page';
@@ -45,6 +35,9 @@ import { prepare, search, type Prepared, type SearchKind } from './search/match'
 import type { DeepEntry } from './search/types';
 import strings from './strings.en.json';
 import s from './CommandPalette.module.css';
+import menus from './Switchers.module.css';
+import words from './navigation/strings.en.json';
+import { PLANS_TAIL } from './nav';
 
 /** The palette's one action entry (not a page or a page command). */
 const LOCK_NOW = 'lock:now';
@@ -92,8 +85,11 @@ export interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** Show the keyboard search dialog and run the selected result. */
 export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPaletteProps) {
   const t = useStrings(strings);
+  const n = useStrings(words);
+  const viewport = usePanelViewport(isOpen);
   const go = useGo();
   const pathname = usePathname();
   // The field's text, so the list can be told to make its first match the active row (below).
@@ -172,13 +168,15 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
   // The entries of the pages this load serves, folded for the matcher once per page list and index, never per keystroke.
   const { pageEntries, commandEntries, prepared, deepPrepared } = useMemo(() => {
     const pageEntries: Entry[] = pages
-      .filter((p) => p.nav)
+      .filter((p) => p.nav || p.id === 'market')
       .map((p) => {
+        if (p.id === 'market') return { id: 'page:market', kind: 'page', label: t('nav.rent'), to: p.path, icon: 'host', keywords: n('rentSearch') };
         const pt = makeT(p.strings);
+        const aliases = p.id === 'referrals' ? n('referralSearch') : p.id === 'account' ? n('accountSearch') : '';
         const key = Object.keys(JUMPS).find((k) => JUMPS[k] === p.id);
         const jump = key ? ['g', key] : undefined;
         const nav = p.nav ? pt(p.nav.label) : '';
-        return { id: `page:${p.id}`, kind: 'page', label: pt(p.title), to: p.path, icon: p.nav?.icon ?? 'apps', keywords: `${p.id} ${nav}`, jump };
+        return { id: `page:${p.id}`, kind: 'page', label: pt(p.title), to: p.path, icon: p.nav?.icon ?? 'apps', keywords: `${p.id} ${nav} ${aliases}`, jump };
       });
     const commandEntries: Entry[] = pages.flatMap((p) => {
       const pt = makeT(p.strings);
@@ -194,6 +192,9 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
         cmd: { page: p.id, id: c.id },
       }));
     });
+    // Both destinations stay searchable regardless of the current footer offer.
+    const billing = pages.find((p) => p.id === 'billing');
+    if (billing) commandEntries.push({ id: 'do:upgrade', kind: 'command', label: n('upgrade'), icon: 'arrow-up', to: billing.path + PLANS_TAIL, keywords: '' });
     // The deep index names pages by id: only pages this load serves, and only places they serve.
     const byId = new Map(pages.map((p) => [p.id, p]));
     const deepEntries: Entry[] = deep.flatMap((d, i) => {
@@ -205,7 +206,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
       return [{ id: `deep:${i}`, kind: d.kind, label: d.label, to, icon: DEEP_ICON[d.kind], keywords: '', under: d.under, body: d.words, where: d.under ? `${title} · ${d.under}` : title, deep: { page: d.page, tail: d.to } }];
     });
     return { pageEntries, commandEntries, prepared: [...pageEntries, ...commandEntries].map(prepare), deepPrepared: deepEntries.map(prepare) };
-  }, [pages, deep]);
+  }, [pages, deep, n, t]);
   // The computers the shell lists (the top bar's menu), found by name once text is typed: each opens that computer on
   // the Computers page. None while this load hides that page. A list the shell has not read adds no row and claims nothing.
   const { computers, signOut, realms, realmId, setRealm, switchingTo } = useShellData();
@@ -237,7 +238,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
       pages.flatMap((p) =>
         (navItems[p.id] ?? []).flatMap((it) =>
           servesPath(pages, it.to)
-            ? [prepare<Entry>({ id: `item:${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, icon: p.nav?.icon ?? 'arrow-right', keywords: '', where: makeT(p.strings)(p.title) })]
+            ? [prepare<Entry>({ id: `item:${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, icon: p.nav?.icon ?? 'arrow-right', keywords: '', under: makeT(p.strings)(p.title), where: makeT(p.strings)(p.title) })]
             : [],
         ),
       ),
@@ -281,6 +282,10 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
         );
   // The empty field's Commands: the pages' commands their searchHide does not name now.
   const shownCommands = commandEntries.filter((e) => !(e.cmd && hides[e.cmd.page]?.commands?.includes(e.cmd.id)));
+  // Split only the unfiltered menu. Search keeps its original ranking and hide rules.
+  const here = pages.find((p) => p.path === pathname)?.id;
+  const localCommands = shownCommands.filter((e) => here && e.cmd?.page === here);
+  const otherCommands = shownCommands.filter((e) => !here || e.cmd?.page !== here);
   // A page's searchHide (or its named things) answering rebuilds the results. The active row keeps its place by its key when it is still
   // listed: a row the person arrowed to stays the one Enter acts on. A new list, its first row active, only when that
   // row is gone (React Aria would leave no row active), or when the active row was the first one and another is first
@@ -302,7 +307,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
   const all = new Map([...pageEntries, ...commandEntries, ...deepPrepared.map((p) => p.item), ...computerEntries.map((p) => p.item), ...itemEntries.map((p) => p.item), ...(getEntry ? [getEntry] : [])].map((e) => [e.id, e]));
 
   return (
-    <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.overlay}>
+    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.overlay}>
       <Modal className={s.modal}>
         <Dialog className={s.dialog} aria-label={t('palette.label')}>
           {/* Draw nothing: they read, while the palette is open, what each page's view leaves out now. */}
@@ -333,7 +338,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the active row is virtual: the caret stays in the field
               autoFocus={query === '' && emptyFirst !== rebuilt ? undefined : 'first'}
               className={s.menu}
-              renderEmptyState={() => <div className={s.empty}>{t('palette.empty')}</div>}
+              renderEmptyState={() => <div className={s.empty}><RowNote>{t('palette.empty')}</RowNote></div>}
               onAction={(key) => {
                 const k = String(key);
                 if (k === LOCK_NOW) {
@@ -370,7 +375,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
             >
               {typed !== '' && results.length > 0 && (
                 <MenuSection className={s.section}>
-                  <Header className={s.sectionHead}>{t('palette.results')}</Header>
+                  <Header className={menus.menuHead}>{t('palette.results')}</Header>
                   {results.map((e) => (
                     <MenuItem key={e.id} id={e.id} textValue={e.label} className={s.item}>
                       <Icon name={e.icon} />
@@ -393,9 +398,9 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                   ))}
                 </MenuSection>
               )}
-              {typed === '' && pageKeys.length > 0 && (
+              {typed === '' && (pageKeys.length > 0 || localCommands.length > 0) && (
                 <MenuSection className={s.section}>
-                  <Header className={s.sectionHead}>{t('palette.page')}</Header>
+                  <Header className={menus.menuHead}>{t('palette.page')}</Header>
                   {pageKeys.map((r) => (
                     <MenuItem key={`key:${r.id}`} id={`key:${r.id}`} textValue={r.label} className={s.item}>
                       <Icon name="arrow-right" />
@@ -407,11 +412,17 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                       </span>
                     </MenuItem>
                   ))}
+                  {localCommands.map((e) => (
+                    <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
+                      <Icon name={e.icon} />
+                      <span className={s.itemLabel}>{e.label}</span>
+                    </MenuItem>
+                  ))}
                 </MenuSection>
               )}
               {typed === '' && pageEntries.length > 0 && (
                 <MenuSection className={s.section}>
-                  <Header className={s.sectionHead}>{t('palette.pages')}</Header>
+                  <Header className={menus.menuHead}>{t('palette.pages')}</Header>
                   {pageEntries.map((e) => (
                     <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
                       <Icon name={e.icon} />
@@ -427,9 +438,9 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                   ))}
                 </MenuSection>
               )}
-              {typed === '' && (shownCommands.length > 0 || lockable || getEntry !== null || signOutEntry !== null) && (
+              {typed === '' && (otherCommands.length > 0 || lockable || getEntry !== null || signOutEntry !== null) && (
                 <MenuSection className={s.section}>
-                  <Header className={s.sectionHead}>{t('palette.commands')}</Header>
+                  <Header className={menus.menuHead}>{t('palette.commands')}</Header>
                   {lockable && (
                     <MenuItem key={LOCK_NOW} id={LOCK_NOW} textValue={t('lock.now')} className={s.item}>
                       <Icon name="lock" />
@@ -437,7 +448,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                     </MenuItem>
                   )}
                   {/* The pages' commands, then the shell's own: Get a computer, Sign out. */}
-                  {[...shownCommands, ...(getEntry ? [getEntry] : []), ...(signOutEntry ? [signOutEntry] : [])].map((e) => (
+                  {[...otherCommands, ...(getEntry ? [getEntry] : []), ...(signOutEntry ? [signOutEntry] : [])].map((e) => (
                     <MenuItem key={e.id} id={e.id} textValue={`${e.label} ${e.keywords}`} className={s.item}>
                       <Icon name={e.icon} />
                       <span className={s.itemLabel}>{e.label}</span>
@@ -447,6 +458,11 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
               )}
             </Menu>
           </Autocomplete>
+          <div className={s.guide} aria-hidden="true">
+            <RowNote><Kbd>{t('keyname.ArrowDown')}</Kbd><Kbd>{t('keyname.ArrowUp')}</Kbd>{t('keys.move')}</RowNote>
+            <RowNote><Kbd>{t('keyname.Enter')}</Kbd>{t('keys.open')}</RowNote>
+            <RowNote><Kbd>{t('keyname.Escape')}</Kbd>{t('palette.close')}</RowNote>
+          </div>
         </Dialog>
       </Modal>
     </ModalOverlay>

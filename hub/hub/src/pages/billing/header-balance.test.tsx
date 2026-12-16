@@ -37,7 +37,7 @@ describe('the header balance', () => {
     expect(within(plate()!).getByText(strings['balance.label'])).toBeInTheDocument();
     expect(note()).toBeNull();
     // The plate and the button are neighbours: the amount and its action read as one group.
-    const add = screen.getAllByRole('button', { name: strings.addFunds }).find((b) => b.parentElement === plate()!.parentElement || b.parentElement?.parentElement === plate()!.parentElement?.parentElement);
+    const add = screen.getAllByRole('button', { name: strings['addFunds.name'] }).find((b) => b.parentElement === plate()!.parentElement || b.parentElement?.parentElement === plate()!.parentElement?.parentElement);
     expect(add).toBeDefined();
     expect(plate()!.compareDocumentPosition(add!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -54,7 +54,7 @@ describe('the header balance', () => {
     await waitFor(() => expect(plate()).toHaveAttribute('data-tone', 'warn'));
     expect(value()).toBe('$8.80');
     // The renewal it names is the one the wallet does not reach, which need not be the next one: no "Next".
-    expect(note()).toMatch(/^Low · Renewal \$12\.00 on \S/);
+    expect(note()).toMatch(/^Low · Renewal \$10\.00 on \S/);
     expect(note()).not.toContain('{{');
   });
 
@@ -85,6 +85,15 @@ describe('the header balance', () => {
     expect(within(plate()!).getByRole('button')).toBeEnabled();
     expect(plate()!.textContent).not.toMatch(/\$\d/);
     expect(note()).toBeNull();
+  });
+
+  it('keeps a single retry in the wallet card when its balance fails', async () => {
+    await renderPage(page, { state: 'widget-balance-error', path: '/billing?view=wallet' });
+    const card = await screen.findByRole('region', { name: strings['story.wallet'] });
+    await within(card).findByText(strings.balanceErr);
+    expect(plate()).toBeNull();
+    expect(within(card).getByRole('button', { name: /try again|retry/i })).toBeEnabled();
+    expect(card.querySelector('[data-balance]')).toBeNull();
   });
 
   it('while the balance reads: the same plate, busy, with no amount', async () => {

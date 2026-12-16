@@ -1,6 +1,4 @@
-// Vitest: a list row's "…" has one look: the plain ghost dots of a page
-// header's ⋯ (ActionMenu `plain`), at every width, in a rail or not, selected or not; on a coarse pointer its box is
-// --icon-hit (44 px). A table row keeps the small grey plate (d1rows.spec.ts).
+// Every data row uses a frameless menu button at the density's target size.
 import { createColumnHelper } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -8,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ListPaneContext } from '../layouts/pane';
 import { DataTable } from './DataTable';
 
 interface Row {
@@ -40,7 +39,34 @@ const has = (b: HTMLElement, name: string) => classesOf(b).some((c) => c === nam
 describe('DataTable: the row "…" look', () => {
   afterEach(cleanup);
 
-  it('list rows: the plain ghost dots (no plate, no three-dot plate class), one per row', async () => {
+  it('list rows beside a detail: the plain ghost dots (no plate, no three-dot plate class), one per row', async () => {
+    await mount(
+      <ListPaneContext.Provider value={{ list: true, presentation: 'list' }}>
+        <DataTable label="Keys" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} actions={ACTIONS} />
+      </ListPaneContext.Provider>,
+    );
+    const dots = screen.getAllByRole('button', { name: 'Row actions' });
+    expect(dots).toHaveLength(DATA.length);
+    for (const b of dots) {
+      expect(has(b, 'ghost'), b.className).toBe(true);
+      expect(has(b, 'secondary'), b.className).toBe(false);
+      expect(has(b, 'more'), b.className).toBe(false);
+      expect(b.getAttribute('aria-haspopup')).toBe('true');
+    }
+  });
+
+  it('rail list rows: the plain ghost dots too', async () => {
+    await mount(
+      <ListPaneContext.Provider value={{ list: true, rail: true }}>
+        <DataTable label="Keys" presentation="list" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} actions={ACTIONS} />
+      </ListPaneContext.Provider>,
+    );
+    const dots = screen.getAllByRole('button', { name: 'Row actions' });
+    expect(dots).toHaveLength(DATA.length);
+    for (const b of dots) expect(has(b, 'more'), b.className).toBe(false);
+  });
+
+  it('a whole-page list uses the same menu target as a rail', async () => {
     await mount(<DataTable label="Keys" presentation="list" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} actions={ACTIONS} />);
     const dots = screen.getAllByRole('button', { name: 'Row actions' });
     expect(dots).toHaveLength(DATA.length);
@@ -52,13 +78,25 @@ describe('DataTable: the row "…" look', () => {
     }
   });
 
-  it('table rows keep the small grey plate', async () => {
+  it('centres a list menu beside both lines and reserves no menu column on a row without actions', async () => {
+    await mount(<DataTable label="Keys" presentation="list" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} actions={(r) => (r.id === 'a' ? [] : ACTIONS())} />);
+    const menu = screen.getByRole('button', { name: 'Row actions' });
+    const grid = menu.closest('[class*="listGridRows"]');
+    expect(grid).toContainElement(screen.getByText('borealis'));
+    expect(menu.closest('[class*="rowActionsWrap"]')?.parentElement).toBe(grid);
+    expect(menu.closest('[class*="listLine2"]')).toBeNull();
+    expect(screen.getByText('atlas').closest('tr')?.querySelector('[class*="rowActionsWrap"]')).toBeNull();
+  });
+
+  it('table rows keep a frameless menu at both densities', async () => {
     await mount(<DataTable label="Keys" presentation="table" columns={COLUMNS} data={DATA} getRowId={(r) => r.id} actions={ACTIONS} />);
     const dots = screen.getAllByRole('button', { name: 'Row actions' });
     expect(dots.length).toBeGreaterThan(0);
     for (const b of dots) {
-      expect(has(b, 'secondary'), b.className).toBe(true);
-      expect(has(b, 'more'), b.className).toBe(true);
+      expect(has(b, 'ghost'), b.className).toBe(true);
+      expect(has(b, 'secondary'), b.className).toBe(false);
+      expect(has(b, 'more'), b.className).toBe(false);
+      expect(b.getAttribute('aria-haspopup')).toBe('true');
     }
   });
 

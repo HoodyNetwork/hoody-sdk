@@ -1,7 +1,5 @@
-// Connect tab: the program links of the computer (links.ts KIT_PROGRAMS: the ones to open in a browser, then the ones used
-// from code) and SSH: what to type and whether a key is set as facts, "Set key" the section's action, the command line
-// and the hosted gateway folded below. The browser terminal is the Terminal row of the links.
-import { AddressList, AddressRow, AnatomySection, CodeBlock, CodeLine, CopyButton, Disclosure, Facts, Icon, IconButton, Link, QrButton, StepList, cliCommand, currentPlatformHosts, platformText, qrReachOf, useStrings, type ActionSpec, type Fact, type IconName, openOutside } from '@kit';
+// Connect shows the SSH command and key actions, then links for browsers and code.
+import { ActionBar, AddressText, AnatomySection, CodeBlock, CodeLine, CopyButton, Disclosure, Facts, FeaturePlate, RowNote, Stack, IconButton, Link, QrButton, StepList, cliCommand, currentPlatformHosts, platformText, qrReachOf, useStrings, type ActionSpec, type IconName, openOutside } from '@kit';
 import { BoardAddButton } from '../../board/links';
 import { computerHandle } from '@core';
 import { MountButton, links as filesLinks } from '../../files/links';
@@ -12,7 +10,8 @@ import { useOut } from './useOut';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { kitProgramUrl } from '../urls';
-import s from './parts.module.css';
+import { Rows, TabColumn } from './TabA';
+import { Row, RowActions } from './TabRows';
 
 const ICON: Record<KitProgramKey, IconName> = {
   terminal: 'terminal',
@@ -39,6 +38,7 @@ const GATEWAY = 'ssh hoody.com';
 // names the platform only when it is not the CLI's default (kit cliCommand).
 const INSTALL = 'curl -fsSL https://install.hoody.com | sh';
 
+/** Show connection methods and the actions available for this computer. */
 export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: boolean; onSshKey: () => void }) {
   const t = useStrings(strings);
   const hosts = currentPlatformHosts();
@@ -48,112 +48,114 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
   const keyOn = hasSshKey(c);
   const open = (u: string) => openOutside(u);
   // A program with a page opens (a click on its address too, while running); one used from code is copied only.
-  const programs = (list: readonly (typeof KIT_PROGRAMS)[number][]) => (
-    <AddressList>
+  const programs = (list: readonly (typeof KIT_PROGRAMS)[number][], label: string, across: 1 | 2) => (
+    <Rows label={label} across={across}>
       {list.map(({ key: p, slug, use }) => {
         const u = kitProgramUrl(c, slug);
         if (!u) return null;
         const what = t(`program.${p}`);
         return (
-          <AddressRow
+          <Row
             key={p}
-            name={
-              <>
-                <Icon name={ICON[p]} />
-                <strong>{what}</strong>
-              </>
-            }
-            url={u}
-            open={use === 'open' && running}
+            icon={ICON[p]}
+            name={what}
+            meta={<AddressText url={u} open={use === 'open' && running} />}
             actions={
-              <>
-                <CopyButton text={u} label={t('copy.what', { what })} size="md" />
-                <QrButton url={u} name={what} reach={qrReachOf(slug)} resetKey={c.id} />
+              <RowActions label={t('use.actions', { what })}>
+                {/* Open, Copy and the QR code keep their place at the row's end on every row; what only some programs
+                    have (Mount, Board) sits before them. */}
                 {use === 'open' ? (
                   <>
                     {p === 'files' ? <MountButton name={c.name} url={u} pcHref={filesLinks.pc(computerHandle(c))} isDisabled={!running} compact /> : null}
-                    <IconButton icon="external" variant="ghost" label={t('connect.open', { what })} isDisabled={!running} onPress={() => open(u)} />
                     <BoardAddButton computer={subjectOf(c)} program={p} what={what} size="md" isDisabled={!running} />
+                    <IconButton icon="external" variant="ghost" label={t('connect.open', { what })} isDisabled={!running} onPress={() => open(u)} />
                   </>
                 ) : null}
-              </>
+                <CopyButton text={u} label={t('copy.what', { what })} size="md" />
+                <QrButton url={u} name={what} reach={qrReachOf(slug)} resetKey={c.id} />
+              </RowActions>
             }
           />
         );
       })}
-    </AddressList>
+    </Rows>
   );
 
-  // SSH: the command as a code block, whose Copy is always shown (the section's one thing to take away, never a
-  // hover-only control), and whether a key is set as a fact; the key's own action is the section's.
-  const sshFacts: Fact[] = [
-    ...(host ? [] : [{ label: t('ssh.direct.command'), value: t('ssh.direct.noHost') }]),
-    { label: t('ssh.fact.key'), value: keyOn ? t('ssh.key.on') : t('ssh.key.off') },
-  ];
+  // Adding the first key is primary. Replace and Manage remain secondary.
   const keyAction: ActionSpec | undefined = canSshKey ? { id: 'ssh-key', label: t(keyOn ? 'ssh.key.replace' : 'ssh.key.set'), icon: 'key', onPress: onSshKey, opens: 'dialog' } : undefined;
   const manage: ActionSpec | undefined = out.has.keys ? { id: 'ssh-keys', label: t('ssh.key.manage'), onPress: () => out.sshKeys() } : undefined;
+  const replace = keyAction && keyOn ? keyAction : undefined;
+  const quiet: readonly [ActionSpec] | readonly [ActionSpec, ActionSpec] | undefined = manage && replace ? [manage, replace] : manage ? [manage] : replace ? [replace] : undefined;
 
   return (
-    <div className={s.stack}>
-      {/* The two program lists are kit sections; tests and the page's layout spec find them by these ids. */}
-      <AnatomySection id="connect-links" title={t('connect.links')} description={running ? t('connect.linksLede') : t('connect.linksStopped', { name: c.name })}>
-        {programs(OPEN)}
-      </AnatomySection>
-
-      <AnatomySection id="connect-api" title={t('connect.api')} description={t('connect.apiLede')}>
-        {programs(CODE)}
-      </AnatomySection>
-
-      <AnatomySection
+    <TabColumn>
+      <FeaturePlate
         id="connect-ssh"
+        label={t('ssh.title')}
         title={t('ssh.title')}
-        description={t('ssh.lede', { name: c.name })}
-        actions={{ ...(keyAction ? { primary: keyAction } : {}), ...(manage ? { secondary: [manage] as const } : {}) }}
+        tools={<ActionBar label={t('ssh.title')} size="sm" {...(keyAction && !keyOn ? { primary: keyAction } : {})} {...(quiet ? { secondary: quiet } : {})} />}
+        items={[{ id: 'key', label: t('ssh.fact.key'), value: keyOn ? t('ssh.key.on') : t('ssh.key.off'), dot: keyOn ? 'ok' : 'warn' }]}
       >
-        {host ? <CodeBlock code={`ssh ${host}`} label={t('ssh.direct.command')} prompt wrap lang="shell" /> : null}
-        <Facts items={sshFacts} columns={1} label={t('ssh.title')} />
-        <Disclosure title={t('ssh.cli.title')} description={t('ssh.cli.body', { name: c.name })}>
-          {/* Two steps, each command with its own Copy; where the installer comes from is the first step's note and the
-              libraries for code the second's. */}
-          <StepList
-            label={t('ssh.cli.title')}
-            groups={[
-              {
-                where: t('ssh.cli.where'),
-                items: [
-                  {
-                    id: 'install',
-                    text: <>{t('ssh.cli.install')} <CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></>,
-                    note: <Link href={`https://${hosts.install}`} variant="nav" iconEnd="external">{t('ssh.cli.from')}</Link>,
-                  },
-                  {
-                    id: 'login',
-                    text: <>{t('ssh.cli.login')} <CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></>,
-                    note: <Link href={`https://${hosts.sdk}`} variant="nav" iconEnd="external">{t('ssh.cli.sdk')}</Link>,
-                  },
-                ],
-              },
-            ]}
-          />
-        </Disclosure>
-        <Disclosure title={t('ssh.gateway.title')} description={t('ssh.gateway.body')}>
-          <StepList
-            label={t('ssh.gateway.title')}
-            groups={[
-              {
-                where: t('ssh.cli.where'),
-                items: [
-                  {
-                    id: 'gateway',
-                    text: <>{t('ssh.gateway.command')} <CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></>,
-                    note: <Link href="https://ssh.hoody.com" variant="nav" iconEnd="external">{t('ssh.gateway.link')}</Link>,
-                  },
-                ],
-              },
-            ]}
-          />
-        </Disclosure>
+        {host ? (
+          <CodeBlock code={`ssh ${host}`} label={t('ssh.direct.command')} prompt wrap lang="shell" />
+        ) : (
+          <Facts layout="line" label={t('ssh.title')} items={[{ label: t('ssh.direct.command'), value: t('ssh.direct.noHost') }]} />
+        )}
+        <RowNote>{t('ssh.lede', { name: c.name })}</RowNote>
+        <Stack gap={1}>
+          <Disclosure title={t('ssh.cli.title')} description={t('ssh.cli.body', { name: c.name })}>
+            {/* Two steps, each command with its own Copy; where the installer comes from is the first step's note and the
+                libraries for code the second's. */}
+            <StepList
+              label={t('ssh.cli.title')}
+              groups={[
+                {
+                  where: t('ssh.cli.where'),
+                  items: [
+                    {
+                      id: 'install',
+                      text: <>{t('ssh.cli.install')} <CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></>,
+                      note: <Link href={`https://${hosts.install}`} variant="nav" iconEnd="external">{t('ssh.cli.from')}</Link>,
+                    },
+                    {
+                      id: 'login',
+                      text: <>{t('ssh.cli.login')} <CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></>,
+                      note: <Link href={`https://${hosts.sdk}`} variant="nav" iconEnd="external">{t('ssh.cli.sdk')}</Link>,
+                    },
+                  ],
+                },
+              ]}
+            />
+          </Disclosure>
+          <Disclosure title={t('ssh.gateway.title')} description={t('ssh.gateway.body')}>
+            <StepList
+              label={t('ssh.gateway.title')}
+              groups={[
+                {
+                  where: t('ssh.cli.where'),
+                  items: [
+                    {
+                      id: 'gateway',
+                      text: <>{t('ssh.gateway.command')} <CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></>,
+                      note: <Link href="https://ssh.hoody.com" variant="nav" iconEnd="external">{t('ssh.gateway.link')}</Link>,
+                    },
+                  ],
+                },
+              ]}
+            />
+          </Disclosure>
+        </Stack>
+      </FeaturePlate>
+
+      <AnatomySection headingStyle="group" id="connect-links" title={t('connect.links')} description={running ? t('connect.linksLede') : t('connect.linksStopped', { name: c.name })} flush>
+        {/* Two across while the computer runs (an address is then scheme and bullets); one across while it does not,
+            so the masked address shows whole. */}
+        {programs(OPEN, t('connect.links'), running ? 2 : 1)}
       </AnatomySection>
-    </div>
+
+      <AnatomySection headingStyle="group" id="connect-api" title={t('connect.api')} description={t('connect.apiLede')} flush>
+        {programs(CODE, t('connect.api'), 1)}
+      </AnatomySection>
+    </TabColumn>
   );
 }

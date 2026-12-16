@@ -19,6 +19,7 @@ import s from './Band.module.css';
 export type BandTone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger';
 
 export interface BandProps {
+  /** Semantic treatment of the content. */
   tone?: BandTone;
   /**
    * `page` (40 px): full content width at the top of the content area, above the page header
@@ -38,6 +39,7 @@ export interface BandProps {
   /** The rejection behind a warn/danger band (core): a Details button shows its facts with "Copy details for
    *  support". A page's own sentence (children) wins over the mapped one, except under facts that say pending. */
   error?: unknown;
+  /** Caller-provided explanation of the failure. */
   errorWords?: ErrorWordsOptions;
   /** Under facts that say pending: the read-back actions ("Check again") shown instead of `actions`, which may
    *  send again. Without it a pending band offers none. */
@@ -71,6 +73,7 @@ export interface BandProps {
   end?: ReactNode;
   /** The close button's name (default: the kit's "Close"); say what it closes when the band is chrome ("Close announcement"). */
   closeLabel?: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -80,6 +83,7 @@ const ICON: Record<BandTone, IconName> = { neutral: 'info', accent: 'info', ok: 
 export type NoticeLevel = 'calm' | 'warn';
 
 export interface NoticeProps {
+  /** Severity of the message. */
   level?: NoticeLevel;
   /** Defaults per level: info, warn. `null` draws none. */
   icon?: IconName | null;
@@ -93,7 +97,9 @@ export interface NoticeProps {
   /** The block notice's title: drawn as a kit Heading (one level below its context) at the top of the body, and the
    *  notice becomes a group named by it. */
   title?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -125,6 +131,7 @@ export function Notice({ level = 'calm', icon, inline = false, width, block = fa
   );
 }
 
+/** Pair a page or row notice with the actions that resolve it. */
 export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, over, held = false, live = 'auto', lead, end, closeLabel, className }: BandProps) {
   const t = useStrings(kitStrings);
   const id = useId();

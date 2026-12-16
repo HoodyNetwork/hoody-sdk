@@ -18,7 +18,7 @@ import { AmountField } from '../forms/AmountField';
 import { Combobox, EntityPicker, Form, FormFooter, NumberField, RadioGroup, SecretField, SecretInput, Select } from '../forms/more';
 import { formatDateTime } from '../format';
 import { HeaderReadout } from '../layouts/HeaderReadout';
-import { DetailPage, Panel } from '../layouts/Layouts';
+import { DetailPage, Panel, Widget } from '../layouts/Layouts';
 import { Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
 import type { OutcomeLike } from '../outcome';
@@ -118,7 +118,7 @@ export default function KitGallery() {
         { id: 'chooser', label: chooserStrings.tab, content: <Suspense fallback={<Skeleton variant="table" rows={6} />}><ChooserTab /></Suspense> },
         { id: 'modelpick', label: modelPickStrings.tab, content: <Suspense fallback={<Spinner />}><ModelPickTab /></Suspense> },
         { id: 'voice', label: voiceStrings.tab, content: <Suspense fallback={null}><VoiceTab /></Suspense> },
-        { id: 'controls', label: controlsStrings.tab, content: <Suspense fallback={null}><ControlsTab /></Suspense> },
+        { id: 'controls', label: controlsStrings.tab, content: <Suspense fallback={<Skeleton variant="detail" rows={4} />}><ControlsTab /></Suspense> },
         { id: 'loadscreen', label: loadScreenStrings.tab, content: <Suspense fallback={null}><LoadScreenTab /></Suspense> },
       ]}
     />
@@ -526,7 +526,7 @@ function Data({ t }: { t: T }) {
         header: t('col.status'),
         meta: { width: '120px', priority: 1, list: 'status' },
         cell: (c) => (
-          <StatusPill tone={TONE[c.getValue()]} dot>
+          <StatusPill tone={TONE[c.getValue()]} dot columnLabels={[t('status.running'), t('status.stopped'), t('status.error'), t('status.starting')]}>
             {t(`status.${c.getValue()}`)}
           </StatusPill>
         ),
@@ -860,7 +860,7 @@ function States({ t }: { t: T }) {
           </Row>
         </div>
       </Panel>
-      <Panel title={t('sec.empty')}>
+      <Widget title={t('sec.empty')}>
         <div className={s.twoColPlain}>
           <EmptyState
             icon="computer"
@@ -874,7 +874,7 @@ function States({ t }: { t: T }) {
           />
           <ErrorState onRetry={() => undefined} />
         </div>
-      </Panel>
+      </Widget>
       {outcomes}
     </Stack>
   );

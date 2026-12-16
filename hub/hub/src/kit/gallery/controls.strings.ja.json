@@ -34,5 +34,13 @@
   "label.radio": "プラン",
   "label.tabs": "セクション",
   "sec.tabsRow": "ツールバーの操作部品と同じ行のタブ",
-  "sec.tabsRowDesc": "toolbarRow：タブは線の上に並び、前後の操作部品は線から8px上に配置します。選択中のタブのラベルは操作部品と同じ高さです。"
+  "sec.tabsRowDesc": "toolbarRow：タブは線の上に並び、前後の操作部品は線から8px上に配置します。選択中のタブのラベルは操作部品と同じ高さです。",
+  "frame.title": "コントロールのサイズ",
+  "frame.meta": "行全体のサイズを変更します。どちらのサイズでもタッチ領域の広さは変わりません。",
+  "frame.regular": "標準",
+  "frame.compact": "コンパクト",
+  "frame.reset": "例をリセット",
+  "filter.label": "コントロール",
+  "filter.all": "すべてのコントロール",
+  "filter.empty": "一致するコントロールがありません。別のものを選ぶか検索をクリアしてください。"
 }

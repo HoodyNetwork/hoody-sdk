@@ -264,8 +264,10 @@ describe('rendered: the question card', () => {
     expect(labels).toEqual(['ai_agents', 'browser', 'learn', 'files', 'host_app', 'dev_env', 'automation', 'other'].map((o) => S[`q.first_goal.v1.o.${o}`]));
     expect(within(c).getByText(strings['ask.note'])).toBeTruthy();
     expect(c.getAttribute('aria-label')).toBe(strings['ask.label']);
-    // The choices are one column (the card is narrow); Skip is the quiet button beside Next.
-    expect(within(c).getAllByRole('checkbox')[0]!.closest('label')!.parentElement!.className).not.toMatch(/cols2/);
+    // The choices render as choice cards in a 2-column grid; Skip is the quiet button beside Next.
+    const boxParentClass = within(c).getAllByRole('checkbox')[0]!.closest('label')!.parentElement!.className;
+    expect(boxParentClass).toMatch(/checkCards/);
+    expect(boxParentClass).toMatch(/cols2/);
     expect(within(c).getByRole('button', { name: strings['ask.skip'] }).getAttribute('data-variant')).toBe('ghost');
   });
 
@@ -606,7 +608,7 @@ describe('rendered: no question, and nothing said about it', () => {
     expect(screen.queryByText(strings['ask.note'])).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     // The page is whole without them: its steps and its way out.
-    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.getByRole('list', { name: strings['steps.label'] })).toBeTruthy();
     expect(screen.getByRole('link', { name: strings['action.skip'] })).toBeTruthy();
   };
 

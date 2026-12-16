@@ -192,10 +192,10 @@ test('the clock: "Checking for" counts from the claim; after about an hour the c
   await until(() => s!.frame.includes(strings['setup.provisioning.stopped']), 40);
   expect(s!.frame).toContain(strings['setup.provisioning.stopped']);
   expect(s!.frame).toContain(PREP);
-  // The body no longer says the page checks on its own (read across wrapped lines, right of the sidebar).
-  const onItsOwn = strings['setup.provisioning.body'].split('. ')[1]!;
-  expect(onItsOwn).toContain('on its own');
-  expect(main()).not.toContain(onItsOwn);
+  // Stopped, the body does not say the page checks automatically (read across wrapped lines, right of the sidebar).
+  const autoCheck = strings['setup.provisioning.body'].split('. ')[0]!;
+  expect(autoCheck).toContain('automatically');
+  expect(main()).not.toContain(autoCheck);
   expect(main()).toContain(strings['setup.provisioning.bodyStopped']);
   await idle(4);
   const at = reads(w);

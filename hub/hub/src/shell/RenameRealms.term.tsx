@@ -28,6 +28,7 @@ import { REALM_HEX } from '../term/shell/realmColour';
 
 export { useRenameRealms } from '@kit/realmRename';
 
+/** Provides the realm rename controls to terminal switchers. */
 export const RenameRealmsProvider: typeof Web.RenameRealmsProvider = ({ children }: { children?: ReactNode }) => {
   // The hold, its Check again and leaving it: RenameRealms.hooks.ts, shared with the web file.
   const { open, setOpen, first, seq, holds, can, openFn } = useRenameProvider();

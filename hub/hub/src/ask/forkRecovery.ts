@@ -11,8 +11,8 @@ import { reasonKey, type ForkOutcome, type ForkReason } from './fork';
 import { endedAsUnavailable, holdIfFree, lockNameOf, okHandle, sameFk, currentAccount, type Checked, type ForkHold, type JRec, type Journal, type K1Lookup, type OpScope, type Verdict } from './journal';
 
 /** What a ForkRecovery is for: one account, one computer and realm, over the page's Journal. `acct` is the account `io` was made for: every
- *  operation is that account's, and refuses when it is no longer the shown one (an io of account A is never used to read or retire a key of
- *  account B's journal). `alive` says whether the owner that asked is still there (an ended owner finishes the proof-driven cleanup but shows
+ *  operation checks the displayed account before reading or retiring keys in that
+ *  account's journal. `alive` says whether the owner that asked is still there (an ended owner finishes the proof-driven cleanup but shows
  *  nothing). */
 export interface ForkRecoveryDeps { io: AgentIO; j: Journal; handle: string; realm: string; acct: string; alive(): boolean }
 
@@ -36,6 +36,7 @@ export interface ForkElsewhere { readonly h: string; readonly r: string; readonl
 const inFlights = new WeakMap<Journal, Map<string, Promise<ForkOutcome>>>();
 /** The k1s a press on this Journal is making now (engine.runFork sets and clears them). */
 const making = new WeakMap<Journal, Set<string>>();
+/** Marks the fork as being created for the current recovery attempt. */
 export function markMaking(j: Journal, k1: string, on: boolean): void {
   let s = making.get(j);
   if (!s) making.set(j, (s = new Set()));

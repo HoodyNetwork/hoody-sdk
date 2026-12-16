@@ -35,6 +35,8 @@ const sessionCalls = () => calls.filter((c) => /\/agent\/sessions\/[^/]+$/.test(
 
 // Text inside a longer sentence of one element.
 const within_ = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+/** The page's subtitle, exactly, when it carries the loop count `cap` after the description. */
+const subtitle = (cap: string) => `${strings.desc} · ${cap}`;
 const flush = async () => {
   for (let i = 0; i < 20; i++) await act(async () => { await settle(); });
 };
@@ -87,7 +89,7 @@ describe('loops list', () => {
     await show();
     expect(listCalls().length).toBeGreaterThan(0);
     expect(listCalls().every((c) => realmOf(c.url) === 'all')).toBe(true);
-    expect(screen.getByText(interpolate(strings.cap, { n: 2, max: 8, computer: 'atlas' }))).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 2, max: 8, computer: 'atlas' })))).toBeInTheDocument();
     expect(screen.getByText(within_(interpolate(strings.noteCap, { max: 8, computer: 'atlas' })))).toBeInTheDocument();
   });
 
@@ -150,8 +152,8 @@ describe('loops list', () => {
     expect(listCalls().some((c) => realmOf(c.url) === 'all')).toBe(true);
     expect(listCalls().some((c) => realmOf(c.url) === R1)).toBe(true);
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' }))).toBeInTheDocument();
-    expect(screen.queryByText(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' }))).toBeNull();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeNull();
   });
 
   it('no count is claimed while the list cannot be read', async () => {
@@ -172,7 +174,7 @@ describe('loops list', () => {
   it.each([['some', true], ['none', false]])('a failed refresh drops the count (%s listed before); a recovered read brings it back', async (_, some) => {
     if (!some) loops = [];
     await show();
-    const cap = interpolate(strings.cap, { n: some ? 1 : 0, max: 8, computer: 'atlas' });
+    const cap = subtitle(interpolate(strings.cap, { n: some ? 1 : 0, max: 8, computer: 'atlas' }));
     expect(screen.getByText(cap)).toBeInTheDocument();
     const refresh = async () => {
       await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.loops') }); });
@@ -191,15 +193,15 @@ describe('loops list', () => {
     pin('all');
     await show();
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' }))).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
   });
 
   it('a token session pinned to one realm counts that realm only', async () => {
     pin(R1);
     await show();
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' }))).toBeInTheDocument();
-    expect(screen.queryByText(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' }))).toBeNull();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+    expect(screen.queryByText(within_(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeNull();
   });
 
   it('an answer that is not a listing fails the read: never "no loops", never a count', async () => {
@@ -223,9 +225,8 @@ describe('loops list', () => {
     await flush();
     expect(router.state.location.search).toMatchObject({ sel: `${R2}/sess-2/loop_0000bbbb` });
     expect(screen.getByRole('heading', { name: 'Watch the backup job' })).toBeInTheDocument();
-    // The paused plate: what pausing does now, and what follows if nobody has the chat open.
-    expect(screen.getByText(strings['d.pausedNote'])).toBeInTheDocument();
-    expect(screen.getByText(strings['d.pausedNext'])).toBeInTheDocument();
+    // The paused note, one line: what pausing does now, and what follows if nobody has the chat open.
+    expect(screen.getByText(`${strings['d.pausedNote']} ${strings['d.pausedNext']}`)).toBeInTheDocument();
     expect(screen.getByText(interpolate(strings['d.memory'], { computer: 'atlas' }))).toBeInTheDocument();
   });
 
@@ -235,7 +236,7 @@ describe('loops list', () => {
     expect(await screen.findByText(strings['stop.max_cost_usd'])).toBeInTheDocument();
     expect(screen.getByText('budget reached')).toBeInTheDocument();
     expect(screen.queryByText(strings['d.next'])).toBeNull();
-    expect(screen.queryByText(strings['d.pausedNote'])).toBeNull();
+    expect(screen.queryByText(within_(strings['d.pausedNote']))).toBeNull();
     // It ran (7 runs) but the agent gave no time for the last one: never "Not yet".
     expect(screen.queryByText(strings['d.notYet'])).toBeNull();
   });

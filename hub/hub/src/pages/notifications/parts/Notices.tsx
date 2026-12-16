@@ -2,14 +2,17 @@
 // this account about one of its servers. A table (useDataView + DataTable: search, a status filter, sort, paging and
 // the open row live in the URL) and, for the open row, a drawer with the notice, its messages and the reply box
 // (NoticeDrawer). It shows only what the owner answer carries.
+import { hostEnv } from '@core';
 import {
   AnatomySection,
   DataTable,
+  MarkCell,
   EmptyState,
   ListDetailPage,
   NoAccessState,
+  UnreadMark,
+  When,
   createColumnHelper,
-  formatRelative,
   useDataView,
   useSelection,
   useStrings,
@@ -23,20 +26,29 @@ import strings from '../strings.en.json';
 import { NoticeDrawer, NoticeStatus } from './NoticeDrawer';
 import { usePageViews, useTabUnread } from './PageTabs';
 import { SignOutAction } from './SignOutAction';
+import { shortWhen } from './when';
 
 const col = createColumnHelper<AbuseNotice>();
 
 function useNoticeColumns() {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   return useMemo(
     () => [
       col.accessor('title', {
         header: t('an.col.title'),
-        meta: { pinned: true, minWidth: 220, size: 'fill', list: 'primary' },
+        meta: { pinned: true, minWidth: 220, size: 'fill', list: 'primary', listWraps: true },
+        cell: (c) => (
+          <MarkCell
+            weight={c.row.original.status === 'open' ? 'strong' : 'quiet'}
+            mark={web ? <UnreadMark unread={c.row.original.status === 'open'} label={t('an.status.open')} /> : undefined}
+            gutter={web}
+          >
+            {c.getValue()}
+          </MarkCell>
+        ),
       }),
-      // Server outranks Updated: the same notice title repeats, and the server is what tells those rows apart. A name
-      // that was not kept is one short word here (the column is as wide as its longest value, and the titles get the
-      // rest); the open notice says it in full.
+      // Server outranks Updated: the same notice title repeats, and the server is what tells those rows apart.
       col.accessor((n) => n.serverLabel ?? t('an.serverShort'), {
         id: 'server',
         header: t('an.col.server'),
@@ -44,20 +56,20 @@ function useNoticeColumns() {
       }),
       col.accessor('status', {
         header: t('an.col.status'),
-        meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => t(n.status === 'open' ? 'an.status.open' : 'an.status.resolved'), fitPad: 32, priority: 1, list: 'status' },
+        meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => t(n.status === 'open' ? 'an.status.open' : 'an.status.resolved'), fitPad: 54, priority: 1, list: 'meta' },
         cell: (c) => <NoticeStatus status={c.getValue()} />,
       }),
       col.accessor('updatedAt', {
         id: 'updated',
         header: t('an.col.updated'),
-        meta: { width: '112px', size: 'fit', fitText: (n: AbuseNotice) => (n.updatedAt ? formatRelative(n.updatedAt) : t('an.timeUnknown')), priority: 2, list: 'meta' },
+        meta: { width: '112px', align: 'end', size: 'fit', fitText: (n: AbuseNotice) => (n.updatedAt ? shortWhen(n.updatedAt) : t('an.timeUnknown')), priority: 2, list: 'meta' },
         cell: (c) => {
           const v = c.getValue();
-          return v ? formatRelative(v) : t('an.timeUnknown');
+          return v ? <When at={v} text={shortWhen(v)} /> : t('an.timeUnknown');
         },
       }),
     ],
-    [t],
+    [t, web],
   );
 }
 
@@ -116,13 +128,16 @@ export function Notices() {
 
 function NoticesTable({ view, columns, total, capped, onReload }: { view: DataView<AbuseNotice>; columns: ReturnType<typeof useNoticeColumns>; total: number | undefined; capped: NoticeList | undefined; onReload: () => void }) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   return (
-    <AnatomySection id="notices-list" title={t('an.s.list')} state={{ kind: 'ready' }} flush>
+    <AnatomySection id="notices-list" title={t('an.s.list')} state={{ kind: 'ready' }} headless flush>
       <DataTable
         // No total yet (loading, or the list did not load): name the list without a count, never "0 in all".
         label={total === undefined ? t('an.listName') : t('an.list', { n: total })}
         view={view}
         columns={columns}
+        presentation={web ? 'list' : 'auto'}
+        rowMark={web ? undefined : (n) => (n.status === 'open' ? 'ink' : false)}
         countLabel={(n) => (capped ? t('an.countOf', { n, total: capped.total }) : t('an.count', { count: n }))}
         onRetry={onReload}
         onRefresh={onReload}

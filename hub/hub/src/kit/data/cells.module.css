@@ -7,7 +7,7 @@
 }
 
 /* CellLines: the cell's parts stacked, one block line each, with no gap beyond the line box (the second line reads as the
-   row's sub-line). Each line cuts on its own; an empty one (a child that rendered nothing) takes no room. */
+   row's sub-line). Each line follows the column's wrap setting. Empty parts take no room. */
 .lines {
   display: block;
   min-inline-size: 0;
@@ -25,26 +25,63 @@
   display: none;
 }
 
-/* MarkCell: a fixed mark gutter (one icon wide, --icon-md holds an sm or md icon) before the cell's text, empty or not, so texts align down a column. */
+/* MarkCell reserves an icon gutter and lets a wider identity mark keep its space,
+   so texts align down a column. Its text can shrink to fit the cell. */
 .marked {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--sp-1);
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* A standalone reading follows its cell's alignment and stays inline in list metadata. */
+.marked:has(> .markedText:only-child) {
+  display: inline-flex;
+  vertical-align: top;
 }
 
 .mark {
   display: inline-flex;
   flex: none;
-  inline-size: var(--icon-md);
+  min-inline-size: var(--icon-md);
   justify-content: center;
 }
 
+/* A large identity mark needs a wider gutter. The gap after the text stays small. */
+.mark:has(> [data-monogram-large]) {
+  margin-inline-end: var(--sp-2);
+}
+
 .markedText {
+  flex: 0 1 auto;
   min-inline-size: 0;
+
+  /* A date is drawn here: the text font's proportional "3." before a "1" closes the dot ("23.10.2026" reads
+     "2310.2026" at small sizes); tabular figures give it room, and numbers line up down a column. */
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A wrapping column shows each complete name, including an unbroken identifier. */
+:is([data-meta-wraps], [data-cell-wraps]) .line,
+:is([data-meta-wraps], [data-cell-wraps]) .markedText {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* weight: unread items read heavier than read ones, in a table cell and in a list row alike. */
+.markedStrong {
+  font-weight: var(--fw-semibold);
+  color: var(--hx-ink);
+}
+
+.markedQuiet {
+  font-weight: var(--fw-regular);
+  color: var(--mark-quiet-ink, var(--hx-muted));
 }
 
 .markedAfter {

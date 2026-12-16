@@ -34,7 +34,9 @@ test('schedules long at 80x24: the same (pager on screen, no page scrollbar)', a
 
 test('support (7 tickets, questions under them) draws no scrollbar: the list wrapper is not a page tall', async () => {
   const f = await frameOf('support', null, 120, 40);
-  expect(f.some((l) => /7 loaded/.test(l))).toBe(true);
+  // The list's count: every ticket is loaded, so it says how many there are ("N loaded, more to load" is a partial list's).
+  expect(f.some((l) => /\b7 tickets\b/.test(l))).toBe(true);
+  expect(f.some((l) => /more to load/.test(l))).toBe(false);
   expect(f.some((l) => /Questions/.test(l))).toBe(true);
   expect(f.filter((l) => /[█▀]\s*$/.test(l)).length).toBe(0);
 }, 60_000);

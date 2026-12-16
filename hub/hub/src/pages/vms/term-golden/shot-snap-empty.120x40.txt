@@ -3,12 +3,14 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
- Vault                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
-                       │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
-On atlas ▾             │  · No snapshots yet
- Programs              │    Take one before a risky change.
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Board                 │  ── Snapshots ────────────────────────────────────────────────────────── [+ Take a snapshot] ─
+ Demo                  │  A snapshot keeps the VM's disk as it is now, so you can go back to it.
+ Vault                 │  · No snapshots yet
+                       │    Take one before a risky change.
+On atlas ▾             │
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │  · No snapshots yet
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -47,8 +47,10 @@ describe('the whole tree', () => {
   }, 120_000);
   // The classes that lose a pull today, by name: a new one shows here, to be looked at (does it pull into its parent's
   // gap, as Layouts .settingsWide does on the web, or onto a sibling's row?). Layouts and DataTable have terminal
-  // siblings, so only Flow .lead and launch .fade are drawn from these. The board ones belong to web parts (a terminal
-  // draws BoardView.term; FrameBody's fade never shows there, it reads no size), and FirstRun is the web sign-in screen
+  // siblings (and so has FormSection: its .docked pulls a drawer's summary plate out of the body's padding onto the
+  // footer, and FormSection.term pins nothing), so only Flow .lead and launch .fade are drawn from these. The board
+  // ones belong to web parts (a terminal draws BoardView.term; FrameBody's fade never shows there, it reads no size),
+  // and FirstRun is the web sign-in screen
   // (standalone/entry.tsx only): touch-target pulls inside a narrow-screen media rule.
   test('exactly these classes carry a clamped negative block margin', () => {
     const clamped = new Set<string>();
@@ -57,6 +59,7 @@ describe('the whole tree', () => {
         if (JSON.stringify(e).includes('would draw over the neighbouring row')) clamped.add(e.id);
     expect([...clamped].sort()).toEqual([
       'kit/data/DataTable.module.css#cardBottom',
+      'kit/forms/FormSection.module.css#docked',
       'kit/layouts/Layouts.module.css#settingsWide',
       'pages/apps/launch/launch.module.css#fade',
       'pages/board/parts/board.module.css#formFoot',

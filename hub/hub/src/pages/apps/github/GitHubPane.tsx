@@ -398,7 +398,7 @@ function Steps({ t, s }: { t: T; s: Snapshot }) {
       {s.steps.map((x) => (
         <li key={x.id} className={g.step}>
           <span className={g.stepName}>{gateText(x.name, 80)}</span>
-          {x.summary ? <span className={g.stepSummary} title={gateText(x.summary, 300)}>{gateText(x.summary, 300)}</span> : null}
+          {x.summary ? <span className={g.stepSummary}>{gateText(x.summary, 300)}</span> : null}
         </li>
       ))}
     </ul>

@@ -8,6 +8,7 @@ import { emailErrorKey, emailProblem } from './logic';
 import { checkTarget } from './parts/EmailSheet';
 import { locks } from './parts/locks';
 import page from './page';
+import kitStrings from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
@@ -186,7 +187,7 @@ describe('email change drawer', () => {
     await send(dialog);
     expect(await within(dialog).findByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: strings['e.send'] })).not.toBeInTheDocument();
-    expect(within(dialog).getByText(strings['err.pending'])).toBeInTheDocument();
+    expect(within(dialog).getByText(kitStrings['outcome.pending.title'])).toBeInTheDocument();
     expect(within(dialog).getByLabelText(strings['e.password'])).toHaveValue('');
   });
 
@@ -400,7 +401,7 @@ describe('the email drawer reads banner, current address, form, then its Why', (
     const dialog = await openDialog();
     await within(dialog).findByText(strings['e.current']);
     holdOp('email');
-    const banner = await within(dialog).findByText(strings['err.pending']);
+    const banner = await within(dialog).findByText(kitStrings['outcome.pending.title']);
     expect(follows(banner, within(dialog).getByText(strings['e.current']))).toBe(true);
     expect(follows(banner, dialog.querySelector('form')!)).toBe(true);
   });

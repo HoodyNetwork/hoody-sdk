@@ -1,12 +1,6 @@
  Add funds                                                            [× Close]
- Money you add goes to your wallet.
+ You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
- Amount                                                                       █
- ┃ $ 20                                                                    USD█
- ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.      █
-                                                                              █
- [$50] [$100]                                                                 █
-                                                                              █
  Pay with                                                                     █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) Card                           │ │ ( ) Crypto                         │█
@@ -15,10 +9,16 @@
  │     you pay once the provider      │ │     after the network confirms it; │█
  │     confirms.                      │ │     the settled amount can differ  │█
  │                                    │ │     slightly after fees.           │█
- └────────────────────────────────────┘ └────────────────────────────────────┘
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ Amount                                                                       █
+ ┃ $ 20                                                                    USD▀
+ ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
 
- You add                                                                     —
- Wallet balance now                                                     $42.50
- ─────────────────────────────────────────────────────────────────────────────
+ [$50] [$100]
+
+
+   Payment method                                              Balance after
+   Card                                                        —
  ──────────────────────────────────────────────────────────────────────────────
-                                                [Cancel]  [Continue to payment]
+                                              [Cancel]  [Continue to payment ⇗]

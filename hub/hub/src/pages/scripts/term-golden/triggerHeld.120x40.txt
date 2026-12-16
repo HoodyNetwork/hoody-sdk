@@ -3,38 +3,38 @@
  Computers             │  Small programs on your computers that answer an address or run on a
  Files                 │  schedule.
  Bots                  │
- Board                 │  / Search                   Status ▾                                                         █
- Demo                  │  70 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
- Vault                 │                                                                                              █
-                       │    Script ↑               Status           Address                           Calls, 24 h     █
-On atlas ▾             │  ▌ Job 1                  —                /jobs/job-01                    0 · 40 failed   ⋯██
- Programs              │    Job 2                  ● Working        /jobs/job-02                               37   ⋯██
- Schedules             │    Job 3                  ● Working        /jobs/job-03                               74   ⋯██
-▌Scripts               │    Job 4                  ● Working        /jobs/job-04                              111   ⋯██
- Logs                  │    Job 5                  ● Working        /jobs/job-05                              148   ⋯██
- Tunnels               │    Job 6                  ● Working        /jobs/job-06                              185   ⋯██
- Notes                 │    Job 7                  ● Working        /jobs/job-07                              222   ⋯██
- AI                    │    Job 8                  ● Working        /jobs/job-08                              259   ⋯██
- VMs                   │    Job 9                  ● Working        /jobs/job-09                              296   ⋯██
-                       │    Job 10                 ✗ Failing        /jobs/job-10                  333 · 40 failed   ⋯██
-Account                │    Job 11                 ● Working        /jobs/job-11                              370   ⋯██
- Plans & Billing       │    Job 12                 ● Working        /jobs/job-12                              407   ⋯██
- Referrals             │    Job 13                 ● Working        /jobs/job-13                              444   ⋯██
- Keys and tokens       │    Job 14                 ● Working        /jobs/job-14                              481   ⋯██
- API                   │    Job 15                 ● Working        /jobs/job-15                              518   ⋯██
- Notifications      26 │    Job 16                 ● Working        /jobs/job-16                              555   ⋯██
- Account               │    Job 17                 ● Working        /jobs/job-17                              592   ⋯░█
-                       │    Job 18                 ● Working        /jobs/job-18                              629   ⋯░█
- + Rent servers        │    Job 19                 ✗ Failing        /jobs/job-19                  666 · 40 failed   ⋯░█
- Guide                 │    Job 20                 ● Working        /jobs/job-20                              703   ⋯░▀
- Support               │    Job 21                 ● Working        /jobs/job-21                              740   ⋯░
-                       │    Job 22                 ● Working        /jobs/job-22                              777   ⋯░
-                       │    Job 23                 ● Working        /jobs/job-23                              814   ⋯░
-                       │    Job 24                 ● Working        /jobs/job-24                              851   ⋯░
-                       │    Job 25                 ● Working        /jobs/job-25                              888   ⋯░
-                       │    Job 26                 ● Working        /jobs/job-26                               25   ⋯░
-                       │    Job 27                 ● Working        /jobs/job-27                               62   ⋯░
-                       │    Job 28                 ✗ Failing        /jobs/job-28                   99 · 40 failed   ⋯░
-                       │
-                       │  1–50 of 70 ‹ ›
+ Email               3 │  / Search                   Status ▾                                                         █
+ Domains               │  70 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
+ Board                 │                                                                                              █
+ Demo                  │    Script ↑                                   Status               Address                   █
+ Vault                 │  ▌ Job 1                                      —                    /jobs/job-01            ⋯██
+                       │    Background job number 1.                                                                 ██
+On atlas ▾             │    Job 2                                      ● Working            /jobs/job-02            ⋯██
+ Programs              │    Background job number 2.                   Last run succeeded                            ██
+ Schedules             │    Job 3                                      ● Working            /jobs/job-03            ⋯██
+▌Scripts               │    Background job number 3.                   Last run succeeded                            ██
+ Logs                  │    Job 4                                      ● Working            /jobs/job-04            ⋯██
+ Tunnels               │    Background job number 4.                   Last run succeeded                            ██
+ Notes                 │    Job 5                                      ● Working            /jobs/job-05            ⋯██
+ AI                    │    Background job number 5.                   Last run succeeded                            ██
+ VMs                   │    Job 6                                      ● Working            /jobs/job-06            ⋯██
+                       │    Background job number 6.                   Last run succeeded                            ██
+                       │    Job 7                                      ● Working            /jobs/job-07            ⋯██
+                       │    Background job number 7.                   Last run succeeded                            ██
+                       │    Job 8                                      ● Working            /jobs/job-08            ⋯██
+                       │    Background job number 8.                   Last run succeeded                            █
+                       │    Job 9                                      ● Working            /jobs/job-09            ⋯░
+Account                │    Background job number 9.                   Last run succeeded                            ░
+ Plans & Billing       │    Job 10                                     ✗ Failing            /jobs/job-10            ⋯░
+ Referrals             │    Background job number 10.                  Last run failed                               ░
+ Keys and tokens       │    Job 11                                     ● Working            /jobs/job-11            ⋯░
+ API                   │    Background job number 11.                  Last run succeeded                            ░
+ Notifications      26 │    Job 12                                     ● Working            /jobs/job-12            ⋯░
+ Account               │    Background job number 12.                  Last run succeeded                            ░
+                       │    Job 13                                     ● Working            /jobs/job-13            ⋯░
+ + Rent servers        │    Background job number 13.                  Last run succeeded                            ░
+ Guide                 │    Job 14                                     ● Working            /jobs/job-14            ⋯░
+ Support             2 │    Background job number 14.                  Last run succeeded                            ░
+                       │    Job 15                                     ● Working            /jobs/job-15            ⋯░
+hub.example.test       │    Background job number 15.                  Last run succeeded                            ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

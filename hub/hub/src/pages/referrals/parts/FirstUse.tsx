@@ -1,16 +1,10 @@
-// Before joining: the member page's own grid instead of a small centred
-// box. Row A holds the Join card (8 columns) beside a 4-column card; then the level cards untagged with How it works.
-// No People and no Monthly. Can join: the Join card carries the three program facts from the API (the share, the
-// Creator share at its number, what credit pays for) and Join…; the side card says what joining gives. Not eligible:
-// See plans and "Which purchases count"; Joining paused: no action. Both put the facts in the side card ("What you
-// earn"). A fact the API did not send is left out, never guessed: no share -> "a share"; no Creator share or number ->
-// no Creator line.
-import { FaqLink, PlanCard } from '@kit';
+// The action depends on eligibility. The same rate path as the member sees
+// previews both tiers without suggesting a level has been earned.
+import { AnatomySection, FaqLink, Icon, Row, RowNote, Stack } from '@kit';
 import type { ReactNode } from 'react';
 import { pageFaq } from '../faq';
 import type { Me, State } from '../logic';
-import { programFacts } from './facts';
-import { Levels } from './LevelLadder';
+import { LevelPath } from './LevelPath';
 import s from './parts.module.css';
 import type { T } from './types';
 
@@ -20,38 +14,36 @@ export { programFacts } from './facts';
 
 export function FirstUse({ t, me, state, action }: { t: T; me: Me; state: FirstState; action?: ReactNode }) {
   const { byId } = pageFaq(t);
-  const facts = programFacts(t, me);
   const join = state === 'canJoin';
-  const peeks =
-    state === 'notEligible' ? (
-      <FaqLink item={byId.eligible}>{t('first.eligibleLink')}</FaqLink>
-    ) : join ? (
-      <>
-        <FaqLink item={byId.window}>{t('first.peek.window')}</FaqLink> <FaqLink item={byId.hold}>{t('first.peek.hold')}</FaqLink>
-      </>
-    ) : undefined;
+  const paused = state === 'paused';
+  const peeks = join ? (
+    <Row gap={3} wrap>
+      <FaqLink item={byId.window}>{t('first.peek.window')}</FaqLink>
+      <FaqLink item={byId.hold}>{t('first.peek.hold')}</FaqLink>
+    </Row>
+  ) : undefined;
   return (
-    <>
-      <div className={s.cols}>
-        <div className={s.span8}>
-          <PlanCard
-            name={t(`first.${state}.title`)}
-            tone={join ? 'accent' : 'default'}
-            lead={t(`first.${state}.body`)}
-            specs={join ? facts : []}
-            note={peeks}
-            action={action}
-          />
-        </div>
-        <div className={s.span4}>
-          {join ? (
-            <PlanCard name={t('first.get.title')} specs={[t('first.get.link'), t('first.get.credit'), t('first.get.totals')]} />
-          ) : (
-            <PlanCard name={t('first.earn.title')} specs={facts} />
-          )}
-        </div>
+    <div className={s.pair}>
+      <div className={s.cell}>
+        <AnatomySection id="referral-join" title={t(join ? 'first.invite' : `first.${state}.title`)} headingStyle="feature" state={{ kind: 'ready' }}>
+          <Stack gap={3} align="start">
+            {join || paused ? (
+              <>
+                <Row><Icon name="link" /><RowNote>{t('first.get.link')}</RowNote></Row>
+                <Row><Icon name="wallet" /><RowNote>{t('first.spend')}</RowNote></Row>
+                <Row><Icon name="eye" /><RowNote>{t('first.privacy')}</RowNote></Row>
+              </>
+            ) : (
+              <RowNote>
+                {t('first.purchase')} · <FaqLink item={byId.eligible}>{t('first.eligibleLink')}</FaqLink>
+              </RowNote>
+            )}
+            {paused ? <RowNote>{t('first.paused.body')}</RowNote> : action}
+            {peeks}
+          </Stack>
+        </AnatomySection>
       </div>
-      <Levels t={t} me={me} preview />
-    </>
+      <div className={s.cell}><LevelPath t={t} me={me} preview /></div>
+    </div>
   );
 }

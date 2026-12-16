@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Change the owner of ada.dev                                                          [× Close]
+ Computers             │ The new owner becomes the legal holder and confirms their email.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ New owner
+▌Domains               │ │ Personal: Ada Example, a**@example.com ▾
+ Board                 │
+ Demo                  │ (•) Keep the 60-day lock
+ Vault                 │     Protects the domain from moving to another provider for 60 days after the owner changes.
+                       │ ( ) Allow moving within 60 days
+On atlas ▾             │     Skip the 60-day transfer lock so the domain can move sooner if the registry allows it.
+ Programs              │
+ Schedules             │ Your account password
+ Scripts               │ │ ______________
+ Logs                  │
+ Tunnels               │ [ ] The new owner accepts the domain registration agreement.
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ The new owner has to accept the registration agreement.               [Cancel]   Change owner
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

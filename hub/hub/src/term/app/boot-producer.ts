@@ -86,6 +86,7 @@ const CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const randomOp = (): string => { const b = new Uint8Array(10); crypto.getRandomValues(b); return [...b].map((x) => CHARS[x % CHARS.length]).join(''); };
 const failed = (): { token: ''; state: 'failed' } => ({ token: '', state: 'failed' });
 
+/** Produces the session inputs used by terminal boot. */
 export function termBootProducer(deps: ProducerDeps): TermBootProducer {
   const now = deps.now ?? Date.now;
   const memory = new Map<string, { token: string; exp: number; skew: number }>();

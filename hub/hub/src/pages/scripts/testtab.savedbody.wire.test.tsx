@@ -96,7 +96,10 @@ describe('a body kind belongs to the request that has it', () => {
     await runSaved('one');
     expect(wire).toHaveLength(1);
     expect(wire[0]).toMatchObject({ body: '', type: 'text/plain; charset=utf-8' });
+    const save = screen.getByRole('button', { name: strings['test.saveAs'] });
+    expect(save).toHaveAccessibleDescription(strings['test.saveNeedName']);
     fireEvent.change(screen.getByRole('textbox', { name: strings['test.saveName'] }), { target: { value: 'copy' } });
+    expect(save).not.toHaveAttribute('aria-describedby');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['test.saveAs'] })); await flush(); });
     expect(puts).toHaveLength(1);
     const cases = (puts[0] as { cases: Array<{ name: string; body?: unknown }> }).cases;
@@ -112,5 +115,16 @@ describe('core run sends the body it is handed', () => {
     expect(wire.map((w) => [w.body, w.type])).toEqual([['hi there', 'text/plain; charset=utf-8'], ['null', 'application/json'], [undefined, null]]);
     await expect(run(R.runPost, TARGET, '/a', { method: 'POST', index: 1, text: 'x', body: {} })).rejects.toMatchObject({ kind: 'not_sent', code: 'BODY_INVALID' });
     expect(wire).toHaveLength(3);
+  });
+
+  it('a request can be saved as a test before it is ever sent', async () => {
+    world.cases = [];
+    render(<TestTab item={item} comp={comp} />, { wrapper: CoreQueryProvider });
+    await screen.findByRole('button', { name: strings['test.send'] });
+    fireEvent.change(screen.getByRole('textbox', { name: strings['test.saveName'] }), { target: { value: 'first' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['test.saveAs'] })); await flush(); });
+    expect(wire).toHaveLength(0);
+    expect(puts).toHaveLength(1);
+    expect((puts[0] as { cases: Array<{ name: string }> }).cases.map((c) => c.name)).toContain('first');
   });
 });

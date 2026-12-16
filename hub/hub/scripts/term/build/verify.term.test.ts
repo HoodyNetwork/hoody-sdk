@@ -157,16 +157,16 @@ describe('minification: no class or function name comparisons in shipped hub cod
   });
 });
 
-test('class-style tables: the per-band pack (about 1.74 MB) is within budget; over 2 MB is a finding', async () => {
+test('class-style tables: the per-band pack (about 2.66 MB) is within budget; over 3 MB is a finding', async () => {
   const { assetFindings } = await import('./verify');
   const dir = path.join(SCRATCH, 'tables-budget');
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'css-tables-abc123.json');
   fs.writeFileSync(f, '');
-  fs.truncateSync(f, 1_739_681);
+  fs.truncateSync(f, 2_657_644);
   expect(assetFindings(dir)).toEqual([]);
-  fs.truncateSync(f, 2_000_001);
-  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 2000000 B');
+  fs.truncateSync(f, 3_000_001);
+  expect(assetFindings(dir).join('\n')).toContain('class-style tables budget of 3000000 B');
   fs.unlinkSync(f);
 });
 

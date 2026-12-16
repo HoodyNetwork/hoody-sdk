@@ -96,6 +96,7 @@ function Sample({ state }: { state: State }) {
             <ProviderDirectory evidence={ev} purpose={setup.purpose} verb="connect" onSetup={onSetup} onOtherWay={onOtherWay} idBase="gal-connect" />
           ) : (
             <ModelBrowser
+              header={state === 'free' ? { valueLabel: providers.FREE } : undefined}
               id="gal-mc"
               evidence={ev}
               computerName={t('computer')}

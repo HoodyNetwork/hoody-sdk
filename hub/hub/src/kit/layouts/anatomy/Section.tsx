@@ -7,7 +7,7 @@ import { useId } from 'react';
 import { cx } from '../../controls/Button';
 import { useStrings } from '../../strings';
 import { InfoTip } from '../../overlays/InfoTip';
-import { CardEdge, CardScope, useCardCut } from '../CardEdge';
+import { CardEdge, CardScope, useCardCut, usePanelSection } from '../CardEdge';
 import lay from '../Layouts.module.css';
 import { ActionBar } from './ActionBar';
 import { Heading, HeadingLevel, StrictScope } from './Heading';
@@ -87,15 +87,19 @@ export function focusSection(id: string): boolean {
   return true;
 }
 
-export function AnatomySection({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, headingStyle, notePlacement, children }: SectionProps) {
+/** Group a heading, actions and content under a shared loading state. */
+export function AnatomySection({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, headingStyle, headless, notePlacement, children }: SectionProps) {
   const ts = useStrings(strings);
   const cut = useCardCut();
+  const inDrawer = usePanelSection();
   const titleId = useId();
   if (import.meta.env.DEV && state?.kind === 'empty' && !empty) throw new Error(`AnatomySection "${id}": state "empty" needs an \`empty\` spec`);
   const moved = primaryMoved(state, empty);
   const primary = headPrimary(actions?.primary, state, { loading: ts('stillReading'), notRead: ts('notRead') });
   const member = useGroupMember(id, state, actions?.primary);
   const showCount = count !== undefined && count.total > 0 && (state === undefined || state.kind === 'ready');
+  // A headless section draws no head band when the band would hold only the title it hides.
+  const bareHead = headless === true && !showCount && !info && !description && !actions && !(note && notePlacement === 'header');
   // Focus follows the primary between the head and the empty state.
   const follow = useFocusFollow(moved);
   if (member.collapsed)
@@ -121,13 +125,19 @@ export function AnatomySection({ id, title, count, description, promise, info, a
       onBlur={follow.onBlur}
       id={id}
       aria-labelledby={titleId}
-      className={cx(lay.panel, tone === 'danger' && lay.panelDanger, s.section)}
+      className={cx(inDrawer ? lay.drawerSection : lay.panel, tone === 'danger' && lay.panelDanger, s.section)}
       data-hub-section=""
       data-hub-state={state?.kind ?? 'ready'}
     >
       <CardEdge />
       <CardScope>
-        <header className={cx(lay.panelHead, headingStyle === 'feature' && s.featureHead)}>
+        {bareHead && (
+          <div className={s.titleHidden}>
+            <Heading id={titleId}>{title}</Heading>
+          </div>
+        )}
+        {!bareHead && (
+        <header className={cx(inDrawer ? lay.drawerHead : lay.panelHead, headingStyle === 'feature' && s.featureHead, headingStyle === 'group' && s.groupBand, headless && s.headless)}>
           <div className={lay.panelTitles}>
             <div className={s.titleLine}>
               <Heading id={titleId}>{title}</Heading>
@@ -144,7 +154,8 @@ export function AnatomySection({ id, title, count, description, promise, info, a
           </div>
           {actions && <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} />}
         </header>
-        <div className={cx(lay.panelBody, flush && lay.flush, s.body)}>
+        )}
+        <div className={cx(inDrawer ? lay.drawerBody : lay.panelBody, flush && lay.flush, s.body)} data-flush={flush ? '' : undefined}>
           {notices && <div className={s.notices}>{notices}</div>}
           {promise && <p className={cx(s.promise, flush && s.inset)}>{promise}</p>}
           <HeadingLevel>

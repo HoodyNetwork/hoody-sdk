@@ -16,7 +16,7 @@ import { NOTICE_OLDEST, NOTICE_OLDEST_TITLE, NOTICE_OPEN, NOTICE_PLAIN, NOTICE_R
 import page from './page';
 import strings from './strings.en.json';
 
-const RESTRICTION = 'The suspension linked to this notice remains active. Resolving this notice does not lift that suspension.';
+const RESTRICTION = strings['an.restrictionMeta'];
 const T = { timeout: 10000 };
 const REPLY_LINE = 2000;
 
@@ -111,10 +111,10 @@ describe('the drawer', () => {
     expect(within(d).getAllByText(strings['an.timeUnknown']).length).toBeGreaterThan(0);
   });
 
-  it('a resolved notice offers no reply box', async () => {
+  it('a resolved notice offers no reply section and says no more replies in the Status fact', async () => {
     await openNotice(NOTICE_RESOLVED);
     const d = await drawer();
-    expect(await within(d).findByText(strings['an.resolvedNoReply'], undefined, T)).toBeInTheDocument();
+    expect(await within(d).findByText(strings['an.resolvedMeta'], undefined, T)).toBeInTheDocument();
     expect(within(d).queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
   });
 });
@@ -129,12 +129,18 @@ describe('a reply', () => {
     expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(0);
   });
 
-  it('an empty box: Send reply is off and says why', async () => {
+  it('an empty box offers no Send reply (no greyed button, no hint line); typing a reply brings it, on', async () => {
     await openNotice(NOTICE_PLAIN);
     await box();
-    const send = screen.getByRole('button', { name: strings['an.reply.send'] });
-    expect(send).toHaveAttribute('aria-disabled', 'true');
-    expect(send).toHaveAccessibleDescription(strings['an.reply.need']);
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
+    expect(screen.queryByText(strings['an.reply.need'])).toBeNull();
+    await userEvent.type(await box(), 'Fixed.');
+    const send = await screen.findByRole('button', { name: strings['an.reply.send'] }, T);
+    expect(send).toBeEnabled();
+    expect(send).not.toHaveAttribute('aria-disabled', 'true');
+    // Emptied again: Send goes with the text.
+    await userEvent.clear(await box());
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull(), T);
   });
 
   it('a line past 2,000 characters: its own field error naming the max, Send off, nothing sent', async () => {
@@ -161,13 +167,13 @@ describe('a reply', () => {
     await waitFor(() => expect(abuseReplies).toHaveLength(1), T);
   });
 
-  it('a box of nothing but zero-width marks is empty: Send reply is off and says why', async () => {
+  it('a box of nothing but zero-width marks is empty: no Send reply, as for an empty box', async () => {
     await openNotice(NOTICE_PLAIN);
     await userEvent.click(await box());
     await userEvent.paste('\u200b'.repeat(20));
-    const send = screen.getByRole('button', { name: strings['an.reply.send'] });
-    await waitFor(() => expect(send).toHaveAttribute('aria-disabled', 'true'), T);
-    expect(send).toHaveAccessibleDescription(strings['an.reply.need']);
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull(), T);
+    await userEvent.paste('Fixed.');
+    expect(await screen.findByRole('button', { name: strings['an.reply.send'] }, T)).toBeEnabled();
   });
 
   it('refused (resolved meanwhile): its own words, nothing held, the text stays to copy', async () => {
@@ -180,13 +186,13 @@ describe('a reply', () => {
 });
 
 describe('a reply whose outcome is unknown', () => {
-  it('is held: may have gone through, never failed, the box locked, Send off; Check again reads and settles nothing', async () => {
+  it('is held: may have gone through, never failed, collapses textarea and hides Send; Check again reads and settles nothing', async () => {
     await sendReply(NOTICE_PLAIN, 'notice-reply-unknown', 'Fixed.');
     expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-    expect(screen.getByText(kit['outcome.pending.title'])).toBeInTheDocument();
     expect(screen.queryByText(/failed/i)).toBeNull();
-    expect(await box()).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
+    expect(screen.getByText(strings['an.held.sentLabel']).nextElementSibling).toHaveTextContent('Fixed.');
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
     // The server stored it: a message with that very text is in the read, and still it proves nothing.
     await userEvent.click(screen.getByRole('button', { name: kit['outcome.pending.check'] }));
@@ -207,11 +213,11 @@ describe('a reply whose outcome is unknown', () => {
       await r.router.navigate({ href: `/notifications/notices?sel=${NOTICE_PLAIN}` } as never);
     });
     expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
   });
 
-  it('after a reload: the banner is back from storage, the box locked; Stop tracking (warned) frees it and unlocks the box', async () => {
+  it('after a reload: the status row is back from storage, no editable box; Stop tracking (warned) frees it and restores the box', async () => {
     const r = await sendReply(NOTICE_PLAIN, 'notice-reply-unknown', 'Fixed.');
     await screen.findByText(strings['an.held.known'], undefined, T);
     const stored = readChanges();
@@ -227,9 +233,9 @@ describe('a reply whose outcome is unknown', () => {
       resetAttempts();
     });
     expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-    expect(await box()).toHaveAttribute('readonly');
+    expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
     expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(1);
-    // The kit asks first; only its confirm frees the hold.
+    // The warned confirm asks first; only its confirm frees the hold.
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
     await userEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }, T));
     await waitFor(() => expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(0), T);
@@ -272,19 +278,18 @@ describe('a reply whose outcome is unknown', () => {
     expect(abuseReplies).toHaveLength(1);
   });
 
-  it('Stop tracking in this tab empties the box: the freed reply is never offered again, Send stays off', async () => {
+  it('Stop tracking in this tab empties the box: the freed reply is never offered again, no Send until a new reply is typed', async () => {
     await sendReply(NOTICE_PLAIN, 'notice-reply-unknown', 'Fixed.');
     await screen.findByText(strings['an.held.known'], undefined, T);
-    expect(await box()).toHaveValue('Fixed.');
+    expect(screen.getByText(strings['an.held.sentLabel']).nextElementSibling).toHaveTextContent('Fixed.');
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
     await userEvent.click(await screen.findByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }, T));
     await waitFor(() => expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(0), T);
     await waitFor(() => expect(screen.queryByText(strings['an.held.known'])).toBeNull(), T);
     expect(await box()).not.toHaveAttribute('readonly');
     expect(await box()).toHaveValue('');
-    // Empty again: off, saying why.
-    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toHaveAccessibleDescription(strings['an.reply.need']);
+    // Empty again: no Send reply until a new reply is typed.
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
   });
 
@@ -308,10 +313,10 @@ describe('a reply whose outcome is unknown', () => {
     expect(abuseReplies).toHaveLength(1);
   });
 
-  it('a second press while held sends nothing', async () => {
+  it('while held, Send reply is hidden so no second press can go out', async () => {
     await sendReply(NOTICE_PLAIN, 'notice-reply-unknown', 'Fixed.');
     await screen.findByText(strings['an.held.known'], undefined, T);
-    await userEvent.click(screen.getByRole('button', { name: strings['an.reply.send'] }));
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
   });
 });
@@ -321,12 +326,12 @@ describe('a success answer that proves nothing', () => {
     ['without the stored message', 'notice-reply-bad-ok'],
     ['naming another author', 'notice-reply-admin-ok'],
     ['a 200, not the 201 a stored reply answers', 'notice-reply-not-201'],
-  ])('%s: held as unknown, never "Reply sent", Send stays off', async (_n, state) => {
+  ])('%s: held as unknown, never "Reply sent", Send stays hidden', async (_n, state) => {
     await sendReply(NOTICE_PLAIN, state, 'Fixed.');
     expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
     expect(screen.queryByText(strings['an.sent'])).toBeNull();
     expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(1);
-    expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
   });
 });
@@ -360,15 +365,15 @@ describe('Stop tracking while core decides', () => {
       // Core has removed it (freed) but its answer is held back: nothing unlocks yet.
       await waitFor(() => expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(0), T);
       expect(screen.getByText(strings['an.held.known'])).toBeInTheDocument();
-      expect(await box()).toHaveAttribute('readonly');
-      expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+      expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
+      expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
       // Away and back while core's answer is still out: the same.
       await go('/notifications/notices');
       await waitFor(() => expect(screen.queryByText(strings['an.held.known'])).toBeNull(), T);
       await go(`/notifications/notices?sel=${NOTICE_PLAIN}`);
       expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-      expect(await box()).toHaveAttribute('readonly');
-      expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+      expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
+      expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     } finally {
       act(() => open());
     }
@@ -395,8 +400,8 @@ describe('Stop tracking while core decides, across leaving and coming back', () 
       await waitFor(() => expect(screen.queryByText(strings['an.held.known'])).toBeNull(), T);
       await go(`/notifications/notices?sel=${NOTICE_PLAIN}`);
       expect(await screen.findByText(strings['an.held.known'], undefined, T)).toBeInTheDocument();
-      expect(await box()).toHaveAttribute('readonly');
-      expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+      expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
+      expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
     } finally {
       act(() => open());
     }
@@ -404,7 +409,7 @@ describe('Stop tracking while core decides, across leaving and coming back', () 
     await expect(refused).resolves.toBe('refused');
     expect(await screen.findByText(strings['an.held.stopFailed'], undefined, T)).toBeInTheDocument();
     expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(1);
-    expect(await box()).toHaveAttribute('readonly');
+    expect(screen.queryByRole('textbox', { name: strings['an.reply.label'] })).toBeNull();
     expect(abuseReplies).toHaveLength(1);
   });
 });

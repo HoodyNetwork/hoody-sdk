@@ -66,7 +66,7 @@
   "net.exit.notReported": "{{name}} não informa se essa saída funciona.",
   "net.refused": "O proxy recusa as requisições (502) até a saída voltar a funcionar ou você remover a configuração. Nunca as envia pelo endereço do próprio {{name}}.",
   "net.refused.unnamed": "O proxy recusa as requisições (502) até você definir outra saída ou remover a configuração. Nunca as envia pelo endereço do próprio {{name}}.",
-  "net.exit.unknown": "?",
+  "net.exit.unknown": "Indeterminado",
   "net.broken": "502",
   "net.site.sub": "sites e serviços",
   "exit.pick.label": "Sair por",

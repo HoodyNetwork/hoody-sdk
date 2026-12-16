@@ -764,7 +764,7 @@ describe('firewall: the rule drawer', () => {
     // Each field is in its section.
     // Traffic shows its label, as every other field of the form does.
     expect(within(rule).getByText(strings['fw.form.direction'])).toBeVisible();
-    expect(within(rule).getByLabelText(re(strings['fw.form.action']))).toBeInTheDocument();
+    expect(within(rule).getByRole('radiogroup', { name: re(strings['fw.form.action']) })).toBeInTheDocument();
     expect(within(match).getByLabelText(re(strings['fw.form.protocol']))).toBeInTheDocument();
     expect(within(match).getByLabelText(re(strings['fw.form.ports']))).toBeInTheDocument();
     expect(within(match).getByLabelText(re(strings['fw.form.addresses.in']))).toBeInTheDocument();
@@ -785,7 +785,7 @@ describe('firewall: the rule drawer', () => {
     const sections = [...g.querySelectorAll<HTMLElement>('[data-form-section]')];
     const [, match, , closing] = sections as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     // A new rule blocks every TCP port until Ports is filled in: the warning is there from the start.
-    const warn = within(g).getByText(/^This blocks ports /);
+    const warn = within(g).getByText(/^This blocks (ports |\d+ ports )/);
     expect(match.contains(warn)).toBe(true);
     expect(closing.contains(warn)).toBe(false);
     const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -793,7 +793,7 @@ describe('firewall: the rule drawer', () => {
     expect(after(warn, within(match).getByLabelText(re(strings['fw.form.addresses.in'])))).toBe(true);
     // A port the Hub does not use: the warning goes, and nothing else took its place in the closing block.
     await fill(g, { ports: '8080' });
-    expect(within(g).queryByText(/^This blocks ports /)).toBeNull();
+    expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
     expect(closing.querySelector('[role="alert"], [data-band]')).toBeNull();
   });
 
@@ -873,13 +873,13 @@ describe('firewall: the rule drawer', () => {
     expect(await within(g).findByText('Unsaved changes')).toBeInTheDocument();
   });
 
-  it('the allow note is the Action field description, not a line under it', async () => {
+  it('the allow note sits inside the Allow choice card', async () => {
     boot();
     mount();
     const g = await openAdd();
-    await userEvent.click(within(g).getByRole('button', { name: re(strings['fw.form.action']) }));
-    await userEvent.click(await screen.findByRole('option', { name: strings['fw.form.action.allow'] }));
-    const field = within(g).getByRole('button', { name: re(strings['fw.form.action']) });
-    expect(field).toHaveAccessibleDescription(re(strings['fw.form.allowNote']));
+    const actions = within(g).getByRole('radiogroup', { name: re(strings['fw.form.action']) });
+    await userEvent.click(within(actions).getByRole('radio', { name: re(strings['fw.form.action.allow']) }));
+    const allowCard = within(actions).getByRole('group', { name: strings['fw.form.action.allow'] });
+    expect(allowCard).toHaveTextContent(strings['fw.form.allowNote']);
   });
 });

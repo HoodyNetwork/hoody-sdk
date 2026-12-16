@@ -31,6 +31,7 @@ const isSmall = (c: SizeClass): boolean => c === 'xs' || c === 's';
 const CELL_PX = 8;
 const cells = (px: number): number => Math.round(px / CELL_PX);
 
+/** Terminal SplitLayout — arrange resizable panes and handle a narrow viewport. */
 export const SplitLayout: typeof Web.SplitLayout = ({ size, detailsOpen, screen, pane, main, details }: SplitLayoutProps) => {
   const st = splitState(size, { detailsOpen: detailsOpen && details !== undefined, screen });
   const [box, onSize] = useBoxSize();

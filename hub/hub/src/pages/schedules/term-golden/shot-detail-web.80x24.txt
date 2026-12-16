@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]   + New schedule
- 15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Computers › · 9 programs running ›
+ ≡  ▐━┓ HOODY  Schedules                   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- ping-api  ✓ Worked                                                 [Edit] [⋯]█
-  Web request                                                                 █
+ ping-api  ✓ Worked                                                        [⋯]█
+ Web request                                                                  █
                                                                               █
- Schedule     Every 5 minutes                                                 █
- Web request  GET api.example.com                                             █
- Status       [■ on ]                                                         █
- Next run     in 3 minutes · 09:03                                            █
- Last result  Worked                                                          █
+ Schedule                                                      Every 5 minutes█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Web request                                               GET api.example.com█
+ ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
- Next run                                                                     █
- Times are in UTC.                                                            █
- in 3 minutes · 09:03                                                         █
+ Status                          [■ on ]                                      █
                                                                               █
- History                                                                      ▀
+                                                                              █
+ Next run                                                                     ▀
  Times are in UTC.
-     Started                 Result                                    Took
-     Today 05:00             ✓ Worked                                   4 s
-     Yesterday 05:00         ✓ Worked                                   7 s
+ in 3 minutes                                                            09:03
+ ─────────────────────────────────────────────────────────────────────────────
+
+
+ History
+ Times are in UTC.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                         [Edit]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

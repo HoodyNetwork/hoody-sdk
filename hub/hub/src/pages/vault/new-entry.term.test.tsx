@@ -90,11 +90,11 @@ async function encryptForm(p: PageSession, pw: string, again: string): Promise<S
   expect(drawer).toBeDefined();
   await typeInto(p, t('edit.name'), NAME);
   await typeInto(p, t('edit.value'), VALUE);
-  const box = nodes(p).find((n) => n.role === 'checkbox' && norm(n.name).startsWith(t('edit.encrypt')));
+  const box = nodes(p).find((n) => n.role === 'radio' && norm(n.name).startsWith(t('edit.encrypt')));
   expect(box).toBeDefined();
   press(box!);
   await p.settle();
-  expect(nodes(p).some((n) => n.role === 'checkbox' && norm(n.name).startsWith(t('edit.encrypt')) && n.states.checked === true)).toBe(true);
+  expect(nodes(p).some((n) => n.role === 'radio' && norm(n.name).startsWith(t('edit.encrypt')) && n.states.checked === true)).toBe(true);
   await typeInto(p, t('edit.password'), pw);
   await typeInto(p, t('edit.repeat'), again);
   expect(field(p, t('edit.password')).filled).toBe(true);
@@ -129,7 +129,12 @@ test('Import: Read empties the paste box, the preview shows names and the mask o
   await s.settle();
   await pressNamed(s, ['button'], t('action.more'));
   await pressNamed(s, ['menuitem', 'button'], t('action.import'));
-  const dlg = dialogNamed(s, t('import.title', { partition: PARTITION }));
+  let dlg = dialogNamed(s, t('import.title', { partition: PARTITION }));
+  for (let i = 0; i < 40 && !dlg; i++) {
+    await sleep(50);
+    await s.settle();
+    dlg = dialogNamed(s, t('import.title', { partition: PARTITION }));
+  }
   expect(dlg).toBeDefined();
   // Two lines: the paste box is a multiline editor (Enter is a line end there).
   act(field(s, t('import.paste')), 'type', LINES[0]);

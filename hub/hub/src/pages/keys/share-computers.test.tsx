@@ -21,7 +21,7 @@ async function toReview(d: HTMLElement) {
 const PROJECT_A = fixtureWorld.projects.find((p) => p.realm === REALM_A)!.name;
 const drawer = () => screen.findByRole("dialog", {}, { timeout: 8000 });
 const list = (d: HTMLElement) => within(d).findByTestId("share-computers", {}, { timeout: 8000 });
-const names = (el: HTMLElement) => within(el).queryAllByRole("listitem").map((li) => li.textContent ?? "");
+const names = (el: HTMLElement) => within(el).queryAllByRole("listitem").map((li) => li.querySelector("bdi")?.textContent ?? li.textContent ?? "");
 const row = (i: number) => ({ id: `c0ffee${String(i).padStart(18, "0")}`, name: `box-${String(i).padStart(3, "0")}`, status: "running" });
 
 describe("share drawer: the computers it reaches", () => {
@@ -37,8 +37,8 @@ describe("share drawer: the computers it reaches", () => {
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const d = await drawer();
     const el = await list(d);
-    await waitFor(() => expect(names(el).map((n) => n.split(" · ")[0])).toEqual(["atlas", "cedar", "fjord"]));
-    expect(names(el)[0]).toBe(`atlas · ${PROJECT_A}`);
+    await waitFor(() => expect(names(el)).toEqual(["atlas", "cedar", "fjord"]));
+    expect(within(el).getAllByRole("listitem")[0]?.textContent).toContain(PROJECT_A);
     expect(within(el).queryByText("borealis")).toBeNull();
     expect(shareComputersFixture.sent.at(-1)).toEqual({ realm_id: REALM_A, page: "1", limit: "100" });
     expect(within(d).getByRole("heading", { name: strings["share.compTitle"] })).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("share drawer: the computers it reaches", () => {
     const d = await drawer();
     const el = await list(d);
     await within(el).findByText(strings["share.compFailed"], {}, { timeout: 15000 });
-    expect(within(el).getByText(strings["share.compEvery"])).toBeInTheDocument();
+    expect(within(d).getByText(strings["share.compEvery"])).toBeInTheDocument();
     expect(within(d).getByRole("button", { name: strings["share.review"] })).toBeEnabled();
     fail = false;
     await userEvent.click(within(el).getByRole("button", { name: strings["share.compRetry"] }));
@@ -102,13 +102,13 @@ describe("share drawer: the computers it reaches", () => {
     expect(within(el).queryByText(strings["share.compFailed"])).toBeNull();
   }, 40000);
 
-  it("past 8 names the rest sit behind Show all; a full page of 100 says more are in the realm", async () => {
+  it("past 5 names the rest sit behind Show all; a full page of 100 says more are in the realm", async () => {
     shareComputersFixture.answer = () => ({ status: 200, body: { data: { computers: Array.from({ length: 100 }, (_, i) => row(i + 1)) } } });
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const d = await drawer();
     const el = await list(d);
     await within(el).findByText("box-001", {}, { timeout: 8000 });
-    expect(within(el).getByText("box-008")).toBeVisible();
+    expect(within(el).getByText("box-005")).toBeVisible();
     const all = within(el).getByRole("button", { name: "Show all 100" });
     expect(all).toHaveAttribute("aria-expanded", "false");
     expect(within(el).getByText(strings["share.compMore"])).toBeInTheDocument();

@@ -114,6 +114,9 @@ interface FocusStore {
   /** True while the focus is on a control the scope gave it to after the focused one was removed, and the person has
    *  done nothing since (a control that shows a note when focused keeps it closed for this arrival). */
   handed(): boolean;
+  /** The page was scrolled somewhere else on purpose after the focus moved (the press that focused a button also jumped
+   *  to a section): the scrolls are not told that focus again once it is laid out, which pulled the page back to it. */
+  unfollow(): void;
   /** The focused thing moved inside itself (a list cursor): the scrolls follow it again. */
   reveal(id: number): void;
   /** The inner rectangle of the focused thing (FocusRect), when it reports one. */
@@ -622,6 +625,7 @@ function createFocusStore(guardRef: { current: KeyGuard | undefined } = { curren
     forget() { uncovered = null; enabledLater = null; lost = null; start = null; pendingFrom = null; acted = false; inputSeen = false; offAsk = null; unshown = null; revealDue = false; placed = null; handed = null; },
     retelling: () => retold,
     handed: () => current !== null && handed === current,
+    unfollow() { revealDue = false; },
     arrived() { place(current); },
     heldBack,
     onceUnshown(cb) { unshown = current === null ? null : { id: current, cb }; },
@@ -727,6 +731,7 @@ export interface Focusable {
   pointer?(): void;
 }
 
+/** Registers a focus target for the mounted control. */
 export function useFocusable(o: { onKey?: KeyHandler; disabled?: boolean; /** true: a page's own list (fills an empty focus at opening only); 'explicit': a control's autoFocus prop (also a reveal after the person acted). */ auto?: boolean | 'explicit'; tabStop?: boolean; /** A text editor (inField). */ editor?: boolean; /** The web element's id, for FocusControl.focusDomId. */ domId?: string; /** The rows inside the node that hold the focus (a list's cursor row). */ rect?: () => FocusRect | null; /** A handle (a pane's resize rule): never given a focus the store hands on from a removed control. */ handle?: boolean; /** A guarded action: never given a handed-on focus, and none is handed on in its region while it is on screen. */ guarded?: boolean } = {}): Focusable {
   const store = useContext(Ctx);
   const region = useContext(RegionCtx);
@@ -828,6 +833,9 @@ export interface FocusControl {
   /** True while the focus is on a control the scope gave it to after the focused one was removed, and the person has
    *  done nothing since (a control that shows a note when focused keeps it closed for this arrival). */
   handed(): boolean;
+  /** The page was scrolled somewhere else on purpose since the focus last moved (a press that jumps to a section): the
+   *  scrolls do not follow that focus again when it is laid out. The next move of the focus is followed as always. */
+  unfollow(): void;
   /** The Hub put the focus where it is now (not the person): Enter and Space are held back from it for a moment. */
   arrived(): void;
   /** True when the arrival guard holds this key back (asked by something that sees keys before the scope does). */
@@ -836,6 +844,7 @@ export interface FocusControl {
    *  screen (a layer's first stop below the fold). Dropped when the focus moves first. */
   onceUnshown(cb: () => void): void;
 }
+/** Exposes actions for moving terminal focus. */
 export function useFocusControl(): FocusControl {
   const store = useContext(Ctx);
   return useMemo(() => ({
@@ -855,6 +864,7 @@ export function useFocusControl(): FocusControl {
     takeCarry: (key: string) => store?.takeCarry(key) ?? null,
     lastMove: () => store?.lastMove() ?? 0,
     handed: () => store?.handed() ?? false,
+    unfollow: () => store?.unfollow(),
     arrived: () => store?.arrived(),
     heldBack: (k: Key) => store?.heldBack(k) ?? false,
     onceUnshown: (cb: () => void) => store?.onceUnshown(cb),

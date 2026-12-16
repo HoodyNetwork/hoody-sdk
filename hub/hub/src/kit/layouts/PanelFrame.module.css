@@ -1,0 +1,80 @@
+/* Panel frames align headings, optional tools and content. */
+.frame {
+  --surface-inset: var(--pad-drawer);
+  --pane-inset: 0px;
+  --ring-gap: var(--hx-card);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--hx-card);
+  color: var(--hx-ink);
+}
+
+.head,
+.actions,
+.footer {
+  --group-control-h: var(--ctl-h);
+
+  display: flex;
+  align-items: center;
+  gap: var(--gap-actions);
+  flex-wrap: wrap;
+  flex: none;
+  max-inline-size: 100%;
+}
+
+.head,
+.footer {
+  padding: var(--sp-3) var(--surface-inset);
+}
+
+.head {
+  min-block-size: var(--drawer-head-h);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+}
+
+.name {
+  flex: 1 1 min(12ch, 100%);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name > [data-hub-heading] {
+  font: var(--t-heading);
+  letter-spacing: var(--tracking-title);
+}
+
+.meta {
+  padding-block-start: var(--sp-1);
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.tabs {
+  --pane-inset: var(--surface-inset);
+
+  flex: none;
+  min-inline-size: 0;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--sp-4);
+  padding: var(--sp-4) var(--surface-inset);
+}
+
+.body:has(> [data-panel-sections]) {
+  padding: 0;
+}
+
+.footer {
+  justify-content: flex-end;
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+}

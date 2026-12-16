@@ -1,24 +1,24 @@
  Share Personal                                                       [× Close]
+ Step 1 of 2 · Choose access
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ SHARE A REALM                                                             │█
- │ Give someone access to this realm's computers for a set time.             │█
- │ You get a short text and a sign-in link to send. They see what            │█
- │ it opens and confirm before they're in.                                   │█
- └───────────────────────────────────────────────────────────────────────────┘█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Computers they can reach                                                     █
+ 3 computers in this realm now                                                █
                                                                               █
-  1  Choose                                                                   █
-  2  Review                                                                   ▀
-
- Computers they can reach
- 3 computers in this realm now
-   atlas · Home base
-   cedar · Home base
-   fjord · Home base
-
- And any computer added to this realm later.
-
-
+  █ atlas               SG Singapore · n12 · Home base               ● Running█
+    cedar               SG Singapore · n12 · Home base               ● Stopped█
+  █ fjord               US Ashburn · ash-3 · Home base                ● Paused█
+                                                                              ▀
+ Any computer added to this realm later is included too.
+ ─────────────────────────────────────────────────────────────────────────────
  What they can do
+
+ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
+ │ (•) See only          │ │ ( ) Start and stop    │ │ ( ) Work on computers │
+ │     View computers    │ │     Start, stop and   │ │     Run commands and  │
+ │     and projects.     │ │     restart           │ │     change settings.  │
+ │                       │ │     computers.        │ │                       │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+ ┌───────────────────────┐ ┌───────────────────────┐
  ──────────────────────────────────────────────────────────────────────────────
-                                                             [Cancel]   Review
+ 3 computers · See only · ends Nov 18                        [Cancel]   Review

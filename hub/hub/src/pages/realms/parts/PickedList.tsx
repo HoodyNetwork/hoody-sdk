@@ -1,7 +1,7 @@
-// The picked computers in the summary: how many, then every one by name with its colour mark. A long list scrolls
-// inside the rail and is a keyboard stop. Its own part so the terminal (PickedList.term.tsx) lists every name with no
-// inner scroll: there the page scrolls, and a capped list the keys cannot scroll would cut the names off.
-import { ComputerMark } from '@kit';
+// Show the selected computers in table order. The summary can start with a short list and expand in the page.
+import { ComputerMark, TextButton, useStrings } from '@kit';
+import { useId, useState } from 'react';
+import strings from '../strings.en.json';
 import css from '../view.module.css';
 
 export interface PickedListProps {
@@ -10,18 +10,28 @@ export interface PickedListProps {
   /** The list's accessible name. */
   label: string;
   items: readonly { id: string; name: string; color?: string | null | undefined }[];
-  /** More names than the rail shows at once: the list scrolls inside itself. */
-  scroll: boolean;
+  /** Number of names visible before the person asks for the full list. */
+  preview?: number;
 }
 
-export function PickedList({ count, label, items, scroll }: PickedListProps) {
+/** Show the full count and each selected computer's name and colour. */
+export function PickedList({ count, label, items, preview = items.length }: PickedListProps) {
+  const t = useStrings(strings);
+  const listId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const long = items.length > preview;
+  const shown = long && !expanded ? items.slice(0, preview) : items;
   return (
     <>
       {count}
-      {/* Every picked computer by name: never a count alone. */}
-      <ul className={scroll ? `${css.picked} ${css.scroll}` : css.picked} aria-label={label} {...(scroll ? { tabIndex: 0 } : {})}>
-        {items.map((r) => <li key={r.id}><ComputerMark color={r.color} />{r.name}</li>)}
+      <ul id={listId} className={css.picked} aria-label={label}>
+        {shown.map((r) => <li key={r.id}><ComputerMark color={r.color} />{r.name}</li>)}
       </ul>
+      {long && (
+        <TextButton aria-expanded={expanded} aria-controls={listId} onPress={() => setExpanded((open) => !open)}>
+          {t(expanded ? 'summary.less' : 'summary.more')}
+        </TextButton>
+      )}
     </>
   );
 }

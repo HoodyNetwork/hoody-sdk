@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── The hold on your free server has ended ───────────────────────────────────█
- In most cases a free server is added to your account automatically when      █
- one can be assigned. Check back later: this page shows what happens          █
- next.                                                                        █
+ ── The hold has ended ───────────────────────────────────────────────────────█
+ We’ll add a server when one can be assigned. Check back here for             █
+ updates.                                                                     █
                                                                               █
  [Check again]                                                                █
  ─────────────────────────────────────────────────────────────────────────────█
  Your own computers in the cloud, each with an                        [× Hide]█
  AI agent. Reach them from anywhere.                                          █
                                                                               █
- ⇗ The tour is an animated page that plays on the web Hub.                    █
- [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]              █
+ https://hub.example.test/auth/home?realm=all#/onboarding                     ▀
+
+ Open-source SDK and CLI
+
+ [Star on GitHub]
  ─────────────────────────────────────────────────────────────────────────────
  HOW HOODY FITS TOGETHER
 
  1. Realms
-    Separate spaces for work, a client or a project. The menu at the top picks
-    one.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

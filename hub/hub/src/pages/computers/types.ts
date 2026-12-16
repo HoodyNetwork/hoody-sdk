@@ -36,6 +36,9 @@ export interface Computer {
   project_id: string;
   server_id?: string;
   server_name?: string;
+  /** A slice's own name (a free slice or a paid plan's server), as Servers lists it; `server_name` is then the machine
+   *  it runs on. Absent for a whole machine. */
+  subserver_name?: string | null;
   server?: ComputerServer;
   realm_ids?: string[];
   /** null: the API couldn't check (its reads of the proxy rules failed); never read as false. */
@@ -67,6 +70,9 @@ export interface Computer {
   copy_dispatched_at?: string | null;
   /** Aliases (addresses of your own) that point at this computer. */
   proxy_domains_count?: number;
+  /** The account's default computer (the API keeps one per account, in its First project). A live default (not expired)
+   *  is never deleted directly: another computer becomes the default first (parts/DefaultSwitch.tsx). */
+  is_default?: boolean;
   /** Its server ended or was reinstalled: nothing can start it again. */
   server_expired?: boolean;
   server_expired_at?: string | null;
@@ -132,8 +138,10 @@ export interface Server {
 export interface Subscription {
   id: string;
   state: string;
-  /** The plan version the answer nests (its title, and its monthly list price: what Pay now charges an owing row). */
-  plan?: { title?: string; price_cents_per_month?: number };
+  /** The plan version the answer nests (its title, and its monthly list price: what Pay now charges an owing row), in
+   *  the catalogue's shape: its resources, aliases, Bot URLs and AI tier are the plan's limits the server panel shows
+   *  (core's planFacts reads them). */
+  plan?: { title?: string; price_cents_per_month?: number; resources?: Record<string, number | undefined>; max_proxy_aliases?: number; max_bot_urls?: number; ai_tier?: string };
   /** The server it pays for (a paid subserver), by its id; null before a purchase places it and after a close. The one
    *  key a subscription and a server are matched by: a name can come back on another server. */
   server_id?: string | null;

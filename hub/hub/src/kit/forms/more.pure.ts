@@ -2,7 +2,8 @@
 // more.term.tsx in the terminal): an option, what an open Select lists for a query, and a typed 24-hour time. No DOM.
 import type { ReactNode } from 'react';
 import type { IconName } from '../icons';
-import { filterItems, groupItems, type PickerItem } from '../pickers/pickerLogic';
+import { matchesSearch } from '../data/DataTableViewLogic';
+import { groupRows } from '../pickers/pickerLogic';
 
 export interface Option<V extends string = string> {
   value: V;
@@ -19,6 +20,16 @@ export interface Option<V extends string = string> {
   /** RadioGroup only: shown right under this option while it is selected, indented with its label (the fields that
    *  choice needs, or a Band about it). Not part of the option's name. Select and Combobox ignore it. */
   reveal?: ReactNode;
+  /** RadioGroup reads a short fact and optional saving tag with the option. A list aligns them to the end of
+   *  the label's row when space permits. A card puts them under the label. Select and Combobox ignore them. */
+  aside?: OptionAside;
+}
+
+/** An option's end-of-row fact (Option.aside): Hub-written text, never server prose. */
+export interface OptionAside {
+  text: string;
+  /** A short positive label after the text ("Save 5%"), drawn as a Tag with tone `ok`. */
+  tag?: string;
 }
 
 /** Rows above which a Select shows its search box by itself (the kit picker's rule). */
@@ -28,19 +39,28 @@ export const SELECT_MAX_ROWS = 100;
 
 /** An empty or blank group name is no group: a heading with no name would be an unnamed group for a screen reader. */
 export const groupOf = (o: Option): string | undefined => o.group?.trim() || undefined;
-export const asItem = (o: Option): PickerItem => ({ id: o.value, label: o.label, description: o.description, group: groupOf(o), isDisabled: o.isDisabled });
 
-/** The sections a list is drawn in: matches of the query, grouped, at most `cap` rows, the picked one always among them. */
-export function selectSections<V extends string>(options: readonly Option<V>[], query: string, picked: V | undefined, cap = SELECT_MAX_ROWS): { sections: { title: string | null; rows: Option<V>[] }[]; shown: number; total: number } {
-  const byId = new Map(options.map((o) => [o.value as string, o]));
-  const hits = filterItems(options.map(asItem), query);
-  // The picked row always shows and takes one of the `cap` slots.
-  const pickedHit = picked !== undefined && hits.some((h) => h.id === picked);
-  const keep = new Set(hits.filter((h) => !pickedHit || h.id !== picked).slice(0, pickedHit ? cap - 1 : cap).map((h) => h.id));
-  if (pickedHit) keep.add(picked as string);
-  const rows = hits.filter((h) => keep.has(h.id));
-  const sections = groupItems(rows).map((g) => ({ title: g.title, rows: g.rows.map((r) => byId.get(r.id) as Option<V>) }));
-  return { sections, shown: rows.length, total: hits.length };
+/** Group the original options so the web and terminal can render them without looking ids up again. */
+export function optionSections<V extends string>(options: readonly Option<V>[]) {
+  return groupRows<Option<V>>(options, groupOf);
+}
+
+/** Keep the selected match inside the row cap, preserving the caller's order. */
+export function selectRows<V extends string>(options: readonly Option<V>[], query: string, picked: V | undefined, cap = SELECT_MAX_ROWS) {
+  const hits = query.trim() === '' ? options : options.filter((o) => matchesSearch([o.label, o.description, groupOf(o), o.value], query));
+  const limit = Math.max(0, Math.floor(cap));
+  const rows = hits.slice(0, limit);
+  if (picked !== undefined && hits.length > limit && !rows.some((o) => o.value === picked)) {
+    const selected = hits.find((o) => o.value === picked);
+    if (selected) rows[Math.max(0, limit - 1)] = selected;
+  }
+  return { rows, total: hits.length };
+}
+
+/** Group the capped matches for callers that draw a complete list. */
+export function selectSections<V extends string>(options: readonly Option<V>[], query: string, picked: V | undefined, cap = SELECT_MAX_ROWS) {
+  const { rows, total } = selectRows(options, query, picked, cap);
+  return { sections: optionSections(rows), shown: rows.length, total };
 }
 
 export const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;

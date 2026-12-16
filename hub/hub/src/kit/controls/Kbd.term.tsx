@@ -13,6 +13,7 @@ const ARIA: Readonly<Record<string, string>> = { ctrl: 'Control', alt: 'Alt', op
 /** A terminal is never an Apple keyboard as far as hints go: Mod is the Ctrl key it sends. */
 export const isApplePlatform: typeof Web.isApplePlatform = () => false;
 
+/** Terminal shortcutKeys — split a shortcut into its displayed keys. */
 export const shortcutKeys: typeof Web.shortcutKeys = (shortcut, apple = false) => {
   const names = apple ? APPLE : NAMES;
   return shortcut
@@ -36,8 +37,10 @@ export const ariaKeyshortcuts: typeof Web.ariaKeyshortcuts = (keys, apple = fals
   return combos.map((c) => c.split('+').map((k) => k.trim()).filter((k) => k.length > 0).map(name).join('+')).join(' ');
 };
 
+/** Terminal Kbd — render a keyboard key or shortcut hint. */
 export const Kbd: typeof Web.Kbd = ({ children }) => <Text colour="muted">[{children}]</Text>;
 
+/** Terminal Shortcut — describe the keys that invoke an action. */
 export const Shortcut: typeof Web.Shortcut = ({ keys }) => {
   const combos = typeof keys === 'string' ? [keys] : keys;
   return <Text colour="muted">{combos.map((c) => `[${formatShortcut(c)}]`).join(' ')}</Text>;

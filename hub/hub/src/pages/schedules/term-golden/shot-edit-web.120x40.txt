@@ -3,19 +3,26 @@
  Computers             │ Sends a web request on a timer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Name (unavailable)
- Demo                  │ │ ping-api
+ Email               3 │ Name (unavailable)
+ Domains               │ │ ping-api
+ Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │ When
  Vault                 │
-                       │ Runs
-On atlas ▾             │ ┃ Every few minutes ▾
+                       │ Runs                                                                         How often
+On atlas ▾             │ ┃ Every few minutes ▾                                                        │ 5 minutes ▾
  Programs              │
-▌Schedules             │ How often
- Scripts               │ │ 5 minutes ▾
+▌Schedules             │ Next runs
+ Scripts               │ Next runs show once it’s saved: the time is checked then.
  Logs                  │
- Tunnels               │ ┌────────────────────────────────────────────────────────────────────────────────────────┐
- Notes                 │ │ NEXT RUNS                                                                              │
- AI                    │ │ Next runs show once it’s saved: the time is checked then.                              │
- VMs                   │ └────────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Cancel]  Save
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

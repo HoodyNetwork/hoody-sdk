@@ -3,10 +3,12 @@
  Computers             │
  Files                 │
  Bots                  │  ✗ Your computers couldn't load
- Board                 │    The Hub couldn't read your list of computers, so it can't show schedules
- Demo                  │    yet.
+ Email               3 │    The Hub couldn't read your list of computers, so it can't show schedules
+ Domains               │    yet.
+ Board                 │
+ Demo                  │    [Try again]
  Vault                 │
-                       │    [Try again]
+                       │
 On atlas ▾             │
  Programs              │
 ▌Schedules             │
@@ -16,6 +18,11 @@ On atlas ▾             │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

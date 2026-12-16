@@ -1,6 +1,6 @@
 // The theme's colour and size tokens, read from tokens.css. Fills, tints, dots and borders use the design's exact
 // colours; every token used as text reaches 4.5:1 on the background, the card and the secondary fill, in light and in
-// dark; a button's label, icon and danger ink reach it on every step of their plate; the danger tint is translucent;
+// dark; a button's label, icon and danger ink reach it on every step of their plate; the danger tint carries readable text;
 // warning reads as orange and danger as red; dark mode is derived. Sizes map through the control and button tokens.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,17 +72,17 @@ const hex = (c: RGBA) => `#${c.slice(0, 3).map((v) => Math.round(v).toString(16)
 
 describe('the design values, as given (light)', () => {
   const given: Array<[string, string]> = [
-    ['--hx-bg', '#f0f0f0'],
-    ['--hx-card', '#edeaea'],
-    ['--hx-sec-bg', '#e5e5e5'],
-    ['--hx-muted-fill', '#848484'],
-    ['--hx-acc-text-on', '#1e1e1e'],
-    ['--hx-ink', '#272727'],
-    ['--hx-input-bg', '#f8f8f8'],
-    ['--hx-line-strong', '#6b6b6b8f'],
-    ['--hx-panel-line', '#9c9c9c'],
-    ['--hx-ok-t', '#00ff7b57'],
-    ['--hx-ok', '#006144'],
+    ['--hx-bg', '#f1f0f0'],
+    ['--hx-card', '#ffffff'],
+    ['--hx-sec-bg', '#eae9e8'],
+    ['--hx-muted-fill', '#848181'],
+    ['--hx-acc-text-on', '#101010'],
+    ['--hx-ink', '#101010'],
+    ['--hx-input-bg', '#ffffff'],
+    ['--hx-line-strong', '#c2bfbf'],
+    ['--hx-panel-line', '#cfcdcd'],
+    ['--hx-ok-t', '#dff9ed'],
+    ['--hx-ok', '#0e5a3a'],
     ['--hx-r-red', '#ff242b'],
     ['--hx-r-orange', '#ff7b24'],
     ['--hx-r-yellow', '#ffb41e'],
@@ -91,10 +91,10 @@ describe('the design values, as given (light)', () => {
     ['--hx-r-blue', '#3092ff'],
     ['--hx-blue-shade', '#0035e6'],
     ['--hx-r-purple', '#9e2dff'],
-    ['--hx-line', '#00000017'],
-    ['--hx-line-2', '#1313130d'],
+    ['--hx-line', '#1010101c'],
+    ['--hx-line-2', '#1010100f'],
     // Danger takes the redder of the two given status values.
-    ['--hx-danger-fill', '#fe361b'],
+    ['--hx-danger-fill', '#fc533a'],
   ];
   for (const [name, value] of given) it(`${name} is ${value}`, () => expect(hex(colour(light, name))).toBe(value));
 });
@@ -109,6 +109,29 @@ for (const [label, theme] of [['light', light], ['dark', dark]] as const)
       expect(ratio(over(colour(theme, '--ctl-line-field'), ground), ground), `--ctl-line-field on ${g}`).toBeGreaterThanOrEqual(3);
     }
   });
+
+// Two lines that mark a thing off its ground (WCAG 1.4.11, 3:1): the kit frame (a choice card's, a pick card's edge, a
+// track's ring) on the page and the card it sits on, and the calm notice's start bar on that notice's fill, laid over
+// the page and the card.
+for (const [label, theme] of [['light', light], ['dark', dark]] as const)
+  it(`the frame and the calm notice's bar read at 3:1 on their grounds (${label})`, () => {
+    for (const g of ['--hx-bg', '--hx-card']) {
+      expect(ratio(colour(theme, '--hx-frame'), colour(theme, g)), `--hx-frame on ${g}`).toBeGreaterThanOrEqual(3);
+      const fill = over(colour(theme, '--hx-notice-calm'), colour(theme, g));
+      expect(ratio(colour(theme, '--hx-notice-calm-bar'), fill), `--hx-notice-calm-bar on --hx-notice-calm over ${g}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+// Dark surfaces step up in brightness from the page: the FAQ well sits above the page and no higher than the card (it
+// never reads as a hole), and the neutral tag plate sits above the raised layer, so a tag stands off a card and a popover.
+it('the dark FAQ well and neutral tag plate keep their step against the page, the card and the raised layer', () => {
+  const L = (name: string) => lum(colour(dark, name));
+  expect(L('--hx-faq-well')).toBeGreaterThan(L('--hx-bg'));
+  expect(L('--hx-faq-well')).toBeLessThanOrEqual(L('--hx-card'));
+  expect(L('--hx-tag-neutral-bg')).toBeGreaterThan(L('--hx-raised'));
+  expect(L('--hx-tag-neutral-edge')).toBeGreaterThan(L('--hx-tag-neutral-bg'));
+  expect(ratio(colour(dark, '--hx-tag-neutral-bg'), colour(dark, '--hx-card'))).toBeGreaterThanOrEqual(1.2);
+});
 
 const TEXT = ['--hx-ink', '--hx-code-blue', '--hx-code-purple', '--hx-muted', '--hx-muted-text', '--hx-faint', '--hx-danger', '--hx-danger-text', '--hx-warn', '--hx-warn-text', '--hx-ok', '--hx-heading', '--hx-code-pink'];
 // The onboarding card (--hx-tour-plate) and its learning stage (--hx-tour-stage) carry body text too, as do the referral ticket's face and stub.
@@ -202,16 +225,16 @@ for (const [label, theme] of [['light', light], ['dark', dark]] as const) {
       for (const line of ['--hx-btn-line', '--hx-btn-line-hover'])
         for (const g of ['--hx-bg', '--hx-card', '--hx-raised', '--hx-fill']) expect(ratio(colour(theme, line), colour(theme, g)), `${line} on ${g}`).toBeGreaterThanOrEqual(3);
     });
-    it('the primary frame: ink in light, the accent itself on a dark page', () => {
-      expect(hex(colour(theme, '--hx-btn-primary-line'))).toBe(label === 'light' ? '#101010' : hex(colour(theme, '--hx-acc')));
+    it('the primary frame follows the olive edge in light and the accent in dark', () => {
+      expect(hex(colour(theme, '--hx-btn-primary-line'))).toBe(label === 'light' ? '#7c860f' : hex(colour(theme, '--hx-acc')));
     });
   });
 
   describe(`status roles (${label})`, () => {
-    it('the danger tint is translucent (about 12%), never solid', () => {
-      const a = colour(theme, '--hx-danger-t')[3];
-      expect(a).toBeGreaterThan(0.05);
-      expect(a).toBeLessThanOrEqual(0.2);
+    it('the danger surface keeps the intended tint and readable text on either canvas', () => {
+      const tint = colour(theme, '--hx-danger-t');
+      expect(hex(tint)).toBe(label === 'light' ? '#ffeae5' : '#411e18');
+      expect(ratio(colour(theme, '--hx-danger-text'), tint)).toBeGreaterThanOrEqual(4.5);
     });
     it('warning is more orange than danger (hue at least 10 degrees further from red)', () => {
       expect(hue(colour(theme, '--hx-warn-fill')) - hue(colour(theme, '--hx-danger-fill'))).toBeGreaterThanOrEqual(10);
@@ -226,9 +249,9 @@ for (const [label, theme] of [['light', light], ['dark', dark]] as const) {
 
 describe('sizes', () => {
   const px = (v: string | undefined) => Number(/^(\d+)px$/.exec(v ?? '')?.[1]);
-  it('a text field is 40 px and a compact control 32 px; a button is 32 px and a small one 28 px; there is no lg size', () => {
-    expect([px(light.get('--ctl-h')), px(light.get('--ctl-h-sm'))]).toEqual([40, 32]);
-    expect([px(light.get('--btn-h')), px(light.get('--btn-h-sm'))]).toEqual([32, 28]);
+  it('buttons share the 40 px control and 32 px compact control heights', () => {
+    expect([px(light.get('--ctl-h')), px(light.get('--ctl-h-compact'))]).toEqual([40, 32]);
+    expect([light.get('--btn-h'), light.get('--btn-h-sm')]).toEqual(['var(--ctl-h)', 'var(--ctl-h-compact)']);
     expect(light.has('--ctl-h-lg')).toBe(false);
     expect(light.has('--btn-h-lg')).toBe(false);
   });
@@ -246,6 +269,12 @@ describe('sizes', () => {
   });
 });
 
+it('a transparent sign-in code has a white ground in both themes', () => {
+  const qr = readFileSync(join(import.meta.dirname, 'qr/Qr.module.css'), 'utf8');
+  expect(qr).toMatch(/\.secretBoxLg\s*\{[^}]*background:\s*var\(--hx-paper\)/);
+  for (const theme of [light, dark]) expect(hex(colour(theme, '--hx-paper'))).toBe('#ffffff');
+});
+
 // StatusPill and Tag read one tone map, and each tone's dot is the design's fill (warn and bad are the warning and
 // danger fills).
 describe('status pills and tags read the one tone map', () => {
@@ -260,13 +289,18 @@ describe('status pills and tags read the one tone map', () => {
     for (const part of ['bg', 'edge', 'ink', 'dot']) expect(decls(sel)).toMatch(new RegExp(`--tone-${part}:\\s*var\\(--hx-tag-${role}-${part}\\)`));
   });
   it('the pill, the tag and the dot paint only from the tone map', () => {
-    expect(decls('.pill')).toMatch(/background:\s*var\(--tone-bg\)/);
+    expect(decls('.pill')).toMatch(/background:\s*transparent/);
+    expect(decls('.tag')).toMatch(/background:\s*var\(--tone-bg\)/);
+    expect(decls('.tag')).toMatch(/padding-inline:\s*var\(--sp-1\)/);
     expect(decls('.tag')).toMatch(/border:\s*var\(--bw\) solid var\(--tone-edge\)/);
+    expect(decls('.tag.tagRemovable')).not.toMatch(/background|border/);
+    expect(decls('.tag.tagRemovable')).toMatch(/padding-inline-start:\s*var\(--hx-tag-pad\)/);
     expect(decls('.pill')).toMatch(/color:\s*var\(--tone-ink\)/);
     expect(decls('.dot')).toMatch(/background:\s*var\(--tone-dot\)/);
   });
-  it('the warn and bad dots are the warning and danger fills', () => {
-    expect(light.get('--hx-tag-warn-dot')).toBe(light.get('--hx-warn-fill'));
+  it('warning and danger dots retain distinct hues', () => {
+    expect(light.get('--hx-tag-warn-dot')).toBe('#c47b00');
+    expect(hue(colour(light, '--hx-tag-warn-dot')) - hue(colour(light, '--hx-tag-bad-dot'))).toBeGreaterThanOrEqual(10);
     expect(light.get('--hx-tag-bad-dot')).toBe(light.get('--hx-danger-fill'));
   });
 });
@@ -309,12 +343,12 @@ describe('on a highlighted row the grey dots and swatch take the muted text shad
   const boardRows = ':where(.active > .head, .chipBtn[aria-current="true"])';
   // The row hands the swatch its plain shade through --swatch-plain; a realm colour (--rc) still wins in the swatch rule.
   const homeRows = ['.realmRow:hover:not([aria-current])', '.realmRow[aria-current]'];
-  it('the reason: the design grey falls below 3:1 on a highlighted card row in light, the muted text shade does not', () => {
+  it('muted marks reach 3:1 on highlighted light rows and the text shade is stronger', () => {
     const card = colour(light, '--hx-card');
     for (const row of ['--hx-selected', '--hx-hover']) {
       const bg = over(colour(light, row), card);
-      expect(ratio(colour(light, '--hx-muted-fill'), bg)).toBeLessThan(3);
-      expect(ratio(colour(light, '--hx-muted'), bg)).toBeGreaterThanOrEqual(3);
+      expect(ratio(colour(light, '--hx-muted-fill'), bg)).toBeGreaterThanOrEqual(3);
+      expect(ratio(colour(light, '--hx-muted'), bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
   it('a Board browser dot on the selected header or current chip', () => expect(rule(board, `${boardRows} .dot`)).toMatch(/background:\s*var\(--hx-muted\)/));

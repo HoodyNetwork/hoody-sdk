@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Use your own domain for shop                                                         [× Close]
 ▌Computers             │ Open this alias at an address on a domain you own, such as
  Files                 │ app.example.com.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │ │ THE ROUTE                                                                                  │
-                       │ │ One CNAME record sends your domain to this alias.                                          │
-On atlas ▾             │ │ The Hub cannot see your DNS, so it cannot check this record for                            │
- Programs              │ │ you.                                                                                       │
- Schedules             │ │ Type    CNAME                                                                              │
- Scripts               │ │ Name    The address you want, such as app (for app.example.com)                            │
- Logs                  │ │ Access  The computer's access rules still apply at your domain, just as at the alias.      │
- Tunnels               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Notes                 │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test ⧉ copy
- AI                    │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow this
- VMs                   │     kind of record on the bare domain (example.com).
-                       │ 02  Turn off any proxy or CNAME flattening for this record
-Account                │     A proxy is often shown as an orange cloud. With either one left on, your domain can't find
- Plans & Billing       │     the alias.
- Referrals             │ 03  Wait for DNS, then open your address
- Keys and tokens       │     DNS changes take from a few minutes to a few hours to reach everyone. HTTPS is set up for
- API                   │     you on the first visit, which can take a little while. If that first visit fails, wait a
- Notifications      26 │     minute and open it again.
- Account               │ │ ! To stop, delete the record. If you also remove the alias, delete the record first: an
-                       │ │   alias name that is free again can be taken by someone else, and a record left behind
- + Rent servers        │ │   would send your domain to them.
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Email               3 │                                                                                              █
+ Domains               │                                                                                              █
+ Board                 │ HTTPS for your domains                                                                       █
+ Demo                  │ app.example.com ✓ HTTPS ready                                                                █
+ Vault                 │ shop.example.net ! Waiting                                                                   █
+                       │   Weekly certificate limit reached for this domain's provider. You can check again after Dec…█
+On atlas ▾             │ docs.example.org i Setting up                                                   [Check again]█
+ Programs              │   Setting up HTTPS…                                                                          █
+ Schedules             │ blog.example.com ! Action needed                                                [Check again]█
+ Scripts               │   Cloudflare proxy is on — switch it to DNS only (grey cloud)                                █
+ Logs                  │ www.example.org ! Action needed                                                              █
+ Tunnels               │   CNAME is not pointing here yet                                                             █
+ Notes                 │                                                                                              █
+ AI                    │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ VMs                   │ │ THE ROUTE                                                                                 │█
+                       │ │ One CNAME record sends your domain to this alias.                                         │█
+                       │ │ The Hub can't read your DNS. The HTTPS status above shows what                            │█
+                       │ │ our server sees.                                                                          │█
+                       │ │ Type                                                                                CNAME │█
+                       │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+                       │ │ Name                              The address you want, such as app (for app.example.com) │█
+Account                │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+ Plans & Billing       │ │ Access      The computer's access rules still apply at your domain, just as at the alias. │█
+ Referrals             │ │ ───────────────────────────────────────────────────────────────────────────────────────── │█
+ Keys and tokens       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
+ API                   │                                                                                              ▀
+ Notifications      26 │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test ⧉ copy
+ Account               │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow
+                       │     this kind of record on the bare domain (example.com).
+ + Rent servers        │ 02  Turn off any proxy or CNAME flattening for this record
+ Guide                 │     A proxy is often shown as an orange cloud. With either one left on, your domain can't
+ Support             2 │     find the alias.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                        [Close]
+hub.example.test       │                                                                                        [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

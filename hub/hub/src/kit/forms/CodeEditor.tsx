@@ -30,10 +30,13 @@ export interface CodeProblem {
 }
 
 export interface CodeEditorProps {
+  /** Current controlled value. */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (value: string) => void;
   /** Accessible name (defaults to "Code"). */
   label?: string;
+  /** Allow inspection without changing the value. */
   readOnly?: boolean;
   /** Validation problems: marks in the gutter and the Problems list. At most 50 show. */
   problems?: readonly CodeProblem[];
@@ -46,6 +49,7 @@ export interface CodeEditorProps {
   /** The page's controls at the end of the editor's own button row (after Find and Tab moves focus, before the caret
    * line). */
   tools?: React.ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -100,6 +104,7 @@ function lineAt(text: string, pos: number): number {
   return n;
 }
 
+/** Edit code with the language and selection supplied by the caller. */
 export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor(
   { value, onChange, label, readOnly, problems = [], onSave, rows = 18, lang, tools, className },
   ref,

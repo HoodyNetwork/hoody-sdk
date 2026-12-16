@@ -67,18 +67,12 @@
 .pick {
   flex: 1 1 0;
 
-  /* A pick is never narrower than its pip and its words. The pip's place after the words (see .pickFace) is spare:
-     it is given up before a row of picks wraps. */
   min-inline-size: min-content;
 }
 
-/* A pick's face: the pip, the words, and the pip's place again after the words, empty, so the words sit in the middle
-   of the pick, pressed or not. The last column gives way first when the pick is narrow. */
 .pickFace {
-  display: inline-grid;
-  grid-template-columns: auto auto minmax(0, calc(var(--ticket-pip) + var(--sp-2)));
-  align-items: center;
-  max-inline-size: 100%;
+  font: var(--t-body-strong);
+  font-variant-numeric: tabular-nums;
 }
 
 .wide {
@@ -89,21 +83,4 @@
   .wide {
     flex-basis: 100%;
   }
-}
-
-.pip {
-  display: inline-block;
-  inline-size: var(--ticket-pip);
-  block-size: var(--ticket-pip);
-  margin-inline-end: var(--sp-2);
-  vertical-align: middle;
-  background: var(--hx-acc);
-  box-shadow: 0 0 0 var(--bw) var(--hx-ticket-pip-edge);
-  visibility: hidden;
-}
-
-/* The pressed pick: the kit's pressed plate, plus the accent pip before its words (its place is kept on every pick, so
-   pressing one never changes a width). */
-.pipOn {
-  visibility: visible;
 }

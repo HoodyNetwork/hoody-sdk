@@ -29,8 +29,8 @@ test('row menu: Download is off and says where to download (Weekly plan has a bo
   await s.settle();
   act(all('button', 'Row actions')[0]!, 'press');
   await s.settle();
-  // The menu is open: Open note is there (opened.term.test.tsx presses it).
-  expect(items().some((n) => n.name.startsWith('Open note'))).toBe(true);
+  // The menu is open: Open in a new tab is there (opened.term.test.tsx presses it).
+  expect(items().some((n) => n.name.startsWith(strings['action.openNote']))).toBe(true);
   const d = offDownloads();
   expect(d).toHaveLength(1);
   // The reason is said in the menu (once, at its top), whole however the frame wraps it.

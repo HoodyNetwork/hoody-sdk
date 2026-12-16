@@ -1,0 +1,16 @@
+{
+  "loading": "Loading the email…",
+  "slow": "This email is taking longer than usual to load.",
+  "failed": "Couldn't show this email",
+  "tryAgain": "Try again",
+  "openTab": "Open in a new tab",
+  "openFormatted": "Open formatted view in a new tab",
+  "openFailed": "Couldn't open this email in a new tab",
+  "blocked": "Your browser did not open a new tab. Allow pop-ups for this page, then try again.",
+  "fileNote": "This Hub file shows the plain text of this email. Its formatted view opens in a new tab.",
+  "noText": "This email has no plain text version.",
+  "termReason": "The formatted view of an email needs a browser.",
+  "termWhat": "formatted view",
+  "openReady": "The email is ready to open.",
+  "openNow": "Open it"
+}

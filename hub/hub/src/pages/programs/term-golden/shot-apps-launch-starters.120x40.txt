@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Launch an app                                                                        [× Close]
- Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Files                 │                                                                                              █
- Bots                  │ Start a program on atlas. It opens in a window, a terminal or a web page.                    █
- Board                 │                                                                                              █
- Demo                  │ ┃ /  Search apps, programs and coding agen…                                                  █
- Vault                 │                                                                                              █
-                       │ Category: All                                                                                █
-On atlas ▾             │                                                                                              █
-▌Programs              │ ── Opened recently on atlas ───────────────────────────────────────────────────── [See all] ─█
- Schedules             │   ( ) VS Code                                                                ● Starting      █
- Scripts               │       Web                                                                                    █
- Logs                  │                                                                                              █
- Tunnels               │   ( ) Firefox                                                                ● Warming up    █
- Notes                 │       Display                                                                                █
- AI                    │                                                                                              █
- VMs                   │   ( ) sqlite-web                                                             ● Check needed ⋯█
-                       │       Web
-Account                │
- Plans & Billing       │   ( ) JupyterLab                                                             ● Ready
- Referrals             │       Web
- Keys and tokens       │
- API                   │   ( ) Open WebUI                                                             ✗ Port in use  ⋯
- Notifications      26 │       Web
- Account               │
+ Computers             │ Start a program on atlas. It opens in a window, a terminal or a web page.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ┃ /  Search apps, programs and coding agen…     [All categories ▾]                           █
+ Domains               │                                                                                              █
+ Board                 │ ── Opened recently on atlas ───────────────────────────────────────────────────── [See all] ─█
+ Demo                  │   ( ) V VS Code                                                              ● Starting     ⋯█
+ Vault                 │         Web                                                                                  █
+                       │                                                                                              █
+On atlas ▾             │   ( ) F Firefox                                                              ● Warming up   ⋯█
+▌Programs              │         Display                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │   ( ) S sqlite-web                                                           ● Check needed ⋯█
+ Logs                  │         Web                                                                                  █
+ Tunnels               │                                                                                              █
+ Notes                 │   ( ) J JupyterLab                                                           ● Ready        ⋯█
+ AI                    │         Web                                                                                  █
+ VMs                   │                                                                                              █
+                       │   ( ) O Open WebUI                                                           ✗ Port in use  ⋯▀
+                       │         Web
                        │
- + Rent servers        │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
- Guide                 │   ( )  Claude Code                                                           ● Installed
- Support               │       By Anthropic
                        │
-                       │   ( )  Codex CLI                                                             ● Not installed
-                       │       By OpenAI
+                       │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
+                       │   ( )  Claude Code                                                         ● Installed      ⋯
+Account                │        By Anthropic
+ Plans & Billing       │
+ Referrals             │   ( )  Codex CLI                                                           ● Not installed  ⋯
+ Keys and tokens       │        By OpenAI
+ API                   │
+ Notifications      26 │   ( )  Gemini CLI                                                          ● Couldn't check ⋯
+ Account               │        By Google
                        │
-                       │   ( )  Gemini CLI                                                            ● Couldn't check
-                       │       By Google
+ + Rent servers        │   ( )  OpenCode                                                            ● Couldn't check ⋯
+ Guide                 │        Open source
+ Support             2 │
                        │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Pick an app to open.                                                      [Cancel]   Open app
+hub.example.test       │ ── Ready to install ⓘ ───────────────────────────────────────────────────────────────────────
  Typing · Esc leaves the field · Ctrl+K commands

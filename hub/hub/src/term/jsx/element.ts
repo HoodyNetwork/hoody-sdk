@@ -35,6 +35,7 @@ export interface ElementHost {
 
 /** Child elements by parent, in mount order (each element registers itself with its parent while mounted). */
 const kids = new WeakMap<object, Set<Record<string, unknown>>>();
+/** Adapts an existing element to the terminal runtime. */
 export function adopt(parent: Record<string, unknown> | null, child: Record<string, unknown>): () => void {
   if (!parent) return () => {};
   const raw = (parent as { __raw?: object }).__raw ?? parent;
@@ -47,6 +48,7 @@ export function adopt(parent: Record<string, unknown> | null, child: Record<stri
 const refusals = new Map<string, number>();
 /** Element members asked for and refused so far (`div.querySelector`, ...): the work list for siblings. */
 export const domRefusals = (): Record<string, number> => Object.fromEntries([...refusals].sort());
+/** Clears the list of refused DOM operations. */
 export const clearDomRefusals = (): void => refusals.clear();
 
 function refuse(tag: string, member: string): never {
@@ -93,6 +95,7 @@ const SUPPORTED = ['focus', 'blur', 'scrollIntoView', 'getBoundingClientRect', '
 /** Members whose absence code tests for: answered with undefined rather than refused (`if (el.showModal)` probes). */
 const PROBED = new Set(['then', 'toJSON', '$$typeof', 'nodeType', '__termElement', 'constructor', 'ownerDocument']);
 
+/** Creates a terminal element for a component or HTML tag. */
 export function createTermElement(host: ElementHost): Record<string, unknown> {
   const impl: Record<string, unknown> = {
     __termElement: true,
@@ -240,6 +243,7 @@ function domCode(key: string): string {
   return key;
 }
 
+/** Adapts a terminal keystroke to a component event. */
 export function keyEvent(type: 'keydown' | 'keyup', k: Key, target: unknown): TermEvent {
   const key = domKey(k);
   return base(type, target, {
@@ -255,7 +259,9 @@ export function changeEvent(type: 'change' | 'input', target: Record<string, unk
   return base(type, t, { currentTarget: t });
 }
 
+/** Builds the focus event passed to a shared control. */
 export const focusEvent = (type: 'focus' | 'blur', target: unknown): TermEvent => base(type, target, { relatedTarget: null });
+/** Builds the form submission event passed to a shared handler. */
 export const submitEvent = (target: unknown, submitter?: unknown): TermEvent => base('submit', target, { submitter: submitter ?? null });
 
 // ---- the compat element tree ---------------------------------------------------------------------------------------

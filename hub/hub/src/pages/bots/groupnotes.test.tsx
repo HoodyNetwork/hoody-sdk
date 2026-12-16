@@ -1,7 +1,8 @@
 // Vitest: on the Bots list as a table (List), a note about one computer lives in that computer's group: its
-// first row, under its header, without the computer's name again, and with its action (Resume, Try again). A computer
-// whose Bots are all paused still gets its group, with the note as its only content; collapsing a group hides its note
-// and keeps the header's paused count. Only what names no group stays above the table.
+// first row, under its header, without the computer's name again, and with its action (Try again). Bots paused after a
+// sign-in change are the Paused group's: one line per computer (its count, the reason, its Resume), first in the table; a
+// computer whose Bots are all paused has no group of its own. A computer group keeps its paused count in its header.
+// Only what names no group stays above the table, and a search matching no Bot keeps the paused lines there.
 import { act, renderPage as renderPageRaw, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,83 +49,95 @@ const renderPage = async (...a: Parameters<typeof renderPageRaw>) => {
 };
 afterEach(() => void present().set(null));
 
-const paused = (n: number) => strings[n === 1 ? 'notice.paused_one' : 'notice.paused_other'].replace('{{count}}', String(n));
+const why = strings['paused.why'];
+const resumeName = (name: string) => strings['paused.resumeOn'].replace('{{name}}', name);
 const chip = (n: number) => strings[n === 1 ? 'group.paused_one' : 'group.paused_other'].replace('{{count}}', String(n));
 const rowsText = () => [...document.querySelectorAll('table tbody tr')].map((tr) => tr.textContent?.replace(/\s+/g, ' ').trim() ?? '').filter(Boolean);
-// The group header's collapse button (the group's Resume also names its computer, so it is left out).
-const headerOf = (name: string) => {
+// A group header's collapse button (Resume also names its computer, so it is left out). A computer with paused Bots has
+// two: its line in the Paused group (first) and its own group (last).
+const headerOf = (name: string, which: 'paused' | 'computer' = 'computer') => {
   const heads = screen.getAllByRole('button', { name: new RegExp(name) }).filter((b) => b.textContent !== strings['notice.resume']);
-  expect(heads).toHaveLength(1);
-  return heads[0]!;
+  expect(heads.length).toBeGreaterThanOrEqual(1);
+  expect(heads.length).toBeLessThanOrEqual(2);
+  return which === 'paused' ? heads[0]! : heads[heads.length - 1]!;
 };
 
 describe('the Bots list: each computer\'s notes in its own group', () => {
-  it('a paused note is the first row of its computer\'s group, never a named strip above the table', async () => {
+  it('the Paused group comes first, one line per computer (its count, the reason), never a named strip above the table', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(2));
+    await screen.findAllByText(why);
     const texts = rowsText();
-    const lemur = texts.findIndex((x) => x.includes('sunny-red-lemur'));
-    expect(lemur).toBeGreaterThan(-1);
-    expect(texts[lemur + 1]).toContain(paused(2));
-    expect(texts[lemur + 1]).toContain(strings['notice.resume']);
+    expect(texts[0]).toContain(strings['status.paused']);
+    expect(texts[0]).toContain(countWords(3));
+    // sunny-red-lemur also has a Bot in the list, so its paused ones are "2 more Bots": none reads as the listed (Idle) one.
+    expect(texts[1]).toContain('sunny-red-lemur');
+    expect(texts[1]).toContain(strings['paused.more_other'].replace('{{count}}', '2'));
+    expect(texts[1]).toContain(why);
+    expect(texts[1]).toContain(strings['notice.resume']);
+    expect(texts[2]).toContain('glad-silver-falcon');
+    expect(texts[2]).toContain(countWords(1));
     // The name is in the header only: no "<computer>: …" note anywhere on the page.
     expect(document.body.textContent).not.toMatch(/(sunny-red-lemur|glad-silver-falcon|daring-mint-walrus): /);
-    expect(screen.getAllByText(paused(2))).toHaveLength(1);
+    expect(screen.getAllByText(why)).toHaveLength(2);
   });
 
-  it('a computer with every Bot paused and none listed still has its group, its note the only row', async () => {
+  it('a computer with every Bot paused and none listed is a line of the Paused group, with no group of its own', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(1));
+    await screen.findAllByText(why);
     const texts = rowsText();
-    const falcon = texts.findIndex((x) => x.includes('glad-silver-falcon'));
-    expect(falcon).toBeGreaterThan(-1);
-    expect(texts[falcon + 1]).toContain(paused(1));
-    const next = texts[falcon + 2];
-    expect(next === undefined || /sunny-red-lemur|daring-mint-walrus/.test(next)).toBe(true);
+    const falcon = texts.filter((x) => x.includes('glad-silver-falcon'));
+    expect(falcon).toHaveLength(1);
+    expect(falcon[0]).toContain(why);
+    expect(screen.getAllByRole('button', { name: /glad-silver-falcon/ }).filter((b) => b.textContent !== strings['notice.resume'])).toHaveLength(1);
   });
 
-  it('the header keeps a paused count, which stays when the group is collapsed; the note goes with the group', async () => {
+  it('a computer group keeps its paused count; collapsing the Paused group hides its lines and keeps that count', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(2));
+    await screen.findAllByText(why);
     const head = headerOf('sunny-red-lemur').closest('tr') as HTMLElement;
     // In the count's own words, after it: "1 Bot · 2 paused".
     expect(within(head).getByText(`${countWords(1)} · ${chip(2)}`)).toBeInTheDocument();
-    await userEvent.click(headerOf('sunny-red-lemur'));
-    expect(screen.queryByText(paused(2))).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['status.paused']}`) }));
+    expect(screen.queryByText(why)).toBeNull();
+    expect(screen.queryByRole('button', { name: resumeName('sunny-red-lemur') })).toBeNull();
     expect(within(headerOf('sunny-red-lemur').closest('tr') as HTMLElement).getByText(`${countWords(1)} · ${chip(2)}`)).toBeInTheDocument();
     // A computer with no paused Bots has no chip.
     expect(within(headerOf('daring-mint-walrus').closest('tr') as HTMLElement).queryByText(/paused/)).toBeNull();
   });
 
-  it('Resume in a group resumes that computer\'s Bots, and sits between its header and its first Bot in the tab order', async () => {
+  it('Resume on a paused line resumes that computer\'s Bots, and sits right after its line in the tab order', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(2));
-    const head = headerOf('sunny-red-lemur');
+    await screen.findAllByText(why);
+    const head = headerOf('sunny-red-lemur', 'paused');
     head.focus();
     await userEvent.tab();
     const resume = document.activeElement as HTMLElement;
     expect(resume.textContent).toBe(strings['notice.resume']);
-    expect(resume.closest('tr')?.textContent).toContain(paused(2));
+    expect(resume.closest('tr')?.textContent).toContain(why);
     // Its name says which computer it acts on; the other computer's Resume says its own.
-    expect(resume).toHaveAccessibleName(K['groupNotes.actionOn'].replace('{{action}}', strings['notice.resume']).replace('{{name}}', 'sunny-red-lemur'));
-    expect(screen.getByRole('button', { name: K['groupNotes.actionOn'].replace('{{action}}', strings['notice.resume']).replace('{{name}}', 'glad-silver-falcon') })).toBeInTheDocument();
+    expect(resume).toHaveAccessibleName(resumeName('sunny-red-lemur'));
+    expect(screen.getByRole('button', { name: resumeName('glad-silver-falcon') })).toBeInTheDocument();
     // Pressing it resumes that computer's Bots: one resume change, for sunny-red-lemur's computer (c-atlas) alone.
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(W.sent.filter((x) => x.key === 'botAction').map((x) => x.vars)).toEqual([{ action: 'resume', computerId: 'c-atlas', suspended: 2 }]));
-    // The next stop is the group's first Bot.
+    // The next stop is the next computer's paused line.
     head.focus();
     await userEvent.tab();
     await userEvent.tab();
-    expect((document.activeElement as HTMLElement).closest('tr')?.textContent).toContain('bright-crimson-lynx');
+    expect((document.activeElement as HTMLElement).closest('tr')?.textContent).toContain('glad-silver-falcon');
   });
 
-  it('a search that matches no Bot keeps every computer\'s notes, named, above the table', async () => {
+  it('a search that matches no Bot keeps the paused lines above the table, each computer named, and Resume still works', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(2));
+    await screen.findAllByText(why);
     await userEvent.type(screen.getAllByRole('searchbox')[0]!, 'no-such-bot-anywhere');
-    await screen.findByText(new RegExp(`^sunny-red-lemur: ${paused(2)}`));
-    expect(screen.getByText(new RegExp(`^glad-silver-falcon: ${paused(1)}`))).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['notice.resume'] })).toHaveLength(2);
+    await waitFor(() => expect(document.querySelector('table tbody tr')).toBeNull());
+    const lines = [...document.querySelectorAll('[data-hub-item]')];
+    expect(lines.map((l) => l.textContent)).toEqual([expect.stringContaining('sunny-red-lemur'), expect.stringContaining('glad-silver-falcon')]);
+    for (const l of lines) expect(l.textContent).toContain(why);
+    expect(screen.getAllByRole('button', { name: new RegExp(`^${strings['notice.resume']}`) })).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: resumeName('glad-silver-falcon') }));
+    await waitFor(() => expect(W.sent.filter((x) => x.key === 'botAction').map((x) => x.vars)).toEqual([{ action: 'resume', computerId: 'c-boreal', suspended: 1 }]));
   });
 
   it('a failed read and a starting computer show in their groups too, with Try again on the failed one', async () => {
@@ -163,7 +176,7 @@ const groupsDrawn = () => {
 describe('the Bots list grouped by computer reads as computer, then its Bots', () => {
   it('each header says how many Bots it holds in words, in its button name; a group with rows says how many', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(1));
+    await screen.findAllByText(why);
     const gs = groupsDrawn();
     expect(gs.length).toBeGreaterThan(1);
     expect(gs.some((g) => g.rows === 0)).toBe(true);
@@ -177,7 +190,7 @@ describe('the Bots list grouped by computer reads as computer, then its Bots', (
 
   it('a computer whose only Bots are paused shows no count: "No Bots" beside "1 paused" would be false', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(1));
+    await screen.findAllByText(why);
     const pausedOnly = groupsDrawn().filter((g) => g.rows === 0);
     expect(pausedOnly.length).toBeGreaterThan(0);
     for (const g of pausedOnly) expect(g.btn.textContent).not.toContain(strings['group.countNone']);
@@ -191,7 +204,7 @@ describe('the Bots list grouped by computer reads as computer, then its Bots', (
 
   it('the table has no COMPUTER column while it groups by computer: each row sits under its computer\'s name', async () => {
     await renderPage(page, { state: 'railPaused', path: '/bots' });
-    await screen.findByText(paused(1));
+    await screen.findAllByText(why);
     expect(groupsDrawn().length).toBeGreaterThan(1);
     expect(screen.queryByRole('columnheader', { name: strings['col.computer'] })).toBeNull();
     // A Bot row names no computer: the names appear in the headers only.

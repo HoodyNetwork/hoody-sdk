@@ -343,6 +343,7 @@ const ROLELESS_ID_TEXT = new Map<string, string>();
 /** Text of inline elements with an id drawn inside a text run (no renderable of their own): the compat runtime's
  *  `<span id>`. Registered while drawn. */
 const INLINE_ID_TEXT = new Map<string, { text: string }>();
+/** Registers the text referenced by an inline label id. */
 export function registerInlineIdText(id: string, text: string): () => void {
   const entry = { text };
   INLINE_ID_TEXT.set(id, entry);
@@ -469,6 +470,7 @@ function all(tree: SemNode[]): SemNode[] {
   return out;
 }
 
+/** Finds all terminal nodes matching a role. */
 export function queryAllByRole(tree: SemNode[], role: Role, o: RoleQuery = {}): SemNode[] {
   return all(tree).filter((n) => n.role === role && matchName(n.name, o.name, o.exact)
     && (o.checked === undefined || (n.states.checked ?? false) === o.checked)
@@ -489,11 +491,16 @@ function one(found: SemNode[], what: string, tree: SemNode[]): SemNode {
 }
 
 const describe = (role: string, o: RoleQuery): string => `role ${role}${o.name !== undefined ? ` name ${o.name instanceof RegExp ? o.name : q(o.name)}` : ''}`;
+/** Requires a single terminal node matching a role. */
 export const getByRole = (tree: SemNode[], role: Role, o: RoleQuery = {}): SemNode => one(queryAllByRole(tree, role, o), describe(role, o), tree);
+/** Finds at most one terminal node matching a role. */
 export const queryByRole = (tree: SemNode[], role: Role, o: RoleQuery = {}): SemNode | null => { const f = queryAllByRole(tree, role, o); if (f.length > 1) one(f, describe(role, o), tree); return f[0] ?? null; };
+/** Requires at least one terminal node matching a role. */
 export const getAllByRole = (tree: SemNode[], role: Role, o: RoleQuery = {}): SemNode[] => { const f = queryAllByRole(tree, role, o); if (!f.length) one(f, describe(role, o), tree); return f; };
+/** Finds all nodes with the requested text. */
 export const queryAllByText = (tree: SemNode[], text: string | RegExp, exact = false): SemNode[] =>
   all(tree).filter((n) => (n.role === 'text' || LEAF_NAMED.has(n.role)) && matchName(n.name, text, exact));
+/** Requires one node with the requested text. */
 export const getByText = (tree: SemNode[], text: string | RegExp, exact = false): SemNode => one(queryAllByText(tree, text, exact), `text ${text}`, tree);
 /** A node by its ref (`#id`, `button "Save"`, `button "Save"~2`). */
 export const getByRef = (tree: SemNode[], ref: string): SemNode => one(all(tree).filter((n) => n.ref === ref.trim()), `ref ${ref}`, tree);

@@ -331,7 +331,8 @@ describe('the press-time pin', () => {
     const { p, sid, bounds } = await parentChat(2);
     agent().setDormant(sid, true);
     await flush(900);
-    const h = afterReopen(() => Promise.resolve({ session_id: sid, live: true, state: 'idle', current_turn_id: null }));
+    const state = agent().state.bind(agent());
+    const h = afterReopen(() => state(sid));
     const f = p.fork(spec(bounds, 1));
     await flush(900);
     expect(w!.agent.log.filter((x) => x[0] === 'attach')).toHaveLength(1);

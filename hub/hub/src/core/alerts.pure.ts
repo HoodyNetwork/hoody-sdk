@@ -33,6 +33,7 @@ export interface PlatformInfo {
   browser: 'edge' | 'firefox' | 'chrome' | 'safari' | 'other';
 }
 
+/** Determines the alert platform from the browser environment. */
 export function platformOf(e: BrowserEnv): PlatformInfo {
   const ios = /iPad|iPhone|iPod/.test(e.ua) || (e.platform === 'MacIntel' && e.touch > 1);
   const android = /Android/.test(e.ua);
@@ -56,6 +57,7 @@ export function platformOf(e: BrowserEnv): PlatformInfo {
 
 export type WhyUnsupported = 'insecure' | 'ios_tab' | 'no_api';
 
+/** Reports whether browser alerts are available and why they may be unavailable. */
 export function supportOf(e: BrowserEnv): { ok: true } | { ok: false; why: WhyUnsupported } {
   if (!e.secure) return { ok: false, why: 'insecure' };
   if (!e.hasNotification || typeof e.permission !== 'string') {
@@ -152,10 +154,12 @@ export type HintKind = keyof typeof HINT_KINDS;
 export const SECTIONS = ['kinds', 'where', 'browser', 'phone'] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
+/** Validates the kind of prompt that introduces alerts. */
 export function isHintKind(v: string): v is HintKind {
   return Object.hasOwn(HINT_KINDS, v);
 }
 
+/** Recognizes a notification settings section. */
 export function isSectionId(v: string | undefined): v is SectionId {
   return v !== undefined && (SECTIONS as readonly string[]).includes(v);
 }
@@ -265,6 +269,7 @@ function choice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'shown'): Local
   return name === 'seen' || name === 'shown' ? setting(`hub_notify_${name}:${uid}`, false) : setting(`${PREFIX}${uid}:${name}`, true);
 }
 
+/** Reads the stored alert choice. */
 export function getChoice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'shown'): string | null {
   return okUid(uid) ? choice(uid, name).get() : null;
 }
@@ -274,6 +279,7 @@ export function setChoice(uid: string, name: 'alerts' | 'hints' | 'seen' | 'show
   return okUid(uid) ? choice(uid, name).set(value) : false;
 }
 
+/** Reads the saved list of alert preferences. */
 export function readList(uid: string, name: 'hints' | 'shown'): string[] {
   try {
     const p: unknown = JSON.parse(getChoice(uid, name) ?? '[]');
@@ -283,12 +289,15 @@ export function readList(uid: string, name: 'hints' | 'shown'): string[] {
   }
 }
 
+/** Checks whether alert delivery is marked unavailable. */
 export function isBroken(): boolean {
   return setting(CTOR, true).get() === '1';
 }
+/** Records a failure of the alert channel. */
 export function flagBroken(): void {
   setting(CTOR, true).set('1');
 }
+/** Clears the recorded alert channel failure. */
 export function clearBroken(): void {
   setting(CTOR, true).set(null);
 }

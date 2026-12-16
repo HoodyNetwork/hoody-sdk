@@ -1,4 +1,7 @@
 {
+  "signin.agent": "{{computer}} üzerindeki ajan",
+  "signin.notSignedIn": "Oturum açılmadı",
+  "signin.signedOut": "Oturum kapatıldı",
   "signin.need": "Asistan, {{computer}} üzerindeki ajan aracılığıyla çalışır. Bu ajan henüz oturum açmadı.",
   "signin.needAgain": "{{computer}} üzerindeki ajanın oturumu kapatıldı.",
   "signin.tick": "Ajana Hoody hesabımda oturum açtır",

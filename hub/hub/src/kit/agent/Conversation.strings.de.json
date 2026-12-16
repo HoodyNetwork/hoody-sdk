@@ -59,6 +59,7 @@
   "agent.auto": "Alles erlauben",
   "agent.autoNotKnown": "Unbekannt",
   "agent.autoOn": "An",
+  "agent.table": "Tabelle in der Unterhaltung",
   "agent.code": "Code",
   "agent.codeFolded": "{{n}} weitere Zeilen",
   "agent.composer": "Nachricht an deinen Agenten",
@@ -81,10 +82,10 @@
   "agent.linkBlocked": "(Ohne Link, da das Öffnen dieser Adresse etwas ausführen könnte.)",
   "agent.linkTip": "Öffnet {{host}}",
   "agent.linkCopy": "Adresse auf {{host}} kopieren",
-  "agent.needsAnswer": "Dein Agent hat eine Frage",
+  "agent.needsAnswer": "Eine Frage an dich",
   "agent.needsApproval": "Dein Agent braucht deine Freigabe",
   "agent.needsYou": "Braucht dich",
-  "agent.questionTitle": "Dein Agent hat eine Frage",
+  "agent.questionTitle": "Eine Frage an dich",
   "agent.questionN": "Frage {{n}}",
   "agent.reason": "Ablehnungsgrund (wird gesendet)",
   "agent.send": "Senden",
@@ -167,5 +168,10 @@
   "result.files": "{{n}} Dateien geändert",
   "result.review": "Prüfen",
   "result.reviewName": "Die {{n}} geänderten Dateien in „Details“ prüfen",
-  "agent.gateArming": "Tasteneingaben sind hier kurz gesperrt, damit eine bereits ausgelöste Eingabe die Frage nicht beantwortet."
+  "agent.gateArming": "Tasteneingaben sind hier kurz gesperrt, damit eine bereits ausgelöste Eingabe die Frage nicht beantwortet.",
+  "agent.decline": "Nicht antworten",
+  "agent.declineRefused": "Deine Antwort wurde nicht gesendet. Schau dir die Frage an und versuch es noch einmal.",
+  "agent.comment": "Kommentar (optional)",
+  "agent.declineMessage": "Ich möchte nicht antworten.",
+  "agent.declineComment": "Ich möchte nicht antworten. {{comment}}"
 }

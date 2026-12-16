@@ -95,7 +95,7 @@ describe('the test reset and the production reset do not drift', () => {
     const steps = /export function resetCoreSteps[\s\S]*?\n\}/.exec(dispose)![0];
     const order = [...steps.matchAll(/\b(reset[A-Z]\w*)\b/g)].map((m) => m[1]).filter((n) => n !== 'resetCoreSteps');
     expect(order).toEqual([
-      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetLifecycle', 'resetLeave', 'resetNotifications', 'resetAnnouncements', 'resetChatAttention', 'resetTabLock',
+      'resetCore', 'resetRealm', 'resetComputer', 'resetRouting', 'resetChanges', 'resetPrefs', 'resetLifecycle', 'resetLeave', 'resetNotifications', 'resetMailSummary', 'resetAnnouncements', 'resetChatAttention', 'resetTabLock',
       'resetTickets', 'resetOtp', 'resetToken', 'resetBootToken', 'resetAgentSignIn', 'resetSetup',
       // claim-check.ts holds one account's free-server check run (its poll timer, link secret and shown phase): a session's state.
       'resetClaimCheck',

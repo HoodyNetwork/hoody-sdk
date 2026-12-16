@@ -50,6 +50,7 @@ export const ActionControl: typeof Web.ActionControl = ({ action, variant, size 
   );
 };
 
+/** Terminal InlineActions — arrange a short run of actions beside content. */
 export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more = [], label, size = 'sm' }) => {
   const t = useStrings(kitStrings);
   const count = actions.length + (primary ? 1 : 0);
@@ -72,6 +73,7 @@ export const InlineActions: typeof Web.InlineActions = ({ actions, primary, more
   );
 };
 
+/** Terminal SuggestionActions — offer the actions available for a suggestion. */
 export const SuggestionActions: typeof Web.SuggestionActions = ({ label, actions, size = 'sm' }) => {
   const id = useId();
   if (import.meta.env.DEV) {
@@ -97,11 +99,12 @@ export const SuggestionActions: typeof Web.SuggestionActions = ({ label, actions
   );
 };
 
+/** Terminal ActionBar — group the actions that apply to the current selection. */
 export const ActionBar: typeof Web.ActionBar = ({ label, size = 'md', withoutPrimary, ...actions }) => {
   if (import.meta.env.DEV) assertDistinct(actions);
   const t = useStrings(kitStrings);
   const [, narrow] = useContentNarrow(FOLD_BELOW);
-  const { primary, shown, menu } = splitActions(actions, narrow);
+  const { primary, shown, menu } = splitActions(actions, narrow, withoutPrimary);
   const drawn = withoutPrimary ? undefined : primary;
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
   return (

@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "Alles in diesem Chat erlauben?",
   "ap.yoloConfirmBody": "Der Agent auf {{computer}} führt alle Aktionen in diesem Chat in deinem Namen aus, ohne vorher zu fragen: Befehle, Dateiänderungen und Löschvorgänge sowie einige Aktionen, die sonst einer Person vorbehalten sind. Verbotsregeln haben weiterhin Vorrang. Fragen, Hooks, die nachfragen, und verbundene Tool-Server, die jeden Aufruf bestätigen lassen, warten weiterhin auf dich.",
   "ap.yoloConfirmGo": "Alles erlauben",
-  "ap.yoloRefused": "„Alles erlauben“ ist aus, solange „Immer nachfragen“ eingestellt ist oder die Freigaben gesperrt sind."
+  "ap.yoloRefused": "„Alles erlauben“ ist aus, solange „Immer nachfragen“ eingestellt ist oder die Freigaben gesperrt sind.",
+  "ap.compare": "Freigabemodi vergleichen",
+  "ap.yoloNow": "Das kannst du jetzt ändern."
 }

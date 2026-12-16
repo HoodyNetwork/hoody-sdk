@@ -3,38 +3,38 @@
  Computers             │  win11  ● Stopped                                                                  Start   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Vault                 │
-                       │
-On atlas ▾             │  ── Start and stop ────────────────────────────────────────────────────────────────────────
- Programs              │
- Schedules             │  Start with the computer         [□ off]
- Scripts               │  The VM starts whenever the
- Logs                  │  computer does, even after you
- Tunnels               │  shut it down.                                                                               ▄
- Notes                 │                                                                                              █
- AI                    │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
-▌VMs                   │  How long a shut-down waits for                                                              █
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
+ Board                 │
+ Demo                  │  CPUs                            │ [−] 4                    [+]
+ Vault                 │  Sets how many virtual
+                       │  processors the VM can use.
+On atlas ▾             │
+ Programs              │  ── Start and stop ──────────────────────────────────────────────────────────────────────────
+ Schedules             │                                                                                              ▄
+ Scripts               │  Start with the computer         [□ off]                                                     █
+ Logs                  │  The VM starts whenever the                                                                  █
+ Tunnels               │  computer does, even after you                                                               █
+ Notes                 │  shut it down.                                                                               █
+ AI                    │                                                                                              █
+▌VMs                   │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
+                       │  How long a shut-down waits for                                                              █
                        │  the system before it cuts the                                                               █
-Account                │  power. Empty: 30 seconds.                                                                   █
- Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  ── Screen ────────────────────────────────────────────────────────────────────────────────  █
- API                   │                                                                                              █
- Notifications      26 │  Show a screen                   [■ on ]                                                     █
- Account               │  You need it to install a                                                                    █
-                       │  system and to use a desktop.                                                                █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │  ── Limits ────────────────────────────────────────────────────────────────────────────────  █
+                       │  power. Empty: 30 seconds.                                                                   █
                        │                                                                                              █
-                       │  Disk speed (MiB/s)              │ [−] No limit             [+]                              █
+                       │  ── Screen ──────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+Account                │  Show a screen                   [■ on ]                                                     █
+ Plans & Billing       │  You need it to install a                                                                    █
+ Referrals             │  system and to use a desktop.                                                                █
+ Keys and tokens       │                                                                                              █
+ API                   │  ── Limits ──────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │                                                                                              █
+ Account               │  Disk speed (MiB/s)              │ [−] No limit             [+]                              █
                        │  Shared by the disk and the                                                                  █
-                       │  discs. Empty: no limit.                                                                     █
-                       │                                                                                              █
-                       │  Disk operations per second      │ [−] No limit             [+]                              █
-                       │  Empty: no limit.                                                                            █
-                       │                                                                                              ▀
-                       │
+ + Rent servers        │  discs. Empty: no limit.                                                                     █
+ Guide                 │                                                                                              █
+ Support             2 │  Disk operations per second      │ [−] No limit             [+]                              █
+                       │  Empty: no limit.                                                                            ▀
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

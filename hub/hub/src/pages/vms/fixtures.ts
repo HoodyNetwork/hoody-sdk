@@ -243,6 +243,8 @@ export default defineFixtures({
     // A run the VM program cannot match to a VM holds memory.
     // The list answers once, with a VM that is starting, and fails from then on (requestLog says which read this is).
     'list-fails-later': world({ list: () => (requestLog.filter((r) => r.route === 'vms').length <= 1 ? answers.ok(details.filter((d) => d.name === 'cache').map(summary)) : { status: 500, body: vmError('StorageFailed', 'the VM store could not be read') }) }),
+    // The list answers once with no VM and fails from then on: the stale band keeps nothing, and New VM stays in the header.
+    'empty-fails-later': world({ caps: answers.ok(CAPS.idle), list: () => (requestLog.filter((r) => r.route === 'vms').length <= 1 ? answers.ok([]) : { status: 500, body: vmError('StorageFailed', 'the VM store could not be read') }) }),
     'unidentified-run': world({ caps: answers.ok(CAPS.unidentified) }),
     // A computer without UEFI, Secure Boot, TPM, the driver disc or templates.
     'bare-provisioning': world({ caps: answers.ok(CAPS.bare) }),

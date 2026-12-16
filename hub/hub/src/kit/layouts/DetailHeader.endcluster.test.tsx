@@ -1,7 +1,5 @@
 // DetailHeader end cluster: the page's buttons, then the ⋯ menu, then the pane control last (Close or Hide list, as a
-// Drawer's ×); one gap (--gap-actions) between all of them, no margin of the pane control's own. The ⋯ is the bordered
-// three-dot button (it holds Delete and the other irreversible actions: 3:1 or more, never a ghost); the pane control
-// stays the ghost IconButton.
+// Drawer's ×); one gap (--gap-actions) between all of them, no margin of the pane control's own. The menu and pane controls are ghost icon buttons.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -30,13 +28,13 @@ describe('DetailHeader end cluster', () => {
     expect(names(end)).toEqual(['Run', 'More actions', 'Close details']);
   });
 
-  it('the ⋯ is the bordered three-dot button; the pane control stays the ghost IconButton', () => {
+  it('the menu and pane controls share the ghost IconButton style', () => {
     inPane('fill', <DetailHeader title="atlas" menu={menu} />);
     const more = screen.getByRole('button', { name: /More actions/ });
     const ctl = screen.getByRole('button', { name: /Hide list/ });
-    expect(more.className).toMatch(/\bmore\b/);
+    expect(more.className).toMatch(/\bghost\b/);
     expect(ctl.className).not.toMatch(/\bmore\b/);
-    expect(looks(more)).not.toBe(looks(ctl));
+    expect(looks(more)).toBe(looks(ctl));
   });
 
   it('CSS: one gap for the whole cluster (the end group sits one action gap from the page buttons), no margin of the pane control', () => {

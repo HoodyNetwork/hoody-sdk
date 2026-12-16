@@ -3,22 +3,29 @@
  Computers             │ Runs a command on a timer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Name
- Demo                  │ │ night-sweep
- Vault                 │
-                       │ Command
-On atlas ▾             │ │ Unchanged
- Programs              │ Leave empty to keep the current command.
+ Email               3 │ Name
+ Domains               │ │ night-sweep
+ Board                 │
+ Demo                  │ Command
+ Vault                 │ │ Unchanged
+                       │ Leave empty to keep the current command.
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ When
 ▌Schedules             │
  Scripts               │ Runs
  Logs                  │ │ Custom ▾
  Tunnels               │
- Notes                 │
- AI                    │ Cron expression
- VMs                   │ ┃ 0 24 * * *
-                       │ ✗ Hour must be 0 to 23.
+ Notes                 │ Cron expression
+ AI                    │ ┃ 0 24 * * *
+ VMs                   │ ✗ Hour must be 0 to 23.
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
- Plans & Billing       │ ✗ Fix the expression to see the next runs.
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Cancel]  Save
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

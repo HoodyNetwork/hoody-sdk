@@ -8,6 +8,17 @@ import {
 } from "@app/e2e";
 import strings from "./strings.en.json";
 
+test("a phone labels dates once and keeps unbounded keys readable", async ({ hubPage: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHub(page, "/keys");
+  const rows = page.locator("[data-row-id]");
+  const expiring = rows.filter({ hasText: "ci-deploy" });
+  const unlimited = rows.filter({ hasText: "hoody-agent auto" });
+  await expect(expiring.getByText(strings["col.ends"], { exact: true })).toBeVisible();
+  await expect(unlimited.getByText(strings.never, { exact: true })).toBeVisible();
+  await expect(unlimited.getByText(strings["col.ends"], { exact: true })).toHaveCount(0);
+});
+
 test("make a key from the keyboard and see it once", async ({ hubPage: page }) => {
   await gotoHub(page, "/keys");
   await page.getByRole("table", { name: strings.title }).waitFor();

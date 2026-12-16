@@ -36,7 +36,7 @@ interface World {
   /** The computer's own row as GET /computers/:id answers it (the restore receipt), and how often it was read. */
   detail: Row; detailReads: number;
 }
-const row = (name: string, more: Row = {}): Row => ({ name, alias: null, created_at: '2026-10-20T09:12:00.000Z', last_used_at: null, expires_at: null, stateful: false, size: 1024 ** 3, ...more });
+const row = (name: string, more: Row = {}): Row => ({ name, alias: null, created_at: '2026-10-20T09:12:00.000Z', last_used_at: null, expires_at: null, stateful: false, size: 1000 ** 3, ...more });
 const world = (): World => ({
   snaps: [row('before-upgrade', { alias: 'before-upgrade' }), row('snap-20261018-2140', { stateful: true, last_used_at: '2026-10-21T10:00:00.000Z', expires_at: '2026-11-17T21:40:00.000Z' })],
   restores: [], renames: [], takes: [], lists: 0, containerReads: 0, listFail: false, detail: { id: C.id, last_restore_request_id: null }, detailReads: 0,
@@ -127,8 +127,10 @@ afterEach(() => {
   queryClient.clear();
 });
 
-/** A glance fact's value, by its label. */
+/** A glance fact's primary value, by its label. */
 const fact = (label: string) => within(document.getElementById('snap-glance')!).getByText(label).closest('div')!.querySelector('dd')!;
+/** A glance fact's whole content (primary value + detail), by its label. */
+const factAll = (label: string) => within(document.getElementById('snap-glance')!).getByText(label).closest('div')!;
 
 describe('a snapshot row: the facts the API gives', () => {
   it('tags what it holds, says when it expires, and the glance says when one was last used', async () => {
@@ -140,10 +142,10 @@ describe('a snapshot row: the facts the API gives', () => {
     expect(within(r).queryByText(strings['expires.never'])).toBeNull();
     const plain = rowOf('before-upgrade');
     expect(within(plain).getByText(strings['kind.disk'])).toBeInTheDocument();
-    expect(within(plain).getByText(strings['expires.never'])).toBeInTheDocument();
+    expect(plain).toHaveTextContent(strings['row.keeps']);
     // Each fact against its own label: Last used names the used one, Newest the newest.
-    expect(fact(strings['glance.used'])).toHaveTextContent(/\(snap-20261018-2140\)$/);
-    expect(fact(strings['glance.newest'])).toHaveTextContent(/\(before-upgrade\)$/);
+    expect(factAll(strings['glance.used'])).toHaveTextContent(/snap-20261018-2140 · /);
+    expect(factAll(strings['glance.newest'])).toHaveTextContent(/before-upgrade · /);
     expect(fact(strings['glance.space'])).toHaveTextContent(/^2 GB$/);
   });
 
@@ -172,7 +174,7 @@ describe('a snapshot row: the facts the API gives', () => {
     bootFixtureCore({ rules: rules(w2) });
     mount();
     await within(tab()).findByText('before-upgrade');
-    expect(fact(strings['glance.newest'])).toHaveTextContent(/\(before-upgrade\)$/);
+    expect(factAll(strings['glance.newest'])).toHaveTextContent(/before-upgrade · /);
   });
 
   it('a used time that is not a time leaves Last used unsaid and the table shows the text as it came', async () => {
@@ -182,7 +184,7 @@ describe('a snapshot row: the facts the API gives', () => {
     mount();
     await within(tab()).findByText('before-upgrade');
     expect(fact(strings['glance.used'])).toHaveTextContent(strings['glance.cantTell']);
-    expect(within(tab()).getAllByText('later').length).toBeGreaterThan(0);
+    expect(tab()).toHaveTextContent(/later/);
   });
 
   it('Last used is compared as times, not as text', async () => {
@@ -192,7 +194,7 @@ describe('a snapshot row: the facts the API gives', () => {
     bootFixtureCore({ rules: rules(w) });
     mount();
     await within(tab()).findByText('before-upgrade');
-    expect(fact(strings['glance.used'])).toHaveTextContent(/\(snap-20261018-2140\)$/);
+    expect(factAll(strings['glance.used'])).toHaveTextContent(/snap-20261018-2140 · /);
   });
 
   it('a failed refresh over a list that was already missing rows says both', async () => {

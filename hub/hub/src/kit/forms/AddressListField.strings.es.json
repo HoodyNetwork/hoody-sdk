@@ -1,0 +1,13 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Quitar {{address}}",
+  "invalidChip": "No es una dirección de correo válida",
+  "markedChip": "Marcada: el motivo está debajo del campo",
+  "invalid_one": "{{count}} dirección no es una dirección de correo válida. Quítala y vuelve a escribirla.",
+  "invalid_many": "{{count}} direcciones no son direcciones de correo válidas. Quítalas y vuelve a escribirlas.",
+  "invalid_other": "{{count}} direcciones no son direcciones de correo válidas. Quítalas y vuelve a escribirlas.",
+  "left_one": "Quedó fuera {{count}} dirección: hay lugar para {{max}} en total.",
+  "left_many": "Quedaron fuera {{count}} direcciones: hay lugar para {{max}} en total.",
+  "left_other": "Quedaron fuera {{count}} direcciones: hay lugar para {{max}} en total.",
+  "full": "Caben {{max}} direcciones en total."
+}

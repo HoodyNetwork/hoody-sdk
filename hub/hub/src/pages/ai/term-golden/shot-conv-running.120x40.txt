@@ -3,38 +3,38 @@
  Computers             │  atlas · Personal  /home/ada/projects/shop
  Files                 │  [Hoody Free]
  Bots                  │ ───────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  refreshes every 30 seconds.
- Demo                  │
- Vault                 │  HTML ⧉ copy
-                       │   <ul id="pcs"></ul>
-On atlas ▾             │   <script src="dash.js"></script>
- Programs              │                                                                                               ▄
- Schedules             │  Open it in the Files program to see it.                                                      █
- Scripts               │                                                                                               █
- Logs                  │  ⧉ Copy [⋯]                                                                                   █
+ Email               3 │
+ Domains               │  ⧉ Copy
+ Board                 │
+ Demo                  │  Saved progress
+ Vault                 │
+                       │
+On atlas ▾             │  │ You
+ Programs              │  │ Run the checkout tests again
+ Schedules             │
+ Scripts               │  ✦ Agent on atlas                                                                             █
+ Logs                  │  ▸ 1 step ✓ Done                                                                              █
  Tunnels               │                                                                                               █
- Notes                 │                                                                                               █
-▌AI                    │  │ You 09:00 AM                                                                               █
- VMs                   │  │ Run the checkout tests again                                                               █
+ Notes                 │  This visit                                                                                   █
+▌AI                    │                                                                                               █
+ VMs                   │  Messages here may also appear in saved history.                                              █
                        │                                                                                               █
-Account                │  ✦ Agent on atlas                                                                             █
- Plans & Billing       │  ▸ 1 step ✓ Done                                                                              █
- Referrals             │                                                                                               █
- Keys and tokens       │  ▸ 1 step ◌ Running                                                                           █
- API                   │                                                                                               █
- Notifications      26 │  ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────────┐
- Account               │  │  Allow this action?  Run a command (Can change files)                                     │
-                       │  │                                                                                           │
- + Rent servers        │  │ Shell ⧉ copy                                                                              │
- Guide                 │  │  npm install chart.js                                                                     │
- Support               │  │ Allow once and Deny apply to this call only.                                              │
-                       │  │ [Deny n]  [Allow once y]  [Allow for this session]  Add a reason                          │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-                       │  Waiting for your answer                                                              [■ Stop]
+                       │  ✦ Agent on atlas                                                                             █
+                       │  ▸ 1 step ◌ Running                                                                           █
+                       │                                                                                               █
+                       │  ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────────┐
+                       │  │  Allow this action?  Run a command (Can change files)                                     │
+Account                │  │                                                                                           │
+ Plans & Billing       │  │ Shell ⧉ copy                                                                              │
+ Referrals             │  │  npm install chart.js                                                                     │
+ Keys and tokens       │  │ Allow once and Deny apply to this call only.                                              │
+ API                   │  │ [Deny n]  [Allow once y]  [Allow for this session]  Add a reason                          │
+ Notifications      26 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Account               │  Waiting for your answer                                                              [■ Stop]
                        │  Your agent reads this after you answer the waiting approval. To decline it, use Deny.
-                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ Then add a disk chart too.                                                                │
-                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ + Rent servers        │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Guide                 │  │ Then add a disk chart too.                                                                │
+ Support             2 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
                        │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
-                       │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
+hub.example.test       │  Enter send · Alt+Enter or Ctrl+J new line · / commands · @ files · PgUp scroll
  Typing · Esc leaves the field · Ctrl+K commands

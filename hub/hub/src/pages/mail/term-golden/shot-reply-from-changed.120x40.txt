@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Reply                                                                                [× Close]
+ Computers             │ Goes back to the sender.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+▌Email               3 │ From                                                                                         █
+ Domains               │ │ ada@hoody.email ▾                                                                          █
+ Board                 │ The mailbox's main address.                                                                  █
+ Demo                  │ ! The reply address changed from shop-x@ada.hoody.email. Check it, then send again.          █
+ Vault                 │                                                                                              █
+                       │ To                                                                                           █
+On atlas ▾             │ Recipients are fixed on a reply.                                                             █
+ Programs              │ billing@acme.example.test                                                                    █
+ Schedules             │                                                                                              █
+ Scripts               │ Subject (read only)                                                                          █
+ Logs                  │ │ Re: Your invoice for October                                                               █
+ Tunnels               │                                                                                              █
+ Notes                 │ Message                                                                                      █
+ AI                    │ ┃ Thanks                                                                                     █
+ VMs                   │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │
+ Keys and tokens       │ ▸ Original email
+ API                   │
+ Notifications      26 │ ⇗ Choosing files from this computer needs the web Hub.  [c Copy link] [r QR code]
+ Account               │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
+                       │ reply=7b00…0001%2Fm0001
+ + Rent servers        │
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ ✗ Didn't go through                                                           [Cancel]   Send
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

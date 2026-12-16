@@ -71,6 +71,7 @@ function problemOf(parts: readonly string[]): PathPartsProblem | null {
   return bytes > MAX_PATH_BYTES ? 'too_long' : null;
 }
 
+/** Explains why a set of path components is invalid. */
 export function pathPartsProblem(parts: unknown): PathPartsProblem | null {
   const snap = snapshot(parts);
   return typeof snap === 'string' ? snap : problemOf(snap);
@@ -103,7 +104,7 @@ export function filesUrl(base: string, parts: readonly string[], query?: Readonl
   return base.replace(/\/+$/, '') + '/api/v1/files' + (enc ? '/' + enc : '') + (q ? '?' + q : '');
 }
 
-/** The parts of an absolute path ('/home/me' → ['home', 'me']); '/' → []. Null when it is not absolute. */
+/** Splits an absolute path into segments. Root has none and a relative path returns null. */
 export function partsOfPath(path: string): string[] | null {
   if (typeof path !== 'string' || path.charAt(0) !== '/') return null;
   return path.split('/').filter((p) => p !== '');
@@ -121,6 +122,7 @@ export function normalizeDirPath(raw: unknown): string | null {
   return pathPartsProblem(parts) === null ? '/' + parts.join('/') : null;
 }
 
+/** Checks whether the filename loses information in conversion. */
 export function lossyName(name: string): boolean {
   return typeof name === 'string' && name.includes('�');
 }
@@ -135,6 +137,7 @@ const cleanParts = (p: unknown): string[] | null => {
   return parts.some((x) => x === '' || x === '.' || x === '..') ? null : parts;
 };
 
+/** Identifies paths protected from file operations. */
 export function protectedPath(resolved: string, mounts: readonly string[] = []): boolean {
   const parts = cleanParts(resolved);
   if (!parts || parts.length === 0) return true;

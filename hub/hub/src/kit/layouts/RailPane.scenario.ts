@@ -13,7 +13,7 @@ const nav = [
 ];
 
 const frame = scenarios('RailFrame', loose(RailFrame), {
-  ignored: { '*': HTML, regionHeight: 'the web sizes its sticky rail from it; a terminal frame fills the region it is given', ref: HTML },
+  ignored: { '*': HTML, regionHeight: 'the web sizes its sticky rail from it; a terminal frame fills the region it is given', fill: 'the web holds the frame to the region height for a page that scrolls its own panes; a terminal frame always fills the region it is given', ref: HTML },
   unsupported: { width: 'a drawn width (layout, pinned by RailPane.term.test.tsx)', single: 'one slot or two (layout, pinned by RailPane.term.test.tsx)' },
   cases: [
     {

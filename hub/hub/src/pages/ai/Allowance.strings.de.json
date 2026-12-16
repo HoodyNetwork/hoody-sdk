@@ -32,5 +32,6 @@
   "aiu.unavailable": "Die Nutzungsdaten lassen sich gerade nicht abrufen.",
   "aiu.noAccess": "Für diese Anmeldung wird die KI-Nutzung nicht angezeigt.",
   "aiu.throttle": "Zu oft abgefragt. Versuche es in einer Minute erneut.",
-  "aiu.loadErr": "Deine KI-Nutzungsdaten konnten nicht abgerufen werden."
+  "aiu.loadErr": "Deine KI-Nutzungsdaten konnten nicht abgerufen werden.",
+  "aiu.retry": "Erneut versuchen"
 }

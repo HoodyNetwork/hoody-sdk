@@ -21,7 +21,7 @@ import strings from './ForkMenu.strings.en.json';
 import { useWhy } from './why';
 
 /** The reply a menu is for: its block key and the 0-based index of the completed turn it closes. */
-export interface TurnTarget { key: string; turn: number }
+export interface TurnTarget { key: string; turn: number; version?: object; reply?: string }
 /** What one provider adds for one reply. */
 export interface TurnItems { items: readonly MenuAction[]; aside?: ReactNode }
 export type TurnItemsHook = (t: TurnTarget) => TurnItems;
@@ -54,7 +54,15 @@ function TurnMenuButton({ target, providers }: { target: TurnTarget; providers: 
 
 /** The `turnMenu` prop for a host: one menu per reply, with each provider's items in the order given. */
 export function turnMenuOf(...providers: readonly TurnItemsHook[]): TurnMenu {
-  return (t) => <TurnMenuButton key={t.key} target={t} providers={providers} />;
+  // A positional key may now describe another reply. Remount the menu,
+  // including its popover and confirmation, on a different saved version.
+  const versions = new WeakMap<object, number>();
+  let next = 0;
+  return (t) => {
+    if (t.version && !versions.has(t.version)) versions.set(t.version, ++next);
+    const version = t.version ? versions.get(t.version) : 0;
+    return <TurnMenuButton key={JSON.stringify([t.key, t.turn, version])} target={t} providers={providers} />;
+  };
 }
 
 /** What Fork needs of its host. */

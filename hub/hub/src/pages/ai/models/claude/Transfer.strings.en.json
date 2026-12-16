@@ -99,5 +99,17 @@
   "need.to": "Choose the computer to copy to.",
   "need.path": "Enter the path of the file or folder to copy.",
   "need.file": "This is a folder. Pick a file in it, or choose Folder above.",
-  "need.consent": "Tick the box to replace the sign-in on {{to}} first."
+  "need.consent": "Tick the box to replace the sign-in on {{to}} first.",
+  "agy.login.help": "Copy Antigravity's sign-in from a computer where it works to another computer of this realm.",
+  "agy.login.title": "Copy Antigravity's sign-in",
+  "agy.login.subject": "the Antigravity sign-in copy to {{to}}",
+  "agy.login.done": "Copied. Antigravity's sign-in file is now on {{to}}.",
+  "agy.login.absent": "{{to}} has no Antigravity sign-in yet.",
+  "agy.login.present": "{{to}} already has an Antigravity sign-in. Copying replaces it.",
+  "agy.login.unknown": "Whether {{to}} already has an Antigravity sign-in couldn't be checked. Copying replaces one if it is there.",
+  "agy.why.source_empty": "There is no sign-in to copy there. Sign in to Antigravity on that computer first.",
+  "agy.why.notAllowed": "This computer's access settings don't allow copying Antigravity's sign-in.",
+  "pending.replaced.login": "The sign-in on {{to}} may have been replaced. A preview can't tell the old sign-in from the copied one.",
+  "pending.stopBody": "Stop tracking only if you know what is on {{to}} now. Copying again may replace it again.",
+  "agy.login.doneReplaced": "Copied. The Antigravity sign-in file on {{to}} was replaced."
 }

@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect OpenRouter
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How to connect OpenRouter
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ ( ) Sign in with OpenRouter                │ │ ( ) Use an API key                         │
-On atlas ▾             │ │     Use your OpenRouter account            │ │     Pay as you go on your own key          │
- Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How to connect OpenRouter
+ Demo                  │ ( ) Sign in with OpenRouter
+ Vault                 │     Use your OpenRouter account
+                       │ ( ) Use an API key
+On atlas ▾             │     Pay as you go on your own key
+ Programs              │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -16,6 +18,11 @@ On atlas ▾             │ │     Use your OpenRouter account            │ 
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,5 +1,10 @@
 // Words for market values: strings go through t(), the formatting rules stay in logic.ts.
 import { type Translate } from '@kit';
+import { hubLocale } from '@kit/pure';
+
+/** The longest text a kit InfoTip takes (INFO_TIP_MAX): a longer tip is left out, and the cell shows its words alone. */
+const TIP_MAX = 200;
+const fits = (tip: string): string => (tip.length <= TIP_MAX ? tip : '');
 import { listingRules } from '@core';
 import { type Delivery, type Term, money } from '../logic';
 import type strings from '../strings.en.json';
@@ -9,10 +14,42 @@ export type T = Translate<typeof strings>;
 /** A country's name in English, falling back to its code (core's, shared with the listing facts). */
 export const countryName = listingRules.countryName;
 
-/** A list row's Delivery cell: "Instant*" for the stock rail (the footnote over the list says what the asterisk means),
- *  else the same words as deliveryText. */
+/** A list row's Delivery cell: "Instant" for the stock rail (no asterisk: the row says what the delivery is; the full
+ *  promise stays in the inspector and the footnote over the list), else the same words as deliveryText. */
 export function deliveryCell(t: T, d: Delivery): string {
-  return d.k === 'now' ? listingRules.instantPromise.short : deliveryText(t, d);
+  return d.k === 'now' ? t('delivery.instant') : deliveryText(t, d);
+}
+
+/** A country's name in the Hub's language ("Kanada" in German), falling back to its code; '' for no code. */
+export function localCountryName(code: string): string {
+  const c = code.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return c;
+  try {
+    return new Intl.DisplayNames([hubLocale()], { type: 'region' }).of(c) ?? c;
+  } catch {
+    return c;
+  }
+}
+
+/** The Location cell's tip: the city and the country ("Beauharnois, Canada"); '' when the row lacks either (the cell
+ *  then already says all it knows). */
+export function placeTip(t: T, l: { city: string; country: string }): string {
+  const city = l.city.trim();
+  const country = localCountryName(l.country);
+  return city && country ? fits(t('tip.place', { city, country })) : '';
+}
+
+/** The Processor cell's tip: the CPU benchmark score when the listing has one ("Geekbench multi-core: 46,000"), then
+ *  the cores and threads ("16 cores · 32 threads"). Only what the listing says: no score means none is shown, and
+ *  '' when it says neither. */
+export function cpuTip(t: T, facts: listingRules.FactsInput): string {
+  const all = listingRules.listingFacts(facts);
+  const score = all.find((f) => f.key === 'score');
+  const value = score && typeof score.value === 'string' ? score.value : '';
+  const cores = listingRules.coresLine(facts);
+  if (value && cores) return fits(t('tip.cpu', { bench: score!.label, score: value, cores }));
+  if (value) return fits(t('tip.cpu.score', { bench: score!.label, score: value }));
+  return cores ? fits(t('tip.cpu.cores', { cores })) : '';
 }
 
 export function deliveryText(t: T, d: Delivery): string {

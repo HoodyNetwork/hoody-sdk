@@ -34,7 +34,7 @@ describe('Get a computer: a server is missing', () => {
     expect(marks[0]).toHaveTextContent(strings['create.sum.noServer']);
     expect(within(plate(d)).getByText(strings['create.sum.fixRoom'])).toBeInTheDocument();
     // The offer sits in the Server row, where the plate points.
-    expect(link.closest('[data-sg-row]')).toContainElement(within(d).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) }));
+    expect(d.querySelector('[data-create-row="server"]')).toContainElement(link);
     expect(within(d).getByText(strings['field.noRoom'])).toBeInTheDocument();
     // Get computer is off: the plate above is the reason.
     expect(off(go(d))).toBe(true);

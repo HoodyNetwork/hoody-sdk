@@ -151,15 +151,15 @@ describe('DataTable pick (selectable with nothing to open)', () => {
     expect(picked()).toBe('a');
   });
 
-  it('a list picker has no "Select rows" / "Stop selecting" command (selecting is permanent); a list with a row action keeps it', async () => {
+  it('a list picker has no "Select" / "Done" command (selecting is permanent); a list with a row action keeps it', async () => {
     const { unmount } = render(<Plain selectable="pick" presentation="list" />);
     fireEvent.click(screen.getByRole('button', { name: 'View options' }));
-    expect(screen.queryByText('Stop selecting')).toBeNull();
-    expect(screen.queryByText('Select rows')).toBeNull();
+    expect(screen.queryByText('Done')).toBeNull();
+    expect(screen.queryByText('Select')).toBeNull();
     unmount();
     render(<Plain selectable onRowAction={() => undefined} presentation="list" />);
     fireEvent.click(screen.getByRole('button', { name: 'View options' }));
-    expect(screen.getByText('Select rows')).toBeInTheDocument();
+    expect(screen.getByText('Select')).toBeInTheDocument();
   });
 
   it('icons presentation: selectable="pick" toggles on a click (a second click deselects); plain selectable keeps its replace-select', () => {
@@ -225,14 +225,14 @@ describe('DataTable pick (selectable with nothing to open)', () => {
       expect(picked()).toBe('');
     });
 
-    it('a list menu "Stop selecting" keeps a selection that arrived while selecting', async () => {
+    it('a list menu "Done" keeps a selection that arrived while selecting', async () => {
       locked(<Plain selectable onRowAction={() => undefined} presentation="list" bulk={false} />);
       fireEvent.click(screen.getByRole('button', { name: 'View options' }));
-      fireEvent.click(await screen.findByText('Select rows'));
+      fireEvent.click(await screen.findByText('Select'));
       fireEvent.click(screen.getByRole('button', { name: 'load' }));
       expect(picked()).toBe('a');
       fireEvent.click(screen.getByRole('button', { name: 'View options' }));
-      fireEvent.click(await screen.findByText('Stop selecting'));
+      fireEvent.click(await screen.findByText('Done'));
       expect(picked()).toBe('a');
     });
 

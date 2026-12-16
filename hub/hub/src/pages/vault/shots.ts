@@ -8,10 +8,15 @@ const FIXTURE_PASSWORD = sdkVectors[0]!.password;
 
 // The header button at desktop, the floating one on a phone: whichever is on screen (a hidden twin is in the DOM).
 const NEW = { click: 'role=button[name="New entry"] >> visible=true >> nth=0' } as const;
-const NAME = { fill: 'Name', text: 'ci-token' } as const;
-const VALUE = { fill: 'Value', text: 'fixture-value-ci' } as const;
+const NAME = { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'ci-token' } as const;
+// A masked multiline field accepts a paste. Show it to type the fixture and mask it again before saving.
+const VALUE = [
+  { click: 'role=dialog >> role=button[name="Show what you typed"]' },
+  { fill: 'role=dialog >> css=textarea[data-secret-input]', text: 'fixture-value-ci' },
+  { click: 'role=dialog >> role=button[name="Hide what you typed"]' },
+] as const;
 const SAVE = { click: 'role=button[name="Save"]' } as const;
-const SEND = [NEW, NAME, VALUE, SAVE] as const;
+const SEND = [NEW, NAME, ...VALUE, SAVE] as const;
 const SHOW = { click: 'role=button[name="Show value"]' } as const;
 
 export default [
@@ -39,7 +44,7 @@ export default [
   { name: 'forbidden', state: 'forbidden' },
   { name: 'access-key', state: 'accessKey' },
   { name: 'new-entry', act: [NEW] },
-  { name: 'new-entry-encrypt', act: [NEW, { click: 'text=Encrypt with a password' }] },
+  { name: 'new-entry-encrypt', act: [NEW, { click: 'role=dialog >> text="Encrypt with a password"' }, { waitFor: 'role=dialog >> text="Repeat the password"' }] },
   { name: 'new-entry-saved', act: [...SEND] },
   { name: 'new-entry-pending', state: 'unknown', act: [...SEND], extra: ['1024-light'] },
   { name: 'new-entry-checked', state: 'appliedLost', act: [...SEND, { click: 'role=dialog >> role=button[name="Check again"]' }] },

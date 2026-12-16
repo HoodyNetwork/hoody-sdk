@@ -3,38 +3,38 @@
 ▌Computers             │  Your servers and subscriptions, and how many computers run on each.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ── Subscriptions ───────────────────────────────────────────────────────────────────────────█
- Vault                 │    Plan                            State              Renews                                 █
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ██
-On atlas ▾             │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Programs              │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Schedules             │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Scripts               │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Logs                  │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Tunnels               │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Notes                 │    Large                           ● Active           Renews Dec 10, 2026                   ██
- AI                    │    Large                           ● Active           Renews Dec 10, 2026                   ██
- VMs                   │    Large                           ● Active           Renews Dec 10, 2026                   ██
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ██
-Account                │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Plans & Billing       │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Referrals             │    Large                           ● Active           Renews Dec 10, 2026                   ██
- Keys and tokens       │    Large                           ● Active           Renews Dec 10, 2026                   █▀
- API                   │    Large                           ● Active           Renews Dec 10, 2026                   ░
- Notifications      26 │    Large                           ● Active           Renews Dec 10, 2026                   ░
- Account               │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
- + Rent servers        │    Large                           ● Active           Renews Dec 10, 2026                   ░
- Guide                 │    Large                           ● Active           Renews Dec 10, 2026                   ░
- Support               │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │    Large                           ● Active           Renews Dec 10, 2026                   ░
-                       │   More subscriptions are not shown.
+ Email               3 │
+ Domains               │  │ i More subscriptions are not shown.                                                       █
+ Board                 │  / Search servers           Filters ▾                 63 servers  [↻ Refresh]  More actions ▾█
+ Demo                  │                                                                                              █
+ Vault                 │    F fra-7 › · Medium · Paid plan                                                  [Pay now]██
+                       │    DE Frankfurt                                                                             ██
+On atlas ▾             │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
+ Programs              │    2 computers ›                                                                            ░█
+ Schedules             │    Plan limit of 8 computers                                                                ░█
+ Scripts               │    ● Payment overdue                                                                        ░█
+ Logs                  │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ░█
+ Tunnels               │                                                                                             ░█
+ Notes                 │  ▌ A ash-3 › · Free                                                                         ░█
+ AI                    │    US Ashburn                                                                               ░█
+ VMs                   │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
+                       │    3 computers ›                                                                            ░█
+                       │    Get more room                                                                            ░█
+                       │    ● Active                                                                                 ░█
+                       │    Nothing to renew                                                                         ░█
+                       │                                                                                             ░█
+                       │    N n12 › · Large · Bare metal                                                             ░█
+Account                │    SG Singapore                                                                             ░█
+ Plans & Billing       │    16 dedicated cores · 64 GB RAM · 1 TB disk                                               ░█
+ Referrals             │    3 computers ›                                                                            ░█
+ Keys and tokens       │    ● Active                                                                                 ░█
+ API                   │    Renews Dec 10, 2026                                                                      ░█
+ Notifications      26 │                                                                                             ░▀
+ Account               │  1–24 of 63 ‹ ›
+                       │
+ + Rent servers        │
+ Guide                 │  Questions
+ Support             2 │  ▸ What does a new computer come with?
+                       │  ▸ What are realms and projects?
+hub.example.test       │  ▸ What does First project mean?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

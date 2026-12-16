@@ -1,21 +1,21 @@
  n12                                                                  [× Close]
- Singapore · Dedicated bare-metal server · Active
+ Singapore · Bare metal · Active
  ──────────────────────────────────────────────────────────────────────────────
- ── Usage ────────────────────────────────────────────────────────────────────
- CPU and m┌──────────────────────────────────────────────────────────┐
- reserved │ ! Force reboot n12?                                Esc × │
- computer │ ──────────────────────────────────────────────────────── │
- █████████│ n12 restarts immediately. Running computers are not      │ CPU 37%
-          │ stopped first, so unsaved work in them is lost.          │
- █████████│ Computers set to start automatically (the default) start │mory 61%▄
-          │ again after the reboot; computers with automatic start   │        █
- █████████│ turned off stay stopped. Nothing is sent until you       │Disk 48%█
+ on it.
+ CPU 37%  ┌──────────────────────────────────────────────────────────┐
+ █████████│ ! Force reboot n12?                                Esc × │░░░░░░░░
+          │ ──────────────────────────────────────────────────────── │
+ Memory 61│ n12 restarts immediately. Running computers are not      │
+ █████████│ stopped first, so unsaved work in them is lost.          │░░░░░░░░
+          │ Computers set to start automatically (the default) start │
+ Disk 48% │ again after the reboot; computers with automatic start   │        ▄
+ █████████│ turned off stay stopped. Nothing is sent until you       │░░░░░░░░█
           │ confirm.                                                 │        █
  ── Comput│                                                          │────────█
- atlas ›  │ i 3 of your computers are on this server.                │        █
+ atlas ›  │ • 3 of your computers are on this server.                │        █
  cedar ›  │                                                          │        █
  granite ›│                                 [Cancel]  [Force reboot] │        █
-          └──────────────────────────────────────────────────────────┘        ▀
+          └──────────────────────────────────────────────────────────┘        █
  ── Server control ⓘ ─────────────────────────────────────────────────────────
  Uptime                                                                  [Run]
    How long the server has been running.

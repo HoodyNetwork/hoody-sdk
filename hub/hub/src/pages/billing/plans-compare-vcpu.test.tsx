@@ -129,15 +129,12 @@ describe('the Plans view as drawn: Compare and the Bare metal band', () => {
     expect(row(strings['buy.resDisk']).at(-1)).toBe(spanOf(b.diskGb, formatStorage));
   });
 
-  it('the Bare metal band: Dedicated cores, each size a range or From', async () => {
+  it('the Bare metal band: dedicated hardware copy, starting price from the market read, never vCPU', async () => {
     await renderPage(page, { path: '/billing' });
-    const band = (await screen.findAllByText(strings['plans.bareCores'], {}, { timeout: 15_000 }))[0]?.closest('[data-kit="plan-card"]') as HTMLElement;
-    expect(band).toBeTruthy();
-    const b = bareFacts({ listings: fixtureListings, failed: [] }) as BareFacts;
+    const band = await screen.findByRole('group', { name: strings['plans.bareMetal'] }, { timeout: 15_000 });
     const text = band.textContent ?? '';
-    expect(text).toContain(`${strings['plans.bareCores']}${spanOf(b.cores, String)}`);
-    expect(text).toContain(spanOf(b.ramGb, formatStorage));
-    expect(text).toContain(spanOf(b.diskGb, formatStorage));
+    expect(text).toContain(strings['bare.ownBody']);
+    expect(text).toContain(strings['bare.from']);
     expect(text).not.toMatch(/vCPU/);
   });
 });
@@ -147,18 +144,15 @@ describe('the Bare metal band over one machine on sale (the live case)', () => {
   const band = (b: BareFacts) => {
     cleanup();
     render(<BareBand t={t} open={() => undefined} facts={b} />);
-    return (screen.getByText(strings['plans.bareCores']).closest('[data-kit="plan-card"]') as HTMLElement).textContent ?? '';
+    return screen.getByRole('group', { name: strings['plans.bareMetal'] }).textContent ?? '';
   };
 
-  it('each size says From, as the price does; a range stays the range', () => {
+  it('shows starting price and never says vCPU', () => {
     const one = band(bareOf());
-    expect(one).toContain(`${strings['plans.bareCores']}From 6`);
-    expect(one).toContain(`From ${formatStorage(32)}`);
-    expect(one).toContain(`From ${formatStorage(1000)}`);
+    expect(one).toContain('$73.99');
     expect(one).not.toMatch(/vCPU/);
     const range = band(bareOf({ cores: [4, 64], ramGb: [32, 512] }));
-    expect(range).toContain(`${strings['plans.bareCores']}4–64`);
-    expect(range).toContain(`${formatStorage(32)}–${formatStorage(512)}`);
-    expect(range).not.toContain('From 4');
+    expect(range).toContain('$73.99');
+    expect(range).not.toMatch(/vCPU/);
   });
 });

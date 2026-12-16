@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Domains
+ Computers             │     Mail                │ Receive email at any name on a domain you own.
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │ ── Your domains ────────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │ · Not part of your plan
+ Domains               │     Webhooks            │   Receiving email on your own domains needs a
+ Board                 │     Senders             │   bigger plan. A plan change in your Hoody account
+ Demo                  │     Usage               │   turns it on.
+ Vault                 │                         │
+                       │   Inboxes               │ ── Provided by Hoody ───────────────────────────────────────────────
+On atlas ▾             │   Aada@hoody.email2     │ Hoody runs these domains: there are no records to add.
+ Programs              │   Awork@ada.hoody.ema…  │ hoody.email ✓ Ready                                    [New address]
+ Schedules             │   Oorders@hoodymail.t…  │   The default · 1 address
+ Scripts               │                         │ ada.hoody.email · Your subdomain                            [Manage]
+ Logs                  │                         │   Any name before @ reaches you
+ Tunnels               │                         │ hoodymail.test · Not in your plan
+ Notes                 │                         │   1 address
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

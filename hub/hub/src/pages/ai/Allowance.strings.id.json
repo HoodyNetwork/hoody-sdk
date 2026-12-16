@@ -14,7 +14,7 @@
   "credit.soon": "Segera hadir",
   "credit.button": "Tambah kredit AI",
   "credit.why": "Belum tersedia. Kredit AI sedang direncanakan. Untuk mendapatkan kuota AI lebih besar sekarang, pilih paket server yang lebih besar.",
-  "aiu.lane.chat": "Chat",
+  "aiu.lane.chat": "Obrolan",
   "aiu.lane.decisions": "Keputusan cepat",
   "aiu.lane.search": "Pencarian web",
   "aiu.lane.speech": "Ucapan",
@@ -31,5 +31,6 @@
   "aiu.unavailable": "Gagal dibaca saat ini.",
   "aiu.noAccess": "Penggunaan AI tidak ditampilkan untuk sesi masuk ini.",
   "aiu.throttle": "Data terlalu sering diminta. Coba lagi dalam satu menit.",
-  "aiu.loadErr": "Gagal membaca penggunaan AI Anda."
+  "aiu.loadErr": "Gagal membaca penggunaan AI Anda.",
+  "aiu.retry": "Coba lagi"
 }

@@ -12,25 +12,35 @@ import { useFieldLock } from './lock';
 import strings from './DateTimeField.strings.en.json';
 
 export interface DateFieldProps {
+  /** Label that identifies this control. */
   label: string;
   /** YYYY-MM-DD, '' while empty; anything else is text still being typed (or wrong). */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (value: string) => void;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** A refusal from the page; it replaces the field's own "use a date such as" line. */
   errorMessage?: string;
   /** Earliest and latest day (YYYY-MM-DD): the calendar disables the days outside them; typed text is never refused for it. */
   minValue?: string;
+  /** Largest accepted value. */
   maxValue?: string;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
+  /** Render the value in monospace. */
   mono?: boolean;
+  /** Extra class for the component root. */
   className?: string;
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** The input itself, so a page can focus it without searching the DOM. */
   inputRef?: Ref<HTMLInputElement>;
 }
 
+/** Edit a calendar date with field-level validation. */
 export function DateField({ label, value, onChange, description, errorMessage, minValue, maxValue, isDisabled, isRequired, mono, className, width, inputRef }: DateFieldProps) {
   const t = useStrings(strings);
   const locked = useFieldLock(isDisabled);

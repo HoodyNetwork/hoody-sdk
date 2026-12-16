@@ -75,5 +75,7 @@
   "f.run.primary": "コマンドをコピー",
   "t.steps.label": "プライバシーをオフにする方法",
   "t.steps.restart": "このアプリを再起動",
-  "t.steps.restart.note": "エージェントはアプリの起動時に設定を読み取ります。"
+  "t.steps.restart.note": "エージェントはアプリの起動時に設定を読み取ります。",
+  "thread.you": "あなた",
+  "thread.support": "サポート"
 }

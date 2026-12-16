@@ -7,7 +7,7 @@
 }
 
 .status:not(:empty) {
-  margin-bottom: var(--sp-2);
+  margin-block-end: var(--sp-2);
 }
 
 .list {
@@ -17,11 +17,11 @@
 }
 
 .row {
-  border-bottom: 1px solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--hx-line);
 }
 
 .row:last-child {
-  border-bottom: 0;
+  border-block-end: 0;
 }
 
 .head {
@@ -91,10 +91,11 @@
   gap: var(--sp-1);
 }
 
+/* A colour swatch: the compact control size, the touch minimum on a coarse pointer (--touch-min is 0 with a mouse). */
 .swatch {
-  width: 32px;
-  height: 32px;
-  border: 2px solid transparent;
+  inline-size: max(var(--ctl-h-compact), var(--touch-min));
+  block-size: max(var(--ctl-h-compact), var(--touch-min));
+  border: var(--bw-2) solid transparent;
   border-radius: var(--r-1);
   background: var(--rc);
   background-clip: content-box;
@@ -116,19 +117,8 @@
   opacity: 0.5;
 }
 
-.hint {
-  color: var(--hx-faint);
-  font-size: var(--fs-sm);
-}
-
 .actions {
   display: flex;
   gap: var(--sp-2);
 }
 
-@media (pointer: coarse) {
-  .swatch {
-    width: 44px;
-    height: 44px;
-  }
-}

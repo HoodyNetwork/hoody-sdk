@@ -11,11 +11,10 @@ import {
   createColumnHelper,
   DataTable,
   EmptyState,
+  Row,
   RowNote,
-  SettingGroup,
-  SettingRow,
   SubSection,
-  Tag,
+  TextButton,
   followPageLink,
   useDataView,
   useGo,
@@ -36,14 +35,14 @@ const READY: SectionState = { kind: 'ready' };
 
 /** One lane of one server: its percent and bar, or its words when there is nothing to draw. */
 function laneCell(t: T, r: AllowanceServer, lane: Lane) {
-  // An unreadable server says why once, under its name (serverCell); each lane only says there is no reading.
-  if (!r.ok) return t('aiu.unknown');
+  // An unreadable server says why once under its name (serverCell), so its lanes stay empty instead of repeating "No reading".
+  if (!r.ok) return null;
   const l = r.lanes.find((x) => x.lane === lane);
   // A lane the answer left out has no reading (never a 0).
   if (!l) return t('aiu.unknown');
   const w = laneWords(l);
   const words = t(w.k, w.v);
-  if (l.off || l.pct === null) return words;
+  if (l.off || l.pct === null) return <RowNote>{words}</RowNote>;
   const level = laneLevel(l.pct);
   return (
     <LaneReading
@@ -54,13 +53,16 @@ function laneCell(t: T, r: AllowanceServer, lane: Lane) {
   );
 }
 
-/** The server's name; an unreadable server carries the reason under it, where a sentence has room to wrap. */
-function serverCell(t: T, r: AllowanceServer) {
+/** The server's name; an unreadable server carries the reason and retry action once under its name. */
+function serverCell(t: T, r: AllowanceServer, onRetry: () => void) {
   if (r.ok) return r.name;
   return (
     <CellLines>
       {r.name}
-      <RowNote>{t('aiu.unavailable')}</RowNote>
+      <Row gap={1} wrap align="center">
+        <RowNote>{t('aiu.unavailable')}</RowNote>
+        <TextButton onPress={onRetry}>{t('aiu.retry')}</TextButton>
+      </Row>
     </CellLines>
   );
 }
@@ -70,17 +72,39 @@ export function AllowanceSection() {
   const read = useAllowance();
   const go = useGo();
   const wallet = usePageLink('billing');
+  const refetch = () => void read.refetch();
   const columns = useMemo(
     () => [
-      col.accessor('name', { header: t('col.server'), meta: { pinned: true }, cell: (c) => serverCell(t, c.row.original) }),
+      col.accessor('name', { header: t('col.server'), meta: { pinned: true, list: 'primary', minWidth: 116 }, cell: (c) => serverCell(t, c.row.original, refetch) }),
+      col.display({
+        id: 'lanes',
+        header: t('label'),
+        meta: { table: false, list: 'meta', listWraps: true },
+        cell: (c) => {
+          const r = c.row.original;
+          if (!r.ok) return null;
+          return (
+            <Row gap={3} wrap>
+              {LANES.map((lane) => (
+                <Row key={lane} gap={1}>
+                  <span>{t(`aiu.lane.${lane}`)}</span>
+                  {laneCell(t, r, lane)}
+                </Row>
+              ))}
+            </Row>
+          );
+        },
+      }),
       ...LANES.map((lane) =>
         col.display({
           id: lane,
           header: t(`aiu.lane.${lane}`),
+          meta: { minWidth: lane === 'decisions' ? 144 : lane === 'transcription' ? 128 : 100, list: false },
           cell: (c) => laneCell(t, c.row.original, lane),
         }),
       ),
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the first render's refetch stays valid: the query's own refetch is a stable function
     [t],
   );
   const view = useDataView({
@@ -88,6 +112,8 @@ export function AllowanceSection() {
     columns,
     getRowId: (r: AllowanceServer) => r.id,
     param: 'allowance',
+    pageSize: 6,
+    more: true,
     isLoading: read.isPending,
     error: read.error ?? undefined,
   });
@@ -95,6 +121,7 @@ export function AllowanceSection() {
     <>
       <SubSection title={t('servers')} state={READY}>
         <DataTable
+          fill={false}
           label={t('label')}
           columns={columns}
           view={view}
@@ -132,19 +159,14 @@ export function AllowanceSection() {
         />
       </SubSection>
       <SubSection title={t('credit.title')} state={READY}>
-        <SettingGroup label={t('credit.label')}>
-          <SettingRow
-            label={t('credit.label')}
-            help={t('credit.help')}
-            actions={
-              <Button size="sm" isDisabled disabledReason={t('credit.why')}>
-                {t('credit.button')}
-              </Button>
-            }
-          >
-            <Tag>{t('credit.soon')}</Tag>
-          </SettingRow>
-        </SettingGroup>
+        <Row gap={2} wrap align="center">
+          <RowNote>{t('credit.why')}</RowNote>
+          {wallet && (
+            <TextButton onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>
+              {t('empty.plans')}
+            </TextButton>
+          )}
+        </Row>
       </SubSection>
     </>
   );

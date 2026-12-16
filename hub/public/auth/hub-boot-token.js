@@ -307,8 +307,9 @@ window.HubBootToken = (function () {
   // OTP prompt; a 404 from a double-DELETE (revoke got there first) is swallowed
   // like every other failure (the token then expires on its own). Owner-bound like the mint: the
   // DELETE only goes out on userId's session bearer. When the session already belongs to someone
-  // else nothing is sent and the token is left to its TTL (no bearer that could delete it remains:
-  // a token cannot delete itself, and another user's session cannot either).
+  // else nothing is sent and the token is left to its TTL (nothing here deletes it: this module sends the token itself
+  // as a bearer only to read GET /auth/tokens/me (validateCached), never to delete it, and another user's session
+  // cannot delete it).
   function discardToken(tokenId, userId) {
     if (!tokenId) return Promise.resolve();
     return apiCall('DELETE', '/auth/tokens/' + encodeURIComponent(tokenId), undefined, undefined, undefined,

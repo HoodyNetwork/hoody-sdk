@@ -5,11 +5,10 @@
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                         [Ask]█
  atlas is starting. Ask once it is running.                                   █
-                                                                              █
- [Install the popular coding agents] [Keep my app running after restarts]     █
- [Back up my files daily] [Create a bot that…]                                █
- ── Your computer ─────────────────────────────────────────────── View all › ─
- atlas ● Starting · SG n12
+ [Install the popular coding agents] [↻ Keep my app running after restarts]   █
+ [◷ Back up my files daily] [Create a bot that…]                              █
+ ── Your computer ─────────────────────────────────────────────── View all › ─█
+ atlas ● Starting · SG Singapore                                              ▀
 
  Terminal ⇗
  Desktop ⇗
@@ -21,4 +20,5 @@
  █████░░░░░ 1 of 2
    You have a computer           ✓ Done New Bot             Open the Board
  · Make an API key                      Assistants that     Programs,
+                                        work on your        terminals and
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

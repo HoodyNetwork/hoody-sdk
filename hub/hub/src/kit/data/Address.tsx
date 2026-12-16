@@ -42,6 +42,7 @@ export interface AddressFieldProps {
   resetKey?: string;
   /** What the address reaches, for its QR code's caption ('port': the app on a port; default: one program). */
   reach?: QrReachKind;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -86,6 +87,7 @@ export function AddressList({ label, children, className }: { label?: string; ch
 export interface AddressRowProps {
   /** What the address opens: an icon and a name. */
   name: ReactNode;
+  /** Destination to open or copy. */
   url: string;
   /** A click on the address opens it (see AddressText). */
   open?: boolean;

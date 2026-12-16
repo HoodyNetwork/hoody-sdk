@@ -3,38 +3,38 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ at┌──────────────────────────────────────────────────────────┐
-On atlas ▾             │      │ New note                                           Esc × │    12 minutes ago          ⋯
- Programs              │      │ ──────────────────────────────────────────────────────── │    2 hours ago             ⋯
- Schedules             │      │ On atlas, in Work. Everyone who opens Notes on this      │    7 hours ago             ⋯
- Scripts               │      │ computer will see it.                                    │    yesterday               ⋯
- Logs                  │      │                                                          │    4 days ago              ⋯
- Tunnels               │      │ Title                                                    │    9 days ago              ⋯
-▌Notes                 │      │ │ Q4 plan                                          [Now] │
- AI                    │  ▾ bo│ Now: name it with the date and time                      │
- VMs                   │      │                                                          │    40 minutes ago          ⋯
-                       │      │ [Open Notes on atlas]                                    │    5 hours ago             ⋯
-Account                │      │                                                          │    3 days ago              ⋯
- Plans & Billing       │      │ ✗ This didn't go through                                 │    —                       ⋯
- Referrals             │      │ Notes on this computer is protected. Open Notes to sign  │
- Keys and tokens       │    ce│ in, then try again. Nothing was added.                   │
- API                   │      │                                                          │
- Notifications      26 │    du│                                                          │y. Computers
- Account               │      │                                       [Cancel]   Create  │
-                       │    em└──────────────────────────────────────────────────────────┘ad. Computers
+ Email               3 │  / Search                   Computer ▾                   10 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ at┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ New note                                           Esc × │          12 minutes ago    ⋯
+                       │      │ ──────────────────────────────────────────────────────── │             2 hours ago    ⋯
+On atlas ▾             │      │ On atlas · Work. Everyone who opens Notes on atlas sees  │             7 hours ago    ⋯
+ Programs              │      │ it.                                                      │               yesterday    ⋯
+ Schedules             │      │                                                          │              4 days ago    ⋯
+ Scripts               │      │ Title                                                    │              9 days ago    ⋯
+ Logs                  │      │ │ Q4 plan                                          [Now] │
+ Tunnels               │  ▾ bo│ Now: name it with the date and time                      │
+▌Notes                 │      │                                                          │          40 minutes ago    ⋯
+ AI                    │      │ ✗ This didn't go through                                 │             5 hours ago    ⋯
+ VMs                   │      │ Notes on this computer is protected. Open Notes to sign  │              3 days ago    ⋯
+                       │      │ in, then try again. Nothing was added.                   │                            ⋯
+                       │      │                                                          │
+                       │    ce│ Open Notes on atlas                                      │
+                       │      │                                                          │
+                       │    du│                                                          │y. Computers
+                       │      │                                       [Cancel]   Create  │
+Account                │    em└──────────────────────────────────────────────────────────┘ad. Computers
+ Plans & Billing       │
+ Referrals             │    fjord This computer is stopped. Computers
+ Keys and tokens       │
+ API                   │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Notifications      26 │
+ Account               │    harbor No notes yet. Open Notes ⇗
+                       │
  + Rent servers        │
- Guide                 │    fjord This computer is stopped. Computers
- Support               │
-                       │    granite Notes here is too old to list recent notes. Update it. Open Notes ⇗
+ Guide                 │
+ Support             2 │
                        │
-                       │    harbor No notes yet. Open Notes ⇗ · New note
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

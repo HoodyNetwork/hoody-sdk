@@ -1,23 +1,24 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
- │ Setup                 ── People ────────────────────────  + Add a person  ─█
- │▌Pe┌────────────────────────────────────────────────────────────────────┐   █
- │ Ch│ Add a person to Support chat                                 Esc × │   █
- │ Se│ ────────────────────────────────────────────────────────────────── │] ⋯█
-     │ Add someone by their ID in Telegram. They can then talk to the   █ │rk █
-     │ Bot with the rights you pick.                                    █ │   █
-     │                                                                  █ │] ⋯█
+                                                                              █
+   Ch┌────────────────────────────────────────────────────────────────────┐▾  █
+     │ Add a person to Support chat                                 Esc × │   █
+ │ Se│ ────────────────────────────────────────────────────────────────── │   █
+ │▌Pe│ Add someone by their ID in Telegram. They can then talk to the   █ │   █
+ │ Ch│ Bot with the rights you pick.                                    █ │   █
+ │ Se│                                                                  █ │   █
      │ User ID in Telegram                                              █ │   █
-     │ ┃                                                                █ │] ⋯█
-     │ The ID the chat app uses for them, not their @username.          █ │   █
-     │                                                                  █ │   █
-     │ Name (optional)                                                  █ │   ▀
-     │ │ _______________________________________________________________▀ │───
-     │ ─────────────────────────────────────────────────────────────────  │gs]
-     │ Rights                                                             │
-     │                                                                    │
-     │ [□ off] Owner                                                      │
-     │                                                                    │───
-     │                                             [Cancel]   Add person  │
+   ──│ ┃                                                                █ │─  █
+   Pe│ The ID the chat app uses for them, not their @username.          █ │   █
+   pr│                                                                  █ │   █
+     │ Name (optional)                                                  █ │⋯  █
+     │ │ _______________________________________________________________▀ │⋯  █
+     │ ─────────────────────────────────────────────────────────────────  │⋯  █
+     │ Rights                                                             │   █
+     │                                                                    │   █
+   ──│ ( ) Owner                                                          │─  █
+   · │                                                                    │   █
+     │                                             [Cancel]   Add person  │   █
      └────────────────────────────────────────────────────────────────────┘
+     Change that in Settings first.

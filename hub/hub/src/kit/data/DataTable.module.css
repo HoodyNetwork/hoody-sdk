@@ -16,7 +16,7 @@
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-0);
   background: var(--hx-card);
 }
 
@@ -50,6 +50,16 @@
   align-items: center;
   justify-content: center;
   min-height: 320px;
+}
+
+/* A small empty state inside a flowing card keeps its own padding and instructions. */
+.nothing:not([data-fill]):has(> :is([data-empty-sm], [data-empty-compact])) {
+  flex: none;
+  min-height: 0;
+}
+
+.nothing:not([data-fill]):has(> [data-empty-compact]) {
+  justify-content: flex-start;
 }
 
 /* An empty card that takes the table frame's place starts under the header, at the frame's full width. */
@@ -119,7 +129,7 @@
   gap: var(--sp-2);
   min-height: var(--toolbar-h);
   padding-block: var(--toolbar-pad-y);
-  padding-inline: var(--sp-2);
+  padding-inline: var(--dt-toolbar-inset, var(--sp-4)) var(--dt-toolbar-end, var(--sp-4));
   border-block-end: var(--bw) solid var(--hx-line);
   white-space: nowrap;
 }
@@ -152,15 +162,34 @@
   border-color: var(--hx-field-line);
 }
 
-/* The tightest step on the narrowest phones: search may give up some of its least width rather than spill. */
-.toolbar[data-fit='last'] .search {
+/* Use the narrower search when keeping a switch in view or fitting the last controls on a phone. */
+.toolbar[data-fit='last'] .search,
+.toolbar[data-switch-tight] .search,
+.toolbar[data-select-tight] .search {
   min-width: var(--toolbar-search-min-tight);
+}
+
+/* Give search the rail's last step before moving the Select icon onto a line of its own. */
+.rail,
+.toolbar[data-select-tight] {
+  --toolbar-search-min-tight: 96px;
 }
 
 /* With a second row the toolbar wraps, and wrapping goes by flex-basis: a 280px basis would push the first row's
    icons onto a line of their own. Search starts from its least width there and grows to fill the first row. */
 .toolbar:has(> .toolbarRow2) .search {
   flex: 1 1 var(--toolbar-search-min-tight);
+}
+
+/* Filters folded to their icon is the last step before the page's end controls take a second row: search gives way to
+   the rail's least width first. On a touch phone the toolbar's icons are 44 px; beside a 144 px search the last of them
+   would take a row of its own (about 50 px of list lost). Search still grows into whatever the icons leave. */
+.toolbar:has(> .filtersIcon):not(:has(> .toolbarRow2)) {
+  --toolbar-search-min-tight: 96px;
+}
+
+.toolbar:has(> .filtersIcon):not(:has(> .toolbarRow2)) .search {
+  min-width: var(--toolbar-search-min-tight);
 }
 
 .toolbarEnd {
@@ -189,7 +218,8 @@
 }
 
 .tierBar {
-  padding: 0 var(--sp-2) var(--sp-2);
+  padding-block-end: var(--sp-2);
+  padding-inline: var(--dt-toolbar-inset, var(--sp-4)) var(--dt-toolbar-end, var(--sp-4));
   border-block-end: var(--bw) solid var(--hx-line);
 }
 
@@ -206,6 +236,8 @@
   flex: 1 1 auto;
   margin-block-end: calc(-1 * var(--bw));
   margin-inline-end: calc(-1 * var(--bw));
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* The chip under the pointer or the keyboard draws over its neighbours, so its frame and focus ring show whole. */
@@ -243,8 +275,9 @@
 }
 
 .count {
-  color: var(--hx-faint);
-  font: var(--t-mono);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -266,20 +299,6 @@
   font: var(--t-body-strong);
 }
 
-/* Grows with its words: in a narrow list pane the sentence takes two lines and Retry wraps under it. */
-.staleBand {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  min-height: 36px;
-  padding: var(--sp-2) var(--sp-4);
-  border-block-end: var(--bw) solid var(--hx-line);
-  background: var(--hx-warn-t);
-  color: var(--hx-ink);
-  font: var(--t-small);
-}
-
 /* Filter chips: each chip is a toolbar control (`--tb-ctl-h`) drawn as the kit's grey button plate, cut at its bottom
    end; a set chip shows its value and its clear button inside the same plate. */
 .chips {
@@ -296,32 +315,20 @@
   flex-wrap: nowrap;
 }
 
-/* The plate is Button.module.css's recipe on the chip's own frame (a chip holds two buttons, so it cannot be one kit
-   Button): the lower layer is the frame, cut at `--btn-cut`; the upper is the fill, one line inside it. It reads the
-   button tokens and keeps the button's property names, which toolbar.table-toolbar-px-row.spec.ts reads on both. */
+/* A filter is one neutral plate containing a trigger and an optional clear action. */
 .chipWrap {
   --plate: var(--hx-btn-plate);
   --plate-line: var(--hx-btn-line);
-  --plate-cut-at: calc(var(--btn-cut) * 0.7071);
-  --plate-angle: 315deg;
 
   display: inline-flex;
-  box-sizing: border-box;
   align-items: stretch;
   height: var(--tb-ctl-h);
-  border: var(--bw) solid transparent;
-  border-radius: 0;
-  background:
-    linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow))) padding-box,
-    linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--btn-cut-line-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--btn-cut-line-soft))) border-box;
+  border: var(--bw) solid var(--plate-line);
+  border-radius: var(--r-1);
+  background: var(--plate);
+  box-shadow: var(--sh-control);
 }
 
-/* The cut sits at the bottom end: the bottom left in a right-to-left page. */
-.chipWrap:dir(rtl) {
-  --plate-angle: 45deg;
-}
-
-/* Hover and press darken the whole plate (the parts paint no fill of their own: one would cover the cut). */
 .chipWrap:has([data-hovered]) {
   --plate: var(--hx-btn-plate-hover);
   --plate-line: var(--hx-btn-line-hover);
@@ -343,15 +350,15 @@
   padding-block: 0;
   padding-inline: var(--sp-3) var(--sp-2);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--hx-btn-text);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
   font-weight: var(--fw-medium);
   line-height: var(--lh-box-small);
-  letter-spacing: var(--tracking-label);
-  text-transform: var(--case-caps);
+  letter-spacing: normal;
+  text-transform: none;
   cursor: pointer;
 }
 
@@ -370,8 +377,8 @@
    as tall as the search field and the chips beside them, in the toolbar type. button.tbWords restates the type, so a
    word button keeps it wherever its size rule sits in the file order; Button's literal reset (0,2,0) still wins. */
 button.tbWords {
-  font-size: var(--fs-sm);
-  letter-spacing: var(--tracking-label);
+  font-size: var(--fs-md);
+  letter-spacing: normal;
 }
 
 .chip[data-hovered],
@@ -422,13 +429,13 @@ button.tbWords {
 .chipOn .chipX {
   padding-inline: var(--sp-2);
   border-inline-start: var(--bw) solid var(--plate-line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
-/* The clear button's own hover and press: one step darker than the plate under it, cut like the plate so the corner
-   stays (the button sits in the plate's cut corner). */
 .chipOn .chipX[data-hovered],
 .chipOn .chipX[data-pressed] {
-  background: linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)), var(--hx-btn-plate-press) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--btn-cut-line-grow)));
+  background: var(--hx-press);
 }
 
 /* A long value is cut short inside its part; the chip button's name still reads it whole. */
@@ -501,7 +508,7 @@ button.tbWords {
   max-height: 480px;
   overflow: auto;
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
 }
@@ -512,11 +519,10 @@ button.tbWords {
 }
 
 .menuHead {
-  padding: var(--sp-2) var(--pop-row-x) var(--sp-1); /* the one group label shape every kit overlay uses */
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: var(--t-group);
 }
 
 .menuSep {
@@ -548,9 +554,13 @@ button.tbWords {
 }
 
 /* Unavailable, as the kit Menu draws it: after the focused rule, so a focused unavailable item keeps the look. */
+.menuItem[data-disabled] {
+  opacity: var(--ctl-off-opacity);
+}
+
 .menuItem[data-disabled],
 .menuItem[data-disabled] .menuCheck {
-  color: var(--pop-off);
+  color: var(--hx-ink);
 }
 
 .menuCheck {
@@ -567,25 +577,53 @@ button.tbWords {
   overflow: auto;
 }
 
+/* An embedded table grows by whole pages. Only a deliberately capped region scrolls vertically. */
+.wrap:not([data-fill]) > .scroll:not(.capped) {
+  flex: none;
+}
+
+/* Leave the real column header clear when focus moves back up through the rows. */
+.scroll:has(> .table:not(.list)) {
+  scroll-padding-block-start: var(--th-h);
+}
+
+.scroll:has(> .table:not(.list) > .thead .thTip) {
+  scroll-padding-block-start: var(--th-tip-h);
+}
+
+/* Focus lands on a native checkbox inside a clipped one-pixel span. Keep it within
+   the visible label so the browser won't scroll it up behind the column heading. */
+.tdCheck > label,
+.thCheck > label {
+  position: relative;
+}
+
+:is(.tdCheck, .thCheck) > label input[type='checkbox'] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+}
+
 /* maxHeight: the rows scroll inside the frame past this height; the sticky header stays on top. */
 .capped {
   max-block-size: var(--dt-cap);
 }
 
 .table {
+  /* A header holding a tip: the tip's hit height (`--sp-6`, `--touch-min` on a coarse pointer) plus the focus ring's reach above and
+     below; .thead th:has(.thTip) is this tall, and sticky group rows stick under it. */
+  --th-tip-h: max(var(--th-h), calc(max(var(--sp-6), var(--touch-min)) + 2 * var(--sp-1)));
+
   /* A row's end padding: the last cell (the ⋯ cell, when the table has row actions) and an end-placed group extra
      read this one value, so a group row's last control ends on the same line as the ⋯ buttons below it. */
-  --actions-pad-end: var(--sp-4);
+  --actions-pad-end: var(--dt-actions-end, var(--sp-4));
 
   /* A grouped table has three edges. The heading's (its chevron, at the row's inset), the
      children's (a row's first content, under the heading's label: the chevron's lead column and its gap further in)
      and the note's (its callout box, half way between: its own edge, never one of the other two). */
   --group-indent: calc(var(--rail-lead) + var(--rail-gap));
   --group-note-indent: calc(var(--group-indent) / 2);
-
-  /* A header holding a tip: the tip's hit height (`--sp-6`, `--touch-min` on a coarse pointer) plus the focus ring's reach above and
-     below; .thead th:has(.thTip) is this tall, and sticky group rows stick under it. */
-  --th-tip-h: max(var(--th-h), calc(max(var(--sp-6), var(--touch-min)) + 2 * var(--sp-1)));
 
   width: 100%;
   border-collapse: separate;
@@ -613,13 +651,12 @@ button.tbWords {
   height: var(--th-h);
   padding: 0 var(--sp-3);
   border-block-end: var(--bw) solid var(--hx-panel-line);
-  background: var(--hx-card);
+  background: var(--hx-table-head-bg);
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
+  font: var(--t-small);
   text-align: start;
-  text-transform: var(--case-caps);
   white-space: nowrap;
+  font-weight: var(--fw-semibold);
 }
 
 /* A header follows its column's cells: over end-aligned figures it ends where they end, over centred cells it is
@@ -635,7 +672,7 @@ button.tbWords {
 
 /* What follows an end-aligned label (its sort arrow, its tip) is drawn before it, so the label's last letter stands
    over the figures' last digit and the arrow never pushes the label off its column's edge. */
-.thead th.end .sortBtn,
+.thead th.end .sortBtn:not(.thTip > .sortBtn),
 .thead th.end .thTip {
   flex-direction: row-reverse;
 }
@@ -650,7 +687,9 @@ button.tbWords {
 
 .thead th:first-child,
 .tr > td:first-child {
-  padding-inline-start: var(--sp-4);
+  /* A flush table in a section (layouts .flush) sets --dt-first-inset to the section head's inset, so the head's title,
+     the toolbar and the first column share one left edge. */
+  padding-inline-start: var(--dt-first-inset, var(--sp-4));
 }
 
 .thead th:last-child,
@@ -754,6 +793,8 @@ button.tbWords {
 }
 
 .tr {
+  --mark-direction: 1;
+
   height: var(--table-row-h);
   outline: none;
 }
@@ -790,18 +831,22 @@ button.tbWords {
   background-color: var(--mark-wash);
 }
 
+.tr:dir(rtl) {
+  --mark-direction: -1;
+}
+
 .tr[data-mark]:not(.active) > td:first-child {
-  box-shadow: inset var(--mark-w) 0 0 var(--mark-bar);
+  box-shadow: inset calc(var(--mark-w) * var(--mark-direction)) 0 0 var(--mark-bar);
 }
 
 /* lines='dashed': dashed row lines, the header shaded over a dashed line. */
 .ledger .tr > td {
-  border-block-end: var(--bw) dashed var(--hx-ledger-line);
+  border-block-end: var(--bw) solid var(--hx-ledger-line);
   font-variant-numeric: tabular-nums;
 }
 
 .ledger .thead th {
-  border-block-end: var(--bw) dashed var(--hx-ledger-head-line);
+  border-block-end: var(--bw) solid var(--hx-ledger-head-line);
   background-color: var(--hx-ledger-head-bg);
 }
 
@@ -872,11 +917,12 @@ button.tbWords {
 
 .selected > td,
 .active > td {
+  --mark-quiet-ink: var(--hx-ink); /* a selected read row stays legible: regular weight, full ink (cells.module.css .markedQuiet) */
   background: var(--hx-selected);
 }
 
 .active > td:first-child {
-  box-shadow: inset var(--bw-2) 0 0 var(--hx-selected-bar);
+  box-shadow: inset calc(var(--dt-mark-w-ink) * var(--mark-direction)) 0 0 var(--hx-selected-bar); /* the same width as the unread ink bar beside it */
 }
 
 /* The focused row's ring is inset (drawn by the cells): an outset outline on the row would overlap the neighbouring
@@ -943,6 +989,10 @@ button.tbWords {
   /* A selecting rail: its lead column holds the check, so it is the check's width (the narrower `--rail-lead`
      would put a `--touch-min` check over the row's text). */
   .railLead:has([data-rail-lead] input[type='checkbox']) {
+    --rail-cols: max(var(--rail-lead), var(--touch-min)) minmax(0, 1fr);
+  }
+
+  .railLead.railEnd:has([data-rail-lead] input[type='checkbox']) {
     --rail-cols: max(var(--rail-lead), var(--touch-min)) minmax(0, 1fr) auto;
   }
 }
@@ -986,9 +1036,24 @@ button.tbWords {
   align-items: center;
 }
 
-/* The row's ⋯ (a table row's plate, a list row's plain dots) keeps its square in that flex box. */
+/* The menu stays visible at rest, including on rows that do not show hover actions. */
 .rowMore {
+  --ghost-text: var(--hx-ink);
+
   flex: none;
+}
+
+/* No hover (touch): the row's frameless ⋯ is the one way to a row's actions, so its dots take the kit `more` button's
+   glyph size (--icon-lg) and ink, and read at a glance. The button's box stays the kit's, with no frame. */
+@media (pointer: coarse), (hover: none) {
+  [data-row-menu][data-row-actions] button[aria-haspopup] {
+    color: var(--hx-ink);
+  }
+
+  [data-row-menu][data-row-actions] button[aria-haspopup] > svg {
+    inline-size: var(--icon-lg);
+    block-size: var(--icon-lg);
+  }
 }
 
 .rowActions {
@@ -1068,7 +1133,7 @@ button.tbWords {
    calm callout box, a Band nested in it included; flush Bands are the note's direct children or none (TableGroup.note). */
 .groupNoteRow > td {
   padding-block: var(--sp-2);
-  padding-inline: calc(var(--sp-4) + var(--group-note-indent)) var(--actions-pad-end);
+  padding-inline: calc(var(--dt-first-inset, var(--sp-4)) + var(--group-note-indent)) var(--actions-pad-end);
   border-block-end: 0;
   color: var(--hx-ink);
   font: var(--t-small);
@@ -1085,7 +1150,11 @@ button.tbWords {
   margin: 0;
 }
 
-.groupNote:not(:has(> [data-band-flush])) {
+.groupNote > [data-group-meta] {
+  color: var(--hx-muted);
+}
+
+.groupNote:not(:has(> [data-band-flush], > [data-group-meta])) {
   padding: var(--sp-2) var(--sp-3);
   border: var(--bw) solid var(--hx-notice-line);
   border-inline-start: var(--bw-notice) solid var(--hx-notice-calm-bar);
@@ -1161,7 +1230,7 @@ button.tbWords {
    card in either theme, opaque for stickyGroups), its label in --t-group, normal case, its count quieter after it. */
 .groupRow > td {
   height: max(var(--group-row-h), calc(var(--touch-min) + var(--touch-gap)));
-  padding: 0 var(--sp-4);
+  padding: 0 var(--actions-pad-end) 0 var(--dt-first-inset, var(--sp-4));
   border-block-end: var(--bw) solid var(--hx-line);
   background: var(--hx-sec-bg);
 }
@@ -1212,12 +1281,20 @@ button.tbWords {
 /* The row height is a minimum (a table row grows): a primary cell with badges under the name
    adds a third line instead of overlapping line 2. */
 .listCell {
-  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4);
+  padding-inline: var(--dt-first-inset, var(--sp-4)) var(--dt-actions-end, var(--sp-2));
+
+  /* Even above and below: the row's first line (its icon) and its last (line 2's buttons) stand the same `--sp-3` from
+     the row's edges, so a title never sits tight under the border while the row has room to spare under its words. */
+  padding-block-start: var(--sp-3);
 
   /* Line 2's `--touch-min` row actions on a coarse pointer stand (`--touch-min` - `--sp-5`) / 2 below the `--sp-5`
-     line: room for them, so they end inside their row and a tap on the next row never opens this row's ⋯. Fine
-     pointer: `--sp-1`. */
-  padding-block-end: max(var(--sp-1), calc((var(--touch-min) - var(--sp-5)) / 2));
+     line: room for them, so they end inside their row and a tap on the next row never opens this row's ⋯. */
+  padding-block-end: max(var(--sp-3), calc((var(--touch-min) - var(--sp-5)) / 2));
+}
+
+[data-density='compact'] .listCell {
+  padding-block-start: var(--sp-2);
+  padding-block-end: max(var(--sp-2), calc((var(--touch-min) - var(--sp-5)) / 2));
 }
 
 .listGrid {
@@ -1230,6 +1307,67 @@ button.tbWords {
 .listCheck {
   display: inline-flex;
   flex: none;
+}
+
+/* A list row (not a rail): line 1 and line 2 are the two rows of one grid. The lead (and a tree row's chevron) has its
+   own column on line 1, so line 2 (the sentence, the fields) starts under the name, not under the icon, and every
+   line of the row's words shares one start edge. Columns: the selection box, lead, words and actions. The
+   gaps are the boxes' own end margins, so a row without a box or a lead takes no room for one. */
+.listGridRows {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  align-items: center;
+}
+
+/* The action column spans both lines. Wrapping a sentence never pushes the controls to a third line. */
+.listGridRows > .rowActionsWrap {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  margin-inline-start: var(--sp-2);
+  align-self: center;
+}
+
+.listGridRows > .listCheck {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-inline-end: var(--sp-3);
+}
+
+/* On line 1, at its top as the line's own items are (a name that wraps keeps its icon beside the first line); centred
+   where line 1 centres its words on a status control. */
+.listLeadCol {
+  display: inline-flex;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-inline-end: var(--sp-2);
+}
+
+.listLeadCol[data-meta-wraps] {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.listGridRows:has(> .listLines > .listLine1 > .listStatus :is(button, a[href], [role='button'])) > .listLeadCol {
+  align-self: center;
+}
+
+.listGridRows > .listLines {
+  display: contents;
+}
+
+.listGridRows > .listLines > .listLine1 {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: stretch;
+}
+
+.listGridRows > .listLines > .listLine2 {
+  grid-column: 3;
+  grid-row: 2;
 }
 
 .listLines {
@@ -1250,11 +1388,10 @@ button.tbWords {
 
 .listLine1 {
   align-items: flex-start;
-  padding-inline-end: var(--sp-2);
 }
 
 .listLine2 {
-  margin-block-start: var(--sp-1);
+  margin-block-start: var(--sp-half);
   color: var(--hx-muted);
   font: var(--t-small);
 
@@ -1298,6 +1435,21 @@ button.tbWords {
   display: inline-flex;
   flex: none;
   align-items: center;
+}
+
+/* The tail: a short count after the primary on line 1 (a conversation's emails). It keeps its width (the primary gives
+   way with its ellipsis), reads quiet, and takes no room when its cell is empty. */
+.listTail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: var(--sp-2);
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.listTail:empty {
+  display: none;
 }
 
 /* A status that holds a control (a tip icon, `--touch-min` on a coarse pointer, or a launcher's Options and Open) sets line 1's
@@ -1486,6 +1638,17 @@ button.tbWords {
   content: none;
 }
 
+/* The fill field as the first thing on line 2 has no separator before it, yet .listMeta's hanging margin (-1 sep) still
+   pulls it one separator to the start of line 1's words: its own margin puts its words under line 1's. */
+.listMeta > .listItem[data-list-fill]:first-child {
+  margin-inline-start: var(--meta-sep);
+}
+
+/* The field after a fill field (a right-aligned time) takes no separator either: the fill field's words end where the line does. */
+.listMeta > .listItem[data-list-fill] + .listItem::before {
+  content: none;
+}
+
 .listValue {
   display: inline-flex;
   align-items: center;
@@ -1494,11 +1657,13 @@ button.tbWords {
 
 /* An opted-in field label (column meta listLabel): quieter than its value. It never shrinks for a
    long value (the value is the part cut); a label wider than half its field stops there with its own
-   ellipsis, so the value stays in view. */
+   ellipsis, so the value stays in view. The field sizes itself to its label and value, so with a short
+   value ("Catch-all Off") half of it is less than the label: a label of a few words (up to 10em) is
+   never cut for that, only a longer one stops at half. */
 .listLabel {
   flex: none;
   min-width: 0;
-  max-width: 50%;
+  max-width: max(50%, 10em);
   margin-inline-end: var(--sp-1);
   overflow: hidden;
   color: var(--hx-muted);
@@ -1532,7 +1697,7 @@ button.tbWords {
   align-items: center;
   gap: var(--sp-3);
   min-height: 48px;
-  padding-inline: var(--sp-4) var(--sp-2);
+  padding-inline: var(--dt-first-inset, var(--sp-4)) var(--dt-toolbar-end, var(--sp-4));
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
@@ -1587,7 +1752,7 @@ button.tbWords {
    sets on its own elements, so a nested table or a row outside any group never picks it up. */
 .groupRow.groupRowStacked > td {
   height: auto;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--actions-pad-end) var(--sp-3) var(--dt-first-inset, var(--sp-4));
 }
 
 .groupInner.groupInnerStacked {
@@ -1738,13 +1903,13 @@ button.tbWords {
 
 .tr > .td.groupIndent:first-child,
 .tr > .listCell.groupIndent {
-  padding-inline-start: calc(var(--sp-4) + var(--group-indent));
+  padding-inline-start: calc(var(--dt-first-inset, var(--sp-4)) + var(--group-indent));
 }
 
 /* Nested groups (TableGroup.parent): a child group's header starts one indent in, under
    its parent's label, and its rows two. */
 .groupRow.groupRowChild > td {
-  padding-inline-start: calc(var(--sp-4) + var(--group-indent));
+  padding-inline-start: calc(var(--dt-first-inset, var(--sp-4)) + var(--group-indent));
 }
 
 .tr > .td.groupIndent.groupIndent2 {
@@ -1753,7 +1918,7 @@ button.tbWords {
 
 .tr > .td.groupIndent.groupIndent2:first-child,
 .tr > .listCell.groupIndent.groupIndent2 {
-  padding-inline-start: calc(var(--sp-4) + 2 * var(--group-indent));
+  padding-inline-start: calc(var(--dt-first-inset, var(--sp-4)) + 2 * var(--group-indent));
 }
 
 /* With stickyGroups only the child in force (a child of the parent in force) sticks, right under its parent's header:
@@ -1768,10 +1933,18 @@ button.tbWords {
   z-index: calc(var(--z-sticky) - 2);
 }
 
+/* A cut frame keeps the slant's room at its end for the rows' ⋯ (the actions cell, above), so the toolbar's last button ends
+   on that same line: one token (--table-cut-clear) sets both, and the buttons of the toolbar and the ⋯ below it stand in
+   one column. */
+.wrap[data-table-cut] .toolbar,
+.wrap[data-table-cut] .toolbar.toolbarStacked {
+  padding-inline-end: var(--table-cut-clear);
+}
+
 /* Stacked group headers: the search row keeps the group headers' inset, so its search box starts where their titles start and its
    last button ends where their actions and the rows' ⋯ end. */
 .toolbar.toolbarStacked {
-  padding-inline: var(--sp-4);
+  padding-inline: var(--dt-toolbar-inset, var(--sp-4)) var(--dt-toolbar-end, var(--sp-4));
 }
 
 .menuCount {
@@ -1869,6 +2042,7 @@ button.tbWords {
   grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); /* 300px: a long name has room */
   gap: var(--sp-4);
   padding: var(--sp-3) var(--pad-card) var(--pad-card);
+  background: var(--hx-bg);
 }
 
 .cards .tr {
@@ -1895,11 +2069,10 @@ button.tbWords {
    padding, and no kit border, radius, background or padding on the row: the page's card draws its own frame
    and greys. The row keeps its focus ring. */
 .cardsCustom > tbody {
-  /* auto-fill: an open-ended list of cards, as the kit's own cards; spare tracks keep one card from stretching across
-     the row. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  /* auto-fill: spare tracks keep a short row at the card width requested by its page. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-track-min, 420px)), 1fr));
   gap: var(--sp-3);
-  padding: calc(var(--sp-3) + var(--sp-half)) var(--sp-5) var(--sp-5);
+  padding: var(--sp-3) var(--pad-surface) var(--pad-surface);
 }
 
 .cardsCustom .tr,
@@ -2021,7 +2194,7 @@ button.tbWords {
     grid-column: 1;
     margin-inline-start: calc(-1 * var(--pad-card));
     background: var(--hx-card-rail);
-    border-inline-end: var(--bw) dashed var(--hx-card-rail-line);
+    border-inline-end: var(--bw) solid var(--hx-card-rail-line);
   }
 
   .cardsRail .cardTop {
@@ -2115,7 +2288,7 @@ button.tbWords {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: var(--t-body-strong);
+  font: var(--t-group);
   overflow-wrap: anywhere;
 }
 
@@ -2206,7 +2379,7 @@ button.tbWords {
   margin: auto calc(-1 * var(--pad-card)) calc(-1 * var(--pad-card));
   padding: calc(var(--pad-card-y) / 2) var(--pad-card);
   border-block-start: var(--bw) solid var(--card-head-line);
-  background: var(--card-head);
+  background: var(--hx-table-head-bg);
 }
 
 .cardFoot {
@@ -2286,6 +2459,35 @@ button.tbWords {
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+/* A tile grid with word actions needs a separate line for those controls.
+   Keep tiles that have only a corner menu on their compact tracks. */
+.icons:has(.tileActions span[data-row-actions]:not([data-row-open])) > tbody {
+  /* auto-fill: reserve empty tracks so a short row keeps the same action width as a full one. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
+}
+
+.icons:has(.tileActions span[data-row-actions]:not([data-row-open])) .tileActions {
+  position: static;
+  max-inline-size: 100%;
+  margin-block-start: auto;
+}
+
+.icons:has(.tileActions span[data-row-actions]:not([data-row-open])) .tileCell {
+  block-size: 100%;
+  padding-inline: var(--sp-1);
+  gap: var(--sp-2);
+}
+
+.icons .tileActions > .rowActionsWrap:has(span[data-row-actions]:not([data-row-open])) {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--sp-2);
+}
+
+.icons .tileActions > .rowActionsWrap > span[data-row-actions] {
+  max-inline-size: 100%;
 }
 
 .icons .tr {
@@ -2373,6 +2575,13 @@ button.tbWords {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* Touch users always have a visible target. Keep the controls in the tab order on a fine pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .icons .tr:not(:hover, :focus-within, .selected, .active, :has([aria-expanded='true'])) :is(.tileCheck, .tileActions:has([data-row-open])) {
+    opacity: 0;
+  }
 }
 
 .tileCheck {
@@ -2482,6 +2691,27 @@ button.tbWords {
   padding-inline-end: var(--sp-3);
 }
 
+/* The folded Filters button names what its required filters are set to after its words ("Filters · Inbox"): one line, the
+   words keep their room and a long value is cut with an ellipsis. */
+
+/* The button's own words keep the theme's case and tracking when a chosen value (data, shown as written) follows them. */
+.filtersWords {
+  letter-spacing: var(--btn-tracking);
+  text-transform: none;
+}
+
+.filtersKept {
+  display: inline-block;
+  min-inline-size: 0;
+  max-inline-size: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: var(--hx-muted);
+  margin-inline-start: var(--sp-1);
+}
+
 .filtersCount {
   position: absolute;
   display: grid;
@@ -2521,19 +2751,29 @@ button.tbWords {
   overflow-y: auto;
 }
 
-/* Rail presentation (ListPane.rail, kit/tokens.css --rail-*): one grid. Lead column, text edge at pad + lead + gap, ⋯ column
-   ending at the same inset. The row's status joins line 2 (DataTable), so line 1 is the title alone. */
+/* A rail shares one mark, text and action grid across groups. The name faces its state or time,
+   and the quieter line below it keeps the inline action on the same end edge. */
 .rail {
-  --band-flush-pad: var(--rail-pad);
+  --rail-lead: var(--sp-6);
   --group-row-h: var(--group-row-h-rail);
+  --band-flush-pad: var(--rail-pad);
   --seg-pad-inline: var(--sp-2);
   --toolbar-search-min: 144px;
-  --toolbar-search-min-tight: 96px;
-  --rail-cols: minmax(0, 1fr) auto;
+  --rail-cols: minmax(0, 1fr);
 }
 
 .railLead {
-  --rail-cols: var(--rail-lead) minmax(0, 1fr) auto;
+  --rail-cols: var(--rail-lead) minmax(0, 1fr);
+}
+
+/* The end column exists only when the rows carry actions: an empty one would still take its --rail-gap, and the rows'
+   text would end that far inside the toolbar's refresh button. */
+.railEnd {
+  --rail-cols: minmax(0, 1fr) minmax(var(--ctl-h-xs), max-content);
+}
+
+.railLead.railEnd {
+  --rail-cols: var(--rail-lead) minmax(0, 1fr) minmax(var(--ctl-h-xs), max-content);
 }
 
 /* The search gives way, never a control: a row that does not fit steps to icons (useRowFit) instead of cutting a
@@ -2551,8 +2791,22 @@ button.tbWords {
   --actions-pad-end: var(--rail-pad);
 }
 
+/* A rail table's check column starts where its toolbar, its rows and its footer do (--rail-pad), not at the framed table's
+   own inset. */
+.rail .thead .thCheck,
+.rail .tr > .tdCheck {
+  padding-inline: var(--rail-pad) 0;
+}
+
+/* Two text lines fit the standard row height. The table keeps its larger touch minimum. */
 .rail .tr > .listCell.listCell {
-  padding: var(--sp-1) var(--rail-pad);
+  padding: calc(var(--sp-2) - var(--sp-half)) var(--rail-pad);
+  border-block-end-color: var(--hx-line-2);
+}
+
+/* The footer's first word starts where the rows' and the search's do. */
+.rail > .footer {
+  padding-inline-start: var(--rail-pad);
 }
 
 .rail .listGrid {
@@ -2565,12 +2819,16 @@ button.tbWords {
 .rail .listLead {
   grid-column: 1;
   justify-content: center;
-  align-self: start;
+  align-self: center;
   min-block-size: var(--sp-5);
 }
 
 .rail .listLines {
-  grid-column: -3;
+  grid-column: 1;
+}
+
+.railLead .listLines {
+  grid-column: 2;
 }
 
 /* A rail's inline word (line 2) and its ⋯ (the end column) are grid cells `--rail-gap` apart, and an xs ⋯'s touch
@@ -2582,6 +2840,140 @@ button.tbWords {
 
 .rail .listLine1 {
   padding-inline-end: 0;
+  align-items: center;
+}
+
+.rail .listPrimary {
+  font-weight: var(--fw-semibold);
+}
+
+.rail .listPrimary[data-meta-wraps] > span:has(> [data-lead-dup]) {
+  max-inline-size: 100%;
+  padding-block: 0;
+}
+
+.rail .listPrimary[data-meta-wraps] [data-lead-dup] + bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rail .listTail {
+  min-inline-size: 0;
+  max-inline-size: 55%;
+  margin-inline-start: 0;
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  gap: var(--sp-1);
+}
+
+.rail .listLine2 {
+  margin-block-start: var(--sp-half);
+}
+
+/* Compound cells can have a note under the name and under the status. The notes
+   stay in the cell for its tooltip and assistive technology. Keyboard focus
+   and touch show the full notes, including a failed run's explanation. */
+.rail [data-rail-paired] .listTail {
+  max-inline-size: 42%;
+}
+
+.rail [data-rail-paired] .listTail > * {
+  min-inline-size: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail .tr:not(:focus-within) [data-rail-paired] .listPrimary span:has(> [data-hx-tag]) {
+    max-inline-size: 100%;
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+  }
+
+  .rail .tr:not(:focus-within) [data-rail-paired] .listPrimary bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rail .tr:not(:focus-within) [data-rail-paired] .listPrimary > span > span:last-child > span + span,
+  .rail .tr:not(:focus-within) [data-rail-paired] .listTail > span > span + span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* An embedded monogram or MarkCell occupies the same column as an explicit
+   lead. Its height must not grow the name line. A selection checkbox replaces it. */
+.rail:not(.railLead) .listLines:has(.listPrimary > :first-child > span[aria-hidden='true']:first-child, .listPrimary > :first-child > span + [data-weight]) {
+  position: relative;
+  padding-inline-start: calc(var(--rail-lead) + var(--rail-gap));
+}
+
+.rail:not(.railLead) .listPrimary > :first-child > :is(span[aria-hidden='true']:first-child, span:has(+ [data-weight])) {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: var(--rail-lead);
+}
+
+.rail .listGrid:has([data-rail-lead] input) .listPrimary > :first-child > :is(span[aria-hidden='true']:first-child, span:has(+ [data-weight])) {
+  display: none;
+}
+
+/* Keep a state or a time whole. Give the flexible description the remaining room.
+   Fields with links, labelled values or controls can still wrap as complete units. */
+.rail .listMeta:not(:has(button, a[href], [role='button'], .listLabel, [data-list-fill])) {
+  flex-wrap: nowrap;
+}
+
+.rail .listMeta:where(:not(:has([data-list-fill], .listLabel))) > .listItem:where(:not(:last-child):has(time, [data-hx-tag], .listValue > span:only-child)) {
+  flex-shrink: 0;
+}
+
+.rail .listMeta > .listItem:not(:has(button, a[href], [role='button'], [data-hx-tag])) > .listValue:not(:has(> *)),
+.rail .listValue > bdi:only-child {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* When a row ends with a description, keep the preceding state and location
+   intact. For three plain values the middle one (often a date) shortens first. */
+.rail .listMeta:where(:has(.listValue > span:only-child, [data-hx-tag])) > .listItem:last-child:not([data-list-fill]) {
+  flex-shrink: 12;
+}
+
+.rail .listMeta:not(:has(.listValue > *, .listLabel)) > .listItem:nth-child(2):not(:last-child) {
+  flex-shrink: 8;
+}
+
+/* A path can shorten, a run count and an access label cannot. */
+.rail .listLines:has([data-rail-paired]) .listMeta > .listItem:first-child {
+  flex-shrink: 1;
+  min-inline-size: 0;
+}
+
+.rail .listLines:has([data-rail-paired]) .listMeta > .listItem:last-child {
+  flex-shrink: 0;
+}
+
+.rail .listLines:has([data-rail-paired]) .listItem:first-child .listValue > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Keep the menu in the tab order and reserve its column even when the pointer is elsewhere. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .rail .tr:not(:hover, :focus-within, .active, .selected) [data-row-menu]:not(:has([aria-expanded='true'])) {
+    opacity: 0;
+  }
 }
 
 /* A rail's text word (railTextWord) is drawn at its line's height, so the row keeps its height; on a coarse pointer its
@@ -2613,14 +3005,63 @@ button.tbWords {
   display: none;
 }
 
+/* Use the kit's opaque section band and heading type even for collapsed groups.
+   The chevron has the same centre as a row mark. */
 .rail .groupRow > td,
 .rail .groupRow.groupRowStacked > td,
 .rail .groupRow.groupRowEnd > td {
   padding-inline: var(--rail-pad);
+  border-block-end-color: var(--hx-panel-line);
+}
+
+.rail .scroll:has(> .stickyGroups) {
+  scroll-padding-block-start: max(var(--group-row-h) + var(--bw), var(--touch-min) + var(--touch-gap));
+}
+
+.rail .stickyGroups .groupRow:not([data-group-top], [data-group-depth]) > td {
+  inset-block-start: var(--rail-group-top, 0);
+}
+
+.rail .groupBtn:hover .groupLabel {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.rail .groupCount {
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rail .groupCount[data-attention] {
+  min-inline-size: var(--sp-5);
+  padding: var(--sp-half) var(--sp-1);
+  border-radius: var(--r-1);
+  background: var(--hx-acc);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-count-line);
+  color: var(--hx-acc-ink);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+}
+
+/* Resource totals can be longer than the group name. Keep the name intact and let
+   a long count take a second line inside the button, even next to a group action. */
+.rail .groupRow[data-group-top] .groupBtn {
+  display: grid;
+  grid-template-columns: var(--rail-lead) minmax(0, 1fr);
+  gap: 0 var(--rail-gap);
+  block-size: auto;
+  padding-block: var(--sp-1);
+}
+
+.rail .groupRow[data-group-top] .groupCount {
+  grid-column: 2;
+  justify-self: start;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 
 .rail .tr > .listCell.listCell.groupIndent {
-  padding-inline-start: calc(var(--rail-pad) + var(--group-indent));
+  padding-inline-start: var(--rail-pad);
 }
 
 .rail .groupRow.groupRowChild > td {
@@ -2628,7 +3069,7 @@ button.tbWords {
 }
 
 .rail .tr > .listCell.listCell.groupIndent.groupIndent2 {
-  padding-inline-start: calc(var(--rail-pad) + 2 * var(--group-indent));
+  padding-inline-start: calc(var(--rail-pad) + var(--group-indent));
 }
 
 .rail .groupBtn.groupBtnStacked > .groupLabel {
@@ -2640,6 +3081,19 @@ button.tbWords {
 
 .rail .groupBtn.groupBtnStacked {
   max-inline-size: 100%;
+}
+
+@container group-head (width < 300px) {
+  .rail .groupRow:not([data-group-top]) .groupInner:not(.groupInnerStacked):has(> .groupExtraEnd) > .groupBtn {
+    grid-column: 1 / -1;
+  }
+
+  .rail .groupRow:not([data-group-top]) .groupInner:not(.groupInnerStacked) > .groupExtraEnd {
+    grid-area: auto / 1 / auto / -1;
+    margin-inline-start: 0;
+    padding-inline-start: calc(var(--rail-lead) + var(--rail-gap));
+    padding-block-end: var(--sp-1);
+  }
 }
 
 .rail .groupInnerStacked .groupExtra {
@@ -2676,4 +3130,31 @@ button.tbWords {
     outline: calc(var(--bw-2) * 2) solid CanvasText;
     outline-offset: calc(var(--bw-2) * -2);
   }
+}
+
+/* One inset for both card presentations and the toolbar above them. */
+@container content (width < 600px) {
+  .framed:has(.cards) {
+    --dt-toolbar-inset: var(--sp-2);
+    --dt-toolbar-end: var(--sp-2);
+  }
+
+  .cards > tbody {
+    padding: var(--sp-2);
+    gap: var(--sp-2);
+  }
+}
+
+.scroll.railGutter {
+  scrollbar-gutter: stable;
+  padding-inline-end: var(--sp-2);
+}
+
+.railDetails {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  padding-block: var(--sp-1);
+  font: var(--t-small);
+  color: var(--hx-muted);
+  overflow-wrap: anywhere;
 }

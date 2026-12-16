@@ -26,7 +26,7 @@ import { makeT } from '@kit/strings';
 import { useLocked } from '@core';
 import shellStrings from '@shell/strings.en.json';
 import { NavPending, PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '@shell/pageHost';
-import { framedRefused, pageReady, pageView, preloadOnIdle } from '@shell/preload';
+import { framedRefused, pageReady, pageView } from '@shell/preload';
 import { hubHref, hubNavigate } from './hrefs';
 import { FramedRefused, NotFound, PageError } from './PageStates';
 
@@ -34,6 +34,7 @@ export interface RouterContext {
   queryClient: QueryClient;
 }
 
+/** Decodes the search portion of a Hub route. */
 export function parseSearch(search: string): Record<string, string> {
   const out: Record<string, string> = {};
   const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
@@ -41,6 +42,7 @@ export function parseSearch(search: string): Record<string, string> {
   return out;
 }
 
+/** Encodes search values for a Hub route. */
 export function stringifySearch(search: Record<string, unknown>): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(search)) {
@@ -184,8 +186,8 @@ export interface PageRouterOptions {
 /** What draws around the pages: the app shell (app/router.tsx). Without one, the pages alone (page unit tests). */
 export type ShellFrame = (pages: readonly PageManifest[], routed: ReactNode) => ReactNode;
 
+/** Builds the router from the served pages and optional shell frame. */
 export function buildPageRouter(pages: readonly PageManifest[], opts: PageRouterOptions, frame?: ShellFrame) {
-  const shell = frame !== undefined;
   // Each page is its own chunk, loaded on first visit or ahead of it (shell/preload.ts).
   // The page routes match and draw nothing: the page host draws the page the route names (and any page kept
   // loaded). The outlet still draws Not Found and the index's move to Home.
@@ -207,7 +209,6 @@ export function buildPageRouter(pages: readonly PageManifest[], opts: PageRouter
     const visit = entered.current === current ? entered.visit : entered.visit + 1;
     const routed = useMemo(() => ({ current, location, visit }), [current, location, visit]);
     const drawn = useDeferredValue(routed);
-    useEffect(() => (shell && import.meta.env.MODE !== 'test' ? preloadOnIdle(pages) : undefined), []);
     return (
       <>
         <NavPending on={drawn !== routed} />

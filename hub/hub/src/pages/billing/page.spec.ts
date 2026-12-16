@@ -19,7 +19,7 @@ test('at a narrow desktop width the page does not scroll sideways: AI usage turn
   await page.setViewportSize({ width: 900, height: 800 });
   // Each view's measurement is only worth anything with its content drawn: wait for it first.
   await gotoHub(page, '/billing');
-  await expect(page.locator('[data-section="plans"] [data-kit="plan-card"]').first()).toBeVisible(); // reason: any plan column drawn proves the plans rendered
+  await expect(page.locator('[data-section="plans"] [data-plan-id]').first()).toBeVisible(); // reason: any plan column drawn proves the plans rendered
   await noSideScroll(page);
   await gotoHub(page, '/billing?view=wallet');
   const usage = page.locator('[data-section="usage"] [data-usage]');

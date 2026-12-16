@@ -1,6 +1,8 @@
 // Numbers and dates through Intl in the language in use (kit/lang.ts hubLocale). Money is never formatted here:
 // core/commerce owns money rules and its own formatting.
 import { byLocale, hubLocale } from './lang';
+import { countryFlag as flagOf } from './countryFlag';
+import { FLAG_GAP, flagCode } from './flag';
 
 const numberFmt = byLocale((l) => new Intl.NumberFormat(l));
 const compactFmt = byLocale((l) => new Intl.NumberFormat(l, { notation: 'compact', maximumFractionDigits: 1 }));
@@ -29,11 +31,14 @@ export function formatPercent(v: number): string {
 }
 
 /**
- * The storage unit policy: how many of one unit make the next (bytes → KB → MB → GB → TB → PB) for every storage
- * size the Hub shows, from GB or from bytes. Binary for now; a decimal choice is this one number (1000). No page
- * steps or converts sizes itself: it uses formatStorage, formatBytes and bytesToGb.
+ * The size unit policy: how many of one unit make the next (bytes → KB → MB → GB → TB → PB), one number per kind of
+ * size. Disks, storage and file sizes count in thousands, as disks are sold: a 1,920 GB disk reads "1.92 TB". Memory
+ * counts in 1024s, as memory is made: 1,024 GB of memory reads "1 TB". No page steps or converts sizes itself: it uses
+ * formatStorage, formatBytes and bytesToGb for a disk, storage or file size, and formatMemory, formatBinaryBytes and
+ * bytesToMemoryGb for memory (formatBinaryBytes also for the few sizes set in 1024s: see it).
  */
-const STORAGE_STEP = 1024;
+const STORAGE_STEP = 1000;
+const MEMORY_STEP = 1024;
 const STORAGE_UNITS = ['GB', 'TB', 'PB'] as const;
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const;
 
@@ -60,7 +65,7 @@ function scaleSize(value: number, step: number, units: readonly string[], digits
   }
 }
 
-/** The storage formatters for one step (the exported ones use STORAGE_STEP; tests read the other policy through this). */
+/** The size formatters for one step (the exported ones use STORAGE_STEP and MEMORY_STEP; tests read either policy through this). */
 export function storageFormatters(step: number, locale?: string) {
   /** Bytes as GB under this policy (for a page that reads sizes in bytes and shows them with formatStorage). */
   const bytesToGb = (bytes: number): number => bytes / step ** 3;
@@ -68,7 +73,7 @@ export function storageFormatters(step: number, locale?: string) {
   const formatBytes = (bytes: number): string =>
     scaleSize(bytes, step, BYTE_UNITS, (i, v) => (i > 0 && Math.round(v * 10) / 10 < 10 ? 1 : 0), locale ?? hubLocale());
   /**
-   * A disk or memory size given in GB, in steps of the policy: under one step in GB (at most one decimal), then TB
+   * A size given in GB, in steps of the policy: under one step in GB (at most one decimal), then TB
    * and PB (at most two decimals). Trailing zeros drop ("1 TB", "1.5 TB", never "1.0 TB"); a size that rounds up to a
    * whole step reads in the next unit. Numbers follow the locale (the UI's unless one is given). Not a finite size of
    * 0 or more: "—".
@@ -78,7 +83,17 @@ export function storageFormatters(step: number, locale?: string) {
   return { bytesToGb, formatBytes, formatStorage };
 }
 
+/** Disk, storage and file sizes: `formatStorage` from GB, `formatBytes` from bytes, `bytesToGb` between them. */
 export const { bytesToGb, formatBytes, formatStorage } = storageFormatters(STORAGE_STEP);
+
+const memory = storageFormatters(MEMORY_STEP);
+/** A memory size given in GB ("64 GB", "1 TB" for 1,024 GB): formatStorage's wording on the memory step. */
+export const formatMemory: (gb: number, opts?: { locale?: string }) => string = memory.formatStorage;
+/** A size in bytes on the memory step: memory, a size a person sets in GiB (a virtual machine's disk), and a limit the
+ *  Hub sets in 1024s with the size it is compared with (a 24 × 1024 byte limit reads "24 KB", never rounded up). */
+export const formatBinaryBytes: (bytes: number) => string = memory.formatBytes;
+/** Bytes of memory as GB on the memory step (for a page that reads memory in bytes and shows it with formatMemory). */
+export const bytesToMemoryGb: (bytes: number) => number = memory.bytesToGb;
 
 function toDate(d: Date | string | number): Date {
   return d instanceof Date ? d : new Date(d);
@@ -121,3 +136,27 @@ export function formatRelative(d: Date | string | number, now: number = Date.now
 /** The flag of an ISO 3166 alpha-2 country code; '' for anything else. Web: the emoji ("SG" → 🇸🇬); terminal: the
  *  upper-case code ("SG"), see countryFlag.ts / countryFlag.term.ts. */
 export { countryFlag } from './countryFlag';
+
+/** A country code from a code or a flag already drawn ("sg", "SG", "🇸🇬" → a code countryFlag reads); anything else as given. */
+export const asCode = (code: unknown): unknown => (typeof code === 'string' ? flagCode(code) ?? code : code);
+
+/** A text label with its country's flag in front: the flag, an en space (FLAG_GAP, kit/flag.ts), then the text
+ *  ("SG", "Singapore" → "🇸🇬 Singapore"; the terminal gives "SG Singapore"). `code` may also be a flag already drawn
+ *  (a row's `flag` field). The text alone when the code has no flag,
+ *  the flag alone when there is no text. The one way a page writes a flag into a string (a Select or Combobox option,
+ *  a list cell, an accessible name); a rendered flag beside its text is `<CountryFlag code={c}>{text}</CountryFlag>`.
+ *  An optional address precedes the whole label, with the same gap on both sides of the flag. */
+export function flagged(code: unknown, text: string | null | undefined, address?: string | null): string {
+  const flag = flagOf(asCode(code));
+  const words = (text ?? '').trim();
+  const place = flag && words ? `${flag}${FLAG_GAP}${words}` : flag || words;
+  const ip = address?.trim();
+  return ip && place ? `${ip}${FLAG_GAP}${place}` : ip || place;
+}
+
+/** A flagged label without its flag ("🇸🇬 Singapore" → "Singapore"); any other text as given. A list's typeahead and a
+ *  sort compare the words, never the flag. */
+export function unflagged(label: string): string {
+  const at = label.indexOf(FLAG_GAP);
+  return at > 0 && flagCode(label.slice(0, at)) ? label.slice(at + 1) : label;
+}

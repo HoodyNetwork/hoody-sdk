@@ -3,19 +3,26 @@
  Computers             │  The notes on your computers. Everyone who opens Notes on a computer
  Files                 │  shares the same notes.
  Bots                  │
- Board                 │  / Search                   Computer: borealis ×          4 notes  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │      Title                                  Section                  Changed ↓
-                       │  ▾ borealis · 4  Open Notes ⇗ · New note
-On atlas ▾             │  ▌   Staging release notes                  Work                     40 minutes ago          ⋯
- Programs              │      Customer feedback                      Work                     5 hours ago             ⋯
- Schedules             │      Launch timeline                        Projects                 3 days ago              ⋯
- Scripts               │      Open questions                         Work                     —                       ⋯
+ Email               3 │  / Search                   Computer: borealis ×          4 notes  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │      Title                                  Section                             Changed ↓
+ Demo                  │  ▾ borealis · 4  Open Notes ⇗
+ Vault                 │  ▌   S Staging release notes                Work                           40 minutes ago    ⋯
+                       │      C Customer feedback                    Work                              5 hours ago    ⋯
+On atlas ▾             │      L Launch timeline                      Projects                           3 days ago    ⋯
+ Programs              │      O Open questions                       Work                                             ⋯
+ Schedules             │
+ Scripts               │
  Logs                  │
  Tunnels               │
 ▌Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

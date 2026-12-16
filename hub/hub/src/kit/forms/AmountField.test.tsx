@@ -115,19 +115,16 @@ describe('AmountField', () => {
     for (const b of screen.getAllByRole('button')) expect(b).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it("the pip's place after the words is spare: a pick's least width is its pip and words, so a narrow row keeps its picks on one line", () => {
+  it('narrow picks reserve only the words and keep their pressed state', () => {
     render(<AmountField label="Amount" value="10" onChange={() => undefined} picks={PICKS} />);
-    // One face in each pick: the pip, then the words, and nothing after them that takes room of its own.
-    for (const b of screen.getAllByRole('button')) {
-      const face = b.querySelector('[data-btn-label] > span');
-      expect(face?.children).toHaveLength(1);
-      expect(face?.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-      expect(face?.lastChild?.nodeType).toBe(Node.TEXT_NODE);
+    for (const { label } of PICKS) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button.querySelector('[data-btn-label] > span')?.childElementCount).toBe(0);
+      expect(button).toHaveAttribute('aria-pressed', String(label === '$10'));
     }
     const css = readFileSync(join(__dirname, 'AmountField.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const rule = (name: string) => new RegExp(`\\.${name} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-    // The place after the words is a column that shrinks to nothing, and the pick's least width counts it as nothing.
-    expect(rule('pickFace')).toMatch(/grid-template-columns: auto auto minmax\(0, calc\(var\(--ticket-pip\) \+ var\(--sp-2\)\)\);/);
+    expect(rule('pickFace')).toContain('font: var(--t-body-strong)');
     expect(rule('pick')).toMatch(/\bmin-inline-size: min-content;/);
     // No element of a fixed width stands after the words.
     expect(css).not.toMatch(/\.pipBalance\b/);

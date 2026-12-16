@@ -1,3 +1,4 @@
+// Checks how React Aria links resolve Hub destinations.
 import { describe, expect, it, vi } from 'vitest';
 import { hubHref, hubNavigate, isDocumentPath } from './hrefs';
 

@@ -14,6 +14,10 @@ import type { Settled } from '../../types';
 
 export type TargetState = 'absent' | 'present' | 'unknown';
 
+/** Whose files are copied (the route's {agent}): Claude Code's, or Antigravity's sign-in (Antigravity has no settings to
+ *  copy here). Each agent's copies are kept apart (copyStore.ts copyStoreOf). */
+export type CopyAgent = 'claude' | 'antigravity';
+
 /** Where the files are read from: the computer this agent runs on, or another computer of the realm. */
 export type Source = { kind: 'host' } | { kind: 'container'; id: string };
 
@@ -120,9 +124,16 @@ export interface UnknownCopy {
   to: string;
   realm: string;
   paths: string[];
+  /** The paths among `paths` the copy may have REPLACED (the target held a file there, or could not be checked, and the
+   *  person agreed to replace it). A read that finds a file there cannot tell the old one from the copied one, so only
+   *  a read that finds none settles such a path; otherwise only a warned Stop tracking ends it (copyStore forget). */
+  replaced?: string[];
   unreadable: boolean;
   state: 'out' | 'unknown' | 'settled';
 }
+
+/** A copy whose replaced paths no read can settle while a file is there: it needs Check again or a warned Stop tracking. */
+export const replacesFiles = (c: Pick<UnknownCopy, 'replaced'>): boolean => (c.replaced?.length ?? 0) > 0;
 
 /** A successful preview of `to`: each row's path on the target and what the target holds there. */
 export interface TargetRead { op: 'login' | 'files'; to: string; realm: string; rows: ReadonlyArray<{ path: string; targetState: TargetState }> }
@@ -134,15 +145,18 @@ export function eligibleOf(copies: readonly UnknownCopy[], op: UnknownCopy['op']
 }
 
 /** What a successful preview settles: of the copies eligible when it was sent (eligibleOf) and still unknown, only the
- *  paths the read shows with a known target state (absent or present). A path the read did not cover, or could not check,
- *  stays unknown; a copy is settled only when no path is left. */
+ *  paths the read shows with a known target state: absent, or present where the copy wrote onto nothing (it landed). A
+ *  present path the copy may have replaced (`replaced`) stays unknown: the read cannot tell the old file from the copied
+ *  one. A path the read did not cover, or could not check, stays unknown; a copy is settled only when no path is left. */
 export function settleCopies<C extends UnknownCopy>(copies: readonly C[], read: TargetRead, eligible: ReadonlySet<number>): C[] {
-  const known = new Set(read.rows.filter((r) => r.targetState !== 'unknown').map((r) => r.path));
+  const absent = new Set(read.rows.filter((r) => r.targetState === 'absent').map((r) => r.path));
+  const present = new Set(read.rows.filter((r) => r.targetState === 'present').map((r) => r.path));
   return copies.map((c) => {
     if (!eligible.has(c.id) || c.state !== 'unknown' || c.op !== read.op || c.to !== read.to || c.realm !== read.realm) return c;
-    const left = c.paths.filter((p) => !known.has(p));
+    const left = c.paths.filter((p) => !absent.has(p) && !(present.has(p) && !c.replaced?.includes(p)));
     if (left.length === c.paths.length) return c;
-    return left.length ? { ...c, paths: left } : { ...c, paths: [], state: 'settled' };
+    const replaced = c.replaced ? { replaced: c.replaced.filter((p) => left.includes(p)) } : {};
+    return left.length ? { ...c, paths: left, ...replaced } : { ...c, paths: [], ...replaced, state: 'settled' };
   });
 }
 

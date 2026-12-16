@@ -1,5 +1,5 @@
  Get a computer                                                       [× Close]
- Something is missing. The box below says what.
+ One thing is in the way. The card below says what, and the way out.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
@@ -7,18 +7,18 @@
  │                                    │ │     pick.                          │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ── Computer ─────────────────────────────────────────────────────────────────█
-                                                                              █
- Name                            │ noble-sage-raven   [Suggest another name]  █
- Suggested for you. Keep it or
- type your own.
-
- Server                          │ SG n12 · Singapore ▾
- Computers on a server share
- its cores, memory and disk.
-
- Project                         ! This realm has no project yet,
- Groups computers. Its people      so a computer cannot be made
- and access rules apply to this    here. Make a project in this
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ You get                                                                   │
+ │ Debian 13                                                                 │
+ │ P                                                                       █ │
+ │ plucky-ruby-cobra                                                         │
+ │ Not ready yet: there is no project to put it in.                          │
+ │ Make one under Project.                                                   │
+ │ dedicated cores 16                                                        │
+ │ RAM 64 GB                                                                 │
+ │ disk 1 TB                                                                 │
+ │ The server's size. Your computers on it share its cores, memory and disk. │
+ │ Comes with Terminal Desktop Files Browser AI agent                        │
+ │ Programs with their own links Developer tools Hoody AI                    │
  ──────────────────────────────────────────────────────────────────────────────
  Not ready yet: there is no project to put it in.       [Cancel]  Get computer

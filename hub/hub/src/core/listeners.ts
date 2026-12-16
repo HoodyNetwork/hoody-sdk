@@ -10,6 +10,7 @@ export interface Listeners {
   readonly size: number;
 }
 
+/** Creates a registry for change notifications. */
 export function createListeners(): Listeners {
   const set = new Set<() => void>();
   return {

@@ -4,6 +4,8 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { SettingGroup } from '../forms/SettingGroup';
+import { SettingRow } from '../forms/SettingRow';
 import { IpInfo, ipDetailsFrom } from './IpInfo';
 
 // The answer of GET /api/v1/ip (the API's response schema).
@@ -60,6 +62,20 @@ describe('ipDetailsFrom', () => {
 });
 
 describe('IpInfo', () => {
+  it.each([false, true])('keeps an address fact with one Copy and one Details control (grouped %s)', async (grouped) => {
+    const row = <SettingRow fact label="Address"><IpInfo details={ipDetailsFrom(answer)!} note="Your current address" /></SettingRow>;
+    render(grouped ? <SettingGroup>{row}</SettingGroup> : row);
+    const host = screen.getByText('Address').closest('[data-sg-row]');
+    expect(host?.className).toContain('fact');
+    const address = screen.getByText('203.0.113.58');
+    expect(host).toContainElement(address);
+    expect(screen.getByRole('img', { name: 'France' }).parentElement).toBe(address.parentElement);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Copy 203.0.113.58' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Details for 203.0.113.58' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Your current address');
+  });
+
   it('shows the address, the place at a glance and a flag named by its country', () => {
     render(<IpInfo details={ipDetailsFrom(answer)!} flags="emoji" />);
     expect(screen.getByText('203.0.113.58')).toBeInTheDocument();

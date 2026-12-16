@@ -18,6 +18,7 @@ export { errorLines, errorText, errorSentence, infoOf, withOutcome, KIND_OUTCOME
 /** The mapped sentence as a terminal surface shows it: the sentence alone (the words' link is a web hand-off). */
 export const errorSentenceNode: typeof Web.errorSentenceNode = (info, opts, t) => errorSentence(info, opts, t);
 
+/** Terminal ErrorDetails — reveal the details of a failed operation on request. */
 export const ErrorDetails: typeof Web.ErrorDetails = ({ error, mode = 'disclosure' }) => {
   const t = useStrings(stateStrings);
   const info = useErrorInfo(error);

@@ -1,15 +1,15 @@
 // The detail of one computer: header (name, state, server, project, realms; primary action),
 // then the tabs Overview, Connect, Permissions, Ports & addresses, Desktop, Network, Run, Programs, Backups and Storage. The tab is kept in the URL
 // (an old ?tab=advanced opens Ports & addresses).
-import { Button, ComputerMark, DetailPage, Link, LinkButton, OutcomeBanner, StatusPill, Tag, Tooltip, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
+import { Button, DetailPage, Icon, Tag, Link, LinkButton, OutcomeBanner, Row, StatusPill, Tooltip, useSearchParam, useStrings, type MenuEntry, useContainerNarrow } from '@kit';
+import { MachineMark } from './MachineMark';
 import { computerColor, useCore } from '@core';
 import { useEffect } from 'react';
-import { type Caps, access, allowedOps, allows, bucket, serverLabel } from '../logic';
+import { type Caps, access, allowedOps, allows, bucket } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { programUrl } from '../urls';
 import { useAccessSeen, useUsage } from '../data';
-import { links } from '../links';
 import { Connect } from './Connect';
 import { Desktop } from './Desktop';
 import { Network } from './Network';
@@ -30,8 +30,12 @@ import type { OpState } from './ops';
 import { Held } from './Held';
 import { myLevel } from './projectPerms.logic';
 import { HeadItem, HeadLine } from './HeadLine';
-import s from './parts.module.css';
+import { serverShown } from './serverShown';
+import { useServerOf } from './useServerOf';
+import { DefaultBadge, useDefaultMenu } from './DefaultSwitch';
+import { TabColumn } from './TabA';
 
+/** Keep the selected computer and its available actions above the active tab. */
 export function DetailView({
   c,
   projects,
@@ -83,7 +87,8 @@ export function DetailView({
   const canStart = (primary === 'start' || primary === 'resume') && !opOut;
   const lifecycleOff = opOut ? t('menu.lifecycleWait') : undefined;
   // At phone width Open terminal and Make current leave the head for the menu; wider, the head holds them.
-  const items: MenuEntry[] = computerMenu(c, caps, current, t, onAction, { terminal: narrow && b === 'running', logs: out.has.logs, ...(lifecycleOff ? { lifecycleOff } : {}) }).filter((e) => e === '-' || (narrow || (e.id !== 'openTerminal' && e.id !== 'makeCurrent')));
+  const defaults = useDefaultMenu(projects, onAction)(c);
+  const items: MenuEntry[] = computerMenu(c, caps, current, t, onAction, { terminal: narrow && b === 'running', logs: out.has.logs, ...(lifecycleOff ? { lifecycleOff } : {}), defaults }).filter((e) => e === '-' || (narrow || (e.id !== 'openTerminal' && e.id !== 'makeCurrent')));
 
   const project = projects?.find((p) => p.id === c.project_id);
   const projectName = project?.name;
@@ -94,39 +99,39 @@ export function DetailView({
   // The colour opens its dialog from here and from the Colour row in Where it runs, where it may be changed.
   const colour = computerColor(c);
   const onColour = colour && allows(caps, 'colour') ? () => onOverlay('colour') : undefined;
-  const mark = <ComputerMark color={c.color} size="md" />;
+  const mark = <MachineMark item={c} />;
   // The title line: the colour mark before the name (it opens the colour dialog when the colour may change), then
   // the state pill.
   const leading = colour && onColour ? <ColourButton c={c} colour={colour} onPress={onColour}>{mark}</ColourButton> : mark;
   const state = op?.kind === 'busy' ? <StatusPill tone="info" dot>{t(`op.busy.${op.op}`)}</StatusPill> : <StatePill status={c.status} />;
-  // "Current computer" is a calm label, its meaning in the label's own tip (never a loose ⓘ).
-  const currentTag = current ? <Tag tip={t('default.help')}>{t('current.label')}</Tag> : null;
-  const sv = serverLabel(c);
+  // Current follows the top bar. Default belongs to the owner of the computer.
+  const currentTag = current ? <Tag tip={t('current.help')}>{t('current.label')}</Tag> : null;
+  const defaultTag = defaults.badge ? <DefaultBadge explain /> : null;
+  // The server's own name and its panel's link, by the row's server id (parts/serverShown.ts).
+  const sv = serverShown(c, useServerOf(c));
   const ids = c.realm_ids ?? [];
-  // One meta row, every item behind the same "·": server (flag for its country, a link to its panel), the project,
-  // the realms, then Current. The city is in Where it runs: the row stays short enough for the actions to stay beside
-  // the title at a 720 px pane. At phone width the row holds only the state and Current (the rest is in Where it runs).
+  // Keep Current beside the state. The location, project and realms can wrap independently beneath it. On a phone the
+  // kit's header starts this line with the state (the status slot below), so the line holds Current and Default only.
   const meta = narrow ? (
     <HeadLine>
-      <HeadItem>{state}</HeadItem>
       {currentTag ? <HeadItem>{currentTag}</HeadItem> : null}
+      {defaultTag ? <HeadItem>{defaultTag}</HeadItem> : null}
     </HeadLine>
   ) : (
     <HeadLine>
-      {sv.name ? (
+      {sv.href ? (
         <HeadItem>
-          <Link variant="nav" href={links.server(sv.name)}>
-            <ServerLabel computer={c} place={false} />
+          <Link variant="nav" href={sv.href}>
+            {sv.name ? <ServerLabel computer={c} name={sv.name} /> : t('fact.server')}
           </Link>
         </HeadItem>
       ) : null}
-      {projectName ? <HeadItem>{projectName}</HeadItem> : null}
+      {projectName ? <HeadItem><Icon name="files" size="sm" />{projectName}</HeadItem> : null}
       {ids.length ? (
         <HeadItem>
           <RealmChips ids={ids} realms={realms} max={2} {...(allows(caps, 'realms') ? { open: { name: c.name, onPress: () => onOverlay('realms') } } : {})} />
         </HeadItem>
       ) : null}
-      {currentTag ? <HeadItem>{currentTag}</HeadItem> : null}
     </HeadLine>
   );
 
@@ -151,15 +156,15 @@ export function DetailView({
         // links to its server instead), Make current; the kit adds the computer's menu, then the list control last.
         // Pinning the terminal to a board is on the Terminal tile of Open on, so the head does not repeat it.
         leading,
-        ...(narrow ? {} : { meta: state }),
+        meta: narrow ? state : <Row wrap>{state}{currentTag}{defaultTag}</Row>,
         subtitle: meta,
         actions: (
           <>
             {c.server_expired ? (
               // Expired: no lifecycle call works (409 COMPUTER_EXPIRED), so the one way forward is the server it ran on.
-              sv.name ? (
-                <LinkButton literal href={links.server(sv.name)} iconEnd="arrow-right">
-                  {t('head.toServer', { server: sv.name })}
+              sv.href ? (
+                <LinkButton literal href={sv.href} iconEnd="arrow-right">
+                  {t('head.toServer', { server: sv.name || t('fact.server') })}
                 </LinkButton>
               ) : null
             ) : primary ? (
@@ -189,9 +194,7 @@ export function DetailView({
           id: 'overview',
           label: t('tab.overview'),
           content: (
-            <div className={s.overview}>
-              <Overview c={c} projects={projects} realms={realms} usageOn={usageOn} onUsageOn={onUsageOn} canStart={canStart} onStart={() => primary && onAction(c, primary)} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} onColour={onColour} current={current} />
-            </div>
+            <Overview c={c} projects={projects} realms={realms} usageOn={usageOn} onUsageOn={onUsageOn} canStart={canStart} onStart={() => primary && onAction(c, primary)} onRealms={allows(caps, 'realms') ? () => onOverlay('realms') : undefined} onColour={onColour} current={current} />
           ),
         },
         { id: 'connect', label: t('tab.connect'), content: <Connect c={c} canSshKey={caps === 'all' || caps.has('account')} onSshKey={() => onOverlay('ssh')} /> },
@@ -218,10 +221,10 @@ function StorageHost({ c, canWrite, usageOn, onStart }: { c: Computer; canWrite:
   const usage = useUsage(c.id, on);
   const disk = !on ? undefined : usage.isPending ? ('reading' as const) : usage.isError ? null : (usage.data?.diskBytes ?? null);
   return (
-    <>
+    <TabColumn>
       <StorageTab computer={c} canWrite={canWrite} {...(disk === undefined ? {} : { disk })} {...(onStart ? { onStart } : {})} />
       {/* This computer's shared folders, read only: mounted (and read) only while the Shared folders switch is on. */}
       {sharesUiOn() ? <SharesSection key={c.id} computer={c} /> : null}
-    </>
+    </TabColumn>
   );
 }

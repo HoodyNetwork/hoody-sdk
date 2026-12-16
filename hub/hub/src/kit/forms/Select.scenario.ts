@@ -36,6 +36,12 @@ const sel = scenarios('Select', Select, {
       expect: { calls: { onChange: 0 }, nodes: [{ target: TRIGGER, states: { expanded: true } }, { target: { role: 'option', name: 'Bravo' }, states: { disabled: true } }] },
     },
     {
+      name: 'onOpen is called once when the list opens, and not again when it closes with nothing picked',
+      props: (s) => ({ label: 'Region', options: OPTS, value: 'a', onChange: s.fn('onChange'), onOpen: s.fn('onOpen') }),
+      steps: [{ press: TRIGGER }, { key: 'escape' }],
+      expect: { calls: { onOpen: 1, onChange: 0 }, nodes: [{ target: TRIGGER, states: { expanded: false } }] },
+    },
+    {
       name: 'from the picked option ↓ skips a disabled one; Enter picks and closes',
       props: (s) => ({ label: 'Region', options: OPTS, value: 'a', onChange: s.fn('onChange') }),
       control: { value: 'value', onChange: 'onChange' },

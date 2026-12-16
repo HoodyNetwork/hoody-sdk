@@ -183,6 +183,7 @@ function UrlTabs({ param, push, onChange, ...rest }: Omit<ViewProps, 'onChange'>
   );
 }
 
+/** Terminal Tabs — choose a panel while keeping navigation and selection in sync. */
 export function Tabs<K extends string = string>({ param, push, value, onChange, ...rest }: Web.TabsProps<K>) {
   const change = onChange as ((v: string) => void) | undefined;
   const props = rest as unknown as Omit<ViewProps, 'onChange' | 'value'>; // contract-any: the item key type K widens to string; ids are compared, never built

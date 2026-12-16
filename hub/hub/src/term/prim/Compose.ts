@@ -75,6 +75,7 @@ const BINDINGS = [
 ] as const;
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-_]/g;
 
+/** Provides the terminal message editing surface. */
 export function Compose(p: ComposeProps): ReactElement {
   const node = useRef<TextareaRenderable | null>(null);
   const routed = useRef<Key | null>(null);

@@ -2,13 +2,14 @@
 // what will I get?" before "how far along?"; at most one coloured phrase, the part that is wrong (<VerdictMark>); one
 // muted line naming the next action; one segment per step, with a mono count that says the same in words, so colour is
 // never the only signal. A plate may hold the thing itself (`slot`: the proxy address, the domain route) and its facts.
-// Two tones: `calm`, the light plate, is the default and the only tone for forms and money; `state`, the ink
-// plate in a CutFrame (--hx-verdict-* tokens, light and dark), only for a panel that reports a live health state.
-// A state plate holds no `slot` or `facts`: kit parts read the page's own text tokens, which a dark plate cannot carry.
+// Two tones: `calm`, the light plate, is the default and the only tone for forms and money; `state`, the
+// feature plate in a CutFrame (--hx-feature-* tokens: white with a yuzu top line in light, ink in dark), only for a
+// panel that reports a live health state.
+// A state plate holds no `slot` or `facts`: kit parts read the page's own text tokens, which the dark plate cannot carry.
 // Its sentence and next line hold text, one VerdictMark and inline links (drawn in the plate's ink, underlined), nothing else.
 import { createContext, useContext, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
-import { CutFrame } from '../layouts/CutFrame';
+import { FeaturePlate } from './FeaturePlate';
 import s from './Verdict.module.css';
 
 /** done, limited (warn), blocking (danger), optional (hatched), todo (empty), unknown (hatched: never done). */
@@ -17,6 +18,7 @@ export type VerdictSegment = 'done' | 'limited' | 'blocking' | 'optional' | 'tod
 export interface VerdictMarkProps {
   /** warn: limited; danger: broken; good: a named good outcome. */
   tone: 'warn' | 'danger' | 'good';
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -75,7 +77,7 @@ type Tone =
       framed?: boolean;
     }
   | {
-      /** state: the ink plate in a CutFrame, only for a panel that reports a live health state (setup tabs, inspectors). */
+      /** state: the feature plate in a CutFrame, only for a panel that reports a live health state (setup tabs, inspectors). */
       tone: 'state';
       slot?: never;
       facts?: never;
@@ -89,6 +91,7 @@ export type VerdictProps = Progress & Tone & {
   children: ReactNode;
   /** The next action, one muted line ("Next: turn privacy off in @BotFather"). Leave it out when nothing is left. */
   next?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 };
 
@@ -120,9 +123,9 @@ function VerdictRoot({ tone = 'calm', label, children, next, segments, count, sl
   return (
     <MarkCount.Provider value={marks}>
       {tone === 'state' ? (
-        <CutFrame className={cx(s.stateFrame, className)} innerClassName={cx(s.verdict, s.tone_state)} role="group" aria-labelledby={labelId}>
+        <FeaturePlate label={label} className={className}>
           {plate}
-        </CutFrame>
+        </FeaturePlate>
       ) : (
         <div className={cx(s.verdict, s.tone_calm, !framed && s.unframed, className)} role="group" aria-labelledby={labelId}>
           {plate}

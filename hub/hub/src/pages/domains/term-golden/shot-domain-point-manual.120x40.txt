@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › granite-labs.net
+ Computers             │  granite-labs.net  ● Active
+ Files                 │  Auto-renews Dec 22, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
+ Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
+ Demo                  │  Computer                                                  A computer in another realm  ⧉ copy
+ Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Web address                                              https://www.granite-labs.net  ⧉ copy
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │  Port                                                                                     8080
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │  State                                                           ● Set up at your DNS provider
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  The domain itself                                                                    www only
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │
+ VMs                   │  ── Create this record with your DNS provider ────────────────────────────────────────────────
+                       │  Hoody can't see records at your DNS provider, so State above stays as it
+                       │  is. Open www.granite-labs.net a few minutes after adding it to check.
+                       │  Name (CNAME record)
+                       │  www.granite-labs.net                                                                   ⧉ copy
+                       │  Value
+                       │  p-91ab0e.example.net                                                                   ⧉ copy
+Account                │
+ Plans & Billing       │  ── Change where it points ───────────────────────────────────────────────────────────────────
+ Referrals             │  For now, only www.granite-labs.net opens your computer. granite-labs.net
+ Keys and tokens       │  itself isn't served yet.
+ API                   │  Computer
+ Notifications      26 │  │ Choose a computer ▾
+ Account               │  In another realm. Switch to All realms.
+                       │
+ + Rent servers        │  Port
+ Guide                 │  │ [−] 8080                                                                                [+]
+ Support             2 │  Usually 80 or 3000.
+                       │  Choose a computer from the list.                                             [Discard]  Save
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

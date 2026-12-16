@@ -14,6 +14,7 @@ import { rateLimitBand, rateLimitBlocked, rateLimitNextChange, rateLimitPercent,
 import strings from './RateLimitChip.strings.en.json';
 
 export interface RateLimitChipProps {
+  /** Latest rate limit reading. */
   reading: RateLimitReading | null;
 }
 
@@ -63,6 +64,7 @@ export function rateLimitText(t: T, v: RateLimitView, nowMs: number): string {
   return at ? t('rl.usedResets', { window, percent, at }) : t('rl.used', { window, percent });
 }
 
+/** Describe a temporary request limit. */
 export function RateLimitChip({ reading }: RateLimitChipProps) {
   const t = useStrings(strings);
   // Every render reads the clock, so a reading is never shown against an old instant; the timer only wakes the chip at

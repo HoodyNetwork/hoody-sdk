@@ -1,0 +1,50 @@
+ ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   ✎ Compose             │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
+ Bots                  │     Domains             │ ━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+▌Email               3 │     Forwarding          │
+ Domains               │     Webhooks            │ / Search Inbox                  Mailbox ▾  Unread ▾  Attachments ▾                                     50 conversations  [↻ Refresh]  View options ▾
+ Board                 │     Senders             │ Pick one mailbox under Filters to see its +tags.
+ Demo                  │     Usage               │
+ Vault                 │                         │   [ ] From                                       Subject                                                           To     Emails             When
+                       │   Inboxes               │ ▌•[ ] billing@acme.example.test  +1 @            Your invoice for October  att                                                 2     Oct 23, 2026  █
+On atlas ▾             │   Aada@hoody.email2     │  •[ ] ada@hoody.email  +1 @                      Welcome to Hoody Email                                                        2     Oct 23, 2026  █
+ Programs              │   Awork@ada.hoody.ema…  │   [ ] atlas@ada.hoody.email                      Sign-in code                                                                        Oct 23, 2026  █
+ Schedules             │   Oorders@hoodymail.t…  │   [ ] reports@lab.example.test                   Sign-in code  att                                                                   Oct 23, 2026  █
+ Scripts               │                         │  •[ ] billing@acme.example.test  +1 @            Notes from Tuesday                                                            2     Oct 23, 2026  █
+ Logs                  │                         │   [ ] ada@hoody.email                            Build finished on atlas                                                             Oct 23, 2026  █
+ Tunnels               │                         │  •[ ] notes@personal.example.test  @             Build finished on atlas  att                                                        Oct 23, 2026  █
+ Notes                 │                         │   [ ] atlas@ada.hoody.email                      Weekly lab report                                                                   Oct 23, 2026  █
+ AI                    │                         │  •[ ] billing@acme.example.test  @               Meeting moved to Thursday                                                           Oct 22, 2026  █
+ VMs                   │                         │   [ ] ada@hoody.email                            Receipt for your order                                                              Oct 22, 2026  █
+                       │                         │  •[ ] notes@personal.example.test  @             Receipt for your order                                                              Oct 22, 2026  █
+                       │                         │   [ ] atlas@ada.hoody.email                      Password reset requested                                                            Oct 22, 2026  █
+                       │                         │  •[ ] billing@acme.example.test  @               Shared folder updated                                                               Oct 22, 2026  █
+                       │                         │  •[ ] ada@hoody.email  +1 @                      Your invoice for October  att                                                 2     Oct 22, 2026  █
+                       │                         │   [ ] reports@lab.example.test                   Welcome to Hoody Email                                                              Oct 22, 2026  █
+                       │                         │  •[ ] billing@acme.example.test  @               Sign-in code                                                                        Oct 22, 2026  █
+                       │                         │   [ ] team@hoody.email                           Sign-in code  att                                                                   Oct 22, 2026  █
+                       │                         │  •[ ] notes@personal.example.test  @             Notes from Tuesday                                                                  Oct 22, 2026  █
+                       │                         │   [ ] atlas@ada.hoody.email                      Build finished on atlas                                                             Oct 22, 2026  █
+                       │                         │   [ ] reports@lab.example.test                   Build finished on atlas  att                                                        Oct 22, 2026  █
+                       │                         │  •[ ] billing@acme.example.test  +1 @            Weekly lab report                                                             2     Oct 22, 2026  █
+                       │                         │   [ ] ada@hoody.email                            Meeting moved to Thursday                                                           Oct 22, 2026  █
+                       │                         │   [ ] reports@lab.example.test                   Receipt for your order                                                              Oct 22, 2026  █
+                       │                         │  •[ ] billing@acme.example.test  +1 @            Password reset requested  att                                                 2     Oct 22, 2026  █
+                       │                         │   [ ] atlas@ada.hoody.email  +1                  Your invoice for October  att                                                 2     Oct 22, 2026  █
+                       │                         │  •[ ] billing@acme.example.test  +1 @            Welcome to Hoody Email                                                        2     Oct 22, 2026  █
+Account                │                         │  •[ ] notes@personal.example.test  @             Sign-in code  att                                                                   Oct 21, 2026  █
+ Plans & Billing       │                         │   [ ] atlas@ada.hoody.email  +1                  Notes from Tuesday                                                            2     Oct 21, 2026  █
+ Referrals             │                         │  •[ ] billing@acme.example.test  @               Build finished on atlas                                                             Oct 21, 2026  █
+ Keys and tokens       │                         │   [ ] team@hoody.email                           Build finished on atlas  att                                                        Oct 21, 2026  ░
+ API                   │                         │   [ ] ada@hoody.email                            Weekly lab report                                                                   Oct 21, 2026  ░
+ Notifications      26 │                         │   [ ] reports@lab.example.test                   Meeting moved to Thursday  att                                                      Oct 21, 2026  ░
+ Account               │                         │  •[ ] billing@acme.example.test  @               Receipt for your order                                                              Oct 21, 2026  ░
+                       │                         │   [ ] ada@hoody.email                            Password reset requested                                                            Oct 21, 2026  ░
+ + Rent servers        │                         │   [ ] atlas@ada.hoody.email                      Shared folder updated                                                               Oct 21, 2026  ░
+ Guide                 │                         │   [ ] reports@lab.example.test                   Shared folder updated                                                               Oct 21, 2026  ░
+ Support             2 │                         │  •[ ] billing@acme.example.test  +1 @            Your invoice for October  att                                                 2     Oct 21, 2026  ░
+                       │                         │  •[ ] ada@hoody.email  +1 @                      Welcome to Hoody Email                                                        2     Oct 21, 2026  ░
+hub.example.test       │                         │ Show more
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

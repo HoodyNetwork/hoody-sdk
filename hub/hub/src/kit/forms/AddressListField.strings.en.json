@@ -1,0 +1,11 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Remove {{address}}",
+  "invalidChip": "Not a valid email address",
+  "markedChip": "Marked: the reason is under the field",
+  "invalid_one": "{{count}} address is not a valid email address. Remove it and type it again.",
+  "invalid_other": "{{count}} addresses are not valid email addresses. Remove them and type them again.",
+  "left_one": "{{count}} address was left out: there is room for {{max}} in all.",
+  "left_other": "{{count}} addresses were left out: there is room for {{max}} in all.",
+  "full": "There is room for {{max}} addresses in all."
+}

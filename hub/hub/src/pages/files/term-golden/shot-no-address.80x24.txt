@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● atlas · █ Personal ▾ /               [New folder] [Upload]
+ [Up one folder] │ ● atlas · █ Personal ▾ /
 
  ! This computer's files program has no address yet. Its state in Computers
    may say why.

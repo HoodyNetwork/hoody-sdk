@@ -18,7 +18,7 @@ import type { ActiveConversationProvider, StartAt, StartAuto, StartDoor, StartOp
 import { can, type Action, type Capability } from '@kit/agent/capability';
 import { createShellJobStops, type JobAttemptView, type ShellJobStops, type ShellJobStopsSnapshot, type StopResult } from '@kit/agent/shellJobStop';
 import { fixtureModeActive, hostEnv, type Target } from '@core';
-import type { ActiveSource, Answer, DraftFile, ConvRef, ConvSnapshot, Decision, Draft, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, WithdrawOutcome } from '@kit/agent/source';
+import type { ActiveSource, Answer, AskRetryConfirmation, DraftFile, ConvRef, ConvSnapshot, Decision, Draft, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, WithdrawOutcome } from '@kit/agent/source';
 import * as A from './attach';
 import { objectUrl } from './objectUrl';
 import * as C from './conv';
@@ -29,7 +29,7 @@ import { currentAccount, type Entry } from './journal';
 import * as L from './logic';
 import { engineFor, openRef, subscribeAll, subscribeUnsettled, unsettledSends } from './registry';
 import { takeApprovalAttempt } from '@kit/agent/useApproval';
-import { canEdit, canResend, canWithdraw, fileCount, requestOf, retryFor, retryWaits } from './rowActions';
+import { canEdit, canResend, canWithdraw, fileCount, requestOf, retryFor, retryOutcome, retryWaits } from './rowActions';
 import { engineSource, type EngineSource, type Host } from './source';
 import strings from './strings.en.json';
 
@@ -90,6 +90,7 @@ function decode(b64: string): Uint8Array | null {
   } catch { return null; }
 }
 
+/** Connects the active source to the live readiness and lease readers. */
 export const liveDeps = (): ActiveDeps => ({
   approvers: approvers(), leases: leases(), pending: unsettledSends, onPending: subscribeUnsettled,
   set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>), decode, url: objectUrl, waitMs: WAIT_MS, jobs: liveJobs(),
@@ -138,6 +139,7 @@ export function unsettledOf(entries: readonly Entry[], ref: ConvRef, s: Snapshot
  *  so no source (and no chat-wide count) can stand in for the thing named. A decision is the card's gate id; a journal decision or
  *  answer entry is a `decision`; every other entry is its own kind under its own key. */
 export interface CheckIdentity { computer: string; realm: string; sid: string; key: string; kind: PendingRef['kind'] }
+/** Checks whether two pending checks belong to the same operation. */
 export const sameCheck = (a: CheckIdentity, b: CheckIdentity): boolean =>
   a.computer === b.computer && a.realm === b.realm && a.sid === b.sid && a.key === b.key && a.kind === b.kind;
 /** The identity a journal entry holds, or null when it cannot name what it is about (a decision without its gate). */
@@ -170,6 +172,7 @@ export function forkOutcome(o: F.ForkOutcome): ForkOutcome {
   return { k: 'unknown', words: say(o.key), reason: o.reason, k1: o.k1, ...guard };
 }
 
+/** Adapts a retained Ask engine to the kit's active conversation interface. */
 export function engineActive(handle: { current(): AskEngine; release(): void; onSwap?(fn: () => void): () => void }, ref: ConvRef, host: () => Host, deps: ActiveDeps = liveDeps()): EngineActive {
   const source = engineSource(handle, ref, host);
   const eng = (): AskEngine => handle.current();
@@ -338,6 +341,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     // "Auto-approve this reply": this one message goes as a fresh turn carrying the policy, or not at all (engine.autoTurnBlock).
     const policy = o?.autoApproveTurn ? 'auto_approve' as const : undefined;
     if (policy && e.autoTurnBlock()) return refused('auto_turn_unavailable');
+    if (d.decline && (d.images?.length || d.files?.length)) return refused('attachment_refused');
     const had = new Map(Object.entries(e.getSnapshot().conv.users).map(([id, u]) => [id, u.state] as const));
     let added: string[] = [];
     let row: { id: string; key: string } | null = null;
@@ -346,10 +350,10 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
         const r = attachParts(e, d, (ids) => { added = ids; });
         if ('k' in r) return r;
       }
-      const ok = e.send(d.text, d.anyway === true, undefined, policy);
+      const ok = e.send(d.text, d.anyway === true, undefined, policy, d.decline);
       if (!ok) {
         for (const id of added) e.unattach(id);
-        return refused(e.getSnapshot().dup ? 'duplicate_held' : 'not_sent');
+        return refused(!d.decline && e.getSnapshot().dup ? 'duplicate_held' : 'not_sent');
       }
       // The row this send made (or, without a journal, the lost row the retyped text went under): exactly one, else unknown.
       const now = e.getSnapshot().conv.users;
@@ -374,7 +378,8 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     let create: string | undefined;
     return until(e, (s) => {
       const u = s.conv.users[uid];
-      if (!u || u.key !== key) return unknown;
+      // A revoked or definitively refused decline can be replaced once by a waiting message.
+      if (!u || (u.key !== key && u.replaces !== key)) return unknown;
       if (u.via === 'create' && s.createKey !== undefined) {
         if (create !== undefined && create !== s.createKey) return unknown;
         create = s.createKey;
@@ -419,22 +424,30 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
 
   /** Retry the prompt of the newest failed turn, as a new message (its own text and files). It makes a NEW row: found as `send` finds
    *  its row, and waited on the same way. */
-  const retry = async (p: PendingRef): Promise<SendOutcome> => {
+  const retry = async (p: PendingRef, ask?: AskRetryConfirmation): Promise<SendOutcome> => {
     const e = eng();
     const s0 = e.getSnapshot();
     const row = rowFor(s0, p);
     if (!row) return refused('nothing_to_retry');
     const bs = C.blocks(s0.conv, Date.now());
-    const last = bs[bs.length - 1];
+    const last = retryOutcome(bs);
     if (!(last && last.k === 'outcome' && !retryWaits(last, Date.now()) && retryFor(last, true) === row.id)) return refused('not_retryable');
-    const had = new Map(Object.entries(s0.conv.users).map(([id, u]) => [id, u.state] as const));
-    return flight(row.id, async () => {
-      if (!e.retryMsg(row.id)) return refused(e.getSnapshot().dup ? 'duplicate_held' : 'not_sent');
-      const now = e.getSnapshot().conv.users;
-      const mine = Object.keys(now).filter((id) => !had.has(id) || (had.get(id) !== 'sending' && now[id]?.state === 'sending'));
+    const held = () => !released && eng() === e;
+    const submit = (run: () => Promise<boolean>): Promise<SendOutcome> => flight(row.id, async () => {
+      const had = new Set(Object.keys(e.getSnapshot().conv.users));
+      if (!await run()) return refused(e.getSnapshot().dup ? 'duplicate_held' : 'not_sent');
+      const mine = Object.values(e.getSnapshot().conv.users).filter(u => u.key && !had.has(u.id));
       if (mine.length !== 1) return unknown;
-      return settleRow(e, mine[0] as string, now[mine[0] as string]?.key ?? '');
+      return settleRow(e, mine[0]!.id, mine[0]!.key);
     });
+    // Open the confirmation after the initial check's flight has released the row.
+    let confirm: (() => Promise<boolean>) | undefined;
+    const result = await submit(() => e.retryMsg(row.id, ask && (run => { confirm = run; }), held));
+    if (held() && confirm) {
+      const run = confirm;
+      ask?.(() => submit(run));
+    }
+    return result;
   };
 
   /** Take a Not sent message back to the draft: a local change, nothing is sent. Its text crosses; its files stay in the engine's draft
@@ -657,11 +670,20 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
     },
     // Check again on a line whose turn outcome could not be told: the engine reads the turn list and transcript again (a read only).
     recheckOutcome: () => { eng().checkOutcome(); },
+    // A review a person asked for: its Stop is the cancel of the task that records it (a turn's own review stops with the turn).
+    stopReview: (taskId: string) => eng().stopRequestedReview(taskId),
+    checkReview: () => { void eng().checkRequestedReview(); },
+    reviewReports: () => eng().readReviewReports(),
     decide: (g: GateRef, d: Decision) => decideLike(g, 'confirm', (e) => e.decide(d.choice, d.reason, g)),
     answer: (g: GateRef, a: Answer) => decideLike(g, 'question', (e) => e.answer(a, g)),
     async check(p: PendingRef): Promise<SendOutcome> {
       const e = eng();
       const chat = { computer: ref.computer, realm: ref.realm, sid: ref.sid };
+      const declineKey = p.kind === 'decision' && e.getSnapshot().gates.find((g) => g.key === p.key)?.declineKey;
+      if (declineKey) {
+        e.checkDecision();
+        p = { key: declineKey, kind: 'message' };
+      }
       const target: CheckIdentity = { ...chat, key: p.key, kind: p.kind };
       /** Does the journal hold an unsettled entry that is about exactly what was named? */
       const journalHolds = (t: CheckIdentity): boolean => deps.pending(ref.computer).some((x) => { const i = entryIdentity(x); return i !== null && sameCheck(t, i); });
@@ -760,6 +782,8 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
   const active = activateSource({ read, ops, readiness, onReadiness, unsettled });
   return {
     ...active,
+    validateTrim: read.validateTrim, stopTrackingTrim: read.stopTrackingTrim, refreshHistory: read.refreshHistory,
+    removeEarlier: read.removeEarlier,
     // activateSource asks the table alone; the adapter's own refusals come first here too.
     can: (a) => refusedHere(a) ?? active.can(a),
     // The account's usage-limit reading, straight from the engine's snapshot: activateSource's ops carry
@@ -793,6 +817,11 @@ export function engineActive(handle: { current(): AskEngine; release(): void; on
       const sent = e.setAuto(want, (o) => (o === 'answered' ? h.settle() : h.unknown()));
       if (!sent) h.settle();
       return sent;
+    },
+    trimmed(last, version) {
+      if (released) return;
+      const owner = eng().conversation();
+      if (owner.sid === ref.sid) eng().trimmed(last, version);
     },
     approvalChanged(): void {
       if (!released) eng().checkMode();
@@ -1089,9 +1118,11 @@ function startIn(p: Place, text: string, o: StartOpts): boolean {
     agent: o.agent,
     ...(o.model !== undefined ? { model: o.model } : {}),
     ...(o.claude !== undefined ? { claude: { model: o.claude.model } } : {}),
+    ...(o.antigravity !== undefined ? { antigravity: { model: o.antigravity.model, ...(o.antigravity.effort !== undefined ? { effort: o.antigravity.effort } : {}) } } : {}),
     ...(o.cwd !== undefined ? { cwd: o.cwd } : {}),
     strict: o.strict,
     helperGates: true,
+    ...(o.autoReview === true ? { autoReview: true as const } : {}),
   };
   // A choice the create body refuses sends nothing.
   if (!L.createBody(p.slot.realm, p.slot.computer, opts)) return false;

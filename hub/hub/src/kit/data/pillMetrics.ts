@@ -1,26 +1,23 @@
-// The one measuring descriptor of a StatusPill. Display.module.css .pill and .dot draw the pill;
-// this measures it from its words, never the DOM (the Logs list sizes its Result track with it). Change the two
+// The measuring descriptors of a StatusPill and a Tag. Display.module.css .pill, .dot and .tag draw them;
+// this measures them from their words, never the DOM (the Logs list sizes its Result track with it). Change the two
 // together: pillMetrics.test.ts reads the CSS and fails when they differ.
 import type { TextMetrics } from './DataTableLayout';
 
-/** A StatusPill's type and box, as Display.module.css draws them: --fw-medium 500
- *  Geist Mono at --fs-tag 10.5 px, --tracking-tag 0.04em, capitals (--case-caps), --hx-tag-pad 7 px sides and a --bw
- *  1 px edge, border-box; with a dot, the 6 px .dot and its --gap-dot 6 px gap. Scripts without case (ar, th, ja, ko,
- *  zh) drop the capitals and the tracking: measuring them with both only over-sizes their track a little. */
+// Keep the default label and its optional dot in sync with Display.module.css.
 export const STATUS_PILL = {
-  family: '"Geist Mono", ui-monospace, monospace',
-  size: 10.5,
+  family: '"Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif',
+  size: 12,
   weight: 500,
-  trackingEm: 0.04,
-  caps: true,
-  padX: 7,
-  border: 1,
+  trackingEm: 0,
+  caps: false,
+  padX: 0,
+  border: 0,
   dot: 6,
   gap: 6,
 } as const;
 
 /** What a StatusPill's words take, its box included (textWidth reads it). */
-export function statusPillMetrics(dot = false): TextMetrics {
+export function statusPillMetrics(dot = true): TextMetrics {
   const p = STATUS_PILL;
   return {
     font: `${p.weight} ${p.size}px ${p.family}`,
@@ -29,4 +26,19 @@ export function statusPillMetrics(dot = false): TextMetrics {
     caps: p.caps,
     pad: 2 * p.padX + 2 * p.border + (dot ? p.dot + p.gap : 0),
   };
+}
+
+// Keep a plain Tag (no remove button) in sync with Display.module.css `.tag`.
+export const TAG = {
+  family: STATUS_PILL.family,
+  size: 12,
+  weight: 500,
+  padX: 4,
+  border: 1,
+} as const;
+
+/** What a plain Tag's words take, its padding and border included (a DataTable 'fit' column's `fitTag`). */
+export function tagMetrics(): TextMetrics {
+  const g = TAG;
+  return { font: `${g.weight} ${g.size}px ${g.family}`, glyph: 0.6 * g.size, pad: 2 * g.padX + 2 * g.border };
 }

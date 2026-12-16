@@ -97,40 +97,79 @@ export interface Catalog {
   readonly ops: readonly CatalogOp[];
 }
 
-/** catalog.gen.json: the catalog with every operation as a row of COLS (no repeated keys), its tags and docs routes
- *  as indexes into their own lists, the two fields that follow from others (service: the operationId prefix;
- *  pathParams: the path's `{name}`s) left out, and instanceBy, set on few rows, as its own map. unpackCatalog(packCatalog(c)) equals c. */
-export interface PackedCatalog extends Omit<Catalog, 'ops'> {
+/** catalog.gen.json (format 2): the catalog with every operation as a row of COLS (no repeated keys), its tags and docs
+ *  routes as indexes into their own lists, and everything that follows from other fields left out:
+ *    - service (the operationId prefix) and pathParams (the path's `{name}`s) are not stored;
+ *    - a field that is nearly always at its default (originalPath, also, query, headers, selectors, authUndeclared,
+ *      deprecated, instanceBy) is stored only for the rows that differ, in `more`, by row number;
+ *    - an SDK call is stored as its name alone when its arguments are the usual ones (sdkArgsOf), and a CLI command as its
+ *      words alone when its options are the usual ones (cliTailOf); any other row keeps the whole text;
+ *    - a body is `[type, required, optional?, bare?]`, trailing defaults left out.
+ *  unpackCatalog(packCatalog(c)) equals c. The first format (v 1: one row per operation with every field, and instanceBy and
+ *  selectors as maps by operation id) is still read, so a file written by an older generator opens. */
+export interface PackedCatalog extends Omit<Catalog, 'ops' | 'v'> {
+  readonly v: 2;
+  readonly cols: readonly string[];
+  readonly tags: readonly string[];
+  readonly docs: readonly string[];
+  readonly rows: readonly (readonly unknown[])[];
+  /** Per row number: the fields of that row that are not at their default. */
+  readonly more: Readonly<Record<string, Readonly<Partial<Pick<CatalogOp, 'originalPath' | 'also' | 'query' | 'headers' | 'selectors' | 'authUndeclared' | 'deprecated' | 'instanceBy'>>>>>;
+}
+
+/** The first format, read only. */
+export interface PackedCatalogV1 extends Omit<Catalog, 'ops'> {
   readonly cols: readonly string[];
   readonly tags: readonly string[];
   readonly docs: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
   readonly instanceBy: Readonly<Record<string, string>>;
-  /** Per operation id, its selectors (CatalogOp.selectors); an operation with none is left out. */
   readonly selectors: Readonly<Record<string, readonly string[]>>;
 }
 
-const COLS = ['id', 'tag', 'method', 'path', 'originalPath', 'also', 'summary', 'query', 'headers', 'body', 'auth', 'authUndeclared', 'host', 'sdk', 'cli', 'deprecated', 'docs'] as const;
-type Col = (typeof COLS)[number];
+const COLS = ['id', 'tag', 'method', 'path', 'summary', 'body', 'auth', 'host', 'sdk', 'cli', 'docs'] as const;
+const COLS_V1 = ['id', 'tag', 'method', 'path', 'originalPath', 'also', 'summary', 'query', 'headers', 'body', 'auth', 'authUndeclared', 'host', 'sdk', 'cli', 'deprecated', 'docs'] as const;
+type Col = (typeof COLS_V1)[number];
+type More = PackedCatalog['more'][string];
+const MORE_KEYS = ['originalPath', 'also', 'query', 'headers', 'selectors', 'authUndeclared', 'deprecated', 'instanceBy'] as const;
+const DEFAULTS: Readonly<Record<(typeof MORE_KEYS)[number], unknown>> = { originalPath: null, also: null, query: [], headers: [], selectors: [], authUndeclared: false, deprecated: false, instanceBy: null };
 
 export const serviceOfId = (id: string): string => id.slice(0, Math.max(0, id.indexOf('_')));
 const pathParamsOf = (path: string): string[] => [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]!);
+const kebab = (name: string): string => name.replace(/_/g, '-');
+
+type ArgsOf = Pick<CatalogOp, 'path' | 'body'>;
+/** The arguments an SDK call usually has: the path's names, then the body (`data`, `data?` when the body is optional), then `options?`. */
+const sdkArgsOf = (o: ArgsOf): string[] => [...pathParamsOf(o.path), ...(o.body ? [o.body.optional ? 'data?' : 'data'] : []), 'options?'];
+/** The options a CLI command usually names after its words: every path name, every query name that takes a value, and the
+ *  required fields of a JSON body, each as ` --name '<name>'` (underscores written as hyphens). */
+const cliTailOf = (o: Pick<CatalogOp, 'path' | 'body' | 'query' | 'selectors'>): string =>
+  [...pathParamsOf(o.path), ...o.query.filter((q) => !o.selectors.includes(q)), ...(o.body && o.body.type === 'json' ? o.body.required : [])].map((n) => ` --${kebab(n)} '<${kebab(n)}>'`).join('');
+const CLI_HEAD = 'hoody ';
 
 export function packCatalog(c: Catalog): PackedCatalog {
   const tags = [...new Set(c.ops.map((o) => o.tag).filter((t): t is string => t !== null))].sort();
   const docs = [...new Set(c.ops.map((o) => o.docs).filter((d): d is string => d !== null))].sort();
-  const rows = c.ops.map((o) => COLS.map((k) => (k === 'tag' ? (o.tag === null ? null : tags.indexOf(o.tag)) : k === 'docs' ? (o.docs === null ? null : docs.indexOf(o.docs)) : o[k as Exclude<Col, 'tag' | 'docs'>])));
-  const { ops: _ops, ...rest } = c;
-  const instanceBy = Object.fromEntries(c.ops.flatMap((o) => (o.instanceBy === null ? [] : [[o.id, o.instanceBy]])));
-  const selectors = Object.fromEntries(c.ops.flatMap((o) => (o.selectors.length ? [[o.id, o.selectors]] : [])));
-  return { ...rest, cols: COLS, tags, docs, rows, instanceBy, selectors };
+  const more: Record<string, More> = {};
+  const rows = c.ops.map((o, n) => {
+    const extra: Record<string, unknown> = {};
+    for (const k of MORE_KEYS) if (JSON.stringify(o[k]) !== JSON.stringify(DEFAULTS[k])) extra[k] = o[k];
+    if (Object.keys(extra).length) more[String(n)] = extra as More;
+    const body = o.body === null ? null : [o.body.type, o.body.required, ...(o.body.optional || o.body.bare ? [o.body.optional ? 1 : 0] : []), ...(o.body.bare ? [o.body.bare] : [])];
+    const sdk = o.sdk === null ? null : JSON.stringify(o.sdk.args) === JSON.stringify(sdkArgsOf(o)) ? o.sdk.call : [o.sdk.call, ...o.sdk.args];
+    const words = o.cli !== null && o.cli.startsWith(CLI_HEAD) ? o.cli.slice(CLI_HEAD.length, o.cli.length - cliTailOf(o).length) : null;
+    const cli = o.cli === null ? null : words !== null && o.cli === `${CLI_HEAD}${words}${cliTailOf(o)}` && !words.startsWith(CLI_HEAD) ? words : o.cli;
+    return [o.id, o.tag === null ? null : tags.indexOf(o.tag), o.method, o.path, o.summary, body, o.auth, o.host, sdk, cli, o.docs === null ? null : docs.indexOf(o.docs)];
+  });
+  const { ops: _ops, v: _v, ...rest } = c;
+  return { v: 2, ...rest, cols: COLS, tags, docs, rows, more };
 }
 
-export function unpackCatalog(p: PackedCatalog): Catalog {
-  if (p.v !== 1 || p.cols.join() !== COLS.join() || !p.selectors || typeof p.selectors !== 'object') throw new Error('api catalog: unknown format');
+function unpackV1(p: PackedCatalogV1): Catalog {
+  if (p.cols.join() !== COLS_V1.join() || !p.selectors || typeof p.selectors !== 'object') throw new Error('api catalog: unknown format');
   const { cols: _c, tags, docs, rows, instanceBy, selectors, ...rest } = p;
   const ops = rows.map((r) => {
-    const o = Object.fromEntries(COLS.map((k, i) => [k, r[i]])) as Record<Col, unknown>;
+    const o = Object.fromEntries(COLS_V1.map((k, i) => [k, r[i]])) as Record<Col, unknown>;
     const id = o.id as string, path = o.path as string;
     return {
       ...o,
@@ -145,5 +184,29 @@ export function unpackCatalog(p: PackedCatalog): Catalog {
   return { ...rest, ops };
 }
 
+export function unpackCatalog(p: PackedCatalog | PackedCatalogV1): Catalog {
+  if (p.v !== 1 && p.v !== 2) throw new Error('api catalog: unknown format');
+  if (p.v === 1) return unpackV1(p as PackedCatalogV1);
+  const q = p as PackedCatalog;
+  if (q.cols.join() !== COLS.join() || !q.more || typeof q.more !== 'object') throw new Error('api catalog: unknown format');
+  const { cols: _c, tags, docs, rows, more, v: _v, ...rest } = q;
+  const ops = rows.map((r, n) => {
+    const o = Object.fromEntries(COLS.map((k, i) => [k, r[i]])) as Record<(typeof COLS)[number], unknown>;
+    const id = o.id as string, path = o.path as string;
+    const b = o.body as readonly unknown[] | null;
+    const body = b === null ? null : { type: b[0], required: b[1], ...(b[3] ? { bare: b[3] } : {}), optional: b[2] === 1 };
+    const extra = more[String(n)] ?? {};
+    const op = { ...o, service: serviceOfId(id), pathParams: pathParamsOf(path), tag: o.tag === null ? null : tags[o.tag as number]!, docs: o.docs === null ? null : docs[o.docs as number]!, body, ...DEFAULTS, ...extra } as unknown as CatalogOp;
+    const sdk = o.sdk as string | readonly string[] | null;
+    const cli = o.cli as string | null;
+    return {
+      ...op,
+      sdk: sdk === null ? null : typeof sdk === 'string' ? { call: sdk, args: sdkArgsOf(op) } : { call: sdk[0]!, args: sdk.slice(1) },
+      cli: cli === null ? null : cli.startsWith(CLI_HEAD) ? cli : `${CLI_HEAD}${cli}${cliTailOf(op)}`,
+    } as CatalogOp;
+  });
+  return { v: 1, ...rest, ops };
+}
+
 /** The catalog, as its own chunk: the API page is its only importer. */
-export const loadCatalog = (): Promise<Catalog> => import('./catalog.gen.json').then((m) => unpackCatalog((m as { default: unknown }).default as PackedCatalog));
+export const loadCatalog = (): Promise<Catalog> => import('./catalog.gen.json').then((m) => unpackCatalog((m as { default: unknown }).default as PackedCatalog | PackedCatalogV1));

@@ -9,19 +9,31 @@ import type { World } from './world';
 const { default: page } = await import('./page');
 const table = strings as Record<string, string>;
 
-afterEach(() => { cleanup(); document.getElementById('hub-main')?.remove(); });
+const ownMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+afterEach(() => {
+  cleanup();
+  document.getElementById('hub-main')?.remove();
+  if (ownMatchMedia) Object.defineProperty(window, 'matchMedia', ownMatchMedia);
+  else delete (window as { matchMedia?: unknown }).matchMedia;
+});
 
 describe('problem strip: Explain', () => {
   it('the helper input names the group newest request', async () => {
+    // A tall viewport: no media query matches, so the short-pane fold (STRIP_FOLD_QUERY) leaves the strip open.
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }),
+    });
     const main = document.createElement('div');
     main.id = 'hub-main';
     Object.defineProperty(main, 'clientWidth', { configurable: true, get: () => 1200 });
     document.body.appendChild(main);
     await renderPage(page, { path: '/logs' });
     await screen.findByRole('button', { expanded: true, name: new RegExp(`^${table['g.title']}`) }, { timeout: 8000 });
-    const chip = document.querySelector('[class*="chipGroup"]') as HTMLElement;
+    const row = [...document.querySelectorAll<HTMLElement>('[data-hub-item]')].find((el) => el.dataset.hubItem !== 'spike')!;
     const u = userEvent.setup();
-    await act(async () => { await u.click(within(chip).getByRole('button', { name: table['act.more'] })); });
+    await act(async () => { await u.click(within(row).getByRole('button', { name: table['act.more'] })); });
     await act(async () => { await u.click(await screen.findByRole('menuitem', { name: new RegExp('^' + table['act.explain']) })); });
     const text = (await screen.findByLabelText(strings['explain.exactly'])) as HTMLTextAreaElement;
     // The page fixture's first group is the burst of failed downloads (fixtures.ts visits, burst).

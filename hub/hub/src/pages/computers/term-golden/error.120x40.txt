@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │  / Search computers         Filters ▾              [ ] Show usage  [↻ Refresh]  View options ▾
  Board                 │
- Demo                  │  / Search computers         Filters ▾              [ ] Show usage  [↻ Refresh]  View options ▾
- Vault                 │
-                       │
-On this computer       │  ✗ Computers
- Programs              │    The server had a problem. Try again in a moment.
- Schedules             │    [Try again]
- Scripts               │    ▸ Details
+ Demo                  │
+ Vault                 │  ✗ Computers
+                       │    The server had a problem. Try again in a moment.
+On this computer       │    [Try again]
+ Programs              │    ▸ Details
+ Schedules             │
+ Scripts               │
  Logs                  │
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What does a new computer come with?
-                       │  ▸ What are realms and projects?
-Account                │  ▸ Who can open my computer's programs?
- Plans & Billing       │  ▸ How does the firewall work, and what does No internet block?
- Referrals             │  ▸ How do I use a computer as a proxy, and what is an exit?
- Keys and tokens       │  ▸ How do I use my own domain for a web address?
- API                   │  ▸ How do I get a shell on my computer?
- Notifications       2 │  ▸ What is the difference between a snapshot and a zip backup?
+ Tunnels               │  Questions
+ Notes                 │  ▸ What does a new computer come with?
+ AI                    │  ▸ What are realms and projects?
+ VMs                   │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+Account                │  ▸ How do I use my own domain for a web address?
+ Plans & Billing       │  ▸ How do I get a shell on my computer?
+ Referrals             │  ▸ What is the difference between a snapshot and a zip backup?
+ Keys and tokens       │
+ API                   │
+ Notifications       2 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

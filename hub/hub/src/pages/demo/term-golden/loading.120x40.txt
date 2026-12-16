@@ -1,13 +1,15 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Demo                                                                              + New item
- Computers             │  Everything in one list, newest first.
- Files                 │
- Bots                  │  / Search                   Status ▾                               [↻ Refresh]  View options ▾
- Board                 │
+ Home                  │  Demo                                                   [⌘ Keyboard shortcuts ?]   + New item
+ Computers             │  Search by name or owner. Open an item to edit its name. Failed items
+ Files                 │  appear first by default.
+ Bots                  │
+ Email                 │  / Find items               Status ▾                               [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 ▌Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+On this computer       │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On this computer       │  ░░░░░░░░░░░░░░░░░�
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

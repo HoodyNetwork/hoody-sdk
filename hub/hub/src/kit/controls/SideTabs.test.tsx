@@ -1,5 +1,5 @@
 // SideTabs: a named group of toggle rows; a press or Arrow keys, Home and End pick a row and move focus to it, and in a
-// right-to-left page Left and Right swap. The look (flat rows, one rule between rows, the picked row's bar and join) is
+// right-to-left page Left and Right swap. The look (flat rows, only a selection bar, the picked row's bar and join) is
 // pinned from the stylesheet.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -96,29 +96,27 @@ describe('SideTabs look', () => {
     return css.slice(at, css.indexOf('}', at));
   };
 
-  it('draws flat rows: no plate frame, no cut, no radius, one rule between rows', () => {
+  it('draws flat rows: no plate frame, no cut, no radius, only a selection bar', () => {
     expect(css).not.toMatch(/--plate(-line|-cut|-angle)?\s*:/);
     expect(css).not.toMatch(/--hx-btn-/);
     const row = rule('.row');
     expect(row).toMatch(/border:\s*0;/);
-    expect(row).toMatch(/border-block-end:\s*var\(--bw\) solid var\(--hx-plate-rule\)/);
+    expect(row).not.toMatch(/border-block/);
     expect(row).toMatch(/border-radius:\s*0;/);
     expect(row).toMatch(/background:\s*none;/);
-    expect(rule('.row:last-child')).toMatch(/border-block-end-color:\s*transparent/);
+    expect(rule('.row[data-picked]')).toMatch(/box-shadow:\s*inset .*var\(--hx-plate-pick-bar\)/);
   });
 
-  it('the rail has its fill and its end line', () => {
-    const rail = rule('.rail');
-    expect(rail).toMatch(/background:\s*var\(--hx-plate-rail-bg\)/);
-    expect(rail).toMatch(/border-inline-end:\s*var\(--bw\) solid var\(--hx-plate-line\)/);
+  it('leaves the rail unframed and clear of the panel', () => {
+    expect(rule('.rail')).not.toMatch(/background|border/);
   });
 
-  it('the picked row takes the panel fill and the bar, and covers the rail line', () => {
-    const on = rule(".row[data-picked]");
-    expect(on).toMatch(/background:\s*var\(--hx-plate-bg\)/);
-    expect(on).toMatch(/box-shadow:\s*inset var\(--plate-pick-bar\) 0 0 var\(--hx-plate-pick-bar\)/);
-    expect(on).toMatch(/inline-size:\s*calc\(100% \+ var\(--bw\)\)/);
-    expect(rule(".row[data-picked][data-focus-visible]")).toMatch(/var\(--plate-pick-bar\).*var\(--focus-ring\)/);
+  it('the active row keeps the logical start marker and the focus ring without extending into the panel', () => {
+    const on = rule('.row[data-picked]');
+    expect(on).not.toMatch(/background|inline-size/);
+    expect(on).toMatch(/box-shadow:\s*inset var\(--bar-offset, var\(--plate-pick-bar\)\) 0 0 var\(--hx-plate-pick-bar\)/);
+    expect(rule('.row[data-picked]:dir(rtl)')).toContain('calc(-1 * var(--plate-pick-bar))');
+    expect(rule('.row[data-picked][data-focus-visible]')).toMatch(/var\(--plate-pick-bar\).*var\(--focus-ring\)/);
   });
 
   it('keeps a touch target, a forced-colours bar and focus outline', () => {

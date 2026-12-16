@@ -1,32 +1,35 @@
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
 /* SessionView: the conversation column and the rows pinned under it. Kit tokens only.
    One rhythm, set once on the root: --conv-gap-row inside a group (a label to its block, an outcome to what it is about),
-   --conv-gap-group between the groups of a turn (steps, reply, outcome), --conv-gap-turn on each side of the hairline that sets
-   two turns apart. --conv-col and --conv-inset are the column's width and side inset; the thread and the pinned rows read the
+   --conv-gap-group between the groups of a turn (steps, reply, outcome), --conv-gap-turn above the hairline that sets two turns apart. --conv-col and --conv-inset are the column's width and side inset; the thread and the pinned rows read the
    same two, so they share one start edge and one end edge. The column stops growing at --conv-col on every size: a wider screen
-   gets more margin, not longer lines (14 px text at 760 px is already about 95 characters a line). */
+   gets more margin, not longer lines (15 px text in the wide column, 14 px in a small one). */
 .root {
-  --conv-col: 760px;
+  --conv-col: var(--conversation-width);
   --conv-inset: var(--sp-6);
   --conv-gap-row: var(--sp-2);
   --conv-gap-group: var(--sp-3);
-  --conv-gap-turn: var(--sp-5);
+  --conv-gap-turn: var(--sp-2);
 
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  font: var(--fw-regular) 14px/22px var(--font-text);
+  font: var(--fw-regular) var(--fs-lg)/var(--lh-box-heading) var(--font-text);
 
   /* The thread measures the pane (100cqi) to line up with the rows pinned under the log, whatever room the log's scrollbar takes. */
   container: conv / inline-size;
 }
 
-.root[data-size='xs'] {
+.root[data-size=xs] {
   --conv-inset: var(--sp-4);
+
   --conv-card-actions-dir: column;
   --conv-card-actions-align: stretch;
   --conv-needs-dir: column;
   --conv-needs-align: stretch;
+
+  font-size: var(--fs-bubble);
 }
 
 /* The log: as wide as the pane, so its scrollbar is at the pane's edge and never between the text and the margin. The same
@@ -43,6 +46,8 @@
   width: 100%;
   padding: var(--sp-6) var(--conv-inset) var(--sp-4);
   overscroll-behavior: contain;
+  overflow-anchor: none;
+  scroll-padding-block: var(--sp-3);
   scrollbar-gutter: stable both-edges;
 }
 
@@ -60,25 +65,23 @@
 
 /* The log takes script focus only (Jump to newest); the reader's own focus is on a control inside it. */
 .column:focus { outline: none; }
-.root[data-size='xs'] .column { padding-block: var(--sp-4) var(--sp-3); }
+.column :focus-visible { scroll-margin-block: var(--sp-1); }
 
-/* A turn: the person's message, then the agent's groups. The next turn starts under a hairline, with the same room on both
-   sides of it: the rule runs the whole column, wider than any rule a reply draws inside its own text. */
+.root[data-size=xs] .column { padding-block: var(--sp-4) var(--sp-3); }
+
+/* One rule between turns, including the start of a new section. */
 .turn + .turn {
   margin-block-start: var(--conv-gap-turn);
-  padding-block-start: var(--conv-gap-turn);
+  padding-block-start: var(--conv-gap-group);
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
-/* A turn that ends with its reply's foot: with a mouse that row is empty until the reply is pointed at or focused (its room is
-   kept, Conversation.module.css), so the answer already has the row's height under it. The rule comes a row gap under the
-   foot and the next message keeps the same room over it: foot (--icon-hit and its --sp-1 gap) + the row gap on both sides.
-   On touch the actions always show, and the turn gap on both sides of the rule is already even. */
-@media (hover: hover) {
-  .turn[data-foot] + .turn {
-    margin-block-start: var(--conv-gap-row);
-    padding-block-start: calc(var(--icon-hit) + var(--sp-1) + var(--conv-gap-row));
-  }
+.turn + .turn[data-section] { margin-block-start: var(--sp-4); }
+
+.turn[data-section] + .turn {
+  margin-block-start: var(--conv-gap-group);
+  padding-block-start: 0;
+  border-block-start: 0;
 }
 
 .turn + .gate,
@@ -86,30 +89,48 @@
 .gate + .turn { margin-block-start: var(--conv-gap-group); }
 .blk + .blk { margin-block-start: var(--conv-gap-group); }
 
-/* Ledger rows that follow one another read as one ledger: the rule runs on, a row apart. */
-.blk[data-k='steps'] + .blk[data-k='steps'],
-.blk[data-k='steps'] + .blk[data-k='decided'],
-.blk[data-k='decided'] + .blk[data-k='steps'],
-.blk[data-k='decided'] + .blk[data-k='decided'] { margin-block-start: 0; }
+/* Adjacent groups of steps stay together. */
+.blk[data-k=steps] + .blk[data-k=steps],
+.blk[data-k=steps] + .blk[data-k=decided],
+.blk[data-k=decided] + .blk[data-k=steps],
+.blk[data-k=decided] + .blk[data-k=decided] { margin-block-start: var(--sp-1); }
 
 /* An outcome line belongs to what it is about: a row under it, not a group apart. */
-.blk + .blk[data-k='line'] { margin-block-start: var(--conv-gap-row); }
+.blk + .blk[data-k=line] { margin-block-start: var(--conv-gap-row); }
 
 .muted { margin: 0; color: var(--hx-muted); font: var(--t-small); }
 .bad { color: var(--hx-danger); }
+.section > * { margin: 0; font: inherit; }
+.section { margin: 0; font: var(--t-body-strong); }
 .line { margin: 0; color: var(--hx-muted); font: var(--t-small); }
 .reading { display: flex; flex-direction: column; gap: var(--sp-3); }
 .saved { margin-block-end: var(--sp-4); }
+
+.savedPreview {
+  box-sizing: border-box;
+  inline-size: calc(100% - 2 * var(--conv-inset));
+  max-inline-size: var(--conv-col);
+  margin: var(--sp-2) auto;
+}
+.saved summary { cursor: pointer; padding: var(--sp-1); margin-inline: var(--sp-1); }
+.saved summary:hover, .saved summary:focus-visible { color: var(--hx-ink); }
+
+@media (pointer: coarse) {
+  .saved summary {
+    box-sizing: border-box;
+    min-block-size: var(--touch-min);
+    align-content: center;
+  }
+}
+
 p.bad { color: var(--hx-danger); }
 
-/* The person's message: a sheet at the end edge, its author row over it (as far from it as the Agent's row is from its
-   answer) and its meta row under it. The sheet is the raised surface with no visible frame (it is a sent message, not a
-   field); its border is transparent so forced colours draw it. */
+/* A sent message at the end edge. Rich requests keep a neutral well for their disclosures and files. */
 .userWrap {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--conv-gap-row);
+  gap: var(--sp-1);
 }
 
 .user {
@@ -117,16 +138,32 @@ p.bad { color: var(--hx-danger); }
   flex-direction: column;
   gap: var(--conv-gap-row);
   box-sizing: border-box;
-  max-width: min(100%, 80%);
+  min-inline-size: 0;
+  max-inline-size: 80%;
   padding: var(--sp-2) var(--sp-3);
-  border: var(--bw) solid transparent;
-  border-radius: var(--r-2);
-  background: var(--hx-raised);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.root[data-size='xs'] .user { max-width: 100%; }
+.user:has(> :only-child) {
+  background: var(--hx-ink);
+  border-color: var(--hx-ink);
+  color: var(--hx-on-ink);
+}
+
+.root[data-size=xs] .user { max-inline-size: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn[data-latest] .user,
+  .turn[data-latest] .blk[data-k=author] { animation: arrive var(--dur-enter) var(--ease-out); }
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(var(--sp-1)); }
+}
 
 .rowActs {
   display: inline-flex;
@@ -152,33 +189,19 @@ p.bad { color: var(--hx-danger); }
 }
 
 /* A waiting message's state reads as a status row: its mark, its words, then its actions. */
+.userState:has(.userStateMark) {
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  color: var(--hx-ink);
+}
+
 .userStateMark { flex: none; color: var(--hx-muted); }
 
 /* The author row belongs to the block under it: a row apart, never a group apart. */
-.blk[data-k='author'] + .blk { margin-block-start: var(--conv-gap-row); }
+.blk[data-k=author] + .blk { margin-block-start: var(--sp-1); }
 
-/* The activity ledger: tool steps and decided approvals on one grid behind a start rule (one line wide: it marks the
-   indent, it is not a frame). */
-.ledger {
-  padding-inline-start: var(--sp-3);
-  border-inline-start: var(--bw) solid var(--hx-line-strong);
-  color: var(--hx-muted);
-}
-
-/* A step's kind and what it worked on, as the working bar names the running step (the trail's own rows: StepTrail.module.css). */
-.stepTool {
-  color: var(--hx-ink);
-  font: var(--t-small);
-  font-weight: var(--fw-medium);
-}
-
-.stepSum {
-  overflow: hidden;
-  min-width: 0;
-  font-family: var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.ledger { color: var(--hx-muted); }
 
 .infoMark { color: var(--hx-muted); }
 
@@ -187,13 +210,42 @@ p.bad { color: var(--hx-danger); }
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
+  line-height: var(--lh-box-body);
+  overflow-wrap: anywhere;
 }
+
+.outcome.bad { color: var(--hx-danger-text); font: var(--t-body); }
 
 .outcomeMark { flex: none; margin-block-start: var(--sp-half); }
 
+.turnRecovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-2);
+}
+
+.failureFrame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-2) var(--sp-3);
+  min-inline-size: 0;
+}
+
+.failureActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
 /* The working bar: pinned under the transcript, in the column's flow (never an overlay), as wide as the column. */
 .work {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   flex: none;
   align-items: center;
   gap: var(--sp-2);
@@ -202,38 +254,67 @@ p.bad { color: var(--hx-danger); }
   width: calc(100% - 2 * var(--conv-inset));
   min-height: calc(var(--ctl-h-sm) + 2 * var(--sp-1));
   margin: 0 auto var(--sp-2);
-  padding-block: var(--sp-1);
-  padding-inline: var(--sp-3) var(--sp-1);
-  border: var(--bw) solid var(--hx-line);
-  border-inline-start: var(--bw-notice) solid var(--hx-notice-calm-bar);
-  background: var(--hx-raised);
+  padding: var(--sp-2);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-0);
+  background: var(--hx-card);
   color: var(--hx-muted);
   font: var(--t-small);
 }
 
-.workMark { display: inline-flex; flex: none; align-items: center; }
-.workWords { flex: none; color: var(--hx-ink); font-weight: var(--fw-medium); }
-.work[data-phase='lost'] .workWords { flex: 1; min-width: 0; font-weight: var(--fw-regular); }
+.workMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--btn-h-sm);
+  block-size: var(--btn-h-sm);
+  border-radius: var(--r-0);
+  color: var(--hx-acc);
+  background: var(--hx-acc-ink);
+}
+
+.work[data-phase=waiting] .workMark { background: var(--hx-acc-soft); }
+.work[data-phase=lost] .workMark { background: var(--hx-fill); }
+.workMark .infoMark { color: var(--hx-ink); }
+
+.workBody {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  overflow-wrap: anywhere;
+}
+
+/* Let status and explanation wrap between the indicator and Stop. */
+.workWords,
+.workStep {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.workWords { color: var(--hx-ink); font: var(--t-body-strong); font-weight: var(--fw-semibold); }
+.work[data-phase=lost] .workWords { font-weight: var(--fw-regular); }
 
 .workStep {
   display: flex;
-  flex: 1;
+  flex: 1 1 var(--field-w-xs);
   align-items: baseline;
   gap: var(--sp-2);
-  min-width: 0;
 }
 
-/* The turn's meta at the end of the bar, before Stop: how many steps, how long, and for how long nothing changed. Quiet text
-   that keeps its width while the seconds run (tabular figures); in a narrow bar the step beside the words gives way first. */
 .workMeta {
   display: inline-flex;
-  flex: none;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
   margin-inline-start: auto;
   color: var(--hx-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .workMeta > * + *::before {
@@ -242,15 +323,18 @@ p.bad { color: var(--hx-danger); }
 }
 
 .workQuiet { color: var(--hx-ink); }
-.workTime { min-inline-size: 4ch; text-align: end; }
-.workEnd { display: inline-flex; flex: none; margin-inline-start: auto; }
-.workMeta + .workEnd { margin-inline-start: 0; }
+.workTime { text-align: end; font: var(--t-mono); white-space: nowrap; }
+.workEnd { display: inline-flex; grid-column: 3; justify-self: end; }
 
+@container conv (width < 600px) {
+  .workBody { column-gap: var(--sp-2); }
+  .workStep { order: 1; flex-basis: 100%; }
+  .workMeta { margin-inline-start: 0; }
+}
 
 /* Forced colours: the trail's lines keep a system colour (the toggle's focus is the kit TextButton's). */
 @media (forced-colors: active) {
   .turn + .turn { border-block-start-color: CanvasText; }
-  .ledger { border-inline-start-color: CanvasText; }
   .work { border-color: CanvasText; }
 }
 
@@ -261,3 +345,9 @@ p.bad { color: var(--hx-danger); }
   align-items: flex-start;
   gap: var(--sp-2);
 }
+
+.creditCard {
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+}
+

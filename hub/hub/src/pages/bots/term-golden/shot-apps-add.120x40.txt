@@ -1,23 +1,30 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Add a chat app to Chief                                                              [× Close]
  Computers             │ The token is sent once and never shown again.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ │▌Setup                 ┌────────────────────────────────────────────────────────────────────┐
- Demo                  │ │ People                │ Pick the chat app                                                  │
- Vault                 │ │ Chats                 │                                                                    │
-                       │ │ Settings              │ Chat app                                                           │
-On atlas ▾             │                         │ (•) Telegram                                                       │
- Programs              │                         │     A bot made with BotFather.                                     │
- Schedules             │                         │ ( ) Slack                                                          │
- Scripts               │                         │     An app in your workspace, with a bot token and an app token.   │
- Logs                  │                         │ ( ) Discord                                                        │
- Tunnels               │                         │     An application in the developer portal.                        │
- Notes                 │                         │ ────────────────────────────────────────────────────────────────── │
- AI                    │                         │  Next                                                              │
- VMs                   │                         └────────────────────────────────────────────────────────────────────┘
-                       │                          2  Make the bot and connect it
-Account                │                          3  Become the owner
+ Email               3 │ │▌Setup                     │
+ Domains               │ │ People                    │   ┌──────────────────────────────────────────────────────────┐
+ Board                 │ │ Chats                     │   │ Pick the chat app                                        │
+ Demo                  │ │ Settings                  │   │                                                          │
+ Vault                 │                             │   │ (•) Telegram                                             │
+                       │                             │   │     A bot made with BotFather.                           │
+On atlas ▾             │                             │   │ ( ) Slack                                                │
+ Programs              │                             │   │     An app in your workspace, with a bot token and an    │
+ Schedules             │                             │   │     app token.                                           │
+ Scripts               │                             │   │ ( ) Discord                                              │
+ Logs                  │                             │   │     An application in the developer portal.              │
+ Tunnels               │                             │   │ ──────────────────────────────────────────────────────── │
+ Notes                 │                             │   │  Next                                                    │
+ AI                    │                             │   └──────────────────────────────────────────────────────────┘
+ VMs                   │                             │    2  Make the bot and connect it
+                       │                             │    3  Become the owner
+                       │                             │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │                          3  Become the owner
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

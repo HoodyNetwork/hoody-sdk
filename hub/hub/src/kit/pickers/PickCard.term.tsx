@@ -43,6 +43,7 @@ function cardWords(p: Pick<Web.PickCardProps, 'title' | 'end' | 'line' | 'note' 
   return description ? { name, description } : { name };
 }
 
+/** Terminal PickCard — offer one selectable option with a description. */
 export const PickCard: typeof Web.PickCard = ({ title, mark, end, endIcon, line, note, meta, here, isSelected, isDisabled, disabledReason, onPress, ref }) => {
   const row = useContext(PickCardRow);
   const handle = useRef<Focusable | null>(null);

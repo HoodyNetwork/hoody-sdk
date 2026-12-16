@@ -8,5 +8,6 @@
   "path.noMatch": "Eşleşme yok.",
   "path.hidden": "Gizli adları görmek için nokta yazın.",
   "path.inside": "Yollar {{root}} içinde yer alır.",
-  "path.outside": "Yalnızca {{root}} içindeki yollar listelenir."
+  "path.outside": "Yalnızca {{root}} içindeki yollar listelenir.",
+  "path.typeSlash": "Klasörleri görmek için / ile başlayın veya Göz at’a basın."
 }

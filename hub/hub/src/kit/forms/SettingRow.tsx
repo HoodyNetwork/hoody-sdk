@@ -3,7 +3,7 @@
 // (a form column of about 570 px on a 1440 screen must still show the two columns). An
 // instant-apply control shows its settle Outcome right of the control and is locked while unknown.
 // Inside a SettingGroup the row takes the group's grid instead (GroupRow, SettingGroup.tsx); `wide` is ignored there.
-import { type ReactNode, useId } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 import { cx } from '../controls/Button';
 import { type OutcomeInput, isUnknown } from '../outcome';
 import { FormStateProvider, useFormState } from './lock';
@@ -16,7 +16,10 @@ import { dataAttrs, GroupRow, SettingGroup, type SettingIds, type SettingReset, 
 import s from './SettingRow.module.css';
 
 export interface SettingRowProps {
+  /** Label that identifies this control. */
   label: ReactNode;
+  /** Keep a read-only value and its actions beside the label. For IpInfo, pass the explanation as its note. */
+  fact?: boolean;
   /** Muted help under the label. */
   help?: ReactNode;
   /**
@@ -25,8 +28,10 @@ export interface SettingRowProps {
    * in reading order; the control's description stays the help.
    */
   code?: string;
-  /** An explanation behind an icon-form InfoTip after the label (jargon: realm, exec id, cwd). In a group too. */
-  info?: string;
+  /** An explanation behind an icon-form InfoTip after the label (jargon: realm, exec id, cwd). In a group too. An element
+   *  instead: the page's own help button (a `?` opening a Popover), for help longer than an InfoTip takes; it sits beside
+   *  the label, outside the element that names the control. */
+  info?: string | ReactElement;
   /**
    * The control(s): a field, a switch, a value with its actions. In a SettingGroup this is the row's value (a field
    * group: the control); a function gets the row's name and help ids for aria-labelledby / aria-describedby.
@@ -56,6 +61,7 @@ export interface SettingRowProps {
   actions?: ReactNode;
   /** Danger styling for the label (delete rows in a danger zone). */
   tone?: 'default' | 'danger';
+  /** Extra class for the component root. */
   className?: string;
   /** A rare edit opened in place under the row (SettingGroup `reveal`). In a group only: outside
    *  one the row renders as a one-row group. */
@@ -66,12 +72,13 @@ export interface SettingRowProps {
   [data: `data-${string}`]: string | undefined;
 }
 
+/** Align a setting’s description, control and result. */
 export function SettingRow(props: SettingRowProps) {
   const group = useSettingGroup();
   const { wide: _wide, ...row } = props;
   if (group) return <GroupRow {...row} />;
-  // A reveal row needs the group's grid (its editor spans the row under it).
-  if (props.reveal || props.reset) return <SettingGroup><GroupRow {...row} /></SettingGroup>;
+  // These rows use the group's layout even when they stand alone.
+  if (props.fact || props.reveal || props.reset) return <SettingGroup><GroupRow {...row} /></SettingGroup>;
   return <LegacyRow {...props} />;
 }
 
@@ -125,7 +132,7 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, outcome, 
             </code>
           )}
         </div>
-        <FormStateProvider value={locked === parent.locked ? parent : { ...parent, locked }}>{body}</FormStateProvider>
+        <FormStateProvider value={locked === parent.locked && !(parent.fieldsFree && (isUnknown(o) || pending)) ? parent : { ...parent, locked, fieldsFree: false }}>{body}</FormStateProvider>
       </div>
     </div>
   );

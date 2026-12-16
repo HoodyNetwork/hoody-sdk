@@ -1,0 +1,48 @@
+/* Layout grid for the API page's Connect methods rail and setup panel. */
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2) var(--sp-4);
+  min-inline-size: 0;
+}
+
+.methods {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.keyInfo {
+  flex: 1 1 300px;
+}
+
+@supports (overflow: clip) {
+  .connect {
+    display: grid;
+    grid-template-columns: clamp(254px, 26%, 320px) minmax(0, 1fr);
+  }
+
+  .methods {
+    display: grid;
+    grid-auto-rows: 1fr;
+  }
+
+  @container detailbody (width < 720px) {
+    .connect {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .methods {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--sp-2);
+    }
+  }
+
+  @container detailbody (width < 540px) {
+    .methods {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}

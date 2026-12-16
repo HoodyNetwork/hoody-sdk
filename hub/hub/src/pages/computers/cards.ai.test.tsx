@@ -18,20 +18,27 @@ afterEach(() => {
 });
 
 const card = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('[data-row-id]') as HTMLElement;
-const footOf = (name: string) => card(name).querySelector('[class*="cardFoot"]') as HTMLElement;
+const footOf = (name: string) => card(name).querySelector('[class*="allowance"]') as HTMLElement;
+/** Expand the card's AI usage disclosure so its five lanes and meters are visible. */
+async function openLanes(name: string) {
+  const toggle = await waitFor(() => within(footOf(name)).getByRole('button', { name: new RegExp(strings['srv.col.ai']) }), { timeout: 8000 });
+  if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
+  await waitFor(() => expect(within(footOf(name)).queryAllByRole('listitem')).toHaveLength(5), { timeout: 8000 });
+}
 const lanesOf = (name: string) => within(footOf(name)).getAllByRole('listitem').map((li) => li.textContent);
 
 describe('computers: AI use on each Servers card', () => {
   it('shows the five lanes in order: percent, not used, off and no reading in words', async () => {
     await renderPage(page, { path: '/computers/servers' });
     await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
-    await waitFor(() => expect(within(footOf('ash-3')).queryAllByRole('listitem')).toHaveLength(5), { timeout: 8000 });
+    await openLanes('ash-3');
     expect(lanesOf('ash-3')).toEqual(['Chat40%', 'Quick decisions0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
     // The bar carries the full sentence, drop-back time included.
     const chat = within(footOf('ash-3')).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
     expect(chat.getAttribute('aria-valuenow')).toBe('40');
     expect(within(footOf('ash-3')).getByRole('meter', { name: 'Web search: 90% used' })).toBeTruthy();
     // fra-7 is at its limit on Chat.
+    await openLanes('fra-7');
     expect(within(footOf('fra-7')).getByRole('meter', { name: /^Chat: Limit reached · back about / })).toBeTruthy();
   });
 
@@ -55,7 +62,7 @@ describe('computers: AI use on each Servers card', () => {
   it('servers past the read say they were not read; a server the answer leaves out says so too', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversAiCapped' });
     await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
-    await waitFor(() => expect(within(footOf('ash-3')).queryAllByRole('listitem')).toHaveLength(5), { timeout: 8000 });
+    await openLanes('ash-3');
     for (const name of ['fra-7', 'n12']) expect(within(card(name)).getByText(strings['srv.ai.notReadMore'])).toBeTruthy();
   });
 
@@ -78,7 +85,7 @@ describe('computers: AI use on each Servers card', () => {
     expect(aiReads).toHaveLength(0);
     expect(screen.queryByText(strings['srv.col.ai'])).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Cards' }));
-    await waitFor(() => expect(within(footOf('ash-3')).queryAllByRole('listitem')).toHaveLength(5), { timeout: 8000 });
+    await openLanes('ash-3');
     expect(aiReads).toHaveLength(1);
   });
 
@@ -94,7 +101,12 @@ describe('computers: AI use on each Servers card', () => {
       await new Promise((r) => setTimeout(r, 300));
       expect(aiReads).toHaveLength(1);
       // The footer still shows the one read's outcome.
-      await within(card('ash-3')).findByText(state ? strings['aiu.loadErr'] : strings['aiu.lane.chat'], {}, { timeout: 8000 });
+      if (state) {
+        await within(card('ash-3')).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
+      } else {
+        await openLanes('ash-3');
+        expect(within(footOf('ash-3')).getByText(strings['aiu.lane.chat'])).toBeTruthy();
+      }
     });
   }
 });

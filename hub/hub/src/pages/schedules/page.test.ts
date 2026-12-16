@@ -331,9 +331,14 @@ describe('schedules page', () => {
     expect(dlg.queryByText(/02:00/)).not.toBeInTheDocument();
   });
 
-  it('names the part that is out of range, in plain words, and keeps Save off', async () => {
+  it('names the part that is out of range, in plain words, and keeps Save off when edited while still invalid', async () => {
     await renderPage(page, { state: 'preview-error', path: '/schedules?edit=cron%3Auser%2Fa8' });
     expect(await screen.findAllByText('Hour must be 0 to 23.')).not.toHaveLength(0);
+    // Untouched edit drawer shows no greyed Save button.
+    expect(screen.queryByRole('button', { name: strings['ed.save'] })).toBeNull();
+    const expr = screen.getByLabelText(strings['e.expr']);
+    await userEvent.clear(expr);
+    await userEvent.type(expr, '0 25 * * *');
     expect(screen.getByRole('button', { name: strings['ed.save'] })).toBeDisabled();
   });
 
@@ -352,8 +357,10 @@ describe('schedules page', () => {
     expect(screen.getByText(strings['e.cmdKeep'])).toBeInTheDocument();
   });
 
-  it('says plainly which sources were not read, one line each, with no summary to open', async () => {
+  it('groups multiple unread sources into one expandable summary with reasons on expand', async () => {
     await renderPage(page, { state: 'partial' });
+    expect(await screen.findByText(/Not listed:/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['band.why'] }));
     expect(await screen.findByText(strings['n.exec.old'])).toBeInTheDocument();
     // Curl is stopped here and no web request is known, so nothing blames Curl.
     expect(screen.queryByText(strings['line.curl_stopped'])).toBeNull();

@@ -6,8 +6,9 @@
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  · No scripts yet                                                             █
-   A script is a small program on one of your computers. Write one, or ask    █
-   the assistant to write it for you.                                         █
+   A script is a small program on one of your                                 █
+   computers. Write one, or ask the assistant to                              █
+   write it for you.                                                          █
     + New script                                                              █
    [Summarise text with AI] [Check a website and notify me]                   █
    [A tiny note keeper]                                                       █
@@ -16,9 +17,8 @@
                                                                               █
  Questions                                                                    █
  ▸ What is a script?                                                          █
- ▸ Do I need to know how to code?                                             █
- ▸ What can a script do?                                                      ▀
+ ▸ Do I need to know how to code?
+ ▸ What can a script do?
  ▸ How does the assistant write a script?
  ▸ How do I make a script run on a schedule?
- ▸ What is a public link, and how is its name chosen?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

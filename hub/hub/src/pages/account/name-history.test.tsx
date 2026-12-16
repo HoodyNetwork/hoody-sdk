@@ -1,6 +1,8 @@
 // Vitest: the display name change and the security history, in the page's fixture states.
 import { bootFixtureCore } from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { Toaster } from '@kit';
+import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { historyEventKey, nameProblem } from './logic';
 import { locks } from './parts/locks';
@@ -49,15 +51,28 @@ describe('display name', () => {
     expect(within(dialog).queryByRole('button', { name: strings['check.again'] })).not.toBeInTheDocument();
   });
 
-  it('a saved name closes the drawer and says so', async () => {
+  it('a saved name closes the drawer and says so in a toast with Undo', async () => {
+    render(<Toaster />);
     const { router } = await renderPage(page, { path: '/account?sheet=name' });
     const dialog = await openDialog();
     const field = within(dialog).getByLabelText(strings['p.alias']);
     await userEvent.clear(field);
     await userEvent.type(field, 'Ada L.');
     await userEvent.click(within(dialog).getByRole('button', { name: strings['p.save'] }));
-    expect(await screen.findByText(strings['p.renamed'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['p.renamed'].replace('{{name}}', 'Ada L.'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['p.undo'] })).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).not.toMatchObject({ sheet: 'name' }));
+  });
+
+  it('confirms a first display name without offering to restore an empty one', async () => {
+    await renderPage(page, { state: 'unverified', path: '/account?sheet=name' });
+    const dialog = await openDialog();
+    const field = within(dialog).getByLabelText(strings['p.alias']);
+    expect(field).toHaveValue('');
+    await userEvent.type(field, 'Morgan');
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['p.save'] }));
+    expect(await screen.findByText(strings['p.renamed'].replace('{{name}}', 'Morgan'))).toBeVisible();
+    expect(screen.queryByRole('button', { name: strings['p.undo'] })).toBeNull();
   });
 
   it('a change whose outcome is unknown locks the drawer to Check again (never sent twice)', async () => {
@@ -69,7 +84,7 @@ describe('display name', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: strings['p.save'] }));
     expect(await within(dialog).findByRole('button', { name: strings['check.again'] })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: strings['p.save'] })).not.toBeInTheDocument();
-    expect(within(dialog).getByText(strings['err.pending'])).toBeInTheDocument();
+    expect(within(dialog).getByText(kitStrings['outcome.pending.title'])).toBeInTheDocument();
   });
 
   it('a refused change says so and keeps the drawer open', async () => {
@@ -104,7 +119,10 @@ describe('security history', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows.length).toBeGreaterThan(3);
     expect(within(table).getAllByText(strings['h.e.login']).length).toBeGreaterThan(0);
-    expect(within(table).getAllByText(/203\.0\.113\.24 · 🇸🇬/).length).toBeGreaterThan(0);
+    const sgRow = within(table).getAllByText(/203\.0\.113\.24/)[0]!.closest('tr') as HTMLElement;
+    expect(sgRow).toHaveTextContent('🇸🇬');
+    expect(sgRow).toHaveTextContent('Singapore');
+    expect(sgRow.textContent).not.toContain('· 🇸🇬');
     // Sign-ins only by default: no refused attempt is mixed in.
     expect(within(table).queryByText(strings['h.e.login_failed'])).not.toBeInTheDocument();
   });
@@ -119,7 +137,9 @@ describe('security history', () => {
       expect(cell.className).toMatch(/warn/);
       expect(within(cell.closest('tr') as HTMLElement).queryByText(strings['h.refused'])).toBeNull();
     }
-    expect(within(table).getByText(strings['h.e.otp_enabled'])).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: strings['h.title'] });
+    await userEvent.click(within(section).getByRole('button', { name: 'Show more' }));
+    expect(await within(table).findByText(strings['h.e.otp_enabled'])).toBeInTheDocument();
     // An event name the page does not know shows as its cleaned text, capitalised like the rest, never dropped.
     expect(within(table).getByText('Backup code used')).toBeInTheDocument();
   });

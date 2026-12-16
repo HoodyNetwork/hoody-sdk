@@ -19,6 +19,7 @@ import { pickRow, subOf, subServer, subServerId, subView } from './logic';
 import { oneFacts } from './parts/ServerDetail.logic';
 import { ServersView } from './parts/ServersView';
 import type { Server, Subscription } from './types';
+import serversLocal from './parts/servers/Servers.strings.en.json';
 import strings from './strings.en.json';
 import detail from './parts/ServerDetail.strings.en.json';
 
@@ -28,12 +29,14 @@ const panel = () => screen.findByRole('dialog', { name: 'fra-7' }, T);
 const subsTable = () => screen.findByRole('table', { name: strings['srv.subs'] }, T);
 const serversTable = () => screen.findByRole('table', { name: strings['srv.title'] }, T);
 
-/** What the panel shows for fra-7 once its own read has answered: the facts only GET /servers/:id gives (its kind and
- *  its hardware: the subscription names neither), and its subscription's state. */
+/** What the panel shows for fra-7 once its own read has answered: its kind (only GET /servers/:id gives it), its plan's
+ *  limits (the subscription's plan version, never the host's hardware), and its subscription's state. */
 async function paidPanel(d: HTMLElement, state: string) {
   const w = within(d);
   expect(await w.findByText(detail['sd.kindSlice'], undefined, T)).toBeInTheDocument();
-  expect(w.getByText(interpolate(strings['srv.ram'], { size: formatStorage(FRA7.ram) }), { exact: false })).toBeInTheDocument();
+  expect(w.getByText(detail['sd.limits'])).toBeInTheDocument();
+  expect(w.queryByText(detail['sd.cpuModel'])).toBeNull();
+  expect(w.queryByText(interpolate(strings['srv.ram'], { size: formatStorage(FRA7.ram) }), { exact: false })).toBeNull();
   // The city is in the header line and in About.
   expect(w.getAllByText(FRA7.city, { exact: false }).length).toBeGreaterThan(0);
   // The state is said in the header line, About and the Billing pill.
@@ -45,12 +48,12 @@ async function paidPanel(d: HTMLElement, state: string) {
 }
 
 describe('a paid subserver opens its server panel', { timeout: 90_000 }, () => {
-  it('it is not a row of the servers list, only of Subscriptions; that row opens its panel', async () => {
+  it('shows in the unified servers list and opens its panel with Pay now', async () => {
     await renderPage(page, { state: 'paidSlice', path: '/computers/servers' });
     const list = await serversTable();
     await within(list).findByText('n12', { selector: 'strong' }, T);
-    expect(within(list).queryByText('fra-7', { selector: 'strong' })).toBeNull();
-    const row = (await within(await subsTable()).findByText(strings['sub.stPastDue'], undefined, T)).closest('tr') as HTMLElement;
+    const row = (await within(list).findByText('fra-7', { selector: 'strong' }, T)).closest('[data-row-id]') as HTMLElement;
+    expect(within(row).getByText(strings['sub.stPastDue'])).toBeInTheDocument();
     await userEvent.click(row);
     await paidPanel(await panel(), strings['sub.stPastDue']);
     expect(within(await panel()).getAllByRole('button', { name: strings['sub.payNow'] }).length).toBeGreaterThan(0);
@@ -76,10 +79,10 @@ describe('a paid subserver opens its server panel', { timeout: 90_000 }, () => {
 describe('subscriptions past the first read', { timeout: 90_000 }, () => {
   it('the 56th of 63 keeps its state and Pay now, and the list is whole (no "more" notice)', async () => {
     await renderPage(page, { state: 'subsPaged', path: '/computers/servers' });
-    const table = await subsTable();
-    const row = (await within(table).findByText(strings['sub.stPastDue'], undefined, T)).closest('tr') as HTMLElement;
+    const table = await serversTable();
+    const row = (await within(table).findByText(strings['sub.stPastDue'], undefined, T)).closest('[data-row-id]') as HTMLElement;
     expect(within(row).getByRole('button', { name: strings['sub.payNow'] })).toBeInTheDocument();
-    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(63), T);
+    await waitFor(() => expect(screen.getByText(/\b6[3-9]\s+(servers|entries)\b/)).toBeInTheDocument(), T);
     expect(screen.queryByText(strings['srv.subsMore'])).toBeNull();
   });
 
@@ -97,8 +100,8 @@ describe('a paid hold whose start did not complete', { timeout: 90_000 }, () => 
     const d = await panel();
     await paidPanel(d, strings['sub.stResumeFailed']);
     expect(within(d).queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
-    const table = await subsTable();
-    const row = within(table).getByText(strings['sub.stResumeFailed']).closest('tr') as HTMLElement;
+    const table = await serversTable();
+    const row = within(table).getByText(strings['sub.stResumeFailed']).closest('[data-row-id]') as HTMLElement;
     expect(within(row).queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
   });
 });
@@ -141,7 +144,8 @@ describe('the panel finds its subscription by the server id', () => {
     const other: Subscription = { id: 's9', state: 'past_due', server_id: 'cccccccccccccccccccccccc', server_name: 'node-8', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
     await mountServers([rented], [other]);
     const list = await serversTable();
-    await userEvent.click(within(list).getByText('node-8', { selector: 'strong' }).closest('tr') as HTMLElement);
+    const rentedRow = within(list).getAllByText('node-8', { selector: 'strong' }).map((e) => e.closest('[data-row-id]') as HTMLElement).find((r) => !r.textContent?.includes(strings['sub.stPastDue']))!;
+    await userEvent.click(rentedRow);
     const d = await screen.findByRole('dialog', { name: 'node-8' }, T);
     await within(d).findByText(detail['sd.billing'], undefined, T);
     expect(within(d).queryByText(strings['sub.stPastDue'])).toBeNull();
@@ -184,7 +188,7 @@ describe('a closed subscription has no server to open', () => {
 
   it('host_wiped, through ?server=fra-7: nothing opens (its server is gone)', async () => {
     await renderPage(page, { state: 'paidWiped', path: '/computers/servers?server=fra-7' });
-    await within(await subsTable()).findByText(strings['sub.stEnded'], undefined, T);
+    await within(await serversTable()).findByText(strings['sub.stEnded'], undefined, T);
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -282,17 +286,22 @@ describe('the server\'s own read refused, failing or not found: the panel stays 
 });
 
 describe('subscription pages: failures, size, totals, and a page still out', { timeout: 90_000 }, () => {
+  const entryCount = (): number => {
+    const txt = document.body.textContent ?? '';
+    const m = txt.match(/\d+[–-]\d+\s+of\s+(\d+)/) ?? txt.match(/(\d+)\s+(?:entr(?:y|ies)|servers?)/);
+    return m ? Number(m[1]) : 0;
+  };
   it('a page that fails leaves the list cut and the link waiting; Refresh reads it and the panel opens', async () => {
     subsReads.fail = 99;
     const r = await renderPage(page, { state: 'subsPagedFail', path: '/computers/servers?server=fra-7' });
-    expect(await screen.findByText(strings['srv.subsMore'], undefined, T)).toBeInTheDocument();
+    expect(await screen.findByText(serversLocal['partial'], undefined, T)).toBeInTheDocument();
     await act(async () => { await new Promise((res) => setTimeout(res, 300)); });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect((r.router.state.location.search as Record<string, unknown>).server).toBe('fra-7');
     subsReads.fail = 0;
     await userEvent.click(screen.getAllByRole('button', { name: 'Refresh' })[0]!);
     await paidPanel(await panel(), strings['sub.stPastDue']);
-    await waitFor(() => expect(screen.queryByText(strings['srv.subsMore'])).toBeNull(), T);
+    await waitFor(() => expect(screen.queryByText(serversLocal['partial'])).toBeNull(), T);
   });
 
   it('a page that fails: the panel of a server on it says its subscription is not known, never that it has none', async () => {
@@ -307,25 +316,27 @@ describe('subscription pages: failures, size, totals, and a page still out', { t
   it('a page read once that then fails: its rows are no longer shown as current', async () => {
     subsReads.fail = 0;
     const r = await renderPage(page, { state: 'subsPagedFail', path: '/computers/servers' });
-    const rows = () => within(screen.getByRole('table', { name: strings['srv.subs'] })).getAllByRole('row').length;
-    await waitFor(() => expect(rows()).toBeGreaterThan(62), T);
+    await serversTable();
+    await waitFor(() => expect(entryCount()).toBeGreaterThan(62), T);
     subsReads.fail = 99;
     await act(async () => { void r.queryClient.refetchQueries(); });
-    expect(await screen.findByText(strings['srv.subsMore'], undefined, T)).toBeInTheDocument();
-    await waitFor(() => expect(rows()).toBeLessThan(52), T);
+    expect(await screen.findByText(serversLocal['partial'], undefined, T)).toBeInTheDocument();
+    await waitFor(() => expect(entryCount()).toBeLessThan(56), T);
     subsReads.fail = 0;
   });
 
   it('pages step by the size the API answered with, not by the rows page 1 held', async () => {
     subsReads.offsets = [];
     await renderPage(page, { state: 'subsShortPage', path: '/computers/servers' });
-    await waitFor(() => expect(within(screen.getByRole('table', { name: strings['srv.subs'] })).getAllByRole('row').length).toBeGreaterThan(62), T);
+    await serversTable();
+    await waitFor(() => expect(entryCount()).toBeGreaterThan(62), T);
     expect([...new Set(subsReads.offsets)].sort((a, b) => a - b)).toEqual([0, 50]);
   });
 
   it('a later page counting more than the rows read: the list is cut', async () => {
     await renderPage(page, { state: 'subsLateTotal', path: '/computers/servers' });
-    await waitFor(() => expect(within(screen.getByRole('table', { name: strings['srv.subs'] })).getAllByRole('row').length).toBeGreaterThan(63), T);
+    await serversTable();
+    await waitFor(() => expect(entryCount()).toBeGreaterThan(63), T);
     expect(screen.getByText(strings['srv.subsMore'])).toBeInTheDocument();
   });
 
@@ -339,18 +350,19 @@ describe('subscription pages: failures, size, totals, and a page still out', { t
     // The third page answers 2.5 s late; within that time the panel is still there.
     await act(async () => { await new Promise((res) => setTimeout(res, 800)); });
     expect(screen.getByRole('dialog', { name: 'fra-7' })).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByRole('table', { name: strings['srv.subs'] })).getAllByRole('row').length).toBeGreaterThan(113), T);
+    await waitFor(() => expect(entryCount()).toBeGreaterThan(113), T);
     expect(screen.getByRole('dialog', { name: 'fra-7' })).toBeInTheDocument();
     subsReads.grown = false;
   });
 });
 
 describe('the empty servers list, with a paid server in Subscriptions', () => {
-  it('says it holds the rented and free ones, and where the paid one is', async () => {
+  it('draws no empty "no servers" list under it: the paid server is its Subscriptions row, with its place', async () => {
     const placed: Subscription = { id: 's2', state: 'active', server_id: ID_B, server_name: 'node-8', region: { region: 'de', country: 'DE', city: 'Berlin' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
     await mountServers([], [placed]);
-    expect(await screen.findByText(strings['srv.emptyPaid'], undefined, T)).toBeInTheDocument();
-    expect(screen.getByText(strings['srv.emptyPaidBody'])).toBeInTheDocument();
+    expect(await within(await subsTable()).findByText('Berlin', undefined, T)).toBeInTheDocument();
+    expect(screen.queryByText(strings['srv.emptyPaid'])).toBeNull();
     expect(screen.queryByText(strings['srv.empty'])).toBeNull();
+    expect(screen.queryByRole('table', { name: strings['srv.title'] })).toBeNull();
   });
 });

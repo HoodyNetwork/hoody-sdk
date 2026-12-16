@@ -29,8 +29,7 @@ const rule = (css: string, sel: string) => {
   const at = css.indexOf(`${sel} {`);
   return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
 };
-// SessionView quotes the attribute value; ConversationView (a pure kit module, kitpure C0) does not. Every size is read, so a
-// width or an inset set for one size in one file and not the other fails.
+// Read every size so a width or an inset set for one size must be shared by both lanes.
 const SIZES = ['xs', 's', 'm', 'l', 'xl', 'xxl'] as const;
 const colSizes = (css: string) => Object.fromEntries([
   ['base', /\.root\s*\{[^}]*--conv-col:\s*([^;]+);/.exec(css)?.[1]],

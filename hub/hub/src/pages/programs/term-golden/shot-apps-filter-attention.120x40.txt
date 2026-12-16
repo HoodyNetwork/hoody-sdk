@@ -3,19 +3,26 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search opened apps       State: Needs attention ×                       3 apps  [↻ Refresh]
- Vault                 │
-                       │    Name                             State                 Opens in        Action
-On atlas ▾             │  ▌ btop Installed                   ✗ Error               Terminal        [Open again]       ⋯
-▌Programs              │    sqlite-web pkgx                  ● Check needed        Web             [Check again]      ⋯
- Schedules             │    Open WebUI Registry              ✗ Port in use         Web             [See open apps]    ⋯
- Scripts               │
- Logs                  │
+ Email               3 │
+ Domains               │  / Search opened apps       ( ) Any  ( ) Running 4  ( ) Stopped 2  (•) Needs attention 3
+ Board                 │  3 apps  [↻ Refresh]
+ Demo                  │
+ Vault                 │    Name                             State                 Opens in        Action
+                       │  ▌ B btop                           ✗ Error               Terminal        [Open again]       ⋯
+On atlas ▾             │      Installed
+▌Programs              │    S sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+ Schedules             │      pkgx
+ Scripts               │    O Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+ Logs                  │      Registry
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

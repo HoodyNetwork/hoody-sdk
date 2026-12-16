@@ -7,9 +7,9 @@
 
  / Search               Filters ▾          3 items  [↻ Refresh]  View options ▾
    [ ] Name                       Size Modified                Kind ↑
- ▌ [ ] a                               Oct 22, 2025, 6:13 AM   Folder         ⋯
-   [ ] app                             Oct 21, 2025, 6:13 AM   Folder         ⋯
-   [ ] media                           Oct 23, 2025, 6:13 AM   Folder         ⋯
+ ▌ [ ] Folder a                        Oct 22, 2025, 6:13 AM   Folder         ⋯
+   [ ] Folder app                      Oct 21, 2025, 6:13 AM   Folder         ⋯
+   [ ] Folder media                    Oct 23, 2025, 6:13 AM   Folder         ⋯
 
  Questions
  ▸ How do I open a computer's files on my own device?

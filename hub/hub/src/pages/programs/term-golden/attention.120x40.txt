@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                            [Use with your agent]  [+ New program]   + Launch an app
- Computers             │  2 programs on atlas · 0 running · 2 need a look
+ Home                  │  Programs                                               [Use with your agent]   + New program
+ Computers             │  2 programs on atlas · 0 running · ✗ 2 need a look
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                1 │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  / Search programs          (•) Any  ( ) Running 0  ( ) Stopped 0  ( ) Problems 2
- Vault                 │  2 programs  [↻ Refresh]
+ Email               3 │
+ Domains               │  / Search programs          (•) Any  ( ) Running 0  ( ) Stopped 0  ( ) Problems 2
+ Board                 │  2 programs  [↻ Refresh]
+ Demo                  │
+ Vault                 │      Name                                   State                  Ports
+                       │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
+On atlas ▾             │      ! worker                               ✗ Not working          —                         ⋯
+▌Programs              │
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What is a program, and what are Running programs and Apps?
+ Tunnels               │  ▸ What are the system programs, and is it safe to stop one?
+ Notes                 │  ▸ What is the difference between Keep it and Run once?
+ AI                    │  ▸ When does a start count as done, and what happens when a program stops?
+ VMs                   │  ▸ What does a sandbox limit, and what do the starting points do?
+                       │  ▸ What do the network choices and allowed ranges do?
+                       │  ▸ When do new sandbox limits take effect, and what does removing them do?
+                       │  ▸ What if a change may have gone through?
+                       │  ▸ Which open ports get a web address?
+                       │  ▸ Why are some ports counted but not shown?
+                       │  ▸ What is the difference between a port's address and an alias?
+Account                │  ▸ How do I create an alias?
+ Plans & Billing       │  ▸ What happens to an alias when its program stops?
+ Referrals             │  ▸ Who can open a port's address or an alias?
+ Keys and tokens       │  ▸ How do I open an alias at my own domain?
+ API                   │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+ Notifications      26 │
+ Account               │
                        │
-On atlas ▾             │      Name                                State             Ports
-▌Programs              │  ▌   ! nightly-sync                      ✗ Ended (code 2)  —                         [Start] ⋯
- Schedules             │      ! worker                            ✗ Not working     —                         [Start] ⋯
- Scripts               │
- Logs                  │
- Tunnels               │  Questions
- Notes                 │  ▸ What is a program, and what are Running programs and Apps?
- AI                    │  ▸ What are the system programs, and is it safe to stop one?
- VMs                   │  ▸ What is the difference between Keep it and Run once?
-                       │  ▸ When does a start count as done, and what happens when a program stops?
-Account                │  ▸ What does a sandbox limit, and what do the starting points do?
- Plans & Billing       │  ▸ What do the network choices and allowed ranges do?
- Referrals             │  ▸ When do new sandbox limits take effect, and what does removing them do?
- Keys and tokens       │  ▸ What if a change may have gone through?
- API                   │  ▸ Which open ports get a web address?
- Notifications      26 │  ▸ Why are some ports counted but not shown?
- Account               │  ▸ What is the difference between a port's address and an alias?
-                       │  ▸ How do I create an alias?
- + Rent servers        │  ▸ What happens to an alias when its program stops?
- Guide                 │  ▸ Who can open a port's address or an alias?
- Support               │  ▸ How do I open an alias at my own domain?
-                       │  ▸ Is the address HTTP or HTTPS, and what if my program serves HTTPS itself?
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

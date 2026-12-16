@@ -80,7 +80,7 @@ const endpointsLoaded = (page: Page) => expect(dataRows(page).first()).toBeVisib
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
 
 test('@search the search box narrows the endpoints and never writes ?q', async ({ page }) => {
-  await gotoHub(page, '/api');
+  await gotoHub(page, '/api?view=endpoints');
   await endpointsLoaded(page);
   // The search stays out of the URL, proved by the shared helper. 'waitlist' is only the two public waitlist endpoints of the account API.
   await expectSearchStaysOutOfUrl(page, { param: '', box: page.getByRole('searchbox') }, {
@@ -98,8 +98,9 @@ test.describe('at desktop width', () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false });
 
   test('@filter the service chip keeps one service and ?service', async ({ page }) => {
-    await gotoHub(page, '/api');
-    await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['filter.service'] }).click();
+    await gotoHub(page, '/api?view=endpoints');
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: strings['filter.service'] }).click();
     await page.getByRole('menuitemradio', { name: strings['svc.notes'] }).or(page.getByRole('menuitem', { name: strings['svc.notes'] })).click();
     await expect(page).toHaveURL(/[?&]service=notes/);
     await expect.poll(() => endpointRows(page).count()).toBeGreaterThan(0);
@@ -156,7 +157,7 @@ test.describe('one scrolled list, at desktop width', () => {
   });
 
   test('@export the operation list downloads as JSON with only the public index fields', async ({ page }) => {
-    await gotoHub(page, '/api');
+    await gotoHub(page, '/api?view=endpoints');
     await endpointsLoaded(page);
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: strings['export.label'] }).click()]);
     expect(file.suggestedFilename()).toBe('hoody-api-operations.json');
@@ -170,7 +171,7 @@ test.describe('one scrolled list, at desktop width', () => {
 });
 
 test('@no-match a search with no result shows the no-match state; Clear filters restores the endpoints', async ({ page }) => {
-  await gotoHub(page, '/api');
+  await gotoHub(page, '/api?view=endpoints');
   await endpointsLoaded(page);
   const before = await dataRows(page).count();
   await page.getByRole('searchbox').fill('zzzz-no-such-thing');
@@ -186,7 +187,7 @@ for (const width of [1350, 390]) {
   test.describe(`at ${width}`, () => {
   test.use(width > 600 ? { viewport: { width, height: 900 }, hasTouch: false, isMobile: false } : { viewport: { width, height: 900 } });
   test(`@categories the services start closed with their counts, and a press opens one (${width})`, async ({ page }) => {
-    await gotoHub(page, '/api');
+    await gotoHub(page, '/api?view=endpoints');
     await endpointsLoaded(page);
     const heads = table(page).locator('tbody button[aria-expanded]');
     await expect(heads).toHaveCount(21);
@@ -214,7 +215,7 @@ for (const width of [1350, 390]) {
   test.describe(`at ${width} `, () => {
   test.use(width > 600 ? { viewport: { width, height: 900 }, hasTouch: false, isMobile: false } : { viewport: { width, height: 900 } });
   test(`@method-fit the longest verbs show whole (${width})`, async ({ page }) => {
-    await gotoHub(page, '/api');
+    await gotoHub(page, '/api?view=endpoints');
     await endpointsLoaded(page);
     for (const [id, verb] of [['files_checkAuth', 'CHECKAUTH'], ['files_proppatchResource', 'PROPPATCH']] as const) {
       await page.getByRole('searchbox').fill(id);
@@ -251,7 +252,7 @@ for (const width of [1350, 390]) {
 test.describe('across the table-or-list switch', () => {
   test.use({ viewport: { width: 1200, height: 900 }, hasTouch: false, isMobile: false });
   test('@method-fit CHECKAUTH shows whole at every width across the switch', async ({ page }) => {
-    await gotoHub(page, '/api');
+    await gotoHub(page, '/api?view=endpoints');
     await endpointsLoaded(page);
     await page.getByRole('searchbox').fill('files_checkAuth');
     await expect(endpointRows(page)).toHaveCount(1);
@@ -269,13 +270,14 @@ test.describe('across the table-or-list switch', () => {
 });
 
 test('@expand a row opens its example, and Copy puts the whole snippet on the clipboard', async ({ page }) => {
-  await gotoHub(page, '/api');
+  await gotoHub(page, '/api?view=endpoints');
   await page.getByRole('searchbox').fill('api_listAuthTokens');
   await dataRows(page).filter({ hasText: '/api/v1/auth/tokens' }).first().click();
   await expect(page).toHaveURL(/[?&]op=api_listAuthTokens/);
   const code = page.getByRole('figure', { name: / example$/ });
   await expect(code).toContainText('Bearer $HOODY_TOKEN');
-  await code.getByRole('button', { name: 'Copy all' }).click();
+  await expect(code.getByRole('button')).toHaveCount(1);
+  await code.getByRole('button', { name: 'Copy code' }).click();
   const copied = await page.evaluate(() => Promise.race([navigator.clipboard.readText(), new Promise<string>((_, no) => setTimeout(() => no(new Error('clipboard read timed out')), 3000))]));
   expect(copied).toContain('https://api.hoody.com/api/v1/auth/tokens');
   expect(copied).toContain('Bearer $HOODY_TOKEN');
@@ -288,6 +290,7 @@ test('@lazy the catalog chunk loads only when the API page opens', async ({ page
   await page.locator('#hub-main').waitFor();
   expect(fetched).toEqual([]);
   await gotoHub(page, '/api');
+  await page.getByRole('button', { name: /Browse all \d+ endpoints/ }).click();
   await endpointsLoaded(page);
   expect(fetched.length).toBeGreaterThan(0);
 });

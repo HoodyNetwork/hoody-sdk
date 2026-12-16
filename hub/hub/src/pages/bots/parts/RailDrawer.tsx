@@ -1,14 +1,11 @@
 // A large drawer with a section rail (the kit section menu): one section at a time, the rest a click away.
-// Settings and Chat apps share it so both read as one hand. Narrow, the rail is a scrolling strip above the body.
-import { Drawer, SectionMenuItem, SectionMenuList, cx, useStripEdges, type DrawerProps } from "@kit";
-import type { ReactNode } from "react";
+// The four chat sections stay one press away at every width. Keep their content mounted on resize.
+import { CardScope, Drawer, PanelSections, SectionMenuItem, type DrawerProps, type PanelSection } from "@kit";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { hostEnv } from "@core";
 import s from "./pane.module.css";
 
-export interface RailSection<K extends string> {
-  id: K;
-  label: string;
-  isDisabled?: boolean;
-}
+export type RailSection<K extends string> = PanelSection<K>;
 
 interface Props<K extends string> extends Omit<
   DrawerProps,
@@ -21,6 +18,7 @@ interface Props<K extends string> extends Omit<
   railLabel: string;
   /** Labels over sections that belong together, in rail order; sections in no group follow them. The ids and the drawer URL do not change. */
   groups?: ReadonlyArray<{ label: string; ids: readonly K[] }>;
+  quickSections?: boolean;
   children: ReactNode;
 }
 
@@ -30,45 +28,36 @@ export function RailDrawer<K extends string>({
   onSelect,
   railLabel,
   groups,
+  quickSections,
   children,
   ...drawer
 }: Props<K>) {
-  const strip = useStripEdges<HTMLElement>(active, '[aria-current="true"]');
-  const item = (x: RailSection<K>) => (
-    <SectionMenuItem
-      key={x.id}
-      current={x.id === active}
-      aria-current={x.id === active ? "true" : undefined}
-      disabled={x.isDisabled}
-      onClick={() => onSelect(x.id)}
-    >
-      {x.label}
-    </SectionMenuItem>
-  );
-  const grouped = new Set<K>(groups?.flatMap((g) => g.ids) ?? []);
+  const start = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const body = start.current?.closest?.('[data-drawer-body]');
+    if (body) body.scrollTop = 0;
+  }, [active]);
   return (
     <Drawer {...drawer} size="lg">
-      <div className={s.railHost}>
-        <div className={s.railDrawer}>
-          <nav
-            ref={strip.ref}
-            className={cx(s.sectionRail, strip.fadeClassName)}
-            aria-label={railLabel}
-          >
-            {/* The kit section menu draws the items; the nav around it only places the menu (sticky column, a scrolling strip when narrow). */}
-            <SectionMenuList>
-              {groups?.map((g) => [
-                <span key={`group:${g.label}`} className={s.sectionRailGroup}>
-                  {g.label}
-                </span>,
-                ...g.ids.flatMap((id) => sections.filter((x) => x.id === id).map(item)),
-              ])}
-              {sections.filter((x) => !grouped.has(x.id)).map(item)}
-            </SectionMenuList>
-          </nav>
-          <div className={s.railDrawerBody}>{children}</div>
+      {quickSections && hostEnv().browserPage === true ? (
+        <div ref={start} className={s.appPanel} data-panel-sections="">
+          <div role="group" aria-label={railLabel} className={s.appNav}>
+            {sections.map((item) => (
+              <SectionMenuItem key={item.id} aria-label={item.label} icon={item.icon}
+                summary={item.summary} state={item.state} disabled={item.isDisabled}
+                current={active === item.id} aria-current={active === item.id || undefined}
+                onClick={() => onSelect(item.id)}>
+                {item.label}
+              </SectionMenuItem>
+            ))}
+          </div>
+          <div className={s.appContent}><CardScope panelSections>{children}</CardScope></div>
         </div>
-      </div>
+      ) : (
+      <PanelSections label={railLabel} selectedKey={active} items={sections} groups={groups} onSelect={onSelect}>
+        {children}
+      </PanelSections>
+      )}
     </Drawer>
   );
 }

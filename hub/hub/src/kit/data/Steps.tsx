@@ -61,11 +61,13 @@ export interface SystemStep<K extends string = SystemId> {
 export interface SystemStepsProps<K extends string = SystemId> {
   /** The picker's visible label ("Your device"). */
   label: string;
+  /** Systems with their own instructions. */
   systems: readonly SystemStep<K>[];
   /** The system shown first. Default: the browser's own (systemOfAgent) when offered, else the first. */
   first?: K;
   /** Controlled choice; without it SystemSteps keeps its own. */
   value?: K;
+  /** Receive the next value after a user edit. */
   onChange?: (id: K) => void;
 }
 
@@ -109,11 +111,13 @@ export type Example<K extends string = string> = StepCode & {
 export interface ExamplePickerProps<K extends string = string> {
   /** The picker's accessible name ("Language"). */
   label: string;
+  /** Examples available for selection. */
   examples: readonly Example<K>[];
   /** Keep the choice in the URL under this search parameter (the first example leaves it clean). */
   param?: string;
   /** Controlled choice (ignored with `param`). */
   value?: K;
+  /** Receive the next value after a user edit. */
   onChange?: (id: K) => void;
 }
 

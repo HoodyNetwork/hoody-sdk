@@ -43,9 +43,9 @@ describe('StepList', () => {
     const all = screen.getByRole('group', { name: 'How to turn privacy off' });
     const tg = within(all).getByRole('list', { name: 'In Telegram' });
     const back = within(all).getByRole('list', { name: 'Back here' });
-    expect(within(tg).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['01Send /setprivacy', '02Pick your botIt is the one you made']);
+    expect(within(tg).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Send /setprivacy', '2Pick your botIt is the one you made']);
     expect(back).toHaveAttribute('start', '3');
-    expect(within(back).getByRole('listitem').textContent).toMatch(/^03Check the bot again/);
+    expect(within(back).getByRole('listitem').textContent).toMatch(/^3Check the bot again/);
   });
 
   it("puts the place's link at the end of its label, a note on its own line and a control at the row's end", () => {
@@ -60,7 +60,7 @@ describe('StepList', () => {
     render(<StepList label="Steps" groups={[{ items: [{ text: 'One' }, { text: 'Two' }] }]} />);
     const list = screen.getByRole('list');
     expect(list).not.toHaveAttribute('aria-labelledby');
-    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['01One', '02Two']);
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1One', '2Two']);
   });
 
   it('warns once in dev for a row over 70 characters', () => {
@@ -246,7 +246,7 @@ describe('Facts layout="spec"', () => {
     const c = css('Display.module.css');
     expect(c).toMatch(/\.spec \.facts \{\s*row-gap: 0;/);
     expect(c).toMatch(/\.spec \.fact \{\s*grid-template-columns: fit-content\(50%\) minmax\(0, 1fr\);[^}]*border-block-end: var\(--bw\) solid var\(--hx-line\);/);
-    expect(c).toMatch(/\.spec \.factValue \{\s*text-align: end;/);
+    expect(c).toMatch(/\.spec \.factValue \{[^}]*font-variant-numeric: tabular-nums;[^}]*text-align: end;/);
     // The two columns follow the one phone breakpoint: no spec-only width rule.
     expect(c).not.toMatch(/\.spec \.cols2/);
     expect(c).toMatch(/@container \(width < 600px\) \{\s*\.cols2,\s*\.cols3 \{\s*grid-auto-flow: row;\s*grid-template-columns: minmax\(0, 1fr\);/);

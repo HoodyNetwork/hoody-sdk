@@ -1,18 +1,22 @@
 // The computers table: search, filter chips, sort, hover actions, one row per computer. With a
 // computer selected the kit narrows this to the list presentation (the columns with a lower priority drop).
-import { AskAgentDrawer, Meter, Button, DataTable, useDataView, StatusPill, createColumnHelper, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
-import { useCan } from '@core';
-import { useEffect, useMemo, useState } from 'react';
+import { AskAgentDrawer, formatDateTime, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
+import { hostEnv, useCan } from '@core';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMachinesView } from './machinesView';
-import { type Caps, type Op, access as accessOf, handleOf, serverKey, serverLabel, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
+import { type Caps, type Op, access as accessOf, handleOf, serverKey, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
 import strings from '../strings.en.json';
 import { programUrl } from '../urls';
 import type { Computer, Project, Realm, Server, Usage } from '../types';
 import { AccessDrawer, useExplainAll } from './AccessDrawer';
-import { AccessLock, ComputerDot, RealmChips, ServerLabel, StatePill } from './Bits';
-import { ComputerCard } from './ComputerCard';
+import { AccessLock, RealmChips, ServerLabel, StatePill } from './Bits';
+import { ComputerCard, OpenTerminal, type ComputerCardProps } from './ComputerCard';
+import { MachineMark } from './MachineMark';
+import { DefaultBadge, useDefaultMenu } from './DefaultSwitch';
 import { type ComputerAction, computerMenu, notRunningReason } from './menu';
 import { useOut } from './useOut';
+import { serverNameOf } from './serverShown';
+import { useLastPrograms, useLastUsage, usePlaceServers, useServers } from '../data';
 import type { OpState } from './ops';
 import s from './parts.module.css';
 
@@ -29,8 +33,11 @@ export interface ComputersListProps {
   loading: boolean;
   error: unknown;
   onRetry: () => void;
+  /** The toolbar's Refresh (defaults to onRetry): the page also reads the usage again while it shows. */
+  onRefresh?: () => void;
   ops: Readonly<Record<string, OpState>>;
   usage: Record<string, Usage | null> | undefined;
+  usageOn?: boolean;
   servers: { key: string; name: string }[];
   /** Free or paid server; undefined while the servers list has not loaded (no Plan filter then). */
   planOf?: (c: Computer) => 'free' | 'paid' | undefined;
@@ -50,13 +57,22 @@ export interface ComputersListProps {
   empty: React.ReactNode;
 }
 
-function UsageCell({ usage }: { usage: Usage | null | undefined }) {
+function ActivityCard(p: ComputerCardProps) {
+  const last = useLastUsage(p.computer);
+  const programs = useLastPrograms(p.computer);
+  const sample = p.usage === undefined ? last : p.usage;
+  return <ComputerCard {...p} usage={sample} showUsage={p.showUsage && sample !== undefined} programs={programs} />;
+}
+
+function UsageCell({ computer, sample }: { computer: Computer; sample: Usage | null | undefined }) {
+  const last = useLastUsage(computer);
+  const usage = sample === undefined ? last : sample;
   const t = useStrings(strings);
   if (!usage) return <span className={s.faint}>—</span>;
   const parts = usageReadings(usage);
   // Stacked, one reading a line: three ten-block meters side by side (3 x 60 px plus gaps) do not fit the 140 px column.
   return (
-    <span className={s.usageStack}>
+    <span className={s.usageStack} title={usage.at ? t('card.sample', { time: formatDateTime(usage.at) }) : undefined}>
       {parts.map((p) =>
         p.v === null || p.text === null ? (
           <span key={p.id} className={s.faint}>
@@ -70,9 +86,11 @@ function UsageCell({ usage }: { usage: Usage | null | undefined }) {
   );
 }
 
+/** List the computers in the selected realm and expose the available actions for each. */
 export function ComputersList(p: ComputersListProps) {
   const t = useStrings(strings);
   const out = useOut();
+  const showUsage = p.usageOn ?? p.usage !== undefined;
   // The padlock's popover opens one access drawer for its row (only when this session may see access rules). The drawer
   // holds the row's id and reads the row from the current list, so a rename or a new scope shows at once; a row that
   // leaves the list closes it.
@@ -89,8 +107,29 @@ export function ComputersList(p: ComputersListProps) {
   // (its row menu holds the rest). A list or table row keeps one line. A ListDetailPage with a detail open draws the list as rows
   // whatever the choice (useListPane), so this follows the kit's own rule for when a card is drawn.
   const pane = useListPane();
-  const rail = Boolean(pane.rail);
+  // The phone list lives in TablePage when no computer is open, outside the detail pane's context.
+  const narrow = useContainerNarrow(600);
+  const phoneList = narrow && present === 'list' && !pane.rail && hostEnv().browserPage === true;
+  const rail = Boolean(pane.rail) || phoneList;
   const asCard = present === 'cards' && pane.presentation !== 'list';
+  // Each row's server by its own name (a paid plan's server is never named by the machine it runs on): one read of the
+  // placement servers for the whole list (the servers list while they load), matched by the row's server id. The cell,
+  // the sort and the search all use it.
+  const place = usePlaceServers();
+  const listed = useServers();
+  const known = place.data ?? listed.data;
+  const byId = useMemo(() => new Map((known ?? []).map((x) => [x.id, x])), [known]);
+  const ownName = useCallback((c: Computer) => serverNameOf(c, byId.get(c.server_id || c.server?.id || '')), [byId]);
+  // The account's default: its badge on the owner's own default, and each row's Make default… entry (DefaultSwitch.tsx).
+  const defaults = useDefaultMenu(p.projects, p.onAction);
+  // Keep the status track aligned even in the narrow rail, with space left for the realm and server.
+  const columnLabels = useMemo(() => [...new Set((p.computers ?? []).map((c) => {
+    const op = p.ops[c.id];
+    if (op?.kind === 'busy') return t(`op.busy.${op.op}`);
+    if (op?.kind === 'pending') return t('op.pill.pending');
+    if (op?.kind === 'failed' || op?.kind === 'not_sent') return t('op.pill.failed');
+    return t(`state.${bucket(c.status)}`);
+  }))], [p.computers, p.ops, t]);
   const columns = useMemo(
     () => [
       col.display({
@@ -98,31 +137,32 @@ export function ComputersList(p: ComputersListProps) {
         header: t('col.name'),
         enableSorting: false,
         meta: { list: 'lead', table: false, card: false },
-        cell: (c) => <ComputerDot computer={c.row.original} />,
+        cell: (c) => <MachineMark item={c.row.original} />,
       }),
       col.accessor('name', {
         header: t('col.name'),
-        meta: { pinned: true, label: t('col.name') },
+        // Leave the Current tip's focus ring and touch target visible. The name itself still ellipsizes.
+        meta: { pinned: true, label: t('col.name'), listWraps: rail },
         cell: (c) => {
           const row = c.row.original;
           const proj = projectName(p.projects, row.project_id);
           const dotted = `· ${proj}`;
           const current = row.id === p.currentId ? (
-            <span title={t('current.tip')}>
-              <StatusPill tone="neutral">{t('current.chip')}</StatusPill>
-            </span>
+            <Tag tip={t('current.tip')}>{t('current.chip')}</Tag>
           ) : null;
+          const isDefault = defaults(row).badge ? <DefaultBadge /> : null;
           if (asCard) {
             return (
               <span className={s.nameCell}>
                 <span className={s.nameLine}>
-                  <ComputerDot computer={row} />
+                  <MachineMark item={row} />
                   <strong className={s.nameCard}>{row.name}</strong>
                 </span>
-                {proj || current ? (
+                {proj || current || isDefault ? (
                   <span className={s.nameSub}>
                     {proj ? <span className={s.nameText}>{proj}</span> : null}
                     {current}
+                    {isDefault}
                   </span>
                 ) : null}
               </span>
@@ -130,13 +170,15 @@ export function ComputersList(p: ComputersListProps) {
           }
           return (
             <span className={s.nameCell}>
-              <span className={s.nameLine}>
+              <span className={rail ? `${s.nameLine} ${s.nameLineRail}` : s.nameLine}>
                 <span data-lead-dup="">
-                  <ComputerDot computer={row} />
+                  <MachineMark item={row} />
                 </span>
                 <strong className={s.nameStrong}>{row.name}</strong>
-                {proj ? <span className={`${s.faint} ${s.nameText}`}>{dotted}</span> : null}
+                {/* A rail keeps the project on line 2 and the Current tip beside the name. */}
+                {proj && !rail ? <span className={`${s.faint} ${s.nameText}`}>{dotted}</span> : null}
                 {current}
+                {!rail && isDefault}
               </span>
             </span>
           );
@@ -146,28 +188,61 @@ export function ComputersList(p: ComputersListProps) {
         id: 'realms',
         header: t('col.realms'),
         // Room for a usual realm name on one line (the kit Tag's dot gap included); a longer one ends in an ellipsis.
-        meta: { width: '140px', priority: 2, label: t('col.realms') },
-        cell: (c) => <RealmChips ids={c.row.original.realm_ids ?? []} realms={p.realms} max={1} />,
+        // A rail row's line 2 is realm, server and project, in that order (marked meta there only: the list and cards
+        // keep picking their fields by priority). In the rail the realm is its dot and name, no box.
+        meta: { width: '140px', priority: 2, label: t('col.realms'), ...(rail ? { list: 'meta' as const } : {}) },
+        cell: (c) => {
+          const row = c.row.original;
+          const realms = <RealmChips ids={row.realm_ids ?? []} realms={p.realms} max={1} plain={rail} />;
+          if (!rail) return realms;
+          return (
+            <span className={s.railContext}>
+              {defaults(row).badge && <DefaultBadge />}
+              {realms}
+            </span>
+          );
+        },
       }),
       // Server, State, Size and Access sort too, each by one plain value of the row (Realms and Backups stay unsorted).
-      col.accessor((r) => serverLabel(r).name.toLowerCase(), {
+      // Sorted by the name the cell shows.
+      col.accessor((r) => ownName(r).toLowerCase(), {
         id: 'server',
         header: t('col.server'),
-        meta: { width: '150px', priority: 2, label: t('col.server') },
-        // In a rail the row is `state · realm · flag name`: the city and the size stay on the table and the detail.
-        cell: (c) => <ServerLabel computer={c.row.original} place={!rail} />,
+        meta: { width: '150px', priority: 2, label: t('col.server'), ...(rail ? { list: 'meta' as const } : {}) },
+        // The phone list has room for the city between the server and the project.
+        cell: (c) => <ServerLabel computer={c.row.original} place={!rail || phoneList} name={ownName(c.row.original)} />,
+      }),
+      // The rail's line 2 ends with the project (the list and cards show it under or beside the name instead).
+      col.display({
+        id: 'project',
+        header: t('fact.project'),
+        enableHiding: false,
+        // It fills the rest of line 2 and cuts at its end (the cell's tooltip and the detail name it whole), so a rail row
+        // stays two lines.
+        meta: { list: rail ? 'meta' : false, table: false, card: false, label: t('fact.project'), listFill: rail },
+        cell: (c) => {
+          const proj = projectName(p.projects, c.row.original.project_id);
+          // A fill field draws its own " · " (the kit leaves it out, as the field may cut): the line's other separators' width.
+          return proj ? (
+            <span className={s.railFill}>
+              <span className={s.railFillSep} aria-hidden="true">·</span>
+              <span className={s.nameText}>{proj}</span>
+            </span>
+          ) : null;
+        },
       }),
       col.accessor((r) => STATE_RANK[stateGroup(r.status)], {
         id: 'state',
         header: t('col.state'),
-        meta: { width: '110px', priority: 1, list: 'status', label: t('col.state') },
+        // In the rail the state ends the name line (tail), as its dot and word without the box.
+        meta: { width: '110px', priority: 1, list: rail ? 'tail' : 'status', label: t('col.state') },
         cell: (c) => {
           const row = c.row.original;
           const op = p.ops[row.id];
-          if (op?.kind === 'busy') return <StatusPill tone="info" dot>{t(`op.busy.${op.op}`)}</StatusPill>;
-          if (op?.kind === 'pending') return <StatusPill tone="warn" dot>{t('op.pill.pending')}</StatusPill>;
-          if (op?.kind === 'failed' || op?.kind === 'not_sent') return <StatusPill tone="danger" dot>{t('op.pill.failed')}</StatusPill>;
-          return <StatePill status={row.status} />;
+          if (op?.kind === 'busy') return <StatusPill columnLabels={columnLabels} tone="info" dot plain={rail}>{t(`op.busy.${op.op}`)}</StatusPill>;
+          if (op?.kind === 'pending') return <StatusPill columnLabels={columnLabels} tone="warn" dot plain={rail}>{t('op.pill.pending')}</StatusPill>;
+          if (op?.kind === 'failed' || op?.kind === 'not_sent') return <StatusPill columnLabels={columnLabels} tone="danger" dot plain={rail}>{t('op.pill.failed')}</StatusPill>;
+          return <StatePill status={row.status} columnLabels={columnLabels} plain={rail} />;
         },
       }),
       col.accessor((r) => { const z = sizeParts(r); return (z.cores ?? 0) * 1e6 + (z.ramGb ?? 0); }, {
@@ -177,11 +252,7 @@ export function ComputersList(p: ComputersListProps) {
         cell: (c) => {
           if (rail) return null;
           const sz = sizeParts(c.row.original);
-          return sz.cores === null && sz.ramGb === null ? (
-            <span className={s.faint}>—</span>
-          ) : (
-            <span>{sizeText(sz, t)}</span>
-          );
+          return sz.cores === null && sz.ramGb === null ? '—' : sizeText(sz, t);
         },
       }),
       col.accessor((r) => accessOf(r).state, {
@@ -205,15 +276,7 @@ export function ComputersList(p: ComputersListProps) {
           const row = c.row.original;
           if (p.ops[row.id]?.kind === 'busy' || p.ops[row.id]?.kind === 'pending') return null; // a held press is never offered again here
           const b = bucket(row.status);
-          // A running card's band starts with what its row menu leads with, Open terminal (every card's band has
-          // its start button, on one line). Cards only: a table or list row keeps its hover terminal icon.
-          if (asCard && b === 'running') {
-            return (
-              <Button size="sm" variant="secondary" icon="terminal" iconEnd="external" isDisabled={!programUrl(row, 'terminal')} disabledReason={t('menu.noTerminal')} onPress={() => p.onAction(row, 'openTerminal')}>
-                {t('menu.openTerminal')}
-              </Button>
-            );
-          }
+          if (b === 'running' && !row.server_expired) return <OpenTerminal computer={row} onAction={p.onAction} />;
           const op = allowedOps(row, p.caps).find((o) => o === 'start' || o === 'resume' || (b === 'failed' && o === 'restart'));
           // A failed computer this sign-in may not restart: the cell says so in words, never blank (a card shows Restart off
           // with the full reason).
@@ -226,29 +289,36 @@ export function ComputersList(p: ComputersListProps) {
           );
         },
       }),
-      ...(p.usage
+      ...(showUsage
         ? [
             col.display({
               id: 'usage',
               header: t('col.usage'),
               meta: { width: '140px', priority: 4, label: t('col.usage') },
-              cell: (c) => <UsageCell usage={p.usage?.[c.row.original.id]} />,
+              cell: (c) => <UsageCell computer={c.row.original} sample={p.usage?.[c.row.original.id]} />,
             }),
           ]
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, p.usage !== undefined, p.usage, canAccess, asCard, rail],
+    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, showUsage, p.usage, canAccess, asCard, rail, phoneList, ownName, columnLabels],
   );
 
+  // Group before paging, preserving the chosen sort inside each section.
+  const railGroups = useMemo(() => ({
+    key: (row: Computer) => stateGroup(row.status),
+    order: ['problems', 'running', 'starting', 'stopped'],
+    label: (key: string) => t(`filter.state.${key as ReturnType<typeof stateGroup>}`),
+  }), [t]);
   const view = useDataView<Computer>({
     rows: p.computers,
+    group: rail && hostEnv().browserPage === true ? railGroups : undefined,
     columns,
     getRowId: handleOf,
     pageSize: 50,
     isLoading: p.loading,
     error: p.error,
-    search: (c) => [c.name, projectName(p.projects, c.project_id), c.server?.name ?? c.server_name, c.server?.city],
+    search: (c) => [c.name, projectName(p.projects, c.project_id), ownName(c), c.server?.city],
     filters: [
       {
         id: 'state',
@@ -304,10 +374,11 @@ export function ComputersList(p: ComputersListProps) {
       countLabel={(n) => t('count.computers', { count: n })}
       label={t('title')}
       view={shownView}
+      attentionGroup="problems"
       columns={columns}
       onRetry={p.onRetry}
-      onRefresh={p.onRetry}
-      search={t('search')}
+      onRefresh={p.onRefresh ?? p.onRetry}
+      search={rail ? true : t('search')}
       selectable
       bulkActions={(rows) => (
         <>
@@ -332,25 +403,28 @@ export function ComputersList(p: ComputersListProps) {
       actions={(c): RowActionEntry[] => {
         // The two hover icons (terminal, copy its link) are entries of the same list as the row menu.
         const opOut = p.ops[c.id]?.kind === 'busy' || p.ops[c.id]?.kind === 'pending';
-        const base = computerMenu(c, p.caps, c.id === p.currentId, t, p.onAction, { terminal: true, logs: out.has.logs, ...(opOut ? { lifecycleOff: t('menu.lifecycleWait') } : {}) });
+        const base = computerMenu(c, p.caps, c.id === p.currentId, t, p.onAction, { terminal: true, logs: out.has.logs, ...(opOut ? { lifecycleOff: t('menu.lifecycleWait') } : {}), defaults: defaults(c) });
         const running = bucket(c.status) === 'running';
         const open: RowActionEntry = { id: 'openTerminal', label: t('menu.openTerminal'), icon: 'terminal', hover: true, key: 't', isDisabled: !running, ...(running ? {} : { disabledReason: notRunningReason(c.status, t) }), onAction: () => p.onAction(c, 'openTerminal') };
         const rest = base.filter((e) => e === '-' || e.id !== 'openTerminal').map((e) => (e !== '-' && e.id === 'copyTerminal' ? { ...e, hover: true, ...(!running ? { isDisabled: true, disabledReason: notRunningReason(c.status, t) } : !programUrl(c, 'terminal') ? { isDisabled: true, disabledReason: t('menu.noTerminal') } : { isDisabled: false }) } : e));
         return [open, ...rest];
       }}
-      presentation={present === 'cards' ? 'cards' : 'auto'}
+      presentation={present === 'cards' ? 'cards' : phoneList ? 'list' : 'auto'}
+      railLayout={phoneList ? { standalone: true } : undefined}
+      className={rail ? s.computerRail : undefined}
       // Cards: the computer card in the kit's row; the columns above still drive search, sort, filters
       // and the List and table presentations.
       cardRender={(c, slots) => (
-        <ComputerCard
+        <ActivityCard
           computer={c}
           projects={p.projects}
           realms={p.realms}
           caps={p.caps}
           current={c.id === p.currentId}
+          isDefault={defaults(c).badge}
           op={p.ops[c.id]}
           usage={p.usage?.[c.id]}
-          showUsage={p.usage !== undefined}
+          showUsage={showUsage}
           server={p.serverFor?.(c)}
           {...(canAccess ? { onAccess: () => setAccessId(c.id) } : {})}
           onAction={p.onAction}
@@ -360,7 +434,7 @@ export function ComputersList(p: ComputersListProps) {
       )}
       presentChoice={{ value: present, onChange: setPresent }}
       toolbarActions={p.explainAll ? [...(p.toolbarActions ?? []), { id: 'explainAll', label: explainAll.action.label, icon: 'sparkle', onPress: explainAll.open }] : p.toolbarActions}
-      toolbarNote={p.toolbarNote}
+      toolbarNote={p.toolbarNote ?? (showUsage && !rail && !p.usage ? <RowNote>{t('card.usageHint')}</RowNote> : undefined)}
       noMatch={t('empty.title')}
       empty={p.empty}
     />

@@ -1,23 +1,23 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Tunnels                            [Use with your agent]   + Connect a laptop
- Put a laptop app online through atlas, or let atlas reach a service on
- your laptop. 2 sessions connected to atlas · tunnel program running
- since 06:00 AM
+ ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Tunnels  Esc
- Web address :8080  ● Reconnecting or closing                [Put on Board] [⋯]
+ Web address :8080  ● Reconnecting or closing                               [⋯]
 
- i This address is waiting for its session: a laptop       What does this mean?
-   reconnecting, or a session closing. First seen at 09:00
-   AM.
- ── Session ───────────────────────────────────────────────────────────────────
- Session  77aa31…  ⧉ copy
+ i This address is reserved while a device reconnects or   What does this mean?
+   the session closes. First seen
+   now.
 
- ── Web address ──────────────────────────────────── [Access settings] [Keys] ─
- Anyone with the address can open it, unless this computer's access
- settings say otherwise.
+ Web address                                           [Access settings] [Keys]
+ Anyone with the address can open it, unless this computer's access settings
+ say otherwise.
  https://••••  ⧉ copy
 
  ▸ Not loading?
+
+
+
+
+
+
 
 
 

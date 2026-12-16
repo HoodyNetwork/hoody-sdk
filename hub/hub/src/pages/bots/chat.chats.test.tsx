@@ -1,7 +1,7 @@
 // Vitest: the Chats section and the Settings additions of a chat app: the live sends of approve, mute, forget, home chat,
 // rename and webhook removal, the list the agent returns, the group-readers warning, and the held-change rules.
 import { answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ROUTES, channelChangeCall, registerTargets, type Change, type Channel, type ChannelChange, type ChannelVars } from './data';
@@ -144,30 +144,32 @@ describe('the Chats section', () => {
     await open(undefined);
     const rows = tableRows(await chatsTable());
     expect(rows).toHaveLength(2);
-    expect(within(rows[0] as HTMLElement).getByText(strings['chan.chat.group'])).toBeInTheDocument();
-    // The home mark is in the chat's own (pinned) cell, so no width of the table or the list can shed it.
+    // In presentation="list", kind and home mark sit in the chat's single pinned cell meta line.
     const firstCell = within(rows[0] as HTMLElement).getAllByRole('cell')[0] as HTMLElement;
+    expect(within(firstCell).getByText(strings['chan.chat.group'])).toBeInTheDocument();
     expect(within(firstCell).getByText(strings['chan.chat.home'])).toBeInTheDocument();
-    // A plain tag: the accent is the page's one action colour, never a mark on a row.
-    expect(within(firstCell).getByText(strings['chan.chat.home']).className).not.toMatch(/accent/);
+    // Plain body-font meta (no accent chip).
+    expect(firstCell.querySelector('[class*="accent"]')).toBeNull();
     expect(within(rows[1] as HTMLElement).getByText(strings['chan.chat.dm'])).toBeInTheDocument();
-    expect(within(rows[1] as HTMLElement).queryByText(strings['chan.chat.home'])).toBeNull();
+    expect(rows[1]?.textContent).not.toContain(strings['chan.chat.home']);
   }, 60_000);
 
-  it('a chat asking to join comes first with Approve inline; the others keep Chat settings inline and Approve out of the row', async () => {
+  it('a chat asking to join comes first with Approve inline; Chat settings stays in the row menu and Approve out of other rows', async () => {
     await open('channelGroupAsks', 'ch-tg');
     const rows = tableRows(await screen.findByRole('table', { name: /Chats of/ }));
     expect(rows.length).toBeGreaterThan(1);
     expect(within(rows[0] as HTMLElement).getByText(strings['chan.chat.requested'])).toBeInTheDocument();
     expect(within(rows[0] as HTMLElement).getByRole('button', { name: strings['chan.chat.approve'] })).toBeInTheDocument();
     expect(within(rows[0] as HTMLElement).queryByRole('button', { name: strings['set.chat.open'] })).toBeNull();
-    // Every other row has Chat settings as its inline button and no inline Approve.
+    // Every other row keeps Chat settings in the row menu and has no inline Approve.
     for (const row of rows.slice(1)) {
-      expect(within(row).getByRole('button', { name: strings['set.chat.open'] })).toBeInTheDocument();
+      expect(within(row).queryByRole('button', { name: strings['set.chat.open'] })).toBeNull();
       expect(within(row).queryByRole('button', { name: strings['chan.chat.approve'] })).toBeNull();
     }
-    // A requested chat's menu still reaches Chat settings.
+    // Both a requested chat and an approved chat reach Chat settings through their row menu.
     await menuItem(rows[0] as HTMLElement, strings['set.chat.open']);
+    await userEvent.keyboard('{Escape}');
+    await menuItem(rows[1] as HTMLElement, strings['set.chat.open']);
   }, 60_000);
 
   it('an app with no chats says when one appears', async () => {
@@ -210,12 +212,11 @@ describe('the Chats section', () => {
     const rows = tableRows(await chatsTable());
     await pickItem(rows[1] as HTMLElement, strings['chan.chat.mute']);
     expect(await screen.findAllByText(strings['chan.maybe'])).not.toHaveLength(0);
-    // The inline fix is held; the menu's items are held with it.
-    await waitFor(() => {
-      expect(within(tableRows(screen.getByRole('table', { name: /Chats of/ }))[1] as HTMLElement).getByRole('button', { name: strings['set.chat.open'] })).toBeDisabled();
-    });
+    // Every item in the row menu (Chat settings, Mute, Make home chat, Forget) is held with the check-first reason.
     await userEvent.click(within(tableRows(screen.getByRole('table', { name: /Chats of/ }))[1] as HTMLElement).getByRole('button', { name: 'Row actions' }));
-    for (const it of await screen.findAllByRole('menuitem')) {
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.some((it) => (it.textContent ?? '').includes(strings['set.chat.open']))).toBe(true);
+    for (const it of items) {
       expect(it).toHaveAttribute('aria-disabled', 'true');
       // The answer was lost, nothing is saving: each item says to check first, never to wait for a save.
       expect(it).toHaveAccessibleDescription(expect.stringContaining(strings['chan.pause.maybeBody']));
@@ -225,18 +226,17 @@ describe('the Chats section', () => {
 });
 
 describe('Settings and the webhook notice', () => {
-  it('Rename is offered only for a changed, non-empty name', async () => {
+  it('Rename is offered through the unified Save footer only for a changed, non-empty name', async () => {
     await open(undefined, 'ch-tg', 'settings');
-    const go = await screen.findByRole('button', { name: strings['chan.name.save'] });
-    expect(go).toBeDisabled();
-    const field = screen.getByRole('textbox', { name: strings['chan.name.label'] });
+    const field = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
+    expect(screen.queryByRole('button', { name: strings['set.save'] })).toBeNull();
     await userEvent.clear(field);
-    expect(go).toBeDisabled();
+    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeDisabled();
     await userEvent.type(field, 'Help desk');
-    expect(go).toBeEnabled();
+    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeEnabled();
     await userEvent.clear(field);
     await userEvent.type(field, 'Support chat');
-    expect(go).toBeDisabled();
+    expect(screen.queryByRole('button', { name: strings['set.save'] })).toBeNull();
   }, 60_000);
 
   it('the webhook step shows only for the webhook conflict', async () => {
@@ -370,9 +370,9 @@ describe('the setup steps of the add flow', () => {
     const group = first.closest('ol') as HTMLElement;
     expect(document.getElementById(group.getAttribute('aria-labelledby') ?? '')).toHaveTextContent(strings['flow.group.where.app']);
     const steps = within(group).getAllByRole('listitem');
-    expect(steps.map((x) => x.textContent)).toEqual(['01Open Telegram and start a chat with @BotFather.', '02Send /newbot and follow the questions.', '03Copy the token BotFather gives you.']);
+    expect(steps.map((x) => x.textContent)).toEqual(['1Open Telegram and start a chat with @BotFather.', '2Send /newbot and follow the questions.', '3Copy the token BotFather gives you.']);
     const list = screen.getByRole('group', { name: strings['chan.setup.title'].replace('{{app}}', 'Telegram') });
-    expect(within(list).getAllByRole('listitem').at(-1)).toHaveTextContent(`04${strings['chan.addFlow.pasteRow']}`);
+    expect(within(list).getAllByRole('listitem').at(-1)).toHaveTextContent(`4${strings['chan.addFlow.pasteRow']}`);
   }, 60_000);
 
   it('Slack also gives the app manifest to copy', async () => {

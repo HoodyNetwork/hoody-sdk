@@ -32,7 +32,7 @@ async function setup(o: Partial<FakeOptions> = {}) {
   return { agent, eng, flush };
 }
 const calls = (agent: FakeAgent, m: string) => agent.log.filter((x) => x[0] === m);
-const users = (e: AskEngine) => C.blocks(e.getSnapshot().conv, 0).filter((b) => b.k === 'user').map((b: any) => b.msg as C.UserMsg);
+const users = (e: AskEngine) => C.blocks({ ...e.getSnapshot().conv, saved: undefined }, 0).filter((b) => b.k === 'user').map((b: any) => b.msg as C.UserMsg);
 
 describe('follow-ups sent while a turn runs', () => {
   it('two queued follow-ups: shown in the order sent, each sent once, both delivered, no key left', async () => {
@@ -50,9 +50,9 @@ describe('follow-ups sent while a turn runs', () => {
     await t.flush(8000);
     expect(calls(t.agent, 'command').map((c) => c[1][1])).toEqual(['Also add a README', 'And a LICENSE']);
     expect(settled.filter((x) => x !== 'Build me a small dashboard' && !x.includes('\n'))).toEqual(['Also add a README', 'And a LICENSE']);
-    // The agent delivers queued messages as ONE user message, in the order admitted; the chat read back after that turn shows it so.
+    // The daemon combines the batch. Keep each command in admission order.
     const after = users(t.eng);
-    expect(after.map((u) => u.text)).toEqual(['Build me a small dashboard', 'Also add a README\nAnd a LICENSE']);
+    expect(after.map((u) => u.text)).toEqual(['Build me a small dashboard', 'Also add a README', 'And a LICENSE']);
     expect(after.every((u) => u.state === 'sent')).toBe(true);
     expect(t.eng.record?.k3).toBeUndefined();
   });

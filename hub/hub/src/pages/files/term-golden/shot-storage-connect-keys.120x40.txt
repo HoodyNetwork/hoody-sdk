@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Add storage                                                                          [× Close]
- Computers             │ This computer checks the details with the storage before it keeps them.
-▌Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Demo                  │ │ WHERE YOUR KEYS GO                                                                         │
- Vault                 │ │ Keys, passwords and tokens you enter go only to this computer's                            │
-                       │ │ files program, once, and are kept there in a private file. The                             │
-On atlas ▾             │ │ Hub never keeps them.                                                                      │
- Programs              │ │ Nothing is sent until you press Connect.                                                   │
- Schedules             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │
- Logs                  │ Storage
- Tunnels               │ ┃ Amazon S3 or compatible                                                                    ▾
- Notes                 │ ┌──────────────────────────────────────────────┐
- AI                    │ │▌✓ Amazon S3 or compatible                    │
- VMs                   │ │   SFTP server                                │
-                       │ │   WebDAV (Nextcloud, ownCloud and others)    │
-Account                │ │   MEGA                                       │
- Plans & Billing       │ │   Windows share (SMB)                        │______________________________________________
- Referrals             │ │   FTP server                                 │
- Keys and tokens       │ │   Google Drive                               │
- API                   │ │   Dropbox                                    │
- Notifications      26 │ │   Microsoft OneDrive                         │
- Account               │ │   pCloud                                     │
+ Computers             │ Keys, passwords and tokens you enter go only to this computer's files
+▌Files                 │ program, once, and are kept there in a private file. The Hub never keeps
+ Bots                  │ them.
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │ Nothing is sent until you press Connect.
+ Demo                  │
+ Vault                 │ Storage
+                       │ ┃ Amazon S3 or compatible                                                                    ▾
+On atlas ▾             │ ┌──────────────────────────────────────────────┐
+ Programs              │ │▌✓ Amazon S3 or compatible                    │
+ Schedules             │ │   SFTP server                                │
+ Scripts               │ │   WebDAV (Nextcloud, ownCloud and others)    │
+ Logs                  │ │   MEGA                                       │
+ Tunnels               │ │   Windows share (SMB)                        │______________________________________________
+ Notes                 │ │   FTP server                                 │
+ AI                    │ │   Google Drive                               │
+ VMs                   │ │   Dropbox                                    │
+                       │ │   Microsoft OneDrive                         │
+                       │ │   pCloud                                     │
                        │ │  ↓ 98                                        │______________________________________________
- + Rent servers        │ └──────────────────────────────────────────────┘
- Guide                 │ Endpoint
- Support               │ │ ____________________________________________________________________________________________
-                       │ Needed for services other than Amazon.
+                       │ └──────────────────────────────────────────────┘
+                       │ Endpoint
+                       │ │ ____________________________________________________________________________________________
+Account                │ Needed for services other than Amazon.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                             [Cancel]  Connect
+hub.example.test       │                                                                             [Cancel]  Connect
  Typing · Esc leaves the field · Ctrl+K commands

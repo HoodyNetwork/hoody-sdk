@@ -1,5 +1,4 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      [Use with your agent]   + New note
+ ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notes  Esc
  Weekly plan                                       [⇗ Open outside the Hub] [⋯]
  atlas · Work · Changed 12 minutes ago
@@ -12,6 +11,7 @@
   │ notes                                                                    │
   │ [c Copy link] [r QR code]                                                │
   └──────────────────────────────────────────────────────────────────────────┘
+
 
 
 

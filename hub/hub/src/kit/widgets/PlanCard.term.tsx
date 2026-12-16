@@ -48,6 +48,7 @@ const slot = (n: ReactNode, colour: Colour = 'ink', bold = false, align?: 'right
 /** A region's flag as its two letters (CountryFlag's rule: never the regional-indicator emoji); anything else as given. */
 const flagWord = (flag: string): string => flagCode(flag.trim()) ?? flagCode(flag.trim().toUpperCase()) ?? flag;
 
+/** Terminal PlanCard — show a plan’s price, features and available action. */
 export const PlanCard: typeof Web.PlanCard = ({ name, chip, subTitle, price, lead, rows = [], regions, specs = [], more = [], footnote, marks, action, actionNote, offerFirst, note, onRetry, retrying, tone = 'default', wide, state = 'ready', presentation }) => {
   const t = useStrings(strings);
   const level = Math.min(6, useHeadingLevel() + 1);
@@ -209,6 +210,7 @@ function gridColumns(width: number, count: number, columns: 2 | 3 | undefined): 
   return Math.max(1, Math.min(count, Math.floor((width + GRID_GAP) / (CARD_MIN_COLS + GRID_GAP))));
 }
 
+/** Terminal PlanGrid — lay out comparable plans at the available width. */
 export const PlanGrid: typeof Web.PlanGrid = ({ children, columns, wide, arrangement, bar, barNote, barEnd, notice }) => {
   const [size, onSize] = useBoxSize();
   const items = Children.toArray(children);

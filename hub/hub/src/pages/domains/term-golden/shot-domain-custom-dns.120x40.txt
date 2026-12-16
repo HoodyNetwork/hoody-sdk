@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › granite-labs.net
+ Computers             │  granite-labs.net  ● Active
+ Files                 │  Auto-renews Dec 22, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ───────────━━━━━─────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ i This domain uses your own nameservers, so Hoody DNS doesn't serve these records.
+ Demo                  │  │   Anything listed here is only kept by Hoody: create the records you need with your DNS
+ Vault                 │  │   provider.
+                       │
+On atlas ▾             │  ── Records ─────────────────────────────────────────── [Edit as text] [Export]  Add record  ─
+ Programs              │  Records added by Point at a computer or Email are locked here; change
+ Schedules             │  them there.
+ Scripts               │  / Search                   Type ▾                       1 record  [↻ Refresh]  View options ▾
+ Logs                  │
+ Tunnels               │    Name ↑                   Type        Value                               Cache time
+ Notes                 │    www                      CNAME       p-91ab0e.example.net                1 hour           ⋯
+ AI                    │    Added by Point · locked
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

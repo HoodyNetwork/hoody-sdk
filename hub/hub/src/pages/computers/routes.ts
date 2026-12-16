@@ -1,6 +1,7 @@
 // Every request the computers page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent).
 import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, computerRuntimeRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
+import { DELETE_CODES, MAKE_DEFAULT_CODES } from './parts/defaultSwitch.logic';
 
 const CREATE_BODY = [
   'name', 'server_id', 'computer_image', 'ssh_public_key', 'comment', 'color', 'realm_ids', 'hoody_kit',
@@ -39,10 +40,19 @@ export const routes = {
   setRealms: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'base', body: ['realm_ids', 'expected_realm_ids'], codes: [REALM_LIMIT_CODE] }),
   setSshKey: defineRoute({ method: 'PUT', path: '/computers/:id', scope: 'realm', body: ['ssh_public_key'] }),
   copy: defineRoute({ method: 'POST', path: '/computers/:id/copy', scope: 'realm', body: ['name', 'target_project_id', 'target_server_id'] }),
-  remove: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'realm' }),
+  // A live default is refused (403 COMPUTER_IS_DEFAULT), and so is the last live computer on the account's free server
+  // (409 LAST_COMPUTER_ON_FREE_SERVER): declared, so core keeps the codes and the dialog says which.
+  remove: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'realm', codes: DELETE_CODES }),
   // The same delete on the base host (every realm), for an expired computer in a project's Computers tab: that tab reads
   // the base host, and an expired computer may be in no realm the top bar shows.
-  removeBase: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'base' }),
+  removeBase: defineRoute({ method: 'DELETE', path: '/computers/:id', scope: 'base', codes: DELETE_CODES }),
+  // The account's default computer (parts/defaultSwitch.logic.ts). Both on the base host only: the API refuses them on a
+  // realm host and to a key (sign-in sessions only), so the page sends them only in a sign-in session under All realms.
+  // The candidates read: the owner's own computers, which may be the default and why not, and what a delete of each
+  // would still be refused for.
+  defaultCandidates: defineRoute({ method: 'GET', path: '/computers/default-candidates', scope: 'base' }),
+  // Make one the default (empty body; never retried, never resent: a lost answer is read back through the candidates).
+  makeDefault: defineRoute({ method: 'POST', path: '/computers/:id/make-default', scope: 'base', codes: MAKE_DEFAULT_CODES }),
   create: defineRoute({
     method: 'POST', path: '/projects/:pid/computers', scope: 'realm', body: CREATE_BODY,
     secret: true, codes: CREATE_CODES,
@@ -81,6 +91,9 @@ export const routes = {
   // PUT here). Only the changed keys are sent; a port sent alone keeps the alias's stored program (http stays http, https
   // stays https).
   aliasEdit: aliasRoutes.edit,
+  // Use your own domain: the HTTPS state of each domain pointed at an alias, and the ask to check one again (core's).
+  customDomains: aliasRoutes.customDomains,
+  customDomainCheck: aliasRoutes.customDomainCheck,
   programBoot: programRoutes.boot,
   // projects (the Projects view): name and colour only. Never realm_ids here: a realm change is a credential
   // question the API guards separately. The API refuses to delete a project that still holds computers (422

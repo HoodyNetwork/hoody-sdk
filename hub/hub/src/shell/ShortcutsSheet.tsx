@@ -9,6 +9,7 @@ import { useShortcuts } from './shortcuts';
 import strings from './strings.en.json';
 import s from './ShortcutsSheet.module.css';
 
+/** Show the current page's shortcuts above the global shortcuts. */
 export function ShortcutsSheet({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useStrings(strings);
   const page = usePageShortcutGroups().map((g, i) => ({

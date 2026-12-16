@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "Memeriksa…",
+  "sv.retryConfirmTitle": "Coba lagi pesan ini?",
+  "sv.retryConfirmBody": "Komputer ini tidak dapat memeriksa apakah tugas sudah dijalankan di tempat lain. Mencoba lagi bisa menjalankan tugas itu kembali. Periksa pesan terbaru terlebih dahulu.",
+  "sv.modelsAndKeys": "Model & kunci",
+  "sv.switchModel": "Ganti model",
+  "sv.upgrade": "Tingkatkan paket",
+  "sv.earlier": "Sebelumnya dalam kunjungan ini",
+  "sv.above": "Riwayat tersimpan di atas telah diperbarui",
+  "sv.saved": "Salinan di peramban dari {{when}}. Isinya mungkin sudah tidak mutakhir.",
+  "sv.older": "Salinan sebelumnya dari browser ini",
   "sv.log": "Percakapan",
   "sv.step.running": "Berjalan",
   "sv.step.ok": "Selesai",
@@ -20,7 +30,6 @@
   "sv.gap": "Beberapa langkah sebelumnya sudah tidak tersedia.",
   "sv.summary": "Percakapan sebelumnya diringkas untuk menghemat ruang",
   "sv.reading": "Membaca chat ini...",
-  "sv.saved": "Menampilkan salinan tersimpan dari {{when}}. Membaca versi terbaru dari komputer...",
   "sv.why.loading": "Memuat percakapan ini.",
   "sv.why.unreachable": "Agen di komputer ini tidak dapat dihubungi.",
   "sv.why.forbidden": "Anda tidak memiliki akses ke percakapan ini.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "langkah {{n}}",
   "sv.work.quiet": "tidak ada update selama {{time}}",
   "sv.work.stop": "Hentikan",
+  "sv.original": "Pesan asli",
   "sv.checkAgain": "Periksa lagi"
 }

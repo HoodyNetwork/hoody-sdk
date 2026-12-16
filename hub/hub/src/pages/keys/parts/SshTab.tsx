@@ -4,9 +4,13 @@ import {
   Button,
   ComputerRequired,
   ConfirmDialog,
+  DetailPage,
   CopyField,
+  InfoTip,
   Link,
   OutcomeBanner,
+  Row,
+  RowNote,
   SettingGroup,
   SettingRow,
   Skeleton,
@@ -18,6 +22,7 @@ import {
   usePageLink,
   useShellData,
   useStrings,
+  useWipeOn,
   type OutcomeKind,
 } from "@kit";
 import {
@@ -28,7 +33,6 @@ import {
   type HeldChange,
 } from "@core";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useWipeOn } from "@kit/forms/Secret";
 import {
   isOwnSshHold,
   readBackSsh,
@@ -40,11 +44,12 @@ import {
   useTopComputer,
   NOT_SETTLED,
 } from "../data";
-import { applied, checkSshKey, secretLike, sshHost, sshKeyDisplay } from "../ssh-logic";
+import { SSH_KEY_TEXT_MAX, applied, checkSshKey, secretLike, sshHost, sshKeyDisplay } from "../ssh-logic";
 import strings from "../strings.en.json";
 import { links as computers } from "../../computers/links";
 import { DismissButton } from "./Dismiss";
-import { Frame } from "./Frame";
+import { hasBanner, KeysBanner, useKeysChrome } from "./Frame";
+import { pageFaq } from "../faq";
 import type { K } from "./words";
 import s from "./keys.module.css";
 
@@ -120,6 +125,9 @@ export function SshTab({
   sharedCount?: number;
 }) {
   const t = useStrings(strings);
+  const chrome = useKeysChrome({ tab: "ssh", counts: { keys: keysCount, shared: sharedCount } });
+  // The page's questions, the same list as API keys' (that tab, at the page path, is where the search index reads them).
+  const faq = { items: pageFaq(t).items };
   const comp = useTopComputer();
   const readFail = useComputerReadFail(comp.error);
   /** The shell's realm switch; undefined while the session is pinned to one realm. */
@@ -332,6 +340,8 @@ export function SshTab({
       return;
     }
     setFieldError(undefined);
+    // The key as sent (its spaces made plain), shown in the box.
+    setText(chk.key);
     void send(chk.key);
   };
 
@@ -606,6 +616,7 @@ export function SshTab({
   // (A change sent for a computer that is no longer on screen keeps its banner below the empty state.)
   else {
     const nameHref = computerHref(c.id, c.name);
+    const keySummary = display ? (display.name ? `${display.name} · ${display.algo}` : display.algo) : null;
     body = (
       <div className={s.ssh}>
         <SettingGroup label={t("ssh.group")}>
@@ -630,20 +641,39 @@ export function SshTab({
               ) : undefined
             }
           >
-            {display ? (
-              <span className={s.sshValue}>
-                {display.name ? <span>{display.name}</span> : null}
-                <span className={s.mono}>{display.detail}</span>
-              </span>
+            {display && keySummary ? (
+              <Row gap={1} align="center" wrap>
+                <bdi>{keySummary}</bdi>
+                <InfoTip text={display.detail} subject={t("ssh.current")} />
+              </Row>
             ) : (
-              <span className={s.muted}>{t("ssh.none", { name: c.name })}</span>
+              <RowNote>{t("ssh.none", { name: c.name })}</RowNote>
             )}
           </SettingRow>
           {/* Only with a key set: without one the command could not sign in. */}
           {host && display ? (
             <SettingRow label={t("ssh.connect")}>
-              <CopyField label={t("ssh.host")} value={`ssh ${host}`} />
+              <CopyField value={`ssh ${host}`} copyName={t("ssh.host")} appearance="ticket" />
             </SettingRow>
+          ) : null}
+          {display && !editing ? (
+            <SettingRow
+              label={t("ssh.rmLabel", { name: c.name })}
+              actions={
+                <Button
+                  variant="ghost"
+                  tone="danger"
+                  size="sm"
+                  isDisabled={busy || result?.kind === "pending"}
+                  onPress={() => {
+                    setRemoving(true);
+                    if (c) drop(c.id);
+                  }}
+                >
+                  {t("ssh.remove")}
+                </Button>
+              }
+            />
           ) : null}
         </SettingGroup>
         {editing && (
@@ -664,6 +694,12 @@ export function SshTab({
               mono
               value={text}
               onChange={(v) => {
+                // Size first: no key is that long, so none of it is read or kept.
+                if (v.length > SSH_KEY_TEXT_MAX) {
+                  setText("");
+                  setFieldError(t("ssh.e.notkey"));
+                  return;
+                }
                 // A private key pasted by mistake is refused at once: it never stays on screen until Save. So is a
                 // piece of one with no armour words (a paste a terminal delivers as typed characters, in pieces),
                 // and, once a private key was refused here, anything that does not start as a public key line.
@@ -720,27 +756,6 @@ export function SshTab({
             </div>
           </div>
         )}
-        {/* The danger group, last: taking the key off the computer (asked first, in the confirm dialog). */}
-        {display && !editing ? (
-          <SettingGroup tone="danger" title={t("ssh.rmGroup")}>
-            <SettingRow
-              label={t("ssh.rmLabel", { name: c.name })}
-              tone="danger"
-              actions={
-                <Button
-                  tone="danger"
-                  isDisabled={busy || result?.kind === "pending"}
-                  onPress={() => {
-                    setRemoving(true);
-                    if (c) drop(c.id);
-                  }}
-                >
-                  {t("ssh.remove")}
-                </Button>
-              }
-            />
-          </SettingGroup>
-        ) : null}
         {finished && finished.computer === c.id && (
           <section
             className={s.heldBanner}
@@ -759,6 +774,8 @@ export function SshTab({
         )}
         {bannerNodes}
         <ConfirmDialog
+          overlayId="keys-ssh-remove-confirm"
+          confirmIcon="trash"
           isOpen={removing}
           onOpenChange={(o) => !o && setRemoving(false)}
           title={t("ssh.rmTitle", { name: c.name })}
@@ -775,11 +792,15 @@ export function SshTab({
   }
 
   return (
-    <Frame tab="ssh" counts={{ keys: keysCount, shared: sharedCount }}>
-      {c && <p className={`${s.help} ${s.sshSub}`}>{t("ssh.sub")}</p>}
+    <DetailPage header={chrome.header} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined} faq={faq}>
+      {c && (
+        <div className={s.sshSub}>
+          <RowNote>{t("ssh.sub")}</RowNote>
+        </div>
+      )}
       {body}
       {/* With no computer on screen, or one that can no longer be read (deleted), the banners sit below. */}
       {(!c || !!comp.error) && bannerNodes}
-    </Frame>
+    </DetailPage>
   );
 }

@@ -177,6 +177,7 @@ export type ChangesRead =
   | { readonly state: 'clean'; readonly list: StoredChange[] }
   | { readonly state: 'corrupt'; readonly list: StoredChange[] }
   | { readonly state: 'unreadable' };
+/** Reads the stored change records and reports whether the read succeeded. */
 export function readChangesState(): ChangesRead {
   // A store-lock turn's first read is the read its start judged (when that start wrote nothing): one read, as
   // before the turn conversion; every later read, and any read after a write, reads storage.

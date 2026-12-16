@@ -3,11 +3,13 @@
  Computers             │ The name the Hub shows for you. Your username and email stay the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ This may have gone through
- Demo                  │ │   This may have gone through. Check again to see whether it did.
- Vault                 │
-                       │ Display name (unavailable)
-On atlas ▾             │ ┃ Ada L.
+ Email               3 │ │ ◷ This may have gone through
+ Domains               │ │   The server didn't confirm the result. Don't send it again: check the current state first.
+ Board                 │
+ Demo                  │ Display name (unavailable)
+ Vault                 │ ┃ Ada L.
+                       │
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │ ┃ Ada L.
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Close]   Check again
+hub.example.test       │                                                                         [Close]   Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

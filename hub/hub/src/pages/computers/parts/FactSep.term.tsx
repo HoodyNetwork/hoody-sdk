@@ -3,4 +3,4 @@
 import { Text } from '@term/prim';
 import type * as Web from './FactSep';
 
-export const FactSep = (() => <Text colour="faint">·</Text>) as unknown as typeof Web.FactSep;
+export const FactSep: typeof Web.FactSep = () => <Text colour="faint">·</Text>;

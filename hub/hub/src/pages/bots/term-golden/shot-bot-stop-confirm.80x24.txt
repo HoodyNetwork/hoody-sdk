@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
-   i Task report ·  Read deploy log  · on atlas
-   The dep┌──────────────────────────────────────────────────────────┐st
-   raising│ Stop what Chief is doing?                          Esc × │
-   19 days│ ──────────────────────────────────────────────────────── │
-          │ Asks the reply the Bot was working on at Nov 11, 2026,   │
-          │ 9:00 AM to stop, if it is still running. Tasks it        │
-          │ started keep running; stop them under Work.              │thing.
-          │                                                          │
-          │                                     [Cancel]   Stop now  │
-   Underst└──────────────────────────────────────────────────────────┘
-   restart.
-   19 days ago
-   … Working on it
-
-   ┌───────────────────────────────────────────────────────────────────────┐
-   │ Message the Bot                                                       │  █
-   └───────────────────────────────────────────────────────────────────────┘  █
-                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+  │ i Update ·  Read deploy log  · on atlas                      19 days ago
+  │ Task "Read deploy log" started on atlas.
+  │ ▸ Adva┌──────────────────────────────────────────────────────────┐
+          │ Stop what Chief is doing?                          Esc × │
+  │ i Task│ ──────────────────────────────────────────────────────── │ys ago
+  │ The de│ Stop the reply the Bot was working on at Nov 11, 2026,   │est
+  │ raisin│ 9:00 AM if it is still running. Tasks it started keep    │
+          │ running. You can stop them under Tasks.                  │
+          │                                                          │ays ago
+          │                                     [Cancel]   Stop now  │thing.
+          └──────────────────────────────────────────────────────────┘
+  Chief 19 days ago
+  Understood. I will change the limit and ask before any restart.
+   … Working on it Chief is working
+                                                                              █
+  ┌─────────────────────────────────────────────────────────────────────────┐ █
+  │ Message the Bot                                                         │ █
+  └─────────────────────────────────────────────────────────────────────────┘ █
+                                   Write a message first.  [⇗ Talk]  [Send ↵] █
                                                                               █
                                                                               █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

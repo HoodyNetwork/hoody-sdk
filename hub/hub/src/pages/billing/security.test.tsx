@@ -273,28 +273,78 @@ describe('funds step inside a checkout while a send is in flight', () => {
 
 // A renew change left unknown keeps its confirm open (locked, with its own Check again) over the row's band.
 const dialogCheck = async () => within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['buy.checkAgain'] });
+/** The subscriptions rows that carry a ⋯ menu. */
+const subRows = async () => {
+  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+  return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+};
+/** Each row's Turn off / Turn on auto-renew item, opened from its ⋯ menu: whether it is disabled, and its reason. */
+const renewItems = async () => {
+  const out: { disabled: boolean; described: string }[] = [];
+  for (const row of await subRows()) {
+    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    const menu = await screen.findByRole('menu');
+    const item = within(menu).queryByRole('menuitem', { name: new RegExp(`${strings['subs.offConfirm']}|${strings['subs.renewOn']}`, 'i') });
+    if (item) {
+      const ids = (item.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+      out.push({ disabled: item.getAttribute('aria-disabled') === 'true', described: ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ') });
+    }
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  }
+  return out;
+};
+/** Close the locked turn-off confirm (Cancel), so the rows' menus are reachable under it. */
+const closeConfirm = async () => {
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['action.cancel'] }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+};
+/** The unknown row's band Check again. */
+const bandCheck = async () => within((await screen.findByText(strings.renewUnknown)).closest('[data-band]') as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] });
 
 describe('auto-renew override', () => {
-  // The row under test is named once (its switch is on), then found by that name whatever its state becomes.
-  let at = 0;
-  const all = () => screen.findAllByRole('switch', { name: /auto-renew for/i });
-  const theSwitch = async () => (await all())[at] as HTMLElement;
+  let targetRow: HTMLElement | null = null;
+  const menuRows = async () => {
+    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+    return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+  };
+  const inspectRenew = async (row: HTMLElement) => {
+    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    const menu = await screen.findByRole('menu');
+    const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
+    const onItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.renewOn'], 'i') });
+    const item = (offItem ?? onItem) as HTMLElement;
+    const state = { isOn: offItem !== null, disabled: item.getAttribute('aria-disabled') === 'true' };
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    return state;
+  };
 
   async function turnOff() {
-    const rows = await all();
-    at = rows.findIndex((r) => (r as HTMLInputElement).checked);
-    const on = rows[at] as HTMLElement;
-    await userEvent.click(on);
-    await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
+    const rows = await menuRows();
+    for (const row of rows) {
+      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+      const menu = await screen.findByRole('menu');
+      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
+      if (offItem) {
+        targetRow = row;
+        await userEvent.click(offItem);
+        await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
+        return;
+      }
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
+    throw new Error('no auto-renew-on row found');
   }
 
   it('lets the fresh server read beat the local override', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'done' });
     await renderPage(page, { path: '/billing?view=wallet' });
     await turnOff();
-    // The server still says on: once the read arrives, the switch follows the server, not the local edit.
+    // The server still says on: once the read arrives, the menu item follows the server, not the local edit.
     await waitFor(() => expect(fake.refetch).toHaveBeenCalled());
-    await waitFor(async () => expect(await theSwitch()).toBeChecked());
+    expect((await inspectRenew(targetRow!)).isOn).toBe(true);
   });
 
   it('keeps the row locked after a pending change until Check again reads it', async () => {
@@ -302,9 +352,11 @@ describe('auto-renew override', () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
-    expect(await theSwitch()).toBeDisabled();
-    await userEvent.click(await dialogCheck());
-    await waitFor(async () => expect(await theSwitch()).toBeEnabled());
+    await closeConfirm();
+    expect((await inspectRenew(targetRow!)).disabled).toBe(true);
+    await userEvent.click(await bandCheck());
+    await waitFor(() => expect(screen.queryByText(strings.renewUnknown)).toBeNull());
+    expect((await inspectRenew(targetRow!)).disabled).toBe(false);
     expect(fake.run).toHaveBeenCalledTimes(1);
   });
 
@@ -357,16 +409,16 @@ describe('auto-renew override', () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
-    expect(await theSwitch()).toBeDisabled();
     // Core freed the hold meanwhile (another tab, a background read): the press finds none.
     fake.renewHolds = [];
     const band = await rowBand();
+    expect((await inspectRenew(targetRow!)).disabled).toBe(true);
     await userEvent.click(within(band).getByRole('button', { name: strings['hold.dismiss'] }));
     await waitFor(() => expect(fake.dismissRenew).toHaveBeenCalledWith([]));
     expect(screen.queryByRole('alertdialog', { name: strings['hold.dismissTitle'] })).toBeNull();
     await waitFor(() => expect(fake.refetch).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText(strings.renewUnknown)).toBeNull());
-    expect(await theSwitch()).toBeEnabled();
+    expect((await inspectRenew(targetRow!)).disabled).toBe(false);
   });
 
   it('a row Dismiss whose hold existed but was not freed keeps the row unknown and locked', async () => {
@@ -382,7 +434,7 @@ describe('auto-renew override', () => {
     await waitFor(() => expect(fake.dismissRenew).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(fake.refetch).toHaveBeenCalled());
     expect(screen.getAllByText(strings.renewUnknown).length).toBeGreaterThan(0);
-    expect(await theSwitch()).toBeDisabled();
+    expect((await inspectRenew(targetRow!)).disabled).toBe(true);
   });
 
   it('keeps the lock when the read-back itself failed, and releases it on a successful one', async () => {
@@ -394,10 +446,11 @@ describe('auto-renew override', () => {
     await userEvent.click(await dialogCheck());
     await waitFor(() => expect(fake.readBack).toHaveBeenCalledTimes(1));
     expect(screen.getByText(strings.renewUnknown)).toBeInTheDocument();
-    expect(await theSwitch()).toBeDisabled();
-    await userEvent.click(await dialogCheck());
-    await waitFor(async () => expect(await theSwitch()).toBeEnabled());
-    expect(screen.queryByText(strings.renewUnknown)).toBeNull();
+    await closeConfirm();
+    expect((await inspectRenew(targetRow!)).disabled).toBe(true);
+    await userEvent.click(await bandCheck());
+    await waitFor(() => expect(screen.queryByText(strings.renewUnknown)).toBeNull());
+    expect((await inspectRenew(targetRow!)).disabled).toBe(false);
   });
 });
 
@@ -428,13 +481,19 @@ describe('bonus claim left unknown', () => {
 });
 
 describe('core locks survive a remount', () => {
-  it('renew: a change core still holds locks every switch and offers Check again, before anything is pressed', async () => {
+  it('renew: a change core still holds locks every row\'s renew menu item and offers Check again, before anything is pressed', async () => {
     fake.renewPending = true;
     await renderPage(page, { path: '/billing?view=wallet' });
     await screen.findByText(strings.renewUnknown);
-    for (const sw of await screen.findAllByRole('switch', { name: /auto-renew for/i })) expect(sw).toBeDisabled();
+    const locked = await renewItems();
+    expect(locked.length).toBeGreaterThanOrEqual(2);
+    for (const x of locked) {
+      expect(x.disabled).toBe(true);
+      expect(x.described).not.toBe('');
+    }
     await userEvent.click(screen.getByRole('button', { name: strings['buy.checkAgain'] }));
-    await waitFor(async () => expect((await screen.findAllByRole('switch', { name: /auto-renew for/i }))[0]).toBeEnabled());
+    await waitFor(() => expect(screen.queryByText(strings.renewUnknown)).toBeNull());
+    for (const x of await renewItems()) expect(x.disabled).toBe(false);
   });
 
   it('renew: core refusing a send behind an unread change (not_sent READ_BACK_FIRST) leaves the earlier change unknown band, with no claim for the row that sent nothing', async () => {
@@ -442,8 +501,19 @@ describe('core locks survive a remount', () => {
     // row sent nothing and does not claim a send of its own.
     fake.run.mockResolvedValueOnce({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const rows = await screen.findAllByRole('switch', { name: /auto-renew for/i });
-    await userEvent.click(rows[rows.findIndex((r) => (r as HTMLInputElement).checked)] as HTMLElement);
+    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+    const rows = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+    for (const row of rows) {
+      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+      const menu = await screen.findByRole('menu');
+      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
+      if (offItem) {
+        await userEvent.click(offItem);
+        break;
+      }
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(1));
     await screen.findByText(strings.renewUnknown);
@@ -552,17 +622,34 @@ describe('one renew change left unknown', () => {
   it('locks every other row, so a second unread change can never start, and its Check again clears only after its own read-back', async () => {
     fake.run.mockResolvedValue({ outcome: 'pending' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const rows = await screen.findAllByRole('switch', { name: /auto-renew for/i });
-    const at = rows.findIndex((r) => (r as HTMLInputElement).checked);
-    await userEvent.click(rows[at] as HTMLElement);
+    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+    const rows = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+    for (const row of rows) {
+      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+      const menu = await screen.findByRole('menu');
+      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
+      if (offItem) {
+        await userEvent.click(offItem);
+        break;
+      }
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    }
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
     await screen.findByText(strings.renewUnknown);
-    for (const sw of await screen.findAllByRole('switch', { name: /auto-renew for/i })) expect(sw).toBeDisabled();
     fake.readBack.mockResolvedValueOnce(false);
     await userEvent.click(await dialogCheck());
     await waitFor(() => expect(fake.readBack).toHaveBeenCalledTimes(1));
     expect(screen.getByText(strings.renewUnknown)).toBeInTheDocument();
-    await userEvent.click(await dialogCheck());
+    // Every row's auto-renew item is locked, with its reason, while the change is unread.
+    await closeConfirm();
+    const locked = await renewItems();
+    expect(locked.length).toBeGreaterThanOrEqual(2);
+    for (const x of locked) {
+      expect(x.disabled).toBe(true);
+      expect(x.described).not.toBe('');
+    }
+    await userEvent.click(await bandCheck());
     await waitFor(() => expect(screen.queryByText(strings.renewUnknown)).toBeNull());
     expect(fake.readBack).toHaveBeenCalledTimes(2);
   });

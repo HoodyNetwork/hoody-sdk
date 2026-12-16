@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small
+ Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ │ ◷ We couldn't confirm Small
- Demo                  │ │   We couldn't confirm the purchase. It may already have gone through. Check again only
- Vault                 │ │   looks for it and sends nothing.
-                       │ │   [Check again]  [Send the same request again]
+ Email               3 │ │ ◷ We couldn't confirm Plus
+ Domains               │ │   This may have gone through. Check again looks up the purchase without sending it again.
+ Board                 │
+ Demo                  │ If the first request arrived, you’ll see its result without a new charge. Otherwise this one
+ Vault                 │ goes through now and charges up to $10.00.
+                       │
 On atlas ▾             │
- Programs              │ If the earlier request never reached us, this one goes through now and charges up to $12.00.
- Schedules             │ If it did, you get its result and nothing new is charged.
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                        [Close]
+hub.example.test       │                                        [Close]  [Send the same request again]   ↻ Check again
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

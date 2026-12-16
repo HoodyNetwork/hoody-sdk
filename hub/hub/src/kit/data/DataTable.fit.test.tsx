@@ -1,11 +1,12 @@
 // Vitest ("Measured columns + tooltip"): DataTable sizes 'fit' columns from the data (every row,
 // not only the drawn ones), a 'fill' column takes the rest, and the widths add up to the table's own width; a cut-off
 // cell gets a native title with its shown text (an id masked) when the pointer comes in, and loses it once it fits.
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useSyncExternalStore } from 'react';
 import { DataTable } from './DataTable';
+import words from './DataTable.strings.en.json';
 import { CELL_PAD, EDGE_PAD, fitWidth, headerWidth, textWidth } from './DataTableLayout';
 import { statusPillMetrics } from './pillMetrics';
 
@@ -61,6 +62,35 @@ function width(w: number) {
 const cols = () => [...document.querySelectorAll('colgroup col')].map((c) => Number.parseFloat((c as HTMLElement).style.width));
 
 describe('DataTable: measured columns', () => {
+  it('tries one segmented filter in a list, and still folds a group of filters', () => {
+    const f = { id: 'stage', label: 'Stage', anyLabel: 'All', display: 'segmented' as const, options: [{ value: 'held', label: 'Held' }], value: undefined, onChange: () => undefined };
+    const list = (filters: (typeof f)[]) => (
+      <DataTable label="Orders" data={rows(2)} columns={COLUMNS} getRowId={(r) => r.id} presentation="list" filters={filters} />
+    );
+    const { rerender } = render(list([f]));
+    width(620);
+    expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Held' })).toBeInTheDocument();
+    rerender(list([f, { ...f, id: 'category', label: 'Category' }]));
+    expect(screen.queryByRole('radio', { name: 'Held' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+  });
+
+  it('keeps one named Select action when the toolbar shrinks to an icon', () => {
+    render(<DataTable label="Inbox" data={rows(2)} columns={COLUMNS} getRowId={(r) => r.id} presentation="list" onRowAction={() => undefined} selectable selectInToolbar />);
+    const select = () => screen.getByRole('button', { name: words['select.start'] });
+    width(900);
+    expect(select()).toHaveTextContent(words['select.start']);
+    width(390);
+    expect(select()).toHaveTextContent(/^$/);
+    fireEvent.click(select());
+    expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0);
+    const stop = screen.getByRole('button', { name: words['select.stop'] });
+    fireEvent.click(stop);
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(select()).toBeInTheDocument();
+  });
+
   it('a fit column is its longest text, the fill column takes the rest, and the widths add up to the room', () => {
     const data = rows(5);
     render(<DataTable label="Inbox" data={data} columns={COLUMNS} getRowId={(r) => r.id} />);

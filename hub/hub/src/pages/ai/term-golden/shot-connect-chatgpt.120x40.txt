@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect OpenAI
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How to connect OpenAI
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ (•) Sign in with ChatGPT                   │ │ ( ) Use an API key                         │
-On atlas ▾             │ │     Use your ChatGPT plan                  │ │     Pay as you go on your own key          │
- Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Schedules             │
- Scripts               │ Open the page, then enter this code.
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How to connect OpenAI
+ Demo                  │ (•) Use your ChatGPT account
+ Vault                 │     Sign in with ChatGPT
+                       │     Open the page, then enter this code.
+On atlas ▾             │
+ Programs              │     Your code
+ Schedules             │     │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
+ Scripts               │     ⚿ Type it on the page that opens. It is hidden when you leave this step.
  Logs                  │
- Tunnels               │ Your code
- Notes                 │ │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
-▌AI                    │ ⚿ Type it on the page that opens. It is hidden when you leave this step.
- VMs                   │
-                       │  Open the sign-in page ⇗  [Cancel sign-in]
+ Tunnels               │      Open the sign-in page ⇗  [Cancel sign-in]
+ Notes                 │
+▌AI                    │     Waiting for you to finish signing in · The code works for 15 minutes.
+ VMs                   │ ( ) Use an API key
+                       │     Pay as you go on your own key
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
- Plans & Billing       │ The code works for 15 minutes.
+ Plans & Billing       │
  Referrals             │
- Keys and tokens       │ Waiting for you to finish signing in
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

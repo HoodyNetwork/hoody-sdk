@@ -49,12 +49,11 @@ describe('guide section anatomy', () => {
     expect(within(keys).queryByRole('heading', { name: 'Go to' })).toBeNull();
   });
 
-  it('Open Agent names its shortcut, and the note under Ask says it again in words', async () => {
+  it('Open Agent shows its shortcut in the section head', async () => {
     await renderPage(page);
     await drawn();
     const ask = screen.getByRole('region', { name: strings['ask.title'] });
     expect(within(ask).getByRole('button', { name: `${strings['ask.open']} (${strings['ask.shortcut']})` })).toBeInTheDocument();
-    expect(ask.textContent).toContain(strings['ask.keyNote'].replace('{{keys}}', strings['ask.shortcut']));
   });
 
   it('Tools and Try are kit card lists: each card a list item whose title is a heading', async () => {

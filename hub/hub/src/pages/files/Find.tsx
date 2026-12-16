@@ -1,12 +1,12 @@
 // Find by name below the open folder: the files program's ?q= search,
 // in a drawer beside the list. A search runs when asked (Enter or Find), never per keystroke: it walks the folder on
-// the computer. Matches are paths below the folder; a folder opens in the pane, a file shows in its folder or opens
-// its preview. Reads only. The top folder has no documented search, so there the drawer lists the computer's top
-// folders (the pane's own listing of /, watched in its cache, never read again here) and one click finds in one of
-// them, inside the drawer: the pane stays where it is, and Other folders goes back to the list.
-import { Button, Drawer, EmptyState, ErrorState, Icon, SearchField, Skeleton, TextButton, UnreachableState, formatBytes, useStrings } from '@kit';
+// the computer. Matches are paths below the folder; a folder opens in the pane, a file previews on row click with a
+// quiet Show in folder action. Reads only. The top folder has no documented search, so there the drawer lists the
+// computer's top folders (the pane's own listing of /, watched in its cache, never read again here) as whole clickable
+// rows inside an ItemList: the pane stays where it is, and Other folders goes back to the list.
+import { Button, Drawer, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, UnreachableState, formatBytes, useStrings, type ItemProps } from '@kit';
 import { reachOf } from '@core';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useFolder, type FilesComputer } from './data';
 import { blockedPath, displayName, entryOk, joinPath, parentOf, partsOf } from './logic';
 import { FIND_CAP, findQuery, type Found } from './ro';
@@ -19,6 +19,7 @@ const PAGE = 100;
  *  cached answer, also after the drawer was closed and opened again. */
 let asks = 0;
 
+/** Drawer for searching files by name below the open folder (or picking a top folder to search in). */
 export function Find({ c, base, onOpen, onPreview, onClose }: {
   c: FilesComputer;
   base: string;
@@ -49,7 +50,45 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
 
   /** Another folder to find in (or back to the list, null): its words and matches start over. */
   const pick = (folder: string | null) => { setPicked(folder); setTyped(''); setAsked(''); setShown(PAGE); };
-  const tops = top.data && !top.isError ? top.data.entries.filter((e) => e.dir) : null;
+  const tops = useMemo(() => (top.data && !top.isError ? top.data.entries.filter((e) => e.dir) : null), [top.data, top.isError]);
+
+  const topItems = useMemo((): ItemProps[] => (tops ?? []).map((e) => {
+    const path = joinPath('/', e.name);
+    const lossy = !entryOk(e);
+    const blocked = blockedPath(path);
+    const why = lossy ? t('name.lossy') : blocked ? t(`blocked.${blocked}`) : null;
+    const shortStatus = lossy ? t('row.lossy') : blocked ? t('row.closed') : null;
+    return {
+      id: e.name,
+      title: displayName(e.name),
+      name: t('find.title', { folder: displayName(path) }),
+      leading: 'files',
+      ...(why ? { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } } : { onOpen: () => pick(path) }),
+    };
+  }), [tops, t]);
+
+  const foundItems = useMemo((): ItemProps[] => (find.data?.items ?? []).slice(0, shown).map((f) => {
+    // The match itself must be addressable: a folder to open it, a file to preview it (and so its folder too).
+    const blocked = blockedPath(f.path);
+    const why = f.lossy ? t('name.lossy') : blocked ? t(`blocked.${blocked}`) : null;
+    const shortStatus = f.lossy ? t('row.lossy') : blocked ? t('row.closed') : null;
+    const shownName = displayName(f.name);
+    return {
+      id: f.path,
+      title: shownName,
+      name: f.dir ? t('find.openOne', { name: shownName }) : t('find.previewOne', { name: shownName }),
+      leading: f.dir ? 'files' : 'notes',
+      ...(why
+        ? { status: { tone: 'neutral' as const, label: shortStatus!, tip: why } }
+        : f.dir
+          ? { onOpen: () => onOpen(f.path), meta: [t('kind.folder')] as const }
+          : {
+              onOpen: () => onPreview(f),
+              meta: [f.size === null ? t('kind.file') : formatBytes(f.size)] as const,
+              actions: { inline: [{ id: 'show', label: t('find.show'), name: t('find.showOne', { name: shownName }), onPress: () => onOpen(parentOf(f.path)) }] as const },
+            }),
+    };
+  }), [find.data, shown, onOpen, onPreview, t]);
 
   let body;
   if (atTop && !tops && !top.isError && top.isFetching) body = <Skeleton variant="text" rows={5} />;
@@ -59,82 +98,38 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
       ? <UnreachableState size="sm" computer={c.name} error={top.error} onRetry={() => void top.refetch()} retrying={top.isFetching} />
       : <ErrorState size="sm" title={t('find.topFailed')} error={top.error} onRetry={() => void top.refetch()} retrying={top.isFetching} />;
   } else if (atTop && (!tops || tops.length === 0)) body = <EmptyState size="sm" icon="files" title={t('find.top')} body={t('find.topBody')} />;
-  else if (atTop && tops) {
-    body = (
-      <>
-        <p className={s.note}>{t('find.topNote')}</p>
-        <ul className={s.found} aria-label={t('find.tops')}>
-          {tops.map((e) => {
-            const path = joinPath('/', e.name);
-            const why = !entryOk(e) ? t('name.lossy') : blockedPath(path) ? t('row.closed') : null;
-            return (
-              <li key={e.name} className={s.foundRow}>
-                <Icon name="files" size="sm" />
-                <div className={s.foundName}>
-                  <span className={s.nameText}>{displayName(e.name)}</span>
-                  <span className={s.note}>{why ?? t('kind.folder')}</span>
-                </div>
-                <div className={s.foundActions}>
-                  <Button size="sm" variant="secondary" icon="search" isDisabled={!!why} onPress={() => pick(path)} aria-label={t('find.title', { folder: displayName(path) })}>{t('action.find')}</Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </>
-    );
-  }
-  else if (!asked) body = <p className={s.note}>{t('find.hint')}</p>;
+  else if (atTop && tops) body = <ItemList label={t('find.tops')} items={topItems} />;
+  else if (!asked) body = null;
   else if (find.isError) {
     const st = (find.error as { status?: unknown } | null)?.status;
     body = st === 403
       ? <EmptyState size="sm" icon="warn" title={t('find.off')} />
       : st === 404
         ? <EmptyState size="sm" icon="warn" title={t('pr.gone')} />
-        : <ErrorState title={t('find.failed')} body={t('find.failedBody')} error={find.error} onRetry={() => void find.refetch()} retrying={find.isFetching} />;
+        : <ErrorState size="sm" title={t('find.failed')} body={t('find.failedBody')} error={find.error} onRetry={() => void find.refetch()} retrying={find.isFetching} />;
   } else if (!find.data) body = <Skeleton variant="text" rows={5} />;
   else if (find.data.items.length === 0) body = <EmptyState size="sm" icon="search" title={t('find.none', { q: asked })} body={t('find.noneBody')} />;
   else {
     const items = find.data.items;
     body = (
       <>
-        <p className={s.note}>{find.data.capped ? t('find.capped', { count: FIND_CAP }) : t('find.count', { count: items.length })}</p>
-        <ul className={s.found} aria-label={t('find.list', { q: asked })}>
-          {items.slice(0, shown).map((f) => {
-            // The match itself must be addressable: a folder to open it, a file to preview it (and so its folder too).
-            const why = f.lossy ? t('name.lossy') : blockedPath(f.path) ? t('row.closed') : null;
-            return (
-              <li key={f.path} className={s.foundRow}>
-                <Icon name={f.dir ? 'files' : 'notes'} size="sm" />
-                <div className={s.foundName}>
-                  <span className={s.nameText}>{displayName(f.name)}</span>
-                  <span className={s.note}>{why ?? (f.dir ? t('kind.folder') : f.size === null ? t('kind.file') : formatBytes(f.size))}</span>
-                </div>
-                <div className={s.foundActions}>
-                  {f.dir ? (
-                    <Button size="sm" variant="secondary" isDisabled={!!why} onPress={() => onOpen(f.path)} aria-label={t('find.openOne', { name: displayName(f.name) })}>{t('action.open')}</Button>
-                  ) : (
-                    <>
-                      <Button size="sm" variant="ghost" isDisabled={!!why} onPress={() => onOpen(parentOf(f.path))} aria-label={t('find.showOne', { name: displayName(f.name) })}>{t('find.show')}</Button>
-                      <Button size="sm" variant="secondary" isDisabled={!!why} onPress={() => onPreview(f)} aria-label={t('find.previewOne', { name: displayName(f.name) })}>{t('action.preview')}</Button>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <RowNote>{find.data.capped ? t('find.capped', { count: FIND_CAP }) : t('find.count', { count: items.length })}</RowNote>
+        <ItemList label={t('find.list', { q: asked })} items={foundItems} />
         {items.length > shown ? <TextButton onPress={() => setShown((n) => n + PAGE)}>{t('find.more')}</TextButton> : null}
       </>
     );
   }
 
+  // The header's one quiet line says what the drawer does here: at the top, pick a folder (while its folders are listed);
+  // in a folder, how a search runs.
+  const subtitle = atTop ? (tops && tops.length > 0 ? t('find.topNote') : undefined) : t('find.hint');
+
   return (
-    <Drawer resizeKey="files-find" isOpen onOpenChange={(open) => { if (!open) onClose(); }} title={t('find.title', { folder: where })} size="md">
+    <Drawer resizeKey="files-find" overlayId="files-find" height="fit" isOpen onOpenChange={(open) => { if (!open) onClose(); }} title={t('find.title', { folder: where })} subtitle={subtitle} size="md">
       <div className={s.preview}>
         {fromTop && !atTop ? <TextButton icon="arrow-left" onPress={() => pick(null)}>{t('find.back')}</TextButton> : null}
         {atTop ? null : (
-          <div className={s.findRow}>
+          <Row gap={2} align="end">
             <SearchField
               label={t('find.field')}
               value={typed}
@@ -142,9 +137,9 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
               onSubmit={(v) => go(v)}
             />
             <Button variant="primary" icon="search" isDisabled={!clean} onPress={() => go(typed)}>{t('action.find')}</Button>
-          </div>
+          </Row>
         )}
-        {tooLong ? <p className={s.note}>{t('find.tooLong')}</p> : null}
+        {tooLong ? <RowNote>{t('find.tooLong')}</RowNote> : null}
         {body}
       </div>
     </Drawer>

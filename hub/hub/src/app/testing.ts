@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import type { PageManifest } from '@kit/page';
 import { pageReady } from '@shell/preload';
+import { ShellDataProvider, type ShellData } from '@shell/context';
 import { LATENCY_MS, fixtureSource, fixtureStore, loadCoreRules, type Latency } from './fixtures';
 
 // Page data modules read their fixtures through core's seam (pageFixtures), which app/fixtures.ts installs with its OWN
@@ -43,6 +44,9 @@ export interface RenderPageOptions {
   realm?: string;
   /** false boots with no current computer (default: core picks one). */
   computer?: false;
+  /** The shell data the page reads (useShellData), as the app shell provides it: e.g. `{ realms: [], realmId: '<id>',
+   *  computers: [] }` for a page shown in one realm's view. Absent: no shell (realm 'all', useInShell false). */
+  shell?: ShellData;
   /** Core-format rules that answer before the page's own (e.g. the computer list with other realms, pages/ai/realmRules.testing.ts). */
   rules?: readonly FixtureRule[];
 }
@@ -52,6 +56,7 @@ export interface RenderedPage extends RenderResult {
   queryClient: QueryClient;
 }
 
+/** Renders a page with the test router and its providers. */
 export async function renderPage(page: PageManifest, opts: RenderPageOptions = {}): Promise<RenderedPage> {
   const latency = opts.latency ?? 'instant';
   fixtureStore.set({ state: opts.state ?? null, latency });
@@ -70,7 +75,8 @@ export async function renderPage(page: PageManifest, opts: RenderPageOptions = {
   const router = buildPageRouter([page], { queryClient, history }); // no shell: app/pageRouter.tsx
   let result!: RenderResult;
   await act(async () => {
-    result = render(createElement(QueryClientProvider, { client: queryClient }, createElement(RouterProvider, { router })));
+    const routed = createElement(RouterProvider, { router });
+    result = render(createElement(QueryClientProvider, { client: queryClient }, opts.shell ? createElement(ShellDataProvider, { value: opts.shell, children: routed }) : routed));
     await router.load();
   });
   return Object.assign(result, { router, queryClient });

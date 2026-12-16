@@ -84,7 +84,7 @@ for (const theme of ['light', 'dark'] as const) {
         if (kind === 'wait' || kind === 'slow') {
           await expect(card.getByRole('button', { name: strings['card.showScreen'] })).toBeVisible();
           // Past 15 s the download line shows (its absence before 15 s is a unit test: a slow host can pass 15 s here).
-          if (kind === 'slow') await expect(card.getByText(strings['card.slow'])).toBeVisible();
+          if (kind === 'slow') await expect(card.getByText(strings['launch.slow'])).toBeVisible();
         }
         const label = (await card.getAttribute('aria-label'))!;
         const axe = await new AxeBuilder({ page }).include(`[role="group"][aria-label="${label}"]`).withRules(['color-contrast']).analyze();

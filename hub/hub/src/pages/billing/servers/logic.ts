@@ -16,6 +16,9 @@ export interface Term {
   totalCents: number;
   /** Days the server is held after the term, when the kit says so. */
   holdDays: number | null;
+  /** True while a sale cuts this term's first payment (the row names a higher list price): its renewals cost the
+   *  list price, so `priceCents` is not what a month costs after the first term. */
+  sale?: boolean;
 }
 
 export interface Listing {
@@ -76,6 +79,65 @@ export function splitTerm(term: Pick<Term, 'priceCents' | 'feeCents' | 'totalCen
   return { rental, setup };
 }
 
+// ── Price per month and the saving of a longer term ────────────────────────────────────
+
+/** The month a per-month price stands for: 30 days. A term's per-month price is its rental / its days x 30, for every
+ *  term alike (a 365-day term is not "12 months"), so the prices of one listing compare as one rate. */
+export const MONTH_DAYS = 30;
+
+/** One term's rate: what it costs per month, and how much less per day than the listing's shortest term (whole
+ *  percent, rounded down; null when it saves less than 1%, or for the shortest term itself). */
+export interface TermRate {
+  days: number;
+  perMonthCents: number;
+  savePercent: number | null;
+}
+
+const goodDays = (d: number): boolean => Number.isSafeInteger(d) && d > 0;
+const goodCents = (c: number | null): c is number => c !== null && Number.isSafeInteger(c) && c > 0;
+
+/**
+ * Every term's price per month and its saving. The API sends no term discount for a bare-metal term (only each term's
+ * price), so the saving is worked out against the shortest term's daily rate: floor(100 x (1 - rate / shortest rate)).
+ *
+ * While a sale cuts any term of the listing (Term.sale), no term has a rate: the cut is on the first payment only and
+ * renewals cost the list price, so a price per month or a saving worked out from it would not be what a month costs.
+ * The label keeps the first payment, which is what is charged.
+ *
+ * The rate is the rental: the one-time setup fee is not part of a month (renewals cost the rental only). When any
+ * term's rental cannot be told apart from its fee, every term uses its first payment instead, so the rates of one
+ * listing never mix the two. Integer arithmetic only: no float rounding moves a percent or a cent. A term with no
+ * positive whole day count or amount has no rate (it is left out of the map).
+ */
+export function termRates(terms: readonly Pick<Term, 'days' | 'priceCents' | 'feeCents' | 'totalCents' | 'sale'>[]): Map<number, TermRate> {
+  if (terms.some((t) => t.sale === true)) return new Map();
+  const valid = terms.filter((t) => goodDays(t.days));
+  const rentals = valid.map((t) => splitTerm(t).rental);
+  // A rental of 0 is known (a term paid by its setup fee alone): it keeps the rental basis and shows $0 / month.
+  const useRental = rentals.every((c) => c !== null && Number.isSafeInteger(c) && c >= 0);
+  const rows = valid
+    .map((t, i) => ({ days: t.days, cents: useRental ? (rentals[i] as number) : t.totalCents }))
+    .filter((r) => (useRental ? r.cents >= 0 : goodCents(r.cents)))
+    .sort((a, b) => a.days - b.days);
+  const out = new Map<number, TermRate>();
+  const base = rows[0];
+  for (const r of rows) {
+    // Rounded half up to the cent: cents x 30 / days.
+    const perMonthCents = Math.floor((2 * r.cents * MONTH_DAYS + r.days) / (2 * r.days));
+    let savePercent: number | null = null;
+    // A free shortest term has no daily rate to compare with: no saving is shown against it.
+    if (base && base.cents > 0 && r.days > base.days) {
+      // 1 - (r.cents / r.days) / (base.cents / base.days), as one fraction of integers, floored.
+      const num = 100 * (base.cents * r.days - r.cents * base.days);
+      const den = base.cents * r.days;
+      const pct = num > 0 ? (num - (num % den)) / den : 0;
+      savePercent = pct >= 1 ? pct : null;
+    }
+    if (!out.has(r.days)) out.set(r.days, { days: r.days, perMonthCents, savePercent });
+  }
+  return out;
+}
+
 /** The cheapest first payment over the terms, or null when the listing cannot be priced. */
 export function fromTerm(l: Pick<Listing, 'terms'>): Term | null {
   let best: Term | null = null;
@@ -96,14 +158,21 @@ export function bareFromCents(listings: readonly Pick<Listing, 'terms'>[]): numb
   return best;
 }
 
+/** The price a listing is ordered by: the "From" price its card shows, its cheapest first payment (as the price filter
+ *  reads it); null when it cannot be priced. */
+export function orderCents(l: Pick<Listing, 'terms'>): number | null {
+  return fromTerm(l)?.totalCents ?? null;
+}
+
 /**
- * The classic market's Featured order, the list's default: buyable before not for sale, in stock before
- * pre-orders, then the order the server listed them in (in stock: featured first, then popularity; pre-orders:
- * as listed). `list` is in that arrival order (in stock, then pre-orders); the sort is stable.
+ * The list's default order: buyable before not for sale, in stock before pre-orders; within each, featured first,
+ * then the cheapest "From" price first (a listing that cannot be priced last). Ties keep the order the server listed
+ * them in; the sort is stable.
  */
-export function featuredOrder<L extends Pick<Listing, 'kind' | 'terms'>>(list: readonly L[]): L[] {
+export function featuredOrder<L extends Pick<Listing, 'kind' | 'terms' | 'featured'>>(list: readonly L[]): L[] {
   const rank = (l: L) => (buyable(l) ? 0 : 2) + (l.kind === 'stock' ? 0 : 1);
-  return [...list].sort((a, b) => rank(a) - rank(b));
+  const cents = new Map(list.map((l) => [l, orderCents(l) ?? Number.MAX_SAFE_INTEGER]));
+  return [...list].sort((a, b) => rank(a) - rank(b) || Number(b.featured) - Number(a.featured) || cents.get(a)! - cents.get(b)!);
 }
 
 /** The term for a day count, else the shortest one (the default pick). */
@@ -230,6 +299,9 @@ export function shortfall(balanceCents: number | null, totalCents: number | null
 export interface Reservation {
   id: string;
   name: string;
+  /** Optional location from the offer at order time. A name alone is never evidence of a country. */
+  country?: string;
+  city?: string;
   state: 'pending' | 'fulfilled' | 'refunded';
   days: number | null;
   paidCents: number | null;

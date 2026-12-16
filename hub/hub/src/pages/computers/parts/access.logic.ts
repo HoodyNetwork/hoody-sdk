@@ -739,7 +739,7 @@ export function readsAs(m: AccessMode, want: { kind: string; ip?: string | undef
  * - `version` still `from` or older: undefined. A lost write may still be on its way, and the API takes it while
  *   the stored version is `from`; a read does not stop it, so it stays held until the version moves.
  * - moved on and as asked: 'applied' (core completes it: lock and key go).
- * - moved on and otherwise: 'not_applied' in core's sense (contract 10c): the write can no longer take effect,
+ * - moved on and otherwise: 'not_applied' in core's sense: the write can no longer take effect,
  *   because the API takes it only over `from`, so core releases it with its key kept. That says nothing about
  *   whether it took effect earlier. Only at `from + 1` (one write since, and not this one) is it known not to
  *   have; past that it may have applied and been overwritten. So no page words this release as "not

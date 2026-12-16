@@ -49,8 +49,7 @@ describe('Get a computer: copy a computer', () => {
   it('a copy is picked in the same drawer and sends no create', async () => {
     const d = await openCreate();
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`${strings['create.copyFrom']}$`) }));
-    await userEvent.click((await screen.findAllByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) })).at(-1) as HTMLElement);
+    await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) }));
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
     await waitFor(() => expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toBeInTheDocument());
     expect(sent.calls).toEqual([]);

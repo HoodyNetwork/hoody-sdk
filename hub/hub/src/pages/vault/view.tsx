@@ -13,15 +13,19 @@ import {
   Button,
   DataTable,
   EmptyState,
+  InfoTip,
   ListDetailPage,
+  MarkCell,
+  RowNote,
+  When,
+  Row,
   NoAccessState,
-  Stack,
-  StatStrip,
   StatusPill,
+  Tag,
   statusPillMetrics,
   createColumnHelper,
-  formatBytes,
-  formatDateTime,
+  formatBinaryBytes,
+  lazyPanel,
   useDataView,
   useDrawerParam,
   useSearchParam,
@@ -34,13 +38,17 @@ import { moveEpoch, problemOf, takeLeftImportReports, useIsAccount, useVaultHold
 import { GLOBAL, isHoodyKey, keyProblem, forgetSeen, looksEncrypted, noteRead, partitionOf, type Partition, type SeenEncrypted, type VaultRow } from './logic';
 import { ClearDialog } from './parts/ClearDialog';
 import { pageFaq } from './faq';
-import { ExportDialog } from './parts/ExportDialog';
-import { ImportDialog } from './parts/ImportDialog';
-import { EditDrawer } from './parts/EditDrawer';
+import { EntryMark } from './parts/EntryMark';
 import { Entry } from './parts/Entry';
 import { Holds } from './parts/Holds';
 import { changeText, rateUntil, useCountdown } from './parts/words';
 import strings from './strings.en.json';
+
+// The create/replace drawer and the import and export dialogs arrive the first time they open: the list and an entry's
+// facts never wait for them. Import and export stay mounted once opened (a run cut short reports through them).
+const EditDrawer = lazyPanel(() => import('./parts/EditDrawer'), 'EditDrawer');
+const ExportDialog = lazyPanel(() => import('./parts/ExportDialog'), 'ExportDialog');
+const ImportDialog = lazyPanel(() => import('./parts/ImportDialog'), 'ImportDialog');
 
 const col = createColumnHelper<VaultRow>();
 const REPLACE = 'replace:';
@@ -75,6 +83,7 @@ export default function VaultPage() {
   if (!isAccount) {
     return (
       <ListDetailPage
+        emptyAsFrame
         header={{ title: t('title'), subtitle: t('subtitle'), actions: <AgentHint page="vault" facts={agentFacts} /> }}
         list={<NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} />}
         detail={null}
@@ -117,6 +126,11 @@ function AccountVault() {
   const [exporting, setExporting] = useState(false);
   // Import: the kit Dialog closes itself at a context end (a realm switch), and a run cut short reports below.
   const [importing, setImporting] = useState(false);
+  // Mounted from their first open on, as before from the start: a dialog never opened holds nothing to keep.
+  const [exportSeen, setExportSeen] = useState(false);
+  if (exporting && !exportSeen) setExportSeen(true);
+  const [importSeen, setImportSeen] = useState(false);
+  if (importing && !importSeen) setImportSeen(true);
   // What each import cut short by a close or a realm switch did (counts and names only). Kept across the switch, one
   // band per run: a late report of an earlier run adds its own, never replaces a newer one.
   const [importReports, setImportReports] = useState<readonly string[]>([]);
@@ -142,26 +156,43 @@ function AccountVault() {
     setSeen((prev) => forgetSeen(prev, (k) => !have.has(k)));
   }, [list.data]);
 
+  const isBrowser = hostEnv().browserPage === true;
   const columns = useMemo(
     () => [
-      col.accessor('key', { header: t('col.name'), meta: { pinned: true } }),
+      col.accessor('key', {
+        header: t('col.name'),
+        meta: { pinned: true, list: 'primary' },
+        cell: (c) => {
+          const name = c.getValue();
+          return isHoodyKey(name) || !isBrowser ? <MarkCell mark={<EntryMark name={name} />}>{name}</MarkCell> : name;
+        },
+      }),
       col.accessor((r) => (looksEncrypted(r, seen) ? 0 : 1), {
         id: 'lock',
         header: t('col.lock'),
         // Sized to its pill's words (as web and terminal draw them), not a fixed 150 px: the terminal then keeps Kind and Size.
-        meta: { size: 'fit', fitText: (r: VaultRow) => (looksEncrypted(r, seen) ? t('lock.yes') : t('lock.no')), fitMetrics: statusPillMetrics(true), priority: 1 },
-        cell: (c) => (looksEncrypted(c.row.original, seen) ? <StatusPill tone="ok">{t('lock.yes')}</StatusPill> : <StatusPill tone="neutral">{t('lock.no')}</StatusPill>),
+        meta: { size: 'fit', fitText: (r: VaultRow) => (looksEncrypted(r, seen) ? t('lock.yes') : t('lock.no')), fitMetrics: statusPillMetrics(), fitPad: 24, priority: 1, list: 'status' },
+        cell: (c) =>
+          looksEncrypted(c.row.original, seen) ? (
+            <StatusPill tone="ok">{t('lock.yes')}</StatusPill>
+          ) : isBrowser ? null : (
+            <StatusPill tone="neutral">{t('lock.no')}</StatusPill>
+          ),
       }),
       col.accessor((r) => (isHoodyKey(r.key) ? 0 : 1), {
         id: 'kind',
         header: t('col.kind'),
-        meta: { size: 'fit', fitText: (r: VaultRow) => (isHoodyKey(r.key) ? t('kind.hoody') : t('kind.own')), priority: 3 },
-        cell: (c) => (isHoodyKey(c.row.original.key) ? t('kind.hoody') : t('kind.own')),
+        meta: { size: 'fit', fitText: (r: VaultRow) => (isHoodyKey(r.key) ? t('kind.hoody') : t('kind.own')), priority: 2, list: 'meta' },
+        cell: (c) => (isHoodyKey(c.row.original.key) ? <Tag>{t('kind.hoody')}</Tag> : isBrowser ? null : t('kind.own')),
       }),
-      col.accessor('size_bytes', { header: t('col.size'), cell: (c) => formatBytes(c.getValue()), meta: { align: 'end', width: '104px', priority: 4 } }),
-      col.accessor('updated_at', { header: t('col.updated'), cell: (c) => (c.getValue() ? formatDateTime(c.getValue()) : '—'), meta: { width: '200px', priority: 2 } }),
+      col.accessor('size_bytes', { header: t('col.size'), cell: (c) => formatBinaryBytes(c.getValue()), meta: { align: 'end', width: '104px', priority: 4, list: 'meta' } }),
+      col.accessor('updated_at', {
+        header: t('col.updated'),
+        cell: (c) => (c.getValue() ? <When at={c.getValue()} /> : null),
+        meta: { width: '200px', align: 'end', priority: 3, list: 'meta' },
+      }),
     ],
-    [t, seen],
+    [t, seen, isBrowser],
   );
 
   const problem = list.error ? problemOf(list.error) : null;
@@ -251,28 +282,64 @@ function AccountVault() {
   if (problem?.kind === 'forbidden') {
     return (
       <ListDetailPage
-        header={{ title: t('title'), subtitle: t('subtitle'), actions: <AgentHint page="vault" facts={agentFacts} /> }}
-        toolbar={
-          // Holds stay reachable here too: Stop watching needs no read of the refused partition.
-          <Stack gap={2}>
-            <p>{t('partition.pickOther')}</p>
-            <Holds holds={holds} nameOf={nameOf} />
-          </Stack>
+        emptyAsFrame
+        header={{
+          title: t('title'),
+          subtitle: t('subtitle'),
+          actions: <AgentHint page="vault" facts={agentFacts} />,
+        }}
+        // Holds stay reachable here too: Stop watching needs no read of the refused partition.
+        banner={holds.length > 0 ? <Holds holds={holds} nameOf={nameOf} /> : undefined}
+        list={
+          <NoAccessState
+            title={t('forbidden.title')}
+            body={
+              <>
+                {t('forbidden.body', { name: partitionName })} <span>{t('partition.pickOther')}</span>
+              </>
+            }
+            action={<SignOutAction />}
+          />
         }
-        list={<NoAccessState title={t('forbidden.title')} body={t('forbidden.body', { name: partitionName })} action={<SignOutAction />} />}
         detail={null}
       />
     );
   }
 
+  const hasBanner = (!detailShown && holds.length > 0) || !!clearText || !!exported || importReports.length > 0;
+  const hasRows = !!list.data && list.data.length > 0 && !list.error;
+  const partitionHelp = partition === GLOBAL
+    ? `${t('partition.noteGlobal')}${allRealms ? ` ${t('partition.pickHint')}` : ''}`
+    : t('partition.noteRealm', { name: partitionName });
+  const headerContext = detailShown ? (
+    <RowNote>{partition === GLOBAL ? t('partition.lineGlobal') : t('partition.lineRealm', { name: partitionName })}</RowNote>
+  ) : hasRows && s ? (
+    <Row gap={1} wrap align="center">
+      <RowNote>
+        {t('header.metaLine', {
+          partition: partitionName,
+          entries: t('count', { count: s.totalKeys }),
+          size: formatBinaryBytes(s.totalBytes),
+          used: t('stats.usedValue', { percent: Math.round(s.usedPercent), detail: t('stats.usedDetail', { limit: s.limitMb }) }),
+        })}
+      </RowNote>
+      <InfoTip text={partitionHelp} subject={partitionName} />
+    </Row>
+  ) : (
+    // No rows to count (empty, loading or unread): the partition is still named, with where other entries live.
+    <RowNote>{partitionHelp}</RowNote>
+  );
+
   return (
     <>
       <ListDetailPage
+        emptyAsFrame
         storageKey="vault"
         faq={{ items }}
         header={{
           title: t('title'),
           subtitle: t('subtitle'),
+          ...(headerContext ? { context: headerContext } : {}),
           primary: isEmpty ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => openEdit('new') },
           // The agent hint shows in every state, in the header's actions as on every page; More is the header's own ⋯
           // (PageHeader `menu`), apart from it and only while the vault has entries.
@@ -280,6 +347,7 @@ function AccountVault() {
           menu:
             list.data && list.data.length > 0 ? (
               <ActionMenu
+                plain
                 label={t('action.more')}
                 items={[
                   // Export saves a file to the device (exportVault.ts saveExport: a download link). A terminal has no
@@ -294,8 +362,10 @@ function AccountVault() {
                     opens: true,
                     onAction: openImport,
                   },
+                  '-',
                   {
                     id: 'clear',
+                    icon: 'trash',
                     label: t('action.clear'),
                     tone: 'danger',
                     opens: true,
@@ -307,40 +377,26 @@ function AccountVault() {
               />
             ) : undefined,
         }}
-        toolbar={
-          <Stack gap={3}>
-            {/* Beside a detail the rail keeps one line naming whose entries these are. */}
-            <p>
-              {partition === GLOBAL
-                ? t(detailShown ? 'partition.lineGlobal' : 'partition.noteGlobal')
-                : t(detailShown ? 'partition.lineRealm' : 'partition.noteRealm', { name: partitionName })}
-            </p>
-            {!detailShown && allRealms && <p>{t('partition.pickHint')}</p>}
-            {s && !detailShown && (
-              <StatStrip
-                label={t('stats.label')}
-                items={[
-                  { label: t('stats.entries'), value: s.totalKeys },
-                  { label: t('stats.size'), value: formatBytes(s.totalBytes) },
-                  { label: t('stats.used'), value: `${Math.round(s.usedPercent)}%`, detail: t('stats.usedDetail', { limit: s.limitMb }) },
-                ]}
-              />
-            )}
-            {!detailShown && <Holds holds={holds} nameOf={nameOf} />}
-            {clearText && <Band tone="warn" error={clearResult?.outcome === 'failed' ? clearResult.error : undefined} /* noDetails: only a failed clear (refused by the API, or by core before sending) carries a rejection; held and stale have none */>{clearText}</Band>}
-            {exported && <Band tone="neutral">{t('export.done', { file: exported.file, count: exported.count })}</Band>}
-            {importReports.map((text, i) => (
-              // The list only grows or clears, so the index is each band's own.
-              <Band key={i} tone="warn" /* noDetails: counts and names of a cut-short import */>
-                {text}
-              </Band>
-            ))}
-          </Stack>
+        banner={
+          hasBanner ? (
+            <>
+              {!detailShown && <Holds holds={holds} nameOf={nameOf} />}
+              {clearText && <Band tone="warn" error={clearResult?.outcome === 'failed' ? clearResult.error : undefined} /* noDetails: only a failed clear (refused by the API, or by core before sending) carries a rejection; held and stale have none */>{clearText}</Band>}
+              {exported && <Band tone="neutral">{t('export.done', { file: exported.file, count: exported.count })}</Band>}
+              {importReports.map((text, i) => (
+                // The list only grows or clears, so the index is each band's own.
+                <Band key={i} tone="warn" /* noDetails: counts and names of a cut-short import */>
+                  {text}
+                </Band>
+              ))}
+            </>
+          ) : undefined
         }
         list={
           <DataTable
             label={t('title')}
             columns={columns}
+            presentation={isBrowser ? 'list' : 'auto'}
             view={view}
             onRetry={() => void list.refetch()}
             onRefresh={() => void list.refetch()}
@@ -386,10 +442,10 @@ function AccountVault() {
               }}
             />
           ) : list.data ? (
-            <Stack gap={3}>
+            <>
               <Holds holds={holds} nameOf={nameOf} />
               <EmptyState icon="warn" title={t('detail.notFound')} action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
-            </Stack>
+            </>
           ) : null
         }
       />
@@ -409,14 +465,16 @@ function AccountVault() {
           }}
         />
       )}
-      <ExportDialog
-        isOpen={exporting}
-        onOpenChange={setExporting}
-        partition={partition}
-        partitionName={partitionName}
-        onSaved={(file, count) => setExported({ file, count })}
-      />
-      <ImportDialog isOpen={importing} onOpenChange={setImporting} partition={partition} partitionName={partitionName} onReport={addImportReport} />
+      {exportSeen && (
+        <ExportDialog
+          isOpen={exporting}
+          onOpenChange={setExporting}
+          partition={partition}
+          partitionName={partitionName}
+          onSaved={(file, count) => setExported({ file, count })}
+        />
+      )}
+      {importSeen && <ImportDialog isOpen={importing} onOpenChange={setImporting} partition={partition} partitionName={partitionName} onReport={addImportReport} />}
       <ClearDialog
         isOpen={clearing && clearLeft === 0}
         onOpenChange={setClearing}

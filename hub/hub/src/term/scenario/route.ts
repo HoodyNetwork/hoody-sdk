@@ -22,6 +22,7 @@ export interface RouterSeen { location(): string; queryClient: QueryClient }
  *  AriaBridge does (app/pageRouter.tsx); the terminal kit navigates through the TanStack router directly. */
 export type NavBridge = (el: ReactElement, navigate: (href: string) => void) => ReactElement;
 
+/** Provides routing for a component scenario. */
 export function routed(el: ReactElement, codec: SearchCodec, origin: string, at: string = SCENARIO_PATH, seen?: (r: RouterSeen) => void, bridge?: NavBridge): ReactElement {
   let nav: (href: string) => void = () => {};
   const root = createRootRoute({ component: () => (bridge ? bridge(el, (href) => nav(href)) : el) });

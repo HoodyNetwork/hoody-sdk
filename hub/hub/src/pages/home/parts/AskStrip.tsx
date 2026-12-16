@@ -5,22 +5,25 @@
 // chips only fill the input; they never send. While the dock is open the card hands off to it: one
 // line saying Agent is open and a Go to Agent button (into the dock's composer), never a second composer
 // beside the dock's own.
-import { Button, TextField, Widget, askOn, cx, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
+import { Button, Icon, StatusPill, TextField, Widget, askOn, cx, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
 import { hostEnv } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { HomeComputer } from '../data';
 import strings from '../strings.en.json';
 import { useAskPrefill } from './askDock';
+import h from './home.module.css';
 import s from './parts.module.css';
 
 // Starter ideas (each one the shipped Agent can finish with its own tools). A chip
-// fills the box and never sends; 'bot' is open: it starts the sentence and the person finishes it. Each is drawn as a
-// chat bubble but stays a button in a list, and the row wraps onto more rows instead of scrolling sideways.
+// fills the box and never sends; 'bot' is open: it starts the sentence and the person finishes it. Each is a
+// labelled suggestion in a list, and the row wraps onto more rows instead of scrolling sideways.
+const IDEA_ICONS = { agents: 'ai', online: 'reload', running: 'terminal', backup: 'clock', bot: 'bot' } as const;
 const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
 
 /** `state`: the named computer's state when Home knows it. A computer that is not running cannot answer yet: the card
  *  says so in one line, leaves out the starter that asks what is running, and its submit is not the page's primary
  *  (the Your computer card's Start or Resume is, when it shows). */
-export function AskStrip({ name, bare, state }: { name: string; bare?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
+export function AskStrip({ name, bare, state, fleet }: { name: string; fleet?: readonly HomeComputer[]; bare?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
   const t = useStrings(strings);
   const open = useAskPrefill();
   const dock = useAskDock();
@@ -79,8 +82,12 @@ export function AskStrip({ name, bare, state }: { name: string; bare?: boolean; 
         </Button>
       </div>
     );
-    return bare ? <>{line}{said}</> : <Widget size="l" fit className={s.askCard}>{line}{said}</Widget>;
+    return bare ? <>{line}{said}</> : <Widget size="l" fit>{line}{said}</Widget>;
   }
+  const running = fleet?.filter((c) => c.running).length ?? 0;
+  const hero = !bare && up && hostEnv().browserPage === true;
+  const rawName = String(name ?? '');
+  const chipName = rawName.length > 18 ? `${rawName.slice(0, 17)}…` : rawName;
   const form = (
     <form
       className={s.ask}
@@ -89,17 +96,32 @@ export function AskStrip({ name, bare, state }: { name: string; bare?: boolean; 
         submit();
       }}
     >
-      <div className={s.askRow}>
-        <TextField className={s.askField} description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
-        <Button type="submit" variant={up ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
-          {t('ask.submit')}
-        </Button>
+      <div className={hero ? h.composer : undefined}>
+        {hero && (
+          <div className={h.askHeading}>
+            <div className={h.agent}><Icon name="ai" size="lg" /><bdi>{t('ask.heading')}</bdi></div>
+            {fleet && fleet.length > 0 && (
+              <div className={h.fleet}>
+                <Icon name="computer" />
+                <StatusPill tone="neutral">{running === fleet.length ? t('ask.running', { count: running }) : t('ask.fleet', { running, total: fleet.length })}</StatusPill>
+              </div>
+            )}
+          </div>
+        )}
+        <div className={s.askRow}>
+          <div className={s.askField}>
+            <TextField description={!up && named ? t(state === 'starting' ? 'ask.state.starting' : state === 'stopped' ? 'ask.state.stopped' : 'ask.state.down', { name }) : undefined} aria-label={named ? t('ask.label', { name }) : t('ask.labelNoName')} placeholder={named ? t('ask.placeholder', { name }) : t('ask.placeholderNoName')} value={text} onChange={setText} inputRef={inputRef} />
+          </div>
+          <Button type="submit" variant={up ? 'primary' : 'secondary'} size="toolbar" className={s.askBtn}>
+            {t('ask.submit')}
+          </Button>
+        </div>
       </div>
-      <ul className={s.chips} aria-label={t('ask.chips')}>
+      <ul className={cx(s.chips, hero && s.heroIdeas)} aria-label={t('ask.chips')}>
         {chips.map((id) => (
           <li key={id}>
-            <Button variant="bubble" onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}`, { name }))}>
-              {t(`ask.chip.${id}`, { name })}
+            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}`, { name }))}>
+              {t(`ask.chip.${id}`, { name: chipName })}
             </Button>
           </li>
         ))}
@@ -107,7 +129,7 @@ export function AskStrip({ name, bare, state }: { name: string; bare?: boolean; 
     </form>
   );
   return bare ? <>{form}{said}</> : (
-    <Widget size="l" className={s.askCard}>
+    <Widget size="l" fit flush={hero}>
       {form}
       {said}
     </Widget>

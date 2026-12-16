@@ -48,6 +48,7 @@ export interface StoredRow {
   kind?: 'oci' | 'app';
   app?: string;
   candidate?: string;
+  retry_needs_options?: true;
   asks_code?: true;
   web?: { port: number; path: string };
   p?: string;
@@ -110,6 +111,7 @@ function normRow(r: unknown): StoredRow | null {
   // An identity that does not check is left out, never the row: the row still holds by its name (a dropped row would
   // let a second copy start over it).
   if (typeof r.candidate === 'string' && CANDIDATE.test(r.candidate)) out.candidate = r.candidate;
+  if (r.retry_needs_options === true) out.retry_needs_options = true;
   if (r.asks_code != null) {
     if (r.asks_code !== true) return null;
     out.asks_code = true;
@@ -202,9 +204,9 @@ export function toHandle(r: StoredRow): RunHandle {
   };
 }
 /** A stored row for a handle the core just admitted; null when the handle does not check. */
-export function fromHandle(h: RunHandle, more: { name: string; catalogId?: string; app?: string; candidate?: string; asksCode?: boolean; p?: string; left?: boolean }, at: number): StoredRow | null {
+export function fromHandle(h: RunHandle, more: { name: string; catalogId?: string; app?: string; candidate?: string; retryNeedsOptions?: true; asksCode?: boolean; p?: string; left?: boolean }, at: number): StoredRow | null {
   return normRow({
-    name: more.name || h.name, catalog_id: more.catalogId, app: more.app, candidate: more.candidate, asks_code: more.asksCode ? true : undefined, p: more.p, opens_in: opensInOf(h.opens_in), computer: h.computer,
+    name: more.name || h.name, catalog_id: more.catalogId, app: more.app, candidate: more.candidate, retry_needs_options: more.retryNeedsOptions, asks_code: more.asksCode ? true : undefined, p: more.p, opens_in: opensInOf(h.opens_in), computer: h.computer,
     terminal_id: h.terminal_id, incarnation: h.incarnation, command_id: h.command_id, launch_tag: h.launch_tag, display: h.display, kind: h.kind, web: h.web, started_at: at,
     left: more.left ? true : undefined,
   });
@@ -213,9 +215,9 @@ export function fromHandle(h: RunHandle, more: { name: string; catalogId?: strin
  *  one (`base`), else `more`. Null when it does not check (no launch tag or computer to file it under). */
 export function leftRow(
   lo: { terminal_id: number; incarnation: string; launch_tag?: string; computer?: { project: string; computer_id: string } },
-  base: StoredRow | undefined, more: { name: string; catalogId?: string; app?: string; candidate?: string; p?: string }, at: number,
+  base: StoredRow | undefined, more: { name: string; catalogId?: string; app?: string; candidate?: string; retryNeedsOptions?: true; p?: string }, at: number,
 ): StoredRow | null {
-  const names = base ? { name: base.name, catalogId: base.catalog_id, app: base.app, candidate: base.candidate, p: base.p } : more;
+  const names = base ? { name: base.name, catalogId: base.catalog_id, app: base.app, candidate: base.candidate, ...(base.retry_needs_options ? { retryNeedsOptions: true as const } : {}), p: base.p } : more;
   const tag = lo.launch_tag ?? base?.launch_tag;
   const computer = lo.computer ?? base?.computer;
   if (!tag || !computer) return null;

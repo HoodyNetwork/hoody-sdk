@@ -6,6 +6,8 @@
   "mount.pc": "想用终端或代码？",
   "mount.pcLink": "在本机使用",
   "mount.address": "文件地址",
+  "mount.addressLabel": "文件地址",
+  "mount.copyAddress": "复制文件地址",
   "mount.copyDavs": "复制 Linux 地址",
   "mount.copyKde": "复制 KDE 地址",
   "mount.system": "你的设备",

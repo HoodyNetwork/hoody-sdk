@@ -1,0 +1,194 @@
+/* A Bot's card on the Bots page (Team.tsx renderTeamCard): one skeleton for every card, top to bottom.
+   1. The head: mark, name and state, the ⋯ on the name's line (not centred on the whole head).
+   2. What the Bot is for: one line, two at most with an ellipsis (the whole sentence in its tooltip).
+   3. One quiet line: where it lives (computer, realm, model), then how to reach it (each chat app's mark and name,
+      the public link, or Hub only), " · " between them; it wraps only when the card is too narrow for it.
+   4. The foot, one row at one height in every card: what the Bot does now (one line, ellipsis), when it was last
+      active (quiet), then its action. A card with no action keeps the same foot height, so cards in a row line up.
+   The page's pane.module.css keeps the card's colours (the attention states) and its frame. */
+
+/* The cards' grid (DataTable className): tracks at least 460 px wide (three across at 2100, not four; two at 1100), so a card's words, its quiet line and its foot
+   keep one line each where the page has the room. */
+.grid {
+  --card-track-min: 460px;
+}
+
+.head {
+  align-items: start;
+}
+
+/* The ⋯ sits on the name's line: the name line is a control's height, so the button's centre is the name's. */
+.head > :last-child {
+  align-self: start;
+}
+
+.nameLine {
+  min-block-size: var(--ctl-h);
+}
+
+/* A card's name is a name in a list of many: the text face, semibold, a step above the card's words (--t-group). The
+   head face stays for the page title, the open Bot's header and the figures. */
+.name {
+  color: var(--hx-ink);
+  font: var(--t-group);
+  overflow-wrap: anywhere;
+}
+
+.railMeta {
+  container: bot-meta / inline-size;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+/* Keep the last app whole when the row has both a waiting count and a response. */
+.railMeta > :has(> [data-chat-app]) {
+  flex: none;
+}
+
+@container bot-meta (width < 152px) {
+  .railMeta > :has(> [data-chat-app]) {
+    gap: var(--sp-half);
+    margin-inline-start: calc(-1 * var(--sp-1));
+  }
+
+  .railMeta [data-chat-app] svg {
+    inline-size: var(--sp-3);
+    block-size: var(--sp-3);
+  }
+}
+
+/* RailLine reserves space after a status. Here the status is on the name line. */
+.railFacts {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--sp-3));
+}
+
+.railFacts:empty {
+  display: none;
+}
+
+/* A Bot's name in a row (the table, the list, the rail beside an open Bot): the row's text face, semibold. */
+.listName {
+  font-weight: var(--fw-semibold);
+}
+
+.role {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--hx-muted);
+  overflow-wrap: break-word;
+}
+
+/* Every part brings its " · " before it; the line starts one separator early and clips its start side, so a part that
+   begins a line (the first, or one wrapped onto a second line) hangs its separator where nothing is drawn. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) 0;
+  min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--sp-4));
+  clip-path: inset(calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) var(--sp-4));
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.meta:dir(rtl) {
+  clip-path: inset(calc(-1 * var(--sp-2)) var(--sp-4) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)));
+}
+
+.meta > * {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+.meta > *::before {
+  flex: none;
+  inline-size: var(--sp-4);
+  margin-inline-end: calc(-1 * var(--sp-1));
+  color: var(--hx-faint);
+  text-align: center;
+  content: '·';
+}
+
+/* The sentence takes the space between the mark and the time. The action keeps its width. */
+.foot {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: calc(var(--ctl-h) + 2 * var(--sp-2));
+}
+
+.current {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.current > :is(svg, span:first-child) {
+  flex: none;
+}
+
+.sentence {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  flex: none;
+  color: var(--hx-faint);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+.act {
+  flex: none;
+}
+
+/* A narrow card (a phone): plain rows without an inner card frame, letting the attention sentence wrap cleanly. */
+@container teammate (width < 460px) {
+  .sentence {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+    row-gap: 0;
+  }
+
+  .foot > .current {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .foot > .when {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .foot > .act {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+}

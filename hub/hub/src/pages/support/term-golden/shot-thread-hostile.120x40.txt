@@ -1,15 +1,17 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  <b>bold</b> **subject**  ◷ Waiting for support                                            [⋯]
- Board                 │  Bug report 0000…a1b8
- Demo                  │
- Vault                 │  You · Nov 2, 2026, 1:10 PM
-                       │  <b>not bold</b> **not bold** <script>alert(1)</script>
-On atlas ▾             │  A reversed txt.exe name
- Programs              │  [click](javascript:alert(1)) javascript:alert(2)
- Schedules             │  A real link: https://hoody.com/help ⇗
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  <b>bold</b> **subject**                                                                   [⋯]
+ Files                 │  Bug report ◷ Waiting for support
+ Bots                  │
+ Email               3 │  You · Nov 2, 2026, 1:10 PM
+ Domains               │  <b>not bold</b> **not bold** <script>alert(1)</script>
+ Board                 │  A reversed txt.exe name
+ Demo                  │  [click](javascript:alert(1)) javascript:alert(2)
+ Vault                 │  A real link: https://hoody.com/help ⇗
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
@@ -17,24 +19,22 @@ On atlas ▾             │  A reversed txt.exe name
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
-▌Support               │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  We'll answer here. You'll get a notice when we reply.
-                       │  Your reply
-                       │  │
-                       │
+ + Rent servers        │  Your reply
+ Guide                 │  │
+▌Support             2 │
                        │  0 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                          Send
+hub.example.test       │                                                                                          Send
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

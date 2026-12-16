@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  Old question about bots  · Closed for good                                                [⋯]
- Board                 │  Bots 0000…a1b7
- Demo                  │
- Vault                 │  You · Sep 1, 2026, 12:20 AM
-                       │  Can a bot have two keys?
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  Old question about bots                                                                   [⋯]
+ Files                 │  Bots · Closed for good
+ Bots                  │
+ Email               3 │  You · Sep 1, 2026, 12:20 AM
+ Domains               │  Can a bot have two keys?
+ Board                 │
+ Demo                  │  │ Hoody support · Sep 1, 2026, 1:10 AM
+ Vault                 │  │ Yes, each bot can have several keys.
+                       │
 On atlas ▾             │
- Programs              │  │ Hoody support · Sep 1, 2026, 1:10 AM
- Schedules             │  │ Yes, each bot can have several keys.
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  This ticket is closed for good. Open a new ticket for anything else.            + New ticket
+▌Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  This ticket is closed for good. Open a new ticket for anything else.
+hub.example.test       │                                                                                  + New ticket
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

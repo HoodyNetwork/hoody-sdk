@@ -27,12 +27,13 @@
 import type { Target } from '@core';
 import type { IconName } from '@kit';
 import type { ReactNode } from 'react';
-import { Button, LinkButton, OutcomeBanner, SecretField, Spinner, useNow, useStrings } from '@kit';
+import { Button, LinkButton, OutcomeBanner, Notice, SecretField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { agentById } from '../agents';
 import { heldOpen, type Item } from '../logic';
 import { tileFits } from '../parts/board';
-import { elapsedOf, useArrival } from '../parts/arrival';
+import { LaunchProgress } from '../parts/LaunchProgress';
+import { useArrival } from '../parts/arrival';
 import { isOpening, recoverHere, type OpenOpts, type RecoverFor, type Recovery } from '../parts/live';
 import { ops } from '../parts/ops';
 import { launchOf } from '../parts/words';
@@ -135,6 +136,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
   const row = following ? a.rows.find((r) => r.key === following.key) : undefined;
   const run = row ? a.snap.runs.get(row.key) : undefined;
   const code = row ? a.snap.patches.get(row.key)?.accessCode : undefined;
+  const arrival = useArrival(row?.key);
   const p = row ? placementOf(row, run, isOpening(row.key)) : {};
   const detail = !!a.options || !!(following && row);
   useEffect(() => {
@@ -150,14 +152,14 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
   };
   // This panel's own launch, answered, with a place and no code to copy first: placed at once. A launch that asks
   // for a code (even once the code is wiped) or one followed through an earlier held Open waits for Add.
-  const auto = row && following && !following.held && fits(p.now) && !row.asksCode ? p.now : null;
+  const auto = !a.options && row && following && !following.held && fits(p.now) && !row.asksCode ? p.now : null;
   const autoKey = auto && row ? `${row.key}|${JSON.stringify(auto)}` : '';
   useEffect(() => {
     if (auto && row) place(auto, row.key);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per launch and place
   }, [autoKey]);
 
-  if (!following || !row) {
+  if (a.options || !following || !row) {
     // Options inline: this panel sits in the Board's dialog, which opens no drawer.
     return (
       <div className={cards && !a.options ? l.bare : l.panel}>
@@ -229,7 +231,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
     );
   } else if (row.state === 'not_started' && row.code === 'source_warming') {
     // A source still getting ready: the same Open runs again by itself (live.ts), nothing to press.
-    body = <Opening name={row.name} phase={row.phase} at={row.key} />;
+    body = <LaunchProgress row={row} since={arrival} status={t('launcher.opening', { name: row.name })} />;
   } else if (row.state === 'not_started') {
     const v = launchOf(row, a.rows);
     const agent = v.key === 'agents.notInstalled' ? agentById(row.agent) : undefined;
@@ -239,9 +241,11 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
         {agent ? <AgentGuide a={a} x={agent} /> : null}
         <div className={l.actions}>
           {back}
-          <Button size="sm" variant="primary" onPress={() => a.act(row, 'retry')}>
-            {t('act.retry')}
-          </Button>
+          {v.primary === 'retry' || v.primary === 'openAgain' || v.primary === 'options' || v.primary === 'files' ? (
+            <Button size="sm" variant="primary" onPress={() => v.primary && a.act(row, v.primary)}>
+              {t(v.primary === 'openAgain' ? 'act.retry' : v.primary === 'files' ? 'act.files' : v.primary === 'options' ? 'act.options' : 'act.retry')}
+            </Button>
+          ) : null}
         </div>
       </>
     );
@@ -277,7 +281,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
     );
   } else if (p.now) {
     // Placed by the effect above; the host closes the panel.
-    body = <Opening name={row.name} phase={row.phase} at={row.key} />;
+    body = <LaunchProgress row={row} since={arrival} status={t('launcher.opening', { name: row.name })} />;
   } else if (row.state === 'unknown') {
     body = (
       <>
@@ -289,24 +293,28 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
       </>
     );
   } else if (!run || isOpening(row.key)) {
-    body = <Opening name={row.name} phase={row.phase} at={row.key} />;
+    body = <LaunchProgress row={row} since={arrival} status={t('launcher.opening', { name: row.name })} />;
   } else if (row.state === 'stopped' || row.state === 'exited') {
     const v = launchOf(row, a.rows);
     body = (
       <>
-        <p className={l.line} role="status" /* reason: a one-line hint that the launch ended; nothing to retry */>
-          {t(v.key as 'st.done', { name: row.name })}
-        </p>
-        <div className={l.actions}>{back}</div>
+        <OutcomeBanner kind={v.tone === 'bad' ? 'failed' : 'done'} title={t(v.key as 'st.done', { name: row.name })}
+          body={v.tone === 'bad' && row.exitCode !== undefined ? t('launch.exit', { code: row.exitCode }) : undefined}
+          /* noDetails: the final state and exit code came from the command status */ />
+        <div className={l.actions}>
+          {back}
+          {v.tone === 'bad' && v.more.includes('openAgain') ? <Button size="sm" onPress={() => a.act(row, 'openAgain')}>{t('act.retry')}</Button> : null}
+        </div>
       </>
     );
   } else {
     // Admitted, a web app whose page is not ready yet: its port comes with a read (the watch, or Check).
     body = (
       <>
-        <p className={l.line} role="status" /* reason: a one-line hint while the page starts; Check is beside it */>
-          {t('launcher.waitWeb', { name: row.name })}
-        </p>
+        <LaunchProgress row={row} since={arrival} status={t('launcher.waitWeb', { name: row.name })} />
+        {row.state === 'running' || row.state === 'started' ? (
+          <Button size="sm" onPress={() => a.act(row, 'stop')}>{t('act.stop')}</Button>
+        ) : null}
         {noTile(p.terminal)}
         <div className={l.actions}>
           {back}
@@ -320,32 +328,9 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
   return (
     <div className={l.panel}>
       {body}
+      {a.noteOf(row) === 'stopFailed' ? <Notice>{t('note.stopFailed')}</Notice> : null}
       <AppsDialogs a={a} options="inline" />
     </div>
   );
 }
 
-// The machine's step while the Open is out (core's phase), else the plain line.
-const PHASES: Record<string, 'launcher.phase.resolve' | 'launcher.phase.create' | 'launcher.phase.execute'> = {
-  resolve: 'launcher.phase.resolve',
-  create: 'launcher.phase.create',
-  execute: 'launcher.phase.execute',
-};
-
-export function Opening({ name, phase, at }: { name: string; phase?: string | undefined; at: string }) {
-  const t = useStrings(strings);
-  const key = phase ? PHASES[phase] : undefined;
-  const line = key ? t(key, { name }) : t('launcher.opening', { name });
-  // The time since this tab sent the Open (not spoken: it would speak every second).
-  const since = useArrival(at);
-  const now = useNow(since !== undefined);
-  const e = since === undefined ? null : elapsedOf(now, since);
-  // The line's words are the status, said once; the spinner is only the mark (a labelled Spinner before the same words
-  // is said twice in the terminal, whose Spinner draws its label).
-  return (
-    <p className={l.line}>
-      <Spinner /> <span role="status" /* reason: the line of an Open under way; its elapsed time beside it is not spoken */>{line}</span>
-      {e ? <span className={l.elapsed} aria-hidden="true">{t(e.key, e.v)}</span> : null}
-    </p>
-  );
-}

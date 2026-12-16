@@ -1,0 +1,11 @@
+{
+  "placeholder": "name@example.com",
+  "remove": "Kaldır: {{address}}",
+  "invalidChip": "Geçerli bir e-posta adresi değil",
+  "markedChip": "İşaretlendi: nedeni alanın altında yazıyor",
+  "invalid_one": "{{count}} adres geçerli bir e-posta adresi değil. Kaldırıp yeniden yazın.",
+  "invalid_other": "{{count}} adres geçerli bir e-posta adresi değil. Kaldırıp yeniden yazın.",
+  "left_one": "{{count}} adres dışarıda kaldı: toplamda {{max}} adreslik yer var.",
+  "left_other": "{{count}} adres dışarıda kaldı: toplamda {{max}} adreslik yer var.",
+  "full": "Toplamda {{max}} adreslik yer var."
+}

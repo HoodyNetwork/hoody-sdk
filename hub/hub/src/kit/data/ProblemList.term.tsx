@@ -12,6 +12,7 @@ import { Flow } from './termFlow';
 
 export type { Problem, ProblemListProps } from './ProblemList';
 
+/** Terminal ProblemList — list problems and the actions available for each one. */
 export const ProblemList: typeof Web.ProblemList = ({ label, problems, onJump, firstRef }) => {
   const t = useStrings(strings);
   const first = useRef<Focusable | null>(null);

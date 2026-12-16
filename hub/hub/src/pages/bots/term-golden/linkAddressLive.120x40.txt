@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+▌Bots                  │                                                                                              █
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
+ Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Board                 │                                                                                              █
+ Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+ Vault                 │                                                                                              █
+                       │      Bot address ● Link on                                                 ⧉ Copy address    █
+On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
+ Programs              │      Your link is live. If it showed "Bot not found" earlier, try again in a minute.         █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
+ Tunnels               │        ✓ Done                    person or program                 their tool                █
+ Notes                 │                                  ✓ 1 active key                    Choose an address         █
+ AI                    │                                                                                              █
+ VMs                   │                                                                                              █
+                       │      Keys      ██░░░░░░░░ 3 of 20                                                            █
+                       │      Visitors  On: anyone with a key can use this Bot                                        █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+Account                │    Each key can be paused or revoked separately.
+ Plans & Billing       │      …                                                                                    ⋯
+ Referrals             │
+ Keys and tokens       │      …                                                                                    ⋯
+ API                   │
+ Notifications      26 │      …                                                                                    ⋯
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ Support             2 │    Send the address and key separately.
+                       │      Limits                 60 / min per key, 120 / min in all
+hub.example.test       │      Other websites (CORS)  Allowed
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

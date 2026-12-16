@@ -84,5 +84,8 @@
   "problems.labelPlain": "問題（読み取り専用）",
   "problems.notDefined": "「fetch」が定義されていません",
   "problems.unused": "未使用の変数x",
-  "problems.noExport": "ファイルにデフォルトエクスポートがありません"
+  "problems.noExport": "ファイルにデフォルトエクスポートがありません",
+  "picture.title": "画像",
+  "picture.alt": "文字の上に黄色い線がある横長のバナー",
+  "picture.caption": "画像：{{alt}}"
 }

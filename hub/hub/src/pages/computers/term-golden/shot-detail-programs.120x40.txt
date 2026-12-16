@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n12 · Home base · █  Personal ·  Current computer
-On atlas ▾             │
- Programs              │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
- Schedules             │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
- Scripts               │  Programs running on atlas.
- Logs                  │
- Tunnels               │  [+ New program…]  + Launch an app
- Notes                 │
- AI                    │  / Search programs                                                     6 programs  [↻ Refresh]
- VMs                   │
-                       │      Name ↑              State     Logs       Up for   Ports           At boot
-Account                │  ▾ Needs a look · 1
- Plans & Billing       │      worker              ✗ Failed  Logs ›     —        —               On            [Start] ⋯
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │  │ ✓Running 1 web                                                                            │
+ Programs              │  │ ✗Needs a look 1 worker                                                                    │
+ Schedules             │  │ Stopped 1 cron-sync                                                                       │
+ Scripts               │  │ System programs 3 All running                                                             │
+ Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Tunnels               │  ── Programs ──────────────────────────────────────────── [+ New program…]  + Launch an app  ─
+ Notes                 │  What keeps running in the background on atlas. Start, stop or restart a
+ AI                    │  program, or read its logs.
+ VMs                   │  / Search programs                                                     6 programs  [↻ Refresh]
+                       │
+                       │  ▾ Needs a look · 1
+                       │          worker                                                            ✗ Failed  [Start] ⋯
+                       │          Starts at boot Logs ›
+                       │
+                       │  ▾ Running · 1
+Account                │          web                                                               ● Running         ⋯
+ Plans & Billing       │          Up 3d 2h · Port 3000 · Starts at boot Logs ›
  Referrals             │
- Keys and tokens       │  ▾ Running · 1
- API                   │      web                 ● Running Logs ›     3d 2h    3000            On                    ⋯
- Notifications      26 │
- Account               │  ▾ Stopped · 1
-                       │      cron-sync           ● Stopped Logs ›     —        —               Off                   ⋯
+ Keys and tokens       │  ▾ Stopped · 1
+ API                   │          cron-sync                                                         ● Stopped [Start] ⋯
+ Notifications      26 │          Not started at boot Logs ›
+ Account               │
+                       │  ▸ System programs · 3
  + Rent servers        │
- Guide                 │  ▸ System programs · 3
- Support               │
+ Guide                 │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

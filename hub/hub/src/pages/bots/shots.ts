@@ -24,7 +24,7 @@ export default [
   { name: 'list-none-running', state: 'noRunning', waitForText: 'None of your computers is running' },
   { name: 'start-unknown', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }] },
   { name: 'start-pending', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/Check again/] >> visible=true' }, { waitFor: 'text=may have gone through' }] },
-  { name: 'start-dismiss-confirm', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=alert >> role=button[name="Stop tracking…"]' }, { waitFor: 'text=Stop tracking the change to atlas' }] },
+  { name: 'start-dismiss-confirm', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/^Stop tracking/]' }, { waitFor: 'text=Stop tracking the change to atlas' }] },
   { name: 'list-partial', state: 'partial' },
   // A Bot whose Telegram app has privacy on, and groups waiting: the list's warn tags and the privacy tip.
   { name: 'list-privacy', state: 'chatsWaiting', extra: ['1350-light', '1350-dark', '390-dark'] },
@@ -65,6 +65,10 @@ export default [
   { name: 'link', state: 'idle', path: bot('&tab=link') },
   { name: 'link-none', state: 'noLink', path: bot('&tab=link') },
   { name: 'link-propagating', state: 'linkPropagating', path: bot('&tab=link') },
+  // The API's address check of a new link (a read, not an action's outcome): still spreading, then blocked (needs support).
+  { name: 'link-address-preparing', state: 'linkAddressPending', path: bot('&tab=link'), waitForText: 'Getting ready' },
+  { name: 'link-address-blocked', state: 'linkAddressFailed', path: bot('&tab=link'), waitForText: "couldn't be set up" },
+  { name: 'link-address-stalled', state: 'linkAddressStalled', path: bot('&tab=link'), waitForText: 'Contact support' },
   { name: 'link-frozen', state: 'linkFrozen', path: bot('&tab=link') },
   { name: 'link-off', state: 'linkOff', path: bot('&tab=link') },
   { name: 'link-no-zone', state: 'linkNoZone', path: bot('&tab=link') },
@@ -80,9 +84,9 @@ export default [
   { name: 'key-secret', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key' },
   // Save as HTML with the new key, under its codes (web only: a terminal saves no file, so the hover makes it no terminal case).
   { name: 'key-save-html', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key', act: [{ hover: 'role=button[name="Save as HTML with this key"]' }], extra: ['390-dark'] },
-  { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
-  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=row[name=/OpenAI-compatible/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the OpenAI-compatible address/]' }] },
-  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: '#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the Chat page address/]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
+  { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
+  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/OpenAI-compatible/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the OpenAI-compatible address/]' }] },
+  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/How to use the Chat page address/]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
   // The chat page row's menu: Save as HTML right after Open the chat page (web only, as key-save-html).
   { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=row[name=/Chat page/] >> role=button[name="Row actions"]' }, { hover: 'role=menuitem[name=/^Save as HTML/]' }], extra: ['390-dark'] },
   // Chat apps
@@ -96,8 +100,8 @@ export default [
   { name: 'apps-people-nopairing', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { hover: 'text=Invite codes work only' }, { waitFor: 'text=Invite codes work only' }] }, // the hover scrolls the note into view, and fails without it
   { name: 'apps-people-invite', state: 'channelPairing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="People"]' }, { click: 'role=button[name="Create invite code"]' }, { waitFor: 'text=Invite code' }] },
   { name: 'apps-chats', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=Direct message' }] },
-  { name: 'apps-chats-approve', state: 'idle', path: bot('&tab=apps&app=ch-dc'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }] },
-  { name: 'apps-settings', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'text=Rename' }] },
+  { name: 'apps-chats-approve', state: 'channelGroupAsks', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }] },
+  { name: 'apps-settings', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'role=textbox[name="Name in this Hub"]' }] },
   { name: 'apps-settings-all', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { click: 'role=button[name=/All settings/]' }, { waitFor: 'text=Who can talk' }] },
   { name: 'apps-chat-settings', state: 'idle', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Chat settings"] >> nth=0' }, { waitFor: 'text=Message formatting' }] },
   { name: 'apps-webhook', state: 'channelWebhook', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=Remove the webhook' }] },
@@ -113,7 +117,7 @@ export default [
   { name: 'apps-home-auto', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'text=Chosen automatically' }], extra: ['390-dark'] }, // a row note under the Home chat tag: it wraps, so the terminal draws it at every size
   { name: 'apps-home-auto-settings', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Settings"]' }, { waitFor: 'text=No home chat is chosen' }, { hover: 'text=No home chat is chosen' }] },
   { name: 'apps-home-auto-setup', state: 'channelHomeAuto', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=Ana (automatic)' }] },
-  { name: 'apps-home-missing-list', state: 'channelHomeMissing', path: bot('&tab=apps'), waitForText: 'No home chat' },
+  { name: 'apps-home-missing-list', state: 'channelHomeMissing', path: bot('&tab=apps'), waitForText: 'Choose a home chat' },
   { name: 'apps-home-missing-setup', state: 'channelHomeMissing', path: bot('&tab=apps&app=ch-tg'), act: [{ waitFor: 'text=its updates are not sent' }] },
   { name: 'apps-home-missing', state: 'channelHomeMissing', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'role=button[name="Choose a home chat"]' }], extra: ['390-dark'] },
   { name: 'apps-home-missing-one', state: 'channelHomeMissingOne', path: bot('&tab=apps&app=ch-tg'), act: [{ click: 'role=button[name="Chats"]' }, { waitFor: 'role=button[name="Make Ana the home chat"]' }] },
@@ -130,9 +134,17 @@ export default [
   { name: 'settings-model-settled', state: 'modelsSoon', path: bot('&settings=model'), act: [{ waitFor: 'role=heading[name="Ready to use"]' }] },
   // The kit ModelChooser in Settings: a search, and the agent's default saved.
   { name: 'settings-model-search', state: 'idle', path: bot('&settings=model'), act: [{ fill: 'role=searchbox[name="Search models and providers"]', text: 'gemini' }, { waitFor: 'role=option[name=/Gemini 3 Pro/]' }] },
-  { name: 'settings-model-inherit', state: 'idle', path: bot('&settings=model'), act: [{ click: 'role=option[name=/Agent.s default/]' }, { waitFor: "text=Saved. It uses the agent's configured model." }] },
+  { name: 'settings-model-inherit', state: 'idle', path: bot('&settings=model'), act: [{ waitFor: 'role=heading[name="Ready to use"]' }, { click: 'role=option[name=/Agent.s default/]' }, { waitFor: "text=Saved. It uses the agent's configured model." }] },
   { name: 'settings-behaviour', state: 'idle', path: bot('&settings=behaviour') },
   { name: 'settings-guardrails', state: 'idle', path: bot('&settings=guardrails') },
+  { name: 'file-picture-card', state: 'botFilePicture', path: bot(), act: [{ waitFor: 'role=button[name="Open chart.png larger"]' }] },
+  { name: 'file-document-chip', state: 'botFileDocument', path: bot(), act: [{ waitFor: 'role=button[name="Download orders.csv"]' }] },
+  { name: 'file-expired-card', state: 'botFileExpired', path: bot(), waitForText: 'File expired' },
+  // A conversation started before the lead had file tools: no attach, and the composer says a restart turns files on.
+  { name: 'file-legacy-composer', state: 'botFilesLegacy', path: bot(), waitForText: 'Restarting the conversation turns them on' },
+  // A file the Bot shared whose delivery could not be confirmed.
+  { name: 'file-delivery-unconfirmed', state: 'botFileDeliveryUnknown', path: bot(), waitForText: 'File not confirmed' },
+  { name: 'settings-files', state: 'botFiles', path: bot('&settings=files'), act: [{ waitFor: 'role=switch[name="Accept any file type from me"]' }] },
   { name: 'settings-voice', state: 'idle', path: bot('&settings=voice') },
   { name: 'settings-advanced', state: 'idle', path: bot('&settings=advanced') },
   // What each kind of helper runs on, Routing per task, the agents a task may name, Claude Code's model.
@@ -159,7 +171,7 @@ export default [
   { name: 'new-bot-none-running', state: 'noRunning', path: '?drawer=new' },
   // Change swaps the drawer's body for the model chooser; a pick returns to the form, whose Model row names it.
   { name: 'new-bot-model-chooser', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { waitFor: 'role=option[name=/Hoody Free/]' }] },
-  { name: 'new-bot-model-changed', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { click: 'role=option[name=/Agent\'s default/]' }, { waitFor: 'role=button[name="Create Bot"]' }] },
+  { name: 'new-bot-model-changed', path: NEW, act: [{ click: 'role=button[name="Change the model"]' }, { click: 'role=option[name=/Agent.s default/]' }, { waitFor: 'role=button[name="Create Bot"]' }] },
   { name: 'new-bot-claude-code', path: NEW, act: [{ click: 'role=dialog[name="New Bot"] >> role=radio[name="Claude Code"]' }, { waitFor: 'text=must be installed and logged in' }], extra: ['390-dark'] },
   { name: 'new-bot-claude-old', state: 'runsOld', path: NEW, act: [{ waitFor: 'text=too old to run a Bot on Claude Code' }] },
   { name: 'new-bot-more', path: NEW, act: [{ click: 'role=button[name=/More options/]' }, { waitFor: 'role=textbox[name="Instructions"]' }] },

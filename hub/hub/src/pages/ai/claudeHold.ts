@@ -24,8 +24,10 @@ import { onlyOn, shownComputer } from './shownGate';
 /** The sender of these holds in core: only it lets them go. */
 export const CLAUDE_HOLD_BY = 'ai.claude';
 
-/** What a change sends: Claude Code turned on, or the agent new chats use ('' is Hoody's own). */
-export type ClaudeChange = { kind: 'enabled'; v: boolean } | { kind: 'backend'; v: '' | 'claude' };
+/** What a change sends: Claude Code (or, with `agent`, Antigravity) turned on, or the agent new chats use ('' is Hoody's
+ *  own). Both delegated agents share this hold and its lock: the agent new chats use is one setting of the realm, so while a
+ *  change of either may still land, neither card sends another. */
+export type ClaudeChange = { kind: 'enabled'; v: boolean; agent?: 'antigravity' } | { kind: 'backend'; v: '' | 'claude' | 'antigravity' };
 
 /** The lock of Claude Code's changes on one computer and realm; null when a part cannot be named (nothing is sent). */
 export const claudeLock = (at: ModelAt): string | null => agentSettingLock(CLAUDE_HOLD_BY, at, 'claude');
@@ -36,13 +38,22 @@ export interface HeldClaude { id: string; change: ClaudeChange | null; metaVersi
 
 function changeOf(meta: unknown): ClaudeChange | null {
   const m = meta && typeof meta === 'object' ? (meta as { kind?: unknown; v?: unknown }) : {};
-  if (m.kind === 'enabled' && typeof m.v === 'boolean') return { kind: 'enabled', v: m.v };
-  if (m.kind === 'backend' && (m.v === '' || m.v === 'claude')) return { kind: 'backend', v: m.v };
+  const agent = (meta as { agent?: unknown } | null)?.agent;
+  if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === undefined) return { kind: 'enabled', v: m.v };
+  if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === 'antigravity') return { kind: 'enabled', v: m.v, agent };
+  if (m.kind === 'backend' && (m.v === '' || m.v === 'claude' || m.v === 'antigravity')) return { kind: 'backend', v: m.v };
   return null;
 }
 
 function heldOf(h: HeldAttempt): HeldClaude {
   return { id: h.id, change: changeOf(h.meta), metaVersion: h.metaVersion, inFlight: h.inFlight !== false };
+}
+
+/** Whether a change of the computer's Claude/Antigravity setting is held now (this tab or another): read synchronously
+ *  from core's attempt store, also before React has drawn it (useHeldClaude draws the same read). */
+export function heldClaudeNow(at: ModelAt | null): boolean {
+  const lock = at ? claudeLock(at) : null;
+  return lock ? heldAttempts(lock).some((x) => x.by === CLAUDE_HOLD_BY) : false;
 }
 
 /** The held change at `at`, re-read whenever core's holds move; null when none. */
@@ -88,7 +99,7 @@ export async function sendClaude(api: Api, at: ModelAt, change: ClaudeChange, on
     return { state: 'stale' };
   }
   const via = onlyOn(api, chosenOn);
-  const send = change.kind === 'enabled' ? setEnabled(via, at.realm, change.v) : setBackend(via, at.realm, change.v);
+  const send = change.kind === 'enabled' ? setEnabled(via, at.realm, change.v, change.agent ?? 'claude') : setBackend(via, at.realm, change.v);
   const r = await send.catch((): ToggleResult => ({ state: 'not_confirmed' }));
   if (r.state === 'saved' || definite(r)) hold.release();
   else hold.sent();
@@ -102,7 +113,7 @@ export async function sendClaude(api: Api, at: ModelAt, change: ClaudeChange, on
 export async function checkClaude(api: Api, realm: string, held: HeldClaude, on: string): Promise<ToggleResult> {
   const c = held.change;
   const via = onlyOn(api, on);
-  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v) : await confirmBackend(via, realm, c.v);
+  const r = !c ? ({ state: 'not_confirmed' } as const) : c.kind === 'enabled' ? await confirmEnabled(via, realm, c.v, c.agent ?? 'claude') : await confirmBackend(via, realm, c.v);
   if (r.state !== 'saved') return r;
   const h = attemptFor(held.id, CLAUDE_HOLD_BY);
   const freed = h ? await h.free('proved', { metaVersion: held.metaVersion }).catch(() => 'unresolved' as const) : 'freed';

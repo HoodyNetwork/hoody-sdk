@@ -1,6 +1,7 @@
 // Who owns the keyboard right now: a field being typed in, a program frame, or an open overlay. Shared by the
 // global keys (keys.ts) and the page keys (pageShortcuts.ts), so both stand aside in the same cases.
 
+/** Checks whether a keystroke belongs to a text editing control. */
 export function typing(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
   return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('[contenteditable=""], [contenteditable="true"]') !== null;

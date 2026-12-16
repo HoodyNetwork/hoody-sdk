@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ Choose a model                                                                       [× Close]
- Computers             │ For your AI helper and tasks
+ Home                  │ Default model                                                                        [× Close]
+ Computers             │ For your AI helper and tasks. Review the effect before saving.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Choose a model
+ Email               3 │ Choose a model
+ Domains               │
+ Board                 │ ┃ /  Search models and providers
  Demo                  │
- Vault                 │ ┃ /  Search models and providers
+ Vault                 │ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
                        │
-On atlas ▾             │ Show: Ready  Provider ▾  Can ▾  Window ▾  List price, input ▾
+On atlas ▾             │ 1 of 7,078 models
  Programs              │
- Schedules             │ 1 of 7,078 models
+ Schedules             │  (•) Hoody Free Current · Recommended
  Scripts               │
- Logs                  │  (•) Hoody Free Current · Recommended
+ Logs                  │ [Add to favourites]  [Your own endpoint]
  Tunnels               │
- Notes                 │ [Add to favourites]  [Your own endpoint]
+ Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

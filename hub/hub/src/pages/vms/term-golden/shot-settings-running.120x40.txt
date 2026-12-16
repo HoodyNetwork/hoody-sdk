@@ -3,38 +3,38 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Vault                 │  ── Settings ────────────────────────────────────────────────────────────────────────────────█
-                       │  Changes apply when the VM next starts.                                                      █
-On atlas ▾             │  │ i Shut the VM down to change this.                                                        █
- Programs              │  ── Size ──────────────────────────────────────────────────────────────────────────────────  █
- Schedules             │                                                                                              █
- Scripts               │  Memory (GiB)                    │ [−] 2                    [+]                              █
- Logs                  │  About 8 GiB is free for VMs                                                                 █
- Tunnels               │  now.                                                                                        █
- Notes                 │                                                                                              █
- AI                    │  CPUs                            │ [−] 2                    [+]                              █
-▌VMs                   │                                                                                              █
-                       │                                                                                              █
-Account                │  ── Start and stop ────────────────────────────────────────────────────────────────────────  █
- Plans & Billing       │                                                                                              █
- Referrals             │  Start with the computer         [■ on ]                                                     █
- Keys and tokens       │  The VM starts whenever the                                                                  █
- API                   │  computer does, even after you                                                               █
- Notifications      26 │  shut it down.                                                                               █
- Account               │                                                                                              █
-                       │  Shut-down wait (seconds)        │ [−] 30                   [+]                              █
- + Rent servers        │  How long a shut-down waits for                                                              █
- Guide                 │  the system before it cuts the                                                               █
- Support               │  power. Empty: 30 seconds.                                                                   █
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
+ Board                 │  ── Settings ─────────────────────────────────────────────────────────────────────────────────
+ Demo                  │  Shut the VM down to change this.
+ Vault                 │  Memory (GiB)                                                                             2 GB
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  CPUs                                                                                        2
+ Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Schedules             │  Start with the computer                                                                   Yes
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │  Shut-down wait (seconds)                                                              Default
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Show a screen                                                                              On
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+▌VMs                   │  Disk speed (MiB/s)                                                                   No limit
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Disk operations per second                                                           No limit
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
                        │
-                       │  ── Screen ────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  Show a screen                   [■ on ]
-                       │  You need it to install a
-                       │  system and to use a desktop.
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

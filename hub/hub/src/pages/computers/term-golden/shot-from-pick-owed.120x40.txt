@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ New computer from before-upgrade                                                     [× Close]
 ▌Computers             │ A new computer starts from the snapshot before-upgrade of borealis. It
  Files                 │ shows as copying in the list until it is ready.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │ Name
- Vault                 │ ┃ borealis-before-upgrade
-                       │ 3 to 100 letters, digits, - or _.
-On atlas ▾             │
- Programs              │ Server
- Schedules             │ │ DE fra-7 ▾
- Scripts               │
- Logs                  │ Project
- Tunnels               │ ┃ Pick a project ▾
- Notes                 │ ✗ This computer's project is not in this realm. Pick a project here for the new computer.
+ Email               3 │
+ Domains               │ Name
+ Board                 │ ┃ borealis-before-upgrade
+ Demo                  │ 3 to 100 letters, digits, - or _.
+ Vault                 │
+                       │ Server
+On atlas ▾             │ │ DE fra-7 ▾
+ Programs              │
+ Schedules             │ Project
+ Scripts               │ ┃ Pick a project ▾
+ Logs                  │ ✗ This computer's project is not in this realm. Pick a project here for the new computer.
+ Tunnels               │
+ Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                   [Cancel]  Make the computer
+hub.example.test       │                                                                   [Cancel]  Make the computer
  Typing · Esc leaves the field · Ctrl+K commands

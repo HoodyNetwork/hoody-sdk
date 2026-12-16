@@ -1,7 +1,4 @@
-// IpBadge: a visitor address with its country when the platform knows it: the flag and the two-letter code after the
-// address. Where the country is not known (an address the platform does not look up, no answer, a failed lookup, or the
-// lookup still out) the address stands alone. The flag's slot is always there, empty, so every address in a column starts
-// at the same place and a row does not move when its country arrives.
+// Visitor addresses read left to right with their country flag when known.
 import { CountryFlag } from '@kit';
 import { listingRules, type GeoState } from '@core';
 import s from './Logs.module.css';
@@ -13,14 +10,14 @@ export interface IpBadgeProps {
   geo: GeoState;
 }
 
+/** Render a visitor IP address followed by its country flag when resolved. */
 export function IpBadge({ t, ip, geo }: IpBadgeProps) {
   const country = geo.s === 'known' ? geo.country : '';
   const name = country ? listingRules.countryName(country) : '';
   return (
-    <>
-      <span className={s.ipFlag} data-geo={geo.s}>{geo.s === 'known' && <CountryFlag code={country} label={t('ip.from', { country: name })} />}</span>
+    <bdi dir="ltr" data-geo={geo.s}>
       <span className={s.ipText} title={geo.s === 'unknown' ? t('ip.unknown') : undefined}>{ip}</span>
-      {geo.s === 'known' && <span className={s.ipCode} aria-hidden="true">{country}</span>}
-    </>
+      {geo.s === 'known' && <>{'\u00a0'}<CountryFlag code={country} label={t('ip.from', { country: name })} /></>}
+    </bdi>
   );
 }

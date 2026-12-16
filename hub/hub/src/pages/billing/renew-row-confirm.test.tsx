@@ -114,7 +114,26 @@ beforeEach(() => {
   fake.plansFailed = false;
 });
 
-const switches = () => screen.findAllByRole('switch', { name: /auto-renew for/i });
+/** Renewable subscription rows in the list: every row carrying a ⋯ menu button (held/ended rows have none). */
+async function actionRows() {
+  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
+  return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+}
+async function clickRenew(row: HTMLElement, on: boolean) {
+  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+  const menu = await screen.findByRole('menu');
+  const item = within(menu).getByRole('menuitem', { name: new RegExp(on ? strings['subs.renewOn'] : strings['subs.offConfirm'], 'i') });
+  await userEvent.click(item);
+}
+async function renewDisabled(row: HTMLElement, on: boolean) {
+  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+  const menu = await screen.findByRole('menu');
+  const item = within(menu).getByRole('menuitem', { name: new RegExp(on ? strings['subs.renewOn'] : strings['subs.offConfirm'], 'i') });
+  const off = item.getAttribute('aria-disabled') === 'true' || isOff(item);
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  return off;
+}
 const unknownBands = () => [...document.querySelectorAll<HTMLElement>('[data-band="renew-unknown"]')];
 
 describe("one row's Check again", () => {
@@ -123,9 +142,9 @@ describe("one row's Check again", () => {
     const answers: Array<(r: unknown) => void> = [];
     fake.run.mockImplementation(() => new Promise((res) => answers.push(res)));
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [a, b] = await switches();
-    await userEvent.click(a as HTMLElement);
-    await userEvent.click(b as HTMLElement);
+    const [a, b] = await actionRows();
+    await clickRenew(a as HTMLElement, true);
+    await clickRenew(b as HTMLElement, true);
     await waitFor(() => expect(answers).toHaveLength(2));
     await act(async () => {
       for (const res of answers) res({ outcome: 'pending' });
@@ -137,10 +156,10 @@ describe("one row's Check again", () => {
     await waitFor(() => expect(unknownBands()).toHaveLength(1));
     expect(fake.readBackRow).toHaveBeenCalledWith(ids[0]);
     expect(fake.readBackRow).not.toHaveBeenCalledWith(ids[1]);
-    // A's switch is usable again while B's change keeps B locked: a row is locked by its own holds only.
-    const [a2, b2] = await switches();
-    await waitFor(() => expect(isOff(a2 as HTMLElement)).toBe(false));
-    expect(isOff(b2 as HTMLElement)).toBe(true);
+    // A's renew action is usable again while B's change keeps B locked: a row is locked by its own holds only.
+    const [a2, b2] = await actionRows();
+    expect(await renewDisabled(a2 as HTMLElement, true)).toBe(false);
+    expect(await renewDisabled(b2 as HTMLElement, true)).toBe(true);
   });
 });
 
@@ -148,8 +167,8 @@ describe('a restored hold keeps its recovery beside a new unknown on another row
   it('B held from an earlier visit, then A unknown: both A and B have a Check again, and B\'s reads back B', async () => {
     fake.run.mockResolvedValue({ outcome: 'pending' });
     const { router } = await renderPage(page, { path: '/billing?view=wallet' });
-    const [, b] = await switches();
-    await userEvent.click(b as HTMLElement);
+    const [, b] = await actionRows();
+    await clickRenew(b as HTMLElement, true);
     await waitFor(() => expect(unknownBands()).toHaveLength(1));
     const idB = (fake.run.mock.calls[0]?.[0] as { id: string }).id;
     // Leave the Wallet and come back: this visit's bands are gone, core still holds B.
@@ -161,8 +180,8 @@ describe('a restored hold keeps its recovery beside a new unknown on another row
       await router.navigate({ href: '/billing?view=wallet' });
     });
     await waitFor(() => expect(unknownBands()).toHaveLength(1));
-    const [a] = await switches();
-    await userEvent.click(a as HTMLElement);
+    const [a] = await actionRows();
+    await clickRenew(a as HTMLElement, true);
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(unknownBands()).toHaveLength(2));
     fake.readBackRow.mockResolvedValue(false);
@@ -181,8 +200,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.autoRenew = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     const before = dialog.textContent;
     act(() => {
@@ -202,8 +221,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.catalogueOnly = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     act(() => {
       fake.plansFailed = true;
@@ -232,8 +251,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     while (box && !within(box).queryByRole('button', { name: 'Refresh' })) box = box.parentElement;
     await userEvent.click(within(box as HTMLElement).getByRole('button', { name: 'Refresh' }));
     expect(fake.plansReads).toBe(1);
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     expect(dialog.textContent).not.toContain(strings['subs.offUnread']);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.offConfirm'] }));
@@ -245,8 +264,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.plansFailed = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     expect(dialog.textContent).not.toContain(strings['subs.offUnread']);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.offConfirm'] }));
@@ -257,8 +276,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.autoRenew = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     act(() => {
       fake.subsFailed = true;
@@ -279,8 +298,8 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
   it('a suspension that arrives closes it and sends nothing', async () => {
     fake.autoRenew = true;
     await renderPage(page, { path: '/billing?view=wallet' });
-    const [first] = await switches();
-    await userEvent.click(first as HTMLElement);
+    const [first] = await actionRows();
+    await clickRenew(first as HTMLElement, false);
     await screen.findByText(strings['subs.offTitle']);
     act(() => {
       fake.banned = true;

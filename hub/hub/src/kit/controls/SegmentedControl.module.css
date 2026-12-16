@@ -1,16 +1,13 @@
-/* SegmentedControl: one square track in the field look (the input fill, the field line) with a white
-   thumb (an ink frame, a small shadow) under the current option; the other options have no fill and no frame. The
-   track grows to fit: an option (`--tog-h`) plus the track's padding (`--tog-pad`) and frame is a field's height
-   (`--ctl-h`). The current option is told apart by more than colour: the thumb, its frame and its shadow. */
+/* SegmentedControl. A neutral track holds an inset selected thumb, sized as one field. */
 .track {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   max-width: 100%;
-  padding: var(--tog-pad);
+  padding-inline: var(--tog-pad);
   gap: var(--sp-half);
   border: var(--bw) solid var(--hx-tog-line);
-  border-radius: 0;
+  border-radius: var(--r-2);
   background: var(--hx-tog-track);
   vertical-align: middle;
 }
@@ -43,19 +40,22 @@
   justify-content: center;
   gap: var(--tog-gap);
   box-sizing: border-box;
-  height: var(--tog-h);
+
+  /* The button is the whole hit area including the tray's two edges. */
+  height: var(--tb-ctl-h);
+  margin-block: calc(-1 * var(--bw));
   min-width: 0;
-  padding-inline: var(--seg-pad-inline, var(--sp-3)); /* a rail (DataTable) tightens it */
+  padding-inline: var(--seg-pad-inline); /* a rail (DataTable) tightens it */
   border: var(--bw) solid transparent;
-  border-radius: 0;
+  border-radius: var(--r-0);
   background: transparent;
   color: var(--hx-tog-text);
   font: inherit;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  font-family: var(--font-text);
+  font-size: var(--fs-md);
   font-weight: var(--fw-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -72,18 +72,44 @@
 
 /* An icon-only option: a square the option's height, its icon centred. With a count it grows by the count. */
 .iconSegment {
-  min-width: var(--tog-h);
+  min-width: max(var(--tog-h), var(--touch-min));
   padding-inline: var(--sp-2);
 }
 
 .iconSegment:not(:has(.count)) {
-  width: var(--tog-h);
+  width: max(var(--tog-h), var(--touch-min));
   padding-inline: 0;
 }
 
-/* The current option: the white thumb. */
+/* Paint the inset thumb separately from the target. */
+@media (forced-colors: none) {
+  .track:not(.folder, .underline) .segment[data-selected] {
+    background: transparent;
+    border-color: transparent;
+    isolation: isolate;
+  }
+
+  .track:not(.folder, .underline) .segment[data-selected]:not([data-focus-visible]) {
+    box-shadow: none;
+  }
+
+  .track:not(.folder, .underline) .segment[data-selected]::before {
+    position: absolute;
+    inset-block: var(--tog-pad);
+    inset-inline: calc(-1 * var(--bw));
+    z-index: var(--z-thumb);
+    border: var(--bw) solid var(--hx-line-strong);
+    background: var(--hx-tog-thumb);
+    box-shadow: var(--sh-tog);
+    content: '';
+    pointer-events: none;
+  }
+}
+
+/* The current option: the crisp machined thumb. */
 .segment[data-selected] {
-  border-color: var(--hx-tog-ink);
+  border-color: var(--hx-line-strong);
+  font-weight: var(--fw-semibold);
   background: var(--hx-tog-thumb);
   box-shadow: var(--sh-tog);
   color: var(--hx-tog-ink);
@@ -132,14 +158,14 @@
 }
 
 /* A badge: a short second line under the label ("2 months free"), in normal case. A track with badges grows to its
-   tallest option and every option takes that height (one row of equal options); an option keeps at least `--tog-h`. */
+   tallest option and every option takes that height (one row of equal options); an option keeps at least `--tb-ctl-h`. */
 .track[data-badges] {
   align-items: stretch;
 }
 
 .track[data-badges] .segment {
   height: auto;
-  min-height: var(--tog-h);
+  min-height: var(--tb-ctl-h);
 }
 
 .segment[data-badge] {
@@ -169,94 +195,43 @@
   color: var(--hx-tog-ink);
 }
 
-/* Touch (the kit's coarse-pointer rule, tokens.css): every size is at least one touch target (`--touch-min`) tall, each
-   option at least as wide, and each option's target reaches over the tray's padding and frame to the tray's full height,
-   so a toolbar grows no taller than its other controls. Only up and down: neighbouring options never share a target. */
+/* The target already fills the tray vertically. Keep short labels pressable too. */
 @media (pointer: coarse) {
-  .track {
-    min-height: var(--touch-min);
-  }
-
   .segment {
     min-width: var(--touch-min);
   }
 
-  /* Placed from the option's padding box: the option (`--tog-h`) sits centred in the tray (`--touch-min`), so up and
-     down by half the difference plus its own frame reaches the tray's outer edge; sideways to its own edge only, so the
-     gap between options stays nobody's. */
-  .segment::after {
-    position: absolute;
-    inset: calc((var(--tog-h) - var(--touch-min)) / 2 - var(--bw)) calc(-1 * var(--bw));
-    content: '';
+  /* Content-fit and equal-width options must keep their intrinsic width
+     during measurement. Reserve a target even for a one-letter label. */
+  :is(.full, .content) .label {
+    min-inline-size: max(0px, calc(var(--touch-min) - 2 * (var(--seg-pad-inline) + var(--bw))));
+  }
+
+  :is(.full, .content) .iconSegment {
+    min-inline-size: var(--touch-min);
   }
 }
 
-/* variant="folder" ("Folder tabs"): the kit Tabs strip's look for a switch between views of one
-   page, from the same tokens: grey tabs drawn --tabs-lift under the --tabs-h strip's top, on its one line (an inset
-   shadow, so the chosen tab's fill covers it: open at the bottom); the chosen tab white, the strip's full height,
-   framed. Every option's box is the strip's height, a full-height target, and grows with the tab strip on touch and on
-   a narrow screen (--tabs-h). */
+/* The tray owns the height. In a toolbar the segments reach all four edges. */
 .folder {
-  align-items: stretch;
-  height: var(--tabs-h);
-  min-height: 0;
+  height: max(var(--tb-ctl-h), var(--touch-min));
   padding: 0;
-  gap: var(--tabs-gap);
+  gap: 0;
   border: 0;
-  background: transparent;
-  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-folder-line);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-tog-line);
 }
 
 .folder .segment {
-  height: auto;
-  padding-inline: var(--tabs-pad);
-  padding-block-start: var(--tabs-lift);
-  border-color: transparent;
-  border-block-start-width: 0;
-  background:
-    linear-gradient(transparent calc(var(--tabs-lift) + var(--bw)), var(--hx-folder-tab) calc(var(--tabs-lift) + var(--bw))) padding-box,
-    linear-gradient(transparent var(--tabs-lift), var(--hx-folder-tab-line) var(--tabs-lift), var(--hx-folder-tab-line) calc(100% - var(--bw)), transparent calc(100% - var(--bw))) border-box;
-  color: var(--hx-folder-text);
+  margin-block: 0;
+  height: 100%;
+  line-height: var(--lh-box-body);
 }
 
-.folder .segment[data-hovered],
-.folder .segment[data-pressed] {
-  color: var(--hx-folder-on-text);
+/* A presentation switch shares the toolbar's control line. Its press ends at the tray edge. */
+.folder .segment[data-selected]:not([data-focus-visible]) {
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar);
 }
 
-.folder .segment[data-selected] {
-  padding-block-start: 0;
-  border-color: var(--hx-folder-line);
-  border-block-start-width: var(--bw);
-  border-block-end-color: var(--hx-folder-on);
-  background: var(--hx-folder-on);
-  box-shadow: none;
-  color: var(--hx-folder-on-text);
-}
-
-/* A disabled folder tab stays a grey tab, its label faint. */
-.folder .segment[data-disabled] {
-  border-color: transparent;
-  background:
-    linear-gradient(transparent calc(var(--tabs-lift) + var(--bw)), var(--hx-folder-tab) calc(var(--tabs-lift) + var(--bw))) padding-box,
-    linear-gradient(transparent var(--tabs-lift), var(--hx-folder-tab-line) var(--tabs-lift), var(--hx-folder-tab-line) calc(100% - var(--bw)), transparent calc(100% - var(--bw))) border-box;
-  color: var(--hx-faint);
-  cursor: default;
-  opacity: 1;
-}
-
-/* In a toolbar (a kit Toolbar or a DataTable's, the `data-tb-size` scope) the folder strip is one of the row's
-   controls: as tall as the search field and the buttons beside it, never shorter than a tab strip. */
-[data-tb-size] .folder {
-  height: max(var(--tb-ctl-h), var(--tabs-h));
-}
-
-/* The option's box is already the strip's full height: no touch extension over a tray that is not there. */
-.folder .segment::after {
-  content: none;
-}
-
-/* A folder tab's ring is inside it, as kit Tabs (the strip's line and the next tab would cover an outer one). */
 .folder .segment[data-focus-visible] {
   box-shadow: var(--focus-ring-inset);
 }
@@ -365,18 +340,20 @@
 }
 
 .underline .segment {
+  margin-block: 0;
   flex: var(--seg-underline-cell, none);
   height: auto;
-  min-height: var(--tog-h);
+  min-height: var(--tb-ctl-h);
   padding-inline: 0;
   padding-block-end: var(--bw-2); /* the label centred above the 2 px bar, not on it */
   border: 0;
   font-family: var(--font-text);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
   font-weight: var(--fw-medium);
   letter-spacing: normal;
   text-transform: none;
   color: var(--hx-muted-text);
+  border-radius: 0;
 }
 
 .underline .segment[data-hovered]:not([data-disabled]),
@@ -387,7 +364,7 @@
 .underline .segment[data-selected] {
   border: 0;
   background: transparent;
-  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-ink);
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar);
   color: var(--hx-ink);
   font-weight: var(--fw-semibold);
 }
@@ -397,7 +374,7 @@
 }
 
 .underline .segment[data-selected][data-focus-visible] {
-  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-ink), var(--focus-ring-inset);
+  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar), var(--focus-ring-inset);
 }
 
 /* The count: a small chip after the label, ink-filled on the chosen option. */
@@ -409,22 +386,19 @@
   min-width: var(--tag-h);
   height: var(--tag-h);
   padding-inline: var(--sp-1);
-  border: var(--bw) solid var(--hx-line-2);
+  border: var(--bw) solid var(--hx-panel-line);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   color: var(--hx-muted-text);
+  border-radius: var(--r-1);
 }
 
 .underline .segment[data-selected] .count {
   border-color: var(--hx-ink);
   background: var(--hx-ink);
+  border-radius: var(--r-1);
   color: var(--hx-bg);
-}
-
-/* The option's box is already the row's full height: no touch extension. */
-.underline .segment::after {
-  content: none;
 }
 
 /* variant="pricing": the segments' track in sentence case, the text face; each badge an offer chip on its label's line
@@ -499,5 +473,28 @@
 
   .pricing .badge {
     border-color: canvastext;
+  }
+}
+
+/* Content-sized counted sets have no select fallback. Tighten the gaps before
+   shortening any labels. Keep the touch floor and allow whole words to wrap. */
+@container content (width < 600px) {
+  .track:not(.full, .content, .underline):has(.count) {
+    --tog-gap: var(--sp-1);
+    --seg-pad-inline: var(--sp-1);
+
+    align-items: stretch;
+  }
+
+  .track:not(.full, .content, .underline):has(.count) .segment {
+    height: auto;
+    min-block-size: var(--tb-ctl-h);
+    font-size: var(--fs-sm);
+  }
+
+  .track:not(.full, .content, .underline):has(.count) .label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: var(--lh-snug);
   }
 }

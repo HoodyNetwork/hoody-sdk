@@ -7,7 +7,7 @@ import page from './page';
 import strings from './strings.en.json';
 
 describe('tunnels: nothing connected', () => {
-  it('the empty state holds Connect a laptop first, then Refresh; no second Connect a laptop in the header', async () => {
+  it('the empty state holds Connect a device first, then Refresh; no second Connect a device in the header', async () => {
     await renderPage(page, { state: 'idle' });
     const title = await screen.findByText(strings['st.title.idle']);
     const state = title.closest('[data-empty-place]');
@@ -17,7 +17,7 @@ describe('tunnels: nothing connected', () => {
     expect(screen.getAllByRole('button', { name: strings['setup.open'] })).toHaveLength(1);
   });
 
-  it('with tunnels listed the header keeps Connect a laptop', async () => {
+  it('with tunnels listed the header keeps Connect a device', async () => {
     await renderPage(page);
     await screen.findByRole('table', { name: strings.title });
     expect(screen.getAllByRole('button', { name: strings['setup.open'] })).toHaveLength(1);

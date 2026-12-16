@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
-                       │  ────────────────━━━━━━━━━━━━━────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
- Programs              │  Use your own Claude plan through Claude Code on this computer.
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │
- Logs                  │  Claude Code on this computer
- Tunnels               │  Not signed in to Claude Code                                                             ▄
- Notes                 │                                                                                           █
-▌AI                    │                                                                                           █
- VMs                   │  Setting up Claude Code                                                                   █
-                       │  The sign-in command is running in a terminal on the computer. Open the sign-in page, sign█
-Account                │  in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This  █
- Plans & Billing       │  page sees when you are signed in.                                                        █
- Referrals             │
- Keys and tokens       │  Sign-in link
- API                   │  https://claude.com/cai/oauth/authorize?                                            ⧉ copy
- Notifications      26 │  code=true&client_id=00000000-0000-4000-8000-000000000000&response_type=code&redir
- Account               │  ect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&scope=user%3A
-                       │  profile+user%3Ainference&code_challenge=FixtureChallengeGhIjKlMnOpQrStUvWxYz01234
- + Rent servers        │  5_-&code_challenge_method=S256&state=FixtureStateZyXwVuTsRqPoNmLkJiHgFeDcBa9876_-
- Guide                 │  ⇗
- Support               │  [Open sign-in page]
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Demo                  │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+ Vault                 │  ── Claude Code ──────────────────────────────────────────────────────────────────────────
+                       │  Use your own Claude plan through Claude Code on this computer.
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  Claude Code on this computer
+ Scripts               │  Not signed in to Claude Code                                                             ▄
+ Logs                  │                                                                                           █
+ Tunnels               │                                                                                           █
+ Notes                 │  Setting up Claude Code                                                                   █
+▌AI                    │  The sign-in command is running in a terminal on the computer. Open the sign-in page, sign█
+ VMs                   │  in, then paste the code Claude gives you; Open outside the Hub shows the terminal. This  █
+                       │  page sees when you are signed in.                                                        █
+                       │
+                       │  ▸ Sign-in link
+                       │  [Open sign-in page] ⧉ Copy link
                        │  Paste the code
                        │  ┃
-                       │  [Send code]
-                       │  [Check again] [Do it myself]
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Sign-in on other computers      [Copy sign-in…]
-                       │  Copy Claude Code's sign-in
-                       │  from a computer where it works
+Account                │  [Send code]
+ Plans & Billing       │  [Check again] [Do it myself]
+ Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  Sign-in on other computers      [Copy sign-in…]
+ Notifications      26 │  Copy Claude Code's sign-in
+ Account               │  from a computer where it works
+                       │  to another computer of this
+ + Rent servers        │  realm.
+ Guide                 │
+ Support             2 │  Settings on other computers     [Copy settings…]
+                       │  Copy Claude Code's settings,
+hub.example.test       │  agents, commands and skills to
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

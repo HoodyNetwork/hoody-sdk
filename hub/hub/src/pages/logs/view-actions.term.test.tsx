@@ -34,6 +34,8 @@ async function until(p: PageSession, ok: () => boolean, tries = 40): Promise<str
 }
 /** The inspector's action group of the open row. */
 const actions = (p: PageSession): SemNode | undefined => queryAllByRole(tree(p), 'group', { name: strings['act.group'] })[0];
+/** The open inspector pane (holds DetailHeader's ⋯ menu). */
+const detailPane = (p: PageSession): SemNode | undefined => queryAllByRole(tree(p), 'region', { name: kit['listDetail.detail'] })[0];
 /** Presses the first node of `role` named `name` (inside `scope` when given), waiting for it first. */
 async function press(p: PageSession, role: SemNode['role'], name: string | RegExp, scope?: () => SemNode[] | undefined): Promise<void> {
   const find = () => queryAllByRole(scope ? scope() ?? [] : tree(p), role, { name })[0];
@@ -47,9 +49,9 @@ async function press(p: PageSession, role: SemNode['role'], name: string | RegEx
 test('Copy for support copies the row\'s support line, once', async () => {
   s = await renderPage({ page: 'logs', cols: 120, rows: 40, path: DETAIL });
   const p = s;
-  await until(p, () => actions(p) !== undefined);
+  await until(p, () => detailPane(p) !== undefined);
   const copies = copiesOf(p.renderer);
-  await press(p, 'button', kit['action.more'], () => (actions(p) ? within(actions(p)!) : undefined));
+  await press(p, 'button', kit['action.more'], () => (detailPane(p) ? within(detailPane(p)!) : undefined));
   await press(p, 'menuitem', starts(strings['act.copy']));
   await until(p, () => copies.length > 0);
   expect(copies.length).toBe(1);
@@ -64,8 +66,8 @@ test('Around this moment closes the row and sets the window around its time', as
   s = await renderPage({ page: 'logs', cols: 120, rows: 40, path: DETAIL });
   const p = s;
   let frame = await until(p, () => actions(p) !== undefined);
-  // The verdict line, ins.restTook: "<time> · <took> · <source>"; the chip shows the same time (parts/words shortClock).
-  const time = /· ([^·\n]+?) · \d[\d,]* ms ·/.exec(frame)?.[1]?.trim();
+  // The summary value, ins.restTook: "<time> · <took> · <source>"; the chip shows the same time (parts/words shortClock).
+  const time = /([A-Z][a-z]{2} \d{1,2}, \d\d:\d\d(?: [AP]M)?) · \d[\d.,]* (?:ms|s) ·/.exec(frame)?.[1]?.trim();
   expect(time).toBeDefined();
   await press(p, 'button', strings['act.around'], () => (actions(p) ? within(actions(p)!) : undefined));
   frame = await until(p, () => actions(p) === undefined && p.frame.includes(fill(strings['when.around'], { time: time! })));

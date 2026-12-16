@@ -9,10 +9,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
+}
+
+/* Keep copy and details accessible when the address itself is already in the field. */
+.inField [data-ip-value] {
+  display: none;
 }
 
 .note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
   margin: 0;
   color: var(--hx-muted);
   font-size: var(--fs-sm);

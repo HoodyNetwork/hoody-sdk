@@ -1,6 +1,6 @@
 {
   "title": "Instructions",
-  "subtitle": "The text this realm's agents get with their instructions on this computer, and its on/off.",
+  "subtitle": "Set the guidance this realm’s agents receive on this computer.",
   "allRealms.title": "Choose one realm",
   "allRealms.body": "Each realm has its own instructions. Pick a realm from the realm menu at the top (on a phone, tap the realm square) to see and change them.",
   "loading": "Reading the instructions",
@@ -14,7 +14,7 @@
   "effect.off": "Off. Instructions built from now on leave this text out. The text is kept.",
   "effect.blank": "No text written. Instructions built from now on get nothing from here.",
   "text.label": "Instructions text",
-  "effect.running": "A chat picks up a change at its next turn; a helper or workflow step already running keeps the version it started with.",
+  "effect.running": "Chats use your changes on the next turn. Helpers and workflow steps already running keep their original instructions.",
   "refresh": "Read again",
   "refreshFailed": "We couldn't read the instructions again ({{code}}). What you see is from the last read, and your text is unchanged.",
   "refreshFailed.retry": "Try again",

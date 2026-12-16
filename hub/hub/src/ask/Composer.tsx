@@ -81,6 +81,7 @@ function dockId(eng: AskEngine): number {
   return id;
 }
 
+/** Bind the dock's draft, attachments and turn controls to the kit composer. */
 export function Composer({ eng, snap, computer, draft, setDraft, note, onDismissNote, flash, inputRef, onTyping }: ComposerProps) {
   const t = useStrings(strings);
   // A new conversation starts with Approve automatically On; Off is one press, and On again (by hand) names its effect first.
@@ -96,7 +97,7 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const over = [...plain].length > MAX_TEXT;
   const t0 = C.current(snap.conv);
   const running = C.running(t0);
-  const route = C.routeFor(snap.conv);
+  const route = snap.gate && snap.followUps ? 'command' : C.routeFor(snap.conv);
   const followBlocked = route === 'command' && !snap.followUps;
   const more = C.canSendMore(snap.conv);
   // Why Send cannot take the attached files with this text now (images wait for a turn; the whole must fit).
@@ -147,11 +148,6 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   const notes: ComposerNote[] = [];
   if (note) notes.push({ key: 'note', text: note, end: <IconButton icon="x" size="sm" label={t('ask.dismiss')} onPress={onDismissNote} /> });
   if (dup) notes.push({ key: 'dup', text: t(dup.earlier ? 'ask.dupEarlier' : 'ask.dupSame'), warn: true, status: true, end: <TextButton onPress={() => send(true)}>{t('ask.sendAnyway')}</TextButton> });
-  if (running && plain.trim() && !followBlocked && !waits && (snap.gate || more)) {
-    // Only an approval card has Deny: a question waits for its answer.
-    const l = snap.gate ? t(snap.gate.kind === 'question' ? 'ask.afterQuestionNote' : 'ask.afterGateNote') : t('ask.followUp');
-    notes.push({ key: l, text: l });
-  }
   if (snap.needLogin && route === 'create') notes.push({ key: 'login', text: t('ask.signInNote') });
   // An unsettled change (from here or Details) speaks for the switch: its own "may not have changed" is the same fact.
   if (held?.kind === 'pending') notes.push({ key: 'autoHeld', text: t('ask.autoMaybe'), warn: true, status: true, end: <TextButton onPress={checkHeld}>{t('ask.checkAgain')}</TextButton> });
@@ -183,6 +179,12 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
   else if (queued === 'left' || queued === 'gone') notes.push({ key: 'queued', text: t('ask.queuedNext.left'), warn: true, status: true, end: unqueue });
   else if (queued) notes.push({ key: 'queued', text: [t('ask.queuedNext.kept'), queued.no], warn: true, status: true, end: unqueue });
   else if (waits && canGo) notes.push({ key: 'queueHint', text: t(snap.gate ? 'ask.queuedNext.hintGate' : 'ask.queuedNext.hint'), describes: true });
+  else if (!waits && !followBlocked && snap.skipQuestion && snap.gate?.kind === 'question' && snap.sendable && more && !freshHeld && !attWhy) {
+    notes.push({ key: 'skipQuestion', text: t(snap.skipQuestion === 'turn_end' ? 'ask.skipTurnEnd' : 'ask.skipQuestion'), describes: true, consequence: true });
+  } else if ((running || snap.gate) && plain.trim() && !followBlocked && !waits && (snap.gate || more)) {
+    const key = snap.gate ? (snap.gate.kind === 'question' ? 'ask.afterQuestionNote' : 'ask.afterGateNote') : 'ask.followUp';
+    notes.push({ key, text: t(key), describes: true });
+  }
   if (attWhy) notes.push({ key: 'attWhy', text: t(attWhy as 'ask.attImgLater'), warn: attWhy !== 'ask.attReading', status: true });
   return (
     <>
@@ -220,6 +222,7 @@ export function Composer({ eng, snap, computer, draft, setDraft, note, onDismiss
       onTyping={onTyping}
     />
     <ConfirmDialog
+      overlayId="ask-auto-confirm"
       isOpen={askOn}
       onOpenChange={setAskOn}
       title={t('ask.autoConfirmTitle')}

@@ -11,8 +11,8 @@ import detail from './parts/ServerDetail.strings.en.json';
 
 const open = async (state: string) => {
   await renderPage(page, { path: '/computers/servers', state });
-  // The panel title and the table's label both read "Subscriptions": wait for the rows to be drawn.
-  expect((await screen.findAllByText(strings['srv.subs'], {}, { timeout: 8000 })).length).toBeGreaterThan(0);
+  // Wait for the unified Servers table to draw its rows.
+  await screen.findByRole('table', { name: strings['srv.title'] }, { timeout: 8000 });
 };
 const notice = () => screen.queryByText(strings['srv.subsMore']);
 const PAID = fixtureWorld.servers.find((x) => !x.free);
@@ -21,7 +21,7 @@ if (!PAID) throw new Error('fixture paid server');
 describe('subscriptions notice', () => {
   it('a total over the rows read says more are not shown', async () => {
     await open('subsMore');
-    expect(notice()).toBeInTheDocument();
+    expect(await screen.findByText(strings['srv.subsMore'], undefined, { timeout: 8000 })).toBeInTheDocument();
   });
   it('a total equal to a full page hides the notice', async () => {
     await open('subsFullWhole');
@@ -37,11 +37,11 @@ describe('subscriptions notice', () => {
   });
   it('an answer without a total is not said to be whole', async () => {
     await open('subsNoTotal');
-    expect(notice()).toBeInTheDocument();
+    expect(await screen.findByText(strings['srv.subsMore'], undefined, { timeout: 8000 })).toBeInTheDocument();
   });
   it('a total that is not a number is as unknown as none', async () => {
     await open('subsTotalText');
-    expect(notice()).toBeInTheDocument();
+    expect(await screen.findByText(strings['srv.subsMore'], undefined, { timeout: 8000 })).toBeInTheDocument();
   });
   it('an answer without a list is a failed read: no panel, and a server says its subscription is not known', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'subsMalformed' });

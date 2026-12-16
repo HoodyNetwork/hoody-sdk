@@ -2,7 +2,7 @@
  Welcome, Ada
  ■ All realms
 
- ── Claim your free server ───────────────────────────────────────────────────█
+ ── Your free server check is ready ──────────────────────────────────────────█
  Free servers are available. Complete a short check to get in line for        █
  one.                                                                         █
                                                                               █
@@ -11,14 +11,14 @@
  [c Copy link] [r QR code]                                                    █
  https://hub.example.test/auth/home?realm=all#/home?setup=1                   █
  ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          ▀
+ Your own computers in the cloud, each with an                        [× Hide]▀
+ AI agent. Reach them from anywhere.
 
- ⇗ The tour is an animated page that plays on the web Hub.
- [c Copy link] [r QR code]
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
- ─────────────────────────────────────────────────────────────────────────────
- HOW HOODY FITS TOGETHER
 
- 1. Realms
+ Open-source SDK and CLI
+
+ [Star on GitHub]
+ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

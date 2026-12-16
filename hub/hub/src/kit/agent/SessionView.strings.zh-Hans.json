@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "正在检查…",
+  "sv.retryConfirmTitle": "重试这条消息？",
+  "sv.retryConfirmBody": "这台电脑无法检查任务是否已在其他地方运行。重试可能会再次运行该任务。请先查看最新消息。",
+  "sv.modelsAndKeys": "模型与密钥",
+  "sv.switchModel": "切换模型",
+  "sv.upgrade": "升级套餐",
+  "sv.earlier": "本次访问中较早的消息",
+  "sv.above": "上方的已保存历史记录已更新",
+  "sv.saved": "这是 {{when}} 保存在浏览器中的副本，可能不是最新内容。",
+  "sv.older": "此浏览器中的旧副本",
   "sv.log": "对话",
   "sv.step.running": "运行中",
   "sv.step.ok": "完成",
@@ -20,7 +30,6 @@
   "sv.gap": "部分早期步骤已无法查看。",
   "sv.summary": "为节省空间，先前的对话已压缩为摘要",
   "sv.reading": "正在读取此聊天……",
-  "sv.saved": "正在显示 {{when}} 保存的副本。正在从电脑读取最新内容……",
   "sv.why.loading": "正在加载此对话。",
   "sv.why.unreachable": "无法连接这台电脑上的智能体。",
   "sv.why.forbidden": "你无权访问此对话。",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "步骤 {{n}}",
   "sv.work.quiet": "{{time}} 没有更新",
   "sv.work.stop": "停止",
+  "sv.original": "原始消息",
   "sv.checkAgain": "重新检查"
 }

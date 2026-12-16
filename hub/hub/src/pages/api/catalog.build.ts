@@ -4,9 +4,9 @@
 //
 // Rules:
 //   1. Inventory: every operation of `paths` and `x-additional-paths` once, by operationId. A method alias (an
-//      operation whose x-original-operation-id names a base on the same path, the `_patch` twins) folds into its base
-//      as `also`, as the docs do. Any other x-original-operation-id stays its own
-//      row (exec's POST /{path} is a different request from GET /exec/{path}).
+//      operation whose x-original-operation-id names a base on the same path: the `PATCH` `<id>Patch` of a `PUT` `<id>`) folds into its base
+//      as `also`, as the docs do. An x-original-operation-id that names an operation on another path keeps its own
+//      row: a request to another path is a different request.
 //   2. Auth: an account operation sends `Bearer $HOODY_TOKEN`, except PUBLIC_OPS, which send none. One with no declared
 //      security still sends it, marked authUndeclared (the snippet says so).
 //   3. Notes: its own kind; the snippet takes its header from the notes identity scheme, never the account token.

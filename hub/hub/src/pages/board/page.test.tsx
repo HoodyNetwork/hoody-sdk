@@ -4,7 +4,7 @@
 // one tile at a time.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TERM_THEMES } from './options/themes';
-import { act, configure, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, configure, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computerLifecycle, FIXTURE_REALM, fixtureWorld, heldChanges, lifecycleLock, localSetting, rememberedComputerId } from '@core';
 import { cryptIdleForTests, storedForTests, vaultForTests, writeSealedForTests } from '@core/cryptStore';
 import { newBaseKey, newKeyId } from '@core/crypt/envelope';
@@ -19,6 +19,11 @@ import { NOTES_ROADMAP, NOTES_TEAM, NOTES_USER, holdList, resetFixtureSessions, 
 import { ADD_WAIT_MS } from './parts/BoardView';
 import boardStrings from './strings.en.json';
 import { findTile, kindNames, toKind } from './parts/browse.testkit';
+// The first render loads the page's chunks and the sealed store (slow on a busy host, where the file's waits met the 5 s
+// default at a different test each run): every wait gets 15 s, and a test's own limit stays above the waits it runs, so
+// a missing element fails on its query, not on time.
+configure({ asyncUtilTimeout: 15000 });
+vi.setConfig({ testTimeout: 60_000 });
 // A tile's accessible name (its card's text: name, then its line).
 const nameOf = (row: HTMLElement) => row.getAttribute('aria-label') ?? '';
 // Toast titles come from the strings file (a reworded or re-punctuated string needs no test edit).
@@ -377,6 +382,24 @@ describe('Board: the keys lock', () => {
     expect(within(g).queryByText(/Ctrl\+Alt\+B/)).not.toBeInTheDocument();
   });
 
+  it('a fresh pick takes the keys even when focus went back to the page title while its frame was mounting', async () => {
+    // The kit returns focus to the page's title when the control that opened a picker is gone (the empty slot's Add
+    // became the tile). On a slow machine that return lands while the pick still waits for its frame: here it is made
+    // to land there, in the frame before the pick's first try.
+    const user = userEvent.setup();
+    await renderPage(page);
+    await user.click(await screen.findByRole('button', { name: /Add a program/ }));
+    await user.click(await screen.findByRole('row', { name: /atlas/ }));
+    const files = await findTile(/Files/);
+    const title = document.querySelector<HTMLElement>('h1[data-hub-title]')!;
+    // The person's focus is on the program they pick; the pick removes it, and the return puts focus on the title.
+    act(() => files.focus());
+    act(() => { requestAnimationFrame(() => title.focus()); fireEvent.click(files); });
+    await screen.findByTitle('files-1 on atlas');
+    const g = tileGroup(/files-1/);
+    await waitFor(() => expect(g.getAttribute('data-hub-keys')).toBe('frame'));
+  });
+
   it('the lock stays while focus is on the tile\'s own buttons; Escape there leaves to the Board keys', async () => {
     const user = userEvent.setup();
     await renderPage(page);
@@ -421,6 +444,29 @@ describe('Board: the keys lock', () => {
       act(() => { for (let i = 0; i < 40 && queue.length; i++) queue.shift()?.(0); });
       expect(document.activeElement).toBe(f);
     } finally { raf.mockRestore(); }
+  });
+
+  it('a pick whose frame never comes (a stopped computer) waits its time, then gives the keys back to the Board', async () => {
+    const user = userEvent.setup();
+    await renderPage(page);
+    await user.click(await screen.findByRole('button', { name: 'Add a program' }));
+    await user.click(await screen.findByRole('row', { name: /cedar/ }));
+    const { queue, ...raf } = handFrames();
+    const start = performance.now();
+    let now = start;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await user.click(await findTile(/Files/));
+      expect(screen.getByText('cedar is stopped')).toBeInTheDocument();
+      // More frames than the entry counts, but within its time: a slow machine's frame may still come, so it waits.
+      act(() => { for (let i = 0; i < 40 && queue.length; i++) queue.shift()?.(0); });
+      expect(document.activeElement).not.toBe(area());
+      expect(queue.length).toBeGreaterThan(0);
+      // Past the wait: no frame came, so the keys go back to the Board.
+      now = start + 3500;
+      act(() => { for (let i = 0; i < 5 && queue.length; i++) queue.shift()?.(0); });
+      expect(document.activeElement).toBe(area());
+    } finally { clock.mockRestore(); raf.mockRestore(); }
   });
 
   it('a pending entry is taken when the pick is made: entering another tile before its first frame still wins', async () => {
@@ -1243,7 +1289,8 @@ describe('Board: options', () => {
     await user.click(screen.getByRole('button', { name: /\(1 changed\)$/ }));
     const again = await screen.findByRole('dialog', { name: /Options for terminal-1/ });
     expect(within(again).queryByText(STALE_NOTICE)).toBeNull();
-    expect(within(again).getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true');
+    // Nothing to save: the footer (and its Save) stays hidden until a change.
+    expect(within(again).queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
   it('Save with a change as well: the notice goes with the saved tile, and u brings back the options as they were', async () => {
@@ -1306,7 +1353,7 @@ describe('Board: options', () => {
 });
 
 describe('Board: phones', () => {
-  it('the Boards menu starts the chips row: Boards with counts, New Board, Rename, Move left/right, Duplicate, Close, Undo', async () => {
+  it('the Boards menu starts the chips row: Boards with counts, New Board, Rename, Duplicate, Close, Undo (Move left/right only with two Boards)', async () => {
     const user = userEvent.setup();
     phone = true;
     size = { w: 390, h: 700 };
@@ -1321,7 +1368,9 @@ describe('Board: phones', () => {
     const names = [...document.querySelectorAll('[role^="menuitem"]')].map((m) => m.textContent ?? '');
     expect(names[0]).toMatch(/^Main · 2 tiles/);
     expect(screen.getByRole('menuitemradio', { name: /^Main · 2 tiles/ })).toHaveAttribute('aria-checked', 'true');
-    for (const want of ['New Board', 'Rename', 'Move left', 'Move right', 'Duplicate', 'Close Board', 'Undo', 'Closed Boards']) expect(names.some((n) => n.startsWith(want)), want).toBe(true);
+    for (const want of ['New Board', 'Rename', 'Duplicate', 'Close Board', 'Undo', 'Closed Boards']) expect(names.some((n) => n.startsWith(want)), want).toBe(true);
+    // One Board: there is nowhere to move it, so Move left/right are not offered (boardsmenu.test covers them with two).
+    for (const gone of ['Move left', 'Move right']) expect(names.some((n) => n.startsWith(gone)), gone).toBe(false);
     // Add a program is the chips row's own +, named so (not "Add a tile"), not a menu row.
     expect(names.some((n) => n.startsWith('Add a program'))).toBe(false);
     expect(screen.getByRole('button', { name: 'Focus mode' })).toBeInTheDocument();
@@ -1365,8 +1414,11 @@ describe('Board: stopped and attention cards', () => {
     const user = userEvent.setup();
     await open(withTiles(tileOf(cedar, 'terminal')), { state: 'powerUnknown' });
     await user.click(await screen.findByRole('button', { name: 'Start' }));
-    expect(await screen.findByText('Start may have gone through')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+    const heading = await screen.findByText('Start may have gone through');
+    expect(heading).toBeInTheDocument();
+    const card = heading.closest('[data-outcome="pending"]');
+    expect(card).toBeInTheDocument();
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Check again' }));
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 

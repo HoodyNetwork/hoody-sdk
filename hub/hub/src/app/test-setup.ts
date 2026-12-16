@@ -1,3 +1,4 @@
+// Prepare a fresh fixture session and in-memory stores for browser tests.
 import { bootFixtureCore } from '@core/fixture-boot';
 import { memoryVault } from '@core/crypt/memory-vault';
 import { cryptIdleForTests, resetCryptForTests } from '@core/cryptStore';

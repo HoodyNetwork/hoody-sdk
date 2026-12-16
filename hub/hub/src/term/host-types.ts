@@ -28,8 +28,9 @@ export interface HoodyClient {
   /** One Hoody API call (path under /api/v1, query included). Resolves with the answer's JSON; rejects with
    *  `{status, code?, data?, retryAfter?, traceId?}` for an answered refusal, `{status: 0, notSent: true}` when nothing
    *  was sent. `base` is the realm host core addressed (absent: the client's own). `ifMatch` is sent as If-Match on
-   *  the call and every retry, `ifNoneMatch` as If-None-Match: * the same way; `onEtag` gets a success answer's ETag. */
-  request(method: string, path: string, body: unknown, o: ClientCallControls & { base?: string; ifMatch?: string; ifNoneMatch?: '*'; onEtag?: (etag: string | null) => void; timeoutMs?: number }): Promise<unknown>;
+   *  the call and every retry, `ifNoneMatch` as If-None-Match: * the same way, `idempotencyKey` as Idempotency-Key the
+   *  same way (one key per logical write, so a retried create is not made twice); `onEtag` gets a success answer's ETag. */
+  request(method: string, path: string, body: unknown, o: ClientCallControls & { base?: string; ifMatch?: string; ifNoneMatch?: '*'; idempotencyKey?: string; onEtag?: (etag: string | null) => void; timeoutMs?: number }): Promise<unknown>;
   /** Optional: tells the Hub that the client's credential for session `sid` ended (refresh failed, signed out by
    *  another command, revoked). The Hub purges that session's state and ends the mount ('expired' / 'signed-out').
    *  Returns the unsubscribe. */

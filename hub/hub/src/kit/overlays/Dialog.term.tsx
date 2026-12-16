@@ -99,11 +99,16 @@ function LeaveWatch({ outcome, onCheck }: { outcome: OutcomeLike | undefined; on
   return null;
 }
 
+/** Terminal Dialog — open a labelled modal with focus restoration. */
 export const Dialog: typeof Web.Dialog = ({
   isOpen,
   onOpenChange,
   title,
   titleMark,
+  meta,
+  actions,
+  tabs,
+  footer,
   body,
   children,
   size = 'sm',
@@ -119,6 +124,7 @@ export const Dialog: typeof Web.Dialog = ({
   isDismissable = true,
   busy = false,
   outcome,
+  toastOnLeave = true,
   outcomeDetail,
   outcomeActions,
   outcomeNote,
@@ -198,7 +204,7 @@ export const Dialog: typeof Web.Dialog = ({
 
   return (
     <>
-      {(isOpen || watching) && <LeaveWatch outcome={watched} onCheck={watchedCheck} />}
+      {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
       <Layer
         open={isOpen}
         kind="modal"
@@ -225,11 +231,14 @@ export const Dialog: typeof Web.Dialog = ({
           {tone === 'danger' && <Text colour="danger" bold>!</Text>}
           {titleMark !== undefined && titleMark !== null && <Box dir="row" shrink={0}>{titleMark}</Box>}
           <Text bold grow={1}>{title}</Text>
+          {actions}
           {!hideCancel && <CloseX disabled={busy || checkBusy} hint={dismissable} onPress={() => requestOpen(false)} />}
         </Box>
         {/* A top border on a 1-row box: fills the width the panel really got (a counted rule wrapped when the screen
             clamped the panel narrower than its size, 24 dashes on the next row at 80 columns). */}
         <Box height={1} shrink={0} border={['top']} borderColour="line" />
+        {typeof meta === 'string' ? <Text colour="muted">{meta}</Text> : meta}
+        {tabs}
         <PaneSize grow={0} shrink={1}>
         <Scroll followFocus shrink={1} gap={1} scrollRef={bodyScroll as never /* contract-any: engine node type */}>
           {/* A block, as the web's `<div class=body>`: block children (paragraphs) stack; words and inline parts flow on
@@ -261,6 +270,7 @@ export const Dialog: typeof Web.Dialog = ({
         </PaneSize>
         {hint !== '' && <Text colour="warn" shrink={0}>! {hint}</Text>}
         <Box dir="row" gap={2} pad={{ top: 1 }} shrink={0}>
+          {footer}
           <Spacer />
           {!hideCancel && (
             <Button variant="secondary" isDisabled={busy || checkBusy} autoFocus={cancelFirst} onPress={() => requestOpen(false)}>
@@ -278,6 +288,7 @@ export const Dialog: typeof Web.Dialog = ({
   );
 };
 
+/** Terminal ConfirmDialog — show the consequences of an action before accepting a decision. */
 export const ConfirmDialog: typeof Web.ConfirmDialog = ({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, children, ...rest }) => {
   const t = useStrings(strings);
   const rows = consequences && consequences.length > 0 ? consequences : null;
@@ -324,6 +335,7 @@ function TypeField({ label, value, onChange }: { label: string; value: string; o
   );
 }
 
+/** Terminal DangerConfirm — request confirmation for a destructive change. */
 export const DangerConfirm: typeof Web.DangerConfirm = ({ confirmText, consequences, isOpen, ...rest }) => {
   const t = useStrings(strings);
   const want = confirmText.trim();

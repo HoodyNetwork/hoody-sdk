@@ -3,38 +3,38 @@
  Computers             │   Models & keys   Connections & MCP  ▌Rules & hooks
  Files                 │  Rules & hooks
  Bots                  │  The checked rules and hooks of a realm. Pause every agent on this
- Board                 │  computer, or stop everything running in a realm.
- Demo                  │
- Vault                 │  Showing                                                                                     █
-                       │  (•) This realm  ( ) One folder                                                              █
-On atlas ▾             │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
- Programs              │  Limits checked before a tool runs, and guidance for every chat.                             █
- Schedules             │  How rules and hooks work                                                                    █
- Scripts               │  / Search                                                  3 rules  [Add a rule]  [↻ Refresh]█
- Logs                  │                                                                                              █
- Tunnels               │    Rule                                                   Type        Applies to             █
- Notes                 │    Never push to main; open a pull request instead.       · Limit     Tools: bash. Any…     ⋯█
-▌AI                    │    Ask before changing a database migration, a deployme…  · Check in  Tools: write_file…    ⋯█
- VMs                   │    Answer in British English.                             · Guidance  Any agent             ⋯
-                       │  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.
-Account                │
- Plans & Billing       │  ── Hooks ───────────────────────────────────────────────────────────────────────────────────
- Referrals             │  Commands that run on this computer, as you, when something happens in a
- Keys and tokens       │  chat: before a tool runs, when a chat ends, and so on.
- API                   │  / Search                             3 hooks  [Add hook…]  [Disable all hooks…]  [↻ Refresh]
+ Email               3 │  computer, or stop everything running in a realm.
+ Domains               │
+ Board                 │  Showing                                                                                     █
+ Demo                  │  (•) This realm  ( ) One folder                                                              █
+ Vault                 │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
+                       │  Limits checked before a tool runs, and guidance for every chat.                             █
+On atlas ▾             │  How rules and hooks work                                                                    █
+ Programs              │  / Search                                                  3 rules  [Add a rule]  [↻ Refresh]█
+ Schedules             │                                                                                              █
+ Scripts               │    Rule                                                Type        Applies to                █
+ Logs                  │    Never push to main; open a pull request instead.    Limit       Tools: bash. Any age…    ⋯█
+ Tunnels               │    Ask before changing a database migration, a deplo…  Check in    Tools: write_file, e…    ⋯█
+ Notes                 │    Answer in British English.                          Guidance    Any agent                ⋯
+▌AI                    │  In this realm: 2 of 32 limits and check-ins, 1 of 32 guidance and playbooks.
+ VMs                   │
+                       │  ── Hooks ───────────────────────────────────────────────────────────────────────────────────
+                       │  Commands that run on this computer, as you, when something happens in a
+                       │  chat: before a tool runs, when a chat ends, and so on.
+                       │  / Search                             3 hooks  [Add hook…]  [Disable all hooks…]  [↻ Refresh]
+                       │
+                       │    Hook                             Runs                          Saved in    State
+Account                │    /home/ada/.hoody/hooks/check-d…  Before a tool runs (Bash|Wr…  This realm  ● On          ⋯
+ Plans & Billing       │    prettier --write "$HOODY_TOOL_…  After a tool runs (Write)     This realm  ● Off         ⋯
+ Referrals             │    Tell the team the agent finish…  When the agent finishes a t…  This realm  ● On          ⋯
+ Keys and tokens       │
+ API                   │  ────────────────────────────────────────────────────────────────────────────────────────────
  Notifications      26 │
- Account               │    Hook                                 Runs                        Saved in   State
-                       │    /home/ada/.hoody/hooks/check-danger… Before a tool runs (Bash|W… This realm ✓ On         ⋯
- + Rent servers        │    prettier --write "$HOODY_TOOL_FILE"  After a tool runs (Write)   This realm · Off        ⋯
- Guide                 │    Tell the team the agent finished     When the agent finishes a…  This realm ✓ On         ⋯
- Support               │
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────
-                       │
-                       │  Trust low-risk hook edits you   · Off
+ Account               │  Trust low-risk hook edits you   ● Off
                        │  approve
-                       │  Low-risk hook edits you
-                       │  approve stay trusted when the
-                       │  hooks already there were
+ + Rent servers        │  Low-risk hook edits you
+ Guide                 │  approve stay trusted when the
+ Support             2 │  hooks already there were
                        │  trusted. Read only here.
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

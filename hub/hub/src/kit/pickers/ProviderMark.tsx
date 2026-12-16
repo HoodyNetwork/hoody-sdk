@@ -15,9 +15,11 @@ export interface ProviderMarkProps {
   id: string;
   /** The name shown next to the mark (its first letter is the monogram). */
   name: string;
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md';
 }
 
+/** Identify a provider by its mark. */
 export function ProviderMark({ id, name, size = 'sm' }: ProviderMarkProps) {
   if (id === providers.HOODY)
     return (

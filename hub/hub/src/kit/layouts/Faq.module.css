@@ -1,7 +1,4 @@
-/* The page FAQ, drawn as the "split ledger" over the inset well: a framed well under a mono-caps QUESTIONS band, the questions two to a row
-   on a wide well and one to a row on a narrow one, one faint line between them. A question is a step above its answer
-   (14/20 semibold ink over 13/20 in the softer answer ink); an open question is one card, a lighter plate with an ink bar
-   down its start, and the focus ring wraps that card. On hover, a tint with the accent's 3 px bar. */
+/* FAQ rows keep their two-column disclosure layout. Align their text and heading with the table inset. */
 .faq {
   --ring-gap: var(--hx-faq-well);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
@@ -15,16 +12,13 @@
   scroll-margin-block-start: var(--sp-4);
 }
 
-/* The band: mono capitals (a script without capitals keeps its case, as every kit caps label) over the well's rule. */
 .title {
   margin: 0;
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
   border-block-end: var(--bw) solid var(--hx-faq-bar-line);
   background: var(--hx-faq-bar-bg);
   color: var(--hx-ink);
-  font: var(--fw-semibold) var(--fs-sm) / var(--lh-box-small) var(--font-mono);
-  letter-spacing: var(--tracking-faq);
-  text-transform: var(--case-caps);
+  font: var(--t-group);
 }
 
 .title:focus-visible {
@@ -32,9 +26,10 @@
   outline: none;
 }
 
-/* One column; two on a wide well. The cells of a row stretch to the row's height, so the line between the columns runs
-   the whole row whichever question is taller or open; a question's words and chevron stay at its top, and a closed
-   cell has no fill of its own, so the stretch shows only as that line. */
+/* One column; two on a wide well with four questions or more. The column count never depends on what is open: an answer
+   opens in place, inside its own column, so nothing else moves sideways. The cells of a row stretch to the row's height,
+   so the line between the columns runs the whole row beside an open card; a closed neighbour's question stays at the top
+   of its cell, and a closed cell has no fill of its own. */
 .items {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -58,19 +53,23 @@
 }
 
 @container faq (width >= 860px) {
-  .items {
+  .items:has(> .item:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .item + .item {
+  .items:has(> .item:nth-child(4)) .item + .item {
     border-block-start: 0;
   }
 
-  .item:nth-child(n + 3) {
+  .items:has(> .item:nth-child(4)) .item:nth-child(n + 3) {
     border-block-start: var(--bw) solid var(--hx-line);
   }
 
-  .item:nth-child(even) {
+  .items:has(> .item:nth-child(4)) .item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .items:has(> .item:nth-child(4)) .item:nth-child(even) {
     border-inline-start: var(--bw) solid var(--hx-line);
   }
 }
@@ -99,14 +98,27 @@
 
 /* The question: wraps, never truncates; the whole row is the hit area, at least 44 px on every pointer. The chevron sits
    on the first line (3 px down a 20 px line for a 14 px icon), whether the question takes one line or three. */
+.item :is(h2, h3, h4, h5, h6) {
+  padding-inline: var(--sp-2);
+}
+
 .item :is(h2, h3, h4, h5, h6) > button {
+  position: relative;
   align-items: flex-start;
   gap: var(--sp-3);
   min-block-size: var(--table-row-h);
-  padding: var(--sp-3) var(--sp-5);
-  border-radius: 0;
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--r-1);
   color: var(--hx-ink);
-  font: var(--t-group);
+  font: var(--t-body-strong);
+}
+
+/* Keep the outer gutters clickable while the keyboard ring sits inside the cell. */
+.item :is(h2, h3, h4, h5, h6) > button::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(-1 * var(--sp-2));
+  content: '';
 }
 
 .item :is(h2, h3, h4, h5, h6) > button > svg {
@@ -146,11 +158,11 @@
    beside the ring) over the hover tint, with no accent bar. The open card keeps its ink bar and plate. Blue stays for
    links and focus only, so the chevrons and the open edge are not blue. */
 .quiet {
-  --faq-row-pad: calc(var(--sp-5) + var(--sp-half));
+  --faq-row-pad: calc(var(--sp-4) + var(--sp-half));
 }
 
 .quiet .item :is(h2, h3, h4, h5, h6) > button {
-  padding: calc(var(--sp-3) + var(--sp-half)) var(--faq-row-pad);
+  padding: calc(var(--sp-3) + var(--sp-half)) calc(var(--faq-row-pad) - var(--sp-2));
 }
 
 .quiet .item :is(h2, h3, h4, h5, h6) > button > svg {
@@ -216,7 +228,7 @@
   align-items: flex-start;
   gap: var(--sp-3);
   padding-block: 0 var(--sp-1);
-  padding-inline: calc(var(--sp-5) + var(--sp-3) - var(--sp-2)) var(--sp-5);
+  padding-inline: calc(var(--sp-4) + var(--sp-3) - var(--sp-2)) var(--sp-4);
 }
 
 .answer {
@@ -238,7 +250,7 @@
 
 .answerList {
   margin: 0;
-  padding-inline-start: var(--sp-5);
+  padding-inline-start: var(--sp-4);
   color: var(--hx-faq-answer);
   font: var(--t-body);
 }
@@ -257,10 +269,6 @@
 
 @container faq (width < 600px) {
   .title {
-    padding-inline: var(--sp-4);
-  }
-
-  .item :is(h2, h3, h4, h5, h6) > button {
     padding-inline: var(--sp-4);
   }
 

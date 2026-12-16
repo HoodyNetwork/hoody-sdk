@@ -114,6 +114,7 @@ test('held delete: "may have gone through", no Check again, one DELETE sent', as
   await deleteEntry(s);
   const v = await look(s);
   expect(says(v, t('hold.title.delete', { key: ENTRY, partition: PARTITION }))).toBe(true);
+  // The compact hold row of the detail pane says what the held delete means on screen.
   expect(says(v, t('hold.bodyDelete'))).toBe(true);
   // A delete cannot be proved by a read: nothing on the page offers Check again for it.
   expect(v.tree.some((n) => n.role === 'button' && nameIs(n, kt('outcome.pending.check')))).toBe(false);

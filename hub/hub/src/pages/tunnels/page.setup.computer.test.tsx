@@ -12,7 +12,7 @@ const NAME = 'atlas';
 const named = (key: keyof typeof strings) => interpolate(strings[key], { name: NAME });
 // Literal expectations: a title, label or intro that stops naming the computer fails here, even when the
 // strings table and the component change together.
-const TITLE = 'Connect a laptop to atlas';
+const TITLE = 'Connect a device to atlas';
 const PORT_LABEL = 'Port on atlas';
 const LOGIN_LABEL = /^atlas\b.*password/;
 
@@ -27,11 +27,9 @@ describe('tunnels setup: which computer, and what it is for', () => {
     await renderPage(page);
     const dlg = await open();
     const intro = within(dlg).getByText(named('setup.intro'));
-    // What it is for, in plain words: like ngrok, from the laptop, straight from this computer, nothing outside to pay.
-    expect(intro.textContent).toMatch(/\bngrok\b/);
-    expect(intro.textContent).toMatch(/\blaptop\b/);
+    expect(intro.textContent).toMatch(/phone, laptop,? or server/);
     expect(intro.textContent).toMatch(/\batlas\b/);
-    expect(intro.textContent).toMatch(/no outside service/);
+    expect(intro.textContent).toMatch(/share an app through atlas/);
     // The command still goes to that computer.
     expect(dlg.textContent).toMatch(/hoody --computer \S+ tunnel expose 3000/);
   });

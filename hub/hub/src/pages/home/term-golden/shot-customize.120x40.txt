@@ -3,19 +3,26 @@
  Computers             │ Pick the cards and their order. Kept until you close the Hub.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ [■ on ] Your computer                                                                  [↑] [↓]
- Demo                  │ [■ on ] Start something                                                                [↑] [↓]
- Vault                 │ [■ on ] Bots                                                                           [↑] [↓]
-                       │ [■ on ] Billing                                                                        [↑] [↓]
-On atlas ▾             │ [■ on ] Notifications                                                                  [↑] [↓]
- Programs              │ [■ on ] Your realms                                                                    [↑] [↓]
- Schedules             │ [■ on ] Shortcuts                                                                      [↑] [↓]
- Scripts               │ Space turns a card on or off. [↑] and [↓] move it.
- Logs                  │
- Tunnels               │ ⇗ Web widgets are added in the web Hub: a terminal card cannot show a web page.
- Notes                 │ [c Copy link] [r QR code]
- AI                    │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/home
+ Email               3 │ [■ on ] Your computer                                                                  [↑] [↓]
+ Domains               │ [■ on ] Start something                                                                [↑] [↓]
+ Board                 │ [■ on ] Bots                                                                           [↑] [↓]
+ Demo                  │ [■ on ] Billing                                                                        [↑] [↓]
+ Vault                 │ [■ on ] Notifications                                                                  [↑] [↓]
+                       │ [■ on ] Email                                                                          [↑] [↓]
+On atlas ▾             │ [■ on ] Your realms                                                                    [↑] [↓]
+ Programs              │ [■ on ] Shortcuts                                                                      [↑] [↓]
+ Schedules             │ Space turns a card on or off. [↑] and [↓] move it.
+ Scripts               │
+ Logs                  │ ⇗ Web widgets are added in the web Hub: a terminal card cannot show a web page.
+ Tunnels               │ [c Copy link] [r QR code]
+ Notes                 │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/home
+ AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                     [Reset to default]   Done
+hub.example.test       │                                                                     [Reset to default]   Done
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

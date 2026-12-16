@@ -109,7 +109,7 @@ describe('the dock composer: Screenshot of a display', () => {
     await act(async () => { fireEvent.click(item()); });
     await settle();
     expect(core.download).toHaveBeenCalledTimes(1);
-    // The first message was sent: the conversation now has its id.
+    // The first send gives this conversation its id.
     to('s-new');
     await settle();
     await act(async () => { done({ parts: [new Blob([PNG])], bytes: PNG.length }); });

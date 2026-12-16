@@ -1,0 +1,24 @@
+ New agent                                                            [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ Name * (required)                                                            █
+ │ team-notes                                                                 █
+                                                                              █
+ Description                                                                  █
+ │ ___________________________________________________________________________█
+                                                                              █
+ Instructions                                                                 █
+ │                                                                            █
+                                                                              █
+                                                                              █
+                                                                              █
+                                                                              █
+ Model                           The chat's model               [Change model]█
+                                                                              █
+
+ Tools                           All tools                      [Choose tools]
+ Choose built-in tools, or
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through                                   [Cancel]  [Create agent]
+ This computer’s agent needs an update before you can
+ create agents here.
+ Details

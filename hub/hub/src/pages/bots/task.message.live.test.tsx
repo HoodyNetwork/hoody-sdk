@@ -36,7 +36,7 @@ describe('what is sent', () => {
 
 describe('the send', () => {
   it('posts the words once to the Bot with an Idempotency-Key, and says it was done', async () => {
-    onFetch((c) => (c.method === 'POST' ? { status: 202, body: { message_id: 'm1', state: 'accepted' } } : { status: 200, body: { data: {} } }));
+    onFetch((c) => (c.method === 'POST' ? { status: 202, body: { message_id: 'm1', state: 'posted', turn_id: 't1' } } : { status: 200, body: { data: {} } }));
     const h = renderHook(() => useMessageTask(KEY, 's1', []), { wrapper: CoreQueryProvider });
     await act(flush);
     await act(async () => {
@@ -72,7 +72,7 @@ describe('the send', () => {
     onFetch((c) => {
       if (c.method !== 'POST') return { status: 200, body: { data: {} } };
       n += 1;
-      return n === 1 ? { status: 0, network: true } : { status: 202, body: { message_id: 'm2', state: 'accepted' } };
+      return n === 1 ? { status: 0, network: true } : { status: 202, body: { message_id: 'm2', state: 'posted', turn_id: 't2' } };
     });
     const h = renderHook(() => ({ a: useMessageTask(KEY, 's1', []), b: useMessageTask(KEY, 's2', []) }), { wrapper: CoreQueryProvider });
     await act(flush);

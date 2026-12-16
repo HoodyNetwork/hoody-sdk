@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy ada-studio.com                                                                   [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ Term
+ Email               3 │ │ 1 year ▾
+▌Domains               │
+ Board                 │ [x] Renew automatically from my wallet, 35 days before it expires
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Owner
+On atlas ▾             │ Use accurate details and an email you can check. You may need to confirm ownership.
+ Programs              │
+ Schedules             │ Registered to
+ Scripts               │ │ Personal: Ada Example, a**@example.com ▾
+ Logs                  │
+ Tunnels               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │ Price
+ AI                    │ Includes Hoody DNS for records and pointing.
+ VMs                   │
+                       │ Due when you register                   $18.99   Renew after expiry                     $18.99
+                       │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │ Then each year                          $18.99   Restore                           Not offered
+                       │ ──────────────────────────────────────────────   ─────────────────────────────────────────────
+                       │ Would expire on                   Nov 11, 2027
+                       │ ──────────────────────────────────────────────
+Account                │
+ Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Referrals             │
+ Keys and tokens       │ Your wallet                     Add funds Check again
+ API                   │ Paid funds don't cover $18.99
+ Notifications      26 │ yet.
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │ [ ] I accept the domain registration agreement. Domain fees are not refundable once the name
+ Support             2 │     is registered.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Add funds first.                                                    [Cancel]   Buy for $18.99
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

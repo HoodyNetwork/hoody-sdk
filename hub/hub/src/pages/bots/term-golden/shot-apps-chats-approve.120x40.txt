@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Support chat                                                                         [× Close]
+ Computers             │ Telegram
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email               3 │ │ Setup                     │
+ Domains               │ │ People                    │   ── Chats ───────────────────────────────────────────────────
+ Board                 │ │▌Chats                     │   A private chat shows here when someone writes to the Bot; a
+ Demo                  │ │ Set┌──────────────────────────────────────────────────────────┐
+ Vault                 │      │ Approve testgroup?                                 Esc × │mands and      [How to fix]
+                       │      │ ──────────────────────────────────────────────────────── │
+On atlas ▾             │      │ Everyone in the group can read the Bot's replies there.  │…               [Approve] ⋯
+ Programs              │      │                                                          │
+ Schedules             │      │                                [Cancel]   Approve group  │oved…                     ⋯
+ Scripts               │      └──────────────────────────────────────────────────────────┘
+ Logs                  │                             │
+ Tunnels               │                             │     Ana ● Approved…                                          ⋯
+ Notes                 │                             │
+ AI                    │                             │
+ VMs                   │                             │
+                       │                             │   ▸ Add the Bot to a group
+                       │                             │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

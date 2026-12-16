@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "확인 중…",
+  "sv.retryConfirmTitle": "이 메시지를 다시 시도할까요?",
+  "sv.retryConfirmBody": "이 컴퓨터에서는 작업이 다른 곳에서 이미 실행됐는지 확인할 수 없어요. 다시 시도하면 같은 작업이 또 실행될 수 있어요. 먼저 최신 메시지를 확인하세요.",
+  "sv.modelsAndKeys": "모델 및 키",
+  "sv.switchModel": "모델 바꾸기",
+  "sv.upgrade": "업그레이드",
+  "sv.earlier": "이번 방문 중 이전 대화",
+  "sv.above": "위쪽의 저장된 기록이 업데이트되었습니다",
+  "sv.saved": "{{when}}에 브라우저에 저장된 사본입니다. 최신 내용이 아닐 수 있습니다.",
+  "sv.older": "이 브라우저의 이전 사본",
   "sv.log": "대화",
   "sv.step.running": "실행 중",
   "sv.step.ok": "완료",
@@ -20,7 +30,6 @@
   "sv.gap": "이전 단계 중 일부를 더 이상 볼 수 없어요.",
   "sv.summary": "공간을 아끼기 위해 이전 대화를 요약했어요.",
   "sv.reading": "이 채팅을 읽는 중…",
-  "sv.saved": "{{when}}에 저장한 사본을 표시하고 있어요. 컴퓨터에서 최신 내용을 읽는 중…",
   "sv.why.loading": "이 대화를 불러오고 있어요.",
   "sv.why.unreachable": "이 컴퓨터의 에이전트에 연결할 수 없어요.",
   "sv.why.forbidden": "이 대화에 액세스할 권한이 없어요.",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "{{n}}단계",
   "sv.work.quiet": "{{time}} 동안 업데이트 없음",
   "sv.work.stop": "중지",
+  "sv.original": "원본 메시지",
   "sv.checkAgain": "다시 확인"
 }

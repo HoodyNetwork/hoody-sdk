@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderPage, userEvent, waitFor, within } from '@app/testing';
 import fixtures from './fixtures';
 import page from './page';
+import strings from './strings.en.json';
 
 // Which pages this load serves (the shell's page list); renderPage mounts no shell, so the test decides.
 const served = vi.hoisted(() => ({ ids: new Set<string>(['referrals']), followed: [] as unknown[] }));
@@ -40,9 +41,10 @@ describe('wallet card: Referral credit', () => {
     expect(within(c).queryByText(/owed/i)).toBeNull();
   });
 
-  it('owed above 0 shows its own line, paid from new Referral credit', async () => {
+  it('owed above 0 shows its own row, paid from new Referral credit', async () => {
     const c = await card('wallet-owed');
-    expect(within(c).getByText(/owed/i)).toHaveTextContent('$3.00');
+    expect(within(c).getByText(strings.owedLabel)).toBeInTheDocument();
+    expect(c.querySelector('[data-owed]')).toHaveTextContent('$3.00');
   });
 
   it('wallet_card_line_only_above_zero: zero Referral credit and nothing owed add no line', async () => {
@@ -54,21 +56,21 @@ describe('wallet card: Referral credit', () => {
     expect(within(c).queryByText(/owed/i)).toBeNull();
   });
 
-  it('the first line shown links the Referrals page (credit line, or the owed line alone)', async () => {
+  it('when Referral credit or owed is shown, one Referrals link appears under the rows', async () => {
     let c = await card('wallet-referral');
     let link = within(c).getByRole('button', { name: 'Referrals' });
-    expect(c.querySelector('[data-referral]')).toContainElement(link);
+    expect(c.querySelector('[data-referral]')).toHaveTextContent('$12.40');
     await userEvent.click(link);
     expect(served.followed).toEqual([{ kind: 'hub', href: '/referrals' }]);
     c = await card('wallet-owed');
     link = within(c).getByRole('button', { name: 'Referrals' });
-    expect(c.querySelector('[data-owed]')).toContainElement(link);
+    expect(c.querySelector('[data-owed]')).toHaveTextContent('$3.00');
     expect(within(c).getAllByRole('button', { name: 'Referrals' })).toHaveLength(1);
-    // Both lines shown: one link, on the Referral credit line.
+    // Both rows shown: still one Referrals link.
     c = await card('wallet-referral-owed');
     expect(within(c).getAllByRole('button', { name: 'Referrals' })).toHaveLength(1);
-    expect(c.querySelector('[data-referral]')).toContainElement(within(c).getByRole('button', { name: 'Referrals' }));
-    expect(within(c).getByText(/owed/i)).toHaveTextContent('$3.00');
+    expect(c.querySelector('[data-referral]')).toHaveTextContent('$12.40');
+    expect(c.querySelector('[data-owed]')).toHaveTextContent('$3.00');
   });
 
   it('no link while the load does not serve the Referrals page, and none with nothing to show', async () => {

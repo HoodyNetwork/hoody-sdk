@@ -4,21 +4,21 @@
  own key, with an end date.
   API keys 7 keys   SSH keys   Shared access 0 shares
  ━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
- / Search               Filters (1) ▾                                         █
- 5 keys · 1 expired  [↻ Refresh]  View options ▾                              █
-   Name ↑                        Works in      Ends (UTC)      State          █
-   ci-deploy                     Personal      Jan 20, 2027    ● Active      ⋯█
-   finance-export                Acme client   No end date     ● Active      ⋯█
-   hoody-agent auto 7f3a         All realms    No end date     ● Active      ⋯█
-   hoody-agent realm Acme client Acme client   No end date     ● Active      ⋯█
-   sdk-readonly                  All realms    Nov 20, 2026    ● Active      ⋯█
+ / Search               Filters (1) ▾      5 keys  [↻ Refresh]  View options ▾█
+   Name ↑                                      Works in       State           █
+   C ci-deploy                                 Personal       ● Active       ⋯█
+     Developer · Only from 203.0.113.7/32                                     █
+   F finance-export                            Acme client    ● Active       ⋯█
+     Finance · Only from 2 addresses                                          █
+   H hoody-agent auto 7f3a                     All realms     ● Active       ⋯█
+     Full · Agent sign-in · Can make keys                                     █
+   H hoody-agent realm Acme client             Acme client    ● Active       ⋯█
+     Full · Made by the agent · Can make keys                                 █
+   S sdk-readonly                              All realms     ● Active       ⋯█
+     Read only                                                                █
                                                                               █
- Questions                                                                    █
- ▸ Can I see a key's secret again?                                            █
- ▸ What is an API key for?                                                    █
- ▸ Which realms does a key work in?                                           █
- ▸ What can a key do, and what does Full mean?                                █
- ▸ When does a key stop working, and can I limit where it works from?         █
- ▸ How does the SSH key work?                                                 █
- ▸ What does sharing a realm give someone?
+ Questions
+ ▸ Can I see a key's secret again?
+ ▸ What is an API key for?
+ ▸ Which realms does a key work in?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

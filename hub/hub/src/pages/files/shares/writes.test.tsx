@@ -28,10 +28,10 @@ const show = (node: ReactElement, rules: FixtureRule[]) => {
 const toCedar = (w: Record<string, unknown>) => ({ ...w, target_computer_id: CEDAR_ID });
 const ATLAS = { id: ATLAS_ID };
 const WAIT = { timeout: 8000 };
-const table = (name: string) => screen.findByRole('table', { name }, WAIT);
-const rowOf = async (text: string) => (await within(await table(strings['given.title'])).findAllByText(text, undefined, WAIT))[0]!.closest('tr') as HTMLElement;
+const list = (name: string) => screen.findByRole('list', { name }, WAIT);
+const rowOf = async (text: string) => (await within(await list(strings['given.title'])).findAllByText(text, undefined, WAIT))[0]!.closest('li') as HTMLElement;
 async function openMenu(row: HTMLElement): Promise<HTMLElement> {
-  await userEvent.click(within(row).getByRole('button', { name: kitStrings['table.rowActions'] }));
+  await userEvent.click(within(row).getByRole('button', { name: kitStrings['action.more'] }));
   return screen.findByRole('menu');
 }
 async function pick(row: HTMLElement, label: string): Promise<void> {
@@ -281,7 +281,7 @@ describe('what a create is bound to', () => {
     await pickCedar();
     await userEvent.click(within(dialog).getByRole('radio', { name: strings['access.readwrite'] }));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
-    const ro = within(dialog).getByRole('radio', { name: strings['access.readonly'] });
+    const ro = within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readonly']}`) });
     const rw = within(dialog).getByRole('radio', { name: strings['access.readwrite'] });
     expect(ro).toBeDisabled();
     await userEvent.click(ro);
@@ -307,14 +307,25 @@ describe('changing a share', () => {
   }, 60000);
 
   it('a lost Turn off is held on its share: the row says so, Check again only reads, a proving list frees it', async () => {
-    const sent = setup({ change: 'lostApplied' });
+    const control: { failLists?: (on: boolean) => void } = {};
+    const sent = setup({ change: 'lostApplied', control });
     await pick(await rowOf('/home/ada/projects'), strings['act.turnOff']);
+    // Fail the automatic post-write read-back so the row stays held, and wait for that failed read-back to settle
+    // before re-enabling lists and clicking Check again (otherwise Check again joins the in-flight failing read).
+    control.failLists?.(true);
     await userEvent.click(await screen.findByRole('button', { name: strings['off.go'] }, WAIT));
     const held = strings['held.setEnabled.off'].replace('{{path}}', '/home/ada/projects');
     expect(await screen.findByText(held, undefined, WAIT)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.getElementById('storage-shares-given')).toHaveAttribute('data-hub-state', 'stale');
+      expect(document.getElementById('storage-shares-received')).toHaveAttribute('data-hub-state', 'stale');
+    }, WAIT);
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(writesOf(sent)).toEqual(['PATCH']);
-    await userEvent.click(screen.getByRole('button', { name: kitStrings['outcome.pending.check'] }));
+    control.failLists?.(false);
+    await userEvent.click(within(await rowOf('/home/ada/projects')).getByRole('button', { name: kitStrings['outcome.pending.check'] }));
     await waitFor(() => expect(screen.queryByText(held)).toBeNull(), WAIT);
+    expect(within(await rowOf('/home/ada/projects')).getByText(strings['pill.off'])).toBeInTheDocument();
     expect(writesOf(sent)).toEqual(['PATCH']);
   }, 60000);
 
@@ -326,6 +337,11 @@ describe('changing a share', () => {
     const row = await rowOf('/home/ada/projects');
     expect(within(row).getByText(strings['pill.unsure'])).toBeInTheDocument();
     expect(within(await openMenu(row)).getByRole('menuitem', { name: new RegExp(strings['act.stop'].replace('…', '')) })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+    // Share a folder stays in its place, off, saying why (the held change), never removed.
+    const share = screen.getByRole('button', { name: strings['act.share'] });
+    expect(share).toHaveAttribute('aria-disabled', 'true');
+    expect(share).toHaveAccessibleDescription(strings['act.wait']);
     expect(writesOf(sent)).toEqual(['PATCH']);
   }, 60000);
 
@@ -334,7 +350,7 @@ describe('changing a share', () => {
     await pick(await rowOf('/home/ada/projects'), strings['act.readWrite']);
     expect(await screen.findByText(strings['rw.body'].replace(/{{to}}/g, 'cedar').replace('{{path}}', '/home/ada/projects').replace('{{from}}', 'atlas'), undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['rw.go'] }));
-    await waitFor(async () => expect(within(await rowOf('/home/ada/projects')).getByText(strings['access.readwrite'])).toBeInTheDocument(), WAIT);
+    await waitFor(async () => expect(within(await rowOf('/home/ada/projects')).getByText(new RegExp(strings['access.readwrite']))).toBeInTheDocument(), WAIT);
     expect(sent).toEqual([`PATCH /computers/${ATLAS_ID}/storage/shares/sh_0001 {"mode":"readwrite"}`]);
     await pick(await rowOf('/home/ada/projects'), strings['act.readOnly']);
     await userEvent.click(await screen.findByRole('button', { name: strings['ro.go'] }, WAIT));
@@ -347,7 +363,7 @@ describe('changing a share', () => {
     const ok = await openMenu(await rowOf('/home/ada/projects'));
     expect(within(ok).queryByRole('menuitem', { name: strings['act.tryAgain'] })).toBeNull();
     await userEvent.keyboard('{Escape}');
-    const failed = (await within(await table(strings['given.title'])).findAllByText(strings['pill.failed']))[0]!.closest('tr') as HTMLElement;
+    const failed = (await within(await list(strings['given.title'])).findAllByText(strings['pill.failed']))[0]!.closest('li') as HTMLElement;
     await pick(failed, strings['act.tryAgain']);
     await waitFor(() => expect(sent).toHaveLength(1), WAIT);
     expect(sent[0]).toBe(`PATCH /computers/${ATLAS_ID}/storage/shares/sh_0004 {"enabled":true}`);

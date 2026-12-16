@@ -98,6 +98,12 @@ export function catalogue(
   return { rights, full, billing: hasBilling(rights, full), templates: named };
 }
 
+/** What Full gives: the catalogue rights that are true in the `full_access` template. A right the template lists as
+ *  false (e.g. `mail.send`, never in a template) can still be chosen, but Full never counts it as granted. */
+export function fullRights(cat: Catalogue): string[] {
+  return cat.rights.filter((r) => leafOf(cat.full, r));
+}
+
 /** {full, n, of, billing, tmpl?} or null (catalogue unknown). */
 export function access(
   perms: Tree | undefined,
@@ -105,12 +111,19 @@ export function access(
 ): KeyAccess | null {
   if (!cat || !cat.rights.length) return null;
   const have = cat.rights.filter((r) => leafOf(perms, r));
+  const fullSet = fullRights(cat);
+  // Full holds every right Full gives; a key may hold more (a right no template grants, such as mail.send).
+  const full = fullSet.every((r) => have.includes(r));
   const out: KeyAccess = {
-    full: have.length === cat.rights.length,
+    full,
     n: have.length,
     of: cat.rights.length,
     billing: hasBilling(cat.rights, perms ?? null),
   };
+  if (full && have.length > fullSet.length) out.beyond = have.length - fullSet.length;
+  const missing = fullSet.filter((r) => !have.includes(r));
+  // Made before Email: every other right Full gives and no Email right at all (a key with some of them is a choice).
+  if (!full && missing.length > 0 && missing.every((r) => r.startsWith("mail.")) && !have.some((r) => r.startsWith("mail."))) out.withoutMail = true;
   if (!out.full && have.length) {
     const tp = cat.templates.find(
       (t) =>
@@ -122,14 +135,17 @@ export function access(
   return out;
 }
 
-/** The Access filter value of a key: 'full', 'tmpl:<name>', 'N/M' or 'unknown'. */
+/** The Access filter value of a key: 'full' (with or without rights beyond it), 'full-nomail', 'tmpl:<name>', 'N/M'
+ *  or 'unknown'. */
 export function accessLabel(k: Pick<Key, "access">): string {
   const a = k.access;
   return !a
     ? "unknown"
     : a.full
       ? "full"
-      : a.tmpl
+      : a.withoutMail
+        ? "full-nomail"
+        : a.tmpl
         ? `tmpl:${a.tmpl}`
         : `${a.n}/${a.of}`;
 }
@@ -576,11 +592,13 @@ function grantedRights(k: Pick<Key, "perms" | "vault" | "events">, cat: Catalogu
 
 /** The catalogue rights a body gives (its tree's leaves, vault and events as its own flags say): what the form's
  *  summary counts. Full when it is Full's set (every right but the vault: newForm's Full, Edit's Full). */
-export function bodyRights(body: Body, cat: Catalogue): { rights: string[]; full: boolean } {
-  if (body.permission_template === FULL) return { rights: cat.rights.filter((r) => r !== "resources.vault"), full: true };
+export function bodyRights(body: Body, cat: Catalogue): { rights: string[]; full: boolean; beyond: number } {
+  if (body.permission_template === FULL) return { rights: fullRights(cat).filter((r) => r !== "resources.vault"), full: true, beyond: 0 };
   const rights = grantedRights({ perms: body.permissions ?? {}, vault: body.vault_access === true, events: body.event_access === true }, cat);
-  const fullSet = cat.rights.filter((r) => r !== "resources.vault");
-  return { rights, full: rights.length === fullSet.length && fullSet.every((r) => rights.includes(r)) };
+  const fullSet = fullRights(cat).filter((r) => r !== "resources.vault");
+  // Full and more (every right Full gives plus one no template grants) reads as Full with what it adds.
+  const full = fullSet.every((r) => rights.includes(r));
+  return { rights, full, beyond: full ? Math.max(0, rights.length - fullSet.length) : 0 };
 }
 
 /** The rights a key holds as stored: every true leaf of its tree (vault and events as its own flags say), whether the
@@ -664,7 +682,8 @@ export function editForm(
   cat: Catalogue | null,
 ): NewKeyForm {
   const rights = cat ? grantedRights(k, cat) : [];
-  const fullSet = cat ? cat.rights.filter((r) => r !== "resources.vault") : [];
+  const fullSet = cat ? fullRights(cat).filter((r) => r !== "resources.vault") : [];
+  // Exactly Full's set opens as Full; a key with more (mail.send) opens on Choose rights, so saving keeps what it adds.
   const full =
     !cat ||
     !cat.full ||
@@ -1023,6 +1042,8 @@ const READ_RIGHTS = new Set([
   "computers.features.env_values",
   "financial.server_rental.view_marketplace",
   "resources.read_account",
+  "mail.read",
+  "domains.read",
 ]);
 
 /** A right's mark in a key's panel: one that only shows, or one that changes or acts. */

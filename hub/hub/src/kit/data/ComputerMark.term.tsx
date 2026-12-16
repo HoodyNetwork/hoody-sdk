@@ -7,6 +7,7 @@ import type * as Web from './ComputerMark';
 
 export type { ComputerMarkProps } from './ComputerMark';
 
+/** Terminal ComputerMark — draw a computer’s validated colour when available. */
 export const ComputerMark: typeof Web.ComputerMark = ({ color }) => {
   const c = computerColor({ color: color ?? undefined });
   return c ? <FieldSwatch value={c} cells={1} /> : null;

@@ -8,6 +8,7 @@ import type * as Web from './PageHeader';
 import { Button } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { Box, Text, usePaneSize } from '../../term/prim';
+import { cellWidth } from '../../term/prim/TableCells';
 import { HeaderPanelSlot, Inline, useTermSize } from './termParts';
 import { Measure } from '@term/kit';
 import { useStrings } from '../strings';
@@ -17,6 +18,10 @@ import { useReportPageHeader } from '../../term/shell/headerShown';
 
 export type { Crumb, PrimaryAction, PageHeaderProps, ToolbarSize } from './PageHeader';
 
+/** A crumb's floor in a short row: its first letter and "…" (the web's `li` min-width, 2ch). */
+const CRUMB_MIN = 2;
+
+/** Terminal Breadcrumbs — link to ancestors and keep the nearest parent reachable on narrow screens. */
 export const Breadcrumbs: typeof Web.Breadcrumbs = ({ items }) => {
   // Folds by the room the header has (its pane), as the web folds by the header's own width.
   const { cols: width } = usePaneSize();
@@ -27,14 +32,20 @@ export const Breadcrumbs: typeof Web.Breadcrumbs = ({ items }) => {
     if (!parent) return <></>;
     return <Box dir="row" sem={{ role: 'list', name: t('breadcrumbs') }}><Link href={parent.href!}>{`‹ ${parent.label}`}</Link></Box>;
   }
+  // One line, as the trail in a bar (the Files folder bar: `.crumbs > ol { flex-wrap: nowrap }`, each `li` shrinking to
+  // its first letters with "…"): in a row too short for it every crumb gives way down to two cells and its › instead
+  // of the trail wrapping into a taller bar.
   return (
-    <Box dir="row" gap={0} wrap sem={{ role: 'list', name: t('breadcrumbs') }}>
-      {items.map((c, i) => (
-        <Box key={`${i}-${c.label}`} dir="row">
-          {c.href && i < items.length - 1 ? <Link href={c.href}>{c.label}</Link> : <Text colour="muted" truncate>{c.label}</Text>}
-          {i < items.length - 1 && <Text colour="faint"> › </Text>}
-        </Box>
-      ))}
+    <Box dir="row" gap={0} shrink={1} minWidth={0} sem={{ role: 'list', name: t('breadcrumbs') }}>
+      {items.map((c, i) => {
+        const sep = i < items.length - 1;
+        return (
+          <Box key={`${i}-${c.label}`} dir="row" shrink={1} minWidth={Math.min(cellWidth(c.label), CRUMB_MIN) + (sep ? 3 : 0)}>
+            {c.href && sep ? <Link href={c.href}>{c.label}</Link> : <Text colour="muted" truncate>{c.label}</Text>}
+            {sep && <Text colour="faint" shrink={0}> › </Text>}
+          </Box>
+        );
+      })}
     </Box>
   );
 };
@@ -43,8 +54,9 @@ export const PrimaryButton: typeof Web.PrimaryButton = ({ action, quiet = false 
   <Button variant={quiet ? 'secondary' : 'primary'} icon={action.icon} onPress={action.onPress} isDisabled={action.isDisabled} disabledReason={action.disabledReason} busy={action.busy}>{action.label}</Button>
 );
 /** The web floats it over the page (a portal); a terminal has no layer to float in, so it is the same button in place. */
-export const Fab: typeof Web.Fab = ({ action }) => <PrimaryButton action={action} /> as ReturnType<typeof Web.Fab>;
+export const Fab: typeof Web.Fab = ({ action, quiet = false }) => <PrimaryButton action={action} quiet={quiet} /> as ReturnType<typeof Web.Fab>;
 
+/** Terminal PageHeader — place the page title, navigation and primary action together. */
 export const PageHeader: typeof Web.PageHeader = ({ title, subtitle, context, meta, breadcrumbs, actions, menu, primary, leading, size = 'md', primaryQuiet = false, tabsFollow = false }) => {
   const root = useRef<BoxRenderable>(null);
   useReportPageHeader(root);
@@ -89,7 +101,9 @@ export const PageHeader: typeof Web.PageHeader = ({ title, subtitle, context, me
 };
 
 export const toolbarSizeProps: typeof Web.toolbarSizeProps = (size) => ({ 'data-tb-size': size === '32' ? '32' : 'default' });
+/** Terminal ToolbarScope — provide shared sizing to the controls in a toolbar. */
 export const ToolbarScope: typeof Web.ToolbarScope = ({ children }) => <>{children}</>;
+/** Terminal Toolbar — arrange the controls that apply to the current collection. */
 export const Toolbar: typeof Web.Toolbar = ({ start, end, notice, label }) => (
   <Box dir="column" shrink={0}>
     <Box dir="row" gapX={2} justify="between" wrap sem={{ role: 'group', ...(label ? { name: label } : {}) }}>

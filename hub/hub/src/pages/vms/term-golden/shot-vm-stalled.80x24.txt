@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Virtual machines › stuck
- stuck  ● Running                                              [Power off]  [⋯]
+ stuck  ! Not answering                                        [Power off]  [⋯]
  A VM inside atlas.
  │ ! This VM stopped answering. Power off is the only way to stop it now;
  │   anything it has not saved is lost.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                1 GB               Disk connection       VirtIO
- CPUs                  1                  Screen                On
- Disk                  20 GB              Open ports            0
- Starts with           UEFI               Starts with computer  No
- TPM                   No
-
-
-
-
-
+ Memory                            1 GB   Disk connection                VirtIO
+ ──────────────────────────────────────   ─────────────────────────────────────
+ CPUs                                 1   Screen                           On ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Disk                             20 GB   Open ports                        0 ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Starts with                       UEFI   Starts with                        No
+ ──────────────────────────────────────   computer
+ TPM                                 No   ─────────────────────────────────────
+ ──────────────────────────────────────
 
 
 

@@ -3,19 +3,36 @@
  Computers             │  Apps on atlas: programs you open only when you need them.
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  / Search opened apps            (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3                                                              8 apps  [↻ Refresh]
  Board                 │
- Demo                  │  / Search opened apps            State ▾                                                                                                                   8 apps  [↻ Refresh]
- Vault                 │
-                       │    Name                                                                  State                                   Opens in                    Action
-On atlas ▾             │  ▌ JupyterLab Registry                                                   ● Ready                                 Web                         [Open]                          ⋯
-▌Programs              │    htop Installed                                                        ● Ready                                 Terminal                    [Open]                          ⋯
- Schedules             │    Firefox Installed                                                     ● Warming up                            Display                     [Open display]                  ⋯
- Scripts               │    VS Code Registry                                                      ● Starting                              Web                         Starting…                       ⋯
- Logs                  │    Shared folder Registry                                                ● Stopped                               Web                         [Open again]                    ⋯
- Tunnels               │    btop Installed                                                        ✗ Error                                 Terminal                    [Open again]                    ⋯
- Notes                 │    sqlite-web pkgx                                                       ● Check needed                          Web                         [Check again]                   ⋯
- AI                    │    Open WebUI Registry                                                   ✗ Port in use                           Web                         [See open apps]                 ⋯
- VMs                   │
+ Demo                  │    Name                                               State                          Opens in              Started                                 Action
+ Vault                 │  ▌ J JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                    ⋯
+                       │      Registry
+On atlas ▾             │    H htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                    ⋯
+▌Programs              │      Installed
+ Schedules             │    F Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open display]            ⋯
+ Scripts               │      Installed
+ Logs                  │    V VS Code                                          ● Starting                     Web                   20 seconds ago                                                    ⋯
+ Tunnels               │      Registry
+ Notes                 │    S Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]              ⋯
+ AI                    │      Registry
+ VMs                   │    B btop                                             ✗ Error                        Terminal              yesterday                               [Open again]              ⋯
+                       │      Installed
+                       │    S sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]             ⋯
+                       │      pkgx
+                       │    O Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]           ⋯
+                       │      Registry
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,24 +44,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

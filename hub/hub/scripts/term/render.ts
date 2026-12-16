@@ -191,14 +191,15 @@ let strict: { ledger(): readonly { name: string }[]; clear(): void } | null = nu
 const SUBTLE = ['encrypt', 'decrypt', 'sign', 'verify', 'digest', 'generateKey', 'deriveKey', 'deriveBits', 'importKey', 'exportKey', 'wrapKey', 'unwrapKey'] as const;
 let cryptoInFlight = 0;
 const trackedSubtle = new WeakSet<object>();
-// A card, tile view or top-bar part another page contributes is imported when it is first drawn (React.lazy over the
-// manifest's `load`), behind a Suspense fallback no query or timer of the Hub stands for. While the import ran, and
+// A card, tile view or top-bar part another page contributes, or its menu count reader (navCount: the sidebar mounts
+// Email's and Support's on every page), is imported when it is first drawn (React.lazy, or the shell's lazyReaders, over
+// the manifest's `load`), behind a Suspense fallback no query or timer of the Hub stands for. While the import ran, and
 // then while React held the fallback it had just shown (it keeps one up to 300 ms before it shows the content, on a
 // timer of its own), the app looked idle, and a slow host settled on the fallback (Home's "Your computer" card as
 // "Loading…"). Each manifest's `load` is counted while in flight; settle is busy while one is, and for React's hold
 // after the last one answered.
 type Loads = { load: () => Promise<unknown> };
-type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads };
+type ContributingPage = { widgets?: Loads[]; tileViews?: Loads[]; topBar?: Loads; navCount?: Loads };
 /** React's hold of a fallback it has shown (its FALLBACK_THROTTLE_MS is 300), with room for the commit after it. */
 const FALLBACK_HOLD_MS = 350;
 let contributionLoads = 0;
@@ -206,7 +207,7 @@ let contributionAnsweredAt = -Infinity;
 const countedLoads = new WeakSet<object>();
 function countContributionLoads(pages: readonly ContributingPage[]): void {
   for (const p of pages) {
-    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : [])]) {
+    for (const c of [...(p.widgets ?? []), ...(p.tileViews ?? []), ...(p.topBar ? [p.topBar] : []), ...(p.navCount ? [p.navCount] : [])]) {
       if (countedLoads.has(c)) continue;
       countedLoads.add(c);
       const load = c.load;

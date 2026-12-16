@@ -32,7 +32,7 @@ async function setup(o: Partial<FakeOptions> = {}) {
   await flush();
   return { agent, eng, flush, snap: () => eng.getSnapshot() };
 }
-const shown = (s: any, text: string) => C.blocks(s.conv, 0).filter((b: any) => b.k === 'user' && b.msg.text === text);
+const shown = (s: any, text: string) => C.blocks({ ...s.conv, saved: undefined }, 0).filter((b: any) => b.k === 'user' && b.msg.text === text);
 
 describe('a follow-up sent while an approval waits', () => {
   it.each([10, 200])('is sent once and shown once (pace %i ms)', async (pace) => {

@@ -27,6 +27,7 @@ import { useSignOutShowing } from './signOut';
 /** How often a waiting question re-reads the guards (their answers change without telling). */
 const REREAD_MS = 1000;
 
+/** Confirm leaving with running work or unsaved changes. */
 export function LeaveConfirm() {
   const t = useStrings(strings);
   // True while a question waits for its answer.
@@ -124,15 +125,12 @@ export function LeaveConfirm() {
 
   return (
     <ConfirmDialog
+      overlayId="leave-confirm"
       isOpen={asking && (running > 0 || losses.length > 0) && !signOutShowing}
       onOpenChange={(o) => { if (!o) answer(false); }}
       title={running > 0 ? t('leave.title') : t('leave.unsavedTitle')}
-      body={
-        <>
-          {running > 0 && <p>{t('leave.body', { count: running })}</p>}
-          {losses.map((l, i) => <p key={i}>{l}</p>)}
-        </>
-      }
+      body={running > 0 ? t('leave.body', { count: running }) : undefined}
+      consequences={losses}
       confirmLabel={t('leave.confirm')}
       cancelLabel={t('leave.stay')}
       tone="danger"

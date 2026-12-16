@@ -24,14 +24,21 @@ export function splitState(size: SizeClass, o: { detailsOpen: boolean; screen?: 
 }
 
 export interface SplitLayoutProps {
+  /** Choose the component size for the available space. */
   size: SizeClass;
+  /** Whether the details pane is visible. */
   detailsOpen: boolean;
+  /** Available screen size. */
   screen?: 'list' | 'conversation';
+  /** Secondary pane to display. */
   pane: ReactNode;
+  /** Main content of the split view. */
   main: ReactNode;
+  /** Additional information about the current item. */
   details?: ReactNode;
 }
 
+/** Arrange resizable panes and handle a narrow viewport. */
 export function SplitLayout({ size, detailsOpen, screen, pane, main, details }: SplitLayoutProps) {
   const st = splitState(size, { detailsOpen: detailsOpen && details !== undefined, screen });
   return (

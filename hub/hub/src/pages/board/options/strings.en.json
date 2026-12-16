@@ -1,4 +1,8 @@
 {
+  "panel.sections": "Tile settings",
+  "panel.defaults": "Default settings",
+  "panel.draft": "Unsaved changes",
+  "panel.pageHint": "These controls apply to the web page shown beside the terminal. Enter its address to use them.",
   "panel.title": "Options for {{name}}",
   "panel.subtitle": "On {{computer}}",
   "panel.subtitleName": "On",

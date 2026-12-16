@@ -1,23 +1,30 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How do you want to use Claude on atlas?
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ ( ) Use your Claude plan                   │ │ (•) Use an API key                         │
-On atlas ▾             │ │     Runs Claude Code, Anthropic's own app, │ │     Pay as you go on your own key          │
- Programs              │ │     on atlas. You sign in on Anthropic's   │ │                                            │
- Schedules             │ │     page with your own account.            │ │                                            │
- Scripts               │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Logs                  │ Anthropic's terms for Claude Code
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How do you want to use Claude on atlas?
+ Demo                  │ ( ) Use your Claude account
+ Vault                 │     via Claude Code on atlas
+                       │ (•) Use an API key
+On atlas ▾             │     Pay as you go on your own key
+ Programs              │
+ Schedules             │ Anthropic API key * (required)
+ Scripts               │ │ ______________
+ Logs                  │ Enter your API key to continue. Stored on atlas only. It is never shown again.
  Tunnels               │
- Notes                 │ Anthropic API key * (required)
-▌AI                    │ │ ______________
- VMs                   │ Stored on atlas only. It is never shown again.
+ Notes                 │ [Cancel]  Check and save
+▌AI                    │
+ VMs                   │
                        │
-Account                │ [Cancel]  Check and save
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │ [Cancel]  Check and save
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

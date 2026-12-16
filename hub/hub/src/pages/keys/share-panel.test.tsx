@@ -76,7 +76,7 @@ describe("share panel (QR code and agent prompt)", () => {
     expect(heads.indexOf(strings["share.can"])).toBeGreaterThan(-1);
     expect(heads.indexOf(strings["share.limits"])).toBeGreaterThan(heads.indexOf(strings["share.can"]));
     // Visible at once, nothing to open first.
-    const see = await within(d).findByRole("radio", { name: strings["share.start.see"] });
+    const see = await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.see"]}`) });
     expect(see).toBeVisible();
     expect(see).toBeChecked();
     expect(within(d).getByLabelText(strings["share.ips"])).toBeVisible();

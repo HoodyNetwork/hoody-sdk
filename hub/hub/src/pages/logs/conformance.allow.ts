@@ -1,9 +1,7 @@
+// Outstanding conformance exceptions for this page. Paths start in the page folder.
 import type { PageAllow } from '@app/conformance/allow';
 
-// Conformance allow-list rows of this page (types and rule ids in app/conformance/allow.ts).
-// Paths are relative to this folder. Rows only shrink: a fixed site leaves its row in the same change,
-// and the test that owns the rule fails on a row that is no longer needed (noarg rows excepted: a call that is gone
-// passes, so drop its row when convenient). Delete the file when it is empty.
+/** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
   'std.textarea': {
     'parts/ExplainDrawer.tsx': 2, // read-only: the exact text and instructions the AI helper is sent (selectable, scrollable)
@@ -13,28 +11,25 @@ export const allow: PageAllow = {
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
-    'parts/Bands.tsx': 2,
+    'parts/Bands.tsx': 1,
     'parts/ExplainDrawer.tsx': 1,
     'parts/LogList.tsx': 3,
-    'parts/ProgramOutput.tsx': 1,
     'view.tsx': 4,
   },
   'layout.cssGap': {
-    'parts/Logs.module.css': 5,
+    'parts/Logs.module.css': 4,
   },
   'layout.explain': {
     'parts/ExplainDrawer.tsx': 2,
   },
   'layout.explainGap': {
     'parts/Bands.tsx': 1,
-    'parts/ExplainDrawer.tsx': 7,
-    'parts/IpBadge.tsx': 2, // country-name flag label + unknown title; data labels, not prose
-    'parts/LogList.tsx': 2,
+    'parts/ExplainDrawer.tsx': 5,
+    'parts/IpBadge.tsx': 1, // country-name flag label + unknown title; data labels, not prose
+    'parts/LogList.tsx': 1,
     'parts/ProgramOutput.tsx': 5,
     'scrub.ts': 4,
-  },
-  'layout.inlineSpacing': {
-    'parts/LogList.tsx': 2,
+    'view.tsx': 1, // lazy chunk: the detector cannot follow kit lazyPanel (same as vms)
   },
   'layout.manifest': {
     'page.ts': 1,
@@ -48,7 +43,6 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.slot': {
-    'parts/ExplainDrawer.tsx': 1,
     'view.tsx': 3,
   },
   'layout.state': {
@@ -59,11 +53,9 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'layout.text': {
-    'parts/Bands.tsx': 2,
-    'parts/Dialogs.tsx': 1,
-    'parts/ExplainDrawer.tsx': 6,
-    'parts/LogList.tsx': 4,
-    'parts/ProgramOutput.tsx': 2,
+    'parts/ExplainDrawer.tsx': 4,
+    'parts/LogList.tsx': 3,
+    'parts/ProgramOutput.tsx': 1,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
@@ -72,13 +64,12 @@ export const allow: PageAllow = {
   },
   'ui.nativeTitle': {
     'parts/IpBadge.tsx': 1,
-    'parts/LogList.tsx': 3,
+    'parts/LogList.tsx': 2,
   },
   'ui.pageLook': {
-    'parts/Logs.module.css': 68,
+    'parts/Logs.module.css': 46,
   },
   'ui.rawControl': {
-    'parts/Bands.tsx': 1,
     'parts/LogList.tsx': 1,
     'parts/ProgramOutput.tsx': 1,
   },

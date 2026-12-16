@@ -66,9 +66,11 @@ describe('New note: a proven create and the dialog that sent it', () => {
     read.hold = true;
     const recovery = pendingToasts()[0]?.action?.onAction();
     await waitFor(() => expect(read.asked).toBe(1));
-    // Meanwhile: New note on another computer (the last New note button is another computer's group row), a title typed.
-    const all = await newButtons();
-    await userEvent.click(all[all.length - 1] as HTMLElement);
+    // Meanwhile: switch the Computer filter to borealis and open New note from the header, a title typed.
+    await userEvent.click(document.querySelector<HTMLElement>('[data-chip="computer"] button')!);
+    const menu = await screen.findByRole('menu', { name: strings['filter.computer'] });
+    await userEvent.click(within(menu).getByRole('menuitemradio', { name: 'borealis' }));
+    await userEvent.click((await newButtons())[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog', { name: strings['new.title'] });
     const field = within(dialog).getByLabelText(strings['new.field']) as HTMLInputElement;
     expect(field).not.toBeDisabled();

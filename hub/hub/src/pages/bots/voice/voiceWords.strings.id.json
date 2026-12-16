@@ -53,5 +53,9 @@
   "textResult.other": "Pesan tidak dikirim.",
   "textDropped.access_revoked": "Pesan ini tidak dikirim: pengirim mungkin sudah tidak punya izin mengirim pesan ke Bot ini.",
   "textDropped.key_conflict": "Pesan ini tidak dikirim: Bot gagal menyampaikannya. Kirim lagi.",
+  "textDropped.file_unavailable": "Pesan ini tidak dikirim: Bot gagal menyiapkan file-nya. Kirim lagi.",
+  "textDropped.file_busy": "Pesan ini tidak dikirim: ada file yang dilampirkan ke terlalu banyak pesan atau tugas yang menunggu. Kirim lagi nanti.",
+  "textDropped.file_too_large": "Pesan ini tidak dikirim: gambarnya terlalu besar untuk Bot. Kirim lebih sedikit gambar atau gambar yang lebih kecil.",
+  "textDropped.outcome_unknown": "Bot tidak dapat memastikan pesan ini sampai. Periksa percakapan sebelum mengirimnya lagi.",
   "textDropped.other": "Pesan ini tidak dikirim dan tidak akan dikirim."
 }

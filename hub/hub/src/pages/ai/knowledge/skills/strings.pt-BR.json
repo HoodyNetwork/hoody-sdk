@@ -1,5 +1,5 @@
 {
-  "title": "Skills",
+  "title": "Habilidades",
   "subtitle": "Instruções que seus agentes carregam quando são relevantes para uma tarefa. Ativar uma skill não a marca como confiável.",
   "col.name": "Nome",
   "col.state": "Estado",

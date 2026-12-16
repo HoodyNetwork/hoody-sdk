@@ -6,6 +6,7 @@ import { SR_ONLY } from './SrOnly';
 import s from './CountBadge.module.css';
 
 export interface CountBadgeProps {
+  /** Number of entries represented. */
   count: number;
   /** Counts above this show as "<max>+". */
   max?: number;
@@ -28,6 +29,7 @@ export function countText(count: number, max: number, atLeast = false): string {
   return atLeast ? `${n}+` : String(n);
 }
 
+/** Show a compact count beside a label. */
 export function CountBadge({ count, max = 99, atLeast = false, hidden = false, tone = 'neutral', label, className }: CountBadgeProps) {
   const text = countText(count, max, atLeast);
   return (

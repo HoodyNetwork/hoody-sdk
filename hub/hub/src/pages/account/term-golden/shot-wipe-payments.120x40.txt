@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │   Profile   Password   Two-step sign-in   Passcode lock   Sign-in sessions    7 ›
- Board                 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
- Vault                 │  │ Security                                                                              │█
-                       │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
-On atlas ▾             │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
- Programs              │  │ i │   device?                                                │               [Review] │█
- Schedules             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
- Scripts               │      │ │ ✗ Check Billing first                                  │
- Logs                  │  ── P│ │   A payment made on this device has no final answer    │─────────────────────────
- Tunnels               │      │ │   yet. Check it in Billing first; local data can be    │
- Notes                 │  Disp│ │   removed once it is settled.                          │    [Change display name]
- AI                    │      │ │   Open Billing                                         │
- VMs                   │  User│                                                          │
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │  ┌───────────────────────────────────────────────────────────────────────────────────────┐█
+ Board                 │  │ Security                                                                              │█
+ Demo                  │  │ ✓ ┌──────────────────────────────────────────────────────────┐                        │█
+ Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
+                       │  │ i │   device?                                                │               [Review] │█
+On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘▀
+ Programs              │      │ │ ✗ Check Billing first                                  │
+ Schedules             │  ── P│ │   A payment made on this device has no final answer    │─────────────────────────
+ Scripts               │      │ │   yet. Check it in Billing first; local data can be    │
+ Logs                  │  Disp│ │   removed once it is settled.                          │    [Change display name]
+ Tunnels               │      │ │   [Open Billing]                                       │
+ Notes                 │  User│                                                          │
+ AI                    │      │                                                          │
+ VMs                   │  Emai│ The Hub forgets the settings, layouts, drafts and        │           [Change email]
+                       │      │ tracked changes it keeps on this device for this         │
+                       │  Memb│ account. Then you leave the Hub. It does not sign you    │
+                       │      │ out: to sign out, run hoody logout. Your account, your   │
+                       │  Acco│ computers and your data on the server stay as they are.  │
                        │      │                                                          │
-Account                │  Emai│ The Hub forgets the settings, layouts, drafts and        │           [Change email]
- Plans & Billing       │      │ tracked changes it keeps on this device for this         │
- Referrals             │  Memb│ account. Then you leave the Hub. It does not sign you    │
- Keys and tokens       │      │ out: to sign out, run hoody logout. Your account, your   │
- API                   │  Acco│ computers and your data on the server stay as they are.  │
- Notifications      26 │  Acco│                                                          │
-▌Account               │      │ What this removes                                        │
-                       │      │                                                          │
- + Rent servers        │  ── P│ • Close any other Hub open for this account on this      │─────────────────────────
- Guide                 │      │ device before you start.                                 │
- Support               │  Pass│ • Records of other accounts on this device stay: the Hub │
-                       │  Chan│ keeps each account's apart.                              │
-                       │  ever│                                                          │
-                       │      │                                                          │
-                       │      │                     [Cancel]  [Remove and leave the Hub] │
-                       │  ── T└──────────────────────────────────────────────────────────┘─────────────────────────
-                       │
-                       │  Two-step sign-in                ● On                        [New backup codes] [Turn off]
-                       │  Signing in asks for a code      · Backup codes left: 8
-                       │  from your authenticator app,
+                       │  Dele│ What this removes                                        │
+Account                │  Acco│                                                          │
+ Plans & Billing       │  supp│ • Close any other Hub open for this account on this      │
+ Referrals             │      │ device before you start.                                 │
+ Keys and tokens       │      │ • Records of other accounts on this device stay: the Hub │
+ API                   │  ── P│ keeps each account's apart.                              │─────────────────────────
+ Notifications      26 │      │                                                          │
+▌Account               │  Pass│                                                          │
+                       │  Chan│                     [Cancel]  [Remove and leave the Hub] │
+ + Rent servers        │  ever└──────────────────────────────────────────────────────────┘
+ Guide                 │
+ Support             2 │
+                       │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

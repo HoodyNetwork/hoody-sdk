@@ -5,9 +5,8 @@
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
  [Up one folder] │ ● SG atlas · █ Personal ▾ / [Find] [New folder] [Upload] [⋯]
 
- i 1 item here can't be shown.
-
  · No items here can be shown.
+   1 item here can't be shown.
 
  Questions
  ▸ How do I open a computer's files on my own device?
@@ -19,6 +18,7 @@
  Dropbox?
  ▸ What happens to files I write into a storage folder?
  ▸ How much can I upload, copy or download at once?
+
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

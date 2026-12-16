@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                        [Use with your agent]   + New Bot
- Every Bot on your running computers, and the page of each one.
- Bots              Working now    ! Need you    In chat apps
- 23                1              2             3
- on 2 computers    Show           Show          Show
+ Answer requests, follow tasks and choose who can reach your Bots.
+ Bots              ! Need you    Working now    In chat apps
+ 23                2             1              3
+ on 2 computers    Show          Show           Show
  / Search               Filters (2) ▾      0 Bots  [↻ Refresh]  View options ▾█
  i cinder: More Bots than the list can show.                                  █
  ─────────────────────────────────────────────────────────────────────────────█

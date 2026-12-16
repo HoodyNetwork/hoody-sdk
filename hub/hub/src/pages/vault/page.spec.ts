@@ -116,13 +116,11 @@ test('the page has no picker of its own, and an old ?in= link is dropped while t
   await expect(table(page).getByText('shared-webhook-url')).toHaveCount(0);
 });
 
-test('"All realms" shows the Global entries and points at the top bar', async ({ page }) => {
+test('"All realms" shows the Global entries with a compact Global header meta line', async ({ page }) => {
   await page.goto(hubUrl(IN).replace('/?', '/?fxrealm=all&'));
   await page.locator('#hub-main').waitFor();
   await expect(table(page).getByText('shared-webhook-url')).toBeVisible();
-  // exact: the vault FAQ answer (faq.scope.a) starts with the same sentence, so a substring match finds two elements
-  await expect(page.getByText(strings['partition.noteGlobal'], { exact: true })).toBeVisible();
-  await expect(page.getByText(strings['partition.pickHint'], { exact: true })).toBeVisible();
+  await expect(page.getByText(/Global · /)).toBeVisible();
 });
 
 test('an unknown save locks the drawer and offers Check again, never a second send', async ({ page }) => {

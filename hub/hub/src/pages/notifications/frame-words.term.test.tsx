@@ -60,14 +60,10 @@ test('a message with an address: drawn once, and the control under it is named b
   expect(link).toHaveLength(1);
 }, 240_000);
 
-test('the newest only: the line under the pager says how older ones show', async () => {
-  const frame = await draw({ fx: 'capped' }, 'Showing the newest 26 of 312.');
-  const l = lines(frame);
-  const pager = l.findIndex((x) => /^[^│]*│?\s*1–25 of 26/.test(x));
-  const note = l.findIndex((x) => x.includes('Showing the newest 26 of 312.'));
-  expect(pager).toBeGreaterThan(0);
-  expect(note).toBe(pager + 1);
-  expect(l[note]).toContain('Older ones show here as you mark these read.');
+test('the newest only: the toolbar states the cap and offers older ones', async () => {
+  const frame = await draw({ fx: 'capped' }, '26 of 312 unread · newest shown');
+  expect(frame).toContain('26 of 312 unread · newest shown');
+  expect(frame).toContain(strings['order.oldest']);
 }, 240_000);
 
 test('an open notice in one pane has no Mark all read above it; with two panes it stays', async () => {
@@ -90,7 +86,7 @@ test('a filter: the count says of how many, and Mark all read names the whole In
   const plain = await draw({}, 'Computer atlas stopped');
   expect(plain).toContain('26 unread');
   expect(plain).not.toContain(' of 26 unread');
-  expect(plain).toContain('[✓ Mark all read]');
+  expect(plain).toContain(strings.readAll);
 }, 240_000);
 
 test('while the list loads the Inbox tab shows the count the shell has', async () => {
@@ -120,7 +116,7 @@ test('an open server notice at 80x24: compact facts, each message under its auth
   expect(frame).toContain('You · Oct 22, 2026, 11:40 PM');
   expect(frame).not.toMatch(/Message\s{2}/);
   // The whole thread and the reply section fit above the fold.
-  expect(l.findIndex((x) => x.includes(`│ ${strings['an.s.reply']} `) || x.includes(`── ${strings['an.s.reply']} `))).toBeGreaterThan(status);
+  expect(l.findIndex((x) => new RegExp(`(?:^|│|──)\\s*${strings['an.s.reply']}\\b`).test(x))).toBeGreaterThan(status);
 }, 240_000);
 
 test('the Notices table at 120x40: no title is cut, and a missing server name is one short word', async () => {
@@ -131,14 +127,11 @@ test('the Notices table at 120x40: no title is cut, and a missing server name is
   expect(frame).not.toContain(strings['an.serverUnknown']);
 }, 240_000);
 
-test('a mark-read that may have gone through: Stop tracking follows Check again, then one blank row', async () => {
-  const frame = await draw({ fx: 'ack-lost', path: `/notifications?sel=${OPEN}` }, 'before trying it twice');
-  const l = lines(frame);
-  const check = l.findIndex((x) => x.includes('[Check again]'));
-  expect(check).toBeGreaterThan(0);
-  expect(l[check + 1]!.trim()).toBe(strings['forgetOne.button']);
-  expect(l[check + 2]!.trim()).toBe('');
-  expect(l[check + 3]).toContain('atlas stopped after running out of memory');
+test('a mark-read that may have gone through: Check again and Stop tracking sit on the detail status row above the body', async () => {
+  const frame = await draw({ fx: 'ack-lost', path: `/notifications?sel=${OPEN}` }, strings['ack.pendingMeta']);
+  expect(frame).toContain(strings['an.held.check']);
+  expect(frame).toContain(strings['forgetOne.button']);
+  expect(frame.indexOf(strings['ack.pendingMeta'])).toBeLessThan(frame.indexOf('atlas stopped after running out of memory'));
 }, 240_000);
 
 test('an open server notice at 80x24: the thread starts right under the last fact, no blank row', async () => {

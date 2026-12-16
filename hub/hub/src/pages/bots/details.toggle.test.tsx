@@ -1,7 +1,7 @@
-// Vitest: the Bot's Details panel (its status facts, running tasks and settings summary) opens from
+// Vitest: the Bot's Details panel (its status facts, running tasks and setup summary) opens from
 // the header's Details button, never from a disclosure in the flow. Closed by default; the button says whether the panel is
 // open (aria-pressed); the keyboard goes into the panel on open and back to the button on close; the address keeps it
-// (?details=1). "Message" on a task is one press of Details away. The geometry (beside the log, above it on a phone) is
+// (?details=1). "Message" on a task is one press of Details away. The geometry (beside the log, sheet on narrow panes) is
 // measured in a browser (details.spec.ts); these pin the structure and the stylesheet.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,12 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (extra = '') => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });
 const css = readFileSync(path.join(__dirname, 'parts/pane.module.css'), 'utf8');
 const rule = (sel: string, from = css) => from.match(new RegExp(`(^|\\n)\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[2] ?? '';
-const wide = css.slice(css.indexOf('@container bot-pane (min-width: 1000px)'));
+const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
+const moreBtn = (h: HTMLElement) => within(h).getByRole('button', { name: K['action.more'] });
+const openMenu = async (h: HTMLElement) => {
+  await userEvent.click(moreBtn(h));
+  return screen.findByRole('menu');
+};
 const toggle = () => document.querySelector<HTMLElement>('[data-details-toggle]');
 const panel = () => screen.queryByRole('complementary', { name: strings['rail.details'] });
 
@@ -31,9 +36,11 @@ describe('the Details panel', () => {
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
     expect(toggle()).toHaveAccessibleName(strings['details.open']);
     expect(panel()).toBeNull();
-    // The old inline disclosure is gone: the one Details button is the header's.
+    // The old inline disclosure is gone: the one Details button is the header's (and not also in its ⋯).
     expect(screen.getAllByRole('button', { name: strings['details.open'] })).toEqual([toggle()]);
-    expect(screen.queryByText(strings['rail.status'])).toBeNull();
+    expect(screen.queryByText(strings['rail.lastActive'])).toBeNull();
+    const menu = await openMenu(await header());
+    expect(within(menu).queryByRole('menuitem', { name: strings['details.open'] })).toBeNull();
   });
 
   it('the header button opens it, says so, keeps it in the address and puts the keyboard in it; Close brings the keyboard back', async () => {
@@ -46,14 +53,8 @@ describe('the Details panel', () => {
     expect(toggle()).toHaveAccessibleName(strings['details.close']);
     await waitFor(() => expect(side).toHaveFocus());
     expect(within(side).getByRole('heading', { name: strings['rail.details'] })).toBeInTheDocument();
-    expect(within(side).getByText(strings['rail.status'])).toBeInTheDocument();
-    // The panel's Close (a kit SubSection action: folded into More actions on a narrow pane, as jsdom measures it).
-    const direct = within(side).queryByRole('button', { name: strings['details.close'] });
-    if (direct) await userEvent.click(direct);
-    else {
-      await userEvent.click(within(side).getByRole('button', { name: K['action.more'] }));
-      await userEvent.click(await screen.findByRole('menuitem', { name: strings['details.close'] }));
-    }
+    expect(within(side).getByText(strings['rail.lastActive'])).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole('button', { name: strings['details.close'] }));
     await waitFor(() => expect(panel()).toBeNull());
     expect((router.state.location.search as Record<string, unknown>).details).toBeUndefined();
     await waitFor(() => expect(toggle()).toHaveFocus());
@@ -79,21 +80,21 @@ describe('the Details panel', () => {
     expect((router.state.location.search as Record<string, unknown>).msg).toBe('sess-a1');
   });
 
-  it('the header button is the Activity tab\'s only: another tab has none', async () => {
+  it('the header button is the Activity tab\'s only: another tab has none, in the header or its ⋯', async () => {
     await open('&tab=work');
     await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.work']}`), selected: true });
     expect(toggle()).toBeNull();
+    const menu = await openMenu(await header());
+    expect(within(menu).queryByRole('menuitem', { name: strings['details.open'] })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: strings['details.close'] })).toBeNull();
   });
 
-  it('the stylesheet: above the log on a narrow pane, a column beside the log on a wide one', () => {
+  it('the stylesheet: inspector beside the log in column 2 when inspecting', () => {
     expect(css).not.toMatch(/\.rail(Inline|Side)\b/);
-    expect(rule('.activityDetails')).toMatch(/grid-template-rows: auto minmax\(0, 1fr\) auto;/);
-    expect(rule('.activityDetails', wide)).toMatch(/grid-template-columns: minmax\(0, 1fr\) 320px;/);
-    expect(rule('.details', wide)).toMatch(/grid-column: 2;/);
-    expect(rule('.details', wide)).toMatch(/grid-row: 1;/);
-    // Held beside the reader's place in the thread, under the stuck tab strip.
-    expect(rule('.details', wide)).toMatch(/position: sticky;/);
-    expect(rule('.details', wide)).toMatch(/inset-block-start: calc\(var\(--detail-head-live, var\(--tabs-sticky-top, 0px\)\) \+ var\(--tabs-h\)/);
-    expect(rule('.activityDetails > .logCol', wide)).toMatch(/grid-column: 1;/);
+    expect(rule('.activity[data-inspecting]')).toMatch(/grid-template-columns: minmax\(0, 1fr\) 330px;/);
+    expect(rule('.activity[data-inspecting]')).toMatch(/grid-template-rows: minmax\(0, 1fr\) auto;/);
+    expect(rule('.activity[data-inspecting] > .sayDock')).toMatch(/grid-column: 1;/);
+    expect(rule('.inspector')).toMatch(/grid-column: 2;/);
+    expect(rule('.inspector')).toMatch(/grid-row: 1 \/ -1;/);
   });
 });

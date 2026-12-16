@@ -36,7 +36,7 @@
   "progress.bytes": "{{done}} من {{total}}",
   "progress.some": "{{done}} حتى الآن",
   "progress.start": "قيد البدء",
-  "cancel": "ألغ",
+  "cancel": "إلغاء",
   "cancelFailed": "تعذر الإلغاء. ربما لا يزال التنزيل جاريًا.",
   "stop": "أوقف التتبع",
   "stopTitle": "هل تريد إيقاف تتبع هذا التنزيل؟",

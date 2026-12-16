@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas
+ Home                  │  Tunnels                                           [Use with your agent]   + Connect a device
+ Computers             │  Publish an app from your device through atlas, or give atlas access to a
+ Files                 │  service on your device. 2 sessions connected to atlas
  Bots                  │
- Board                 │  / Search by address or…    Shared as ▾                                 6 entries  [↻ Refresh]
- Demo                  │  ! Could not read this computer's tunnels. Showing what was read at 09:00   Try again  Details
- Vault                 │    AM.
+ Email               3 │  ! Could not read this computer's tunnels. Showing what was read now.   [↻ Try again]  Details
+ Domains               │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
+ Board                 │
+ Demo                  │  ▾ Device at 203.0.113.x · 3
+ Vault                 │        :3000 · Web address                                                                   ⋯
+                       │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
+On atlas ▾             │        :5173 · Web address                                                                   ⋯
+ Programs              │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
+ Schedules             │        :5432 · Inside this computer                                                          ⋯
+ Scripts               │        127.0.0.1:5432
+ Logs                  │
+▌Tunnels               │  ▾ Device at 192.0.2.x · 2
+ Notes                 │        :5432 · Inside this computer                                                          ⋯
+ AI                    │        127.0.0.2:5432
+ VMs                   │        :6379 · Inside this computer                                                          ⋯
+                       │        127.0.0.1:6379
                        │
-On atlas ▾             │      Shared as                      Address                                        Port ↑
- Programs              │  ▾ Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024 · 3
- Schedules             │      Web address                    https://6a00…0001-c0a7…00a1-http-3000.n12.fi…    3000    ⋯
- Scripts               │      Web address                    https://6a00…0001-c0a7…00a1-http-5173.n12.fi…    5173    ⋯
- Logs                  │      Inside this computer           127.0.0.1:5432                                   5432    ⋯
-▌Tunnels               │
- Notes                 │  ▾ Session 9b1d7e… · from 192.0.2.x · 0 streams of 1024 · 2
- AI                    │      Inside this computer           127.0.0.2:5432                                   5432    ⋯
- VMs                   │      Inside this computer           127.0.0.1:6379                                   6379    ⋯
+                       │  ▾ Reconnecting or closing · 1
+                       │        :8080 · Web address                                                                   ⋯
+                       │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
                        │
-Account                │  ▾ Reconnecting or closing · 1
- Plans & Billing       │      Web address seen 09:00 AM      https://6a00…0001-c0a7…00a1-http-8080.n12.fi…    8080    ⋯
- Referrals             │
- Keys and tokens       │
- API                   │  Questions
- Notifications      26 │  ▸ What is a tunnel for?
- Account               │  ▸ Should I put a laptop app online or bring a laptop service in?
-                       │  ▸ Which port on the computer should I use?
- + Rent servers        │  ▸ Which ports does the Hub warn about?
- Guide                 │  ▸ When do I tick the password box?
- Support               │  ▸ Why did my tunnel fail to open?
-                       │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+Account                │
+ Plans & Billing       │  Questions
+ Referrals             │  ▸ What is a tunnel for?
+ Keys and tokens       │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ API                   │  ▸ Which port on the computer should I use?
+ Notifications      26 │  ▸ Which ports does the Hub warn about?
+ Account               │  ▸ When do I tick the password box?
+                       │  ▸ Why did my tunnel fail to open?
+ + Rent servers        │  ▸ Why doesn't a web address load?
+ Guide                 │  ▸ What does "Reconnecting or closing" mean?
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

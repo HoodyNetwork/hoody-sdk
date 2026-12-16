@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Domains
+ Computers             │     Mail                │ news.example.test  ● Setup incomplete             [⋯]   ↻ Check now
+ Files                 │   @ Addresses           │
+ Bots                  │  ▌  Domains             │
+▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
+ Domains               │     Webhooks            │ │ SETUP                     2 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ Board                 │     Senders             │ │ Email arrives now. Add the signing records below to finish      │█
+ Demo                  │     Usage               │ │ setup.                                                          │█
+ Vault                 │                         │ │ Next: step 2, Sign email.                                       │█
+                       │   Inboxes               │ │ ━━━━━━━━━━━━━━━━━━━━━ ──────────────────── ━━━━━━━━━━━━━━━━━━━━ │█
+On atlas ▾             │   Aada@hoody.email2     │ └─────────────────────────────────────────────────────────────────┘█
+ Programs              │   Awork@ada.hoody.ema…  │  ✓  Prove it's yours                                          Found█
+ Schedules             │   Oorders@hoodymail.t…  │ ┌─────────────────────────────────────────────────────────────────┐█
+ Scripts               │                         │ │ Sign email                                                      │█
+ Logs                  │                         │ │ Add both DKIM records once. You never need to change them.      │█
+ Tunnels               │                         │ │                                                                 │█
+ Notes                 │                         │ │ They let Hoody sign the email you send, which sending outside   │█
+ AI                    │                         │ │ Hoody needs.                                                    │█
+ VMs                   │                         │ │                                                                 │█
+                       │                         │ │ ● CNAME not found yet                                           │█
+                       │                         │ │ Type                                                      CNAME │█
+                       │                         │ │ ─────────────────────────────────────────────────────────────── │█
+                       │                         │ │ Name                                                            │█
+                       │                         │ │ hdy1._domainkey.news.example.test                        ⧉ copy │▀
+                       │                         │ │ Value                                                           │
+Account                │                         │ │ hdy1.dkim.hoody.email                                    ⧉ copy │
+ Plans & Billing       │                         │ │                                                                 │
+ Referrals             │                         │ │ ● CNAME not found yet                                           │
+ Keys and tokens       │                         │ │ Type                                                      CNAME │
+ API                   │                         │ │ ─────────────────────────────────────────────────────────────── │
+ Notifications      26 │                         │ │ Name                                                            │
+ Account               │                         │ │ hdy2._domainkey.news.example.test                        ⧉ copy │
+                       │                         │ │ Value                                                           │
+ + Rent servers        │                         │ │ hdy2.dkim.hoody.email                                    ⧉ copy │
+ Guide                 │                         │ └─────────────────────────────────────────────────────────────────┘
+ Support             2 │                         │  ✓  Receive email                                           2 found
+                       │                         │ If your DNS provider adds .news.example.test itself, leave it off
+hub.example.test       │                         │ the name (@ is the domain).
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

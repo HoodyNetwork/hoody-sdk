@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Domains › ada.dev
+ Computers             │  ada.dev  ● Active
+ Files                 │  Auto-renews Nov 25, 2026
+ Bots                  │
+ Email               3 │   Overview   DNS   Point at a computer   Orders   Transfer
+▌Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │  Website                                                                                     █
+ Demo                  │  www.ada.dev points to atlas.                                                                █
+ Vault                 │  Change destination                                                                          █
+                       │                                                                                              █
+On atlas ▾             │  DNS records                                                                                 █
+ Programs              │  Published                                                                                   █
+ Schedules             │  Manage DNS                                                                                  █
+ Scripts               │                                                                                              █
+ Logs                  │  @ Email                                                                                     █
+ Tunnels               │  Get email at this domain.                                                                   █
+ Notes                 │  Set up email                                                                                █
+ AI                    │                                                                                              █
+ VMs                   │  Bots                                                                                        █
+                       │  Connect a Bot’s web app.                                                                    █
+                       │  Open Bots                                                                                   █
+                       │  ── Renewal · Nameservers ───────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+                       │  Renewal                                                              [‖ Turn off auto-renew]█
+                       │  Only turning auto-renew off works here for now.                                             █
+Account                │                                                                                              █
+ Plans & Billing       │  Auto-renew           On · renews Nov 25, 2026   Renewal price                  $16.99 a year█
+ Referrals             │  ─────────────────────────────────────────────   ────────────────────────────────────────────█
+ Keys and tokens       │  Renews early        35 days before it expires   Your wallet          Covers the next renewal
+ API                   │  ─────────────────────────────────────────────   ────────────────────────────────────────────
+ Notifications      26 │
+ Account               │  Nameservers                                                             [Change nameservers]
+                       │  Managed by                          Hoody DNS
+ + Rent servers        │  ─────────────────────────────────────────────
+ Guide                 │
+ Support             2 │
+                       │  ── Owner · Registration ────────────────────────────────────────────────────────────────────
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

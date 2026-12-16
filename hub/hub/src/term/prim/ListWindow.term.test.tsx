@@ -1,3 +1,4 @@
+// Checks the visible list window and its cursor.
 import { expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest } from './testing';

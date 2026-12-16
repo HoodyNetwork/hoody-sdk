@@ -17,10 +17,15 @@ const state = sessionSlot('shell.menus', () => ({
 const emit = () => { for (const l of [...state().listeners]) l(); };
 const subscribe = (l: () => void) => { const ls = state().listeners; ls.add(l); return () => { ls.delete(l); }; };
 
+/** Opens a named shell menu. */
 export function openMenu(kind: MenuKind): void { const s = state(); if (s.open !== kind) { s.open = kind; emit(); } }
+/** Closes the active shell menu. */
 export function closeMenu(): void { const s = state(); if (s.open !== null) { s.open = null; emit(); } }
+/** Toggles the requested menu. */
 export function toggleMenu(kind: MenuKind): void { if (state().open === kind) closeMenu(); else openMenu(kind); }
+/** Reads the currently open menu. */
 export const openMenuNow = (): MenuKind | null => state().open;
+/** Follows the active menu in React. */
 export function useOpenMenu(): MenuKind | null { return useSyncExternalStore(subscribe, openMenuNow, openMenuNow); }
 
 // Which switchers are mounted (they register while they show): the keys and openComputerSwitcher open only those.
@@ -36,7 +41,9 @@ export function registerSwitcher(kind: MenuKind): () => void {
     if (state() === s) emit();
   };
 }
+/** Reports whether a context switcher is visible. */
 export const switcherShown = (kind: MenuKind): boolean => (state().mounted.get(kind) ?? 0) > 0;
+/** Follows switcher visibility in React. */
 export function useSwitcherShown(kind: MenuKind): boolean { return useSyncExternalStore(subscribe, () => switcherShown(kind), () => false); }
 
 /** For tests: a fresh store. */
@@ -46,5 +53,7 @@ export function setAccountShortcuts(fn: (() => void) | null): () => void {
   s.shortcutsAction = fn;
   return () => { if (s.shortcutsAction === fn) s.shortcutsAction = null; };
 }
+/** Provides access to shortcuts from the account menu. */
 export const accountShortcuts = (): (() => void) | null => state().shortcutsAction;
+/** Clears terminal menu state between tests. */
 export function resetMenusForTests(): void { const s = state(); s.open = null; s.mounted.clear(); s.shortcutsAction = null; emit(); }

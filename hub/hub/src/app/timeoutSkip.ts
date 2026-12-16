@@ -17,6 +17,7 @@ const AROUND = String.raw`The (?:setup|teardown) phase of "around(?:Each|All)" h
 const advice = (k: 'test' | 'hook') => String.raw`\.\nIf this is a long-running ${k}, pass a timeout value as the last argument or configure it globally with "${k}Timeout"\.`;
 const TIMED_OUT = new RegExp(`^(?:Test timed out in ${MS}${advice('test')}|Hook timed out in ${MS}${advice('hook')}|${AROUND})$`);
 
+/** Recognizes a test runner timeout. */
 export const isVitestTimeout = (message: unknown): boolean => typeof message === 'string' && TIMED_OUT.test(message);
 
 /** The parts of a vitest task this reads and writes (a test, a suite or the file). */
@@ -34,6 +35,7 @@ const runnable = (t: SkipTask): boolean => t.mode === 'run' || t.mode === 'queue
 /** vitest sets a task's result when it starts (runTest, runSuite), with no await between its mode check and that write. */
 const notStarted = (t: SkipTask): boolean => runnable(t) && !t.result;
 
+/** Explains a skipped check in the test output. */
 export const skipNote = (test: string): string =>
   `not run: "${test}" above timed out and its act() may still be open, so later results in this file would be false; the timeout is the real failure`;
 

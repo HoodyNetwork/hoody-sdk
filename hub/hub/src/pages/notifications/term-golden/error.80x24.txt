@@ -19,6 +19,6 @@
 
 
 
-  New notices appear here and are counted    [How it works] [Dismiss this tip]
-  beside Notifications in the sidebar.
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

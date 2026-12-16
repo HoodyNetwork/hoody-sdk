@@ -2,49 +2,49 @@
  Home                  │  Vault                                                                                                                               [Use with your agent]   + New entry   [⋯]
  Computers             │  Tokens, passwords and settings your tools and agents read by name. The
  Files                 │  list shows only names.
- Bots                  │
- Board                 │  These entries belong to Personal. Other realms and Global have their own.
- Demo                  │
-▌Vault                 │  Entries here    Size here    Account storage
-                       │  3               327 B        3% of 50 MB
-On atlas ▾             │
- Programs              │  / Search                        Encryption ▾  Kind ▾                                                                                   3 entries  [↻ Refresh]  View options ▾
+ Bots                  │  Personal · 3 entries · 327 B · 3% of 50 MB ⓘ
+ Email               3 │
+ Domains               │  / Search                        Encryption ▾  Kind ▾                                                                                   3 entries  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Name ↑                                                Encrypted                    Kind                             Size                                         Updated
+▌Vault                 │  ▌ D db-password                                         ✓ Encrypted                  Yours                           251 B                                     19 days ago
+                       │    D deploy.notes                                        · Not marked                 Yours                            44 B                                     19 days ago
+On atlas ▾             │    G github-token                                        · Not marked                 Yours                            32 B                                     19 days ago
+ Programs              │
  Schedules             │
- Scripts               │    Name ↑                                            Encrypted                 Kind                                Size  Updated
- Logs                  │  ▌ db-password                                       ✓ Encrypted               Yours                              251 B  Oct 23, 2026, 4:40 PM
- Tunnels               │    deploy.notes                                      · Not marked              Yours                               44 B  Oct 23, 2026, 4:40 PM
- Notes                 │    github-token                                      · Not marked              Yours                               32 B  Oct 23, 2026, 4:40 PM
- AI                    │
- VMs                   │
-                       │  Questions
-Account                │  ▸ What goes in the vault?
- Plans & Billing       │  ▸ What is the difference between Global and a realm's entries?
- Referrals             │  ▸ How do I see or copy a value?
- Keys and tokens       │  ▸ What does "Encrypt with a password" do?
- API                   │  ▸ What can I put in a name and a value?
- Notifications      26 │  ▸ What is metadata?
- Account               │  ▸ What does Export vault do?
+ Scripts               │  Questions
+ Logs                  │  ▸ What goes in the vault?
+ Tunnels               │  ▸ What is the difference between Global and a realm's entries?
+ Notes                 │  ▸ How do I see or copy a value?
+ AI                    │  ▸ What does "Encrypt with a password" do?
+ VMs                   │  ▸ What can I put in a name and a value?
+                       │  ▸ What is metadata?
+                       │  ▸ What does Export vault do?
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

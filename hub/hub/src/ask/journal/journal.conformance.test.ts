@@ -354,7 +354,9 @@ const IO_SITES: Record<string, number> = {
   "ask/journal/door.ts::type@TypeOperator::keyof AgentIO": 1,
   // ask/journal/index.ts
   "ask/journal/index.ts::import@NamedImports::{ AgentIO }": 1,
-  "ask/journal/index.ts::type@Parameter::io: AgentIO": 7,
+  "ask/engine.ts::value@CallExpression::jr.j.readCaptured(this.io, { acct: this.slot.account, ct: this.slot.computer, h: jr.handle, s: rec.s": 1,
+  "ask/journal/index.ts::value@CallExpression::this.recover.readCaptured(io, x, alive)": 1,
+  "ask/journal/index.ts::type@Parameter::io: AgentIO": 8,
   "ask/journal/index.ts::value@CallExpression::this.recover.check(io, h, k, alive, readOnly)": 1,
   "ask/journal/index.ts::value@CallExpression::this.recover.checkCreate(io, h, realm, k1, alive)": 1,
   "ask/journal/index.ts::value@CallExpression::this.recover.checkById(io, h, k)": 1,
@@ -364,8 +366,8 @@ const IO_SITES: Record<string, number> = {
   "ask/journal/index.ts::value@CallExpression::this.recover.retireFork(io, hold, scope, realm, k1, fk)": 1,
   // ask/journal/recover.ts
   "ask/journal/recover.ts::import@NamedImports::{ AgentIO }": 1,
-  "ask/journal/recover.ts::type@Parameter::io: AgentIO": 8,
-  "ask/journal/recover.ts::value@CallExpression::destOf(io)": 7,
+  "ask/journal/recover.ts::type@Parameter::io: AgentIO": 9,
+  "ask/journal/recover.ts::value@CallExpression::destOf(io)": 8,
   "ask/journal/recover.ts::value@CallExpression::this.byKey(io, h, k, alive, readOnly)": 1,
   // ask/registry.ts
   "ask/registry.ts::import@NamedImports::{ liveIO, readStore, withFixtureDest, type AgentIO }": 1,
@@ -388,7 +390,7 @@ const IO_SITES: Record<string, number> = {
   "ask/registry.ts::value@CallExpression::readActivity(sharedIO(k, a.slot, a.target), recs)": 1,
   "ask/registry.ts::value@ExpressionStatement::io = ioFor(slot, target);": 1,
   "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, j": 1,
-  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage })": 1,
+  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations })": 1,
   "ask/registry.ts::value@PrefixUnaryExpression::!io": 1,
   "ask/registry.ts::value@ReturnStatement::return fakeFor(slot);": 1,
   "ask/registry.ts::value@ReturnStatement::return io;": 1,

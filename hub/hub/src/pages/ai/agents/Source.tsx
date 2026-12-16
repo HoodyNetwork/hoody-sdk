@@ -141,6 +141,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
     <>
       <LeaveGuard active={guardActive && !hostGuard} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
       <ConfirmDialog
+        overlayId="ai-agent-source-leave"
         isOpen={leave !== null}
         onOpenChange={(o) => { if (!o && leave) { leave.reset(); setLeave(null); } }}
         title={t('leave.title')}
@@ -268,6 +269,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
       )}
 
       <ConfirmDialog
+        overlayId="ai-agent-source-reload"
         isOpen={reloadAsk}
         onOpenChange={setReloadAsk}
         title={t('reload.title')}
@@ -277,6 +279,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         onConfirm={() => { setReloadAsk(false); void source.reload(); }}
       />
       <ConfirmDialog
+        overlayId="ai-agent-source-abandon"
         isOpen={abandonAsk}
         onOpenChange={setAbandonAsk}
         title={t('abandon.title')}
@@ -286,6 +289,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         onConfirm={() => { setAbandonAsk(false); source.abandon(); }}
       />
       <ConfirmDialog
+        overlayId="ai-agent-source-forget"
         isOpen={forgetAsk}
         onOpenChange={setForgetAsk}
         title={t('forget.title')}
@@ -295,6 +299,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         onConfirm={() => { setForgetAsk(false); danger.forget(); }}
       />
       <ConfirmDialog
+        overlayId="ai-agent-source-reset"
         isOpen={dangerAsk === 'reset'}
         onOpenChange={(o) => { if (!o) setDangerAsk(null); }}
         title={t('danger.reset.confirmTitle', { name })}
@@ -304,6 +309,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         onConfirm={() => { setDangerAsk(null); void danger.run('reset', view.revision); }}
       />
       <DangerConfirm
+        overlayId="ai-agent-source-delete"
         isOpen={dangerAsk === 'delete'}
         onOpenChange={(o) => { if (!o) setDangerAsk(null); }}
         title={t('danger.delete.confirmTitle', { name })}

@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
- Vault                 │  ── Logs ─────────────────────────────────────────────────────────────────────── [↻ Refresh] ─
-                       │  ✗ This didn't load
-On atlas ▾             │    The server had a problem. Try again in a moment.
- Programs              │    [Try again]
- Schedules             │    ▸ Details
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ─────────────────────────────────────────────────────────────━━━━━━──────────────────────────
+ Board                 │  ── Logs ─────────────────────────────────────────────────────────────────────── [↻ Refresh] ─
+ Demo                  │  ✗ This didn't load
+ Vault                 │    The server had a problem. Try again in a moment.
+                       │    [Try again]
+On atlas ▾             │    ▸ Details
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

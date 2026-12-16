@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect an account
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ My endpoint API key * (required)
- Demo                  │ ┃
- Vault                 │ Stored on atlas only. It is never shown again.
-                       │
-On atlas ▾             │ My endpoint changed since this step opened. Read it again, then enter the key again.
- Programs              │ [Read again]
- Schedules             │
- Scripts               │ [Cancel]  Check and save
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ My endpoint API key * (required)
+ Board                 │ ┃
+ Demo                  │ Stored on atlas only. It is never shown again.
+ Vault                 │
+                       │ My endpoint changed since this step opened. Read it again, then enter the key again.
+On atlas ▾             │ [Read again]
+ Programs              │
+ Schedules             │ [Cancel]  Check and save
+ Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

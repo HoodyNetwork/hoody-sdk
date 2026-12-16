@@ -7,12 +7,13 @@
 // and is refused, so Firefox gets a PAC file, Chrome and Edge a window started with --proxy-server, and Safari and
 // phones get no steps: they are not choices, and their Good to know rows (always open) say what to use instead.
 import { useEffect, useState } from 'react';
-import { AnatomySection, Band, Button, CodeBlock, CodeLine as CodeValue, CopyButton, Disclosure, Drawer, Facts, Link, LinkButton, SegmentedControl, SettingGroup, SettingRow, StepList, SubSection, Tabs, cliCommand, currentPlatformHosts, maskId, useStrings, type CodeLine, type Fact } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, CodeLine as CodeValue, CopyButton, Disclosure, Drawer, Facts, Link, LinkButton, Row, SegmentedControl, SettingGroup, SettingRow, Stack, StepList, SubSection, Tabs, cliCommand, currentPlatformHosts, maskId, useStrings, type CodeLine, type Fact } from '@kit';
 import { proxyUrl } from './ConnectProxy.pure';
 export { proxyUrl } from './ConnectProxy.pure';
 import { hostEnv, maskAddress } from '@core';
 import { bucket } from '../logic';
 import { DOCS_PERMISSIONS } from './Bits';
+import { QuietNote } from './TabA';
 import type { Computer } from '../types';
 import strings from './ConnectProxy.strings.en.json';
 import s from './parts.module.css';
@@ -30,6 +31,7 @@ type Group = 'browser' | 'scripts' | 'exit';
 type Browser = 'firefox' | 'chrome' | 'system';
 type Script = 'curl' | 'unix' | 'windows' | 'node';
 
+/** Show the masked proxy address and the instructions for using it. */
 export function ConnectProxy({ c }: { c: Computer }) {
   const t = useStrings(strings);
   const [how, setHow] = useState<Group | null>(null);
@@ -41,26 +43,27 @@ export function ConnectProxy({ c }: { c: Computer }) {
   const running = bucket(c.status) === 'running';
   return (
     <AnatomySection
+      headingStyle="group"
       id="net-proxy"
       title={t('proxy.title', { name: c.name })}
       description={t('proxy.lede', { name: c.name })}
       info={t('proxy.uses', { name: c.name })}
       actions={url ? {
-        primary: { id: 'proxy-browser', label: t('proxy.browser'), icon: 'guide', opens: 'dialog', onPress: () => setHow('browser') },
-        secondary: [{ id: 'proxy-scripts', label: t('proxy.scripts'), opens: 'dialog', onPress: () => setHow('scripts') }],
+        secondary: [
+          { id: 'proxy-browser', label: t('proxy.browser'), icon: 'guide', opens: 'dialog', onPress: () => setHow('browser') },
+          { id: 'proxy-scripts', label: t('proxy.scripts'), opens: 'dialog', onPress: () => setHow('scripts') },
+        ],
       } : undefined}
-      notices={
-        <>
-          <Band /* noDetails: a standing warning, nothing was refused */ tone="warn" size="table">
-            {t('proxy.secret', { name: c.name })} <Link href={DOCS_PERMISSIONS}>{t('proxy.onlyMe.docs')}</Link>
-          </Band>
-          {url && !running ? <Band size="table">{t('proxy.stopped', { name: c.name })}</Band> : null}
-        </>
-      }
+      notices={url && !running ? <Band size="table">{t('proxy.stopped', { name: c.name })}</Band> : undefined}
       state={{ kind: 'ready' }}
       note={url ? undefined : t('proxy.noAddress')}
     >
-      {url ? <ProxyAddress url={url} /> : null}
+      <Stack gap={2}>
+        {url ? <ProxyAddress url={url} /> : null}
+        <QuietNote>
+          <span>{t('proxy.secret', { name: c.name })}</span> <Link href={DOCS_PERMISSIONS}>{t('proxy.onlyMe.docs')}</Link>
+        </QuietNote>
+      </Stack>
       {url && how ? <HowToConnect c={c} url={url} start={how} onClose={() => setHow(null)} /> : null}
     </AnatomySection>
   );
@@ -188,6 +191,7 @@ function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; st
       subtitle={t('proxy.how.sub', { name: c.name })}
       size="md"
       // One short line beside the checker; the whole explanation is the last Good to know row.
+      reasonIcon="globe"
       reason={t('proxy.checkShort')}
       primary={
         <LinkButton href={CHECK_URL} variant="secondary" iconEnd="external">
@@ -204,7 +208,7 @@ function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; st
           <div>
             <ProxyAddress url={url} />
           </div>
-          <Band /* noDetails: a standing warning, nothing was refused */ tone="warn" size="table">{t('proxy.secret', { name: c.name })}</Band>
+          <QuietNote>{t('proxy.secret', { name: c.name })}</QuietNote>
           {/* One level below the section's heading in the outline. */}
           <Disclosure title={t('proxy.values.title')} description={t('proxy.values.desc')} level={4}>
             <Facts items={values} layout="spec" columns={1} label={t('proxy.values.title')} />
@@ -240,11 +244,12 @@ function BrowserSetup({ c, url, browser, onBrowser }: { c: Computer; url: string
   const t = useStrings(strings);
   const host = url.replace(/^https:\/\//, '');
   const copyOf = (what: string) => t('proxy.copyField', { what });
-  /** One value to type or paste, named before it; `shown` is the masked form of a value that holds the address. */
+  /** One value to type or paste on its own labelled row; `shown` is the masked form of a value holding the address. */
   const value = (label: string, whole: string, shown = whole) => (
-    <>
-      {label} <CodeValue value={shown} copy={whole} copyLabel={copyOf(label)} />{' '}
-    </>
+    <Row gap={2} wrap align="center">
+      <span>{label}</span>
+      <CodeValue value={shown} copy={whole} copyLabel={copyOf(label)} />
+    </Row>
   );
   const pac = `function FindProxyForURL(url, host) {\n  return "HTTPS ${host}";\n}`;
   const winChrome = `chrome --proxy-server="${url}" --user-data-dir="%TEMP%\\hoody-proxy"`;
@@ -260,7 +265,7 @@ function BrowserSetup({ c, url, browser, onBrowser }: { c: Computer; url: string
           {
             items: [
               { id: 'open', text: first },
-              { id: 'paste', text: paste, note: <>{value(t('proxy.ce.chrome'), chrome, maskAddress(chrome))}{value(t('proxy.ce.edge'), edge, maskAddress(edge))}</> },
+              { id: 'paste', text: paste, note: <Stack gap={2}>{value(t('proxy.ce.chrome'), chrome, maskAddress(chrome))}{value(t('proxy.ce.edge'), edge, maskAddress(edge))}</Stack> },
               { id: 'browse', text: t('proxy.ce.3') },
             ],
           },
@@ -298,11 +303,11 @@ function BrowserSetup({ c, url, browser, onBrowser }: { c: Computer; url: string
                     id: 'path',
                     text: t('proxy.ff.4'),
                     note: (
-                      <>
-                        {t('proxy.ff.4.note')}{' '}
+                      <Stack gap={2}>
+                        <span>{t('proxy.ff.4.note')}</span>
                         {value(t('proxy.ff.mac'), 'file:///Users/YOU/Downloads/proxy.pac')}
                         {value(t('proxy.ff.win'), 'file:///C:/Users/YOU/Downloads/proxy.pac')}
-                      </>
+                      </Stack>
                     ),
                   },
                   { id: 'ok', text: t('proxy.ff.5'), note: t('proxy.ff.5.note') },

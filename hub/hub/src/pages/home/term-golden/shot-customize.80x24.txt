@@ -6,6 +6,7 @@
  [■ on ] Bots                                                           [↑] [↓]
  [■ on ] Billing                                                        [↑] [↓]
  [■ on ] Notifications                                                  [↑] [↓]
+ [■ on ] Email                                                          [↑] [↓]
  [■ on ] Your realms                                                    [↑] [↓]
  [■ on ] Shortcuts                                                      [↑] [↓]
  Space turns a card on or off. [↑] and [↓] move it.
@@ -14,7 +15,6 @@
  page.
  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/home
-
 
 
 

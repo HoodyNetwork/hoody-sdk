@@ -1,4 +1,14 @@
 {
+  "sv.retryChecking": "確認中…",
+  "sv.retryConfirmTitle": "このメッセージを再試行しますか？",
+  "sv.retryConfirmBody": "このコンピューターでは、タスクが別の場所ですでに実行されたか確認できません。再試行すると同じタスクが再び実行されることがあります。まず最新のメッセージを確認してください。",
+  "sv.modelsAndKeys": "モデルとキー",
+  "sv.switchModel": "モデルを変更",
+  "sv.upgrade": "アップグレード",
+  "sv.earlier": "今回の訪問中の過去のやり取り",
+  "sv.above": "上部の保存済み履歴が更新されました",
+  "sv.saved": "ブラウザーにある {{when}} 時点のコピーです。情報が古い場合があります。",
+  "sv.older": "このブラウザの以前のコピー",
   "sv.log": "会話",
   "sv.step.running": "実行中",
   "sv.step.ok": "完了",
@@ -20,7 +30,6 @@
   "sv.gap": "以前の手順の一部は参照できなくなりました。",
   "sv.summary": "容量を節約するため、以前の会話を要約しました",
   "sv.reading": "チャットを読み取り中…",
-  "sv.saved": "{{when}}に保存したコピーを表示しています。コンピューターから最新の内容を読み取り中…",
   "sv.why.loading": "この会話を読み込んでいます。",
   "sv.why.unreachable": "このコンピューターのエージェントに接続できません。",
   "sv.why.forbidden": "この会話にアクセスする権限がありません。",
@@ -83,5 +92,6 @@
   "sv.work.stepN": "手順{{n}}",
   "sv.work.quiet": "{{time}}更新なし",
   "sv.work.stop": "停止",
+  "sv.original": "元のメッセージ",
   "sv.checkAgain": "再確認"
 }

@@ -156,6 +156,7 @@ function Act({ label, onPress, off, strong, pressed }: { label: string; onPress:
   );
 }
 
+/** Terminal SecretField — edit a concealed value with an explicit reveal control. */
 export const SecretField: typeof Web.SecretField = ({
   label, held: heldProp, ctx, value, format = 'single', visiblePrefix = 0, description, once = true, confirm, copyPrimary, onCopy, onWipe, resetKey,
   goneText, onRead, onReadCopy, isReading, isReadDisabled, dropOnHide, emptyText, json, showLabel, hideLabel, copyLabel, readingLabel, maskKey,
@@ -513,6 +514,7 @@ function SecretArea({ value, onChange, masked, disabled, rows, placeholder, auto
   );
 }
 
+/** Terminal SecretInput — collect a sensitive value without putting it in surrounding text. */
 export const SecretInput: typeof Web.SecretInput = ({ label, description: text, promises, errorMessage, value, onChange, placeholder, isDisabled, resetKey, reveal = true, multiline, rows = 4, focusOnError, labelAction, isInvalid, maskKey, ...rest }) => {
   const description = withPromises(text, promises);
   const t = useStrings(strings);

@@ -19,7 +19,7 @@ import { engineActive, liveDeps, type ActiveDeps, type EngineActive } from './ac
 import * as C from './conv';
 import { clean } from './code';
 import { hideSecrets } from './md';
-import { retryFor, retryWaits } from './rowActions';
+import { retryFor, retryOutcome, retryWaits } from './rowActions';
 import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { CheckAgain, FailureExtras, HooksHeld, UserState } from './Column';
@@ -127,6 +127,7 @@ function useDockSource(eng: AskEngine, conv: ConvRef | null, host: Host, deps?: 
   return held && held.k === key && held.e === eng ? held.source : null;
 }
 
+/** Connects one dock session to its conversation, gates and composer. */
 export function DockSession(p: DockSessionProps) {
   const source = useDockSource(p.eng, p.conv, p.host, p.deps);
   return source ? <DockSessionView {...p} source={source} /> : <>{p.fallback}</>;
@@ -141,7 +142,8 @@ function waitingRows(snap: Snapshot): C.UserMsg[] {
  *  transcript cannot (see the head of this file). Everything reads the engine's own rules (rowActions.ts) and acts on the engine. */
 function Tail({ eng, snap, stops, t }: { eng: AskEngine; snap: Snapshot; stops: ShellJobStops | null; t: ReturnType<typeof useStrings<typeof strings>> }) {
   const bs = C.blocks(snap.conv, 0);
-  const last = bs[bs.length - 1];
+  const active = C.current(snap.conv)?.s.turnId;
+  const last = active ? bs.findLast(b => b.operation === active && (b.k === 'outcome' || b.k === 'error' || b.k === 'unsure')) : bs.at(-1);
   const rows = waitingRows(snap);
   const extras = last && (last.k === 'outcome' && last.state === 'failed' ? { code: last.code, ended: true } : last.k === 'error' ? { code: last.code, ended: false } : null);
   const kind = extras ? failureKey(extras.code) : '';
@@ -175,7 +177,7 @@ function Announce({ snap, t }: { snap: Snapshot; t: ReturnType<typeof useStrings
   const reply = [...bs].reverse().find((b) => b.k === 'reply' && b.final && !b.streaming) as Extract<C.Block, { k: 'reply' }> | undefined;
   const gate = snap.gates[snap.gates.length - 1];
   // Read as the reply is shown: keys hidden before cleaning.
-  const said = reply ? clean(hideSecrets(C.withoutCloseMarker(reply.text)), 300).text : '';
+  const said = reply ? clean(hideSecrets(reply.text), 300).text : '';
   const asked = gate ? (gate.gate.kind === 'confirm' ? t('ask.needsApproval') : t('ask.needsAnswer')) : '';
   return (
     <>
@@ -208,8 +210,9 @@ export function DockSessionView({ source, eng, typing, empty, top, turnMenu, onT
 
 /** The prompt a rate-limited failure's Retry belongs to once its time has come: the rule the kit's source applies (source.ts), read at `now`. */
 function retryDue(snap: Snapshot, now: number): string | null {
+  if (snap.status !== null || snap.gates.length) return null;
   const bs = C.blocks(snap.conv, 0);
-  const last = bs[bs.length - 1];
+  const last = retryOutcome(bs);
   return last && last.k === 'outcome' && last.retryAt && !retryWaits(last, now) ? retryFor(last, true) : null;
 }
 
@@ -217,7 +220,7 @@ function retryDue(snap: Snapshot, now: number): string | null {
 export function retryAtOf(snap: Snapshot | null, now: number): number | null {
   if (!snap) return null;
   const bs = C.blocks(snap.conv, 0);
-  const last = bs[bs.length - 1];
+  const last = retryOutcome(bs);
   return last && last.k === 'outcome' && last.retryAt && retryWaits(last, now) ? Date.parse(last.retryAt) : null;
 }
 

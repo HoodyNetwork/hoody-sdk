@@ -88,6 +88,14 @@ describe('DataTable: loading lines follow the columns', () => {
     expect(document.querySelector('div[data-skeleton]')).not.toBeNull();
   });
 
+  it('shows card placeholders when the card grid is active', async () => {
+    await mount(<DataTable label="Programs" presentation="cards" columns={SIX} data={undefined} getRowId={(r) => r.id} isLoading />);
+    const grid = document.querySelector('div[data-skeleton]');
+    expect(grid?.className).toContain('sk_cards');
+    expect(grid?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(9);
+    expect(document.querySelector('tbody[data-skeleton]')).toBeNull();
+  });
+
   it('gone once the rows are in', async () => {
     const data: Row[] = [{ id: 'a', name: 'atlas', state: 'up', up: '1h', ports: 2, sandbox: 'on', boot: 'yes' }];
     await mount(<DataTable label="Programs" presentation="table" columns={SIX} data={data} getRowId={(r) => r.id} />);

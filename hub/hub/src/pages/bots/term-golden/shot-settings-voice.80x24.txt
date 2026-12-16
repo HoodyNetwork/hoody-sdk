@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Voice ─────────────────────────────────────────────
- │ Model                 Speaking to this Bot and hearing it answer.
- │ Runs on               ┌────────────────────────────────────────────────────┐
- │ Behaviour             │ VOICE CHECK                                        │
- │▌Voice                 │ Voice has not been checked yet.                    │
- │ The helpers it        └────────────────────────────────────────────────────┘
- │ starts                ──────────────────────────────────────────────────────
- │ Helpers
- │ Guardrails and        Run a check
- │ limits                [Check it works]
+                                                                              █
+   Settings sections                                                 Voice ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │ Model                                                                      █
+ │ Behaviour                                                                  █
+ │▌Voice                                                                      █
+ │                                                                            █
+ │                                                                            █
+ │ The helpers it starts                                                      █
+ │ Helpers                                                                    █
+ │ Guardrails and limits                                                      ▀
+ │
+ │
  │ Advanced
-                         Choose the models and voice myself
-                         The Bot uses the default voices. Press Check it works
-                         to see if they are ready.
-                         [□ off]
 
-
-
-
- ──────────────────────────────────────────────────────────────────────────────
-                                                      [Discard] [Cancel]  Save
+   ── Voice ────────────────────────────────────────────────────────────────
+   Speaking to this Bot and hearing it answer.
+   ─────────────────────────────────────────────────────────────────────────

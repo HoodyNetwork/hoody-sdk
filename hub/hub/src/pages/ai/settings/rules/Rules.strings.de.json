@@ -57,7 +57,7 @@
   "dlg.text": "Regel",
   "dlg.textHint": "Was der Agent tun soll oder nicht tun darf.",
   "dlg.kind": "Typ",
-  "dlg.tools": "Tools",
+  "dlg.tools": "Werkzeuge",
   "dlg.toolsHint": "Ohne Auswahl gilt die Regel für die Aufrufe, die die Sicherheitsprüfung beurteilt. Rein lesende Tools zählen nur, wenn du sie angibst, die Steuerungs-Tools des Bots nie.",
   "dlg.toolsNone": "Von der Sicherheitsprüfung beurteilte Tool-Aufrufe",
   "dlg.toolsPick": "Tool hinzufügen",

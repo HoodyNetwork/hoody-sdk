@@ -57,6 +57,11 @@ export interface KeyAccess {
   billing: boolean;
   /** The server template whose rights the key holds exactly. */
   tmpl?: string;
+  /** A Full key's rights beyond Full's own set (e.g. `mail.send`, which no template grants); absent when none. */
+  beyond?: number;
+  /** Every right Full gives except the Email ones: a full key made before Email existed (the API adds no new rights
+   *  to an existing key). Edit opens it on Choose rights, where the owner can add them. */
+  withoutMail?: boolean;
 }
 
 export type KeyState = "active" | "paused" | "expired";

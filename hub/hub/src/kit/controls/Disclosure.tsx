@@ -12,10 +12,15 @@ export interface DisclosureProps {
   title: string;
   /** One muted line on what is inside ("Model, memory and the schedule"). */
   description?: ReactNode;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Start expanded when uncontrolled. */
   defaultExpanded?: boolean;
+  /** Controlled expansion state. */
   isExpanded?: boolean;
+  /** Request a change to the expansion state. */
   onExpandedChange?: (open: boolean) => void;
+  /** Extra class for the component root. */
   className?: string;
   /** The root element's id (a FAQ item is the anchor `faq-<id>`). */
   id?: string;
@@ -28,6 +33,7 @@ export interface DisclosureProps {
   heading?: boolean;
 }
 
+/** Toggle a labelled region without moving its trigger. */
 export function Disclosure({ title, description, children, defaultExpanded, isExpanded, onExpandedChange, className, id, level, triggerRef, heading = true }: DisclosureProps) {
   // React Aria takes `id` as the item's key in a DisclosureGroup and never writes it to the DOM, so the root's DOM id is
   // set on the element itself (a layout effect: before any landing effect of a parent reads it).

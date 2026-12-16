@@ -485,7 +485,7 @@ describe('ActionBar: the rule', () => {
 
   it('narrow: the action secondaries MOVE into ⋯ (never copied); a link stays a link', async () => {
     contentWidth(390);
-    await show(() => <ActionBar label="Log line" secondary={[sec1, { id: 'docs', label: 'Read the guide', href: '/guide' }]} />);
+    await show(() => <ActionBar label="Log line" primary={{ id: 'lead', label: 'Open', onPress: () => undefined }} secondary={[sec1, { id: 'docs', label: 'Read the guide', href: '/guide' }]} />);
     const bar = screen.getByRole('group', { name: 'Log line' });
     expect(within(bar).queryByRole('button', { name: 'Around this moment' })).toBeNull();
     expect(within(bar).getByRole('link', { name: 'Read the guide' })).toBeInTheDocument();
@@ -495,7 +495,7 @@ describe('ActionBar: the rule', () => {
 
   it('narrow: a folded action keeps its fuller name', async () => {
     contentWidth(390);
-    await show(() => <ActionBar label="Log line" secondary={[{ id: 'explain', label: 'Explain', name: 'Explain this log line', onPress: () => undefined }]} />);
+    await show(() => <ActionBar label="Log line" primary={{ id: 'lead', label: 'Open', onPress: () => undefined }} secondary={[{ id: 'explain', label: 'Explain', name: 'Explain this log line', onPress: () => undefined }]} />);
     await press(within(screen.getByRole('group', { name: 'Log line' })).getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('menuitem', { name: 'Explain this log line' })).toBeInTheDocument();
   });
@@ -520,7 +520,7 @@ describe('ActionBar: the rule', () => {
 
   it('splitActions: one decision for the bar and its menu', () => {
     expect(splitActions({ secondary: [sec1, sec2] }, false)).toMatchObject({ shown: [sec1, sec2], menu: [] });
-    const narrow = splitActions({ secondary: [sec1], menu: [{ id: 'm', label: 'M', onAction: () => undefined }] }, true);
+    const narrow = splitActions({ primary: { id: 'lead', label: 'Open', onPress: () => undefined }, secondary: [sec1], menu: [{ id: 'm', label: 'M', onAction: () => undefined }] }, true);
     expect(narrow.shown).toEqual([]);
     expect(narrow.menu.map((e) => (e === '-' ? '-' : 'label' in e ? e.label : ''))).toEqual(['Around this moment', '-', 'M']);
   });

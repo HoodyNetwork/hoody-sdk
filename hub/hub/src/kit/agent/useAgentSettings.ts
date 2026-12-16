@@ -1,5 +1,5 @@
-// The data behind Details → Session (SessionTab): the computer's catalogue, Claude Code's set there, and (with a conversation) its
-// settings. A change is sent once and decided by reading the conversation back (core agent sendField + the read).
+// The data behind Details → Session (SessionTab): the computer's catalogue, Claude Code's set there (and Antigravity's, from the
+// same read), and (with a conversation) its settings. A change is sent once and decided by reading the conversation back (core agent sendField + the read).
 //
 // One thing at a time, one generation:
 //   - the hook runs one operation at a time: the reads (catalogue, Claude Code, conversation), or one change with its
@@ -32,6 +32,9 @@ export interface AgentData {
   cat: providers.Catalogue | null;
   catError: unknown;
   claude: agent.ClaudeSet | null;
+  /** Antigravity on the computer, from the same read as Claude Code's set (an Antigravity chat's models and efforts); null
+   *  until that read answers. */
+  agy: agent.AgySet | null;
   settings: agent.SessionSettings | null;
   /** The conversation read failed (settings stay null). */
   settingsError: unknown;
@@ -127,7 +130,7 @@ const keyOf = (account: string, target: Target | null, realm: string, session: s
 
 type State = Omit<AgentData, 'active' | 'retry' | 'retryClaude' | 'save' | 'check' | 'held' | 'stopTracking'>;
 const EMPTY: State = {
-  phase: 'none', cat: null, catError: null, claude: null, settings: null, settingsError: null, fields: NO_FIELDS,
+  phase: 'none', cat: null, catError: null, claude: null, agy: null, settings: null, settingsError: null, fields: NO_FIELDS,
   busy: false, busyNoCat: false, catalogueReading: false, claudeReading: false,
 };
 
@@ -182,7 +185,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
     return agent.readClaude(apis!.a).then((r) => {
       if (!live.current || cg !== claudeGen.current) return;
       claudeOut.current = false;
-      setSt((x) => ({ ...x, claudeReading: false, ...(!r.stale && (g === null || g === gen.current) ? { claude: r.set } : {}) }));
+      setSt((x) => ({ ...x, claudeReading: false, ...(!r.stale && (g === null || g === gen.current) ? { claude: r.set, agy: r.agy } : {}) }));
     }, () => {
       if (!live.current || cg !== claudeGen.current) return;
       claudeOut.current = false;

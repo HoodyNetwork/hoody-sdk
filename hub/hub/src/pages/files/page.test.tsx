@@ -35,7 +35,7 @@ describe('files page', () => {
     const tb = await table();
     expect(await within(tb).findByRole('row', { name: /\bhome\b/ })).toBeInTheDocument();
     expect(within(tb).queryByRole('row', { name: /\bpipe\b/ })).toBeNull();
-    expect(screen.getByText(fill(strings.hidden_other, { count: '2' }))).toBeInTheDocument();
+    expect(screen.getByText(fill(strings.countHidden, { items: fill(strings.count_other, { count: '9' }), hidden: '2' }))).toBeInTheDocument();
   });
 
   it('is in the main nav after Computers and links in by handle', () => {

@@ -3,19 +3,26 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  Checking your account…
  Board                 │
- Demo                  │  Checking your account…
- Vault                 │
+ Demo                  │
+ Vault                 │  Questions
+                       │  ▸ What does a new computer come with?
+On this computer       │  ▸ What are realms and projects?
+ Programs              │  ▸ What does First project mean?
+ Schedules             │  ▸ How do People and Access rules work together?
+ Scripts               │  ▸ What can I do in a project shared with me?
+ Logs                  │  ▸ Why is a project marked “Not in this realm”?
+ Tunnels               │  ▸ Who can open my computer's programs?
+ Notes                 │  ▸ How does the firewall work, and what does No internet block?
+ AI                    │  ▸ How do I use a computer as a proxy, and what is an exit?
+ VMs                   │  ▸ How do I use my own domain for a web address?
+                       │  ▸ How do I get a shell on my computer?
+                       │  ▸ What is the difference between a snapshot and a zip backup?
                        │
-On this computer       │  Questions
- Programs              │  ▸ What does a new computer come with?
- Schedules             │  ▸ What are realms and projects?
- Scripts               │  ▸ Who can open my computer's programs?
- Logs                  │  ▸ How does the firewall work, and what does No internet block?
- Tunnels               │  ▸ How do I use a computer as a proxy, and what is an exit?
- Notes                 │  ▸ How do I use my own domain for a web address?
- AI                    │  ▸ How do I get a shell on my computer?
- VMs                   │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

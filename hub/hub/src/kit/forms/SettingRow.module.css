@@ -15,14 +15,15 @@
 .label {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-half);
+  gap: var(--sp-1);
   min-width: 0;
-  padding-block-start: calc(var(--sp-1) + var(--sp-half));
+  padding-block-start: calc((var(--btn-h) - var(--lh-box-body)) / 2);
 }
 
 .name {
   color: var(--hx-ink);
   font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -31,6 +32,7 @@
 }
 
 .help {
+  overflow-wrap: anywhere;
   color: var(--hx-muted);
   font: var(--t-small);
 
@@ -74,11 +76,17 @@
 }
 
 .actions {
+  max-inline-size: 100%;
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: var(--sp-2);
   margin-inline-start: auto;
+}
+
+/* Actions beside an editable value follow its field size, including compact and touch. */
+.value:has([data-field-control]) ~ .actions {
+  --group-control-h: var(--ctl-h-md);
 }
 
 @container setting (width < 520px) {
@@ -92,6 +100,7 @@
   }
 
   .ctl {
+    min-height: var(--lh-box-body);
     max-width: none;
   }
 

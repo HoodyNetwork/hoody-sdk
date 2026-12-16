@@ -95,6 +95,7 @@ export interface SoftLaunchNoticeProps {
   hidden?: boolean;
 }
 
+/** Shows the launch notice when the shell has room for it. */
 export function SoftLaunchNotice({ on = SOFT_LAUNCH_NOTICE, hidden = false }: SoftLaunchNoticeProps) {
   const t = useStrings(strings);
   const tp = useStringParts(strings);

@@ -1,0 +1,24 @@
+ Edit records as text                                                 [× Close]
+ Your own records for ada.dev, one per line.
+ ──────────────────────────────────────────────────────────────────────────────
+ Records                                                                      █
+ ┃ @ MX 10 mx1.example.net                                                    █
+   @ MX 20 mx2.example.net                                                    █
+   @ TXT "v=spf1 include:example.net -all"                                    █
+   _dmarc 86400 TXT "v=DMARC1; p=quarantine"                                  █
+   api A 192.0.2.10                                                           █
+   api AAAA 2001:db8::10                                                      █
+   _sip._tcp SRV 10 5 5060 sip.example.net                                    █
+                                                                              █
+                                                                              █
+                                                                              █
+                                                                              █
+                                                                              █
+ Name, [TTL], type, value; @ is ada.dev. Removing a line deletes it.          █
+ ─────────────────────────────────────────────────────────────────────────────
+ To delete                                                           0 records
+ ─────────────────────────────────────────────────────────────────────────────
+ To add                                                              0 records
+ ─────────────────────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────────
+ No changes yet.                               [Cancel]   Replace your records

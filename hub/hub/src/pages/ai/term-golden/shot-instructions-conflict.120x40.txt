@@ -2,39 +2,39 @@
  Home                  │   Chats   Agents   Automations  ▌Knowledge   Settings
  Computers             │   Skills  ▌Instructions   Memory
  Files                 │  Instructions  ● Off                                                              [Read again]
- Bots                  │  The text this realm's agents get with their instructions on this
- Board                 │  computer, and its on/off.
+ Bots                  │  Set the guidance this realm’s agents receive on this computer.
+ Email               3 │
+ Domains               │  ! These instructions changed since you opened them, so nothing was     Keep mine  Load theirs
+ Board                 │    saved. Your text and switch are still here.
  Demo                  │
- Vault                 │  ! These instructions changed since you opened them, so nothing was     Keep mine  Load theirs
-                       │    saved. Your text and switch are still here.
-On atlas ▾             │
- Programs              │  Saving yours over theirs would change them like this                                        █
- Schedules             │  On or off  Off in both                                                                      █
- Scripts               │  Text       3 lines added, 2 removed                                                         █
- Logs                  │                                                                                       ⧉ copy █
- Tunnels               │     Answer in English.                                                                       █
- Notes                 │   - Keep pull requests small.                                                                █
-▌AI                    │   - Ask before you add a dependency.                                                         █
- VMs                   │   + Keep pull requests small and explain why a change is needed.                             █
-                       │   + Run the tests before you say a change is done.                                           █
-Account                │   + Write the summary first.                                                                 █
- Plans & Billing       │                                                                                              █
- Referrals             │  ──────────────────────────────────────────────────────────────────────────────────────────  █
+ Vault                 │  Saving yours over theirs would change them like this                                        █
+                       │  On or off                                                                        Off in both█
+On atlas ▾             │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │  Text                                                                3 lines added, 2 removed█
+ Schedules             │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │                                                                                       ⧉ copy █
+ Logs                  │     Answer in English.                                                                       █
+ Tunnels               │   - Keep pull requests small.                                                                █
+ Notes                 │   - Ask before you add a dependency.                                                         █
+▌AI                    │   + Keep pull requests small and explain why a change is needed.                             █
+ VMs                   │   + Run the tests before you say a change is done.                                           █
+                       │   + Write the summary first.                                                                 █
+                       │                                                                                              █
+                       │  ──────────────────────────────────────────────────────────────────────────────────────────  █
+                       │                                                                                              █
+                       │  Give agents these instructions  [□ off]                                                     █
+                       │  Off. Instructions built from                                                                █
+Account                │  now on leave this text out.                                                                 █
+ Plans & Billing       │  The text is kept.                                                                           █
+ Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │  Give agents these instructions  [□ off]                                                     █
- Notifications      26 │  Off. Instructions built from                                                                █
- Account               │  now on leave this text out.                                                                 █
-                       │  The text is kept.                                                                           █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │  Instructions text (unavailable)                                                             █
-                       │  │ Answer in English.                                                                        █
+ API                   │                                                                                              █
+ Notifications      26 │  Instructions text (unavailable)                                                             █
+ Account               │  │ Answer in English.                                                                        █
                        │    Keep pull requests small and explain why a change is needed.                              █
-                       │    Run the tests before you say a change is done.                                            █
-                       │    Write the summary first.
+ + Rent servers        │    Run the tests before you say a change is done.                                            █
+ Guide                 │    Write the summary first.                                                                  █
+ Support             2 │
                        │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

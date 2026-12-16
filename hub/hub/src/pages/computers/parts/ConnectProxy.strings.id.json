@@ -108,7 +108,7 @@
   "proxy.values.reach": "Hanya alamat IPv4 publik, kecuali Anda mengatur jalur keluar lain",
   "proxy.v.label": "Alamat proxy",
   "proxy.v.sentence": "Trafik yang dikirim ke sini keluar dari alamat {{name}}, kecuali Anda mengatur jalur keluar lain.",
-  "proxy.browser.pick": "Browser",
+  "proxy.browser.pick": "Peramban",
   "proxy.scripts.pick": "Alat",
   "proxy.set.firefox": "Siapkan di Firefox",
   "proxy.set.chrome": "Buka jendela Chrome atau Edge",

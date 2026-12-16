@@ -93,6 +93,7 @@ export function useHeldChangeOf(lock: string, pick: (identity: Record<string, un
   );
 }
 
+/** Connects a storage mutation to its runner and retained work. */
 export function useRunner<V>(m: RunnerMutation<V>, held?: HeldOpts<V>) {
   const [busy, setBusy] = useState(false);
   const [local, setOutcome] = useState<(RunnerOutcome & { data?: unknown; facts?: RefusalFacts }) | undefined>(undefined);

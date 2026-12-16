@@ -99,5 +99,17 @@
   "need.to": "Kopyanın gönderileceği bilgisayarı seçin.",
   "need.path": "Kopyalanacak dosya veya klasörün yolunu girin.",
   "need.file": "Bu bir klasör. İçinden bir dosya seçin veya yukarıdan Klasör seçeneğini seçin.",
-  "need.consent": "Önce {{to}} bilgisayarındaki oturumu değiştirmek için kutuyu işaretleyin."
+  "need.consent": "Önce {{to}} bilgisayarındaki oturumu değiştirmek için kutuyu işaretleyin.",
+  "agy.login.help": "Antigravity oturum açma bilgilerini, çalıştığı bir bilgisayardan bu gruptaki başka bir bilgisayara kopyalayın.",
+  "agy.login.title": "Antigravity oturumunu kopyalayın",
+  "agy.login.subject": "{{to}} bilgisayarına Antigravity oturumu kopyalama işlemi",
+  "agy.login.done": "Kopyalandı. Antigravity oturum dosyası artık {{to}} bilgisayarında.",
+  "agy.login.absent": "{{to}} bilgisayarında henüz Antigravity oturumu yok.",
+  "agy.login.present": "{{to}} bilgisayarında zaten bir Antigravity oturumu var. Kopyalama bu oturumu değiştirir.",
+  "agy.login.unknown": "{{to}} bilgisayarında zaten bir Antigravity oturumu olup olmadığı kontrol edilemedi. Varsa kopyalama bu oturumu değiştirir.",
+  "agy.why.source_empty": "Orada kopyalanacak bir oturum yok. Önce o bilgisayarda Antigravity oturumu açın.",
+  "agy.why.notAllowed": "Bu bilgisayarın erişim ayarları Antigravity oturumunun kopyalanmasına izin vermiyor.",
+  "pending.replaced.login": "{{to}} bilgisayarındaki oturum değiştirilmiş olabilir. Önizleme eski oturumu kopyalanandan ayırt edemez.",
+  "pending.stopBody": "{{to}} bilgisayarında şu an ne olduğunu biliyorsanız takibi bırakın. Yeniden kopyalamak onu yine değiştirebilir.",
+  "agy.login.doneReplaced": "Kopyalandı. {{to}} bilgisayarındaki Antigravity oturum dosyası değiştirildi."
 }

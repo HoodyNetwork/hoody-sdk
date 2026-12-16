@@ -11,6 +11,7 @@
 import { hostEnv } from '@core/host-env';
 
 interface Locks { request(name: string, o: { ifAvailable: boolean }, cb: (lock: unknown) => unknown): Promise<unknown>; request(name: string, cb: () => unknown): Promise<unknown> }
+/** Reads the lock manager available to the journal. */
 export function locks(): Locks | null {
   try {
     // The host's locks: the browser's Web Locks on the web, the session's own in a terminal Hub (core/host-env).
@@ -44,8 +45,11 @@ export function holdLock(name: string): Hold { return take(name, false); }
 export function holdStrict(name: string): Hold { return take(name, true); }
 
 const enc = (s: string): string => encodeURIComponent(s);
+/** Names the lock for a single chat. */
 export const chatLockName = (acct: string, h: string, r: string, k1: string): string => `hub-ai-first:${enc(acct)}|${h}|${r}|${k1}`;
+/** Names the lock guarding the chat record document. */
 export const recsLockName = (acct: string): string => `hub-ai-recs:${enc(acct)}`;
+/** Names the lock for the dock's shared state. */
 export const dockLockName = (acct: string): string => `hub-ask-dock:${enc(acct)}`;
 
 export type ChatHold = { ok: true; release: () => void } | { ok: false; why: 'refused' | 'timeout' };

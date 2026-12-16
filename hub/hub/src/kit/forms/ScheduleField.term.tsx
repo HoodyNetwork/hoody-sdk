@@ -10,6 +10,7 @@ import { DAYS, useScheduleField } from './ScheduleField.pure';
 
 export type { ScheduleFieldProps } from './ScheduleField.pure';
 
+/** Terminal ScheduleField — edit the timing of a scheduled action. */
 export const ScheduleField: typeof Web.ScheduleField = ({ label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, value, onChange, isDisabled, errorMessage, now, kindRef, onValid }) => {
   const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
 

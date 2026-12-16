@@ -12,10 +12,15 @@
 import {
   alive,
   capture,
+  computerDisplayState,
+  containerRowOf,
+  type ContainerRowView,
+  type ComputerDisplayState,
   defineMutation,
   defineQuery,
   heldChanges,
   holdSecret,
+  meRoute,
   mintSecret,
   otpCancelled,
   outcomeOf,
@@ -115,6 +120,16 @@ const listQ = defineQuery<{ data?: RawToken[]; truncated?: boolean }, RawList>(
   routes.list,
   { select: listOf },
 );
+// Whether the account has a password (a key that can move domains asks for it; a passwordless account proves itself
+// with its two-factor code instead, asked by core's prompt).
+const meQ = defineQuery<{ data?: { has_password?: unknown } }, boolean | null>(meRoute as never, {
+  select: (r) => (typeof r?.data?.has_password === "boolean" ? r.data.has_password : null),
+});
+/** true / false: the account has a password or not; null: not known (read failed or loading). */
+export function useHasPassword(): boolean | null {
+  const q = meQ.use();
+  return q.data ?? null;
+}
 const templatesQ = defineQuery<{ data?: RawTemplate[] }, RawTemplate[]>(
   routes.templates,
   { select: (r) => (Array.isArray(r?.data) ? r.data : []) },
@@ -172,14 +187,9 @@ export function useTemplates() {
 }
 
 /** One computer of a realm, as the Share drawer lists it. */
-export interface ShareComputer {
-  id: string;
-  name: string;
-  project: string;
-}
+export type ShareComputer = ContainerRowView & { readonly status: ComputerDisplayState };
 /** The rows one page of the realm's list holds; a full page means the list may go on. */
 export const SHARE_COMPUTERS_PAGE = 100;
-const GONE_STATUS = /^(deleting|deleted)$/;
 const realmComputersQ = defineQuery<
   { data?: { computers?: unknown[] } },
   { rows: ShareComputer[]; more: boolean },
@@ -198,14 +208,17 @@ const realmComputersQ = defineQuery<
       const c = (x ?? {}) as Record<string, unknown>;
       const str = (v: unknown) => (typeof v === "string" ? v : "");
       const id = str(c.id);
-      if (!id || seen.has(id) || GONE_STATUS.test(str(c.status).toLowerCase()))
-        continue;
-      seen.add(id);
-      rows.push({
+      const status = computerDisplayState(c.status);
+      if (!id || seen.has(id) || status === "gone") continue;
+      const computer = containerRowOf({
+        ...c,
         id,
         name: str(c.name) || `${id.slice(0, 4)}…${id.slice(-4)}`,
-        project: str(c.project_alias) || str(c.project_name),
-      });
+        project_alias: str(c.project_alias) || str(c.project_name),
+      }, null);
+      if (!computer) continue;
+      seen.add(id);
+      rows.push({ ...computer, status });
     }
     rows.sort(
       (a, b) =>
@@ -324,11 +337,13 @@ const PAGE = "keys";
 // variables, in the same order, so the lock digest is unchanged; it makes core record the key in each hold's identity,
 // so admission can read the holds of a key synchronously (heldNow). A hold stored before has no identity and
 // counts for every key until it is settled.
-const setEnabledM = defineMutation<{ id: string; on: boolean }>(
+// `pw`: the account password, the proof a Resume of a key that can move domains needs (a Pause needs none). Only in the
+// request body: never in the lock or the identity a hold stores.
+const setEnabledM = defineMutation<{ id: string; on: boolean; pw?: string }>(
   routes.setEnabled,
   {
     lockKey: (v) => ({ id: v.id, on: v.on }),
-    input: (v) => ({ params: { id: v.id }, body: { is_enabled: v.on } }),
+    input: (v) => ({ params: { id: v.id }, body: { is_enabled: v.on, ...(v.pw ? { current_password: v.pw } : {}) } }),
     page: PAGE,
   },
 );
@@ -338,13 +353,15 @@ const setEnabledM = defineMutation<{ id: string; on: boolean }>(
 // or held for the key, nor those while an edit is (any tab: core's store is shared).
 // What it holds is the key and the body sent (no secret: a key's settings only), so a reload still shows what to
 // read back.
-const editM = defineMutation<{ id: string; body: Body }>(routes.update, {
+// `pw`: the account password, the proof an edit of a key that can move domains needs. Only in the request body: never in
+// the identity or the lock (what a hold stores and shows), never in the page's state after the send.
+const editM = defineMutation<{ id: string; body: Body; pw?: string }>(routes.update, {
   lock: "keys.key_edit",
   lockKey: (v) => ({ id: v.id }),
   identity: (v) => ({ id: v.id, body: v.body }),
   input: (v) => ({
     params: { id: v.id },
-    body: v.body as Record<string, unknown>,
+    body: { ...(v.body as Record<string, unknown>), ...(v.pw ? { current_password: v.pw } : {}) },
   }),
   page: PAGE,
 });
@@ -454,9 +471,9 @@ const elsewhereOf = (h: HeldByOther | undefined): Elsewhere | undefined =>
 /** Elsewhere when the change was refused under another page's hold (HELD_BY_OTHER), else undefined. */
 export const elsewhereOfChange = (r: Change): Elsewhere | undefined =>
   r.code === "HELD_BY_OTHER" ? { from: r.from ?? null } : undefined;
-type SetEnabledV = { id: string; on: boolean };
+type SetEnabledV = { id: string; on: boolean; pw?: string };
 type RemoveV = { id: string };
-type EditV = { id: string; body: Body };
+type EditV = { id: string; body: Body; pw?: string };
 type SshV = { computer: string; key: string | null };
 /** Core's hold of this page's change, taken BEFORE the page's own read: settleChange.* frees only that send. */
 const holdOf = {
@@ -875,13 +892,13 @@ export function useFreshComputer(): (id: string) => Promise<{
 }
 
 /** The first expiry after `now` among `rows` (epoch ms), or null when none is ahead. */
-export function nextExpiry(rows: ReadonlyArray<Pick<RawToken, "expires_at">>, now: number): number | null {
+export function nextExpiry(rows: ReadonlyArray<Pick<RawToken, "expires_at">>, now: number, soonMs = SOON_MS): number | null {
   let next: number | null = null;
   for (const r of rows) {
     const at = typeof r.expires_at === "string" ? Date.parse(r.expires_at) : NaN;
     if (!Number.isFinite(at)) continue;
     // Each key's two boundaries: entering "Soon" (endsBucket, the Ends filter) and expiring.
-    for (const b of [at - SOON_MS, at]) if (b > now && (next === null || b < next)) next = b;
+    for (const b of [at - soonMs, at]) if (b > now && (next === null || b < next)) next = b;
   }
   return next;
 }
@@ -894,11 +911,11 @@ const MAX_WAIT = 2 ** 31 - 1;
  * the next key expires, so a key open across either turns Soon or expired on its row, in the Ends filter and in its
  * inspector without a refetch. No ticking in between.
  */
-export function useExpiryNow(rows: ReadonlyArray<Pick<RawToken, "expires_at">> | undefined): number {
+export function useExpiryNow(rows: ReadonlyArray<Pick<RawToken, "expires_at">> | undefined, soonMs = SOON_MS): number {
   const [tick, setTick] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the time is taken again on new rows and on each boundary tick
   const now = useMemo(() => Date.now(), [rows, tick]);
-  const next = useMemo(() => nextExpiry(rows ?? [], now), [rows, now]);
+  const next = useMemo(() => nextExpiry(rows ?? [], now, soonMs), [rows, now, soonMs]);
   useEffect(() => {
     if (next === null) return undefined;
     const id = setTimeout(() => setTick((n) => n + 1), Math.min(Math.max(next - Date.now(), 0) + 1, MAX_WAIT));

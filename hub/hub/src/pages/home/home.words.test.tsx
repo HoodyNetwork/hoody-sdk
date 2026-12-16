@@ -25,19 +25,14 @@ afterEach(() => {
 });
 
 describe('home: the setup panel', () => {
-  it('lists the three stages in order and marks none of them done, in progress or next', async () => {
+  it('shows the arrival milestones without claiming progress it did not read', async () => {
     forced.provisioning = true;
     await renderPage(page, { state: 'provisioning', realm: 'all' });
     await screen.findByText(strings['setup.provisioning.title']);
-    const list = screen.getByText(strings['setup.step.reserve']).closest('ol')!;
+    const list = screen.getByRole('list', { name: /setup steps/i });
     const items = within(list).getAllByRole('listitem');
-    // The numbers are the style sheet's (a list counter on an empty, hidden mark): the words are the whole text.
-    expect(items.map((li) => li.textContent)).toEqual([strings['setup.step.reserve'], strings['setup.step.create'], strings['setup.step.start']]);
-    for (const li of items) {
-      expect(li.getAttribute('data-state')).toBeNull();
-      expect(li.querySelector('svg')).toBeNull();
-      expect(li.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
-    }
+    expect(items.map((li) => li.getAttribute('data-state'))).toEqual(['done', 'now', 'next', 'next']);
+    expect(screen.queryByRole('progressbar')).toBeNull();
     const words = strings as Record<string, string>;
     for (const gone of ['setup.step.done', 'setup.step.now', 'setup.step.next', 'setup.step.stuck']) expect(words[gone], gone).toBeUndefined();
   });

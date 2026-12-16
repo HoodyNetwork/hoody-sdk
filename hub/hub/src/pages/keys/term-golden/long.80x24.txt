@@ -4,21 +4,21 @@
  own key, with an end date.
   API keys 58 keys   SSH keys   Shared access 0 shares
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
- i Keys that work in Personal.                                [Show all realms]
- / Search               Filters (1) ▾                                         █
- 50 keys · 1 expired  [↻ Refresh]  View options ▾                             █
-   Name ↑           Works in            Ends (UTC)      State                 █
- ▌ backup-2         All realms          No end date     ● Active            ⋯██
-   backup-3         All realms          Dec 11, 2026    ● Active            ⋯██
-   backup-5         All realms          No end date     ● Active            ⋯██
-   backup-6         All realms          No end date     ● Active            ⋯█▀
-   backup-7         All realms          Jan 8, 2027     ● Active            ⋯█
-   backup-8         All realms          No end date     ● Active            ⋯█
-   ci-2             All realms          No end date     ● Active            ⋯█
-   ci-3             All realms          No end date     ● Active            ⋯█
-   ci-4             All realms          No end date     ● Active            ⋯█
-   ci-5             All realms          Dec 19, 2026    ● Active            ⋯█
-   ci-6             All realms          No end date     ● Active            ⋯█
-   ci-7             All realms          No end date     ● Active            ⋯█
-   ci-8             All realms          No end date     ● Active            ⋯█
+ / Search               Filters (1) ▾     50 keys  [↻ Refresh]  View options ▾█
+ Keys that work in Personal. Show all realms                                  █
+   Name ↑                                 Works in   Ends         State       █
+ ▌ B backup-2                             All realms No end date  ● Active  ⋯██
+     Full · Can make keys                                                    ██
+   B backup-3                             All realms Dec 11, 2026 ● Active  ⋯█
+     Full · Can make keys                                                    █
+   B backup-5                             All realms No end date  ● Active  ⋯█
+     Full · Can make keys                                                    █
+   B backup-6                             All realms No end date  ● Active  ⋯█
+     Full · Can make keys                                                    █
+   B backup-7                             All realms Jan 8, 2027  ● Active  ⋯█
+     Full · Can make keys                                                    █
+   B backup-8                             All realms No end date  ● Active  ⋯█
+     Full · Can make keys                                                    █
+   C ci-2                                 All realms No end date  ● Active  ⋯█
+     Full · Can make keys                                                    █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

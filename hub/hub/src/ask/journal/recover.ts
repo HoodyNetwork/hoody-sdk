@@ -30,14 +30,30 @@ import type { Entry, Route } from './types';
 
 /** `{type:'gate'}`: the mirror's gateway id and generation (not the frame's own), and the realm and session the frame was for. */
 export interface GateClosure { readonly type: 'gate'; readonly r: string; readonly sid: string; readonly gate: GateRef; readonly data: unknown }
-export interface CommandEvent { readonly type: 'command'; readonly r: string; readonly sid: string; readonly kind: 'committed' | 'settled'; readonly ids: readonly string[]; readonly state: string }
+export interface CommandEvent { readonly reason?: string; readonly turnId?: string; readonly how?: string; readonly type: 'command'; readonly r: string; readonly sid: string; readonly kind: 'committed' | 'settled'; readonly ids: readonly string[]; readonly state: string }
 
 const isCommand = (e: Entry): boolean => e.kind === 'message' || e.kind === 'interrupt' || e.kind === 'stop';
 const routeOf = (e: Entry): Route => (e.kind === 'message' || e.kind === 'interrupt' || e.kind === 'stop' ? 'command' : e.kind === 'decision' ? 'confirm' : e.kind);
 
 export interface Checked { readonly v: Verdict; readonly settled: Settled }
 
+export interface CapturedRead {
+  acct: string; h: string; ct: string; k: string; r: string; s: string; command: boolean; id: string | null;
+}
 export class Recover {
+  /** Entry removal grants no right to retire or resend. This GET can only
+   *  answer the original account and container, even across a microtask. */
+  async readCaptured(io: AgentIO, x: CapturedRead, alive?: () => boolean): Promise<Checked> {
+    const { acct, h, k, r, s, id } = x;
+    const target = { acct, h, k, route: x.command ? 'command' as const : 'turn' as const };
+    const valid = () => !!acct && currentAccount() === acct && destOf(io) === x.ct && (!alive || alive());
+    const unknown = (): Checked => ({ v: unknownVerdict('receipt', target, 'wrongDestination'), settled: 'none' });
+    if (!valid()) return unknown();
+    const res = await this.callIfShown(acct, () => x.command ? id ? io.commandGet(s, id, r) : io.commandByKey(s, k, r) : io.turnByKey(s, k, r), valid);
+    if (!res || !valid()) return unknown();
+    return { v: x.command && id ? classifyReceipt(target, 'command', id, res) : classifyKeyRead(target, res), settled: 'none' };
+  }
+
   constructor(private readonly entries: Entries, private readonly settler: Settler, private readonly door: Door, private readonly records: Records) {}
 
   observe(io: AgentIO, ev: GateClosure | CommandEvent): void {
@@ -56,7 +72,7 @@ export class Recover {
       } else {
         if (!isCommand(e)) continue;
         const cmd = this.door.refOf(sc.acct, e.h, e.k)?.command ?? e.ci;
-        const v = classifyCommandFrame(id, cmd, { type: 'command', kind: ev.kind, ids: ev.ids, state: ev.state });
+        const v = classifyCommandFrame(id, cmd, { type: 'command', kind: ev.kind, ids: ev.ids, state: ev.state, reason: ev.reason, turnId: ev.turnId, how: ev.how });
         if (v.t !== 'unknown') void this.settler.settle(v);
       }
     }

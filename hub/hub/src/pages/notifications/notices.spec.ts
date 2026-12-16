@@ -122,16 +122,13 @@ test('a reply whose outcome is unknown is held across a reload, never sent twice
   const box = d.getByRole('textbox', { name: strings['an.reply.label'] });
   await box.fill('Removed the script.');
   await d.getByRole('button', { name: strings['an.reply.send'] }).click();
-  const banner = d.locator('[data-outcome="pending"]');
-  await expect(banner).toBeVisible();
-  await expect(banner).toContainText(kitStrings['outcome.pending.title']);
   await expect(d.getByText(strings['an.held.known'])).toBeVisible();
-  await expect(box).toHaveAttribute('readonly', '');
-  await expect(d.getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
+  await expect(d.getByRole('textbox', { name: strings['an.reply.label'] })).toHaveCount(0);
+  await expect(d.getByRole('button', { name: strings['an.reply.send'] })).toHaveCount(0);
   // Check again reads only.
   await d.getByRole('button', { name: kitStrings['outcome.pending.check'] }).click();
   await expect(d.getByText(/^Checked at /)).toBeVisible();
-  await expect(banner).toBeVisible();
+  await expect(d.getByText(strings['an.held.known'])).toBeVisible();
   // The server stored it once (its 502 came after storing): the fresh read shows exactly one such message, and the
   // read-only check sent nothing more.
   await expect(d.getByRole('list', { name: strings['an.s.messages'] }).getByText('Removed the script.', { exact: true })).toHaveCount(1);
@@ -139,9 +136,9 @@ test('a reply whose outcome is unknown is held across a reload, never sent twice
   await page.reload();
   await page.locator('#hub-main').waitFor();
   await expect(drawer(page).getByText(strings['an.held.known'])).toBeVisible();
-  await expect(drawer(page).getByRole('textbox', { name: strings['an.reply.label'] })).toHaveAttribute('readonly', '');
-  await expect(drawer(page).getByRole('button', { name: strings['an.reply.send'] })).toBeDisabled();
-  // The warned Stop tracking frees it and unlocks the box (Send stayed off while held: no second send could start).
+  await expect(drawer(page).getByRole('textbox', { name: strings['an.reply.label'] })).toHaveCount(0);
+  await expect(drawer(page).getByRole('button', { name: strings['an.reply.send'] })).toHaveCount(0);
+  // The warned Stop tracking frees it and unlocks the box (Send stayed hidden while held: no second send could start).
   await drawer(page).getByRole('button', { name: kitStates['err.stopTracking'] }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: kitStates['outcome.pending.dismissConfirm'], exact: true }).click();
   await expect(drawer(page).getByText(strings['an.held.known'])).toHaveCount(0);
@@ -167,7 +164,7 @@ test('a held reply keeps its banner when the notice cannot be read after a reloa
   await expect(drawer(page).getByText(strings['an.held.known'])).toBeVisible();
   // Settled here first (its send's answer stored, as in the reload test above): a reload before that lands shows the
   // send as still out in another tab, which offers no Stop tracking.
-  await expect(box).toHaveAttribute('readonly', '');
+  await expect(drawer(page).getByRole('textbox', { name: strings['an.reply.label'] })).toHaveCount(0);
   await drawer(page).getByRole('button', { name: kitStrings['outcome.pending.check'] }).click();
   await expect(drawer(page).getByText(/^Checked at /)).toBeVisible();
   // Reloaded where every read of the notice answers 500.

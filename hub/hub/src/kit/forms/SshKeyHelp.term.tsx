@@ -39,6 +39,7 @@ function OsChoice({ value, onChange }: { value: KeyOs; onChange: (os: KeyOs) => 
   return <SegmentedControl label={t('sshhelp.os')} items={OSES.map((id) => ({ id, label: t(`sshhelp.os.${id}`) }))} value={value} onChange={onChange} />;
 }
 
+/** Terminal SshKeyFinish — guide the final steps after key creation. */
 export const SshKeyFinish: typeof Web.SshKeyFinish = ({ file, host, os }) => {
   const t = useStrings(strings);
   const [shown, setShown] = useState<KeyOs>(() => os ?? termOs());
@@ -57,6 +58,7 @@ export const SshKeyFinish: typeof Web.SshKeyFinish = ({ file, host, os }) => {
   );
 };
 
+/** Terminal SshKeyHelp — show the available instructions for providing a public key. */
 export const SshKeyHelp: typeof Web.SshKeyHelp = ({ host, computer, os, defaultExpanded }) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

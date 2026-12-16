@@ -1,8 +1,8 @@
-/* The composer's "/" menu: above the draft box, the box's width, the popover's surface and rows (Menu.module.css). */
+/* Completion list above a session draft. The New chat plate places it below the box. */
 .menu {
   position: absolute;
   z-index: var(--z-popover);
-  inset-block-end: calc(100% + var(--sp-1));
+  inset-block-end: calc(100% + var(--sp-2));
   inset-inline: 0;
   display: flex;
   flex-direction: column;
@@ -15,6 +15,7 @@
 
 .list {
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: var(--pad-menu);
   list-style: none;
@@ -28,7 +29,7 @@
   padding: var(--sp-1) var(--pop-row-x);
   border-radius: var(--r-1);
   color: var(--hx-ink);
-  cursor: default;
+  cursor: pointer;
 }
 
 .item + .item {
@@ -37,6 +38,8 @@
 
 .item[data-focused] {
   background: var(--pop-hover);
+  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
+  padding-inline-start: calc(var(--pop-row-x) - var(--bw-notice));
 }
 
 /* Forced colours drop the background: the active row (the box keeps the focus, aria-activedescendant names the row) is outlined. */

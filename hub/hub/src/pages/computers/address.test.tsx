@@ -53,7 +53,7 @@ describe('computers: addresses through the shared AddressField', () => {
     await userEvent.click(within(row).getByRole('button', { name: strings['alias.make'] }));
     const dlg = await screen.findByRole('dialog');
     // The plate's sentence, and the address itself as its code value (masked; Copy takes it whole).
-    expect(within(dlg).getByText(strings['aliasd.current'])).toBeInTheDocument();
+    expect(dlg).toHaveTextContent(strings['aliasd.current']);
     const now = `${masked(atlas.project_id)}-${masked(atlas.id)}-http-3000.${atlas.server_name}.fixture.invalid`;
     expect(within(dlg).getByText(now)).toBeInTheDocument();
     expect(within(dlg).getByRole('button', { name: strings['aliasd.copy'] })).toBeInTheDocument();

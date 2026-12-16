@@ -1,0 +1,130 @@
+{
+  "transcript": {
+    "after_turn": 0,
+    "cwd": "workspace",
+    "last_request_at": "2026-12-12T23:10:14Z",
+    "live": true,
+    "messages": [
+      {
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "First"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Done successfully"
+          }
+        ],
+        "role": "assistant"
+      },
+      {
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Second"
+          }
+        ],
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "blocks": [
+          {
+            "kind": "thinking",
+            "text": "Private reasoning sample"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "blocks": [
+          {
+            "kind": "tool_use",
+            "tool_id": "call-1",
+            "tool_name": "report_outcome",
+            "input": {
+              "claims": [
+                "Notes collected"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "blocks": [
+          {
+            "kind": "tool_result",
+            "tool_id": "call-1",
+            "output": "Recorded"
+          },
+          {
+            "kind": "outcome_claims",
+            "tool_id": "call-1",
+            "outcome": {
+              "tool_id": "call-1",
+              "claims": [
+                {
+                  "text": "Notes collected",
+                  "evidence": [],
+                  "evidence_status": "none"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Done"
+          }
+        ],
+        "role": "assistant"
+      }
+    ],
+    "model": "hoody-ai/hoody-free",
+    "name": "Notes",
+    "name_auto": true,
+    "realm": "global",
+    "session_id": "2d59f0f9-8dcb-4e6b-92f8-b3fa7472fdcd",
+    "started_at": "2026-12-12T23:10:14Z",
+    "turn_boundaries": [
+      1,
+      6
+    ],
+    "turns_returned": 2,
+    "turns_total": 2
+  },
+  "trims": {
+    "done": {
+      "request_id": "req-206935b876d26650-4",
+      "turn_idx": 0,
+      "outcome": "done"
+    },
+    "failed": {
+      "request_id": "req-206935b876d26650-4",
+      "turn_idx": 0,
+      "outcome": "failed"
+    },
+    "outcome_unknown": {
+      "request_id": "req-206935b876d26650-4",
+      "turn_idx": 0,
+      "outcome": "outcome_unknown",
+      "code": "history_unsaved"
+    },
+    "refused": {
+      "request_id": "req-206935b876d26650-4",
+      "turn_idx": 0,
+      "outcome": "refused",
+      "code": "turn_in_flight"
+    }
+  }
+}

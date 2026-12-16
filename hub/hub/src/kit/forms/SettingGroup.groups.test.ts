@@ -63,8 +63,8 @@ export function stackedValueProblems(css: string): string[] {
 
 const EMPTY = ':not(:has(> .control, > .actions > :not(.resetHidden)))';
 const DROPPED = [
-  `.fieldWrap > .field .row:not(.switchRow, .noValue) > .action${EMPTY}`,
-  `.fieldWrap > .field > .row[data-sg-drop]:not(.switchRow, .noValue) > .action${EMPTY}`,
+  `.fieldWrap > .field .row:not(.switchRow, .noValue, [data-sg-reset-only]) > .action${EMPTY}`,
+  `.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .action${EMPTY}`,
 ];
 
 /** The dropped placements where a cluster holding only a hidden reset cell still takes a line. */
@@ -73,6 +73,18 @@ export function emptyDropProblems(css: string): string[] {
 }
 
 describe('SettingGroup: groups and stacked rows', () => {
+  it('lines up adjacent facts without pushing a standalone or interactive reading away from its label', () => {
+    const values = '.fact:is(:has(+ .fact), .fact + .fact):not(:has(> .action)) > .value:not(:has(button, a[href]))';
+    expect(decls(REAL, values)['margin-inline-start']).toBe('auto');
+    expect(decls(REAL, '.fact > .value')['margin-inline-start']).toBeUndefined();
+  });
+
+  it('a lone reset shares the field line until the measured field becomes too narrow', () => {
+    expect(decls(REAL, '.fieldWrap > .field .row:where(:not([data-sg-reset-only])) > .value')['grid-column']).toBe('1 / -1');
+    expect(decls(REAL, '.fieldWrap > .field .row:not(.switchRow, .noValue, [data-sg-reset-only]) > .action')['grid-row']).toBe('3');
+    expect(decls(REAL, '.wrap > .group > .row[data-sg-drop]:not(.switchRow, .noValue) > .action')['grid-row']).toBe('3');
+  });
+
   it('a dropped action cluster with only a hidden reset cell takes no line', () => {
     expect(emptyDropProblems(REAL)).toEqual([]);
     expect(emptyDropProblems(`${DROPPED[0]} { block-size: 0; }`)).toEqual(DROPPED);

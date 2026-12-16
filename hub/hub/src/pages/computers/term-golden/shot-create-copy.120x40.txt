@@ -2,39 +2,39 @@
  Home                  │ Get a computer                                                                       [× Close]
 ▌Computers             │ Pick one of your computers. The copy starts with the same files.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
- Demo                  │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │
- Vault                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │
-                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
-On atlas ▾             │
- Programs              │ ── Computer ──────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │ Copy from                       ┃ ○ █ SG cedar ▾
- Logs                  │
- Tunnels               │ Name                            │ cedar-copy
- Notes                 │ Letters, numbers, dashes and
- AI                    │ underscores, 3 to 100
- VMs                   │ characters.
-                       │
-Account                │ Server                          │ SG n12 · Singapore ▾
- Plans & Billing       │                                 Same server as cedar: a copy stays on its machine.
- Referrals             │
- Keys and tokens       │ Project                         │ █ Home base ▾
- API                   │                                 [+ New project in this realm]
+ Bots                  │                                                                                              █
+ Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Domains               │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │█
+ Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
+ Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Vault                 │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │                                                                                              █
+ Programs              │ Copy from                       │ / Search                                                   █
+ Schedules             │                                  ( ) █ atlas Running                                         █
+ Scripts               │                                                                                     Singapore█
+ Logs                  │                                  ( ) █ borealis Running                                      █
+ Tunnels               │                                                                                     Frankfurt█
+ Notes                 │                                 ▌(•) █ cedar Stopped                                         █
+ AI                    │                                                                                     Singapore█
+ VMs                   │                                  ( ) █ dune Starting                                         █
+                       │                                                                                       Ashburn█
+                       │                                  ( ) █ ember Failed                                          █
+                       │                                                                                     Frankfurt
+                       │                                  ( ) █ fjord Paused
+                       │                                                                                       Ashburn
+                       │                                  ( ) █ granite Running
+Account                │                                                                                     Singapore
+ Plans & Billing       │                                  ( ) █ harbor Running
+ Referrals             │                                                                                       Ashburn
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │
-                       │
- + Rent servers        │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ YOU GET
- Support               │ A copy of cedar on n12, Singapore.
-                       │ Size     16 dedicated cores, 64 GB RAM, shared by your computers
-                       │ Files    Same as cedar has now
-                       │ Project  Home base
-                       │ Realm    Personal
-                       │
-                       │
-                       │
+ Account               │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+                       │ │ You get                                                                                   │
+ + Rent servers        │ │ Debian 13                                                                                 │
+ Guide                 │ │ C                                                                                       █ │
+ Support             2 │ │ cedar-copy                                                                                │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ● Unsaved changes                                                         [Cancel]  Make copy
+hub.example.test       │ ● Unsaved changes                                                         [Cancel]  Make copy
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

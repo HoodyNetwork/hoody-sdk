@@ -1,25 +1,63 @@
-/* The bots page. Tokens only, logical properties, camelCase classes. The Bot pane is a size
-   container: two columns inside Activity start when the detail is 1000 px wide or more. */
+/* The selected Bot is the size container for the thread and Details. */
+
+/* Supporting text, labels and surfaces shared by the list, thread and drawers. */
+.help,
+.place,
+.filterHint,
+.logArchive,
+.railApps,
+.railHost,
+.keyShareNote,
+.lockedRow,
+.nameMark {
+  color: var(--hx-muted);
+}
+
+.help,
+.place,
+.filterHint,
+.logArchive,
+.railApps,
+.railHost,
+.runtime,
+.time {
+  font: var(--t-small);
+}
+
+.author,
+.sender,
+.runtimeKind,
+.appFieldLabel,
+.platform {
+  color: var(--hx-ink);
+}
+
+.activityLine,
+.runtime {
+  background: var(--hx-table-head-bg);
+}
+
+.logHead,
+.details,
+.noticeBox {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
 
 .mono {
   font: var(--t-mono);
-  font-variant-numeric: tabular-nums;
 }
 
-.help {
-  color: var(--hx-muted);
-  font: var(--t-small);
+.number,
+.mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .time {
   color: var(--hx-faint);
-  font: var(--t-small);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .sender {
-  color: var(--hx-muted);
-  font: var(--t-small);
   overflow-wrap: anywhere;
 }
 
@@ -55,19 +93,7 @@
   gap: var(--sp-1);
 }
 
-.fieldLabel {
-  font: var(--t-label);
-  color: var(--hx-ink);
-}
-
 /* ── list ─────────────────────────────────────────────────────────────────────────── */
-
-.nameCell {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: 0;
-}
 
 .note {
   display: inline-flex;
@@ -80,7 +106,6 @@
 /* A notice that is not a sentence (a held start, the sign-in form) in the stack, on the same inset as the bands. */
 .noticeBox {
   padding: var(--sp-2) var(--band-flush-pad, var(--sp-3));
-  border-block-end: var(--bw) solid var(--hx-line);
 }
 
 .nameMark {
@@ -90,19 +115,50 @@
 
 .lockedRow {
   display: inline-flex;
-  min-width: 0;
-  color: var(--hx-muted);
-}
-
-.lockIcon {
-  flex: none;
-  color: var(--hx-muted);
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .stoppedList {
   inline-size: 100%;
-  max-inline-size: 560px;
+  max-inline-size: 460px;
   text-align: start;
+}
+
+.stoppedRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stoppedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-block: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.stoppedRow:last-child {
+  border-block-end: none;
+}
+
+.head button[aria-haspopup='true'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+.centeredState {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
 }
 
 /* ── the Bot pane ─────────────────────────────────────────────────────────────────── */
@@ -152,7 +208,13 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+}
+
+/* The body pays the pane's inset, as the kit's DetailBody does: what it holds starts flush (a SettingGroup's rows, the
+   Details panel's link row, no longer 16 px in from the facts above them). */
+.paneBody > * {
+  --pane-inset: 0px; /* a length, never a bare 0: SettingGroup rows compute with it */
 }
 
 /* A narrow pane stacks the header (name and state, chips, then actions) instead of squeezing the title. */
@@ -209,13 +271,13 @@
 
 /* ── Activity ─────────────────────────────────────────────────────────────────────── */
 
-/* Rows: the details (narrow pane only), the log taking the height left, then the chat box's dock. No minimum height: an
-   empty or failed log leaves no blank band under its head. */
+/* Short threads keep the draft next to the latest message. Long ones use the pane scroll. */
 .activity {
   display: grid;
-  flex: 1;
+  align-self: center;
+  inline-size: 100%;
+  max-inline-size: 760px;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--sp-4);
 
   /* The log follows its end itself (ActivityLog): the browser's scroll anchoring would move a reader at the end up when
@@ -223,11 +285,13 @@
   overflow-anchor: none;
 }
 
-/* The Activity tab's chat box (Say.tsx): the tab's last row, full width (under the log and the details rail).
-   The log has no scroll of its own: the page scrolls as one, and the dock is held at the bottom of that
-   scroll. Held there it is the visible bottom, and its own row is the tab's last, so scrolled to
-   the end the newest row sits wholly above it; it never covers the last row. Sticky stops at the main area's end padding
-   (the phone's bottom bar), as the kit's detail footer does. */
+/* In the single-scroll fallback, hold the composer at the bottom. In the browser the thread above it scrolls. */
+.teamBody,
+.helperRow,
+.sayDock {
+  background: var(--hx-card);
+}
+
 .sayDock {
   position: sticky;
   inset-block-end: 0;
@@ -236,14 +300,24 @@
   flex-direction: column;
   gap: var(--sp-2);
   grid-column: 1 / -1;
-  background: var(--hx-bg);
 }
 
 /* The thread's end: a running turn's working row (the kit Spinner, named), then the waiting card, directly above the chat
    box. */
+.working,
+.activityLine[data-state='working'] {
+  background: var(--hx-tag-ok-bg);
+  color: var(--hx-tag-ok-ink);
+}
+
 .working {
   display: flex;
-  padding: var(--sp-half) var(--sp-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
 }
 
 .cardEnd {
@@ -257,30 +331,101 @@
   min-width: 0;
 }
 
-/* The Activity tab's composer (Say.tsx): under the log, the Send button at its end. */
+/* The conversation scrolls independently of the inspector and composer. */
+.thread {
+  display: contents;
+}
+
+/* In a browser the Activity tab's thread scrolls in its own box and the chat box is the plain row under it: right below
+   a short thread, at the tab's end once the thread is long. No row of the log slides under the chat box or a stuck bar.
+   The log finds its box itself (activityScroll.ts scrollerOf). Beside the list the pane is exactly as tall as its scroll
+   box: the header, the pinned notices and the tab strip stay in place as plain rows and the body scrolls under them. On
+   a phone the page still scrolls as one (the header goes, the tab strip sticks) and the tab takes the height left on
+   screen at the page's end (--chat-h, activityScroll.ts fitThread). The terminal keeps the one-scroll layout (its CSS
+   translator reads @supports as false; activityScroll.term.ts keeps its own scroll). */
+@supports (overflow: clip) {
+  .activity {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .thread {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--sp-4);
+    min-height: 0;
+    overflow-y: auto;
+    overflow-anchor: none;
+    scroll-padding-block-start: var(--sp-2);
+    scrollbar-gutter: stable;
+  }
+
+  .thread > *,
+  .sayDock > * {
+    align-self: center;
+    inline-size: 100%;
+    max-inline-size: 760px;
+  }
+
+  /* A plain row now, over nothing: it needs no plate of its own (on a phone the pane's ground is the page's). As wide as the
+     thread's box, its end kept clear as the thread's scrollbar gutter is, so the chat box lines up with the messages above. */
+  .sayDock {
+    position: static;
+    padding-inline-end: var(--scrollbar-size);
+    background: transparent;
+  }
+
+  @container content (width >= 600px) {
+    .pane {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .head,
+    .tabsInset > :first-child {
+      position: relative;
+    }
+
+    .paneBody {
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .activity {
+      flex: 1 1 0;
+      align-self: stretch;
+      max-inline-size: none;
+    }
+  }
+
+  @container content (width < 600px) {
+    .activity {
+      block-size: var(--chat-h, auto);
+    }
+  }
+}
+
+/* The Activity tab's composer (Say.tsx): under the log, the Send button at its end. The kit Composer sits flush (its edges are
+   the thread's), so the bottom inset is this row's. */
 .say {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding-block-start: var(--sp-2);
+  padding-block: var(--sp-2) max(var(--sp-3), env(safe-area-inset-bottom));
 }
 
 .logHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
-}
-
-.logTitle {
-  margin: 0;
-  font: var(--t-section);
+  gap: var(--sp-2) var(--sp-4);
+  padding-block-end: var(--sp-3);
 }
 
 .logArchive {
   margin-inline-start: auto;
-  color: var(--hx-muted);
-  font: var(--t-small);
 }
 
 .older {
@@ -294,11 +439,10 @@
 
 .log {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--sp-2);
   margin: 0;
-  padding: 0;
+  padding: var(--sp-2) 0;
   list-style: none;
 }
 
@@ -306,54 +450,105 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  max-inline-size: 80%;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-2);
-  font: var(--t-body);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font: var(--fw-regular) var(--fs-lg)/var(--lh-box-heading) var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.byline,
+.author {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.author,
+.sender {
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.author {
   overflow-wrap: anywhere;
 }
 
 .bubbleUser {
+  align-items: flex-end;
   align-self: flex-end;
-  border: var(--bw) solid var(--hx-line-2);
-  background: var(--hx-hover);
+  max-inline-size: 80%;
+}
+
+.bubbleUser .byline {
+  justify-content: flex-end;
+}
+
+.message {
+  max-inline-size: 100%;
+}
+
+.bubbleUser .message {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
+}
+
+/* Rich content uses the standard surface for links, code, quotes and data. */
+.bubbleUser .message:has(a, button, table, pre, blockquote, ul, ol) {
+  background: var(--hx-fill);
   color: var(--hx-ink);
 }
 
 .bubbleBot {
   align-self: flex-start;
-  border: var(--bw) solid var(--hx-line);
-  background: var(--hx-card);
 }
 
 .runtime {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--sp-2);
-  min-height: 28px;
-  padding: var(--sp-half) var(--sp-2);
-  color: var(--hx-muted);
-  font: var(--t-small);
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-inline-start: var(--bw-2) solid var(--hx-panel-line);
+  overflow-wrap: anywhere;
 }
 
-.runtimeIcon {
-  flex: none;
+.runtimeGrouped {
+  margin-block-start: calc(-1 * var(--sp-2));
 }
 
 .runtimeKind {
-  color: var(--hx-ink);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
 }
 
-.runtimeText {
-  flex: 1 1 200px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.runtimeText,
+.runtimeRaw {
+  grid-column: 2 / -1;
+}
+
+.runtime .time {
+  grid-row: 1;
+  grid-column: 3;
+}
+
+.runtime[data-kind='report'] {
+  border-inline-start-color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.runtimeWarn {
+  border-inline-start-color: var(--hx-warn);
+  background: var(--hx-warn-t);
 }
 
 .runtimeWarn .runtimeIcon {
   color: var(--hx-warn);
+}
+
+.runtimeBad {
+  border-inline-start-color: var(--hx-danger);
+  background: var(--hx-danger-t);
 }
 
 .runtimeBad .runtimeIcon,
@@ -361,100 +556,94 @@
   color: var(--hx-danger);
 }
 
-.runtimeRaw {
-  flex-basis: 100%;
-  font: var(--t-small);
-}
-
-/* The Details panel, opened from the header: above the log below the wide break (never over it: the waiting
-   card ends the thread, so the log stays on screen), a column beside the log on a wide pane. */
-.activityDetails {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
 .details {
-  min-width: 0;
+  min-inline-size: 0;
+  padding-block-end: var(--sp-4);
 }
 
-/* A phone-wide pane: the Activity head wraps; the title and its state on the first row, the rest under them,
-   and nothing shrinks past its box (Archive is never cut). */
+.details:focus-visible,
+.inspector:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* The Details rail: its groups are kit SubSections, which draw one rule and one gap between siblings; the rail adds no
+   space of its own. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-block);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Access: its two label → value rows, a line step apart. */
+.railRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.activity[data-inspecting] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1 1 0;
+}
+
+.activity[data-inspecting] > .sayDock {
+  grid-column: 1;
+}
+
+.inspector {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-panel-line);
+}
+
+@container bot-pane (width >= 600px) {
+  .log {
+    gap: var(--sp-3);
+  }
+}
+
 @container bot-pane (width < 600px) {
-  .logHead {
-    flex-wrap: wrap;
-    row-gap: var(--sp-2);
+  .working {
+    padding-block: var(--sp-3);
   }
 
-  .logHead > * {
-    min-width: 0;
+  .bubble {
+    font-size: var(--fs-bubble);
+  }
+
+  .bubbleUser {
+    max-inline-size: 100%;
   }
 
   .logArchive {
     margin-inline-start: 0;
   }
-}
 
-@container bot-pane (min-width: 1000px) {
-  .activity {
-    gap: var(--sp-6);
+  /* A long translation in the head (the hidden-tasks count, the archive line) wraps inside its item, never past the pane. */
+  .logHead > * {
+    min-inline-size: 0;
   }
-
-  .activityDetails {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .activityDetails > .logCol {
-    grid-row: 1;
-    grid-column: 1;
-  }
-
-  /* Held on screen beside the reader's place in the thread, under the stuck header and tab strip (the kit Tabs' own
-     offset plus its height). */
-  .details {
-    position: sticky;
-    inset-block-start: calc(var(--detail-head-live, var(--tabs-sticky-top, 0px)) + var(--tabs-h) + var(--sp-4));
-    grid-row: 1;
-    grid-column: 2;
-    align-self: start;
-  }
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
-}
-
-.railTitle {
-  margin: 0 0 var(--sp-2);
-  color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
 }
 
 /* ── tab bodies ───────────────────────────────────────────────────────────────────── */
 
-.tabBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-  min-width: 0;
-}
-
-.sectionTitle {
-  margin: 0;
-  font: var(--t-section);
-}
-
 .freshKey {
   display: flex;
+  border-radius: var(--r-2);
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--sp-3);
   padding: var(--sp-3);
   border: var(--bw) solid var(--hx-acc-edge);
-  border-radius: var(--r-2);
   background: var(--hx-acc-soft);
 }
 
@@ -462,14 +651,9 @@
   flex: 1 1 280px;
 }
 
-.connect {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  max-inline-size: 720px;
-}
-
 .taskCell {
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -493,7 +677,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  color: var(--hx-ink);
   font-size: var(--fs-sm);
   font-weight: var(--fw-medium);
 }
@@ -509,7 +692,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  color: var(--hx-ink);
 }
 
 /* ── drawers ──────────────────────────────────────────────────────────────────────── */
@@ -537,96 +719,17 @@
   gap: var(--sp-2);
 }
 
-.urlPreview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-3);
-  border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-2);
-  background: var(--hx-card);
-  color: var(--hx-ink);
-  font: var(--t-mono);
-  overflow-wrap: anywhere;
-}
-
-.previewLabel {
-  color: var(--hx-muted);
-  font: var(--t-label);
-}
-
-.railHost {
-  container: rail-drawer / inline-size;
-  min-height: 100%;
-}
-
-.railDrawer {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: var(--sp-5);
-  min-height: 100%;
-}
-
-.sectionRail {
-  align-self: start;
-  position: sticky;
-  inset-block-start: 0;
-}
-
-/* A label over the rail's sections that belong together ("The Bot itself", "The helpers it starts"); not a control. */
-.sectionRailGroup {
-  padding: var(--sp-3) var(--sp-3) var(--sp-1);
-  color: var(--hx-faint);
-  font: var(--t-label);
-}
-
-.sectionRailGroup:first-child {
-  padding-block-start: 0;
-}
-
-.railDrawerBody {
-  min-width: 0;
-}
-
-@container rail-drawer (max-width: 639px) {
-  .railDrawer {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-  }
-
-  /* The strip: the kit section menu laid out as a row through its own hooks (no rail line, an underline on the current item). */
-  .sectionRail {
-    --section-menu-flow: row;
-    --section-menu-marks: 0;
-    --section-menu-current-line: var(--hx-section-bar);
-
-    position: static;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  /* In the strip a group label is a thin divider; its words stay for assistive tech. */
-  .sectionRailGroup {
-    flex: none;
-    align-self: stretch;
-    inline-size: var(--bw);
-    margin-inline: var(--sp-1);
-    padding: 0;
-    overflow: hidden;
-    background: var(--hx-line);
-    color: transparent;
-    white-space: nowrap;
-  }
-
-  .sectionRailGroup:first-child {
-    display: none;
-  }
-}
-
 .settingsBody {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+}
+
+/* Match Rename and the reserved reset column to the field beside them.
+   The kit field height includes the larger touch target. */
+[data-chat-field] [data-sg-actions] button {
+  min-block-size: var(--ctl-h);
+  min-inline-size: var(--ctl-h);
 }
 
 .settingsSection {
@@ -635,8 +738,8 @@
   gap: var(--sp-4);
 }
 
-.inlineOutcome {
-  min-height: var(--sp-6);
+.inlineOutcome:empty {
+  display: none;
 }
 
 .ownerCode {
@@ -664,61 +767,15 @@
   gap: var(--sp-3);
 }
 
-.rightsBox {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.keyShare {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
 .keyShareNote {
   margin: 0;
   font-size: var(--fs-sm);
-  color: var(--hx-muted);
 }
 
-.keyShareQr {
-  width: 200px;
-  height: 200px;
-}
-
-.keyShareQrHidden {
-  filter: blur(6px);
-}
-
-/* Chat apps: what waits on the person. */
-.waitIcon {
-  flex: none;
-  color: var(--hx-warn);
-}
-
-.flowBox {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-  border: var(--bw) solid var(--hx-line-2);
-  border-radius: var(--r-2);
-}
-
-.flowWarn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.checkIcon {
-  flex: none;
-  color: var(--hx-ok);
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sp-2) var(--sp-4);
 }
 
 .flowDone {
@@ -726,17 +783,6 @@
   align-items: center;
   gap: var(--sp-2);
   margin: 0;
-}
-
-
-/* The ways in the foot: one row of marks with one gap between them, which wraps whole (never a name apart from its
-   mark), the lines one small gap apart. */
-.reachWays {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-3);
-  align-items: center;
-  min-width: 0;
 }
 
 /* The public link among them: a mark and its word, as a chat app's. */
@@ -747,13 +793,9 @@
   white-space: nowrap;
 }
 
-/* A card's foot (how to reach the Bot): every card's foot band is 60 px high, the height of a foot with two lines of chat
-   apps (the band's line and its padding come off the words' box), its words centred in that height, so the cards of a
-   row end on the same line and the row menu sits at the same place in each. */
-.reach {
-  display: grid;
-  align-content: center;
-  min-block-size: calc(60px - var(--sp-4) - var(--bw));
+.place .reachLink {
+  white-space: normal;
+  min-inline-size: 0;
 }
 
 /* The rail's status column (beside an open Bot): the status's dot and word at one width on every row, so what follows
@@ -838,14 +880,243 @@
   margin-inline-start: calc(-1 * var(--sp-2));
 }
 
-/* The line's end: the chat apps' marks, end-aligned at the same x as a row's word. Whole marks or none (railWhole):
-   on a short line the last ones leave it, never one cut or drawn past it. */
-.railEnd {
-  flex: 0 1 auto;
-  justify-content: flex-end;
+.botList {
+  --rail-pad: var(--sp-3);
+  --rail-lead: var(--sp-6);
 }
 
-/* The first mark starts at the box's start: it takes back the gap after the box's empty first item. */
-.railEnd > :first-child {
-  margin-inline-start: calc(-1 * var(--sp-1));
+.railApps {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.railHost {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botMark {
+  display: block;
+  flex: none;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+}
+
+.botMark:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.botMark[data-size='header'] {
+  inline-size: var(--sp-7);
+  block-size: var(--sp-7);
+}
+
+.botMark[data-size='rail'] {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+}
+
+.botMark[data-size='reply'] {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
+
+.loadingCards,
+.filters,
+.filters dd {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.loadingCards,
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.loadingCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(9 * var(--sp-10))), 1fr));
+  padding: var(--sp-4);
+}
+
+.filters > * {
+  min-inline-size: 0;
+}
+
+.filterLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-block-size: var(--sp-7);
+  min-inline-size: 0;
+}
+
+.number {
+  font: var(--t-stat);
+}
+
+.teamCard {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  container: teammate / inline-size;
+}
+
+.teamBody,
+.helperRow {
+  overflow-wrap: anywhere;
+}
+
+.teamCard[data-team='requests'] {
+  --cut-edge: var(--hx-acc-edge);
+}
+
+.teamCard:has(.activityLine[data-state='paused']) {
+  --cut-edge: var(--hx-tag-warn-edge);
+}
+
+.teamCard:is(:hover, :focus-within) {
+  --cut-edge: var(--hx-ink);
+}
+
+.intro,
+.helperRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  min-inline-size: 0;
+}
+
+.helperRow {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1);
+  padding-block: var(--sp-1);
+}
+
+.helperRow > :last-child {
+  grid-column: 2;
+  grid-row: 1 / 4;
+}
+
+/* Spare height goes below the metadata so neighbouring footers align. */
+.context {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.activityLine {
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.teamCard[data-team='requests'] .activityLine[data-state='paused'] {
+  background: var(--hx-warn-t);
+}
+
+@container content (width < 960px) {
+  .filterHint {
+    display: none;
+  }
+}
+
+@container content (width < 760px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container content (width < 600px) {
+  .teamCard.teamCard {
+    --cut-edge: transparent;
+    border-block-end: var(--bw) solid var(--hx-line);
+  }
+}
+
+@container teammate (width < 420px) {
+  .intro {
+    gap: var(--sp-2);
+    padding-inline: var(--sp-3);
+    align-items: start;
+  }
+
+  .activityLine,
+  .context {
+    padding-inline: var(--sp-3);
+  }
+}
+
+/* The four app sections are also a two-by-two menu when the drawer gets narrow. */
+.appPanel {
+  display: grid;
+  grid-template-columns: calc(var(--section-rail-w) + var(--sp-6)) minmax(0, 1fr);
+  min-block-size: 100%;
+}
+
+.appNav {
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--sp-5) var(--sp-3);
+  border-inline-end: var(--bw) solid var(--hx-panel-line);
+  max-block-size: 100cqb;
+  overflow: auto;
+}
+
+.appContent {
+  min-inline-size: 0;
+  padding: var(--sp-5) var(--surface-inset);
+}
+
+@container (width < 700px) {
+  .appPanel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .appNav {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-inline-end: none;
+    border-block-end: var(--bw) solid var(--hx-panel-line);
+    padding: var(--sp-2) var(--surface-inset);
+  }
+}
+
+.groupFilter {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-raised);
+  background: var(--form-surface);
+  padding-block: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+}
+
+/* Keep the compact draft and the setup links easy to tap on phones. */
+@media (pointer: coarse) {
+  .sayDock textarea,
+  .settingsSection a {
+    min-block-size: var(--touch-min);
+  }
+
+  .settingsSection a {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+  }
 }

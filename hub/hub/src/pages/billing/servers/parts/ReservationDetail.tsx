@@ -1,32 +1,41 @@
-// The reservation inspector: the terms quoted when it was paid for (delivery, setup time, the hold after the term),
-// what it cost as a ledger, and what it was delivered as; its footer opens the computers on the delivered server.
-// Read-only: the reservation list's own row, no extra read (GET /reservations returns the same fields as
-// GET /reservations/{id}).
-import { Button, DetailBody, DetailFooter, Facts, Ledger, NotifyHint, Stack, SubSection, followPageLink, formatDateTime, useGo, usePageLink, useStrings, type Fact } from '@kit';
-import { type Reservation, delivery, reservationMoney } from '../logic';
+// The inspector uses the order snapshot, including its original quote and delivery promise.
+import {
+  Button, DetailBody, DetailFooter, Facts, Ledger, NotifyHint, RowNote, Stack, SubSection, Track, TrackStep, When,
+  followPageLink, formatDateTime, formatNumber, useGo, usePageLink, useStrings, type Fact,
+} from '@kit';
+import billingStrings from '../../strings.en.json';
+import { type Reservation, delivery, overdue, reservationMoney } from '../logic';
 import strings from '../strings.en.json';
-import { deliveryText, readyText } from './words';
+import { reservationDeadline, reservationSpecs } from './ReservationRows';
+import { deliveryText } from './words';
 
 export interface ReservationDetailProps {
   reservation: Reservation;
   now: number;
 }
 
+/** Show the order's progress, receipt and rental terms without a second read. */
 export function ReservationDetail({ reservation: r, now }: ReservationDetailProps) {
   const t = useStrings(strings);
+  const bt = useStrings(billingStrings);
   const q = r.quoted;
   const dash = t('res.dash');
+  const late = overdue(r, now);
+  const pending = r.state === 'pending';
+  const computers = usePageLink('computers');
+  const deadline = r.readyBy === null ? undefined : (
+    <When at={r.readyBy} text={reservationDeadline(t, r, now, formatDateTime(r.readyBy))} />
+  );
+  const specs = reservationSpecs(t, r);
   const terms: Fact[] = [
-    { label: t('res.fact.ordered'), value: r.createdAt ? formatDateTime(new Date(r.createdAt).toISOString()) : dash },
-    { label: t('col.res.term'), value: r.days === null ? dash : t('res.days', { n: r.days }) },
-    { label: t('res.fact.delivery'), value: q.deliveryHours === null ? dash : deliveryText(t, delivery(q.deliveryHours)) },
-    { label: t('res.fact.setup'), value: q.setupMinutes === null ? dash : t('res.minutes', { n: q.setupMinutes }) },
-    ...(r.state === 'pending' ? [{ label: t('col.res.ready'), value: readyText(t, r.readyBy, now).text }] : []),
-    // What happens after the term, as quoted (a 0-day hold too): the data is deleted.
+    { label: t('col.res.term'), value: r.days === null ? dash : t('res.days', { n: formatNumber(r.days) }) },
+    ...(specs ? [{ label: t('col.res.specs'), value: specs }] : []),
+    ...(q.deliveryHours !== null ? [{ label: t('res.fact.delivery'), value: deliveryText(t, delivery(q.deliveryHours)) }] : []),
+    ...(q.setupMinutes !== null ? [{ label: t('res.fact.setup'), value: t('res.minutes', { n: formatNumber(q.setupMinutes) }) }] : []),
+    // A zero-day hold means deletion at the end of the term.
     ...(q.holdDays !== null ? [{ label: t('term.after'), value: q.holdDays > 0 ? t('term.hold', { count: q.holdDays }) : t('term.hold.none'), wide: true }] : []),
   ];
-  // Money shows only when the API sent it (a caller without the billing right gets none of it). The lines add up, so one
-  // with cents gives them all cents.
+  // A caller without billing access receives no amounts. A reported zero is still a real amount.
   const m = reservationMoney(q, r.paidCents);
   const quoted = [
     ...(q.rentalCents === null ? [] : [{ id: 'rental', label: t('res.fact.rental'), amount: m.rental }]),
@@ -39,28 +48,50 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
   ];
   return (
     <DetailBody>
-      <Stack gap={5}>
-        <SubSection title={t('res.detail.terms')}>
-          <Facts columns={2} items={terms} label={t('res.detail.terms')} />
-          {r.state === 'pending' ? <NotifyHint kind="purchase" /> : null}
+      <Stack gap={4}>
+        <Stack gap={2}>
+          <Track label={t('res.timeline')} open={pending ? 'delivery' : null}>
+            <TrackStep id="ordered" name={t('res.fact.ordered')} state="done"
+              result={r.createdAt ? <When at={r.createdAt} text={formatDateTime(r.createdAt)} /> : undefined} />
+            {/* The amount is the Payment section's; the timeline only marks the step. */}
+            {r.paidCents !== null && <TrackStep id="paid" name={t('col.res.paid')} state="done" />}
+            {pending ? (
+              <TrackStep id="delivery" name={t(late ? 'res.late' : 'res.waiting')} state="wait" tone={late ? 'warn' : undefined} why={deadline} />
+            ) : deadline ? (
+              <TrackStep id="target" name={t('col.delivery')} state="done" result={deadline} />
+            ) : null}
+            {!pending && <TrackStep id="outcome" name={t(r.state === 'fulfilled' ? 'res.delivered' : 'res.returned')} state="done" />}
+          </Track>
+          {pending ? (
+            <>
+              <RowNote>{t(late ? 'res.lateHint' : 'res.waitHint')}</RowNote>
+              {late && <RowNote>{bt('mkt.preorderProtect')}</RowNote>}
+              <NotifyHint kind="purchase" />
+            </>
+          ) : r.state === 'refunded' ? (
+            <RowNote>{t('res.returnHint')}</RowNote>
+          ) : computers && !r.serverId && <RowNote>{t('res.doneHint')}</RowNote>}
+        </Stack>
+        <SubSection title={t('res.detail.paid')}>
+          {hasMoney
+            ? <Ledger label={t('res.detail.paid')} rows={quoted} total={r.paidCents === null ? undefined : { label: t('col.res.paid'), amount: m.paid }} />
+            // The API leaves every amount out for a caller who may not read financials: hidden here, as in the list.
+            : <RowNote>{t('res.notShown')}</RowNote>}
         </SubSection>
-        {hasMoney ? (
-          <SubSection title={t('res.detail.paid')}>
-            <Ledger label={t('res.detail.paid')} rows={quoted} {...(r.paidCents === null ? {} : { total: { label: t('col.res.paid'), amount: m.paid } })} />
-          </SubSection>
-        ) : null}
         {delivered.length ? (
           <SubSection title={t('res.detail.delivered')}>
-            <Facts columns={1} items={delivered} label={t('res.detail.delivered')} />
+            <Facts layout="spec" columns={1} items={delivered} label={t('res.detail.delivered')} />
           </SubSection>
         ) : null}
+        <SubSection title={t('res.detail.terms')}>
+          <Facts layout="spec" columns={1} items={terms} label={t('res.detail.terms')} />
+        </SubSection>
       </Stack>
     </DetailBody>
   );
 }
 
-/** The reservation inspector's footer: the computers on the server it was delivered as. The page gives the pane this
- * footer only for a delivered reservation while the Hub serves Computers, so no empty bar is ever drawn. */
+/** Open the computers on this server when the destination and server are both known. */
 export function ReservationFooter({ reservation: r }: { reservation: Reservation }) {
   const t = useStrings(strings);
   const go = useGo();

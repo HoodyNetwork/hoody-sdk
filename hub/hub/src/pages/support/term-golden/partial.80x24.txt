@@ -4,11 +4,11 @@
  │ i Some tickets could not be checked for new replies.
  / Search subjects      Filters ▾
  3 loaded, more to load  [↻ Refresh]  View options ▾
-   Subject                             Status                 Last message
- ▌ • Computer will not start after r…  ! Waiting for you      9 days ago
-     Invoice shows the wrong country   ◷ Waiting for support  9 days ago
-   • Refund for the October charge     · Closed               9 days ago
-                                                                   [Load more]
+   Subject                               Last message  Status
+ ▌•• Computer will not start after r…      9 days ago  ! Waiting for you
+     Invoice shows the wrong country       9 days ago  ◷ Waiting for support
+   • Refund for the October charge         9 days ago  · Closed
+                                                                    [Load more]
 
  Questions
  ▸ What should I never put in a ticket?

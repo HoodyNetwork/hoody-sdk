@@ -49,9 +49,14 @@ const reply = (c: Call): Reply => {
 };
 const click = async (name: string) => { await act(async () => { fireEvent.click(await screen.findByRole('button', { name })); await flush(); }); };
 const post = (part: string) => calls.filter((c) => c.method !== 'GET' && c.url.includes(part));
-// Remove a saved test: the row's Remove asks first; only the dialog's Remove sends.
+// Remove a saved test: open the row's ⋯ menu and choose Remove test; only the dialog's Remove sends.
+const openRemoveTest = async (i = 0) => {
+  const more = (await screen.findAllByRole('button', { name: 'More actions' }))[i]!;
+  await act(async () => { fireEvent.click(more); await flush(); });
+  await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: strings['test.remove'] })); await flush(); });
+};
 const removeTest = async (i = 0) => {
-  await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: strings['test.remove'] }))[i]!); await flush(); });
+  await openRemoveTest(i);
   const ask = await screen.findByRole('alertdialog');
   await act(async () => { fireEvent.click(within(ask).getByRole('button', { name: strings['test.remove'] })); await flush(); });
 };
@@ -191,7 +196,7 @@ describe('Saved tests: Check again by op; the last case goes through tests/delet
   it('Remove asks first: nothing is sent until the dialog\'s Remove, and Cancel sends nothing', async () => {
     world.cases = [c('t1')];
     mount();
-    await act(async () => { fireEvent.click((await screen.findAllByRole('button', { name: strings['test.remove'] }))[0]!); await flush(); });
+    await openRemoveTest(0);
     const ask = await screen.findByRole('alertdialog');
     expect(ask.textContent).toContain(strings['test.removeTitle'].replace('{{name}}', 't1'));
     expect(post('/tests/delete')).toEqual([]);

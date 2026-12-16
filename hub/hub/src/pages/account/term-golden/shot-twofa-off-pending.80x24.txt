@@ -1,6 +1,4 @@
  Turn off two-step sign-in?                                           [× Close]
- Your password alone will sign in to your account again. Every other
- session is signed out.
  ──────────────────────────────────────────────────────────────────────────────
  │ ◷ This may have gone through
  │   The server didn't confirm the result. Don't send it again: check the
@@ -11,6 +9,8 @@
 
  6-digit code or backup code (unavailable)
  ┃
+
+
 
 
 

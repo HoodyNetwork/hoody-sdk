@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │  ‹ Notifications  Esc
- Bots                  │  Network incident in Frankfurt  ✗ Error
- Board                 │  From Hoody Nov 11, 2026, 8:48 AM Read
- Demo                  │
- Vault                 │  Computers on fra-7 may be unreachable. We are working on it.
-                       │
-On atlas ▾             │  Follow it on https://status.hoody.com/incidents or at https://status.hoody.com.example.org/
- Programs              │  incidents.
- Schedules             │  Open status.hoody.com/incidents
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox   Notices   Get notified
+ Computers             │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  Network incident in Frankfurt  ✗ Error
+ Domains               │  From Hoody 12 minutes ago Read
+ Board                 │
+ Demo                  │  Computers on fra-7 may be unreachable. We are working on it.
+ Vault                 │
+                       │  Follow it on https://status.hoody.com/incidents (unverified address: https://
+On atlas ▾             │  status.hoody.com.example.org/incidents).
+ Programs              │  Open status.hoody.com/incidents
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

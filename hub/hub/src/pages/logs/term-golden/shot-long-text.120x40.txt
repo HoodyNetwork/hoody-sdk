@@ -3,38 +3,38 @@
  Computers             │  6 events failed in the last hour; 23 had a problem. 13 kinds of problem.
  Files                 │
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Board                 │  │ ● █ SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Demo                  │                                                                     [□ off] Live [Refresh] [⋯]
- Vault                 │  What keeps going wrong ▾
-                       │   Problem 4 times Agent [More actions]   Problem 3 times Browser [More actions]
-On atlas ▾             │   Problem 3 times Terminal [More actions]   Problem 3 times Screen [More actions]
- Programs              │   Problem 2 times Terminal [More actions]
- Schedules             │
- Scripts               │    Time     Result              From    What happened                                    Took
+ Email               3 │  │ ● █ SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Domains               │                                                                     [□ off] Live [Refresh] [⋯]
+ Board                 │  [▾ What keeps going wrong]
+ Demo                  │  Agent: 4 problems ! Problem                                                               [⋯]
+ Vault                 │  Browser: 3 problems ! Problem                                                             [⋯]
+                       │  Terminal: 3 problems ! Problem                                                            [⋯]
+On atlas ▾             │  10 more kinds
+ Programs              │
+ Schedules             │    Time     Result              From    What happened                                    Took
+ Scripts               │    ── Today ──                                                                               █
 ▌Logs                  │  ▌ 08:59:31 ● OK                Visits  DELETE 200 Agent: removed /health               95 ms█
- Tunnels               │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                 58 ms░
- Notes                 │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                    21 ms░
- AI                    │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                  464 ms░
+ Tunnels               │    08:59:02 ● OK                Visits  PUT 200 Browser: changed /tab/1                 58 ms█
+ Notes                 │    08:58:33 ● OK                Visits  POST 200 Screen: sent /input                    21 ms█
+ AI                    │    08:58:04 ● OK                Visits  GET 200 Files: opened /upload                  464 ms█
  VMs                   │    08:57:35 ● OK                Visits  GET 200 Terminal: opened /session/resize       427 ms░
                        │    08:57:06 ● OK                Visits  GET 200 Terminal: opened /session              390 ms░
-Account                │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      353 ms░
- Plans & Billing       │    08:56:08 ● OK                Visits  PUT 200 Browser: changed /tab/1                316 ms░
- Referrals             │    08:55:39 ● OK                Visits  POST 200 Screen: sent /input                   279 ms░
- Keys and tokens       │    08:55:10 ● OK                Visits  GET 200 Files: opened /download/report.pdf     242 ms░
- API                   │
- Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+                       │    08:56:37 ● Not found         Visits  DELETE 404 Agent: tried to remove /health      353 ms░
+                       │    08:56:08 ● OK                Visits  PUT 200 Browser: changed /tab/1                316 ms░
+                       │    08:55:39 ● OK                Visits  POST 200 Screen: sent /input                   279 ms░
+                       │    08:55:10 ● OK                Visits  GET 200 Files: opened /download/report.pdf     242 ms░
+                       │    08:54:41 ● OK                Visits  GET 200 Terminal: opened /session/resize       205 ms░
+Account                │    08:54:12 ● OK                Visits  GET 200 Terminal: opened /session              168 ms░
+ Plans & Billing       │    08:53:43 ● OK                Visits  DELETE 200 Agent: removed /health              131 ms░
+ Referrals             │    08:53:14 ● OK                Visits  PUT 200 Browser: changed /tab/1                 94 ms░
+ Keys and tokens       │    08:52:45 ● OK                Visits  POST 200 Screen: sent /input                    57 ms░
+ API                   │    08:52:16 ● OK                Visits  GET 200 Files: opened /share/ada                20 ms░
+ Notifications      26 │    08:51:47 ● OK                Visits  GET 200 Terminal: opened /session/resize       463 ms░
+ Account               │    08:51:18 ● Not found         Visits  GET 404 Terminal: tried to open /session       426 ms░
+                       │    08:50:49 ● OK                Visits  DELETE 200 Agent: removed /health              389 ms░
+ + Rent servers        │    08:50:20 ● OK                Visits  PUT 200 Browser: changed /tab/1                352 ms░
+ Guide                 │    08:49:51 ● OK                Visits  POST 200 Screen: sent /input                   315 ms░
+ Support             2 │    08:49:22 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  278 ms░
+                       │    08:48:53 ✗ Failed            Visits  GET 500 Terminal: tried to open …/resize       241 ms░
+hub.example.test       │    08:48:24 ● OK                Visits  GET 200 Terminal: opened /session              204 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

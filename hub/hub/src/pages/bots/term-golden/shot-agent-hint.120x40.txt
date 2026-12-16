@@ -3,38 +3,38 @@
  Computers             │ Hoody Agent, or any agent with the Hoody skill, can list your Bots, send
  Files                 │ one a message, read its answer, and manage the links and keys that reach
 ▌Bots                  │ it.
- Board                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Demo                  │                                                                                              █
- Vault                 │  Prompts   Set up   Access   Can do                                                          █
-                       │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
- Schedules             │ Acts on                                                                                      █
- Scripts               │ Realm     ■ Personal f1f1…f1f1                  Computer  Every computer in this realm       █
- Logs                  │ Names the realm so your agent acts on the right one.                                         █
- Tunnels               │                                                                                              █
- Notes                 │ Start here                                                                                   █
- AI                    │ Work with my Bots                                                                            █
- VMs                   │ Your agent asks you what you want before it does anything.                                   █
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │                                                                                              █
+ Board                 │  Prompts   Set up   Access   Can do                                                          █
+ Demo                  │ ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────█
+ Vault                 │                                                                                              █
                        │                                                                                              █
-Account                │  ✦ Ask Hoody Agent   ⧉ Copy for your agent                                                   ▀
- Plans & Billing       │
- Referrals             │ Two ways to use it
- Keys and tokens       │ Hoody Agent     No set-up. Ask Hoody Agent puts the prompt in the Agent's message box; it
- API                   │                 waits there until you press Send.
- Notifications      26 │ Your own agent  Copy the prompt and paste it in. Set your agent up once in Set up.
- Account               │
-                       │  Use the Hoody skill.
- + Rent servers        │
- Guide                 │  Target
- Support               │  - Realm: "Personal" (id f1f1f1f1f1f1f1f1f1f1f1f1)
-                       │  - Computers: every computer in this realm
-                       │  If you cannot find this realm, stop and ask me.
-                       │
-                       │  Steps
-                       │  1. Ask me which Bot and what I want: send it a message, answer what it is waiting on, or
-                       │  give it a public URL. Do nothing else until I answer.
-                       │  2. Tell me your plan in one line and wait for my OK.
+On atlas ▾             │ (•) Hoody Agent                                                                              █
+ Programs              │     Opens a draft in chat. Press Send when ready.                                            █
+ Schedules             │ ( ) Your own agent                                                                           █
+ Scripts               │     Connect once in Set up, then copy and paste.                                             █
+ Logs                  │                                                                                              █
+ Tunnels               │ Acts on                                                                                      █
+ Notes                 │ Realm     ■ Personal f1f1…f1f1 ⧉                Computer  Every computer in this realm       █
+ AI                    │                                                                                              █
+ VMs                   │ Choose a task                                                                                █
+                       │                                                                                              █
+                       │ Work with my Bots                                                                            █
+                       │ Your agent asks you what you want before it does anything.                                   █
+                       │  ✦ Ask Hoody Agent   [Copy]                                                                  █
+                       │ ▸ Show prompt                                                                                █
+                       │                                                                                              █
+Account                │ What is waiting on me                                                                        █
+ Plans & Billing       │ See which Bots need a reply and why.                                                         █
+ Referrals             │ [✦ Ask Hoody Agent]  [Copy]                                                                  █
+ Keys and tokens       │ ▸ Show prompt                                                                                █
+ API                   │                                                                                              █
+ Notifications      26 │ Answer their questions                                                                       █
+ Account               │ Reply to each Bot one question at a time.                                                    ▀
+                       │ [✦ Ask Hoody Agent]  [Copy]
+ + Rent servers        │ ▸ Show prompt
+ Guide                 │
+ Support             2 │ Public URLs and keys
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Skills in the Guide                                                          Hide on this page
+hub.example.test       │ Skills in the Guide                                                          Hide on this page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

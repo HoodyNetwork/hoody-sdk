@@ -15,6 +15,7 @@ import { DAYS, type ScheduleFieldProps, useScheduleField } from './ScheduleField
 // The rules and the state live in ScheduleField.pure.ts (shared with the terminal).
 export type { ScheduleFieldProps } from './ScheduleField.pure';
 
+/** Edit the timing of a scheduled action. */
 export function ScheduleField({ label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, value, onChange, isDisabled, errorMessage, now, kindRef, onValid }: ScheduleFieldProps) {
   const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
 

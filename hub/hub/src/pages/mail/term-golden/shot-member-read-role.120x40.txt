@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ ‹ Addresses
+ Computers             │     Mail                │ orders@hoodymail.test
+ Files                 │  ▌@ Addresses           │ You can read this mailbox.
+ Bots                  │     Domains             │ │ i The mailbox's owner sets its AI filter, auto-reply, PGP keys,
+▌Email               3 │     Forwarding          │ │   webhooks and forwarding.
+ Domains               │     Webhooks            │  Name and signature   Sharing   Storage and data
+ Board                 │     Senders             │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
+ Demo                  │     Usage               │ ── Name and signature ─────────────────────────────────────────────█
+ Vault                 │                         │ Display name (unavailable)                                         █
+                       │   Inboxes               │ │ Orders                                                           █
+On atlas ▾             │   Aada@hoody.email2     │ The name people see next to your address.                          █
+ Programs              │   Awork@ada.hoody.ema…  │ Signature (unavailable)                                            █
+ Schedules             │   Oorders@hoodymail.t…  │ │ Ada                                                              █
+ Scripts               │                         │   Sent from Hoody                                                  █
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │                                                                    █
+ Notes                 │                         │ ───────────────────────────────────────────────────────────────────█
+ AI                    │                         │                                                                    █
+ VMs                   │                         │ Plus addressing                 [■ on ]                            █
+                       │                         │ Only the owner can change                                          █
+                       │                         │ this.                                                              █
+                       │                         │                                                                    █
+                       │                         │                                                                    █
+                       │                         │                                                                    █
+                       │                         │ ── Sharing ────────────────────────────────────────────────────────█
+Account                │                         │
+ Plans & Billing       │                         │ Realms
+ Referrals             │                         │ ───────────────────────────────────────────────────────────────────
+ Keys and tokens       │                         │
+ API                   │                         │ Personal                        [■ on ]
+ Notifications      26 │                         │
+ Account               │                         │ Acme client                     [□ off]
+                       │                         │
+ + Rent servers        │                         │ Lab                             [□ off]
+ Guide                 │                         │
+ Support             2 │                         │ Only the owner can change this.
+                       │                         │
+hub.example.test       │                         │ Project
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

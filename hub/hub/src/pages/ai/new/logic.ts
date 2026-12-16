@@ -8,22 +8,26 @@
 // - Until the person picks an agent themselves, a new chat starts on the agent the computer's agent reports as its
 //   configured default (General as shipped): it works on this computer.
 // - Folder: home ('') or an absolute folder, fixed once the chat starts.
-// - Approvals: Default or Strict. Runs with: Hoody models or Claude Code (only when Claude Code is ready on the computer).
+// - Approvals: Default or Strict. Runs with: Hoody models, Claude Code or Antigravity (each delegated agent only when it is
+//   ready on the computer).
+// - Antigravity: its model is '' (Antigravity's own default) or `antigravity/<id>`, one of the models the computer's agent
+//   lists for it (GET /acp/agents `antigravity.models`); nothing else is offered. How hard it thinks is '' (its own default,
+//   nothing sent) or one of the efforts the agent lists (`antigravity.efforts`), sent as the create's thinking effort.
 // - The model: a provider/model spec for Hoody models (default hoody-ai/hoody-free, never an Anthropic fallback); '' for
 //   Claude Code means Claude Code's own default model.
 // - Remembered per account: the agent the person picked (none until they pick), approvals and runs with; never the
 //   folder or the model.
-import { providers } from '@core';
+import { providers, type agent } from '@core';
 import { utf8Bytes } from '@core/pure';
 import { pathSplit } from '@kit/pure';
 import type { StartAuto, StartOpts } from '@kit';
 import type { AgentRow } from '../agents/logic';
 import { changedChat, reachOf, type CatalogTool, type Reach } from '../agents/tools';
-import type { ClaudeCode } from '../types';
+import type { Antigravity, ClaudeCode } from '../types';
 
 export type AgentPick = { kind: 'chat' } | { kind: 'general' } | { kind: 'other'; name: string };
 export type Approvals = 'default' | 'strict';
-export type RunsWith = 'hoody' | 'claude';
+export type RunsWith = 'hoody' | 'claude' | 'antigravity';
 
 export interface Choices {
   agent: AgentPick;
@@ -33,6 +37,11 @@ export interface Choices {
   runsWith: RunsWith;
   /** Hoody models: a provider/model spec. Claude Code: '' (its default) or a claude-code model spec. */
   model: string;
+  /** Antigravity: how hard it thinks, one of the efforts the computer's agent lists for it; '' or absent: its own default
+   *  (nothing is sent). Ignored for the other backends. */
+  effort?: agent.AgyEffort | '';
+  /** Automatic review on for this chat (Options); absent or false: the chat agent's own setting applies. Not remembered. */
+  autoReview?: boolean;
 }
 
 export const JUST_CHAT = 'chat';
@@ -78,7 +87,7 @@ export function parseRemembered(raw: unknown): Remembered {
   else if (obj(a) && a.kind === 'other' && typeof a.name === 'string' && NAME.test(a.name) && !NEVER.has(a.name) && a.name !== JUST_CHAT && a.name !== GENERAL) agent = { kind: 'other', name: a.name };
   else return FIRST;
   const approvals = raw.approvals === 'strict' ? 'strict' : raw.approvals === 'default' ? 'default' : null;
-  const runsWith = raw.runsWith === 'claude' ? 'claude' : raw.runsWith === 'hoody' ? 'hoody' : null;
+  const runsWith = raw.runsWith === 'claude' ? 'claude' : raw.runsWith === 'antigravity' ? 'antigravity' : raw.runsWith === 'hoody' ? 'hoody' : null;
   if (!approvals || !runsWith) return FIRST;
   return { v: 2, agent, approvals, runsWith, ...(chatDropped ? { chatDropped: true as const } : {}) };
 }
@@ -213,8 +222,34 @@ export function claudeReady(c: ClaudeCode | null): boolean {
  * pick waits, shown as Hoody models, until the computer can run it). Before the Claude read settles, a remembered
  * Claude Code pick still shows as Hoody models: nothing is offered that cannot run.
  */
-export function runsWithNow(wanted: RunsWith, claude: ClaudeCode | null): RunsWith {
+export function runsWithNow(wanted: RunsWith, claude: ClaudeCode | null, agy: Antigravity | null = null): RunsWith {
+  if (wanted === 'antigravity') return claudeReady(agy) ? 'antigravity' : 'hoody';
   return wanted === 'claude' && claudeReady(claude) ? 'claude' : 'hoody';
+}
+
+/** Antigravity's effort as a start takes it: one the computer's agent lists for it, else '' (its own default). */
+export function agyEffortOf(effort: string, agy: Antigravity | null): agent.AgyEffort | '' {
+  return agy?.info?.efforts.find((e) => e === effort) ?? '';
+}
+
+/** Antigravity's model as a start names it: '' (its own default) or `antigravity/<id>` for an id the agent lists. */
+export const AGY_PREFIX = 'antigravity/';
+export function agySpec(id: string): string {
+  return id ? `${AGY_PREFIX}${id}` : '';
+}
+/** The id of an Antigravity spec, or null when it is not one of Antigravity's listed models ('' is its default). */
+export function agyModelOf(spec: string, agy: Antigravity | null): string | null {
+  if (spec === '') return '';
+  if (!spec.startsWith(AGY_PREFIX)) return null;
+  const id = spec.slice(AGY_PREFIX.length);
+  return agy?.info?.models?.some((m) => m.id === id) ? id : null;
+}
+
+/** Runs with before the person picks: a stored pick is theirs; on a first run the realm's default backend (GET /acp/default)
+ *  preselects Claude Code or Antigravity; otherwise Hoody models. */
+export function preselectOf(saved: Remembered, preferClaude: boolean | null, preferAgy: boolean | null): RunsWith {
+  if (saved !== FIRST) return saved.runsWith;
+  return preferClaude ? 'claude' : preferAgy ? 'antigravity' : saved.runsWith;
 }
 
 /** The model a backend starts with: Hoody models → the free Hoody model; Claude Code → its own default (''). */
@@ -274,9 +309,10 @@ export function startOptsOf(c: Choices): StartOpts | null {
   if (c.runsWith === 'hoody' && !c.model) return null;
   return {
     agent: agentName(c.agent),
-    ...(c.runsWith === 'claude' ? { claude: { model: c.model } } : { model: c.model }),
+    ...(c.runsWith === 'claude' ? { claude: { model: c.model } } : c.runsWith === 'antigravity' ? { antigravity: { model: c.model, ...(c.effort ? { effort: c.effort } : {}) } } : { model: c.model }),
     ...(c.folder ? { cwd: c.folder } : {}),
     strict: c.approvals === 'strict',
+    ...(c.autoReview === true ? { autoReview: true as const } : {}),
   };
 }
 
@@ -323,6 +359,14 @@ export function claudeView(c: ClaudeCode | null, failed: boolean): ClaudeView {
   if (failed) return 'unknown';
   if (!c) return 'checking';
   return CLAUDE_UNKNOWN.has(c.state) ? 'unknown' : 'notReady';
+}
+
+/** What New chat's Runs with says of Antigravity (Claude Code's line comes first): not ready, or not readable while Claude
+ *  Code's state was (a disabled segment always has its reason, and Check again); null when shown nothing. */
+export function agyRunsNote(cv: ClaudeView, av: ClaudeView, shown: boolean): 'notReady' | 'unknown' | null {
+  if (!shown) return null;
+  if (av === 'notReady') return 'notReady';
+  return av === 'unknown' && cv !== 'unknown' ? 'unknown' : null;
 }
 
 /** "No AI model is ready" holds only for Hoody models (Claude Code brings its own) and only on proof (noModelReady). */

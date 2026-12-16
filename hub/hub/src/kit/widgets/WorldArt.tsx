@@ -26,6 +26,7 @@ export interface WorldArtProps {
    *  narrow whatever the page's width (a side inspector). Default `beside`: a row, and a band only where the page has
    *  no room for two columns. */
   place?: 'beside' | 'above';
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -63,6 +64,7 @@ function Mark({ x, y, side }: { x: number; y: number; side: number }) {
   );
 }
 
+/** Place an illustration beside its explanatory content. */
 export function WorldArt({ variant = 'mark', children, align = 'center', place = 'beside', className }: WorldArtProps) {
   const land = useMemo(worldPath, []);
   const cx = PIN.x - CARD.w / 2;

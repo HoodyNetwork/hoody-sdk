@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notes                                                     [Use with your agent]   + New note
- Computers             │
- Files                 │  ‹ Notes  Esc
- Bots                  │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
- Board                 │  atlas · Work · Changed 12 minutes ago        ┌──────────────────────────────────────────────┐
- Demo                  │                                               │▌    Copy link                                │
- Vault                 │   ┌───────────────────────────────────────────│     Copy read-only link                      │
-                       │   │ ⇗ A note is a page of the Notes program, w│       Opens the note with editing turned off.│
-On atlas ▾             │   │ opens the note itself.                    │       It doesn't change who can edit: anyone │
- Programs              │   │ Open the Notes list on the web:           │       who opens it can still turn editing    │
- Schedules             │   │ https://hub.example.test/auth/home?realm=f│       back on.                               │
- Scripts               │   │ [c Copy link] [r QR code]                 │     Copy for an agent                        │
- Logs                  │   └───────────────────────────────────────────│       A command an agent on atlas can run to │
- Tunnels               │                                               │       read this note. An agent without access│
-▌Notes                 │                                               │       to this notebook can't read it.        │
- AI                    │                                               │     Put on Board                             │
- VMs                   │                                               │  ↓  Download Markdown                        │
-                       │                                               │       The terminal can't save a file. Open   │
-Account                │                                               │       the note outside the Hub to download   │
- Plans & Billing       │                                               │       it.                                    │
- Referrals             │                                               │     Open computer                            │
- Keys and tokens       │                                               │──────────────────────────────────────────────│
- API                   │                                               │     Delete note…                             │
- Notifications      26 │                                               └──────────────────────────────────────────────┘
+ ▐━┓ HOODY HUB            Notes                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Notes  Esc
+ Computers             │  Weekly plan                                                      [⇗ Open outside the Hub] [⋯]
+ Files                 │  atlas · Work · Changed 12 minutes ago        ┌──────────────────────────────────────────────┐
+ Bots                  │                                               │▌    Copy link                                │
+ Email               3 │   ┌───────────────────────────────────────────│     Copy read-only link                      │
+ Domains               │   │ ⇗ A note is a page of the Notes program, w│     Copy for an agent                        │
+ Board                 │   │ opens the note itself.                    │     Put on Board                             │
+ Demo                  │   │ Open the Notes list on the web:           │  ↓  Download Markdown                        │
+ Vault                 │   │ https://hub.example.test/auth/home?realm=f│       The terminal can't save a file. Open   │
+                       │   │ [c Copy link] [r QR code]                 │       the note outside the Hub to download   │
+On atlas ▾             │   └───────────────────────────────────────────│       it.                                    │
+ Programs              │                                               │     Open computer                            │
+ Schedules             │                                               │──────────────────────────────────────────────│
+ Scripts               │                                               │     Delete note…                             │
+ Logs                  │                                               └──────────────────────────────────────────────┘
+ Tunnels               │
+▌Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

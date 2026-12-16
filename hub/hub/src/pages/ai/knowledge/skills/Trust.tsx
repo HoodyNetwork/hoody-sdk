@@ -67,16 +67,15 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
   return (
     <SettingGroup title={tl('trust.title')}>
       <SettingRow
-        label={<StatusPill tone={TRUST_TONE[row.trust]}>{tl(`trust.${row.trust}`)}</StatusPill>}
+        label={<StatusPill tone={TRUST_TONE[row.trust]} dot>{tl(`trust.${row.trust}`)}</StatusPill>}
         help={tl(`trust.body.${row.trust}`)}
         actions={
           !settable ? undefined : row.trust === 'trusted' ? (
-            <Button variant="secondary" isDisabled={locked} onPress={() => setAsk({ kind: 'revoke', seen: reviewedOf(row), moved: false, at })}>{t('revoke.open')}</Button>
+            <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'revoke', seen: reviewedOf(row), moved: false, at })}>{t('revoke.open')}</Button>
           ) : (
-            <Button variant="secondary" isDisabled={locked} onPress={() => setAsk({ kind: 'grant', seen: reviewedOf(row), moved: false, at })}>{t('grant.open')}</Button>
+            <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'grant', seen: reviewedOf(row), moved: false, at })}>{t('grant.open')}</Button>
           )
         }
-        wide
       >
         <Outcome
           outcome={runner.outcome}
@@ -90,6 +89,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         )}
       </SettingRow>
       <ConfirmDialog
+        overlayId="ai-skill-trust"
         isOpen={ask !== null}
         onOpenChange={(open) => { if (!open) setAsk(null); }}
         title={t(ask?.kind === 'revoke' ? 'revoke.title' : 'grant.title', { name: row.name })}
@@ -99,6 +99,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         onConfirm={confirm}
       />
       <ConfirmDialog
+        overlayId="ai-skill-trust-stop"
         isOpen={stop}
         onOpenChange={setStop}
         title={t('dismissTitle')}

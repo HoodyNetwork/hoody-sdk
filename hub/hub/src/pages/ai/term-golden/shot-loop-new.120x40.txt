@@ -3,38 +3,38 @@
  Computers             │ It repeats a prompt in one chat on atlas.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Chat * (required)
- Demo                  │ │ Pick a chat ▾
- Vault                 │
-                       │ Prompt * (required)
-On atlas ▾             │ ┃
+ Email               3 │ Chat * (required)
+ Domains               │ │ Pick a chat ▾
+ Board                 │
+ Demo                  │ Prompt * (required)
+ Vault                 │ ┃
+                       │
+On atlas ▾             │
  Programs              │
- Schedules             │
- Scripts               │
- Logs                  │ Sent into the chat on every run.
+ Schedules             │ Sent into the chat on every run.
+ Scripts               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │ Schedule
  Tunnels               │
- Notes                 │ Every                  Unit
-▌AI                    │ │ 30                   │ minutes ▾
+ Notes                 │ Every                                           Unit
+▌AI                    │ │ 30                                            │ minutes ▾
  VMs                   │
-                       │ Ends                           Stop after (runs)
-Account                │ │ Never ▾                      │ 50
- Plans & Billing       │
- Referrals             │ [ ] Run once now, then on the timer
- Keys and tokens       │
- API                   │ Spending limit (US$)           Running-time limit
- Notifications      26 │ │ ____________________________ │ ____________________________
- Account               │ Empty: no limit.               All runs together. Empty: no limit.
-                       │
- + Rent servers        │ Running-time unit
- Guide                 │ │ hours ▾
- Support               │
-                       │ ▸ How long does a loop last?
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+                       │ [ ] Run once now, then on the timer
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                         [Cancel]   Start loop
+                       │ When to stop
+                       │
+                       │ Ends                                            Stop after (runs)
+                       │ │ Never ▾                                       │ 50
+Account                │
+ Plans & Billing       │ Spending limit (US$)
+ Referrals             │ │ ____________________________________________________________________________________________
+ Keys and tokens       │ Empty: no limit.
+ API                   │
+ Notifications      26 │ Running-time limit                              Running-time unit
+ Account               │ │ _____________________________________________ │ hours ▾
+                       │ All runs together. Empty: no limit.
+ + Rent servers        │
+ Guide                 │ ▸ How long does a loop last?
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                         [Cancel]   Start loop
  Typing · Esc leaves the field · Ctrl+K commands

@@ -135,9 +135,10 @@ function place(region: HTMLElement): Element[] {
   // The dock's controls count too: a side dock moves the column off them anyway, a dock sheet (phone) lifts it.
   const containers = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !region.contains(d));
   if (dockEl && dock) containers.push(dockEl);
-  // Controls fixed or sticky at the foot of the page sit under the toasts' column on a phone: the page's floating action
-  // button and the Bot composer. Their controls count like a dialog's, so the toasts lift above them.
-  containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock]'));
+  // Controls fixed or sticky at the foot of the page sit under the toasts' column: the page's floating action button,
+  // the Bot composer and a detail's sticky footer (Pause, Check again, Save). Their controls count like a dialog's, so
+  // the toasts lift above them.
+  containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock], [data-hub-sticky-foot]'));
   const controls = containers.flatMap((c) => [...c.querySelectorAll(CONTROLS)].map(boxOf).filter((b): b is Box => b !== null));
   const placed = toastPlacement({
     viewW: window.innerWidth,

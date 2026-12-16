@@ -162,7 +162,7 @@ function RunNext({ t, v, realm, chatHref, store }: { t: T; v: RunView; realm: st
     <Stack gap={2}>
       {options.length > 0 && (
         <>
-          <RadioGroup<string> label={t('run.mineLabel')} value={pick ?? ''} onChange={setPick} options={options} />
+          <RadioGroup<string> variant="cards" label={t('run.mineLabel')} value={pick ?? ''} onChange={setPick} options={options} />
           <Row><Button variant="secondary" isDisabled={pick === null} onPress={() => pick && store.pick(pick)}>{t('run.mine')}</Button></Row>
         </>
       )}

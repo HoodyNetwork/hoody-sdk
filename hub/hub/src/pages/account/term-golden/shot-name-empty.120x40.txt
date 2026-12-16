@@ -3,9 +3,11 @@
  Computers             │ The name the Hub shows for you. Your username and email stay the same.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Display name
- Demo                  │ ┃ Ada
- Vault                 │ ✗ That is already your display name.
+ Email               3 │ Display name
+ Domains               │ ┃ Ada
+ Board                 │ ✗ That is already your display name.
+ Demo                  │
+ Vault                 │
                        │
 On atlas ▾             │
  Programs              │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                          [Cancel]   Save name
+hub.example.test       │                                                                          [Cancel]   Save name
  Typing · Esc leaves the field · Ctrl+K commands

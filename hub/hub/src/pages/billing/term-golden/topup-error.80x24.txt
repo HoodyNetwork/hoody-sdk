@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing
- ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
   Plans   Bare metal   Wallet & usage
  ━━━━━━━───────────────────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC               [Pay now]
+ │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
  (•) Buy a new server  ( ) Upgrade a server 2                                 █
-
- ┌────────────────────────────────────┐  ┌───────────────────────────────────┐
- │ Free                   ✓ Your plan │  │ Small         ✓ 2 of your servers │
- │ $0 / month                         │  │ $12 / month                       │
- │ Your free server: ash-3            │  │ Paid monthly from your wallet     │
- │ Free server details                │  │ [Choose Small]                    │
- │ ✓ You keep it when you buy more.   │  │ Computers                       3 │
- │ Computers                        3 │  │ vCPU cores                      2 │
- │ Hardware           Shared hardware │  │ Memory                       4 GB │
- │ Free AI                 Free 1×    │  │ Disk                        60 GB │
- │                         █░░░░░░░░░ │  │ Hardware          Shared hardware │
- │ Locations                          │  │ Free AI                Plus 4×    │
- │ No choice of location              │  │                        ██░░░░░░░░ │
- │ Next: Small. When you need more    │  │ Locations                         │
- │ than 3 computers.                  │  │ DE Frankfurt, Germany             │
+                                                                              ▀
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ ✦ Recommended · 2 on this plan                                            │
+ │ Plus                                                                      │
+ │ $10 / month                                                               │
+ │ Paid monthly from your wallet                                             │
+ │                                                                           │
+ │                  │                  │                  │                  │
+ │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
+ │ vCPU             │ Memory           │ Disk             │ Network          │
+ │                  │                  │                  │                  │
+ │                                                                           │
+ │ Host a site or keep a bot running.                                        │
+ │ Up to 12 computers                                                        │
+ │ @ 10 mailboxes · 50 emails a day                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

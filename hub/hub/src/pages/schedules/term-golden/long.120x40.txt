@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
+ Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
  Computers             │  75 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
- Bots                  │
- Board                 │  / Search schedules
- Demo                  │  (•) Any  ( ) Commands 67  ( ) Scripts 3  ( ) Web requests 2  ( ) Agent 3  Status ▾
- Vault                 │  75 schedules  [↻ Refresh]  View options ▾
-                       │
-On atlas ▾             │    Name                             Next run ↑              Last result                On
- Programs              │  ▌   ping-api   Web request         in 3 minutes            ✓ Worked             [■ on ]    ⋯█
-▌Schedules             │    ! queue-drain   Script           in 4 minutes            ✗ Failed                    −   ⋯█
- Scripts               │      Watch the build   Agent loop   in 4 minutes            ✓ Worked             [■ on ]    ⋯█
- Logs                  │    ! sync-photos   Command          in 8 minutes            ✗ Failed             [■ on ]    ⋯█
- Tunnels               │      Nightly backup   Command       in 9 hours              ✓ Worked             [■ on ]    ⋯█
- Notes                 │      Nightly backup 2   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- AI                    │      Nightly backup 3   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- VMs                   │      Nightly backup 4   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
-                       │      Nightly backup 5   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
-Account                │      Nightly backup 6   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- Plans & Billing       │      Nightly backup 7   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- Referrals             │      Nightly backup 8   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- Keys and tokens       │      Nightly backup 9   Command     in 9 hours              · Not run yet        [■ on ]    ⋯█
- API                   │      Nightly backup 10   Command    in 9 hours              · Not run yet        [■ on ]    ⋯█
- Notifications      26 │      Nightly backup 11   Command    in 9 hours              · Not run yet        [■ on ]    ⋯█
- Account               │      Nightly backup 12   Command    in 9 hours              · Not run yet        [■ on ]    ⋯█
-                       │      Nightly backup 13   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
- + Rent servers        │      Nightly backup 14   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
- Guide                 │      Nightly backup 15   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
- Support               │      Nightly backup 16   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 17   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 18   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 19   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 20   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 21   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 22   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 23   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │      Nightly backup 24   Command    in 9 hours              · Not run yet        [■ on ]    ⋯░
-                       │  1–50 of 75 ‹ ›
+ Files                 │
+ Bots                  │  / Search schedules
+ Email               3 │  (•) Any  ( ) Commands 67  ( ) Scripts 3  ( ) Web requests 2  ( ) Agent 3  Status ▾
+ Domains               │  75 schedules  [↻ Refresh]  View options ▾
+ Board                 │
+ Demo                  │    Next run ↑            Name                             Last result                  On
+ Vault                 │  ▌ in 3 minutes            ping-api   Web request         ✓ Worked               [■ on ]    ⋯█
+                       │    in 4 minutes          ! queue-drain   Script           ✗ Failed                      −   ⋯█
+On atlas ▾             │    in 4 minutes            Watch the build   Agent loop   ✓ Worked               [■ on ]    ⋯█
+ Programs              │    in 8 minutes          ! sync-photos   Command          ✗ Failed               [■ on ]    ⋯█
+▌Schedules             │    in 9 hours              Nightly backup   Command       ✓ Worked               [■ on ]    ⋯█
+ Scripts               │    in 9 hours              Nightly backup 2   Command     · Not run yet          [■ on ]    ⋯█
+ Logs                  │    in 9 hours              Nightly backup 3   Command     · Not run yet          [■ on ]    ⋯█
+ Tunnels               │    in 9 hours              Nightly backup 4   Command     · Not run yet          [■ on ]    ⋯█
+ Notes                 │    in 9 hours              Nightly backup 5   Command     · Not run yet          [■ on ]    ⋯█
+ AI                    │    in 9 hours              Nightly backup 6   Command     · Not run yet          [■ on ]    ⋯█
+ VMs                   │    in 9 hours              Nightly backup 7   Command     · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 8   Command     · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 9   Command     · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 10   Command    · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 11   Command    · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 12   Command    · Not run yet          [■ on ]    ⋯█
+                       │    in 9 hours              Nightly backup 13   Command    · Not run yet          [■ on ]    ⋯█
+Account                │    in 9 hours              Nightly backup 14   Command    · Not run yet          [■ on ]    ⋯░
+ Plans & Billing       │    in 9 hours              Nightly backup 15   Command    · Not run yet          [■ on ]    ⋯░
+ Referrals             │    in 9 hours              Nightly backup 16   Command    · Not run yet          [■ on ]    ⋯░
+ Keys and tokens       │    in 9 hours              Nightly backup 17   Command    · Not run yet          [■ on ]    ⋯░
+ API                   │    in 9 hours              Nightly backup 18   Command    · Not run yet          [■ on ]    ⋯░
+ Notifications      26 │    in 9 hours              Nightly backup 19   Command    · Not run yet          [■ on ]    ⋯░
+ Account               │    in 9 hours              Nightly backup 20   Command    · Not run yet          [■ on ]    ⋯░
+                       │    in 9 hours              Nightly backup 21   Command    · Not run yet          [■ on ]    ⋯░
+ + Rent servers        │    in 9 hours              Nightly backup 22   Command    · Not run yet          [■ on ]    ⋯░
+ Guide                 │    in 9 hours              Nightly backup 23   Command    · Not run yet          [■ on ]    ⋯░
+ Support             2 │    in 9 hours              Nightly backup 24   Command    · Not run yet          [■ on ]    ⋯░
+                       │    in 9 hours              Nightly backup 25   Command    · Not run yet          [■ on ]    ⋯░
+hub.example.test       │  1–50 of 75 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

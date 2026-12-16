@@ -103,5 +103,17 @@
   "need.to": "Elige la computadora a la que quieres copiar.",
   "need.path": "Introduce la ruta del archivo o la carpeta que quieres copiar.",
   "need.file": "Es una carpeta. Elige un archivo dentro de ella o selecciona Carpeta arriba.",
-  "need.consent": "Primero marca la casilla para reemplazar el inicio de sesión en {{to}}."
+  "need.consent": "Primero marca la casilla para reemplazar el inicio de sesión en {{to}}.",
+  "agy.login.help": "Copia el inicio de sesión de Antigravity de una computadora donde funciona a otra de este reino.",
+  "agy.login.title": "Copiar inicio de sesión de Antigravity",
+  "agy.login.subject": "la copia del inicio de sesión de Antigravity a {{to}}",
+  "agy.login.done": "Copiado. El archivo de inicio de sesión de Antigravity ya está en {{to}}.",
+  "agy.login.absent": "{{to}} aún no tiene un inicio de sesión de Antigravity.",
+  "agy.login.present": "{{to}} ya tiene un inicio de sesión de Antigravity. Si copias, lo reemplazas.",
+  "agy.login.unknown": "No se pudo revisar si {{to}} ya tiene un inicio de sesión de Antigravity. Si copias, se reemplaza el que haya.",
+  "agy.why.source_empty": "No hay ningún inicio de sesión que copiar allí. Primero inicia sesión en Antigravity en esa computadora.",
+  "agy.why.notAllowed": "La configuración de acceso de esta computadora no permite copiar el inicio de sesión de Antigravity.",
+  "pending.replaced.login": "Es posible que se haya reemplazado el inicio de sesión en {{to}}. Una vista previa no distingue el anterior del copiado.",
+  "pending.stopBody": "Deja de seguirla solo si sabes qué hay ahora en {{to}}. Copiar de nuevo puede volver a reemplazarlo.",
+  "agy.login.doneReplaced": "Copiado. Se reemplazó el archivo de inicio de sesión de Antigravity en {{to}}."
 }

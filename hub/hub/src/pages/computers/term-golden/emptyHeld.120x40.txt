@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  ! Your free server is on hold
-                       │    Your free server is on hold for a while after sign-up. Check again later
-On this computer       │    to see whether you can claim it.
- Programs              │
- Schedules             │    [Go to Home]  [↻ Check again]
- Scripts               │    The hold ends on Jan 2, 2030, 3:04 PM.
- Logs                  │
- Tunnels               │
- Notes                 │  Questions
- AI                    │  ▸ What does a new computer come with?
- VMs                   │  ▸ What are realms and projects?
+ Email               3 │
+ Domains               │
+ Board                 │  ! Your free server is on hold
+ Demo                  │    Your free server is on hold for a while after sign-up. Check again later
+ Vault                 │    to see whether you can claim it.
+                       │
+On this computer       │    [Go to Home]  [↻ Check again]
+ Programs              │    The hold ends on Jan 2, 2030, 3:04 PM.
+ Schedules             │
+ Scripts               │
+ Logs                  │  Questions
+ Tunnels               │  ▸ What does a new computer come with?
+ Notes                 │  ▸ What are realms and projects?
+ AI                    │  ▸ What does First project mean?
+ VMs                   │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?
-Account                │  ▸ How does the firewall work, and what does No internet block?
- Plans & Billing       │  ▸ How do I use a computer as a proxy, and what is an exit?
- Referrals             │  ▸ How do I use my own domain for a web address?
- Keys and tokens       │  ▸ How do I get a shell on my computer?
- API                   │  ▸ What is the difference between a snapshot and a zip backup?
+                       │  ▸ How does the firewall work, and what does No internet block?
+                       │  ▸ How do I use a computer as a proxy, and what is an exit?
+                       │  ▸ How do I use my own domain for a web address?
+Account                │  ▸ How do I get a shell on my computer?
+ Plans & Billing       │  ▸ What is the difference between a snapshot and a zip backup?
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

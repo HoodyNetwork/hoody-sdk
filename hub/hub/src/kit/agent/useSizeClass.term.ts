@@ -10,6 +10,7 @@ export { SIZE_BREAKS, isSmall, sizeClassOf, type SizeClass } from './useSizeClas
 
 const CELL_PX = 8;
 
+/** Terminal useSizeClass — choose the conversation layout for the available width. */
 export const useSizeClass: typeof Web.useSizeClass = <E extends HTMLElement = HTMLDivElement>(initial: Web.SizeClass = 'l') => {
   const ref = useRef<E | null>(null);
   const { cols } = usePaneSize();

@@ -1515,14 +1515,14 @@
           "kind": "text",
           "label": "No head size",
           "default": "-1",
-          "hint": "Set the reported file size for --http-no-head."
+          "hint": "Set the reported file size for `no_head`."
         },
         {
           "key": "no_head_time",
           "kind": "text",
           "label": "No head time",
           "default": "0001-01-01T00:00:00Z",
-          "hint": "Set a default modification time for --http-no-head."
+          "hint": "Set a default modification time for `no_head`."
         },
         {
           "key": "no_slash",

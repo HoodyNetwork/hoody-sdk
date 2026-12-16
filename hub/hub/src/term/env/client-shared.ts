@@ -12,15 +12,10 @@
 //   then re-checks the signal and liveness (onSend may end the session or close the gate); false = the client
 //   sends nothing. The client's signal joins the mount's, the call's own (boot.live.ts fence.run: aborted at its deadline
 //   or the trip, before core hears of it) and this adapter's.
-//   Caller cancellation (core's `input.signal` / `still`) is NOT propagated as an abort: core's apiCall contract carries
-//   no signal, only `alive` (core's combined wire liveness: context alive AND signal not aborted AND still()). A cancelled
-//   caller is refused at its next wire check (first send or retry: beforeWire runs that `alive`). A request already on
-//   the wire runs to its answer (or the call's deadline / the mount's end), and core's success handler checks only
-//   alive(ctx), not the caller's signal or still(): while the context is alive, api() RESOLVES that answer to the caller
-//   (scrubbed as usual), so caller cancellation alone does NOT suppress a successful Hoody answer that was already sent
-//   (pinned by boot.live.term.test 'cancel after send still answers'). Only a dead context makes it stale
-//   (a read) or pending (a change). The kit/fetch leg differs: there the caller's signal is init.signal, joined into the
-//   client's controls and the fence (boot.live.ts), so the call settles at the abort and a later answer is wiped.
+//   Hoody routes that opt into aborting their read pass the caller's signal to the fence, which joins it into the
+//   client's signal. On other Hoody routes, caller cancellation only stops the next wire attempt through alive();
+//   an already-sent request can still return its answer while the context lives. Kit/fetch calls pass init.signal
+//   to the fence for cancellation of the running request.
 // - NOT DESIGNED: endOutgoingSession (core's sign-out revocation step) is a no-op that revokes nothing; sign-out in the
 //   terminal is the CLI's own command. Its type says so.
 // - Account expiry after boot: an ANSWERED 401 about the credential on an account session (the client's own refresh
@@ -62,6 +57,7 @@ export type TermCallOpts = ApiCallOpts & {
   wire?: (attempt?: WireAttempt) => boolean;
 };
 
+/** Adapts client state to the Hub's shared session interface. */
 export function clientShared(client: HoodyClient, owner: TermSession, mountSignal: AbortSignal = new AbortController().signal, ends: SharedEnds = {}): Shared {
   const id = client.identity;
   const marker = 'term-session:' + id.sid;
@@ -120,6 +116,8 @@ export function clientShared(client: HoodyClient, owner: TermSession, mountSigna
       };
       const before = refusal();
       if (before) return Promise.reject(before);
+      // The client sends JSON and reads JSON: a file's bytes either way are refused unsent, never sent as an empty body.
+      if (opts.rawBody !== undefined || opts.binary !== undefined) return Promise.reject({ status: 0, notSent: true, code: 'TERM_BYTES' } as HubErrorBase);
       // The mount's policy never saw this call: the mount still has its say (a read-only Hub sends no change).
       if (!(opts as TermCallOpts).wire) {
         const no = ends.unwired?.(method, path);
@@ -144,7 +142,9 @@ export function clientShared(client: HoodyClient, owner: TermSession, mountSigna
           return true;
         },
       };
-      return client.request(method, path, body, { ...controls, ...(opts.base !== undefined ? { base: opts.base } : {}), ...(opts.ifMatch !== undefined ? { ifMatch: opts.ifMatch } : {}), ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(opts.onEtag ? { onEtag: opts.onEtag } : {}), ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}) }).catch((e: unknown) => {
+      // The idem route's key goes with the call (and every retry of it), so a resend after a lost answer is the same change.
+      const callOpts: Parameters<HoodyClient['request']>[3] = { ...controls, ...(opts.base !== undefined ? { base: opts.base } : {}), ...(opts.ifMatch !== undefined ? { ifMatch: opts.ifMatch } : {}), ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(opts.onEtag ? { onEtag: opts.onEtag } : {}), ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}), ...(opts.idempotencyKey !== undefined ? { idempotencyKey: opts.idempotencyKey } : {}) };
+      return client.request(method, path, body, callOpts).catch((e: unknown) => {
         // Only for the generation that sent it: a late 401 of an older call never ends a newer state.
         // And only a 401 about the credential (session-401.ts): one that refuses a typed code or password is the
         // call's answer, and a call that carried one is judged by the client, never ended on that answer here.

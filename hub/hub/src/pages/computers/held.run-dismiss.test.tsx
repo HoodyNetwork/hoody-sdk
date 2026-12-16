@@ -51,6 +51,8 @@ describe('held changes: Run\'s Dismiss and a held create', () => {
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['create.go'] }));
     expect(await within(dlg).findByText(/may already have been made/i, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(disabled(within(dlg).getByRole('button', { name: strings['create.go'] }))).toBe(true);
+    // Held: the footer offers the ways on (Check again, a warned Dismiss), never Get computer again.
+    expect(within(dlg).queryByRole('button', { name: strings['create.go'] })).toBeNull();
+    expect(within(dlg).getByRole('button', { name: /check again/i })).toBeInTheDocument();
   });
 });

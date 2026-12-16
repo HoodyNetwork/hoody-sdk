@@ -44,10 +44,11 @@ import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
 // review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
 // for a while after sign-up (waiting / heldEnded: its time has passed and the server adds it by itself / heldClaim:
-// claim it). emailChange: it waits on a recent email change.
+// claim it). emailChange: it waits on a recent email change. paidSetup: a paid plan was bought and is still being set
+// up (core reads it again by itself); never a free-server reason.
 // checkWaiting … checkRefused: the free-server check (core CheckKind); checkAhead is checkRequired for an invitation
 // that came ahead of stock (its own line).
-export type SetupKind = 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldEnded' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled'
+export type SetupKind = 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldEnded' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The free-server check states, in every view (as a hold: the panel shows whatever realm is shown when asked). */
 export const CHECK_KINDS: readonly SetupKind[] = ['checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];

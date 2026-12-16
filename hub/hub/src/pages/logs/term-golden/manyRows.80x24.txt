@@ -4,11 +4,11 @@
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! Problems jumped around Nov 11, 08:46 AM (56 in a short  [Around this moment]
-   span).
- 21 kinds of problem. ▸
+ ! Problems jumped around Nov 11, [› 21 kinds of problem]  [Around this moment]
+   08:46 AM (56 in a short span).
    Time     Result              From    What happened                     Took
- ▌ 08:59:58 ● OK                Visits  POST 200 Screen: sent /input    195 ms█
+   ── Today ──                                                                █
+ ▌ 08:59:58 ● OK                Visits  POST 200 Screen: sent /input    195 ms░
    08:59:56 ● OK                Visits  GET 200 …/backup.tar.gz         158 ms░
    08:59:54 ● OK                Visits  GET 200 …/session/resize        121 ms░
    08:59:52 ● Too many requests Visits  GET 429 …/session                84 ms░
@@ -18,7 +18,7 @@
    08:59:45 ● Refused           Visits  GET 403 …/list                  416 ms░
    08:59:43 ✗ Failed            Visits  GET 500 …/session/resize        379 ms░
    08:59:41 ● OK                Visits  GET 200 …/session               342 ms░
+   08:59:39 ● OK                Visits  DELETE 200 …/health             305 ms░
+   08:59:38 ● OK                Visits  PUT 200 Browser: changed /tab/1 268 ms░
  [Show older]
-
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

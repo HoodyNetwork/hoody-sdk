@@ -37,6 +37,9 @@ export interface Power {
   readonly holdId: string | null;
   /** The page that sent a held change another page sent (core's HeldChange.from), or null (own, none, or unnamed). */
   readonly heldFrom: HeldFrom | null;
+  /** The held send's idempotency key, whichever page sent it (null: its route takes none; left out: nothing held). The
+   *  tile's pending mark names it (data-outcome-key), so it stands in for the shell's toast of that change only. */
+  readonly holdKey?: string | null;
   /** Sending here, or a change of this computer may have gone through anywhere. */
   readonly busy: boolean;
   /** The outcome is unknown (Check again). */
@@ -65,14 +68,15 @@ const isOp = (v: unknown): v is LifecycleOp => typeof v === 'string' && (LIFECYC
 // realm shown sees it (core's lock is the physical computer's in every realm view). from: the sending page.
 // hold: core's token of that one send (HeldChange.hold), the one the tile shows: Dismiss passes it, so core frees
 // that send only, never a later send of the same change nor another realm's (core requires it).
-interface Held { readonly op: LifecycleOp; readonly own: boolean; readonly from: HeldFrom | null; readonly at: number; readonly hold: string | undefined }
+// key: the idempotency key that send went with (HeldChange.key), which a lost answer's shell notice names too.
+interface Held { readonly op: LifecycleOp; readonly own: boolean; readonly from: HeldFrom | null; readonly at: number; readonly hold: string | undefined; readonly key: string | null }
 const heldOps = (realm: string): Map<string, Held> => {
   const out = new Map<string, Held>();
   for (const h of heldChanges(lifecycleLock.lock, { realm })) {
     const id = (h.identity as { computer?: unknown; op?: unknown } | null);
     if (!id || typeof id.computer !== 'string' || !isOp(id.op)) continue;
     const was = out.get(id.computer);
-    if (!was || h.at >= was.at) out.set(id.computer, { op: id.op, own: h.from?.page === PAGE, from: h.from, at: h.at, hold: h.hold });
+    if (!was || h.at >= was.at) out.set(id.computer, { op: id.op, own: h.from?.page === PAGE, from: h.from, at: h.at, hold: h.hold, key: h.key });
   }
   return out;
 };
@@ -140,6 +144,7 @@ export function useBoardPower(rows: readonly BoardComputer[] | null, reread: () 
       ownHold: !!hold?.own && !!hold.hold,
       holdId: pending && hold?.own && hold.hold ? hold.hold : null,
       heldFrom: pending && hold && !hold.own ? hold.from : null,
+      holdKey: pending && hold ? hold.key : null,
       busy: sending.has(c.id) || held.has(c.id) || res?.outcome === 'done',
       pending,
       outcome: res && res.outcome !== 'done' ? res.outcome : null,

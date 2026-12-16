@@ -13,8 +13,9 @@
   width: min(var(--popover-w), calc(100vw - 2 * var(--sp-4)));
   max-height: var(--visual-viewport-height, 100vh); /* no fixed cap: React Aria's inline max-height (the room on its side of the trigger) wins once placed */
   overflow: auto;
+  overscroll-behavior: contain;
   border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   outline: none;
@@ -30,6 +31,11 @@
 
 .picker {
   width: min(var(--picker-w), calc(100vw - 2 * var(--sp-4)));
+}
+
+/* form: a picker whose body scrolls above a pinned footer (PopoverBody + PopoverFooter), at a drawer's small width. */
+.form {
+  width: min(var(--drawer-sm), calc(100vw - 2 * var(--sp-4)));
 }
 
 /* A wide picker (ComputerPicker), its one-line rows naming the place and realm beside the name. */
@@ -80,6 +86,7 @@
   margin: 0;
   color: var(--hx-ink);
   font: var(--t-section);
+  letter-spacing: var(--tracking-title);
 }
 
 .flush > .title {
@@ -119,6 +126,8 @@
 
   position: fixed;
   inset: 0;
+  inset-block-start: var(--panel-vv-top, 0);
+  block-size: var(--panel-vv-h, auto);
   display: flex;
   background: var(--hx-raised);
   outline: none;
@@ -145,7 +154,7 @@
   flex: none;
   align-items: center;
   gap: var(--sp-2);
-  min-height: var(--drawer-head-h);
+  min-height: var(--sp-10);
   padding-block: calc(var(--sp-2) + env(safe-area-inset-top, 0px)) var(--sp-2);
   padding-inline: var(--sp-2) var(--pad-surface);
   border-block-end: var(--bw) solid var(--pop-sep);
@@ -176,7 +185,13 @@
   overscroll-behavior: contain;
 }
 
+.sheetBody:last-child {
+  padding-block-end: calc(var(--surface-inset) + env(safe-area-inset-bottom, 0px));
+}
+
 .sheetFoot {
+  --group-control-h: var(--ctl-h);
+  flex-wrap: wrap-reverse;
   display: flex;
   flex: none;
   gap: var(--gap-actions);

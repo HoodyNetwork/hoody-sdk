@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ Choose a model                                                                       [× Close]
- Computers             │ For your AI helper and tasks
+ Home                  │ Default model                                                                        [× Close]
+ Computers             │ For your AI helper and tasks. Review the effect before saving.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Board                 │ Choose a model                                                                               █
+ Email               3 │ Choose a model                                                                               █
+ Domains               │                                                                                              █
+ Board                 │ ┃ /  Search models and providers                                                             █
  Demo                  │                                                                                              █
- Vault                 │ ┃ /  Search models and providers                                                             █
+ Vault                 │ (•) Ready 67  ( ) Needs setup 0  ( ) All 67  Provider ▾  Can ▾  Window ▾  List price, input ▾█
                        │                                                                                              █
-On atlas ▾             │ (•) Ready 67  ( ) Needs setup 0  ( ) All 67  Provider ▾  Can ▾  Window ▾  List price, input ▾█
+On atlas ▾             │ 67 of 67 models                                                                              █
  Programs              │                                                                                              █
- Schedules             │ 67 of 67 models                                                                              █
+ Schedules             │  (•) Hoody Free Current · Recommended                                                        █
  Scripts               │                                                                                              █
- Logs                  │  (•) Hoody Free Current · Recommended                                                        █
- Tunnels               │                                                                                              █
- Notes                 │  O OpenAI Ready · 2 models                                                                   █
-▌AI                    │  ( ) GPT-5                                                                                   █
- VMs                   │  ( ) GPT-5 mini                                                                              █
+ Logs                  │  O OpenAI Ready · 2 models                                                                   █
+ Tunnels               │  ( ) GPT-5                                                                                   █
+ Notes                 │  ( ) GPT-5 mini                                                                              █
+▌AI                    │                                                                                              █
+ VMs                   │  A Anthropic Ready · 1 model                                                                 █
+                       │  ( ) Claude Sonnet                                                                           █
                        │                                                                                              █
-Account                │  A Anthropic Ready · 1 model                                                                 █
- Plans & Billing       │  ( ) Claude Sonnet                                                                           █
- Referrals             │                                                                                              █
- Keys and tokens       │  G Google Gemini Ready · 1 model                                                             █
- API                   │  ( ) Gemini Pro                                                                              █
- Notifications      26 │                                                                                              █
- Account               │  O OpenRouter Ready · 1 model                                                                █
-                       │  ( ) OpenRouter Auto
- + Rent servers        │
- Guide                 │  X Xiaomi MiMo Ready · 1 model
- Support               │  ( ) MiMo v2
-                       │
-                       │  A AI21 Labs Ready · 2 models
-                       │  ( ) snappy-squid
+                       │  G Google Gemini Ready · 1 model                                                             █
+                       │  ( ) Gemini Pro                                                                              █
+                       │                                                                                              █
+                       │  O OpenRouter Ready · 1 model                                                                █
+Account                │  ( ) OpenRouter Auto
+ Plans & Billing       │
+ Referrals             │  X Xiaomi MiMo Ready · 1 model
+ Keys and tokens       │  ( ) MiMo v2
+ API                   │
+ Notifications      26 │  A AI21 Labs Ready · 2 models
+ Account               │  ( ) snappy-squid
                        │  ( ) epic-gazelle
-                       │
-                       │  A Alibaba Qwen Ready · 2 models
-                       │  ( ) swift-cheetah
+ + Rent servers        │
+ Guide                 │  A Alibaba Qwen Ready · 2 models
+ Support             2 │  ( ) swift-cheetah
                        │  ( ) zesty-ocelot
-                       │
+hub.example.test       │
  Typing · Esc leaves the field · Ctrl+K commands

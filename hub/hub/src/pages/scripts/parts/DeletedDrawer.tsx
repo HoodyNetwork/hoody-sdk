@@ -2,9 +2,9 @@
 // script back as a new file; it is off while the address is taken now, and the row says so beside its date (the button
 // keeps its verb and is described by the reason).
 import { useEffect, useRef } from 'react';
-import { Button, ComputerLink, Drawer, EmptyState, formatDateTime, showToast, useStrings } from '@kit';
+import { Button, ComputerLink, Drawer, EmptyState, Row, RowNote, When, formatRelative, showToast, useStrings } from '@kit';
 import { useRestore } from '../data';
-import { addressText, newOpId, restoreBlock } from '../logic';
+import { addressText, friendlyName, newOpId, restoreBlock } from '../logic';
 import strings from '../strings.en.json';
 import type { CompScripts } from '../types';
 import { ChangeBanner } from './Bits';
@@ -44,7 +44,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
   const taken = (c: CompScripts, path: string) => c.rows.some((r) => r.path === path);
 
   return (
-    <Drawer resizeKey="scripts-deleted-drawer" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} title={t('deleted.title')} subtitle={t('deleted.body')} size="md">
+    <Drawer height="fit" resizeKey="scripts-deleted-drawer" overlayId="scripts-deleted" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} title={t('deleted.title')} subtitle={t('deleted.body')} size="md">
       <ChangeBanner out={change.out} what="restore" onDismiss={change.settle} onCheck={() => op.checkWith(scope, change.settle, () => readBackOf(change.settle, mine), () => { onRestored(); showToast({ title: t('code.restored'), tone: 'ok' }); })} onForce={change.force} />
       {rows.length === 0 ? (
         <div ref={empty} tabIndex={-1}>
@@ -54,10 +54,19 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
         <ul ref={list} className={s.versionList}>
           {rows.map(({ c, d }, i) => (
             <li key={`${c.id}${d.path}`}>
-              <span>
-                <span className={s.mono}>{addressText(d.path)}</span> <span className={s.faint}><ComputerLink handle={c.handle} name={c.name} /> · {t('deleted.until', { when: formatDateTime(d.retainedUntil) })}{taken(c, d.path) ? ` · ${t('deleted.exists')}` : null}</span>
+              <span className={s.removed}>
+                <bdi>{friendlyName({ path: d.path })}</bdi>
+                <Row gap={1} align="center" wrap>
+                  <RowNote><code className={s.mono}>{addressText(d.path)}</code></RowNote>
+                  <ComputerLink handle={c.handle} name={c.name} />
+                  <RowNote>
+                    <When at={d.retainedUntil} text={t('deleted.until', { when: formatRelative(d.retainedUntil) })} />
+                    {taken(c, d.path) ? ` · ${t('deleted.exists')}` : null}
+                  </RowNote>
+                </Row>
               </span>
               <Button
+                icon="reload"
                 size="sm"
                 isDisabled={taken(c, d.path) || change.locked || restoreBlock(c, d.path) !== null}
                 {...(taken(c, d.path) ? { disabledReason: t('deleted.exists') } : {})}

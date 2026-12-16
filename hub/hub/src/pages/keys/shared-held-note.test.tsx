@@ -22,17 +22,22 @@ function freshStart(): void {
 describe("keys: a held stop of a share this page cannot manage", () => {
   beforeEach(() => freshStart());
 
-  it("the row shows the couldn't-confirm note and not the not-managed one", async () => {
+  it("the row menu shows the couldn't-confirm note and not the not-managed one", async () => {
     await renderPage(page, { state: "sharedStopPending", path: "/keys/shared" });
-    // The unmanaged share: its row carries the not-managed note before anything is sent.
-    const note = (await screen.findAllByText(strings["share.notManaged"], {}, { timeout: 10000 }))[0]!;
-    const row = note.closest("tr") as HTMLElement;
-    await userEvent.click(within(row).getByRole("button", { name: strings["share.stop"] }));
+    const more = (await screen.findAllByRole("button", { name: /^More for the / }, { timeout: 10000 }))[0]!;
+    const row = more.closest("tr") as HTMLElement;
+    await userEvent.click(more);
+    const before = await screen.findByRole("menu");
+    expect(within(before).getByText(strings["share.notManaged"])).toBeInTheDocument();
+    await userEvent.click(within(before).getByRole("menuitem", { name: new RegExp(strings["share.stopGo"]) }));
     await userEvent.click(await screen.findByRole("button", { name: strings["share.stopGo"] }));
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(await within(dialog).findByRole("button", { name: overlayStrings["cancel"] }, { timeout: 10000 }));
-    await waitFor(() => expect(within(row).queryByText(strings["share.stopUnknown"])).not.toBeNull(), { timeout: 10000 });
-    expect(within(row).queryByText(strings["share.notManagedShort"])).toBeNull();
-    expect(within(row).queryByText(strings["share.notManaged"])).toBeNull();
+    await waitFor(() => expect(within(row).queryByText(strings["state.unknown"])).not.toBeNull(), { timeout: 10000 });
+    await userEvent.click(within(row).getByRole("button", { name: /^More for the / }));
+    const after = await screen.findByRole("menu");
+    expect(within(after).getByText(strings["share.stopUnknown"])).toBeInTheDocument();
+    expect(within(after).queryByText(strings["share.notManagedShort"])).toBeNull();
+    expect(within(after).queryByText(strings["share.notManaged"])).toBeNull();
   }, 30000);
 });

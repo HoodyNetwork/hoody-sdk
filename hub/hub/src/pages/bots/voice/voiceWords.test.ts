@@ -41,10 +41,16 @@ describe('voiceWords', () => {
   it('a dropped message never reads as sent, whatever the reason', () => {
     for (const c of [...VOICE_CODES.textDropped, 'a_reason_added_later', undefined]) {
       const w = voiceWords('textDropped', c);
-      expect(w, String(c)).toMatch(/wasn't sent/i);
+      if (c !== 'outcome_unknown') expect(w, String(c)).toMatch(/wasn't sent/i);
       expect(w, String(c)).not.toMatch(/already sent|was sent|delivered|a_reason_added_later/i);
     }
     expect(voiceWords('textDropped', 'access_revoked')).not.toMatch(/send it again/i);
+  });
+  it('a drop whose delivery is unknown never reads as failed or sent: it asks to check the conversation before sending again', () => {
+    const w = voiceWords('textDropped', 'outcome_unknown');
+    expect(w).not.toMatch(/wasn't sent|failed/i);
+    expect(w).toMatch(/check the conversation before you send it again/i);
+    expect(voiceWords('textDropped', 'file_unavailable')).toMatch(/files/i);
   });
   it('the speech limit names both causes: turned off for the Bot, or today\'s limit used up', () => {
     const w = voiceWords('speech', 'speech_limit');

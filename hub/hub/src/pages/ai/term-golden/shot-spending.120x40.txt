@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Board                 │  atlas uses Hoody Free for everything.
- Demo                  │
- Vault                 │  ‹ 1   Accounts   Claude Code   Hoody AI allowance   Spending   Advanced   Questions
-                       │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
-On atlas ▾             │  ── Spending ─────────────────────────────────────────────────────────────────────────────
- Programs              │  What each model has cost, as this computer recorded it.
- Schedules             │  (•) 7 days  ( ) 30 days  ( ) All time
- Scripts               │  $4.20 credit left
+ Email               3 │  atlas uses Hoody Free for everything.
+ Domains               │
+ Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
+ Demo                  │  ──────────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────
+ Vault                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+                       │  What each model has cost, as this computer recorded it.
+On atlas ▾             │  (•) 7 days  ( ) 30 days  ( ) All time
+ Programs              │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
+ Schedules             │
+ Scripts               │  / Search                                                            5 models  [↻ Refresh]
  Logs                  │
- Tunnels               │  / Search                                                            5 models  [↻ Refresh]
- Notes                 │
-▌AI                    │      Model                  Provider      Calls         Success       Recorded cost
- VMs                   │      Hoody Free             Hoody AI      412           99%           No cost recorded
-                       │      GPT-5                  OpenAI        63            97%           $4.82
-Account                │      GPT-5 mini             OpenAI        130           100%          Under $0.01
- Plans & Billing       │
- Referrals             │  ▾ Other models · 2
- Keys and tokens       │      gpt-4-turbo            OpenAI        3             66%           $0.11
- API                   │      gpt-3.5-turbo          OpenAI        9             100%          No cost recorded
- Notifications      26 │
- Account               │  Recorded total $4.93. Your provider's own bill is the final word.
+ Tunnels               │      Model                Provider             Calls      Success          Recorded cost
+ Notes                 │      Hoody Free           Hoody AI               412          99%       No cost recorded
+▌AI                    │      GPT-5                OpenAI                  63          97%                  $4.82
+ VMs                   │      GPT-5 mini           OpenAI                 130         100%            Under $0.01
                        │
- + Rent servers        │
- Guide                 │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
- Support               │  ▸ Show advanced                                                                          █
-                       │                                                                                           █
-                       │                                                                                           █
-                       │                                                                                           █
-                       │  Questions                                                                                █
-                       │  ▸ What changes when I pick a default model?                                              █
-                       │  ▸ Where is my key kept, and can I see it again?                                          ▀
-                       │  ▸ Can I use my own Claude plan?
-                       │  ▸ What is an agent, and what does its tool list do?
-                       │  ▸ What is the difference between turning a skill on and trusting it?
+                       │  ▾ Other models · 2
+                       │      gpt-4-turbo          OpenAI                   3          66%                  $0.11
+                       │      gpt-3.5-turbo        OpenAI                   9         100%       No cost recorded
+                       │
+                       │
+Account                │  ── Advanced ─────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  ▸ Show advanced
+ Referrals             │                                                                                           ▄
+ Keys and tokens       │                                                                                           █
+ API                   │                                                                                           █
+ Notifications      26 │  Questions                                                                                █
+ Account               │  ▸ What changes when I pick a default model?                                              █
+                       │  ▸ Where is my key kept, and can I see it again?                                          █
+ + Rent servers        │  ▸ Can I use my own Claude plan?                                                          █
+ Guide                 │  ▸ What is an agent, and what does its tool list do?                                      █
+ Support             2 │  ▸ What is the difference between turning a skill on and trusting it?
+                       │  ▸ What do instructions and memory add to my agents?
+hub.example.test       │  ▸ What are loops, TODOs and workflows?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

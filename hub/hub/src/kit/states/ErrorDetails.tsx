@@ -53,9 +53,11 @@ export interface ErrorDetailsProps {
   error: unknown;
   /** `disclosure` (default): a "Details" fold. `button`: a "Details" button opening a dialog. */
   mode?: 'disclosure' | 'button';
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Reveal the details of a failed operation on request. */
 export function ErrorDetails({ error, mode = 'disclosure', className }: ErrorDetailsProps) {
   const t = useStrings(stateStrings);
   const info = useErrorInfo(error);

@@ -41,7 +41,7 @@ describe('the list', () => {
     const tb = await table();
     await within(tb).findByRole('row', { name: /github-token/ });
     expect(within(tb).getByRole('row', { name: /db-password/ })).toHaveTextContent(strings['lock.yes']);
-    expect(within(tb).getByRole('row', { name: /github-token/ })).toHaveTextContent(strings['lock.no']);
+    expect(within(tb).getByRole('row', { name: /github-token/ })).not.toHaveTextContent(strings['lock.yes']);
     expect(valueReads()).toEqual([]);
     const lists = requestLog.filter((r) => r.path === '/vault/keys');
     expect(lists.length).toBeGreaterThan(0);
@@ -133,7 +133,7 @@ describe('new entry', () => {
     await renderPage(page, { path: '/vault?edit=new' });
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'sealed');
     await userEvent.type(screen.getByLabelText(strings['edit.value']), 'top-value');
-    await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(strings['edit.encrypt']) }));
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['edit.encrypt']) }));
     await userEvent.type(screen.getByLabelText(strings['edit.password']), 'pw-1');
     await userEvent.type(screen.getByLabelText(strings['edit.repeat']), 'pw-1');
     await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));
@@ -195,7 +195,7 @@ describe('refusals in plain words', () => {
 describe('deletes and clears', () => {
   it('a hoody.* entry asks a second time, naming what is lost', async () => {
     await renderPage(page, { path: `/vault?sel=${ALIAS_KEY}`, realm: 'all' });
-    expect(await screen.findByText(strings['detail.hoodyNote'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['detail.hoodyMeta'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['action.replace'] })).toBeNull();
     await openDelete();
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['delete.confirm'] }));

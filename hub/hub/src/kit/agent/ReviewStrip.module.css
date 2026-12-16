@@ -1,0 +1,108 @@
+/* ReviewStrip: the automatic review of a turn's work, under its reply. Kit tokens only. One row: a mark, then the words with their
+   facts on one wrapping line, then (a review a person asked for) its Stop at the end. The report adds its notes and the findings,
+   folded. */
+.strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  padding-inline: var(--sp-3);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  color: var(--hx-muted);
+}
+
+.markOk { color: var(--hx-ok); }
+.markWarn { color: var(--hx-ink); }
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.words { color: var(--hx-ink); font: var(--t-body-strong); }
+
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta > * + *::before {
+  content: '·' / '';
+  margin-inline-end: var(--sp-2);
+}
+
+.note { margin: 0; color: var(--hx-muted); }
+
+.stopNote { margin: 0; color: var(--hx-ink); }
+
+.end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-block-start: var(--sp-2);
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.findingHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+.findingTitle { color: var(--hx-ink); font: var(--t-body-strong); }
+
+.where { color: var(--hx-muted); font: var(--t-mono); }
+
+.text { margin: 0; white-space: pre-wrap; }
+
+.label { color: var(--hx-muted); }
+
+.summary {
+  margin: 0;
+  white-space: pre-wrap;
+}

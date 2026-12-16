@@ -28,8 +28,8 @@ describe('computers: Connect and Run as kit sections, the SSH folds as steps', (
 
     await userEvent.click(fold(strings['ssh.cli.title']));
     const cli = steps(strings['ssh.cli.title']);
-    expect(within(cli).getByText('01')).toBeInTheDocument();
-    expect(within(cli).getByText('02')).toBeInTheDocument();
+    expect(within(cli).getByText('1')).toBeInTheDocument();
+    expect(within(cli).getByText('2')).toBeInTheDocument();
     expect(cli.textContent).toContain('curl -fsSL https://install.hoody.com | sh');
     expect(cli.textContent).toContain(cliCommand('login', platformHosts('api.hoody.com')));
     await userEvent.click(within(cli).getByRole('button', { name: strings['ssh.cli.installCopy'] }));

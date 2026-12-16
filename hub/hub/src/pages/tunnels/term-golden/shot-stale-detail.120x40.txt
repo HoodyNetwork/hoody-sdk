@@ -1,25 +1,32 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas
+ ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ! Could not read this computer's tunnels. Showing what was read now.   [↻ Try again]  Details
+ Computers             │  ‹ Tunnels  Esc
+ Files                 │  :6379 inside this computer  · As of                                                       [⋯]
  Bots                  │
- Board                 │  ‹ Tunnels  Esc
- Demo                  │  Inside this computer :6379  · As of 09:00 AM                                              [⋯]
+ Email               3 │
+ Domains               │  Address
+ Board                 │  Programs on this computer use this address to reach the service on your device. The address
+ Demo                  │  is private.
  Vault                 │
-                       │  ! Could not read this computer's tunnels. Showing what was read at 09:00   Try again  Details
-On atlas ▾             │    AM.
+                       │  127.0.0.1:6379 ⧉ copy
+On atlas ▾             │
  Programs              │
- Schedules             │  ── Session ──────────────────────────────────────────────────────────────────────────────────
- Scripts               │  Session             9b1d7e…  ⧉ copy
- Logs                  │  Connection address  192.0.2.x Show  ⧉ copy
-▌Tunnels               │  Streams             0 streams of 1024
- Notes                 │  Protocol            v2
- AI                    │
- VMs                   │
-                       │  ── Inside this computer ─────────────────────────────────────────────────────────────────────
-Account                │  Programs on this computer connect here to reach the laptop's service; it
- Plans & Billing       │  gets no public address.
- Referrals             │  Inside this computer  127.0.0.1:6379  ⧉ copy
+ Schedules             │  Session
+ Scripts               │
+ Logs                  │  Connection address              192.0.2.x ⧉ copy                                         Show
+▌Tunnels               │  Streams                                                                             0 streams
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │  Protocol                                                                                   v2
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │  Programs on this computer connect here to reach the 
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

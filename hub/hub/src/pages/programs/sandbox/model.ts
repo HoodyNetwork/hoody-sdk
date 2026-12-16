@@ -77,6 +77,12 @@ export function isUnconfinedLine(p: string): boolean {
   return /\bUNCONFINED\b/.test(p);
 }
 
+/** A line saying the live firewall table no longer matches the policy's committed fingerprint (missing, unreadable or
+ *  changed outside the daemon): the sandbox on the computer drifted, and saving the policy again restores it. */
+export function isDriftLine(p: string): boolean {
+  return /\bcommitted fingerprint\b/.test(p);
+}
+
 export type Chip = 'none' | 'set' | 'setDisabled' | 'inactive' | 'draining' | 'cantStart' | 'problem' | 'checking';
 
 export interface ChipInput {

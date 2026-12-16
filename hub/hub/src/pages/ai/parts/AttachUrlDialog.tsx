@@ -5,7 +5,7 @@
 // the person chose "Attach the first part", and the file then ends with a line saying the rest was left out.
 import { useEffect, useRef, useState } from 'react';
 import type { Target } from '@core';
-import { Band, Dialog, RadioGroup, Stack, TextButton, TextField, formatBytes, useStrings } from '@kit';
+import { Band, Dialog, RadioGroup, Stack, TextButton, TextField, formatBinaryBytes, useStrings } from '@kit';
 import { attach as A } from '@ask/io';
 import { fileFrom } from './attachOrigin';
 import { checkAddress, fitText, readUrl, type UrlMode, type UrlRead } from './attachUrl';
@@ -35,7 +35,7 @@ export function urlFile(r: Extract<UrlRead, { ok: true }>, text?: string): File 
 
 export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
   const t = useStrings(strings);
-  const max = formatBytes(A.TXT_BYTES);
+  const max = formatBinaryBytes(A.TXT_BYTES);
   const [address, setAddress] = useState('');
   const [mode, setMode] = useState<UrlMode>('markdown');
   const [bad, setBad] = useState<'empty' | 'scheme' | 'local' | null>(null);
@@ -96,6 +96,7 @@ export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
       size="lg"
       title={t('conv.add.url.title')}
       body={t('conv.add.url.body')}
+      primaryIcon="paperclip"
       primaryLabel={said?.k === 'long' ? t('conv.add.url.attachFirst', { max }) : t('conv.add.attach')}
       onPrimary={() => { void attach(); }}
       busy={busy}
@@ -114,6 +115,8 @@ export function AttachUrlDialog({ target, onAdd, onClose }: AttachUrlProps) {
           errorMessage={bad ? t(`conv.add.url.bad.${bad}`) : undefined}
         />
         <RadioGroup<UrlMode>
+          variant="cards"
+          columns={2}
           label={t('conv.add.url.how')}
           value={mode}
           onChange={edit(setMode)}

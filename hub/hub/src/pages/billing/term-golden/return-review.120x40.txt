@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                ! Balance $42.50  Low · 1 server on hold unpaid   + Add funds
- Computers             │  Upgrade a server, rent a whole machine, and see what you pay.
- Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
- Board                 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Demo                  │  │ ✗ fra-7: On hold — will be deleted Nov 17, 2026 UTC                              [Pay now]
- Vault                 │  │ ! Your payment is being reviewed. Your wallet updates once it clears.            [Dismiss]
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Demo                  │  │ ! Your payment is being reviewed. Your wallet updates once it clears.            [Dismiss]
+ Vault                 │
+                       │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+On atlas ▾             │                                                                                              █
+ Programs              │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Schedules             │  │ ✦ Recommended · 2 on this plan                                                           │█
+ Scripts               │  │ Plus                                                                                     │█
+ Logs                  │  │ $10 / month                                                                              │▀
+ Tunnels               │  │ Paid monthly from your wallet                                                            │
+ Notes                 │  │                                                                                          │
+ AI                    │  │                      │                      │                     │                      │
+ VMs                   │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+                       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+                       │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+                       │  │ Host a site or keep a bot running.                                                       │
+                       │  │ Up to 12 computers                                                                       │
+                       │  │ @ 10 mailboxes · 50 emails a day                                                         │
+Account                │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+▌Plans & Billing       │  │ ✦ 2× the Free AI allowance                                                               │
+ Referrals             │  │ 25 Bot URLs to share your Bots                                                           │
+ Keys and tokens       │  │ 50 custom URLs for sites and domains                                                     │
+ API                   │  │ 25 snapshots per computer                                                                │
+ Notifications      26 │  │ DE FI SG 3 locations                                                                     │
+ Account               │  │                                                                                          │
+                       │  │ The lowest monthly rate among these plans.                                               │
+ + Rent servers        │  │                                                                                          │
+ Guide                 │  │                                                                           Choose Plus →  │
+ Support             2 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
-On atlas ▾             │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
- Programs              │                                                                                              █
- Schedules             │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Scripts               │  │ Free                          ✓ Your plan │  │ Small                 ✓ 2 of your servers │█
- Logs                  │  │ $0 / month                                │  │ $12 / month                               │█
- Tunnels               │  │ Your free server: ash-3                   │  │ Paid monthly from your wallet             │
- Notes                 │  │ Free server details                       │  │ [Choose Small]                            │
- AI                    │  │ ✓ You keep it when you buy more.          │  │ Computers                               3 │
- VMs                   │  │ Computers                               3 │  │ vCPU cores                              2 │
-                       │  │ Hardware                  Shared hardware │  │ Memory                               4 GB │
-Account                │  │ Free AI                        Free 1×    │  │ Disk                                60 GB │
-▌Plans & Billing       │  │                                █░░░░░░░░░ │  │ Hardware                  Shared hardware │
- Referrals             │  │ Locations                                 │  │ Free AI                        Plus 4×    │
- Keys and tokens       │  │ No choice of location                     │  │                                ██░░░░░░░░ │
- API                   │  │ Next: Small. When you need more than 3    │  │ Locations                                 │
- Notifications      26 │  │ computers.                                │  │ DE Frankfurt, Germany                     │
- Account               │  │                                           │  │ FI Helsinki, Finland  SG Singapore        │
-                       │  │                                           │  │ Next: Medium. When 4 GB of memory or 3    │
- + Rent servers        │  │                                           │  │ computers get tight.                      │
- Guide                 │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
- Support               │
-                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
-                       │  │ Medium                ✓ 2 of your servers │  │ Large                                     │
-                       │  │ $29 / month                               │  │ $59 / month                               │
-                       │  │ Paid monthly from your wallet             │  │ Paid monthly from your wallet             │
-                       │  │ [Choose Medium]                           │  │ [Choose Large]                            │
-                       │  │ Computers                               8 │  │ Computers                              16 │
-                       │  │ vCPU cores                              4 │  │ vCPU cores                              8 │
-                       │  │ Memory                               8 GB │  │ Memory                              16 GB │
-                       │  │ Disk                               160 GB │  │ Disk                               320 GB │
+hub.example.test       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

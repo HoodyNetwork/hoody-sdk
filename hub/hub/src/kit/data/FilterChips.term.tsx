@@ -18,7 +18,7 @@ import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
 import { formatFilter } from './DataTableViewLogic';
 import { FilterRefocusCtx } from './filterRefocus';
-import { activeCount, chipValueText, parsed, rangeEnd, type FilterChip } from './FilterChips.pure';
+import { activeCount, chipValueText, filterSegments, isSegmentedFilter, parsed, rangeEnd, type FilterChip } from './FilterChips.pure';
 
 export type { FilterOption, FilterChip } from './FilterChips.pure';
 export { chipValueText, activeCount, isSegmentedFilter, FILTER_CONTROL } from './FilterChips.pure';
@@ -82,7 +82,7 @@ function Panel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
   return (
     <Box dir="column" sem={{ role: 'menu', name: f.label }}>
       <Text colour="faint">{f.label}</Text>
-      {any && <Opt list={list} at={0} role={role} first label={kt('table.filterAny')} on={selected.length === 0} mark={mark(selected.length === 0)} onPick={() => pick(undefined)} onClose={onClose} />}
+      {any && <Opt list={list} at={0} role={role} first label={f.anyLabel ?? kt('table.filterAny')} on={selected.length === 0} mark={mark(selected.length === 0)} onPick={() => pick(undefined)} onClose={onClose} />}
       {f.options.map((o, i) => (
         <Opt key={o.value} role={role} list={list} at={base + i} first={i === 0 && (kind !== 'single' || f.required === true)} label={o.label} on={selected.includes(o.value)} mark={mark(selected.includes(o.value))}
           hint={[o.count === undefined ? '' : String(o.count), o.description ?? ''].filter(Boolean).join('  ')} onPick={() => pick(o.value)} onClose={onClose} />
@@ -153,7 +153,10 @@ function TermChip({ f, inline }: { f: FilterChip; inline?: boolean }): ReactElem
   const text = chipValueText(f, t);
   const [open, setOpen] = useState(false);
   const chip = useFocusable({ onKey: (k) => {
-    if (isPress(k) || k.name === 'down') { setOpen(true); return true; }
+    // Enter or Space toggles (as a press does); ↓ opens. An inline chip (inside Filters) folds on Esc before the popover around it does.
+    if (isPress(k)) { setOpen((o) => !o); return true; }
+    if (k.name === 'down') { setOpen(true); return true; }
+    if (k.name === 'escape' && inline && open) { setOpen(false); return true; }
     if ((k.name === 'backspace' || k.name === 'delete') && text && !f.required) { f.onChange(undefined); return true; }
     return false;
   } });
@@ -202,7 +205,7 @@ function SegmentedFilter({ f }: { f: FilterChip }) {
       label={f.label}
       value={v?.kind === 'single' ? v.value : '__any'}
       onChange={(id) => f.onChange(id === '__any' ? undefined : id)}
-      items={[...(f.required ? [] : [{ id: '__any', label: kt('table.filterAny') }]), ...f.options.map((o) => ({ id: o.value, label: o.label, count: o.count }))]}
+      items={filterSegments(f, kt('table.filterAny'))}
     />
   );
 }
@@ -220,11 +223,7 @@ function ClearAll({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** Cells the segmented row draws: the SegmentedControl's own count for the same items (its radios, words and gaps). */
-function segmentedRow(f: FilterChip, anyLabel: string): number {
-  return rowNeed([...(f.required ? [] : [{ label: anyLabel }]), ...f.options.map((o) => ({ label: o.label, count: o.count }))]);
-}
-
+/** Terminal FilterChips — show the active filters and let each be cleared. */
 export const FilterChips: typeof Web.FilterChips = ({ filters, onClearAll, bar, clearOf, focusAfterClear }) => {
   const t = useStrings(chipStrings);
   const kt = useStrings(kitStrings);
@@ -256,19 +255,20 @@ export const FilterChips: typeof Web.FilterChips = ({ filters, onClearAll, bar, 
   const chipT = useStrings(chipStrings);
   const need = useMemo(() => {
     const asChip = (f: FilterChip) => { const v = chipValueText(f, chipT); return cellWidth(f.label) + (v ? 2 + cellWidth(v) + (f.required ? 0 : 2) : 2); };
-    const parts = filters.reduce((n, f) => n + (f.display === 'segmented' && (f.kind ?? 'single') === 'single' ? segmentedRow(f, kt('table.filterAny')) : asChip(f)), 0);
+    const parts = filters.reduce((n, f) => n + (isSegmentedFilter(f) ? rowNeed(filterSegments(f, kt('table.filterAny'))) : asChip(f)), 0);
     const clear = active >= 2 ? 2 + cellWidth(t('clearAll')) : 0;
     return parts + 2 * Math.max(0, filters.length - 1) + clear;
   }, [filters, active, chipT, kt, t]);
-  const segmentedFits = (_f: FilterChip) => size !== null && size.width >= need;
+  const segmentedFits = size !== null && size.width >= need;
   return (
     <Box dir="row" gap={2} gapY={0} wrap shrink={1} width={need} maxWidth="100%" raw={{ minWidth: 0 }} onSize={onSize} boxRef={row}>
-      {filters.map((f) => (f.display === 'segmented' && (f.kind ?? 'single') === 'single' && segmentedFits(f) ? <SegmentedFilter key={f.id} f={f} /> : <TermChip key={f.id} f={f} />))}
+      {filters.map((f) => (isSegmentedFilter(f) && segmentedFits ? <SegmentedFilter key={f.id} f={f} /> : <TermChip key={f.id} f={f} />))}
       {active >= 2 && <ClearAll label={t('clearAll')} onPress={() => { refocus.current = true; clearAllOf(scope, onClearAll)(); }} />}
     </Box>
   );
 };
 
+/** Terminal FiltersButton — open filter controls and indicate the current filter state. */
 export const FiltersButton: typeof Web.FiltersButton = ({ filters, onClearAll, iconOnly }) => {
   const kt = useStrings(kitStrings);
   const active = activeCount(filters);

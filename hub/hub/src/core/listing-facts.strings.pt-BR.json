@@ -27,7 +27,7 @@
   "value.tb": "{{n}} TB",
   "value.unlimited": "Sem teto",
   "value.mhz": "{{n}} MHz",
-  "value.whole": "Uma máquina inteira, só sua",
+  "value.whole": "Uma máquina inteira com a Hoody, só sua",
   "value.vm": "Uma máquina virtual",
   "value.category.compute": "Processamento intensivo",
   "value.category.memory": "Uso intensivo de RAM",

@@ -182,10 +182,13 @@ describe('nothing is typed once the step is no longer shown', () => {
 });
 
 describe('the sign-in link, shown by the page itself', () => {
-  it('reads the link from the terminal\'s output and shows it whole, with Copy link and Open sign-in page (a new tab, no opener)', async () => {
+  it('offers the complete link on request with Copy link and a single Open sign-in page (a new tab, no opener)', async () => {
     await signedInStep();
     expect(raw).toHaveBeenCalledWith({ n: made, inc: 'inc-1' }, expect.any(AbortSignal));
-    expect(screen.getByText(s('claude.link'))).toBeInTheDocument();
+    expect(screen.queryByText(LINK)).toBeNull();
+    await user().click(screen.getByRole('button', { name: s('claude.link') }));
+    expect(screen.getByText(LINK)).toBeVisible();
+    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href') === LINK)).toHaveLength(1);
     expect(screen.getByRole('button', { name: s('claude.linkCopy') })).toBeInTheDocument();
     const open = screen.getByRole('link', { name: new RegExp(s('claude.linkOpen')) });
     expect(open.getAttribute('href')).toBe(LINK);

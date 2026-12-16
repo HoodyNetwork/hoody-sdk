@@ -44,7 +44,7 @@
    "path": [
     "tokens"
    ],
-   "sdkOperationId": "api_updateAuthTokenPatch"
+   "sdkOperationId": "api_updateAuthToken"
   },
   "startInstance": {
    "group": "browser",

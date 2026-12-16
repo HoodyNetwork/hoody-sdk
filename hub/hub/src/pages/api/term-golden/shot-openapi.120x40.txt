@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Connect agents and tools                                                [Use with your agent]
+ Computers             │  Choose a tool to see how to connect it to Hoody.
+ Files                 │
+ Bots                  │   Connect   Endpoints
+ Email               3 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  └─────────────────────────────────────┘
+ Demo                  │  ┌─────────────────────────────────────┐
+ Vault                 │  │ Hoody AI                            │
+                       │  │ Call AI from your computers, no key │
+On atlas ▾             │  └─────────────────────────────────────┘
+ Programs              │  ── Set up the Hoody skill ───────────────────────────────────────────────── [Skills guide] ─
+ Schedules             │  For Claude Code, Codex, Cursor or Antigravity.
+ Scripts               │   1  Install in your project with Node.js 22.20+
+ Logs                  │
+ Tunnels               │                                                                                       ⧉ copy █
+ Notes                 │       $ npx skills add https://hoody.com/SKILLS/SKILL.md                                     █
+ AI                    │      [□ off] Include offline docs                                                            █
+ VMs                   │                                                                                              █
+                       │   2  Create a read-only key                                                                  █
+                       │      In “Personal”, select “Choose rights” and tick only “See                                █
+                       │      computers”.                                                                             █
+                       │                                                                                              █
+                       │       Create a key  Set HOODY_TOKEN in your agent’s shell.                                   █
+                       │                                                                                              █
+Account                │   3  Ask your agent                                                                          █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                       ⧉ copy ▀
+ Keys and tokens       │       Using the Hoody skill, list my Hoody computers and their status.
+▌API                   │
+ Notifications      26 │
+ Account               │
+                       │  ── API reference ───────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  [Browse all 1402 endpoints →]
+ Guide                 │
+ Support             2 │  Ways to connect  Keys and tokens  Documentation ⇗  SDK on GitHub ⇗  SDK changelog ⇗
+                       │  ▸ About the API
+hub.example.test       │  ▾ OpenAPI description
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

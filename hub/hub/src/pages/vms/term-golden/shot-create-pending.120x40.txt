@@ -2,9 +2,11 @@
  Home                  │ New VM inside atlas                                                                  [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ ◷ A VM named new-1 may have been created inside atlas.          [Check again]  [Stop tracking]
- Board                 │
- Demo                  │
+ Bots                  │ ── This may have gone through ────────────────────────────────────────────────────────────────
+ Email               3 │ · This may have gone through
+ Domains               │   A VM named new-1 may have been created inside
+ Board                 │   atlas.
+ Demo                  │    Check again
  Vault                 │
                        │
 On atlas ▾             │
@@ -17,6 +19,11 @@ On atlas ▾             │
  AI                    │
 ▌VMs                   │
                        │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                        [Close]
+hub.example.test       │                                                                          Stop tracking [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

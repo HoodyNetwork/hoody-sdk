@@ -10,7 +10,7 @@
 // The section draws the list read's states (first read, failed, kept rows after a failure); the table draws its own
 // "no VMs yet". The page shows this section only while the VM program answers or is still being asked (parts/gate.ts).
 import {
-  AnatomySection, Band, Button, createColumnHelper, DataTable, EmptyState, formatBytes, HeldBand, LinkButton, StatusPill, useDataView, useGo, usePageLink, useStrings,
+  AnatomySection, Band, Button, createColumnHelper, DataTable, EmptyState, formatBinaryBytes, HeldBand, LinkButton, MarkCell, StatusPill, useDataView, useGo, usePageLink, useStrings,
   type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -27,6 +27,17 @@ import { VmAsk } from './VmAsk';
 import { useVmWords } from './words';
 
 export { KIND_TONE } from './tones';
+
+/** Icons for row power and removal actions. */
+const OP_ICON: Record<VmOp, 'play' | 'stop' | 'pause' | 'reload' | 'trash'> = {
+  start: 'play',
+  stop: 'stop',
+  forceStop: 'stop',
+  pause: 'pause',
+  resume: 'play',
+  reset: 'reload',
+  delete: 'trash',
+};
 
 /** Rows a person should look at first sort first. */
 const ORDER: readonly RowKind[] = ['runFailed', 'createFailed', 'orphaned', 'creating', 'starting', 'stopping', 'running', 'paused', 'stopped', 'unknown'];
@@ -109,51 +120,72 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
   // The rows whose VM stopped answering, kept in state as the specs are (the State cell follows it).
   const [stalled, setStalled] = useState(NO_STALLED);
   const fact = (r: VmRow, show: (s: VmSpec) => string): string => { const s = specFor(specs, r); const v = s ? show(s) : ''; return v === '' ? UNREAD : v; };
+  const specMeta = useCallback(
+    (r: VmRow): string | null => {
+      const s = specFor(specs, r);
+      if (!s) return null;
+      const parts = [
+        t('list.spec.ram', { size: formatBinaryBytes(s.memoryMib * MIB) }),
+        t('list.spec.cores', { count: s.vcpus, n: s.vcpus }),
+        ...(s.diskBytes !== null ? [t('list.spec.disk', { size: formatBinaryBytes(s.diskBytes) })] : []),
+      ];
+      return parts.join(' · ');
+    },
+    [specs, t],
+  );
   const columns = useMemo(
     () => [
-      col.accessor('name', { header: t('list.col.name'), meta: { pinned: true, mono: true, list: 'primary' } }),
+      col.accessor('name', {
+        header: t('list.col.name'), meta: { pinned: true, list: 'primary' },
+        cell: (c) => <MarkCell weight="strong">{c.getValue()}</MarkCell>,
+      }),
       col.accessor((r) => ORDER.indexOf(rowKind(r)), {
         id: 'state',
         header: t('list.col.state'),
         meta: { width: '140px', priority: 1, list: 'status' },
         cell: (c) => {
           const kind = rowKind(c.row.original);
-          if (isStalled(stalled, c.row.original, list.failed)) return <StatusPill tone="warn">{t('state.stalled')}</StatusPill>;
-          return <StatusPill tone={KIND_TONE[kind]} dot>{t(`state.${kind}`)}</StatusPill>;
+          if (isStalled(stalled, c.row.original, list.failed)) return <StatusPill fullWidth tone="warn">{t('state.stalled')}</StatusPill>;
+          return <StatusPill fullWidth tone={KIND_TONE[kind]} dot live={!list.failed && kind === 'running'}>{t(`state.${kind}`)}</StatusPill>;
         },
       }),
       col.display({
-        id: 'memory', header: t('list.col.memory'), meta: { width: '110px', priority: 2, align: 'end' },
-        cell: (c) => fact(c.row.original, (s) => formatBytes(s.memoryMib * MIB)),
+        id: 'memory', header: t('list.col.memory'), meta: { width: '110px', priority: 2, align: 'end', list: false },
+        cell: (c) => fact(c.row.original, (s) => formatBinaryBytes(s.memoryMib * MIB)),
       }),
       col.display({
-        id: 'cpus', header: t('list.col.cpus'), meta: { width: '80px', priority: 3, align: 'end' },
+        id: 'cpus', header: t('list.col.cpus'), meta: { width: '80px', priority: 3, align: 'end', list: false },
         cell: (c) => fact(c.row.original, (s) => String(s.vcpus)),
       }),
       col.display({
-        id: 'disk', header: t('list.col.disk'), meta: { width: '110px', priority: 3, align: 'end' },
-        cell: (c) => fact(c.row.original, (s) => (s.diskBytes === null ? '' : formatBytes(s.diskBytes))),
+        id: 'disk', header: t('list.col.disk'), meta: { width: '110px', priority: 3, align: 'end', list: false },
+        cell: (c) => fact(c.row.original, (s) => (s.diskBytes === null ? '' : formatBinaryBytes(s.diskBytes))),
       }),
       col.display({
-        id: 'screen', header: t('list.col.screen'), meta: { width: '90px', priority: 4 },
+        id: 'specList', header: t('list.col.memory'), meta: { list: 'meta', table: false },
+        cell: (c) => specMeta(c.row.original),
+      }),
+      col.display({
+        id: 'screen', header: t('list.col.screen'), meta: { width: '90px', priority: 4, list: false },
         cell: (c) => fact(c.row.original, (s) => t(s.display !== null ? 'vm.on' : 'vm.off')),
       }),
       col.display({
-        id: 'ports', header: t('list.col.ports'), meta: { width: '80px', priority: 4, align: 'end' },
+        id: 'ports', header: t('list.col.ports'), meta: { width: '80px', priority: 4, align: 'end', list: false },
         cell: (c) => fact(c.row.original, (s) => String(s.ports.length)),
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fact reads only specs
-    [t, specs, stalled, list.failed],
+    [t, specs, stalled, list.failed, specMeta],
   );
   const view = useDataView<VmRow>({
-    rows: rows as VmRow[],
+    rows: list.rows as VmRow[] | undefined,
     columns,
     getRowId: (r) => r.name,
     search: (r) => [r.name, t(`state.${rowKind(r)}`)],
     filters: [{ id: 'state', label: t('list.filter.state'), value: (r) => rowKind(r), optionLabel: (v) => t(`state.${v as RowKind}`) }],
     sort: 'state',
     pageSize: VM_PAGE_SIZE,
+    isLoading: !list.rows && !list.failed,
   });
   // Each VM of the table page on screen, read on its own.
   const shownNames = useMemo(() => view.rows.map((r) => r.name), [view.rows]);
@@ -202,16 +234,18 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         memoryMib: d?.spec?.memoryMib ?? null, vcpus: d?.spec?.vcpus ?? null, read: d !== undefined, unsure,
         ...(d ? { run: d.run, stalled: d.monitorStalled === true } : {}),
       }));
-    const entry = (op: VmOp, inline: boolean): RowActionEntry => {
+    const entry = (op: VmOp, primary: boolean): RowActionEntry => {
       const reason = why(op);
       const remove = op === 'delete' && kind === 'createFailed';
+      const isDanger = op === 'delete' || op === 'forceStop';
       return {
         id: op,
         label: remove ? t('delete.remove.named', { vm: r.name }) : t(`power.named.${op}`, { vm: r.name }),
-        // The row's button says the verb alone ("Remove"); its name says what it removes, and from where.
         short: remove ? t('delete.remove.go') : t(`power.${op}`),
-        ...(inline ? { inline: true } : {}),
-        tone: op === 'delete' || op === 'forceStop' ? 'danger' : 'default',
+        icon: OP_ICON[op],
+        // Reveal at most one quiet hover action when usable and non-destructive; destructive and unavailable actions stay inside ⋯.
+        ...(primary && !isDanger && reason === undefined ? { hover: true } : {}),
+        tone: isDanger ? 'danger' : 'default',
         opens: CONFIRMED_OPS.includes(op),
         isDisabled: reason !== undefined,
         disabledReason: reason,
@@ -221,12 +255,12 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
     return [...(plan.primary ? [entry(plan.primary, true)] : []), ...plan.menu.map((op) => entry(op, false))];
   };
 
-  // The list's own read: the first one, a failed one with nothing kept, kept rows after a failed one, or rows.
+  // Let DataTable render its column-matched TableSkeletonBody while loading; section handles failed and stale states.
   const state: SectionState = list.rows
     ? list.failed ? { kind: 'stale', shown: list.rows.length, error: list.error, onRetry: list.retry, busy: list.fetching } : { kind: 'ready' }
     : list.failed
       ? { kind: 'failed', error: list.error, onRetry: list.retry, busy: list.fetching }
-      : { kind: 'loading', rows: 5, variant: 'table' };
+      : { kind: 'ready' };
   // One notice at a time: the oldest change that may have gone through, else the last refusal. The next one shows once
   // this one is settled; each VM's own screen shows its own.
   const held = flow.allHeld.find((h) => h.own && h.id) ?? null;
@@ -239,6 +273,13 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
       <AnatomySection
         id="vms-list"
         title={t('list.title')}
+        // The VMs tab already names the list: the title stays the region's name only, as on Mail's and Notifications'
+        // tabbed lists, so the toolbar opens the frame like every other list page.
+        headless
+        // Clear filters replaces the empty card while a search or state filter is active.
+        actions={onNew && list.rows?.length === 0 && view.isFiltered ? {
+          primary: { id: 'new', label: t('create.open'), icon: 'plus', onPress: onNew, opens: 'dialog' },
+        } : undefined}
         state={state}
         flush
         // Only when there is something to say: an empty notices slot still draws its box (web), above the table's frame.
@@ -266,7 +307,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
               {words.result(result)}
             </Band>
           ) : null}
-          {/* Above the table, so it is read before the rows whose cells it explains (under ten rows it was off screen). */}
+          {/* The notice precedes the rows whose cells it explains. */}
           {unread > 0 ? <Band tone="neutral" size="table" /* noDetails: a count of rows whose own read failed; each row's screen has its own Details */>{t('list.unread', { count: unread })}</Band> : null}
           </>
         ) : undefined}
@@ -287,7 +328,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
               icon="hoody-kit"
               title={t('list.empty.title', { name })}
               body={t(notAllowed ? 'list.empty.notAllowed' : 'list.empty.body')}
-              action={onNew ? <Button icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && serversHref ? <LinkButton href={serversHref}>{t('st.shared.action')}</LinkButton> : undefined}
+              action={onNew ? <Button variant="primary" icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && serversHref ? <LinkButton href={serversHref}>{t('st.shared.action')}</LinkButton> : undefined}
             />
           }
         />

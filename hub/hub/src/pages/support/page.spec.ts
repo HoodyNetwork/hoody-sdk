@@ -11,6 +11,18 @@ import strings from './strings.en.json';
 const table = (page: Page) => page.getByRole('table', { name: strings.title });
 const dataRows = (page: Page) => table(page).locator('tbody tr');
 
+test('a complete list expands in page order and opens the last ticket', async ({ page }) => {
+  await gotoHub(page, '/support');
+  await expect(dataRows(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Show more' }).click();
+  await expect(dataRows(page)).toHaveCount(7);
+  const last = dataRows(page).last();
+  await expect(last).toContainText('A ticket with many messages');
+  await last.click();
+  await expect(page).toHaveURL(/sel=/);
+  await expect(page.getByRole('heading', { name: 'A ticket with many messages' })).toBeVisible();
+});
+
 test('@search the search box narrows the loaded rows and never writes ?q', async ({ page }) => {
   await gotoHub(page, '/support');
   await expect(dataRows(page).first()).toBeVisible();
@@ -114,8 +126,7 @@ async function fillNewTicket(page: Page) {
   await page.getByRole('button', { name: strings['action.new'] }).first().click(); // reason: the header's and the empty detail's button open the same drawer
   const d = newTicket(page);
   await expect(d).toBeVisible();
-  await d.getByRole('button', { name: new RegExp(strings['new.category']) }).click();
-  await page.getByRole('option', { name: new RegExp(`^${strings['category.billing']}`) }).click();
+  await d.getByRole('button', { name: strings['category.billing'], exact: true }).click();
   await d.getByLabel(strings['new.subject']).fill('Cannot reach my computer');
   await d.getByLabel(strings['new.message']).fill('It stopped answering this morning.');
   return d.getByRole('button', { name: strings['action.sendTicket'] });

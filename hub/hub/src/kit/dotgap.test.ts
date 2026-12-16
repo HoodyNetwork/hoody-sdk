@@ -135,6 +135,7 @@ const sheets = {
   display: parse(read('data/Display.module.css')),
   widgets: parse(read('widgets/Widgets.module.css')),
   ipinfo: parse(read('data/IpInfo.module.css')),
+  flag: parse(read('controls/CountryFlag.module.css')),
 };
 
 // Every marker that sits right before its text in a kit component: [sheet, container, marker (none: the page's own)].
@@ -144,11 +145,11 @@ const PAIRS: Array<[string, keyof typeof sheets, string, string | null]> = [
   ['the StatStrip label dot', 'display', 'ssLabel', 'ssDot'],
   ['the ContextLine realm square', 'display', 'ctxLink', 'realmSquare'],
   ['the ContextLine computer dot', 'display', 'ctxLink', 'ctxDot'],
-  ['the ContextLine server flag', 'display', 'ctxLink', 'ctxFlag'],
+  ['CountryFlag, a flag beside its text (the ContextLine server, the plan card regions, every page place)', 'flag', 'label', 'flag'],
   ['the WidgetRow dot', 'widgets', 'row', 'dot'],
   ['the WidgetRow icon', 'widgets', 'row', 'icon'],
-  ['the IpInfo flag', 'ipinfo', 'chip', 'flag'],
-  ['the IpInfo country code (the flag when there is no emoji)', 'ipinfo', 'chip', 'code'],
+  ['the IpInfo flag', 'ipinfo', 'address', 'flag'],
+  ['the IpInfo country code (the flag when there is no emoji)', 'ipinfo', 'address', 'code'],
 ];
 
 describe('the dot gap', () => {

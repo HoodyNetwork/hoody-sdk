@@ -1,21 +1,28 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Re-point the link                                                                    [× Close]
  Computers             │ Move the address of Chief to another computer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Demo                  │ │ WHAT CHANGES                                                                               │
- Vault                 │ │ The address and its keys stay the same. Calls start reaching the                           │
-                       │ │ Bot on the computer you pick.                                                              │
-On atlas ▾             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
- Schedules             │ Computer
- Scripts               │ ▌( )  SG atlas
- Logs                  │  ( )  US cinder
+ Email               3 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │ Computer
+ Board                 │ The address and its visitor keys stay the same. Calls start reaching the Bot on the computer
+ Demo                  │ you pick.
+ Vault                 │
+                       │ ( ) SG atlas (unavailable)
+On atlas ▾             │     Running · Current
+ Programs              │ ( ) US cinder
+ Schedules             │     Running
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                            [Cancel]  Re-point
+hub.example.test       │                                                                            [Cancel]  Re-point
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add a contact                                                                        [× Close]
+ Computers             │ Owner details for a domain.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ Label                                                                                        █
+▌Domains               │ ┃                                                                                            █
+ Board                 │                                                                                              █
+ Demo                  │ [ ] Use as my default contact                                                                █
+ Vault                 │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+On atlas ▾             │ Owner                                                                                        █
+ Programs              │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
+ Schedules             │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to  █
+ Scripts               │ it, and a domain can be paused until it is.                                                  █
+ Logs                  │                                                                                              █
+ Tunnels               │ First name                                                                                   █
+ Notes                 │ │ ___________________________________________________________________________________________█
+ AI                    │                                                                                              █
+ VMs                   │ Last name                                                                                    █
+                       │ │ ___________________________________________________________________________________________█
+                       │                                                                                              █
+                       │ Organisation (optional)                                                                      █
+                       │ │ ___________________________________________________________________________________________█
+                       │                                                                                              █
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+Account                │ How to reach the owner
+ Plans & Billing       │
+ Referrals             │ Email
+ Keys and tokens       │ │ ada@example.com
+ API                   │
+ Notifications      26 │ Phone
+ Account               │ │ [Code ▾] __________________________________________________________________________________
+                       │ Without the calling code. Spaces are fine.
+ + Rent servers        │
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ Address
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Fill in the contact's details.                                         [Cancel]   Add contact
+ Typing · Esc leaves the field · Ctrl+K commands

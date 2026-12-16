@@ -1,7 +1,7 @@
 // "Mount on your device".
 // Hoody Files speaks WebDAV (class 1), so the computer's files address opens as a network drive: Mac Finder (read-only),
 // Windows File Explorer, GNOME Files (gvfs) or KDE Dolphin on Linux, davfs2 on a Linux without a desktop; phones and
-// tablets need a WebDAV app. The dialog is the address (kit AddressField: masked on screen, Copy, Open and a QR code take
+// tablets need a WebDAV app. The dialog is the address (masked on screen, Copy, Open and a QR code take
 // the real one), the kit SystemSteps (the browser's own system first) with one line on what the chosen system gives and
 // its numbered steps (kit StepList, one action a row, the system's own menu names), and the note that the address is the
 // key (access is managed in Keys). That tab's network-drive way shows the same steps in place (DriveSection). The command
@@ -15,7 +15,7 @@
 // its own WebClient service (part of desktop Windows, startup Manual, not started by default) and moves up to about
 // 50 MB by default; iOS Files' Connect to Server is SMB only; Ctrl+L opens the address bar on every GNOME Files; a click
 // in the empty area right of the path makes Dolphin's location bar editable. Commands use the kit CodeBlock lines: shown masked, Copy real.
-import { AddressField, AnatomySection, Band, Button, CodeBlock, CopyButton, Dialog, Disclosure, IconButton, Link, Stack, StepList, SystemSteps, followPageLink, useGo, usePageLink, useStrings, type PageLink } from '@kit';
+import { AddressText, AnatomySection, Button, CodeBlock, CopyButton, Dialog, Disclosure, IconButton, Link, QrButton, Row, Stack, StepList, SubSection, SystemSteps, followPageLink, useGo, usePageLink, useStrings, webAddress, type PageLink } from '@kit';
 import { maskAddress } from '@core';
 import { useState } from 'react';
 import strings from './Mount.strings.en.json';
@@ -39,9 +39,8 @@ const davfsOf = (u: string): string => `sudo mount -t davfs -o uid=$(id -u),gid=
 const WEBCLIENT_ALLOW = 'sc.exe config webclient start= demand';
 const WEBCLIENT_START = 'net start webclient';
 
-/** The entry: a short ghost button in About this computer on the Files "Use from your PC" tab (the one entry in Files),
- *  an icon button on a Connect row. Both open the dialog. `pcHref`: the computer's "Use from your PC" tab
- *  (links.pc), where the command line and SDK ways are: the Connect row passes it; none on that tab. */
+/** The entry: an icon button on a Connect row (compact), or a short ghost button. Both open the dialog. `pcHref`: the
+ *  computer's "Use from your PC" tab (links.pc), where the command line and SDK ways are: the Connect row passes it. */
 export function MountButton({ name, url, pcHref, isDisabled, compact }: { name: string; url: string; pcHref?: string; isDisabled?: boolean; compact?: boolean }) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
@@ -56,13 +55,14 @@ export function MountButton({ name, url, pcHref, isDisabled, compact }: { name: 
   );
 }
 
-function MountDialog({ name, url, pcHref, onClose }: { name: string; url: string; pcHref: string | undefined; onClose: () => void }) {
+/** Modal dialog showing the masked files address and per-system network-drive mount steps. */
+export function MountDialog({ name, url, pcHref, onClose }: { name: string; url: string; pcHref?: string | undefined; onClose: () => void }) {
   const t = useStrings(strings);
   const body = pcHref
     ? <>{t('mount.pc')} <Link href={pcHref} onPress={onClose}>{t('mount.pcLink')}</Link></>
     : t('mount.lede');
   return (
-    <Dialog isOpen onOpenChange={(o) => { if (!o) onClose(); }} title={t('mount.title', { name })} body={body} size="xl" cancelLabel={t('mount.close')}>
+    <Dialog centered isOpen overlayId="files-mount" onOpenChange={(o) => { if (!o) onClose(); }} title={t('mount.title', { name })} body={body} size="xl" cancelLabel={t('mount.close')}>
       <MountSteps url={url} />
     </Dialog>
   );
@@ -89,9 +89,17 @@ function MountSteps({ url }: { url: string }) {
   const t = useStrings(strings);
   const davs = davsOf(url);
   const shown = maskAddress(url);
+  const web = webAddress(url);
   return (
     <Stack>
-      <AddressField url={url} label={t('mount.address')} resetKey={url} />
+      <SubSection title={t('mount.addressLabel')} description={t('mount.key')}>
+        <Row gap={1} wrap>
+          <AddressText url={url} open name={t('mount.address')} />
+          <CopyButton text={url} label={t('mount.copyAddress')} />
+          <QrButton url={web || undefined} name={t('mount.address')} size="sm" resetKey={url} />
+          <KeysLink />
+        </Row>
+      </SubSection>
       <SystemSteps
         label={t('mount.system')}
         systems={[
@@ -101,7 +109,6 @@ function MountSteps({ url }: { url: string }) {
           { id: 'phone', label: t('mount.os.phone'), step: t('mount.step.phone'), more: <PhoneSteps /> },
         ]}
       />
-      <Band size="table" icon="key" actions={<KeysLink />}>{t('mount.key')}</Band>
     </Stack>
   );
 }

@@ -1,4 +1,7 @@
- ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Guide
+ How to use Hoody: ask your agent, connect your own tools, and find every
+ link.
   Ask your agent  Connect  Skills  Build your own  Every link ▌Bots  Tools
   Try this  Realms  Topics  Keyboard  Look
  sessions and reports back.
@@ -6,19 +9,16 @@
  ▌AI apps     OpenAI-compatible apps use the base with /v1. Anthropic-
   MCP         compatible apps use the base without it.
   Chat apps
-              AI apps                          ⧉ Copy all (Make a Bot first)
-              1. OpenAI-compatible base
+              AI apps                                       Make a Bot first
+              1. OpenAI-compatible base                                       ▄
                https://‹bot›.hoody.bot/v1         ⧉ copy (Make a Bot first)
               2. Anthropic-compatible base
-               https://‹bot›.hoody.bot            ⧉ copy (Make a Bot first)    ▄
-              3. Use it with Claude Code                                       ▀
+               https://‹bot›.hoody.bot            ⧉ copy (Make a Bot first)
+              3. Use it with Claude Code
                ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot
                ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude
                ⧉ copy (Make a Bot first)
               Make a Bot
 
 
- ── Tools ────────────────────────────────────────────────────────────────────
- The tools, for when you want to see or touch. Each one opens on the
- computer picked in the top bar: atlas.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

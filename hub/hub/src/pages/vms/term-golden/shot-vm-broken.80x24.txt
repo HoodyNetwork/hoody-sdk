@@ -6,16 +6,16 @@
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
  ── Overview ──────────────────────────────────────────────────────────────────
- Memory                32 GB              Disk connection       VirtIO
- CPUs                  8                  Screen                Off
- Disk                  20 GB              Open ports            0
- Starts with           UEFI               Starts with computer  No
- TPM                   No
-
-
-
-
-
+ Memory                           32 GB   Disk connection                VirtIO
+ ──────────────────────────────────────   ─────────────────────────────────────
+ CPUs                                 8   Screen                          Off ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Disk                             20 GB   Open ports                        0 ›
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Starts with                       UEFI   Starts with                        No
+ ──────────────────────────────────────   computer
+ TPM                                 No   ─────────────────────────────────────
+ ──────────────────────────────────────
 
 
 

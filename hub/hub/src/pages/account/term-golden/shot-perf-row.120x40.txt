@@ -3,38 +3,38 @@
  Computers             │  Your profile, how you sign in, and where you are signed in.
  Files                 │
  Bots                  │  ‹ 6   Security history   SSH keys   Emails   Elsewhere   This device   Questions
- Board                 │  ────────────────────────────────────────────────────────━━━━━━━━━━━━━────────────────────────
- Demo                  │  ── This device ──────────────────────────────────────────────────────────────────────────
- Vault                 │  What the Hub keeps on this device. Nothing here changes your account or
-                       │  your computers.
-On atlas ▾             │
- Programs              │  Language                        [English ▾]
- Schedules             │  The language the Hub is
- Scripts               │  written in.
- Logs                  │
- Tunnels               │  Performance mode                [□ off]
- Notes                 │  A terminal draws no shadows,
- AI                    │  animations or transitions, so
- VMs                   │  this switch changes nothing
-                       │  here.
-Account                │
- Plans & Billing       │  Remove all local data           [Remove local data]
- Referrals             │  Removes this account's saved
- Keys and tokens       │  settings, layouts, drafts and
- API                   │  tracked changes from this
- Notifications      26 │  device, then leaves the Hub.
-▌Account               │  You stay signed in: to sign
-                       │  out, run hoody logout.
- + Rent servers        │
- Guide                 │
- Support               │
-                       │  Questions
-                       │  ▸ What does the passcode lock protect, and what doesn't it?
-                       │  ▸ Where does the passcode apply, and what removes it?
+ Email               3 │  ────────────────────────────────────────────────────────━━━━━━━━━━━━━────────────────────────
+ Domains               │  your computers.
+ Board                 │
+ Demo                  │  Language                        [English ▾]
+ Vault                 │  The language the Hub is
+                       │  written in.
+On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │  Performance mode                [□ off]
+ Scripts               │  A terminal draws no shadows,
+ Logs                  │  animations or transitions, so
+ Tunnels               │  this switch changes nothing
+ Notes                 │  here.
+ AI                    │
+ VMs                   │
+                       │  Remove all local data           [Remove local data]
+                       │  Removes this account's saved
+                       │  settings, layouts, drafts and
+                       │  tracked changes from this
+                       │  device, then leaves the Hub.
+                       │  You stay signed in: to sign
+Account                │  out, run hoody logout.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │  Questions
+ Notifications      26 │  ▸ What does the passcode lock protect, and what doesn't it?
+▌Account               │  ▸ Where does the passcode apply, and what removes it?
                        │  ▸ What does Remove all local data do?                                                    ▄
-                       │  ▸ What happens when I change my email address?                                           █
-                       │  ▸ What happens when I end a sign-in session?                                             █
-                       │  ▸ What does two-step sign-in change?                                                     █
+ + Rent servers        │  ▸ What happens when I change my email address?                                           █
+ Guide                 │  ▸ What happens when I end a sign-in session?                                             █
+ Support             2 │  ▸ What does two-step sign-in change?                                                     █
                        │  ▸ What do Check again and Stop tracking mean on a change that may have gone through?     █
-                       │  ▸ What does the number of days for my agent set?                                         █
+hub.example.test       │  ▸ What does the number of days for my agent set?                                         █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -28,7 +28,7 @@ describe('support words', () => {
 
   it('a one-ticket limit reads without a plural', async () => {
     await renderPage(page, { state: 'banned', path: '/support?new=1' });
-    expect(await screen.findByText('Open tickets: 1 of 1.', undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText('Near your limits: 1 of 1 open', undefined, SLOW)).toBeInTheDocument();
   });
 
   it('a category this page does not know reads as Other', () => {

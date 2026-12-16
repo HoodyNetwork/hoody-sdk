@@ -6,17 +6,19 @@
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { alive, api, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
+import { alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, FIXTURE_TARGET, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
 import { agentSignedOut, countryFlag, ipDetailsFrom, type IpDetails, type OutcomeKind } from '@kit';
-import { readBotMessage } from '@ask/io';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { attach, botMessageByKey, classifyBotMessage } from '@ask/io';
+import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { botSettingsBody, channelSettingsBody, chatSettingsBody, type SettingsView } from './chatSettings';
 import { zoneOfApiHost } from './botZone';
 import { channelFailure, type ChannelRowSay } from './channelLog';
 import { beginIssue, clearCode, offerCode } from './codes';
-import { MINT_LOCKED, botIdFromName, botKey, parseBotKey, zoneOfLinks, zoneOfUrl } from './logic';
+import { ADDRESS_FAST_FOR_MS, ADDRESS_FRESH_GRACE_MS, ADDRESS_POLL_MS, JUST_LIVE_MS, MINT_LOCKED, SERVED_AFTER_MS, type AnswerClock, addressFault, addressPollMs, botIdFromName, botKey, clockAnswer, justLive, parallelMaxOk, parseBotKey, shownAddress, zoneOfLinks, zoneOfUrl } from './logic';
 import { LABEL_WORDS, botModelLabel, specLabel } from './models.logic';
 import { startLogWaker } from './logstream';
+import { peerMarkOf, type PeerMark } from './peers.logic';
 import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, rawViewOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
 
 // ── types ───────────────────────────────────────────────────────────────────────────
@@ -80,6 +82,8 @@ export interface BotRow {
   modelLabel: string;
   lastActivityAt: string | null;
   link: LinkStatus | 'none';
+  /** The link's visitors are off: only the owner's other Bots can ask it (said beside the link state). */
+  linkPrivate?: boolean;
   /** The chat apps set up for this Bot (one entry per kind), from the channels the list already carries. */
   chatApps: ChannelKind[];
   /** Groups asking one of the Bot's chat apps to be let in (agent capability bot_channel_waiting; 0 when the agent does not report it). */
@@ -148,6 +152,8 @@ export interface BotView {
   speech: { enabled: boolean; ready: boolean | null; why: string | null; config: SpeechConfig | null };
   /** Today's speech use and limits (agent capability bot_speech_usage); null (or absent) when the read carries none or an incomplete one, never zeros. */
   speechUsage?: SpeechUsage | null;
+  files?: FilePolicy;
+  fileUsage?: FileUsage;
   /** Which helpers the Bot hands work to (the agent's effective values); `known` is false for an agent that does not report them. */
   workers: Workers;
   /** What the Bot's own conversation runs on (agent capability bot_backend). Absent when the view carries a value this Hub cannot
@@ -178,6 +184,11 @@ export interface Lead {
   delegatedModel: string;
   /** acp while the Bot's current conversation runs on Claude Code; null for a conversation on Hoody AI models, or none. */
   sessionBackend: 'acp' | null;
+  /** The delegated agent its next conversation runs with on backend acp (the view's `delegated_agent`): absent for Claude Code
+   *  (the agent's '' or 'claude'), 'antigravity' for Antigravity. */
+  delegatedAgent?: 'antigravity';
+  /** 'antigravity' while the current conversation (session_backend acp) runs Antigravity (the view's session_delegated_agent). */
+  sessionAgent?: 'antigravity';
 }
 
 /** A thinking setting the agent takes for a routing tier ('' sends none: the agent's or the model's own). */
@@ -248,7 +259,21 @@ export interface Workers {
   model: string;
   /** The helper options (agent capability bot_worker_options); absent from an agent too old to report them, never guessed. */
   options?: WorkerOptions;
+  /** How the helpers inside each task the Bot hands out run (parallel_helpers, max_parallel_helpers); absent when the read does not
+   *  carry both in the agent's vocabulary, never guessed. */
+  parallel?: ParallelHelpers;
 }
+
+/**
+ * The Bot's parallel-helpers setting: whether the helpers (spawn_agent) inside each worker session the Bot dispatches run at the same
+ * time ('auto') or one at a time ('off'), and the most at once under auto (0 = no limit of its own). '' and null are unset: the worker's
+ * agent decides (default: at the same time, no limit). It does not limit how many tasks the Bot runs at once.
+ */
+export interface ParallelHelpers {
+  mode: ParallelMode;
+  max: number | null;
+}
+export type ParallelMode = '' | 'auto' | 'off';
 
 /**
  * What new helpers start with beyond their backend: a Hoody-model helper's model and thinking ('' = the agent's own choice: the model its
@@ -290,6 +315,17 @@ export interface Propagation {
   targets: number;
 }
 
+/** Whether the link's address answers yet (the API's `propagation.address`): 'pending' while the name is still
+ *  spreading, 'ready' once every nameserver of the Bot zone serves it, 'failed' when it is blocked and needs Hoody
+ *  support, 'none' when the link has no address to publish now. 'unknown': not read, unreadable or contradictory. */
+export type AddressState = 'pending' | 'ready' | 'failed' | 'none' | 'unknown';
+export interface LinkAddress {
+  state: AddressState;
+  /** When the address started answering (the server's time); set only for 'ready'. */
+  readyAt: string | null;
+}
+export const ADDRESS_UNKNOWN: LinkAddress = { state: 'unknown', readyAt: null };
+
 export interface BotLink {
   id: string;
   label: string;
@@ -297,11 +333,24 @@ export interface BotLink {
   status: LinkStatus;
   statusReason: string | null;
   ownerEnabled: boolean;
+  /** Visitors (`visitors_enabled`): off, only the owner's paired Bots can ask through the link; visitor keys stay saved.
+   *  A link pairing made for an answering Bot starts with it off. */
+  visitors: boolean;
   cors: boolean;
   limits: Partial<Record<'key_rpm' | 'bot_rpm' | 'key_concurrency' | 'bot_concurrency', number>>;
   keys: LinkKey[];
   keysKnown: boolean;
   propagation: Propagation | null;
+  /** Whether the address answers yet. Only a single link's answer carries it (create, read, change): a list row is unknown. */
+  address: LinkAddress;
+  /** The link's revision (every change raises it, a move included); null when the answer did not carry one. */
+  revision: number | null;
+  /** The answer shows the link on, open to visitors and serving, each field exactly so (`status` 'active',
+   *  `owner_enabled` and `visitors_enabled` true): the only evidence the address line may invite visitors. Unlike
+   *  `ownerEnabled`/`visitors`, a missing or malformed field is false here. */
+  open: boolean;
+  /** The uid of the Bot the answer names the link attached to; '' when it does not say. */
+  botUid: string;
   /** The server's created time (a link under a minute old may still be spreading); '' when not sent. */
   createdAt: string;
 }
@@ -333,7 +382,8 @@ export interface Delegate {
   idle?: boolean;
 }
 
-export type LogKind = 'user' | 'bot' | 'note' | 'report' | 'gone' | 'provider' | 'error' | 'stop' | 'compaction' | 'channel';
+/** `fileUnknown`: the agent's file_delivery_unknown row (a file the Bot shared whose delivery could not be confirmed). */
+export type LogKind = 'user' | 'bot' | 'note' | 'report' | 'gone' | 'provider' | 'error' | 'stop' | 'compaction' | 'channel' | 'fileUnknown';
 
 export interface LogRow {
   seq: number;
@@ -357,6 +407,10 @@ export interface LogRow {
   errorCode?: string;
   /** A chat app's failure row (kind `channel`) whose words the page knows: said in the page's words (channelLog). */
   say?: ChannelRowSay;
+  /** A row of an exchange with another Bot (its `peer` mark, peers.logic.ts peerMarkOf); absent on every other row. */
+  peer?: PeerMark;
+  /** null means the answer named files but could not be read. */
+  files?: readonly BotFileRef[] | null;
 }
 
 /** Where a spoken message came in (the agent's botVoiceMeta.origin); 'unknown' for a door this Hub does not name yet. */
@@ -603,6 +657,10 @@ export const ROUTES = {
   list: botsListRoute,
   resume: defineRoute({ method: 'POST', path: '/bots/resume', scope: 'agent', realm: 'list' }),
   get: defineRoute({ method: 'GET', path: '/bots/:id', scope: 'agent', realm: 'bot' }),
+  file: defineRoute({ method: 'GET', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot' }),
+  fileContent: defineRoute({ method: 'GET', path: '/bots/:id/files/:file/content', scope: 'agent', realm: 'bot', query: ['variant'], maxBytes: FILE_MAX }),
+  // keepDetails: a 503 may have applied only with details.reason outcome_unknown (useFileDelete).
+  fileDelete: defineRoute({ method: 'DELETE', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot', query: EXP, keepDetails: true }),
   log: defineRoute({ method: 'GET', path: '/bots/:id/log', scope: 'agent', realm: 'bot', query: ['tail', 'before', 'since', 'limit'] }),
   // The log's SSE stream (state, row, lagged, archived, end): it only wakes log and view reads (logstream.ts). A state frame
   // is the whole Bot view, a row frame one row (a message is at most 64 KiB).
@@ -618,7 +676,7 @@ export const ROUTES = {
     path: '/bots',
     scope: 'agent',
     realm: 'bot',
-    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'backend', 'delegated_model'],
+    body: ['id', 'name', 'role', 'instructions', 'model', 'guardrails', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'backend', 'delegated_model', 'delegated_agent'],
   }),
   patch: defineRoute({
     method: 'PATCH',
@@ -626,7 +684,7 @@ export const ROUTES = {
     scope: 'agent',
     realm: 'bot',
     query: EXPR,
-    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'backend', 'delegated_model'],
+    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers', 'backend', 'delegated_model', 'delegated_agent', 'files'],
   }),
   remove: defineRoute({ method: 'DELETE', path: '/bots/:id', scope: 'agent', realm: 'bot', query: EXP }),
   guardrails: defineRoute({ method: 'PUT', path: '/bots/:id/guardrails', scope: 'agent', realm: 'bot', query: EXPR, body: ['guardrails'] }),
@@ -634,7 +692,12 @@ export const ROUTES = {
   forget: defineRoute({ method: 'POST', path: '/bots/:id/forget', scope: 'agent', realm: 'bot', query: EXP }),
   purge: defineRoute({ method: 'POST', path: '/bots/:id/purge', scope: 'agent', realm: 'bot', query: EXP }),
   stopDelegate: defineRoute({ method: 'POST', path: '/bots/:id/delegates/:sid/stop', scope: 'agent', realm: 'bot', body: ['close'], idem: true }),
-  sendMessage: defineRoute({ method: 'POST', path: '/bots/:id/messages', scope: 'agent', realm: 'bot', body: ['text'], idem: true }),
+  // keepDetails: a refused file names the Files setting that lifts it (details.switch) and a size limit (details.max_bytes).
+  // refuses: 507 bot_files_full is answered before the message is queued, and the agent removes the inline files it stored
+  // for that message first; the agent's own 503 (service_unavailable, with or without details.reason outcome_unknown)
+  // means the message was not queued (outcome_unknown there is about an inline file, not the message). Both are definite
+  // refusals that keep the draft; a lost answer or another 5xx still reads as may-have-gone-through.
+  sendMessage: defineRoute({ method: 'POST', path: '/bots/:id/messages', scope: 'agent', realm: 'bot', body: ['text', 'attachments'], idem: true, keepDetails: true, refuses: ['bot_files_full', 'service_unavailable'] }),
   gate: defineRoute({ method: 'POST', path: '/bots/:id/gate', scope: 'agent', realm: 'bot', body: ['gate_id', 'generation', 'request_id', 'confirm', 'answer'] }),
   cancel: defineRoute({ method: 'POST', path: '/bots/:id/cancel', scope: 'agent', realm: 'bot', body: ['turn_id'] }),
   // agent: chat apps
@@ -676,7 +739,7 @@ export const ROUTES = {
   urlGet: defineRoute({ method: 'GET', path: '/bot-urls/:id', scope: 'realm' }),
   urlSuggest: defineRoute({ method: 'GET', path: '/bot-urls/suggest-label', scope: 'realm' }),
   urlCreate: defineRoute({ method: 'POST', path: '/bot-urls', scope: 'realm', body: ['computer_id', 'bot', 'label', 'cors'] }),
-  urlPatch: defineRoute({ method: 'PATCH', path: '/bot-urls/:id', scope: 'realm', body: ['cors', 'enabled', 'limits'] }),
+  urlPatch: defineRoute({ method: 'PATCH', path: '/bot-urls/:id', scope: 'realm', body: ['cors', 'enabled', 'visitors_enabled', 'limits'] }),
   urlRepoint: defineRoute({ method: 'POST', path: '/bot-urls/:id/repoint', scope: 'realm', body: ['computer_id', 'bot'] }),
   urlDelete: defineRoute({ method: 'DELETE', path: '/bot-urls/:id', scope: 'realm' }),
   urlPanic: defineRoute({ method: 'POST', path: '/bot-urls/:id/panic', scope: 'realm' }),
@@ -928,6 +991,22 @@ export function claudeHereOf(raw: unknown): agent.ClaudeSet {
   return row && row.installed === false && set.state !== 'ready' ? { ...set, state: 'absent' } : set;
 }
 
+/** Claude Code's set on a computer with Antigravity's beside it (core agent.agyHereOf), from the same GET /acp/agents answer:
+ *  Runs on and Helpers offer Antigravity's models from it. An answer whose agent lists Antigravity carries it, installed or not
+ *  (state absent: the choice is offered with what it needs, since helpers may run on another computer); an agent that does not
+ *  list it, or an answer that cannot be read, offers nothing new. `signedOut`: its row says it is installed and signed out
+ *  (`logged_in: logged_out`). Such a row can still read startable (a launch may be tried), so `ready` alone never means
+ *  signed in: Helpers say it needs a sign-in. */
+export type HereAgy = agent.AgySet & { signedOut: boolean };
+export type DelegatedHere = agent.ClaudeSet & { agy?: HereAgy };
+export function withAgy(raw: unknown): DelegatedHere {
+  const agy = agent.agyHereOf(raw);
+  const rows = agent.acpRows(raw)?.filter((r) => r.name === agent.AGY) ?? [];
+  const listed = rows.length > 0;
+  const signedOut = rows.length === 1 && rows[0]!.installed === true && rows[0]!.logged_in === 'logged_out';
+  return agy.state === 'ready' || agy.state === 'setup' || (agy.state === 'absent' && listed) ? { ...claudeHereOf(raw), agy: { ...agy, signedOut } } : claudeHereOf(raw);
+}
+
 /** A /version answer → whether its agent runs a Bot's own conversation on Claude Code (capability bot_backend, supported and
  *  available). An answer without a capability list is no answer (it throws, so the read fails and stays unknown). So is a
  *  bot_backend row this Hub cannot read (supported or available not a boolean) and two bot_backend rows that disagree: the
@@ -976,7 +1055,32 @@ export function workersOf(b: Raw): Workers {
   if (!okList || !BACKENDS.includes(backend as WorkerBackend) || !allowed.includes(backend)) return { known: false, backend: 'llm', allowed: ['llm'], agent: '', model: '' };
   const out: Workers = { known: true, backend: backend as WorkerBackend, allowed: BACKENDS.filter((x) => allowed.includes(x)), agent: str(b?.worker_delegated_agent), model: str(b?.worker_delegated_model) };
   const options = workerOptionsOf(b);
-  return options ? { ...out, options } : out;
+  const parallel = parallelHelpersOf(b);
+  return { ...out, ...(options ? { options } : {}), ...(parallel ? { parallel } : {}) };
+}
+
+/**
+ * A Bot read's parallel-helpers pair. The Bot view carries each member only when it is set: parallel_helpers 'auto' or 'off',
+ * max_parallel_helpers a whole number from 0 to 16; an absent member is unset ('' / null here). Any other value, "" and null
+ * included (not the current contract's shape), makes the setting unknown (undefined), never a guess.
+ */
+export function parallelHelpersOf(b: Raw): ParallelHelpers | undefined {
+  if (b === undefined) return undefined;
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
+  const mode = b.parallel_helpers;
+  const max = b.max_parallel_helpers;
+  if (has('parallel_helpers') && mode !== 'auto' && mode !== 'off') return undefined;
+  if (has('max_parallel_helpers') && !parallelMaxOk(max)) return undefined;
+  return { mode: has('parallel_helpers') ? (mode as ParallelMode) : '', max: has('max_parallel_helpers') ? (max as number) : null };
+}
+
+/** Whether a Bot answer holds the parallel-helpers members a PATCH sent (null: unset). An answer this Hub cannot read holds none. */
+export function parallelKept(raw: Raw, sent: Pick<SettingsPatch, 'parallel_helpers' | 'max_parallel_helpers'>): boolean {
+  const p = parallelHelpersOf(raw);
+  if (!p) return false;
+  if (sent.parallel_helpers !== undefined && p.mode !== (sent.parallel_helpers ?? '')) return false;
+  if (sent.max_parallel_helpers !== undefined && p.max !== sent.max_parallel_helpers) return false;
+  return true;
 }
 
 /**
@@ -992,7 +1096,19 @@ export function leadOf(b: Raw): Lead | undefined {
   if (backend !== undefined && backend !== null && !LEAD_BACKENDS.includes(backend as LeadBackend)) return undefined;
   if (model !== undefined && model !== null && typeof model !== 'string') return undefined;
   if (session !== undefined && (session !== 'acp' || typeof b?.session_id !== 'string' || b.session_id === '')) return undefined;
-  return { backend: backend === 'acp' ? 'acp' : 'llm', delegatedModel: typeof model === 'string' ? model.trim() : '', sessionBackend: session === 'acp' ? 'acp' : null };
+  // The delegated agent: absent, null, '' or 'claude' is Claude Code; 'antigravity' is Antigravity; anything else is unreadable.
+  const da = b?.delegated_agent;
+  if (da !== undefined && da !== null && da !== '' && da !== 'claude' && da !== 'antigravity') return undefined;
+  // The current conversation's agent: only beside session_backend acp ('' or 'claude' is Claude Code).
+  const sa = b?.session_delegated_agent;
+  if (sa !== undefined && sa !== null && sa !== '' && sa !== 'claude' && (sa !== 'antigravity' || session !== 'acp')) return undefined;
+  return {
+    backend: backend === 'acp' ? 'acp' : 'llm',
+    delegatedModel: typeof model === 'string' ? model.trim() : '',
+    sessionBackend: session === 'acp' ? 'acp' : null,
+    ...(da === 'antigravity' ? { delegatedAgent: 'antigravity' as const } : {}),
+    ...(sa === 'antigravity' ? { sessionAgent: 'antigravity' as const } : {}),
+  };
 }
 
 /** The helper options of a Bot read: all three reported as the agent's vocabulary, else none (absent, or a value this Hub does not know). */
@@ -1047,6 +1163,8 @@ export function viewOf(b: Raw, key: string): BotView {
     realtimeMaxItems: num(obj(b?.realtime_items)?.max),
     speech: { enabled: str(sp?.tts_model) !== '' || str(sp?.stt_model) !== '', ready: null, why: null, config: speechConfigOf(sp) },
     speechUsage: speechUsageOf(b?.speech_usage),
+    files: filePolicyOf(b?.files),
+    fileUsage: fileUsageOf(b?.file_usage),
     workers: workersOf(b),
     ...(leadOf(b) ? { lead: leadOf(b) } : {}),
     caps: { botExpect: true, botGateHttp: true, botTurnCancel: true },
@@ -1061,7 +1179,7 @@ export function viewOf(b: Raw, key: string): BotView {
   };
 }
 
-const LOG_KINDS: Record<string, LogKind> = { report: 'report', gone: 'gone', provider: 'provider', error: 'error', stop: 'stop', compaction: 'compaction' };
+const LOG_KINDS: Record<string, LogKind> = { report: 'report', gone: 'gone', provider: 'provider', error: 'error', stop: 'stop', compaction: 'compaction', file_delivery_unknown: 'fileUnknown' };
 
 export function logOf(raw: unknown): LogPage {
   const o = obj(raw);
@@ -1076,7 +1194,12 @@ export function logOf(raw: unknown): LogPage {
       const ids = arr(r?.message_ids).filter((x): x is string => typeof x === 'string' && x !== '');
       const text = failed?.text ?? str(r?.text);
       const code = kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '';
-      return { seq: num(r?.seq), kind, text, at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}), ...(code ? { errorCode: code } : {}), ...(failed?.say ? { say: failed.say } : {}) };
+      const peer = peerMarkOf(r?.peer);
+      // A message row that also names a runtime kind (a Bot reply marked file_delivery_unknown) contradicts itself: its files
+      // are unreadable, never drawn as delivered cards.
+      const runtime = (kind === 'user' || kind === 'bot') && LOG_KINDS[str(r?.kind)] !== undefined;
+      const files = r?.files === undefined ? undefined : (kind === 'user' || kind === 'bot') && !peer && !runtime ? fileRefsOf(r.files, kind === 'user' ? FILE_COUNT : Infinity) : null;
+      return { seq: num(r?.seq), kind, text, at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}), ...(code ? { errorCode: code } : {}), ...(failed?.say ? { say: failed.say } : {}), ...(peer ? { peer } : {}), ...(files !== undefined ? { files } : {}) };
     }),
     live: 'up_to_date',
     hasOlder: o?.has_more === true,
@@ -1325,6 +1448,83 @@ function propagationOf(p: Raw): Propagation | null {
   };
 }
 
+const ADDRESS_STATES: readonly AddressState[] = ['pending', 'ready', 'failed', 'none'];
+/** The propagation block's own states as the API sends them. */
+const PROPAGATION_STATES = ['applied', 'pending', 'failed', 'unknown', 'superseded'] as const;
+
+/**
+ * `propagation.address` of one link answer. Both fields are always sent; `ready_at` is a time for 'ready' and null for
+ * every other state. A missing or malformed field, a state the Hub does not know, or a pair that contradicts itself
+ * (ready without its time, a time without ready) is unknown.
+ */
+export function addressOf(p: Raw): LinkAddress {
+  const a = obj(p?.address);
+  if (!a) return ADDRESS_UNKNOWN;
+  // The block's own discriminator first: a block whose state is missing or not one the API sends is unreadable.
+  if (typeof p?.state !== 'string' || !(PROPAGATION_STATES as readonly string[]).includes(p.state)) return ADDRESS_UNKNOWN;
+  const st = a.state;
+  const at = a.ready_at;
+  if (typeof st !== 'string' || !(ADDRESS_STATES as readonly string[]).includes(st)) return ADDRESS_UNKNOWN;
+  if (st === 'ready') {
+    // A change a newer one replaced reports no address that answers (the API never pairs the two): a contradiction.
+    if (p?.state === 'superseded') return ADDRESS_UNKNOWN;
+    return apiTime(at) ? { state: 'ready', readyAt: at } : ADDRESS_UNKNOWN;
+  }
+  return at === null ? { state: st as AddressState, readyAt: null } : ADDRESS_UNKNOWN;
+}
+
+/** A time as the API writes it (`toISOString`: UTC, `Z`, milliseconds optional) that names a real calendar moment. A bare
+ *  date, another zone or a rolled-over date (Feb 30) is not one. */
+const API_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?Z$/;
+function apiTime(v: unknown): v is string {
+  if (typeof v !== 'string') return false;
+  const m = API_TIME.exec(v);
+  if (!m) return false;
+  const d = new Date(Date.parse(v));
+  return Number.isFinite(d.getTime()) && d.getUTCFullYear() === +m[1]! && d.getUTCMonth() + 1 === +m[2]! && d.getUTCDate() === +m[3]! && d.getUTCHours() === +m[4]! && d.getUTCMinutes() === +m[5]! && d.getUTCSeconds() === +m[6]!;
+}
+
+/** The address state of a GET /bot-urls/:id answer for link `id`: unknown when the answer is for another link. */
+export function linkAddressOf(raw: unknown, id: string): AddressRead {
+  const d = obj(dataOf(raw));
+  if (id === '' || str(d?.id) !== id) return NO_READ;
+  const p = obj(obj(raw)?.propagation);
+  // A superseded answer reports facts a newer change replaced: no evidence the link is still open.
+  return {
+    address: addressOf(p),
+    speaks: openToVisitors(d) && p?.state !== 'superseded',
+    at: attachedAt(d),
+    uid: str(obj(d?.bot)?.uid),
+    applied: p?.state === 'applied',
+    failed: p?.state === 'failed',
+    rev: revisionOf(d?.revision),
+  };
+}
+
+/** What one read of a link says about its address: the address state, and whether that same answer shows the link on,
+ *  open to visitors and serving (`speaks`). Only fields the answer carries as exactly that count: a missing or malformed
+ *  one is no evidence, so the page then claims nothing about the address. */
+export interface AddressRead {
+  address: LinkAddress;
+  speaks: boolean;
+  /** The Bot the answer names the link attached to (`<computer>~<realm>~<id>`) and that Bot's uid; '' when it does not say. */
+  at: string;
+  uid: string;
+  /** The link's publication to its serving host is done (`propagation.state` 'applied'): a change that opened the link to
+   *  visitors is in effect there. Ready DNS alone does not make the link live. */
+  applied: boolean;
+  /** The link's publication failed (`propagation.state` 'failed'): an address still pending may not start working by
+   *  itself, so the page does not say it will. */
+  failed: boolean;
+  /** The link's revision in this answer; null when not sent. */
+  rev: number | null;
+}
+const NO_READ: AddressRead = { address: ADDRESS_UNKNOWN, speaks: false, at: '', uid: '', applied: false, failed: false, rev: null };
+const openToVisitors = (d: Raw): boolean => d?.status === 'active' && d.owner_enabled === true && d.visitors_enabled === true;
+
+/** The link's revision as the API sends it (raised by every change to the link, a move included); null when not sent. */
+const revisionOf = (v: unknown): number | null => (typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 ? v : null);
+
 /** One Bot URL as the page shows it. `keysKnown` is false when the answer carried no key list: `keys` is then empty and proves nothing. */
 export function linkOf(u: Raw, p?: Raw): BotLink {
   const st = str(u?.status);
@@ -1338,11 +1538,17 @@ export function linkOf(u: Raw, p?: Raw): BotLink {
     status: (LINK_STATUS as readonly string[]).includes(st) ? (st as LinkStatus) : 'unknown',
     statusReason: str(u?.status_reason) || null,
     ownerEnabled: u?.owner_enabled !== false,
+    visitors: u?.visitors_enabled !== false,
     cors: u?.cors === true,
     limits,
     keys: arr(u?.keys).map(obj).filter((k) => str(k?.status) !== 'revoked').map(keyOf),
     keysKnown: Array.isArray(u?.keys),
     propagation: propagationOf(p),
+    // A superseded answer reports facts a newer change replaced: its address says nothing until the link is read itself.
+    address: p?.state === 'superseded' ? ADDRESS_UNKNOWN : addressOf(p),
+    revision: revisionOf(u?.revision),
+    open: openToVisitors(u),
+    botUid: str(obj(u?.bot)?.uid),
     createdAt: str(u?.created_at),
   };
 }
@@ -1442,8 +1648,97 @@ export function linkMap(raw: unknown): Record<string, BotLink | null> {
   return out;
 }
 
-/** The shared lock of a message to the Bot (useSay): its held change names the Bot ({botKey}) and keeps the Idempotency-Key. */
+/** A capability read is only affirmative on one readable, available entry. */
+export function botFilesCapOf(raw: unknown): boolean {
+  const caps = obj(raw)?.capabilities;
+  if (!Array.isArray(caps)) throw new Error('no capabilities');
+  const rows = caps.map(obj).filter((r) => r?.name === 'bot_files');
+  if (rows.length > 1 || rows.some((r) => typeof r?.supported !== 'boolean' || typeof r.available !== 'boolean')) throw new Error('unreadable capability');
+  return rows[0]?.supported === true && rows[0]?.available === true;
+}
+
+// The Bots fixtures' selected computer has a short key. Its wire fixtures run on the shared fixture world's atlas.
+function fileBotCall(key: string) {
+  const call = botCall(key);
+  if (__HUB_FIXTURES__ && fixtureModeActive() && call.target.container.id === 'c-atlas' && !call.target.container.server_name) {
+    return { ...call, target: FIXTURE_TARGET };
+  }
+  return call;
+}
+
 export const SAY_LOCK = 'bots.say';
+const sayChange = {
+  route: ROUTES.sendMessage,
+  input: (v: SayVars) => ({
+    ...fileBotCall(v.botKey),
+    body: { ...(v.text || !v.attachments?.length ? { text: v.text } : {}), ...(v.attachments?.length ? { attachments: v.attachments } : {}) },
+  }),
+  select: (raw: unknown) => sayAnswerOf(raw),
+  settles: (raw: unknown, v: SayVars) => {
+    const answer = sayAnswerOf(raw);
+    const manifest = v.manifest ?? [];
+    // A dropped message is settled when it says it was not delivered AND its file evidence is the held send's (ordered
+    // digests); one whose delivery is unknown, or whose evidence is missing or another's, stays held.
+    if (answer?.state === 'dropped') return !droppedUnknown(answer) && receiptMatches(obj(raw)?.files, manifest);
+    // The count, the state and (for files stored as sent, not pictures the agent may re-encode) the size settle it, not the
+    // names: the agent cleans a name (every format character) where this Hub keeps it.
+    const files = answer?.files ?? [];
+    return answer !== null && files.length === manifest.length &&
+      files.every((file, i) => file.state === 'bound' && (file.kind === 'image' || file.size === manifest[i]?.size));
+  },
+  reads: ['log', 'view'],
+  lock: SAY_LOCK,
+  lockKey: (v: SayVars) => ({ botKey: v.botKey }),
+  identity: (v: SayVars) => ({ botKey: v.botKey, ...(v.manifest?.length ? { manifest: v.manifest } : {}) }),
+};
+
+interface FileTarget {
+  botKey: string;
+  uid: string;
+  id: string;
+  ref: string;
+}
+
+const fileInput = (v: Pick<FileTarget, 'botKey' | 'id'>) => {
+  const b = fileBotCall(v.botKey);
+  return { ...b, params: { ...b.params, file: v.id } };
+};
+const fileDeleted = (raw: unknown, v: FileTarget): boolean => {
+  const f = fileRefOf(obj(raw)?.file);
+  return f !== null && f.id === v.id && f.ref === v.ref && f.state === 'deleted';
+};
+const FILE_DELETE_LOCK = 'bots.fileDelete';
+// These routes use the same wire parser in fixtures as they do on a live Bot.
+const filesSource = coreSource('bots', {
+  reads: {
+    fileCap: { route: versionRoute, input: (key: string) => ({ target: fileBotCall(key).target }), select: botFilesCapOf, refetchMs: 300000 },
+    // The Bot's own session: whether its lead has file tools (started.bot_file_tools). Core's one session route.
+    leadFiles: {
+      route: agent.agentRoutes.session,
+      input: (v: LeadFilesParam) => {
+        const b = fileBotCall(v.key);
+        return { target: b.target, realm: b.realm, params: { id: v.sid } };
+      },
+      select: (raw: unknown, v: LeadFilesParam) => {
+        const p = parseBotKey(v.key);
+        return leadFilesOf(raw, { sessionId: v.sid, botId: p?.id ?? '', uid: v.uid, ...(p ? { realm: p.realm } : {}) });
+      },
+      refetchMs: 300000,
+    },
+  },
+  changes: {
+    say: sayChange,
+    fileDelete: {
+      route: ROUTES.fileDelete,
+      input: (v: FileTarget) => ({ ...fileInput(v), query: { expect_uid: v.uid } }),
+      select: fileDeleted,
+      settles: fileDeleted,
+      lock: FILE_DELETE_LOCK,
+      lockKey: (v: FileTarget) => ({ botKey: v.botKey, uid: v.uid, id: v.id }),
+      identity: (v: FileTarget) => v,
+    },
+  },
+});
 const source = coreSource(
   'bots',
   {
@@ -1502,6 +1797,14 @@ const source = coreSource(
         input: (computerId: string) => ({ query: { computer_id: computerId, limit: 100 } }),
         select: linkMap,
       },
+      // Whether one link's address answers yet: only a single link's answer carries it (useLinkAddress). An answer for
+      // another link than the one asked for is unknown.
+      // Keyed by the link's revision too: a changed or moved link (a new revision) is a new read, never the old answer.
+      linkAddress: {
+        route: ROUTES.urlGet,
+        input: (p: AddressParam) => ({ params: { id: p.id } }),
+        select: (raw, p: AddressParam): AddressRead => linkAddressOf(raw, p.id),
+      },
       view: {
         route: ROUTES.get,
         input: (p: ViewParam) => botCall(viewKey(p)),
@@ -1526,7 +1829,7 @@ const source = coreSource(
       },
       // Settings > Helpers: the realm's agents (the AI helper's model, and the agents a task may name) and Claude Code's models.
       helperAgents: { route: ROUTES.agents, input: (key: string) => botScope(key), select: helperAgentsOf, refetchMs: 300000 },
-      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: claudeHereOf, refetchMs: 300000 },
+      claudeSet: { route: ROUTES.acp, input: (key: string) => botScope(key), select: withAgy, refetchMs: 300000 },
       // The speech models the Bot's agent offers for one capability, and the voices of one model.
       audioTts: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'tts' } }), select: audioModelsOf, refetchMs: 300000 },
       audioStt: { route: ROUTES.audioModels, input: (key: string) => ({ ...botScope(key), query: { capability: 'stt' } }), select: audioModelsOf, refetchMs: 300000 },
@@ -1546,7 +1849,7 @@ const source = coreSource(
       claudeOn: {
         route: ROUTES.acp,
         input: (p: { computerId: string; realm: string | null }) => ({ target: computerTarget(p.computerId), ...(p.realm ? { realm: p.realm } : {}) }),
-        select: claudeHereOf,
+        select: withAgy,
         refetchMs: 300000,
       },
       voiceCheck: {
@@ -1623,16 +1926,7 @@ const source = coreSource(
       // words): while one may have been sent, every other press is not sent (READ_BACK_FIRST) until its key is read back (useSay.check)
       // or the person stops tracking it. The hold keeps the key across a reload; no read of the log frees it (a log row proves nothing
       // about which press it was): only the by-key read does.
-      say: {
-        route: ROUTES.sendMessage,
-        input: (v: SayVars) => ({ ...botCall(v.botKey), body: { text: v.text } }),
-        select: (raw: unknown) => sayAnswerOf(raw),
-        // Only an answer that names the message (and, posted, its turn) is done; any other 2xx may have gone through: held, read back.
-        settles: (raw: unknown) => sayAnswerOf(raw) !== null,
-        reads: ['log', 'view'],
-        lock: SAY_LOCK,
-        lockKey: (v: SayVars) => ({ botKey: v.botKey }),
-      },
+      say: sayChange,
     },
   },
   // The ship build (__HUB_FIXTURES__ false) holds no fixture module: the fallback is given only in a fixture build,
@@ -1719,6 +2013,12 @@ export function useComputers() {
   return { ...q, data, rereadBots };
 }
 
+/** After a Bot-to-Bot change: the Bots' links (a permission can give the answering Bot its first link), views and logs are read
+ *  again. */
+export function rereadAfterPeerChange(): void {
+  void source.invalidate(['link', 'linkHere', 'view', 'log']);
+}
+
 /** Every Bot of every running computer of the realm, with its link state joined by UID. */
 export function useBots() {
   const live = !fixtureModeActive();
@@ -1735,7 +2035,10 @@ export function useBots() {
   const data = useMemo(() => {
     if (!base) return base;
     const names = new Map((realms.data ?? []).map((r) => [r.id, r.name]));
-    return base.map((r) => ({ ...r, realmName: names.get(r.realm) ?? r.realmName, link: (r.link === 'none' ? (links.data?.[r.key]?.status ?? 'none') : r.link) as BotRow['link'] }));
+    return base.map((r) => {
+      const l = links.data?.[r.key];
+      return { ...r, realmName: names.get(r.realm) ?? r.realmName, link: (r.link === 'none' ? (l?.status ?? 'none') : r.link) as BotRow['link'], linkPrivate: r.linkPrivate === true || l?.visitors === false };
+    });
   }, [base, links.data, realms.data]);
   if (!live) return { ...q, data };
   const waiting = computers.isPending || (computers.data ?? []).some((c) => c.state === 'running' && targets.has(c.id) && feed[c.id]?.data === undefined && feed[c.id]?.failed !== true);
@@ -1852,6 +2155,319 @@ export function useBotLink(key: string | undefined) {
   const d = here.data;
   const known = d !== undefined && (k in d || !(LINKS_MORE in d));
   return { ...here, data: known ? d : undefined, link: known && d ? (d[k] ?? null) : null };
+}
+
+/** The address read's parameter: the link, its revision and how many changes this page made to it (a changed or moved
+ *  link is a new read, never the old answer). */
+export interface AddressParam {
+  id: string;
+  rev: number | null;
+  writes: number;
+}
+
+/** The Bot a link answer names (`<computer>~<realm>~<id>`); '' when the answer does not say. */
+function attachedAt(u: Raw): string {
+  const b = obj(u?.bot);
+  const c = str(u?.computer_id);
+  const realm = str(b?.realm);
+  const id = str(b?.id);
+  return c !== '' && realm !== '' && id !== '' ? botKey(c, realm, id) : '';
+}
+
+/** The changes this page made to one link that answered: how many, and the link as the last one left it (`after` null:
+ *  removed, or an answer that does not show the link), with the Bot it names. `unsure`: since then a change may have
+ *  gone through without an answer (or its outcome was held and let go), so nothing read of the link before it counts. */
+interface LinkWrite {
+  n: number;
+  after: BotLink | null;
+  at: string;
+  removed: boolean;
+  unsure: boolean;
+}
+const NO_WRITE: LinkWrite = { n: 0, after: null, at: '', removed: false, unsure: false };
+// By link id. The address line reads it beside the lists, so a change that answered (a move, the owner or visitor switch,
+// Panic, a removal) shows at once, whatever the lists' next read does (it may fail and keep the link as it was).
+const linkWrites = new Map<string, LinkWrite>();
+const linkWriteSubs = new Set<() => void>();
+// The latest revision of each link its own reads (useLinkAddress) answered for: a change answering later for an earlier
+// revision is ignored, so it can neither bring back what a newer read disproved nor start a read of its own.
+const linkSeen = new Map<string, number>();
+function noteLinkSeen(id: string, rev: number | null): void {
+  if (id !== '' && rev !== null && rev > (linkSeen.get(id) ?? 0)) linkSeen.set(id, rev);
+}
+// The newest revision each link's own read found its publication failed at: until a read says otherwise, a copy of the
+// link at that revision (a list row catching up carries no publication state) is still taken as failed.
+const linkFailedAt = new Map<string, number>();
+// What this page saw of each link's publication (useAddressLine), kept beside the page's other records of the link so a
+// Link tab opened again keeps the wait it started (SERVED_AFTER_MS).
+const linkPub = new Map<string, { writes: number; rev: number; applied: boolean; at: number }>();
+// When this page got each copy of a link (`<id>:<revision>:<change count>`) in the link's own answer (a create's, a
+// change's): before any read of that copy answers, that answer backs "share it now" only for a short while from then
+// (useLinkAddress `fresh`); a copy with no such record is backed by nothing until a read answers.
+const linkGivenAt = new Map<string, number>();
+// The newest answer of each copy of a link as its clock dated it (clockAnswer `ev`): kept for the page, so a view opened
+// again dates a kept answer as before (an answer that no longer backs the line does not again). A request seen out stays
+// with the view that saw it: one cancelled as that view closed says nothing of the next.
+const linkAnswers = new Map<string, NonNullable<AnswerClock['ev']>>();
+const copyOf = (id: string, rev: number | null, writes: number): string => `${id}:${rev ?? ''}:${writes}`;
+/** The page got link `id` at revision `rev` in its own answer (a create's, a change's), its change count `writes` then. */
+export function noteLinkGiven(id: string, rev: number | null, writes: number): void {
+  const copy = copyOf(id, rev, writes);
+  if (id !== '' && !linkGivenAt.has(copy)) linkGivenAt.set(copy, Date.now());
+}
+/** Record a change to link `id` that answered: `raw` is its answer, null for a removal. */
+function noteLinkWrite(id: string, raw: unknown): void {
+  const prev = linkWrites.get(id) ?? NO_WRITE;
+  const n = prev.n + 1;
+  const d = raw === null ? undefined : obj(dataOf(raw));
+  const after = d !== undefined && d !== null && str(d.id) === id ? linkOf(d, obj(obj(raw)?.propagation)) : null;
+  // A removal is final. An answer for an earlier revision than one already recorded or read (a slower change that
+  // answered late) changes nothing.
+  const known = Math.max(prev.after?.revision ?? 0, linkSeen.get(id) ?? 0);
+  if (prev.removed) return;
+  if (raw === null) linkWrites.set(id, { ...NO_WRITE, n, removed: true });
+  else if (after !== null && after.revision !== null && after.revision < known) return;
+  else {
+    linkWrites.set(id, { n, after, at: after !== null && d ? attachedAt(d) : '', removed: false, unsure: false });
+    // A change answered here: whatever its publication, "live" after it owes the serving wait (useAddressLine), even when
+    // no address line is on screen now. Applied in the answer: the wait starts now; else when a read first sees it done.
+    const done = after?.propagation?.state === 'applied';
+    linkPub.set(id, { writes: n, rev: after?.revision ?? 0, applied: done, at: done ? Date.now() : 0 });
+    if (after !== null) noteLinkGiven(id, after.revision, n);
+  }
+  for (const f of linkWriteSubs) f();
+}
+/**
+ * Record that a change to link `id` may have gone through with no answer saying so (core holds it as "may have gone
+ * through"), or that such a hold was let go: the address line says nothing until a read of the link made after this
+ * answers (the count moves on, so useLinkAddress reads it again). A removed link stays removed.
+ */
+function noteLinkUnsure(id: string): void {
+  const prev = linkWrites.get(id) ?? NO_WRITE;
+  if (id === '' || prev.removed) return;
+  linkWrites.set(id, { ...prev, n: prev.n + 1, unsure: true });
+  // Whatever it was, it may have changed the link: a later "live" owes the serving wait.
+  linkPub.set(id, { writes: prev.n + 1, rev: linkPub.get(id)?.rev ?? 0, applied: false, at: 0 });
+  for (const f of linkWriteSubs) f();
+}
+/** Send a change to link `id`; when its outcome is unknown (it may have gone through), say so (noteLinkUnsure). */
+async function linkChange<T>(id: string, send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (e) {
+    if (outcomeOf(e, true) === 'pending') noteLinkUnsure(id);
+    throw e;
+  }
+}
+const subscribeLinkWrites = (f: () => void) => {
+  linkWriteSubs.add(f);
+  return () => {
+    linkWriteSubs.delete(f);
+  };
+};
+/** Tests: forget every change recorded (each test starts with none). */
+export function resetLinkWritesForTests(): void {
+  linkWrites.clear();
+  linkSeen.clear();
+  linkFailedAt.clear();
+  linkPub.clear();
+  linkGivenAt.clear();
+  linkAnswers.clear();
+}
+const useLinkWrite = (id: string): LinkWrite =>
+  useSyncExternalStore(subscribeLinkWrites, () => linkWrites.get(id) ?? NO_WRITE, () => linkWrites.get(id) ?? NO_WRITE);
+
+/** a is newer than b: a revision beats none; a later one beats an earlier one. */
+const newer = (a: BotLink, b: BotLink): boolean => a.revision !== null && (b.revision === null || a.revision > b.revision);
+
+/**
+ * The newest copy of `link` this page holds, as the address line must judge it, by revision: the account's list row of
+ * it, `link` as given (the New Bot drawer holds its create answer) or the answer of the last change this page made to
+ * it, the latter only for a later revision (the list's copy also follows the host's switches, which raise none). The
+ * address state stays the held one: a list row carries none. Closed (`open` false) when that copy names another Bot
+ * than `bot` (moved away), when this page removed the link, or when a complete list that showed it no longer does. ''
+ * for `bot`: the Bot is not checked.
+ */
+export function useNewestLink(link: BotLink, bot = ''): BotLink {
+  const q = source.useQuery<Record<string, BotLink | null>>('link');
+  const w = useLinkWrite(link.id);
+  const seen = useRef(false);
+  const closed = (l: BotLink): BotLink => (l.open ? { ...l, open: false } : l);
+  // Removed, or a change answered with no readable link: nothing to say about its address. (A change with no answer
+  // records no link: useLinkAddress says nothing until a later read answers.)
+  if (w.removed || (w.n > 0 && w.after === null && !w.unsure)) return closed(link);
+  let row: BotLink | null = null;
+  let rowAt = '';
+  for (const [k, l] of Object.entries(q.data ?? {})) {
+    if (l !== null && l.id === link.id) {
+      row = l;
+      rowAt = k;
+      break;
+    }
+  }
+  if (row !== null) seen.current = true;
+  // A list of every link (no more pages) that showed this one before and no longer does: it was removed or moved off.
+  else if (seen.current && q.data !== undefined && !(LINKS_MORE in q.data)) return closed(link);
+  // At the same revision the list's copy wins over a recorded answer: the link's status also follows switches that raise
+  // no revision (its host's), and a list read is never older than a change answered at that revision.
+  const held = w.after !== null && newer(w.after, link) ? { l: w.after, at: w.at } : { l: link, at: bot };
+  const best = row !== null && !newer(held.l, row) ? { l: row === link ? link : { ...row, address: held.l.address }, at: rowAt } : held;
+  return bot !== '' && best.at !== '' && best.at !== bot ? closed(best.l) : best.l;
+}
+
+/**
+ * Whether `link`'s address answers yet, read on the link itself (the list carries no address state) and read again while
+ * it is pending (addressPollMs: often at first, then slower). The read is keyed by the link's revision, so after any
+ * change to the link (a move included) nothing read before it is shown. Until the first read of this revision answers,
+ * what the link's own answer said (a create's answer says 'pending'); then the newest read, unknown included; a read that
+ * failed on the way keeps the last answer, a refusal shows unknown. `speaks`: the newest read also shows the link on, open
+ * to visitors and serving (before any read, the caller's own judgement of the link, or none after a change that may have
+ * gone through unanswered). `known`: `applied` and `failed` come from an answer that said (a read, or the link's own
+ * answer), not from no answer at all. No read while `enabled` is false or there is no link.
+ */
+export function useLinkAddress(link: BotLink | null, enabled = true): AddressRead & { known: boolean; fresh: boolean } {
+  const id = link?.id ?? '';
+  const rev = link?.revision ?? null;
+  const w = useLinkWrite(id);
+  const writes = w.n;
+  const on = enabled && id !== '';
+  const [poll, setPoll] = useState<number | false>(false);
+  const q = source.useQuery<AddressRead, AddressParam>('linkAddress', { id, rev, writes }, { enabled: on, refetchInterval: poll });
+  const fault = on ? addressFault(q.error) : null;
+  const fromLink = link?.address ?? ADDRESS_UNKNOWN;
+  const read = on ? q.data : undefined;
+  const shown = on ? shownAddress(read?.address, fault, fromLink) : fromLink;
+  const answered = read !== undefined && fault !== 'definite';
+  const speaks = answered ? read.speaks : !w.unsure;
+  const at = answered ? read.at : '';
+  const uid = answered ? read.uid : '';
+  const applied = answered ? read.applied : link?.propagation?.state === 'applied';
+  // Before a read of this copy answers, a read that found the publication failed at this revision or a later one still
+  // counts (the list's copy says nothing of publication).
+  const failedAt = linkFailedAt.get(id);
+  const stillFailed = !answered && rev !== null && failedAt !== undefined && failedAt >= rev;
+  const failed = answered ? read.failed : stillFailed || link?.propagation?.state === 'failed';
+  const readRev = read?.rev ?? null;
+  const readFailed = answered ? read.failed : null;
+  useEffect(() => noteLinkSeen(id, readRev), [id, readRev]);
+  useEffect(() => {
+    if (id === '' || readRev === null || readFailed === null) return;
+    if (readFailed) linkFailedAt.set(id, Math.max(readRev, linkFailedAt.get(id) ?? 0));
+    else if (readRev >= (linkFailedAt.get(id) ?? 0)) linkFailedAt.delete(id);
+  }, [id, readRev, readFailed]);
+  // Ready DNS inside the "live" window: read on as while pending, whatever the publication says. While it is not done (a
+  // change that opened the link still on its way to the serving host), so "live" shows once it is; once done, so a change
+  // made anywhere else (another tab, Delete Bot, another realm's view) silences "live" within one read.
+  const waiting = shown.state === 'pending' || (shown.state === 'ready' && justLive(shown));
+  // The pending period being watched (per link and revision): its clock starts when this view first sees the address
+  // pending, and ends with any other state, so a link that turns pending again starts over with the quick reads.
+  const seenAt = `${id}:${rev ?? ''}:${writes}`;
+  const period = useRef<{ at: string; since: number } | null>(null);
+  if (!on || !waiting) period.current = null;
+  else if (period.current === null || period.current.at !== seenAt) period.current = { at: seenAt, since: Date.now() };
+  const periodAt = period.current?.since ?? null;
+  const watched = periodAt === null ? 0 : Date.now() - periodAt;
+  // A read that failed on the way (network, server) before any answer of this revision is tried again slowly; a refusal is not.
+  // A ready address read for the "live" window keeps the quick pace however long it was pending before.
+  const next = on ? addressPollMs(waiting ? 'pending' : shown.state, shown.state === 'ready' ? 0 : watched, fault === 'transient' && read === undefined) : false;
+  useEffect(() => {
+    setPoll(next);
+  }, [next]);
+  // Render again when the quick reads end, so the reads slow down even while every answer is the same.
+  const [, tick] = useState(0);
+  const quick = periodAt !== null && ADDRESS_FAST_FOR_MS - watched > 0;
+  useEffect(() => {
+    if (periodAt === null || !quick) return;
+    const timer = setTimeout(() => tick((n) => n + 1), Math.max(0, periodAt + ADDRESS_FAST_FOR_MS - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  }, [periodAt, quick]);
+  // Read once when they end (once a pending period, whichever render first sees it past the mark), so the answer backing
+  // a pending line is one taken at the slow pace (fresh for it) rather than the last quick one.
+  const refetch = q.refetch;
+  const slowedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (periodAt === null || quick || slowedFor.current === periodAt) return;
+    slowedFor.current = periodAt;
+    void refetch();
+  }, [periodAt, quick, refetch]);
+  // Render again when the "live" window ends, so the reads made for it stop then.
+  const liveEnds = shown.state === 'ready' && shown.readyAt !== null && justLive(shown) ? Date.parse(shown.readyAt) + JUST_LIVE_MS : null;
+  useEffect(() => {
+    if (liveEnds === null) return;
+    const timer = setTimeout(() => tick((n) => n + 1), Math.max(0, liveEnds - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  }, [liveEnds]);
+  // An answer backs "live" or "share it now" only for a while: from when its request went out (clockAnswer; the dated
+  // answer kept for the page per copy, linkAnswers; the request seen out kept by this view), for the read pace in force
+  // when it came plus ADDRESS_FRESH_GRACE_MS (a later slowdown never lengthens it), so a slow answer (a request out for
+  // long) backs little or nothing. Before any read of this copy answers, the link's own answer (a create's, a change's)
+  // counts from when the page got it (noteLinkGiven), for one quick read plus the grace; a copy no such answer gave is
+  // backed by nothing until a read answers. Reads that keep failing, or one still out, leave nothing affirmative standing.
+  const copy = copyOf(id, rev, writes);
+  const seen = useRef<{ copy: string; at: number } | null>(null);
+  const was: AnswerClock = { out: seen.current?.copy === copy ? seen.current.at : null, ev: linkAnswers.get(copy) ?? null };
+  const clock = clockAnswer(was, { copy, fetching: q.isFetching, answered, upd: q.dataUpdatedAt, failedAt: q.errorUpdatedAt, limit: (typeof next === 'number' ? next : ADDRESS_POLL_MS) + ADDRESS_FRESH_GRACE_MS, now: Date.now() });
+  seen.current = clock.out === null ? null : { copy, at: clock.out };
+  if (on && clock.ev !== null && clock.ev !== was.ev) linkAnswers.set(copy, clock.ev);
+  const ev = clock.ev;
+  const given = linkGivenAt.get(copy);
+  const freshUntil = !on ? null : answered ? (ev === null ? null : ev.at + ev.limit) : given === undefined ? 0 : given + ADDRESS_POLL_MS + ADDRESS_FRESH_GRACE_MS;
+  const fresh = freshUntil === null || Date.now() < freshUntil;
+  useEffect(() => {
+    if (freshUntil === null || freshUntil <= Date.now()) return;
+    const timer = setTimeout(() => tick((n) => n + 1), Math.max(0, freshUntil - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  }, [freshUntil]);
+  return { address: shown, speaks, at, uid, applied, failed, rev: readRev, known: answered || stillFailed || (link?.propagation ?? null) !== null, fresh };
+}
+
+/**
+ * The address line of `given` (attached to Bot `bot`, uid `botUid`): `show` only when the newest copy of the link this page
+ * holds (useNewestLink) is open to visitors, each field exactly so, and the newest read of it still says so; `address` is
+ * what the line says then; `applied`: the link's publication is done and has had time to reach visitors (only then is a
+ * ready address "live"); `failed`: its publication failed; `known`: an answer said how its publication stands (without
+ * one, no "share it now"); `fresh`: the newest answer is not overdue (no "live" or "share it now" otherwise). `held`:
+ * a change to the link is on its way or may have gone through (its outcome is unknown):
+ * nothing is shown while so, and once over only a read made after it counts. The address is read only for an open link
+ * that holds no such change.
+ */
+export function useAddressLine(given: BotLink, bot = '', botUid = given.botUid, held = false): { show: boolean; address: LinkAddress; applied: boolean; failed: boolean; known: boolean; fresh: boolean } {
+  const link = useNewestLink(given, bot);
+  const writes = useLinkWrite(given.id).n;
+  const wasHeld = useRef(false);
+  useEffect(() => {
+    if (wasHeld.current === held) return;
+    wasHeld.current = held;
+    noteLinkUnsure(given.id);
+  }, [held, given.id]);
+  const { address, speaks, at, uid, applied, failed, rev, known, fresh } = useLinkAddress(link, link.open && !held);
+  // The newest read names the Bot too: a link moved to another Bot (elsewhere, before the lists show it), or still
+  // attached to an earlier Bot of the same name (another uid), says nothing here.
+  const sameBot = (bot === '' || at === '' || at === bot) && (botUid === '' || ((uid === '' || uid === botUid) && (link.botUid === '' || link.botUid === botUid)));
+  // A published change reaches visitors a little after the API reports it applied (SERVED_AFTER_MS). When this view saw
+  // the change arrive (the publication not done yet, then done; or the link changed since: a change made here, a later
+  // revision), "live" waits that long after it first saw it done. Done at first sight says nothing of when: no wait. Kept
+  // per link for the page (linkPub), so the wait outlives the tab that started it.
+  const revNow = Math.max(link.revision ?? 0, rev ?? 0);
+  // A link this page saw closed (private, off) that opens later, here or elsewhere, owes the wait too.
+  if (!link.open && given.id !== '') linkPub.set(given.id, { writes, rev: revNow, applied: false, at: 0 });
+  else if (known && given.id !== '') {
+    const p = linkPub.get(given.id) ?? null;
+    const changed = p !== null && (!p.applied || writes > p.writes || (p.rev > 0 && revNow > p.rev));
+    if (!applied) linkPub.set(given.id, { writes, rev: revNow, applied: false, at: 0 });
+    else if (p === null) linkPub.set(given.id, { writes, rev: revNow, applied: true, at: -Infinity });
+    else if (changed) linkPub.set(given.id, { writes, rev: revNow, applied: true, at: Date.now() });
+  }
+  const pub = linkPub.get(given.id);
+  const servedAt = pub !== undefined && pub.applied && applied ? pub.at + SERVED_AFTER_MS : null;
+  const early = servedAt !== null && Date.now() < servedAt;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!early || servedAt === null) return;
+    const timer = setTimeout(() => tick((n) => n + 1), Math.max(0, servedAt - Date.now()) + 20);
+    return () => clearTimeout(timer);
+  }, [early, servedAt]);
+  return { show: link.open && !held && speaks && sameBot, address, applied: applied && !early, failed, known, fresh };
 }
 
 /** Every Bot's link by row key (the list's Copy link reads the address from here). */
@@ -2198,15 +2814,23 @@ export const IDENTITIES: Readonly<Record<string, (v: Record<string, unknown>) =>
   mintKey: (v) => BOT_PROOFS.mintKey.identity(v),
   // A settings save: its lock key (holdView tells the Auto-approve pill's save by it) and, under `proof`, what the save sent
   // (parts/proofs.ts saveSettings: the Bot's uid, the revision its press saw, the fields' values or digests).
-  saveSettings: (v) => ({ ...(LOCK_KEYS.saveSettings as (x: Record<string, unknown>) => Record<string, unknown>)(v), proof: BOT_PROOFS.saveSettings.identity(v) }),
+  saveSettings: (v) => ({ ...(LOCK_KEYS.saveSettings as (x: Record<string, unknown>) => Record<string, unknown>)(v), proof: BOT_PROOFS.saveSettings.identity(v), ...(obj(v.patch)?.files ? { files: obj(v.patch)?.files, uid: v.uid, revision: v.revision } : {}) }),
 };
 
 /** A Runs on save (Settings > Runs on: backend and delegated_model only) as its held identity records it; null for any other save. */
 function runsOnlyProof(identity: unknown): Record<string, unknown> | null {
   const p = obj(obj(identity)?.proof);
-  if (!p || (p.leadBackend === null && p.leadModel === null)) return null;
+  if (!p || (p.leadBackend === null && p.leadModel === null && (p.leadAgent ?? null) === null)) return null;
   const others = ['name', 'role', 'instructions', 'model', 'yolo', 'guardrailCheck', 'allowedComputers', 'allowedAgents', 'rules', 'workerBackend', 'workerAllowed', 'workerAgent', 'workerModel'];
-  return others.every((k) => p[k] === null) ? p : null;
+  return others.every((k) => p[k] === null) && (p.parallelMode ?? null) === null && (p.parallelMax ?? null) === null ? p : null;
+}
+
+/** A Helpers save that sent only the parallel-helpers pair (Settings > Helpers, helpers inside a task), as its held identity records it; null for any other save. */
+function parallelOnlyProof(identity: unknown): Record<string, unknown> | null {
+  const p = obj(obj(identity)?.proof);
+  if (!p || ((p.parallelMode ?? null) === null && (p.parallelMax ?? null) === null)) return null;
+  const others = ['name', 'role', 'instructions', 'model', 'yolo', 'guardrailCheck', 'allowedComputers', 'allowedAgents', 'rules', 'workerBackend', 'workerAllowed', 'workerAgent', 'workerModel', 'leadBackend', 'leadModel'];
+  return others.every((k) => p[k] === null) && (p.leadAgent ?? null) === null ? p : null;
 }
 
 /** The 'link' read-back answers ({ [botKey]: BotLink | null }) as the link index the key proofs read (parts/proofs.ts
@@ -2320,9 +2944,21 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
   mintKey: (identity, answers) => (BOT_PROOFS.mintKey.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
   // A Runs on save stuck as unknown is applied once a fresh view of the same Bot (its id and the press's uid, a raw view that
   // carried every field: `ok`) shows the backend and model it sent at a revision above the one its press saw (parts/proofs.ts
-  // saveSettings). The other sections' saves have no read wired here: a warned Dismiss frees them.
+  // saveSettings); so is a Helpers save that sent only the parallel-helpers pair, once such a view shows that pair. The other
+  // sections' saves have no read wired here: a warned Dismiss frees them.
   saveSettings: (identity, answers) => {
-    const p = runsOnlyProof(identity);
+    const held = obj(identity);
+    const patch = obj(held?.files);
+    if (patch && typeof held?.botKey === 'string' && typeof held.uid === 'string' && typeof held.revision === 'number') {
+      const key = held.botKey;
+      const id = parseBotKey(key)?.id;
+      return id && (answers[0] ?? []).some((answer) => {
+        const now = obj(obj(answer)?.[key]);
+        return now?.id === id && now.uid === held.uid && typeof now.guardrailRevision === 'number' &&
+          now.guardrailRevision > (held.revision as number) && filePolicyKept(filePolicyOf(now.files), patch);
+      }) ? 'applied' : undefined;
+    }
+    const p = runsOnlyProof(identity) ?? parallelOnlyProof(identity);
     return p && BOT_PROOFS.saveSettings.proves(p, [answers[0] ?? []]) === 'applied' ? 'applied' : undefined;
   },
   // A gate decision stuck as unknown is applied once the Bot's view no longer shows that gate.
@@ -2356,6 +2992,15 @@ const SECRET_ANSWERS: ReadonlySet<string> = new Set(['mintKey', 'rotateKey', 'cr
  *  shown), and the caller told nothing was sent by the person's own choice (core's LockedResult.cancelled). */
 export function afterCancel<S>(before: S): { state: S; answer: { outcome: 'not_sent'; cancelled: true } } {
   return { state: before, answer: { outcome: 'not_sent', cancelled: true } };
+}
+
+/** Link changes that can end permissions, whether answered directly or confirmed by a read. */
+async function refreshLinkPeers(key: string, vars: Ctx, press: PressCtx): Promise<void> {
+  if (key !== 'panic' && key !== 'keyRevokeAll' && key !== 'repoint' && !(key === 'botAction' && isLinkDelete(vars))) return;
+  const linkId = str(vars.linkId);
+  if (!linkId) return;
+  const { refreshPeersAfterLinkChange } = await import('./peers.data');
+  if (alive(press)) refreshPeersAfterLinkChange(linkId, str(vars.peerBotKey ?? vars.botKey));
 }
 
 function useChange<T, V = void>(key: string, send: Send, reads: readonly string[] | ((k: readonly unknown[]) => boolean), ctx: Ctx = {}, fixtureReads: ReadonlyArray<{ refetch: () => unknown }> = []): Change<T, V> {
@@ -2431,7 +3076,12 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       setState({ outcome: held ? 'pending' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code, details: r.details, idem: r.idem, ...(press ? { ctx: press } : {}) });
       // Core's own read-back of a lost answer, of exactly that send (its hold): when it proves the send applied, the
       // change says so as a Check again would. A hold dismissed or replaced while that read was out proves nothing.
-      if (r.proved) void r.proved.then((p) => p && setState((s) => (s.outcome === 'pending' ? { outcome: 'idle', proved: true, ...(s.ctx ? { ctx: s.ctx } : {}) } : s)));
+      if (r.outcome === 'done' && press) await refreshLinkPeers(key, all, press);
+      if (r.proved) void r.proved.then(async (p) => {
+        if (!p || !press || !alive(press)) return;
+        await refreshLinkPeers(key, all, press);
+        setState((s) => (s.outcome === 'pending' ? { outcome: 'idle', proved: true, ...(s.ctx ? { ctx: s.ctx } : {}) } : s));
+      });
       return { outcome: held ? 'not_sent' : (r.outcome as OutcomeKind), data: r.data as T | undefined, code: r.code };
     }
     try {
@@ -2461,7 +3111,9 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       // (core readBack({ hold })). Then, and only then, the change says it was proved, whatever this mount's own state
       // was (after a reload the hold is shown from storage while the hook's state is idle): a lost one-time secret is
       // said lost. A lock found free some other way (dismissed or replaced while the read was out) is no proof.
+      const press = capture();
       if (await locked.readBack({ hold: rows[0]!.hold })) {
+        await refreshLinkPeers(key, { ...ctx, ...obj(rows[0]!.identity) }, press);
         setState(idle(true));
         return true;
       }
@@ -2568,6 +3220,7 @@ export interface BotCtx {
 }
 
 export interface SettingsPatch {
+  files?: Partial<FilePolicy>;
   name?: string;
   role?: string;
   instructions?: string;
@@ -2589,11 +3242,16 @@ export interface SettingsPatch {
   worker_model?: string;
   worker_thinking?: RouteThinking;
   worker_delegated_effort?: WorkerEffort;
+  /** How the helpers inside each task run (Settings > Helpers): auto or off, and the most at once (0 = no limit); null sets one back to unset. */
+  parallel_helpers?: 'auto' | 'off' | null;
+  max_parallel_helpers?: number | null;
   /** Routing (Settings > Helpers): the whole setting, sent as one; off sends the mode alone. */
   routing?: { mode: RoutingSet['mode']; light?: RouteTier; heavy?: RouteTier };
   /** Settings > Runs on: what the Bot's own conversation runs on, and Claude Code's model there ('' clears it). Both apply from the next conversation. */
   backend?: LeadBackend;
   delegated_model?: string;
+  /** The delegated agent of the Bot's own conversation on backend acp ('claude' or 'antigravity'). */
+  delegated_agent?: 'claude' | 'antigravity';
 }
 
 export interface NewBotVars {
@@ -2609,6 +3267,8 @@ export interface NewBotVars {
   /** Runs on Claude Code (agent capability bot_backend), with its Claude model ('' = the default). Absent: Hoody's own loop, and
    *  the create body is the one it always was (no backend key). */
   claude?: { model: string };
+  /** With `claude`: the delegated agent runs Antigravity instead of Claude Code (its model in `claude.model`). */
+  agy?: true;
 }
 
 /** What a step's failure means for the flow: it may have been applied (never sent again) or it was not. */
@@ -2631,19 +3291,20 @@ export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   const ctx = capture();
   const id = botIdFromName(v.name);
   const into = newBotRealm(ctx.realm);
-  const raw = await api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model: v.model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}) } });
+  const raw = await api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model: v.model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.agy ? { delegated_agent: 'antigravity' } : {}), ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}) } });
   const bot = asObj(raw);
   const realm = str(bot?.realm);
   const key = botKey(v.computerId, realm, id);
   const done = (state: NewBotResult['state'], link: BotLink | null = null, secret: string | null = null): NewBotResult => ({ state, botKey: key, link, secret });
   // A Bot asked for on Claude Code is that only when the answer says so: an agent that dropped the field (older than the capability
   // read said) made a Bot on Hoody AI models. The flow stops there (no link, no key for a Bot the owner did not ask for) and says it.
-  if (v.claude && !leadKept(bot, { backend: 'acp', delegated_model: v.claude.model.trim() })) return done('runsignored');
+  if (v.claude && !leadKept(bot, { backend: 'acp', delegated_model: v.claude.model.trim(), ...(v.agy ? { delegated_agent: 'antigravity' as const } : {}) })) return done('runsignored');
   if (!v.withLink) return done('done');
   let link: BotLink;
   try {
     const made = await api(ROUTES.urlCreate, { ctx, body: { computer_id: v.computerId, bot: { realm, id, uid: str(bot?.uid) }, ...(v.label ? { label: v.label } : {}), cors: false } });
     link = linkOf(dataOf(made), obj(obj(made)?.propagation));
+    noteLinkGiven(link.id, link.revision, linkWrites.get(link.id)?.n ?? 0);
   } catch (e) {
     return done(maybeApplied(e) ? 'linkmaybe' : outcomeOf(e, true) === 'stale' ? 'stale' : 'nolink');
   }
@@ -2680,6 +3341,7 @@ export const useCreateBot = (computerId: string | undefined) =>
 export interface SavedSettings {
   /** The revision the PATCH answered with: the Bot's revision after this write. */
   revision?: number;
+  files?: FilePolicy;
   /** The PATCH sent Runs on fields (backend, delegated_model) and its answer does not hold them: an agent that ignored them. */
   leadIgnored?: true;
 }
@@ -2689,21 +3351,36 @@ export interface SavedSettings {
  * delegated_model (absent = none). An answer without them from an agent that dropped the fields reads llm, so a Claude Code
  * choice it did not keep is never reported as saved.
  */
-export function leadKept(raw: Raw, sent: Pick<SettingsPatch, 'backend' | 'delegated_model'>): boolean {
+export function leadKept(raw: Raw, sent: Pick<SettingsPatch, 'backend' | 'delegated_model' | 'delegated_agent'>): boolean {
   const l = leadOf(raw);
   if (!l) return false;
   if (sent.backend !== undefined && l.backend !== sent.backend) return false;
   if (sent.delegated_model !== undefined && l.delegatedModel !== sent.delegated_model.trim()) return false;
+  if (sent.delegated_agent !== undefined && (l.delegatedAgent ?? 'claude') !== sent.delegated_agent) return false;
   return true;
 }
 
 /** A settings PATCH: the revision it answered, and whether its answer dropped the Runs on fields it sent (exported for its tests). */
 export async function saveSettingsSend(v: BotCtx & { patch: SettingsPatch }): Promise<SavedSettings> {
   const raw = await api(ROUTES.patch, { ...botCall(v.botKey), query: botQuery(v), body: v.patch });
-  const revision = num(asObj(raw)?.revision) || undefined;
-  const sentLead = v.patch.backend !== undefined || v.patch.delegated_model !== undefined;
-  const ignored = sentLead && !leadKept(asObj(raw), { ...(v.patch.backend !== undefined ? { backend: v.patch.backend } : {}), ...(v.patch.delegated_model !== undefined ? { delegated_model: v.patch.delegated_model } : {}) });
-  return { ...(revision !== undefined ? { revision } : {}), ...(ignored ? { leadIgnored: true as const } : {}) };
+  const answer = asObj(raw);
+  const revision = typeof answer?.revision === 'number' && Number.isSafeInteger(answer.revision) && answer.revision > 0 ? answer.revision : undefined;
+  const files = v.patch.files ? filePolicyOf(answer?.files) : undefined;
+  if (v.patch.files && (answer?.id !== parseBotKey(v.botKey)?.id || answer?.uid !== v.uid ||
+    revision === undefined || v.revision === undefined || revision <= v.revision || !filePolicyKept(files, v.patch.files))) {
+    throw { kind: 'pending' };
+  }
+  // Helpers inside a task: a 2xx is saved only when its answer is this Bot at a newer revision holding the pair it sent; anything
+  // else is a change that may have gone through (unknown), never a save the form adopts.
+  const sentParallel = v.patch.parallel_helpers !== undefined || v.patch.max_parallel_helpers !== undefined;
+  if (sentParallel && (answer?.id !== parseBotKey(v.botKey)?.id || answer?.uid !== v.uid ||
+    revision === undefined || v.revision === undefined || revision <= v.revision ||
+    !parallelKept(answer, { ...(v.patch.parallel_helpers !== undefined ? { parallel_helpers: v.patch.parallel_helpers } : {}), ...(v.patch.max_parallel_helpers !== undefined ? { max_parallel_helpers: v.patch.max_parallel_helpers } : {}) }))) {
+    throw { kind: 'pending' };
+  }
+  const sentLead = v.patch.backend !== undefined || v.patch.delegated_model !== undefined || v.patch.delegated_agent !== undefined;
+  const ignored = sentLead && !leadKept(asObj(raw), { ...(v.patch.backend !== undefined ? { backend: v.patch.backend } : {}), ...(v.patch.delegated_model !== undefined ? { delegated_model: v.patch.delegated_model } : {}), ...(v.patch.delegated_agent !== undefined ? { delegated_agent: v.patch.delegated_agent } : {}) });
+  return { ...(revision !== undefined ? { revision } : {}), ...(files ? { files } : {}), ...(ignored ? { leadIgnored: true as const } : {}) };
 }
 
 /** `slot`: a save shown on its own (the Auto-approve pill: 'auto'), apart from the Settings drawer's (changeId). */
@@ -2784,9 +3461,12 @@ export interface TaskMessageAnswer {
 export async function sendMessageCall(v: { botKey: string; sessionId: string; text: string }, idem: string): Promise<TaskMessageAnswer> {
   const b = botCall(v.botKey);
   const raw = await api(ROUTES.sendMessage, { ...b, body: { text: v.text }, idem });
-  const a = asObj(raw);
-  if (a?.state === 'dropped') return { queued: false, dropped: typeof a.reason === 'string' ? a.reason : '' };
-  return { queued: a?.state === 'queued' };
+  // The shared receipt parser: an unreadable or contradictory answer, or a drop whose delivery is unknown (or whose reason
+  // is not a documented definite one), stays held as Say's composer holds it: only Stop tracking frees it, never a resend.
+  const a = sayAnswerOf(raw);
+  if (!a || (a.state === 'dropped' && droppedUnknown(a))) throw { kind: 'pending', status: 200, code: 'outcome_unknown' };
+  if (a.state === 'dropped') return { queued: false, dropped: a.reason };
+  return { queued: a.state === 'queued' };
 }
 
 /**
@@ -2845,7 +3525,7 @@ export function useBotModelLabels<R extends { key: string; model: string; modelL
 
 /** Claude Code's models on the Bot's computer; undefined while unread or after a failed read. */
 export function useClaudeSet(key: string | undefined, enabled: boolean) {
-  return source.useQuery<agent.ClaudeSet, string>('claudeSet', key ?? '', { enabled: enabled && on(key).enabled });
+  return source.useQuery<DelegatedHere, string>('claudeSet', key ?? '', { enabled: enabled && on(key).enabled });
 }
 
 /** The speech models of one capability that the Bot's agent offers; undefined while unknown (never an empty list for a failed read). */
@@ -2874,7 +3554,7 @@ export function useLeadCap(computerId: string | undefined): { cap: LeadCap; retr
 
 /** Claude Code on a computer, in a realm (null: the context's): New Bot's Runs on, read only while that choice shows. */
 export function useClaudeOn(computerId: string | undefined, realm: string | null, enabled: boolean) {
-  return source.useQuery<agent.ClaudeSet, { computerId: string; realm: string | null }>('claudeOn', { computerId: computerId ?? '', realm }, { enabled: enabled && onComputer(computerId).enabled });
+  return source.useQuery<DelegatedHere, { computerId: string; realm: string | null }>('claudeOn', { computerId: computerId ?? '', realm }, { enabled: enabled && onComputer(computerId).enabled });
 }
 
 let checkSeq = 0;
@@ -2921,21 +3601,51 @@ export const useStopTurn = (c: { botKey: string }) =>
 export interface SayVars {
   botKey: string;
   text: string;
+  attachments?: readonly InlineFile[];
+  manifest?: readonly FileManifest[];
 }
 /** What the Bot answered a message: posted (its turn started: turnId) or queued (it waits for the Bot's current turn to end). */
 export interface SayAnswer {
   messageId: string;
   state: 'posted' | 'queued';
   turnId: string | null;
+  files?: readonly BotFileRef[];
 }
-/** The answer of POST /bots/{id}/messages or of the by-key read; null for any other shape (a 2xx that names no message). */
-export function sayAnswerOf(raw: unknown): SayAnswer | null {
+/** The reasons a dropped message may name (the agent's dropped receipt); any other reason reads as its family's words. */
+export const DROP_REASONS = ['access_revoked', 'key_conflict', 'file_unavailable', 'file_busy', 'file_too_large', 'outcome_unknown'] as const;
+/** A message the Bot took and then stopped trying to deliver (`state: dropped`). Its key keeps answering this. `reason`
+ *  outcome_unknown: delivery could not be confirmed, so the person looks at the conversation before sending it again; any
+ *  other reason: it was not delivered. '' when the agent named none. */
+export interface SayDropped {
+  messageId: string;
+  state: 'dropped';
+  reason: string;
+}
+/** A dropped receipt: a message id, no turn, a reason when named (a lowercase word, else ''). null for any other shape. */
+export function sayDroppedOf(raw: unknown): SayDropped | null {
   const b = obj(raw);
-  const id = str(b?.message_id);
-  if (!b || id === '') return null;
-  if (b.state === 'queued') return { messageId: id, state: 'queued', turnId: null };
-  if (b.state === 'posted' && str(b.turn_id) !== '') return { messageId: id, state: 'posted', turnId: str(b.turn_id) };
-  return null;
+  if (b?.state !== 'dropped' || typeof b.message_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(b.message_id)) return null;
+  if (b.turn_id !== undefined && b.turn_id !== '') return null;
+  if (b.reason !== undefined && (typeof b.reason !== 'string' || !/^[a-z0-9_]{0,64}$/.test(b.reason))) return null;
+  return { messageId: b.message_id, state: 'dropped', reason: typeof b.reason === 'string' ? b.reason : '' };
+}
+/** The documented reasons that mean the message was definitely not delivered. */
+export const DEFINITE_DROPS: readonly string[] = DROP_REASONS.filter((r) => r !== 'outcome_unknown');
+/** A dropped message whose delivery is not known: it stays held (Check again cannot learn more, the key keeps this answer).
+ *  So does a drop that names no reason, or one this Hub does not know: only a documented definite reason frees it. */
+export const droppedUnknown = (d: SayDropped): boolean => !DEFINITE_DROPS.includes(d.reason);
+
+/** The answer of POST /bots/{id}/messages or of the by-key read; null for any other shape (a 2xx that names no message). */
+export function sayAnswerOf(raw: unknown): SayAnswer | SayDropped | null {
+  const b = obj(raw);
+  if (b?.state === 'dropped') return sayDroppedOf(b);
+  // A reason belongs to a drop only: a posted or queued answer that names one contradicts itself.
+  if (b?.reason !== undefined) return null;
+  const read = classifyBotMessage({ ok: true, b });
+  if (read.t !== 'found' || (read.state === 'queued' && b?.turn_id !== undefined && b.turn_id !== '')) return null;
+  const files = fileRefsOf(b?.files, FILE_COUNT);
+  if (files === null) return null;
+  return { messageId: read.id, state: read.state, turnId: read.turn ?? null, ...(files ? { files } : {}) };
 }
 
 /** The turn a Stop confirm is for, and when the view was read for it. */
@@ -2989,39 +3699,133 @@ export function useFrozenUid(open: boolean, key: string, viewUid: string | undef
 }
 
 /** What a Check again of a held message found: the Bot has it (and the hold is freed), or nothing is concluded (it stays held). */
-export type SayCheck = { t: 'found'; answer: SayAnswer } | { t: 'missing' } | { t: 'accepting' } | { t: 'unknown' };
+export type SayCheck = { t: 'found'; answer: SayAnswer } | { t: 'missing' } | { t: 'accepting' } | { t: 'unknown' }
+  /** The Bot took the message and then dropped it: freed when the reason says it was not delivered, still held (Stop
+   *  tracking only) when its delivery is unknown (droppedUnknown). */
+  | { t: 'dropped'; dropped: SayDropped; held: boolean };
 
+export function useFileCap(botKey: string, enabled: boolean): boolean {
+  const q = filesSource.useQuery<boolean, string>('fileCap', botKey, { enabled: enabled && on(botKey).enabled });
+  return enabled && !q.isError && q.data === true;
+}
+
+/** The leadFiles read's params: the Bot, the session its view names now and the Bot's uid. */
+interface LeadFilesParam {
+  key: string;
+  sid: string;
+  uid: string;
+}
 /**
- * A message to the Bot: sent once with an Idempotency-Key. A lost answer is held (core's lock, kept across a reload) and never sent
- * again from here: Check again reads the message by the HELD key (GET /bots/{id}/messages/by-key/{key}); only a found message frees
- * the hold. A miss proves nothing (the key may have expired, or the message is still on its way), so it stays held until the person stops
- * tracking it. Only this page's own sends are judged (heldBy 'self').
+ * Whether the Bot's current conversation can take files ('off': it started before its lead had file tools; a restart turns
+ * them on). null while not known: no session yet (a reset that has not opened the next one), a read not answered or failed,
+ * or an answer that cannot say. Read only while `enabled` (the composer would offer files).
  */
+export function useLeadFiles(botKey: string, sessionId: string | null | undefined, uid: string, enabled: boolean): LeadFiles | null {
+  const sid = sessionId ?? '';
+  const live = enabled && sid !== '' && uid !== '' && on(botKey).enabled;
+  const q = filesSource.useQuery<LeadFiles | null, LeadFilesParam>('leadFiles', { key: botKey, sid, uid }, { enabled: live });
+  return live && !q.isError ? (q.data ?? null) : null;
+}
+
+export async function readFilePreview(botKey: string, id: string, signal: AbortSignal): Promise<Blob | null> {
+  const got = await download(ROUTES.fileContent, { ...fileInput({ botKey, id }), query: { variant: 'preview' }, maxBytes: FILE_MAX, signal });
+  const bytes = new Uint8Array(await new Blob(got.parts).arrayBuffer());
+  const type = attach.sniff(bytes);
+  return type === 'image/png' || type === 'image/jpeg' || type === 'image/gif' ? new Blob([bytes], { type }) : null;
+}
+
+export async function saveBotFile(botKey: string, file: BotFileRef, signal: AbortSignal): Promise<void> {
+  const got = await download(ROUTES.fileContent, { ...fileInput({ botKey, id: file.id }), query: { variant: 'original' }, maxBytes: FILE_MAX, signal });
+  if (signal.aborted) return;
+  const result = save(file.name, got.parts, { maxBytes: FILE_MAX, type: 'application/octet-stream' });
+  if ('refused' in result) throw { code: result.refused };
+}
+
+export function useFileDelete(v: FileTarget) {
+  const m = filesSource.useMutation<boolean, FileTarget>('fileDelete');
+  useChangesVersion();
+  const h = heldChanges(FILE_DELETE_LOCK).find((row) => {
+    const id = obj(row.identity);
+    return id?.botKey === v.botKey && id.uid === v.uid && id.id === v.id && id.ref === v.ref && filesSource.heldBy('fileDelete', row) === 'self';
+  });
+  const refresh = () => void source.invalidate(['log', 'archive', 'view']);
+  const check = async () => {
+    if (!h?.hold) return false;
+    // This is the metadata read for the held file, including the file id and ref checked in its answer.
+    try {
+      const raw = await api(ROUTES.file, { ...fileInput(v), recovers: true });
+      if (!fileDeleted(raw, v) || !await m.complete(v, h.hold)) return false;
+      refresh();
+      return true;
+    } catch { return false; }
+  };
+  const remove = async () => {
+    const r = await m.mutateAsync(v);
+    if (r.outcome === 'done') refresh();
+    // The agent's 503 without details.reason outcome_unknown applied nothing (its files were unavailable): not a hold.
+    if (r.outcome === 'pending' && r.hold && r.code === 'service_unavailable' && r.details?.reason !== 'outcome_unknown' &&
+      await m.discard(v, r.hold)) return { ...r, outcome: 'failed' as const };
+    return r;
+  };
+  const hold = h?.hold;
+  // Stop tracking frees only the hold the card showed, never a newer one for the same file.
+  const dismiss = (shown: typeof hold) => shown !== undefined && shown === hold ? m.dismiss(v, shown) : Promise.resolve(false);
+  return { hold, check, remove, sending: m.isPending, dismiss };
+}
+
+/** A lost send holds its key and file manifest across a reload. Check again reads the captured Bot's receipt and proves the ordered digests. */
 export function useSay(botKey: string) {
-  const m = source.useMutation<SayAnswer | null, SayVars>('say');
-  useChangesVersion(); // a hold made or freed (here, another mount, another tab) is read again
-  const held = botKey === '' ? undefined : heldChanges(SAY_LOCK).find((h) => (h.identity as { botKey?: unknown } | null)?.botKey === botKey && source.heldBy('say', h) === 'self');
+  const m = source.useMutation<SayAnswer | SayDropped | null, SayVars>('say');
+  const fm = filesSource.useMutation<SayAnswer | SayDropped | null, SayVars>('say');
+  useChangesVersion();
+  const held = botKey === '' ? undefined : heldChanges(SAY_LOCK).find((h) => obj(h.identity)?.botKey === botKey && source.heldBy('say', h) === 'self');
   const [checking, setChecking] = useState(false);
+  const vars = { botKey, text: '' };
   const check = async (): Promise<SayCheck> => {
     const h = held;
-    const p = parseBotKey(botKey);
-    if (!h || !h.key || !h.hold || !p) return { t: 'unknown' };
+    const identity = obj(h?.identity);
+    const manifest = identity?.manifest === undefined ? [] : manifestOf(identity.manifest);
+    const key = typeof identity?.botKey === 'string' ? identity.botKey : '';
+    const target = parseBotKey(key);
+    if (!h?.key || !h.hold || !target || !manifest || checking) return { t: 'unknown' };
     setChecking(true);
     try {
-      const r = await readBotMessage({ target: computerTarget(p.computerId), realm: p.realm, bot: p.id, key: h.key });
-      if (r.t !== 'found') return { t: r.t };
-      // Freed only for the send that was read (its hold token), and its key dropped: the next message is a new one.
-      await m.complete({ botKey, text: '' }, h.hold);
+      let raw: unknown;
+      try {
+        raw = await api(botMessageByKey, { target: fileBotCall(key).target, realm: target.realm, params: { id: target.id, key: h.key }, recovers: true });
+      } catch (error) {
+        const r = classifyBotMessage({ ok: false, e: error });
+        return { t: r.t === 'found' ? 'unknown' : r.t };
+      }
+      const b = obj(raw);
+      if (b?.state === 'dropped') {
+        // The key's own receipt: when it lists files they are the held ones, in order. Not delivered frees the hold; an
+        // unknown delivery keeps it (the key keeps answering the same), and nothing is ever sent again from here.
+        // A held file send needs its ordered digests on the receipt, whatever the reason.
+        const dropped = sayDroppedOf(b);
+        if (!dropped || !receiptMatches(b.files, manifest)) return { t: 'unknown' };
+        if (droppedUnknown(dropped)) return { t: 'dropped', dropped, held: true };
+        if (!await fm.complete(vars, h.hold)) return { t: 'unknown' };
+        void source.invalidate(['log', 'view']);
+        return { t: 'dropped', dropped, held: false };
+      }
+      const r = classifyBotMessage({ ok: true, b });
+      if (r.t !== 'found' || b?.reason !== undefined || (r.state === 'queued' && b?.turn_id !== undefined && b.turn_id !== '') ||
+        !receiptMatches(b?.files, manifest) || !await fm.complete(vars, h.hold)) return { t: 'unknown' };
       void source.invalidate(['log', 'view']);
       return { t: 'found', answer: { messageId: r.id, state: r.state, turnId: r.turn ?? null } };
     } finally {
       setChecking(false);
     }
   };
-  const send = async (text: string) => m.mutateAsync({ botKey, text });
-  const stopTracking = async () => (held?.hold ? m.dismiss({ botKey, text: '' }, held.hold) : false);
-  // `hold`: the held send's token, the identity of the attempt the banner shows (its Stop tracking question belongs to it).
-  return { send, held: held !== undefined, hold: held?.hold, check, checking, stopTracking, sending: m.isPending };
+  const send = async (text: string, attachments?: readonly InlineFile[], manifest?: readonly FileManifest[]) => {
+    if (!attachments?.length) return m.mutateAsync({ botKey, text });
+    const r = await fm.mutateAsync({ botKey, text, attachments, manifest });
+    if (r.outcome === 'done') void source.invalidate(['log', 'view']);
+    return r;
+  };
+  const stopTracking = async () => (held?.hold ? fm.dismiss(vars, held.hold) : false);
+  return { send, held: held !== undefined, hold: held?.hold, heldFiles: manifestOf(obj(held?.identity)?.manifest), check, checking, stopTracking, sending: m.isPending || fm.isPending };
 }
 
 /**
@@ -3120,6 +3924,7 @@ async function linksVisible(computerId: string): Promise<void> {
  *     (BOT_LINK_GONE_BOT_KEPT). Its unknown outcome stays unknown.
  */
 export async function deleteBotFlow(v: { botKey: string; uid: string }): Promise<void> {
+  const ctx = capture();
   let ids: string[];
   try {
     ids = await botLinkIds(v);
@@ -3152,15 +3957,19 @@ export async function deleteBotFlow(v: { botKey: string; uid: string }): Promise
       // An answer that does not say this link is removed proves nothing: the removal is unknown, the Bot is not deleted.
       if (!done || done.id !== id || done.state !== 'removed') throw { kind: 'pending', code: 'BOT_LINK_REMOVAL_UNPROVEN' };
       removed += 1;
+      noteLinkWrite(id, null);
     } catch (e) {
       const x = e as { status?: unknown; code?: unknown } | null;
       const out = outcomeOf(e, true);
+      if (out === 'pending') noteLinkUnsure(id);
       if (out === 'pending' || out === 'stale') throw e;
       if (x?.code === 'TOKEN_LACKS') throw deleteStop('BOT_LINK_NO_ACCESS');
       if (out === 'not_sent') throw e;
       if (x?.status === 404 && x.code === 'BOT_URL_NOT_FOUND') continue;
       throw deleteStop(x?.status === 403 && x.code === 'BOT_URL_OWNER_ONLY' ? 'BOT_LINK_OWNER_ONLY' : 'BOT_LINK_KEPT', e);
     }
+    const { refreshPeersAfterLinkChange } = await import('./peers.data');
+    if (alive(ctx)) refreshPeersAfterLinkChange(id, v.botKey);
   }
   try {
     await api(ROUTES.remove, { ...botCall(v.botKey), query: botQuery({ uid: v.uid }) });
@@ -3180,7 +3989,10 @@ export const useBotAction = (c: { botKey?: string; uid?: string; linkId?: string
     async (v: { botKey: string; uid: string; linkId?: string; action: BotActionName; computerId?: string }) => {
       const q = botQuery(v);
       if (v.action === 'resume') await api(ROUTES.resume, { target: computerTarget(v.computerId ?? '') });
-      else if (v.action === 'deleteLink') await api(ROUTES.urlDelete, { params: { id: v.linkId ?? '' } });
+      else if (v.action === 'deleteLink') {
+        await linkChange(v.linkId ?? '', () => api(ROUTES.urlDelete, { params: { id: v.linkId ?? '' } }));
+        noteLinkWrite(v.linkId ?? '', null);
+      }
       else if (v.action === 'delete') await deleteBotFlow(v);
       else await api(ROUTES[v.action], { ...botCall(v.botKey), query: q });
     },
@@ -3218,26 +4030,28 @@ export const useCreateLink = (c: BotCtx) =>
   );
 
 export const usePatchLink = (linkId: string) =>
-  useChange<BotLink, { enabled?: boolean; cors?: boolean; limits?: BotLink['limits'] }>(
+  useChange<BotLink, { enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; limits?: BotLink['limits'] }>(
     'patchLink',
-    async (v: { linkId: string; enabled?: boolean; cors?: boolean; limits?: BotLink['limits'] }) => {
+    async (v: { linkId: string; enabled?: boolean; visitors_enabled?: boolean; cors?: boolean; limits?: BotLink['limits'] }) => {
       const { linkId: id, ...body } = v;
-      const raw = await api(ROUTES.urlPatch, { params: { id }, body });
+      const raw = await linkChange(id, () => api(ROUTES.urlPatch, { params: { id }, body }));
+      noteLinkWrite(id, raw);
       return linkOf(dataOf(raw), obj(obj(raw)?.propagation));
     },
     ['link'],
     { linkId },
   );
 
-export const usePanic = (linkId: string) =>
+export const usePanic = (linkId: string, peerBotKey?: string) =>
   useChange<BotLink, void>(
     'panic',
     async (v: { linkId: string }) => {
-      const raw = await api(ROUTES.urlPanic, { params: { id: v.linkId } });
+      const raw = await linkChange(v.linkId, () => api(ROUTES.urlPanic, { params: { id: v.linkId } }));
+      noteLinkWrite(v.linkId, raw);
       return linkOf(dataOf(raw), obj(obj(raw)?.propagation));
     },
     ['link'],
-    { linkId },
+    { linkId, peerBotKey },
   );
 
 /** The live send of Revoke all keys: one POST, nothing else. */
@@ -3257,16 +4071,20 @@ export const keyRevokeAllReads = (computerId?: string): ((k: readonly unknown[])
   const here = readsOf(['linkHere']);
   return (k) => link(k) || (here(k) && (!computerId || k[7] === computerId));
 };
-export const useKeyRevokeAll = (linkId: string, computerId?: string) => useChange<{ revoked: number }, void>('keyRevokeAll', sendKeyRevokeAll, keyRevokeAllReads(computerId), { linkId });
+export const useKeyRevokeAll = (linkId: string, computerId?: string, peerBotKey?: string) => useChange<{ revoked: number }, void>('keyRevokeAll', sendKeyRevokeAll, keyRevokeAllReads(computerId), { linkId, peerBotKey });
 
 export const useRepoint = (c: BotCtx & { linkId: string }) =>
   useChange<BotLink, { computerId: string }>(
     'repoint',
     async (v: BotCtx & { linkId: string; computerId: string }) => {
       const p = parseBotKey(v.botKey);
-      const raw = await api(ROUTES.urlRepoint, { params: { id: v.linkId }, body: { computer_id: v.computerId, bot: { realm: p?.realm ?? '', id: p?.id ?? '', uid: v.uid } } });
+      const raw = await linkChange(v.linkId, () => api(ROUTES.urlRepoint, { params: { id: v.linkId }, body: { computer_id: v.computerId, bot: { realm: p?.realm ?? '', id: p?.id ?? '', uid: v.uid } } }));
+      noteLinkWrite(v.linkId, raw);
       return linkOf(dataOf(raw), obj(obj(raw)?.propagation));
     },
+    // A moved link's address starts spreading again: the address read is keyed by the changes this page made (noteLinkWrite)
+    // and by revision (useLinkAddress), so only that link's address is read again, at once, and nothing from before the move
+    // shows, even when the list's read-back fails.
     ['link'],
     { ...c },
   );

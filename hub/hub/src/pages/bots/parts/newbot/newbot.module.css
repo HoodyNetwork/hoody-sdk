@@ -1,0 +1,44 @@
+/* Layout styles for the New Bot drawer form and compact preview block. */
+.form {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  column-gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.mark {
+  inline-size: var(--sp-10);
+  flex: none;
+}
+
+.details {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.identity {
+  display: grid;
+  column-gap: var(--sp-3);
+  row-gap: var(--sp-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+@container (inline-size < 500px) {
+  .identity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    column-gap: var(--sp-3);
+  }
+
+  .mark {
+    inline-size: var(--sp-9);
+  }
+}

@@ -1,8 +1,10 @@
- ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
-  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools     ▄
-  Try this  Realms  Topics  Keyboard  Look                                     ▀
- it once and it gets real computers, terminals, displays, browsers and
- files.
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Guide
+ How to use Hoody: ask your agent, connect your own tools, and find every
+ link.
+  Ask your agent ▌Connect  Skills  Build your own  Every link  Bots  Tools    ▄
+  Try this  Realms  Topics  Keyboard  Look
+ terminals, displays, browsers and files.
   AI chats
   Coding agents   Opens the Hoody CLI and Agent without a local
   CLI             installation.
@@ -19,6 +21,4 @@
  A skill is a file that teaches a coding agent how Hoody's HTTP API
  works: which calls exist and how to make them. It gives no access by
  itself; a key or a sign-in does that.
-
- Install the skill
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

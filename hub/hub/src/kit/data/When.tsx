@@ -1,4 +1,6 @@
+// When formats a timestamp and exposes its full date for inspection.
 import { formatDateTime, formatRelative } from '../format';
+import s from './When.module.css';
 
 export interface WhenProps {
   /** The moment: a Date, an ISO text or epoch milliseconds. */
@@ -16,7 +18,7 @@ export function When({ at, text }: WhenProps) {
   const d = at instanceof Date ? at : new Date(at);
   if (Number.isNaN(d.getTime())) return <>{text ?? ''}</>;
   return (
-    <time dateTime={d.toISOString()} title={formatDateTime(d)}>
+    <time className={s.when} dateTime={d.toISOString()} title={formatDateTime(d)}>
       {text ?? formatRelative(d)}
     </time>
   );

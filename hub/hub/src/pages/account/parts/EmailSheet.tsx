@@ -73,6 +73,7 @@ function currentKnown(p: { data?: { email: string }; isError: boolean }): boolea
   return !!p.data && !p.isError && /^[^\s@]+@[^\s@]+$/.test(p.data.email.trim());
 }
 
+/** Drawer to request an email address change with confirmation link. */
 export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
   const t = useStrings(strings);
   const profile = useProfile();
@@ -217,7 +218,8 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
       resizeKey="account-email"
       title={t('e.title')}
       subtitle={noPassword ? undefined : t('e.leadShort')}
-      size="sm" height="fit"
+      size="sm"
+      height="fit"
       dirty={!held && !noPassword && (email !== '' || password !== '')}
       busy={start.running}
       footer={
@@ -243,13 +245,17 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
             // noDetails: a send whose answer never came has no rejection to show; the banner offers the read-back. The
             // "nothing stopped" note answers the banner's warned Stop tracking, so it is the banner's last sentence (the
             // banner is an alert: the note is announced as it appears).
-            body={[
-              otherEmail ? t('e.replaced', { email: otherEmail }) : unsure ? t('check.unknown') : t('err.pending'),
-              unsure ? t('check.dismissWarn') : '',
-              nothing ? t('check.nothing') : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            body={
+              otherEmail || unsure || nothing
+                ? [
+                    otherEmail ? t('e.replaced', { email: otherEmail }) : unsure ? t('check.unknown') : '',
+                    unsure ? t('check.dismissWarn') : '',
+                    nothing ? t('check.nothing') : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : undefined
+            }
             // The warned Stop tracking: the kit asks first, then frees the shown hold in the context it was confirmed
             // in, and only the lock version it was confirmed over.
             attempt={shownRows}

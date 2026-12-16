@@ -179,13 +179,17 @@ test('money: every declared money route is refused at the wire', () => {
   for (const r of changes.filter((x) => x.scope === 'kit' || x.scope === 'agent')) expect(isMoneyRoute(r), String(r.path)).toBe(false);
   // Every money change the Hub declares today is among those refused, by the real route objects.
   const money = Object.entries(commerceRoutes).filter(([, r]) => isChangeCall(r, (r as { method: string }).method));
-  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'buyRoute', 'checkoutRoute', 'claimRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
+  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'billingTermRoute', 'buyRoute', 'checkoutRoute', 'claimRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
   for (const [n, r] of money) expect(isMoneyRoute(r), n).toBe(true);
   // ...and exactly those: a new Hoody change the rule refuses (a project "transfer", an "order" of items) turns this red,
   // so every new refusal is a deliberate edit here, never a page change that silently stops working.
   const keyOf = (r: { method?: unknown; path?: unknown }): string => `${String(r.method)} ${String(r.path)}`;
   const refusedKeys = [...new Set(hoody.filter((r) => isMoneyRoute(r)).map(keyOf))].sort();
-  expect(refusedKeys).toEqual([...new Set(money.map(([, r]) => keyOf(r as { method: string; path: string })))].sort());
+  // The Domains page's own money (pages/domains/routes.ts): buying a name (its body carries max_charge_cents), renewing
+  // one and its auto-renew switch, refused by the same words and keys as commerce's. And its transfer lock: not money, but
+  // its path says "transfer", so the terminal hands it to the web Hub too (the page draws the hand-off, money.term.tsx).
+  const DOMAIN_MONEY = ['POST /domains', 'POST /domains/:domain/renew', 'PUT /domains/:domain/auto-renew', 'PUT /domains/:domain/transfer-lock'];
+  expect(refusedKeys).toEqual([...new Set([...money.map(([, r]) => keyOf(r as { method: string; path: string })), ...DOMAIN_MONEY])].sort());
   // A money route declared later is refused by the same words and keys (no list to extend).
   for (const r of [
     { method: 'POST', scope: 'base', path: '/rentals/:id/extend', body: ['days'] },

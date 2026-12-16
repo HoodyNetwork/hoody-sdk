@@ -18,7 +18,7 @@ test('a late first frame is waited out at 80x24 and 120x40; a text that never co
   const cases = await casesOf('tunnels');
   const late = cases.find((c) => c.name === 'shot-pull-detail')!;
   const never = cases.find((c) => c.name === 'shot-reconnecting-detail')!;
-  expect(late.waitForText).toBe('it gets no public address');
+  expect(late.waitForText).toBe('The address is private');
   expect(never.waitForText).toBeDefined();
   const dir = path.join(TMP, 'tunnels');
   fs.mkdirSync(dir, { recursive: true });

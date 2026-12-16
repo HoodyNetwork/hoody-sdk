@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Schedules                                             [Use with your agent]   + New schedule
- Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │  Computers › · 9 programs running ›
+ ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Schedules  Esc
+ Computers             │  Unnamed loop  ✗ Failed                                                                    [⋯]
+ Files                 │  Agent loop · Lives in the agent's memory
  Bots                  │
- Board                 │  ‹ Schedules  Esc
- Demo                  │  Unnamed loop  ✗ Failed                                                          [Run now] [⋯]
- Vault                 │   Agent loop
-                       │
-On atlas ▾             │  i Loops live in the agent's memory and end with their session. Only the last runs are shown.
+ Email               3 │  Schedule                                                                         Every 1 hour
+ Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  Next run                                                             Paused after failed runs
+ Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │
+                       │  Status                          [□ off]
+On atlas ▾             │
  Programs              │
-▌Schedules             │  Schedule     Every 1 hour
- Scripts               │  Status       [□ off]
- Logs                  │  Next run     Paused after failed runs
- Tunnels               │  Last result  Failed
- Notes                 │
- AI                    │  History
- VMs                   │  i No history for this one.
+▌Schedules             │  History
+ Scripts               │  No history for this one.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Advanced
+ AI                    │  The saved prompt, with the secrets we recognise hidden.
+ VMs                   │
+                       │  Session                                                                             sess_02 ⧉
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  ID                                                                                loop…7a8b ⧉
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  [Show the prompt]
                        │
 Account                │
- Plans & Billing       │  Advanced
- Referrals             │  The saved prompt, with the secrets we recognise hidden.
- Keys and tokens       │  Session  sess_02
- API                   │  ID       loop_5e6f7a8b
- Notifications      26 │  [Show the prompt]
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                                      [Run now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

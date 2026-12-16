@@ -1,5 +1,5 @@
 {
-  "title": "Uso",
+  "title": "Totales del chat",
   "failed.title": "No se pudieron obtener los datos de uso de este chat",
   "failed.unreadable": "El agente de esta computadora respondió con algo distinto de los datos de uso. Reintenta.",
   "failed.status": "El agente de esta computadora no devolvió los datos de uso (estado {{status}}). Reintenta.",
@@ -63,5 +63,6 @@
   "speech_other": "Voz: {{count}} llamadas, {{cost}}",
   "side_one": "Preguntas aparte: {{count}} llamada, {{cost}}",
   "side_many": "Preguntas aparte: {{count}} llamadas, {{cost}}",
-  "side_other": "Preguntas aparte: {{count}} llamadas, {{cost}}"
+  "side_other": "Preguntas aparte: {{count}} llamadas, {{cost}}",
+  "model.table": "Solicitudes de modelos, tokens y coste"
 }

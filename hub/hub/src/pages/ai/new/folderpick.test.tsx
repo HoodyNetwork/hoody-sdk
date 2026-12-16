@@ -1,6 +1,6 @@
 // Vitest: New chat's "Another folder…" is typed or browsed (kit PathField) relative to the agent's home folder,
-// with the "@" picker's reads (usePathReads: one hook, its fence kept), or an absolute path as typed (never listed:
-// a typed path is the person's). A path that leaves home by name ("~", "..") or a relative one while home is unknown names no folder. With commitTyped
+// with the "@" picker's reads (usePathReads: one hook, its fence kept), or an absolute path, listed from the computer's
+// top folder with the same fence (home known or not); a plain typed path only when the computer cannot be read. A path that leaves home by name ("~", "..") or a relative one while home is unknown names no folder. With commitTyped
 // a typed path is chosen only on Enter or blur.
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -103,15 +103,54 @@ describe('Another folder: typed or browsed', () => {
     await userEvent.keyboard('{Escape}');
   });
 
-  it('an absolute path is taken as typed and never listed; the root is not drawn before it', async () => {
+  it('an absolute path is taken as typed and listed from the computer\'s top folder; the root is not drawn before it', async () => {
     await another('/home/ada');
-    await userEvent.type(box(), '/srv/data');
+    await userEvent.type(box(), '/sr');
+    await flush();
+    expect(rows()).toEqual(['srv/']);
+    await userEvent.click(screen.getByRole('option', { name: 'srv/' }));
+    await flush();
+    expect(box()).toHaveValue('/srv/');
+    expect(chosen.at(-1)).toBe('/srv');
+    expect(rows()).toEqual(['data/']);
+    await userEvent.type(box(), 'data');
     await flush();
     expect(chosen.at(-1)).toBe('/srv/data');
     expect(screen.queryByText('/home/ada/')).toBeNull();
-    expect([...new Set(asked)]).toEqual(['/home/ada']);
+    // Home's list was read for the empty box; the absolute path from "/" down, through real folders only.
+    expect([...new Set(asked)]).toEqual(['/home/ada', '/', '/srv']);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByText(homeBad('/home/ada'))).toBeNull();
+  });
+
+  it('an absolute path never goes through a link: "/bin/" lists nothing below it', async () => {
+    await another('/home/ada');
+    await userEvent.type(box(), '/bin/');
+    await flush();
+    expect(asked.some((p) => p.startsWith('/bin'))).toBe(false);
+    expect(rows()).toEqual([]);
+    expect(chosen.at(-1)).toBe('/bin');
+    await userEvent.keyboard('{Escape}');
+  });
+
+  it('home unknown: an absolute path is still listed, and Browse opens on the computer\'s top folder', async () => {
+    await another(null);
+    expect(screen.getByText(strings['folder.pathHelp'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
+    await userEvent.type(box(), '/h');
+    await flush();
+    expect(rows()).toEqual(['home/']);
+    await userEvent.clear(box());
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Browse' }));
+    await flush();
+    const dlg = screen.getByRole('dialog', { name: 'Choose a folder on atlas' });
+    expect(dlg.querySelector('[aria-current="location"]')?.textContent).toBe('/');
+    expect(screen.queryByRole('button', { name: /^Home/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('option', { name: 'srv, folder' }));
+    await flush();
+    await userEvent.click(screen.getByRole('button', { name: 'Use this folder' }));
+    expect(box()).toHaveValue('/srv/');
+    expect(chosen.at(-1)).toBe('/srv');
   });
 
   it('".." or "~" names no folder and says what to enter', async () => {
@@ -146,6 +185,16 @@ describe('Another folder: typed or browsed', () => {
     expect(asked).toEqual([]);
     expect(rows()).toEqual([]);
     await userEvent.keyboard('{Escape}');
+  });
+
+  it('no computer read and home unknown: a plain typed path, and the field says why', async () => {
+    await another(null, null);
+    expect(screen.getByText(strings['folder.pathHelpOff'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Browse' })).toBeNull();
+    await userEvent.type(box(), '/srv{Escape}');
+    await flush();
+    expect(asked).toEqual([]);
+    expect(chosen.at(-1)).toBe('/srv');
   });
 
   it('Browse opens on home, on the named computer, and writes the folder picked as its absolute path', async () => {

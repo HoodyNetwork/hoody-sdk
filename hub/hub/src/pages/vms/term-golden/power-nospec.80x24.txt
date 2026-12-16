@@ -5,20 +5,20 @@
  ━━━━━─────────────────────────────────────────────────────────────────────────
  ── VMs ──────────────────────────────────────────────────────────────────────█
  / Search               Filters ▾          17 VMs  [↻ Refresh]  View options ▾█
-   Name                    State ↑                     Memory                 █
-   batch                   ✗ Failed                         —        [Start] ⋯█
-   import-1                ✗ Not created                    —         [Remove]█
-   ghost                   ● Needs repair                   —                 █
-   build                   ● Creating                       —                 █
-   cache                   ● Starting                       —                ⋯█
-   old-api                 ● Stopping                       —                ⋯
-   web-1                   ● Running                        —    [Shut down] ⋯
-   stuck                   ! Not answering                  —    [Power off] ⋯
-   db-1                    ● Paused                         —       [Resume] ⋯
-   win11                   ● Stopped                        —        [Start] ⋯
+   Name                    State ↑                     Memory        CPUs     █
+     batch                 ✗ Failed                         —           —    ⋯█
+     import-1              ✗ Not created                    —           —    ⋯█
+     ghost                 ● Needs repair                   —           —     █
+     build                 ● Creating                       —           —     █
+     cache                 ● Starting                       —           —    ⋯█
+     old-api               ● Stopping                       —           —    ⋯▀
+     web-1                 ● Running                        —           —    ⋯
+     stuck                 ! Not answering                  —           —    ⋯
+     db-1                  ● Paused                         —           —    ⋯
+     win11                 ● Stopped                        —           —    ⋯
  1–10 of 17 ‹ ›
  ── This computer ────────────────────────────────────────────────────────────
  VMs need a bare-metal server, with KVM on for the computer.
+ ─────────────────────────────────────────────────────────────────────────────
 
- KVM
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

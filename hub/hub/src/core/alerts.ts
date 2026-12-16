@@ -18,6 +18,7 @@
 import { hostEnv } from './host-env';
 import { passcodeStored } from './applock';
 import { isStandalone } from './origin';
+import { fileIcon } from './alerts.web';
 import { supportOf, alertStatus, TITLE_MAX, BODY_MAX, cleanAlertText, getChoice, setChoice, isBroken, flagBroken, clearBroken, GENERIC_ALERT } from './alerts.pure';
 export { platformOf, supportOf, alertStatus, firstHelp, TITLE_MAX, BODY_MAX, cleanAlertText, HINT_KINDS, SECTIONS, isHintKind, isSectionId, hintWanted, hintSection, MAX_SINGLE_ALERTS, SHOWN_RING, freshNotices, olderThanSeen, planAlerts, addShown, getChoice, setChoice, readList, isBroken, flagBroken, clearBroken, disableAlerts, GENERIC_ALERT } from './alerts.pure';
 export type { AlertNotice, BrowserEnv, PlatformInfo, WhyUnsupported, AlertState, AlertStatus, HintKind, SectionId, Seen, AlertPlan, EnableResult, AlertInfo, ShowResult } from './alerts.pure';
@@ -36,17 +37,7 @@ export function alertIcon(standalone: boolean, fileIcon: string | null): string 
   return fileIcon && FILE_ICON_RE.test(fileIcon) ? fileIcon : undefined;
 }
 
-/** The one-file page's own PNG icon (its `<link rel="icon" type="image/png">`, a data: URL), or null. Read on a web
- *  page only: a terminal has no document. */
-function fileIcon(): string | null {
-  if (hostEnv().browserPage !== true) return null;
-  try {
-    return document.querySelector('link[rel="icon"][type="image/png"]')?.getAttribute('href') ?? null;
-  } catch {
-    return null;
-  }
-}
-
+/** Collects the browser facts used by notification support checks. */
 export function readEnv(): BrowserEnv {
   // A host that is not a page (a terminal) has no browser alerts: it reads as a browser without the API.
   const h = hostEnv().browserPage ? hostEnv().alertHost : null;
@@ -57,6 +48,7 @@ export function readEnv(): BrowserEnv {
 /** The page's Notification constructor, undefined where the host has no alerts. */
 const pageNotification = (): typeof Notification | undefined => hostEnv().alertHost?.Notification;
 
+/** Combines permission and browser support into the current alert state. */
 export function currentStatus(uid: string, env: BrowserEnv = readEnv()): AlertStatus {
   return alertStatus(env, {
     alerts: getChoice(uid, 'alerts'),

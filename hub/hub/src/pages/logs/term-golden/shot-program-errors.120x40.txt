@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  Program output
+ Computers             │  Recent output from worker
  Files                 │
  Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  (•) Programs [More ▾]
- Board                 │  │ ● SG atlas · █ Personal ▾ │ / Search                                          [Refresh] [⋯]
- Demo                  │  Program: worker × [Clear all]
- Vault                 │
-                       │  │  worker  ▾ ( ) Normal output  (•) Errors [↻ Refresh] [✦ Explain]
-On atlas ▾             │  The Hub adds no times to program output; a program may print its own. Output is not kept
- Programs              │  forever: this is what the program wrote most recently.
- Schedules             │  Recent output as of Nov 11, 09:00 AM. Refresh to read it again.
- Scripts               │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-▌Logs                  │  │ error: job 40 failed: connection refused                                                  │
- Tunnels               │  │ error: job 41 failed: connection refused                                                  │
- Notes                 │  │ error: job 42 failed: connection refused                                                  │
- AI                    │  │ error: job 43 failed: connection refused                                                  │
- VMs                   │  │ error: job 44 failed: connection refused                                                  │
-                       │  │ error: job 45 failed: connection refused                                                  │
-Account                │  │ error: job 46 failed: connection refused                                                  │
- Plans & Billing       │  │ error: job 47 failed: connection refused                                                  │
- Referrals             │  │ error: job 48 failed: connection refused                                                  │
- Keys and tokens       │  │ error: job 49 failed: connection refused                                                  │
- API                   │  │ error: job 50 failed: connection refused                                                  │
- Notifications      26 │  │ error: job 51 failed: connection refused                                                  │
+ Email               3 │  │ ● SG atlas · █ Personal ▾ │ / Search                                          [Refresh] [⋯]
+ Domains               │
+ Board                 │  │  worker  ▾ ( ) Normal output  (•) Errors [⋯]
+ Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Vault                 │  │ error: job 40 failed: connection refused                                                  │
+                       │  │ error: job 41 failed: connection refused                                                  │
+On atlas ▾             │  │ error: job 42 failed: connection refused                                                  │
+ Programs              │  │ error: job 43 failed: connection refused                                                  │
+ Schedules             │  │ error: job 44 failed: connection refused                                                  │
+ Scripts               │  │ error: job 45 failed: connection refused                                                  │
+▌Logs                  │  │ error: job 46 failed: connection refused                                                  │
+ Tunnels               │  │ error: job 47 failed: connection refused                                                  │
+ Notes                 │  │ error: job 48 failed: connection refused                                                  │
+ AI                    │  │ error: job 49 failed: connection refused                                                  │
+ VMs                   │  │ error: job 50 failed: connection refused                                                  │
+                       │  │ error: job 51 failed: connection refused                                                  │
+                       │  │                                                                                           │
+                       │  │                                                                                           │
+                       │  │                                                                                           │
+                       │  │                                                                                           │
+                       │  │                                                                                           │
+Account                │  │                                                                                           │
+ Plans & Billing       │  │                                                                                           │
+ Referrals             │  │                                                                                           │
+ Keys and tokens       │  │                                                                                           │
+ API                   │  │                                                                                           │
+ Notifications      26 │  │                                                                                           │
  Account               │  │                                                                                           │
                        │  │                                                                                           │
  + Rent servers        │  │                                                                                           │
- Guide                 │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Guide                 │  │                                                                                           │
+ Support             2 │  │                                                                                           │
+                       │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+hub.example.test       │  As of Nov 11, 09:00 AM · times are the program's own. Only recent output is kept.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

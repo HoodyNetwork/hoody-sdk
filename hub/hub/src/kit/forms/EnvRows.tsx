@@ -61,6 +61,7 @@ interface EnvRowsLegacyWords {
 
 export type EnvRowsProps = EnvRowsBaseProps & (EnvRowsWords | EnvRowsLegacyWords);
 
+/** Edit environment entries as name and value pairs. */
 export function EnvRows({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDisabled, titled, ...words }: EnvRowsProps) {
   const legend = words.label ?? words.legend;
   const help = words.description ?? words.help;

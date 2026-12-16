@@ -68,7 +68,7 @@ function ForceExit({ exit, onForce }: { exit: ReturnType<typeof usePendingExit>;
   return (
     <>
       <TextButton onPress={() => exit.setAsk(true)}>{t('force.label')}</TextButton>
-      <ConfirmDialog isOpen={exit.ask} onOpenChange={exit.setAsk} title={t('force.title')} body={t('force.body')} confirmLabel={t('force.confirm')} onConfirm={() => { exit.setAsk(false); onForce?.(); }} />
+      <ConfirmDialog overlayId="scripts-force-close" confirmIcon="x" isOpen={exit.ask} onOpenChange={exit.setAsk} title={t('force.title')} body={t('force.body')} confirmLabel={t('force.confirm')} onConfirm={() => { exit.setAsk(false); onForce?.(); }} />
     </>
   );
 }

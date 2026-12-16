@@ -3,6 +3,7 @@
 // phones the bottom tab bar. Nav items, commands and titles come from page manifests; the shell
 // never imports a page.
 import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from '@tanstack/react-router';
 import { askOn, DOCK_MAX, dropAskDraft, focusAskDock, useAskDock } from '@kit/ask';
 import { Button, cx } from '@kit/controls/Button';
@@ -12,9 +13,11 @@ import { PaneSeparator, usePaneWidth } from '@kit/layouts/PaneSeparator';
 import { Toaster } from '@kit/states/Toast';
 import { useStrings } from '@kit/strings';
 import { AskDock, focusPage } from './AskDock';
+import { warmAsk } from './askWarm';
+import { preloadOnIdle } from './preload';
 import { BottomNav } from './BottomNav';
+import { NavTotalsProvider } from './navCount';
 import { ChromeRestore, useChromeIsHidden } from './chrome';
-import { CommandPalette } from './CommandPalette';
 import { ContributionsProvider } from './contributions';
 import { useGlobalKeys } from './keys';
 import { setView } from '@core/shell';
@@ -26,13 +29,15 @@ import { PagesProvider, segment } from './pageLinks';
 import { focusShownTitle, ShellView, ShownPageWait } from './pageHost';
 import { CoreNotices, NoticeRow } from './notices';
 import { RealmWait, useRealmParam } from './realmParam';
+import { BotHintPlacement } from './notify/NotifyHint';
 import { AlertRunner } from './notify/AlertRunner';
 import { OtpDialog } from './OtpDialog';
 import { SignOutConfirm } from './signOut';
 import { LeaveConfirm } from './LeaveConfirm';
-import { ShortcutsSheet } from './ShortcutsSheet';
-import { setShortcutsOpener } from './shortcutsOpen';
+import { chunkLoadFailed } from './staleChunk';
+import { setPaletteOpener, setShortcutsOpener } from './shortcutsOpen';
 import { Sidebar } from './Sidebar';
+import { useUpgradeOffer } from './navigation/serverOffer';
 import { ContextOutlet, useOnContextSwitch } from './switch';
 import { cancelSwitch } from './switchOp';
 import { TopBar } from './TopBar';
@@ -44,14 +49,46 @@ import s from './AppShell.module.css';
 // The shell parts that never read the route skip the render a page switch starts in the shell (each still
 // renders on its own state, stores and props). Their callbacks below are stable for that.
 const StillTopBar = memo(TopBar);
-const StillPalette = memo(CommandPalette);
-const StillShortcuts = memo(ShortcutsSheet);
+const StillBottomNav = memo(BottomNav);
 const StillChromeRestore = memo(ChromeRestore);
 const StillOtpDialog = memo(OtpDialog);
 const StillSignOutConfirm = memo(SignOutConfirm);
 const StillLeaveConfirm = memo(LeaveConfirm);
 const StillAlertRunner = memo(AlertRunner);
 const StillToaster = memo(Toaster);
+
+// Keep the shell interactive while a first open loads. Retain the component for focus
+// restoration, exit transitions and subsequent opens with a warm search index.
+const loadPalette = () => import('./CommandPalette').then(({ CommandPalette }) => memo(CommandPalette));
+const loadShortcuts = () => import('./ShortcutsSheet').then(({ ShortcutsSheet }) => memo(ShortcutsSheet));
+
+function usePanel<C>(open: boolean, setOpen: (open: boolean) => void, load: () => Promise<C>) {
+  const [Panel, setPanel] = useState<C | null>(null);
+  useEffect(() => {
+    if (!open || Panel) return;
+    let live = true;
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', cancel);
+    void load().then(
+      (component) => { if (live) setPanel(() => component); },
+      (error: unknown) => {
+        if (!live) return;
+        setOpen(false);
+        void chunkLoadFailed(error);
+      },
+    );
+    return () => {
+      live = false;
+      window.removeEventListener('keydown', cancel);
+    };
+  }, [Panel, open, setOpen, load]);
+  return Panel;
+}
+
+// Realm switch progress takes priority over a setup hint in the same row.
+const hideHint = () => null;
 
 /** The viewport width, followed on resize (0 where there is no window). */
 function useViewportWidth(): number {
@@ -100,6 +137,10 @@ function useShownAfter(on: boolean, ms: number): boolean {
 
 /** The shell over the shown session's live data (realms, computers, account, bell). */
 export function AppShell(props: AppShellProps) {
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test') return;
+    return preloadOnIdle(props.pages, undefined, askOn() ? warmAsk : undefined);
+  }, [props.pages]);
   return (
     <LiveShellData>
       <RenameRealmsProvider>
@@ -115,12 +156,17 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
   const ask = useAskDock();
   const go = useGo();
   const path = usePathname();
+  const offerUpgrade = useUpgradeOffer(pages.some((p) => p.id === 'billing') && pages.some((p) => p.id === 'market'));
   const wide = useMedia('(width >= 1280px)');
   const phone = useMedia('(width < 768px)');
   const xl = useMedia('(width >= 1560px)');
+  const [hintRow, setHintRow] = useState<HTMLDivElement | null>(null);
+  const placeBotHint = useCallback((hint: ReactNode) => hintRow && createPortal(hint, hintRow), [hintRow]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
+  const Palette = usePanel(palette, setPalette, loadPalette);
+  const Shortcuts = usePanel(shortcuts, setShortcuts, loadShortcuts);
   useEffect(() => setShortcutsOpener(() => setShortcuts(true)), []);
   // Rail mode (railMode.ts): on the AI tab under 1560 px the sidebar is a rail unless toggled there; leaving forgets the
   // toggle and draws the person's own setting again. Leaving is read from every history entry, not from a render off the
@@ -282,8 +328,10 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
     cancelSwitch: going ? cancelShown : undefined,
   });
 
+  const toggleMore = useCallback(() => setMoreOpen((v) => !v), []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const openPalette = useCallback(() => setPalette(true), []);
+  useEffect(() => setPaletteOpener(openPalette), [openPalette]);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
 
   // Close the phone drawer on navigation.
@@ -345,6 +393,8 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
   return (
     <PagesProvider pages={pages}>
     <ContributionsProvider pages={pages}>
+    {/* The pages' own counts, read once for the sidebar and the phone bar (both show them). */}
+    <NavTotalsProvider pages={pages}>
       <div
         ref={shellRef}
         className={cx(s.shell, collapsed && s.rail, moreOpen && s.moreOpen, ask.isOpen && s[`dock_${dockMode}`], focus && s.focus)}
@@ -363,9 +413,11 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
         </div>
         <Sidebar
           pages={pages}
+          offerUpgrade={offerUpgrade}
           collapsed={collapsed}
           onToggleCollapsed={toggleCollapsed}
           onNavigate={closeMore}
+          onDismiss={dismissMore}
           drawer={phone}
           className={s.sidebar}
           handle={
@@ -390,7 +442,7 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
         <StillTopBar className={s.topbar} inert={sheetOpen || drawerOpen} onOpenPalette={openPalette} onOpenShortcuts={openShortcuts} />
         {/* The live region stays mounted, empty while idle, so its text is read out when it appears; Cancel sits
             outside it, so it is not read as part of the message. */}
-        <div className={cx(s.switchLine, lineText !== null && s.switchOn)} data-hub-switch-line="" inert={sheetOpen || drawerOpen}>
+        <div ref={setHintRow} className={cx(s.switchLine, lineText !== null && s.switchOn)} data-hub-switch-line="" inert={sheetOpen || drawerOpen}>
           <span className={s.switchText} role="status" aria-live="polite">
             {lineText !== null && <span>{lineText}</span>}
             {lineStill !== null && <span className={s.switchStill}>{lineStill}</span>}
@@ -404,7 +456,9 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
         <main id="hub-main" data-hub-content="" className={cx(s.main, canvas && s.canvas, wizard && s.wizard)} tabIndex={-1} inert={sheetOpen || drawerOpen}>
           <ShownPageWait value={realmWait ? <RealmWait /> : null}>
             <ShellView value={setView}>
-              <ContextOutlet>{children}</ContextOutlet>
+              <BotHintPlacement value={lineText === null ? placeBotHint : hideHint}>
+                <ContextOutlet>{children}</ContextOutlet>
+              </BotHintPlacement>
             </ShellView>
           </ShownPageWait>
         </main>
@@ -415,10 +469,10 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
             </AskDock>
           </div>
         )}
-        <BottomNav pages={pages} onMore={() => setMoreOpen((v) => !v)} moreOpen={moreOpen} className={s.bottom} inert={drawerOpen} />
+        <StillBottomNav pages={pages} onMore={toggleMore} moreOpen={moreOpen} className={s.bottom} inert={drawerOpen} />
         <StillChromeRestore />
-        <StillPalette pages={pages} isOpen={palette} onOpenChange={setPalette} />
-        <StillShortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />
+        {Palette && <Palette pages={pages} isOpen={palette} onOpenChange={setPalette} />}
+        {Shortcuts && <Shortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />}
         <StillOtpDialog />
         <StillSignOutConfirm />
         <StillLeaveConfirm />
@@ -426,6 +480,7 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
         <CoreNotices path={path} />
         <StillToaster />
       </div>
+    </NavTotalsProvider>
     </ContributionsProvider>
     </PagesProvider>
   );

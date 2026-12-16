@@ -33,14 +33,14 @@ describe('programs questions', () => {
     for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('a system program says why it needs care in a closed Why, whose link opens its question in the list', async () => {
+  it('a system program puts its care note behind an info button next to Kind', async () => {
     await renderPage(page, { state: 'many' });
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['group.system']) }));
     await userEvent.click(await screen.findByRole('row', { name: /hoody-agent/ }));
-    // The link ends the closed Why: open it first.
-    await userEvent.click(await screen.findByRole('button', { name: strings['sys.why'] }));
-    await userEvent.click(await screen.findByRole('link', { name: strings['sys.more'] }));
-    expect(await screen.findByRole('button', { name: q('systemPrograms') })).toHaveAttribute('aria-expanded', 'true');
+    const detail = await screen.findByRole('region', { name: 'Details' });
+    const info = await within(detail).findByRole('button', { name: new RegExp(strings['kind.system']) });
+    await userEvent.click(info);
+    expect(await screen.findByText(strings.sysHint)).toBeInTheDocument();
   });
 
   it('the New program drawer links to when a start counts as done, and the answer opens over the drawer', async () => {

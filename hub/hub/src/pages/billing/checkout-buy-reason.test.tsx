@@ -72,7 +72,7 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
   it('short: described by the shortfall sentence, with the box ticked too', async () => {
     const dialog = await openBuy('wallet-short');
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    await expectReasoned(dialog, strings['buy.short'].replace('{{amount}}', cents(320)));
+    await expectReasoned(dialog, strings['buy.short'].replace('{{amount}}', cents(120)));
   });
 
   it('an unreadable balance: described by the balance words, with the box ticked too', async () => {

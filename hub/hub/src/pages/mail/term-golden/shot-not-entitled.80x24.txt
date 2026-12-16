@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Domains ▾
+ Domains
+ Receive email at any name on a domain you own.
+ ── Your domains ──────────────────────────────────────────────────────────────
+ · Not part of your plan
+   Receiving email on your own domains needs a
+   bigger plan. A plan change in your Hoody account
+   turns it on.
+ ── Provided by Hoody ─────────────────────────────────────────────────────────
+ Hoody runs these domains: there are no records to add.
+ hoody.email ✓ Ready                                              [New address]
+   The default · 1 address
+ ada.hoody.email · Your subdomain                                      [Manage]
+   Any name before @ reaches you
+ hoodymail.test · Not in your plan
+   1 address
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

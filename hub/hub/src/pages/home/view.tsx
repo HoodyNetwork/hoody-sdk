@@ -14,8 +14,11 @@ import {
   LinkButton,
   Skeleton,
   Band,
+  Row,
   TextButton,
   Widget,
+  WidgetList,
+  WidgetRow,
   useContributions,
   useGo,
   usePageLink,
@@ -26,7 +29,7 @@ import {
   useStrings,
 } from '@kit';
 import { hostEnv, useClaimCheck, useCore, useRealms } from '@core';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
 import { links as tour } from '../onboarding/links';
@@ -66,6 +69,7 @@ import { Bands } from './parts/Bands';
 import { homeCards, isHomeCard, toContributions, withoutRepeats, type Card, type HomeCard } from './parts/contributions';
 import { Customize } from './parts/Customize';
 import { EmptyRealm } from './parts/EmptyRealm';
+import { ErrorBoundary } from './parts/ErrorBoundary';
 import { FirstStepsCard } from './parts/FirstSteps';
 import { FitsTogether } from './parts/FitsTogether';
 import { NeedsYou } from './parts/NeedsYou';
@@ -83,6 +87,8 @@ import { visibleHeaderControl } from './parts/focus';
 import h from './parts/home.module.css';
 import s from './parts/parts.module.css';
 import strings from './strings.en.json';
+
+const InstallApp = lazy(() => import('@shell/install/InstallApp').then((m) => ({ default: m.InstallApp })));
 
 /** Home opened the tour in this page load (tests reset it). */
 export const tourOpened = { now: false };
@@ -414,7 +420,7 @@ function Setup({ ov, onReread, needs, welcome, onHideWelcome, error, retrying }:
       )}
       {needs}
       {shown && welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
-      <Widget size="l" className={h.fitsCard}>
+      <Widget size="l" fit>
         <div className={h.fitsBody}>
           <FitsTogether titleKey={shown ? fitsTitleKey(shown) : 'intro.title'} headingId="home-fits-setup" />
           {/* Waiting's panel already leads with the Guide: one link to it per screen. */}
@@ -440,20 +446,39 @@ function PickOne({ ov }: { ov: Overview }) {
   // No computer to offer (the part of a long list Home read holds none of this realm's): the card says why and leads
   // to Computers, which reads the whole list. It never asks to choose among nothing.
   const far = listedBeyond(ov);
+  const openOnly = !!list && (list.asPage || far);
   return (
-    <Widget size="l" title={t('pick.title')} description={far ? t('pick.far', { realm: ov.realm.all ? t('context.allRealms') : ov.realm.name }) : t('pick.body')}>
+    <Widget
+      size="l"
+      fit
+      title={t('pick.title')}
+      description={far ? t('pick.far', { realm: ov.realm.all ? t('context.allRealms') : ov.realm.name }) : t('pick.body')}
+      viewAll={list && !openOnly ? { href: list.href, label: t('pick.all'), end: true } : undefined}
+    >
       {list && (
-        <div className={s.pickRow}>
-          {!list.asPage &&
-            ov.computers.slice(0, 6).map((c) => (
-              <LinkButton key={c.id} icon="computer" href={tileTarget(link, computers.item(c.handle))?.href ?? list.href}>
-                {c.name}
-              </LinkButton>
-            ))}
-          <LinkButton variant={list.asPage || far ? 'primary' : 'ghost'} iconEnd="arrow-right" href={list.href}>
-            {list.asPage || far ? t('intro.openPage') : t('pick.all')}
-          </LinkButton>
-        </div>
+        openOnly ? (
+          <Row>
+            <LinkButton variant="primary" iconEnd="arrow-right" href={list.href}>
+              {t('intro.openPage')}
+            </LinkButton>
+          </Row>
+        ) : (
+          <WidgetList label={t('pick.title')}>
+            {ov.computers.slice(0, 6).map((c) => {
+              const st = contextState(c.displayState);
+              const place = [c.city, c.country].filter(Boolean).join(', ') || c.server || undefined;
+              return (
+                <WidgetRow
+                  key={c.id}
+                  tone={st.tone}
+                  label={c.name}
+                  href={tileTarget(link, computers.item(c.handle))?.href ?? list.href}
+                  meta={place}
+                />
+              );
+            })}
+          </WidgetList>
+        )
       )}
     </Widget>
   );
@@ -511,6 +536,8 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
     [widgets, web.cards, account, mode, ov.computers.length, ov.listWhole, welcome, hiddenChecklist, steps.map((x) => `${x.id}${x.done}${x.unknown}`).join(), setRealm, realms.rows?.length, t],
   );
   const { all, shown } = arrange(cards, prefs);
+  // The one-time offer belongs to this browser, outside the account's saved dashboard order.
+  const displayCards = account && !welcome && !customizing && hostEnv().browserPage ? ['install' as const, ...shown] : shown;
   // One primary per screen: Open leads unless another control holds it. A stopped or paused computer gets its Start or
   // Resume as the primary on the Your computer card (when that card is shown), and with every card hidden Customize is
   // the way back.
@@ -573,7 +600,7 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
           onHide={onHideWelcome}
         />
       )}
-      {!welcome && computer && account && <AskStrip name={computer.name} state={computer.running ? 'running' : computer.state === 'starting' ? 'starting' : computer.displayState === 'stopped' ? 'stopped' : 'down'} />}
+      {!welcome && computer && account && <AskStrip name={computer.name} fleet={ov.listWhole && !ov.bands.offline && !ov.bands.stale && !ov.bands.partial ? ov.computers : undefined} state={computer.running ? 'running' : computer.state === 'starting' ? 'starting' : computer.displayState === 'stopped' ? 'stopped' : 'down'} />}
       {customizing && (
         <Customize
           all={all}
@@ -587,7 +614,15 @@ function Dashboard({ ov, mode, welcome, onHideWelcome, customizing, onCustomize,
           onDone={onDoneCustomizing}
         />
       )}
-      {shown.map((item) => (isUrlCard(item) ? <UrlWidgetCard key={item.key} card={item} web={web} onHide={hideWidget} /> : isHomeCard(item) ? own(item) : <WidgetFrame key={item.key} item={item} />))}
+      {displayCards.map((item) => {
+        if (item === 'install') return (
+          <ErrorBoundary key="install" fallback={() => null}>
+            <Suspense fallback={null}><InstallApp placement="home" /></Suspense>
+          </ErrorBoundary>
+        );
+        if (isUrlCard(item)) return <UrlWidgetCard key={item.key} card={item} web={web} onHide={hideWidget} />;
+        return isHomeCard(item) ? own(item) : <WidgetFrame key={item.key} item={item} />;
+      })}
       {shown.length === 0 && !customizing && (
         <section className={s.canvas}>
           {/* No card at all is every card hidden (Shortcuts is always offered): say so, with the way back. */}

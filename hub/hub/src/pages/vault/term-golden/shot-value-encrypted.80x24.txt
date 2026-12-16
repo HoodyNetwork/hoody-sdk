@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Vault                                [Use with your agent]   + New entry   [⋯]
+ ≡  ▐━┓ HOODY  Vault                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Vault  Esc
  db-password                                       ⧉ copy [✎ Replace value] [⋯]
 
- ── About this entry ─────────────────────────────────────────────────────────█
- Belongs to     Personal                 Updated        Oct 23, 2026, 4:40 PM █
- Encryption     Encrypted                Created        Oct 20, 2026, 9:15 AM █
- Size           251 B                    Other details  None                  █
-                                                                              █
- ── Value ────────────────────────────────────────────────────────────────────█
- Value                                                                        █
- │ •••••••••••• (Not read yet) [Show value] [Copy value]                      █
- ⚿ Read only on Show value or Copy; hiding it removes it from this page.      █
-                                                                              █
- Password                                                                     █
- ┃                                                                            █
- Encrypted: its password never leaves this device.                            █
-  Open  [Cancel]                                                              █
-                                                                              █
- Encrypted form                                                               █
- │ •••••••••••• (Not read yet) [Show encrypted form] [Copy]
- ⚿ The encrypted form, as stored.
+
+ About this entry
+ Belongs to                    Personal   Updated                   19 days ago
+ ──────────────────────────────────────   ─────────────────────────────────────
+ Size                             251 B   Created                   22 days ago
+ ──────────────────────────────────────   ─────────────────────────────────────
+
+ Encryption                      Encrypted
+
+ Password
+ ┃
+ Encrypted: its password never leaves this device.
+ [Open] [Cancel]
+
+ ▸ Encrypted form
+
+ ▸ How is the value read, and what about encrypted values?
+
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

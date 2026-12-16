@@ -39,11 +39,11 @@ describe("keys: Add my IP shows where the address is", () => {
     expect(ips().match(/203\.0\.113\.7/g)).toHaveLength(1);
   }, 40000);
 
-  it("an IPv6 address is shown with the IPv4-only note and never added", async () => {
+  it("an IPv6 answer asks for an IPv4 address: not shown, never added", async () => {
     await renderPage(page, { state: "myIpV6" });
     await openNewKey();
-    const note = (await screen.findByText(ipStrings["ipf.v6"])).closest('[role="status"]') as HTMLElement;
-    expect(within(note).getByText("2001:db8::7")).toBeInTheDocument();
+    const note = (await screen.findByText(ipStrings["ipf.useV4"])).closest('[role="status"]') as HTMLElement;
+    expect(note.textContent).not.toMatch(/2001:db8::7|IPv6/);
     expect(ips()).not.toContain("2001:db8::7");
   }, 40000);
 });

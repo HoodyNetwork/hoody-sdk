@@ -190,5 +190,9 @@
   "act.connect": "Collega",
   "btn.browse": "Sfoglia (920)",
   "browse.title": "Finestra di selezione",
-  "browse.body": "Il popup più largo, con un elenco laterale dei tipi e due colonne di riquadri, come “Aggiungi un programma” nella Board. È largo 920 px e resta entro lo schermo. Sul telefono si apre come pannello."
+  "browse.body": "Il popup più largo, con un elenco laterale dei tipi e due colonne di riquadri, come “Aggiungi un programma” nella Board. È largo 920 px e resta entro lo schermo. Sul telefono si apre come pannello.",
+  "btn.pinned": "Scegli un’area",
+  "pinned.title": "Scegli un’area",
+  "pinned.list": "Aree",
+  "pinned.chosen": "Hai scelto {{name}}."
 }

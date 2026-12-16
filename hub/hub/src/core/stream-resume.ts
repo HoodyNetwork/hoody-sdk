@@ -63,6 +63,7 @@ export interface Resumable { refused?: string; close: () => void; cursor: () => 
 
 const numeric = (s: string | undefined): number | null => (s !== undefined && /^\d{1,15}$/.test(s) ? Number(s) : null);
 
+/** Creates a stream that can resume after interruption. */
 export function resumableStream(route: Route, input: ResumeInput): Resumable {
   const keys = { since: input.keys?.since ?? 'since', incarnation: input.keys && 'incarnation' in input.keys ? input.keys.incarnation ?? null : 'incarnation' };
   const delays = input.delaysMs && input.delaysMs.length ? input.delaysMs : DELAYS;

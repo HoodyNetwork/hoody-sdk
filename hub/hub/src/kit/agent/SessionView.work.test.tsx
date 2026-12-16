@@ -36,13 +36,15 @@ describe('SessionView working bar', () => {
     expect(within(b).queryByRole('button')).toBeNull();
   });
 
-  it('the running step is named beside the phase, and the reply being written says so', () => {
+  it('the running step is in the log, and writing is announced while the caret is visible', () => {
     const r = render(<SessionView source={source(snap({ blocks: [user, running] }))} size="l" />);
-    expect(within(bar()!).getByText('Run')).toBeTruthy();
-    expect(within(bar()!).getByText('npm test')).toBeTruthy();
+    const log = within(screen.getByRole('log'));
+    expect(log.getByText('Run')).toBeTruthy();
+    expect(log.getByText('npm test')).toBeTruthy();
+    expect(within(bar()!).queryByText('npm test')).toBeNull();
     r.unmount();
     render(<SessionView source={source(snap({ blocks: [user, { k: 'reply', key: 'r', text: 'So', streaming: true, final: false, cost: null, at: null }] }))} size="l" />);
-    expect(within(bar()!).getByText(strings['sv.work.writing'])).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveTextContent(strings['sv.work.writing']);
   });
 
   it("the host's Stop sits in the bar; a Stop on its way says Stopping and refuses a second press", () => {
@@ -134,9 +136,9 @@ describe('SessionView turn structure', () => {
 
   it('a failure line carries a mark a screen reader hears, and stays a note', () => {
     render(<SessionView source={source(two)} size="l" />);
-    const note = screen.getByText('This reply failed.');
-    expect(note.getAttribute('role')).toBe('note');
-    expect(note.querySelector('svg')).not.toBeNull();
+    const note = screen.getByText('This reply failed.').closest('[role="note"]');
+    expect(note).toHaveTextContent('This reply failed.');
+    expect(note?.querySelector('svg')).not.toBeNull();
   });
 
   it('blocks that come before any message (a chat read from its middle) still draw, in a turn of their own', () => {

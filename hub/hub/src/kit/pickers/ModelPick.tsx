@@ -70,7 +70,9 @@ export interface ModelPickPanelProps extends Omit<ModelChooserProps, 'value' | '
   /** `ready` is what a commit of this draft sends (the level reset when the model changed, unless the level was chosen
    *  for the new model): a host whose own Save commits (`footer={false}`) sends `ready`, never `d`. */
   onDraft: (d: PickDraft, choice: Choice | null, ready: PickDraft) => void;
+  /** Choose live or saved model state. */
   mode: 'live' | 'saved';
+  /** Commit the draft value. */
   onCommit: (d: PickDraft, choice: Choice | null) => PickOutcome | Promise<PickOutcome>;
   /** The thinking step (absent: the caller has none, e.g. the AI helper model). */
   thinking?: ThinkingStep | null;
@@ -82,6 +84,7 @@ export interface ModelPickPanelProps extends Omit<ModelChooserProps, 'value' | '
   inUse?: readonly string[];
   /** Saved mode: the panel's own Use this model / Cancel footer (default), or none (the host's Save commits). */
   footer?: boolean;
+  /** Cancel the current interaction. */
   onCancel?: () => void;
   /** A commit answered done (the host closes its drawer or popover). */
   onDone?: () => void;
@@ -101,6 +104,7 @@ function rowOf(ev: Evidence | null, spec: string): PickRow | null {
   return pickRows([base], cat, { claudeEfforts: efforts })[0] ?? null;
 }
 
+/** Show the current model and the options for changing it. */
 export function ModelPickPanel(p: ModelPickPanelProps) {
   const t = useStrings(strings);
   const { prefs, onPrefs, picked } = useModelPrefs();
@@ -252,7 +256,7 @@ export function ModelPickPanel(p: ModelPickPanelProps) {
         choice={choice}
         isDisabled={p.isDisabled || busy}
         onChoose={onChoose}
-        pick={{ prefs, onPrefs: (fn) => void onPrefs(fn), inUse: p.inUse, inherit: p.inherit }}
+        pick={{ current: p.value.spec, prefs, onPrefs: (fn) => void onPrefs(fn), inUse: p.inUse, inherit: p.inherit }}
         pickTrip={pickTrip}
       />
       {thinkingStep && (

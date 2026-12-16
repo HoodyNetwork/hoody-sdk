@@ -41,7 +41,7 @@ const up = async () => {
   await renderPage(page, { path: '/billing?view=wallet' });
   await waitFor(() => expect(document.querySelector('[data-card="wallet"]')).not.toBeNull(), { timeout: 20000 });
   const band = document.querySelector('[data-card="wallet"]') as HTMLElement;
-  await within(band).findByText(strings.wallet);
+  await within(band).findByText(strings['story.wallet']);
   return band;
 };
 const resize = (w: number) =>
@@ -49,7 +49,9 @@ const resize = (w: number) =>
     layout.width = w;
     [...layout.observers].forEach((fire) => fire());
   });
-const addFunds = (el: HTMLElement) => within(el).queryAllByRole('button', { name: strings.addFunds });
+const addFunds = (el: HTMLElement) => within(el).queryAllByRole('button', {
+  name: (name) => name === strings.addFunds || name === strings['addFunds.name'],
+});
 const header = () => document.querySelector('header') as HTMLElement;
 const once = (band: HTMLElement, inHeader: boolean) => {
   expect(addFunds(band)).toHaveLength(0);

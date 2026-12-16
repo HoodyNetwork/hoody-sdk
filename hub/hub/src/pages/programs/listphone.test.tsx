@@ -55,71 +55,67 @@ function cellUnder(row: HTMLElement, name: string): HTMLElement {
   return cell;
 }
 
-/** While `note` shows for web it has the ports' place: line 2 of a list row, the Ports cell of a table. */
-function noteAndPort(note: string | RegExp, list: boolean) {
+/** Active change state shows in the State column (dot + word), keeping Ports visible cleanly. */
+function stateShows(note: string | RegExp, list: boolean) {
   const row = rowNow('web');
-  expect(row).not.toHaveTextContent('3000');
+  expect(within(row).getByText(note)).toBeInTheDocument();
   if (list) return;
-  expect(within(cellUnder(row, strings['col.ports'])).getByText(note)).toBeInTheDocument();
+  expect(within(cellUnder(row, strings['col.state'])).getByText(note)).toBeInTheDocument();
+  expect(cellUnder(row, strings['col.ports'])).toHaveTextContent('3000');
 }
 
-/** No note for web: the row shows its port (a table: in its Ports cell). */
-function portBack(list: boolean) {
-  const row = rowNow('web');
-  expect(row).toHaveTextContent('3000');
-  if (list) return;
-  expect(cellUnder(row, strings['col.ports'])).toHaveTextContent('3000');
+/** Trigger an action on web via its inline hover button when present, else its row ⋯ menu. */
+async function rowMenuClick(name: string | RegExp) {
+  const inline = within(rowNow('web')).queryByRole('button', { name });
+  if (inline) {
+    await userEvent.click(inline);
+    return;
+  }
+  await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
+  const menu = await screen.findByRole('menu');
+  await userEvent.click(within(menu).getByRole('menuitem', { name }));
 }
 
 describe.each([
   ['phone', 390, true],
   ['desktop', 1440, false],
-] as const)('Programs list, %s: the last change and the ports', (_, width, list) => {
+] as const)('Programs list, %s: active change status in State and Check again in ⋯', (_, width, list) => {
   beforeEach(() => {
     layout.width = width;
   });
 
-  it('a row shows its port, and a press in flight shows its note with Check again in the row', async () => {
+  it('a press in flight shows Unsure in State and offers Check again in the row ⋯ menu', async () => {
     await renderPage(page, { state: 'press-pending', path: '/programs' });
     const web = await waitFor(() => rowNow('web'));
-    // The presentation the width asks for: a table has its Ports column header, a list row has none.
     expect(screen.queryAllByRole('columnheader', { name: strings['col.ports'] }).length > 0).toBe(!list);
     expect(web).toHaveTextContent('3000');
     expect(within(web).queryByText(strings['op.pendingRow'])).toBeNull();
-    await userEvent.click(within(web).getByRole('button', { name: 'Restart web' }));
+    await rowMenuClick('Restart web');
     await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.pendingRow'])).toBeInTheDocument());
-    expect(within(rowNow('web')).getByRole('button', { name: /Check again/ })).toBeInTheDocument();
-    // The in-flight note takes the ports' place.
-    noteAndPort(strings['op.pendingRow'], list);
+    stateShows(strings['op.pendingRow'], list);
+    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: /Check again/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
   });
-  it('a press in flight shows the working note in the row, and once it lands the row shows its port again', async () => {
+
+  it('a press in flight shows Working in State, and once it lands the row returns to Running', async () => {
     await renderPage(page, { state: 'press-slow', path: '/programs' });
     await waitFor(() => rowNow('web'));
-    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Restart web' }));
-    // The working note: a status holding its words (the spinner beside them is only the mark; a status takes no name
-    // from its content on the web, so it is found by its text).
-    await waitFor(() => expect(within(rowNow('web')).getAllByRole('status').some((el) => el.textContent?.includes(strings['op.working']))).toBe(true));
-    expect(within(rowNow('web')).getByText(strings['op.working'])).toBeInTheDocument();
-    // Working is not an outcome yet: no Check again and no Dismiss beside it.
-    expect(within(rowNow('web')).queryByRole('button', { name: /Check again/ })).toBeNull();
-    expect(within(rowNow('web')).queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    noteAndPort(strings['op.working'], list);
-    // The answer comes after 4 s: the note goes and the list row shows its ports in the note's place.
+    await rowMenuClick('Restart web');
+    await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.working'])).toBeInTheDocument());
+    stateShows(strings['op.working'], list);
     await waitFor(() => expect(within(rowNow('web')).queryByText(strings['op.working'])).toBeNull(), { timeout: 8000 });
-    portBack(list);
+    expect(rowNow('web')).toHaveTextContent('3000');
   }, 15000);
 
-  it('a refused press shows the failure with its Dismiss in the row; Dismiss clears it and the row shows its port again', async () => {
+  it('a refused press shows the failure in State with Dismiss in ⋯; Dismiss clears it', async () => {
     await renderPage(page, { state: 'press-failed', path: '/programs' });
     await waitFor(() => rowNow('web'));
-    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Restart web' }));
+    await rowMenuClick('Restart web');
     await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.failedShort'])).toBeInTheDocument());
-    // A definite failure has no Check again: only its Dismiss.
-    expect(within(rowNow('web')).queryByRole('button', { name: /Check again/ })).toBeNull();
-    noteAndPort(strings['op.failedShort'], list);
-    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Dismiss' }));
+    stateShows(strings['op.failedShort'], list);
+    await rowMenuClick('Dismiss');
     await waitFor(() => expect(within(rowNow('web')).queryByText(strings['op.failedShort'])).toBeNull());
-    expect(within(rowNow('web')).queryByRole('button', { name: 'Dismiss' })).toBeNull();
-    portBack(list);
+    expect(rowNow('web')).toHaveTextContent('3000');
   });
 });

@@ -1,7 +1,5 @@
 // TrimDialog: "Remove what follows" on a finished reply. The trim is sent once with the clicked reply's index; the
-// daemon's own {status:'ok', outcome:'done'} is done; a pending/lost answer is unknown and settled only by a read of the CAPTURED
-// chat's whole transcript that shows EXACTLY the kept turns. The attempt belongs to its chat and computer, not to the dialog or the
-// menu, and every completion carries the full identity it was made for.
+// captured target stays unknown after a lost answer even if its count matches.
 import { boot } from '@core/test/env';
 import { ConfirmDialog, can, type CapFacts, type Capability, type ConversationSource, type ConvSnapshot } from '@kit';
 import type { Settled } from '@core/providers/types';
@@ -77,6 +75,17 @@ describe('trimCap: the chat answers through the table, the reply is the menu\'s 
 });
 
 describe('Trim: the request', () => {
+  it('shows the first line of the selected saved reply when opened from a typed command', async () => {
+    const s = source();
+    const snap: ConvSnapshot = { ...s.snapshot(), blocks: [
+      { k: 'reply', key: 'r1', turn: 1, text: 'The cart is empty.\nA second line.', streaming: false, final: true, cost: null, at: 100 },
+    ] };
+    render(view({ a: fake(), s: { ...s, snapshot: () => snap } }));
+    const d = await dlg();
+    expect(d.textContent).toContain('The cart is empty.');
+    expect(d.textContent).not.toContain('A second line.');
+  });
+
   it('names its overlay, is a danger confirm, and says what stays and what goes', async () => {
     render(view({ a: fake() }));
     const d = await dlg();
@@ -168,7 +177,7 @@ describe('Trim: the request', () => {
   });
 });
 
-describe('Trim: Check again proves only the exact kept turns', () => {
+describe('Trim: Check again never infers the outcome from history', () => {
   const sendLost = async (a: Fake, onTrimmed: (c: unknown, t: number) => void, turn = 1) => {
     render(view({ a, onTrimmed, turn }));
     const d = await dlg();
@@ -178,14 +187,14 @@ describe('Trim: Check again proves only the exact kept turns', () => {
   };
   const lost = (turns: () => Promise<Settled<unknown>>) => fake({ trim: () => Promise.resolve(err('pending', 0, 'network')), turns });
 
-  it('turn + 1 turns left: done, the host hears the identity once, and nothing was sent again', async () => {
+  it('exactly the requested count stays unknown and sends nothing again', async () => {
     const a = lost(() => Promise.resolve(transcript(2))), onTrimmed = vi.fn();
     const d = await sendLost(a, onTrimmed, 1);
     await userEvent.click(checkBtn(d));
     await flush();
     expect(a.turns).toHaveBeenCalledWith('s-1', 'global');
-    expect(onTrimmed).toHaveBeenCalledTimes(1);
-    expect(onTrimmed).toHaveBeenCalledWith(ID, 1);
+    expect(onTrimmed).not.toHaveBeenCalled();
+    expect(at.get(CHAT.key)?.phase).toBe('unknown');
     expect(a.trim).toHaveBeenCalledTimes(1);
   });
   it.each([
@@ -205,13 +214,14 @@ describe('Trim: Check again proves only the exact kept turns', () => {
     expect(checkBtn(d)).toBeInTheDocument();
     expect(go(d)).toBeDisabled();
   });
-  it('two Check agains at once tell the host once', async () => {
+  it('two simultaneous checks leave the attempt unknown', async () => {
     let finish: (v: Settled<unknown>) => void = () => {};
     const a = lost(() => new Promise<Settled<unknown>>((r) => { finish = r; })), onTrimmed = vi.fn();
     const d = await sendLost(a, onTrimmed, 1);
     await act(async () => { fireEvent.click(checkBtn(d)); fireEvent.click(checkBtn(d)); });
     await act(async () => { finish(transcript(2)); });
-    expect(onTrimmed).toHaveBeenCalledTimes(1);
+    expect(onTrimmed).not.toHaveBeenCalled();
+    expect(at.get(CHAT.key)?.phase).toBe('unknown');
   });
 });
 
@@ -296,7 +306,7 @@ describe('a trim attempt belongs to its chat and computer, not to the dialog', (
     await act(async () => { finish(DONE); });
     expect([...first.mock.calls, ...second.mock.calls]).toEqual([[ID, 1]]);
   });
-  it('a Check again handed out by an older dialog (a sticky toast) reads ITS chat through ITS api and tells the host ITS identity', async () => {
+  it('a Check again handed out by an older dialog (a sticky toast) reads the captured chat and keeps the attempt', async () => {
     const a = lostApi(() => Promise.resolve(transcript(2))), b = fake(), onTrimmed = vi.fn();
     const r = render(view({ a, onTrimmed }));
     const d = await dlg();
@@ -310,8 +320,8 @@ describe('a trim attempt belongs to its chat and computer, not to the dialog', (
     if (sticky?.action) await act(async () => { await sticky.action!.onAction(); });
     expect(b.turns).not.toHaveBeenCalled();
     expect(a.turns).toHaveBeenCalledWith('s-1', 'global');
-    expect(onTrimmed).toHaveBeenCalledTimes(1);
-    expect(onTrimmed).toHaveBeenCalledWith(ID, 1);
+    expect(onTrimmed).not.toHaveBeenCalled();
+    expect(at.get(CHAT.key)?.phase).toBe('unknown');
   });
   it('losing the capability closes the dialog and sends nothing', async () => {
     const a = fake(), onClose = vi.fn();
@@ -359,7 +369,7 @@ describe('a trim attempt belongs to its chat and computer, not to the dialog', (
     expect(at.get(CHAT.key)).not.toBe(held);
     expect(at.get(CHAT.key)?.phase).toBe('unknown');
   });
-  it('a Check again proved after the chat changed tells the host the ORIGINAL identity', async () => {
+  it('a late check after switching chats cannot confirm a trim', async () => {
     const a = lostApi(() => Promise.resolve(transcript(2))), b = fake(), onTrimmed = vi.fn();
     const r = render(view({ a, onTrimmed }));
     const d = await dlg();
@@ -370,8 +380,8 @@ describe('a trim attempt belongs to its chat and computer, not to the dialog', (
     await flush();
     expect(a.turns).toHaveBeenCalledWith('s-1', 'global');
     expect(b.turns).not.toHaveBeenCalled();
-    expect(onTrimmed).toHaveBeenCalledTimes(1);
-    expect(onTrimmed).toHaveBeenCalledWith(ID, 1);
+    expect(onTrimmed).not.toHaveBeenCalled();
+    expect(at.get(CHAT.key)?.phase).toBe('unknown');
   });
   it('the reply changed under an open dialog (the host has not closed it yet): Remove sends nothing', async () => {
     const a = fake();
@@ -461,4 +471,22 @@ describe('Trim waits for an unsettled Rename, Close or Delete of the same chat (
     expect(go(d)).not.toBeDisabled();
     expect(within(d).queryByText(new RegExp(strings['trim.blocked']))).toBeNull();
   });
+});
+
+
+it('keeps the original reply version and checks again after validation', async () => {
+  const a = fake(), s = source(), onClose = vi.fn();
+  const version = {};
+  const snap = { ...s.snapshot(), historyVersion: version };
+  let release!: (ok: boolean) => void;
+  const validateTrim = vi.fn(() => new Promise<boolean>(r => { release = r; }));
+  render(view({ a, s: { ...s, snapshot: () => snap, validateTrim }, onClose }));
+  const d = await dlg();
+  await act(async () => { fireEvent.click(go(d)); });
+  expect(validateTrim).toHaveBeenCalledWith(1, version);
+  expect(a.trim).not.toHaveBeenCalled();
+  snap.historyVersion = {};
+  await act(async () => { release(true); });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(a.trim).not.toHaveBeenCalled();
 });

@@ -74,7 +74,8 @@ export function programOptions(cat: Catalog, kit: TileProgram): ProgramOption[] 
 export function tileView(cat: Catalog, kit: TileProgram, view: string | undefined): CatView | null {
   const k = cat.kits[kit];
   if (!k) return null;
-  const start = startView(cat, kit);
+  // Older browser tiles without an explicit view opened the catalogue’s Status page.
+  const start = kit === 'browser' ? undefined : startView(cat, kit);
   const id = view !== undefined && k.views.includes(kit + '.' + view) ? kit + '.' + view : start !== undefined ? kit + '.' + start : k.defaultView;
   return id !== undefined ? cat.views[id] ?? null : null;
 }
@@ -150,5 +151,12 @@ export function tileUrl(cat: Catalog, tile: TileUrlInput, target: EmbedTarget, c
     if (p.class === 'typed') params[id] = value;
     else query[p.wire] = value as string | number | boolean;
   }
-  return buildEmbedUrl(cat, tile.program, target, { view: v ? v.view : tile.view, index: tile.session, params, query }, { computersDomain: ctx.computersDomain, hostSegment });
+  const embed = buildEmbedUrl(cat, tile.program, target, { view: v ? v.view : tile.view, index: tile.session, params, query }, { computersDomain: ctx.computersDomain, hostSegment });
+  if (tile.program !== 'browser' || ctx.share || !('url' in embed) || kept.iframe_url !== undefined) return embed;
+  // An iframe can reload or restore without a person present. Browser starts go through the picker,
+  // where an unconfirmed reply can be checked without sending another start.
+  const url = new URL(embed.url);
+  url.searchParams.set('start', 'false');
+  url.searchParams.set('noViewport', 'true');
+  return { url: url.href };
 }

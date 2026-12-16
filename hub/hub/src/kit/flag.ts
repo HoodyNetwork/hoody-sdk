@@ -2,6 +2,10 @@
 // 3166 code, and the code read back. No terminal sibling: both builds import it. The terminal draws the code instead of
 // the emoji through countryFlag.term.ts (format.ts re-exports countryFlag from countryFlag.ts).
 
+/** What stands between a flag and its text in a string label: U+2002 EN SPACE (half an em, as wide as the rendered
+ *  standard's gap, CountryFlag's --gap-dot). format.ts `flagged` writes it, `unflagged` reads it back. */
+export const FLAG_GAP = '\u2002';
+
 /** The flag emoji of an ISO 3166 alpha-2 country code ("SG" → 🇸🇬, any case); '' for anything else. */
 export function countryFlag(code: unknown): string {
   if (typeof code !== 'string' || !/^[A-Za-z]{2}$/.test(code)) return '';

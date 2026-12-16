@@ -2,39 +2,39 @@
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
  Computers             │  ■ Personal
  Files                 │
- Bots                  │  ── Pick a computer ──────────────────────────────────────────────────────────────────────────
- Board                 │  None of Personal's computers are on the first page of your list. Open
- Demo                  │  Computers to see them all.
- Vault                 │   Open Computers
-                       │
-On this computer       │  ── First steps ───────────────────────── [⋯] ─ ── Bots ───────────────────────── View all › ─
- Programs              │  █████░░░░░ 1 of 2                                Chief · atlas     ◆ Waiting for you [Review]
- Schedules             │    You have a computer                   ✓ Done   Support · atlas                    i Working
- Scripts               │  · Make an API key                                Digest · atlas          i 2 messages waiting
- Logs                  │                                                   Ledger · cinder                     ! Paused
- Tunnels               │  TRY NEXT                                         Scout · cinder                        · Idle
- Notes                 │  · Make a Bot
- AI                    │
- VMs                   │  New to Hoody? See how it fits together
-                       │
-Account                │  ── Billing ────────────────────── View all › ─ ── Notifications ──────────────── View all › ─
- Plans & Billing       │  $42.50                                         ✗ Computer atlas stopped           19 days ago
- Referrals             │  Wallet balance                                 ✓ Payment received for borealis    19 days ago
- Keys and tokens       │                                                 ! Server cedar rental ends in 3 days
- API                   │  SERVERS                                          19 days ago
- Notifications      26 │    fra-7    Unpaid since Oct 20, 2026 ✗ On hold ✓ Computer dune is running         19 days ago
- Account               │  ✓ n12                      Renews Nov 22, 2026 Mark all read
-                       │  ✓ Singapore M
- + Rent servers        │    Runs until Dec 5, 2026, then stops
+ Bots                  │  ── Pick a computer ─────────────────────────────────────────────────────────────────────────█
+ Email               3 │  None of Personal's computers are on the first page of your list. Open                       █
+ Domains               │  Computers to see them all.                                                                  █
+ Board                 │   Open Computers                                                                             █
+ Demo                  │                                                                                              █
+ Vault                 │  ── First steps ───────────────────────── [⋯] ─ ── Bots ──────────────────────── View all › ─█
+                       │  █████░░░░░ 1 of 2                                Chief · atlas    ◆ Waiting for you [Review]█
+On this computer       │    You have a computer                   ✓ Done   Support · atlas                   ✓ Working█
+ Programs              │  · Make an API key                                Digest · atlas         i 2 messages waiting█
+ Schedules             │                                                   Ledger · cinder                    ! Paused█
+ Scripts               │  TRY NEXT                                         Scout · cinder                       · Idle█
+ Logs                  │  · Make a Bot                                                                                █
+ Tunnels               │                                                                                              █
+ Notes                 │  New to Hoody? See how it fits together                                                      █
+ AI                    │                                                                                              █
+ VMs                   │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─█
+                       │  $42.50                                         ✗ Computer atlas stopped          19 days ago█
+                       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago█
+                       │                                                 ! Server cedar rental ends in 3 days         █
+                       │  Servers                                          19 days ago                                █
+                       │    fra-7                              ✗ On hold ✓ Computer dune is running        19 days ago█
+                       │  ✓ n12                        Renews in 11 days Mark all read                                █
+Account                │  ✓ Singapore M                  Ends in 24 days                                              █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  ── Email ──────────────────────── View all › ─ ── Your realms ──────────────────────────────█
+ Keys and tokens       │  3                                              Each realm is a separate space. Pick one to  █
+ API                   │  unread in this realm                           see only its computers.                      █
+ Notifications      26 │  12 of 100                                       □ All realms                                █
+ Account               │  sent today                                      ■ Personal            Showing · 3 computers █
+                       │  ! 1 email held for you to look at               ■ Acme client                   3 computers █
+ + Rent servers        │  [Write an email]  [New throwaway address]       ■ Lab                           2 computers █
  Guide                 │
- Support               │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
-                       │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
-                       │  see only its computers.                        ?       Show this list
-                       │   □ All realms                                  [       Expand or collapse the sidebar
-                       │   ■ Personal             Showing · 3 computers  g c     Computers
-                       │   ■ Acme client                    3 computers  c       Customize this page
-                       │   ■ Lab                            2 computers
-                       │
-                       │
-                       │
+ Support             2 │  ── Shortcuts ─────────────────────────────────────────────────────────────── All shortcuts ─
+                       │  Ctrl+K  Search or jump to anything
+hub.example.test       │  ?       Show this list
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

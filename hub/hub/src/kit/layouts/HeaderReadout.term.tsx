@@ -21,6 +21,7 @@ const PLACEHOLDER = '····';
 
 const empty = (n: unknown): boolean => n === undefined || n === null || n === false || n === '';
 
+/** Terminal HeaderReadout — show a short reading and optional note in the page header. */
 export const HeaderReadout: typeof Web.HeaderReadout = ({ label, value, tone = 'neutral', note, loading = false, loadingLabel, error, onRetry, retryLabel, retrying = false, 'aria-label': ariaLabel }) => {
   const t = useStrings(kitStrings);
   const failed = error !== undefined && error !== '';

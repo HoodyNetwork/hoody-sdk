@@ -5,6 +5,10 @@
 import { Stack } from '@kit';
 import type * as Web from './DetailSections';
 
+// No blank row between the terms, the sum and the delivery facts: at 80x24 that row put "Total first payment" under
+// the footer.
+export const ORDER_GAP: typeof Web.ORDER_GAP = 0;
+
 export const DetailSections: typeof Web.DetailSections = ({ summary, specs, order, perks }) => (
   <Stack gap={5}>
     {order}

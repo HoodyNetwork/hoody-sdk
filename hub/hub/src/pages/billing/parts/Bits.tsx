@@ -1,9 +1,10 @@
-// Small shared pieces of the billing page: flat sections, money text, bands, a segmented choice, a flag.
+// Small shared pieces of the billing page: flat sections, money text, bands, a segmented choice.
 export { say } from './Bits.pure';
 export type { T } from './Bits.pure';
-import { Band as KitBand, type BandTone, SR_ONLY, countryFlag, cx, type Tone } from '@kit';
+import { Band as KitBand, type BandTone, SR_ONLY, cx, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import { cents } from '../logic';
+import shop from '../concept/Showroom.module.css';
 import s from './parts.module.css';
 
 /** An amount of money. `sign="-"`: an amount taken off (a saving), drawn "−$24.00"; the sign and the figure are one
@@ -33,16 +34,19 @@ export interface SectionProps {
  * grey and size, a description under it, a hairline below. The id is the in-page anchor and the title takes focus when
  * asked (the #plans hand-off). */
 export function Section({ id, title, titleHidden, description, actions, titleRef, children }: SectionProps) {
+  // A visible heading is a stable link target even as the table below it loads.
+  // A visually hidden heading needs its section to provide the scroll position.
+  const headingId = titleHidden ? `billing-${id}-title` : id;
   return (
-    <section id={id} data-section={id} className={s.section} aria-labelledby={`billing-${id}-title`}>
+    <section id={titleHidden ? id : undefined} data-section={id} className={s.section} aria-labelledby={headingId}>
       <header className={titleHidden ? SR_ONLY : s.sectionHead}>
         <span className={s.sectionTitleRow}>
-          <h2 id={`billing-${id}-title`} className={s.sectionTitle} ref={titleRef} tabIndex={-1}>
+          <h2 id={headingId} className={cx(s.sectionTitle, !titleHidden && shop.anchor)} ref={titleRef} tabIndex={-1}>
             {title}
           </h2>
           {actions && <span className={s.sectionActions}>{actions}</span>}
         </span>
-        {description && <p className={s.sectionDesc}>{description}</p>}
+        {description && <p className={s.sectionDesc}><span className={shop.intro}>{description}</span></p>}
       </header>
       {children}
     </section>
@@ -72,17 +76,5 @@ export function Band({ tone, children, actions, dataAttr, outcome, error, positi
         {children}
       </KitBand>
     </div>
-  );
-}
-
-/** A country flag (regional indicator letters); nothing for an unknown code. The country code rides the title and the accessible name. */
-export function Flag({ code }: { code: string | null | undefined }) {
-  const glyph = countryFlag(code);
-  if (!glyph) return null;
-  const up = String(code).toUpperCase();
-  return (
-    <span className={s.flag} role="img" aria-label={up} title={up}>
-      {glyph}
-    </span>
   );
 }

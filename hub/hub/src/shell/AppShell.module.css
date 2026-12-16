@@ -103,7 +103,8 @@
   scrollbar-gutter: stable;
   container: content / inline-size;
   padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
-  scroll-padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
+  scroll-padding-block-start: var(--detail-scroll-head, 0);
+  scroll-padding-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room) + var(--detail-scroll-foot, 0px));
 }
 
 .main:focus-visible {
@@ -246,10 +247,12 @@
   /* The button's room, only while a page draws its floating action button (the kit's Fab, portalled to the body with
      data-hub-fab): an open chat or any page without one keeps no empty band above the bar. */
   :root:has([data-hub-fab]) {
-    --shell-fab-reserve: calc(var(--fab-h) + var(--sp-8));
+    --shell-fab-reserve: calc(var(--fab-h) + var(--sp-4));
   }
 
   .main {
+    /* With a fixed page action, stop the scrollport at its top edge. End padding
+       alone lets the button cover actions halfway through a collection. */
     --shell-fab-room: var(--shell-fab-reserve, 0px);
 
     /* No kept scrollbar room on a phone-width window (the shell's phone layout, AppShell.tsx `phone`): the stable
@@ -264,7 +267,7 @@
     inset-block: 0;
     inset-inline-start: 0;
     z-index: var(--z-drawer);
-    width: min(var(--sidebar-w-drawer), 86vw);
+    inline-size: min(var(--drawer-sm), 92vw);
     transform: translateX(-100%);
     visibility: hidden;
     transition:
@@ -357,5 +360,13 @@
 
   .focus .main {
     --shell-fab-room: 0px;
+  }
+}
+
+@media (width < 768px) {
+  :root:has([data-hub-fab]) .shell:not(.focus) .main:not(.canvas, .wizard) {
+    margin-block-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));
+    padding-block-end: 0;
+    scroll-padding-block-end: calc(var(--sp-2) + var(--detail-scroll-foot, 0px));
   }
 }

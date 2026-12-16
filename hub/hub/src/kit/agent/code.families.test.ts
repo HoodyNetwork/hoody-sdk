@@ -51,19 +51,39 @@ const TOKEN_RULES: Readonly<Record<string, string>> = {
 };
 // The rules that name a value before it, pinned by value: swapping one for a new token family written
 // with flags keeps the count and fails here. A change is a decision: read the new rule, then pin the new digest.
-const NAMED_RULES = 23;
-// Last read: the Authorization header rule, which now also keeps the rest of a command after a complete quoted header
-// (`-H "Authorization: …" <address>`). It still names the header before the value: not a token family, no row above.
-const NAMED_DIGEST = 'e36aa55c10fda6ec0303ba7f4f715816b8e51de7a3a1fb86cf6f2c5c32f39d47';
+const NAMED_RULES = 26;
+// Last read: the three rules written from the shared key stems (a JSON number under a quoted credential key, the same
+// inside a JSON string, and a YAML block scalar under a credential key). Each names the key before the value: not a
+// token family, no row above.
+const NAMED_DIGEST = '9d246cb9e9d74b9c88609a3eb4c8efe935cfb4d0ca1d701068ebede2609cf6bc';
 const PEM_SOURCE = '(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\\z)';
 
 const LOGS = readFileSync(join(__dirname, '../../pages/logs/scrub.ts'), 'utf8');
 const unquote = (q: string) => q.replace(/\\(.)/g, '$1');
-const SOURCES = [...LOGS.matchAll(/(?<![\w.$])[PL]\s*\(\s*(?:'((?:[^'\\]|\\.)*)'|(JWT)\b)/g)].map((m) => (m[2] ? 'JWT' : unquote(m[1] as string)));
-// Every call of P or L, however its source is written (a double-quoted or template literal, another name): one this file cannot
-// read fails the count below instead of dropping out of SOURCES unseen.
+// A rule's source as scrub.ts writes it: a single-quoted literal, a String.raw template, or a constant that starts with
+// one of those two. Each is read up to its first joined part (`' + KEYS`, `${LONG}`), which is the part that says whether
+// the rule names a value before it. JWT is listed by its name.
+const LITERAL = String.raw`'((?:[^'\\]|\\.)*)'|String\.raw` + '`((?:[^`$]|\\$(?!\\{))*)';
+const literalOf = (quoted: string | undefined, raw: string | undefined) => (quoted !== undefined ? unquote(quoted) : raw);
+/** Every P or L call's source that can be read; a call written any other way is in `callsIn` only. */
+const sourcesIn = (text: string): string[] => {
+  const out: string[] = [];
+  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w.$])[PL]\s*\(\s*(?:${LITERAL}|([A-Za-z_$][\w$]*)\s*,)`, 'g'))) {
+    const name = m[3];
+    if (name === undefined) { out.push(literalOf(m[1], m[2]) as string); continue; }
+    if (name === 'JWT') { out.push('JWT'); continue; }
+    const def = new RegExp(String.raw`^const ${name.replace(/\$/g, '\\$')}\s*=\s*(?:${LITERAL})`, 'm').exec(text);
+    const src = def ? literalOf(def[1], def[2]) : undefined;
+    if (src !== undefined) out.push(src);
+  }
+  return out;
+};
+// Every call of P or L, however its source is written (a double-quoted or plain template literal, a name with no readable
+// constant): one this file cannot read fails the count below instead of dropping out of SOURCES unseen.
 // Whitespace before the parenthesis is allowed in both counts.
-const CALLS = [...LOGS.matchAll(/(?<![\w.$])[PL]\s*\(/g)].length - [...LOGS.matchAll(/\bfunction\s+[PL]\s*\(/g)].length;
+const callsIn = (text: string) => [...text.matchAll(/(?<![\w.$])[PL]\s*\(/g)].length - [...text.matchAll(/\bfunction\s+[PL]\s*\(/g)].length;
+const SOURCES = sourcesIn(LOGS);
+const CALLS = callsIn(LOGS);
 const named = (src: string) => /^\(\?[ims]+\)/.test(src);
 /** The part of a sample a reader must never see: the token, without a webhook's address. */
 const secretOf = (sample: string) => sample.replace(SLACK_HOOK, '').replace(DISCORD_HOOK, '');
@@ -86,13 +106,16 @@ describe('the token families match the Logs scrub', () => {
     expect(CALLS).toBe(SOURCES.length);
   });
   it('the counts read a call however it is spaced or quoted', () => {
-    const calls = (src: string) => [...src.matchAll(/(?<![\w.$])[PL]\s*\(/g)].length;
-    const read = (src: string) => [...src.matchAll(/(?<![\w.$])[PL]\s*\(\s*(?:'((?:[^'\\]|\\.)*)'|(JWT)\b)/g)].length;
-    for (const odd of ['P ("x", R)', 'P(`x`, R)', 'P(X, R)', 'L (\n  "x", f)']) {
-      expect(calls(odd), odd).toBe(1);
-      expect(read(odd), odd).toBe(0);
+    for (const odd of ['P ("x", R)', 'P(`x`, R)', 'P(X, R)', 'const X = "x";\nP(X, R)', 'P(f("x"), R)', 'L (\n  "x", f)']) {
+      expect(callsIn(odd), odd).toBe(1);
+      expect(sourcesIn(odd), odd).toEqual([]);
     }
-    expect(read("P ( 'x', R)")).toBe(1);
+    expect(sourcesIn("P ( 'x', R)")).toEqual(['x']);
+    expect(sourcesIn("P('(?i)a\\\\d' + KEYS + 'b', R)")).toEqual(['(?i)a\\d']);
+    expect(sourcesIn('P(String.raw`(?i)a\\d$(${KEYS})b`, R)')).toEqual(['(?i)a\\d$(']);
+    expect(sourcesIn("const X = '(?m)x' + Y;\nP(X, R)")).toEqual(['(?m)x']);
+    expect(sourcesIn('const X = String.raw`(?m)\\s${Y}`;\nP( X , R)')).toEqual(['(?m)\\s']);
+    expect(callsIn('function P(src) {}\nP(X, R)')).toBe(1);
   });
   it('the rules that name a value before it are pinned by value: a new or changed one is a decision', () => {
     expect(SOURCES.filter(named)).toHaveLength(NAMED_RULES);

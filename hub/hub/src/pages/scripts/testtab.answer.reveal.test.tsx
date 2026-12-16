@@ -55,7 +55,7 @@ const pressSend = async () => {
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['test.send'] })); await flush(); });
   return screen.getByRole('status');
 };
-const toggle = async (a: HTMLElement, name: string) => {
+const toggle = async (a: HTMLElement, name: string | RegExp) => {
   await act(async () => { fireEvent.click(within(a).getByRole('button', { name })); await flush(); });
 };
 
@@ -66,6 +66,7 @@ const expectWithheld = (a: HTMLElement) => {
   expect(fact(a, strings['test.size'])).toBe('512 B');
   expect(a.textContent).toContain(strings['test.withheldNote']);
   expect(within(a).queryByText(strings['test.contentType'], { selector: 'dt' })).toBeNull();
+  expect(within(a).queryByRole('button', { name: /^Headers \(/ })).toBeNull();
   expect(within(a).queryByLabelText(strings['test.headers'])).toBeNull();
   expect(within(a).queryByText('x-execution-id', { selector: 'dt' })).toBeNull();
   expect(screen.queryByRole('figure', { name: strings['test.answer'] })).toBeNull();
@@ -75,9 +76,10 @@ const expectWithheld = (a: HTMLElement) => {
   expect(b.getAttribute('aria-expanded')).toBe('false');
   expect(within(a).queryByRole('button', { name: strings['test.showBody'] })).toBeNull();
 };
-/** Not withheld: content type and headers show at once, the body waits for Show body (testtab.answer.panel.test.tsx). */
-const expectOpen = (a: HTMLElement) => {
+/** Not withheld: content type and headers disclosure show at once, the body waits for Show body (testtab.answer.panel.test.tsx). */
+const expectOpen = async (a: HTMLElement) => {
   expect(fact(a, strings['test.contentType'])).toBe(`application/json; tag=${TYPED}`);
+  await toggle(a, /^Headers \(/);
   expect(fact(within(a).getByLabelText(strings['test.headers']), 'x-execution-id')).toBe('ex_9');
   expect(a.textContent).not.toContain(strings['test.withheldNote']);
   expect(within(a).getByRole('button', { name: strings['test.showBody'] })).toBeTruthy();
@@ -94,6 +96,7 @@ describe('a POST that sent a body is withheld', () => {
     await toggle(a, strings['test.showAnswer']);
     expect(within(a).getByRole('button', { name: strings['test.hideAnswer'] }).getAttribute('aria-expanded')).toBe('true');
     expect(fact(a, strings['test.contentType'])).toBe(`application/json; tag=${TYPED}`);
+    await toggle(a, /^Headers \(/);
     const hs = within(a).getByLabelText(strings['test.headers']);
     expect(fact(hs, 'x-echo')).toBe(TYPED);
     expect(fact(hs, 'x-execution-id')).toBe('ex_9');
@@ -110,6 +113,7 @@ describe('a POST that sent a body is withheld', () => {
     typeBody(TYPED);
     const a = await pressSend();
     await toggle(a, strings['test.showAnswer']);
+    await toggle(a, /^Headers \(/);
     expect(within(a).getByLabelText(strings['test.headers'])).toBeTruthy();
     world.data = { ...ECHO, body: '{"second":"answer"}' };
     expectWithheld(await pressSend());
@@ -120,7 +124,7 @@ describe('a POST that sent a body is withheld', () => {
     await mount();
     await pickMethod('POST');
     typeBody('');
-    expectOpen(await pressSend());
+    await expectOpen(await pressSend());
     expect(world.sent[0]).toMatchObject({ method: 'POST', body: '' });
   });
 });
@@ -142,12 +146,12 @@ describe('an address with a query string is withheld; a fragment is not', () => 
   it('GET /a#section is not withheld: a fragment never leaves the browser', async () => {
     await mount();
     typeAddress('/a#section');
-    expectOpen(await pressSend());
+    await expectOpen(await pressSend());
   });
 
   it('GET /a with no query is not withheld', async () => {
     await mount();
-    expectOpen(await pressSend());
+    await expectOpen(await pressSend());
   });
 });
 
@@ -178,7 +182,7 @@ describe('withheld follows the request that produced the answer, not the form', 
     await pickMethod('POST');
     typeBody(TYPED);
     await act(async () => { await flush(); });
-    expectOpen(a);
+    await expectOpen(a);
   });
 });
 

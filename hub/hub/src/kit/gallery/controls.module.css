@@ -1,10 +1,26 @@
 /* The controls tab: specimens in a grid (layout only; every look is the kit control's own). */
+
+/* Bound the sticky filter to its own panel so it cannot cover a focused example. */
+.filter {
+  padding-inline: var(--sp-4);
+  background: var(--hx-card);
+  border: var(--bw) solid var(--hx-panel-line);
+}
+
+.filter > [role="status"] {
+  padding-block: var(--sp-3);
+}
+
 .grid {
   display: grid;
 
   /* auto-fill: the specimen count varies with the spec; empty tracks keep every cell the same width. */
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--sp-4);
+}
+
+.cell[hidden] {
+  display: none;
 }
 
 .cell {

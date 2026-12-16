@@ -80,6 +80,12 @@ function Section({ ch, change }: { ch: Channel; change: Change<ChannelChange, Ch
   );
 }
 const save = () => screen.getByRole('button', { name: strings['set.save'] });
+const querySave = () => screen.queryByRole('button', { name: strings['set.save'] });
+const openPushEvents = async () => userEvent.click(screen.getByRole('button', { name: /^\d+ of \d+ on$/ }));
+const openChatSettings = async (row: HTMLElement) => {
+  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['set.chat.open']}`) }));
+};
 /** Settings for all chat apps is an item of the Apps head menu. */
 const openAllApps = async () => {
   const head = (await screen.findByRole('heading', { name: strings['chan.title'] })).closest('header') as HTMLElement;
@@ -166,6 +172,7 @@ describe('what the form shows', () => {
     render(<Section ch={channel} change={change} />);
     expect(screen.getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) })).toHaveTextContent(strings['set.v.dm_policy.owner']);
     expect(screen.getByRole('button', { name: new RegExp(strings['set.n.gate_deciders']) })).toHaveTextContent(strings['set.v.gate_deciders.named']);
+    await openPushEvents();
     expect(screen.getByRole('checkbox', { name: strings['set.v.push_events.report'] })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] })).not.toBeChecked();
   });
@@ -214,7 +221,8 @@ describe('what Save sends', () => {
   it('nothing until something changed, then only what changed', async () => {
     const { calls, change } = stub();
     render(<Section ch={channel} change={change} />);
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
+    await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     expect(save()).toBeEnabled();
     await userEvent.click(save());
@@ -225,19 +233,21 @@ describe('what Save sends', () => {
   it('changing a value back to what it was is no change', async () => {
     const { change } = stub();
     render(<Section ch={channel} change={change} />);
+    await openPushEvents();
     const gate = screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] });
     await userEvent.click(gate);
     expect(save()).toBeEnabled();
     await userEvent.click(gate);
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
   });
 
   it('Discard drops the draft', async () => {
     const { calls, change } = stub();
     render(<Section ch={channel} change={change} />);
+    await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['set.discard'] }));
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
     expect(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] })).not.toBeChecked();
     expect(calls).toHaveLength(0);
   });
@@ -275,6 +285,7 @@ describe('what Save sends', () => {
   it('a refused value does not block another setting: Save sends the valid change and leaves the refused text and its error', async () => {
     const { calls, change } = stub();
     render(<Section ch={channel} change={change} />);
+    await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await openAll();
     const field = screen.getByRole('textbox', { name: new RegExp(strings['set.n.max_parts']) });
@@ -340,6 +351,7 @@ describe('what Save sends', () => {
     render(<Section ch={channel} change={change} />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['set.n.home_chat']) }));
     await userEvent.click(await screen.findByRole('option', { name: 'Team' }));
+    await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(save());
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -350,10 +362,11 @@ describe('what Save sends', () => {
   it('after a saved change the draft is empty and the form says Saved', async () => {
     const { change } = stub();
     render(<Section ch={channel} change={change} />);
+    await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(save());
     expect(await screen.findByText(strings['set.saved'])).toBeInTheDocument();
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
   });
 });
 
@@ -363,7 +376,7 @@ describe('the chat settings dialog', () => {
     const { calls, change } = stub();
     await mount(<ChatsSection channel={channel} change={change} />);
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
-    await userEvent.click(within(rows[1] as HTMLElement).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(rows[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
     expect(dlg.getByText(strings['set.n.format'])).toBeInTheDocument();
     expect(dlg.queryByText(strings['set.n.dm_policy'])).toBeNull();
@@ -378,35 +391,39 @@ describe('the chat settings dialog', () => {
 });
 
 describe('on the page', () => {
-  it('the Settings section carries the form beside rename, on and remove', async () => {
+  it('the Settings section carries the form beside rename, on and remove, hiding Save until dirty', async () => {
     await open(undefined);
-    expect(await screen.findByRole('button', { name: strings['chan.name.save'] })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: strings['chan.name.label'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeDisabled();
+    expect(querySave()).toBeNull();
   }, 60_000);
 
-  it('rename and on are rows of one group, remove is alone in the last group, and Save and Discard are the drawer foot', async () => {
+  it('rename and on are rows of one group, remove is alone in the last group, and Save and Discard appear in the drawer foot on edit', async () => {
     await open(undefined);
     const app = within(await screen.findByRole('group', { name: strings['chan.set.app'] }));
     expect(app.getByRole('textbox', { name: strings['chan.name.label'] })).toHaveAccessibleDescription(strings['chan.name.help']);
-    expect(app.getByRole('button', { name: strings['chan.name.save'] })).toBeDisabled();
-    expect(app.getByRole('switch', { name: /is on$/ })).toBeChecked();
+    expect(app.getByRole('switch', { name: strings['chan.enabled'].replace('{{name}}', 'Support chat') })).toBeChecked();
     const danger = screen.getByRole('group', { name: strings['chan.set.remove'] });
     expect(within(danger).getByRole('button', { name: strings['chan.remove'] })).toBeEnabled();
     expect(within(danger).getByText(strings['chan.removeBody'])).toBeInTheDocument();
     const groups = screen.getAllByRole('group').filter((g) => g.closest('[data-setting-group]'));
     expect(groups.at(-1)).toBe(danger);
+    // Clean form hides the save footer; an edit reveals Discard, Save and the unsaved status line in the drawer foot.
+    expect(querySave()).toBeNull();
+    await openPushEvents();
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     const foot = screen.getByRole('button', { name: strings['set.save'] }).closest('footer') as HTMLElement;
     expect(foot).not.toBeNull();
-    expect(within(foot).getByRole('button', { name: strings['set.discard'] })).toBeDisabled();
+    expect(within(foot).getByRole('button', { name: strings['set.discard'] })).toBeEnabled();
     expect(within(foot).getAllByRole('button')).toHaveLength(2);
-    // The status line is the foot's: an edit says so there.
-    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     expect(within(foot).getByText(strings['set.unsaved'])).toBeInTheDocument();
   }, 60_000);
 
   it('the foot is the Settings section\'s alone', async () => {
     await open(undefined);
+    await screen.findByRole('textbox', { name: strings['chan.name.label'] });
+    await openPushEvents();
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await screen.findByRole('button', { name: strings['set.save'] });
     await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.chats'] }));
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['set.save'] })).toBeNull());
@@ -414,6 +431,8 @@ describe('on the page', () => {
 
   it('a lost answer holds the form and says the change may have gone through', async () => {
     await open('channelChangePending');
+    await screen.findByRole('textbox', { name: strings['chan.name.label'] });
+    await openPushEvents();
     await userEvent.click(await screen.findByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['set.save'] }));
     expect(await screen.findAllByText(strings['chan.maybe'])).not.toHaveLength(0);
@@ -443,7 +462,7 @@ describe('a chat as the agent reports it', () => {
     const { calls, change } = stub();
     const ch = channelOf(wire);
     await mount(<ChatsSection channel={ch} change={change} />);
-    await userEvent.click(screen.getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(0));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Nine/ }));
     const mention = dlg.getByText(strings['set.n.mention_only']).closest('[data-sg-row]') as HTMLElement;
     expect(within(mention).getByRole('switch')).not.toBeChecked();
@@ -499,7 +518,7 @@ describe('what the agent refused', () => {
       return <ChatsBody channel={channel} change={change} draft={draft} onDraft={setDraft} />;
     }
     await mount(<Refused />);
-    await userEvent.click(within(tableRow(1)).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(1));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
     const rate = dlg.getByRole('textbox', { name: new RegExp(strings['set.n.rate_user_per_min']) });
     await userEvent.clear(rate);
@@ -564,7 +583,7 @@ describe('closing a dialog that holds changes', () => {
   it('a chat settings dialog asks too, even for a value that is still refused', async () => {
     const { change } = stub();
     await mount(<ChatsSection channel={channel} change={change} />);
-    await userEvent.click(within(tableRow(0)).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(0));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Ana/ }));
     const field = dlg.getAllByRole('textbox')[0] as HTMLElement;
     await userEvent.type(field, '99999');
@@ -664,7 +683,7 @@ describe('a chat dialog after a partial save', () => {
   it('adopts the refreshed chat as its baseline: the saved value shows, and the old value is a change again', async () => {
     const calls: ChannelVars[] = [];
     await mount(<Live calls={calls} />);
-    await userEvent.click(within(tableRow(1)).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(1));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
     const rate = () => dlg.getByRole('textbox', { name: new RegExp(strings['set.n.rate_user_per_min']) });
     await userEvent.clear(rate());
@@ -699,8 +718,8 @@ describe('a field that is back at the agent value', () => {
     await userEvent.type(field(), '9');
     await userEvent.clear(field());
     await userEvent.type(field(), '8');
-    expect(save()).toBeDisabled();
-    expect(screen.getByRole('button', { name: strings['set.discard'] })).toBeDisabled();
+    expect(querySave()).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['set.discard'] })).toBeNull();
     // the agent now reports 12
     const refreshed: Channel = { ...channel, view: { ...channel.view, effective: { ...channel.view.effective, max_parts: { value: 12, source: 'channel' } } } };
     rerender(<Section ch={refreshed} change={change} />);
@@ -728,7 +747,7 @@ describe('a Discord chat that overrides mention_only', () => {
     expect(held.notes).toEqual([unknown]);
     const { change } = stub();
     await mount(<ChatsSection channel={channelOf(wire(true, [unknown]))} change={change} />);
-    await userEvent.click(screen.getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(0));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Nine/ }));
     const mention = dlg.getByText(strings['set.n.mention_only']).closest('[data-sg-row]') as HTMLElement;
     expect(within(mention).getByRole('switch')).toBeChecked();
@@ -786,7 +805,8 @@ describe('the drawer guards a chat dialog draft', () => {
     const { router } = await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await manageSupport();
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.chats'] }));
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['set.chat.open'] }))[0] as HTMLElement);
+    const chats = await screen.findByRole('table', { name: /Chats of/ });
+    await openChatSettings(within(chats).getAllByRole('row')[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for/ }));
     const field = dlg.getAllByRole('textbox')[0] as HTMLElement;
     await userEvent.type(field, '5');
@@ -801,7 +821,8 @@ describe('the drawer guards a chat dialog draft', () => {
     await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await manageSupport();
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.chats'] }));
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['set.chat.open'] }))[0] as HTMLElement);
+    const chats = await screen.findByRole('table', { name: /Chats of/ });
+    await openChatSettings(within(chats).getAllByRole('row')[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for/ }));
     await userEvent.type(dlg.getAllByRole('textbox')[0] as HTMLElement, '5');
     await userEvent.keyboard('{Escape}');
@@ -814,17 +835,17 @@ describe('the drawer guards a chat dialog draft', () => {
 });
 
 describe('names the agent would refuse', () => {
-  it('a chat app name over 64 characters keeps Rename off and says so', async () => {
+  it('a chat app name over 64 characters keeps Save off and says so', async () => {
     await open(undefined);
     const name = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
     await userEvent.clear(name);
     await userEvent.click(name);
     await userEvent.paste('n'.repeat(65));
-    expect(screen.getByRole('button', { name: strings['chan.name.save'] })).toBeDisabled();
+    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeDisabled();
     expect(screen.getByText(strings['chan.nameTooLong'].replace('{{max}}', '64'))).toBeInTheDocument();
     await userEvent.clear(name);
     await userEvent.paste('n'.repeat(64));
-    expect(screen.getByRole('button', { name: strings['chan.name.save'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeEnabled();
   }, 60_000);
 
   it('a name over 64 characters keeps a new chat app from being connected, and says so', async () => {
@@ -878,7 +899,7 @@ describe('an ID list being typed', () => {
     await userEvent.type(field(), '{Enter}');
     // the list still reads as the agent's: nothing to save, but the typed break stays where it was typed
     expect(field()).toHaveValue('123\n');
-    expect(save()).toBeDisabled();
+    expect(querySave()).toBeNull();
     await userEvent.type(field(), '456');
     expect(field()).toHaveValue('123\n456');
     await userEvent.click(save());
@@ -922,7 +943,7 @@ describe('a chat that goes away while its settings are open', () => {
 
   it('closes its dialog and drops its draft, so no hidden draft keeps the drawer dirty', async () => {
     const { rerender } = await mount(<Gone ch={channel} />);
-    await userEvent.click(within(tableRow(1)).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(1));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
     const rate = dlg.getByRole('textbox', { name: new RegExp(strings['set.n.rate_user_per_min']) });
     await userEvent.clear(rate);
@@ -959,7 +980,7 @@ describe('a partial save answered after its dialog is gone', () => {
   }
 
   const fill = async () => {
-    await userEvent.click(within(tableRow(1)).getByRole('button', { name: strings['set.chat.open'] }));
+    await openChatSettings(tableRow(1));
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
     const rate = dlg.getByRole('textbox', { name: new RegExp(strings['set.n.rate_user_per_min']) });
     await userEvent.clear(rate);

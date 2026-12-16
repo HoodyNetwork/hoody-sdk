@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Prices                                                                        Find a domain  █
+ Computers             │  Annual prices in US dollars. Transferring a domain away from Hoody is                        █
+ Files                 │  free.                                                                                        █
+ Bots                  │   Your domains   Find a domain   Prices   Contacts                                            █
+ Email               3 │  ───────────────────────────────━━━━━━━━───────────────────────────────────────────────────── █
+▌Domains               │                                                                                               █
+ Board                 │  ── Endings on offer ──────────────────────────────────────────────────────────────────────── █
+ Demo                  │  / Search                   Filters ▾                                                         █
+ Vault                 │  17 endings  [□ off] Cheapest first [Sort by]  [↻ Refresh]  View options ▾                    █
+                       │                                                                                               █
+On atlas ▾             │  ▾ Popular endings · 6                                                                      █ █
+ Programs              │  ▌   .com                                                                                   █ █
+ Schedules             │      Register $18.99  Renew $18.99                                                          █ █
+ Scripts               │      After expiry $18.99 ⓘ  Restore Not offered ⓘ                                           █ █
+ Logs                  │                                                                                             █ █
+ Tunnels               │      .net                                                                                   █ █
+ Notes                 │      Register $19.99  Renew $19.99                                                          █ █
+ AI                    │      After expiry $19.99 ⓘ  Restore Not offered ⓘ                                           █ █
+ VMs                   │                                                                                             █ █
+                       │      .org                                                                                   █ █
+                       │      Register $17.99  Renew $17.99                                                          █ █
+                       │      After expiry $17.99 ⓘ  Restore Not offered ⓘ                                           █ █
+                       │                                                                                             █ █
+                       │      .dev                                                                                   █ █
+                       │      Register $16.99  Renew $16.99                                                          ░ █
+Account                │      After expiry $16.99 ⓘ  Restore Not offered ⓘ                                           ░ █
+ Plans & Billing       │                                                                                             ░ █
+ Referrals             │      .app                                                                                   ░ █
+ Keys and tokens       │      Register $19.99  Renew $19.99                                                          ░ █
+ API                   │      After expiry $19.99 ⓘ  Restore Not offered ⓘ                                           ░ █
+ Notifications      26 │                                                                                             ░ █
+ Account               │      .ai                                                                                    ░ █
+                       │      Register $69.99  Renew $69.99                                                          ░ █
+ + Rent servers        │      After expiry $69.99 ⓘ  Restore Not offered ⓘ                                           ░ █
+ Guide                 │                                                                                             ░
+ Support             2 │  ▾ More endings · 11                                                                        ░
+                       │      .page                                                                                  ░
+hub.example.test       │      Register $12.99  Renew $12.99                                                          ░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

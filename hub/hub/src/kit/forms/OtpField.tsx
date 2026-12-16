@@ -24,22 +24,28 @@ export interface OtpFieldProps {
   label?: string;
   /** Digits only, 0-6 long. */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (digits: string) => void;
   /** Called with the full code when the last digit arrives (paste included). */
   onComplete?: (code: string) => void;
   /** Defaults to "The 6-digit code from your authenticator app." Pass null for none. */
   description?: string | null;
+  /** Validation message associated with the field. */
   errorMessage?: string;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Move focus here on mount. */
   autoFocus?: boolean;
   /** Code length (default 6). */
   length?: number;
+  /** Field name submitted with the form. */
   name?: string;
   /** Wipes the code when it changes. */
   resetKey?: unknown;
   /** False while its form cannot send yet (a step before the code is still owed): Enter in the field submits nothing,
    *  so a typed code is never wiped by a submit that could not send it. Default true. */
   submitOnEnter?: boolean;
+  /** Extra class for the component root. */
   className?: string;
   /** The input that takes every key, so a page can focus it without searching the DOM. */
   inputRef?: Ref<HTMLInputElement>;
@@ -47,6 +53,7 @@ export interface OtpFieldProps {
 
 export { otpDigits } from './OtpField.pure';
 
+/** Collect a one-time code as a single value. */
 export function OtpField({ label, value, onChange, onComplete, description, errorMessage, isDisabled, autoFocus, length = 6, name, resetKey, submitOnEnter = true, className, inputRef }: OtpFieldProps) {
   const t = useStrings(strings);
   const id = useId();

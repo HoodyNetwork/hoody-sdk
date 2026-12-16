@@ -88,6 +88,7 @@ export const ModelOption: typeof Web.ModelOption = (({ o, tabbable, onKey, onPic
   );
 }) as typeof Web.ModelOption;
 
+/** Terminal ModelListbox — navigate grouped model choices with a single active option. */
 export const ModelListbox: typeof Web.ModelListbox = ({ id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }) => {
   const options = useMemo(() => groups.flatMap((g) => g.options), [groups]);
   const flat = useMemo(() => options.map((o) => o.spec), [options]);

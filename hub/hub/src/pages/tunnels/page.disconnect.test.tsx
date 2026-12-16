@@ -13,7 +13,7 @@ import { routes } from './routes';
 import strings from './strings.en.json';
 
 const S1 = 'S-4f2a9c1e-7b3d-4e21-9a55-0c1d2e3f4a51';
-const GROUP1 = 'Session 4f2a9c… · from 203.0.113.x · 3 streams of 1024';
+const GROUP1 = 'Device at 203.0.113.x';
 const table = () => screen.findByRole('table', { name: strings.title });
 
 /** The DELETEs that went out, by session id. */
@@ -95,11 +95,11 @@ afterEach(() => {
 });
 
 describe('tunnels disconnect: the confirm', () => {
-  it('names everything the session shares and that the laptop can connect again; Cancel sends nothing', async () => {
+  it('names everything the session shares and that the device can reconnect; Cancel sends nothing', async () => {
     await renderPage(page, { state: 'disconnect' });
     const sent = deletes();
     const dlg = await pressDisconnect();
-    expect(dlg).toHaveTextContent('It ends everything it shares: web address :3000, web address :5173, inside :5432. The laptop can connect again.');
+    expect(dlg).toHaveTextContent('Disconnecting ends access to web address :3000, web address :5173, inside :5432. Your device can reconnect.');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(sent).toEqual([]);
@@ -231,6 +231,7 @@ describe('tunnels disconnect: the answer was lost', () => {
     await closeMenu();
     await confirm(await pressDisconnect());
     expect(await screen.findByText(strings['disc.pending.line'])).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: strings['disc.check'] })).toHaveLength(1);
     expect(has(await detailMenu(), strings['disc.menu'])).toBe(false);
     await closeMenu();
     expect(has(await s1Menu(), strings['disc.menu'])).toBe(false);

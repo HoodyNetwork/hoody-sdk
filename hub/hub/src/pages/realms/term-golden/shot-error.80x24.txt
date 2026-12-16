@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- New realm
+ S  New realm
  A separate space in your account, with its own computers, keys and
  settings.
  ✓1 Name and colour  ▌2 Computers   3 Create
@@ -12,13 +12,13 @@
    The server had a problem. Try again in a moment.                           █
    [Try again]                                                                █
    ▸ Details                                                                  █
- ▸ Does this move it out of its realms?                                       █
- ▸ Making new computers here                                                  █
-                                                                              ▀
- Questions
- ▸ What is a realm?
- ▸ What is in a new realm?
+                                                                              █
+ Questions                                                                    █
+ ▸ What is a realm?                                                           █
+ ▸ What is in a new realm?                                                    ▀
  ▸ Does adding a computer here take it out of its other realms?
+ ▸ Can I make a new computer in an empty realm?
+ ▸ How do keys and shares work with a realm?
  ──────────────────────────────────────────────────────────────────────────────
  [Back]                                                      [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

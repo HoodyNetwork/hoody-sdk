@@ -1,0 +1,136 @@
+/* Stack the cards. The cue moves beneath the text when the label runs out of room. */
+.choices {
+  display: grid;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  container: choice / inline-size;
+}
+
+.choice {
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-table-head-bg);
+}
+
+.choice:has(> .head:hover):not([data-selected], [data-disabled]) {
+  border-color: var(--hx-line-strong);
+  background: var(--hx-raised);
+}
+
+.choice[data-selected] {
+  border-color: var(--hx-frame);
+  border-inline-start: var(--sp-1) solid var(--hx-selected-bar);
+  background: var(--hx-raised);
+}
+
+.choice:has(> .head > input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'mark text dot' 'mark cue dot';
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  min-block-size: var(--touch-min);
+  padding: var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  cursor: pointer;
+}
+
+.head:not(:has(.mark)) .text,
+.head:not(:has(.mark)) .cue {
+  grid-column-start: 1;
+}
+
+.choice[data-disabled] > .head {
+  cursor: not-allowed;
+  opacity: var(--ctl-off-opacity);
+}
+
+.head > input {
+  grid-area: dot;
+  inline-size: var(--toggle-box);
+  block-size: var(--toggle-box);
+  margin: 0;
+  accent-color: var(--hx-ink);
+  cursor: inherit;
+}
+
+/* The choice's mark: an icon tile of its own size, beside the choice's words. */
+.mark {
+  --choice-mark-size: var(--sp-8);
+
+  display: grid;
+  grid-area: mark;
+  place-items: center;
+  align-self: start;
+  inline-size: var(--choice-mark-size);
+  block-size: var(--choice-mark-size);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-muted);
+}
+
+.choice[data-selected] .mark {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-card);
+}
+
+.text {
+  display: grid;
+  grid-area: text;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.line {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.cue {
+  grid-area: cue;
+  justify-self: start;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+@container choice (width >= 600px) {
+  .head {
+    grid-template-columns: auto minmax(0, 1fr) fit-content(35%) auto;
+    grid-template-areas: 'mark text cue dot';
+  }
+
+  .head:not(:has(.mark)) .cue {
+    grid-column-start: cue;
+  }
+
+  .detail:not([data-wide]) {
+    padding-inline-start: calc(var(--sp-4) + var(--sp-8) + var(--sp-3));
+  }
+}

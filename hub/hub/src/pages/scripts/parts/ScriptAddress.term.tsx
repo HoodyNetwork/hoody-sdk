@@ -1,7 +1,7 @@
 // ScriptAddress in the terminal: the same address said once, with the web's words and order: what it is for, then the
-// whole address with Copy (and Open where the caller asks and the address opens as it is), then what the exec-1 part is.
+// whole address with Copy, an InfoTip for the exec-1 part, and Open where the caller asks and the address opens as it is.
 // The address wraps on its own; Copy and Open never shrink.
-import { AddressText, CopyButton, Link, useStrings } from '@kit';
+import { AddressText, CopyButton, InfoTip, Link, useStrings } from '@kit';
 import { Box, Text } from '@term/prim';
 import type * as Web from './ScriptAddress';
 import strings from '../strings.en.json';
@@ -18,9 +18,9 @@ export const ScriptAddress: typeof Web.ScriptAddress = ({ origin, path, label, e
       <Box dir="row" gap={1}>
         <AddressText url={url} />
         <CopyButton text={url} label={t('address.copyWhat', { what: label })} />
+        {origin ? <InfoTip text={t('address.where')} subject={label} /> : null}
         {open && opensAsIs(origin, path) ? <Box shrink={0}><Link href={url} variant="nav">{t('address.open')}</Link></Box> : null}
       </Box>
-      {origin ? <Text colour="faint">{t('address.where')}</Text> : null}
     </Box>
   );
 };

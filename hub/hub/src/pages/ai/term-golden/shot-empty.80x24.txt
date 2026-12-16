@@ -2,7 +2,7 @@
  atlas › Models & keys
  Models & keys                                            + Connect an account
  atlas uses Hoody Free for everything.
-  Default model   Accounts   Claude Code   Hoody AI allowance   Spending    2 ›
+  Default model   Accounts   Claude Code   Antigravity    4 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
  The model your AI helper and your Bots use unless told otherwise.            █
@@ -19,6 +19,6 @@
  ── Accounts ─────────────────────────────────────────────────────────────────
  The AI providers this computer can use, and how each one connects.
  / Search                                               1 account  [↻ Refresh]
-   Provider       How it connects            Status         Used by
-   H Hoody AI     Included with Hoody        ● Ready        0 Bots
+   Provider                     How it connects         Status
+   H Hoody AI                   Included with Hoody     ● Ready
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

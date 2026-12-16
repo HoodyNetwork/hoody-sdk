@@ -1,24 +1,23 @@
  Support chat                                                         [× Close]
  Telegram
  ──────────────────────────────────────────────────────────────────────────────
- │ Setup
- │▌People                ── Invite someone ───────────────────────────────────
- │ Chats                 BACK HERE ───────────────────────────────────────────
- │ Settings              01  Pick their rights and create the code.
-                         02  Send the code to the person.
-                             Invite code
-                             │ •••••••••••• (Hidden until you press Show)
-                                [Show] [Copy]                                 ▄
-                             ⚿ Send this code to the person. It works once and█
-                             is not shown again.                              █
+   01  Pick their rights and create the code.
+   02  Send the code to the person.
+       Invite code
+       │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
+       ⚿ Send this code to the person. It works once and is not shown again.
+
+       ▾ One-tap link
+         Open this link on the phone that has Telegram, or scan the QR, then  ▄
+         tap Start.                                                           █
                                                                               █
-                         IN THEIR CHAT APP ───────────────────────────────────█
-                         03  They send it to @atlas_support_bot in a private  █
-                             Telegram chat.                                   █
-                         The code                   Works once, for 15 minutes█
-                         ─────────────────────────────────────────────────────█
-                         How you send it                      Any way you like█
-                         ─────────────────────────────────────────────────────█
-                         Once it is used             They show up in this list█
-                         ─────────────────────────────────────────────────────█
-                         [Done, I sent it] [Cancel this code]                 █
+         Link with the code                                                   █
+         │ •••••••••••••••••••••••••••••••• (Hidden until you press Show)     █
+            [Show] [Copy the link]                                            █
+                                                                              █
+         QR code                                                        [QR]  █
+         ───────────────────────────────────────────────────────────────────  █
+         The link                                 Works once, for 15 minutes
+         ───────────────────────────────────────────────────────────────────
+         If only the chat opens            Tap Start there, or send the code
+         ───────────────────────────────────────────────────────────────────

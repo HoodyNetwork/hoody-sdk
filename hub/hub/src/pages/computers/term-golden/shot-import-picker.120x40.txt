@@ -3,19 +3,26 @@
 ▌Computers             │ Pick a computer, then its realms: this one is already ticked, and it
  Files                 │ stays in any other realm you leave ticked.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  ( ) █ atlas
- Vault                 │      In Personal
-                       │  ( ) █ borealis
+ Email               3 │
+ Domains               │  ( ) █ atlas
+ Board                 │                                                                                        Running
+ Demo                  │      In Personal
+ Vault                 │  ( ) █ borealis
+                       │                                                                                        Running
 On this computer       │      In Acme client
  Programs              │  ( ) █ cedar
- Schedules             │      In Personal
- Scripts               │  ( ) █ ember
- Logs                  │      In Acme client
- Tunnels               │  ( ) █ fjord
- Notes                 │      In no realm
- AI                    │  ( ) █ granite
- VMs                   │      In Acme client
+ Schedules             │                                                                                        Stopped
+ Scripts               │      In Personal
+ Logs                  │  ( ) █ ember
+ Tunnels               │                                                                                         Failed
+ Notes                 │      In Acme client
+ AI                    │  ( ) █ fjord
+ VMs                   │                                                                                         Paused
+                       │      In no realm
+                       │  ( ) █ granite
+                       │                                                                                        Running
+                       │      In Acme client
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Pick a computer first.                                                        [Cancel]   Next
+hub.example.test       │ Pick a computer first.                                                        [Cancel]   Next
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

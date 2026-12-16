@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── That code did not work ───────────────────────────────────────────────────────────────────
- Board                 │  Check the code and try again. Codes can be used once.
- Demo                  │
- Vault                 │  Invite code
-                       │  │ ______________ [Show what you typed]
-On this computer       │   Redeem code
- Programs              │
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │  Your own computers in the cloud, each with an                                        [× Hide]
- Logs                  │  AI agent. Reach them from anywhere.
- Tunnels               │
- Notes                 │  ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]
- AI                    │  https://hub.example.test/auth/home?realm=all#/onboarding
- VMs                   │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-Account                │  HOW HOODY FITS TOGETHER
- Plans & Billing       │
- Referrals             │  1. Realms
- Keys and tokens       │     Separate spaces for work, a client or a project. The menu at the top picks one.
- API                   │
- Notifications      26 │  2. Computers
- Account               │     Real Linux machines that you own, each with its own address.
-                       │
- + Rent servers        │  3. On each computer
- Guide                 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Support               │     there.
-                       │
-                       │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+ Bots                  │  ── That code did not work ──────────────────────────────────────────────────────────────────█
+ Email               3 │  Check the code and try again. Codes can be used once.                                       █
+ Domains               │                                                                                              █
+ Board                 │  Invite code                                                                                 █
+ Demo                  │  ┃                                                                                           █
+ Vault                 │  ✗ That code didn’t work. Check it and try again.  Redeem code                               █
+                       │                                                                                              █
+On this computer       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs              │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Schedules             │  AI agent. Reach them from anywhere.                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ Tunnels               │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+ Notes                 │                                                                                              █
+ AI                    │  Open-source SDK and CLI                                                                     █
+ VMs                   │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  HOW HOODY FITS TOGETHER                                                                     █
+                       │                                                                                              █
+                       │  1. Realms                                                                                   █
+Account                │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  2. Computers                                                                                █
+ Keys and tokens       │     Real Linux machines that you own, each with its own address.                             █
+ API                   │                                                                                              █
+ Notifications      26 │  3. On each computer                                                                         █
+ Account               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
+                       │     there.                                                                                   █
+ + Rent servers        │                                                                                              █
+ Guide                 │  4. Bots                                                                                     █
+ Support             2 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
                        │     API. They can ask you before risky steps.
-                       │
-                       │  Read the 2-minute Guide
-                       │
-                       │
-                       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+hub.example.test       │
+ Typing · Esc leaves the field · Ctrl+K commands

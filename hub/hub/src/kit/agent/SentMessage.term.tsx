@@ -14,10 +14,10 @@ import strings from './SentMessage.strings.en.json';
 const FOLD_LINES = 8;
 const FOLD_CHARS = 900;
 
-export const Author: typeof Web.Author = ({ who, name, at }) => {
+export const Author: typeof Web.Author = ({ who, name, at, fallbackTime }) => {
   const t = useStrings(strings);
   const d = at !== undefined && at > 0 ? new Date(at) : null;
-  const time = d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+  const time = d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : fallbackTime;
   return (
     <Box dir="row" gap={1} shrink={0}>
       <Text bold colour={who === 'you' ? 'blueText' : 'muted'}>{who === 'you' ? t('sent.you') : '✦ ' + (name || t('sent.agent'))}</Text>

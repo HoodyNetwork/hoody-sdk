@@ -26,6 +26,7 @@ const entriesOf = (read: PathReads, dir: string): readonly PathEntry[] | null =>
 const insideOf = (entries: readonly PathEntry[] | null, dir: string): readonly PathEntry[] | null =>
   entries === null ? null : entries.filter((e) => pathSplit(pathJoin(dir, e)) !== 'outside');
 
+/** Terminal PathField — type a path or browse for a location. */
 export const PathField: typeof Web.PathField = ({ label, description, errorMessage, value, onChange, read, mode = 'any', rootLabel, placeholder, width, onCommit, ...rest }): ReactNode => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);

@@ -59,18 +59,18 @@ import { NewConvTile } from './NewConvTile';
 import { TileCard } from './TileCard';
 import { framedHere, hostOf } from './outside';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type BotTile, type ConvRef } from '../model/boards';
-import { loadLauncher, useLaunchHeld, type AnyTile, type HoldComputer } from '../../apps/links';
+import { loadLauncher, useLaunchHeld, type AnyTile, type HoldComputer, type Placement } from '../../apps/links';
 
 const TileHold = lazy(() => loadLauncher().then((m) => ({ default: m.TileHold })));
 
 /** A tile's frame, or the apps launcher's hold around it while a launch sits at its place (useLaunchHeld is
  *  synchronous and needs no launcher chunk, so a plain tile's frame mounts at once; only a held tile waits on the
  *  lazy TileHold, and shows its hold card rather than the program until a read proves the launch). */
-function LaunchGate({ computer, tile, children }: { computer: HoldComputer | null | undefined; tile: AnyTile | null | undefined; children: ReactNode }) {
+function LaunchGate({ computer, tile, onPlaced, children }: { computer: HoldComputer | null | undefined; tile: AnyTile | null | undefined; onPlaced: TileProps['onLaunchPlaced']; children: ReactNode }) {
   if (!useLaunchHeld(computer, tile)) return <>{children}</>;
   return (
     <Suspense fallback={<div className={s.skeleton} aria-hidden="true"><i /><i /><i /></div>}>
-      <TileHold computer={computer ?? null} tile={tile ?? null}>
+      <TileHold computer={computer ?? null} tile={tile ?? null} onPlaced={onPlaced}>
         {children}
       </TileHold>
     </Suspense>
@@ -96,6 +96,7 @@ function BotView({ tile, fallback }: { tile: BotTile; fallback: ReactNode }) {
 export interface HeldFromLink { readonly name: string; readonly go: () => void }
 
 export interface TileProps {
+  onLaunchPlaced?: ((place: Placement) => void) | undefined;
   info: TileInfo;
   domId: string;
   style?: CSSProperties;
@@ -231,7 +232,7 @@ export function Tile(p: TileProps) {
         {p.onSession && !p.narrow && (
           <IconButton icon="chevrons-up-down" label={t('tile.sessionOf', { name: info.name })} size="sm" onPress={p.onSession} excludeFromTabOrder={!p.active} />
         )}
-        <span className={cx(s.dot, DOT_CLASS[dot])} role="img" aria-label={dotTip} title={dotTip} />
+        <span className={cx(s.dot, DOT_CLASS[dot])} role="img" aria-label={dotTip} />
         {p.inside && <span className={s.hint}>{coarse ? t('tile.hintTouch') : info.parentKeys ? t('tile.hintKeys') : t('tile.hintTab')}</span>}
         <span className={s.actions}>
           {p.headExtra}
@@ -243,7 +244,7 @@ export function Tile(p: TileProps) {
               <LinkButton href={info.shareUrl} variant="ghost" size="sm" icon="external" aria-label={t('tile.openNew')} />
             </Tooltip>
           ) : null}
-          <ActionMenu items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
+          <ActionMenu plain items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
         </span>
       </div>
       <div className={s.body}>{body(p, live, t, own)}</div>
@@ -262,7 +263,6 @@ function OptionsButton({ p, t }: { p: TileProps; t: T }) {
   return (
     <Button size="sm" variant="ghost" icon="sliders" literal aria-label={t('tile.optionsChanged', { name, count: p.changed })} nameTooltip={p.keys ? { shortcut: 'O' } : true} {...keys} onPress={p.onOptions} excludeFromTabOrder={!p.active}>
       <span className={s.optCount}>
-        <span className={s.optDot} aria-hidden="true" />
         {/* A number, read as data (the anatomy's explanation walk counts Number() as data, a bare prop read as unknown). */}
         {Number(p.changed)}
       </span>
@@ -356,7 +356,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
       </SshGate>
     ) : frame;
     return (
-      <LaunchGate computer={info.computer} tile={info.tile}>
+      <LaunchGate key={info.tile?.tid} computer={info.computer} tile={info.tile} onPlaced={p.onLaunchPlaced}>
         {gated}
       </LaunchGate>
     );
@@ -488,10 +488,11 @@ export function HeldCard({ power, name, actions, t, band = false, heldFrom, comp
         {t('tile.openSender', { page: heldFrom.name })}
       </Button>
     ) : null;
-    if (!band) return <TileCard icon="clock" title={title} body={body} actions={<>{open}{actions}</>} />;
+    // Its mark is that send's outcome only (data-outcome-key): another change's lost answer still gets the shell's toast.
+    if (!band) return <TileCard held heldKey={power.holdKey ?? null} icon="clock" title={title} body={body} actions={<>{open}{actions}</>} />;
     return (
-      <div className={s.over} role="group" aria-label={title}>
-        <Band tone="warn" size="table" over icon="clock" /* noDetails: a held send has no answer to show */ actions={open}>
+      <div className={s.over} role="group" aria-label={title} data-outcome-key={power.holdKey ?? ''}>
+        <Band held tone="warn" size="table" over icon="clock" /* noDetails: a held send has no answer to show */ actions={open}>
           {t('tile.heldBandText', { title, body })}
         </Band>
       </div>
@@ -512,54 +513,57 @@ function OwnHeld({ power, name, computer, t, band, title, actions, notSettled, o
     ? t(restart ? 'tile.heldRestartBodyC' : 'tile.heldBodyC', v)
     : t(restart ? 'tile.heldRestartBody' : 'tile.heldBody', v);
   const text = notSettled ? `${body} ${t('tile.heldNotSettled')}` : body;
-  // The band's Check again (a read; the card's is the kit Outcome's own): busy until the read settles.
+  // Both surfaces name the pending operation in their title. Check again stays busy until the read settles.
   const [checking, setChecking] = useState(false);
-  const check = () => { setChecking(true); void Promise.resolve(power.check()).finally(() => setChecking(false)); };
+  const check = () => {
+    if (checking) return;
+    setChecking(true);
+    // A failed read leaves the held action on screen for another check.
+    void power.check().catch(() => false).finally(() => setChecking(false));
+  };
   // Opens the warning for the send shown now (its Dismiss and its token).
   const ask = () => { onNotSettled(false); setWarned({ dismiss: power.dismiss, hold: power.holdId }); };
+  const size = band ? 'sm' : 'md';
+  const controls = (
+    <>
+      {!restart && (
+        <Button variant="secondary" size={size} busy={checking} onPress={check}>
+          {t('tile.heldCheck')}
+        </Button>
+      )}
+      <Button variant="secondary" size={size} onPress={ask}>
+        {t('tile.heldDismiss')}
+      </Button>
+    </>
+  );
   return (
     <>
       {band ? (
-        <div className={s.over} role="group" aria-label={title}>
+        <div className={s.over} role="group" aria-label={title} data-outcome-key={power.holdKey ?? ''}>
           <Band
             tone="warn"
             size="table"
             over
+            held
             icon="clock"
             /* noDetails: a held send has no answer to show */
-            actions={
-              <>
-                {restart ? null : (
-                  <Button variant="secondary" size="sm" busy={checking} onPress={check}>
-                    {t('tile.heldCheck')}
-                  </Button>
-                )}
-                <Button variant="secondary" size="sm" onPress={ask}>
-                  {t('tile.heldDismiss')}
-                </Button>
-              </>
-            }
+            actions={controls}
           >
             {t('tile.heldBandText', { title, body: text })}
           </Band>
         </div>
       ) : (
         <TileCard
+          held
+          heldKey={power.holdKey ?? null}
           icon="clock"
           title={title}
           body={text}
-          actions={
-            <>
-              {restart ? null : <Outcome outcome="pending" onCheck={power.check} />}
-              <Button variant="secondary" onPress={ask}>
-                {t('tile.heldDismiss')}
-              </Button>
-              {actions}
-            </>
-          }
+          actions={<>{controls}{actions}</>}
         />
       )}
       <ConfirmDialog
+        overlayId="board-tile-held-dismiss"
         isOpen={warned !== null}
         onOpenChange={(o) => { if (!o) setWarned(null); }}
         title={t('tile.heldDismissTitle')}

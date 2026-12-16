@@ -12,7 +12,7 @@ import { Entries, type Scan } from './entries';
 import { Migrator, type ClearKey, type DockRemoveResult } from './migrate';
 import { DropPend, jdropKey } from './dropPend';
 import { dismissal, fromDismissal, type Accepts, type Dismissal, type Verdict } from './proof';
-import { Recover, type Checked, type CommandEvent, type GateClosure } from './recover';
+import { Recover, type CapturedRead, type Checked, type CommandEvent, type GateClosure } from './recover';
 import { Records, recordId, type ClaimResult, type FirstState, type ForkClaim, type JRec, type K1Lookup, type PutOpts, type PutResult } from './records';
 import { Settler, type Settled } from './settle';
 import { dockLockAvailable, withDockLock, type ForkHold, type ForkRef, type OpScope } from './locks';
@@ -87,6 +87,7 @@ export class Journal {
   }
   post(a: Admission, go: (t: Ticket) => unknown, accepts?: Accepts): Promise<Outcome> { return this.door.post(a, go, accepts); }
   observe(io: AgentIO, ev: GateClosure | CommandEvent): void { this.recover.observe(io, ev); }
+  readCaptured(io: AgentIO, x: CapturedRead, alive?: () => boolean): Promise<Checked> { return this.recover.readCaptured(io, x, alive); }
   checkById(io: AgentIO, h: string, k: string): Promise<Verdict> { return this.recover.checkById(io, h, k); }
   /** One unsettled request recovered by its key (a read; after a miss, when nobody can be sending it, a retire). Never a send. */
   check(io: AgentIO, h: string, k: string, alive?: () => boolean, readOnly = false): Promise<Checked> { return this.recover.check(io, h, k, alive, readOnly); }
@@ -96,7 +97,7 @@ export class Journal {
   checkCreate(io: AgentIO, h: string, realm: string, k1: string, alive?: () => boolean): Promise<Checked> { return this.recover.checkCreate(io, h, realm, k1, alive); }
 
   /** The person clears a request. Refused (false) only while this page holds an own admission for the key in W, A, L, R, C or P. */
-  dismiss(h: string, k: string, d: Dismissal): boolean {
+  dismiss(h: string, k: string, d: Dismissal, dropped = false): boolean {
     const acct = currentAccount();
     if (!acct || this.door.holds(acct, h, k)) return false;
     const sc = this.entries.scan(h);
@@ -105,7 +106,15 @@ export class Journal {
     if (!e) return true;
     const p = fromDismissal(d, { acct, h, k }, e.m ? 'mig' : 'req');
     if (!p) return false;
-    this.entries.remove(p);
+    // Migration removal writes its own tombstone. A confirmed chat drop
+    // already removed the record that would otherwise hold this fact.
+    if (e.s && !e.m && !dropped) {
+      const persist = async () => {
+        if (currentAccount() !== acct || !await this.records.remember(acct, e, { state: 'dismissed' })) return false;
+        return currentAccount() === acct && this.entries.removeNow(p);
+      };
+      void persist().then(ok => { if (!ok) this.entries.owe(acct, persist); });
+    } else return this.entries.remove(p) === 'done';
     return true;
   }
   owed(): number { return this.entries.owed(); }

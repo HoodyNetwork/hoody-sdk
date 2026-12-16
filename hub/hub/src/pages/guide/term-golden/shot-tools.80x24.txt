@@ -1,4 +1,7 @@
- ≡  ▐━┓ HOODY  Guide                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Guide
+ How to use Hoody: ask your agent, connect your own tools, and find every
+ link.
   Ask your agent  Connect  Skills  Build your own  Every link  Bots ▌Tools
   Try this  Realms  Topics  Keyboard  Look
  computer picked in the top bar: atlas.
@@ -8,17 +11,14 @@
 
  Terminal
  A full shell in a tab, shared with your agent.
- Open  [Put Terminal on Board]  Docs
+ Open  Add to Board  Docs                                                     ▀
 
  Display
- The computer's desktop, live, on any device.                                  ▄
- Open  [Put Display on Board]  Docs                                            ▀
+ The computer's desktop, live, on any device.
+ Open  Add to Board  Docs
 
  Files
  Browse, edit and download what is on disk.
- Open  [Put Files on Board]  Docs
+ Open  Add to Board  Docs
 
- Browser
- A real browser your agent can drive.
- Open  [Put Browser on Board]  Docs
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

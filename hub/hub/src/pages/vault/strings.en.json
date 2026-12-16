@@ -1,4 +1,6 @@
 {
+  "edit.destination": "Save in {{partition}}",
+  "edit.protection": "Value protection",
   "title": "Vault",
   "nav": "Vault",
   "subtitle": "Values your tools and agents read by name: tokens, passwords, settings. The list shows names only.",
@@ -22,11 +24,13 @@
   "stats.size": "Size here",
   "stats.used": "Account storage",
   "stats.usedDetail": "of {{limit}} MB",
+  "stats.usedValue": "{{percent}}% {{detail}}",
   "col.name": "Name",
   "col.lock": "Encrypted",
   "col.kind": "Kind",
   "col.size": "Size",
   "col.updated": "Updated",
+  "col.updatedInline": "updated",
   "lock.yes": "Encrypted",
   "lock.no": "Not marked",
   "lock.noLong": "Not marked as encrypted",
@@ -362,5 +366,13 @@
   "import.sum.notSent_one": "{{count}} not sent",
   "import.sum.notSent_other": "{{count}} not sent",
   "import.report": "The import into {{partition}} stopped before the end: {{summary}}.",
-  "import.reportUnread": "The import into {{partition}} reached the last entry, but its result was not read back, so none is confirmed saved: {{summary}}."
+  "import.reportUnread": "The import into {{partition}} reached the last entry, but its result was not read back, so none is confirmed saved: {{summary}}.",
+  "header.metaLine": "{{partition}} · {{entries}} · {{size}} · {{used}}",
+  "detail.hoodyMeta": "Used by Hoody · read-only",
+  "edit.plain": "Plain",
+  "edit.plainDesc": "Stored as entered, readable by your tools and agents.",
+  "edit.replaceSubtitle": "{{key}} · {{replaces}} · {{hidden}}",
+  "hold.checkAgain": "Check again",
+  "hold.checking": "Checking…",
+  "hold.stopTracking": "Stop tracking"
 }

@@ -5,7 +5,7 @@
   "viewer.copy": "{{label}} kopieren",
   "viewer.copyShort": "Kopieren",
   "viewer.download": "{{file}} herunterladen",
-  "viewer.downloadShort": "Download",
+  "viewer.downloadShort": "Herunterladen",
   "viewer.more": "Aktionen für {{label}}",
   "viewer.empty": "Diese Datei ist leer",
   "viewer.failed": "Diese Datei konnte nicht gelesen werden",

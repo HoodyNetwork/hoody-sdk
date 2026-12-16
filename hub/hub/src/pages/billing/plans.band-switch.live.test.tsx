@@ -5,28 +5,16 @@
 // eslint-disable-next-line no-restricted-imports -- a test harness for the hooks, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { bump, setIdentity, setRealm } from '@core/ctx';
 import { queryClient } from '@core/query';
 import { boot, deferred, onFetch, OTHER, R1, R2, settle, signIn, UID, type Call, type Reply } from '@core/test/env';
 import { envelope, offerRaw, stockRaw } from '@core/test/commerce-env';
 import { BareBand, type BareFactsCell, BareFactsRead, useBareFactsCell, useReadBareFacts } from './parts/PlansExtras';
-import type * as Kit from '@kit';
 import type { T } from './parts/Bits';
 
-// Every render of the band's card and of the second reader, settled or not.
-const seen = vi.hoisted(() => ({ band: [] as string[], other: [] as string[] }));
-vi.mock('@kit', async (importOriginal) => {
-  const kit = await importOriginal<typeof Kit>();
-  return {
-    ...kit,
-    PlanCard: (p: Parameters<typeof kit.PlanCard>[0]) => {
-      seen.band.push(`${String(p.price)}|${(p.rows ?? []).map((i) => `${String(i.label)}=${String(i.value)}`).join('|')}`);
-      return createElement(kit.PlanCard, p);
-    },
-  };
-});
+// Every render of the band's facts and of the second reader, settled or not.
+const seen = { band: [] as string[], other: [] as string[] };
 
 const t = ((k: string, v?: Record<string, unknown>) => (v ? `${k} ${JSON.stringify(v)}` : k)) as unknown as T;
 const flush = async (): Promise<void> => {
@@ -47,7 +35,9 @@ function Other({ cell }: { cell: BareFactsCell }) {
   return <output data-testid="other">{JSON.stringify(f)}</output>;
 }
 function Band({ cell }: { cell: BareFactsCell }) {
-  return <BareBand t={t} open={() => undefined} facts={useReadBareFacts(cell)} />;
+  const f = useReadBareFacts(cell);
+  seen.band.push(f ? `$${f.fromCents / 100}|${f.cores ? `${f.cores[0]}–${f.cores[1]}` : ''}` : 'none');
+  return <BareBand t={t} open={() => undefined} facts={f} />;
 }
 /** The read and its two readers over one cell, as the Plans tab mounts them. */
 function Screen() {
@@ -81,7 +71,7 @@ afterEach(() => {
   queryClient.clear();
 });
 
-const from = (): string | null => screen.queryByText(/^plans\.bareFrom /)?.textContent ?? null;
+const from = (): string | null => screen.queryByText('bare.from')?.parentElement?.textContent ?? null;
 const other = (): string => screen.getByTestId('other').textContent ?? '';
 /** The market reads mounted now, by their identity. */
 const marketReads = (): string[] =>
@@ -121,7 +111,7 @@ describe.each(switches)("the screen's market read after %s", (_name, doSwitch, n
     rails.stock = () => ({ status: 200, body: envelope([stockRow('40.00', 8)]) });
     rails.offers = () => ({ status: 200, body: envelope([offerRow(9000, 64)]) });
     await mount();
-    expect(from()).toContain('"$40"');
+    expect(from()).toContain('$40');
     expect(other()).not.toBe('null');
     const before = marketReads();
     expect(before).toHaveLength(2);
@@ -162,7 +152,7 @@ describe.each(switches)("the screen's market read after %s", (_name, doSwitch, n
       await flush();
     });
     if (reads) {
-      expect(from()).toContain('"$20"');
+      expect(from()).toContain('$20');
       expect(other()).toContain('32');
     } else {
       expect(from()).toBeNull();

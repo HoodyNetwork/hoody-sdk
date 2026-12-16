@@ -48,13 +48,17 @@ export interface ListGroup {
 }
 
 export interface ModelListboxProps {
+  /** Stable identifier for references from other controls. */
   id: string;
   /** The view heading's id. */
   labelledBy: string;
   /** The count line's id ("Showing 12 of 12"). */
   describedBy?: string;
+  /** Related entries collected under a common heading. */
   groups: readonly ListGroup[];
+  /** Keep the current choice visible while changes are blocked. */
   locked?: boolean;
+  /** Activate the selected entry. */
   onActivate: (spec: string) => void;
   /** A printable key typed in the list (the chooser puts it in the search field). */
   onType?: (ch: string) => void;
@@ -62,6 +66,7 @@ export interface ModelListboxProps {
   onEscape?: () => boolean;
   /** Move DOM focus to this option (a page change, Back) when `focusToken` changes. */
   focusSpec?: string | null;
+  /** Change this token to repeat a focus request. */
   focusToken?: number;
   /** Test probe: called each time an option renders. */
   renderProbe?: (spec: string) => void;
@@ -72,14 +77,21 @@ export { optionId, specHash } from './modelListboxIds';
 const PAGE_STEP = 10;
 
 export interface OptionProps {
+  /** Identifier of the owning list. */
   listId: string;
+  /** Model option to render. */
   o: ListOption;
   /** An extra class (the virtualized list's fixed-height row). */
   className?: string;
+  /** Include this option in the tab order. */
   tabbable: boolean;
+  /** Handle a keyboard command. */
   onKey: (e: KeyboardEvent<HTMLDivElement>, spec: string) => void;
+  /** Accept the selected entry. */
   onPick: (spec: string) => void;
+  /** Report the focused model option. */
   onFocusOpt: (spec: string) => void;
+  /** Observe rendering of this option. */
   probe?: (spec: string) => void;
 }
 
@@ -112,6 +124,7 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
       onClick={() => onPick(o.spec)}
       onFocus={() => onFocusOpt(o.spec)}
     >
+      <span className={s.marker} aria-hidden="true" />
       <span className={s.optText}>
         <span className={s.optLabel} title={o.label}>
           {o.label}
@@ -123,7 +136,7 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
         ))}
       </span>
       {(o.state || o.hint) && (
-        <span id={desc} className={s.optState} aria-hidden="true">
+        <span id={desc} className={o.state ? s.optState : s.srOnly} aria-hidden="true">
           {o.state}
           {o.hint && <span className={s.srOnly}>{o.state ? ` ${o.hint}` : o.hint}</span>}
         </span>
@@ -137,6 +150,7 @@ export const ModelOption = memo(function ModelOption({ listId, o, className, tab
   );
 });
 
+/** Navigate grouped model choices with a single active option. */
 export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onActivate, onType, onEscape, focusSpec, focusToken, renderProbe }: ModelListboxProps) {
   const flat = useMemo(() => groups.flatMap((g) => g.options.map((o) => o.spec)), [groups]);
   const [active, setActive] = useState<string | null>(null);
@@ -263,13 +277,17 @@ export function ModelListbox({ id, labelledBy, describedBy, groups, locked, onAc
 }
 
 export interface ModelPagerProps {
+  /** Page bounds and current position. */
   pg: Pager;
   /** "{section} pages": the nav's name ("OpenAI models pages"). */
   navLabel: string;
   /** The range as shown ("101–200 of 598", "Groups 9–16 of 22"). */
   range: string;
+  /** Label of the previous page action. */
   prev: string;
+  /** Label of the next page action. */
   next: string;
+  /** Request another page of results. */
   onPage: (page: number) => void;
   /** Ids for the buttons, so a caller can restore focus. */
   idBase?: string;

@@ -5,10 +5,11 @@
  ────────────────━━━━━━━━━━━━━━━━━━────────────────────────────────────────────
  ── Two-step sign-in ─────────────────────────────────────────────────────────
 
- Two-step sign-in                ● On            [New backup codes] [Turn off]▄
+ Two-step sign-in                ● On            [New backup codes] [Turn off]
  Signing in asks for a code      ! Backup codes                               █
- from your authenticator app,    left: 2
+ from your authenticator app,    left: 2                                      ▀
  or a backup code.
+ ─────────────────────────────────────────────────────────────────────────────
 
  Ask for a code when API keys    [■ on ]
  change
@@ -16,9 +17,8 @@
  changing its access settings,
  then needs a code from your
  authenticator app.
+
  ▸ What changes when two-step sign-in is on?
  ── Passcode lock ────────────────────────────────────────────────────────────
 
- No passcode
- The terminal Hub has no
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

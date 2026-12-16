@@ -1,8 +1,16 @@
-.stack {
+/* Agent settings group the model and approval controls in a narrow pane. */
+.stack,
+.fields {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
   min-inline-size: 0;
+}
+
+/* With read-only values above, keep just the fields carrying an outcome or a retry. */
+.fields:not(:has(> .field:not(:empty))),
+.fields > .field:empty {
+  display: none;
 }
 
 .field {
@@ -23,9 +31,4 @@
   margin: 0;
   color: var(--hx-muted);
   font-size: var(--fs-sm);
-}
-
-.defaults {
-  display: flex;
-  justify-content: flex-start;
 }

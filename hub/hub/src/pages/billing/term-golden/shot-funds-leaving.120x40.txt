@@ -3,19 +3,26 @@
  Computers             │ Continue on the provider's page.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ ── Adding $20.00 by card ─────────────────────────────────────────────────────────────────────
- Demo                  │ Opening the provider's page…
- Vault                 │ ● Awaiting payment
-                       │
-On atlas ▾             │ Amount                                                                                  $20.00
- Programs              │ Payment method                                                                            Card
+ Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+ Domains               │ │                                                                                            │
+ Board                 │ │   ⇗ Awaiting payment                                                                       │
+ Demo                  │ │   Adding $20.00 by card                                                                    │
+ Vault                 │ │   Opening the card payment page…                                                           │
+                       │ │                                                                                            │
+On atlas ▾             │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Programs              │
  Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Scripts               │ Balance after                                                                           $62.50
- Logs                  │ Your wallet updates once the provider confirms the payment. If the payment page doesn't open
- Tunnels               │ automatically, continue using the button below.
- Notes                 │
+ Logs                  │
+ Tunnels               │ Your wallet gets the full amount once the card payment is confirmed. If the payment page
+ Notes                 │ doesn't open automatically, continue using the button below.
  AI                    │
  VMs                   │ ▸ How does adding funds work?
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
 ▌Plans & Billing       │
@@ -23,18 +30,11 @@ Account                │
  Keys and tokens       │
  API                   │
  Notifications      26 │
- Account               │
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │                                                  ┌────────────────────────────────────── F6 ─┐
+ Account               │                                                  ┌────────────────────────────────────── F6 ─┐
                        │                                                  │ i Open this address in your     × Dismiss │
-                       │                                                  │   browser                                 │
-                       │                                                  │ https://checkout.stripe.com/c/pay/        │
-                       │                                                  │ cs_live_a1b2c3d4e5                        │
+ + Rent servers        │                                                  │   browser                                 │
+ Guide                 │                                                  │ https://checkout.stripe.com/c/pay/        │
+ Support             2 │                                                  │ cs_live_a1b2c3d4e5                        │
                        │ ─────────────────────────────────────────────────└───────────────────────────────────────────┘
-                       │                                                               [Close]   Open the payment page
+hub.example.test       │                                                               [Close]   Open the payment page
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

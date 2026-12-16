@@ -54,9 +54,9 @@ async function checkAgain(): Promise<void> {
  *  again does stays after a check; its result is a line of its own, in a status region so it is read aloud. */
 function stillUnknown(box: HTMLElement, lock: string) {
   expect(screen.getByText(strings['send.known'])).toBeInTheDocument();
-  expect(screen.getByText(strings['send.checkLine'])).toBeInTheDocument();
   const banner = screen.getByText(strings['send.known']).closest('[data-outcome]') as HTMLElement;
   expect(within(banner).getByRole('status').textContent).toMatch(/checked at|in the ticket/);
+  expect(within(banner).getByRole('button', { name: new RegExp(strings['send.tipSubject'], 'i') })).toBeInTheDocument();
   expect(box).toHaveAttribute('readonly');
   expect(heldAttempts(lock)).toHaveLength(1);
 }
@@ -131,7 +131,7 @@ describe('Check again after a lost create', () => {
     await screen.findByRole('textbox', { name: strings['new.subject'] }, { timeout: 10000 });
     await userEvent.click(screen.getByRole('button', { name: strings['action.sendTicket'] }));
     await screen.findByText(strings['send.known'], undefined, { timeout: 10000 });
-    expect(screen.getAllByText(kit['outcome.pending.title'])).toHaveLength(1);
+    expect(document.querySelectorAll('[data-outcome="pending"]')).toHaveLength(1);
     expect(screen.queryByText(kit['outcome.failed.title'])).toBeNull();
   });
 });

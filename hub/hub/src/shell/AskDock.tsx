@@ -38,6 +38,7 @@ export interface AskDockProps {
   children?: ReactNode;
 }
 
+/** Hosts Ask beside the active page and handles the dock's size and visibility. */
 export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, children }: AskDockProps) {
   const t = useStrings(strings);
   const ask = useAskDock();

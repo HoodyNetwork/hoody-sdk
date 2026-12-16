@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  None of your computers is running. A Bot runs on a running computer.
+ Computers             │  Start a computer to bring its Bots online.
  Files                 │
 ▌Bots                  │
- Board                 │
- Demo                  │  · None of your computers is running
- Vault                 │    A Bot runs on a running computer. Start one to see its Bots and make new
-                       │    ones.
-On atlas ▾             │
- Programs              │      Computer                                Start
- Schedules             │    ▌ SG atlas                                [Start]
- Scripts               │      DE boreal                               [Start]
- Logs                  │      US cinder                               [Start]
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What is a Bot, and where does it run?
-                       │  ▸ What is the default Bot of a realm?
-Account                │  ▸ What is a link, and what do keys do?
- Plans & Billing       │  ▸ What do Other websites (CORS) and the call limits mean?
- Referrals             │  ▸ What does Allow everything do, and what does mixed mean?
- Keys and tokens       │  ▸ Who becomes the owner of a chat app, and how do others join?
- API                   │  ▸ What does the warning that privacy is on mean?
- Notifications      26 │  ▸ What does the Bot read in a group?
- Account               │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Email               3 │
+ Domains               │  · None of your computers is running
+ Board                 │    Choose a computer to see its Bots or create a new one.
+ Demo                  │
+ Vault                 │    SG atlas                                           Start
+                       │    DE boreal                                         [Start]
+On atlas ▾             │    US cinder                                         [Start]
+ Programs              │
+ Schedules             │
+ Scripts               │  Questions
+ Logs                  │  ▸ What is a Bot, and where does it run?
+ Tunnels               │  ▸ What is the default Bot of a realm?
+ Notes                 │  ▸ What is a link, and what do keys do?
+ AI                    │  ▸ What do Other websites (CORS) and the call limits mean?
+ VMs                   │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+                       │  ▸ Which model answers me, and which do the Bot's helpers use?
                        │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
- + Rent servers        │  ▸ What is the file that Save as HTML makes?
+                       │  ▸ What is the file that Save as HTML makes?
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,8 +1,8 @@
  New Bot                                                              [× Close]
  ──────────────────────────────────────────────────────────────────────────────
-  ✓  Bot
-
  │ ✓ The Bot is ready
+ │   plucky-ruby-cobra · atlas
+
 
 
 

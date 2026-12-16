@@ -1,18 +1,16 @@
 // The Inbox: a feed of notices (unread or archive) and the kit's side inspector for the selected one (ListDetailPage
 // mode side). Each row is a notice's kind, its title, its whole sentence and the one place it leads to (events.ts);
-// what waits for the person comes first, then the rest by age, and several alike fold into one line (feed.ts). Three
-// cards above the feed say what is unread, the latest news from Hoody and where notices reach the person. Search, the
+// what waits for the person comes first, then the rest by age, and several alike fold into one line (feed.ts). A priority summary and two shortcuts above the feed say what is unread, the latest news from Hoody and where notices reach the person. Search, the
 // Unread | Archive switch, the kind filter and "Needs you" are the table's own toolbar. The selection, box and filters
 // live in the URL, so Back and deep links work. Opening an unread notice marks it read; a mark-read whose outcome is
 // unknown says so wherever the page shows it, from core's lock (a read-back settles it; it is never resent blindly).
 import {
   ActionCards,
-  Band,
+  Row,
+  RowNote,
   Button,
   DataTable,
-  SR_ONLY,
   DetailBody,
-  DetailFooter,
   DetailHeader,
   EmptyState,
   FaqLink,
@@ -26,9 +24,10 @@ import {
   Stack,
   StatusPill,
   Tag,
+  TextButton,
+  UnreadMark,
   When,
   createColumnHelper,
-  formatDateTime,
   NotifyHint,
   openOutside,
   useContainerNarrow,
@@ -44,8 +43,9 @@ import {
   type IconName,
   type PageLink,
   type RowActionEntry,
+  type TableGroup,
 } from '@kit';
-import { alive, capture, hubSiteOrigin, identityEpoch, useCore, type Ctx } from '@core';
+import { alive, capture, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Box,
@@ -73,10 +73,11 @@ import { links as computerLinks } from '../../computers/links';
 import { links as homeLinks } from '../../home/links';
 import { links as keyLinks } from '../../keys/links';
 import { links as supportLinks } from '../../support/links';
-import { PageTabs, useTabUnread } from './PageTabs';
+import { usePageViews, useTabUnread } from './PageTabs';
 import { SignOutAction } from './SignOutAction';
 import s from './Inbox.module.css';
-import { AckGroup, cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody, rowSentence, titleMarks } from './noticeBits';
+import { cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody, rowSentence, titleMarks } from './noticeBits';
+import { shortWhen } from './when';
 
 const col = createColumnHelper<Notice>();
 /** A notice's mark: what it is about, never how loud it is (the level is a word beside the title, and only where it
@@ -110,6 +111,8 @@ interface Lead {
   outside: boolean;
   /** The label holds the notice's own words or an address: shown as written, in every theme. */
   own: boolean;
+  /** The label was made by the Hub (the notice gave its link no words): it may be named otherwise. */
+  made?: boolean;
 }
 
 /** A page link as a kit Link href: Hub paths go through the router. Any other link is resolved against the origin
@@ -130,6 +133,16 @@ const hostOf = (href: string): string => {
   }
 };
 
+/** A checked web address as the person would say it, its host and path ("t.me/hoody/5"). */
+const addressOf = (href: string): string => {
+  try {
+    const u = new URL(href);
+    return u.hostname.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname.replace(/\/$/, ''));
+  } catch {
+    return href;
+  }
+};
+
 /** Each notice's last acknowledgement, shown where it was pressed. Pending ones are core's (its lock per
  * notice outlives this page: a tab or realm switch, a press still in flight when the page was left); this page
  * keeps only the answers it saw, done or failed, one per row (insertion order = newest last). */
@@ -143,15 +156,14 @@ function FoldSwitch({ each, onPress }: { each: boolean; onPress: () => void }) {
   const t = useStrings(strings);
   const pane = useDetailPane();
   return (
-    <Button
-      size="sm"
+    <TextButton
       onPress={() => {
         onPress();
         if (each && pane?.onePane) pane.close();
       }}
     >
       {each ? t('fold.showAll') : t('fold.showOne')}
-    </Button>
+    </TextButton>
   );
 }
 
@@ -232,6 +244,7 @@ export function Inbox() {
     ai: usePageLink('ai'),
   };
   const narrow = useContainerNarrow(CARDS_MIN_PX);
+  const web = hostEnv().browserPage === true;
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const account = useAccountId().data?.id ?? '';
@@ -273,18 +286,24 @@ export function Inbox() {
   /** The place action `id` of notice `n` opens, or null when this load serves no such page (or the notice has no link). */
   const leadOf = (n: Notice, id: ActionId | undefined): Lead | null => {
     if (!id) return null;
-    if (id === 'link') {
-      if (!n.link) return null;
-      // A link that leaves the Hub and has no words of its own is named by where it goes.
-      if (n.link.to.kind === 'web') return { id, label: n.link.label ?? t('action.linkTo', { host: hostOf(n.link.to.href) }), href: n.link.to.href, outside: true, own: true };
+    if (id === 'link' || id === 'link2') {
+      const own = id === 'link' ? n.link : n.secondaryLink;
+      if (!own) return null;
+      // A link that leaves the Hub and has no words of its own is named by where it goes: one of Hoody's official
+      // pages by its site ("Hoody on X"), any other by its host.
+      if (own.to.kind === 'web') {
+        const site = officialPageSite(own.to.href);
+        const named = site ? t('action.officialPage', { site }) : t('action.linkTo', { host: hostOf(own.to.href) });
+        return { id, label: own.label ?? named, href: own.to.href, outside: true, own: true, made: own.label === null };
+      }
       // A Hub path the notice names: only a page this load serves.
-      return usableHubPath(n.link.to.path) ? { id, label: n.link.label ?? t('action.link'), href: n.link.to.path, outside: false, own: n.link.label !== null } : null;
+      return usableHubPath(own.to.path) ? { id, label: own.label ?? t(id === 'link' ? 'action.link' : 'action.link2'), href: own.to.path, outside: false, own: own.label !== null } : null;
     }
     const page = ACTION_PAGE[id];
     const pageLink = page ? served[page] : null;
     if (!pageLink || !linkHref(pageLink)) return null;
     const token = id === 'revoke' ? tokenNameOf(n.message) : null;
-    const href: Record<Exclude<ActionId, 'link'>, string> = {
+    const href: Record<Exclude<ActionId, 'link' | 'link2'>, string> = {
       computers: computerLinks.list,
       projects: computerLinks.projects,
       servers: computerLinks.servers,
@@ -453,7 +472,7 @@ export function Inbox() {
     const ev = eventOf(n);
     const count = membersOf(n).length;
     return [
-      showsLevel(n) && <StatusPill key="level" tone={levelTone(n)}>{t(`sev.${n.severity}`)}</StatusPill>,
+      showsLevel(n) && <StatusPill wrap key="level" tone={n.read ? 'neutral' : levelTone(n)}>{t(`sev.${n.severity}`)}</StatusPill>,
       ev.security && <Tag key="security">{t('tag.security')}</Tag>,
       ev.kind === 'news' && <Tag key="news" tone="accent">{t('kind.news')}</Tag>,
       count > 1 && <Tag key="count">{t('fold.count', { n: count })}</Tag>,
@@ -472,12 +491,11 @@ export function Inbox() {
           list: 'lead',
         },
         cell: (c) => {
+          if (!web) return null;
           const n = c.row.original;
           const unreadRow = membersOf(n).some((m) => !m.read);
           return (
             <span className={s.mark}>
-              {/* The row's edge bar (rowMark) is the visible unread mark; this names it for a screen reader. */}
-              {unreadRow && <span className={SR_ONLY} role="img" aria-label={t('unreadDot')} />}
               {kindMark(KIND_ICON[c.getValue()], showsLevel(n) ? (unreadRow ? levelTone(n) : QUIET_TONE[levelTone(n)]) : unreadRow ? 'ink' : 'muted', t(`kind.${c.getValue()}`))}
             </span>
           );
@@ -485,8 +503,7 @@ export function Inbox() {
       }),
       col.accessor('title', {
         header: t('col.title'),
-        // The title is the row's name: it wraps whole, never cut. What the notice is (its level where that matters, a
-        // security change, news from Hoody, how many it stands for) follows it as short words.
+        // The title is the row's name: it wraps whole, never cut. A quiet unread dot leads unread rows on web.
         meta: { pinned: true, minWidth: 240, list: 'primary', listWraps: true },
         cell: (c) => {
           const n = c.row.original;
@@ -494,6 +511,7 @@ export function Inbox() {
           const unreadRow = members.some((m) => !m.read);
           return (
             <span className={s.title}>
+              {web && unreadRow && <UnreadMark unread label={t('unreadDot')} />}
               <span className={unreadRow ? s.unreadTitle : s.readText} data-read-text={!unreadRow || undefined}>
                 <bdi>{c.getValue() || t('untitled')}</bdi>
               </span>
@@ -519,12 +537,12 @@ export function Inbox() {
         meta: { width: '112px', priority: 1, list: 'status' },
         cell: (c) => {
           const v = c.getValue();
-          return v ? <When at={v} /> : '';
+          return v ? <When at={v} {...(web ? { text: shortWhen(v) } : {})} /> : '';
         },
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the cells read t and the feed's folds
-    [t, feed],
+    [t, feed, web],
   );
 
   const noneAtAll = unread.data?.total === 0 && archive.data?.total === 0;
@@ -532,6 +550,11 @@ export function Inbox() {
   // either way; the ages then run the way the rows do.
   const [sortParam] = useSearchParam('sort');
   const oldestFirst = sortParam === 'when';
+  const multiGroup = useMemo(() => {
+    if (!rows || rows.length === 0) return false;
+    const keys = new Set(rows.map((r) => periodOf(r, now, waiting)));
+    return keys.size > 1;
+  }, [rows, now, waiting]);
   const group = useMemo(
     () => ({
       key: (n: Notice) => periodOf(n, now, waiting),
@@ -564,7 +587,7 @@ export function Inbox() {
       },
     ],
     sort: '-when',
-    group,
+    ...(multiGroup ? { group } : {}),
     pageSize: 25,
     isLoading: list.isPending,
     error: list.error,
@@ -608,7 +631,10 @@ export function Inbox() {
 
   const currentEvent = current ? eventOf(current) : undefined;
   const primary = current ? leadOf(current, currentEvent?.primary) : null;
-  const secondary = current ? leadOf(current, currentEvent?.secondary) : null;
+  const secondLead = current ? leadOf(current, currentEvent?.secondary) : null;
+  // Two buttons never share words the Hub made: a second link the Hub named like the first (two pages of one site, the
+  // second with no words of its own) is named by its address instead. Words the notice gave are shown as written.
+  const secondary = secondLead && primary && secondLead.made && secondLead.label === primary.label ? { ...secondLead, label: t('action.linkTo', { host: addressOf(secondLead.href) }) } : secondLead;
   // The fold the open notice stands for (it is the fold's row): the others are one press away, each on its own row.
   const currentFold = current ? feed?.folds.get(current.id) : undefined;
   // The fold the person opened from the open notice: its notices, newest first, so it can be folded again.
@@ -644,70 +670,64 @@ export function Inbox() {
         meta={
           <>
             <span>{kindLabel(current)}</span>
-            {current.at && <time dateTime={current.at}>{formatDateTime(current.at)}</time>}
+            {current.at && <When at={current.at} {...(web ? { text: shortWhen(current.at) } : {})} />}
             {currentRead && metaWord(t('state.read'))}
           </>
-        }
-        actions={
-          // One place per answer: once the mark-read has one (pending: Check again, failed: Try again), it is
-          // the line below, not a second button here.
-          !current.read &&
-          !currentAck && (
-            <Button size="sm" busy={markRead.running} onPress={() => void ack(current.id)}>
-              {t('read')}
-            </Button>
-          )
         }
       />
       <DetailBody>
         <Stack gap={4}>
-          {(currentAck === 'pending' || currentAck === 'failed') && (
-            // The mark-read's answer, under the header that holds its button, and with it the control that stops
-            // tracking one that may have gone through (one block: noticeBits AckGroup). A mark that went through says so
-            // in the header's own words ("Read"): no line comes and goes under the reader.
-            <AckGroup>
-              <OutcomeSlot
-                outcome={currentAck}
-                detail={currentAck === 'pending' ? t('pendingNamed', { title: titleOf(current.id) }) : t('failedNamed', { title: titleOf(current.id) })}
-                toastOnLeave={false}
-                wrap
-                onCheck={checkAck}
-                onRetry={() => void ack(current.id)}
-              >
-                {null}
-              </OutcomeSlot>
-              {currentAck === 'pending' && <ForgetHold key={current.id} what="forgetOne" overlayId="notifications-forget-detail" holds={readHolds.has(current.id) ? [readHolds.get(current.id) as string] : []} onForget={([hold]) => markRead.forget({ id: current.id, hold: hold as string })} />}
-            </AckGroup>
+          {(currentAck === 'pending' || currentAck === 'failed' || currentFold || openedFold) && (
+            <Row gap={2} wrap>
+              {currentAck === 'pending' && (
+                <>
+                  <StatusPill tone="warn" tip={t('pendingNamed', { title: titleOf(current.id) })}>
+                    {t('ack.pendingMeta')}
+                  </StatusPill>
+                  <TextButton onPress={() => void checkAck()}>{t('an.held.check')}</TextButton>
+                  <ForgetHold key={current.id} what="forgetOne" overlayId="notifications-forget-detail" holds={readHolds.has(current.id) ? [readHolds.get(current.id) as string] : []} onForget={([hold]) => markRead.forget({ id: current.id, hold: hold as string })} />
+                </>
+              )}
+              {currentAck === 'failed' && (
+                <>
+                  <StatusPill tone="danger" tip={t('failedNamed', { title: titleOf(current.id) })}>
+                    {t('ack.failedMeta')}
+                  </StatusPill>
+                  <TextButton onPress={() => void ack(current.id)}>{t('ack.tryAgain')}</TextButton>
+                </>
+              )}
+              {(currentFold || openedFold) && (
+                <>
+                  <RowNote>{currentFold ? t('fold.metaMore', { n: currentFold.members.length }) : t('fold.metaEach', { n: openedFold?.members.length ?? 0 })}</RowNote>
+                  {currentFold ? (
+                    <FoldSwitch each onPress={() => setOpenFolds((o) => new Set([...o, currentFold.key]))} />
+                  ) : (
+                    <FoldSwitch each={false} onPress={foldAgain} />
+                  )}
+                </>
+              )}
+            </Row>
           )}
-          {/* News from Hoody opens under the Hub's own drawn banner (no picture file); every other notice is its words. */}
-          {noticeBody(current.message, currentEvent?.kind === 'news')}
-          {(currentFold || openedFold) && (
-            // The row stands for several alike: this is the newest. The others come back one per row, each with its own
-            // sentence and its own Mark read; the same button folds them again.
-            <Band
-              live="off"
-              actions={
-                currentFold ? (
-                  <FoldSwitch each onPress={() => setOpenFolds((o) => new Set([...o, currentFold.key]))} />
-                ) : (
-                  <FoldSwitch each={false} onPress={foldAgain} />
-                )
-              }
-            >
-              {currentFold ? t('fold.more', { n: currentFold.members.length }) : t('fold.each', { n: openedFold?.members.length ?? 0 })}
-            </Band>
+          {/* The notice's picture above its words, when it has one. Else news from Hoody opens under the Hub's own drawn
+              banner (no picture file); every other notice is its words. */}
+          {noticeBody(current.message, currentEvent?.kind === 'news', current.image)}
+          {/* What to do about it, right under the words (no footer far below a short notice): quiet secondary link before
+              the primary accent action, then Mark read. Once a mark-read is pending or failed, the header meta line holds it. */}
+          {(primary || secondary || (!current.read && !currentAck)) && (
+            <Row gap={2} wrap>
+              {secondary && leadButton(secondary, false)}
+              {primary && leadButton(primary, true)}
+              {!current.read && !currentAck && (
+                <Button busy={markRead.running} onPress={() => void ack(current.id)}>
+                  {t('read')}
+                </Button>
+              )}
+            </Row>
           )}
         </Stack>
       </DetailBody>
     </>
   ) : null;
-  const detailFooter =
-    current && (primary || secondary) ? (
-      <DetailFooter>
-        {secondary && leadButton(secondary, false)}
-        {primary && leadButton(primary, true)}
-      </DetailFooter>
-    ) : undefined;
   const rowEntries = (n: Notice): RowActionEntry[] => {
     const lead = leadOf(n, eventOf(n).primary);
     const members = membersOf(n);
@@ -755,13 +775,17 @@ export function Inbox() {
   // did not go through) stays.
   const overNotice = overList && !!current;
 
-  // The cards above the feed: what is unread, the latest news from Hoody, where notices reach the person.
+  // The cards above the feed: show only cards that add real information (no empty-state echo or news-only repetition).
   const unreadRows = unread.data?.rows;
   // More unread than this page read (the newest ones): the counts below are of those, and say so.
   const partial = unread.data !== undefined && unread.data.total > unread.data.rows.length;
-  const needs = unreadRows?.reduce((k, n) => k + (eventOf(n).level === 'needs' ? 1 : 0), 0) ?? 0;
-  const byKind = KINDS.map((k) => ({ kind: k, count: unreadRows?.reduce((c, n) => c + (eventOf(n).kind === k ? 1 : 0), 0) ?? 0 })).filter((x) => x.count > 0);
+  const needsRows = unreadRows?.filter((n) => eventOf(n).level === 'needs') ?? [];
+  const needs = needsRows.length;
+  // When "Needs you" leads the card, break down ONLY those needs-you notices so the counts sum to the heading.
+  const countSource = needs > 0 ? needsRows : (unreadRows ?? []);
+  const byKind = KINDS.map((k) => ({ kind: k, count: countSource.reduce((c, n) => c + (eventOf(n).kind === k ? 1 : 0), 0) })).filter((x) => x.count > 0);
   const news = [...(unreadRows ?? []), ...(archive.data?.rows ?? [])].find((n) => eventOf(n).kind === 'news');
+  const onlyNews = (unreadRows?.length ?? 0) > 0 && unreadRows!.every((n) => eventOf(n).kind === 'news');
   // "Show what needs you" shows exactly that: the unread box, the one filter, no search, no other filter, page one.
   const showNeeds = () => {
     view.setQ('', { now: true });
@@ -773,51 +797,59 @@ export function Inbox() {
     view.setQ('', { now: true });
     go(news.read ? links.archived(news.id) : links.item(news.id));
   };
+  const showUnreadCard = needs > 0 || ((unreadTotal ?? 0) > 0 && !onlyNews);
+  const showNewsCard = !!news && !(onlyNews && unreadRows?.[0]?.id === news.id);
   const cards: ActionCard[] = [
-    {
-      id: 'unread',
-      icon: 'bell',
-      title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadTotal ?? 0 }),
-      body:
-        byKind.length === 0
-          ? t('cards.none')
-          : ((kinds: string) => (partial ? t('cards.inNewest', { n: unreadRows?.length ?? 0, kinds }) : kinds))(
+    ...(showUnreadCard
+      ? [
+          {
+            id: 'unread',
+            icon: 'bell' as const,
+            title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadTotal ?? 0 }),
+            body: ((kinds: string) => (partial ? t('cards.inNewest', { n: unreadRows?.length ?? 0, kinds }) : kinds))(
               byKind.map((x) => t('cards.kindCount', { n: x.count, kind: t(`kind.${x.kind}`) })).join(t('cards.join')),
             ),
-      ...(needs > 0
-        ? {
+            ...(needs > 0
+              ? {
+                  actions: (
+                    <Button size="sm" variant="primary" icon="filter" onPress={showNeeds}>
+                      {t('cards.showNeeds')}
+                    </Button>
+                  ),
+                }
+              : {}),
+          },
+        ]
+      : []),
+    ...(showNewsCard && news
+      ? [
+          {
+            id: 'news',
+            icon: 'logo' as const,
+            title: t('kind.news'),
+            body: isolated(news.title || t('untitled')),
             actions: (
-              <Button size="sm" onPress={showNeeds}>
-                {t('cards.showNeeds')}
-              </Button>
-            ),
-          }
-        : {}),
-    },
-    {
-      id: 'news',
-      icon: 'logo',
-      title: t('kind.news'),
-      body: news ? isolated(news.title || t('untitled')) : t('cards.newsNone'),
-      ...(news
-        ? {
-            actions: (
-              <Button size="sm" onPress={readNews}>
+              <Button size="sm" icon="arrow-right" onPress={readNews}>
                 {t('cards.newsOpen')}
               </Button>
             ),
-          }
-        : {}),
-    },
+          },
+        ]
+      : []),
     {
       id: 'where',
       icon: 'mail',
       title: t('cards.where'),
       body: t('cards.whereBody'),
       actions: (
-        <PageLinkTo page="notifications" href={links.learnSection('where')}>
-          {t('cards.whereOpen')}
-        </PageLinkTo>
+        <Row gap={3} wrap>
+          <PageLinkTo page="notifications" href={links.learnSection('where')}>
+            {t('cards.whereOpen')}
+          </PageLinkTo>
+          <PageLinkTo page="notifications" href={links.learnSection('browser')}>
+            {t('cards.setUpAlerts')}
+          </PageLinkTo>
+        </Row>
       ),
     },
   ];
@@ -826,22 +858,54 @@ export function Inbox() {
   // boxes have answered.
   const nothingOpen = !selected || (!current && unread.data !== undefined && (archive.data !== undefined || archive.error != null));
   const showCards = !noAccess && !noneAtAll && !narrow && unread.data !== undefined && nothingOpen;
+  const views = usePageViews('inbox', noAccess ? undefined : tabUnread);
+
+  // Omit group headers when the whole list sits in one group; put Mark all read as a quiet text action in the first
+  // group header when grouped, or in the page header when ungrouped or holding an outcome.
+  const showReadAll = !noAccess && box === 'unread' && (unreadTotal ?? 0) > 0 && !overNotice && allShown === null && !allHeld;
+  const visibleGroups = useMemo(() => {
+    if (!view.groups || !view.groupOf || view.rows.length === 0) return [];
+    const visible = new Set(view.rows.map((r) => view.groupOf!(r)));
+    return view.groups.filter((g) => visible.has(g.id));
+  }, [view.groups, view.groupOf, view.rows]);
+  const useGroups = visibleGroups.length > 1;
+  const firstGroupId = useGroups ? visibleGroups[0]?.id : undefined;
+  const tableGroups = useMemo<readonly TableGroup[] | undefined>(() => {
+    if (!useGroups || !view.groups) return undefined;
+    return view.groups.map((g) =>
+      showReadAll && g.id === firstGroupId
+        ? {
+            id: g.id,
+            label: g.label,
+            count: g.count,
+            extraEnd: true,
+            extra: (
+              <TextButton busy={markAll.running} onPress={() => void readAll()}>
+                {hidesUnread ? t('readAllInbox') : t('readAll')}
+              </TextButton>
+            ),
+          }
+        : { id: g.id, label: g.label, count: g.count },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- readAll reads current state via refs/mutations
+  }, [useGroups, view.groups, showReadAll, firstGroupId, markAll.running, hidesUnread, t]);
 
   return (
     <ListDetailPage
       mode="side"
       inspectorWidth={440}
       storageKey="notifications"
+      views={views}
       header={{
         title: t('title'),
         subtitle: t('lead'),
-        // The Inbox / Learn tabs open the list pane, directly under the header: their line closes it.
+        // The Inbox / Notices / Get notified tabs open directly under the header: their line closes it.
         tabsFollow: true,
         actions:
-          !noAccess && (allHeld || (box === 'unread' && (((unreadTotal ?? 0) > 0 && !overNotice) || allShown !== null))) ? (
+          !noAccess && (allHeld || (box === 'unread' && (allShown !== null || (showReadAll && !firstGroupId)))) ? (
             <>
               {/* wrap: once the header gives its actions a line of their own, a long outcome sentence wraps there
-                  instead of running past the edge; the slot still swaps the button for its line (KN4). */}
+                  instead of running past the edge; the slot still swaps the button for its line. */}
               <OutcomeSlot
                 wrap
                 outcome={allShown}
@@ -850,29 +914,23 @@ export function Inbox() {
                 onCheck={checkAll}
                 onRetry={() => void readAll()}
               >
-                {(unreadTotal ?? 0) > 0 && !overNotice && (
-                  // Housekeeping, so a secondary header button at every width, never the accent or a FAB.
-                  <Button icon="check" busy={markAll.running} onPress={() => void readAll()}>
+                {showReadAll && !firstGroupId ? (
+                  <TextButton busy={markAll.running} onPress={() => void readAll()}>
                     {hidesUnread ? t('readAllInbox') : t('readAll')}
-                  </Button>
-                )}
+                  </TextButton>
+                ) : null}
               </OutcomeSlot>
               {allHeld && <ForgetReadAll holds={allHolds} onForget={markAll.forget} overlayId="notifications-forget-all" />}
             </>
           ) : undefined,
       }}
-      toolbar={
-        <div className={s.toolbar}>
-          <PageTabs current="inbox" unread={noAccess ? undefined : tabUnread} />
-          {noAccess ? null : rowNotice}
-        </div>
-      }
+      toolbar={noAccess ? undefined : rowNotice}
       list={
         noAccess ? (
           <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} />
         ) : (
         <>
-          {showCards && cardsRow(<ActionCards label={t('cards.label')} cards={cards} />)}
+          {showCards && cardsRow(<ActionCards label={t('cards.label')} cards={cards} equal />)}
           <DataTable
             label={
               // No total yet (loading, or the list did not load): name the list without a count, never "0 in all".
@@ -882,6 +940,8 @@ export function Inbox() {
             }
             view={view}
             columns={columns}
+            groupBy={tableGroups ? view.groupOf : undefined}
+            groups={tableGroups ?? []}
             // A feed at every width: the title, the whole sentence under it, and where it leads.
             presentation="list"
             // Unread | Archive picks the list read (?box, default unread): the feed's own switch, in sight at every
@@ -890,6 +950,8 @@ export function Inbox() {
             toolbarEnd={
               noneAtAll ? undefined : (
                 <SegmentedControl
+                  variant="folder"
+                  fullWidth={narrow}
                   label={t('which')}
                   param="box"
                   // The person changed the box: the notice open in the other one closes.
@@ -913,18 +975,20 @@ export function Inbox() {
               },
             ]}
             countLabel={() =>
-              capped || narrowed
-                ? t('count.unreadOf', { n: unreadMatched, total: capped?.total ?? unreadTotal ?? 0 })
-                : t(box === 'unread' ? 'count.unread' : 'count.archive', {
-                    count: box === 'unread' ? unreadMatched : matchedAll,
-                  })
+              capped
+                ? t('count.unreadCapped', { n: unreadMatched, total: capped.total })
+                : narrowed
+                  ? t('count.unreadOf', { n: unreadMatched, total: unreadTotal ?? 0 })
+                  : t(box === 'unread' ? 'count.unread' : 'count.archive', {
+                      count: box === 'unread' ? unreadMatched : matchedAll,
+                    })
             }
             onRetry={() => void list.refetch()}
             onRefresh={() => {
               void unread.refetch();
               void archive.refetch();
             }}
-            rowMark={(n) => (membersOf(n).some((m) => !m.read) ? 'ink' : false)}
+            rowMark={web ? undefined : (n) => (membersOf(n).some((m) => !m.read) ? 'ink' : false)}
             selectable={box === 'unread'}
             bulkActions={(picked) => (
               <Button size="sm" busy={bulkRunning} isDisabled={bulkRunning} onPress={() => void markMany(picked.flatMap((n) => membersOf(n)))}>
@@ -955,14 +1019,12 @@ export function Inbox() {
               )
             }
           />
-          {capped && <p className={s.note}>{t('showing', { n: capped.rows.length, total: capped.total })}</p>}
-          {/* The tip sits 8 px under the table's frame, never flush on it. */}
-          {hintRow(<NotifyHint kind="inbox" />)}
+          {/* The browser-alert tip shows only when the "Where you get notified" card is not already in view and the list loaded. */}
+          {!showCards && !list.isPending && !list.error && hintRow(<NotifyHint kind="inbox" />)}
         </>
         )
       }
       detail={noAccess ? null : detail}
-      detailFooter={noAccess ? undefined : detailFooter}
     />
   );
 }

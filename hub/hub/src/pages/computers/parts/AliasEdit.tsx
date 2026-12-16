@@ -149,9 +149,10 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
         // The list no longer holds the alias (removed meanwhile) or has not answered: nothing to edit, nothing is sent.
         aliases.dataUpdatedAt > 0 ? <Notice>{t('edit.gone')}</Notice> : null
       ) : (
-        <Stack gap={3}>
+        <Stack gap={4}>
           <TextField
             label={t('edit.name')}
+            mono
             value={name}
             onChange={(v) => setName(v.toLowerCase())}
             description={t('edit.rule')}

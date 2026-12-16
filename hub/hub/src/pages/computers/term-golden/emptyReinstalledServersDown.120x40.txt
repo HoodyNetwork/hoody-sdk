@@ -3,38 +3,38 @@
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
  Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │
- Vault                 │  ! Your server was reinstalled
-                       │    The computers on it lost their files. Delete them in Projects to free
-On this computer       │    their names.
+ Email               3 │
+ Domains               │
+ Board                 │  ! Your server was reinstalled
+ Demo                  │    The computers on it lost their files. Delete them in Projects to free
+ Vault                 │    their names.
+                       │
+On this computer       │     Open Projects   [Rent a server]
  Programs              │
- Schedules             │     Open Projects   [Rent a server]
- Scripts               │
- Logs                  │  │ ! We couldn't read your servers, so we can't tell whether one has room for [↻ Check again]
- Tunnels               │  │   a new computer.
- Notes                 │
- AI                    │
- VMs                   │  Questions
-                       │  ▸ What does a new computer come with?
-Account                │  ▸ What are realms and projects?
- Plans & Billing       │  ▸ Who can open my computer's programs?
- Referrals             │  ▸ How does the firewall work, and what does No internet block?
- Keys and tokens       │  ▸ How do I use a computer as a proxy, and what is an exit?
- API                   │  ▸ How do I use my own domain for a web address?
- Notifications      26 │  ▸ How do I get a shell on my computer?
- Account               │  ▸ What is the difference between a snapshot and a zip backup?
+ Schedules             │  │ ! We couldn't read your servers, so we can't tell whether one has room for [↻ Check again]
+ Scripts               │  │   a new computer.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What does a new computer come with?
+ VMs                   │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Plans & Billing       │  ▸ How do I use my own domain for a web address?
+ Referrals             │  ▸ How do I get a shell on my computer?
+ Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
+ API                   │
+ Notifications      26 │
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

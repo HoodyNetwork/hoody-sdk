@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { pageFaq } from '../faq';
 import { above0, releaseDay, stateOf } from '../logic';
 import type * as Web from './CreditCard';
-import { levelText } from './LevelLadder';
+import { levelText } from './levelText';
 import { WithdrawInfo } from './WithdrawInfo';
 
 /** The widest the amount list draws: label, a gap, the largest amount usdText gives. */

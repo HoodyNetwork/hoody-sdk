@@ -1,24 +1,24 @@
  Buy a plan                                                           [× Close]
- Medium
+ Pro
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ YOUR PURCHASE                                                             │█
- │ This adds a new server to your account. Your free server ash-3            │█
- │ stays as it is.                                                           │█
- └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+   Your purchase                                                 Charged now  █
+   Pro                                                           $71.25       █
+   You’re adding a separate server.                                           █
+                                                                              █
+   Your free server                                                           █
+   ash-3                                                                      █
+    stays as it is.                                                           █
+                                                                              █
                                                                               █
  Billing term                                                                 █
- │ Quarterly ▾
+ │ Quarterly ▾                                                                ▀
 
- Plan (3 months)                                                        $87.00
- Savings                                                                −$4.35
-   5% off
- ─────────────────────────────────────────────────────────────────────────────
- Charged now                                                            $82.65
+ Location
+ │ Automatic (best available) ▾
+ Right now that is Frankfurt, Germany. The location is set when you confirm.
 
- Wallet balance                                                         $42.50
- ! Short by                                                             $40.15
-  ! Your wallet is $40.15 short for this purchase.                [Add funds]
-
+ Plan (3 months)                                                        $75.00
+ Savings (5% off)                                                       −$3.75
  ──────────────────────────────────────────────────────────────────────────────
                                                    [Cancel]   Confirm purchase

@@ -3,38 +3,38 @@
  Computers             │  144 events failed in the last hour; 410 had a problem. 21 kinds of
  Files                 │  problem.
  Bots                  │
- Board                 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Demo                  │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Vault                 │                                                                     [□ off] Live [Refresh] [⋯]
-                       │  ! Problems jumped around Nov 11, 08:46 AM (56 in a short span).          [Around this moment]
-On atlas ▾             │  What keeps going wrong ▾
- Programs              │   Failed 63 times Files [More actions]   Problem 45 times Agent [More actions]
- Schedules             │   Problem 45 times Terminal [More actions]   Problem 45 times Screen [More actions]
- Scripts               │   Problem 44 times Terminal [More actions]
-▌Logs                  │
- Tunnels               │    Time     Result              From    What happened                                    Took
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  [▾ What keeps going wrong]
+ Vault                 │  Problems jumped around Nov 11, 08:46 AM (56 in a short span). ! Problem  [Around this moment]
+                       │  Files failed 63 times ✗ Failed                                                            [⋯]
+On atlas ▾             │  Agent: 45 problems ! Problem                                                              [⋯]
+ Programs              │  Terminal: 45 problems ! Problem                                                           [⋯]
+ Schedules             │  18 more kinds
+ Scripts               │
+▌Logs                  │    Time     Result              From    What happened                                    Took
+ Tunnels               │    ── Today ──                                                                               █
  Notes                 │  ▌ 08:59:58 ● OK                Visits  POST 200 Screen: sent /input                   195 ms█
  AI                    │    08:59:56 ● OK                Visits  GET 200 Files: opened /download/backup.tar.gz  158 ms░
  VMs                   │    08:59:54 ● OK                Visits  GET 200 Terminal: opened /session/resize       121 ms░
                        │    08:59:52 ● Too many requests Visits  GET 429 Terminal: tried to open /session        84 ms░
-Account                │    08:59:50 ● Not found         Visits  DELETE 404 Agent: tried to remove /health       47 ms░
- Plans & Billing       │    08:59:49 ● OK                Visits  PUT 200 Browser: changed /tab/1                490 ms░
- Referrals             │    08:59:47 ● OK                Visits  POST 200 Screen: sent /input                   453 ms░
- Keys and tokens       │    08:59:45 ● Refused           Visits  GET 403 Files: tried to open /list             416 ms░
- API                   │    08:59:43 ✗ Failed            Visits  GET 500 Terminal: tried to open …/resize       379 ms░
- Notifications      26 │    08:59:41 ● OK                Visits  GET 200 Terminal: opened /session              342 ms░
- Account               │  [Show older]
-                       │
- + Rent servers        │
- Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+                       │    08:59:50 ● Not found         Visits  DELETE 404 Agent: tried to remove /health       47 ms░
+                       │    08:59:49 ● OK                Visits  PUT 200 Browser: changed /tab/1                490 ms░
+                       │    08:59:47 ● OK                Visits  POST 200 Screen: sent /input                   453 ms░
+                       │    08:59:45 ● Refused           Visits  GET 403 Files: tried to open /list             416 ms░
+                       │    08:59:43 ✗ Failed            Visits  GET 500 Terminal: tried to open …/resize       379 ms░
+Account                │    08:59:41 ● OK                Visits  GET 200 Terminal: opened /session              342 ms░
+ Plans & Billing       │    08:59:39 ● OK                Visits  DELETE 200 Agent: removed /health              305 ms░
+ Referrals             │    08:59:38 ● OK                Visits  PUT 200 Browser: changed /tab/1                268 ms░
+ Keys and tokens       │    08:59:36 ● OK                Visits  POST 200 Screen: sent /input                   231 ms░
+ API                   │    08:59:34 ● OK                Visits  GET 200 Files: opened /upload                  194 ms░
+ Notifications      26 │    08:59:32 ● OK                Visits  GET 200 Terminal: opened /session/resize       157 ms░
+ Account               │    08:59:30 ● Not found         Visits  GET 404 Terminal: tried to open /session       120 ms░
+                       │    08:59:28 ● OK                Visits  DELETE 200 Agent: removed /health               83 ms░
+ + Rent servers        │    08:59:27 ● OK                Visits  PUT 200 Browser: changed /tab/1                 46 ms░
+ Guide                 │    08:59:25 ● OK                Visits  POST 200 Screen: sent /input                   489 ms░
+ Support             2 │    08:59:23 ● OK                Visits  GET 200 Files: opened /download/report.pdf     452 ms░
+                       │    08:59:21 ● OK                Visits  GET 200 Terminal: opened /session/resize       415 ms░
+hub.example.test       │  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

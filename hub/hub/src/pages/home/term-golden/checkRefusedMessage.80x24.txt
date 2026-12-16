@@ -2,23 +2,23 @@
  Welcome, Ada
  ■ All realms
 
- ── Free server ──────────────────────────────────────────────────────────────█
- We're not able to offer a free server for this account right now. If you     █
- think this is a mistake, please contact support.                             █
+ ── Free server unavailable ──────────────────────────────────────────────────█
+ We can’t offer this account a free server right now. Contact Support if      █
+ you think there’s been a mistake.                                            █
                                                                               █
- │ i Only one free server per person. Your other account already has          █
- │   one.                                                                     █
+ Only one free server per person. Your other account already has one.         █
                                                                               █
  [Open Support]                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
  Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          ▀
+ AI agent. Reach them from anywhere.                                          █
 
- ⇗ The tour is an animated page that plays on the web Hub.
- [c Copy link] [r QR code]
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
+
+ Open-source SDK and CLI
+
+ [Star on GitHub]
  ─────────────────────────────────────────────────────────────────────────────
  HOW HOODY FITS TOGETHER
-
- 1. Realms
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

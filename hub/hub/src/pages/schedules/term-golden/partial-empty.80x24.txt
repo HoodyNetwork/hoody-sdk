@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                              [Use with your agent]  [+ New schedule]
- No schedules found so far on atlas · Computers › · 9 programs running ›
- ! Web request schedules can't be listed right now.
+ Schedules                                           [Use with your agent]  [⋯]
+ No schedules found so far on atlas
+ Web request schedules can't be listed right now.
  · No schedules found
    Some sources couldn't be read, so schedules may
    be missing here.

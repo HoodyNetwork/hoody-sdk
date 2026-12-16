@@ -129,17 +129,19 @@ const pick = async (label: string, option: string | RegExp) => {
   await flush();
 };
 const save = () => screen.getByRole('button', { name: /^Save/ });
-/** The check's verdict plate: its sentence and the stages it found. */
-const verdict = () => screen.getByRole('group', { name: strings['voice.checkLabel'] });
-/** The whole "not ready" sentence, read across its marked phrase. */
+/** The stages list rendered under the voice check row once a check has run. */
+const stageList = () => screen.getByLabelText(strings['voice.checkLabel']);
+/** The whole "not ready" sentence inside the status pill. */
 const NOT_READY = `${strings['voice.notReady.start']} ${strings['voice.notReady.mark']}${strings['voice.notReady.end']}`;
-const notReady = () => screen.queryByText((_, el) => el?.tagName === 'P' && el.textContent === NOT_READY);
+const notReady = () => screen.queryByText((_, el) => el?.textContent === NOT_READY && el.querySelector('[data-verdict-mark]') !== null && ![...el.children].some((c) => c.textContent === NOT_READY));
 
 describe('Check it works', () => {
-  it('the verdict and the row under it do not share one name', async () => {
+  it('one Voice check row carries both the status and the Check it works button', async () => {
     await show(botWith(null));
     expect(screen.getAllByText(strings['voice.checkLabel'])).toHaveLength(1);
-    expect(screen.getByText(strings['voice.runLabel'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['voice.runLabel'])).toBeNull();
+    const row = screen.getByText(strings['voice.checkLabel']).closest('[data-sg-row]') as HTMLElement;
+    expect(within(row).getByRole('button', { name: strings['voice.check'] })).toBeEnabled();
   });
 
   it('reads once per press, nothing before, and shows each stage', async () => {
@@ -149,8 +151,8 @@ describe('Check it works', () => {
     await flush();
     expect(checks()).toHaveLength(1);
     expect(await screen.findByText(strings['voice.ready'])).toBeInTheDocument();
-    expect(within(verdict()).getByText(strings['voice.stageListen'])).toBeInTheDocument();
-    expect(within(verdict()).getByText(strings['voice.stageSpeak'])).toBeInTheDocument();
+    expect(within(stageList()).getByText(strings['voice.stageListen'])).toBeInTheDocument();
+    expect(within(stageList()).getByText(strings['voice.stageSpeak'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['voice.check'] }));
     await flush();
     expect(checks()).toHaveLength(2);
@@ -162,7 +164,7 @@ describe('Check it works', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['voice.check'] }));
     await flush();
     await waitFor(() => expect(notReady()).toBeInTheDocument());
-    expect(within(verdict()).getByText(strings['voice.notReady.mark'])).toHaveAttribute('data-verdict-mark', 'danger');
+    expect(screen.getByText(strings['voice.notReady.mark'])).toHaveAttribute('data-verdict-mark', 'danger');
     expect(screen.getByText(strings['voice.why.no_credentials'])).toBeInTheDocument();
     expect(screen.queryByText(strings['voice.ready'])).toBeNull();
   });
@@ -213,7 +215,7 @@ describe('what a check can be trusted for', () => {
     await act(async () => setBot(botWith({ ...own, voice: 'alloy', raw: { ...own.raw, voice: 'alloy' } })));
     await flush();
     expect(screen.queryByText(strings['voice.ready'])).toBeNull();
-    expect(within(verdict()).queryByText(strings['voice.stageListen'])).toBeNull();
+    expect(screen.queryByLabelText(strings['voice.checkLabel'])).toBeNull();
     // and a new press checks the new settings once
     await userEvent.click(screen.getByRole('button', { name: strings['voice.check'] }));
     await flush();
@@ -375,7 +377,7 @@ describe('the Bot\'s own setting', () => {
 
   it('nothing is sent when nothing changed', async () => {
     await show(botWith(own));
-    expect(save()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
     expect(sent).toHaveLength(0);
   });
 

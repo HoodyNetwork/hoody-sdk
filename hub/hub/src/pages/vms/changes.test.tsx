@@ -45,17 +45,24 @@ const openRowMenu = async (table: HTMLElement) => userEvent.click(within(table).
 const dialogOf = async (title: string) => screen.findByRole('alertdialog', { name: title }, WAIT).catch(() => screen.findByRole('dialog', { name: title }, WAIT));
 
 describe('the list: each row offers the action its state calls for', () => {
-  it('stopped: Start. running: Shut down. paused: Resume. not created: Remove from the list. being created: nothing', async () => {
+  it('stopped: Start. running: Shut down. paused: Resume. not created: Remove in menu. being created: nothing', async () => {
     await renderPage(page, { state: 'power-ok' });
     const table = await screen.findByRole('table', { name: say('list.label', { name: 'atlas' }) }, WAIT);
     await within(table).findByText('web-1', undefined, WAIT);
-    expect(within(table).getByRole('button', { name: say('power.named.stop', { vm: 'web-1' }) })).toBeInTheDocument();
-    expect(within(table).getByRole('button', { name: say('power.named.resume', { vm: 'db-1' }) })).toBeInTheDocument();
-    expect(within(table).getByRole('button', { name: say('power.named.start', { vm: 'batch' }) })).toBeInTheDocument();
-    expect(within(table).getByRole('button', { name: say('delete.remove.named', { vm: 'import-1' }) })).toBeInTheDocument();
-    for (const op of ['start', 'stop', 'resume', 'forceStop'] as const) expect(within(table).queryByRole('button', { name: say(`power.named.${op}`, { vm: 'build' }) })).toBeNull();
+    expect(await within(table).findByRole('button', { name: say('power.named.stop', { vm: 'web-1' }) }, WAIT)).toBeInTheDocument();
+    expect(await within(table).findByRole('button', { name: say('power.named.resume', { vm: 'db-1' }) }, WAIT)).toBeInTheDocument();
+    // batch (not enough memory) and import-1 (Remove) keep their actions in the row's ⋯ menu; batch's Start is off there.
+    const batchRow = within(table).getByText('batch').closest('tr') as HTMLElement;
+    await userEvent.click(within(batchRow).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'batch' }) }, WAIT)).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+    const importRow = within(table).getByText('import-1').closest('tr') as HTMLElement;
+    await userEvent.click(within(importRow).getByRole('button', { name: 'Row actions' }));
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${say('delete.remove.named', { vm: 'import-1' })}`) }, WAIT)).toBeInTheDocument();
     // A failed create never offers Start.
-    expect(within(table).queryByRole('button', { name: say('power.named.start', { vm: 'import-1' }) })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: say('power.named.start', { vm: 'import-1' }) })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    for (const op of ['start', 'stop', 'resume', 'forceStop'] as const) expect(within(table).queryByRole('button', { name: say(`power.named.${op}`, { vm: 'build' }) })).toBeNull();
   });
 
   it('reads memory, CPUs and disk of the rows on screen, each VM on its own', async () => {
@@ -92,10 +99,12 @@ describe('the list: power', () => {
     expect(await screen.findByText(say('power.held.stop', { vm: 'web-1' }), undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(say('power.failed.stop', { vm: 'web-1' }))).toBeNull();
     expect(within(table).getByText(strings['state.running'])).toBeInTheDocument();
-    // While it is held, no other change of this VM can be sent: its action says why and does nothing.
-    const again = within(table).getByRole('button', { name: say('power.named.stop', { vm: 'web-1' }) });
-    expect(isOff(again)).toBe(true);
-    await userEvent.click(again);
+    // While it is held, no other change of this VM can be sent: Shut down stays disabled inside ⋯.
+    expect(within(table).queryByRole('button', { name: say('power.named.stop', { vm: 'web-1' }) })).toBeNull();
+    await openRowMenu(table);
+    const again = await screen.findByRole('menuitem', { name: say('power.named.stop', { vm: 'web-1' }) }, WAIT);
+    expect(again).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(await button(CHECK));
     expect(await screen.findByText(strings['power.note.notYet'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.getByText(say('power.held.stop', { vm: 'web-1' }))).toBeInTheDocument();
@@ -136,20 +145,24 @@ describe('the list: power', () => {
     expect(changeLog).toEqual([{ op: 'start', name: 'win11' }]);
   }, 30000);
 
-  it('KVM off: Start stays visible with the reason and sends nothing', async () => {
+  it('KVM off: Start stays disabled in ⋯ with the reason and sends nothing', async () => {
     const table = await listOf('kvm-off', 'win11');
-    const start = await within(table).findByRole('button', { name: say('power.named.start', { vm: 'win11' }) }, WAIT);
-    await waitFor(() => expect(isOff(start)).toBe(true), WAIT);
-    await userEvent.click(start);
+    expect(within(table).queryByRole('button', { name: say('power.named.start', { vm: 'win11' }) })).toBeNull();
+    await openRowMenu(table);
+    const start = await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'win11' }) }, WAIT);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(start).catch(() => undefined);
     await settle(200);
     expect(changeLog).toEqual([]);
   });
 
-  it('a VM too large for the memory left: Start is held back before anything is sent', async () => {
+  it('a VM too large for the memory left: Start is held back in ⋯ before anything is sent', async () => {
     const table = await listOf('power-ok', 'batch');
-    const start = await within(table).findByRole('button', { name: say('power.named.start', { vm: 'batch' }) }, WAIT);
-    await waitFor(() => expect(isOff(start)).toBe(true), WAIT);
-    await userEvent.click(start);
+    expect(within(table).queryByRole('button', { name: say('power.named.start', { vm: 'batch' }) })).toBeNull();
+    await openRowMenu(table);
+    const start = await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'batch' }) }, WAIT);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(start).catch(() => undefined);
     await settle(200);
     expect(changeLog).toEqual([]);
   });
@@ -235,8 +248,9 @@ describe('the list: delete', () => {
   }, 40000);
 
   it('a VM that was not created is removed after a plain question (no name to type)', async () => {
-    await listOf('power-ok', 'import-1');
-    await userEvent.click(await button(say('delete.remove.named', { vm: 'import-1' })));
+    const table = await listOf('power-ok', 'import-1');
+    await openRowMenu(table);
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('delete.remove.named', { vm: 'import-1' })}`) }, WAIT));
     const dialog = await dialogOf(say('delete.remove.title', { vm: 'import-1' }));
     expect(within(dialog).queryByRole('textbox')).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.remove.go'] }));
@@ -246,9 +260,10 @@ describe('the list: delete', () => {
   it('a row whose own read names another VM offers no action: neither Start nor Delete is sent by its name', async () => {
     failPowerDetail('win11', 'other');
     const table = await listOf('power-ok', 'win11');
-    const start = await button(say('power.named.start', { vm: 'win11' }));
-    expect(isOff(start)).toBe(true);
+    expect(within(table).queryByRole('button', { name: say('power.named.start', { vm: 'win11' }) })).toBeNull();
     await openRowMenu(table);
+    const start = await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'win11' }) }, WAIT);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
     const item = await screen.findByRole('menuitem', { name: new RegExp(`^${say('power.named.delete', { vm: 'win11' })}`) }, WAIT);
     expect(item.getAttribute('aria-disabled')).toBe('true');
     expect(within(item).getByText(strings['power.why.unread'])).toBeInTheDocument();
@@ -258,10 +273,10 @@ describe('the list: delete', () => {
   it('a row whose own read fails offers no action; once it reads again, its actions come back', async () => {
     failPowerDetail('win11', 'down');
     const table = await listOf('power-ok', 'win11');
-    const start = await button(say('power.named.start', { vm: 'win11' }));
-    await waitFor(() => expect(isOff(start)).toBe(true), WAIT);
-    await userEvent.click(start);
+    expect(within(table).queryByRole('button', { name: say('power.named.start', { vm: 'win11' }) })).toBeNull();
     await openRowMenu(table);
+    const start = await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'win11' }) }, WAIT);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
     const item = await screen.findByRole('menuitem', { name: new RegExp(`^${say('power.named.delete', { vm: 'win11' })}`) }, WAIT);
     expect(item.getAttribute('aria-disabled')).toBe('true');
     expect(within(item).getByText(strings['power.why.unread'])).toBeInTheDocument();
@@ -293,9 +308,10 @@ describe('the list: delete', () => {
     // The kept rows are drawn again under the failed read: read the table as it is now.
     const kept = await screen.findByRole('table', { name: say('list.label', { name: 'atlas' }) }, WAIT);
     expect(within(kept).getByText('win11')).toBeInTheDocument();
-    const start = within(kept).getByRole('button', { name: say('power.named.start', { vm: 'win11' }) });
-    await waitFor(() => expect(isOff(start)).toBe(true), WAIT);
-    await userEvent.click(start);
+    expect(within(kept).queryByRole('button', { name: say('power.named.start', { vm: 'win11' }) })).toBeNull();
+    await openRowMenu(kept);
+    const start = await screen.findByRole('menuitem', { name: say('power.named.start', { vm: 'win11' }) }, WAIT);
+    expect(start).toHaveAttribute('aria-disabled', 'true');
     await settle(200);
     expect(changeLog).toEqual([]);
   }, 30000);
@@ -325,6 +341,7 @@ describe('one VM\'s screen', () => {
     await waitFor(() => expect(isVmUnsure('win11')).toBe(true), WAIT);
     const start = await button(strings['power.start']);
     expect(isOff(start)).toBe(true);
+    expect(start).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.unread']));
     await userEvent.click(start);
     await settle(200);
     expect(changeLog).toEqual([]);
@@ -341,7 +358,7 @@ describe('one VM\'s screen', () => {
     await open('power-nospec', 'web-1');
     expect(await screen.findByText(strings['vm.note.unread'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(strings['vm.note.creating'])).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 
   it('stopped: Start is the main action; pressed once it is sent once and the VM reads Running with Shut down', async () => {
@@ -406,7 +423,9 @@ describe('one VM\'s screen', () => {
     expect(screen.getByText(say('power.held.reset', { vm: 'web-1' }))).toBeInTheDocument();
     expect(changeLog).toEqual([{ op: 'reset', name: 'web-1' }]);
     // The held reset blocks Shut down from the Hub until the person stops tracking it.
-    expect(isOff(screen.getByRole('button', { name: strings['power.stop'] }))).toBe(true);
+    const stop = screen.getByRole('button', { name: strings['power.stop'] });
+    expect(isOff(stop)).toBe(true);
+    expect(stop).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.held']));
   }, 30000);
 
   it('a shut-down whose answer is lost, after which another VM holds the name: held as "that VM is no longer here", and the new VM is not blocked', async () => {
@@ -483,7 +502,10 @@ describe('one VM\'s screen', () => {
 
   it('a VM whose run failed offers Power off too: it can read failed while it still runs', async () => {
     await open('power-ok', 'batch');
-    await button(strings['power.start']);
+    // Start stays in the header for a VM too large for the memory left: off, with the reason.
+    const start = await button(strings['power.start']);
+    expect(isOff(start)).toBe(true);
+    expect(start).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.memory']));
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
     expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['power.forceStop']}`) }, WAIT)).toBeInTheDocument();
   });
@@ -503,8 +525,8 @@ describe('one VM\'s screen', () => {
 
   it('a VM being created shows how far it is and offers nothing; one not created offers only its removal', async () => {
     await open('power-ok', 'build');
-    expect(await screen.findByText(strings['vm.progress'], undefined, WAIT)).toBeInTheDocument();
+    expect(await screen.findByRole('meter', undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['power.start'] })).toBeNull();
-    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 });

@@ -142,6 +142,7 @@ export function releaseHeldTimers(): number {
 
 const keyText = (k: unknown): string => { try { return JSON.stringify(k).slice(0, 120); } catch { return String(k).slice(0, 120); } };
 
+/** Computes the session's idle state. */
 export function idleState(qc: QueryClient, views = 0): IdleState {
   const fetching = qc.getQueryCache().findAll().filter((q) => q.state.fetchStatus !== 'idle').map((q) => keyText(q.queryKey));
   const mutations = qc.isMutating();

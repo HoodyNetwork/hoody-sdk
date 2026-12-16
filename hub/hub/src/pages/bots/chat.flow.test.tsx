@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
+import fixtures from './fixtures';
 import page from './page';
 import { ChatAppsTab } from './parts/ChatAppsTab';
 import strings from './strings.en.json';
@@ -30,17 +31,16 @@ const step = (k: keyof typeof strings) => new RegExp(`^${strings[k]}`);
 const whole = (text: string) => (_: string, el: Element | null) => !!el && (el.textContent ?? '').includes(text) && ![...el.children].some((c) => (c.textContent ?? '').includes(text));
 
 describe('waiting on the person, without a click', () => {
-  it('the Chat apps tab carries a badge: an asking group, an app without an owner, Telegram privacy on', async () => {
+  it('the Chat apps tab carries a plain count: an asking group, an app without an owner, Telegram privacy on', async () => {
     await open('channelGroupAsks');
     const tab = await screen.findByRole('tab', { name: new RegExp(strings['tab.apps']) });
-    // The count says what it counts: a bare "3" beside "Chat apps" reads as how many apps there are.
-    expect(tab).toHaveTextContent(`${strings['tab.apps']}3 ${strings['tab.appsUnit']}`);
+    expect(tab).toHaveTextContent(`${strings['tab.apps']} · 3`);
   });
 
-  it('the Work tab says its count is of open tasks', async () => {
+  it('the Work tab carries its plain open tasks count', async () => {
     await open('channelGroupAsks');
     const tab = await screen.findByRole('tab', { name: new RegExp(strings['tab.work']) });
-    expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.work']}\\d+ ${strings['tab.workUnit']}$`));
+    expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.work']} · \\d+$`));
   });
 
   it('while every app is paused the badge counts nothing (a paused app asks nothing)', async () => {
@@ -79,16 +79,34 @@ describe('waiting on the person, without a click', () => {
     expect(within(d).getByRole('region', { name: step('setup.step.owner') })).toBeInTheDocument();
   });
 
-  it("the Bot header's Fix opens Chat apps when a chat app is all that needs fixing", async () => {
-    const { router } = await renderPage(page, { state: 'chatAppAttention', path: `/bots?sel=${encodeURIComponent(KEY)}` });
-    await userEvent.click(await screen.findByRole('button', { name: strings['bot.primary.fixApps'] }));
-    expect(new URLSearchParams(router.state.location.searchStr).get('tab')).toBe('apps');
+  it("the Bot header's Fix opens Chat apps when an idle Bot only needs a chat app fix", async () => {
+    const view = (fixtures.states.chatAppAttention as { view: { data: Record<string, { turnRunning?: boolean; turnId?: string | null }> } }).view.data[KEY]!;
+    const was = { turnRunning: view.turnRunning, turnId: view.turnId };
+    try {
+      view.turnRunning = false;
+      view.turnId = null;
+      const { router } = await renderPage(page, { state: 'chatAppAttention', path: `/bots?sel=${encodeURIComponent(KEY)}` });
+      await userEvent.click(await screen.findByRole('button', { name: strings['bot.primary.fixApps'] }));
+      expect(new URLSearchParams(router.state.location.searchStr).get('tab')).toBe('apps');
+    } finally {
+      view.turnRunning = was.turnRunning;
+      view.turnId = was.turnId;
+    }
   });
 
-  it('a model problem keeps Fix in settings', async () => {
-    await renderPage(page, { state: 'needsKey', path: `/bots?sel=${encodeURIComponent(KEY)}` });
-    expect(await screen.findByRole('button', { name: strings['bot.primary.fix'] })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: strings['bot.primary.fixApps'] })).toBeNull();
+  it('a model problem keeps Fix in settings on an idle Bot', async () => {
+    const view = (fixtures.states.needsKey as { view: { data: Record<string, { turnRunning?: boolean; turnId?: string | null }> } }).view.data[KEY]!;
+    const was = { turnRunning: view.turnRunning, turnId: view.turnId };
+    try {
+      view.turnRunning = false;
+      view.turnId = null;
+      await renderPage(page, { state: 'needsKey', path: `/bots?sel=${encodeURIComponent(KEY)}` });
+      expect(await screen.findByRole('button', { name: strings['bot.primary.fix'] })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: strings['bot.primary.fixApps'] })).toBeNull();
+    } finally {
+      view.turnRunning = was.turnRunning;
+      view.turnId = was.turnId;
+    }
   });
 });
 
@@ -98,6 +116,7 @@ describe('Telegram privacy', () => {
     const d = await drawer();
     const card = within(d).getByRole('region', { name: step('setup.step.privacy') });
     expect(within(card).getByText(strings['setup.tag.privacyOn'])).toBeInTheDocument();
+    expect(within(card).getByText(strings['setup.why.privacy'])).toBeInTheDocument();
     expect(within(card).getByText('/setprivacy')).toBeInTheDocument();
     expect(within(card).getByText('@atlas_support_bot')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: new RegExp(strings['setup.privacy.open']) })).toHaveAttribute('href', 'https://t.me/BotFather');
@@ -171,14 +190,14 @@ describe('the owner code in plain steps', () => {
     const list = within(d).getByRole('group', { name: strings['flow.owner.steps'] });
     // Numbered rows grouped by where they happen; the Owner code button is the first row's control.
     const rows = within(list).getAllByRole('listitem');
-    expect(rows.map((r) => r.querySelector('span')?.textContent)).toEqual(['01', '02', '03']);
+    expect(rows.map((r) => r.querySelector('span')?.textContent)).toEqual(['1', '2', '3']);
     expect(within(rows[0] as HTMLElement).getByText(strings['flow.owner.row.get'])).toBeInTheDocument();
     expect(within(rows[0] as HTMLElement).getByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
     expect(within(rows[1] as HTMLElement).getByText(whole(named(strings['flow.owner.s2.telegram']).replace('{{at}}', '@atlas_support_bot')))).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: new RegExp(`^${strings['flow.owner.openChat']}`) })).toHaveAttribute('href', 'https://t.me/atlas_support_bot');
     expect(within(rows[2] as HTMLElement).getByText(strings['flow.owner.row.send'])).toBeInTheDocument();
     // No long block in one step: each row is one line; the code's own field says it works once.
-    expect(rows[2]?.textContent).toBe(`03${strings['flow.owner.row.send']}`);
+    expect(rows[2]?.textContent).toBe(`3${strings['flow.owner.row.send']}`);
     expect(within(list).getByText(strings['flow.group.where.here'])).toBeInTheDocument();
     expect(within(list).getByText(strings['flow.group.where.app'])).toBeInTheDocument();
     // The page updating by itself is one of the step's facts.
@@ -240,8 +259,8 @@ describe('the owner code in plain steps', () => {
     expect(within(d).getByRole('radiogroup', { name: strings['chan.kind'] })).toBeInTheDocument();
   });
 
-  it('invite codes: their own steps in People', async () => {
-    await open('channelGroupAsks', '&app=ch-tg');
+  it('invite codes: their own steps in People when pairing is enabled', async () => {
+    await open('channelPairing', '&app=ch-tg');
     await rail(strings['chan.rail.people']);
     const d = await drawer();
     expect(within(d).getByText(whole(named(strings['flow.invite.s3.telegram']).replace('{{at}}', '@atlas_support_bot')))).toBeInTheDocument();

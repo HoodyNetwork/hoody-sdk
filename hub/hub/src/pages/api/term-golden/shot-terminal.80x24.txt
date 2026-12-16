@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Connect agents and tools                                 [Use with your agent]
+ Choose a tool to see how to connect it to Hoody.
+  Connect   Endpoints
+ ━━━━━━━━━─────────────────────────────────────────────────────────────────────
+ ┌───────────────┐                                                            █
+ │ Coding agent  │                                                            █
+ └───────────────┘                                                            █
+ ┌───────────────┐                                                            █
+ │ AI chat     ✦ │                                                            █
+ └───────────────┘                                                            █
+ ┌───────────────┐
+ │ Terminal      │
+ └───────────────┘
+ ┌───────────────┐
+ │ SDK           │
+ └───────────────┘
+ ┌───────────────┐
+ │ HTTP API      │
+ └───────────────┘
+ ┌───────────────┐
+ │ Bot via MCP   │
+ └───────────────┘
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

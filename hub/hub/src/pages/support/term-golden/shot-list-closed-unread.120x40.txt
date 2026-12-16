@@ -3,19 +3,26 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          ( ) All  ( ) Waiting for you  ( ) Waiting for support  (•) Closed
- Board                 │  3 tickets  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │    Subject                          Category       Status                Last message
-                       │  ▌ • Refund for the October charge  Billing        · Closed              9 days ago
-On atlas ▾             │      How do I add a domain?         Networking     · Closed              9 days ago
- Programs              │      Old question about bots        Bots           · Closed for good     9 days ago
- Schedules             │
- Scripts               │
- Logs                  │  Questions
- Tunnels               │  ▸ What should I never put in a ticket?
- Notes                 │  ▸ Why does my message look plain?
- AI                    │  ▸ Why is there a limit on tickets?
+ Email               3 │  3 tickets  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │    Subject                          Category            Last message  Status
+ Demo                  │  ▌ • Refund for the October charge  Billing               9 days ago  · Closed
+ Vault                 │      How do I add a domain?         Networking            9 days ago  · Closed
+                       │      Old question about bots        Bots                  9 days ago  · Closed for good
+On atlas ▾             │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ What should I never put in a ticket?
+ Logs                  │  ▸ Why does my message look plain?
+ Tunnels               │  ▸ Why is there a limit on tickets?
+ Notes                 │
+ AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
+▌Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

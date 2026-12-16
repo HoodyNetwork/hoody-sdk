@@ -118,14 +118,19 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 const save = () => screen.getByRole('button', { name: /^Save/ });
+const querySave = () => screen.queryByRole('button', { name: /^Save/ });
 const kind = (title: string) => screen.getByRole('group', { name: title });
-const helperModel = () => screen.getByRole('combobox', { name: new RegExp(`^${strings['workers.hModel']}`) });
+const openHelperChooser = async () => {
+  await userEvent.click(screen.getByRole('button', { name: strings['model.helperChange'] }));
+  await flush();
+};
+const helperModelRow = () => screen.getByText(strings['model.helperModel']).closest('[data-sg-row]') as HTMLElement;
 
 describe('an agent that does not report the options', () => {
   it('offers no helper model or effort picker and keeps the words on where the effort comes from', async () => {
     await show(botWith(both));
     expect(screen.queryByRole('combobox', { name: new RegExp(`^${strings['workers.hModel']}`) })).toBeNull();
-    expect(within(kind(strings['workers.acp.title'])).getByText(strings['workers.effort'])).toBeInTheDocument();
+    expect(within(kind(strings['model.member.claude'])).getByText(`${strings['workers.model.help']} ${strings['workers.effort']}`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(strings['workers.effortPick']) })).toBeNull();
   });
 });
@@ -133,35 +138,28 @@ describe('an agent that does not report the options', () => {
 describe('the Hoody-model helper model', () => {
   it('offers what the Bot computer can run now: never a model that needs a key, never an ensemble', async () => {
     await show(botWith(opts(llmOnly)));
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Swi');
-    expect(await screen.findByRole('option', { name: 'Swift 1' })).toBeInTheDocument();
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Big');
-    expect(screen.queryByRole('option', { name: 'Big 1' })).toBeNull();
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Coun');
-    expect(screen.queryByRole('option', { name: 'Council' })).toBeNull();
+    await openHelperChooser();
+    expect(await screen.findByRole('option', { name: /Swift 1/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Big 1/ })).toBeNull();
+    expect(screen.queryByRole('option', { name: /Council/ })).toBeNull();
   });
 
   it('a catalogue that cannot be read offers the held model and Hoody Free only, never the unscoped list', async () => {
     catalogueFails = true;
     await show(botWith(opts(llmOnly, 'acme/deep-9')));
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Swi');
-    expect(screen.queryByRole('option', { name: 'Swift 1' })).toBeNull();
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Hoody');
-    expect(await screen.findByRole('option', { name: 'Hoody Free' })).toBeInTheDocument();
+    expect(helperModelRow().textContent).toContain('deep-9');
+    await openHelperChooser();
+    expect(screen.queryByRole('option', { name: /Swift 1/ })).toBeNull();
+    expect(await screen.findByRole('option', { name: /Hoody Free/ })).toBeInTheDocument();
   });
 
   it('picking a model sends worker_model alone and the words say helpers run on it', async () => {
     await show(botWith(opts(llmOnly)));
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Swi');
-    await userEvent.click(await screen.findByRole('option', { name: 'Swift 1' }));
+    await openHelperChooser();
+    await userEvent.click(await screen.findByRole('option', { name: /Swift 1/ }));
+    await flush();
     expect(screen.queryByRole('button', { name: new RegExp(strings['workers.hThinking']) })).toBeNull(); // Swift 1 does not think
-    expect(within(kind(strings['workers.llm.title'])).getByText(strings['workers.llm.runOnPicked'])).toBeInTheDocument();
+    expect(within(kind(strings['workers.llm.title'])).getByText(strings['model.helperOverride'])).toBeInTheDocument();
     await userEvent.click(save());
     await flush();
     expect(sent).toEqual([{ patch: { worker_model: 'acme/swift-1' }, uid: 'u-chief', revision: 6 }]);
@@ -169,9 +167,9 @@ describe('the Hoody-model helper model', () => {
 
   it('a model that thinks offers its thinking, sent with the model', async () => {
     await show(botWith(opts(llmOnly)));
-    await userEvent.clear(helperModel());
-    await userEvent.type(helperModel(), 'Dee');
-    await userEvent.click(await screen.findByRole('option', { name: 'Deep 9' }));
+    await openHelperChooser();
+    await userEvent.click(await screen.findByRole('option', { name: /Deep 9/ }));
+    await flush();
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['workers.hThinking']) }));
     await userEvent.click(screen.getByRole('option', { name: strings['routing.thinking.high'] }));
     await userEvent.click(save());
@@ -181,10 +179,11 @@ describe('the Hoody-model helper model', () => {
 
   it("picking the agent's own choice takes the model away and sends no thinking (the agent clears it with the model)", async () => {
     await show(botWith(opts(llmOnly, 'acme/deep-9', 'high')));
-    expect(helperModel()).toHaveValue('Deep 9');
-    await userEvent.clear(helperModel());
-    await userEvent.click(await screen.findByRole('option', { name: strings['workers.hModel.own'] }));
-    expect(helperModel()).toHaveValue(strings['workers.hModel.own']);
+    expect(helperModelRow().textContent).toContain('Deep 9');
+    await openHelperChooser();
+    await userEvent.click(await screen.findByRole('option', { name: /Agent's default/ }));
+    await flush();
+    expect(helperModelRow().textContent).toContain(strings['model.helperDefault']);
     expect(screen.queryByRole('button', { name: new RegExp(strings['workers.hThinking']) })).toBeNull();
     await userEvent.click(save());
     await flush();
@@ -217,8 +216,8 @@ describe('the Hoody-model helper model', () => {
 
   it('a held model the computer no longer lists is kept as it is, and nothing is sent untouched', async () => {
     await show(botWith(opts(llmOnly, 'gone/old-1')));
-    expect(helperModel()).toHaveValue('old-1');
-    expect(save()).toBeDisabled();
+    expect(helperModelRow().textContent).toContain('old-1');
+    expect(querySave()).toBeNull();
   });
 });
 
@@ -251,8 +250,9 @@ describe('a Bot that follows the AI page: a failed agents refetch cannot tell', 
 describe('the Claude Code effort', () => {
   it('picking an effort sends worker_delegated_effort', async () => {
     await show(botWith(opts(both)));
-    const acp = kind(strings['workers.acp.title']);
-    expect(within(acp).queryByText(strings['workers.effort'])).toBeNull();
+    const acp = kind(strings['model.member.claude']);
+    // The effort words sit inside the model row's help, so look for them anywhere in the group.
+    expect(acp.textContent).not.toContain(strings['workers.effort']);
     await userEvent.click(within(acp).getByRole('button', { name: new RegExp(strings['workers.effortPick']) }));
     await userEvent.click(screen.getByRole('option', { name: strings['routing.thinking.high'] }));
     await userEvent.click(save());
@@ -262,7 +262,7 @@ describe('the Claude Code effort', () => {
 
   it('taking Claude Code away leaves its effort alone', async () => {
     await show(botWith(opts(both, '', '', 'high')));
-    await userEvent.click(screen.getByRole('switch', { name: /^Claude Code/ }));
+    await userEvent.click(screen.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }));
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm'] });

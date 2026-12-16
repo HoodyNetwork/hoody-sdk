@@ -371,6 +371,7 @@ export function subscribeVersion(fn: () => void): () => void {
   const off = listeners.add(fn);
   return () => { off(); if (listeners.size === 0 && offOtherTab) { const o = offOtherTab; offOtherTab = null; o(); } };
 }
+/** Returns the revision of the script request registry. */
 export const scriptAsksVersion = (): number => version;
 /** React: re-render when this tab writes the asks or another tab changes them (read readScriptAsks() in the render). */
 export function useScriptAsksVersion(): number { return useSyncExternalStore(subscribeVersion, scriptAsksVersion, scriptAsksVersion); }

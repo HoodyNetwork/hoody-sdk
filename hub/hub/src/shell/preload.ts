@@ -1,7 +1,7 @@
 // Page views, loaded on a visit or ahead of it. Each page is its own chunk; so that the first switch to a
 // page does not wait for the network with a skeleton in place of the page, a left-nav link loads its page's view
-// when the pointer rests on it, it takes focus or a press starts, and once the Hub is idle the nav pages load one at a
-// time. Loading only fetches and evaluates the chunk: nothing renders until the visit.
+// when the pointer rests on it, it takes focus or a press starts. Idle loading has a small budget.
+// Loading only fetches and evaluates the chunk. Nothing renders until the visit.
 //
 // pageView() is the one load of a page's view: app/router renders the view from it (React `use`), and waits on
 // pageReady() before it draws the next page, so the page shown stays until the next one can draw at once. The promise carries
@@ -119,30 +119,43 @@ function saveData(): boolean {
   return !!c && (c.saveData === true || c.effectiveType === 'slow-2g' || c.effectiveType === '2g');
 }
 
-/**
- * Load the nav pages' views one per idle period, lowest nav order first.
- * Returns a stop function. Does nothing when the person saves data or there is no scheduler.
- */
-export function preloadOnIdle(pages: readonly PageManifest[], idle: IdleScheduler | null = browserIdle()): () => void {
+// Browsers can run dozens of idle callbacks before the first interaction. Warm just the
+// first two destinations, including the current page if it is one of them.
+const IDLE_PAGES = 2;
+
+/** Warm the leading nav pages, then the optional dock, one per visible idle period. */
+export function preloadOnIdle(
+  pages: readonly PageManifest[],
+  idle: IdleScheduler | null = browserIdle(),
+  warmDock?: () => void,
+): () => void {
   if (!idle || saveData()) return () => undefined;
-  const queue = pages.filter((p) => p.nav).sort((a, b) => a.nav!.order - b.nav!.order);
+  const queue = pages.filter((p) => p.nav)
+    .sort((a, b) => a.nav!.order - b.nav!.order)
+    .slice(0, IDLE_PAGES)
+    .map((p) => () => preloadPage(p));
+  if (warmDock && !isFramed()) queue.push(warmDock);
+
   let id: number | null = null;
   let stopped = false;
   const next = () => {
+    if (stopped || !queue.length) return;
+    if (document.visibilityState === 'hidden') {
+      document.addEventListener('visibilitychange', next, { once: true });
+      return;
+    }
     id = idle.request((d) => {
       id = null;
-      if (stopped) return;
-      // One chunk per idle period; a busy period waits for the next one.
-      if (d.timeRemaining() > 8) {
-        const p = queue.shift();
-        if (p) preloadPage(p);
-      }
-      if (queue.length > 0) next();
+      if (stopped || saveData()) return;
+      // A busy period or a tab hidden after scheduling leaves the next load queued.
+      if (document.visibilityState !== 'hidden' && d.timeRemaining() > 8) queue.shift()?.();
+      next();
     });
   };
-  if (queue.length > 0) next();
+  next();
   return () => {
     stopped = true;
+    document.removeEventListener('visibilitychange', next);
     if (id !== null) idle.cancel(id);
   };
 }

@@ -1,3 +1,4 @@
+import { ReceiptHead } from '../concept/ReceiptHead';
 // Extend rental (?extend=<the rental's whole id>, over Wallet & usage; `from`: where it closes to): adds days to one of
 // the account's own bare-metal rentals, active or on hold (POST /rentals/{id}/extend). The lengths and prices are the
 // rental's own price list (the list price, never a first-payment discount); the wallet check and Add funds are the
@@ -8,17 +9,19 @@
 // show where to finish it.
 import { isFramed, isStandalone, sendProved, servedHubUrl, useCan } from '@core';
 import {
+  Button,
+  ChoiceCards,
+  type ChoiceCard,
   Dialog,
   EmptyState,
   ErrorState,
-  Facts,
+  InfoTip,
   Ledger,
+  type LedgerRow,
   LinkButton,
-  Notice,
-  RadioGroup,
+  Row,
   Skeleton,
   Stack,
-  Button,
   followPageLink,
   formatDate,
   showToast,
@@ -40,6 +43,7 @@ import { cents, spendOf } from '../logic';
 import pageStrings from '../strings.en.json';
 import { Band, Money } from './Bits';
 import extendStrings from './ExtendDialog.strings.en.json';
+import type { ShowReceipt } from './Receipt';
 import { HoldDismiss } from './HoldDismiss';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 
@@ -47,14 +51,14 @@ const strings = { ...pageStrings, ...extendStrings };
 type TT = ReturnType<typeof useStrings<typeof strings>>;
 
 /** Mounts the dialog when the address asks for one (?extend=<the rental's whole id>). */
-export function ExtendDialog({ banned }: { banned: boolean }) {
+export function ExtendDialog({ banned, onReceipt }: { banned: boolean; onReceipt?: ShowReceipt }) {
   const t = useStrings(strings);
   const q = useSearch();
   const go = useGo();
   const id = q.extend;
   if (!id) return null;
   const close = () => go(returnPath(q.from) ?? links.view('wallet'), { replace: true });
-  return <Extend key={id} t={t} id={id} banned={banned} onClose={close} />;
+  return <Extend key={id} onReceipt={onReceipt} t={t} id={id} banned={banned} onClose={close} />;
 }
 
 /** What the confirm is bound to: the rental's end and its price list as shown. */
@@ -67,6 +71,13 @@ const shownOf = (r: ExtendRental | null): string => (r ? `${r.status}|${r.rental
 const day = (ms: number): string => formatDate(new Date(ms));
 /** A key the strings hook takes as it is (the plural forms are reached through their base key, ext.days). */
 type Word = Exclude<keyof typeof extendStrings, 'ext.days_one' | 'ext.days_other'>;
+const BLOCK_TITLE: Record<ExtendBlock, Word> = {
+  free: 'ext.freeTitle',
+  slice: 'ext.sliceTitle',
+  ended: 'ext.endedTitle',
+  noPrice: 'ext.noPriceTitle',
+  noLength: 'ext.noLengthTitle',
+};
 const BLOCK_WORD: Record<ExtendBlock, Word> = {
   free: 'ext.free',
   slice: 'ext.slice',
@@ -87,7 +98,7 @@ const REFUSAL_WORD: Record<ExtendRefusal, Word> = {
 };
 
 
-function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean; onClose: () => void }) {
+function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt; t: TT; id: string; banned: boolean; onClose: () => void }) {
   const go = useGo();
   const pathname = usePathname();
   const search = useSearch();
@@ -215,6 +226,7 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
   // says the end the rental has now (and the charge when the answer says it), and the dialog closes.
   // Once per dialog (nothing is sent after it), and once per hold token across dialogs: a proof, Check again, Stop
   // tracking and another dialog can each arrive at the same read.
+  const show = useRef(onReceipt).current;
   const finished = useRef(false);
   const [closing, setClosing] = useState(false);
   // The success toast, once per hold token; every dialog that sees the success still clears and closes.
@@ -233,6 +245,7 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
     if (hold) saidHolds.add(hold);
     saidEnds.current.add(endMs);
     const v = { server: server || '—', date: day(endMs) };
+    if (charged !== null) show?.({ detail: t('ext.done', v), amount: cents(charged) });
     showToast({ tone: 'ok', title: charged === null ? t('ext.done', v) : t('ext.doneCharged', { ...v, amount: cents(charged) }) });
   };
   const finish = (server: string, endMs: number, charged: number | null, hold: string | null) => {
@@ -458,23 +471,78 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
     else followPageLink(link, go);
   };
 
+  const serverName = rental?.name || '—';
+  const hasEnd = !!rental && !rental.free;
   const facts = rental ? (
-    <Facts
-      layout="spec"
-      columns={1}
-      items={[
-        { label: t('ext.server'), value: rental.name || '—' },
-        ...(rental.status === 'active' || rental.status === 'hold' ? [{ label: t('ext.status'), value: t(rental.status === 'hold' ? 'ext.statusHold' : 'ext.statusActive') }] : []),
-        // A free server has no end to show (its row carries a far-off placeholder).
-        ...(rental.free ? [] : [{ label: t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn'), value: day(rental.endMs) }]),
-      ]}
-    />
+    <ReceiptHead
+      icon="calendar"
+      label={t('ext.server')}
+      value={serverName}
+      tone={picked && (!block || held) ? 'purchase' : 'selection'}
+      meta={picked && (!block || held) ? { label: t('ext.cap'), value: cents(picked.cents), inLedger: true } : undefined}
+    >
+      {(hasEnd || rental.status === 'hold') && (
+        <Stack gap={1}>
+          {hasEnd && (
+            <bdi>
+              {t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn')}: <bdi>{day(rental.endMs)}</bdi>
+            </bdi>
+          )}
+          {rental.status === 'hold' && <bdi>{t('ext.holdNote')}</bdi>}
+        </Stack>
+      )}
+    </ReceiptHead>
   ) : null;
 
   // Locked while a send runs or its outcome is unknown (an outcome of this visit, or a hold core kept).
   const lock = busy || change.running || held || checking || closing || outcome?.kind === 'pending';
   // The balance is still being read: no confirm yet (the wallet check has nothing to judge).
   const balancePending = balance.isPending;
+  const ledgerRows: LedgerRow[] = picked
+    ? [
+        { id: 'newEnd', label: t('ext.newEnd'), amount: day(picked.newEndMs) },
+        {
+          id: 'line',
+          label: t('ext.chargeNow'),
+          amount: (
+            <Row align="center" gap={1}>
+              <Money cents={picked.cents} />
+              <InfoTip text={t('ext.priceRule')} subject={t('ext.chargeNow')} />
+            </Row>
+          ),
+        },
+        ...(!balance.isError && spend.generalCents !== null
+          ? [
+              { id: 'wallet', label: t('ext.wallet'), amount: <Money cents={spend.generalCents} /> },
+              ...(spend.referralCents > 0 ? [{ id: 'referral', label: t('ext.referral'), amount: <Money cents={spend.referralCents} /> }] : []),
+              ...(short > 0
+                ? [
+                    {
+                      id: 'short',
+                      label: t('ext.shortBy'),
+                      amount: <Money cents={short} />,
+                      tone: 'warn' as const,
+                      ...(banned || webHub || standalone !== null
+                        ? {}
+                        : {
+                            note: (
+                              <Button variant="secondary" size="sm" isDisabled={lock} onPress={addFunds}>
+                                {t('ext.addFunds')}
+                              </Button>
+                            ),
+                          }),
+                    },
+                  ]
+                : []),
+            ]
+          : []),
+      ]
+    : [];
+  const choiceOptions: ChoiceCard<string>[] = offered.map((c) => ({
+    value: String(c.days),
+    name: t('ext.days', { count: c.days }),
+    line: t('ext.choiceLine', { price: cents(c.cents), date: day(c.newEndMs) }),
+  }));
   const body = rentals.isPending ? (
     <Skeleton variant="rows" rows={5} />
   ) : rentals.isError && !rental ? (
@@ -482,23 +550,21 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
   ) : !rental || !mayExtend ? (
     <EmptyState size="sm" icon="calendar" title={t(rental ? 'ext.mayNot' : 'ext.gone')} />
   ) : block && !held ? (
-    <Stack gap={4}>
-      {facts}
-      <EmptyState
-        size="sm"
-        icon="calendar"
-        title={allRefused ? t('ext.noneLeft') : t(BLOCK_WORD[block])}
-        {...(support && (block === 'noPrice' || block === 'noLength')
-          ? {
-              action: (
-                <Button variant="secondary" size="sm" onPress={() => openSupport(support)}>
-                  {t('ext.openSupport')}
-                </Button>
-              ),
-            }
-          : {})}
-      />
-    </Stack>
+    <EmptyState
+      size="sm"
+      icon="calendar"
+      title={allRefused ? t('ext.noneLeftTitle') : t(BLOCK_TITLE[block])}
+      body={allRefused ? t('ext.noneLeft') : t(BLOCK_WORD[block])}
+      {...(support && (block === 'noPrice' || block === 'noLength')
+        ? {
+            action: (
+              <Button variant="secondary" size="sm" onPress={() => openSupport(support)}>
+                {t('ext.openSupport')}
+              </Button>
+            ),
+          }
+        : {})}
+    />
   ) : (
     <Stack gap={4}>
       {standalone !== null ? (
@@ -519,7 +585,6 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
         <MoneyHandoff />
       ) : null}
       {facts}
-      {rental.status === 'hold' && <Notice level="warn">{t('ext.holdNote')}</Notice>}
       {notYet && (
         <Band tone="info" dataAttr="not-yet" /* noDetails: a fact the read just showed (the end did not move), no error behind it */>
           {notYetKind === 'retry'
@@ -532,13 +597,9 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
         </Band>
       )}
       {offered.length > 0 && (
-        <RadioGroup
+        <ChoiceCards<string>
           label={t('ext.lengthLabel')}
-          options={offered.map((c) => ({
-            value: String(c.days),
-            label: t('ext.days', { count: c.days }),
-            description: t('ext.choiceLine', { price: cents(c.cents), date: day(c.newEndMs) }),
-          }))}
+          options={choiceOptions}
           value={picked ? String(picked.days) : undefined}
           onChange={(v) => {
             setPick(Number(v));
@@ -550,41 +611,7 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
       )}
       {picked && (
         <>
-          <Ledger
-            label={t('ext.summary')}
-            rows={[
-              // The price rule sits under the price it is about.
-              { id: 'line', label: t('ext.line', { days: t('ext.days', { count: picked.days }) }), amount: <Money cents={picked.cents} />, note: t('ext.priceRule') },
-              { id: 'end', label: t('ext.newEnd'), amount: day(picked.newEndMs) },
-            ]}
-            total={{ label: t('ext.chargeNow'), amount: <Money cents={picked.cents} /> }}
-          />
-          {!balance.isError && spend.generalCents !== null && (
-            <Ledger
-              label={t('ext.wallet')}
-              rows={[
-                { id: 'wallet', label: t('ext.wallet'), amount: <Money cents={spend.generalCents} /> },
-                ...(spend.referralCents > 0 ? [{ id: 'referral', label: t('ext.referral'), amount: <Money cents={spend.referralCents} /> }] : []),
-                ...(short > 0 ? [{ id: 'short', label: t('ext.shortBy'), amount: <Money cents={short} />, tone: 'warn' as const }] : []),
-              ]}
-              {...(short > 0
-                ? {
-                    attach: {
-                      text: t('ext.short', { amount: cents(short) }),
-                      ...(banned || webHub || standalone !== null
-                        ? {}
-                        : {
-                            action: (
-                              <Button variant="secondary" size="sm" isDisabled={lock} onPress={addFunds}>
-                                {t('ext.addFunds')}
-                              </Button>
-                            ),
-                          }),
-                    },
-                  }
-                : {})}
-            />
-          )}
+          <Ledger label={t('ext.summary')} rows={ledgerRows} />
           {(balance.isError || (!balance.isPending && spend.generalCents === null)) && (
             <Band tone="warn" dataAttr="balance" /* noDetails: the balance is unknown (no amount), the extension's own check decides */>
               {t('ext.balanceUnknown')}
@@ -600,6 +627,7 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
     <Dialog
       overlayId="billing-extend-rental"
       isOpen
+      centered
       size="lg"
       onOpenChange={(open) => !open && !busy && !change.running && onClose()}
       title={rental?.name ? t('ext.titleOf', { server: rental.name }) : t('ext.title')}
@@ -610,30 +638,29 @@ function Extend({ t, id, banned, onClose }: { t: TT; id: string; banned: boolean
             primaryDisabled: banned || held || short > 0 || lock || balancePending || gone || !picked,
           }
         : {})}
-      {...(ready && (banned || held || gone || !picked || short > 0) ? { primaryDisabledReason: banned ? t('mkt.suspended') : held ? t('ext.whyHeld') : gone ? t('ext.refused.serverGone') : !picked ? t('ext.whyPick') : t('ext.whyShort') } : {})}
+      {...(ready && (banned || held || short > 0 || gone || !picked) ? { primaryDisabledReason: banned ? t('mkt.suspended') : held ? t('ext.whyHeld') : gone ? t('ext.refused.serverGone') : !picked ? t('ext.whyPick') : t('ext.whyShort') } : {})}
       cancelLabel={t('ext.close')}
       busy={busy || change.running}
       outcome={shown ?? undefined}
-      {...(shown?.kind === 'pending'
-        ? {
-            onCheck: checkAgain,
-            outcomeActions: (
-              <HoldDismiss
-                t={t}
-                find={() => Promise.resolve(extendHolds(id))}
-                // Stop tracking frees the hold, then reads the rental: it never re-arms the confirm for a send that
-                // went through (the read shows the moved end, and the dialog says so).
-                // Settled only once the hold is really gone: a Stop tracking that failed keeps the send as it was.
-                onDismiss={(h) =>
-                  void change.dismissHeld(h).then(
-                    (freed) => (freed || extendHolds(id).length === 0) && void settleFreed(),
-                    () => undefined,
-                  )
-                }
-              />
-            ),
-          }
-        : {})}
+      onCheck={shown?.kind === 'pending' ? checkAgain : undefined}
+      checking={checking}
+      outcomeActions={
+        shown?.kind === 'pending' ? (
+          <HoldDismiss
+            t={t}
+            find={() => Promise.resolve(extendHolds(id))}
+            // Stop tracking frees the hold, then reads the rental: it never re-arms the confirm for a send that
+            // went through (the read shows the moved end, and the dialog says so).
+            // Settled only once the hold is really gone: a Stop tracking that failed keeps the send as it was.
+            onDismiss={(h) =>
+              void change.dismissHeld(h).then(
+                (freed) => (freed || extendHolds(id).length === 0) && void settleFreed(),
+                () => undefined,
+              )
+            }
+          />
+        ) : undefined
+      }
     >
       {body}
     </Dialog>

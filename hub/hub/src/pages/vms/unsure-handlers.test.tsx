@@ -57,9 +57,9 @@ describe('each handler asks at the press', () => {
 
   it('Storage: the eject question\'s Eject sends nothing', async () => {
     await renderPage(page, { state: 'storage-saved', path: '/vms/win11?tab=storage' });
-    const table = await screen.findByRole('table', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
-    const row = within(table).getByText(say('storage.slot', { n: 1 })).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.eject']}`) }, WAIT));
     const q = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     press.unsure = true;
@@ -81,9 +81,12 @@ describe('each handler asks at the press', () => {
 
   it('Storage: a disc for a stopped VM sends nothing', async () => {
     await renderPage(page, { state: 'storage-saved', path: '/vms/win11?tab=storage' });
-    await userEvent.click(await button(new RegExp(`^${strings['storage.disc.insert']}`)));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'win11' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 3 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.insert']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 3, vm: 'win11' }));
-    await typeInto(within(d).getByRole('textbox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
     press.unsure = true;
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await pause();
@@ -92,9 +95,12 @@ describe('each handler asks at the press', () => {
 
   it('Storage: a disc swapped in a running VM sends nothing', async () => {
     await renderPage(page, { state: 'storage-live', path: '/vms/web-1?tab=storage' });
-    await userEvent.click(await button(new RegExp(`^${strings['storage.disc.change']}`)));
+    const list = await screen.findByRole('list', { name: say('storage.discs.label', { vm: 'web-1' }) }, WAIT);
+    const row = within(list).getByText(new RegExp(`^${say('storage.slot', { n: 1 })}`)).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.change']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
-    await typeInto(within(d).getByRole('textbox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
     press.unsure = true;
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await pause();

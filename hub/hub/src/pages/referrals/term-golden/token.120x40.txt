@@ -3,11 +3,13 @@
  Computers             │  Your referral codes, Referral credit and history.
  Files                 │
  Bots                  │
- Board                 │  · Referrals need your account
- Demo                  │    Your referral program opens when you sign in with your account. It is
- Vault                 │    not available with an access token.
+ Email                 │  · Referrals need your account
+ Domains               │    Your referral program opens when you sign in with your account. It is
+ Board                 │    not available with an access token.
+ Demo                  │
+ Vault                 │    [Leave the Hub]
                        │
-On atlas ▾             │    [Leave the Hub]
+On atlas ▾             │
  Programs              │
  Schedules             │
  Scripts               │
@@ -16,6 +18,11 @@ On atlas ▾             │    [Leave the Hub]
  Notes                 │
  AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -29,12 +36,5 @@ Account                │
  Guide                 │
  Support               │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

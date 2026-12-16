@@ -1,5 +1,6 @@
  ‹ Back                                                               [× Close]
  Connect an account
+ On atlas
  ──────────────────────────────────────────────────────────────────────────────
  Google Gemini API key * (required, unavailable)
  ┃
@@ -7,8 +8,7 @@
 
  The key is not kept if you close this. To retry, stop tracking this save and
  type the key again.
-
- [Stop tracking this save]
+ Stop tracking this save
 
  ◷ May have gone through
  This may have gone through. Check again before trying a  [Close]  Check again

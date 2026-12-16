@@ -5,7 +5,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: min(60vh, 480px);
+  max-block-size: min(52vh, 480px);
+  border: var(--bw) solid var(--hx-panel-line);
 }
 
 /* Under the list: the star for the focused model, and the favourites this computer does not list. */
@@ -13,6 +14,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--sp-2);
   min-width: 0;
 }

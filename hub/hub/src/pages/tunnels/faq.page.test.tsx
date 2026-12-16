@@ -13,7 +13,7 @@ const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
 
 const openSetup = async () => {
   await userEvent.click(await screen.findByRole('button', { name: strings['setup.open'] }));
-  return screen.findByRole('dialog', { name: 'Connect a laptop to atlas' });
+  return screen.findByRole('dialog', { name: 'Connect a device to atlas' });
 };
 const peekOf = async () => {
   const dlgs = await screen.findAllByRole('dialog');

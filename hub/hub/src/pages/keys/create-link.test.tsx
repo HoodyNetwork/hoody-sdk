@@ -24,7 +24,8 @@ describe("keys: create link and header", () => {
     const rule = /\.headActions\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toMatch(/flex-wrap:\s*wrap/);
     expect(rule).toMatch(/max-width:\s*100cqi/);
+    expect(rule).not.toContain("--btn-h-sm");
     const frame = readFileSync(join(import.meta.dirname, "parts", "Frame.tsx"), "utf8");
-    expect(frame).toMatch(/className=\{s\.headActions\}[\s\S]*<AgentHint page="keys" facts=\{agentFacts\} \/>/);
+    expect(frame).toMatch(/className=\{s\.headActions\}[\s\S]*<AgentHint page="keys" facts=\{agentFacts\} size="md" \/>/);
   });
 });

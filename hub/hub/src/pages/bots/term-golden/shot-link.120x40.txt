@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                                              [Bot settings] [⋯]
- Board                 │    SG atlas    Hoody Free  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
-                       │  ───────────━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────
-On atlas ▾             │
- Programs              │    ── At a glance ──────────────────────────────────────────────────────────────────────────
- Schedules             │    Link                   ● Active
- Scripts               │    Keys                   3 of 20 ██░░░░░░░░
- Logs                  │    Limits                 60 / min per key, 120 / min in all
- Tunnels               │    Other websites (CORS)  Allowed
- Notes                 │
- AI                    │
- VMs                   │
-                       │    ── Keys ───────────────────────────────────────────────────────────────  + New key  [⋯] ─
-Account                │    Whoever holds a key can use this Bot through its link. Give each person
- Plans & Billing       │    or program its own.
- Referrals             │      Key                   Prefix           State            Allowed addresses
- Keys and tokens       │      website widget        hk_d5e6…         ● Active         1 address              [Edit] ⋯
- API                   │      ci checks             hk_w5v4…         ● Paused         Any address            [Edit] ⋯
- Notifications      26 │      old demo              hk_o9p0…         ✗ Expired        Any address            [Edit] ⋯
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free · Asks before risky steps                       █
+▌Bots                  │                                                                                              █
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys                                       █
+ Domains               │  ───────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────────────█
+ Board                 │                                                                                              █
+ Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
+ Vault                 │                                                                                              █
+                       │      Bot address ● Link on                                                 ⧉ Copy address    █
+On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │      1 Turn the link on        2 Create a key for each           3 Share the address for     █
+ Logs                  │        ✓ Done                    person or program                 their tool                █
+ Tunnels               │                                  ✓ 1 active key                    Choose an address         █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │      Keys      ██░░░░░░░░ 3 of 20                                                            █
+                       │      Visitors  On: anyone with a key can use this Bot                                        █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │                                                                                              █
+                       │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
+                       │    Each key can be paused or revoked separately.                                             █
+Account                │      …                                                                                    ⋯  ▀
+ Plans & Billing       │
+ Referrals             │      …                                                                                    ⋯
+ Keys and tokens       │
+ API                   │      …                                                                                    ⋯
+ Notifications      26 │
  Account               │
                        │
- + Rent servers        │
- Guide                 │    ── Addresses ──────────────────────────────────────────────── [Limits and websites] [⋯] ─
- Support               │    Where apps and people reach this Bot. Every call to the Bot needs a key.
-                       │      Address for           Address                                  Works with
-                       │      Chat page             https://chief-shop-bot.hoody.bot/         Browser        [Copy] ⋯
-                       │      OpenAI-compatible     https://chief-shop-bot.hoody.bot/v1       OpenAI SDK     [Copy] ⋯
-                       │      Anthropic-compatible  https://chief-shop-bot.hoody.bot                         [Copy] ⋯
-                       │      MCP                   https://chief-shop-bot.hoody.bot/mcp                     [Copy] ⋯
-                       │      Skill file            https://chief-shop-bot.hoody.bot/SKILL…   Agents         [Copy] ⋯
-                       │
-                       │
-                       │
+ + Rent servers        │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
+ Guide                 │    Send the address and key separately.
+ Support             2 │      Limits                 60 / min per key, 120 / min in all
+                       │      Other websites (CORS)  Allowed
+hub.example.test       │      Limits cap calls per minute and calls at once. CORS controls browser calls from
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

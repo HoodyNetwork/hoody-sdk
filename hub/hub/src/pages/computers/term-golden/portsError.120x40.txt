@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Board                 │
+ Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
+ Vault                 │  ─────━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────
+                       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+On atlas ▾             │  │ At a glance                                                                               │
+ Programs              │  │ [View access rules ›]                                                                     │
+ Schedules             │  │ ✓Who can open Access rules apply                                                          │
+ Scripts               │  │ Ports Can't tell                                                                          │
+ Logs                  │  │ Aliases 1                                                                                 │
+ Tunnels               │  │ The access rule of atlas decides who can open its web addresses and aliases, the same for │
+ Notes                 │  │ every port. Ports that are not web have no address.                                       │
+ AI                    │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ VMs                   │
+                       │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
+                       │  Every port a program listens on; only web ports get an address on the
+                       │  internet.
+                       │  ✗ This didn't load
+                       │    The server had a problem. Try again in a moment.
+                       │    [Try again]
+Account                │    ▸ Details
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  ── Aliases ─────────────────────────────────────────────────────────────────  Create alias  ─
+ API                   │  Short addresses that point to a web port, under the same access rule as
+ Notifications      26 │  the computer.
+ Account               │        shop                                                 Port 3000  [Use your own domain] ⋯
+                       │        https://shop.example.test  ⧉ copy
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

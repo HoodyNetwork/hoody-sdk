@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]  [+ Get a computer]
-▌Computers             │
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG n12 · Singapore · Home base · █  Personal
  Board                 │
- Demo                  │  ‹ Computers  Esc
- Vault                 │  atlas  ● Running                                                        [Open terminal ⇗] [⋯]
-                       │  SG n┌──────────────────────────────────────────────────────────┐
-On atlas ▾             │      │ Block internet access for atlas?                   Esc × │
- Programs              │  ‹ 3 │ ──────────────────────────────────────────────────────── │ackups   Storage
- Schedules             │  ────│ atlas can't open new connections to the internet. Once   │─────────────────────────────
- Scripts               │  ── A│ its open connections end, these stop working: the AI     │────────────────────────────█
- Logs                  │  Inte│ agent, package installs, updates and the exit proxy.     │     4 of 500 █░░░░░░░░░    █
- Tunnels               │      │ Connections already open and inbound traffic keep        │                            █
- Notes                 │  Traf│ working, so its programs stay reachable through their    │                            █
- AI                    │      │ URLs. Blocked: TCP and UDP on every port (IPv4 and IPv6) │                            █
- VMs                   │      │ , and all IPv4 ICMP, ping included. Still open: DNS and  │                            █
-                       │  ── I│ DHCP with its host, IPv6 ping and rarely used protocols. │──  Block internet access  ─█
-Account                │  Whet│                                                          │                            █
- Plans & Billing       │  ✓ Al│                                        [Cancel]   Block  │                            █
- Referrals             │      └──────────────────────────────────────────────────────────┘                            █
- Keys and tokens       │                                                                                              █
- API                   │  ── Where your traffic comes out ────────────────────────────────────────────────────────────█
- Notifications      26 │                      [Exit addresses in the docs] [VPN inside a computer]  Use another exit… █
- Account               │  Sites see the exit, not you. A change applies to everyone who uses                          █
+ Demo                  │  ‹ 3 ┌──────────────────────────────────────────────────────────┐ackups   Storage
+ Vault                 │  ────│ Block internet access for atlas?                   Esc × │─────────────────────────────
+                       │  ┌───│ ──────────────────────────────────────────────────────── │───────────────────────────┐█
+On atlas ▾             │  │ ✓I│ atlas can't open new connections to the internet. Once   │                           │█
+ Programs              │  │ Tr│ its open connections end, these stop working: the AI     │                           │█
+ Schedules             │  │ Fi│ agent, package installs, updates and the exit proxy.     │                           │█
+ Scripts               │  └───│ Connections already open and inbound traffic keep        │───────────────────────────┘█
+ Logs                  │      │ working, so its programs stay reachable through their    │                            █
+ Tunnels               │  ── I│ URLs. Blocked: TCP and UDP on every port, and ping.      │── [Block internet access] ─█
+ Notes                 │  Whet│ Still open: DNS and DHCP with its host, and rarely used  │                            █
+ AI                    │      │ protocols.                                               │                            █
+ VMs                   │      │                                                          │                            █
+                       │      │                                        [Cancel]   Block  │                            █
+                       │  ── W└──────────────────────────────────────────────────────────┘────── [Use another exit…] ─█
+                       │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
- + Rent servers        │   Your app  →  atlas's proxy  →  Exit                               →  The internet          █
- Guide                 │                                    atlas's own address (now)           websites and services █
- Support               │                                                                                              █
-                       │
-                       │
-                       │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
+                       │                                   Exit                                                       █
+                       │    Your app  →  atlas's proxy  →    atlas's own address (now)      →  The internet           █
+Account                │                                   (current exit)                      websites and services  █
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │  Requests leave from atlas's own address.
+ Keys and tokens       │  Exit addresses in the docs  VPN inside a computer
+ API                   │
+ Notifications      26 │
+ Account               │  ── Firewall ⓘ ───────────────────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
                        │  Anything not blocked is allowed. A block always wins over an allow,
-                       │  whatever the order.
-                       │      Action          Traffic                      From or to      Note
-                       │  ▾ Inbound · 3
-                       │       Block          TCP port 3306                198.51.100.0/24 Old office         [Edit] ⋯
-                       │       Refuse   Off   UDP ports 27015-27030        anywhere        No game server     [Edit] ⋯
+ + Rent servers        │  whatever the order.
+ Guide                 │  ▾ Inbound · 3
+ Support             2 │       ×  Block TCP port 3306                                                         [Edit] ⋯
+                       │          198.51.100.0/24 · Old office
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

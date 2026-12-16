@@ -53,12 +53,12 @@ const pressDone = async () => {
   await userEvent.click(done());
 };
 const confirmIn = (c: HTMLElement, label: keyof typeof strings) => userEvent.click(within(c).getByRole('button', { name: strings[label] }));
-// The entries are one table; Remove sits in each row's menu.
-const table = (d: HTMLElement) => within(d).getByRole('table', { name: strings['acc.p.title'] });
+// The entries are one row list; Remove sits in each row's menu.
+const table = (d: HTMLElement) => within(d).getByRole('list', { name: strings['acc.p.title'] });
 const entryRow = (d: HTMLElement, name: string) =>
-  within(table(d)).getAllByRole('row').find((r) => r.hasAttribute('data-row-id') && r.textContent?.includes(name)) as HTMLElement;
+  within(table(d)).getAllByRole('listitem').find((r) => r.textContent?.includes(name)) as HTMLElement;
 async function removeEntry(d: HTMLElement, name: string) {
-  await userEvent.click(within(entryRow(d, name)).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(within(entryRow(d, name)).getByRole('button', { name: /More actions|Row actions/i }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(`^${strings['acc.p.removeLabel'].replace('{{name}}', name)}`) }));
 }
 /* eslint-disable no-restricted-globals -- the test reads the browser's storage to show a secret never reached it */
@@ -491,6 +491,9 @@ describe('computers: access, only people or keys I pick', () => {
     expect(within(d).getByRole('radiogroup', { name: strings['acc.choice'] })).toBeInTheDocument();
     const head = within(d).getByRole('group', { name: strings['acc.p.title'] });
     expect(within(head).getByRole('button', { name: strings['acc.p.addPerson'] })).toBeInTheDocument();
+    // The list belongs to the picked choice: it sits inside the "Only people or keys I pick" card, not under the block.
+    expect(within(d).getByRole('group', { name: strings['acc.people'] })).toContainElement(head);
+    expect(within(d).getByRole('radio', { name: new RegExp(strings['acc.people']) }).closest('[data-choice]')).toContainElement(head);
     await confirmIn(await fill(d, 'acc.p.addKey', 'ci', ['acc.p.prog.files']), 'acc.p.confirmGo');
     await within(d).findByText(strings['acc.now.people'], undefined, SLOW);
     await pressDone();
@@ -554,11 +557,9 @@ describe('computers: access, only people or keys I pick', () => {
     const d = await openPeople(THIRD);
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));
     await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'ci');
-    await userEvent.click(within(d).getByRole('checkbox', { name: new RegExp(`^${strings['acc.p.all']}`) }));
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['acc.p.all']}`) }));
     for (const p of ['agent', 'terminal', 'screen', 'files', 'browser'] as const) {
-      const box = within(d).getByRole('checkbox', { name: strings[`acc.p.prog.${p}`] });
-      expect(box).toBeChecked();
-      expect(box).toBeDisabled();
+      expect(within(d).queryByRole('checkbox', { name: strings[`acc.p.prog.${p}`] })).toBeNull();
     }
     await userEvent.click(within(d).getByRole('checkbox', { name: strings['acc.p.logs'] }));
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.continue'] }));
@@ -601,10 +602,11 @@ describe('computers: access, only people or keys I pick', () => {
     const box = (p: 'agent' | 'terminal' | 'files') => within(d).getByRole('checkbox', { name: strings[`acc.p.prog.${p}`] });
     await userEvent.click(box('files'));
     await userEvent.click(box('terminal'));
-    const all = within(d).getByRole('checkbox', { name: new RegExp(`^${strings['acc.p.all']}`) });
+    const all = within(d).getByRole('radio', { name: new RegExp(`^${strings['acc.p.all']}`) });
+    const some = within(d).getByRole('radio', { name: new RegExp(`^${strings['acc.p.some']}`) });
     await userEvent.click(all);
-    expect(box('agent')).toBeChecked();
-    await userEvent.click(all);
+    expect(within(d).queryByRole('checkbox', { name: strings['acc.p.prog.agent'] })).toBeNull();
+    await userEvent.click(some);
     expect(box('files')).toBeChecked();
     expect(box('terminal')).toBeChecked();
     expect(box('agent')).not.toBeChecked();
@@ -618,7 +620,7 @@ describe('computers: access, only people or keys I pick', () => {
     const d = await openPeople(THIRD, 'accessWildOld');
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.addKey'] }));
     await userEvent.type(within(d).getByRole('textbox', { name: strings['acc.p.name'] }), 'ci');
-    await userEvent.click(within(d).getByRole('checkbox', { name: new RegExp(`^${strings['acc.p.all']}`) }));
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['acc.p.all']}`) }));
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.p.continue'] }));
     await confirmIn(await screen.findByRole('alertdialog'), 'acc.p.confirmGo');
     await within(d).findByText(strings['acc.p.refused'], undefined, SLOW);

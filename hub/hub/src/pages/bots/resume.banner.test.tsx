@@ -9,7 +9,6 @@ import page from './page';
 import strings from './strings.en.json';
 import kit from '@kit/strings.en.json';
 import ks from '@kit/states/strings.en.json';
-import K from '@kit/data/GroupNotes.strings.en.json';
 
 // The page's changes as sent; a Resume answers what the test sets (fixture mode sends a change through the source's mutation).
 const W = vi.hoisted(() => ({ sent: [] as Array<{ key: string; vars: unknown }>, answer: 'done' as string }));
@@ -48,8 +47,9 @@ const renderPage = async (...a: Parameters<typeof renderPageRaw>) => {
 };
 afterEach(() => void present().set(null));
 
-const paused2 = strings['notice.paused_other'].replace('{{count}}', '2');
-const resumeOn = (name: string) => screen.getByRole('button', { name: K['groupNotes.actionOn'].replace('{{action}}', strings['notice.resume']).replace('{{name}}', name) });
+// The Paused group's line for sunny-red-lemur (2 paused, beside 1 listed Bot) and its Resume.
+const paused2 = strings['paused.more_other'].replace('{{count}}', '2');
+const resumeOn = (name: string) => screen.getByRole('button', { name: strings['paused.resumeOn'].replace('{{name}}', name) });
 const resumes = () => W.sent.filter((x) => x.key === 'botAction');
 
 describe('Resume on the Bots list', () => {

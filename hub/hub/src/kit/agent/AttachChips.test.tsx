@@ -1,6 +1,7 @@
 // Vitest: the attachment chips of the composer (with remove) and of a sent message (without).
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { Icon } from '../icons';
 import { AttachChip, AttachList } from './AttachChips';
 import strings from './Conversation.strings.en.json';
 
@@ -17,6 +18,14 @@ describe('AttachChip', () => {
     expect(screen.getByRole('list', { name: 'Files' }).querySelectorAll('li')).toHaveLength(3);
     expect(screen.getByText('12 KB')).toBeTruthy();
     expect(screen.getByText('2 lines')).toBeTruthy();
+  });
+
+  it('a file that is not a picture shows the document glyph, never the folder one', () => {
+    const glyph = (node: Parameters<typeof render>[0]) => render(node).container.querySelector('svg')?.innerHTML;
+    const chip = glyph(<AttachList label="Files"><AttachChip kind="text" name="orders.csv" meta="2 KB" /></AttachList>);
+    expect(chip).toBeTruthy();
+    expect(chip).toBe(glyph(<Icon name="file" />));
+    expect(chip).not.toBe(glyph(<Icon name="files" />));
   });
 
   it('an image with a thumbnail opens larger from it, in a dialog named by the file with the file name as its alt text; Close closes it', async () => {

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Domains › ada.example.test
+ ada.example.test  ● Working                                 [⋯]  [↻ Check now]
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ SETUP                               3 OF 3 DONE · LAST CHECK: 19 DAYS AGO │█
+ │ Working: every record is in place.                                        │█
+ │ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━━━━ │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+  ✓  Prove it's yours                                                    Found█
+  ✓  Sign email                                                        2 found█
+  ✓  Receive email                                                     2 found█
+                                                                              █
+ Help with these records                                                      █
+ ▸ Can I remove the records later?                                            █
+ │ i Removing this domain is offered in All realms, as its  [Show all realms] █
+ │   mailboxes can be in any realm.                                           █
+                                                                              █
+ Catch-all                                                                    ▀
+ Email to a name on this domain that has no address of its own goes to one
+ mailbox you choose.
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Deliver to                      │ ada@hoody.email ▾
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

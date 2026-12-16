@@ -3,4 +3,5 @@
 import type * as Web from './Spinner';
 import { Text } from '../../term/prim';
 
+/** Terminal Spinner — indicate ongoing activity with optional accessible text. */
 export const Spinner: typeof Web.Spinner = ({ label, size }) => <Text colour="muted" bold={size === 'lg'} {...(label ? { sem: { role: 'status' as const, name: label } } : {})}>{label ? `… ${label}` : '…'}</Text>;

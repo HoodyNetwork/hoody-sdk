@@ -148,7 +148,7 @@ describe('Files: Mount on your device', () => {
       for (const [name, rows] of LISTS[os]) {
         const list = within(d).getByRole('group', { name: fill(strings['mount.steps'], { system: strings[name] }) });
         const items = within(list).getAllByRole('listitem');
-        expect(items.map((li) => li.textContent?.slice(0, 2))).toEqual(rows.map((_, n) => String(n + 1).padStart(2, '0')));
+        expect(items.map((li) => li.textContent?.slice(0, 1))).toEqual(rows.map((_, n) => String(n + 1)));
         rows.forEach((row, n) => expect(items[n]).toHaveTextContent(strings[row]));
       }
       // The davs:// and webdavs:// copies and davfs2 are Linux's only; the WebClient lines are Windows' only.

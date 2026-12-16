@@ -104,5 +104,18 @@
   "fs.note": "Note pour le détenteur",
   "fs.sum": "Ce lien",
   "fs.sumKeys": "Clés",
-  "fs.sumKeysValue": "3 sur 20"
+  "fs.sumKeysValue": "3 sur 20",
+  "al.title": "Pastilles d’adresse",
+  "al.desc": "Des adresses e-mail sous forme de pastilles : saisies ou collées par lots, chacune vérifiée dans sa forme ; l’appelant peut en marquer une avec un motif.",
+  "al.to": "À",
+  "al.toHelp": "Saisissez ou collez des adresses, séparées par des virgules, des espaces ou des retours à la ligne.",
+  "al.markReason": "Hors du domaine d’exemple : marquée par l’appelant, avec ce motif.",
+  "mf.title": "Cadre d’e-mail",
+  "mf.desc": "La vue mise en forme d’un e-mail sur papier blanc dans un cadre verrouillé, avec une ligne d’état et Ouvrir dans un nouvel onglet ; chaque chargement et chaque nouvel onglet reçoit un nouveau lien.",
+  "mf.frameTitle": "E-mail d’exemple",
+  "mf.text": "Bonjour Ada, voici la partie texte brut d’un e-mail d’exemple.",
+  "am.title": "Modèle Hoody AI",
+  "am.desc": "Un modèle du catalogue Hoody AI pour une fonctionnalité payée avec le crédit IA : aucun ordinateur, aucune étape de configuration et rien de choisi tant que la personne n’a pas fait son choix.",
+  "am.label": "Modèle",
+  "am.help": "Utilisé pour le filtre IA, payé avec votre crédit IA."
 }

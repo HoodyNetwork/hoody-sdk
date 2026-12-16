@@ -9,14 +9,15 @@
 // In the picker (`pick`, Programs' drawer) the agents are rows with no Open: a press picks one, and the drawer's primary
 // (or Enter or a double click on the row) runs the same Open (`openRef`).
 import type { Target } from '@core';
-import { Button, CardGrid, DataTable, ExtLink, Icon, Notice, PickCard, StatusPill, createColumnHelper, useStrings, type Tone } from '@kit';
+import { Button, CardGrid, ExtLink, Icon, Notice, PickCard, StatusPill, createColumnHelper, openOutside, useStrings, type Tone } from '@kit';
 import type { LauncherCards } from './AppLauncher';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AGENTS, agentBadge, agentItem, programOf, type Agent, type AgentBadge } from '../agents';
 import { useAgentSearch } from '../data';
 import s from '../parts/parts.module.css';
 import strings from '../strings.en.json';
-import { type LaunchPick, type PickHost, agentKey, useDrawn } from './pick';
+import { LaunchEnd, LaunchList } from './LaunchList';
+import { type PickHost, agentKey, useDrawn } from './pick';
 import type { Apps } from './useApps';
 import l from './launch.module.css';
 
@@ -236,57 +237,58 @@ export function AgentsPane({ a, target, only, installedOnly, cards, pick, openRe
  *  (not installed, couldn't check) shows under the list with its install page, as the tiles' answer does. */
 function AgentPicks({ a, rows, pick, open }: { a: Apps; rows: readonly AgentRow[]; pick: PickHost; open: (v: AgentRow) => void }) {
   const t = useStrings(strings);
+  const actions = useCallback(({ x }: AgentRow) => [
+    { id: 'guide', label: t('agents.guide', { name: x.name }), icon: 'external' as const, onAction: () => openOutside(x.guide) },
+  ], [t]);
   const columns = useMemo(
     () => [
+      col.display({
+        id: 'lead',
+        header: t('col.name'),
+        meta: { list: 'lead', table: false },
+        cell: ({ row }) => <Icon name={row.original.x.mark} size="lg" tone="ink" />,
+      }),
       col.accessor((v) => v.x.name, {
         id: 'name',
         header: t('col.name'),
         meta: { pinned: true, list: 'primary' },
-        cell: (c) => (
-          <>
-            <Icon name={c.row.original.x.mark} tone="ink" /> {c.getValue()}
-          </>
-        ),
       }),
       col.display({
         id: 'badge',
         header: t('col.state'),
         meta: { width: '150px', list: 'status' },
         cell: (c) => {
-          const b = c.row.original.badge;
-          return b ? (
-            <StatusPill tone={BADGE_TONE[b]} dot {...(b === 'unchecked' ? { tip: t('agents.badge.uncheckedTip') } : {})}>
-              {t(`agents.badge.${b}`)}
-            </StatusPill>
-          ) : null;
+          const v = c.row.original;
+          const b = v.badge;
+          return (
+            <LaunchEnd name={v.x.name} items={actions(v)}>
+              {b ? (
+                <StatusPill tone="neutral" plain dot {...(b === 'unchecked' ? { tip: t('agents.badge.uncheckedTip') } : {})}>
+                  {t(`agents.badge.${b}`)}
+                </StatusPill>
+              ) : null}
+            </LaunchEnd>
+          );
         },
       }),
       col.accessor((v) => t(v.x.about), { id: 'about', header: t('col.about'), meta: { priority: 2, list: 'meta' } }),
     ],
-    [t],
+    [t, actions],
   );
   const told = rows.find((v) => agentKey(v.x.id) === pick.picked && (v.pressed === 'missing' || v.pressed === 'unchecked' || v.badge === 'missing'));
   return (
     <>
-      <DataTable
+      <LaunchList
         label={t('agents.tab')}
         data={rows}
         columns={columns}
         getRowId={(v) => agentKey(v.x.id)}
         bare
         fill={false}
-        presentation="list"
-        selectable="pickOne"
-        selectedIds={new Set(pick.picked ? [pick.picked] : [])}
-        onSelectionChange={(ids) => {
-          const v = rows.find((r) => ids.has(agentKey(r.x.id)));
-          if (v) pick.onPick({ kind: 'coding', key: agentKey(v.x.id), id: v.x.id });
-        }}
-        onPickConfirm={(v) => {
-          const p: LaunchPick = { kind: 'coding', key: agentKey(v.x.id), id: v.x.id };
-          pick.onPick(p);
-          open(v);
-        }}
+        pick={pick}
+        choice={(v) => ({ kind: 'coding', key: agentKey(v.x.id), id: v.x.id })}
+        confirm={open}
+        actions={actions}
       />
       {told ? (
         <Notice level={told.pressed === 'unchecked' ? 'warn' : 'calm'}>

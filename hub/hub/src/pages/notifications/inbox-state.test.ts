@@ -82,10 +82,10 @@ describe('Inbox acknowledgement state per row', () => {
     expect(notice.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('the unread dot is announced (an image with a name, not a bare span label)', async () => {
+  it('the unread dot is announced by screen-reader text on unread rows', async () => {
     await renderPage(page);
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    await waitFor(() => expect(within(table).getAllByRole('img', { name: strings.unreadDot }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(within(table).getAllByText(strings.unreadDot).length).toBeGreaterThan(0));
   });
 });
 
@@ -224,7 +224,8 @@ describe('Inbox: one place per answer, holds, an empty inbox', () => {
   it('a mark-read that may have gone through shows Check again in the detail, and no Mark read beside it', async () => {
     await renderPage(page, { state: 'ack-lost', path: FIRST });
     const d = await detail();
-    expect(await within(d).findByText(PENDING)).toBeInTheDocument();
+    expect(await within(d).findByText(strings['ack.pendingMeta'])).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: strings['an.held.check'] })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings.read })).toBeNull();
   });
 
@@ -272,7 +273,7 @@ describe('Inbox: forgetting a held mark-read, answers per account', () => {
   it('a mark-read no list can prove offers a warned Forget it beside Check again, which frees it', async () => {
     await renderPage(page, { state: 'ack-lost', path: FIRST });
     const d = await detail();
-    expect(await within(d).findByText(PENDING)).toBeInTheDocument();
+    expect(await within(d).findByText(strings['ack.pendingMeta'])).toBeInTheDocument();
     await forget();
     await waitFor(() => expect(heldChanges(READ_LOCK)).toEqual([]));
     expect(await within(d).findByRole('button', { name: strings.read })).toBeEnabled();

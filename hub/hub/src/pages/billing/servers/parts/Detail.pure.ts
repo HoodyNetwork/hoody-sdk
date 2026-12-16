@@ -1,8 +1,8 @@
 // A listing's inspector words, shared by the web and the terminal (split out of Detail.tsx so the terminal build shares
 // them): the delivery sentence, the line under the title, the four-fact summary and the grouped detail.
-import { countryFlag, formatNumber, type Stat } from '@kit';
+import { countryFlag, flagged, formatNumber, type Stat } from '@kit';
 import { listingRules } from '@core';
-import { type Listing, delivery, factsOf } from '../logic';
+import { type Listing, buyable, delivery, factsOf } from '../logic';
 import type { T } from './words';
 
 export function deliveryLine(t: T, l: Listing): string {
@@ -25,11 +25,11 @@ export function placeLine(t: T, l: Listing): string {
 export function placeLines(t: T, l: Listing): string[] {
   const d = delivery(l.deliveryHours);
   const when = d.k === 'now' ? t('header.delivery.now') : d.k === 'hours' ? t('header.delivery.hours', { n: d.n, count: d.n }) : d.k === 'days' ? t('header.delivery.days', { n: d.n }) : t('header.delivery.unknown');
-  const flag = countryFlag(l.country);
-  const mark = /^[A-Za-z]{2}$/.test(flag) ? '' : flag;
+  // The terminal's flag is the bare code: left out there, the country's name follows.
+  const mark = /^[A-Za-z]{2}$/.test(countryFlag(l.country)) ? '' : l.country;
   const placeOf = (region: string) => {
     const where = listingRules.locationLine({ city: l.city || null, region: region || null, country: l.country || null });
-    return where ? `${mark} ${where}`.trim() : '';
+    return where ? flagged(mark, where) : '';
   };
   const line = (place: string) => (place ? t('header.meta', { place, delivery: when }) : when);
   const whole = placeOf(l.region);
@@ -139,7 +139,35 @@ export function specGroups(t: T, l: Listing): SpecGroup[] {
       title: t('group.network'),
       items: keep([row(f.get('bandwidth')?.label ?? '', text(f.get('bandwidth')?.value)), row(f.get('traffic')?.label ?? '', text(f.get('traffic')?.value)), row(f.get('ipv4')?.label ?? '', text(f.get('ipv4')?.value))]),
     },
-    { id: 'machine', title: t('group.machine'), items: keep([row(f.get('machine')?.label ?? '', text(f.get('machine')?.value)), row(f.get('category')?.label ?? '', text(f.get('category')?.value))]) },
+    // The machine, what it is built for, then what a whole machine adds over a plan (wholeMachineRows).
+    { id: 'machine', title: t('group.machine'), items: [...keep([row(f.get('machine')?.label ?? '', text(f.get('machine')?.value)), row(f.get('category')?.label ?? '', text(f.get('category')?.value))]), ...wholeMachineRows(t)] },
   ];
   return groups.filter((g) => g.items.length > 0);
+}
+
+/** Whether the strip may promise instant delivery: some machine in stock can be rented now (a stock row with no term
+ *  to buy does not count). */
+export const sellsInstant = (ls: readonly Listing[]): boolean => ls.some((l) => buyable(l) && listingRules.isInstant(l));
+
+/** What a whole machine adds over a plan, as two rows (the inspector's Machine group, the checkout's What you get): no
+ *  set number of computers (a rented machine has no computer cap, only its capacity: never a bare "unlimited"), and
+ *  virtual machines inside them (KVM needs a whole machine). True of every machine on sale, so never "Not listed". */
+export function wholeMachineRows(t: T): { label: string; value: string }[] {
+  return [
+    { label: t('row.computers'), value: t('why.computers.line') },
+    { label: t('why.vms'), value: t('row.vms.value') },
+  ];
+}
+
+/** Why a whole machine, at a glance, for the strip over the listings: a short title and one short line each. Instant
+ *  delivery only while some machine on sale is in stock (`instant`), its line saying that pre-orders take longer.
+ *  Each icon is decoration (the title names the point). */
+export function whyStats(t: T, instant: boolean): Stat[] {
+  return [
+    { label: t('why.yours'), value: t('why.yours.line'), icon: 'server' },
+    { label: t('why.computers'), value: t('why.computers.line'), icon: 'computer' },
+    { label: t('why.vms'), value: t('why.vms.line'), icon: 'hoody-virtual-server' },
+    { label: t('why.managed'), value: t('why.managed.line'), icon: 'hoody-kit' },
+    ...(instant ? [{ label: t('why.instant'), value: t('why.instant.line'), icon: 'clock' as const }] : []),
+  ];
 }

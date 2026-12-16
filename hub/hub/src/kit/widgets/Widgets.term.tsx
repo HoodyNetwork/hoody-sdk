@@ -4,7 +4,7 @@ import { ClipText } from '../../term/prim/TableClip';
 import { cellWidth } from '@term/prim';
 import { Fragment, isValidElement, useState, type ReactElement } from 'react';
 import type * as Web from './Widgets';
-import { Box, Text, TONE_MARK, type Colour } from '../../term/prim';
+import { Box, Text, TONE_MARK, useBoxSize, type Colour } from '../../term/prim';
 import { Link } from '../controls/Link';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { StatusPill, type Tone } from '../data/Display';
@@ -18,6 +18,7 @@ export type { WidgetTitleProps, WidgetListProps, WidgetRowProps, WidgetStatProps
 const TONE: Record<Tone, Colour> = { neutral: 'muted', ok: 'ok', warn: 'warn', danger: 'danger', info: 'blueText', accent: 'acc' };
 const MARK: Record<Tone, string> = { ...TONE_MARK, accent: '◆' };
 
+/** Terminal WidgetTitle — name a widget and align its heading controls. */
 export const WidgetTitle: typeof Web.WidgetTitle = ({ children, count, note, noteTone = 'neutral' }) => (
   <Text>
     <Text colour="ink" bold>{children}</Text>
@@ -26,6 +27,7 @@ export const WidgetTitle: typeof Web.WidgetTitle = ({ children, count, note, not
   </Text>
 );
 
+/** Terminal WidgetList — present a short collection inside a widget. */
 export const WidgetList: typeof Web.WidgetList = ({ label, children }) => <Box dir="column" shrink={0} sem={{ role: 'list', ...(label !== undefined ? { name: label } : {}) }}>{children}</Box>;
 
 // The label's floor in cells: a row too long for its card keeps this much of its name (all of a shorter one).
@@ -87,6 +89,7 @@ export const WidgetRow: typeof Web.WidgetRow = ({ label, href, tone, meta, pill,
   );
 };
 
+/** Terminal WidgetStat — display a labelled figure inside a widget. */
 export const WidgetStat: typeof Web.WidgetStat = ({ value, caption, tone = 'neutral', chart, tip }) => (
   <Box dir="row" gap={2} shrink={0}>
     <Box dir="column" grow={1}>
@@ -119,6 +122,7 @@ function bar(lit: number, cells = BAR): string {
   return '█'.repeat(n) + '░'.repeat(cells - n);
 }
 
+/** Terminal WidgetProgress — pair a widget’s progress value with its label. */
 export const WidgetProgress: typeof Web.WidgetProgress = ({ done, total, label }) => {
   const t = useStrings(strings);
   const pct = total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0;
@@ -133,12 +137,31 @@ export const WidgetProgress: typeof Web.WidgetProgress = ({ done, total, label }
 /** Ten blocks lit as whole blocks (10% lights one, any use above 0 at least one); warn and danger add their mark, so
  *  the level reads in mono. `fill` takes its container's width, the same share lit: nothing is drawn until that width
  *  is known (a first frame of ten blocks overran a narrower box), and under four cells the mark is left out (it would
- *  take two of them; the level's words still name warn and danger). */
+ *  take two of them; the level's words still name warn and danger).
+ *  The `fill` box is sized by its container ALONE: its flex basis is 0 and it may shrink to nothing, so the cells drawn
+ *  never count as the box's content (the box clips them while a new width is being drawn). When they counted, the
+ *  width became a matter of history: beside a label in a wrapping row, a bar measured in a wider row (a pane not
+ *  measured yet, a terminal made narrower) no longer fitted the line, wrapped, grew to the whole line and then stayed
+ *  there at every width, while the same screen opened at the final width kept bar and label on one line. The width is
+ *  read with useBoxSize, so a frame is not taken as final between a measurement and the bar drawn at it.
+ *  The bar stays in the flow of its box, never an absolutely placed box: placed out of flow, it was a box with no place
+ *  of its own until the next layout pass (0x0 at 0,0), and a check of the screen in that gap (a busy machine's slow
+ *  frame) read it as a popup cut by the boxes around it.
+ *  That box sits in a one-row holder whose basis is its content (none: the box's basis is 0), so the bar takes the free
+ *  width in a row and exactly one row in a column. Placed in a column itself, the box's basis of 0 was a height: a bar
+ *  under its label (a server's Usage, a capacity line) took no row and was drawn over the line under it, and a
+ *  min-height on it did not reach its column's own height, so the line after the bar was lost instead. */
 export const Meter: typeof Web.Meter = ({ value = 0, label, tone, indeterminate, size = 'sm' }) => {
   const t = useStrings(strings);
-  const [w, setW] = useState(0);
-  const cells = size === 'fill' ? w : BAR;
-  const box = (node: ReactElement) => (size === 'fill' ? <Box dir="row" grow={1} onSize={(x) => setW(x)}>{node}</Box> : node);
+  const [measured, onSize] = useBoxSize();
+  const cells = size === 'fill' ? (measured?.width ?? 0) : BAR;
+  const box = (node: ReactElement) => (size === 'fill'
+    ? (
+      <Box dir="row" grow={1} shrink={1} minWidth={0} height={1} maxHeight={1}>
+        <Box dir="row" grow={1} shrink={1} basis={0} minWidth={0} height={1} onSize={onSize}>{node}</Box>
+      </Box>
+    )
+    : node);
   if (indeterminate) return box(<Text colour="muted" sem={{ role: 'progressbar', busy: true, ...(label !== undefined ? { name: label } : {}) }}>{'▒'.repeat(cells)}</Text>);
   const v = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
   const shown = tone ?? (v >= 90 ? 'danger' : v >= 75 ? 'warn' : 'neutral');
@@ -171,4 +194,5 @@ export const ScaleBar: typeof Web.ScaleBar = ({ value, max, label }) => {
   );
 };
 
-export const WidgetActions: typeof Web.WidgetActions = ({ children }) => <Box dir="row" gap={2} shrink={0}>{children}</Box>;
+// As the web's flex-wrap: an action that does not fit beside the others goes to its own line, never past the card.
+export const WidgetActions: typeof Web.WidgetActions = ({ children }) => <Box dir="row" wrap gap={2} shrink={0}>{children}</Box>;

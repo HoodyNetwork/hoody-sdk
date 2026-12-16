@@ -26,13 +26,14 @@ beforeEach(() => {
   setTarget(TARGET);
 });
 
-describe('the Saved tests card', () => {
-  it('pads its body like every card: the saved rows sit inside it, not on its border', () => {
+describe('the Saved tests section', () => {
+  it('renders saved tests in an ItemList with Run test and row menu inside its SubSection', () => {
     render(<TestTab item={item} comp={comp} />, { wrapper: CoreQueryProvider });
-    const card = screen.getByRole('heading', { name: strings['test.saved'] }).closest('section')!;
-    const body = card.querySelector('.panelBody')!;
-    expect(body).toBeTruthy();
-    expect(body.classList.contains('flush')).toBe(false);
-    expect(within(body as HTMLElement).getByText('Says hello')).toBeTruthy();
+    const heading = screen.getByRole('heading', { name: strings['test.saved'] });
+    const section = heading.closest('[data-hub-section="sub"], section') as HTMLElement;
+    expect(section).toBeTruthy();
+    const list = within(section).getByRole('list', { name: strings['test.saved'] });
+    expect(within(list).getByText('Says hello')).toBeTruthy();
+    expect(within(list).getByRole('button', { name: strings['test.run'] })).toBeTruthy();
   });
 });

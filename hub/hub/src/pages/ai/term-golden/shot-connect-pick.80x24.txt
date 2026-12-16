@@ -1,23 +1,23 @@
  Connect an account                                                   [× Close]
  Pick a provider. Your key stays on this computer.
  ──────────────────────────────────────────────────────────────────────────────
- Connected
+ Use your account                                                             █
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ ( ) Claude account                 │ │ ( ) ChatGPT account                │█
+ │     via Claude Code on atlas       │ │     ChatGPT sign-in                │█
+ │     Not set up on this computer    │ │     Signed out                     │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ [Sign in with ChatGPT]                                                       █
+                                                                              █
+ Connected                                                                    █
+                                                                              █
+  H   Hoody AI                                                         [View]
+  2 models · Included with Hoody
 
-  H Hoody AI                     [View]   O OpenAI                    [Set up]
-  2 models · Included with Hoody          2 models · ChatGPT sign-in or API
-                                          key
+
+  O   OpenAI                                                         [Set up]
+  2 models · ChatGPT sign-in or API key
 
 
  Suggested
-
-  A Anthropic                  [Set up]   G Google Gemini             [Set up]
-  1 model · Claude plan or API key        1 model · API key
-
-
-  O OpenRouter                 [Set up]   X Xiaomi MiMo               [Set up]
-  1 model · OpenRouter sign-in or API     1 model · API key
-  key
-
-
- Other ways
- [Your own endpoint]

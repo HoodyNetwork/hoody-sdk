@@ -1,25 +1,32 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
+ ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Tunnels  Esc
+ Computers             │  Web address :3000  ● Connected                                                            [⋯]
+ Files                 │
+ Bots                  │
+ Email               3 │  Web address                                                          [Access settings] [Keys]
+ Domains               │  Anyone with the address can open it, unless this computer's access settings say otherwise.
  Board                 │
- Demo                  │  ‹ Tunnels  Esc
- Vault                 │  Web address :3000  ● Connected                                             [Put on Board] [⋯]
+ Demo                  │  https://••••  ⧉ copy
+ Vault                 │
+                       │  ▸ Not loading?
+On atlas ▾             │
+ Programs              │
+ Schedules             │  Session
+ Scripts               │
+ Logs                  │  Connection address              203.0.113.42 ⧉ copy                                      Hide
+▌Tunnels               │  Streams                                                                             3 streams
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ AI                    │  Protocol                                                                                   v2
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
-On atlas ▾             │  ── Session ──────────────────────────────────────────────────────────────────────────────────
- Programs              │  Session             4f2a9c…  ⧉ copy
- Schedules             │  Connection address  203.0.113.42 Hide  ⧉ copy
- Scripts               │  Streams             3 streams of 1024
- Logs                  │  Protocol            v2
-▌Tunnels               │
- Notes                 │
- AI                    │  ── Web address ─────────────────────────────────────────────────── [Access settings] [Keys] ─
- VMs                   │  Anyone with the address can open it, unless this computer's access
-                       │  settings say otherwise.
-Account                │  https://••••  ⧉ copy
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
- Referrals             │  ▸ Not loading?
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │  https://••••  ⧉ copy
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

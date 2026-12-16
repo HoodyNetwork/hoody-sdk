@@ -1,7 +1,5 @@
-/* PageHeader, Breadcrumbs, the phone action button (Fab) and Toolbar. One closing rule: every header ends in exactly
-   one line, its own bottom border with 16 px above it and 12 px below, or, when a tab strip follows directly
-   (tabsFollow, below), the strip's line. Under either line the content starts at the same distance (12 px: this margin,
-   or the strip's own padding in Layouts.module.css .noticeStack). The layout root supplies the inline page padding. */
+/* PageHeader, breadcrumbs, phone action and toolbar. Let space close the
+   heading. A following tab strip owns the divider and the layout supplies the gutters. */
 .header {
   --crumb-row-h: 20px; /* the breadcrumb row and its folded back link: one line of the eyebrow type */
 
@@ -9,8 +7,8 @@
   flex-direction: column;
   gap: var(--sp-2);
   margin-block-end: var(--sp-3);
-  padding-block-end: var(--sp-4);
-  border-block-end: var(--bw) solid var(--hx-rule);
+  padding-block-end: var(--sp-1);
+  border-block-end: 0;
   container: pagehead / inline-size;
 }
 
@@ -25,10 +23,10 @@
   display: none;
 }
 
-/* A tab strip follows directly: its line closes the header, 12 px under the header's last line. */
+/* A tab strip follows directly: its line closes the header, 8 px under the header's last line. */
 .tabsFollow {
   margin-block-end: 0;
-  padding-block-end: var(--sp-3);
+  padding-block-end: var(--sp-2);
   border-block-end: 0;
 }
 
@@ -129,6 +127,10 @@
 }
 
 /* An action row (--gap-actions), at every width. */
+:is(.actions, .menuEnd) {
+  --group-control-h: var(--ctl-h);
+}
+
 .actions {
   display: flex;
   flex: none;
@@ -136,11 +138,38 @@
   align-items: center;
 }
 
+/* Keep the marks beside the words inside the same label, even when the button grows. */
+.markedLabel,
+.marks {
+  display: flex;
+  align-items: center;
+  gap: var(--btn-gap);
+}
+
+.marks {
+  flex: none;
+  gap: var(--sp-1);
+}
+
+.marks > svg {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+}
+
 /* Buttons side by side share one height: a small worded button among a header's actions (Use with your agent beside
    the primary) is drawn at the header height with the header cut. Through the plate's own properties, so the touch
    floor and the focus ring stay the Button's. */
 .actions > :is(button, a)[data-variant][data-words] {
-  --plate-h: var(--btn-h);
+  --plate-h: var(--group-control-h, var(--btn-h));
+  --plate-cut: var(--btn-cut);
+  font-size: var(--fs-md);
+}
+
+/* The page's ⋯ beside its actions is drawn at their height and cut (the three-dot button is a small plate whatever size
+   it was asked for, which left it 4 px shorter than the buttons next to it). Through the plate's own properties, so the touch
+   floor and the focus ring stay the Button's. The class chain outweighs the Button's `.iconOnly.more` rule. */
+.row .menuEnd button[data-rac] {
+  --plate-h: var(--group-control-h, var(--btn-h));
   --plate-cut: var(--btn-cut);
 }
 
@@ -151,21 +180,21 @@
 }
 
 /* Actions align with the title: on the one-line row the actions sit at the top, level with the title line, not centred
-   on the title block (a subtitle under the title would push them down). Only from 600 px: a narrower header wraps its
-   row (below), so the actions may take a line of their own, which keeps the row gap whole; the stacked row keeps its
-   own line too. */
+   on the title block (a subtitle under the title would push them down). Only where a line is drawn under the title: a
+   title alone is centred in the row, and the actions beside it are centred too, so both read on one line. Only from
+   600 px: a narrower header wraps its row (below), so the actions may take a line of their own, which keeps the row gap
+   whole; the stacked row keeps its own line too. */
 @container pagehead (width >= 600px) {
-  .row:not(.stacked) > .actions {
+  .header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .actions {
     align-self: flex-start;
-    margin-block-start: calc(-1 * var(--sp-1));
+    margin-block-start: 0;
   }
 }
 
-/* appearance="display": a feature page's title, larger and calmer (Oxanium semibold, a touch tighter, scaling with the
-   header between 34 and 46 px), the subtitle at 15 px a step further down; on one line (from 600 px) the actions and
+/* appearance="display": a feature page's title, larger and calmer (Oxanium semibold, a touch tighter, using the dashboard scale), the subtitle at 15 px a step further down; on one line (from 600 px) the actions and
    the ⋯ sit level with the end of the title block instead of its first line. */
 .display:not(.sm) .title {
-  font: var(--fw-semibold) clamp(34px, 3.8cqi, 46px) / var(--lh-tight) var(--font-head);
+  font: var(--t-display);
   letter-spacing: var(--tracking-title);
 }
 
@@ -244,10 +273,10 @@
 /* On the one-line row the ⋯ sits on the actions' line (they keep to the top, above): same top, centred in a button's
    height, not centred on the title and subtitle. */
 @container pagehead (width >= 600px) {
-  .row:not(.stacked) > .menuEnd {
+  .header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .menuEnd {
     align-self: flex-start;
     min-block-size: var(--btn-h);
-    margin-block-start: calc(-1 * var(--sp-1));
+    margin-block-start: 0;
   }
 }
 
@@ -269,17 +298,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
-
-  /* The website's eyebrow: the mono face, uppercase, tracked. */
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
 }
 
 .crumb {
   display: flex;
   align-items: center;
   color: var(--hx-muted);
+}
+
+/* An address, a domain or a host in the row is the value itself: its letters keep their case and its own tracking. */
+.crumb[data-literal],
+.crumbBack[data-literal] {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .crumbLink {
@@ -346,11 +378,15 @@
   }
 }
 
-/* Floating action button (phone-width content). */
+/* The shell reserves a footer above phone navigation. Only the button takes taps.
+   Long translations fit between the same two insets in either writing direction. */
 .fab {
   position: fixed;
-  inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--sp-4));
-  inset-inline-end: var(--sp-4);
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+  inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--sp-2));
+  inset-inline: var(--sp-4);
   z-index: var(--z-sticky);
 }
 
@@ -361,12 +397,15 @@
 .fab > button {
   --plate-h: var(--fab-h);
 
+  pointer-events: auto;
+  max-inline-size: 100%;
+
   padding-inline: var(--sp-5);
-  box-shadow: var(--sh-2); /* the Button's own focus rule outweighs this, so the ring replaces the lift */
   transition:
     box-shadow var(--dur-press) var(--ease-out),
     padding var(--dur-enter) var(--ease-out),
     gap var(--dur-enter) var(--ease-out);
+  border-radius: var(--r-0);
 }
 
 .fab > button > [data-btn-label] {
@@ -421,6 +460,24 @@
   align-items: center;
 }
 
+.toolbar:has([data-field-control] > [data-field-label]),
+.toolbarStart:has(> [data-field-control]),
+.toolbarEnd:has(> [data-field-control]),
+.actions:has(> [data-field-control]) {
+  align-items: flex-end;
+}
+
+/* A note extends the field below the controls' line. */
+.toolbar:has([data-field-note]),
+:is(.toolbarStart, .toolbarEnd, .actions):has(> [data-field-control] > [data-field-note]) {
+  align-items: flex-start;
+}
+
+.toolbar:has([data-field-note]):has([data-field-label]) > :is(.toolbarStart, .toolbarEnd) > :not(:has(> [data-field-label])),
+.actions:has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) > :not(:has(> [data-field-label])) {
+  margin-block-start: calc(var(--lh-box-small) + var(--gap-dot));
+}
+
 .toolbarWithNotice {
   display: flex;
   flex-direction: column;
@@ -440,9 +497,8 @@
    "‹ Parent". Wider headers keep the one-line title above. */
 @container pagehead (width < 600px) {
   .title {
-    font-size: var(--fs-xl);
-    line-height: var(--lh-box-heading);
-    overflow-wrap: anywhere;
+    font: var(--t-title);
+    overflow-wrap: break-word;
     text-overflow: clip;
     white-space: normal;
   }
@@ -465,13 +521,27 @@
     row-gap: var(--sp-2);
   }
 
-  /* 240 px is PAGE_TITLE_FLOOR (PageHeader.tsx): the least a title keeps beside its actions. */
+  /* A title keeps 240 px (PAGE_TITLE_FLOOR in PageHeader.tsx) beside its actions, so the line under it stays readable. With
+     no line under it the title keeps about its own width instead: a short one ("Mail") keeps its action on its line, and one
+     the actions would squeeze sends them to the line below, so no action pair cuts a word ("Addr / esses"). PageHeader sets
+     --title-chars (the title's length; a title that is not text keeps the 240 px), 0.7 em a character at a title's size. */
   .titles {
     min-width: min(100%, 240px);
   }
 
+  .row:not(:has(> .titles > :is(.subtitle, .context))) > .titles {
+    min-width: min(100%, 240px, calc(var(--title-chars, 99) * 0.7 * var(--fs-xl)));
+  }
+
   /* A wrapping row with a ⋯: the title and the ⋯ share the first line (the title keeps all but the ⋯'s width), the
      actions take the line below, from the start side (under the title they read with). */
+  .header:not(.sm) .subtitle {
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+  }
+
   .row:has(> .menuEnd) > .titles {
     flex-basis: 0;
     min-width: 0;

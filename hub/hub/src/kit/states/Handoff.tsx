@@ -22,6 +22,7 @@ export interface HandoffProps {
   children?: ReactNode;
 }
 
+/** Present the details of a handoff to another surface. */
 export function Handoff({ children }: HandoffProps): ReactElement | null {
   return children === undefined || children === null || children === false ? null : <>{children}</>;
 }

@@ -4,22 +4,21 @@
 // all chat apps in its menu). The 880 drawer adds or manages one app. Tokens live only in password inputs, are cleared before the send and never
 // prefilled; owner and pairing codes come from the code holder (codes.ts) and are shown once through SecretField.
 import {
-  AnatomySection,
+  Stack, AnatomySection,
   Band,
   Button,
   CHAT_SLOTS,
   ChatNames,
   markChatApps,
   Checkbox,
+  ChoiceCards,
   CodeBlock,
   ConfirmDialog,
   DataTable,
   Disclosure,
   EmptyState,
-  Facts,
   Icon,
   OutcomeBanner,
-  RadioGroup,
   ReasonButton,
   SecretInput,
   StepList,
@@ -37,7 +36,6 @@ import {
   useSearchParam,
   useStrings,
   type ActionSpec,
-  type Fact,
   type MenuList,
   type RowActionEntry,
   type StepListItem,
@@ -56,9 +54,10 @@ import { OwnerPaired, OwnerSteps } from './ChatFlow';
 import { SetupTrack } from './ChatSetup';
 import { AllAppsSettings, ChangeFailed, ChannelSettingsSection, PressRefused, draftDirty, emptyDraft, useSettingsSave, type RefusedPress } from './ChatSettings';
 import { IssuedCodeField, PeopleSection, type CodeLine } from './ChatPeople';
-import { kindCell } from './KindCell';
 import { RailDrawer } from './RailDrawer';
 import { withBotFather } from './botFather';
+import { kindCell } from './KindCell';
+import l from './link.module.css';
 import s from './pane.module.css';
 
 const KINDS: readonly ChannelKind[] = ['telegram', 'slack', 'discord'];
@@ -97,20 +96,18 @@ export function ChatAppsTab(props: Props) {
   return <ChatAppsBody key={props.bot.key} {...props} />;
 }
 
-/** The four facts of the Bot's chat apps: how many, what waits on the person, and the people and chats they know. */
-function AppsGlance({ rows, paused, t }: { rows: readonly Channel[]; paused: boolean; t: T }) {
+/** Plain body-font summary line for the Bot's chat apps. */
+function appsSummaryLine(rows: readonly Channel[], paused: boolean, t: T): string {
   const waiting = badgeCount(rows, paused);
-  const items: Fact[] = [
-    { label: t('apps.glance.apps'), value: paused ? t('apps.glance.appsPaused', { count: rows.length }) : formatNumber(rows.length) },
-    { label: t('apps.glance.waiting'), value: waiting === 0 ? t('apps.glance.waitingNone') : formatNumber(waiting) },
-    { label: t('apps.glance.people'), value: formatNumber(rows.reduce((n, c) => n + c.people, 0)) },
-    { label: t('apps.glance.chats'), value: formatNumber(rows.reduce((n, c) => n + c.chats, 0)) },
+  const people = rows.reduce((n, c) => n + c.people, 0);
+  const chats = rows.reduce((n, c) => n + c.chats, 0);
+  const parts = [
+    paused ? t('apps.meta.appsPaused', { count: rows.length }) : t('apps.meta.apps', { count: rows.length }),
+    waiting > 0 ? t('apps.meta.waiting', { count: waiting }) : null,
+    t('apps.meta.people', { count: people }),
+    t('apps.meta.chats', { count: chats }),
   ];
-  return (
-    <AnatomySection id="bot-apps-glance" title={t('apps.glance.title')} state={{ kind: 'ready' }}>
-      <Facts items={items} columns={2} label={t('apps.glance.title')} />
-    </AnatomySection>
-  );
+  return parts.filter(Boolean).join(' · ');
 }
 
 /** What one wait says in the Needs column and on its fix action. */
@@ -195,14 +192,12 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
     ];
   }, [t, paused, channels]);
 
-  // A row's fix runs inline when it has one (the most urgent first); Manage then sits first in its menu. The inline buttons set the
-  // actions column's width, so the longest fix (Get the owner code) shows its short words there; the label stays its name.
+  // Inline fix only when something waits on the person; Manage and Remove live inside the frameless ⋯ menu.
   const entries = (c: Channel): RowActionEntry[] => {
     const waits = waitingOf(c, paused);
     const manage: RowActionEntry = { id: 'manage', label: t('chan.manage'), icon: 'settings', opens: true, onAction: () => openApp(c.id, 'setup') };
     const fixes: RowActionEntry[] = waits.map((w, i) => ({ id: `fix-${w.kind}`, label: t(`flow.wait.go.${w.kind}`), ...(w.kind === 'owner' ? { short: t('apps.fix.ownerShort') } : {}), description: waitText(w, t), opens: true, ...(i === 0 ? { inline: true } : {}), onAction: () => openApp(c.id, w.section) }));
     return [...(fixes.length === 0 ? [{ ...manage, inline: true }] : [...fixes.slice(0, 1), manage, ...fixes.slice(1)]), '-', { id: 'remove', label: t('chan.remove'), icon: 'trash', tone: 'danger', opens: true, onAction: () => {
-          // A new question starts clean: an earlier change's failure is not this removal's (a pending one stays held).
           change.reset();
           setRemoving(c);
         } }];
@@ -219,59 +214,66 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
     onPress: () => void pause.run({ paused: !paused }),
   };
   const busy = change.running || change.outcome === 'pending';
-  // A turned-off item says why (the menu's rule): a change still running, or one whose answer was lost (check it first, as
-  // the page's banner says).
   const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const menu: MenuList = [{ id: 'apps-settings', label: t('set.bot.open'), icon: 'settings', opens: true, isDisabled: busy, ...busyWhy, onAction: () => setAllOpen(true) }];
   const add: ActionSpec = { id: 'apps-add', label: t('chan.add'), icon: 'plus', opens: 'dialog', onPress: () => setApp('new') };
-  // Only the notices in force: an empty fragment would still open the section's notice band.
   const notices: ReactNode[] = [];
-  if (paused) notices.push(<Band key="paused" size="table" /* noDetails: the Bot's own setting, not a rejection */>{t('chan.pausedAll')}</Band>);
   if (pause.outcome === 'pending') notices.push(<OutcomeBanner key="pause-maybe" kind="pending" title={t(paused ? 'chan.resume.maybe' : 'chan.pause.maybe')} body={t('chan.pause.maybeBody')} attempt={heldAttempt(pause)} onCheck={() => pause.readBack()} onDismiss={() => pause.dismiss()} />);
   if (pause.outcome === 'failed') notices.push(<OutcomeBanner key="pause-failed" kind="failed" title={t('chan.failed')} />);
-  // A change sent from a dialog (the Bot-wide settings, a row's Remove) is held here when no drawer is open: its Check again and warned Dismiss.
   if (!drawerOpen && removing === null && change.outcome === 'pending') notices.push(<OutcomeBanner key="change-maybe" kind="pending" title={t('chan.maybe')} body={t('chan.maybeBody')} attempt={heldAttempt(change)} onCheck={() => change.readBack()} onDismiss={() => change.dismiss()} />);
 
   return (
-    <div className={s.tabBody}>
-      {!loading && rows.length > 0 && <AppsGlance rows={rows} paused={paused} t={t} />}
-      <AnatomySection
-        id="bot-apps"
-        title={t('chan.title')}
-        description={t('apps.desc')}
-        actions={{ ...(rows.length > 0 ? { primary: add } : {}), ...(botControls ? { secondary: [pauseAction] as const, menu } : {}) }}
-        notices={notices.length ? <>{notices}</> : undefined}
-        state={loading ? { kind: 'loading', variant: 'table' } : { kind: 'ready' }}
-        flush={rows.length > 0}
-      >
-        {rows.length === 0 ? (
-          <EmptyState
-            size="sm"
-            icon="bell"
-            title={t('chan.empty')}
-            body={
-              <>
-                {t('chan.emptyBody')}
-                <span className={s.platforms}>
-                  {KINDS.map((k) => (
-                    <span key={k} className={s.platform}>
-                      <Icon name={k} />
-                      {t(`chan.kind.${k}`)}
-                    </span>
-                  ))}
-                </span>
-              </>
-            }
-            action={
-              <Button variant="primary" icon="plus" onPress={() => setApp('new')}>
-                {t('chan.add')}
-              </Button>
-            }
-          />
-        ) : (
-          <DataTable bare fill={false} label={t('apps.table', { name: bot.name })} data={rows} columns={columns} getRowId={(c) => c.id} noViewMenu sortParam={false} onRowAction={false} actions={entries} />
-        )}
-      </AnatomySection>
+    <Stack gap={4}>
+      <div className={l.addrBlock}>
+        <AnatomySection
+          id="bot-apps"
+          title={t('chan.title')}
+          description={rows.length > 0 ? appsSummaryLine(rows, paused, t) : paused ? t('chan.pausedAll') : t('apps.desc')}
+          actions={{ ...(rows.length > 0 ? { primary: add } : {}), ...(botControls ? { secondary: [pauseAction] as const, menu } : {}) }}
+          notices={notices.length ? <>{notices}</> : undefined}
+          state={loading ? { kind: 'loading', variant: 'table' } : { kind: 'ready' }}
+          flush={rows.length > 0}
+        >
+          {rows.length === 0 ? (
+            <EmptyState
+              size="sm"
+              icon="bell"
+              title={t('chan.empty')}
+              body={
+                <>
+                  {t('chan.emptyBody')}
+                  <span className={s.platforms}>
+                    {KINDS.map((k) => (
+                      <span key={k} className={s.platform}>
+                        <Icon name={k} />
+                        {t(`chan.kind.${k}`)}
+                      </span>
+                    ))}
+                  </span>
+                </>
+              }
+              action={
+                <Button variant="primary" icon="plus" onPress={() => setApp('new')}>
+                  {t('chan.add')}
+                </Button>
+              }
+            />
+          ) : (
+            <DataTable
+              bare
+              fill={false}
+              label={t('apps.table', { name: bot.name })}
+              data={rows}
+              columns={columns}
+              getRowId={(c) => c.id}
+              noViewMenu
+              sortParam={false}
+              onRowAction={(c) => openApp(c.id, 'setup')}
+              actions={entries}
+            />
+          )}
+        </AnatomySection>
+      </div>
       {allOpen && settings && <AllAppsSettings settings={settings} change={change} open onOpenChange={setAllOpen} />}
       <ConfirmDialog
         overlayId="bots-chat-apps-remove-row"
@@ -287,7 +289,7 @@ function ChatAppsBody({ bot, channels, settings, loading, change, pause }: Props
         onConfirm={() => removing && void change.run({ channelId: removing.id, action: 'remove' }).then((r) => r.outcome === 'done' && setRemoving(null))}
       />
       {drawerOpen && <ChannelDrawer key={app} bot={bot} channel={current} channelCount={rows.length} start={start} startStep={startAt !== null && startAt.id === app ? startAt.step : undefined} onCreated={openMade} onClose={() => setApp(undefined)} change={change} botPaused={settings?.ok !== true || paused || pause.running || pause.outcome === 'pending'} />}
-    </div>
+    </Stack>
   );
 }
 
@@ -413,15 +415,30 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
   // What the last Restart and check of an app answered, for its privacy step's status line (the app's id: never another app's).
   const [restarted, setRestarted] = useState<{ id: string; kind: 'done' | 'paused' | 'resumeUnknown' | 'pauseUnknown' } | null>(null);
   const [draft, setDraft] = useState(emptyDraft);
-  // Save and Discard of the settings draft are the drawer's foot while the Settings section shows.
-  const settingsFoot = useSettingsSave({ channel, change, draft, onDraft: setDraft, active: section === 'settings' });
   // The draft of a chat's own settings lives here too, so the drawer's guard (Back, Esc, the scrim) counts it.
   const [chatDraft, setChatDraft] = useState(emptyDraft);
   const [removeHook, setRemoveHook] = useState(false);
   // The add flow's Options fold (name and, for Telegram, the webhook choice): closed until the person opens it.
   const [optionsOpen, setOptionsOpen] = useState(false);
-  // The name field starts from the saved name and is sent only when it differs.
+  // The name field starts from the saved name and saves with the same unsaved-change footer row.
   const [name, setName] = useState(channel?.label ?? '');
+  const nameDirty = channel !== undefined && name.trim() !== channel.label;
+  const nameSendable = nameDirty && name.trim() !== '' && !tooLong(name.trim());
+  const settingsFoot = useSettingsSave({
+    channel,
+    change,
+    draft,
+    onDraft: setDraft,
+    active: section === 'settings',
+    extraDirty: nameDirty,
+    extraSendable: nameSendable,
+    onSaveExtra: async () => {
+      if (!channel) return false;
+      const r = await change.run({ channelId: channel.id, action: 'rename', label: name.trim() });
+      return r.outcome === 'done';
+    },
+    onDiscardExtra: () => setName(channel?.label ?? ''),
+  });
   // A create whose answer is unknown: the form stays as it is (a different label or token would be a second create)
   // until the new channel shows in the list, or the drawer is closed.
   const [createdFrom, setCreatedFrom] = useState<number | null>(null);
@@ -549,18 +566,25 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
       dirty={asksToClose || draftDirty(draft) || draftDirty(chatDraft) || token !== '' || appToken !== '' || (adding ? label !== '' : name.trim() !== channel.label)}
       discardText={asksToClose ? t('secret.closeAsk') : undefined}
       discardLabel={asksToClose ? t('secret.closeNow') : undefined}
+      quickSections
       sections={[
-        { id: 'setup', label: t('chan.rail.setup') },
-        { id: 'people', label: t('chan.rail.people'), isDisabled: adding },
-        { id: 'chats', label: t('chan.rail.chats'), isDisabled: adding },
-        { id: 'settings', label: t('chan.rail.settings'), isDisabled: adding },
+        { id: 'setup', icon: 'apps', label: t('chan.rail.setup'), summary: adding ? t(`chan.kind.${kind}`) : t(`chan.state.${channel.state}`) },
+        { id: 'people', icon: 'account', label: t('chan.rail.people'), isDisabled: adding,
+          summary: adding ? t('chan.connectFirst') : t('chan.peopleShort', { count: channel.people }) },
+        { id: 'chats', icon: 'message', label: t('chan.rail.chats'), isDisabled: adding,
+          summary: adding ? t('chan.connectFirst') : t('chan.chatsShort', { count: channel.chats }),
+          state: draftDirty(chatDraft) ? t('chan.edited') : undefined },
+        { id: 'settings', icon: 'sliders', label: t('chan.rail.settings'), isDisabled: adding,
+          summary: adding ? t('chan.connectFirst') : t(channel.enabled ? 'set.on' : 'set.off'),
+          state: !adding && (draftDirty(draft) || name.trim() !== channel.label) ? t('chan.edited') : undefined },
       ]}
       active={section}
       onSelect={setSection}
       railLabel={t('chan.rail')}
       {...(adding
-        ? { primaryOnPhone: step === 0 ? nextPress : connectPress, reason: step === 0 ? undefined : (connectReason ?? undefined) }
-        : section === 'settings'
+        ? // Each screen's press is in its open step's foot; on a phone the drawer's sticky foot mirrors it, with why Connect is off.
+          { primaryOnPhone: step === 0 ? nextPress : connectPress, reason: step === 0 ? undefined : (connectReason ?? undefined) }
+        : section === 'settings' && (settingsFoot.primary || settingsFoot.secondary || settingsFoot.reason)
           ? { primary: settingsFoot.primary, secondary: settingsFoot.secondary, reason: settingsFoot.reason, cancel: false }
           : {})}
     >
@@ -573,11 +597,11 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
               <TrackStep id="kind" state={step === 0 ? 'now' : 'done'} name={t('chan.addFlow.step.kind')} result={<ChatNames text={CHAT_SLOTS[kind]} />} foot={{ primary: nextPress }}>
                 {/* A create whose answer is unknown keeps its app: the step cannot be opened again. */}
                 {step === 0 || !locked ? (
-                  <RadioGroup
+                  <ChoiceCards
                     label={t('chan.kind')}
                     value={kind}
                     onChange={setKind}
-                    options={KINDS.map((k) => ({ value: k, label: t(`chan.kind.${k}`), description: t(`chan.kind.${k}.help`), icon: k }))}
+                    options={KINDS.map((k) => ({ value: k, name: t(`chan.kind.${k}`), line: t(`chan.kind.${k}.help`), icon: k }))}
                   />
                 ) : null}
               </TrackStep>
@@ -668,7 +692,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
             {/* The code, once issued, sits under the steps' first row (its SecretField); until then that row's control makes one. */}
             <OwnerSteps
               channel={channel}
-              code={code ? <IssuedCodeField issued={code} label={t('chan.codeTitle')} note={t('chan.codeNote')} onWipe={() => clearCode(bot.uid, channel.id)} /> : undefined}
+              code={code ? <IssuedCodeField issued={code} label={t('chan.codeTitle')} note={t('chan.codeNote')} onWipe={() => clearCode(bot.uid, channel.id)} pair={{ uid: bot.uid, channel }} /> : undefined}
               get={
                 <Button
                   size="sm"
@@ -771,17 +795,9 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
             <AnatomySection id="bot-chat-app" title={t('chan.set.app')} state={{ kind: 'ready' }}>
               <SettingGroup variant="field" label={t('chan.set.app')}>
                 <SettingRow
+                  data-chat-field=""
                   label={t('chan.name.label')}
                   help={t('chan.name.help')}
-                  actions={
-                    <Button
-                      size="sm"
-                      isDisabled={change.running || change.outcome === 'pending' || name.trim() === '' || name.trim() === channel.label || tooLong(name.trim())}
-                      onPress={() => void change.run({ channelId: channel.id, action: 'rename', label: name.trim() })}
-                    >
-                      {t('chan.name.save')}
-                    </Button>
-                  }
                 >
                   {(ids) => (
                     <TextField aria-labelledby={ids.nameId} aria-describedby={ids.helpId} value={name} onChange={setName} isDisabled={change.running || change.outcome === 'pending'} errorMessage={tooLong(name.trim()) ? t('chan.nameTooLong', { max: NAME_MAX }) : undefined} />
@@ -789,6 +805,7 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
                 </SettingRow>
                 <SettingSwitch
                   label={t('chan.enabled', { name: channel.label })}
+                  help={t('chan.enabled.help')}
                   isSelected={channel.enabled}
                   isDisabled={change.running}
                   onChange={(v) => void change.run({ channelId: channel.id, action: v ? 'enable' : 'disable' })}
@@ -796,9 +813,9 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
               </SettingGroup>
             </AnatomySection>
             <ChannelSettingsSection channel={channel} change={change} draft={draft} onDraft={settingsFoot.onDraft} />
-            <SettingGroup tone="danger" title={t('chan.set.remove')}>
+            <SettingGroup tone="danger" label={t('chan.set.remove')}>
               <SettingRow
-                label={t('chan.remove')}
+                label={t('chan.set.remove')}
                 help={t('chan.removeBody')}
                 tone="danger"
                 actions={

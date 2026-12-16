@@ -19,10 +19,13 @@ import strings from './DateTimeField.strings.en.json';
 import s from './DateTimeField.module.css';
 
 export interface DateTimeFieldProps {
+  /** Label that identifies this control. */
   label: string;
   /** Epoch ms; null while empty or invalid. */
   value: number | null;
+  /** Receive the next value after a user edit. */
   onChange: (ms: number | null) => void;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** A refusal about the whole value (out of range, in the future); the parts check their own format. */
   errorMessage?: string;
@@ -30,15 +33,20 @@ export interface DateTimeFieldProps {
   step?: number;
   /** Earliest and latest moment (epoch ms): the calendar disables the days outside them. The typed parts are never refused for it; use `errorMessage`. */
   minValue?: number | null;
+  /** Largest accepted value. */
   maxValue?: number | null;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
 // The pure rules live in DateTimeField.pure.ts (shared with the terminal); their names stay importable from here.
 export { normalizeDate, dayOf, partsOf } from './DateTimeField.pure';
 
+/** Edit a date and time as a single value. */
 export function DateTimeField({ label, value, onChange, description, errorMessage, step = 15, minValue, maxValue, isDisabled, isRequired, className }: DateTimeFieldProps) {
   const t = useStrings(strings);
   const id = useId();

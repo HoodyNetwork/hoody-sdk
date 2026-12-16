@@ -3,38 +3,38 @@
  Computers             │  Invite people to Hoody. When they pay for servers by card or crypto, you
  Files                 │  earn Referral credit.
  Bots                  │
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │ Joining is paused                                                               ! Paused │█
- Vault                 │  │ Check back later.                                                                        │█
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
-On atlas ▾             │                                                                                              █
- Programs              │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Schedules             │  │ What you earn                                                                            │█
- Scripts               │  │ ✓ You earn 5% of what they pay for servers                                               │█
- Logs                  │  │ ✓ 10% as a Creator, from 11 customers who count                                          │█
- Tunnels               │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
- Notes                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- AI                    │                                                                                              █
- VMs                   │  ── Levels ──────────────────────────────────────────────────────────────────────────────────█
-                       │  Your share depends on your level. Each purchase earns at the level of                       █
-Account                │  the month it's activated.                                                                   █
- Plans & Billing       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
-▌Referrals             │  │ Referrer                                  │  │ Creator                                   │
- Keys and tokens       │  │ 5%                                        │  │ 10%                                       │
- API                   │  │ of what the people you invite pay for     │  │ from the month after 11 or more customers │
- Notifications      26 │  │ servers                                   │  │ you referred have earned you credit that  │
- Account               │  │ ✓ From the day you join                   │  │ wasn't all reversed                       │
-                       │  │ ✓ Credit pays for servers                 │  │ ✓ On purchases and renewals activated in  │
- + Rent servers        │  └───────────────────────────────────────────┘  │   a month you're a Creator; credit you    │
- Guide                 │                                                 │   already earned stays as it is           │
- Support               │                                                 │ ✓ Credit pays for servers                 │
-                       │                                                 │ ✓ Ask Hoody support about withdrawing     │
-                       │                                                 │   your credit                             │
-                       │                                                 └───────────────────────────────────────────┘
+ Email               3 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │  │ Joining is paused                                                               ! Paused │█
+ Board                 │  │ Check back later.                                                                        │█
+ Demo                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Vault                 │                                                                                              █
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ What you earn                                                                            │█
+ Programs              │  │ ✓ You earn 5% of what they pay for servers                                               │█
+ Schedules             │  │ ✓ 10% as a Creator, from 11 customers who count                                          │█
+ Scripts               │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Tunnels               │                                                                                              █
+ Notes                 │  ── Levels ──────────────────────────────────────────────────────────────────────────────────█
+ AI                    │  Your share depends on your level. Each purchase earns at the level of                       █
+ VMs                   │  the month it's activated.                                                                   █
+                       │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
+                       │  │ Referrer                                  │  │ Creator                                   │
+                       │  │ 5%                                        │  │ 10%                                       │
+                       │  │ of what the people you invite pay for     │  │ from the month after 11 or more customers │
+                       │  │ servers                                   │  │ you referred have earned you credit that  │
+                       │  │ ✓ From the day you join                   │  │ wasn't all reversed                       │
+Account                │  │ ✓ Credit pays for servers                 │  │ ✓ On purchases and renewals activated in  │
+ Plans & Billing       │  └───────────────────────────────────────────┘  │   a month you're a Creator; credit you    │
+▌Referrals             │                                                 │   already earned stays as it is           │
+ Keys and tokens       │                                                 │ ✓ Credit pays for servers                 │
+ API                   │                                                 │ ✓ Ask Hoody support about withdrawing     │
+ Notifications      26 │                                                 │   your credit                             │
+ Account               │                                                 └───────────────────────────────────────────┘
                        │
-                       │  How you earn
-                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ What earns                                                                               │
+ + Rent servers        │  How you earn
+ Guide                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+ Support             2 │  │ What earns                                                                               │
                        │  │ Server purchases and their renewals that the people you invite pay by card or crypto:    │
-                       │  │ paid subservers, and bare-metal rentals and reservations once delivered.                 │
+hub.example.test       │  │ paid plans, and bare-metal rentals and reservations once delivered.                      │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -9,6 +9,7 @@ import type { AskEngine } from './engine';
 
 const PICTURE_MAX = Math.min(FILE_READ_MAX, 16 * 1024 * 1024);
 
+/** Presents the pictures attached to a dock message. */
 export function DockPictures({ eng, children }: { eng: AskEngine; children: ReactNode }) {
   const slot = eng.slot, rec = eng.record ?? null;
   const project = slot?.project ?? '', computer = slot?.computer ?? '', server = slot?.server ?? '', realm = rec?.r ?? '', sid = rec?.s ?? '';

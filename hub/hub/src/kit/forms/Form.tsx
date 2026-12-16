@@ -15,6 +15,7 @@ import { type CheckFn, Outcome, useCheck, useDoneFlash, useOutcome, useOutcomeFa
 import s from './more.module.css';
 
 export interface FormProps {
+  /** Submit the current form. */
   onSubmit: () => void;
   /** Server-side field errors by field name (RAC shows them on the matching field). */
   fieldErrors?: Readonly<Record<string, string>>;
@@ -37,7 +38,20 @@ export interface FormProps {
   layout?: 'stack' | 'inline' | 'bare';
   /** The form element (focus, measuring, a scroll target). */
   ref?: Ref<HTMLFormElement>;
+  /**
+   * The form element's id, so a submit button outside it (a Drawer or Dialog footer) can submit it:
+   * `<Button type="submit" form={id}>`.
+   */
+  id?: string;
+  /**
+   * Default true: the lock (busy, unknown outcome, `locked`) also disables every kit field inside. `false` keeps the
+   * fields as the page sets them (a page that shows its own holds with `isDisabled`); the form still refuses to submit
+   * while locked, and a SettingRow with its own unknown outcome still locks its control.
+   */
+  lockFields?: boolean;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
@@ -46,17 +60,19 @@ export interface FormProps {
  * send is in flight or its outcome is unknown. Spread a core mutation: `<Form {...fromMutation(save)}>`.
  * A FormFooter inside that was given `busy`/`outcome` itself locks it the same way.
  */
-export function Form({ onSubmit, fieldErrors, busy = false, outcome, onCheck, locked, layout = 'stack', ref, className, children }: FormProps) {
+export function Form({ onSubmit, fieldErrors, busy = false, outcome, onCheck, locked, layout = 'stack', ref, id, lockFields = true, className, children }: FormProps) {
   const o = useOutcome(outcome);
   // A footer given busy/pending itself (not through the Form) locks the Form as well.
   const [footer, setFooter] = useState<FooterLock | null>(null);
   const isLocked = Boolean(locked) || busy || isUnknown(o) || Boolean(footer && (footer.busy || footer.pending));
-  const state = useMemo(() => ({ locked: isLocked, busy, outcome: o, onCheck }), [isLocked, busy, o, onCheck]);
+  const fieldsFree = !lockFields;
+  const state = useMemo(() => ({ locked: isLocked, busy, outcome: o, onCheck, ...(fieldsFree ? { fieldsFree } : {}) }), [isLocked, busy, o, onCheck, fieldsFree]);
   return (
     <FooterLockContext.Provider value={setFooter}>
       <FormStateProvider value={state}>
         <AriaForm
           ref={ref}
+          id={id}
           className={cx(s.form, layout !== 'stack' && s[`form_${layout}`], className)}
           validationErrors={fieldErrors}
           data-busy={busy || undefined}
@@ -88,7 +104,9 @@ export interface FormFooterProps {
   onCheck?: CheckFn;
   /** Override the internal checking flag. */
   checking?: boolean;
+  /** Discard pending edits. */
   onDiscard?: () => void;
+  /** Wording of the submit action. */
   submitLabel?: string;
   /** The label while sending (default "Saving…"). */
   busyLabel?: string;
@@ -126,6 +144,7 @@ export interface FormFooterProps {
   nested?: boolean;
   /** The rejection behind the outcome (core): mapped sentence plus a Details button (Outcome `error`). */
   error?: unknown;
+  /** Caller-provided explanation of the failure. */
   errorWords?: ErrorWordsOptions;
   /** One line saying what pressing the primary does or why it is off ("Nothing is sent until you press Connect"),
    *  in the state slot while there is no outcome (it takes the place of "Unsaved changes"). An outcome always wins. */
@@ -136,9 +155,15 @@ export interface FormFooterProps {
    * tells a keyboard or screen reader why. Off by default: a footer without it looks as it always did.
    */
   explain?: boolean;
+  /** Keep a native disabled submit. Show the untouched hint, without a second button tooltip. */
+  nativeReason?: boolean;
+  /** The field is already showing this reason. Outcomes and recovery actions still take priority. */
+  reasonAtField?: boolean;
+  /** Extra class for the component root. */
   className?: string;
 }
 
+/** Keep the save outcome, discard action and submit controls together. */
 export function FormFooter({
   dirty,
   busy: busyProp,
@@ -163,6 +188,8 @@ export function FormFooter({
   errorWords,
   reason,
   explain = false,
+  nativeReason = false,
+  reasonAtField = false,
   className,
 }: FormFooterProps) {
   const t = useStrings(strings);
@@ -201,11 +228,13 @@ export function FormFooter({
     state = <Outcome outcome={o} detail={detail} error={info} errorWords={errorWords} wrap />;
   } else if (doneShown && !dirty) {
     state = <Outcome outcome={o} doneText={doneText ?? t('form.saved')} />;
+  } else if (reasonAtField) {
+    state = null;
   } else if (reason) {
     state = <span className={s.footerDirty}>{reason}</span>;
   } else if (dirty && !busy) {
     state = <span className={s.footerDirty}>{t('form.unsaved')}</span>;
-  } else if (explain && requireDirty && !dirty && !busy && !form.locked) {
+  } else if ((explain || nativeReason) && requireDirty && !dirty && !busy && !form.locked) {
     // A locked form (read-only, held, unknown outcome) has its own state line elsewhere: "No changes yet." would be false.
     state = <span className={s.footerDirty}>{t('form.noChanges')}</span>;
   }
@@ -215,7 +244,7 @@ export function FormFooter({
   // A formatted (non-string) reason gives its plain words (a reason with no words of its own keeps the plain disabled
   // button); it is never replaced by "No changes yet.", and a locked form never says it.
   const reasonWords = typeof reason === 'string' ? reason : reason ? plainText(reason).trim() : '';
-  const offReason = !explain || !submitOff ? undefined
+  const offReason = !explain || nativeReason || reasonAtField || !submitOff ? undefined
     : reasonWords !== '' ? reasonWords
       : !reason && requireDirty && !dirty && !form.locked ? t('form.noChanges')
         : undefined;
@@ -233,8 +262,8 @@ export function FormFooter({
         {state}
       </div>
       <div className={s.footerActions}>
-        {onDiscard && !pending && (
-          <Button variant="ghost" isDisabled={!dirty || busy} onPress={onDiscard}>
+        {onDiscard && dirty && !pending && (
+          <Button variant="ghost" isDisabled={busy} onPress={onDiscard}>
             {t('form.discard')}
           </Button>
         )}

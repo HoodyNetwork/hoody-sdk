@@ -72,6 +72,8 @@ interface Attempt {
   /** The answer's facts, kept through "may have gone through" and every Check again. */
   persisted: boolean | null;
   defaultChanged: boolean | null;
+  /** An Antigravity switch's answer named exactly the model sent (see `shows`). */
+  applied?: boolean;
 }
 const attempts = new Map<string, Attempt>();
 // How many times a key's attempt has changed (sent, checked, proven, refused): an ordinary read that began before a change of
@@ -114,8 +116,13 @@ const EMPTY: State = { phase: 'none', live: null, liveError: null, change: null,
 /** The waits (ms) between reads of a busy chat; the last repeats until it is idle. */
 export const BUSY_STEPS: readonly number[] = [2000, 5000, 10000, 30000];
 
-/** The read shows the change. */
-const shows = (live: agent.Live | null, c: agent.LiveChange) => live !== null && (c.field === 'model' ? live.model === c.value : live.agent === c.value);
+/** The read shows the change (an Antigravity chat's model is its `agyModel`). `applied`: the switch's own answer named exactly the
+ *  model sent (an Antigravity receipt), which proves it while the read has no model evidence at all (agyModel null: a fresh chat);
+ *  a read that names another model still says no. */
+const shows = (live: agent.Live | null, c: agent.LiveChange, applied = false) =>
+  live !== null && (c.field === 'model'
+    ? (live.fixed.backend === 'antigravity' ? live.agyModel === c.value || (applied && live.agyModel === null) : live.model === c.value)
+    : live.agent === c.value);
 
 /** `realm`: the conversation's realm as its link names it (the wire value, never a display name); part of the attempt's key. */
 export function useLiveSession(target: Target | null, session: string | null, onSaved?: () => void, paused = false, realm = ''): LiveData {
@@ -296,7 +303,7 @@ export function useLiveSession(target: Target | null, session: string | null, on
       }
       return false;
     }
-    const ok = shows(r.live, a.change);
+    const ok = shows(r.live, a.change, a.applied === true);
     // An agent switch the agent discarded behind a parked gate did not happen (the agent said so); anything else the
     // read does not show may still be on its way.
     const kind = ok ? 'done' : deferred ? 'busy' : 'pending';
@@ -343,7 +350,7 @@ export function useLiveSession(target: Target | null, session: string | null, on
         }
         return;
       }
-      const b: Attempt = r.state === 'sent' ? { ...a, persisted: r.persisted, defaultChanged: r.defaultChanged } : a;
+      const b: Attempt = r.state === 'sent' ? { ...a, persisted: r.persisted, defaultChanged: r.defaultChanged, ...(r.applied ? { applied: true } : {}) } : a;
       settle(k, a, b);
       void readBack(k, b, g, r.state === 'sent' && r.deferred);
     });

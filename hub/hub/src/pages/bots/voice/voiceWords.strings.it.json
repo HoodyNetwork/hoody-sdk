@@ -53,5 +53,9 @@
   "textResult.other": "Messaggio non inviato",
   "textDropped.access_revoked": "Messaggio non inviato. Chi l'ha inviato non ha più il permesso di scrivere a questo Bot",
   "textDropped.key_conflict": "Messaggio non inviato. Il Bot non ha potuto recapitarlo. Invialo di nuovo",
+  "textDropped.file_unavailable": "Messaggio non inviato. Il Bot non è riuscito a preparare i suoi file. Invialo di nuovo",
+  "textDropped.file_busy": "Messaggio non inviato. Un file è allegato a troppi messaggi o attività in attesa. Invialo di nuovo più tardi",
+  "textDropped.file_too_large": "Messaggio non inviato. Le sue immagini sono troppo grandi per il Bot. Invia meno immagini o immagini più piccole",
+  "textDropped.outcome_unknown": "Il Bot non ha potuto confermare che questo messaggio sia arrivato. Controlla la conversazione prima di inviarlo di nuovo",
   "textDropped.other": "Il messaggio non è stato inviato e non lo sarà"
 }

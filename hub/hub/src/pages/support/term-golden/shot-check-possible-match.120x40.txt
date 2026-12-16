@@ -1,15 +1,17 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Support                                                                        [+ New ticket]
- Computers             │
- Files                 │  ‹ Support  Esc
- Bots                  │  Invoice shows the wrong country  ◷ Waiting for support                                    [⋯]
- Board                 │  Billing 0000…a1b4
- Demo                  │
- Vault                 │  You · Nov 2, 2026, 12:00 PM
-                       │  The invoice for October lists Germany, but my billing address is in Austria.
-On atlas ▾             │
- Programs              │  You · Nov 11, 2026, 9:00 AM
- Schedules             │  Any news on this?
+ ▐━┓ HOODY HUB            Support                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Support  Esc
+ Computers             │  Invoice shows the wrong country                                                           [⋯]
+ Files                 │  Billing ◷ Waiting for support
+ Bots                  │
+ Email               3 │  You · Nov 2, 2026, 12:00 PM
+ Domains               │  The invoice for October lists Germany, but my billing address is in Austria.
+ Board                 │
+ Demo                  │  You · Nov 11, 2026, 9:00 AM
+ Vault                 │  Any news on this?
+                       │
+On atlas ▾             │  You · Nov 11, 2026, 9:00 AM
+ Programs              │  Any news on this?
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
@@ -17,24 +19,22 @@ On atlas ▾             │
  AI                    │
  VMs                   │
                        │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  We'll answer here. You'll get a notice when we reply.
- + Rent servers        │  │ ◷ This may have gone through
- Guide                 │  │   Your message may have been sent. We couldn't confirm it.
-▌Support               │  │   Check again looks through your tickets. It never sends anything.
-                       │  │   A message like this one is in the ticket (09:00 AM). It may be this one, or an earlier
-                       │  │   copy.
-                       │  │   Stop tracking this message: the draft unlocks. If it did go through, sending it again
+                       │
+                       │
+                       │
+                       │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+Account                │  We'll answer here. You'll get a notice when we reply.
+ Plans & Billing       │  │ ◷ This may have gone through
+ Referrals             │  │   Your message may have been sent. We couldn't confirm it.
+ Keys and tokens       │  │   Check again looks through your tickets. It never sends anything.
+ API                   │  │   A message like this one is in the ticket (09:00 AM). It may be this one, or an earlier
+ Notifications      26 │  │   copy.
+ Account               │  │   Stop tracking this message: the draft unlocks. If it did go through, sending it again
                        │  │   can post it twice.
-                       │  │   [Check again]  [Show the message]  [Stop tracking]
-                       │  Your reply (read only)
-                       │  ┃ Any news on this?                                                                         │
+ + Rent servers        │  │   [Check again]  [Show the message]  [Stop tracking]
+ Guide                 │  Your reply (read only)
+▌Support             2 │  ┃ Any news on this?                                                                         │
                        │  17 of 4,000 · Plain text. Never paste passwords, keys or tokens.
-                       │                                                                                          Send
+hub.example.test       │                                                                                          Send
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

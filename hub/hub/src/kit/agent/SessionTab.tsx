@@ -1,11 +1,12 @@
 // SessionTab: Details → Session. One started conversation's settings, split into live and fixed settings:
 //   - "This chat": model, agent, how hard it thinks and reply length. Each changes only while the chat is idle. While
-//     it works or waits for a person every control is disabled with the reason; a change the agent refuses as busy
+//     it works or waits for a person the tab shows the current values and one reason; a change the agent refuses as busy
 //     (409 gate_parked / turn_in_flight) changed nothing and says so.
 //   - "Fixed when it started": computer, realm, folder, what it runs with, folder access and tool mode, read-only.
 // A model switch changes only this chat: the agent file is left alone. A picked model is
-// never sent at once: the line under it says what it changes, and "Use this model" sends it. A Claude Code chat applies
-// it from its next turn. An answer that says it also rewrote the agent's default (scope "agent") is said once, plainly.
+// never sent at once: the line under it says what it changes, and "Use this model" sends it. A Claude Code or Antigravity chat
+// applies it from its next turn, and chooses only among its own agent's models and efforts as the computer lists them (GET
+// /acp/agents), never the catalogue's. An answer that says it also rewrote the agent's default (scope "agent") is said once, plainly.
 // Every change is sent once and is "Saved" only when the conversation read back shows it; a lost answer reads "may
 // have gone through" with Check again, never a resend. The two hooks behind the tab (model/agent, effort/reply
 // length) share one lock: while either sends, reads or holds an unsettled change, nothing else is sent or checked, and a
@@ -19,7 +20,9 @@ import { Button } from '../controls/Button';
 import { Facts } from '../data/Display';
 import { Outcome } from '../forms/Outcome';
 import { Select, type Option } from '../forms/more';
-import { Section } from '../layouts/Layouts';
+import { SubSection } from '../layouts/anatomy/Section';
+import { Disclosure } from '../controls/Disclosure';
+import { PanelSummary } from '../states/PanelSummary';
 import type { FaqItem } from '../layouts/Faq';
 import { ModelPicker, type ModelChoice } from '../pickers/ModelPicker';
 import { usePickerFocus } from '../pickers/pickerFocus.web';
@@ -48,6 +51,8 @@ export interface SessionTabProps {
   realm?: string;
   /** The chat's realm as its link names it (the wire value): with the computer and the chat it names an unproven change, which a renamed realm label must not hide. */
   realmId: string;
+  /** Focus the existing picker when its conversation asks to switch models. */
+  modelFocus?: number;
   /** Ensembles run here. */
   fusion?: boolean;
   /** Claude Code models are offered here. */
@@ -119,6 +124,7 @@ function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'],
   return <Outcome outcome={{ kind: c.kind, code: c.code }} doneText={t('st.saved')} onCheck={check} checking={other || undefined} {...(c.kind === 'pending' && stop ? { onStop: stop } : {})} />;
 }
 
+/** Edit the settings specific to the current chat. */
 export function SessionTab(p: SessionTabProps) {
   const t = useStrings(strings) as T;
   const data = useAgentSettings(p.target, p.session, p.claudeCode === true, p.realmId);
@@ -166,6 +172,10 @@ export function SessionTab(p: SessionTabProps) {
   const apData = { ...ap, save: (c: agent.ApprovalChange) => void (take('ap') && apSave(c)), check: () => (take('ap') ? ap.check() : Promise.resolve(false)), retry: apRetry };
   const st = data.settings;
   const claude = live?.fixed.backend === 'claude_code';
+  // An Antigravity chat: its model and effort switch only among Antigravity's own, as the computer's agent lists them.
+  const agy = live?.fixed.backend === 'antigravity';
+  // Both delegated agents apply a change from the chat's next turn.
+  const delegated = claude || agy;
   const agentName = live?.agent ?? t('st.thatAgent');
 
   const names = useMemo<agent.AgentNames>(
@@ -192,14 +202,22 @@ export function SessionTab(p: SessionTabProps) {
   const claudeNone = claude && p.claudeCode === true && data.claude !== null && (choices?.length ?? 0) === 0;
   const claudeUnread = claudeNone && data.claude?.state === 'unknown';
   const modelGated = claude && (p.claudeCode !== true || claudeNone);
+  // An Antigravity chat's models: unresolved (the read is out), listed, or none to show. None is the agent's answer without them
+  // (not read there yet, or Antigravity not listed) or an unreadable answer: only the second offers Try again.
+  const agyModels = data.agy?.models ?? null;
+  const agyUnread = agy && data.agy?.state === 'unknown';
+  const agyNone = agy && data.agy !== null && (agyModels === null || agyModels.length === 0);
+  // Try again reads the list once more: for an unreadable answer, and for one whose models are not read yet (null: the agent
+  // fills its list in the background, so it may be there seconds later).
+  const agyRetry = agyUnread || (agy && data.agy !== null && agyModels === null);
   // Claude Code applies a changed model, effort or agent from the chat's next turn; one made while it works waits for the reply to end.
   // A change the read-back does not show yet may be that (the effort read does not say whether the chat is working), so its unsettled
   // outcome says so beside the usual "may have gone through" and Check again.
   // A busy model switch is refused outright (409), so only an effort or agent change can be held: a model's unsettled outcome keeps
   // the plain "may have gone through".
   const claudeNote = (kind: string | undefined, field: agent.LiveChange['field'] | 'effort') =>
-    !claude ? null : kind === 'done' ? <p className={s.help} role="status">{t('st.nextTurn')}</p>
-      : kind === 'pending' && field !== 'model' ? <p className={s.help} role="status">{t('st.heldClaude')}</p> : null;
+    !delegated ? null : kind === 'done' ? <p className={s.help} role="status">{t('st.nextTurn')}</p>
+      : kind === 'pending' && field !== 'model' ? <p className={s.help} role="status">{t(agy ? 'st.heldAgy' : 'st.heldClaude')}</p> : null;
 
   // A picked model waits for "Use this model"; it belongs to this conversation only, as do a waiting catalogue or approvals Retry.
   const [picked, setPicked] = useState<string | null>(null);
@@ -208,6 +226,10 @@ export function SessionTab(p: SessionTabProps) {
   const refocusModel = useRef(false);
   // Where the focus is, asked of the host (the document on the web, the focus scope in the terminal).
   const focus = usePickerFocus(modelField);
+  useEffect(() => {
+    if (p.modelFocus) focus.toFirst(modelField.current, 'input');
+  }, [focus, p.modelFocus]);
+
   // The computer as the hooks identify it: an equal target object is the same computer.
   const where = p.target ? `${p.target.project.id}|${p.target.container.id}|${p.target.container.server_name ?? ''}` : '';
   useEffect(() => {
@@ -232,7 +254,7 @@ export function SessionTab(p: SessionTabProps) {
   const locked = asleep !== '' || busyNow || lv.running || data.busy || lv.change?.kind === 'pending' || fieldsPending || apHeld || live === null;
   // A Claude Code chat's model does not depend on the Hoody catalogue: a catalogue read that is the only thing still running (slow or hung)
   // does not hold it, while any other read (Claude Code's own among them), a change in flight or an unsettled one still do (`busyNoCat`).
-  const modelLocked = asleep !== '' || busyNow || lv.running || (claude ? data.busyNoCat : data.busy) || lv.change?.kind === 'pending' || fieldsPending || apHeld || live === null;
+  const modelLocked = asleep !== '' || busyNow || lv.running || (delegated ? data.busyNoCat : data.busy) || lv.change?.kind === 'pending' || fieldsPending || apHeld || live === null;
   // The picker is disabled while the change is saving, so the focus waits for it to come back; a person who moved on keeps theirs.
   useEffect(() => {
     if (!refocusModel.current || picked !== null || modelLocked) return;
@@ -343,55 +365,99 @@ export function SessionTab(p: SessionTabProps) {
     );
   }
 
-  const model = live?.model ?? null;
-  const pickedChoice = picked && picked !== model ? choices?.find((c) => c.spec === picked && c.ready !== 'needs_key') : undefined;
+  // An Antigravity chat's model is its own spec (antigravity/<id>, or antigravity for its default), never a catalogue model.
+  const model = agy ? (live?.agyModel ?? null) : (live?.model ?? null);
+  const pickedChoice = agy ? undefined : picked && picked !== model ? choices?.find((c) => c.spec === picked && c.ready !== 'needs_key') : undefined;
+  // Antigravity's pick: one of the models listed now (its own default is never a live switch).
+  const pickedAgy = agy && picked && picked !== model && agyModels?.some((m) => agent.agyLiveSpec(m.id) === picked) ? picked : null;
+  const pickedSpec = pickedChoice?.spec ?? pickedAgy;
+  // Its list: the models the computer lists, with the one it runs now named even when it is not (its default is not a pick).
+  const agyOptions: Option<string>[] = (agyModels ?? []).map((m) => ({ value: agent.agyLiveSpec(m.id), label: m.label }));
+  if (agy && model && !agyOptions.some((o) => o.value === model)) {
+    const id = agent.agyLiveModelOf(model);
+    agyOptions.unshift({ value: model, label: id ? id : t('st.agyDefault'), isDisabled: true });
+  }
+  const modelNote = modelGated ? (claudeUnread ? t('st.modelClaudeUnread') : claudeNone ? t('st.modelClaudeNone') : t('st.modelClaudeGated'))
+    : agyNone ? (agyUnread ? t('st.modelAgyUnread') : t('st.modelAgyNone')) : null;
   const choice = choices?.find((c) => c.spec === model);
-  const efforts: readonly agent.Effort[] = claude ? (data.claude?.efforts ?? []) : agent.EFFORTS;
-  const effortShown = agent.effortOffered(choice) && efforts.length > 0;
+  const efforts: readonly agent.Effort[] = claude ? (data.claude?.efforts ?? []) : agy ? (data.agy?.efforts ?? []) : agent.EFFORTS;
+  // The thinking the chat's create fixed wins over a live change (the agent's rule): the level shows, read-only, with why; a live
+  // switch it would ignore is never offered (its read-back could never show it).
+  const fixed = st?.fixedEffort;
+  const effortShown = ((agy || agent.effortOffered(choice)) && efforts.length > 0) || fixed !== undefined;
   const effortOptions: Option<'' | agent.Effort>[] = [{ value: '', label: t('st.effort.default') }, ...efforts.map((e) => ({ value: e, label: t(`st.effort.${e}`) }))];
+  if (fixed !== undefined && fixed !== 'unknown' && !efforts.includes(fixed)) effortOptions.push({ value: fixed, label: t(`st.effort.${fixed}`) });
   const verbosityOptions: Option<agent.Verbosity>[] = agent.VERBOSITY.map((v) => ({ value: v, label: t(`st.verbosity.${v}`) }));
   // The product's own agents are never offered, whatever the caller's list holds.
   const agentOptions: Option<string>[] = (p.agents ?? []).filter((n) => !agent.PRODUCT_AGENTS.includes(n)).map((n) => ({ value: n, label: n }));
   if (live?.agent && !agentOptions.some((o) => o.value === live.agent)) agentOptions.unshift({ value: live.agent, label: live.agent });
 
+  const effortValue = fixed ?? st?.effort;
+  const effortLabel = effortOptions.find((o) => o.value === effortValue)?.label ?? t('st.unknown');
+  const lengthLabel = verbosityOptions.find((o) => o.value === st?.verbosity)?.label ?? (st ? t('st.lengthUnknown') : t('st.unknown'));
+  const currentModel = agy ? agyOptions.find((o) => o.value === model)?.label : choice?.label;
   const fx = live?.fixed;
   // A value outside the known words is shown as the agent reported it.
   const word = (k: string, known: readonly string[], v: string | null | undefined) => (!v ? t('st.unknown') : known.includes(v) ? t(`${k}.${v}`) : v);
   // A realm id is shown masked (never a 24-hex id as text); `global` and the caller's name as they are.
   const realmFact = p.realm ? { value: p.realm } : fx?.realm && fx.realm !== 'global' ? { id: fx.realm } : { value: fx?.realm ?? t('st.unknown') };
 
+  // Keep catalogue failures and their Retry visible even when a reply prevents a switch.
+  const picker = modelGated ? null : agy ? (
+    <Select<string>
+      indicator="radio"
+      label={t('st.model')}
+      options={agyOptions}
+      value={pickedAgy ?? model ?? undefined}
+      placeholder={data.agy === null ? t('st.modelAgyReading') : t('st.unknown')}
+      onChange={(v) => setPicked(v === model ? null : v)}
+      isDisabled={modelLocked || agyOptions.every((o) => o.isDisabled)}
+    />
+  ) : (
+    <ModelPicker
+      label={t('st.model')}
+      showLabel={!choice}
+      summary={!busyNow}
+      models={choices as ModelChoice[] | undefined}
+      value={pickedChoice ? pickedChoice.spec : (model ?? '')}
+      current={model ?? ''}
+      onChange={(spec) => setPicked(spec === model ? null : spec)}
+      fusion={p.fusion === true && !claude}
+      {...(p.onSetup ? { onSetup: p.onSetup } : {})}
+      {...(p.onProviders ? { onProviders: p.onProviders } : {})}
+      status={data.phase === 'failed' && !claude ? { error: data.catError, onRetry: settingsRetry } : undefined}
+      isDisabled={modelLocked}
+      // The line under the list keeps its action reachable while locked, with the reason the field shows.
+      disabledReason={asleep || (busyNow ? t('st.busyModel') : t('st.modelWait'))}
+    />
+  );
+
   return (
     <div className={s.stack} aria-label={t('st.title')} role="group">
-      <Section title={t('st.live')} description={asleep || (busyNow ? t('st.liveBusy') : t('st.liveIdle'))}>
-        <div className={s.stack}>
+      <SubSection title={t('st.live')} description={asleep || (!live ? t('st.reading') : busyNow ? t('st.liveBusy') : t('st.liveIdle'))}>
+        {busyNow && (
+          <>
+            {currentModel && <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel}
+              meta={choice && choice.source !== 'claude_code' ? { value: choice.providerLabel } : undefined} />}
+            <Facts layout="spec" columns={1} items={[
+              { label: t('st.agent'), value: live?.agent ?? t('st.agentUnknown') },
+              ...(effortShown ? [{ label: t('st.effort'), value: effortLabel }] : []),
+              { label: t('st.verbosity'), value: lengthLabel },
+            ]} />
+          </>
+        )}
+        <div className={s.fields}>
           <div className={s.field} ref={modelField} data-model-field="">
-            {modelGated ? (
-              <>
-                <p className={s.help}>{claudeUnread ? t('st.modelClaudeUnread') : claudeNone ? t('st.modelClaudeNone') : t('st.modelClaudeGated')}</p>
-                {claudeUnread ? <Button size="sm" variant="secondary" isDisabled={data.claudeReading} onPress={data.retryClaude}>{t('st.modelClaudeRetry')}</Button> : null}
-              </>
-            ) : (
-              <ModelPicker
-                label={t('st.model')}
-                showLabel
-                models={choices as ModelChoice[] | undefined}
-                value={pickedChoice ? pickedChoice.spec : (model ?? '')}
-                current={model ?? ''}
-                onChange={(spec) => setPicked(spec === model ? null : spec)}
-                fusion={p.fusion === true && !claude}
-                {...(p.onSetup ? { onSetup: p.onSetup } : {})}
-                {...(p.onProviders ? { onProviders: p.onProviders } : {})}
-                status={data.phase === 'failed' && !claude ? { error: data.catError, onRetry: settingsRetry } : undefined}
-                isDisabled={modelLocked}
-                // The line under the list keeps its action reachable while locked, with the reason the field shows.
-                disabledReason={asleep || (busyNow ? t('st.busyModel') : t('st.modelWait'))}
-              />
-            )}
+            {busyNow && picker && currentModel && (claude || agy || data.phase !== 'failed')
+              ? <Disclosure title={t('st.models')} defaultExpanded={choice?.ready === 'needs_key'} level={4}>{picker}</Disclosure>
+              : picker}
+            {/* Why the delegated agent's model has no picker or nothing to pick (one line, with Try again for an unreadable list). */}
+            {modelNote ? <p className={s.help}>{modelNote}</p> : null}
+            {claudeUnread || agyRetry ? <Button size="sm" variant="secondary" isDisabled={data.claudeReading} onPress={data.retryClaude}>{t('st.modelClaudeRetry')}</Button> : null}
             {live && model === null ? <p className={s.help}>{t('st.modelUnknown')}</p> : null}
-            {busyNow && !modelGated ? <p className={s.help}>{t('st.busyModel')}</p> : null}
-            {pickedChoice && !busyNow ? (
+            {pickedSpec && !busyNow ? (
               <div className={s.row}>
-                <p className={s.help}>{claude ? t('st.modelNextTurn') : t('st.modelThisChat')}</p>
+                <p className={s.help}>{delegated ? t('st.modelNextTurn') : t('st.modelThisChat')}</p>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -400,7 +466,7 @@ export function SessionTab(p: SessionTabProps) {
                     if (!take('live')) return;
                     refocusModel.current = true;
                     setPicked(null);
-                    lv.save({ field: 'model', value: pickedChoice.spec });
+                    lv.save({ field: 'model', value: pickedSpec });
                   }}
                 >
                   {t('st.modelUse')}
@@ -411,28 +477,32 @@ export function SessionTab(p: SessionTabProps) {
           </div>
 
           <div className={s.field}>
-            <Select
+            {!busyNow && <Select
+              indicator="radio"
               label={t('st.agent')}
+              description={t('st.agentScope')}
               options={agentOptions}
               value={live?.agent ?? undefined}
               placeholder={t('st.agentUnknown')}
               onChange={(v) => v !== live?.agent && take('live') && lv.save({ field: 'agent', value: v })}
               isDisabled={locked || !p.agents}
-            />
+            />}
             {p.agents === null ? <p className={s.help}>{t('st.agentsFailed')}</p> : null}
             {liveLines('agent')}
           </div>
 
           {effortShown ? (
             <div className={s.field}>
-              <Select
+              {busyNow ? (fixed !== undefined && <p className={s.help}>{t('st.effortFixed')}</p>) : <Select
+                indicator="radio"
                 label={t('st.effort')}
                 options={effortOptions}
-                value={st?.effort === null ? undefined : st?.effort}
+                value={fixed !== undefined ? (fixed === 'unknown' ? undefined : fixed) : st?.effort === null ? undefined : st?.effort}
                 placeholder={t('st.unknown')}
                 onChange={(v) => take('field') && data.save({ field: 'effort', value: v })}
-                isDisabled={fieldLocked('effort')}
-              />
+                isDisabled={fieldLocked('effort') || fixed !== undefined}
+                description={fixed !== undefined ? t('st.effortFixed') : t('st.thinkingHelp')}
+              />}
               {fieldOutcome(t, data.fields.effort, fieldCheck('effort'), lv.running || ap.running || data.busy, fieldStop)}
               {claudeNote(data.fields.effort?.kind, 'effort')}
             </div>
@@ -442,23 +512,26 @@ export function SessionTab(p: SessionTabProps) {
           )}
 
           <div className={s.field}>
-            <Select
+            {!busyNow && <Select
+              indicator="radio"
               label={t('st.verbosity')}
+              description={st?.verbosity === null ? t('st.replyUnavailable') : t('st.replyHelp')}
               options={verbosityOptions}
               value={st?.verbosity ?? undefined}
-              placeholder={t('st.unknown')}
+              placeholder={lengthLabel}
               onChange={(v) => take('field') && data.save({ field: 'verbosity', value: v })}
               isDisabled={fieldLocked('verbosity')}
-            />
+            />}
             {fieldOutcome(t, data.fields.verbosity, fieldCheck('verbosity'), lv.running || ap.running || data.busy, fieldStop)}
           </div>
-
-          <ApprovalSection data={apData} computer={p.computer} busy={live ? live.busy : null} waiting={apWaiting} {...(yoloAsleep ? { yoloWhy: yoloAsleep } : {})} {...(p.strictFaq ? { strictFaq: p.strictFaq } : {})} />
         </div>
-      </Section>
+      </SubSection>
 
-      <Section title={t('st.fixed')} description={t('st.fixedDesc')}>
+      <ApprovalSection sessionSummary={busyNow} data={apData} computer={p.computer} busy={live ? live.busy : null} waiting={apWaiting} {...(yoloAsleep ? { yoloWhy: yoloAsleep } : {})} {...(p.strictFaq ? { strictFaq: p.strictFaq } : {})} />
+
+      <SubSection title={t('st.fixed')} description={t('st.fixedDesc')}>
         <Facts
+          layout="spec"
           columns={1}
           label={t('st.fixed')}
           items={[
@@ -470,7 +543,7 @@ export function SessionTab(p: SessionTabProps) {
             { label: t('st.toolMode'), value: word('st.toolMode', TOOL_MODES, fx?.toolMode) },
           ]}
         />
-      </Section>
+      </SubSection>
       {stopQuestions}
     </div>
   );

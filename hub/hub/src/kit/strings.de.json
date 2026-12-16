@@ -132,5 +132,6 @@
   "held.elsewhere": "Die Anfrage wurde in einem anderen Tab oder auf einer anderen Seite gesendet. Nur dort kannst du die Statusverfolgung beenden.",
   "held.inFlight": "Die Antwort steht noch aus.",
   "rule.met": "Erfüllt",
-  "rule.unmet": "Noch nicht"
+  "rule.unmet": "Noch nicht",
+  "mark.unread": "Ungelesen"
 }

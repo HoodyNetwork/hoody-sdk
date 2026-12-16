@@ -6,18 +6,18 @@
  ── Check it ─────────────────────────────────────────────────────────────────█
  This is what goes live. Read the summary; the code is below if you want      █
  it.                                                                          █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ THE CHECK                                                                 │█
- │ No problems found in the code.                                            │
- └───────────────────────────────────────────────────────────────────────────┘
-
+ THE CHECK                                                                    █
+ No problems found in the code.                                               █
+                                                                              ▀
  Where it answers
  At               /notes
  On               atlas
  Runs             Only when its address is called
- Who can call it  Anyone with the address: the code has no key line (//
-                  @token)
+ Who can call it  Anyone with the address (no key)
  Link             No public link
+
+ Its address, once it is live
+ https://atlas-exec-1.cloud.example.test/notes ⧉ copy ⓘ
  ──────────────────────────────────────────────────────────────────────────────
  Nothing is live yet. You confirm on the next step.
  [Back]                                                    [Cancel]   Continue

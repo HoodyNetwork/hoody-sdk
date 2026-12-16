@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ /            [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ /
 
  ! This computer's access rules keep the Hub out of its files.
    They are set on the computer, under Ports &

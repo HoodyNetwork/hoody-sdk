@@ -16,7 +16,7 @@
   "credit.soon": "Em breve",
   "credit.button": "Adicionar crédito de IA",
   "credit.why": "Créditos de IA ainda não estão disponíveis. A compra está prevista. Para usar mais IA hoje, escolha um plano de servidor maior.",
-  "aiu.lane.chat": "Chat",
+  "aiu.lane.chat": "Conversa",
   "aiu.lane.decisions": "Decisões rápidas",
   "aiu.lane.search": "Busca na web",
   "aiu.lane.speech": "Fala",
@@ -33,5 +33,6 @@
   "aiu.unavailable": "Não foi possível ler agora.",
   "aiu.noAccess": "O uso de IA não aparece neste login.",
   "aiu.throttle": "Muitas consultas. Tente de novo em um minuto.",
-  "aiu.loadErr": "Não foi possível consultar seu consumo de IA."
+  "aiu.loadErr": "Não foi possível consultar seu consumo de IA.",
+  "aiu.retry": "Tentar novamente"
 }

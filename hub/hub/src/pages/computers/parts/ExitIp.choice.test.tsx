@@ -126,9 +126,9 @@ describe('Use another exit', () => {
     // The kit's computer picker: a list of computer rows, each with its state.
     const box = await screen.findByRole('dialog', { name: strings['exit.computer.label'] });
     const row = within(box).getByRole('radio', { name: /beacon/ });
-    // Its state, its place (city · server, from the computer's server) and its country's flag.
+    // Its state, its city and its country's flag (node code stays in title/search).
     expect(row).toHaveTextContent(/Running/);
-    expect(row).toHaveTextContent('Singapore · n13');
+    expect(row).toHaveTextContent('Singapore');
     expect(row).toHaveTextContent('\u{1F1F8}\u{1F1EC}');
     expect(within(box).queryByRole('radio', { name: /cove|dune|atlas/ })).toBeNull();
   });

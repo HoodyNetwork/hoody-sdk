@@ -1,9 +1,10 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Bots                                                     [Use with your agent]
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Bots  Esc
-   Understood. I will change the limit and ask before any
-   restart.
-   19 days ago
+                                                   Direct message 19 days ago
+                             Do that, but ask me before restarting anything.
+
+  Chief 19 days ago
+  Understood. I will change the limit and ask before any restart.
   ┌─ ! Needs you ───────────────────────────────────────────────────────────┐
   │  Allow this action?  Use a tool                                         │
   │                                                                         │
@@ -12,13 +13,12 @@
   │ Applies to this call only.                                              │
   │ [Deny n]  [Allow once y]  Add a reason                                  │
   └─────────────────────────────────────────────────────────────────────────┘
-  A check-in rule asks you before the Bot goes on.
 
-   ! Sending declines the waiting approval.
-   ┌───────────────────────────────────────────────────────────────────────┐
-   │ Message the Bot                                                       │  ▄
-   └───────────────────────────────────────────────────────────────────────┘  █
-                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ Message the Bot                                                         │ █
+  └─────────────────────────────────────────────────────────────────────────┘ █
+                                   Write a message first.  [⇗ Talk]  [Send ↵] █
+  Sending declines the waiting approval.                                      █
                                                                               █
                                                                               █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

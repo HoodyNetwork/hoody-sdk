@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Find a domain
+ Check up to 10 names at once, separated by commas or spaces. Prices are
+ per year, in US dollars.
+  Your domains   Find a domain   Prices   Contacts
+ ───────────────━━━━━━━━━━━━━━━────────────────────────────────────────────────
+
+   What would you like to call it?
+
+   │ ada-studio.com                                                    Check
+
+   Enter a name without an ending to compare options.
+
+
+ Results
+ │ ! Checking names isn't available right now. Try      [↻ Try again]  Details
+ │   again in a little while.
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

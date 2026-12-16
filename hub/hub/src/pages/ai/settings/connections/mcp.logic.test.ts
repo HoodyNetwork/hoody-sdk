@@ -229,7 +229,7 @@ describe('what a change sends', () => {
     expect(draftProblem(draft({ transport: 'http', url: 'mcp.example' }), [], false)).toBe('url');
     expect(draftProblem(draft({ env: [{ name: '1X', kind: 'set', value: '' }] }), [], false)).toBe('env_key');
     expect(draftProblem(draft({ transport: 'http', url: 'https://h', headers: [{ name: 'X-A', kind: 'kept' }, { name: 'x-a', kind: 'set', value: '' }] }), [], false)).toBe('duplicate_key');
-    // forms-required, "MCP server add/edit dialog": a header the agent keeps for itself (400 bad_request) is named here first.
+    // MCP server add/edit dialog: a header the agent keeps for itself (400 bad_request) is named here first.
     for (const name of ['Accept', 'content-type', 'Last-Event-ID', 'MCP-Protocol-Version', 'Mcp-Session-Id', 'mcp-x']) {
       expect(draftProblem(draft({ transport: 'http', url: 'https://h', headers: [{ name, kind: 'set', value: 'v' }] }), [], false)).toBe('header_reserved');
     }

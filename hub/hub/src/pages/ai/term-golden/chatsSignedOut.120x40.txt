@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat
  Computers             │  ▌✦ Chats     Agents     Automations     Knowledge     Settings
- Files                 │
- Bots                  │    The agent on atlas isn't signed in.
- Board                 │
- Demo                  │    [Sign the agent in]
- Vault                 │
-                       │    It signs in to your Hoody account and stays signed in until you sign out of the Hub. Its
-On atlas ▾             │    key is on the Keys page.
+ Files                 │  │
+ Bots                  │  │  The agent on atlas isn't signed in.
+ Email               3 │  │
+ Domains               │  │  [Sign the agent in]
+ Board                 │  │
+ Demo                  │  │  It signs in to your Hoody account and stays signed in until you sign out of the Hub. Its
+ Vault                 │  │  key is on the Keys page.
+                       │  │
+On atlas ▾             │  Show all computers
  Programs              │
- Schedules             │  Show all computers
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
 ▌AI                    │
  VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ───────────────────────────────────────────────────────────────────────────────────────────────
-                       │  atlas · Personal                                                                [AI settings]
+hub.example.test       │  atlas · Personal                                                                [AI settings]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

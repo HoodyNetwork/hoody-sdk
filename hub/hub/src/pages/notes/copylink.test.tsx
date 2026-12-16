@@ -55,12 +55,11 @@ describe('Notes: Copy link', () => {
     expect(link).toBe(await frameNote('Weekly plan'));
   });
 
-  it('Copy read-only link copies that address with Notes\' read-only view, and says editing can be turned back on', async () => {
+  it('Copy read-only link copies that address with Notes\' read-only view', async () => {
     const { row } = await rowOf(/Weekly plan/);
     const link = await copyFromRow(row);
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     const item = await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.copyReadOnly']}`) });
-    expect(item.textContent).toContain(strings['action.copyReadOnlyHint']);
     const written = clipboard();
     fireEvent.click(item);
     await waitFor(() => expect(written).toEqual([`${link}?mode=readonly`]));
@@ -96,21 +95,19 @@ describe('Notes: Copy link', () => {
     expect(link.endsWith(`/${id}`)).toBe(true);
   });
 
-  it('a note whose computer\'s Notes has no web address shows Open note and both copy items disabled with one reason, and copies or opens nothing', async () => {
+  it('a note whose computer\'s Notes has no web address hides dead address items and shows one reason line', async () => {
     await renderPage(page, { state: 'noAddress' });
     const table = await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
     const row = await within(table).findByRole('row', { name: /Weekly plan/ }, { timeout: 8000 });
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     const written = clipboard();
     const opened = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const reasonItem = await screen.findByRole('menuitem', { name: strings['action.noAddress'] });
+    expect(reasonItem).toHaveAttribute('aria-disabled', 'true');
     for (const label of [strings['action.openNote'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
-      const item = await screen.findByRole('menuitem', { name: new RegExp(`^${label}`) });
-      expect(item).toHaveAttribute('aria-disabled', 'true');
-      // One reason for both: the kit menu says it once, as a note both items are described by.
-      expect(item).toHaveAccessibleDescription(strings['action.noAddress']);
-      fireEvent.click(item);
+      expect(screen.queryByRole('menuitem', { name: new RegExp(`^${label}`) })).toBeNull();
     }
-    expect(within(screen.getByRole('menu')).getAllByText(strings['action.noAddress'])).toHaveLength(1);
+    fireEvent.click(reasonItem);
     await new Promise((r) => setTimeout(r, 50));
     expect(written).toEqual([]);
     expect(opened).not.toHaveBeenCalled();
@@ -123,6 +120,7 @@ describe('Notes: Copy link', () => {
     expect(tab).toHaveAccessibleDescription(strings['action.noAddress']);
     // The pane says why, never "open it in a new tab" beside a disabled new-tab button.
     expect(screen.queryByText(strings['note.cantShow'])).toBeNull();
+    expect(screen.getByText(strings['note.noAddressTitle'])).toBeInTheDocument();
     expect(screen.getByText(strings['note.noAddressBody'])).toBeInTheDocument();
     fireEvent.click(tab);
     expect(opened).not.toHaveBeenCalled();

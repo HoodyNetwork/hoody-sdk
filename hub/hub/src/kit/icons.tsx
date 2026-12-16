@@ -31,6 +31,14 @@ const STROKE = {
   account: <path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6" />,
   bell: <path d="M6 17v-7a6 6 0 0 1 12 0v7l2 2H4zM10 21h4" />,
   mail: <path d="M3 5h18v14H3zM3 5l9 8 9-8" />,
+  // Mail's own marks: a tray (the inbox), a paper plane (send), the reply, reply-all and forward arrows (each bends
+  // back from its point, so it mirrors right to left), and a paperclip (an attachment).
+  inbox: <path d="M3 4h18v16H3zM3 13h5l1 3h6l1-3h5" />,
+  send: <path d="M21 3 3 10l7 3 3 8zM21 3 10 13" />,
+  reply: <path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v3" />,
+  'reply-all': <path d="M8 6l-5 5 5 5M13 6l-5 5 5 5M8 11h7a5 5 0 0 1 5 5v4" />,
+  forward: <path d="m15 6 5 5-5 5M20 11H10a6 6 0 0 0-6 6v3" />,
+  paperclip: <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7" />,
   scripts: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
   logs: <path d="M4 5h16M4 10h16M4 15h10M4 20h7" />,
   ai: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2M10 10h4v4h-4z" />,
@@ -69,7 +77,7 @@ const STROKE = {
   'arrow-left': <path d="M20 12H4M11 5l-7 7 7 7" />,
   'arrow-right': <path d="M4 12h16M13 5l7 7-7 7" />,
   pen: <path d="M4 20h4L19 9l-4-4L4 16z" />,
-  dots: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  dots: <path strokeWidth="3" d="M4.5 12h.01M12 12h.01M19.5 12h.01" />,
   'dots-vertical': <path d="M12 5h.01M12 12h.01M12 19h.01" />,
   copy: <path d="M9 9h12v12H9zM5 15H3V3h12v2" />,
   reload: <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />,
@@ -78,6 +86,7 @@ const STROKE = {
   columns: <path d="M3 4h18v16H3zM9 4v16M15 4v16" />,
   warn: <path d="M12 3 22 21H2zM12 10v5M12 18h.01" />,
   info: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01" />,
+  help: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.33c-.55.22-.9.74-.9 1.32v.6M12 16.5h.01" />,
   error: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 16.5h.01" />,
   'check-circle': <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6" />,
   clock: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" />,
@@ -234,12 +243,15 @@ export type IconName = keyof typeof STROKE | keyof typeof FILLED | keyof typeof 
 export const ICON_NAMES = [...Object.keys(STROKE), ...Object.keys(FILLED), ...Object.keys(BRAND), ...Object.keys(BRAND_24), ...Object.keys(CHAT), ...Object.keys(DISTRO), ...Object.keys(AGENT)] as IconName[];
 
 export interface IconProps {
+  /** Name from the kit icon set. */
   name: IconName;
+  /** Choose the component size for the available space. */
   size?: 'sm' | 'md' | 'lg';
   /** A label makes the icon meaningful (role="img"); without one it is decorative. */
   label?: string;
   /** A colour from the theme; omitted, the icon takes the current text colour. */
   tone?: IconTone;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -259,8 +271,9 @@ const TONE_CLASS: Record<IconTone, string | undefined> = {
 };
 
 /** Icons that point along the reading direction: they point the other way in a right-to-left language. */
-const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right']);
+const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward']);
 
+/** Draw a named kit icon at the requested size and tone. */
 export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
   const chat = (CHAT as Record<string, { box: string; body: ReactElement }>)[name] ?? (BRAND_24 as Record<string, { box: string; body: ReactElement }>)[name] ?? (DISTRO as Record<string, { box: string; body: ReactElement }>)[name] ?? (AGENT as Record<string, { box: string; body: ReactElement }>)[name];
   const brand = chat?.body ?? (BRAND as Record<string, ReactElement>)[name];
@@ -291,6 +304,7 @@ export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
 const PX = {
   arrow: { box: [14, 14], stroke: 'chevron-right', mirror: true },
   external: { box: [10, 10], d: 'M4 0H10V6H8V2H4V0ZM6 2H8V4H6V2ZM4 4H6V6H4V4ZM2 6H4V8H2V6ZM0 8H2V10H0V8Z', mirror: true },
+  up: { box: [14, 14], stroke: 'arrow-up', mirror: false },
   down: { box: [14, 14], stroke: 'chevron-down', mirror: false },
   plus: { box: [10, 10], d: 'M4 0H6V4H10V6H6V10H4V6H0V4H4V0Z', mirror: false },
   // A microphone (Talk): the head, its cradle and the stand.
@@ -305,8 +319,9 @@ export type PxIconName = keyof typeof PX;
 
 /** The pixel twin of a kit icon used as a button's end icon (the `arrow` glyph is the chevron pointing to the end, so
  *  both end-pointing icons draw it). */
-export const PX_FROM_ICON: Partial<Record<IconName, PxIconName>> = { 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
+export const PX_FROM_ICON: Partial<Record<IconName, PxIconName>> = { 'arrow-up': 'up', 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
 
+/** Draw the trailing glyph at the native size of its artwork. */
 export function PxIcon({ name, className }: { name: PxIconName; className?: string }) {
   const glyph: { box: readonly [number, number]; mirror: boolean; d?: string; stroke?: keyof typeof STROKE } = PX[name];
   const { box, mirror } = glyph;

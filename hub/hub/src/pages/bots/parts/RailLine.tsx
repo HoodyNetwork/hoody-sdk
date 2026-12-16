@@ -1,20 +1,17 @@
-// The Bots web rail's line 2 after a row's status column: its realm where the listed Bots differ in it, then what the
-// Bot is doing, then Privacy on, starting at one x on every row; then its chat apps' marks at the line's end (a row
-// with its own word, Answer, Write or Let in, ends with the word after them; an empty end takes no room). Each phrase
-// is drawn whole or not at all, never cut mid-word: one that does not fit moves to a line that is not shown, and stays
-// in the row's words. A " · " is drawn only between two phrases, on the second, so it leaves with it. The terminal
-// draws no such line (RailLine.term.tsx).
-import { ChatNames, SrOnly, StatusPill, type Tone } from '@kit';
+// The web list keeps a fixed status column. Secondary phrases yield to the action at the end.
+import { SrOnly, StatusPill, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import p from './pane.module.css';
 
-export function RailLine({ now, realm, apps, privacy }: { now: ReactNode | null; realm: string | null; apps: string | null; privacy: string | null }) {
+// `apps` is not drawn here any more: the chat apps' marks moved to the row's identity line. The prop stays optional so the
+// behaviour contract (RailLine.scenario.ts, which still names it as ignored) keeps compiling.
+export function RailLine({ now, realm, privacy }: { now: ReactNode | null; realm: string | null; apps?: string | null; privacy: string | null }) {
   // The phrases in order; the first has no dot before it.
   const phrases: { key: string; node: ReactNode }[] = [];
   if (realm !== null) phrases.push({ key: 'realm', node: realm });
   if (now !== null) phrases.push({ key: 'now', node: now });
   if (privacy !== null) phrases.push({ key: 'privacy', node: privacy });
-  if (phrases.length === 0 && apps === null) return null;
+  if (phrases.length === 0) return null;
   return (
     <span className={p.railLine}>
       <span className={`${p.railNow} ${p.railWhole}`}>
@@ -24,11 +21,6 @@ export function RailLine({ now, realm, apps, privacy }: { now: ReactNode | null;
           </span>
         ))}
       </span>
-      {apps !== null && (
-        <span className={`${p.railEnd} ${p.railWhole}`}>
-          <ChatNames text={apps} marksInRail />
-        </span>
-      )}
     </span>
   );
 }

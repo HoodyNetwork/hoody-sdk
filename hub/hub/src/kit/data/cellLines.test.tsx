@@ -1,6 +1,6 @@
 // Vitest: CellLines stacks a DataTable cell's parts as lines, a name and its sub-line
-// (a RowNote or a Tag) under it, with no raw <br>. Each non-empty child is its own block line that cuts on its own
-// with an ellipsis. A child that is null, false or '' makes no line; a child component that renders nothing leaves an
+// (a RowNote or a Tag) under it, with no raw <br>. Each part follows the column's wrap setting.
+// A child that is null, false or '' makes no line. A child component that renders nothing leaves an
 // empty line wrapper, which its CSS hides (:empty, display none), so a conditional sub-line leaves no gap. A `tip`
 // makes the first line an InfoTip term (its words are the trigger), as Tag's and StatusPill's tip; without one, no button.
 import { readFileSync } from 'node:fs';
@@ -87,6 +87,14 @@ describe('CellLines', () => {
     expect(r).toMatch(/min-inline-size:\s*0/);
     expect(rule('.lines')).toMatch(/display:\s*block/);
     expect(rule('.lines')).not.toMatch(/gap/);
+  });
+
+  it('a wrapping column shows the full text of every line, including an unbroken name', () => {
+    expect(rule('.markedText')).toMatch(/white-space:\s*nowrap/);
+    const r = rule(':is([data-meta-wraps], [data-cell-wraps]) .line,\n:is([data-meta-wraps], [data-cell-wraps]) .markedText');
+    expect(r).toMatch(/white-space:\s*normal/);
+    expect(r).toMatch(/overflow:\s*visible/);
+    expect(r).toMatch(/overflow-wrap:\s*anywhere/);
   });
 
   it('a tip makes the first line an InfoTip term: its words are the trigger, a press opens the sentence; no tip, no button', () => {

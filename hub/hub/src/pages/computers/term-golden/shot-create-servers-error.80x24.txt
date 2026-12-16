@@ -1,5 +1,5 @@
  Get a computer                                                       [× Close]
- Something is missing. The box below says what.
+ One thing is in the way. The card below says what, and the way out.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
@@ -7,18 +7,18 @@
  │                                    │ │     pick.                          │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ── Computer ─────────────────────────────────────────────────────────────────█
-                                                                              █
- Name                            │ noble-sage-raven   [Suggest another name]  █
- Suggested for you. Keep it or                                                █
- type your own.
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ You get                                                                   │█
+ │ Debian 13                                                                 │█
+ │ P                                                                       █ │█
+ │ plucky-ruby-cobra                                                         │▀
+ │ Your servers could not be read.                                           │
+ └───────────────────────────────────────────────────────────────────────────┘
 
- Server                          │ Choose… ▾
- Computers on a server share     Could not load servers
- its cores, memory and disk.
+ ── Make it yours ────────────────────────────────────────────────────────────
 
- Project                         │ █ Home base ▾
- Groups computers. Its people    [+ New project in this realm]
- and access rules apply to this
+ Name and colour                 │ plucky-ruby-cobra    [Suggest another name]
+ Both are suggested for you.
+ Keep them or choose your own.   (•) ██ Coral  ( ) ██ Turquoise
  ──────────────────────────────────────────────────────────────────────────────
  Your servers could not be read.                        [Cancel]  Get computer

@@ -45,6 +45,7 @@ describe('encrypted entry, password row', () => {
 
   it('one press of Show encrypted form shows the encrypted form', async () => {
     await showEncrypted();
+    await userEvent.click(screen.getByRole('button', { name: strings['value.envelope'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['value.copyEnvelope'] }));
     // Shown: the field now offers to hide it, with no second Show press.
     expect(screen.queryByRole('button', { name: strings['value.copyEnvelope'] })).toBeNull();
@@ -55,6 +56,7 @@ describe('encrypted entry, password row', () => {
 
   it('the encrypted form\'s Copy, read after Cancel dropped it, copies nothing', async () => {
     await showEncrypted();
+    await userEvent.click(screen.getByRole('button', { name: strings['value.envelope'] }));
     await userEvent.click(screen.getByRole('button', { name: /^Copy$/ }));
     const c = copies.at(-1)!;
     expect(c).toBeDefined();

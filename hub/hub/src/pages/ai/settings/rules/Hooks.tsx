@@ -5,7 +5,7 @@
 // A hook the agent turned off for hidden characters says so, with the class it named; its only change is Delete, by its place
 // in the file (hooks.ts placeDeleteBody). Every hook text this section paints passes markHidden, so no hidden character is drawn raw.
 import {
-  Band, Button, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, OutcomeBanner, Select, SettingGroup,
+  Band, Button, CardScope, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, OutcomeBanner, Select, SettingGroup,
   SettingRow, Skeleton, Stack, StatusPill, TextButton, useDataView, useStopQuestion, useStrings, Widget, type RowActionEntry,
 } from '@kit';
 import { isRealmOrGlobal } from '@core';
@@ -71,7 +71,7 @@ function HooksBody({ computer }: { computer: string }) {
   useEffect(() => { setRes(null); }, [placeKey]);
   const block = list.read?.block ?? null;
   return (
-    <Widget size="l" title={t('title')} description={t('description')}>
+    <Widget size="l" tall title={t('title')} description={t('description')}>
       <Stack gap={4}>
         <HeldNotice change={change} t={t} />
         {at === null ? (
@@ -107,7 +107,7 @@ function SelfTrust() {
   return (
     <SettingGroup label={ft('f.hooks_agent_self_trust')}>
       <SettingRow label={ft('f.hooks_agent_self_trust')} help={ft('f.hooks_agent_self_trust.help')}>
-        <StatusPill tone={f.value ? 'ok' : 'neutral'}>{f.value ? ft('on') : ft('off')}</StatusPill>
+        <StatusPill tone={f.value ? 'ok' : 'neutral'} dot>{f.value ? ft('on') : ft('off')}</StatusPill>
       </SettingRow>
     </SettingGroup>
   );
@@ -225,29 +225,27 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
   const hasWhen = rows.some((r) => r.hook.when.length > 0 || r.hook.whenBad);
   const columns = useMemo(() => [
     col.display({
-      // As on Rules: the hook is pinned, the condition ranks first and State takes the list's status slot, so
-      // the condition is never the column a narrow table drops, and adding it does not push State off a list row.
-      id: 'hook', header: t('col.hook'), meta: { minWidth: 220, pinned: true },
+      // The hook is pinned and wraps cleanly in list view; event, condition and scope sit in meta, and state takes the status slot.
+      id: 'hook', header: t('col.hook'), meta: { minWidth: 220, pinned: true, list: 'primary', wraps: true, listWraps: true },
       cell: (c) => { const h = c.row.original.hook; return markHidden(h.label || h.command); },
     }),
-    // Room for an event whole ("Before a tool runs") with Saved in and State still shown at 120 columns: the tool list after it is
-    // what gets cut.
-    col.display({ id: 'when', header: t('col.when'), meta: { minWidth: 200 }, cell: (c) => whenText(c.row.original.hook, t) }),
-    // The read-only condition of a Stop hook, one plain line, in its own column only while some hook has one.
+    // Leave room for the event and its tools alongside Saved in and State.
+    col.display({ id: 'when', header: t('col.when'), meta: { minWidth: 200, grow: 2, list: 'meta', wraps: true, listWraps: true }, cell: (c) => whenText(c.row.original.hook, t) }),
+    // The condition column appears only when a Stop hook has one.
     ...(hasWhen ? [col.display({
-      id: 'cond', header: t('col.cond'), meta: { minWidth: 200, priority: 1 },
+      id: 'cond', header: t('col.cond'), meta: { minWidth: 200, priority: 1, list: 'meta', wraps: true, listWraps: true },
       cell: (c: { row: { original: Row } }) => {
         const h = c.row.original.hook;
         return h.whenBad ? t('when.unreadable') : h.when.length > 0 ? t('when.line', { atoms: whenShown(h.when.map(markHidden)) }) : '';
       },
     })] : []),
-    col.display({ id: 'where', header: t('col.where'), cell: (c) => scopeLabel(c.row.original.scope, t) }),
+    col.display({ id: 'where', header: t('col.where'), meta: { grow: 0, list: 'meta' }, cell: (c) => scopeLabel(c.row.original.scope, t) }),
     col.display({
-      id: 'state', header: t('col.state'), meta: { priority: 1, list: 'status' },
+      id: 'state', header: t('col.state'), meta: { priority: 1, grow: 0, list: 'status' },
       cell: (c) => {
         const h = c.row.original.hook;
-        if (h.agentOff !== '') return <StatusPill tone="warn">{t(h.agentOff === HIDDEN_REASON ? 'state.hidden' : 'state.agentOff')}</StatusPill>;
-        return <StatusPill tone={h.disabled ? 'neutral' : 'ok'}>{t(h.disabled ? 'state.off' : 'state.on')}</StatusPill>;
+        if (h.agentOff !== '') return <StatusPill tone="warn" dot>{t(h.agentOff === HIDDEN_REASON ? 'state.hidden' : 'state.agentOff')}</StatusPill>;
+        return <StatusPill tone={h.disabled ? 'neutral' : 'ok'} dot>{t(h.disabled ? 'state.off' : 'state.on')}</StatusPill>;
       },
     }),
   ], [t, hasWhen]);
@@ -273,7 +271,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
       { id: 'delete', label: t('delete'), icon: 'trash', tone: 'danger', isDisabled: delOff, ...delReason, onAction: () => { setDlg({ kind: 'delete', row }); } },
     ];
   };
-  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'hooks' });
+  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'hooks', pageSize: 6, more: true });
   // A hidden-characters hook has its own band (with the classes named), not the generic read-only one.
   // Each reason a row cannot be changed (or, for a hook the agent turned off, deleted) once, in words; a hidden hook's own state has its band.
   const readOnly = useMemo(() => [...new Set(rows.flatMap((r) => [r.why ?? r.editWhy, r.del && !r.del.ok ? r.del.why : undefined]).filter((w): w is NoChange => w !== undefined && w !== 'hidden'))], [rows]);
@@ -298,22 +296,25 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
       {block.warnings.slice(0, 3).map((w) => <Band key={w} tone="warn" size="table" /* noDetails: the agent's own warning about a file, not a rejection */>{t('warnings', { text: w.slice(0, 500) })}</Band>)}
       {res?.outcome === 'done' && <OutcomeBanner kind="done" /* noDetails: a success, nothing was rejected */ title={t('done')} onDismiss={() => setRes(null)} />}
       {res && res.outcome !== 'done' && dlg === null && <ResBanner res={res} t={t} onDismiss={() => setRes(null)} />}
-      <DataTable<Row>
-        label={t('title')}
-        columns={columns}
-        view={view}
-        actions={actions}
-        onRefresh={reload}
-        noViewMenu
-        presentation="auto"
-        countLabel={(n) => t('count', { count: n })}
-        toolbarActions={[{ id: 'add', label: et('toolbar.add'), icon: 'plus', isDisabled: addOff, onPress: openAdd }, { id: 'disableAll', label: t(anyKillOn ? 'enableAll' : 'disableAll'), icon: anyKillOn ? 'play' : 'stop', isDisabled: killOff, onPress: openKill }]}
-        toolbarNote={waiting ? t('waiting') : undefined}
-        // With no hook the kit draws only this state, no toolbar: the first hook is added from here.
-        // The kill switch is not offered here: with the switch off there is nothing for it to stop, and with it on the all-off
-        // note above carries "Turn hooks back on…".
-        empty={<EmptyState size="sm" icon="terminal" title={t('empty.title')} body={t('empty.body')} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
-      />
+      <CardScope>
+        <DataTable<Row>
+          fill={false}
+          label={t('title')}
+          columns={columns}
+          view={view}
+          actions={actions}
+          onRefresh={reload}
+          noViewMenu
+          presentation="auto"
+          countLabel={(n) => t('count', { count: n })}
+          toolbarActions={[{ id: 'add', label: et('toolbar.add'), icon: 'plus', isDisabled: addOff, onPress: openAdd }, { id: 'disableAll', label: t(anyKillOn ? 'enableAll' : 'disableAll'), icon: anyKillOn ? 'play' : 'pause', isDisabled: killOff, onPress: openKill }]}
+          toolbarNote={waiting ? t('waiting') : undefined}
+          // With no hook the kit draws only this state, no toolbar: the first hook is added from here.
+          // The kill switch is not offered here: with the switch off there is nothing for it to stop, and with it on the all-off
+          // note above carries "Turn hooks back on…".
+          empty={<EmptyState size="sm" icon="terminal" title={t('empty.title')} body={t('empty.body')} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
+        />
+      </CardScope>
       {dlg?.kind === 'disable' && killScope !== '' && (
         <Dialog
           isOpen

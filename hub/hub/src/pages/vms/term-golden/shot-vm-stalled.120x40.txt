@@ -1,21 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Virtual machines › stuck
- Computers             │  stuck  ● Running                                                             [Power off]  [⋯]
+ Computers             │  stuck  ! Not answering                                                       [Power off]  [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │  │ ! This VM stopped answering. Power off is the only way to stop it now; anything it has not
- Demo                  │  │   saved is lost.
- Vault                 │
-                       │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
-On atlas ▾             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Programs              │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
- Schedules             │  Memory                1 GB                      Disk connection       VirtIO
- Scripts               │  CPUs                  1                         Screen                On
- Logs                  │  Disk                  20 GB                     Open ports            0
- Tunnels               │  Starts with           UEFI                      Starts with computer  No
- Notes                 │  TPM                   No
- AI                    │
-▌VMs                   │
+ Email               3 │  │ ! This VM stopped answering. Power off is the only way to stop it now; anything it has not
+ Domains               │  │   saved is lost.
+ Board                 │
+ Demo                  │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+                       │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  Memory                                   1 GB   Disk connection                        VirtIO
+ Programs              │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Schedules             │  CPUs                                        1   Screen                                   On ›
+ Scripts               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Logs                  │  Disk                                    20 GB   Open ports                                0 ›
+ Tunnels               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Notes                 │  Starts with                              UEFI   Starts with computer                       No
+ AI                    │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+▌VMs                   │  TPM                                        No
+                       │  ─────────────────────────────────────────────
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

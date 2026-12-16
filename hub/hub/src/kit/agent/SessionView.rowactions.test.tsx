@@ -45,7 +45,21 @@ describe('the actions under a user message', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
     expect(resend).toHaveBeenCalledWith(REQ);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(retry).toHaveBeenCalledWith(REQ);
+    expect(retry).toHaveBeenCalledWith(REQ, expect.any(Function));
+  });
+  it('puts Retry after the matching failure and keeps the original request', () => {
+    const { src, retry } = source(snap([
+      user(['resend', 'retry'], { operation: 'first' }),
+      { k: 'line', key: 'effects', text: 'Some changes may have gone through.', tone: 'muted', operation: 'first' },
+      { k: 'line', key: 'failed', text: 'The reply failed.', tone: 'bad', operation: 'first' },
+    ]));
+    render(<SessionView source={src} size="l" />);
+    const failure = screen.getByText('The reply failed.');
+    const button = screen.getByRole('button', { name: 'Retry' });
+    expect(failure.closest('[data-k]')?.nextElementSibling).toContainElement(button);
+    expect(screen.getByText('Not sent').parentElement).toContainElement(screen.getByRole('button', { name: 'Send again' }));
+    fireEvent.click(button);
+    expect(retry).toHaveBeenCalledExactlyOnceWith(REQ, expect.any(Function));
   });
   it('a row with no actions, no request or no activated source draws none (a Check-only row stays Check-only)', () => {
     for (const b of [user([]), { ...user(['resend']), req: undefined } as ConvBlock, user(['resend'], { actions: undefined })]) {

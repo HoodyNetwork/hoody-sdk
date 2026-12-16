@@ -24,6 +24,7 @@ export interface ComputerLinkProps {
   underlined?: boolean;
 }
 
+/** Link a computer name to its destination. */
 export function ComputerLink({ name, handle, id, variant = 'inline', plain = false, cut = false, underlined = false }: ComputerLinkProps) {
   const link = usePageLink('computers');
   const h = handle || (id ? computerHandle({ id, name }) : '');

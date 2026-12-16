@@ -1,27 +1,22 @@
-// Vitest: Programs leads to the apps launcher. The Running programs tab's header has the page's
-// primary action, Launch an app, and the empty list offers it too; each opens the Apps tab with its launcher drawer
-// open (launch=1, the launcher's own URL contract), so there is one launcher.
+// Vitest: Programs keeps one creation action per tab: Running offers New program, Apps offers Launch an app, and the
+// empty list offers Launch an app beside How programs work; each Launch an app opens the Apps launcher drawer.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
+import sbStrings from './sandbox/strings.en.json';
 import strings from './strings.en.json';
 
 // The apps page's launch.title (pages import only its links.ts).
 const LAUNCHER = 'Launch an app';
 
-describe('programs: Launch an app from Running programs', () => {
-  it("the header's primary action opens the Apps tab with the launcher open", async () => {
-    const user = userEvent.setup();
-    const { router } = await renderPage(page);
+describe('programs: one primary creation action per tab', () => {
+  it('the Running tab header keeps New program as its one primary action (no duplicate Launch an app)', async () => {
+    await renderPage(page);
     expect(await screen.findByRole('table', { name: strings.title }, { timeout: 8000 })).toBeInTheDocument();
     const header = screen.getByRole('heading', { level: 1, name: strings.title }).closest('header') as HTMLElement;
-    // The page's primary (kit PageHeader primary: the accent button; the phone FAB is runapp.spec.ts).
-    const launch = within(header).getByRole('button', { name: strings['runApp'] });
-    expect(launch).toHaveAttribute('data-variant', 'primary');
-    await user.click(launch);
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'apps', launch: '1' }));
-    expect(await screen.findByRole('dialog', { name: LAUNCHER }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: strings['tab.apps'], selected: true })).toBeInTheDocument();
+    const add = within(header).getByRole('button', { name: sbStrings['np.new'] });
+    expect(add).toHaveAttribute('data-variant', 'primary');
+    expect(within(header).queryByRole('button', { name: strings['runApp'] })).toBeNull();
   }, 40000);
 
   it('the empty list offers Launch an app, beside How programs work, and it opens the launcher', async () => {

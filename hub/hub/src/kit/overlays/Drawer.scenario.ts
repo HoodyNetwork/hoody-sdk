@@ -13,6 +13,7 @@ export default scenarios('Drawer', Drawer, {
     overlayId: 'a DOM data attribute for the shell; the terminal stack keeps its own ids',
     returnFocus: FOCUS_DOM,
     closeFocus: FOCUS_DOM,
+    height: 'look only: "fit" is a desktop size (a phone gets the full screen too); a terminal drawer runs the height of its pane',
     primaryOnPhone: 'the phone mirror of a guided step: the terminal leaves the step its own primary in place',
   },
   unsupported: {},

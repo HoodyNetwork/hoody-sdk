@@ -364,22 +364,23 @@ describe('Repoint: pick the computer the Bot moves to', () => {
   void link;
   const list = () => within(screen.getByRole('radiogroup', { name: strings['picker.computer.label'] }));
 
-  it('lists only running computers of this realm, one pick, and Move sends the picked computer', async () => {
+  it('lists only running computers of this realm, disables the current computer, and Move sends the picked computer', async () => {
     const calls: { computerId: string }[] = [];
     await repoint(calls);
-    expect(await list().findByRole('radio', { name: /Atlas/ })).toBeInTheDocument();
+    const atlas = await list().findByRole('radio', { name: /Atlas/ });
+    expect(atlas).toBeInTheDocument();
+    expect(atlas).toBeDisabled();
     expect(list().queryByText(/Cirrus/)).toBeNull();
     expect(list().queryByText(/Dune/)).toBeNull();
     expect(screen.queryByText(/srv-c1/)).toBeNull();
     const go = screen.getByRole('button', { name: strings['repoint.go'] });
     expect(go).toBeDisabled();
     await userEvent.click(list().getByRole('radio', { name: /Borealis/ }));
-    await userEvent.click(list().getByRole('radio', { name: /Atlas/ }));
-    expect(list().getByRole('radio', { name: /Atlas/ })).toBeChecked();
-    expect(list().getByRole('radio', { name: /Borealis/ })).not.toBeChecked();
+    expect(list().getByRole('radio', { name: /Borealis/ })).toBeChecked();
+    expect(atlas).not.toBeChecked();
     expect(go).toBeEnabled();
     await userEvent.click(go);
-    await waitFor(() => expect(calls).toEqual([{ computerId: 'c1' }]));
+    await waitFor(() => expect(calls).toEqual([{ computerId: 'c2' }]));
   });
 
   it('with no running computer in this realm it says so, and Move stays off', async () => {

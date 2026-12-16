@@ -1,4 +1,7 @@
 {
+  "signin.agent": "{{computer}}의 에이전트",
+  "signin.notSignedIn": "로그인하지 않음",
+  "signin.signedOut": "로그아웃됨",
   "signin.need": "어시스턴트는 {{computer}}의 에이전트를 통해 작업해요. 이 에이전트는 아직 로그인하지 않았어요.",
   "signin.needAgain": "{{computer}}의 에이전트가 로그아웃됐어요.",
   "signin.tick": "내 Hoody 계정으로 에이전트 로그인",

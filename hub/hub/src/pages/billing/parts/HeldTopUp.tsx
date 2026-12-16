@@ -7,14 +7,17 @@
 // up your top-up"): nothing is known to be wrong yet. Every other case keeps the warning: a request that ended without
 // an answer, a send again (the first answer is already lost) and a request another tab has out (this tab cannot know
 // how that one is going).
-import { Button, ConfirmDialog } from '@kit';
+import { ActionMenu, Button, ConfirmDialog, RowNote, Stack, type MenuList, useStrings } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type HeldTopUp, leaveTo, noteTopUpEnded, topUpEndedHere, type TopUpShown, useTopUp, useTopUpHeld } from '../data';
 import { usd } from '../logic';
 import type { Word } from '../types';
 import { Band, type T, say } from './Bits';
-import { Resend } from './Resend';
+import { resendSentence } from './Resend';
+import { moneyActionInline } from './rowMoney';
 import s from './parts.module.css';
+import strings from './Funds.strings.en.json';
+import styles from './Funds.module.css';
 
 /** A machine that has not restored the record after this long is replaced by a new one (its late answer is ignored). */
 const MACHINE_TIMEOUT_MS = 10_000;
@@ -74,10 +77,13 @@ function HeldTopUpBand({ t, held, banned }: { t: T; held: HeldTopUp; banned: boo
  * resend is not drawn (it would open a payment page; the header's Add funds is off too); Check again and Dismiss stay.
  */
 function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopUp; banned: boolean; onStalled: () => void }) {
+  const f = useStrings(strings);
   const topup = useTopUp();
   const [checking, setChecking] = useState(false);
   const [word, setWord] = useState<Word | null>(null);
   const [ask, setAsk] = useState(false);
+  const [askResend, setAskResend] = useState(false);
+  const [resendShown, setResendShown] = useState<TopUpShown | null>(null);
   const [refused, setRefused] = useState(false);
   const restored = !topup.loading && topup.pending?.key === held.key;
   useEffect(() => {
@@ -91,6 +97,7 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
   const calm = held.first;
   const sending = held.sending || calm;
   const amount = usd(held.amount);
+  const inline = moneyActionInline();
   // `shown`: the held top-up the resend dialog was opened for (only that one is sent, and only while its amount is
   // the one the band and the dialog stated).
   const run = async (send: boolean, shown?: TopUpShown | null) => {
@@ -113,6 +120,40 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
       if (owner) setChecking(false);
     }
   };
+  const itemDisabled = checking || sending || !restored;
+  const disabledReason = itemDisabled ? (sending ? t('band.sendingBody') : t('top.checking')) : undefined;
+  const menuItems: MenuList = [
+    ...(!banned
+      ? [
+          {
+            id: 'resend',
+            label: t('co.resend'),
+            icon: 'reload' as const,
+            opens: true,
+            isDisabled: itemDisabled,
+            ...(disabledReason ? { disabledReason } : {}),
+            onAction: () => {
+              setResendShown(topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null);
+              setAskResend(true);
+            },
+          },
+        ]
+      : []),
+    ...(topup.forget
+      ? [
+          {
+            id: 'forget',
+            label: t('hold.dismiss'),
+            icon: 'x' as const,
+            tone: 'danger' as const,
+            opens: true,
+            isDisabled: itemDisabled,
+            ...(disabledReason ? { disabledReason } : {}),
+            onAction: () => setAsk(true),
+          },
+        ]
+      : []),
+  ];
   return (
     <>
       <ConfirmDialog
@@ -121,6 +162,7 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
         onOpenChange={setAsk}
         title={t('top.forgetTitle')}
         body={t('top.forgetBody')}
+        confirmIcon="x"
         confirmLabel={t('top.forgetConfirm')}
         tone="danger"
         onConfirm={() => {
@@ -129,6 +171,19 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
           if (ok) noteTopUpEnded(held.key);
           setRefused(!ok);
           setAsk(false);
+        }}
+      />
+      <ConfirmDialog
+        overlayId="billing-resend-held-topup"
+        isOpen={askResend}
+        onOpenChange={setAskResend}
+        title={t('co.resendTitle')}
+        body={resendSentence(t, { topUpAmount: resendShown?.amount ?? null })}
+        confirmIcon="reload"
+        confirmLabel={t('co.resendConfirm')}
+        onConfirm={() => {
+          setAskResend(false);
+          if (resendShown) void run(true, resendShown);
         }}
       />
       <Band
@@ -143,33 +198,45 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
             <Button size="sm" icon="reload" busy={checking || !restored} isDisabled={sending || !restored} onPress={() => void run(false)}>
               {t('buy.checkAgain')}
             </Button>
-            {!banned && (
-              <Resend
-                overlayId="billing-resend-held-topup"
-                size="sm"
-                chargeOf={(sh) => ({ topUpAmount: sh?.amount ?? null })}
-                busy={checking || sending || !restored}
-                prepare={(): TopUpShown | null => (topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null)}
-                onSend={(shown) => void run(true, shown)}
-              />
-            )}
-            {topup.forget && (
-              <Button variant="ghost" size="sm" isDisabled={checking || sending || !restored} onPress={() => setAsk(true)}>
-                {t('hold.dismiss')}
-              </Button>
+            {inline ? (
+              <>
+                {!banned && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    isDisabled={itemDisabled}
+                    disabledReason={disabledReason}
+                    onPress={() => {
+                      setResendShown(topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null);
+                      setAskResend(true);
+                    }}
+                  >
+                    {t('co.resend')}
+                  </Button>
+                )}
+                {topup.forget && (
+                  <Button variant="ghost" size="sm" isDisabled={itemDisabled} disabledReason={disabledReason} onPress={() => setAsk(true)}>
+                    {t('hold.dismiss')}
+                  </Button>
+                )}
+              </>
+            ) : (
+              menuItems.length > 0 && <ActionMenu plain size="sm" label={t('col.action')} items={menuItems} />
             )}
           </>
         }
       >
-        <strong>
-          {calm
-            ? amount === '—' ? t('band.topupSendingTitle') : t('band.topupSendingTitleAmount', { amount })
-            : amount === '—' ? t('band.topupTitle') : t('band.topupTitleAmount', { amount })}
-        </strong>{' '}
-        <span className={s.muted}>{sending ? t('band.sendingBody') : t('band.topupBody')}</span>
-        {word && !sending && <span className={s.muted}> {say(t, word)}</span>}
-        {refused && <span className={s.muted}> {t('band.forgetRefused')}</span>}
-        {!held.persisted && <span className={s.muted}> {t('top.notSaved')}</span>}
+        <Stack gap={1}>
+          <strong className={styles.heldTitle}>
+            {calm
+              ? amount === '—' ? t('band.topupSendingTitle') : t('band.topupSendingTitleAmount', { amount })
+              : amount === '—' ? t('band.topupTitle') : t('band.topupTitleAmount', { amount })}
+          </strong>
+          <RowNote>{sending ? t('band.sendingBody') : f(held.method === 'card' ? 'heldCard' : 'heldCrypto')}</RowNote>
+          {word && !sending && <RowNote>{say(t, word)}</RowNote>}
+          {refused && <RowNote>{t('band.forgetRefused')}</RowNote>}
+          {!held.persisted && <RowNote>{t('top.notSaved')}</RowNote>}
+        </Stack>
       </Band>
     </>
   );

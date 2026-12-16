@@ -143,7 +143,7 @@ for (const theme of ['light', 'dark'] as const) {
         if (tw < 680 || tw >= 940) continue;
         checked = true;
         expect((await rail(cards.first().locator('td[role=cell]'))).content).toBe('none');
-        // Servers are grouped one a group here (Free, Subservers, ...), so two cards never share a row: the track itself is
+        // Servers are grouped one a group here (Free, Paid plans, ...), so two cards never share a row: the track itself is
         // read, its resolved columns (auto-fill gives each its pixel width).
         const tracks = await servers.locator('tbody').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').map(parseFloat));
         expect(tracks.length, `two tracks a row in a ${tw} px table`).toBeGreaterThanOrEqual(2);

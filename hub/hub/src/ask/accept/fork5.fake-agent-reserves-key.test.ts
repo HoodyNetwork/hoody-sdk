@@ -1137,7 +1137,7 @@ describe('the queue of the record lock', () => {
     const release = await holdName(recsLockName(ACCOUNT));
     const queued: Array<Promise<unknown>> = [];
     try {
-      // A's drop of K1 holds the record lock (here: the test does); A's replacement claim is queued, then B's dismissal of K1.
+      // A holds the record lock during its drop. Its replacement claim queues ahead of B's dismissal.
       const drop = w.j.drop(HANDLE, REALM, null, key(1), ACCOUNT);
       const replacement = claim(fork(20, { fk: { s: 'sess-z', i: 0 } }));
       const dismissal = w.j.dismissFork(HANDLE, REALM, key(1), ACCOUNT, { s: 'sess-p1', i: 1 });

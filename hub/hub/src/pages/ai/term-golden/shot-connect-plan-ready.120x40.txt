@@ -1,25 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ ‹ Back                                                                               [× Close]
  Computers             │ Connect Anthropic
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Board                 │
- Demo                  │ How do you want to use Claude on atlas?
- Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
-                       │ │ (•) Use your Claude plan                   │ │ ( ) Use an API key                         │
-On atlas ▾             │ │     Runs Claude Code, Anthropic's own app, │ │     Pay as you go on your own key          │
- Programs              │ │     on atlas. You sign in on Anthropic's   │ │                                            │
- Schedules             │ │     page with your own account.            │ │                                            │
- Scripts               │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Logs                  │ Anthropic's terms for Claude Code
+ Files                 │ On atlas
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │
+ Board                 │ How do you want to use Claude on atlas?
+ Demo                  │ (•) Use your Claude account
+ Vault                 │     via Claude Code on atlas
+                       │     Anthropic's terms for Claude Code
+On atlas ▾             │
+ Programs              │     ── Claude Code on atlas ──────────────────────────────────────────────────────────────────
+ Schedules             │
+ Scripts               │     Signed in to Claude Code and
+ Logs                  │     verified
  Tunnels               │
- Notes                 │ ── Claude Code on atlas ──────────────────────────────────────────────────────────────────────
-▌AI                    │
- VMs                   │ Signed in to Claude Code and
-                       │ verified
+ Notes                 │     Use Claude Code                 [Go back to my models]
+▌AI                    │     New chats use Claude Code
+ VMs                   │
+                       │
+                       │ ( ) Use an API key
+                       │     Pay as you go on your own key
+                       │
+                       │
+                       │
 Account                │
- Plans & Billing       │ Use Claude Code                 [Go back to my models]
- Referrals             │ New chats use Claude Code
+ Plans & Billing       │
+ Referrals             │
  Keys and tokens       │
  API                   │
  Notifications      26 │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                                [Back]  [Close]
+hub.example.test       │                                                                                [Back]  [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

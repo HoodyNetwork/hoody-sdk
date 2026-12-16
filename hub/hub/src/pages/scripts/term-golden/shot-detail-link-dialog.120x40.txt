@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Scripts                                                 [Use with your agent]   + New script
- Computers             │
- Files                 │  ‹ Scripts  Esc
- Bots                  │  Weather lookup  ● Working                                [▷ Try it] [✦ Ask the assistant] [⋯]
- Board                 │  /weather ·  atlas
- Demo                  │
- Vault                 │   Overview   Code   Test   Settings
-                       │ ┌────────────────────────────────────────────────────────────────────┐────────────────────────
-On atlas ▾             │ │ Make a public link                                           Esc × │───────────────────────█
- Programs              │ │ ────────────────────────────────────────────────────────────────── │                       █
- Schedules             │ │ Anyone who has the link can run this script without signing in.    │                       █
-▌Scripts               │ │                                                                    │                       █
- Logs                  │ │ Link name                                                          │                       █
- Tunnels               │ │ ┃ brave-breeze-wt2vse5bosm1i3r2             [Suggest another name] │uns.                   █
- Notes                 │ │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │                       █
- AI                    │ │ ending with a dash.                                                │                       █
- VMs                   │ │ The random ending keeps the address from being guessed. A short    │one with the link      █
-                       │ │ name of your own can be found by anyone who tries it.              │                       █
-Account                │ │                                                                    │                       █
- Plans & Billing       │ │                                              [Cancel]   Make link  │Open failures in Logs ─█
- Referrals             │ └────────────────────────────────────────────────────────────────────┘l time                 █
- Keys and tokens       │   412                            ✗ 3                            38 ms                        █
- API                   │  ▃▇▅▃▇▆▄█▆▅▃▇▅▃▇▆▄█▆▅▃▇▅▃                                                                    █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              █
-                       │  ── Schedule ───────────────────────────────────────────────────────────── [◷ Set schedule] ─█
- + Rent servers        │  Runs  No schedule. It runs only when something calls it.                                    █
- Guide                 │                                                                                              █
- Support               │                                                                                              █
-                       │  ── Public links ────────────────────────────────────────────────────────── [+ Make a link] ─█
-                       │  A link anyone can open, without signing in, that runs this script.                          █
-                       │  ▸ Who can open a public link?                                                               █
-                       │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]█
-                       │  /weather
-                       │
-                       │
-                       │  ── Run it from a terminal ⓘ ────────────────────────────────────  ⇗ Test it in a terminal  ─
-                       │  Call this script with the hoody CLI or curl.
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Weather lookup  ● Working                                                                 [⋯]
+ Files                 │  /weather  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Board                 │                                                                                              █
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐                       █
+ Vault                 │ │ Make a public link                                           Esc × │                       █
+                       │ │ ────────────────────────────────────────────────────────────────── │                       █
+On atlas ▾             │ │ weather.ts                                                         │                       █
+ Programs              │ │ Anyone who has the link can run this script without signing in.    │                   None█
+ Schedules             │ │                                                                    │───────────────────────█
+▌Scripts               │ │ Link name                                                          │to anyone with the link█
+ Logs                  │ │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │───────────────────────█
+ Tunnels               │ │ 3 to 61 lowercase letters, numbers and dashes, not starting or     │                       █
+ Notes                 │ │ ending with a dash. The random ending keeps the address from being │                       █
+ AI                    │ │ guessed. A short name of your own can be found by anyone who tries │[Open failures in Logs]█
+ VMs                   │ │ it.                                                                │l time                 █
+                       │ │                                                                    │                       █
+                       │ │                                              [Cancel]   Make link  │                       █
+                       │ └────────────────────────────────────────────────────────────────────┘                       █
+                       │                                                                                              █
+                       │  Schedule                                                                    [◷ Set schedule]█
+                       │  Runs                                      No schedule. It runs only when something calls it.█
+Account                │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Public links                                                                                █
+ API                   │  A link anyone can open, without signing in, that runs this script.                          ▀
+ Notifications      26 │
+ Account               │  [+ Make a link]
+                       │  ▸ Who can open a public link?
+ + Rent servers        │  atlas-1.cloud.example.test                                   [■ on ] On ⧉ copy [Remove link]
+ Guide                 │  /weather
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
  Typing · Esc leaves the field · Ctrl+K commands

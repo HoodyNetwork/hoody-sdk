@@ -24,5 +24,7 @@
   "ap.yoloConfirmTitle": "Bu sohbette her şeye izin verelim mi?",
   "ap.yoloConfirmBody": "{{computer}} üzerindeki ajan bu sohbetteki tüm işlemleri size önceden sormadan sizin adınıza yapar. Komutları çalıştırır, dosyaları değiştirir ve siler, normalde bir kişinin yapması gereken bazı işlemleri de yapar. Reddetme kuralları önceliğini korur. Sorular, onay isteyen hook'lar ve her çağrıda onay isteyen bağlı araç sunucuları yine sizi bekler.",
   "ap.yoloConfirmGo": "Her şeye izin ver",
-  "ap.yoloRefused": "Onay ayarı kilitliyse veya “Her seferinde sor” seçiliyse “Her şeye izin ver” kapalıdır."
+  "ap.yoloRefused": "Onay ayarı kilitliyse veya “Her seferinde sor” seçiliyse “Her şeye izin ver” kapalıdır.",
+  "ap.compare": "Onay modlarını karşılaştır",
+  "ap.yoloNow": "Bunu şimdi değiştirebilirsiniz."
 }

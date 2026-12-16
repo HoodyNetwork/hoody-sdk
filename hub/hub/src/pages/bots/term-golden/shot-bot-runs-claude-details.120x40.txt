@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Bots                                                                    [Use with your agent]
- Computers             │
- Files                 │  ‹ Bots  Esc
-▌Bots                  │  Chief  ● Idle                                           [Bot settings] [✓ Close details] [⋯]
- Board                 │    SG atlas    Claude Code · haiku  · Allow everything is off +2
- Demo                  │
- Vault                 │   Activity   Link and keys   Chat apps 2 waiting   Work 2 open
-                       │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │     keeps working.
- Programs              │     19 days ago
- Schedules             │     ▸ Advanced details
- Scripts               │
- Logs                  │                                            Direct message
- Tunnels               │                                            Do that, but ask me before restarting anything.
- Notes                 │                                            19 days ago
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                     [Settings] [✓ Details] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Claude Code · haiku · Asks before risky steps
+▌Bots                  │
+ Email               3 │   Messages   Tasks · 2   Chat apps · 2   Link and keys
+ Domains               │  ━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    Chief 19 days ago
+ Vault                 │    I read the deploy log: the build step ran out of memory. I suggest raising the limit to
+                       │    2 GB.
+On atlas ▾             │
+ Programs              │    │ i Conversation compacted                                                  19 days ago
+ Schedules             │    │ Earlier messages were summarized to make room in this conversation.
+ Scripts               │    │ ▸ Advanced details
+ Logs                  │
+ Tunnels               │                                                                  Direct message 19 days ago
+ Notes                 │                                            Do that, but ask me before restarting anything.
  AI                    │
- VMs                   │     ✗ Something failed
-                       │     Claude Code is not logged in on the Bot's computer. Log Claude Code in on the Bot's
-Account                │     computer (run claude auth login there), then send it again. Anything it did earlier in
- Plans & Billing       │     this turn may have gone through: check before repeating it.
- Referrals             │     19 days ago
- Keys and tokens       │     ▸ Advanced details
- API                   │
- Notifications      26 │     ✗ Something failed
- Account               │     Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn     ▄
-                       │     did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, or         █
- + Rent servers        │     switch the Bot to Hoody AI models in Settings, under Runs on, and restart its            █
- Guide                 │     conversation. Then send it again. Anything it did earlier in this turn may have gone     █
- Support               │     through: check before repeating it.                                                      █
-                       │     19 days ago                                                                              █
-                       │     ▸ Advanced details                                                                       █
+ VMs                   │    │ ✗ Something failed                                                        19 days ago
+                       │    │ Claude Code is not logged in on the Bot's computer. Log Claude Code in on the Bot's
+                       │    │ computer (run claude auth login there), then send it again. Anything it did earlier
+                       │    │ in this turn may have gone through: check before repeating it.
+                       │    │ ▸ Advanced details                                                                      █
                        │                                                                                              █
-                       │     ┌────────────────────────────────────────────────────────────────────────────────────┐   █
-                       │     │ Message the Bot                                                                    │   █
-                       │     └────────────────────────────────────────────────────────────────────────────────────┘   █
-                       │                                                 Write a message first.  [⇗ Talk]  [Send ↵]   █
+                       │    │ ✗ Something failed                                                        19 days ago   █
+Account                │    │ Claude Code on the Bot's computer can't take the Bot's own instructions, so the turn    █
+ Plans & Billing       │    │ did not start. Update Claude Code (or the Hoody agent) on the Bot's computer, or        █
+ Referrals             │    │ switch the Bot to Hoody AI models in Settings, under Runs on, and restart its           █
+ Keys and tokens       │    │ conversation. Then send it again. Anything it did earlier in this turn may have gone    █
+ API                   │    │ through: check before repeating it.                                                     █
+ Notifications      26 │    │ ▸ Advanced details                                                                      █
+ Account               │                                                                                              █
+                       │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
+ + Rent servers        │    │ Message the Bot                                                                      │  █
+ Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
+ Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
                        │                                                                                              █
-                       │                                                                                              █
+hub.example.test       │                                                                                              █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -61,6 +61,7 @@ const own = (o: unknown, k: string): boolean => !!o && typeof o === 'object' && 
 const int = (v: unknown, lo: number, hi: number): boolean => typeof v === 'number' && Math.floor(v) === v && v >= lo && v <= hi;
 /** v (a string or a number) names exactly the host's N. */
 const sameN = (v: unknown, index: unknown): boolean => (typeof v === 'string' || typeof v === 'number') && String(v) === String(index);
+/** Checks whether a value falls in the supported band. */
 export const inBand = (n: unknown): boolean => int(n, BAND[0], BAND[1]);
 /** A terminal a launch may live in: the band, or the old band (read, signal, DELETE). */
 export const inHeld = (n: unknown): boolean => inBand(n) || int(n, LEGACY_BAND[0], LEGACY_BAND[1]);
@@ -197,7 +198,9 @@ export const BOARD_KIT_ROUTES: readonly BoardRow[] = [
   ['code', 1, 'GET', /^\/api\/v1\/code\/extensions\/list$/, [], null],
 ];
 
+/** Checks whether a value is in the Board range. */
 export const inBoard = (n: unknown): boolean => int(n, BOARD_IDS[0], BOARD_IDS[1]);
+/** Checks whether a value is in the browser range. */
 export const inBrowser = (n: unknown): boolean => int(n, BOARD_BROWSER_IDS[0], BOARD_BROWSER_IDS[1]);
 const boolWord = (v: unknown): boolean => typeof v === 'boolean' || v === 'true' || v === 'false';
 const isTrue = (v: unknown): boolean => v === true || v === 'true';

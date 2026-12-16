@@ -247,6 +247,28 @@ test('hoody leg is bound to its attempt', async () => {
   expect(m.f.hits.length).toBe(before);
 });
 
+test('aborting a peer read reaches the client through the live policy', async () => {
+  const f = fakeClient();
+  const request = f.client.request;
+  let signal: AbortSignal | undefined;
+  f.client.request = (method, path, body, controls) => {
+    if (!path.startsWith('/bot-peers/')) return request(method, path, body, controls);
+    const url = (controls.base === undefined || controls.base === '/api/v1' ? API + '/api/v1' : controls.base) + path;
+    if (!controls.beforeWire({ method, url, bodyDigest: null })) return Promise.reject({ status: 0, notSent: true });
+    signal = controls.signal;
+    return new Promise((_, reject) => signal!.addEventListener('abort', () => reject({ status: 0 }), { once: true }));
+  };
+  await mount({ f });
+  const route = defineRoute({ method: 'GET', path: '/bot-peers/:id', scope: 'realm' });
+  const controller = new AbortController();
+  const read = api(route, { params: { id: `bp_${'1'.repeat(24)}` }, abortFetch: true, signal: controller.signal }).catch((e: unknown) => e);
+  for (let i = 0; i < 20 && !signal; i++) await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(signal).toBeDefined();
+  controller.abort();
+  expect(signal?.aborted).toBe(true);
+  await read;
+});
+
 test('no bearer on a computer', async () => {
   const m = await mount();
   m.f.answers['GET /wt/info'] = { body: { ok: true } };
@@ -536,7 +558,9 @@ test('money: a plan purchase or upgrade leaves nothing behind', async () => {
     const first = mode === 'ro' ? openStore() : null;
     const area = mode === 'none' ? null : openStore();
     const f = fakeClient();
-    f.answers['GET /subserver-subscriptions/quote'] = { body: { data: { charge_cents: 900, price_cents_per_month: 900 } } };
+    // A buy's quote is read whole (core's parseBuyQuote: the action and every field of the billing term), so the
+    // answer is a real one-month quote; a shorter one is BAD_QUOTE before any claim.
+    f.answers['GET /subserver-subscriptions/quote'] = { body: { data: { action: 'purchase', plan_id: 'v1', price_cents_per_month: 900, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 900, charge_cents: 900, savings_cents: 0, effective_cents_per_month: 900, paid_through: null } } };
     f.answers['GET /subserver-subscriptions/x1/quote'] = { body: { data: { charge_cents: 450 } } };
     f.answers['POST /subserver-subscriptions'] = { body: { data: {} } };
     f.answers['POST /subserver-subscriptions/x1/upgrade'] = { body: { data: {} } };

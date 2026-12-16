@@ -15,10 +15,12 @@
 //   - safeAnnouncementLink: a Hub path whose first segment is on ANNOUNCEMENT_HUB_PATHS (no `//`, `.` or `..` segment
 //     raw or escaped, escaped `/`, backslash or control in the path; its query and its `#section` anchor kept), or an
 //     https address on exactly one of the platform's web hosts, announcementWebHosts (no user, password or port).
-//     Never a wildcard: other names under the platform's domains may be people's own computers and Bots. One place
-//     outside those hosts: a page of the public SDK repository (isAnnouncementSdkRepositoryLink), and nothing else on
-//     that host. The API refuses any other link when the announcement is written; this is the Hub's own check of what
-//     it is handed.
+//     Never a wildcard: other names under the platform's domains may be people's own computers and Bots. Outside those
+//     hosts: a page of the public SDK repository (isAnnouncementSdkRepositoryLink), and nothing else on that host; and
+//     Hoody's official pages on X, Telegram and GitHub (ANNOUNCEMENT_OFFICIAL_PAGES), each exactly as listed. The
+//     whole link is printable ASCII, at most 512 characters (the API's rule: the Hub never opens what the API would
+//     refuse). The API refuses any other link when the announcement is written; this is the Hub's own check of what it
+//     is handed, and the only check of an address written inside a notice's text.
 import { isoTime } from './shape';
 
 export type BarKind = 'incident' | 'maintenance' | 'good_news' | 'notice';
@@ -56,7 +58,8 @@ export const MAX_BARS = 10;
 export const TEXT_MAX = 300;
 /** The longest link label, in code points (the API allows 40). */
 export const LINK_LABEL_MAX = 60;
-const LINK_MAX = 2048;
+/** The longest link, in characters (the API's ANNOUNCEMENT_LINK_MAX). */
+const LINK_MAX = 512;
 const HUB_LINK_MAX = 200;
 
 /** The Hub pages a link may open (its first path segment), as the API's announcement link rule lists them. */
@@ -102,6 +105,57 @@ export function isAnnouncementSdkRepositoryLink(url: unknown): url is string {
   return u.pathname === `${new URL(ANNOUNCEMENT_SDK_REPOSITORY_URL).pathname}${path}`;
 }
 
+/** The sites with an official Hoody page a notice may link to. Their names are brand names: never translated. */
+export type OfficialSite = 'X' | 'Telegram' | 'GitHub';
+/** One official page: its exact address, and what may follow it (null: nothing). */
+export interface OfficialPage {
+  readonly site: OfficialSite;
+  readonly base: string;
+  readonly extra: RegExp | null;
+}
+
+/**
+ * Hoody's official pages outside the platform, exactly as the API lists them (one case table is run through this file
+ * and through the API's own rule, so the two stay in step). X: the account page only (a status address shows any
+ * account's post under ours). Telegram: the public chat, or one of its posts (a post number stays inside that chat).
+ * GitHub: the organisation page only (its SDK repository has its own rule above, and the two never overlap).
+ */
+export const ANNOUNCEMENT_OFFICIAL_PAGES: readonly OfficialPage[] = Object.freeze([
+  Object.freeze({ site: 'X', base: 'https://x.com/Hoody_AI', extra: null }),
+  Object.freeze({ site: 'Telegram', base: 'https://t.me/hoody', extra: /^\/[1-9][0-9]{0,9}$/ }),
+  Object.freeze({ site: 'GitHub', base: 'https://github.com/HoodyNetwork', extra: null }),
+]);
+
+/**
+ * The official site `url` is a page of, or null. The address is compared as written, before any parsing, case kept:
+ * printable ASCII with no backslash, at most 512 characters, exactly a listed base or that base followed by its allowed
+ * extra. So a trailing `/`, a query, a fragment, a port, a user, another case, `www.` or `mobile.`, `twitter.com`,
+ * `telegram.me`, `t.me/s/...` and every other spelling are refused. Then the URL parser must read back the same: https,
+ * the base's host, no user, password, port, query or fragment, and the path as written.
+ */
+export function officialPageSite(url: unknown): OfficialSite | null {
+  if (typeof url !== 'string' || url.length === 0 || url.length > LINK_MAX) return null;
+  if (!/^[\x21-\x7e]+$/.test(url) || url.includes('\\')) return null;
+  const page = ANNOUNCEMENT_OFFICIAL_PAGES.find((p) => url === p.base || (p.extra !== null && url.startsWith(p.base) && p.extra.test(url.slice(p.base.length))));
+  if (!page) return null;
+  let u: URL;
+  let b: URL;
+  try {
+    u = new URL(url);
+    b = new URL(page.base);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' || u.hostname !== b.hostname) return null;
+  if (u.username !== '' || u.password !== '' || u.port !== '' || u.search !== '' || u.hash !== '') return null;
+  return u.pathname === url.slice(`https://${b.hostname}`.length) ? page.site : null;
+}
+
+/** Whether `url` is one of Hoody's official pages (officialPageSite). */
+export function isAnnouncementOfficialPageLink(url: unknown): url is string {
+  return officialPageSite(url) !== null;
+}
+
 /** The platform this build is made for. Unless it is the production platform, it gets its home, docs and status hosts
  *  written relative to its name. */
 const BUILD_PLATFORM_DOMAIN = 'hoody.com';
@@ -120,8 +174,6 @@ export function announcementWebHosts(platform: string): readonly string[] {
 
 // C0 and C1 controls, zero-width and direction marks, embeddings, overrides and isolates, the byte order mark.
 const UNSEEN = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
-// The same set, tested once (no g flag, so no lastIndex carries between calls).
-const HAS_UNSEEN = new RegExp(UNSEEN.source);
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -150,9 +202,11 @@ function timeOrNull(v: unknown): string | null | undefined {
 /** A link the bar may draw, or null (see the contract). */
 export function safeAnnouncementLink(url: unknown, hosts: readonly string[] = ANNOUNCEMENT_WEB_HOSTS): AnnouncementLink | null {
   if (typeof url !== 'string' || url.length === 0 || url.length > LINK_MAX) return null;
-  if (/[\s\\]/.test(url) || HAS_UNSEEN.test(url)) return null;
+  // Printable ASCII only, no backslash (the API's rule): no space, control, invisible or look-alike character.
+  if (!/^[\x21-\x7e]+$/.test(url) || url.includes('\\')) return null;
   if (url.charAt(0) === '/') {
-    if (url.charAt(1) === '/' || url.length > HUB_LINK_MAX) return null;
+    // No `//` anywhere in a Hub path, its query and anchor included (the API refuses it there too).
+    if (url.includes('//') || url.length > HUB_LINK_MAX) return null;
     let u: URL;
     try {
       u = new URL(url, 'https://hub.invalid');
@@ -168,6 +222,8 @@ export function safeAnnouncementLink(url: unknown, hosts: readonly string[] = AN
     if (!ANNOUNCEMENT_HUB_PATHS.includes(first)) return null;
     return Object.freeze({ kind: 'hub', path: raw + u.search + u.hash });
   }
+  // Written `https://` and then the host, as the API wants it: the parser also reads `https:/host` and `https:host`.
+  if (!/^https:\/\/[A-Za-z0-9]/i.test(url)) return null;
   let u: URL;
   try {
     u = new URL(url);
@@ -175,7 +231,7 @@ export function safeAnnouncementLink(url: unknown, hosts: readonly string[] = AN
     return null;
   }
   if (u.protocol !== 'https:' || u.username !== '' || u.password !== '' || u.port !== '') return null;
-  if (!hosts.includes(u.hostname) && !isAnnouncementSdkRepositoryLink(url)) return null;
+  if (!hosts.includes(u.hostname) && !isAnnouncementSdkRepositoryLink(url) && !isAnnouncementOfficialPageLink(url)) return null;
   return Object.freeze({ kind: 'web', href: u.href });
 }
 

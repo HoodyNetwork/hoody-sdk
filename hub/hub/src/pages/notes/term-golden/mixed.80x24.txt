@@ -3,14 +3,14 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search               Filters ▾          6 notes  [↻ Refresh]  View options ▾
-     Title                             Section         Changed ↓
- ▾ atlas · 6  Open Notes ⇗ · New note
- ▌   Weekly plan                       Work            12 minutes ago         ⋯
-     Deploy checklist                  Work            2 hours ago            ⋯
-     Reading list                      Personal        7 hours ago            ⋯
-     Meeting notes: storefront review  Work            yesterday              ⋯
-     Trip ideas                        Personal        4 days ago             ⋯
-     Backup schedule                   Projects        9 days ago             ⋯
+     Title                               Section                 Changed ↓
+ ▾ atlas · 6  Open Notes ⇗
+ ▌   W Weekly plan                       Work               12 minutes ago    ⋯
+     D Deploy checklist                  Work                  2 hours ago    ⋯
+     R Reading list                      Personal              7 hours ago    ⋯
+     M Meeting notes: storefront review  Work                    yesterday    ⋯
+     T Trip ideas                        Personal               4 days ago    ⋯
+     B Backup schedule                   Projects               9 days ago    ⋯
    borealis Notes here is protected. Open Notes to sign in. Open Notes ⇗
    cedar This computer is stopped. Computers
    dune This computer is starting. Its notes show when it is ready. Computers

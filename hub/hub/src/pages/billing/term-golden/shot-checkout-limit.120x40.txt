@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Buy a plan                                                                           [× Close]
- Computers             │ Small · $12.00 / month
+ Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Board                 │ │ ! You have reached your limit of 3 paid servers.                                           █
- Demo                  │                                                                                              █
- Vault                 │ Plan                                                                                   $12.00█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │ Charged now                                                                            $12.00█
- Programs              │                                                                                              █
- Schedules             │ Wallet balance                                                                         $42.50█
- Scripts               │                                                                                              █
- Logs                  │ What you get                                                                                 █
- Tunnels               │ Computers                                                                                   3█
- Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI                    │ vCPU cores                                                                                  2█
- VMs                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Memory                                                                                   4 GB█
-Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-▌Plans & Billing       │ Disk                                                                                    60 GB█
- Referrals             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Keys and tokens       │ Disk speed                                                    400 MiB/s read, 200 MiB/s write█
- API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notifications      26 │ Network                                                                              500 Mbps█
- Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Snapshots per computer                                                                      3█
- + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Guide                 │ Custom computer URLs                                                                        6█
- Support               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-                       │ Bot URLs                                                                                    3█
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────▀
-                       │ Free AI                                                                                    4×
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ · Paid server limit reached
+ Domains               │   You have reached your limit of 3 paid servers.
+ Board                 │    Manage your servers
+ Demo                  │
+ Vault                 │
                        │
-                       │ Location
-                       │ │ Automatic (best available) ▾
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                   [Cancel]   Confirm purchase
+hub.example.test       │                                                                                        [Close]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

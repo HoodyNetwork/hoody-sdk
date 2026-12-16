@@ -9,6 +9,7 @@ import { countProjectComputers, idsBefore, keptBefore, pressRealm, PROJECT_READ_
 import strings from '../strings.en.json';
 import type { Project } from '../types';
 import { Held } from './Held';
+import { ProjectDot } from './ProjectDot';
 import { holdWatch, type ShownHold } from './holdWatch';
 import { myLevel, peopleOf, rosterWhole } from './projectPerms.logic';
 import { refusal, useRunner } from './runner';
@@ -117,7 +118,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone }: { 
           onDismiss={() => watch.dismiss(run.dismiss)}
         />
       ) : (
-        <Stack gap={3}>
+        <Stack gap={4}>
           <TextField
             label={t('projd.name')}
             value={name}
@@ -267,22 +268,17 @@ export function DeleteProject({ project, onClose, onDone }: { project: Project |
   ) : (
     t('projx.body', { name })
   );
-  const body =
-    losers && !remove.held ? (
-      <span className={s.stack}>
-        <span>{state}</span>
-        <span>{losers}</span>
-      </span>
-    ) : (
-      state
-    );
   return (
     <ConfirmDialog overlayId="computers-project-delete"
       isOpen={project !== null}
       onOpenChange={(o) => !o && onClose()}
       tone="danger"
       title={t('projx.title', { name })}
-      body={body}
+      titleMark={<ProjectDot color={project?.color} />}
+      body={state}
+      consequences={losers && !remove.held ? [losers] : undefined}
+      consequenceIcons={['account']}
+      confirmIcon="trash"
       confirmLabel={t('projx.go')}
       confirmDisabled={!!remove.held || !empty || refused !== '' || sending || checking || demoted || note === 'pp.del.memberMoved'}
       busy={remove.busy || sending || checking}

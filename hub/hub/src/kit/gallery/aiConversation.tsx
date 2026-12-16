@@ -9,7 +9,7 @@
 // StepPictureHost: one loads, the others cannot be read).
 // The header status (running, needs, paused) follows `paused` and `gates`; it is not a parameter.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { buildPortUrl } from '@core';
+import { agent, buildPortUrl } from '@core';
 import { PauseBand } from '../agent/Pause';
 import { createPauseStore } from '../agent/pause';
 import { Composer } from '../agent/Composer';
@@ -19,6 +19,7 @@ import { StepPictureHost, type StepPictureReader } from '../agent/StepPictures';
 import { can, type Action, type CapFacts } from '../agent/capability';
 import type { ActiveSource, ConvBlock, ConvSnapshot, GateEntry, StepView } from '../agent/source';
 import type { DetailsTab } from '../agent/DetailsPanel';
+import { ReviewReports } from '../agent/ReviewReports';
 import { UsageTab, type UsageTurn } from '../agent/Usage';
 import { createUsageStore } from '../agent/useUsage';
 import { Button } from '../controls/Button';
@@ -137,6 +138,22 @@ const USAGE_BODY = {
   next_after_id: 2, has_more: false,
 };
 
+
+/** The session's review reports (the agent's answer to GET .../auto-review/reports), newest first: a review a person asked for
+ *  that fixed one finding, and an automatic review that found nothing. The Details panel's Reviews tab draws them. */
+const REVIEW_REPORTS = {
+  session_id: 's1',
+  reports: [
+    { turn_id: 'review:req_1', task_id: 'task_R1', state: 'done', round: 2, requested: true, status: 'clean', answer_revised: true, corrections: 1,
+      counts: { open: 0, fixed: 1, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },
+      findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'fixed' }],
+      reviewer: 'Hoody Pro', spent: { usd: 0.04, tokens: 18200, wall_ms: 94000 }, ended_at: '2026-01-05T10:12:00Z' },
+    { turn_id: 'turn_3', task_id: 'task_A3', state: 'done', round: 1, answer: 'final', status: 'clean',
+      counts: { open: 0, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },
+      reviewer: 'Hoody Pro', spent: { usd: 0.01, tokens: 5100, wall_ms: 31000 }, ended_at: '2026-01-05T09:40:00Z' },
+  ],
+};
+
 export function GalleryAiConversation() {
   const t = useStrings(strings);
   const [details0] = useSearchParam('details');
@@ -192,6 +209,7 @@ export function GalleryAiConversation() {
   }), [gates, paused, turns, edits, links, asked, steps, started, pics, t]);
   const source = useMemo<ActiveSource>(() => {
     return {
+      reviewReports: async () => ({ ok: true, reports: agent.parseAutoReviewReports(REVIEW_REPORTS, 's1') ?? [] }),
       kind: 'session', ref: { computer: 'atlas.1234', realm: 'global', sid: 's1' },
       snapshot: () => snap, subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, FACTS),
       send: async () => ({ k: 'done' }), stop: async () => ({ k: 'done' }), decide: async () => ({ k: 'done' }), answer: async () => ({ k: 'done' }),
@@ -212,6 +230,7 @@ export function GalleryAiConversation() {
         onDetails={setOpen}
         onBack={() => {}}
         usage={usage ? <UsageTab store={usageStore} turns={usageTurns} /> : undefined}
+        reviews={<ReviewReports source={source} />}
         tab={tab}
         onTab={setTab}
         top={<PauseBand store={store} computer="atlas" />}

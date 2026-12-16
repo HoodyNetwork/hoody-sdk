@@ -5,6 +5,7 @@ import { idKey } from '../conv';
 import type { AskRecord } from '../logic';
 import type { DropPend } from './dropPend';
 
+/** Checks the types accepted for removing a pending journal entry. */
 export function typecheck(rec: AskRecord, d: DropPend): void {
   const dock = idKey(rec);
   // @ts-expect-error a dock key is not a JDropKey

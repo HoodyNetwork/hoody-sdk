@@ -1,133 +1,167 @@
-// Your links: the main code is the wallet's ticket: MAIN above the large code, its link as fine print, and the
-// page's one primary button, Copy link, in the stub behind the tear line; behind it one outline ticket per custom-code
-// slot, filled for each active code. Custom codes follow as rows ([code + kind] [link] [action]: each with its Copy inside
-// the box and Retire… in the action column), then New code as the next blank ticket. The counter reads in plain words
-// from the code list and vanity_codes_left; custom codes are "Your own codes" with "{n} of 3 active"; the rule line gives
-// the 3 and 10 limits, that a retired code still counts, and what is refused. The page never says "release". Share
-// material (the media kit link, a quiet group under a mono-capitals title) closes the card, only while there is a link
-// to share. The card says what a code is in one line under its title; who becomes a referral (the long rule paragraph)
-// is its note: on the web it runs on after that line in the head band; in the terminal it follows the codes, so the
-// main link and Copy link come first (above them, at 80x24 the paragraph would fill the first screen and leave the
-// link on its last row). The link is the API's own, shown byte for byte; a blocked code has
-// no link and no Copy. While the account does not earn (Earning paused, Removed) the codes are listed alone: no ticket,
-// box, Copy, Retire or form.
-import { AnatomySection, CopyButton, CopyField, CutFrame, ExtLink, RowNote, StatusPill, SubSection, Tag } from '@kit';
-import type { ReactNode } from 'react';
+// The public signup address is the API's, including its original query string.
+// Keep all ways to distribute it behind the same earning and active-code checks.
+// When not earning, every code (main and custom) lives in one "Your codes" card.
+import {
+  AnatomySection, Button, CopyButton, Disclosure, ExtLink, QrButton,
+  Row, RowNote, SettingRow, Stack, StatusPill, WidgetStat,
+} from '@kit';
+import { useState, type ReactNode } from 'react';
 import { MEDIA_KIT_URL } from '../links';
-import { CODE_RULES_URL, type Code, type Me } from '../logic';
+import { CODE_RULES_URL, RULES_URL, type Code, type Me } from '../logic';
 import s from './parts.module.css';
+import { CodeList } from './CodeList';
 import type { T } from './types';
 
-function CodeRow({ t, c, copy, main, action }: { t: T; c: Code; copy: boolean; main: boolean; action?: ReactNode }) {
+function MainCodeRow({ t, c, copy }: { t: T; c: Code; copy: boolean }) {
   const blocked = c.state === 'blocked';
   return (
-    <li className={s.row}>
-      <span className={s.code}>
-        <code className={s.codeText} translate="no">
-          {c.code}
-        </code>
-        <Tag tip={t(main ? 'tip.code.main' : 'tip.code.custom')}>{t(main ? 'code.main' : 'code.custom')}</Tag>
-        {blocked && <StatusPill tone="warn">{t('code.blocked')}</StatusPill>}
-      </span>
+    <SettingRow
+      label={c.code}
+      info={t('tip.code.main')}
+    >
       {blocked ? (
-        <span className={s.link}>
+        <Row wrap>
+          <StatusPill plain dot tone="warn">{t('code.blocked')}</StatusPill>
           <RowNote>{t('code.blockedNote')}</RowNote>
-        </span>
+        </Row>
       ) : (
-        copy && c.link && (
-          <span className={s.link}>
-            <CopyField value={c.link} copyName={t('link.copyCode', { code: c.code })} />
-          </span>
-        )
+        <Row wrap justify="between">
+          {copy && c.link && <ExtLink url={c.link} icon={false} />}
+          {copy && c.link && <CopyButton text={c.link} label={t('link.copyCode', { code: c.code })} />}
+        </Row>
       )}
-      {action && <span className={s.actions}>{action}</span>}
-    </li>
+    </SettingRow>
   );
 }
 
 /** The most custom codes an account keeps active at once (the "of 3" of the counter, strings codes.active). */
 const MAX_ACTIVE_CODES = 3;
 
-/** The main code as the wallet's ticket: MAIN above the code, the link as fine print, Copy link in the stub behind the
- *  tear line. Behind it one ticket per custom-code slot, filled for each active code, nearest first. */
-function MainTicket({ t, c, link, slots, active }: { t: T; c: Code; link: string; slots: number; active: number }) {
+/** The device share sheet for the link, where the browser has one. A sheet that does not open (no server request was
+ *  made) is said beside the button, in the card, with Copy link next to it: `onFailed`. */
+function NativeShare({ t, url, onFailed }: { t: T; url: string; onFailed: (failed: boolean) => void }) {
+  const data = { url };
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || (navigator.canShare && !navigator.canShare(data))) return null;
+  const share = async () => {
+    onFailed(false);
+    try {
+      await navigator.share(data);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      onFailed(true);
+    }
+  };
+  return <Button icon="share" chip={false} onPress={() => void share()}>{t('share.native')}</Button>;
+}
+
+function MainLink({ t, code, link }: { t: T; code: string; link: string }) {
+  const [shareFailed, setShareFailed] = useState(false);
   return (
-    <li className={s.mainTicketRow}>
-      <CutFrame cut={22} ticket={{ kind: 'wallet', owned: true, stack: { slots, active } }} footer={<CopyButton variant="primary" text={link} label={t('link.copyMain')} />}>
-        <Tag tip={t('tip.code.main')}>{t('code.main')}</Tag>
-        <code translate="no">{c.code}</code>
-        <CopyField appearance="ticket" value={link} copyName={t('link.copyCode', { code: c.code })} noCopy />
-      </CutFrame>
-    </li>
+    <Row gap={4} justify="between" wrap>
+      <div className={s.mainCode} translate="no">
+        <Stack gap={2}>
+          <WidgetStat value={code} caption={t('link.main')} tip={t('link.mainNote')} />
+          <ExtLink url={link} icon={false} />
+        </Stack>
+      </div>
+      <Row wrap>
+        <CopyButton variant="primary" text={link} label={t('link.copyMain')} />
+        <NativeShare t={t} url={link} onFailed={setShareFailed} />
+        <QrButton url={link} name={t('link.title')} secret={false} />
+        <span role="status" /* the share sheet's one-line hint, announced beside Copy link; no server outcome to show */>{shareFailed ? <RowNote>{t('share.failed')}</RowNote> : null}</span>
+      </Row>
+    </Row>
   );
 }
 
-export function LinkCard({ t, me, copy, noCustom, release, form }: { t: T; me: Me; copy: boolean; noCustom: boolean; release?: (code: string) => ReactNode; form?: ReactNode }) {
+function Attribution({ t }: { t: T }) {
+  return (
+    <Disclosure title={t('share.how')}>
+      <Stack gap={2}>
+        <RowNote>{t('share.first')}</RowNote>
+        <RowNote>{t('share.browser')}</RowNote>
+        <RowNote>{t('share.exceptions')} <ExtLink url={RULES_URL}>{t('rules')}</ExtLink></RowNote>
+      </Stack>
+    </Disclosure>
+  );
+}
+
+interface LinkProps {
+  t: T;
+  me: Me;
+  copy: boolean;
+  noCustom: boolean;
+  release?: (code: string, close?: () => void) => ReactNode;
+  form?: ReactNode;
+  part?: 'main' | 'custom';
+}
+
+export function LinkCard({ t, me, copy, noCustom, release, form, part }: LinkProps) {
   const mains = me.codes.filter((c) => c.kind !== 'vanity');
   const customs = me.codes.filter((c) => c.kind === 'vanity');
   const active = customs.filter((c) => c.state === 'active').length;
   const now = active === 0 ? t('codes.noneActive') : t('codes.active', { count: active });
-  // The Custom codes line: none left → the unavailable words, after "3 of 3 active" when all 3 are active (the active cap;
-  // the listing can't show the lifetime count, so no "retire one" promise); else how many are active and how many more.
-  const none = active >= MAX_ACTIVE_CODES ? t('codes.unavailableFull', { active: now }) : t('codes.unavailable');
-  const counter = !copy ? undefined : noCustom ? none : me.vanityLeft !== null && me.vanityLeft > 0 ? t('codes.counter', { active: now, count: me.vanityLeft }) : now;
-  // The wallet: one ticket behind the main code per custom-code slot (the counter's "of 3"), the active ones
-  // filled, read from the code list itself, never from the counter's words. Only the first main code with a link to
-  // copy is the wallet; any other main row keeps its own inline Copy.
-  const slots = MAX_ACTIVE_CODES;
-  const stackActive = Math.min(active, slots);
+  // The API gives remaining capacity, not a history of retired codes.
+  const atActiveLimit = active >= MAX_ACTIVE_CODES;
+  const cantCreate = !copy || noCustom || atActiveLimit;
+  const unavailableLine = atActiveLimit ? t('codes.unavailableFull', { active: now }) : t('codes.unavailable');
+  const counter = !copy ? undefined
+    : noCustom || atActiveLimit ? unavailableLine
+    : me.vanityLeft !== null && me.vanityLeft > 0 ? t('codes.counter', { active: now, count: me.vanityLeft }) : now;
   const featured = copy ? mains.findIndex((c) => c.state === 'active' && c.link !== null) : -1;
   // Share material (the media kit) shows only with something to share: the account copies links and a code has one.
   const media = copy && me.codes.some((c) => c.link && c.state !== 'blocked');
   return (
-    <AnatomySection
-      id="referral-link"
-      title={copy ? t('link.title') : t('link.codes')}
-      description={copy ? t('link.share') : undefined}
-      note={copy ? t('link.intro') : undefined}
-      notePlacement="header"
-      headingStyle="feature"
-      state={{ kind: 'ready' }}
-    >
-      <div className={s.links}>
-        {me.codes.length === 0 && <p className={`${s.p} ${s.muted}`}>{t('code.none')}</p>}
-        {mains.length > 0 && (
-          <SubSection id="referral-main" title={t('link.main')} description={copy ? t('link.mainNote') : undefined} headingStyle="eyebrow" state={{ kind: 'ready' }}>
-            <ul className={s.codes} aria-label={t('link.main')} data-w5-slots={featured >= 0 ? slots : undefined} data-w5-active={featured >= 0 ? stackActive : undefined}>
-              {mains.map((c, i) => {
-                const link = c.link;
-                return i === featured && link !== null ? (
-                  <MainTicket key={c.code} t={t} c={c} link={link} slots={slots} active={stackActive} />
+    <>
+      {part !== 'custom' && (
+        <AnatomySection
+          id="referral-link"
+          title={copy ? t('link.title') : t('link.codes')}
+          description={!copy ? t('link.notEarning') : undefined}
+          headingStyle="feature"
+          state={{ kind: 'ready' }}
+        >
+          {!me.codes.length && <RowNote>{t('code.none')}</RowNote>}
+          {!copy ? (
+            me.codes.length > 0 && <CodeList t={t} codes={me.codes} copy={false} />
+          ) : (
+            mains.length > 0 && (
+              <div id="referral-main">
+                {mains.map((c, i) => i === featured && c.link ? (
+                  <MainLink key={c.code} t={t} code={c.code} link={c.link} />
                 ) : (
-                  <CodeRow key={c.code} t={t} c={c} copy={copy} main />
-                );
-              })}
-            </ul>
-          </SubSection>
-        )}
-        {(customs.length > 0 || form || noCustom) && (
-          <SubSection id="referral-custom" title={t('link.custom')} description={counter} headingStyle="eyebrow" descriptionStyle="tag" state={{ kind: 'ready' }}>
-            {customs.length > 0 && (
-              <ul className={s.codes} aria-label={t('link.custom')}>
-                {customs.map((c) => (
-                  <CodeRow key={c.code} t={t} c={c} copy={copy} main={false} action={release && c.state === 'active' ? release(c.code) : undefined} />
+                  <MainCodeRow key={c.code} t={t} c={c} copy={copy} />
                 ))}
-              </ul>
-            )}
-            {form && <div className={s.codeEntry}>{form}</div>}
-            {copy && (
-              <p className={`${s.p} ${s.muted} ${s.small}`}>
-                {t('codes.rule.limits')} {t('codes.rule.retired')} {t('codes.rule.refused')} <ExtLink url={CODE_RULES_URL}>{t('codes.limits')}</ExtLink>
-              </p>
-            )}
-          </SubSection>
-        )}
-        {media && (
-          <SubSection id="referral-media" title={t('media.title')} description={t('media.help')} headingStyle="eyebrow" state={{ kind: 'ready' }}>
-            <ExtLink url={MEDIA_KIT_URL}>{t('media.link')}</ExtLink>
-          </SubSection>
-        )}
-      </div>
-    </AnatomySection>
+              </div>
+            )
+          )}
+          {media && (
+            <div id="referral-media">
+              <Row wrap>
+                <ExtLink url={MEDIA_KIT_URL}>{t('media.link')}</ExtLink>
+                <RowNote>{t('share.media')}</RowNote>
+              </Row>
+            </div>
+          )}
+          {copy && <Attribution t={t} />}
+        </AnatomySection>
+      )}
+      {part !== 'main' && copy && (customs.length > 0 || form || noCustom) && (
+        <AnatomySection id="referral-custom" title={t('link.custom')} description={counter} headingStyle="feature" state={{ kind: 'ready' }}>
+          {customs.length > 0 && <CodeList t={t} codes={customs} copy={copy} release={release} />}
+          {!cantCreate && form && <div className={s.entry}>{form}</div>}
+          <Row gap={4} wrap>
+            <Disclosure title={t('tip.codeShape.subject')}>
+              <Stack gap={2}>
+                <RowNote>{t('tip.codeShape')}</RowNote>
+                <RowNote>{t('codes.rule.limits')} {t('codes.rule.retired')}</RowNote>
+                <RowNote>{t('codes.rule.refused')}</RowNote>
+              </Stack>
+            </Disclosure>
+            <ExtLink url={CODE_RULES_URL}>{t('codes.limits')}</ExtLink>
+          </Row>
+        </AnatomySection>
+      )}
+    </>
   );
 }

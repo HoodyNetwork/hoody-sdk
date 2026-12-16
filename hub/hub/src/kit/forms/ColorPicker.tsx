@@ -21,6 +21,7 @@ export { PRESET_COLORS, randomPresetColor } from './ColorPicker.pure';
 export { normalizeHexColor } from './hexColor';
 
 export interface ColorPickerProps extends FieldChrome {
+  /** Label that identifies this control. */
   label: string;
   /** The label names the swatches but is not drawn: the field sits in a row whose label column already names it. */
   labelHidden?: boolean;
@@ -33,9 +34,11 @@ export interface ColorPickerProps extends FieldChrome {
   presets?: readonly string[];
   /** Text that is not a hex colour but the caller takes as one (a CSS colour name, #RRGGBBAA): not flagged. */
   accepts?: (text: string) => boolean;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
 }
 
+/** Choose a swatch or type a complete hexadecimal colour. */
 export function ColorPicker({ label, labelHidden, value, onChange, description, errorMessage, presets = PRESET_COLORS, accepts, isDisabled: disabledProp, className }: ColorPickerProps) {
   const t = useStrings(strings);
   const id = useId();

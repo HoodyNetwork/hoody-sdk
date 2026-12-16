@@ -1,23 +1,30 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Reserve a server                                                                     [× Close]
- Computers             │ 1 Review 2 Confirm
+ Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Board                 │ Singapore M Singapore, SG
- Demo                  │
- Vault                 │  Rental                                                                                $35.00
-                       │  One-time setup fee                                                                     $4.00
-On atlas ▾             │  Total first payment                                                                   $39.00
- Programs              │  Wallet balance                                                                        $42.50
- Schedules             │
- Scripts               │ This charges at most $39.00. If the price goes up, you are asked again.
- Logs                  │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
- Tunnels               │ the reservation is still pending.
- Notes                 │
- AI                    │ This adds a new server. Your free server ash-3 stays as it is.
- VMs                   │
+ Email               3 │
+ Domains               │   Your purchase                                                                First payment
+ Board                 │   Singapore M for 30 days                                                      $39.00
+ Demo                  │   Singapore, SG
+ Vault                 │   This adds a new server. Your free server ash-3 stays as it is.
+                       │
+On atlas ▾             │
+ Programs              │ Rental                                                                                  $35.00
+ Schedules             │ One-time setup fee                                                                       $4.00
+ Scripts               │ Total first payment                                                                     $39.00
+ Logs                  │ Wallet balance                                                                          $42.50
+ Tunnels               │
+ Notes                 │ This charges at most $39.00. If the price goes up, you are asked again.
+ AI                    │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
+ VMs                   │ the reservation is still pending.
+                       │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
-Account                │     the Terms of Service and Privacy Policy.
+                       │     the Terms of Service and Privacy Policy.
+                       │
+                       │
+                       │
+Account                │
 ▌Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │     the Terms of Service and Privacy Policy.
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │                                                                    [Cancel]   Confirm and pay
+hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm and pay
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

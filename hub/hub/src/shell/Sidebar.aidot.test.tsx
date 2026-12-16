@@ -1,6 +1,6 @@
 // No gates count reaches the shell (the AI tab reads its own), so while a dock conversation
-// waits for the person the AI entry shows a dot with no number, drawn on the rail and in the expanded list alike, and
-// its name says so ("AI, waiting for you", starting with the label drawn: Label in Name).
+// waits for the person the AI entry shows a dot on the rail and the waiting words in the open list.
+// Its name says so ("AI, waiting for you", starting with the label drawn: Label in Name).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,16 +39,16 @@ afterEach(() => {
 
 describe('Sidebar AI waiting dot', () => {
   for (const collapsed of [false, true]) {
-    it(`${collapsed ? 'rail' : 'expanded'}: a waiting dock conversation draws the always-shown needs dot, no number`, async () => {
+    it(`${collapsed ? 'rail' : 'expanded'}: a waiting dock conversation shows attention without a number`, async () => {
       ask.waiting = true;
       await sidebar(collapsed);
       const link = aiLink();
       expect(link).toHaveAccessibleName('AI, waiting for you');
       const dot = link.querySelector('span[aria-hidden="true"].railDot');
       expect(dot).not.toBeNull();
-      expect(dot).toHaveClass('needs', 'dotAlways');
+      expect(dot).toHaveClass('needs');
       expect(link.querySelector('[data-count-badge]')).toBeNull();
-      expect(link).toHaveTextContent(/^AI$/);
+      expect(link).toHaveTextContent(collapsed ? /^AI$/ : /^AI Waiting for you$/);
     });
   }
   it('nothing waiting: the AI entry is its label alone', async () => {
@@ -58,10 +58,10 @@ describe('Sidebar AI waiting dot', () => {
     expect(link).not.toHaveAttribute('aria-label');
     expect(link.querySelector('.railDot')).toBeNull();
   });
-  it('the dot is the AI entry\'s alone: Bots keeps its count, and no other entry gets dotAlways', async () => {
+  it('only AI has waiting text and Bots keeps its count', async () => {
     ask.waiting = true;
     await sidebar(false, 3);
     expect(screen.getByRole('link', { name: 'Bots 3 waiting for you' }).closest('a')?.querySelector('[data-count-badge]')).toHaveTextContent('3');
-    expect(document.querySelectorAll('.dotAlways')).toHaveLength(1);
+    expect(document.querySelectorAll('.attention')).toHaveLength(1);
   });
 });

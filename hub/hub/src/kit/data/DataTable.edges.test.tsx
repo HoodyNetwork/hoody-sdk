@@ -1,6 +1,7 @@
 // Vitest: DataTable gives the edge cells' extra padding (and the row's lead) to the
 // 'fit' columns drawn at the ends, after hidden and dropped columns are gone; the checkbox and actions cells keep their
-// edge; and the 4 px the planner adds is what DataTable.module.css draws.
+// edge; and the extra the planner adds is what DataTable.module.css draws: 4 px at the --sp-4 default, the section's
+// inset less 12 px in a flush section (read off --dt-first-inset / --dt-actions-end).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { act, cleanup, render } from '@testing-library/react';
@@ -69,18 +70,86 @@ function widthOf(head: string): number {
 }
 
 describe('DataTable: the edge cells\' padding goes to the fit columns drawn at the ends', () => {
-  it('the CSS the planner\'s 4 px mirrors: the first cell --sp-4 at the start, the last --actions-pad-end at the end, the table\'s --actions-pad-end --sp-4', () => {
+  it('the cells the planner budgets for: the first cell --dt-first-inset (--sp-4) at the start, the last --actions-pad-end (--dt-actions-end, --sp-4) at the end', () => {
     const css = readFileSync(path.join(import.meta.dirname, 'DataTable.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const rule = (sel: RegExp) => {
       const m = sel.exec(css);
       expect(m, `${sel} in DataTable.module.css`).not.toBeNull();
       return m![1]!;
     };
-    expect(rule(/\.tr > td:first-child \{([^}]*)\}/)).toMatch(/padding-inline-start:\s*var\(--sp-4\)/);
+    expect(rule(/\.tr > td:first-child \{([^}]*)\}/)).toMatch(/padding-inline-start:\s*var\(--dt-first-inset, var\(--sp-4\)\)/); // 16 px, or the section head's inset in a flush table
     expect(rule(/\.tr > td:last-child \{([^}]*)\}/)).toMatch(/padding-inline-end:\s*var\(--actions-pad-end\)/);
-    expect(rule(/\.table \{([^}]*)\}/)).toMatch(/--actions-pad-end:\s*var\(--sp-4\)/);
-    // --sp-4 is 16 and --sp-3 12 (the fit measure's 12 a side, CELL_PAD): 4 px more at each edge.
-    expect(16 - 12).toBe(EDGE_PAD);
+    expect(rule(/\.table \{([^}]*)\}/)).toMatch(/--actions-pad-end:\s*var\(--dt-actions-end, var\(--sp-4\)\)/);
+  });
+
+  // The planner reads --dt-first-inset / --dt-actions-end off the table's computed style (edgePadOf). These tests feed
+  // it the values the kit really sets: what `.flush` (Layouts.module.css) resolves to through --pad-card (tokens.css),
+  // and prove it follows the variable: a different inset moves the budget with it.
+  const kitCss = (file: string) => readFileSync(path.join(import.meta.dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  /** The declarations of `.flush` with --pad-card replaced by the first (desktop) value tokens.css gives it. */
+  function flushDecls(): Record<string, string> {
+    const tokens = kitCss('../tokens.css');
+    expect(tokens).toMatch(/--pad-card:\s*var\(--pad-surface\);/);
+    expect(tokens).toMatch(/--pad-surface:\s*var\(--sp-4\);/);
+    const padCard = /--sp-4:\s*(\d+)px;/.exec(tokens)?.[1];
+    expect(padCard, '--pad-card in tokens.css').toBeDefined();
+    const body = /(?:^|\})\s*\.flush\s*\{([^}]*)\}/.exec(kitCss('../layouts/Layouts.module.css'))?.[1];
+    expect(body, '.flush in Layouts.module.css').toBeDefined();
+    const out: Record<string, string> = {};
+    for (const m of body!.matchAll(/(--dt-[a-z-]+)\s*:\s*var\(--pad-card\)\s*;/g)) out[m[1]!] = `${padCard}px`;
+    return out;
+  }
+  function host(decls: Record<string, string>): string {
+    const name = `hostInset${Object.keys(document.head.querySelectorAll('style')).length}`;
+    const st = document.createElement('style');
+    st.textContent = `.${name} { ${Object.entries(decls).map(([k, v]) => `${k}: ${v};`).join(' ')} }`;
+    document.head.appendChild(st);
+    return name;
+  }
+
+  it('in a flush section (what .flush sets) the first and last fit columns budget the section\'s inset', () => {
+    const decls = flushDecls();
+    const first = Number.parseFloat(decls['--dt-first-inset'] ?? '');
+    const end = Number.parseFloat(decls['--dt-actions-end'] ?? '');
+    expect(first, '.flush sets --dt-first-inset').toBe(16);
+    expect(end, '.flush sets --dt-actions-end').toBe(16);
+    render(<div data-flush=""><DataTable label="Things" data={data} columns={columns(true)} getRowId={(r) => r.id} className={host(decls)} /></div>);
+    width(1400);
+    // The fit measure allows 12 px a side; the cell pads the inset.
+    expect(widthOf('Name'), 'Name, drawn first').toBe(NAME + first - 12);
+    expect(widthOf('Last'), 'Last, drawn last').toBe(LAST + end - 12);
+  });
+
+  it('the budget follows the variable: another inset moves it, and unset is the 16 px default', () => {
+    render(<div data-flush=""><DataTable label="Things" data={data} columns={columns(true)} getRowId={(r) => r.id} className={host({ '--dt-first-inset': '26px', '--dt-actions-end': '14px' })} /></div>);
+    width(1400);
+    expect(widthOf('Name')).toBe(NAME + 14);
+    expect(widthOf('Last')).toBe(LAST + 2);
+    cleanup();
+    render(<DataTable label="Things" data={data} columns={columns(true)} getRowId={(r) => r.id} />);
+    width(1400);
+    expect(widthOf('Name')).toBe(NAME + EDGE_PAD);
+  });
+
+  it('every edge the rows and their headings draw reads the same two variables: group rows and headings, notes, stacked toolbar, list cells, footer, skeleton rows', () => {
+    const css = kitCss('DataTable.module.css');
+    const decl = (sel: string): string => {
+      const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = new RegExp(`(?:^|\\})\\s*${esc}\\s*\\{([^}]*)\\}`).exec(css);
+      expect(m, `${sel} in DataTable.module.css`).not.toBeNull();
+      return m![1]!;
+    };
+    for (const sel of ['.groupRow > td', '.groupRow.groupRowStacked > td']) {
+      expect(decl(sel), sel).toMatch(/padding:[^;]*var\(--actions-pad-end\)[^;]*var\(--dt-first-inset, var\(--sp-4\)\)/);
+    }
+    expect(decl('.groupNoteRow > td')).toMatch(/var\(--dt-first-inset, var\(--sp-4\)\)[^;]*var\(--actions-pad-end\)/);
+    expect(decl('.tr > .td.groupIndent:first-child,\n.tr > .listCell.groupIndent')).toMatch(/var\(--dt-first-inset, var\(--sp-4\)\) \+ var\(--group-indent\)/);
+    expect(decl('.groupRow.groupRowChild > td')).toMatch(/var\(--dt-first-inset, var\(--sp-4\)\)/);
+    expect(decl('.tr > .td.groupIndent.groupIndent2:first-child,\n.tr > .listCell.groupIndent.groupIndent2')).toMatch(/var\(--dt-first-inset, var\(--sp-4\)\) \+ 2 \* var\(--group-indent\)/);
+    expect(decl('.toolbar.toolbarStacked')).toMatch(/var\(--dt-toolbar-inset, var\(--sp-4\)\) var\(--dt-toolbar-end, var\(--sp-4\)\)/);
+    expect(decl('.listCell')).toMatch(/var\(--dt-first-inset, var\(--sp-4\)\)/);
+    const skeleton = /\.sk_table \.skRow \{([^}]*)\}/.exec(kitCss('../states/States.module.css'))?.[1];
+    expect(skeleton, '.sk_table .skRow').toMatch(/padding-inline:\s*var\(--dt-first-inset, var\(--sp-4\)\) var\(--dt-actions-end, var\(--sp-4\)\)/);
   });
 
   it('with the first column hidden, the next fit column is drawn first and takes the start pad; the last takes the end pad', () => {

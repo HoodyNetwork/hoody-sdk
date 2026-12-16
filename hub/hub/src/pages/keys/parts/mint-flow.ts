@@ -77,6 +77,8 @@ export interface Banner {
 export interface StartInput {
   kind: "create" | "copy";
   body: Body;
+  /** The account password, for a key that can move domains: only in the request body, never kept or shown. */
+  proof?: string;
   /** The key a copy is made of. */
   source?: Key;
   alias: string | null;
@@ -375,7 +377,7 @@ export function useMintFlow(
       }
       const res = await (input.kind === "create" ? create : copy)({
         id: input.source?.id,
-        body: input.body,
+        body: input.proof ? ({ ...input.body, current_password: input.proof } as Body) : input.body,
         ctx,
       });
       if (res.outcome !== "pending") hold.release();

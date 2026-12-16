@@ -135,5 +135,6 @@
   "held.elsewhere": "La solicitud se envió desde otra pestaña o página. Solo puedes dejar de seguirla desde allí.",
   "held.inFlight": "Aún se espera la respuesta.",
   "rule.met": "Cumplido",
-  "rule.unmet": "Todavía no"
+  "rule.unmet": "Todavía no",
+  "mark.unread": "Sin leer"
 }

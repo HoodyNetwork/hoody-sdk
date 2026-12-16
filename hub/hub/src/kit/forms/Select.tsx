@@ -3,13 +3,14 @@
 // person types in the field itself; EntityPicker is a Combobox over entities from a query, with loading and error
 // lines. For 2 to 5 choices worth seeing at once use RadioGroup; for computers, models and other entities with their
 // own rows use a kit/pickers picker.
-import { createContext, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, memo, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Button as AriaButton, ButtonContext, ComboBox, ComboBoxStateContext, Input, Header, ListBox, ListBoxItem, ListBoxSection, Popover, Select as AriaSelect, SelectValue, Text, useFilter } from 'react-aria-components';
+import { memoGroups, sameListProps } from '../listMemo';
 import { cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { TextButton } from '../controls/Link';
 import { Icon } from '../icons';
-import { groupItems } from '../pickers/pickerLogic';
+import { unflagged } from '../format';
 import { ErrorDetails, errorSentence, pendingFacts, useErrorInfo } from '../states/ErrorDetails';
 import { Spinner } from '../states/States';
 import stateStrings from '../states/strings.en.json';
@@ -23,7 +24,7 @@ import s from './more.module.css';
 import { describedProps } from './described';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
-import { type Option, SELECT_SEARCH_ABOVE, asItem, groupOf, selectSections } from './more.pure';
+import { type Option, SELECT_SEARCH_ABOVE, groupOf, optionSections, selectRows } from './more.pure';
 
 // The pure rules live in more.pure.ts (shared with the terminal); their names stay importable from here.
 export { SELECT_SEARCH_ABOVE, SELECT_MAX_ROWS, selectSections } from './more.pure';
@@ -62,21 +63,27 @@ function OptionBody({ o, check, slots = false }: { o: Option; check: boolean; sl
 /** A Select whose options' descriptions are their accessible descriptions, never part of their names (see Select). */
 const DescriptionSlots = createContext(false);
 
-function OptionRow({ o }: { o: Option }) {
+const OptionRow = memo(function OptionRow({ o }: { o: Option }) {
   const slots = useContext(DescriptionSlots);
   return (
-    <ListBoxItem id={o.value} textValue={o.label} className={s.option}>
+    <ListBoxItem id={o.value} textValue={unflagged(o.label)} className={s.option}>
       {({ isSelected }) => <OptionBody o={o} check={isSelected} slots={slots} />}
     </ListBoxItem>
   );
-}
+});
 
 export interface SelectProps<V extends string> extends FieldChrome {
+  /** Available choices in display order. */
   options: readonly Option<V>[];
+  /** Current controlled value. */
   value: V | undefined;
+  /** Receive the next value after a user edit. */
   onChange: (value: V) => void;
+  /** Hint shown while the field is empty. */
   placeholder?: string;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Mark this field as required. */
   isRequired?: boolean;
   /** Accessible name when there is no visible label. */
   'aria-label'?: string;
@@ -85,28 +92,38 @@ export interface SelectProps<V extends string> extends FieldChrome {
   /** Each option's name is its label alone and its description is read as a description (a count, say), never as part
    * of its name. */
   descriptionSlots?: boolean;
+  /** Show a round mark beside every popup option. The trigger and input stay unchanged. */
+  indicator?: 'check' | 'radio';
+  /** Requested width within the available space. */
   width?: FieldWidth;
   /** 'toolbar': a toolbar control's height (`--tb-ctl-h`), as SearchField size="toolbar" and Button, for a filter in a
    *  table toolbar. 'md' (default) is every other field's. */
   size?: 'md' | 'toolbar';
   /** The button that opens the list, so a page can focus it without searching the DOM. */
   triggerRef?: Ref<HTMLButtonElement>;
+  /** Called each time the list opens (the person looked at the choices, even when they keep the value shown). */
+  onOpen?: () => void;
+  /** Rows drawn at once (default SELECT_MAX_ROWS). A closed list a person scrolls through whole, such as every
+   *  country, passes its own length so nothing is held back behind "more match". */
+  maxRows?: number;
 }
 
 const composing = (e: KeyboardEvent): boolean => e.nativeEvent.isComposing || e.keyCode === 229;
+
+const OptionRows = memo(function OptionRows({ rows }: { rows: readonly Option[] }) {
+  return rows.map(o => <OptionRow key={o.value} o={o} />);
+});
 
 function Sections({ sections }: { sections: { title: string | null; rows: Option[] }[] }) {
   return (
     <>
       {sections.map((g) =>
         g.title === null ? (
-          g.rows.map((o) => <OptionRow key={o.value} o={o} />)
+          <OptionRows key="" rows={g.rows} />
         ) : (
           <ListBoxSection key={g.title} className={s.section}>
             <Header className={s.sectionHead}>{g.title}</Header>
-            {g.rows.map((o) => (
-              <OptionRow key={o.value} o={o} />
-            ))}
+            <OptionRows rows={g.rows} />
           </ListBoxSection>
         ),
       )}
@@ -114,9 +131,28 @@ function Sections({ sections }: { sections: { title: string | null; rows: Option
   );
 }
 
-export function Select<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, descriptionSlots = false, width, size = 'md', triggerRef, ...rest }: SelectProps<V>) {
+function useSections(rows: readonly Option[]) {
+  const group = useMemo(() => memoGroups<Option>(optionSections, (a, b) => a.value === b.value && groupOf(a) === groupOf(b)), []);
+  return useMemo(() => group(rows), [group, rows]);
+}
+
+const NO_DISABLED: string[] = [];
+function useDisabledKeys(options: readonly Option[]) {
+  return useMemo(() => {
+    const disabled = options.filter((o) => o.isDisabled);
+    return disabled.length ? disabled.map((o) => o.value) : NO_DISABLED;
+  }, [options]);
+}
+
+const MemoSelect = memo(SelectField, sameListProps);
+MemoSelect.displayName = 'Select';
+/** Pick one option from a searchable list. A controlled choice stays visible within the row limit. */
+export const Select = MemoSelect as typeof SelectField;
+
+function SelectField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, descriptionSlots = false, indicator, width, size = 'md', triggerRef, onOpen, maxRows, ...rest }: SelectProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
+  const disabledKeys = useDisabledKeys(options);
   // The trigger is disabled with the field (a form's lock ends by itself) and enabled in place.
   const pressRef = useDisabledPressRef(triggerRef);
   const [query, setQuery] = useState('');
@@ -126,8 +162,10 @@ export function Select<V extends string>({ label, description, errorMessage, cla
   const list = useRef<HTMLDivElement | null>(null);
   // Closed, every option is in the collection (the selected one always); open and searching, only the matches. A plain list (the
   // options shrank to the search limit while a query was typed) has no box to clear, so it ignores the query.
-  const view = useMemo(() => selectSections(options, open && searchable ? query : '', value), [options, open, searchable, query, value]);
-  const picked = options.find((o) => o.value === value);
+  const filter = open && searchable ? query : '';
+  const { rows, total } = useMemo(() => selectRows(options, filter, value, maxRows), [options, filter, value, maxRows]);
+  const sections = useSections(rows);
+  const picked = value === undefined ? undefined : options.find((o) => o.value === value);
   const toList = (): void => list.current?.focus();
   // The options shrank to the plain list while the search box had focus: the box is gone, so the keys go to the list.
   useEffect(() => {
@@ -179,12 +217,14 @@ export function Select<V extends string>({ label, description, errorMessage, cla
       onSelectionChange={(k) => k !== null && onChange(String(k) as V)}
       onOpenChange={(o) => {
         setOpen(o);
+        if (o) onOpen?.();
         if (!o) setQuery('');
       }}
-      disabledKeys={options.filter((o) => o.isDisabled).map((o) => o.value)}
+      disabledKeys={disabledKeys}
       isInvalid={errorMessage ? true : undefined}
       {...pageErrorProps(errorMessage)}
       placeholder={placeholder ?? t('select.placeholder')}
+      data-field-control=""
       className={cx(f.field, s.select, size === 'toolbar' && s.select_toolbar, fieldWidthClass(width), className)}
     >
       <FieldLabel>{label}</FieldLabel>
@@ -220,15 +260,15 @@ export function Select<V extends string>({ label, description, errorMessage, cla
           </div>
         )}
         <div className={s.listWrap} onKeyDownCapture={fromList}>
-          <ListBox ref={list} className={s.listbox} renderEmptyState={() => <div className={s.empty}>{t('combo.empty')}</div>}>
+          <ListBox ref={list} className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => <div className={s.empty}>{t('combo.empty')}</div>}>
             <DescriptionSlots.Provider value={descriptionSlots}>
-              <Sections sections={view.sections} />
+              <Sections sections={sections} />
             </DescriptionSlots.Provider>
           </ListBox>
         </div>
-        {view.total > view.shown && (
+        {total > rows.length && (
           <div className={s.more} role="status">
-            {t('select.more', { count: view.total - view.shown })}
+            {t('select.more', { count: total - rows.length })}
           </div>
         )}
       </Popover>
@@ -236,7 +276,7 @@ export function Select<V extends string>({ label, description, errorMessage, cla
   );
 }
 
-export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef'> {
+export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef' | 'onOpen' | 'maxRows'> {
   /** Options are filtered by what the person types: an option matches on its label, its description or its group name. */
   emptyText?: string;
   /** The input itself, so a page can focus it without searching the DOM. */
@@ -249,16 +289,22 @@ export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 't
   onCommitText?: (text: string) => boolean;
 }
 
-export function Combobox<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, ...rest }: ComboboxProps<V>) {
+const MemoCombo = memo(ComboField, sameListProps);
+MemoCombo.displayName = 'Combobox';
+/** Filter a list from its editable field and commit one of the caller's values. */
+export const Combobox = MemoCombo as typeof ComboField;
+
+function ComboField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, indicator, ...rest }: ComboboxProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
+  const disabledKeys = useDisabledKeys(options);
   // The show button is disabled with the field (a form's lock, options still loading) and enabled in place.
   const showRef = useDisabledPressRef<HTMLButtonElement>();
   const { contains } = useFilter({ sensitivity: 'base' });
   // The rows are filtered here, never by react-aria: its filter copies grouped rows into plain objects, and React's dev
   // build then diffs those against the collection nodes it replaced, whose childNodes getter throws, which froze the box
   // after its first key. Passing `items` keeps react-aria from filtering; it still owns the box's text and its resets.
-  const picked = options.find((o) => o.value === value)?.label ?? '';
+  const picked = value === undefined ? '' : options.find((o) => o.value === value)?.label ?? '';
   // The box's text as react-aria reports it, typed or reset by it; the picked label itself is no query.
   const [text, setText] = useState(picked);
   // A new value reaches react-aria one commit after the rows that hold it: react-aria looks its label up among the rows
@@ -279,6 +325,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, c
     () => (query === '' ? options : options.filter((o) => o.value === value || [o.label, o.description, groupOf(o)].some((x) => !!x && contains(x, query)))),
     [options, query, value, contains],
   );
+  const sections = useSections(shown);
   return (
     <ComboBox
       {...rest}
@@ -301,12 +348,13 @@ export function Combobox<V extends string>({ label, description, errorMessage, c
         reported.current = String(k);
         onChange(String(k) as V);
       }}
-      disabledKeys={options.filter((o) => o.isDisabled).map((o) => o.value)}
+      disabledKeys={disabledKeys}
       isInvalid={errorMessage ? true : undefined}
       {...pageErrorProps(errorMessage)}
       // Free entry opens the list on typing, the arrows, the show button or a press on the field (CommitText), not with the
       // focus: the field takes the focus back after an entry without the list covering what sits under it.
       menuTrigger={onCommitText ? 'input' : 'focus'}
+      data-field-control=""
       className={cx(f.field, fieldWidthClass(width), className)}
     >
       <FieldLabel>{label}</FieldLabel>
@@ -318,8 +366,8 @@ export function Combobox<V extends string>({ label, description, errorMessage, c
       </CommitText>
       <FieldNotes description={description} errorMessage={errorMessage} />
       <Popover className={s.popover}>
-        <ListBox className={s.listbox} renderEmptyState={() => <div className={s.empty}>{emptyText ?? t('combo.empty')}</div>}>
-          <Sections sections={groupItems(shown.map(asItem)).map((g) => ({ title: g.title, rows: g.rows.map((r) => shown.find((o) => o.value === r.id) as Option) }))} />
+        <ListBox className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => <div className={s.empty}>{emptyText ?? t('combo.empty')}</div>}>
+          <Sections sections={sections} />
         </ListBox>
       </Popover>
     </ComboBox>
@@ -378,8 +426,11 @@ function CommitText({ onCommitText, picked, children }: { onCommitText: ((text: 
 export interface EntityPickerProps<V extends string> extends Omit<ComboboxProps<V>, 'options'> {
   /** The choices, from the page's query; undefined while loading. */
   options: readonly Option<V>[] | undefined;
+  /** A read is in progress. */
   isLoading?: boolean;
+  /** Failure returned by the latest read. */
   error?: unknown;
+  /** Retry the last unsuccessful read. */
   onRetry?: () => void;
 }
 

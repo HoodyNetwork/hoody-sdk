@@ -9,7 +9,14 @@ import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 
 const PREPARING = 'Your first computer is being prepared';
-const CREATE_FIRST = 'Get your first computer';
+// The zero state's button: "Get a computer" (it no longer calls the next computer the first one).
+const CREATE_FIRST = 'Get a computer';
+// The zero state's own button. The page header carries a button with the same words while the list is still
+// loading, so wait for the zero state's title first and then read the button that is on screen.
+const zeroCreate = async (): Promise<HTMLElement> => {
+  await screen.findByText('No computers here yet', undefined, { timeout: 8000 });
+  return screen.getByRole('button', { name: CREATE_FIRST });
+};
 const COULD_NOT_CHECK = "We couldn't check whether a computer is being set up";
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 
@@ -45,25 +52,25 @@ describe('computers zero state', () => {
   it('the exact case: a realm with zero computers and no setup record shows Create, not "being prepared"', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('all realms, nothing claimed: Create, not "being prepared"', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptyNone', realm: 'all' });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('a realm whose account owns its free server (already_claimed): Create, not "being prepared" (the free computer never lands in a realm)', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptyClaimed', realm: R1 });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('all realms, free server owned (already_claimed) but nothing reports preparation: Create, never "being prepared"', async () => {
     mock.creating = false;
     await renderPage(page, { state: 'emptyClaimed', realm: 'all' });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('the setup state cannot be read: "couldn\'t check" as the read\'s error, with Try again and its Details, never "being prepared"', async () => {
@@ -85,7 +92,7 @@ describe('computers zero state', () => {
   it('an unattributed sending create row is no evidence: Create, not "being prepared"', async () => {
     mock.unattributed = true;
     await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.unattributed = false;
   });
@@ -100,14 +107,14 @@ describe('computers zero state', () => {
   it('a create sent in another realm is no evidence here: Create, not "being prepared" (the shown realm filters)', async () => {
     mock.creating = true; mock.realm = 'bbbbbbbbbbbbbbbbbbbbbbb2';
     await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.creating = false; mock.realm = R1;
   });
   it('a create held in another realm is no evidence here: Create, not "being prepared"', async () => {
     mock.held = true; mock.realm = 'bbbbbbbbbbbbbbbbbbbbbbb2';
     await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.held = false; mock.realm = R1;
   });
@@ -163,7 +170,7 @@ describe('computers zero state, through the real lock store', () => {
   });
   it('a create sent from here whose answer is lost shows "being prepared" with Check, never failed and never Create', async () => {
     await renderPage(page, { state: 'emptyCreateUnknown', realm: R1 });
-    await userEvent.click(await screen.findByRole('button', { name: CREATE_FIRST }, { timeout: 8000 }));
+    await userEvent.click(await zeroCreate());
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['create.go'] }));
     expect(await within(dlg).findByText(/may already have been made/i, {}, { timeout: 8000 })).toBeInTheDocument();

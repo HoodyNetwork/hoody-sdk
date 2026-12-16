@@ -56,8 +56,8 @@ test('each shot shows its text, whatever was drawn before it', async () => {
   expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
   expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
   // The ack states still have a notice to mark.
-  await shot({ path: atlas, fx: 'ack-lost' }, 'Check again before trying it twice');
-  expect(await shot({ path: atlas, fx: 'ack-failed' }, 'as read.')).toContain('as read.');
+  await shot({ path: atlas, fx: 'ack-lost' }, 'Read · not confirmed');
+  expect(await shot({ path: atlas, fx: 'ack-failed' }, 'Not marked read')).toContain('Not marked read');
   // Get notified, arriving on #browser, in each browser state: the terminal's hand-off, whatever the fixture browser.
   const reason = termStrings['term.alerts.reason'];
   for (const fx of ['browser-ask', 'browser-on', 'browser-off', 'browser-blocked', 'browser-broken', 'browser-ios', 'browser-insecure'] as const) {

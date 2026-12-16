@@ -19,9 +19,3 @@
   overflow-wrap: anywhere;
 }
 
-.again {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-2);
-}

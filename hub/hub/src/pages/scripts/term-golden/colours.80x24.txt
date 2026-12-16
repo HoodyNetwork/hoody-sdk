@@ -4,21 +4,21 @@
  schedule.
  / Search               Filters ▾                                             █
  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾              █
-     Script ↑                  Status           Address                       █
  ▾ atlas · 7                                                                  █
- ▌   Daily digest  Idea        ● Working        /daily-digest                ⋯█
-     Health check              ● Working        /health                      ⋯█
-     Notify me  Idea           ● Working        /notify                      ⋯█
-     Old report                ● Turned off     /old-report                  ⋯█
-     Order status              ✗ Failing        /orders/:id                  ⋯█
-     Stripe webhook            ● Working        /webhooks/stripe             ⋯█
-     Weather lookup            ● Working        /weather                     ⋯
+ ▌   Daily digest  Idea …                                ● Working…          ⋯█
+     /daily-digest · 30 calls today · Open                                    █
+     Health check…                                       ● Working…          ⋯█
+     /health · 5120 calls today · Open                                        █
+     Notify me  Idea …                                   ● Working…          ⋯█
+     /notify · 9 calls today · Open                                           █
+     Old report…                                                ● Turned off ⋯
+     /old-report · — · Open
+     Order status…                                          ✗ Failing…       ⋯
+     /orders/:id · 1290 calls today · 61 failed · Key
+     Stripe webhook…                                     ● Working…          ⋯
+     /webhooks/stripe · 88 calls today · 2 failed · Key
+     Weather lookup…                                     ● Working…          ⋯
+     /weather · 412 calls today · 3 failed · Open
  ▾ borealis · 3
-     Daily digest              —                /daily-digest                ⋯
-     Order status              —                /orders/:id                  ⋯
-     Weather lookup            —                /weather                     ⋯
- ▾ cedar · 0
-     i Turned off. Start it to see its scripts.
-     ─────────────────────────────────────────────────────────────────────────
- ▾ harbor · 0
+     Daily digest…                                                         — ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

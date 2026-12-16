@@ -24,7 +24,7 @@ const refused = (code: string): Settled<unknown> => ({ ok: false, err: { kind: '
 const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] });
 const A: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 const FREE = providers.FREE;
-const PLAN_WORDS = (chooser as Record<string, string>)['dir.how.claude']!;
+const PLAN_WORDS = (chooser as Record<string, string>)['dir.how.anthropic']!;
 
 const reads = (): CatalogueReads => ({
   catalogue: {

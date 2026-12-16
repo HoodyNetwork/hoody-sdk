@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  New realm
+ Home                  │  S  New realm
  Computers             │  A separate space in your account, with its own computers, keys and
  Files                 │  settings.
  Bots                  │
- Board                 │  ✓1 Name and colour  ▌2 Computers   3 Create
- Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ▸ Your choices
-                       │  ── Add computers (optional) ─────────────────────────────────────────────────────────────────
-On this computer       │  Each computer you pick joins this realm and keeps its other realms and
- Programs              │  its project. Skip this to start empty.
- Schedules             │  ✗ We couldn't list your computers. You can still create the realm empty.
- Scripts               │    The server had a problem. Try again in a moment.
- Logs                  │    [Try again]
- Tunnels               │    ▸ Details
- Notes                 │  ▸ Does this move it out of its realms?
- AI                    │  ▸ Making new computers here
- VMs                   │
-                       │
-Account                │  Questions
- Plans & Billing       │  ▸ What is a realm?
- Referrals             │  ▸ What is in a new realm?
- Keys and tokens       │  ▸ Does adding a computer here take it out of its other realms?
- API                   │  ▸ Can I make a new computer in an empty realm?
- Notifications       2 │  ▸ How do keys and shares work with a realm?
- Account               │  ▸ What else belongs to a realm?
+ Email                 │  ✓1 Name and colour  ▌2 Computers   3 Create
+ Domains               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  ▸ Your choices
+ Demo                  │  ── Add computers (optional) ─────────────────────────────────────────────────────────────────
+ Vault                 │  Each computer you pick joins this realm and keeps its other realms and
+                       │  its project. Skip this to start empty.
+On this computer       │  ✗ We couldn't list your computers. You can still create the realm empty.
+ Programs              │    The server had a problem. Try again in a moment.
+ Schedules             │    [Try again]
+ Scripts               │    ▸ Details
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What is a realm?
+ VMs                   │  ▸ What is in a new realm?
+                       │  ▸ Does adding a computer here take it out of its other realms?
+                       │  ▸ Can I make a new computer in an empty realm?
+                       │  ▸ How do keys and shares work with a realm?
+                       │  ▸ What else belongs to a realm?
                        │  ▸ Does a realm cost anything?
- + Rent servers        │  ▸ Where are the name and colour kept?
- Guide                 │  ▸ How do I switch realms, or remove one I don't need?
+                       │  ▸ Where are the name and colour kept?
+Account                │  ▸ How do I switch realms, or remove one I don't need?
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications       2 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  [Back]                                                                     [Cancel]   Next →
+hub.example.test       │  [Back]                                                                     [Cancel]   Next →
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

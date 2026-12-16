@@ -3,38 +3,38 @@
  Computers             │  The folders on your computers.
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  (•) From  ( ) To
  Board                 │
- Demo                  │  (•) From  ( ) To
+ Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada
  Vault                 │
-                       │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › ada            [+ New folder] [Upload]
-On atlas ▾             │
- Programs              │
- Schedules             │  ✗ Couldn't read this folder
- Scripts               │    The files program sent an answer the Hub can't read. Try again.
+                       │  ✗ Couldn't read this folder
+On atlas ▾             │    The files program sent an answer the Hub can't read.
+ Programs              │    [Try again]
+ Schedules             │    ▸ Details
+ Scripts               │
  Logs                  │
- Tunnels               │    [Try again]
- Notes                 │    ▸ Details
- AI                    │
- VMs                   │
-                       │  Questions
-Account                │  ▸ How do I open a computer's files on my own device?
- Plans & Billing       │  ▸ How do I mount the files on Linux without a desktop?
- Referrals             │  ▸ Can I mount from the command line or from my code?
- Keys and tokens       │  ▸ What do I need to use a computer's files from my PC?
- API                   │  ▸ How do I put a folder from my PC into a computer?
- Notifications      26 │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
- Account               │  ▸ What happens to files I write into a storage folder?
+ Tunnels               │  Questions
+ Notes                 │  ▸ How do I open a computer's files on my own device?
+ AI                    │  ▸ How do I mount the files on Linux without a desktop?
+ VMs                   │  ▸ Can I mount from the command line or from my code?
+                       │  ▸ What do I need to use a computer's files from my PC?
+                       │  ▸ How do I put a folder from my PC into a computer?
+                       │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+                       │  ▸ What happens to files I write into a storage folder?
                        │  ▸ How much can I upload, copy or download at once?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

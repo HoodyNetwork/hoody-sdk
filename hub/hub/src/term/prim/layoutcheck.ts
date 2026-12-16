@@ -120,6 +120,7 @@ function stuckOver(a: Node, b: Node): boolean {
 }
 const text = (n: Node): string => (n.plainText ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
+/** Lists layout violations in the rendered terminal tree. */
 export function layoutFaults(root: Node, term: { cols: number; rows: number }): LayoutFault[] {
   const out: LayoutFault[] = [];
   const seen = new Set<string>();

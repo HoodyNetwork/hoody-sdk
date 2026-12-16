@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Inbox 3   Notices   Get notified
+ Computers             │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Notifications  Esc
+ Email               3 │  The Hoody SDK is open source
+ Domains               │  From Hoody 30 minutes ago Read
+ Board                 │
+ Demo                  │  Picture: The Hoody SDK, CLI and Hub on GitHub
+ Vault                 │
+                       │  The SDK, the hoody command and the Hub are open source. Read the code, open an issue or
+On atlas ▾             │  follow what we build next.
+ Programs              │
+ Schedules             │   Hoody on GitHub
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+▌Notifications       3 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

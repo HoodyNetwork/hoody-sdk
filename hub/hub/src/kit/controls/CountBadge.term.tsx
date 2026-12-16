@@ -14,6 +14,7 @@ export const countText: typeof Web.countText = (count, max, atLeast = false) => 
   return atLeast ? `${n}+` : String(n);
 };
 
+/** Terminal CountBadge — show a compact count beside a label. */
 export const CountBadge: typeof Web.CountBadge = ({ count, max = 99, atLeast = false, hidden = false, tone = 'neutral', label }) => {
   const text = countText(count, max, atLeast);
   const sem = hidden ? { hidden: true as const } : label ? { role: 'img' as const, name: label } : undefined;

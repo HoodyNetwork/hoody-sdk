@@ -1,13 +1,12 @@
  Outgoing spam reported from your server                              [× Close]
  About n12
  ──────────────────────────────────────────────────────────────────────────────
- ── The notice ───────────────────────────────────────────────────────────────█
- │ ! The suspension linked to this notice remains active. Resolving this      █
- │   notice does not lift that suspension.                                    █
+                                                                              █
+ The notice                                                                   █
  Status             ! Open                                                    █
  Sent               Oct 22, 2026, 3:00 AM                                     █
  Last update        Oct 23, 2026, 2:30 AM                                     █
- Linked suspension  ✗ Active                                                  █
+ Linked suspension  ✗ Active Resolving this notice does not lift it.          █
  Hoody · Oct 22, 2026, 3:00 AM                                                █
    We received a report about n12. Please check what runs on it and reply here█
    with what you found and what you changed.                                  █
@@ -15,10 +14,11 @@
    Thanks, I am looking into it now.                                          █
  Hoody · Oct 23, 2026, 2:00 AM                                                █
    Thank you. Tell us when the mail queue is clean.                           █
- ── Reply ────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Reply                                                                        █
  │                                                                            █
                                                                               █
                                                                               █
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                          [Close]   Send reply
+                                                                        [Close]

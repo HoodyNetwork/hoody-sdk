@@ -28,6 +28,7 @@ export interface AmountFieldProps {
   label: string;
   /** The typed text (controlled). */
   value: string;
+  /** Receive the next value after a user edit. */
   onChange: (value: string) => void;
   /** Drawn before the figures ("$"), never part of the value. */
   sign?: string;
@@ -47,11 +48,13 @@ export interface AmountFieldProps {
   placeholder?: string;
   /** The field and every pick are disabled (also while an enclosing Form is locked). */
   isDisabled?: boolean;
+  /** Move focus here on mount. */
   autoFocus?: boolean;
   /** The input itself, so a page can focus it without searching the DOM. */
   inputRef?: Ref<HTMLInputElement>;
 }
 
+/** Edit a decimal amount as text and highlight a matching preset. */
 export function AmountField({ label, value, onChange, sign, code, picks, picksLabel, onPick, description, errorMessage, placeholder = '0.00', isDisabled, autoFocus, inputRef }: AmountFieldProps) {
   const disabled = useFieldLock(isDisabled);
   const invalid = errorMessage ? true : undefined;
@@ -99,7 +102,6 @@ export function AmountField({ label, value, onChange, sign, code, picks, picksLa
                 className={cx(a.pick, p.wide && a.wide)}
               >
                 <span className={a.pickFace}>
-                  <span className={cx(a.pip, on && a.pipOn)} aria-hidden="true" />
                   {p.label}
                 </span>
               </Button>

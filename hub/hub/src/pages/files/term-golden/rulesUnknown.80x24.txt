@@ -4,7 +4,6 @@
   Browse   Storage   Transfers   Use from your PC                             █
  ━━━━━━━━─────────────────────────────────────────────────────────────────────█
  [Up one folder] │ ● SG atlas · █ Personal ▾ /                                █
-                                                         [New folder] [Upload]█
                                                                               █
  ! The Hub was refused this folder.                                           █
    The computer's access rules or the folder's own                            █
@@ -19,6 +18,7 @@
  ▸ Can I mount from the command line or from my code?                         █
  ▸ What do I need to use a computer's files from my PC?                       █
  ▸ How do I put a folder from my PC into a computer?                          █
- ▸ Which storage can I connect, and how do I sign in to Google Drive or
- Dropbox?
+ ▸ Which storage can I connect, and how do I sign in to Google Drive or       █
+ Dropbox?                                                                     █
+ ▸ What happens to files I write into a storage folder?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

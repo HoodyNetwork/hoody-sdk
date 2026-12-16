@@ -43,7 +43,8 @@ describe('Home CSS: gap, not margin', () => {
     expect(decl(HOME, '.quick', 'gap')).toBe('var(--sp-3)');
     expect(decl(HOME, '.tile', 'gap')).toBe('var(--sp-2)');
     expect(decl(HOME, '.tileText', 'gap')).toBe('var(--sp-1)');
-    expect(decl(HOME, '.customizeBody', 'gap')).toBe('var(--sp-4)');
+    expect(read('Customize.tsx')).toMatch(/<Stack\s+gap=\{4\}>[\s\S]*?<OrderList\b[\s\S]*?\{add\}\s*<\/Stack>/);
+    expect(HOME).not.toContain('.customizeBody');
     expect(decl(HOME, '.needMark', 'block-size')).toBe('var(--ctl-h)');
   });
 });

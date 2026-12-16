@@ -3,20 +3,20 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search ┌──────────────────────────────────────────────────────────┐options ▾
-     Title│ New note                                           Esc × │
+     Title│ New note                                           Esc × │ed ↓
  ▾ atlas ·│ ──────────────────────────────────────────────────────── │        █
-     Weekl│ On atlas, in Work. Everyone who opens Notes on this      │       ⋯█
-     Deplo│ computer will see it.                                    │       ⋯█
-     Readi│                                                          │       ⋯█
-     Meeti│ Title                                                    │       ⋯█
-     Trip │ │ Q4 plan                                          [Now] │       ⋯█
-     Backu│ Now: name it with the date and time                      │       ⋯█
+     W Wee│ On atlas · Work. Everyone who opens Notes on atlas sees  │ ago   ⋯█
+     D Dep│ it.                                                      │ ago   ⋯█
+     R Rea│                                                          │ ago   ⋯█
+     M Mee│ Title                                                    │rday   ⋯█
+     T Tri│ │ Q4 plan                                          [Now] │ ago   ⋯█
+     B Bac│ Now: name it with the date and time                      │ ago   ⋯█
  ▾ boreali│                                                          │        █
-     Stagi│ [Open Notes on atlas]                                    │       ⋯█
-     Custo│                                                          │       ⋯█
-     Launc│ ✗ This didn't go through                                 │       ⋯█
-     Open │ Notes on this computer is protected. Open Notes to sign  │       ⋯█
-   cedar T│ in, then try again. Nothing was added.                   │        █
+     S Sta│ ✗ This didn't go through                                 │ ago   ⋯█
+     C Cus│ Notes on this computer is protected. Open Notes to sign  │ ago   ⋯█
+     L Lau│ in, then try again. Nothing was added.                   │ ago   ⋯█
+     O Ope│                                                          │       ⋯█
+   cedar T│ Open Notes on atlas                                      │        █
    dune Th│                                                          │mputers █
    ember T│                                                          │omputers█
    fjord T│                                       [Cancel]   Create  │        █

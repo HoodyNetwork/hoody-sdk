@@ -6,19 +6,19 @@
  Check the code and try again. Codes can be used once.                        █
                                                                               █
  Invite code                                                                  █
- │ ______________ [Show what you typed]                                       █
-  Redeem code                                                                 █
+ ┃                                                                            █
+ ✗ That code didn’t work. Check it and try again.  Redeem code                █
  ─────────────────────────────────────────────────────────────────────────────█
  Your own computers in the cloud, each with an                        [× Hide]█
  AI agent. Reach them from anywhere.                                          █
                                                                               █
- ⇗ The tour is an animated page that plays on the web Hub.                    █
- [c Copy link] [r QR code]
+ ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
+
+ Open-source SDK and CLI
+
+ [Star on GitHub]
  ─────────────────────────────────────────────────────────────────────────────
  HOW HOODY FITS TOGETHER
 
- 1. Realms
-    Separate spaces for work, a client or a project. The menu at the top picks
-    one.
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Typing · Esc leaves the field · Ctrl+K commands

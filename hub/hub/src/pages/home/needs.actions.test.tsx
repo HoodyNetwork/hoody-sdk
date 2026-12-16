@@ -1,4 +1,4 @@
-// Vitest: the Needs-you actions are the kit secondary (Home's one primary is the Ask submit),
+// Vitest: the Needs-you actions are frameless ghost links (Home's one primary is the Ask submit),
 // and a hidden page drops only its own line's action.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
@@ -26,11 +26,11 @@ async function strip() {
 }
 
 describe('needs-you actions', () => {
-  it('both lines show a secondary action', async () => {
+  it('both lines show a quiet ghost action', async () => {
     await renderPage(page, { state: 'attention' });
     const s = await strip();
-    expect(await s.findByRole('link', { name: strings['needs.computers.action'] })).toHaveAttribute('data-variant', 'secondary');
-    expect(s.getByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'secondary');
+    expect(await s.findByRole('link', { name: strings['needs.computers.action'] })).toHaveAttribute('data-variant', 'ghost');
+    expect(s.getByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'ghost');
     // Their labels are Hub words, so they keep the theme's letter case as every other button (no data-literal).
     expect(s.getByRole('link', { name: strings['needs.computers.action'] })).not.toHaveAttribute('data-literal');
     expect(s.getByRole('link', { name: strings['needs.bots.action'] })).not.toHaveAttribute('data-literal');
@@ -40,7 +40,7 @@ describe('needs-you actions', () => {
     hidden.add('computers');
     await renderPage(page, { state: 'attention' });
     const s = await strip();
-    expect(await s.findByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'secondary');
+    expect(await s.findByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'ghost');
     expect(s.queryByRole('link', { name: strings['needs.computers.action'] })).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+// Checks the shell data supplied by the development fixtures.
 import { fixtureWorld } from './world';
 // The dev shell in fixture mode: boot, the realm switcher and sign-out run on core's own fixtures alone.
 import { afterEach, describe, expect, it } from 'vitest';

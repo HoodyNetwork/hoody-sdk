@@ -1,4 +1,7 @@
 {
+  "np.restartsGroup": "Restart policy",
+  "np.behaviorGroup": "Ports and restarts",
+  "np.commandGroup": "What to run",
   "sb.col": "Sandbox",
   "sb.chip.none": "No policy",
   "sb.chip.set": "Policy set",
@@ -30,6 +33,8 @@
   "sb.live.degraded": "Not as expected (see below)",
   "sb.unconfined": "An earlier copy of this program may still be running UNCONFINED, without its sandbox. Until it stops, its firewall rules and ports stay reserved.",
   "sb.problems": "What the computer reports",
+  "sb.problemsPlain": "The sandbox on the computer changed outside the Hub. Apply it again.",
+  "sb.problemsDetails": "Details",
   "sb.missing": "This computer lacks {{parts}}, which this policy needs. The program will not start until that is installed or the policy changes.",
   "sb.part.bwrap": "the sandbox runtime",
   "sb.part.systemd_run": "the process-limit runner",
@@ -242,7 +247,7 @@
   "np.command.d": "The whole command line, like node server.js. For your own code; system services are managed elsewhere.",
   "np.user": "Run as",
   "np.user.d": "The Linux account it runs under.",
-  "np.ports": "Ports",
+  "np.ports": "Listening ports",
   "np.ports.none": "No port",
   "np.ports.one": "One port",
   "np.ports.range": "A range: one copy per port",
@@ -359,5 +364,6 @@
   "np.mode.why": "Keep it for something you will start again, such as a server. Run once for a single job.",
   "np.mode.more": "More about Keep it and Run once",
   "sb.effective.revLabel": "Policy",
-  "sb.editOff": "The sandbox can't be changed until its status is read and any earlier change is confirmed."
+  "sb.editOff": "The sandbox can't be changed until its status is read and any earlier change is confirmed.",
+  "np.ports.help": "A port is a number for incoming connections. Add the port your app listens on, such as 8080. Keep “{{none}}” for programs that don’t accept connections."
 }

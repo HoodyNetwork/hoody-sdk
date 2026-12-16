@@ -26,6 +26,7 @@ export interface TrackStepFoot {
 export interface TrackStepProps {
   /** A stable id: the open step is named by it. */
   id: string;
+  /** Current state to render. */
   state: TrackState;
   /** A standing condition on the step (rule: a warning about a step is its state, never a Band). */
   tone?: 'warn' | 'danger';
@@ -39,6 +40,7 @@ export interface TrackStepProps {
   why?: ReactNode;
   /** Tags at the end of the open step's head (kit Tag). */
   tags?: ReactNode;
+  /** Supporting content below the step. */
   foot?: TrackStepFoot;
   /** The open step's body: a StepList, at most one Why, the field it needs. */
   children?: ReactNode;
@@ -51,13 +53,19 @@ export interface TrackProps {
   open?: string | null;
   /** Called with a step's id when the person opens it. */
   onOpen?: (id: string) => void;
+  /** Called when the person closes the open step (its head is a button then, `aria-expanded`). A track that owns no
+   *  `open` closes it itself and tells this too; a page that owns `open` closes it here, or leaves the head a plain
+   *  heading (a wizard whose open step is its flow's). */
+  onClose?: () => void;
   /** Uncontrolled: the step open at first. Left out, it is the first step in state `now`. */
   defaultOpen?: string | null;
   /** The form variant: every step shows its body unframed; only the open step is framed. */
   flat?: boolean;
   /** Heading level of a step's name, 2-6 (3 by default). */
   level?: 2 | 3 | 4 | 5 | 6;
+  /** Content supplied by the caller. */
   children: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
 }
 
@@ -69,6 +77,8 @@ interface StepCtx {
   /** The person opened this step just now: its heading takes focus, as the row they pressed is gone. */
   focus: boolean;
   onOpen: () => void;
+  /** The open step may be closed by its head: undefined where it may not. */
+  onClose: (() => void) | undefined;
 }
 
 const Ctx = createContext<StepCtx | null>(null);
@@ -77,13 +87,14 @@ function stepsOf(children: ReactNode): ReactElement<TrackStepProps>[] {
   return Children.toArray(children).filter((c): c is ReactElement<TrackStepProps> => isValidElement(c) && c.type === TrackStep);
 }
 
-function TrackRoot({ label, open, onOpen, defaultOpen, flat = false, level = 3, children, className }: TrackProps) {
+function TrackRoot({ label, open, onOpen, onClose, defaultOpen, flat = false, level = 3, children, className }: TrackProps) {
   const steps = stepsOf(children);
   const [own, setOwn] = useState<string | null>(() => (defaultOpen !== undefined ? defaultOpen : firstNowStep(steps.map((c) => c.props))));
   const [moved, setMoved] = useState<string | null>(null);
   const current = open !== undefined ? open : own;
   // A focus request lives for the one render that follows the press: the step it opened takes focus in that render's
-  // effects; a request the page declined (or met later) is dropped, so a later programmatic open never steals focus.
+  // effects (the one it closed, on its row, which replaces the head that was pressed); a request met later is dropped,
+  // so a later programmatic open never steals focus.
   useEffect(() => {
     if (moved !== null) setMoved(null);
   }, [moved]);
@@ -96,12 +107,20 @@ function TrackRoot({ label, open, onOpen, defaultOpen, flat = false, level = 3, 
           open: current === id,
           flat,
           level,
-          focus: moved === id && current === id,
+          focus: moved === id,
           onOpen: () => {
             setMoved(id);
             if (open === undefined) setOwn(id);
             onOpen?.(id);
           },
+          onClose:
+            flat || (open !== undefined && !onClose)
+              ? undefined
+              : () => {
+                  setMoved(id);
+                  if (open === undefined) setOwn(null);
+                  onClose?.();
+                },
         };
         return (
           <Ctx.Provider key={id} value={ctx}>
@@ -113,9 +132,9 @@ function TrackRoot({ label, open, onOpen, defaultOpen, flat = false, level = 3, 
   );
 }
 
-function Node({ state, n, optional }: { state: TrackState; n: number; optional?: boolean }) {
+function Node({ state, n, optional, inline }: { state: TrackState; n: number; optional?: boolean; inline?: boolean }) {
   return (
-    <span className={cx(s.node, optional && s.nodeOptional)} aria-hidden="true">
+    <span className={cx(s.node, optional && s.nodeOptional, inline && s.nodeInline)} aria-hidden="true">
       {state === 'done' ? <Icon name="check" size="sm" /> : state === 'unknown' ? null : n}
     </span>
   );
@@ -126,20 +145,24 @@ function Node({ state, n, optional }: { state: TrackState; n: number; optional?:
 // primary). Closed, it is one row: a done row ends in its result; a later row shows its number, on a lighter node
 // when optional; a wait row names an outcome the Hub has not seen yet; an unknown row is never drawn as done or as a
 // warning (a hatched node and "Can't tell"). A closed row with something to show is a button: Enter or a click opens
-// it, which closes the open one. Under `flat` every step shows its body with no frame and no row button.
-// Under 600 px of the track's own width the open step drops its node and takes the full width, its tags move above
-// its name, and its foot stacks.
+// it, which closes the open one; the open step's head is a button too and closes it again (`onClose`; focus then
+// lands on the step's row). Under `flat` every step shows its body with no frame and no row button.
+// Under 600 px of the track's own width the open step takes the full width: its node moves from the side into the
+// start of its name (so the numbering stays continuous), its tags move above its name, and its foot stacks.
 function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, children }: TrackStepProps) {
   const ctx = useContext(Ctx);
   const t = useStrings(strings);
   const headId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  const rowButton = useRef<HTMLButtonElement>(null);
   const focus = ctx?.focus ?? false;
+  // The head of the open step, the row of a closed one (the pressed head is gone: a handle may still name it).
+  const opened = ctx?.open ?? false;
   useEffect(() => {
-    if (focus) heading.current?.focus();
-  }, [focus]);
+    if (focus) (opened ? heading : rowButton).current?.focus();
+  }, [focus, opened]);
   if (!ctx) return null;
-  const { n, open, flat, level, onOpen } = ctx;
+  const { n, open, flat, level, onOpen, onClose } = ctx;
   const H = `h${level}` as 'h3';
   const stateWord = t(`track.state.${state}`);
   const unknownTag = state === 'unknown' ? <Tag>{t('track.state.unknown')}</Tag> : null;
@@ -165,7 +188,7 @@ function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, c
     return (
       <li className={li} data-step={id} data-state={state}>
         {canOpen ? (
-          <button type="button" className={s.row} aria-expanded={false} onClick={onOpen}>
+          <button ref={rowButton} type="button" className={s.row} aria-expanded={false} onClick={onOpen}>
             {row}
           </button>
         ) : (
@@ -174,12 +197,27 @@ function TrackStep({ id, state, tone, optional, name, result, why, tags, foot, c
       </li>
     );
   }
+  // The open step's head closes it (a button in the heading, as the closed row opens): only where the track lets it
+  // and the step has something to hide.
+  const toggle = open && onClose !== undefined && (children != null || why != null || foot != null);
+  const title = (
+    <>
+      {open && <Node state={state} n={n} optional={optional} inline />}
+      {name}
+      <SrOnly>{t('track.state.sr', { state: stateWord })}</SrOnly>
+    </>
+  );
   const head = (
     <div className={s.head}>
       <div className={s.headLine}>
         <H id={headId} ref={heading} tabIndex={open ? -1 : undefined} className={s.name}>
-          {name}
-          <SrOnly>{t('track.state.sr', { state: stateWord })}</SrOnly>
+          {toggle ? (
+            <button type="button" className={s.headToggle} aria-expanded={true} onClick={onClose}>
+              {title}
+            </button>
+          ) : (
+            title
+          )}
         </H>
         {(tags != null || unknownTag || optionalTag) && (
           <span className={s.tags}>

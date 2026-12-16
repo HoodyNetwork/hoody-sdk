@@ -1,4 +1,5 @@
-// ConvMenu: the chat's own menu, the "⋯" in its header. Rename, Compact now, Export transcript, Close and
+// ConvMenu: the chat's own menu, the "⋯" in its header. Rename, Compact now, Automatic review, Review now (AutoReviewDialog.tsx,
+// ReviewNowDialog.tsx), Export transcript, Close and
 // Delete (Close and Delete and their dialogs are CloseDialog.tsx and DeleteDialog.tsx); Fork this chat is the kit's whole-chat item (`forkWhole`), first in the menu. Compact now is the message
 // `/compact` through the active door. Every item's enabled state is the capability table's (`source.can`),
 // its disabled reason the same sentence every surface says (`useWhy`); nothing is re-derived. Export reads the snapshot the
@@ -10,12 +11,15 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { agent, hostEnv, type Target } from '@core';
 import { ActionMenu, isActive, showToast, useStrings, useWhy, type ConversationSource, type FaqItem, type TurnItems } from '@kit';
+import { AutoReviewDialog } from './AutoReviewDialog';
 import { attemptKey, closeAttempts, type CloseAttempts } from './closeAttempts';
 import { CloseDialog } from './CloseDialog';
 import { DeleteDialog, type DeletedHow } from './DeleteDialog';
 import { deleteAttempts, type DeleteAttempts } from './deleteAttempts';
 import { downloadText, exportFileName, exportMarkdown, type ExportWords } from './exportMd';
 import { RenameDialog } from './RenameDialog';
+import { autoReviewAttempts, reviewNowAttempts, type AutoReviewAttempts, type ReviewNowAttempts } from './reviewAttempts';
+import { ReviewNowDialog } from './ReviewNowDialog';
 import { renameAttempts, type RenameAttempts } from './renameAttempts';
 import { trimAttempts, type TrimAttempts } from './trimAttempts';
 import type { ChatId } from './closeAttempts';
@@ -59,6 +63,10 @@ export interface ConvMenuProps {
   deleteAttempts?: DeleteAttempts;
   /** Tests: the trim attempt records (default: the tab's). */
   trimAttempts?: TrimAttempts;
+  /** Tests: the automatic-review requests and the records of its switch and of Review now (default: the tab's). */
+  reviewApi?: agent.AutoReviewApi;
+  autoReviewAttempts?: AutoReviewAttempts;
+  reviewNowAttempts?: ReviewNowAttempts;
   /** The page's settle answer and the link's words (Conversation passes them from the AI FAQ): each dialog links it while its change waits. */
   faqItem?: FaqItem;
   faqLabel?: string;
@@ -66,7 +74,7 @@ export interface ConvMenuProps {
 
 const noFork = (): TurnItems => ({ items: [] });
 
-export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkWhole, ask, onAskDone, api, save, attempts = renameAttempts, closeAttempts: closes = closeAttempts, deleteAttempts: deletes = deleteAttempts, trimAttempts: trims = trimAttempts, faqItem, faqLabel }: ConvMenuProps) {
+export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkWhole, ask, onAskDone, api, save, attempts = renameAttempts, closeAttempts: closes = closeAttempts, deleteAttempts: deletes = deleteAttempts, trimAttempts: trims = trimAttempts, reviewApi, autoReviewAttempts: switches = autoReviewAttempts, reviewNowAttempts: reviews = reviewNowAttempts, faqItem, faqLabel }: ConvMenuProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const useForkWhole = forkWhole ?? noFork;
@@ -74,6 +82,7 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
   const snap = useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
   const ref = 'sid' in source.ref ? source.ref : null;
   const calls = useMemo<agent.SessionApi | null>(() => api ?? (target ? agent.sessionApi(target) : null), [api, target]);
+  const reviewCalls = useMemo<agent.AutoReviewApi | null>(() => reviewApi ?? (target ? agent.autoReviewApi(target) : null), [reviewApi, target]);
   // The chat and computer this menu acts on now: an attempt, and the dialog, belong to the key they were made for.
   const targetId = target?.container.id ?? (api ? 'api' : '');
   const key = ref ? attemptKey({ computer: ref.computer, realm: ref.realm, sid: ref.sid, target: targetId }) : null;
@@ -105,6 +114,12 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
   const deleteWhy = !ref ? t('menu.noChat') : !deleteCap.ok ? why(deleteCap) : !calls ? t('menu.noComputer') : '';
   const [closeOpen, setCloseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const autoCap = source.can('setAutoReview');
+  const autoWhy = !ref ? t('menu.noChat') : !autoCap.ok ? why(autoCap) : !calls || !reviewCalls ? t('menu.noComputer') : '';
+  const reviewCap = source.can('reviewNow');
+  const reviewWhy = !ref ? t('menu.noChat') : !reviewCap.ok ? why(reviewCap) : !reviewCalls ? t('menu.noComputer') : '';
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   // An ask from the composer opens the dialog its item opens, under the item's own rule; focus comes back to where it was asked.
   const [seed, setSeed] = useState<string | undefined>(undefined);
   const askSeen = useRef(0);
@@ -147,6 +162,8 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
           ...fork.items,
           { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, description: t('menu.rename.desc'), isDisabled: renameWhy !== '', disabledReason: renameWhy, onAction: () => { setSeed(undefined); setRenameOpen(true); } },
           { id: 'compact', label: t('menu.compact'), icon: 'minimize', description: t('menu.compact.desc'), isDisabled: compactWhy !== '', disabledReason: compactWhy, onAction: doCompact },
+          { id: 'auto-review', label: t('menu.autoReview'), icon: 'check-circle', opens: true, description: t('menu.autoReview.desc'), isDisabled: autoWhy !== '', disabledReason: autoWhy, onAction: () => setAutoOpen(true) },
+          { id: 'review-now', label: t('menu.reviewNow'), icon: 'search', opens: true, description: t('menu.reviewNow.desc'), isDisabled: reviewWhy !== '', disabledReason: reviewWhy, onAction: () => setReviewOpen(true) },
           { id: 'export', label: t('menu.export'), icon: 'download', description: t('menu.export.desc'), isDisabled: !exportable, disabledReason: exportable ? '' : t('menu.nothing'), onAction: doExport },
           { id: 'close', label: t('menu.close'), icon: 'x', opens: true, description: t('menu.close.desc'), isDisabled: closeWhy !== '', disabledReason: closeWhy, onAction: () => setCloseOpen(true) },
           '-',
@@ -177,6 +194,30 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
         attempts={deletes}
         blockers={[attempts, closes, trims]}
         onDeleted={onDeleted}
+        returnFocus={() => opener.current}
+        faqItem={faqItem}
+        faqLabel={faqLabel}
+      />
+      <AutoReviewDialog
+        isOpen={autoOpen}
+        onClose={() => setAutoOpen(false)}
+        chat={closeChat}
+        calls={reviewCalls}
+        allowed={() => source.can('setAutoReview').ok}
+        unavailable={autoWhy}
+        attempts={switches}
+        returnFocus={() => opener.current}
+        faqItem={faqItem}
+        faqLabel={faqLabel}
+      />
+      <ReviewNowDialog
+        isOpen={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        chat={closeChat}
+        calls={reviewCalls}
+        allowed={() => source.can('reviewNow').ok}
+        unavailable={reviewWhy}
+        attempts={reviews}
         returnFocus={() => opener.current}
         faqItem={faqItem}
         faqLabel={faqLabel}

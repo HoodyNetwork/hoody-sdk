@@ -1,11 +1,11 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Notes                                      [Use with your agent]   + New note
+ ≡  ▐━┓ HOODY  Notes                       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Notes  Esc
- Note
+ Note unavailable
 
- · This note's computer is not in this list.
-   It may be in another realm, or no longer on this account. Choose its
-   realm, or look for it in Computers.
+ · Computer not in this list
+   It may be in another realm, or no longer on this
+   account. Choose its realm, or look for it in
+   Computers.
    [↻ Refresh]  Open Computers
 
 

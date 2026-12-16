@@ -1,13 +1,8 @@
-// Runs on: what the Bot's own conversation runs on. Hoody AI models (Hoody's own loop on the Bot's model, the default) or
-// Claude Code on the Bot's computer (the Bot's own instructions and tools, thinking off, on that computer's Claude Code
-// sign-in), with Claude Code's model there. Settings > Runs on and New Bot draw the same fields; the caller holds the form,
-// saves it and says what the agent did with it. The choice is offered only where the computer's agent lists bot_backend: an
-// older agent would drop the field and run the Bot on Hoody AI models, so there the control stays off and says why.
-import type { agent } from '@core';
-import { Band, SegmentedControl, Select, SettingGroup, SettingRow, TextButton, TextField, useStrings, type Option } from '@kit';
-import { useState } from 'react';
-import type { Lead, LeadBackend, LeadCap } from '../data';
-import type { LeadForm } from '../logic';
+// Membership details. Only the model chooser changes the conversation provider.
+import { Band, type ModelChooserProps, Select, SettingGroup, SettingRow, TextButton, TextField, useStrings, type Option } from '@kit';
+import { useState, type ReactNode } from 'react';
+import type { DelegatedHere, Lead, LeadCap } from '../data';
+import { formAgentOf, type LeadForm } from '../logic';
 import strings from '../strings.en.json';
 
 /** The Select value of "another model id" (a Claude model id never holds a ':', so it never collides with one). */
@@ -28,51 +23,51 @@ interface Props {
   cap: LeadCap;
   /** Ask the capability read again (offered after a failed read). */
   onRetryCap?: () => void;
-  /** Claude Code on the Bot's computer: undefined while unread, null after a failed read. */
-  claude: agent.ClaudeSet | null | undefined;
+  /** Claude Code on the Bot's computer, with Antigravity beside it when the agent lists it: undefined while unread, null after a failed read. */
+  claude: DelegatedHere | null | undefined;
   /** The computer the Bot runs on, by name; '' while none is chosen (New Bot). */
   computer: string;
   /** The field a refused save named, with its words. */
   refused?: { field: 'backend' | 'model' | 'other'; text: string };
 }
 
-/** The words under the choice while it cannot be made: an older agent, or a capability read not answered. */
-function capWhy(t: ReturnType<typeof useStrings<typeof strings>>, cap: LeadCap, computer: string): string | undefined {
-  if (computer === '') return t('runs.needComputer');
-  if (cap === false) return t('runs.needsUpdate', { computer });
-  if (cap === null) return t('runs.capFailed', { computer });
-  if (cap === undefined) return t('runs.capUnknown', { computer });
-  return undefined;
+type Accounts = NonNullable<ModelChooserProps['accounts']>;
+export type Member = NonNullable<Accounts['selected']>;
+
+/** The same scoped status read drives the account cards and their detail fields. */
+export function botAccounts(here: DelegatedHere | null | undefined, selected: Member | undefined, onChoose: (member: Member) => void): Accounts {
+  const agy = here?.agy;
+  return {
+    selected,
+    claude: here?.state === 'absent' ? 'setup' : here?.state ?? 'unknown',
+    antigravity: agy?.signedOut ? 'signedOut' : agy?.state === 'absent' ? 'setup' : agy?.state ?? (selected === 'antigravity' ? 'unknown' : undefined),
+    onChoose,
+  };
 }
 
-export function RunsOnFields({ form, onChange, disabled, cap, claude, computer, refused }: Props) {
+export function selectAccount(f: LeadForm, c: Member): LeadForm {
+  const agy = c === 'antigravity';
+  const same = (formAgentOf(f) === 'antigravity') === agy;
+  return { backend: 'acp', model: same ? f.model : '', ...(agy ? { agent: 'antigravity' as const } : {}) };
+}
+
+export function RunsOnFields({ form, onChange, disabled, cap, claude, refused }: Props) {
   const t = useStrings(strings);
+  const choice = form.backend === 'acp' && formAgentOf(form) === 'antigravity' ? 'agy' : form.backend;
+  // "Another model id" shows its field until a listed model is picked again.
+  const [other, setOther] = useState(() => choice === 'acp' && !claudeModelOk(form.model));
   const held = form.model.trim();
   const listed = claude?.models ?? [];
   // The models Claude Code takes on that computer (its aliases included), the held one kept when unlisted, then any other id.
   const options: Option[] = [{ value: '', label: t('runs.model.default') }, ...listed.map((m) => ({ value: m.id, label: m.label }))];
   if (held && !options.some((o) => o.value === held)) options.push({ value: held, label: held });
   options.push({ value: OTHER, label: t('runs.model.other') });
-  // "Another model id" shows its field until a listed model is picked again.
-  const [other, setOther] = useState(false);
-  const why = capWhy(t, cap, computer);
   const off = disabled || cap !== true;
   const badId = other && !claudeModelOk(form.model);
   return (
     <>
-      <SettingRow label={t('runs.on')} help={why ?? t(`runs.on.${form.backend}.help`, { computer })}>
-        {(ids) => (
-          <SegmentedControl<LeadBackend>
-            label={t('runs.on')}
-            aria-describedby={ids.helpId}
-            isDisabled={off}
-            value={form.backend}
-            onChange={(backend) => onChange({ ...form, backend })}
-            items={(['llm', 'acp'] as const).map((b) => ({ id: b, label: t(`runs.on.${b}`) }))}
-          />
-        )}
-      </SettingRow>
-      {form.backend === 'acp' && (
+      {choice === 'agy' && <AgyFields {...{ form, onChange, claude, refused, off }} />}
+      {choice === 'acp' && (
         <SettingRow label={t('runs.model')} help={claude === null ? t('runs.model.read') : t('runs.model.help')}>
           {(ids) => (
             <Select
@@ -94,7 +89,7 @@ export function RunsOnFields({ form, onChange, disabled, cap, claude, computer, 
           )}
         </SettingRow>
       )}
-      {form.backend === 'acp' && other && (
+      {choice === 'acp' && other && (
         <SettingRow label={t('runs.model.id')} help={t('runs.model.idHelp')}>
           {(ids) => (
             <TextField
@@ -112,9 +107,35 @@ export function RunsOnFields({ form, onChange, disabled, cap, claude, computer, 
   );
 }
 
+/** Runs on Antigravity: its model from the list the computer's agent reads from Antigravity (no typed id: Antigravity names its
+ *  own models), the held one kept when unlisted. */
+function AgyFields({ form, onChange, claude, refused, off }: Pick<Props, 'form' | 'onChange' | 'claude' | 'refused'> & { off: boolean }) {
+  const t = useStrings(strings);
+  const held = form.model.trim();
+  const models = claude?.agy?.models;
+  const options: Option[] = [{ value: '', label: t('runs.agy.model.default') }, ...(models ?? []).map((m) => ({ value: m.id, label: m.label }))];
+  if (held && !options.some((o) => o.value === held)) options.push({ value: held, label: held });
+  return (
+    <SettingRow label={t('runs.agy.model')} help={claude === null || (claude && claude.agy && claude.agy.state !== 'absent' && models === null) ? t('runs.agy.model.read') : t('runs.agy.model.help')}>
+      {(ids) => (
+        <Select
+          aria-label={t('runs.agy.model')}
+          aria-describedby={ids.helpId}
+          options={options}
+          value={held}
+          isDisabled={off}
+          errorMessage={refused?.field === 'model' ? refused.text : undefined}
+          onChange={(model) => onChange({ ...form, model })}
+        />
+      )}
+    </SettingRow>
+  );
+}
+
 /** A failed capability read, with its Check again: never read as "too old" nor left saying it is still checking. */
 export function RunsOnCapFailed({ cap, computer, onRetry }: { cap: LeadCap; computer: string; onRetry?: () => void }) {
   const t = useStrings(strings);
+  if (cap === false && computer) return <Band size="table">{t('model.membersOld', { computer })}</Band>;
   if (cap !== null || computer === '') return null;
   return (
     <Band tone="warn" size="table" actions={onRetry ? <TextButton onPress={onRetry}>{t('runs.capRetry')}</TextButton> : undefined} /* noDetails: the /version read failed; the words say what is not known and Check again asks it again */>
@@ -123,28 +144,18 @@ export function RunsOnCapFailed({ cap, computer, onRetry }: { cap: LeadCap; comp
   );
 }
 
-/** What running on Claude Code takes, said while it is chosen: installed and logged in on that computer, on the owner's own
- *  Claude plan or key, thinking off. Claude Code's own read of that computer adds what is missing there now. */
-export function RunsOnNeeds({ claude, computer }: { claude: agent.ClaudeSet | null | undefined; computer: string }) {
+export function RunsOnNeeds({ claude, computer, agy = false }: Pick<Props, 'claude' | 'computer'> & { agy?: boolean }) {
   const t = useStrings(strings);
-  const state = claude?.state;
-  const missing = state === 'absent' ? t('runs.needs.absent', { computer }) : state === 'setup' ? t('runs.needs.setup', { computer }) : undefined;
-  return (
-    <Band tone={missing ? 'warn' : 'neutral'} size="table" /* noDetails: nothing failed or was sent; the words say what Claude Code needs on that computer */>
-      {missing && (
-        <>
-          {missing}{' '}
-        </>
-      )}
-      {t('runs.needs', { computer })}
-    </Band>
-  );
+  const state = agy ? claude?.agy?.state : claude?.state;
+  if (agy && claude?.agy?.signedOut) return <Band size="table">{t('model.signIn', { computer })}</Band>;
+  if (state === 'absent' || state === 'setup') return <Band size="table">{t('model.accountMissing')}</Band>;
+  return null;
 }
 
 /** Settings > Runs on's body: the fields as one setting group, a refused save attached to it (from the agent's code and details,
  *  never its text), then what Claude Code needs on that computer while it is chosen. */
-export function RunsOnSettings(props: Props & { label: string }) {
-  const { refused, label, ...fields } = props;
+export function RunsOnSettings(props: Props & { label: string; sideRow?: ReactNode }) {
+  const { refused, label, sideRow, ...fields } = props;
   return (
     <>
       <Band
@@ -153,13 +164,12 @@ export function RunsOnSettings(props: Props & { label: string }) {
         attach={
           <SettingGroup variant="field" label={label}>
             <RunsOnFields {...fields} refused={refused} />
+            {sideRow}
           </SettingGroup>
         }
       >
         {refused && refused.field !== 'model' ? refused.text : undefined}
       </Band>
-      <RunsOnCapFailed cap={props.cap} computer={props.computer} {...(props.onRetryCap ? { onRetry: props.onRetryCap } : {})} />
-      {props.form.backend === 'acp' && <RunsOnNeeds claude={props.claude} computer={props.computer} />}
     </>
   );
 }
@@ -167,4 +177,4 @@ export function RunsOnSettings(props: Props & { label: string }) {
 /** Whether the form can be sent: a model id the form sends must be one the agent could take. A model the Bot already holds is not
  *  sent again (leadPatch), so it is never judged here: the agent took and stored it. `base`: what the Bot holds (none: New Bot). */
 export const runsOnProblem = (f: LeadForm, base?: Lead): 'badId' | undefined =>
-  f.backend === 'acp' && f.model.trim() !== (base?.delegatedModel ?? '') && !claudeModelOk(f.model) ? 'badId' : undefined;
+  f.backend === 'acp' && formAgentOf(f) === 'claude' && f.model.trim() !== (base?.delegatedModel ?? '') && !claudeModelOk(f.model) ? 'badId' : undefined;

@@ -8,7 +8,7 @@
 //     computer's name when it is not the chat's own (the agent reads its own computer's files only).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Target } from '@core';
-import { FileChooser, fileOriginText, fileReferenceText, formatBytes, formatNumber, useStrings, type ChooserEntry, type ChooserPlaceLink, type ChooserResult } from '@kit';
+import { FileChooser, fileOriginText, fileReferenceText, formatBinaryBytes, formatNumber, useStrings, type ChooserEntry, type ChooserPlaceLink, type ChooserResult } from '@kit';
 import { attach as A } from '@ask/io';
 import { FILE_READ_MAX, blockedPath, chooserAbs, chooserDir, freshListing, parentOf, readFileBytes, useFileChooserHost } from '../../files/links';
 import { fileFrom } from './attachOrigin';
@@ -66,8 +66,8 @@ export function AttachComputerDialog({ at, onAdd, onMention, room = A.IMG_MAX, o
   // file that is no picture by its name and is past a text file's size.
   const accept = useCallback((e: ChooserEntry): string | null => {
     if (mention || e.size === null || e.size === undefined) return null;
-    if (e.size > FILE_READ_MAX) return t('conv.add.computer.why.bigRow', { max: formatBytes(FILE_READ_MAX) });
-    if (!typeOfName(e.name).startsWith('image/') && e.size > A.TXT_BYTES) return t('conv.add.computer.why.textBig', { max: formatBytes(A.TXT_BYTES) });
+    if (e.size > FILE_READ_MAX) return t('conv.add.computer.why.bigRow', { max: formatBinaryBytes(FILE_READ_MAX) });
+    if (!typeOfName(e.name).startsWith('image/') && e.size > A.TXT_BYTES) return t('conv.add.computer.why.textBig', { max: formatBinaryBytes(A.TXT_BYTES) });
     return null;
   }, [mention, t]);
 
@@ -107,7 +107,7 @@ export function AttachComputerDialog({ at, onAdd, onMention, room = A.IMG_MAX, o
   };
 
   const why = problem === null ? undefined
-    : problem.k === 'big' ? t('conv.add.computer.why.big', { name: problem.name, size: formatBytes(problem.size), max: formatBytes(FILE_READ_MAX) })
+    : problem.k === 'big' ? t('conv.add.computer.why.big', { name: problem.name, size: formatBinaryBytes(problem.size), max: formatBinaryBytes(FILE_READ_MAX) })
       : t(`conv.add.computer.why.${problem.k}`, { name: problem.name });
   const shared = {
     isOpen: true, onClose, reads: host.reads, computers: host.computers, computersStatus: host.computersStatus, current: own,
@@ -124,7 +124,7 @@ export function AttachComputerDialog({ at, onAdd, onMention, room = A.IMG_MAX, o
         title={t('conv.add.computer.title')}
         primaryLabel={t('conv.add.attach')}
         accept={accept}
-        limits={{ maxFiles: Math.max(1, room), note: t('conv.add.computer.note', { img: formatBytes(A.IMG_BYTES), text: formatBytes(A.TXT_BYTES), texts: formatNumber(A.TXT_MAX) }) }}
+        limits={{ maxFiles: Math.max(1, room), sizes: 'binary', note: t('conv.add.computer.note', { img: formatBinaryBytes(A.IMG_BYTES), text: formatBinaryBytes(A.TXT_BYTES), texts: formatNumber(A.TXT_MAX) }) }}
       />
     );
 }

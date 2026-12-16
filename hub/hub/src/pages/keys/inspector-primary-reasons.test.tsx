@@ -8,7 +8,7 @@ import { setRealm } from "@core/ctx";
 import { REALM_A, sent } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
-import { inspFooter, itemOff, openInspMenu } from "./testInsp";
+import { inspFooter, inspPane, itemOff, openInspMenu } from "./testInsp";
 
 const openRow = async (name: RegExp) => {
   await waitFor(
@@ -45,7 +45,8 @@ describe("an unconfirmed change in the key inspector", () => {
     await renderPage(page, { state: "pauseHeld", realm: "all" });
     await openRow(/sdk-readonly/);
     await userEvent.click(await within(inspFooter()!).findByRole("button", { name: strings["act.pause"] }));
-    await waitFor(() => within(inspFooter()!).getByRole("button", { name: strings["action.checkAgain"] }), { timeout: 8000 });
+    await waitFor(() => within(inspPane()).getByRole("button", { name: strings["action.checkAgain"] }), { timeout: 8000 });
+    expect(inspFooter()).toBeNull();
     // Under All realms the key is editable: Check again is the one primary already.
     expect(enabledPrimaries()).toEqual([strings["action.checkAgain"]]);
     let menu = await openInspMenu();
@@ -56,7 +57,8 @@ describe("an unconfirmed change in the key inspector", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
     act(() => setRealm(REALM_A));
-    await waitFor(() => within(inspFooter()!).getByRole("button", { name: strings["action.checkAgain"] }), { timeout: 8000 });
+    await waitFor(() => within(inspPane()).getByRole("button", { name: strings["action.checkAgain"] }), { timeout: 8000 });
+    expect(inspFooter()).toBeNull();
     // Read-only here, Check again still offered (it only reads): New key gives way to it.
     expect(enabledPrimaries()).toEqual([strings["action.checkAgain"]]);
     menu = await openInspMenu();

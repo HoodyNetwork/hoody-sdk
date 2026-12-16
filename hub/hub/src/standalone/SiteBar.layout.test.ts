@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { HUB_LANGUAGES } from '../kit/lang';
 
 const css = fs.readFileSync(path.join(__dirname, 'FirstRun.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -98,4 +99,14 @@ describe('the Hoody bar on a phone (to 600 px)', () => {
     expect(top).toContain('position: fixed;');
     expect(top).toContain('inset-block-end: 0;');
   });
+});
+
+it.each(HUB_LANGUAGES)('keeps the Hoody site names in English for $tag', ({ tag }) => {
+  const labels = JSON.parse(fs.readFileSync(path.join(__dirname, `strings.${tag}.json`), 'utf8'));
+  expect(labels).toMatchObject({ 'bar.skills': 'Skills', 'bar.docs': 'Docs' });
+});
+
+it('marks the footer and its links as English', () => {
+  const source = fs.readFileSync(path.join(__dirname, 'SiteBar.tsx'), 'utf8');
+  expect(source).toMatch(/<footer\b[^>]*\blang="en"/);
 });

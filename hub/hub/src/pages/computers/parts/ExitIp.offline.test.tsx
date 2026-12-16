@@ -171,7 +171,7 @@ describe('Use another exit: Block internet access', () => {
     // Blocked: the exit is still the one chosen, and the drawer says Block internet access is in force, keeping it.
     expect(exitNamed()).toHaveTextContent(EXIT.host);
     const again = await drawer();
-    await waitFor(() => expect(within(again).getByText(`${strings['exit.pick.off']} (${strings['net.exit.now']})`)).toBeInTheDocument());
+    await waitFor(() => expect(offChoice(again).closest('[data-choice]')).toHaveTextContent(strings['net.exit.now']));
     expect(offChoice(again)).toBeDisabled();
     expect(again).toHaveTextContent(T('exit.pick.off.on'));
     await userEvent.click(within(again).getByRole('button', { name: /cancel/i }));
@@ -190,7 +190,7 @@ describe('Use another exit: Block internet access', () => {
     h.egress.push({ action: 'drop', protocol: 'tcp', description: NO_INTERNET_MARK, destination_port: '1-65535', state: 'enabled' });
     mount();
     const d = await drawer();
-    await within(screen.getByRole('heading', { name: fw['ni.title'] }).closest('section') as HTMLElement).findByText(fw['ni.reason.partial']);
+    await within(screen.getByRole('heading', { name: fw['ni.title'] }).closest('section') as HTMLElement).findByRole('button', { name: fw['ni.finish'] });
     expect(offChoice(d)).toBeDisabled();
   }, 20000);
 });

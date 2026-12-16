@@ -3,38 +3,38 @@
  Computers             │ Choose a model
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
 ▌Bots                  │
- Board                 │ Ready to use
+ Email               3 │ Ready to use                                                                    Showing 9 of 9
+ Domains               │
+ Board                 │ │ / Search models and providers
  Demo                  │
- Vault                 │ │ / Search models and providers
-                       │
-On atlas ▾             │ Showing 9 of 9
- Programs              │
- Schedules             │  ( ) Agent's default
- Scripts               │      Uses the agent's configured model, also when that changes
+ Vault                 │  ( ) Agent's default
+                       │      Uses the agent's configured model, also when that changes
+On atlas ▾             │
+ Programs              │  H Hoody AI                                                                           Included
+ Schedules             │  (•) Hoody Free Current · Recommended
+ Scripts               │  ( ) Hoody Fast
  Logs                  │
- Tunnels               │  H Hoody AI Included
- Notes                 │  (•) Hoody Free Current · Recommended
- AI                    │  ( ) Hoody Fast
- VMs                   │
-                       │  A Anthropic Your key
-Account                │  ( ) Claude 1
- Plans & Billing       │  ( ) Claude 2
- Referrals             │  ( ) Claude 3
- Keys and tokens       │  ( ) Claude 4
- API                   │  ( ) Claude 5
- Notifications      26 │
- Account               │  G Google Your key · Can't tell yet
+ Tunnels               │  A Anthropic                                                                          Your key
+ Notes                 │  ( ) Claude 1
+ AI                    │  ( ) Claude 2
+ VMs                   │  ( ) Claude 3
+                       │  ( ) Claude 4
+                       │  ( ) Claude 5
+                       │
+                       │  G Google                                                            Your key · Can't tell yet
                        │  ( ) Gemini 3 Pro
- + Rent servers        │      Can't tell if it runs here
- Guide                 │
- Support               │ [All 9 Anthropic models ›]
-                       │
-                       │
-                       │  More models
-                       │  More models are available once you set up a provider.
-                       │  [OpenAI] [Set up a provider]
-                       │
-                       │
-                       │
-                       │
+                       │      Can't tell if it runs here
+Account                │
+ Plans & Billing       │ [All 9 Anthropic models ›]
+ Referrals             │
+ Keys and tokens       │
+ API                   │ [OpenAI] [Set up a provider]
+ Notifications      26 │
+ Account               │ Use your account
+                       │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ + Rent servers        │ │ ( ) Claude account                         │ │ ( ) Google account                         │
+ Guide                 │ │     via Claude Code on atlas               │ │     via Antigravity on atlas               │
+ Support             2 │ │     Ready                                  │ │     Ready                                  │
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

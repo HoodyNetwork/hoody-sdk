@@ -64,7 +64,7 @@ describe('held bands after a failed refresh', () => {
     fx.fail = true;
     await renderPage(page, { path: '/billing?view=wallet' });
     const b = await held();
-    const note = await screen.findByText(kitStrings['table.staleData'], undefined, { timeout: 10_000 });
+    const note = await screen.findByText(kitStrings['table.staleData'], { exact: false }, { timeout: 10_000 });
     expect(staleBand()).toBeNull();
     expect(screen.queryByText(strings['subs.heldStale'])).toBeNull();
     // The one warning keeps its own retry, and the held band keeps Pay now.
@@ -80,7 +80,7 @@ describe('held bands after a failed refresh', () => {
     fx.fail = true;
     await renderPage(page, { state: 'empty', path: '/billing' });
     await screen.findByRole('heading', { name: strings.plans }, { timeout: 10_000 });
-    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-kit="plan-card"]')).not.toBeNull(), { timeout: 10_000 });
+    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-plan-id]')).not.toBeNull(), { timeout: 10_000 });
     expect(document.querySelector('[data-band="held-server"]')).toBeNull();
     expect(staleBand()).toBeNull();
   });

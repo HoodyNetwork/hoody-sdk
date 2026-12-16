@@ -62,6 +62,7 @@ export function scopeOf(ctx: Ctx, boot = BOOT): Scope {
   };
 }
 
+/** Compares the scopes of two provider reads. */
 export function sameScope(a: Scope | null | undefined, b: Scope | null | undefined): boolean {
   return !!a && !!b && a.account === b.account && a.realm === b.realm && a.computer === b.computer && a.gen === b.gen && a.boot === b.boot;
 }
@@ -99,6 +100,7 @@ export function catalogueSig(cat: Catalogue): string {
 /** The reads readCatalogue makes (providersApi() is one). */
 export type CatalogueReader = Pick<ProvidersApi, 'providers' | 'auth'> & Required<Pick<ProvidersApi, 'models'>>;
 
+/** Loads the model catalogue for the selected scope. */
 export async function readCatalogue(api: CatalogueReader, wanted: readonly string[] = []): Promise<Part<Snapshot>> {
   const [p, m, r] = await Promise.all([api.providers(), api.models(), api.models({ ready: true })]);
   if (!p.ok) return { state: 'failed', err: p.err };

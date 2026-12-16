@@ -73,7 +73,7 @@ describe('SegmentedControl iconOnly', () => {
   });
 
   it('the icon-only option is a square the option height; a count widens it', () => {
-    expect(css).toMatch(/\.iconSegment\s*\{[^}]*min-width:\s*var\(--tog-h\);[^}]*\}/);
-    expect(css).toMatch(/\.iconSegment:not\(:has\(\.count\)\)\s*\{\s*width:\s*var\(--tog-h\);\s*padding-inline:\s*0;\s*\}/);
+    expect(css).toMatch(/\.iconSegment\s*\{[^}]*min-width:\s*max\(var\(--tog-h\), var\(--touch-min\)\);[^}]*\}/);
+    expect(css).toMatch(/\.iconSegment:not\(:has\(\.count\)\)\s*\{\s*width:\s*max\(var\(--tog-h\), var\(--touch-min\)\);\s*padding-inline:\s*0;\s*\}/);
   });
 });

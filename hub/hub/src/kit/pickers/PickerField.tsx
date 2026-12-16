@@ -17,13 +17,17 @@ export interface PickerFieldProps {
   label: string;
   /** Hide the label visually; it still names the trigger. */
   showLabel?: boolean;
+  /** Supporting text for the label. */
   description?: ReactNode;
   /** Shown under the field, read with the trigger, and marks it invalid. */
   errorMessage?: ReactNode;
+  /** Extra class for the component root. */
   className?: string;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
+/** Associate the field label, hint and error with a picker trigger. */
 export function PickerField({ label, showLabel = true, description, errorMessage, className, children }: PickerFieldProps) {
   const labelId = useId();
   const descId = useId();

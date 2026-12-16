@@ -1,7 +1,4 @@
-// One toolbar type, the segments' style (mono, --fs-sm 12, --fw-medium 500, --case-caps, and --tracking-label 0.06em),
-// on every toolbar control's words: a toolbar Button, a filter chip, and the DataTable toolbar's own small word buttons
-// (.tbWords). A chip's value is data and keeps its case with no tracking. Scripts without case or tracking clear
-// --tracking-label as they clear the other trackings. Source pins; toolbartype.spec.ts measures them drawn.
+// Toolbar actions, filters and segments keep the body font and sentence case.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -46,11 +43,10 @@ function rule(css: string, sel: string): Record<string, string> {
 }
 
 describe('the toolbar type', () => {
-  it('a toolbar Button takes 12 px, weight 500 and --tracking-label itself; the family and the case are every button\'s', () => {
-    expect(rule(button, '.button.toolbar')).toMatchObject({ 'font-size': 'var(--fs-sm)', 'font-weight': 'var(--fw-medium)', 'letter-spacing': 'var(--tracking-label)' });
-    expect(rule(button, '.button')).toMatchObject({ 'font-family': 'var(--font-mono)', 'text-transform': 'var(--case-caps)' });
-    // A plain button's own voice is lighter and tighter, so the toolbar rule has to set both.
-    expect(rule(button, '.button')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--fw-regular)', 'letter-spacing': 'var(--btn-tracking)' });
+  it('a toolbar Button takes the standard button size, weight and tracking; the family and the case are every button\'s', () => {
+    expect(rule(button, '.button.toolbar')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--fw-semibold)', 'letter-spacing': 'var(--btn-tracking)' });
+    expect(rule(button, '.button')).toMatchObject({ 'font-family': 'var(--font-text)', 'text-transform': 'none' });
+    expect(rule(button, '.button')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--fw-semibold)', 'letter-spacing': 'var(--btn-tracking)' });
     // No rule inside an at-rule (forced colours, a coarse pointer) sets a button's type.
     const { inAt } = split(button);
     expect(inAt).toMatch(/forced-colors: active/);
@@ -60,23 +56,23 @@ describe('the toolbar type', () => {
 
   it('a filter chip takes the whole toolbar type; its value keeps its case with no tracking', () => {
     expect(rule(table, '.chip, .chipX')).toMatchObject({
-      'font-family': 'var(--font-mono)',
-      'font-size': 'var(--fs-sm)',
+      'font-family': 'var(--font-text)',
+      'font-size': 'var(--fs-md)',
       'font-weight': 'var(--fw-medium)',
-      'letter-spacing': 'var(--tracking-label)',
-      'text-transform': 'var(--case-caps)',
+      'letter-spacing': 'normal',
+      'text-transform': 'none',
     });
     expect(rule(table, '.chipValue')).toMatchObject({ 'letter-spacing': 'normal', 'text-transform': 'none' });
   });
 
-  it("the toolbar's own word buttons take 12 px at --tracking-label, under a selector that outweighs .sm", () => {
-    expect(rule(table, 'button.tbWords')).toEqual({ 'font-size': 'var(--fs-sm)', 'letter-spacing': 'var(--tracking-label)' });
+  it("the toolbar's own word buttons take the body size and normal tracking, under a selector that outweighs .sm", () => {
+    expect(rule(table, 'button.tbWords')).toEqual({ 'font-size': 'var(--fs-md)', 'letter-spacing': 'normal' });
   });
 
   it('it is the segments style', () => {
-    expect(segments).toMatch(/font-family:\s*var\(--font-mono\)/);
-    expect(segments).toMatch(/font-size:\s*var\(--fs-sm\)/);
-    expect(segments).toMatch(/letter-spacing:\s*var\(--tracking-label\)/);
+    expect(segments).toMatch(/font-family:\s*var\(--font-text\)/);
+    expect(segments).toMatch(/font-size:\s*var\(--fs-md\)/);
+    expect(segments).toMatch(/letter-spacing:\s*normal/);
   });
 
   it('scripts without case or tracking clear --tracking-label too', () => {

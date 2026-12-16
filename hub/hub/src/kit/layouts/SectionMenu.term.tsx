@@ -15,10 +15,12 @@ export type { SectionMenuItemProps } from './SectionMenu';
  *  handler reading preventDefault, button or detail sees what a raw <button> or <a> press gives it. */
 const click = (): TermEvent => pressEvent(null);
 
+/** Terminal SectionMenuList — collect a section’s overflow actions. */
 export const SectionMenuList: typeof Web.SectionMenuList = ({ children }) => (
   <Box dir="column" border={['left']} borderColour="line" shrink={0}>{children}</Box>
 );
 
+/** Terminal SectionMenuItem — expose a section action in the overflow menu. */
 export const SectionMenuItem: typeof Web.SectionMenuItem = (p) => {
   const go = useGoTerm();
   // Every prop is read by name (never through a cast of the whole props object), so the contract and its mutants see

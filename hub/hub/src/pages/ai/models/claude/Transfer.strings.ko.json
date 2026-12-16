@@ -95,5 +95,17 @@
   "need.to": "복사할 대상 컴퓨터를 선택하세요.",
   "need.path": "복사할 파일이나 폴더의 경로를 입력하세요.",
   "need.file": "이 경로는 폴더예요. 안에 있는 파일을 선택하거나 위에서 “폴더”를 선택하세요.",
-  "need.consent": "먼저 {{to}}의 로그인 정보 교체 항목을 선택하세요."
+  "need.consent": "먼저 {{to}}의 로그인 정보 교체 항목을 선택하세요.",
+  "agy.login.help": "Antigravity에 로그인된 컴퓨터에서 같은 렐름의 다른 컴퓨터로 로그인 정보를 복사해요.",
+  "agy.login.title": "Antigravity 로그인 정보 복사",
+  "agy.login.subject": "{{to}}로 Antigravity 로그인 정보 복사",
+  "agy.login.done": "복사했어요. 이제 {{to}}에 Antigravity 로그인 정보 파일이 있어요.",
+  "agy.login.absent": "{{to}}에 아직 Antigravity 로그인 정보가 없어요.",
+  "agy.login.present": "{{to}}에 이미 Antigravity 로그인 정보가 있어요. 복사하면 기존 정보를 교체해요.",
+  "agy.login.unknown": "{{to}}에 Antigravity 로그인 정보가 이미 있는지 확인하지 못했어요. 기존 정보가 있으면 복사할 때 교체해요.",
+  "agy.why.source_empty": "원본 컴퓨터에 복사할 로그인 정보가 없어요. 먼저 해당 컴퓨터에서 Antigravity에 로그인하세요.",
+  "agy.why.notAllowed": "이 컴퓨터의 액세스 설정에서 Antigravity 로그인 정보 복사를 허용하지 않아요.",
+  "pending.replaced.login": "{{to}}의 로그인 정보가 교체됐을 수 있어요. 미리 보기로는 기존 로그인 정보와 복사한 정보를 구별할 수 없어요.",
+  "pending.stopBody": "{{to}}에 지금 무엇이 있는지 확인한 경우에만 추적을 중단하세요. 다시 복사하면 또 교체될 수 있어요.",
+  "agy.login.doneReplaced": "복사했어요. {{to}}의 Antigravity 로그인 정보 파일을 교체했어요."
 }

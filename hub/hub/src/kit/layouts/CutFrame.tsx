@@ -215,9 +215,11 @@ export interface CutFrameProps extends Omit<HTMLAttributes<HTMLElement>, 'childr
   /** A ticket's stub, after the content behind the tear line (Copy link, Create). With no ticket it follows the
    *  content. */
   footer?: ReactNode;
+  /** Content supplied by the caller. */
   children: ReactNode;
 }
 
+/** Frame a surface with the shared cut corner. */
 export function CutFrame({ ticket, footer, ...p }: CutFrameProps) {
   if (ticket) return <TicketFrame ticket={ticket} footer={footer} {...p} />;
   const { as: Tag = 'div', cut = 16, className, innerClassName, style, children, ...rest } = p;

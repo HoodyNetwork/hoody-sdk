@@ -485,8 +485,19 @@ const fmt = (c: number): string => `$${(c / 100).toFixed(2)}`;
 /** Opens the resend's dialog in `scope`: nothing sent; Cancel: nothing sent; reopens and confirms with `answer` as the
  *  one write's outcome. */
 async function resendThrough(scope: HTMLElement, restates: string, answer: (c: Call) => Reply): Promise<void> {
-  const press = () => userEvent.click(within(scope).getByRole('button', { name: strings['co.resend'] }));
-  await waitFor(() => expect(isOff(within(scope).getByRole('button', { name: strings['co.resend'] }))).toBe(false), WAIT);
+  const press = async () => {
+    const direct = within(scope).queryByRole('button', { name: strings['co.resend'] });
+    if (direct) {
+      await waitFor(() => expect(isOff(direct)).toBe(false), WAIT);
+      await userEvent.click(direct);
+      return;
+    }
+    await userEvent.click(within(scope).getByRole('button', { name: strings['col.action'] }));
+    const menu = await screen.findByRole('menu', {}, WAIT);
+    const item = within(menu).getByRole('menuitem', { name: new RegExp(strings['co.resend'], 'i') });
+    await waitFor(() => expect(item.getAttribute('aria-disabled')).not.toBe('true'), WAIT);
+    await userEvent.click(item);
+  };
   await press();
   const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] }, WAIT);
   expect(ask.textContent).toContain(restates);

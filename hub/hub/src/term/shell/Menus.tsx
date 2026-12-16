@@ -21,7 +21,7 @@ import { firstPickable, LineView, listMove, Modal, PickList, type PickItem, useL
 import type { HubKey } from './hubKey';
 import { accountShortcuts, closeMenu, useOpenMenu } from './menus-store';
 import { fold } from '../../shell/search/match';
-import { navLabel, useBadge, useGroupLabel } from './Sidebar';
+import { navLabel, useBadge, useGroupLabel, useTermNavTotals } from './Sidebar';
 import { useTerminalSize } from '../prim';
 
 /** Above this many realms the realm menu has a search line (the web's PickerPanel SEARCH_ABOVE). */
@@ -165,7 +165,8 @@ function NavMenu({ pages, current, go }: { pages: readonly PageManifest[]; curre
   const shellT = useStrings(shellStrings);
   const open = useOpenMenu() === 'nav';
   const groupLabel = useGroupLabel();
-  const badge = useBadge();
+  const { totals, probes } = useTermNavTotals(pages);
+  const badge = useBadge(totals);
   let group = '';
   // The sidebar's order: by group (main, build, account, help), then the group's own order.
   const rank = { main: 0, build: 1, account: 2, help: 3 } as const;
@@ -189,7 +190,13 @@ function NavMenu({ pages, current, go }: { pages: readonly PageManifest[]; curre
       rows.splice(at, 1, { ...row, ...(section ? { section } : {}) }, first);
     }
   }
-  return <MenuFrame title={t('nav.title')} open={open} rows={rows} initial={current} width={40} />;
+  return (
+    <>
+      {/* Draw nothing: they read the pages' own counts (only while the list is open). */}
+      {open && probes}
+      <MenuFrame title={t('nav.title')} open={open} rows={rows} initial={current} width={40} />
+    </>
+  );
 }
 
 /** Every shell menu; only the open one draws. */

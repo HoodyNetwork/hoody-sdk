@@ -4,6 +4,7 @@
 // computer snapshot spells them cpu_cores / ram_gb / disk_gb. Both are read, so a row of either shape fills the panel.
 // The runtime read (GET /rentals/:id/runtime) is a server's whole-box reading or a slice's own.
 import { commerceRules, stringOrEmpty as str } from '@core';
+import { serverFull } from '../logic';
 import type { Server } from '../types';
 
 type Raw = Record<string, unknown> | undefined;
@@ -37,6 +38,9 @@ export interface ServerFacts {
   trafficUnlimited: boolean;
   /** How many IPv4 addresses the server has (the API names no address itself). */
   ipv4Count: number | null;
+  /** A free server's network limit in Mbit/s each way (the row's own network_limit_mbps, sent for the caller's free
+   *  server only); null when the row sends none or sends no number. */
+  netLimitMbps: number | null;
   rentalEnd: string | null;
   days: number | null;
   amount: string;
@@ -85,6 +89,7 @@ export function factsOf(row: unknown): ServerFacts | null {
     trafficTb: num(net?.traffic_tb),
     trafficUnlimited: net?.traffic_unlimited === true,
     ipv4Count: num(add?.ipv4_count),
+    netLimitMbps: num(x.network_limit_mbps),
     // A free slice has no end: its rental_end is a far-future placeholder.
     rentalEnd: free || !end ? null : end,
     days: free ? null : num(x.remaining_days),
@@ -177,7 +182,54 @@ export function runtimeOf(raw: unknown, rentalId = ''): ServerRuntime | null {
   };
 }
 
-/** True when the server has no room left for another computer. */
+/** True when the server has no room left for another computer: the one rule of the page (serverFull), so the panel,
+ *  the lists and the pickers agree (a server that takes none now, max 0, is full everywhere). */
 export function capFull(f: Pick<ServerFacts, 'cap'>): boolean {
-  return !!f.cap && f.cap.max > 0 && f.cap.used >= f.cap.max;
+  return serverFull(f);
+}
+
+/** The AI tiers a plan names (the subscription's plan version, ai_tier); any other value names none. */
+export type PlanAiTier = 'free' | 'plus' | 'pro';
+
+/**
+ * What the panel says about the server's size: a shared plan (a free server, or a slice of a shared host, as the API's
+ * own is_free_tier and is_vm say, else the list row's kind) is sized by its plan's limits; a dedicated bare-metal
+ * server, or one whose kind nothing says, by its own hardware. Never decided from a name.
+ */
+export function sizedByPlan(free: boolean, f: Pick<ServerFacts, 'isVm'> | null, kind: Server['kind']): boolean {
+  if (free) return true;
+  const vm = f && f.isVm !== null ? f.isVm : kind === 'subserver' || kind === 'free' ? true : kind === 'metal' ? false : null;
+  return vm === true;
+}
+
+export interface PlanLimits {
+  /** core's planFacts of the plan version (the facts Billing's plan cards and comparison read), Computers first, then
+   *  core's order, as the plan cards list them. */
+  facts: commerceRules.PlanFact[];
+  /** The plan's AI tier, when it names one. */
+  tier: PlanAiTier | null;
+}
+
+/**
+ * The limits of a shared server's plan. Paid: the plan version its subscription holds (the subscription answer nests it,
+ * retired or not, in the catalogue's shape), read by core's planFacts, the same list Billing's plan cards and plans
+ * comparison read. Free: what the Free plan card says, the computers it holds (the server's own capacity) and the Free
+ * AI tier, with the network limit the API sends for the free server. null when nothing is known (no subscription, or a plan with no fact).
+ */
+export function planLimits(input: { free: boolean; cap: { max: number } | null; plan: unknown; netLimitMbps?: number | null }): PlanLimits | null {
+  if (input.free) {
+    const max = input.cap?.max;
+    const net = input.netLimitMbps;
+    const facts: commerceRules.PlanFact[] = [];
+    if (typeof max === 'number' && Number.isInteger(max) && max > 0) facts.push({ id: 'computers', value: max });
+    if (typeof net === 'number' && Number.isFinite(net) && net > 0) facts.push({ id: 'net', value: net });
+    return { facts, tier: 'free' };
+  }
+  const plan = obj(input.plan);
+  if (!plan) return null;
+  const all = commerceRules.planFacts(plan);
+  const facts = [...all.filter((x) => x.id === 'computers'), ...all.filter((x) => x.id !== 'computers')];
+  const t = plan.ai_tier;
+  const tier: PlanAiTier | null = t === 'free' || t === 'plus' || t === 'pro' ? t : null;
+  return facts.length || tier ? { facts, tier } : null;
 }

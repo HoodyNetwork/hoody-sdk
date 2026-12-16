@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
- Plans & Billing                                    Balance ····   + Add funds
- Upgrade a server, rent a whole machine, and see what you pay.
+ Plans & Billing                                       Wallet ····   Add funds
+ See what’s due, pay for your servers and track Free AI.
   Plans   Bare metal   Wallet & usage
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
-                                                                              █
-   WALLET                                                                     █
-   ◷ Loading…                                                                 █
-                                                                              █
-                                                                              █
-                                                                              █
- Server subscriptions                                                         █
- What you pay for, when it renews, and what needs you.                        █
- What happens when auto-renew is off                                          █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │                                                                           │█
+ │    Available balance                                                      │█
+ │                                                                           │█
+ │                                                                           │█
+ │   ◷ Loading…                                                              │█
+ │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             │█
+ │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                       │
+ │   Review AI usage Reservation history                                     │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+
+ Server subscriptions
+ Pay, upgrade or change when a server renews.
+ What happens when auto-renew is off
 
  / Search               Filters ▾                                  [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
- AI usage & limits
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

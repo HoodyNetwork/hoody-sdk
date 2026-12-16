@@ -75,5 +75,7 @@
   "f.run.primary": "复制命令",
   "t.steps.label": "如何关闭群组隐私",
   "t.steps.restart": "重启此应用",
-  "t.steps.restart.note": "应用启动时，智能体会读取此设置。"
+  "t.steps.restart.note": "应用启动时，智能体会读取此设置。",
+  "thread.you": "你",
+  "thread.support": "支持"
 }

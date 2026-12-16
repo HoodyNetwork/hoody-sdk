@@ -69,6 +69,7 @@ export const TAGS: Readonly<Record<string, TagRule>> = {
   datalist: { kind: 'nothing' }, area: { kind: 'nothing' }, map: { kind: 'nothing' }, slot: { kind: 'nothing' },
 };
 export const UNKNOWN_TAG: TagRule = { kind: 'block' };
+/** Looks up the terminal rendering rule for an HTML tag. */
 export const tagRule = (tag: string): TagRule | undefined => TAGS[tag];
 
 /**

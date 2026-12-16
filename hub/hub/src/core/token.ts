@@ -123,6 +123,7 @@ function leavesOf(tree: unknown): Record<string, true> {
   return out;
 }
 
+/** Reads the capabilities granted by a token session. */
 export function capsOf(intro: Pick<TokenIntro, 'perms' | 'eventAccess' | 'vaultAccess'> | null): TokenCaps {
   const leaves = leavesOf(intro && intro.perms);
   return Object.freeze({
@@ -142,6 +143,7 @@ export function capsAllow(c: TokenCaps | null, cap: string): boolean {
   return c.leaves[cap] === true;
 }
 
+/** Checks the minimum capabilities required by the Hub. */
 export function minimumHeld(c: TokenCaps | null): boolean { return capsAllow(c, 'computers.read') && capsAllow(c, 'projects.read'); }
 
 // ---- the session's state ----
@@ -329,6 +331,7 @@ export function tokenRefused(e: HubError, _route: Route | null = null, _path = '
   return e;
 }
 
+/** Returns the token details needed by the current view. */
 export function tokenInfo(): TokenInfo | null {
   if (!S) return null;
   const x = intro;

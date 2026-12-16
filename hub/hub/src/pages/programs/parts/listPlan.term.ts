@@ -30,9 +30,9 @@ export const ENTER_SENDS: typeof Web.ENTER_SENDS = true;
 export const EMPTY_ALIAS_COLUMN: typeof Web.EMPTY_ALIAS_COLUMN = false;
 export const PORT_ADDRESS_MIN: typeof Web.PORT_ADDRESS_MIN = 160;
 
-/** At least 24 cells for the name. A pane too narrow for that beside State and Ports draws list rows (kit tableFits),
+/** At least 33 cells for the name. A pane too narrow for that beside State and Ports draws list rows (kit tableFits),
  *  whose line 2 has the Sandbox field a three-column table would drop. */
-export const NAME_META: typeof Web.NAME_META = { pinned: true, minWidth: 192 };
+export const NAME_META: typeof Web.NAME_META = { pinned: true, minWidth: 264 };
 
 /** As wide as its words, never cut: the state, and how long it has been up or when it ends. 16 px: the dot. */
 export const stateMeta: typeof Web.stateMeta = (text) => ({ size: 'fit', fitText: text, fitPad: 16, cut: 'never', priority: 1, list: 'status' });

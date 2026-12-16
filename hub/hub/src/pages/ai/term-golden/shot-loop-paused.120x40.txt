@@ -1,40 +1,40 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   Chats   Agents  ▌Automations   Knowledge   Settings
  Computers             │   Workflows  ▌Loops   TODOs
- Files                 │  Loops   1 of 8 active on atlas                                        [+ New loop in a chat…]
- Bots                  │  A loop repeats a prompt in one chat on a timer.
- Board                 │
- Demo                  │  ‹ Loops  Esc
- Vault                 │  Look for dependency updates  · Paused                                  [Run now]  Resume  [⋯]
+ Files                 │  ‹ Loops  Esc
+ Bots                  │  Look for dependency updates  ● Paused                                  [Run now]  Resume  [⋯]
+ Email               3 │
+ Domains               │  It no longer keeps its chat open. If nobody has the chat open, the agent may close it, and
+ Board                 │  the loop ends with it.
+ Demo                  │
+ Vault                 │
                        │
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ PAUSED                                                                                    │
- Schedules             │  │ It no longer keeps its chat open.                                                         │
- Scripts               │  │ If nobody has the chat open, the agent may close it, and the                              │
- Logs                  │  │ loop ends with it.                                                                        │
- Tunnels               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+On atlas ▾             │  Every                                  30 min   In chat                    Dependency updates
+ Programs              │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Schedules             │  Runs                                  3 of 50   Started                          10 hours ago
+ Scripts               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
+ Logs                  │  Spent                                   $0.04   Last run                       12 minutes ago
+ Tunnels               │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
  Notes                 │
-▌AI                    │
- VMs                   │
-                       │  In chat   Dependency updates
-Account                │  Every     30 min
- Plans & Billing       │  Runs      3 of 50
- Referrals             │  Spent     $0.04
- Keys and tokens       │  Started   10 hours ago
- API                   │  Last run  12 minutes ago
+▌AI                    │  Prompt                                                            Look for dependency updates
+ VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │  Kept  Lives in the agent’s memory on atlas: it ends when its chat closes and is lost if the
+                       │        agent restarts.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │  Prompt    Look for dependency updates
-                       │  Kept      Lives in the agent’s memory on atlas: it ends when its chat closes and is lost if
- + Rent servers        │            the agent restarts.
+ Account               │
+                       │
+ + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

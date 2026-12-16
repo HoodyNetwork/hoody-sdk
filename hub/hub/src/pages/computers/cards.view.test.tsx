@@ -43,14 +43,15 @@ describe('computers: the computer card', () => {
     expect(card('atlas').hasAttribute('data-bad')).toBe(false);
   });
 
-  it('a failed card offers Restart, stopped Start and paused Resume; a running card offers none and no Open terminal', async () => {
+  it('a failed card offers Restart, stopped Start and paused Resume; a running card offers Open terminal only', async () => {
     await renderPage(page, { path: '/computers' });
     await screen.findByRole('article', { name: 'ember' }, { timeout: T });
     const worded = (name: string, label: string) => within(card(name)).queryAllByRole('button').filter((b) => (b.textContent ?? '').includes(label));
     expect(worded('ember', strings['menu.restart'])).toHaveLength(1);
     expect(worded('cedar', strings['menu.start'])).toHaveLength(1);
     expect(worded('fjord', strings['menu.resume'])).toHaveLength(1);
-    for (const l of [strings['menu.restart'], strings['menu.start'], strings['menu.resume'], strings['menu.openTerminal']]) expect(worded('atlas', l)).toHaveLength(0);
+    for (const l of [strings['menu.restart'], strings['menu.start'], strings['menu.resume']]) expect(worded('atlas', l)).toHaveLength(0);
+    expect(worded('atlas', strings['menu.openTerminal'])).toHaveLength(1);
   });
 
   it('every card keeps the row menu and the access button with its label; the access button lands on the Permissions tab', async () => {

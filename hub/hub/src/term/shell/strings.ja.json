@@ -19,6 +19,7 @@
   "status.pending": "{{key}}…（続けてページに対応する文字キー）",
   "status.again": "もう一度Ctrl+Cを押すと終了します",
   "status.noSearch": "このページに検索欄はありません",
+  "status.stray": "ここでは入力できません。Tabで入力欄に移動します。",
   "status.noComputers": "選べるコンピューターがありません",
   "status.noRealms": "選べるレルムがありません",
   "rename.go": "名前を変更",

@@ -63,7 +63,7 @@ describe('DataTable group extra at the end', () => {
   it('the last (⋯) cell and an end-placed group row read one end padding; the slot is pushed to the end', () => {
     // The ⋯ cell is the row's last cell, and `.tr > td:last-child` outranks `.tr > .tdActions`: its end padding is the
     // last-cell value, which the end-placed group row reads too. The browser spec measures the edges.
-    expect(prop('.table', '--actions-pad-end')).toBe('var(--sp-4)');
+    expect(prop('.table', '--actions-pad-end')).toBe('var(--dt-actions-end, var(--sp-4))');
     expect(prop('.tr > td:last-child', 'padding-inline-end')).toBe('var(--actions-pad-end)');
     expect(prop('.thead th:last-child', 'padding-inline-end')).toBe('var(--actions-pad-end)');
     expect(prop('.groupRow.groupRowEnd > td', 'padding-inline-end')).toBe('var(--actions-pad-end)');

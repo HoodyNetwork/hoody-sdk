@@ -6,19 +6,19 @@
  atlas uses A provider display name that goes on and on to prove that the
  table row truncates it and keeps every action reachable for chat and
  Hoody Free for Bots.
-  Default model   Accounts   Claude Code   Hoody AI allowance   Spending    2 ›
+  Default model   Accounts   Claude Code   Antigravity    4 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
  The model your AI helper and your Bots use unless told otherwise.            ▀
  ─────────────────────────────────────────────────────────────────────────────
 
- AI helper and tasks             A provider display name that goes…   [Change]
- The model for chat and           Your key
- everyday work on this
- computer.
+ AI helper and tasks             A provider display name that goes    [Change]
+ The model for chat and          on and on to prove that the table
+ everyday work on this           row truncates it and keeps every
+ computer.                       action reachable
+                                  Your key
 
  Bots                            Hoody Free  Included                 [Change]
  Bots follow the default.
 
- ── Accounts ─────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

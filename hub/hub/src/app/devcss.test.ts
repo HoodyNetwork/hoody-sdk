@@ -1,8 +1,6 @@
 // @vitest-environment node
-// CSS-module class names in a dev build. Many pages have a parts/parts.module.css, and several of them
-// use the same class (.actions, .hint, .nameCell, ...). A dev name of only [name]__[local] gave all of them the one
-// name parts-module__actions, so a dev server that had loaded two pages applied one page's rule to the other.
-// Vitest itself uses non-scoped names, so this test asks vite for the dev and build names through the Hub's own config.
+// CSS modules with the same file and class names need distinct names across pages. Check both dev and production
+// through the Hub config. The runner reads it in memory so dependencies can stay read-only.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { preprocessCSS, resolveConfig } from 'vite';
@@ -14,7 +12,7 @@ const file = (rel: string) => fileURLToPath(new URL(`../${rel}`, import.meta.url
 /** The scoped name vite gives `local` in `rel` (a CSS module under src/) for this command. */
 async function scoped(command: 'serve' | 'build', rel: string, local: string): Promise<string> {
   const mode = command === 'build' ? 'production' : 'development';
-  const config = await resolveConfig({ configFile, mode, logLevel: 'silent' }, command, mode, mode);
+  const config = await resolveConfig({ configFile, configLoader: 'runner', mode, logLevel: 'silent' }, command, mode, mode);
   const { modules } = await preprocessCSS(readFileSync(file(rel), 'utf8'), file(rel), config);
   const name = modules?.[local];
   if (!name) throw new Error(`${rel} has no .${local}`);
@@ -37,7 +35,7 @@ describe('CSS-module class names', () => {
   });
 
   it('a production build keeps its naming pattern exactly, and so its short hashed names', async () => {
-    const config = await resolveConfig({ configFile, mode: 'production', logLevel: 'silent' }, 'build', 'production', 'production');
+    const config = await resolveConfig({ configFile, configLoader: 'runner', mode: 'production', logLevel: 'silent' }, 'build', 'production', 'production');
     expect(config.css.modules && config.css.modules.generateScopedName).toBe('h[hash:base64:6]');
     expect(await scoped('build', A, 'actions')).toMatch(/^h[\w-]{6}$/);
   });

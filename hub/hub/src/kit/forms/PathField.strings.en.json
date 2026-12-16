@@ -3,6 +3,7 @@
   "path.reading": "Reading…",
   "path.failed": "Couldn't read this folder.",
   "path.typeOnly": "Folders aren't listed here. Type the path.",
+  "path.typeSlash": "Start with / to see the folders, or press Browse.",
   "path.empty": "This folder is empty.",
   "path.noFolders": "No folders here.",
   "path.noMatch": "No match.",

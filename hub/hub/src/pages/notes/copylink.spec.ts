@@ -47,7 +47,7 @@ for (const [w, h] of [[1350, 900], [390, 844]] as const) {
       await gotoHub(page, '/notes', { theme });
       await weekly(page).getByRole('button', { name: 'Row actions' }).click();
       await expect(page.getByRole('menuitem', { name: strings['action.copyLink'] })).toBeVisible();
-      await expect(page.getByRole('menuitem', { name: new RegExp(`^${strings['action.copyAgent']}`) })).toContainText(strings['action.copyAgentHint'].replace('{{computer}}', 'atlas'));
+      await expect(page.getByRole('menuitem', { name: strings['action.copyAgent'] })).toBeVisible();
       await noSideScroll(page);
       await page.screenshot({ path: info.outputPath(`notes-copylink-menu-${w}-${theme}.png`) });
     });

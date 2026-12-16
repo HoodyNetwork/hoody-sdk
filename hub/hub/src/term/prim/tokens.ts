@@ -275,9 +275,12 @@ let paintOf: PaintMaker = (_s, ref) => ref;
 /** prim/otui.ts: the engine's colour for a 16-palette slot, a 256 index, or the terminal's own fg/bg. */
 export function setPaint(f: PaintMaker): void { paintOf = f; }
 let tier: ColourTier = 'truecolor';
+/** Returns the active terminal colour capability. */
 export const colourTier = (): ColourTier => tier;
+/** Sets the terminal colour capability for rendering. */
 export function setColourTier(t: ColourTier): void { tier = t; }
 let mode: ThemeMode = 'dark';
+/** Reads the current terminal theme mode. */
 export const themeMode = (): ThemeMode => mode;
 /** Set once per mount, before its first frame (app/run.ts): drawn components read the table as they render. */
 export function setThemeMode(m: ThemeMode): void { mode = m; }

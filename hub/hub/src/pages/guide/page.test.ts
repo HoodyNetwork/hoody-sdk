@@ -144,7 +144,7 @@ describe('guide page', () => {
 
   it('shows "could not read" with a retry when facts fail, never "none"', async () => {
     await renderPage(page, { state: 'unknown' });
-    expect((await screen.findAllByText(strings['rail.unknown'])).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(strings['rail.unknownShort'])).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0);
   });
 

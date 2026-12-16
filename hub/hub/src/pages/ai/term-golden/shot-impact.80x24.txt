@@ -4,21 +4,21 @@
  atlas › Models & keys
  Mode┌────────────────────────────────────────────────────────────────────┐unt
  atla│ Use GPT-5 as the default?                                    Esc × │
-  Def│ ────────────────────────────────────────────────────────────────── │ 2 ›
- ━━━━│ • Your AI helper and tasks switch to this model.                   │────
- ── D│ • Bots with their own model keep it: release-notes.                │───█
- The │ • Agents with their own model keep it: reviewer.                   │   █
- ────│ • Use of this model is billed to your OpenAI account.              │───
-     │                                                                    │
- AI h│                                         [Cancel]   Use this model  │ge]
- The └────────────────────────────────────────────────────────────────────┘
- everyday work on this
- computer.
-
- Bots                            Hoody Free  Included                 [Change]
- Bots follow the default.
-
- ── Accounts ─────────────────────────────────────────────────────────────────
+  Def│ ────────────────────────────────────────────────────────────────── │
+ ━━━━│ ┌───────────────────────────────────────────────────┐              │────
+ ── D│ │                                                   │              │───█
+ The │ │   for AI helper and tasks on atlas       OpenAI   │              │   █
+ ────│ │   O GPT-5                                         │              │───
+     │ │                                                   │              │
+ AI h│ └───────────────────────────────────────────────────┘              │ge]
+ The │                                                                    │
+ ever│ • Your AI helper and tasks switch to this model.                   │
+ comp│ • Bots with their own model keep it: release-notes.                │
+     │ • Agents with their own model keep it: reviewer.                   │
+ Bots│ • Use of this model is billed to your OpenAI account.              │ge]
+ Bots│                                                                    │
+     │                                         [Cancel]   Use this model  │
+ ── A└────────────────────────────────────────────────────────────────────┘───
  The AI providers this computer can use, and how each one connects.
  / Search                                              2 accounts  [↻ Refresh]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

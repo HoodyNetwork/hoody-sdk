@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atl… · █ Personal ▾ / › … › g › h [New folder] [Upload]
+ [Up one folder] │ ● SG atlas · █ Personal ▾ / › … › g › h
 
  ! Folders more than 8 levels deep can't be opened here yet.
    Up one folder

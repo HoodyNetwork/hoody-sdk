@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ✓1 What it does  ✓2 Where it answers  ▌3 Build it   4 Check it   5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ▸ Your script so far
- Demo                  │  ── Build it ─────────────────────────────────────────────────────────────────────────────────
- Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-                       │  │ THE BUILD                                                                                 │
-On atlas ▾             │  │ Your script is written.                                                                   │
- Programs              │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Schedules             │  Adds a 404 for unknown cities.
-▌Scripts               │  ▸ See the code
- Logs                  │  [Build again]
- Tunnels               │
- Notes                 │
- AI                    │  Questions
- VMs                   │  ▸ What is a script?
-                       │  ▸ Do I need to know how to code?
-Account                │  ▸ What can a script do?
- Plans & Billing       │  ▸ How does the assistant write a script?
- Referrals             │  ▸ How do I make a script run on a schedule?
- Keys and tokens       │  ▸ What is a public link, and how is its name chosen?
- API                   │  ▸ How does a script key work?
- Notifications      26 │  ▸ Where do I keep secrets such as passwords or API keys?
- Account               │  ▸ What are magic comments, and what do the settings do?
+ Email               3 │  ▸ Your script so far
+ Domains               │  ── Build it ─────────────────────────────────────────────────────────────────────────────────
+ Board                 │  THE BUILD
+ Demo                  │  Your script is written.
+ Vault                 │  Counts the past week's new sign-ups and sends you the total.
+                       │  ▸ See the code
+On atlas ▾             │  [Build again]
+ Programs              │
+ Schedules             │
+▌Scripts               │  Questions
+ Logs                  │  ▸ What is a script?
+ Tunnels               │  ▸ Do I need to know how to code?
+ Notes                 │  ▸ What can a script do?
+ AI                    │  ▸ How does the assistant write a script?
+ VMs                   │  ▸ How do I make a script run on a schedule?
+                       │  ▸ What is a public link, and how is its name chosen?
+                       │  ▸ How does a script key work?
+                       │  ▸ Where do I keep secrets such as passwords or API keys?
+                       │  ▸ What are magic comments, and what do the settings do?
                        │  ▸ Can I undo a change or bring back a deleted script?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: the computer checks the code.
-                       │  [Back]                                                                   [Cancel]   Check it
+hub.example.test       │  [Back]                                                                   [Cancel]   Check it
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

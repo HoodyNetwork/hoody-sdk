@@ -16,15 +16,21 @@ export interface TileCardProps {
   title?: string;
   body?: ReactNode;
   actions?: ReactNode;
+  /** This card announces an unconfirmed change. The shell can skip its separate pending toast. */
+  held?: boolean;
+  /** The held change's idempotency key: the card's mark then stands in for that one change's toast only (an empty key,
+   *  for a send that took none, matches no toast). Left out: the card is the page's own outcome, as before. */
+  heldKey?: string | null;
   /** Defaults to the information mark; a card about a computer names its own. */
   icon?: IconName;
   note?: ReactNode;
   hostRef?: Ref<HTMLDivElement>;
 }
 
-export function TileCard({ title, body, actions, icon = 'info', note, hostRef }: TileCardProps) {
+/** Fill a tile with its current state and available recovery actions. */
+export function TileCard({ title, body, actions, icon = 'info', note, hostRef, held, heldKey }: TileCardProps) {
   return (
-    <div ref={hostRef} className={s.card}>
+    <div ref={hostRef} className={s.card} data-outcome={held ? 'pending' : undefined} data-outcome-key={held && heldKey !== undefined ? heldKey ?? '' : undefined} aria-live={held ? 'polite' : undefined}>
       {title !== undefined && <EmptyState size="sm" icon={icon} title={title} body={body} action={actions} />}
       {note}
       {title === undefined && actions}

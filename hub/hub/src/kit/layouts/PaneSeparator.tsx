@@ -36,11 +36,15 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>, on: boolean)
 export interface PaneSeparatorProps {
   /** The drawn width, which is what keys, a drag and ARIA work from: a stored width wider than the room never makes it lag. */
   value: number;
+  /** Permitted adjustment range. */
   range: PaneRange;
+  /** Receive the next value after a user edit. */
   onChange: (w: number) => void;
   /** 1: the pane is on the handle's start side; -1: on its end side. */
   dir: 1 | -1;
+  /** Label that identifies this control. */
   label: string;
+  /** Extra class for the component root. */
   className?: string;
 }
 

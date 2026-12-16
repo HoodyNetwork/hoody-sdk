@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ Forwarding ▾
+ Forwarding                                                         + New rule
+  Rules   Forwarding addresses
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ │ ! Forwarding to ada@example.com is paused: it   [Open forwarding addresses]
+ │   bounced on Oct 22, 2026, 9:00 AM. Check the
+ │   address, then resume it under Forwarding
+ │   addresses.
+ ── Forwarding rules ──────────────────────────────────────────────────────────
+ / Search                                   1 rule  [↻ Refresh]  View options ▾
+   From ↑            To                  How              State
+ ▌ ada@hoody.email   ada@example.com     Keep a copy      ● Address paused    ⋯
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,22 +3,29 @@
  Computers             │  Ask us about anything in Hoody. We answer here, in writing.
  Files                 │
  Bots                  │  / Search subjects          (•) All  ( ) Waiting for you  ( ) Waiting for support  ( ) Closed
- Board                 │  7 tickets  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │    Subject                                      Status                   Last message
-                       │  ▌ • Computer will not start after resize       ! Waiting for you        9 days ago
-On atlas ▾             │      Invoice shows the wrong country            ◷ Waiting for support    9 days ago
- Programs              │    • Refund for the October charge              · Closed                 9 days ago
- Schedules             │      How do I add a domain?                     · Closed                 9 days ago
- Scripts               │      Old question about bots                    · Closed for good        9 days ago
- Logs                  │      <b>bold</b> **subject**                    ◷ Waiting for support    9 days ago
- Tunnels               │      A ticket with many messages                ◷ Waiting for support    9 days ago
- Notes                 │
- AI                    │
- VMs                   │  Questions
-                       │  ▸ What should I never put in a ticket?
-Account                │  ▸ Why does my message look plain?
- Plans & Billing       │  ▸ Why is there a limit on tickets?
+ Email               3 │  7 tickets  [↻ Refresh]  View options ▾
+ Domains               │
+ Board                 │    Subject                                          Last message  Status
+ Demo                  │  ▌•• Computer will not start after resize             9 days ago  ! Waiting for you
+ Vault                 │      Invoice shows the wrong country                  9 days ago  ◷ Waiting for support
+                       │    • Refund for the October charge                    9 days ago  · Closed
+On atlas ▾             │      How do I add a domain?                           9 days ago  · Closed
+ Programs              │      Old question about bots                          9 days ago  · Closed for good
+ Schedules             │      <b>bold</b> **subject**                          9 days ago  ◷ Waiting for support
+ Scripts               │      A ticket with many messages                      9 days ago  ◷ Waiting for support
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What should I never put in a ticket?
+ VMs                   │  ▸ Why does my message look plain?
+                       │  ▸ Why is there a limit on tickets?
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
  Referrals             │
  Keys and tokens       │
  API                   │
@@ -27,14 +34,7 @@ Account                │  ▸ Why does my message look plain?
                        │
  + Rent servers        │
  Guide                 │
-▌Support               │
+▌Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

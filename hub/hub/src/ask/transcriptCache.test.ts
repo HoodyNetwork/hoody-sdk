@@ -8,7 +8,31 @@ import { cryptIdleForTests, cryptReady, forgetThisBrowser, openBlob, resetCryptF
 import { runAuthPurge } from '@core/realm';
 import { boot, OTHER, UID } from '@core/test/env';
 import type { ConvBlock, ConvRef } from '@kit/agent/source';
-import { addrOf, CACHE_BYTES, CACHE_MAX, CACHE_SLOT, cacheBlocks, cacheStamp, forgetCached, GONE, idbCacheStore, keepsNewer, readCached, setCacheStoreForTests, setSealForTests, writeCached, type CacheRow, type CacheStore } from './transcriptCache';
+import { addrOf, CACHE_BYTES, CACHE_MAX, CACHE_SLOT, cacheStamp, forgetCached, GONE, idbCacheStore, keepsNewer, readCached, setCacheStoreForTests, setSealForTests, storeDocument, cacheAccount, type CacheRow, type CacheStore } from './transcriptCache';
+
+function cacheBlocks(blocks: readonly ConvBlock[]): ConvBlock[] {
+  const out: ConvBlock[] = [];
+  for (const b of blocks) {
+    // A message keeps its note (Not sent, did not take, not delivered: the copy never shows an undelivered message as
+    // delivered) and its files' facts (kind, name, size line), never their address or any request or action.
+    if (b.k === 'user') out.push({ k: 'user', key: b.key, text: b.text, at: b.at,
+      ...(b.files?.length ? { files: b.files.map((x) => ({ id: x.id, kind: x.kind, name: x.name, ...(x.meta !== undefined ? { meta: x.meta } : {}) })) } : {}),
+      ...(b.note ? { note: { text: b.note.text, ...(b.note.bad ? { bad: true } : {}) } } : {}) });
+    // Every finished reply, an earlier part of a turn (final false) too: the chat is settled, so none is still streaming.
+    else if (b.k === 'reply') { if (!b.streaming) out.push({ k: 'reply', key: b.key, text: b.text, streaming: false, final: b.final, cost: b.cost, at: b.at, ...(b.cut ? { cut: b.cut } : {}) }); }
+    else if (b.k === 'steps') { if (b.state !== 'running' && b.rows.every((r) => r.state !== 'running')) out.push({ k: 'steps', key: b.key, label: b.label, state: b.state, rows: b.rows.map((r) => ({ ...r })) }); }
+    else if (b.k === 'decided') out.push({ k: 'decided', key: b.key, d: { ...b.d } });
+    else if (b.k === 'summary') out.push({ k: 'summary', key: b.key, text: b.text });
+    else if (b.k === 'line' && b.key !== 'reach' && b.key !== 'dormant') out.push({ k: 'line', key: b.key, text: b.text, tone: b.tone });
+  }
+  return out;
+}
+
+// Construct an earlier browser document to exercise migration and encryption.
+function writeCached(ref: ConvRef, blocks: readonly ConvBlock[], at = Date.now(), uid = cacheAccount(), stamp = cacheStamp(ref)): Promise<boolean> {
+  const kept = cacheBlocks(blocks);
+  return storeDocument(ref, kept.length ? JSON.stringify({ v: 1, at, blocks: kept }) : '', at, uid, stamp);
+}
 
 function mapStore(): CacheStore & { rows: Map<string, CacheRow> } {
   const rows = new Map<string, CacheRow>();
@@ -501,6 +525,7 @@ function fakeIdb(): IDBFactory {
   const storeOf = (x: Tx) => ({
     get: (id: string) => answer(x, () => (data.has(id) ? structuredClone(data.get(id)) : undefined)),
     put: (row: { id: string }) => answer(x, () => { data.set(row.id, structuredClone(row)); return row.id; }),
+    getAllKeys: () => answer(x, () => [...data.keys()]),
     getAll: () => answer(x, () => [...data.values()].map((v) => structuredClone(v))),
     delete: (id: string) => answer(x, () => { data.delete(id); }),
     clear: () => answer(x, () => { data.clear(); }),
@@ -520,6 +545,57 @@ function fakeIdb(): IDBFactory {
 }
 
 describe('a slower tab never stores an older copy over a newer one', () => {
+  it('coordinates issue order across connections and rejects writes from a purged lifetime', async () => {
+    const factory = fakeIdb();
+    const a = idbCacheStore(factory), b = idbCacheStore(factory);
+    setCacheStoreForTests(a);
+    expect(await writeCached(REF, BLOCKS, 10)).toBe(true);
+    const id = (await a.list())[0]!.id;
+    const early = await a.reserve!(UID);
+    const later = await b.reserve!(UID);
+    expect(await b.put({ id, uid: UID, ...later, env: null, at: 1 })).toBe(true);
+    expect(await a.put({ id, uid: UID, ...early, env: 'late', at: 99 })).toBe(false);
+    const saved = await readCached(REF);
+    expect(saved?.legacy?.length).toBeGreaterThan(0);
+    expect(saved?.transcript).toBeUndefined();
+    await b.purge!(UID);
+    const next = await b.reserve!(UID);
+    expect(next.lifetime).not.toBe(later.lifetime);
+    expect(await a.put({ id, uid: UID, ...later, env: 'late', at: 99 })).toBe(false);
+    expect(await b.list()).toEqual([]);
+  });
+  it('rejects a delayed write under a former computer name even with no earlier row', async () => {
+    const factory = fakeIdb();
+    const a = idbCacheStore(factory), b = idbCacheStore(factory);
+    setCacheStoreForTests(a);
+    const old = await b.reserve!(UID);
+    const id = UID + '\n' + JSON.stringify(['earlier.1234', REF.realm, REF.sid]);
+    expect(await forgetCached(REF)).toBe(true);
+    expect(await b.put({ id, uid: UID, ...old, env: 'copy', at: 1 })).toBe(false);
+    expect(await b.get(id)).toBeNull();
+  });
+  it('does not remove a new copy while cleaning up a delayed transaction', async () => {
+    const factory = fakeIdb();
+    const a = idbCacheStore(factory), b = idbCacheStore(factory);
+    const first = await a.reserve!(UID);
+    const second = await b.reserve!(UID);
+    const row = { id: 'chat', uid: UID, env: 'copy', at: 1 };
+    await a.put({ ...row, ...first });
+    await b.put({ ...row, ...second });
+    await a.discard!(row.id, first);
+    expect((await b.get(row.id))?.issue).toBe(second.issue);
+  });
+  it('limits chats by issue even when the first seal arrives after twenty newer ones', async () => {
+    const factory = fakeIdb();
+    const a = idbCacheStore(factory), b = idbCacheStore(factory);
+    const first = await a.reserve!(UID);
+    for (let i = 0; i < CACHE_MAX; i++) {
+      expect(await b.put({ id: String(i), uid: UID, ...await b.reserve!(UID), env: 'copy', at: 1 })).toBe(true);
+    }
+    expect(await a.put({ id: 'first', uid: UID, ...first, env: 'copy', at: 1 })).toBe(false);
+    expect((await b.list()).filter(x => !x.empty)).toHaveLength(CACHE_MAX);
+    expect((await b.get('first'))?.env).toBeNull();
+  });
   it('keepsNewer: the same account\'s newer row stays; an older or another account\'s row is replaced', () => {
     const row = (uid: string, at: number): CacheRow => ({ id: 'x', uid, at, env: null });
     expect(keepsNewer(row(UID, 2000), row(UID, 1000))).toBe(false);

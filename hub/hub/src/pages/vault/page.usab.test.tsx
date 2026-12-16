@@ -60,14 +60,13 @@ describe('usability', () => {
     expect(requestLog.filter((r) => r.method === 'PUT')).toEqual([]);
   });
 
-  it('a plain entry says how to protect it with a password; an encrypted one does not', async () => {
-    expect(strings['detail.plainHint']).toBeTruthy();
+  it('a plain entry offers Encrypt… in its facts; an encrypted one does not', async () => {
     const { router } = await renderPage(page, { path: `/vault?sel=github-token` });
     const details = await screen.findByRole('region', { name: 'Details' });
-    expect(await within(details).findByText(strings['detail.plainHint'])).toBeInTheDocument();
+    expect(await within(details).findByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
     await router.navigate({ to: '/vault' as never, search: { in: REALM_A, sel: 'db-password' } as never });
     expect(await within(await screen.findByRole('region', { name: 'Details' })).findByRole('heading', { name: 'db-password' })).toBeInTheDocument();
-    expect(screen.queryByText(strings['detail.plainHint'])).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['action.encrypt'] })).toBeNull();
   });
 
   it('the value hint holds whether the value is unread or shown, and says it is read on the eye or Copy and hiding removes it', async () => {
@@ -78,34 +77,34 @@ describe('usability', () => {
   });
 
   it('an entry without the encrypted marker is not called plain before its value was read', async () => {
-    expect(strings['detail.plainHint']).not.toMatch(/^Not encrypted/);
-    // Unread, the value may be an envelope saved without the marker: the hint never calls it plain.
-    expect(strings['detail.plainHint']).not.toMatch(/\bplain\b/i);
-    expect(strings['detail.plainHint']).toContain('To protect this value with a password');
+    expect(strings['lock.noLong']).not.toMatch(/^Not encrypted/);
+    // Unread, the value may be an envelope saved without the marker: the label never calls it plain.
+    expect(strings['lock.noLong']).not.toMatch(/\bplain\b/i);
     await renderPage(page, { state: 'unmarked', path: `/vault?sel=old-secret` });
     const details = await screen.findByRole('region', { name: 'Details' });
-    expect(await within(details).findByText(strings['detail.plainHint'])).toBeInTheDocument();
-    // The eye finds the envelope: the hint goes, nothing was stored.
+    expect(await within(details).findByText(strings['lock.noLong'])).toBeInTheDocument();
+    expect(within(details).getByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
+    // The eye finds the envelope: the unencrypted marker & Encrypt action go, nothing was stored.
     await userEvent.click(within(details).getByRole('button', { name: strings['value.showEye'] }));
     expect(await within(details).findByLabelText(strings['value.password'])).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(strings['detail.plainHint'])).toBeNull());
+    await waitFor(() => expect(within(details).queryByRole('button', { name: strings['action.encrypt'] })).toBeNull());
     expect(requestLog.filter((r) => r.method !== 'GET')).toEqual([]);
   });
 
-  it('a plain value read after an envelope was seen brings the hint back, even with the list version unchanged', async () => {
+  it('a plain value read after an envelope was seen brings the unencrypted action back, even with the list version unchanged', async () => {
     await renderPage(page, { state: 'unmarked', path: `/vault?sel=old-secret` });
     const details = await screen.findByRole('region', { name: 'Details' });
     await userEvent.click(within(details).getByRole('button', { name: strings['value.showEye'] }));
     expect(await within(details).findByLabelText(strings['value.password'])).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText(strings['detail.plainHint'])).toBeNull());
+    await waitFor(() => expect(within(details).queryByRole('button', { name: strings['action.encrypt'] })).toBeNull());
     // Replaced elsewhere by a plain value; the fixture keeps the same timestamps, so the list row looks the same.
     fixtureAdd('unmarked', REALM_A, 'old-secret', 'fixture-plain-replacement');
     await userEvent.click(within(details).getByRole('button', { name: strings['value.cancel'] }));
     await userEvent.click(await within(details).findByRole('button', { name: strings['value.showEye'] }));
-    // Read as plain this time: the value shows (no password row).
+    // Read as plain this time: the value shows (no password row) and Encrypt… returns.
     await within(details).findByRole('button', { name: strings['value.hideEye'] });
     expect(within(details).queryByLabelText(strings['value.password'])).toBeNull();
-    expect(await within(details).findByText(strings['detail.plainHint'])).toBeInTheDocument();
+    expect(await within(details).findByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
   });
 
   it('a pending save whose hold was freed elsewhere does not promise a read, whatever other holds remain', async () => {

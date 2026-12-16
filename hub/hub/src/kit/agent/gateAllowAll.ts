@@ -5,4 +5,5 @@
 // export resolves in the terminal build too.
 import { createContext } from 'react';
 
+/** Offer the wider approval option through its confirmation step. */
 export const GateAllowAll = createContext<(() => void) | null>(null);

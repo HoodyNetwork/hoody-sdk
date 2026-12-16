@@ -159,8 +159,8 @@ export type FromWorker =
  *  name: the built file is named by its bytes and cached for a year together with its response headers, so a
  *  server-side header change alone never reaches a browser that already holds the file. 2: its
  *  Content-Security-Policy, which decides where the worker may send. 3: that policy refuses every source it
- *  does not name. */
-export const WORKER_REVISION = 3;
+ *  does not name. 4: the Hub's policy names the mail formatted-view address as a frame source. */
+export const WORKER_REVISION = 4;
 
 /** The worker's message loop (see the contract). A message of another shape is ignored. */
 export function workerHandler(post: (m: FromWorker) => void, fetchFn: FetchFn): (ev: { data: unknown }) => void {

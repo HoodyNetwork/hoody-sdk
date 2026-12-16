@@ -27,11 +27,11 @@ async function setup(script?: Beat[][]) {
   const opened: Opened[] = [];
   const real = agent.stream.bind(agent);
   // Every stream the engine asks for, with the rank it asked at; `refuse` answers the next ones as the budget does (no slot).
-  let refuse: 'budget' | 'locks' | null = null;
+  let refuse: 'budget' | 'locks' | 'error' | null = null;
   (agent as any).stream = (id: string, cursor: any, realm: string, h: StreamHandlers, rank?: unknown) => {
     const o: Opened = { rank, h, closed: false };
     opened.push(o);
-    if (refuse) { const why = refuse; queueMicrotask(() => { if (!o.closed) h.error(why); }); return { close: () => { o.closed = true; } }; }
+    if (refuse) { const why = refuse; queueMicrotask(() => { if (!o.closed) h.error(why === 'error' ? undefined : why); }); return { close: () => { o.closed = true; } }; }
     const s = real(id, cursor, realm, h);
     if (!s) return null;
     return { close: () => { o.closed = true; s.close(); } };
@@ -53,7 +53,7 @@ async function setup(script?: Beat[][]) {
   const states = () => agent.log.filter(([m]) => m === 'state').length;
   const live = () => opened.filter((o) => !o.closed);
   const count = (m: string) => agent.log.filter(([x]) => x === m).length;
-  return { clock, agent, eng, opened, run, states, count, live, refuseNext: (w: 'budget' | 'locks' | null) => { refuse = w; } };
+  return { clock, agent, eng, opened, run, states, count, live, refuseNext: (w: 'budget' | 'locks' | 'error' | null) => { refuse = w; } };
 }
 
 describe('the engine\'s watch level', () => {
@@ -127,6 +127,79 @@ describe('the engine\'s watch level', () => {
     expect(t.live().map((o) => o.rank)).toEqual(['focused']);
   });
 
+  it('a read started before a stream loss cannot discharge the new gap', async () => {
+    const t = await setup([[{ k: 'text', text: 'First' }], [{ k: 'text', text: 'Next' }]]);
+    const sid = t.eng.session()!;
+    const old = await t.agent.transcript(sid);
+    let release!: () => void;
+    const read = vi.spyOn(t.agent, 'transcript').mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(old); }));
+    t.eng.checkOutcome();
+    await t.run(20);
+    t.agent.dropStreams();
+    await t.agent.turn(sid, 'Another client', 'outside', REALM);
+    await t.run(100);
+    release();
+    await t.run(50);
+    expect(replyText(t)).toContain('Next');
+    await t.run(6000);
+    // The later state watermark and retained foreign frames are independent
+    // evidence. Repeated transport errors alone must not cause extra reads.
+    expect(read.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(read.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(replyText(t)).toContain('Next');
+    expect(t.eng.getSnapshot().incomplete).toBeFalsy();
+  });
+
+  it('a later poll sees a whole turn before the stream returns and a slower gap read lands', async () => {
+    const t = await setup([[{ k: 'text', text: 'First' }], [{ k: 'text', text: 'Missed between polls' }]]);
+    const sid = t.eng.session()!;
+    const old = await t.agent.transcript(sid);
+    let release!: () => void;
+    const read = vi.spyOn(t.agent, 'transcript').mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(old); }));
+    t.refuseNext('budget');
+    t.eng.suspend();
+    t.eng.resume();
+    await t.run(200);
+    expect(read).toHaveBeenCalledOnce();
+    await t.agent.turn(sid, 'Other client', 'outside', REALM);
+    await t.run(500);
+    t.refuseNext(null);
+    await t.run(5000);
+    expect(t.live()).toHaveLength(1);
+    release();
+    await t.run(500);
+    expect(replyText(t)).toContain('Missed between polls');
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(t.eng.getSnapshot().incomplete).toBeFalsy();
+  });
+
+  it.each(['budget', 'locks', 'error'] as const)('one recovery read survives repeated %s failures in a delivery gap', async (reason) => {
+    const t = await setup([[{ k: 'text', text: 'First' }], [{ k: 'text', text: 'While away' }]]);
+    const old = await t.agent.transcript(t.eng.session()!);
+    let release!: () => void;
+    const read = vi.spyOn(t.agent, 'transcript').mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(old); }));
+    t.eng.checkOutcome();
+    await t.run(50);
+    t.refuseNext(reason);
+    t.eng.suspend();
+    await t.agent.turn(t.eng.session()!, 'Other client', 'outside', REALM);
+    await t.run(500);
+    const recovery = heldOn(t, 'transcript');
+    recovery.holdAll();
+    t.eng.resume();
+    await t.run(12_000);
+    expect(t.live()).toHaveLength(0);
+    expect(recovery.waiting()).toBe(1);
+    recovery.release();
+    await t.run(1000);
+    expect(replyText(t)).toContain('While away');
+    release();
+    await t.run(10_000);
+    expect(replyText(t)).toContain('While away');
+    expect(t.eng.getSnapshot().incomplete).toBeFalsy();
+    expect(read).toHaveBeenCalledTimes(3); // Check, resume, then coalesced post-gap demand
+  });
+
   it('over budget: the state is read every 5 s and a slot is asked for again each time', async () => {
     const t = await setup();
     t.refuseNext('budget');
@@ -162,7 +235,7 @@ describe('the engine\'s watch level', () => {
 
   // What a chat watched without a stream must still do.
   const GATE: Beat[][] = [[{ k: 'text', text: 'Looking. ' }, { k: 'confirm', tool: 'edit_file', params: { path: '/home/ada/x' } }, { k: 'text', text: 'Edited the file for you.' }]];
-  const replyText = (t: { eng: AskEngine }) => JSON.stringify(t.eng.getSnapshot().conv.turns.at(-1));
+  const replyText = (t: { eng: AskEngine }) => JSON.stringify(t.eng.getSnapshot().conv.saved?.closed);
 
   it('over budget with a turn waiting at a gate: the reads recover the chat (not reconnecting), its gate is decidable, and its reply is read back at its end', async () => {
     const t = await setup(GATE);
@@ -305,10 +378,10 @@ describe('the engine\'s watch level', () => {
     expect(asked).toBeGreaterThanOrEqual(2);
     expect(shownAtFail).not.toContain('Edited the file for you.');
     expect(replyText(t)).toContain('Edited the file for you.');
-    // Owed no more once applied: the 5 s reads ask no more history.
+    // At most one independent 30 s refresh across the next four state checks.
     const h = asked;
     await t.run(20_000);
-    expect(asked).toBe(h);
+    expect(asked).toBe(h + 1);
   });
 
   it('state, then off, then a follow-up while the turn waits: the engine still observes and settles it by its id', async () => {
@@ -413,7 +486,7 @@ describe('the engine\'s watch level', () => {
     expect(C.running(C.current(t.eng.getSnapshot().conv)), 'the held receipt ended the turn at off').toBe(false);
     await t.run(30_000);
     expect(t.count('transcript')).toBe(h0);
-    expect(replyText(t)).not.toContain('Edited the file for you.');
+    expect(replyText(t)).toContain('Edited the file for you.');
     t.eng.setWatch('state');
     await t.run(12_000);
     expect(t.count('transcript')).toBeGreaterThan(h0);
@@ -509,9 +582,7 @@ describe('the engine\'s watch level', () => {
     expect(t.count('receipt')).toBeGreaterThan(r0);
   });
 
-  it('a failed turn\'s automatic rebuild whose last step comes after quiet off applies nothing; the watch rising reads it again', async () => {
-    // A failed turn is rebuilt in three reads (turn list, transcript, turn list): the transcript was asked before off, the
-    // last turn-list read would go out at off, so it is not sent and the transcript that came back is not applied either.
+  it('an issued transcript can finish at quiet off, with no new reads until the watch rises', async () => {
     const t = await setup([[{ k: 'text', text: 'Looking. ' }, { k: 'confirm', tool: 'edit_file', params: { path: '/home/ada/x' } }, { k: 'text', text: 'Partly done. ' }, { k: 'fail', code: 'provider_error' }]]);
     t.eng.setWatch('state');
     await t.run(6_000);
@@ -527,7 +598,7 @@ describe('the engine\'s watch level', () => {
     tr.release();
     await t.run(30_000);
     expect(t.count('turns'), 'no turn-list read at off').toBe(n0);
-    expect(replyText(t)).not.toContain('Partly done.');
+    expect(replyText(t)).toContain('Partly done.');
     t.eng.setWatch('state');
     await t.run(12_000);
     expect(t.count('turns')).toBeGreaterThan(n0);

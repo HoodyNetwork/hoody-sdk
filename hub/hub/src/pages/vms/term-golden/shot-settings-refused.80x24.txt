@@ -4,6 +4,8 @@
  A VM inside atlas.
   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  ──────────────────────────────────────────────────━━━━━━━━━━──────────────────
+ the system before it cuts the
+ power. Empty: 30 seconds.
 
  ── Screen ───────────────────────────────────────────────────────────────────
 
@@ -11,14 +13,12 @@
  You need it to install a
  system and to use a desktop.
 
-
- ── Limits ───────────────────────────────────────────────────────────────────
-                                                                              ▄
+ ── Limits ───────────────────────────────────────────────────────────────────▄
+                                                                              █
  Disk speed (MiB/s)              │ [−] No limit             [+]               █
  Shared by the disk and the                                                   █
  discs. Empty: no limit.                                                      █
                                                                               █
  Disk operations per second      │ [−] No limit             [+]               █
- Empty: no limit.                                                             █
-
+ Empty: no limit.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

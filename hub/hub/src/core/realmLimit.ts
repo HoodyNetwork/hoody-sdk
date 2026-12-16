@@ -44,6 +44,7 @@ export type RealmCapView =
   | { k: 'limit'; max: number; reached: boolean; upgrade: boolean }
   | { k: 'reached'; reached: true; upgrade: boolean };
 
+/** Projects the realm limit into the state shown by the switcher. */
 export function realmCapView(cap: RealmCap | null): RealmCapView {
   if (!cap) return { k: 'none' };
   const upgrade = cap.reached && cap.max !== null && cap.max < TOP_PLAN_REALMS;

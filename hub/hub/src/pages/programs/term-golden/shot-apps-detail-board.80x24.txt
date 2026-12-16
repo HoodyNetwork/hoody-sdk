@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]  [+ Launch an app]
- Apps on atlas: programs you open only when you need them.
+ ≡  ▐━┓ HOODY  Programs                    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Programs  Esc
- htop  ● Ready                                                           Open █
+ htop  ● Ready                                               [+ Launch an app]█
+ htop is ready.                                                               █
                                                                               █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ RIGHT NOW                                                                 │█
- │ htop is ready.                                                            │█
- └───────────────────────────────────────────────────────────────────────────┘█
-                                                                              █
- Opens in  Terminal                      Source    Installed                  █
- Where     Terminal 15004                Handle    b2c3…b2c3 ⧉                █
- Started   Nov 11, 2026, 7:30 AM                                              █
-                                                                              ▀
+ Opens in                                                             Terminal█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Where                                                          Terminal 15004█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Started                                                            1 hour ago█
+ ─────────────────────────────────────────────────────────────────────────────█
+ Source                                                              Installed█
+ ─────────────────────────────────────────────────────────────────────────────
+ Handle                                                      b2c3…b2c3  ⧉ copy
+ ─────────────────────────────────────────────────────────────────────────────
+
                                                                        ⧉ copy
   $ /usr/bin/htop
 
  ─────────────────────────────────────────────────────────────────────────────
 
- Board                           [Put on Board]
- Shows it as a tile on your
- Board.
+ ──────────────────────────────────────────────────────────────────────────────
+                                                                          Open
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

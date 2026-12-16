@@ -21,7 +21,7 @@ export function SkillImport({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt
   // Claude Code first (the scan is only a read of that tool's folder).
   const [tool, setTool] = useState<ImportSource>('claude');
   return (
-    <Drawer resizeKey="ai-skill-import" isOpen={isOpen} onOpenChange={onOpenChange} title={t('imp.title')} subtitle={t('imp.subtitle')} size="md">
+    <Drawer overlayId="ai-skill-import" resizeKey="ai-skill-import" isOpen={isOpen} onOpenChange={onOpenChange} title={t('imp.title')} subtitle={t('imp.subtitle')} size="md">
       <SegmentedControl
         label={t('imp.tool')}
         value={tool}
@@ -201,6 +201,7 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
       )}
       {run.outcome && run.outcome.kind !== 'pending' && run.outcome.kind !== 'done' && <Outcome outcome={run.outcome} error={refusal(run.outcome)} />}
       <ConfirmDialog
+        overlayId="ai-skill-import-replace"
         isOpen={asked === 'replace'}
         onOpenChange={(o) => { if (!o) setAsked(null); }}
         tone="danger"
@@ -210,6 +211,7 @@ function Entry({ at, e, t, onOpen }: { at: SkillsAt; e: ImportEntry; t: T; onOpe
         onConfirm={() => { setAsked(null); void send(true); }}
       />
       <ConfirmDialog
+        overlayId="ai-skill-import-stop"
         isOpen={asked === 'stop'}
         onOpenChange={(o) => { if (!o) setAsked(null); }}
         title={t('use.dismissTitle')}

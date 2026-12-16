@@ -4,14 +4,14 @@
 // field changed no Save is pressable: one change at a time. The Shared tab owns the send: just before it, a fresh read
 // must still show the field as this form opened it, and the share must still conform; otherwise nothing is sent and the
 // form reloads the share as it is.
-import { DateTimeField, Drawer, Outcome, SettingGroup, SettingRow, TextField, useStrings } from "@kit";
+import { CellLines, DateTimeField, Drawer, Outcome, RowNote, SettingGroup, SettingRow, TextField, useStrings } from "@kit";
 import { useEffect, useRef, useState } from "react";
 import type { Change } from "../data";
 import { effectiveIps, shareFieldEditBody, shareLimitsProblems, utc, whoOf, type ShareField, type ShareFieldBody } from "../share-logic";
 import strings from "../strings.en.json";
 import type { RawToken } from "../types";
 import { IpAllowlistField } from "./IpAllowlistField";
-import { outcomeText } from "./words";
+import { localTime, outcomeText } from "./words";
 
 /** What the tab's save answered: sent (its Change), or nothing sent because the share changed or ended. */
 export type ShareSave = Change | { changed: RawToken } | { ended: true };
@@ -29,12 +29,12 @@ export interface ShareEditDrawerProps {
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const FIELDS: readonly ShareField[] = ["who", "ends", "ips"];
 
-/** The form's values for a share as stored, and its end as a row shows it (UTC to the minute; empty without an end). */
+/** The form's values for a share as stored. */
 function valuesOf(r: RawToken) {
   const end = typeof r.expires_at === "string" ? Date.parse(r.expires_at) : NaN;
   const at = Number.isFinite(end) ? end : null;
   const ips = effectiveIps(r.ip_whitelist);
-  return { who: whoOf(r.alias) ?? "", at, ips: ips.join(", "), ends: at === null ? "" : utc(new Date(at).toISOString()) };
+  return { who: whoOf(r.alias) ?? "", at, ips: ips.join(", ") };
 }
 
 export function ShareEditDrawer({ share, realm, onClose, onSave }: ShareEditDrawerProps) {
@@ -127,12 +127,14 @@ export function ShareEditDrawer({ share, realm, onClose, onSave }: ShareEditDraw
 
   return (
     <Drawer
+      overlayId="keys-share-edit-drawer"
       resizeKey="keys-share-edit"
       isOpen
       onOpenChange={(open) => !open && onClose()}
       title={t("share.editTitle", { realm })}
       subtitle={t("share.editSub")}
-      size="md"
+      size="md" height="fit"
+      reasonIcon={status ? "info" : undefined}
       dirty={touched.length > 0}
       busy={sending}
       outcome={outcome}
@@ -192,7 +194,13 @@ export function ShareEditDrawer({ share, realm, onClose, onSave }: ShareEditDraw
             ),
           }}
         >
-          {shown.ends}
+          {/* The end as stored, in UTC to the minute, with the local time and zone under it. */}
+          {shown.at !== null ? (
+            <CellLines>
+              {utc(new Date(shown.at).toISOString())}
+              <RowNote>{t("share.rvEndsAt", { local: localTime(new Date(shown.at).toISOString()), zone: ZONE })}</RowNote>
+            </CellLines>
+          ) : null}
         </SettingRow>
         <SettingRow
           label={t("share.rvAddresses")}

@@ -21,11 +21,14 @@ export const listSource = coreSource('ai', { reads: chatListReads });
 // ---- one change signal for the gates and the notes ----
 const listeners = new Set<() => void>();
 let rev = 0;
+/** Publishes a change in chat attention state. */
 export function emit(): void {
   rev++;
   for (const l of [...listeners]) l();
 }
+/** Subscribes to chat attention updates. */
 export function onChatAttention(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; }
+/** Returns the revision of the attention snapshot. */
 export const chatAttentionRev = (): number => rev;
 /** Re-renders when the observer's gates or the notes change. */
 export function useChatAttentionRev(): number { return useSyncExternalStore(onChatAttention, chatAttentionRev, chatAttentionRev); }
@@ -39,6 +42,7 @@ export interface AttentionGates {
 }
 let found: AttentionGates | null = null;
 const gatesKey = (g: AttentionGates | null): string => (g ? JSON.stringify([g.account, g.computer, g.gates.map((x) => [x.realm, x.sid])]) : '');
+/** Publishes the gates discovered by the latest check. */
 export function setFound(next: AttentionGates | null): void {
   if (gatesKey(next) === gatesKey(found)) return;
   found = next;

@@ -1,7 +1,6 @@
 /* SentMessage: the author row over a block of the conversation, and a sent request with its folded context. Kit tokens only. */
 
-/* Who wrote what follows: a quiet label row, a step under the content it names (muted, medium weight; the content is the
-   ink). The Agent's sits at the start edge with its mark; "You" at the end edge. */
+/* Agent mark at the start, sender at the end. Time stays on the name's baseline. */
 .author {
   display: flex;
   align-items: center;
@@ -13,18 +12,26 @@
 }
 
 .authorYou { justify-content: flex-end; }
-.authorMark { flex: none; color: var(--hx-muted-text); }
+.authorMark {
+  flex: none;
+  box-sizing: content-box;
+  padding: var(--sp-1);
+  border-radius: var(--r-0);
+  background: var(--hx-acc-ink);
+  color: var(--hx-acc);
+}
 
 .authorName {
   overflow: hidden;
   min-width: 0;
-  color: var(--hx-muted-text);
-  font-weight: var(--fw-medium);
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.authorTime { flex: none; font-variant-numeric: tabular-nums; }
+.authorTime { flex: none; font: var(--t-label); font-variant-numeric: tabular-nums; }
 
 /* An action's request: its one-line title reads as the message. */
 .request { font-weight: var(--fw-medium); }

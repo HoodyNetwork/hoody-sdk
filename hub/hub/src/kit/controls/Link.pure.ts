@@ -35,6 +35,48 @@ export const secretHref = (href: string): boolean => {
   });
 };
 
+/** Words that make a query name a credential's, matched as whole words of the name (access_token, apiKey,
+ *  X-Amz-Signature), so "keyword" or "postcode" is no credential. */
+const SECRET_WORDS: ReadonlySet<string> = new Set(['token', 'key', 'apikey', 'code', 'sig', 'signature', 'secret', 'auth', 'authorization', 'pass', 'password', 'passwd', 'pwd', 'session', 'sid', 'jwt', 'otp', 'invite', 'ticket', 'credential', 'credentials']);
+/** A name written as one word that still ends in a credential's word (authtoken, clientsecret). */
+const SECRET_TAIL = /(token|secret|password|signature|apikey)$/;
+function secretName(name: string): boolean {
+  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((w) => SECRET_WORDS.has(w) || SECRET_TAIL.test(w));
+}
+/** A value long enough to be a credential under any name: one unbroken run of 20 or more letters, digits and the
+ *  marks of URL-safe text and Base64 (- _ . ~ + / =). */
+const OPAQUE_VALUE = /^[A-Za-z0-9._~+/=-]{20,}$/;
+/** Every `name=value` pair in a text, wherever it sits (an address inside a value has its own pairs). */
+const PAIR = /([A-Za-z0-9_.\-[\]]+)=([^&#?;\s]*)/g;
+
+/**
+ * The outside address a terminal link button may also write as a terminal hyperlink (so a terminal with no browser
+ * here still opens it in one click), or undefined: written before any press, a hyperlink stays in the terminal's
+ * stream and scrollback, so only an address that grants nothing is linked. Never linked: one the caller marks secret
+ * (a payment page), one that holds an id (secretHref), one with a name or password before its host, one whose
+ * fragment carries pairs, and one whose query has a credential-like name or a long opaque value. A press still opens every one
+ * of them.
+ */
+export function outsideLink(href: string, secret?: boolean): string | undefined {
+  const web = webAddress(href);
+  if (!web || secret === true || secretHref(web)) return undefined;
+  let u: URL;
+  try {
+    u = new URL(web);
+  } catch {
+    return undefined;
+  }
+  // A fragment that is a route (#/billing) grants nothing; one that carries pairs (#access_token=…) may.
+  if (u.username || u.password || u.hash.includes('=')) return undefined;
+  // The query as written and as decoded (an address inside a value, percent-encoded once or more, shows its own pairs).
+  for (const text of [u.search, decoded(u.search)]) {
+    for (const m of text.matchAll(PAIR)) if (secretName(m[1] ?? '') || OPAQUE_VALUE.test(m[2] ?? '')) return undefined;
+  }
+  for (const [name, value] of u.searchParams) if (secretName(name) || OPAQUE_VALUE.test(value)) return undefined;
+  return web;
+}
+
 /**
  * The address when it is an absolute http or https URL, exactly as given; '' for anything else (empty, malformed,
  * scheme-relative, javascript:, data:, surrounding spaces). Open and the QR code take this string; Copy takes the url as
@@ -187,6 +229,24 @@ export function safeShown(text: string, mask: string = BULLETS): string {
 }
 
 export const maskedLabel = (web: string): string => `${/^https/i.test(web) ? 'https' : 'http'}://${BULLETS}`;
+
+/**
+ * What a secret address shows where the caller asks for its host (mail text, a copied link): the scheme, the host and
+ * bullets for the rest (`https://shop.example/••••`), so the reader sees where it goes. An address whose host is the
+ * secret part (secretShape), or a host that holds an id, shows only the scheme and bullets (maskedLabel). The host is
+ * the parsed one (an international name in its ASCII form, no user or password), with no bidi controls.
+ */
+export function hostLabel(web: string): string {
+  if (secretShape(web)) return maskedLabel(web);
+  let host = '';
+  try {
+    host = new URL(web).host.replace(BIDI, '');
+  } catch {
+    return maskedLabel(web);
+  }
+  if (host === '' || holdsId(host)) return maskedLabel(web);
+  return `${/^https/i.test(web) ? 'https' : 'http'}://${host}/${BULLETS}`;
+}
 
 /** Every 8-character run of a text, lower case. */
 function runs(text: string): Set<string> {

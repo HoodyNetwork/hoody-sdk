@@ -1,24 +1,24 @@
  Settings for Chief                                                   [× Close]
- Model, behaviour, guardrails and voice.
+ Choose how the Bot answers, runs tasks and asks for permission.
  ──────────────────────────────────────────────────────────────────────────────
- │ The Bot itself        ── Model ──────────────────────── [Helpers' models] ─█
- │▌Model                 The model the Bot itself answers you with. Helpers it█
- │ Runs on               starts don't use it.                                 █
- │ Behaviour             i This Bot's conversation runs on Claude Open Runs on█
- │ Voice                   Code. This model still answers its                 █
- │ The helpers it          small side requests, such as titles.               █
- │ starts                Ready to use                                         █
- │ Helpers                                                                    █
- │ Guardrails and        │ / Search models and providers                      █
- │ limits                                                                     █
- │ Advanced              Showing 5 of 5                                       █
                                                                               █
-                          ( ) Agent's default                                 ▀
-                              Uses the agent's configured model, also when th…
+   Settings sections                                                 Model ▾  █
+                                                                              █
+ │                                                                            █
+ │                                                                            █
+ │ The Bot itself                                                             █
+ │▌Model
+ │ Behaviour
+ │ Voice
+ │
+ │
+ │ The helpers it starts
+ │ Helpers
+ │ Guardrails and limits
+ │
+ │
+ │ Advanced
 
-                          H Hoody AI Included
-                          (•) Hoody Free Current · Recommended
-                          ( ) Hoody Fast
-
-                          G Google Your key · Can't tell yet
-                          ( ) Gemini 3 Pro
+   ── Model ────────────────────────────────────────────────────────────────
+   Choose a model or use an account on this computer. Account changes apply
+   when the conversation restarts.

@@ -4,7 +4,7 @@
 // its images are not fetched (MarkdownViewer's rule). Every other file is a plain row (its path and kind): the agent returns
 // only SKILL.md (`/skills/source` takes the skill's folder, never a file in it) and Files has no deep link (`links.file`),
 // so there is nothing to open it with yet (a disabled Open would be a dead end).
-import { AnatomySection, Band, Button, codeLangOfPath, Drawer, ItemList, MarkdownViewer, useStrings, type ItemProps } from '@kit';
+import { Band, Button, codeLangOfPath, Drawer, ItemList, MarkdownViewer, Stack, SubSection, useStrings, type ItemProps } from '@kit';
 import { useState } from 'react';
 import { type SkillsAt, useSkillSource } from './data';
 import type { SkillRow } from './logic';
@@ -53,19 +53,18 @@ export function SkillFiles({ row, at, computer }: { row: SkillRow; at: SkillsAt;
     },
     ...row.files.map((path): ItemProps => ({ id: path, title: path, mono: true, leading: 'file', meta: [kind(path)] })),
   ];
+  const description = stoppedReason ?? (row.files.length === 0 ? t('files.none') : undefined);
   return (
     // Ready: the files are the list row's own (read with the skills list, whole), and SKILL.md is always there.
-    <AnatomySection
+    <SubSection
       id="skill-files"
       title={t('files.title')}
-      info={t('files.info')}
-      {...(stoppedReason ? { description: stoppedReason } : {})}
+      {...(description ? { description } : {})}
       state={{ kind: 'ready' }}
-      {...(row.files.length === 0 ? { note: t('files.none') } : {})}
     >
       <ItemList label={t('files.title')} items={items} />
       <SkillMdReader row={row} at={at} t={t} isOpen={reading} onOpenChange={setReading} />
-    </AnatomySection>
+    </SubSection>
   );
 }
 
@@ -95,12 +94,14 @@ function SkillMd({ row, at, t }: { row: SkillRow; at: SkillsAt; t: T }) {
     );
   }
   return (
-    <MarkdownViewer
-      label={t('files.readLabel')}
-      loading={src.isPending}
-      error={src.error ?? undefined}
-      onRetry={() => void src.refetch()}
-      {...(typeof src.data === 'string' ? { source: src.data } : {})}
-    />
+    <Stack>
+      <MarkdownViewer
+        label={t('files.readLabel')}
+        loading={src.isPending}
+        error={src.error ?? undefined}
+        onRetry={() => void src.refetch()}
+        {...(typeof src.data === 'string' ? { source: src.data } : {})}
+      />
+    </Stack>
   );
 }

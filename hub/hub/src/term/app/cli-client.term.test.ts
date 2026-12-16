@@ -10,6 +10,7 @@
 // | 4 | Realm hosts: exactly `https://<id>.<realmApiDomain>/api/v1`; anything else refused | 'realm base' |
 // | 5 | A refusal carries status, code, data, retryAfter; If-Match sent; ETag handed back; 204 → null | 'answers' |
 // | 5b | `ifNoneMatch: '*'` is sent as If-None-Match: *; a call without it sends none | 'if-none-match' |
+// | 5c | `idempotencyKey` is sent as Idempotency-Key; a call without one sends none | 'idempotency-key' |
 // | 6 | Kit/agent fetch: nothing added (no bearer, no cookie); never the API's places; no redirect | 'kit fetch' |
 // | 7 | Headers by leg (admission row 4): agent sends X-Hoody-Cwd and X-Hoody-Approver-Lease, kit X-Hoody-Pipe and its sender key, as given; any other X-Hoody-*, a cookie or Proxy-Authorization is refused unsent | 'computer headers by leg' |
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -150,6 +151,15 @@ describe('the HoodyClient adapter', () => {
     expect(await c.request('PUT', '/vault/keys/k', { value: 'v' }, { ...controls(), ifNoneMatch: '*' })).toEqual({});
     expect(await c.request('PUT', '/vault/keys/k', { value: 'v' }, { ...controls(), ifMatch: '"v6"' })).toEqual({});
     expect(sent.map((r) => [r.headers['if-none-match'], r.headers['if-match']])).toEqual([['*', undefined], [undefined, '"v6"']]);
+  });
+
+  test('idempotency-key', async () => {
+    const sent: WireRequest[] = [];
+    const wire = async (r: WireRequest): Promise<Response> => { sent.push(r); return new Response('{}', { status: 201 }); };
+    const { c } = client({ wire });
+    expect(await c.request('POST', '/mail/send', { to: ['a@example.com'] }, { ...controls(), idempotencyKey: 'k-1' })).toEqual({});
+    expect(await c.request('POST', '/mail/send', { to: ['a@example.com'] }, controls())).toEqual({});
+    expect(sent.map((r) => r.headers['idempotency-key'])).toEqual(['k-1', undefined]);
   });
 
   test('kit fetch', async () => {

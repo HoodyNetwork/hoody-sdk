@@ -12,5 +12,5 @@ export { usePageShortcuts, type PageShortcut } from './pageShortcuts';
 export { ComputerRequired, type ComputerRequiredProps } from './ComputerRequired';
 export { useChromeHidden, type ChromeHiddenOptions } from './chrome';
 export { useKeepPage, usePageShown } from './pageHost';
-export { openShortcutsSheet } from './shortcutsOpen';
+export { openCommandPalette, openShortcutsSheet } from './shortcutsOpen';
 export { pageShortcutId, type PageShortcutMod } from './pageShortcuts';

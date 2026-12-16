@@ -27,10 +27,12 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
   const titleText = href ? (
     <AriaLink href={href} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
       {title}
+      <Icon name="chevron-right" size="sm" className={s.itemCue} />
     </AriaLink>
   ) : onOpen ? (
     <AriaButton onPress={onOpen} className={cx(s.itemOpen, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
       {title}
+      <Icon name="chevron-right" size="sm" className={s.itemCue} />
     </AriaButton>
   ) : (
     <span className={cx(s.itemTitle, mono && s.itemMono)} aria-label={name} data-mono={monoAttr}>
@@ -76,7 +78,7 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
           {inline.map((a) => (
             <ActionControl key={a.id} action={a} variant="secondary" size="sm" />
           ))}
-          {menu.length > 0 && <ActionMenu items={menu} label={t('action.more')} size="sm" title={title} />}
+          {menu.length > 0 && <ActionMenu plain items={menu} label={t('action.more')} size="sm" title={title} />}
         </div>
       )}
       {nest.length > 0 && <Rows nodes={nest} className={s.itemsNested} />}
@@ -116,6 +118,7 @@ function Rows({ nodes, label, className }: { nodes: readonly Node[]; label?: str
   );
 }
 
+/** Render a named list of static or openable rows with optional actions. */
 export function ItemList({ label, items }: ItemListProps) {
   if (import.meta.env.DEV) {
     items.forEach((it, n) => {

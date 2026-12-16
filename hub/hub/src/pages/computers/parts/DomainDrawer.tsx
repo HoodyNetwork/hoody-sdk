@@ -2,10 +2,14 @@
 // at their DNS provider. Nothing is sent from here: the edge follows the CNAME to the alias, sets up HTTPS on the
 // first visit, and the computer's access rules still apply. Read-only, so no hold and no runner.
 // Order: the route as the verdict, the three things the person does as steps, then the one hazard (a record left
-// behind after the alias is removed). The verdict says the Hub cannot check the record, since it never reads DNS.
-import { Band, CodeLine, Drawer, Facts, StepList, Verdict, useStrings } from '@kit';
+// behind after the alias is removed). The verdict says the Hub never reads DNS itself: the HTTPS status above is what the
+// server sees once traffic reaches the domain.
+// Above them, once a domain has reached the alias, the HTTPS state of each such domain (DomainHttps: the API's own
+// reading, with Check again); hidden on an API without that read.
+import { Band, CodeLine, Drawer, Facts, Stack, StepList, Verdict, useStrings } from '@kit';
 import { useAliases } from '../data';
 import { aliasHost } from '../logic';
+import { DomainHttps } from './DomainHttps';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 
@@ -19,16 +23,18 @@ export function DomainDrawer({ c, alias, onClose }: { c: Computer | null; alias:
       onOpenChange={(o) => !o && onClose()}
       title={t('domaind.title', { name: row?.name ?? '' })}
       subtitle={t('domaind.lede')}
-      size="sm" height="fit"
+      size="sm"
       cancel={t('domaind.close')}
     >
-      {host ? (
-        <>
+      {host && row ? (
+        <Stack gap={4}>
+          <DomainHttps alias={row.id} />
           <Verdict
             label={t('domaind.routeLabel')}
             next={t('domaind.blind')}
             facts={
               <Facts
+                layout="spec"
                 columns={1}
                 label={t('domaind.record')}
                 items={[
@@ -62,7 +68,7 @@ export function DomainDrawer({ c, alias, onClose }: { c: Computer | null; alias:
             ]}
           />
           <Band tone="warn" /* noDetails: a standing caution about removing the record, not a failed request */>{t('domaind.undo')}</Band>
-        </>
+        </Stack>
       ) : (
         <Verdict label={t('domaind.routeLabel')}>{t('domaind.noHost')}</Verdict>
       )}

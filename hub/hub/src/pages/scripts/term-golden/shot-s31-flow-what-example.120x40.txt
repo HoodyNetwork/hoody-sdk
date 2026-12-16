@@ -3,38 +3,38 @@
  Computers             │
  Files                 │  ▌1 What it does   2 Where it answers   3 Build it   4 Check it   5 Make it live
  Bots                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Board                 │  ▸ Your script so far                                                                        █
- Demo                  │  ── What should it do? ──────────────────────────────────────────────────────────────────────█
- Vault                 │  Describe it in your own words. The assistant builds it; you check it                        █
-                       │  before it goes live.                                                                        █
-On atlas ▾             │                                                                                              █
- Programs              │  How to start                                                                                █
- Schedules             │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
-▌Scripts               │  │                            │ │                            │ │                            │█
- Logs                  │  │  Describe it               │ │  Start from an idea        │ │  Write the code myself     │█
- Tunnels               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │  For when you already      │█
- Notes                 │  │  from your words.          │ │  set up in a minute.       │ │  know the code.            │█
- AI                    │  │                            │ │                            │ │                            │█
- VMs                   │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
-                       │  What it does                                                                                █
-Account                │  ┃ Take a web address I send, open the page in this computer's browser, and answer with the  █
- Plans & Billing       │    page title and a five-line summary written by AI.                                         █
+ Email               3 │  ▸ Your script so far                                                                        █
+ Domains               │  ── What should it do? ──────────────────────────────────────────────────────────────────────█
+ Board                 │  Describe it in your own words. The assistant builds it; you check it                        █
+ Demo                  │  before it goes live.                                                                        █
+ Vault                 │                                                                                              █
+                       │  How to start                                                                                █
+On atlas ▾             │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
+ Programs              │  │                            │ │                            │ │                            │█
+ Schedules             │  │  ✦  Describe it            │ │   Start from an idea       │ │   Write the code myself    │█
+▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you    │ │  For when you already      │█
+ Logs                  │  │  from your words.          │ │  set up in a minute.       │ │  know the code.            │█
+ Tunnels               │  │                            │ │                            │ │                            │█
+ Notes                 │  └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘█
+ AI                    │  What it does                                                                                █
+ VMs                   │  ┃ Take a web address I send, open the page in this computer's browser, and answer with the  █
+                       │    page title and a five-line summary written by AI.                                         █
+                       │                                                                                              █
+                       │  Examples to start from                                                                      █
+                       │  [Summarise a web page with AI] [Check my website every hour] [Post events to my team chat]  █
+                       │  [Turn messy text into clean data] [A to-do API that remembers]                              █
+                       │  [Answer questions from my files]                                                            █
+Account                │                                                                                              █
+ Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │  Examples to start from                                                                      █
- Notifications      26 │  [Summarise a web page with AI] [Check my website every hour] [Post events to my team chat]  █
- Account               │  [Turn messy text into clean data] [A to-do API that remembers]                              █
-                       │  [Answer questions from my files]                                                            █
- + Rent servers        │                                                                                              █
- Guide                 │                                                                                              █
- Support               │  Questions                                                                                   █
-                       │  ▸ What is a script?                                                                         █
-                       │  ▸ Do I need to know how to code?                                                            █
+ API                   │  Questions                                                                                   █
+ Notifications      26 │  ▸ What is a script?                                                                         ▀
+ Account               │  ▸ Do I need to know how to code?
                        │  ▸ What can a script do?
-                       │  ▸ How does the assistant write a script?
-                       │  ▸ How do I make a script run on a schedule?
-                       │  ▸ What is a public link, and how is its name chosen?
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │  ▸ How does the assistant write a script?
+ Guide                 │  ▸ How do I make a script run on a schedule?
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  Next: where it answers.
-                       │                                                                           [Cancel]   Continue
+hub.example.test       │                                                                           [Cancel]   Continue
  Typing · Esc leaves the field · Ctrl+K commands

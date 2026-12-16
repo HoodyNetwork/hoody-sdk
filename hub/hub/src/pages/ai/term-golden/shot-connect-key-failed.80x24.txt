@@ -1,5 +1,6 @@
  ‹ Back                                                               [× Close]
  Connect an account
+ On atlas
  ──────────────────────────────────────────────────────────────────────────────
  Google Gemini API key * (required)
  ┃

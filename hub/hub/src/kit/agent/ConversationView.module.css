@@ -3,7 +3,7 @@
 /* The conversation frame fills the space the page gives it; the frame rule is kit/agent/SplitLayout's. The thread's column
    width and side inset, as SessionView's (a test keeps them equal): the composer lane below reads them. */
 .root {
-  --conv-col: 760px;
+  --conv-col: var(--conversation-width);
   --conv-inset: var(--sp-6);
 
   height: 100%;

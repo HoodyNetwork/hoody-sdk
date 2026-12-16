@@ -784,6 +784,7 @@ export function countPageOnly(fn: () => number): void { pageOnly = fn; }
  *  leave, see clearSignOutPlaintext), 'timeout' (still on their way after timeoutMs). Sign-out waits for it before the
  *  page leaves, so an accepted kept write is not abandoned. */
 export type WritesOutcome = 'stored' | 'unsaved' | 'plaintext-left' | 'timeout';
+/** Waits for outstanding encrypted storage writes. */
 export function cryptWritesSettled(timeoutMs = 3000): Promise<WritesOutcome> {
   const outcome = (): WritesOutcome => (plaintextLeft() ? 'plaintext-left' : lostKept > 0 ? 'unsaved' : 'stored');
   if (!writing) return Promise.resolve(outcome());
@@ -1667,6 +1668,7 @@ export function vaultForTests(): Vault { return acct ? acct.vault : vault(); }
 /** Tests only: a migration of the key is running in this page. */
 export function migratingForTests(key: string): boolean { return migrating.has(key); }
 
+/** Waits for encrypted storage to become idle in tests. */
 export async function cryptIdleForTests(): Promise<void> {
   for (let i = 0; i < 200; i++) {
     await acct?.ready;

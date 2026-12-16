@@ -1,6 +1,7 @@
 // IpAllowlistField ("Add my IP" on every IP field): one kit field for every address list. The page
 // gives readIp (its own GET /ip read); the button only fills the field, nothing is sent. The address read shows as a
-// kit IpInfo chip; an IPv6, private or already listed address is shown and never added.
+// kit IpInfo chip; a private or already listed address is shown and never added; an IPv6 answer only asks for an IPv4
+// address (the address is not shown: the Hub offers no IPv6).
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { startTransition, Suspense, useState } from 'react';
@@ -53,11 +54,12 @@ describe('kit IpAllowlistField: Add my IP', () => {
     expect(box().value).toBe('203.0.113.7');
   });
 
-  it('an IPv6 address is shown with the IPv4-only note and never added', async () => {
+  it('an IPv6 answer asks for an IPv4 address: the address is not shown and never added', async () => {
     render(<Plain readIp={async () => ({ ip: '2001:db8::7', version: 6 })} />);
     await press();
-    expect(await screen.findByText(strings['ipf.v6'])).toBeInTheDocument();
-    expect(within(note(strings['ipf.v6'])).getByText('2001:db8::7')).toBeInTheDocument();
+    expect(await screen.findByText(strings['ipf.useV4'])).toBeInTheDocument();
+    expect(note(strings['ipf.useV4']).textContent).not.toMatch(/2001:db8::7|IPv6/);
+    expect(screen.queryByText('2001:db8::7')).toBeNull();
     expect(box().value).toBe('');
   });
 

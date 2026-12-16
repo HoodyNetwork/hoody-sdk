@@ -34,11 +34,12 @@ describe('a one-port range', () => {
     expect(row.textContent).not.toContain('8080-8080');
     expect(within(row).getByText(/^8080( ·|$)/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('8080-8080');
-    // Its address: the Ports table's one row, whose expanded part holds the kit AddressField's copy and open actions.
-    const table = await screen.findByRole('table', { name: 'Ports of solo' });
-    const portRow = within(table).getAllByRole('row').find((r) => r.querySelector('td')?.textContent?.trim() === '8080') as HTMLElement;
-    expect(within(table).getAllByRole('row').filter((r) => r.querySelector('td'))).toHaveLength(1);
-    await userEvent.click(within(portRow).getByRole('button', { name: 'Show details' }));
+    // Its address: the Ports list's one row, whose ⋯ opens the kit AddressField's copy and open actions.
+    const list = await screen.findByRole('list', { name: 'Ports of solo' });
+    const portRow = list.querySelector<HTMLElement>('li[data-hub-item="8080"]')!;
+    expect(list.querySelectorAll('li[data-hub-item]')).toHaveLength(1);
+    await userEvent.click(within(portRow).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Address and QR code/ }));
     expect(await screen.findByRole('button', { name: 'Copy port 8080' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open port 8080 in a new tab' })).toBeInTheDocument();
   });

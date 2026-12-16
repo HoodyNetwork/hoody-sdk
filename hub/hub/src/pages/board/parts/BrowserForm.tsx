@@ -9,7 +9,7 @@
 //   - Add then reads whether browser-N already runs (browserUp, a read): the kit's start is create-or-get, so options
 //     sent to a running browser would not apply. Running: the form moves to the next free number and says so;
 //     nothing was sent. The read failed: nothing was sent, Add comes back.
-//   - Not running: one start (startBrowser). Started: the pick is a browser tile on browser-N's display. Refused or
+//   - Not running: one start (startBrowser). Started: the pick is a browser tile on browser-N’s full display. Refused or
 //     never sent: the outcome says why (the kit's code) and Add comes back. Unknown (a timeout, a lost answer): Add
 //     locks and the outcome offers Check again, a read back (browserUp), never a resend: running → the pick; not
 //     running yet → still unknown (it may still be starting), and Add comes back to start that same number again
@@ -19,8 +19,9 @@
 //     this form only, is sent once, in the start, exactly as typed, and is wiped when a kept Board hides.
 //   - The number is the next free one within the browser range (1-7500), wrapping to the lowest free one past it; the
 //     picker offers this form on the same rule.
-import { Button, Disclosure, Notice, NumberField, Outcome, Row, SecretInput, Select, Switch, TextField, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
+import { Button, Disclosure, Notice, PanelSummary, NumberField, Outcome, Row, SecretInput, Select, SettingSwitch, TextField, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { CATALOG, startView } from '../embed/catalog';
 import { BROWSER_DEFAULTS, browserProblems, CHROMIUM_ONLY, FINGERPRINT_SUGGESTIONS, startQuery, type BrowserField, type BrowserOptions, type Engine } from '../browserOptions';
 import type { BoardComputer } from '../computers';
 import type { Tile } from '../model/boards';
@@ -104,7 +105,7 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: 
 
   const done = (k: number) => {
     settledToast.current();
-    onPick({ project: computer.project_id, computer: computer.id, program: 'browser', session: k, view: 'display' });
+    onPick({ project: computer.project_id, computer: computer.id, program: 'browser', session: k, view: startView(CATALOG, 'browser')! });
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -205,16 +206,18 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: 
   }
   return (
     <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
-      <Notice>{t('browser.intro', { name, computer: computer.name })}</Notice>
+      <PanelSummary icon="browser" tone="selection" label={computer.name} value={name}>
+        {t('browser.intro', { name, computer: computer.name })}
+      </PanelSummary>
       <Select label={t('browser.f.engine')} options={[{ value: 'chromium', label: t('browser.engine.chromium') }, { value: 'firefox', label: t('browser.engine.firefox') }]} value={o.engine} onChange={(v) => set({ engine: v as Engine })} isDisabled={lock} />
       {text('fingerprint', { placeholder: FINGERPRINT_SUGGESTIONS[0], description: t('browser.fingerprintHint', { a: FINGERPRINT_SUGGESTIONS[0], b: FINGERPRINT_SUGGESTIONS[1] }), mono: true })}
-      <Switch label={t('browser.f.stealth')} description={why('stealth') ?? t('browser.stealthHint')} isSelected={o.stealth && !firefox} onChange={(v) => set({ stealth: v })} isDisabled={lock || firefox} />
+      <SettingSwitch label={t('browser.f.stealth')} help={why('stealth') ?? t('browser.stealthHint')} isSelected={o.stealth && !firefox} onChange={(v) => set({ stealth: v })} isDisabled={lock || firefox} />
       {text('sessionName')}
       {section('identity', <>
         {text('userAgent', { mono: true })}
         {text('locale', { placeholder: 'en-US', mono: true })}
         {text('timezone', { placeholder: t('browser.ph.timezone'), mono: true })}
-        <Switch label={t('browser.f.fitTile')} description={t('browser.fitTileHint')} isSelected={o.fitTile} onChange={(v) => set({ fitTile: v })} isDisabled={lock} />
+        <SettingSwitch label={t('browser.f.fitTile')} help={t('browser.fitTileHint')} isSelected={o.fitTile} onChange={(v) => set({ fitTile: v })} isDisabled={lock} />
         <Row gap={2} align="start" wrap>
           {num('width', { isDisabled: o.fitTile, unit: 'px' })}
           {num('height', { isDisabled: o.fitTile, unit: 'px' })}
@@ -226,12 +229,12 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: 
         {num('accuracy', { unit: 'm' })}
       </>)}
       {section('network', <>
-        {text('proxyServer', { placeholder: 'socks5://host:1080', mono: true })}
+        {text('proxyServer', { description: t('browser.proxyHelp'), placeholder: 'socks5://host:1080', mono: true })}
         {text('proxyUser', { isDisabled: !o.proxyServer.trim() })}
         <SecretInput label={t('browser.f.proxyPassword')} value={o.proxyPassword} onChange={(v) => set({ proxyPassword: v })} errorMessage={err('proxyPassword')} description={t('browser.passwordHint')} isDisabled={lock || !o.proxyServer.trim()} />
         {text('proxyBypass', { placeholder: 'localhost, *.internal', isDisabled: !o.proxyServer.trim() })}
-        <Switch label={t('browser.f.quic')} isSelected={o.quic} onChange={(v) => set({ quic: v })} isDisabled={lock} />
-        <Switch label={t('browser.f.doh')} isSelected={o.doh} onChange={(v) => set({ doh: v })} isDisabled={lock} />
+        <SettingSwitch label={t('browser.f.quic')} help={t('browser.quicHelp')} isSelected={o.quic} onChange={(v) => set({ quic: v })} isDisabled={lock} />
+        <SettingSwitch label={t('browser.f.doh')} help={t('browser.dohHelp')} isSelected={o.doh} onChange={(v) => set({ doh: v })} isDisabled={lock} />
         {text('dohUrl', { placeholder: 'https://cloudflare-dns.com/dns-query', mono: true, isDisabled: !o.doh })}
       </>)}
       {section('extensions', <>
@@ -239,7 +242,7 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: 
         <TextField label={t('browser.f.extensionDirs')} value={o.extensionDirs} onChange={(v) => set({ extensionDirs: v })} multiline rows={2} mono errorMessage={err('extensionDirs')} description={why('extensionDirs') ?? t('browser.extensionDirsHint')} isDisabled={lock || firefox} />
       </>)}
       {section('advanced', <>
-        <Switch label={t('browser.f.devtools')} description={why('devtools')} isSelected={o.devtools && !firefox} onChange={(v) => set({ devtools: v })} isDisabled={lock || firefox} />
+        <SettingSwitch label={t('browser.f.devtools')} help={why('devtools') ?? t('browser.devtoolsHelp')} isSelected={o.devtools && !firefox} onChange={(v) => set({ devtools: v })} isDisabled={lock || firefox} />
         {text('chromiumVersion', { placeholder: '136', mono: true })}
       </>)}
       {/* The kit popover is at most 480px tall and this form is longer: the outcome and Start stay in view at its foot. */}
@@ -248,7 +251,7 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus }: 
         {outcome && <Outcome outcome={outcome} variant="block" {...(unknown ? { onCheck: check } : {})} error={refusal} detail={outcome.message} />}
         <div className={s.pickerFormActions}>
           <Button variant="ghost" onPress={onBack} isDisabled={busy}>{t('picker.backStep')}</Button>
-          <Button variant="primary" type="submit" busy={busy} isDisabled={locked}>{t('browser.add', { name })}</Button>
+          <Button variant="primary" type="submit" icon="browser" busy={busy} isDisabled={locked}>{t('browser.add', { name })}</Button>
         </div>
       </div>
     </form>

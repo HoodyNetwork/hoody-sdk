@@ -26,6 +26,11 @@ export default [
   { name: 'empty-expired', state: 'emptyExpired' },
   { name: 'empty-reinstalled', state: 'emptyReinstalled' },
   { name: 'empty-reinstalled-server', state: 'emptyReinstalledServer' },
+  // A paid plan being set up, a live rental and a live plan, each while the free-server claim is still on a list: never
+  // a free-server reason.
+  { name: 'empty-paid-setup', state: 'paidOnlyCheckSettingUp', extra: ['390-dark'] },
+  { name: 'empty-rental', state: 'rentalOnlyWaiting' },
+  { name: 'empty-paid', state: 'paidOnlyWaiting' },
   { name: 'detail-overview', path: sel, extra: ['390-dark'] },
   // Overview: 3 and 30 realms on one line, the list of all 30, and the wide pane (list hidden).
   { name: 'detail-overview-tile-hover', path: sel, act: [{ hover: 'role=button[name=/^Terminal/]' }] },
@@ -44,6 +49,8 @@ export default [
   { name: 'detail-run-unknown', state: 'pendingOps', path: `${sel}&tab=run`, click: 'role=textbox[name="Command"]', keys: ['l', 's', 'Enter'] },
   { name: 'detail-programs', path: `${sel}&tab=programs` },
   { name: 'detail-advanced', path: `${sel}&tab=ports` },
+  { name: 'detail-ports-empty', state: 'portsEmpty', path: `${sel}&tab=ports` },
+  { name: 'detail-ports-error', state: 'portsError', path: `${sel}&tab=ports` },
   { name: 'detail-no-realm', state: 'noRealm', realm: 'all', path: sel },
   { name: 'detail-no-realm-note', state: 'noRealm', realm: 'all', path: sel, click: 'role=button[name="What no realm means"]' },
   { name: 'detail-pending', state: 'pendingOps', path: '?sel=cedar.00c3', click: 'Start' },
@@ -65,7 +72,7 @@ export default [
   { name: 'create-realms-all', realm: 'all', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=checkbox[name=/^Personal/]' }] },
   { name: 'create-kit-off', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=dialog >> [data-sg-row]:has(input[role="switch"]) >> span[aria-hidden="true"]' }, { waitFor: 'role=alertdialog' }] },
   { name: 'create-copy-pick', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }] },
-  { name: 'create-copy', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }, { click: 'role=button[name=/Copy from$/]' }, { click: 'role=radio[name=/^cedar/] >> nth=-1' }, { waitFor: 'role=button[name="Make copy"]' }] },
+  { name: 'create-copy', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }, { click: 'role=radio[name=/^cedar/] >> nth=-1' }, { waitFor: 'role=button[name="Make copy"]' }] },
   { name: 'create-new-project', act: [{ click: 'Get a computer' }, { click: 'role=button[name="New project in this realm"]' }, { fill: 'role=textbox[name="New project\'s name"]', text: 'Night jobs' }, { hover: 'role=button[name="Make project"]' }] },
   { name: 'create-no-project', state: 'projectOutsideOnly', click: 'Get a computer' },
   // No computer yet: nothing to copy, so no Start from. Then an account with no server left.
@@ -83,6 +90,10 @@ export default [
   { name: 'ssh-drawer', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="SSH key…"]' }] },
   { name: 'realms-drawer', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Realms…"]' }] },
   { name: 'domain-drawer', path: `${sel}&tab=ports`, click: 'role=button[name="Use your own domain"]' },
+  // The HTTPS list's Check again: asked (checking now), checked a moment ago (429), waiting until a time (409).
+  { name: 'domain-check-started', path: `${sel}&tab=ports`, act: [{ click: 'role=button[name="Use your own domain"]' }, { waitFor: 'text=Setting up HTTPS…' }, { click: 'role=button[name="Check again: docs.example.org"]' }, { waitFor: 'text=Checking again now' }] },
+  { name: 'domain-check-soon', state: 'domainCheckSoon', path: `${sel}&tab=ports`, act: [{ click: 'role=button[name="Use your own domain"]' }, { waitFor: 'text=Setting up HTTPS…' }, { click: 'role=button[name="Check again: docs.example.org"]' }, { waitFor: 'text=Checked a moment ago' }] },
+  { name: 'domain-check-wait', state: 'domainCheckWait', path: `${sel}&tab=ports`, act: [{ click: 'role=button[name="Use your own domain"]' }, { waitFor: 'text=Setting up HTTPS…' }, { click: 'role=button[name="Check again: docs.example.org"]' }, { waitFor: 'text=You can check again after Dec 5' }] },
   { name: 'alias-drawer', path: `${sel}&tab=ports`, click: 'role=table[name="Ports"] >> css=tr:has-text("3000") >> role=button[name="Create alias"]' },
   { name: 'alias-drawer-why', path: `${sel}&tab=ports`, act: [{ click: 'role=table[name="Ports"] >> css=tr:has-text("3000") >> role=button[name="Create alias"]' }, { click: 'role=button[name="Why does the suggested name end in random letters?"]' }] },
   { name: 'delete-confirm', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Delete…"]' }] },
@@ -113,6 +124,7 @@ export default [
   // A link to the firewall (Permissions tab) lands with its heading just under the sticky header and tab bar.
   { name: 'fw-landing', state: 'netDirect', path: `${sel}&tab=network&at=firewall`, act: [{ waitFor: 'css=:is(tr, [role="row"]):has-text("3306")' }] },
   { name: 'fw-list', state: 'netDirect', path: `${sel}&tab=network`, act: [{ waitFor: 'css=:is(tr, [role="row"]):has-text("3306")' }, { hover: 'role=heading[name="Firewall"]' }] },
+  { name: 'fw-error', state: 'fwError', path: `${sel}&tab=network`, act: [{ waitFor: 'role=heading[name="Firewall"]' }, { hover: 'role=heading[name="Firewall"]' }] },
   // Internet access: allowed, the confirm before blocking, blocked, and partly blocked.
   { name: 'ni-off', state: 'netDirect', path: `${sel}&tab=network`, act: [{ waitFor: 'role=button[name="Block internet access"]' }, { hover: 'role=heading[name="Internet access"]' }] },
   { name: 'ni-ask', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=button[name="Block internet access"]' }, { waitFor: 'role=alertdialog' }] },
@@ -127,7 +139,7 @@ export default [
   // Who can open (the Permissions tab): the verdict over the choice, the address under Only my IP, the new-person form,
   // and rules that come from the project (the verdict, then where they come from).
   { name: 'access-drawer', path: `${sel}&tab=permissions`, act: [{ waitFor: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"]' }] },
-  { name: 'access-drawer-myip', path: `${sel}&tab=permissions`, act: [{ click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only my IP"' }, { waitFor: 'text=Access rules take IPv4 addresses only.' }] },
+  { name: 'access-drawer-myip', path: `${sel}&tab=permissions`, act: [{ click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only my IP"' }, { waitFor: 'text=IPv4 only.' }] },
   { name: 'access-drawer-person', path: `${sel}&tab=permissions`, act: [{ click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only people or keys I pick"' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'role=dialog[name="New person"]' }] },
   { name: 'access-drawer-project', state: 'useRulesApplied', path: `${sel}&tab=permissions`, act: [{ waitFor: 'role=heading[name="Where these rules come from"]' }] },
   // People and key links with the widest name the form takes (32 letters, no place to break): the name shows whole at
@@ -145,8 +157,8 @@ export default [
       { click: 'role=alertdialog >> role=button[name="Add"]' },
       { waitFor: 'role=dialog >> role=button[name="Done"][disabled=false]' },
       { click: 'role=dialog >> role=button[name="Done"]' },
-      { waitFor: 'role=tabpanel >> role=table[name="People and key links"]' },
-      { hover: 'role=tabpanel >> role=table[name="People and key links"] >> css=[data-row-id]' },
+      { waitFor: 'css=#acc-people >> role=list' },
+      { hover: 'css=#acc-people li >> nth=0' },
     ],
   },
   // Wide: the toolbar's own button. Tight (768, 390): the toolbar folds it into its menu, so the menu opens first.
@@ -190,7 +202,7 @@ export default [
   // This realm lists only Home base, but its computers belong to all three projects.
   { name: 'projects-outside', state: 'projectOutside', path: '/projects' },
   // Project permissions > Access rules: the choice is one setting row; Only my IP shows its address under it.
-  { name: 'projects-rules-myip', state: 'rulesChangeOpen', path: '/projects', act: [{ click: 'role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name=/^Permissions/]' }, { click: 'role=tab[name="Access rules"]' }, { click: 'role=dialog >> role=radiogroup[name="Change project rules"] >> text="Only my IP"' }, { waitFor: 'text=Access rules take IPv4 addresses only.' }] },
+  { name: 'projects-rules-myip', state: 'rulesChangeOpen', path: '/projects', act: [{ click: 'role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name=/^Permissions/]' }, { click: 'role=tab[name="Access rules"]' }, { click: 'role=dialog >> role=radiogroup[name="Change project rules"] >> text="Only my IP"' }, { waitFor: 'text=IPv4 only.' }] },
   { name: 'detail-overview-outside', state: 'projectOutside', path: '?sel=borealis.00b2' },
   // A copy goes into a project of the shown realm; a source project outside it owes a pick, and a realm
   // refusal says what to change.

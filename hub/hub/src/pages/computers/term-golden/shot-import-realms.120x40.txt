@@ -3,20 +3,27 @@
 ▌Computers             │ Realms of atlas
  Files                 │ A realm is a separate space with its own computers, keys and settings.
  Bots                  │ Pick it from the realm menu at the top. Tick every realm this computer
- Board                 │ should appear in. It can be in several.
- Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Vault                 │
-                       │ atlas will show in 2 realms.
-On this computer       │  [x] █   Personal
+ Email               3 │ should appear in. It can be in several.
+ Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │ atlas will show in 2 realms.
+ Vault                 │  [x] █   Personal
+                       │      3 computers
+On this computer       │  [ ] █   Acme client
  Programs              │      3 computers
- Schedules             │  [ ] █   Acme client
- Scripts               │      3 computers
- Logs                  │  [x] █   Lab
- Tunnels               │      2 computers · Shown in the top bar now
+ Schedules             │  [x] █   Lab
+ Scripts               │      2 computers · Shown in the top bar now
+ Logs                  │
+ Tunnels               │ Keys and shared access limited to one realm see only the computers in it.
  Notes                 │
- AI                    │ i Keys and shared access limited to one realm see only the computers in it.
+ AI                    │ [Rename realms…] [+ New realm…]
  VMs                   │
-                       │ [Rename realms…] [New realm…]
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
 Account                │
  Plans & Billing       │
  Referrals             │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ ● Unsaved changes                                                       [Cancel]  Save realms
+hub.example.test       │ ● Unsaved changes                                             [Discard] [Cancel]  Save realms
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

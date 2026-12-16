@@ -1,23 +1,30 @@
- ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Tunnels                                           [Use with your agent]   + Connect a laptop
- Computers             │  Put a laptop app online through atlas, or let atlas reach a service on
- Files                 │  your laptop. 2 sessions connected to atlas · tunnel program running
- Bots                  │  since 06:00 AM
- Board                 │
- Demo                  │  ‹ Tunnels  Esc
- Vault                 │  Inside this computer :6379  ● Connected                                                   [⋯]
+ ▐━┓ HOODY HUB            Tunnels                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Tunnels  Esc
+ Computers             │  :6379 inside this computer  ● Connected                                                   [⋯]
+ Files                 │
+ Bots                  │
+ Email               3 │  Address
+ Domains               │  Programs on this computer use this address to reach the service on your device. The address
+ Board                 │  is private.
+ Demo                  │
+ Vault                 │  127.0.0.1:6379 ⧉ copy
                        │
-On atlas ▾             │  ── Session ──────────────────────────────────────────────────────────────────────────────────
- Programs              │  Session             9b1d7e…  ⧉ copy
- Schedules             │  Connection address  192.0.2.x Show  ⧉ copy
- Scripts               │  Streams             0 streams of 1024
- Logs                  │  Protocol            v2
-▌Tunnels               │
- Notes                 │
- AI                    │  ── Inside this computer ─────────────────────────────────────────────────────────────────────
- VMs                   │  Programs on this computer connect here to reach the laptop's service; it
-                       │  gets no public address.
-Account                │  Inside this computer  127.0.0.1:6379  ⧉ copy
+On atlas ▾             │
+ Programs              │  Session
+ Schedules             │
+ Scripts               │  Connection address              192.0.2.x ⧉ copy                                         Show
+ Logs                  │  Streams                                                                             0 streams
+▌Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  Protocol                                                                                   v2
+ AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -27,14 +34,7 @@ Account                │  Inside this computer  127.0.0.1:6379  ⧉ copy
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

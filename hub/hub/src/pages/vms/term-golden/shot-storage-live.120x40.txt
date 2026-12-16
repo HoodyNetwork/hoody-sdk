@@ -3,19 +3,26 @@
  Computers             │  web-1  ● Running                                                              Shut down   [⋯]
  Files                 │  A VM inside atlas.
  Bots                  │
- Board                 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
- Demo                  │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
- Vault                 │  ── Storage ─────────────────────────────────────────────────────────  Make the disk bigger  ─
-                       │  The VM's disk, its disc drives and its shared folder.
-On atlas ▾             │  Size  20 GB
- Programs              │    Drive            Disc
- Schedules             │    Drive 1          /var/lib/hoody-vm/isos/debian-13.iso                       [Change disc] ⋯
+ Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
+ Domains               │  ────────────────────────────━━━━━━━━━────────────────────────────────────────────────────────
+ Board                 │  ── Storage ───────────────────────────────────────────────────────── [Make the disk bigger] ─
+ Demo                  │  The VM's disk, its disc drives and its shared folder.
+ Vault                 │  Size                                    20 GB
+                       │  ─────────────────────────────────────────────
+On atlas ▾             │  Drive 1 · /var/lib/hoody-vm/isos/debian-13.iso                                            [⋯]
+ Programs              │
+ Schedules             │
  Scripts               │
  Logs                  │
  Tunnels               │
  Notes                 │
  AI                    │
 ▌VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
                        │
 Account                │
  Plans & Billing       │
@@ -27,14 +34,7 @@ Account                │
                        │
  + Rent servers        │
  Guide                 │
- Support               │
+ Support             2 │
                        │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
-                       │
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

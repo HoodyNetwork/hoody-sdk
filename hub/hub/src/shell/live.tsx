@@ -106,6 +106,7 @@ function unreadOf(): number | undefined {
   return s ? s.unread_count : undefined;
 }
 
+/** Projects live account and realm data into the shell context. */
 export function LiveShellData({ children }: { children: ReactNode }) {
   const t = useStrings(strings);
   const core = useCore();

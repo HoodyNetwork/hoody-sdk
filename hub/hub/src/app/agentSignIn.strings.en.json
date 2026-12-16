@@ -1,4 +1,7 @@
 {
+  "signin.agent": "Agent on {{computer}}",
+  "signin.notSignedIn": "Not signed in",
+  "signin.signedOut": "Signed out",
   "signin.need": "The assistant works through the agent on {{computer}}, and that agent isn't signed in yet.",
   "signin.needAgain": "The agent on {{computer}} was signed out.",
   "signin.tick": "Sign the agent in to my Hoody account",

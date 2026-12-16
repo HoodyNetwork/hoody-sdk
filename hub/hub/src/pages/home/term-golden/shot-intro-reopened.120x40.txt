@@ -3,38 +3,38 @@
  Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Board                 │  Your own computers in the cloud, each with an                                       [× Hide]█
- Demo                  │  AI agent. Reach them from anywhere.                                                         █
- Vault                 │                                                                                              █
-                       │   Open   ⇗ The tour is an animated page that plays on the web Hub.  [c Copy link] [r QR code]█
-On atlas ▾             │          https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/onboarding   █
- Programs              │                                                                                              █
- Schedules             │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
- Scripts               │  atlas ● Running · SG n12 · Up 5d 0h                                                         █
- Logs                  │                                                                                              █
- Tunnels               │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- Notes                 │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
- AI                    │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
- VMs                   │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ Email               3 │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Domains               │  AI agent. Reach them from anywhere.                                                         █
+ Board                 │                                                                                              █
+ Demo                  │   Open   ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                     █
+ Vault                 │          https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/onboarding   █
                        │                                                                                              █
-Account                │  Programs: 10 running ! 4 need a look                                                        █
- Plans & Billing       │                                                                                              █
- Referrals             │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
- Keys and tokens       │                                                   Chief · atlas    ◆ Waiting for you [Review]█
- API                   │  New Bot                 Open the Board           Support · atlas                   i Working█
- Notifications      26 │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
- Account               │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
-                       │                          side                     Scout · cinder                       · Idle█
- + Rent servers        │                                                                                              █
- Guide                 │  New script              New schedule                                                        ▀
- Support               │  Saved commands you can  Run something every
-                       │  run again               hour, day or week
+On atlas ▾             │  Open-source SDK and CLI                                                                     █
+ Programs              │                                                                                              █
+ Schedules             │  [Star on GitHub]                                                                            █
+ Scripts               │                                                                                              █
+ Logs                  │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Tunnels               │  atlas ● Running · SG Singapore · Up 5d 0h                                                   █
+ Notes                 │                                                                                              █
+ AI                    │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
+ VMs                   │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
+                       │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
+                       │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+                       │                                                                                              █
+                       │  Programs: 10 running ! 4 need a look                                                        █
                        │
-                       │  MORE
+                       │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─
+Account                │                                                   Chief · atlas    ◆ Waiting for you [Review]
+ Plans & Billing       │  New Bot                 Open the Board           Support · atlas                   ✓ Working
+ Referrals             │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting
+ Keys and tokens       │  on your computers       and displays side by     Ledger · cinder                    ! Paused
+ API                   │                          side                     Scout · cinder                       · Idle
+ Notifications      26 │
+ Account               │  New script              New schedule
+                       │  Saved commands you can  Run something every
+ + Rent servers        │  run again               hour, day or week
+ Guide                 │
+ Support             2 │  MORE
                        │  Open Keys and tokens  Open Vault
-                       │  Connect an AI model  Get another computer
-                       │
-                       │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
-                       │  $42.50                                         ✗ Computer atlas stopped          19 days ago
-                       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
+hub.example.test       │  Connect an AI model  Get another computer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

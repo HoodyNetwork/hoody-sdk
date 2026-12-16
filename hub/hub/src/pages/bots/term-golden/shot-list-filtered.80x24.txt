@@ -1,14 +1,15 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                        [Use with your agent]   + New Bot
- Every Bot on your running computers, and the page of each one.
- Bots              Working now    ! Need you    In chat apps
- 23                1              2             3
- on 2 computers    Show all       Show          Show
+ Answer requests, follow tasks and choose who can reach your Bots.
+ Bots              ! Need you    Working now    In chat apps
+ 23                2             1              3
+ on 2 computers    Show          Show all       Show
  / Search               Filters (1) ▾       1 Bot  [↻ Refresh]  View options ▾█
  i cinder: More Bots than the list can show.                                  █
  ─────────────────────────────────────────────────────────────────────────────█
  ▌ S Support                                                       ● Working ⋯█
-     … Working on it now · Answers questions about the shop and drafts replies█
+     … Working on a reply                                                     █
+      · Answers questions about the shop and drafts replies                   █
       · atlas · Acme client · Model Hoody Free                                █
      Discord                                                                  █
                                                                               █
@@ -16,9 +17,8 @@
  ▸ What is a Bot, and where does it run?                                      █
  ▸ What is the default Bot of a realm?                                        █
  ▸ What is a link, and what do keys do?                                       █
- ▸ What do Other websites (CORS) and the call limits mean?                    █
- ▸ What does Allow everything do, and what does mixed mean?                   █
+ ▸ What do Other websites (CORS) and the call limits mean?                    ▀
+ ▸ What does Allow everything do, and what does mixed mean?
  ▸ Who becomes the owner of a chat app, and how do others join?
  ▸ What does the warning that privacy is on mean?
- ▸ What does the Bot read in a group?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

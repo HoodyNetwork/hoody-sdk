@@ -1,18 +1,19 @@
 // Reply: the agent's reply as markdown (md.ts nodes drawn as React text, never HTML), the streaming caret, and the
 // reply footer (Copy · cost · time). Fenced code goes through the kit CodeBlock, folded after 14 lines. The dock and the
-// AI page draw a reply with this one part; engine-free: props only. A script or local address without a mark is its words and
-// Copy, never a link (Reply.term.tsx: its words, no hyperlink).
+// AI page draw a reply with this one part; engine-free: props only. A script, a Hub view of one, or a local address without a
+// mark is its words and Copy, never a link (Reply.term.tsx: its words, no hyperlink; the rule is linkHost.tsx unmarkedNeverOpens).
 import { Fragment, createContext, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
 import { Link, TextButton, holdsId } from '../controls/Link';
 import { BULLETS } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
 import { formatTime } from '../format';
+import { ScrollRegion } from '../layouts/ScrollRegion';
 import { Tooltip } from '../overlays/Overlays';
 import { useStrings } from '../strings';
 import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
 import { LinkMark } from './LinkMark';
-import { useLinkHost, type Mark } from './linkHost';
+import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
 import { marksOf, pathsOf } from './Reply.pure';
 import { money } from './Usage.pure';
 import { maskAddress } from '@core';
@@ -28,9 +29,9 @@ const Marks = createContext<ReadonlyMap<Inline, Mark> | null>(null);
 /** The targets of one reply's actionable paths: the first PATHS_MAX distinct ones in reading order; any other path is text. */
 const Paths = createContext<ReadonlySet<string> | null>(null);
 
-/** A link the reply never draws as one without its mark: a script (opening it runs it) or a local address (the person's own
- *  machine, never the chat's computer). */
-const unopened = (x: Inline): boolean => x.k === 'a' && (x.read?.family === 'script' || x.read?.family === 'local');
+/** A link the reply never draws as one without its mark: a script or a Hub view of one (opening it runs the script) or a
+ *  local address (the person's own machine, never the chat's computer). linkHost.tsx unmarkedNeverOpens. */
+const unopened = (x: Inline): boolean => x.k === 'a' && unmarkedNeverOpens(x.read, x.href);
 
 function Inlines({ c }: { c: readonly Inline[] }) {
   const t = useStrings(strings);
@@ -56,8 +57,9 @@ function Inlines({ c }: { c: readonly Inline[] }) {
         // them (the mark opens it). The kit's Link would show a computer's address masked in place of the words. Words that hold
         // an id (the Link's own rule, holdsId) are not shown: the mark stands alone, as for a bare address.
         if (m) return x.bare || holdsId(plain(x.c)) ? <LinkMark key={i} mark={m} /> : <LinkMark key={i} mark={m}><Inlines c={x.c} /></LinkMark>;
-        // A script or a local address left without a mark (the reply streams, no host, past the reply's marks): opening it would
-        // run the script, or open the person's own machine, so it is never a link. Its words (an address masked) and Copy.
+        // A script, a Hub view of one, or a local address left without a mark (the reply streams, no host, a repeated link, past
+        // the reply's marks): opening it would run the script, or open the person's own machine, so it is never a link. Its
+        // words (an address masked) and Copy.
         if (unopened(x)) {
           const words = plain(x.c);
           const masked = maskAddress(words);
@@ -94,15 +96,16 @@ export function FoldedCode({ text, lang, label, path, whole }: { text: string; l
   const lines = lineCount(text);
   const long = !whole && lines > COLLAPSE_LINES;
   const shown = long && !open ? peekOf(text) : text;
-  const tag = label ?? langOf(lang).label;
+  const title = (label ?? langOf(lang).label) || t('agent.code');
   return (
     <div className={s.codeWrap}>
-      {tag && <span className={s.codeLang}>{tag}</span>}
       <CodeBlock
         code={shown}
         // Copy gives the whole block, folded or not (the fold only shortens what shows).
         fullText={text}
-        label={tag || t('agent.code')}
+        label={title}
+        header={title}
+        wrap
         lang={kitLang(lang, path)} // reason: a reply block with no known language shows as text
       />
       {long && (
@@ -116,6 +119,7 @@ export function FoldedCode({ text, lang, label, path, whole }: { text: string; l
 
 const Caret = () => <span className={s.caret} aria-hidden="true" />;
 function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactNode {
+  const t = useStrings(strings);
   switch (b.k) {
     case 'p': return <p className={s.p}><Inlines c={b.c} />{caret && <Caret />}</p>;
     // A heading keeps its level: read out as one, drawn larger for the top two levels.
@@ -126,12 +130,12 @@ function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactNode {
     case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} />)}</blockquote>;
     case 'table':
       return (
-        <div className={s.tableWrap}>
+        <ScrollRegion className={s.tableWrap} axis="inline" label={t('agent.table')}>
           <table className={s.table}>
-            <thead><tr>{b.head.map((c, i) => <th key={i}><Inlines c={c} /></th>)}</tr></thead>
-            <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><Inlines c={c} /></td>)}</tr>)}</tbody>
+            <thead><tr>{b.head.map((c, i) => <th key={i} scope="col"><span className={s.cellContent}><Inlines c={c} /></span></th>)}</tr></thead>
+            <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><span className={s.cellContent}><Inlines c={c} /></span></td>)}</tr>)}</tbody>
           </table>
-        </div>
+        </ScrollRegion>
       );
     case 'code': return <FoldedCode text={b.s.replace(/\n+$/, '')} lang={b.lang} />;
   }
@@ -184,14 +188,8 @@ export function ReplyFooter({ text, cost, at, menu }: { text: string; cost: numb
   const copied = useMemo(() => hideSecrets(text), [text]);
   return (
     <div className={cx(s.replyFoot)} data-menu-open={menuOpen ? 'true' : undefined}>
-      {/* The turn's actions at the start, under the text they act on: Copy (a frameless icon) and the host's menu. Quiet: shown
-          while the pointer is on the reply or focus is inside it, on the newest turn, while the menu is open, and always on touch
-          (Conversation.module.css); their room is always kept, so showing them moves nothing. One flat row: tests find Copy and
-          the menu as siblings. */}
       <CopyButton text={copied} label={t('agent.copy')} />
       <FooterMenuOpen.Provider value={setMenuOpen}>{menu}</FooterMenuOpen.Provider>
-      {/* The gap pushes cost and time, quiet text, to the end. */}
-      <span className={s.replyGap} aria-hidden="true" />
       {/* The cost as Usage writes it (fixed dollar digits), the time in the Hub's language. */}
       {cost !== null && cost > 0 && <span className={s.replyMeta}>{money(cost)}</span>}
       {at !== null && <span className={s.replyMeta}>{formatTime(at)}</span>}

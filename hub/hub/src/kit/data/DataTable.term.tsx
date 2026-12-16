@@ -28,6 +28,7 @@ import { useTableHome } from '../../term/prim/TableHome';
 import { useClipboard, type CopyFn } from '../../term/prim';
 import { hostEnv } from '../../core/host-env';
 import { useSearchParam } from '../nav';
+import { SpecEmpty } from '../layouts/anatomy/StateBody';
 import { useListPane } from '../layouts/pane';
 import { SHORT_ROWS } from '../layouts/termBreaks';
 import { useRegionRows, useScrollOwner } from '../layouts/termScroll';
@@ -36,7 +37,7 @@ import { hubKey } from '../../term/shell/hubKey';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import tableStrings from './DataTable.strings.en.json';
-import { CHIP_FACETS_MAX, formatSort, pageSlice, parseSort, planList } from './DataTableLayout';
+import { CHIP_FACETS_MAX, formatSort, listLabelOf, pageSlice, parseSort, planList } from './DataTableLayout';
 import { decodeTablePrefs, mergeTablePrefs, tablePrefsKey, type TablePrefs } from './tablePrefs';
 import { planTerm, keepInView, scrollBy, thumb, lineOffsets, windowOf, TIP_CELLS, PX_PER_CELL, type TermColumn } from './DataTableTermLayout';
 import { splitActions, type RowAction, type RowActionEntry } from './DataTableActions';
@@ -157,7 +158,10 @@ function CellHost<T>({ render, ctx }: { render: (ctx: CellContext<T, unknown>) =
   if (ps.length > 0 && ps.every((x) => typeof x === 'string' || typeof x === 'number')) {
     const words = oneLine(ps.join(''));
     if (words === '') return null;
-    return inText || field?.wraps ? <Text>{words}</Text> : <ClipText text={words} grow={false} />;
+    // A column that keeps its tail when cut (meta.cut 'start' or 'path': a host, a domain's ending) is cut that way here
+    // too; every other column keeps the cut at its end.
+    const cut = ctx.column.columnDef.meta?.cut;
+    return inText || field?.wraps ? <Text>{words}</Text> : <ClipText text={words} grow={false} cut={cut === 'start' || cut === 'path' ? cut : 'end'} />;
   }
   if (!inText && !field?.wraps && ps.length > 1 && ps.some((x) => typeof x === 'string' || typeof x === 'number')) {
     const row: ReactNode[] = [];
@@ -310,10 +314,12 @@ interface Line { id: string; label: string; on?: boolean; check?: 'box' | 'radio
  *  changes), so a move finds the line it starts from; a head or disabled line leaves its slot empty. */
 type Slots = (Focusable | undefined)[];
 function MenuLine({ line, at, first, list, onClose }: { line: Line; at: number; first: boolean; list: Slots; onClose: () => void }) {
+  // A checkbox line stays open (several can be set); any other line does its work and the panel goes.
+  const pick = () => { line.onPick?.(); if (line.check !== 'box') onClose(); };
   const f = useFocusable({
     disabled: line.disabled,
     onKey: (k) => {
-      if (isPress(k)) { line.onPick?.(); return true; }
+      if (isPress(k)) { pick(); return true; }
       if (k.name === 'escape') { onClose(); return true; }
       if (k.name === 'down' || k.name === 'up' || k.name === 'j' || k.name === 'k') {
         const step = k.name === 'down' || k.name === 'j' ? 1 : -1;
@@ -330,7 +336,7 @@ function MenuLine({ line, at, first, list, onClose }: { line: Line; at: number; 
   useEffect(() => { if (first) f.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const mark = line.check === 'box' ? (line.on ? '[x] ' : '[ ] ') : line.check === 'radio' ? (line.on ? '(•) ' : '( ) ') : '    ';
   return (
-    <Box dir="row" boxRef={f.ref} onPress={line.disabled ? undefined : () => { f.focus(); line.onPick?.(); }} bg={f.focused ? 'selected' : undefined}>
+    <Box dir="row" boxRef={f.ref} onPress={line.disabled ? undefined : () => { f.focus(); pick(); }} bg={f.focused ? 'selected' : undefined}>
       <TableMark colour="focus" width={2}>{gutterText(f.focused ? 'cursor' : 'none')}</TableMark>
       <TableMark colour="ok">{mark}</TableMark>
       <Text colour={line.disabled ? 'faint' : f.focused ? 'ink' : 'muted'}>{line.label}</Text>
@@ -364,8 +370,8 @@ function MenuPanel({ lines, onClose }: { lines: readonly Line[]; onClose: () => 
 function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const view = props.view;
   const {
-    label, columns, onRetry, errorBody, empty, noMatch, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
-    actions, toolbarEnd, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu,
+    label, columns, onRetry, errorBody, empty, emptySpec, noMatch, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
+    actions, toolbarEnd, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu, selectInToolbar,
     presentation = 'auto', groupBy: ownGroupBy, groups: ownGroups, collapsedGroups, onCollapsedGroupsChange,
     renderExpanded, canExpand, pageParam = 'page', totalOrder = 'first', loadingMore, fill: fillProp, bare, openRow: openAsk, onRowOpened, rowMark,
   } = props;
@@ -689,6 +695,14 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // Inside a locked Form no path changes the selection (the web's one guard): keys, the header box, Clear, the menu.
   const locked = useFieldLock(false);
   const setSelected = (next: Set<string>) => { if (locked) return; selLive.current = next; onSelectionChange?.(next); };
+  // A selection that empties (a bulk action done, the page clearing its picks, the last pick undone) ends selecting mode
+  // too, as on the web: the next Enter opens a row again instead of checking it.
+  const selCount = selected.size;
+  const lastSelCount = useRef(selCount);
+  useEffect(() => {
+    if (lastSelCount.current > 0 && selCount === 0) setListSelecting(false);
+    lastSelCount.current = selCount;
+  }, [selCount]);
   const toggle = (id: string) => {
     if (pickOne) { setSelected(new Set([id])); return; }
     const next = new Set(selLive.current);
@@ -837,7 +851,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     else if (view?.activeId !== undefined && onRowAction) { clearTimeout(followTimer.current); followTimer.current = setTimeout(() => { if (activeLive.current !== undefined) onRowAction(target.original); }, 150); }
   };
   const pageStep = Math.max(1, Math.floor(viewH / rowH) - 1);
-  const focusBox = useRef<unknown>(null);
+  const focusBox = useRef<BoxRenderable | null>(null);
   const focus = useFocusable({
     // Only the page's own list takes the first focus (a ListDetailPage list pane, a table filling its pane, or the
     // table of a page-wide table area: TableHome, a TablePage with a FAQ under it). A table inside a section
@@ -847,8 +861,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     // The cursor row inside the table's box: what a scroll around the table keeps in view (a table that flows in a
     // scrolling page is taller than the view: following the whole box showed its top, and the cursor walked off).
     rect: () => {
-      const box = focusBox.current as unknown as { y: number } | null;
-      const body = bodyNode.current as unknown as { y: number } | null;
+      const box = focusBox.current;
+      const body = bodyNode.current;
       if (!box || !body) return null;
       const i = live.current;
       return { y: body.y - box.y + cursorLine(i) - topRef.current, height: cursorH(i) };
@@ -868,7 +882,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         case '/': if (!searchHandle.current) return false; searchHandle.current.focus(); return true;
         case 'space': case 'x': if (!row || !selectable) return false; toggle(row.id); return true;
         // A one-of pick is a radio group: Esc never clears it (as on the web) and goes on to the panel or page around.
-        case 'escape': if (pickOne || selLive.current.size === 0) return false; setSelected(new Set()); setListSelecting(false); return true;
+        case 'escape': if (pickOne || (selLive.current.size === 0 && !listSelecting)) return false; setSelected(new Set()); setListSelecting(false); return true;
         case '.': if (!row || menuOf(row).length === 0) return false; setMenu({ id: row.id, at: 0 }); return true;
         case 'right': case 'left':
           if (!row || !renderExpanded || (canExpand && !canExpand(row.original))) return false;
@@ -887,7 +901,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       }
     },
   });
-  const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox as never), [focus.ref]);
+  const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox), [focus.ref]);
   // A detail closed (ListPane.returnTo, n grows on each close): the row that was open gets the cursor and the focus,
   // also when this table was drawn again new (one pane). Nothing when the table already has the focus.
   const returnTo = pane.returnTo;
@@ -926,7 +940,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   }, [openAsk, rowItems]);
   // Esc with a selection clears it even when the table does not hold the focus (the bulk bar's Clear says "Esc"). Never a
   // one-of pick: its radio has nothing to clear, and a picker drawer around it must hear its Esc.
-  useKeys((k) => { if (k.name === 'escape' && !pickOne && selected.size > 0 && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; });
+  useKeys((k) => { if (k.name === 'escape' && !pickOne && (selected.size > 0 || listSelecting) && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; });
 
   const lastClick = useRef<{ id: string; time: number } | null>(null);
   const clickRow = (i: number, row: Row<T>) => {
@@ -969,7 +983,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       </Box>
     );
   } else if (matchedCount === 0 && switched) {
-    state = empty ?? <Text colour="muted">{t('state.emptyTitle')}</Text>;
+    state = empty ?? (emptySpec ? <SpecEmpty spec={emptySpec} /> : <Text colour="muted">{t('state.emptyTitle')}</Text>);
   }
 
   // The toolbar's view menu and its panels.
@@ -984,7 +998,14 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     view && props.selectedIds === undefined
       ? bulkPicks(view.selectedRows, { ...groupsDrawn, order: view.matchedRows, ...(view.pageSize && !view.more && !view.serverMode ? { pageSize: view.pageSize } : {}) })
       : bulkPicks(pageSelected, { ...groupsDrawn, order: filteredRows.map((r) => r.original), ...(slice && pageSize ? { pageSize } : {}) });
-  const showBulk = Boolean(selectable && selectedRows.length > 0 && bulkActions);
+  // A list in selecting mode with nothing picked yet keeps the bar too (its count and the way out), as on the web.
+  const selectingEmpty = Boolean(selectable && bulkActions && asList && listChecks && !pick && selectedRows.length === 0);
+  const showBulk = Boolean(selectable && bulkActions && (selectedRows.length > 0 || selectingEmpty));
+  // selectInToolbar (as the web): the select command is a labelled toolbar button, not a view menu line; while the bulk
+  // bar shows, its own Clear or Done is the one way out.
+  const selectInBar = Boolean(selectInToolbar) && !noViewMenu && Boolean(selectable) && asList && !pick;
+  const selectToggle = () => { setListSelecting(!listChecks); if (listChecks) setSelected(new Set()); };
+  const selectButton = selectInBar && !showBulk ? <Word as="button" label={tt(listChecks ? 'select.stop' : 'select.start')} onPress={selectToggle} /> : null;
   const showSearch = Boolean(search);
   // The `?` sheet lists `/` only while a search field is on screen (term/prim/searchPresence); the bulk bar takes its place.
   const searchShown = showSearch && !showBulk;
@@ -1033,7 +1054,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         viewLines.push({ id: 'h:cols', label: t('table.columns'), head: true });
         for (const c of hideable) viewLines.push({ id: `col:${c.id}`, label: headerLabel(c.columnDef as ColumnDef<T, unknown>) || c.id, check: 'box', on: visibility[c.id] !== false, onPick: () => setVisibility((v) => ({ ...v, [c.id]: v[c.id] === false })) });
       }
-      if (selectable && asList && !pick) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : tt('select.start'), onPick: () => { setListSelecting((v) => !v); if (listSelecting) setSelected(new Set()); } });
+      if (selectable && asList && !pick && !selectInBar) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : tt('select.start'), onPick: selectToggle });
     }
   }
   const viewAnchor = useAnchor();
@@ -1044,7 +1065,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const manyFacets = (filters ?? []).filter((f) => !isSegmentedFilter(f)).length > CHIP_FACETS_MAX;
   const chipsWide = width >= 90 && !asList && !manyFacets;
   const filterHeld = useRef(false);
-  const showToolbar = !bare && (showBulk || showSearch || hasFilters || viewLines.length > 0 || Boolean(toolbarEnd) || Boolean(onRefresh) || tbActions.length > 0 || countShown);
+  const showToolbar = !bare && (showBulk || showSearch || hasFilters || viewLines.length > 0 || selectButton !== null || Boolean(toolbarEnd) || Boolean(onRefresh) || tbActions.length > 0 || countShown);
 
   const toolbar = showToolbar && (
     // Wraps: on a narrow table (a 24-cell rail) the count and buttons, and a filter after the search, go to the next
@@ -1054,8 +1075,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         // The count is never the part that gives way (it wrapped a letter at a time beside three buttons): the row wraps.
         <Box dir="row" gap={2} gapY={0} wrap grow={1} shrink={1} raw={{ alignContent: 'flex-start', minWidth: 0 }}>
           <Text colour="ink" bold shrink={0}>{t('table.selected', { count: selectedRows.length })}</Text>
-          {bulkActions(selectedRows)}
-          <Word label={`${t('action.clear')} (Esc)`} onPress={() => { setSelected(new Set()); setListSelecting(false); }} />
+          {selectedRows.length > 0 && bulkActions(selectedRows)}
+          <Word label={selectedRows.length > 0 ? `${t('action.clear')} (Esc)` : `${tt('select.stop')} (Esc)`} onPress={() => { setSelected(new Set()); setListSelecting(false); }} />
         </Box>
       ) : (
         <Box dir="row" gap={2} gapY={0} wrap grow={1} shrink={1} raw={{ alignContent: 'flex-start', minWidth: 0 }}>
@@ -1080,6 +1101,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         {tbActions.map((a) => (a.onSelectedChange
           ? <Word key={a.id} label={`${a.selected ? '[x]' : '[ ]'} ${a.label}`} disabled={a.isDisabled} onPress={() => a.onSelectedChange?.(!a.selected)} />
           : <Word key={a.id} as="button" label={a.busy ? `${a.label}…` : a.label} disabled={a.isDisabled || a.busy} onPress={() => a.onPress?.()} />))}
+        {selectButton}
         {toolbarEnd}
         {onRefresh && <Word as="button" label={withIcon('reload', tt('refresh'))} onPress={onRefresh} />}
         {viewLines.length > 0 && (
@@ -1239,7 +1261,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // before a hook, tested in DataTable.term.test.tsx).
   // Nothing exists yet: the page's empty state alone, no toolbar.
   if (nothingYet && !filtered && !switched) {
-    return <Box dir="column" grow={fill ? 1 : 0} onSize={onSize}>{empty ?? <Text colour="muted">{t('state.emptyTitle')}</Text>}</Box>;
+    return <Box dir="column" grow={fill ? 1 : 0} onSize={onSize}>{empty ?? (emptySpec ? <SpecEmpty spec={emptySpec} size="md" /> : <Text colour="muted">{t('state.emptyTitle')}</Text>)}</Box>;
   }
 
   return (
@@ -1534,11 +1556,6 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
     const node = renderColumnCell(c);
     return typeof node === 'string' || typeof node === 'number' ? <ClipText key={c.id} text={oneLine(String(node))} colour={colour} bold={bold} cut={cutOf(c.column.columnDef.meta)} /> : <ClipRow key={c.id}>{node}</ClipRow>;
   };
-  const labelOf = (c: Cell<T, unknown>): string | null => {
-    const opt = c.column.columnDef.meta?.listLabel;
-    if (typeof opt === 'string') return opt;
-    return opt === true && typeof c.column.columnDef.header === 'string' ? c.column.columnDef.header : null;
-  };
   // Which fields the page itself marked data-meta-wraps (said by their cells once drawn).
   const [pageWraps, setPageWraps] = useState<Readonly<Record<string, boolean>>>({});
   const onPageWraps = useCallback((id: string, on: boolean) => setPageWraps((m) => ((m[id] ?? false) === on ? m : { ...m, [id]: on })), []);
@@ -1553,7 +1570,7 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
     // lines it needs (the web's `.listItem[data-meta-wraps]`). In a rail a field the page marks data-rail-hide (Bots'
     // "no chat apps" dash) draws nothing, so it gets no joiner either (CellHost reads both marks off the cell).
     const wraps = c.column.columnDef.meta?.listWraps === true || pageWraps[c.column.id] === true;
-    const l = labelOf(c);
+    const l = listLabelOf(c);
     // With the column's tip, the label is the InfoTip's term (the web's listLabelNode: "Size", dotted).
     const tipText = c.column.columnDef.meta?.tip;
     const label = !l ? null : tipText ? <><InfoTip text={tipText} subject={l}>{l}</InfoTip><Text>{' '}</Text></> : <Text colour="faint">{`${l} `}</Text>;
@@ -1683,4 +1700,5 @@ function GroupLine({ group, count, closed, depth, padTop = 0, onToggle, onLeave,
   return padTop > 0 ? <Box dir="column" shrink={0} pad={{ top: padTop }}>{line}</Box> : line;
 }
 
+/** Terminal DataTable — render keyed records in the requested presentation with shared table controls. */
 export const DataTable: typeof Web.DataTable = DataTableTerm;

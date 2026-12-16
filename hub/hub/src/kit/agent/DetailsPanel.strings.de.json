@@ -43,5 +43,6 @@
   "det.lost": "Deine Antwort ist möglicherweise verloren gegangen (Anfrage nicht mehr offen): {{what}}",
   "det.helper": "Anfrage vom Hilfsagenten „{{name}}“",
   "det.helperAnon": "Anfrage von einem Hilfsagenten",
-  "det.show": "Anzeigen"
+  "det.show": "Anzeigen",
+  "det.files": "Dateiänderungen"
 }

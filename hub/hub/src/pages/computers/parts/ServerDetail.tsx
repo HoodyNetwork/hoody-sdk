@@ -1,21 +1,21 @@
-// The server detail panel: one server's plan, place, hardware, live usage (shared by every computer on it),
-// its computers, the server's control commands, and its renewal and billing state. The one change it sends is a server
+// The server detail panel: one server's plan, place, its size (a shared plan's limits, a dedicated server's hardware),
+// live usage (shared by every computer on it), its computers, the server's control commands, and its renewal and billing state. The one change it sends is a server
 // command (ServerDetail.commands.tsx, send once); its other actions are links into the places that own them (billing). Mounted by the Servers view when a server's row, or a paid subscription's row, is opened.
-// A calm Verdict plate on top says what is true of the server now (detail unreadable, not listed,
+// Payment status takes precedence in the summary. Keep any failed read visible (detail unreadable, not listed,
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
 import { commerceRules, listingRules, useCan } from '@core';
-import { hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, formatStorage, StatusPill, UpgradeLink, useStrings, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
-import { coresText, cpuKind, handleOf, nextRenewalFact, pctText, renewsLine, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
+import { coresText, cpuKind, handleOf, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
 import { Flag } from './Bits';
 import { ServerControl } from './ServerDetail.commands';
 import { useServerFacts, useServerRuntime } from './ServerDetail.data';
-import { capFull, type ServerFacts, type ServerRuntime } from './ServerDetail.logic';
+import { capFull, planLimits, sizedByPlan, type PlanLimits, type ServerFacts, type ServerRuntime } from './ServerDetail.logic';
 import detailStrings from './ServerDetail.strings.en.json';
 import { roomUpgrade, type Upgrade } from './upgrade';
 import { useOut } from './useOut';
@@ -77,7 +77,8 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
   const unpaid = pay && sub && pt ? unpaidSince(sub, pt) : null;
   const place = f?.city || server.place;
   // The kind from the facts once read, else from the list row (a slice or a whole machine); unknown says nothing.
-  const isVm = f && f.isVm !== null ? f.isVm : server.kind === 'subserver' ? true : server.kind === 'metal' ? false : null;
+  // A free server is on shared hardware whatever else its answer says or leaves out.
+  const isVm = (f?.free ?? server.free) ? true : f && f.isVm !== null ? f.isVm : server.kind === 'subserver' ? true : server.kind === 'metal' ? false : null;
   const kind = isVm === null ? null : t(isVm ? 'sd.kindSlice' : 'sd.kindMetal');
   // While owed: the one word this page uses for it (the Billing pill below and the Servers table say the same).
   const status = owes ? t('sub.stPastDue') : stKey ? t(stKey) : null;
@@ -120,7 +121,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
         : {})}
       size="md"
     >
-      {isOpen ? <ServerDetailBody server={server} {...(rentalId ? { rentalId } : {})} computers={computers} subs={subs} /> : null}
+      {isOpen ? <ServerDetailBody server={server} {...(rentalId ? { rentalId } : {})} computers={computers} subs={subs} unpaidInFooter={!!unpaid} /> : null}
     </Drawer>
   );
 }
@@ -145,7 +146,16 @@ function RaidNote({ t, layout, server, machine, disks }: { t: T; layout: listing
   );
 }
 
-export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'subs'>) {
+export function ServerDetailBody({
+  server,
+  rentalId,
+  computers,
+  subs,
+  unpaidInFooter = false,
+}: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'subs'> & {
+  /** The drawer's footer already says since when the server is unpaid (beside Pay now): the billing facts do not say it again. */
+  unpaidInFooter?: boolean;
+}) {
   const t = useStrings(strings);
   const out = useOut();
   // The commands are for the person's own account (the API refuses an access token): 'account' is never part of a token's access.
@@ -171,7 +181,8 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
   // The renewal row's upgrade: near or full from the highest of its room and usage meters; a whole
   // machine (the facts say not a slice) gets none.
   const run = rt.isError ? null : (rt.data ?? null);
-  const up = roomUpgrade({ free, kind: f?.isVm === false ? 'metal' : server.kind, cap }, full, run ? [run.cpu, run.mem, run.disk] : []);
+  // A plan still being set up takes no computer yet (0 of 0): that is not a full server to upgrade.
+  const up = roomUpgrade({ free, kind: f?.isVm === false ? 'metal' : server.kind, cap }, full && sub?.state !== 'provisioning', run ? [run.cpu, run.mem, run.disk] : []);
 
   // The disks in the Hub's units, in the Market's disk words, from the disk groups. Without groups, the API's summary
   // as given: the one opaque fallback (the Market's listing facts do the same), never rewritten.
@@ -181,12 +192,16 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
   // set up again on request may differ, and no read says which. Only on a current rental (active or on hold): an ended
   // one is not set up again.
   const layout = f && !f.free && f.isVm === false && (f.status === 'active' || f.status === 'hold') ? listingRules.diskLayout({ disks: f.disks, diskSummary: f.diskSummary || null, isVm: f.isVm }) : null;
+  // A shared plan (free, or a slice of a shared host: the API's own flags, else the list row's kind) is sized by its plan's
+  // limits, read from the plan version its subscription holds (Free: the Free plan card's facts).
+  const byPlan = sizedByPlan(free, f, server.kind);
+  const limits = byPlan ? planLimits({ free, cap, plan: sub?.plan, netLimitMbps: f?.netLimitMbps ?? null }) : null;
   // Shared hardware counts vCPUs, a whole machine (the facts say not a slice) its own dedicated cores; a kind nothing
   // says keeps the plain cores.
   const hwKind = free ? 'shared' : cpuKind(f?.isVm === true ? 'subserver' : f?.isVm === false ? 'metal' : server.kind);
   const hardware = [
     cores !== null ? (hwKind === 'unknown' ? t('srv.cpu', { count: cores }) : coresText(cores, hwKind, t)) : null,
-    ram !== null ? t('srv.ram', { size: formatStorage(ram) }) : null,
+    ram !== null ? t('srv.ram', { size: formatMemory(ram) }) : null,
     disk !== null ? t('srv.disk', { size: formatStorage(disk) }) : null,
   ].filter(Boolean);
   const network = [
@@ -197,22 +212,29 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
 
   const stKey = statusKey(f?.status || server.status);
   const about: Fact[] = [
-    { label: t('sd.plan'), value: free ? <StatusPill tone="info">{t('srv.free')}</StatusPill> : <StatusPill>{t('srv.paid')}</StatusPill> },
+    { label: t('sd.plan'), value: t(free ? 'srv.free' : 'srv.paid') },
     {
       label: t('sd.place'),
       value: (
         <span className={s.serverLabel}>
-          <Flag cc={cc} />
-          <span>{[place, f?.datacenter].filter(Boolean).join(' · ') || '—'}</span>
+          <Flag cc={cc}>
+            <span>{[place, f?.datacenter].filter(Boolean).join(' · ') || '—'}</span>
+          </Flag>
         </span>
       ),
     },
-    ...(commerceRules.owesPayment(sub) ? [{ label: t('sd.status'), value: t('sub.stPastDue') }] : stKey ? [{ label: t('sd.status'), value: t(stKey) }] : []),
-    ...(f && f.isVm !== null ? [{ label: t('sd.kind'), value: f.isVm ? t('sd.kindSlice') : t('sd.kindMetal') }] : []),
-    ...(f?.model ? [{ label: t('sd.model'), value: f.model }] : []),
-    ...(hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
-    ...(diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={server.name} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
-    ...(f?.cpuModel
+    ...(commerceRules.owesPayment(sub)
+      ? [{ label: t('sd.status'), value: <StatusPill tone="danger" dot>{t('sub.stPastDue')}</StatusPill> }]
+      : stKey
+        ? [{ label: t('sd.status'), value: <StatusPill tone={stKey === 'sd.status.active' ? 'ok' : stKey === 'sd.status.hold' ? 'warn' : 'danger'} dot>{t(stKey)}</StatusPill> }]
+        : []),
+    ...(free || (f && f.isVm !== null) ? [{ label: t('sd.kind'), value: free || f?.isVm ? t('sd.kindSlice') : t('sd.kindMetal') }] : []),
+    // The machine's own hardware (model, cores, memory, disks, processor, network, addresses) only for a server sized by
+    // it: a shared plan's server says its plan's limits instead (the Plan limits section), never the host's hardware.
+    ...(!byPlan && f?.model ? [{ label: t('sd.model'), value: f.model }] : []),
+    ...(!byPlan && hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
+    ...(!byPlan && diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={server.name} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
+    ...(!byPlan && f?.cpuModel
       ? [
           {
             label: t('sd.cpuModel'),
@@ -220,8 +242,8 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
           },
         ]
       : []),
-    ...(network.length ? [{ label: t('sd.network'), value: network.join(' · ') }] : []),
-    ...(addresses.length ? [{ label: t('sd.addresses'), value: addresses.join(' · ') }] : []),
+    ...(!byPlan && network.length ? [{ label: t('sd.network'), value: network.join(' · ') }] : []),
+    ...(!byPlan && addresses.length ? [{ label: t('sd.addresses'), value: addresses.join(' · ') }] : []),
     // A capability with a plain answer. kvm_supported is false for every free-tier server (the API
     // refuses free and paid subserver tiers), so that is the one No reason the data proves; any other
     // No (host checks, size, rental state) shows no reason. null (not known) shows no row.
@@ -230,10 +252,10 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
           {
             label: t('sd.kvm'),
             value: f.kvm ? (
-              <StatusPill tone="ok">{t('sd.kvmYes')}</StatusPill>
+              t('sd.kvmYes')
             ) : (
               <>
-                <StatusPill>{t('sd.kvmNo')}</StatusPill>
+                {t('sd.kvmNo')}
                 {f.free ? <span className={s.muted}> {t('sd.kvmNoFree')}</span> : null}
               </>
             ),
@@ -247,10 +269,13 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
   // room left, else its plan. The one coloured phrase is the part that is wrong. While its subscription is still being
   // set up, the room is not yet the server's to give: its plan only.
   const settingUp = sub?.state === 'provisioning';
+  const overdue = commerceRules.owesPayment(sub);
   const verdict = facts.isError ? (
     <VerdictMark tone="warn">{t('sd.basic')}</VerdictMark>
   ) : facts.isSuccess && !f ? (
     <VerdictMark tone="warn">{t('sd.missing')}</VerdictMark>
+  ) : overdue ? null : stKey && stKey !== 'sd.status.active' ? (
+    <VerdictMark tone="warn">{t('sd.lineKindStatus', { kind: t(free ? 'srv.free' : 'srv.paid'), status: t(stKey) })}</VerdictMark>
   ) : full && !settingUp ? (
     <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
   ) : cap && !settingUp ? (
@@ -265,15 +290,36 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
 
   return (
     <div className={s.stack}>
-      <Verdict label={t('sd.verdictLabel')}>{verdict}</Verdict>
+      {overdue ? (
+        <PanelSummary label={t('sd.verdictLabel')} icon="clock" value={t('sub.stPastDue')}>
+          {verdict}
+        </PanelSummary>
+      ) : (
+        <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
+      )}
       <AnatomySection id="server-about" title={t('sd.about')}>
         <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
       </AnatomySection>
 
+      {byPlan ? (
+        <AnatomySection
+          id="server-plan"
+          title={t('sd.limits')}
+          {...(free ? { description: t('sd.limitsFree') } : sub?.plan?.title ? { description: t('sd.limitsOf', { plan: sub.plan.title }) } : {})}
+          // Drawn as read: the plan's facts, or a note that they are not known (the subscriptions not read yet, or a plan
+          // version with none), never an empty list.
+          state={{ kind: 'ready' }}
+          {...(limits ? {} : { note: t('sd.limitsUnknown') })}
+        >
+          {limits ? <Facts items={limitRows(limits, t)} label={t('sd.limits')} layout="spec" columns={1} /> : null}
+        </AnatomySection>
+      ) : null}
+
       <AnatomySection
         id="server-usage"
         title={t('sd.usage')}
-        description={t('usage.shared', { server: server.name })}
+        // The server's own sentence (the computer's Usage tab has another): true of a plan's server, a free one and a whole machine.
+        description={t('sd.usageShared')}
         state={usageState}
         {...(usageNote && usageState.kind === 'ready' ? { note: usageNote } : {})}
       >
@@ -314,10 +360,54 @@ export function ServerDetailBody({ server, rentalId, computers, subs }: Pick<Ser
       ) : null}
 
       <AnatomySection id="server-billing" title={t('sd.billing')}>
-        <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} />
+        <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} unpaidInFooter={unpaidInFooter} />
       </AnatomySection>
     </div>
   );
+}
+
+const LIMIT_LABEL = {
+  computers: 'sd.limit.computers',
+  cores: 'sd.limit.cores',
+  ram: 'sd.limit.ram',
+  disk: 'sd.limit.disk',
+  io: 'sd.limit.io',
+  net: 'sd.limit.net',
+  snapshots: 'sd.limit.snapshots',
+  aliases: 'sd.limit.aliases',
+  boturls: 'sd.limit.boturls',
+  ai: 'sd.limit.ai',
+} as const;
+const AI_TIER = { free: 'sd.limit.aiTier.free', plus: 'sd.limit.aiTier.plus', pro: 'sd.limit.aiTier.pro' } as const;
+
+/** A shared plan's limits as rows, in the plan cards' words and order (Computers first, the AI allowance last): sizes
+ *  by the kit's formatMemory and formatStorage, the AI row as the tier with its multiple ("Plus 4×"), the tier alone, or the multiple. */
+function limitRows({ facts, tier }: PlanLimits, t: T): Fact[] {
+  const rows: Fact[] = [];
+  let mult: number | null = null;
+  for (const x of facts) {
+    if (x.id === 'ai') {
+      mult = x.value;
+      continue;
+    }
+    const value =
+      x.id === 'ram'
+        ? formatMemory(x.value)
+        : x.id === 'disk'
+          ? formatStorage(x.value)
+          : x.id === 'io'
+          ? x.write === undefined
+            ? t('sd.limit.ioValue', { n: x.value })
+            : t('sd.limit.ioSplit', { r: x.value, w: x.write })
+          : x.id === 'net'
+            ? t('sd.limit.netValue', { n: x.value })
+            : String(x.value);
+    rows.push({ label: t(LIMIT_LABEL[x.id]), value });
+  }
+  const tierName = tier ? t(AI_TIER[tier]) : null;
+  const ai = tierName && mult !== null ? t('sd.limit.aiTierMult', { tier: tierName, n: mult }) : (tierName ?? (mult !== null ? t('sd.limit.aiMult', { n: mult }) : null));
+  if (ai) rows.push({ label: t(LIMIT_LABEL.ai), value: ai });
+  return rows;
 }
 
 type UsageKey = 'usage.cpu' | 'usage.mem' | 'usage.disk';
@@ -333,14 +423,17 @@ function usageOf(rt: ServerRuntime): (readonly [UsageKey, number])[] {
 
 function Usage({ rows, t }: { rows: readonly (readonly [UsageKey, number])[]; t: T }) {
   return (
-    <div className={s.stack}>
-      {rows.map(([key, v]) => (
-        <div key={key} className={s.tileBars}>
-          <Meter value={v} label={t(key, { pct: pctText(v) })} size="fill" />
-          <span className={s.mono}>{t(key, { pct: pctText(v) })}</span>
-        </div>
-      ))}
-    </div>
+    <Stack gap={3}>
+      {rows.map(([key, v]) => {
+        const label = t(key, { pct: pctText(v) });
+        return (
+          <Stack key={key} gap={1}>
+            <span>{label}</span>
+            <Meter value={v} label={label} size="fill" />
+          </Stack>
+        );
+      })}
+    </Stack>
   );
 }
 
@@ -353,6 +446,7 @@ function Billing({
   up,
   out,
   t,
+  unpaidInFooter,
 }: {
   free: boolean;
   f: ServerFacts | null;
@@ -362,6 +456,7 @@ function Billing({
   up: Upgrade;
   out: ReturnType<typeof useOut>;
   t: T;
+  unpaidInFooter: boolean;
 }) {
   const v = sub ? subView(sub) : null;
   const scheduled = sub ? scheduledTerm(sub) : null;
@@ -398,17 +493,16 @@ function Billing({
             : []),
           // What the next renewal bills. A row that owes a payment renews nothing: it says since when it is unpaid,
           // with the plan's monthly price that Pay now charges (unpaidSince; the date alone when the price is not known).
+          // Said once: when the panel's footer says it beside Pay now, this row is left out.
+          // Otherwise the date, under the label that fits it: "Ends" with auto-renew off, else "Renews".
           ...(date(sub.paid_through)
             ? unpaid
-              ? [{ label: t('sub.fact.unpaidSince'), value: unpaid.price === null ? unpaid.date : t('sub.fact.unpaidSinceValue', { date: unpaid.date, price: unpaid.price }) }]
+              ? unpaidInFooter
+                ? []
+                : [{ label: t('sub.fact.unpaidSince'), value: unpaid.price === null ? unpaid.date : t('sub.fact.unpaidSinceValue', { date: unpaid.date, price: unpaid.price }) }]
               : nextRenewal
               ? [{ label: t('sub.fact.nextRenewal'), value: t(nextRenewal.k, nextRenewal.v) }]
-              : [
-                  {
-                    label: t('srv.sub.renews'),
-                    value: (({ k, v }) => t(k, v))(renewsLine(sub, date(sub.paid_through) ?? '')),
-                  },
-                ]
+              : [{ label: t(sub.auto_renew === false ? 'sub.fact.ends' : 'sub.fact.renews'), value: date(sub.paid_through) ?? '' }]
             : []),
         ]
       : []),

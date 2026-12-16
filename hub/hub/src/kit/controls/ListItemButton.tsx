@@ -28,8 +28,11 @@ export interface ListItemButtonProps {
   meta?: string;
   /** For focus restore by id. */
   id?: string;
+  /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
+  /** Run the action when activated. */
   onPress?: () => void;
+  /** Extra class for the component root. */
   className?: string;
 }
 

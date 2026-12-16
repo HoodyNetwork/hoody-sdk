@@ -37,8 +37,7 @@ async function mount() {
   await renderPage(p, { path: '/computers' });
   const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 30000 });
   await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromCopy'])}`) }));
-  await userEvent.click(within(d).getByRole('button', { name: new RegExp(`${esc(strings['create.copyFrom'])}$`) }));
-  await userEvent.click((await screen.findAllByRole('radio', { name: new RegExp(`^${esc(src.name)}`) })).at(-1) as HTMLElement);
+  await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${esc(src.name)}`) }));
   await waitFor(() => expect(nameField(d).value).toBe(`${src.name}-copy`));
   return d;
 }

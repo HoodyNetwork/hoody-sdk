@@ -29,11 +29,13 @@
 //     runner).
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
-import { AnatomySection, Band, ConfirmDialog, countryFlag, createColumnHelper, DataTable, Drawer, EmptyState, formatBytes, formatDateTime, FormFooter, HeldBand, Outcome, Select, Tag, TextField, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
+import { TabColumn } from '../parts/TabA';
+import { AnatomySection, Band, ConfirmDialog, createColumnHelper, DataTable, Drawer, EmptyState, flagged, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
 import { useCan } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, useServers, useShownRealm } from '../data';
-import { copyRoom, validName } from '../logic';
+import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
+import { copyRoom, copyWait, validName } from '../logic';
+import { usePaidWaitWords } from '../parts/create/Summary';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
 import { refusal, useRunner } from '../parts/runner';
 import type { Computer } from '../types';
@@ -42,7 +44,6 @@ import { MAX_LABEL, canTakeNow, restoreOvertaken, cleanExpiry, cleanLabel, copyN
 import { SnapshotsGlance } from './Glance';
 import { ZipBackup } from './ZipBackup';
 import strings from './strings.en.json';
-import s from './snapshots.module.css';
 
 const CODES = [
   'COMPUTER_SNAPSHOT_LIMIT', 'SNAPSHOT_OPERATION_IN_PROGRESS', 'SNAPSHOT_INVENTORY_UNAVAILABLE', 'COMPUTER_NAME_IN_USE',
@@ -55,7 +56,11 @@ type Shown = (OutcomeLike & { data?: unknown }) | undefined;
 const col = createColumnHelper<Snapshot>();
 // A time the server sent that is not a time is shown as it came, never thrown on.
 const when = (at: string) => (Number.isNaN(Date.parse(at)) ? at : formatDateTime(at));
+// The day alone, for a row's quiet line (its exact time is the note's tooltip).
+const day = (at: string) => (Number.isNaN(Date.parse(at)) ? at : formatDate(at));
+const SEP = ' · ';
 
+/** Show saved snapshots, the actions available for each and the folder download tools. */
 export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; canWrite: boolean }) {
   const t = useStrings(strings);
   const canSnap = useCan('computers.features.snapshots');
@@ -66,7 +71,8 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const projects = useProjects();
   const shownRealm = useShownRealm();
   const hostRealm = useHostRealm();
-  const serverRead = useServers();
+  // The servers a computer may go on: a paid server too (its subscription's), not only the servers list.
+  const serverRead = usePlaceServers();
   const servers = serverRead.data;
   const take = useRunner(useTakeSnapshot(), {
     lock: SNAP_LOCK,
@@ -141,6 +147,10 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   const [formReading, setFormReading] = useState(false);
   // Only the computer's own server: a new computer from a snapshot stays on its machine (copyRoom).
   const room = useMemo(() => copyRoom(servers, c), [servers, c]);
+  // A paid server that takes no computer now says why (a payment due, on hold, being set up or changed), never "no room",
+  // in the words Get a computer uses (the page's own strings).
+  const wait = copyWait(servers, c);
+  const waitWords = usePaidWaitWords(wait);
   // Only a server the room offers NOW is shown and sent: a refresh that fills or drops the source's server leaves
   // nothing to send, and a list that arrives after the drawer opened picks its one server (copyRoom offers at most one).
   const server = room.some((x) => x.id === picked) ? picked : (room[0]?.id ?? ''); // always in the room, or ''
@@ -402,11 +412,15 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
       { id: 'delete', label: t('snap.row.delete'), opens: true, tone: 'danger', onAction: () => setAsking(x), ...off },
     ];
   };
+  // One row per snapshot, in the Hub's row system: a mark, the label it goes by (semibold), what it holds as one quiet
+  // word, then its facts on the second line. Restore is the row's one word; the rest is in its ⋯.
   const columns = [
+    col.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: () => <IconMark icon="camera" /> }),
     col.display({
       id: 'name',
       header: t('col.name'),
-      meta: { pinned: true, mono: true, list: 'primary', label: t('col.name') },
+      meta: { pinned: true, list: 'primary', listWraps: true, label: t('col.name') },
+      // A label with the snapshot's own name after it, as one text: the dialogs name it the same way.
       cell: (x) => {
         const r = x.row.original;
         return r.alias && r.alias !== r.name ? `${r.alias} (${r.name})` : r.name;
@@ -418,22 +432,38 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
       meta: { size: 'fit', fitText: (r) => t(r.stateful ? 'kind.memory' : 'kind.disk'), list: 'status', label: t('col.kind') },
       cell: (x) => (x.row.original.stateful ? <Tag tip={t('kind.memory.tip')}>{t('kind.memory')}</Tag> : <Tag>{t('kind.disk')}</Tag>),
     }),
+    // Line 2, one quiet note: when it was taken (the exact time on hover), its size, and when it deletes itself.
+    col.display({
+      id: 'facts',
+      meta: { list: 'meta', listWraps: true, table: false },
+      cell: (x) => {
+        const r = x.row.original;
+        return (
+          <RowNote>
+            {r.createdAt ? <When at={r.createdAt} text={t('row.taken', { when: day(r.createdAt) })} /> : null}
+            {r.createdAt ? SEP : null}
+            {r.size !== null ? `${formatBytes(r.size)}${SEP}` : null}
+            {r.expiresAt ? <When at={r.expiresAt} text={t('row.expires', { when: day(r.expiresAt) })} /> : t('row.keeps')}
+          </RowNote>
+        );
+      },
+    }),
     col.display({
       id: 'taken',
       header: t('col.taken'),
-      meta: { size: 'fit', fitText: (r) => (r.createdAt ? when(r.createdAt) : '—'), listLabel: true, label: t('col.taken') },
+      meta: { size: 'fit', fitText: (r) => (r.createdAt ? when(r.createdAt) : '—'), list: false, label: t('col.taken') },
       cell: (x) => (x.row.original.createdAt ? when(x.row.original.createdAt) : '—'),
     }),
     col.display({
       id: 'size',
       header: t('col.size'),
-      meta: { size: 'fit', align: 'end', mono: true, fitText: (r) => (r.size !== null ? formatBytes(r.size) : '—'), listLabel: true, label: t('col.size') },
+      meta: { size: 'fit', align: 'end', fitText: (r) => (r.size !== null ? formatBytes(r.size) : '—'), list: false, label: t('col.size') },
       cell: (x) => (x.row.original.size !== null ? formatBytes(x.row.original.size) : '—'),
     }),
     col.display({
       id: 'expires',
       header: t('col.expires'),
-      meta: { size: 'fit', priority: 3, fitText: (r) => (r.expiresAt ? when(r.expiresAt) : t('expires.never')), listLabel: true, label: t('col.expires') },
+      meta: { size: 'fit', priority: 3, fitText: (r) => (r.expiresAt ? when(r.expiresAt) : t('expires.never')), list: false, label: t('col.expires') },
       cell: (x) => (x.row.original.expiresAt ? when(x.row.original.expiresAt) : t('expires.never')),
     }),
   ];
@@ -461,28 +491,36 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
   );
 
   return (
-    <div className={s.stack}>
-      <SnapshotsGlance list={canSnap ? list.data : undefined} failed={!canSnap || failed} />
-      {canSnap ? (
-      <AnatomySection id="snapshots" title={t('snap.list')} description={t('snap.lede')} actions={{ primary: takeAction }} notices={notices} state={state} flush>
-        <DataTable
-          label={t('snap.list')}
-          data={items}
-          columns={columns}
-          getRowId={(x) => x.name}
-          fill={false}
-          bare
-          noViewMenu
-          sortParam={false}
-          onRowAction={false}
-          countLabel={(n) => t('snap.countRows', { count: n })}
-          empty={<EmptyState icon="clock" size="sm" title={t('snap.empty')} body={t('snap.emptyBody')} />}
-          actions={rowActions}
-        />
-      </AnatomySection>
-      ) : (
-        <AnatomySection id="snapshots" title={t('snap.list')} description={t('snap.lede')} notices={notices} />
-      )}
+    <TabColumn gap={2}>
+      <Stack gap={2}>
+        {/* A session that cannot use snapshots has no facts to show: the notice in the section says why, alone. */}
+        {canSnap ? <SnapshotsGlance list={list.data} failed={failed} /> : null}
+        {canSnap ? (
+          <AnatomySection headingStyle="group" id="snapshots" title={t('snap.list')} description={t('snap.lede')} actions={{ primary: takeAction }} notices={notices} state={state} flush>
+            <DataTable
+              label={t('snap.list')}
+              data={items}
+              columns={columns}
+              getRowId={(x) => x.name}
+              fill={false}
+              bare
+              noViewMenu
+              presentation="list"
+              density="compact"
+              railLayout={{ standalone: true }}
+              railTextWord
+              sortParam={false}
+              onRowAction={false}
+              countLabel={(n) => t('snap.countRows', { count: n })}
+              empty={<EmptyState icon="clock" size="sm" title={t('snap.empty')} body={t('snap.emptyBody')} />}
+              actions={rowActions}
+            />
+          </AnatomySection>
+        ) : (
+          <AnatomySection headingStyle="group" id="snapshots" title={t('snap.list')} description={t('snap.lede')} notices={notices} />
+        )}
+      </Stack>
+      <ZipBackup computer={c} />
       <Drawer overlayId="computers-snapshots-tab-take" resizeKey="computers-snapshot-take"
         isOpen={taking && canSnap}
         onOpenChange={(o) => !o && !take.busy && setTaking(false)}
@@ -543,7 +581,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         {take.held ? (
           <HeldBand overlayId="computers-snapshots-tab-held-dismiss-take-form" elsewhere={null} text={t('held.take', { name: String(take.held.name ?? '') })} readOnly={take.elsewhere !== null} attempt={take.hold} onCheck={async () => { if (await take.check()) closeTakeProved(); }} onDismiss={take.dismiss} />
         ) : (
-          <div className={s.stack}>
+          <Stack>
             <TextField label={t('field.snapName')} value={name} onChange={(v) => { setTyped(true); setName(v); }} description={t('field.snapRule')} errorMessage={(name ? !validSnapName(name) : typed) ? t('field.snapRule') : undefined} />
             <TextField label={t('take.expiry')} value={days} onChange={setDays} inputMode="numeric" description={t('take.expiryHelp')} errorMessage={expiry === undefined ? t('take.expiryHelp') : undefined} />
             {/* One Band: a full list is the stronger stop, then the computer's state, then what stopped the last press. */}
@@ -554,7 +592,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
             ) : takeStop ? (
               <Band size="table" onDismiss={() => setTakeStop(null)}>{t(`take.${takeStop.kind}`, { name: takeStop.name })}</Band>
             ) : null}
-          </div>
+          </Stack>
         )}
       </Drawer>
       <ConfirmDialog overlayId="computers-snapshots-tab-drop"
@@ -562,6 +600,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('drop.title', { name: asking?.name ?? '' })}
         body={t('drop.body', { name: asking?.name ?? '' })}
+        confirmIcon="trash"
         confirmLabel={t('drop.go')}
         tone="danger"
         onConfirm={() => { if (asking) dropNow(asking); }}
@@ -571,6 +610,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         onOpenChange={(o) => !o && setRestoring(null)}
         title={t('restore.title', { name: restoring?.name ?? '' })}
         body={t('restore.body', { name: restoring?.name ?? '', computer: c.name })}
+        confirmIcon="clock"
         confirmLabel={t('restore.go')}
         tone="danger"
         onConfirm={() => { if (restoring) restoreNow(restoring); }}
@@ -614,10 +654,10 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         {rename.held ? (
           <HeldBand overlayId="computers-snapshots-tab-held-dismiss-rename-form" elsewhere={null} dismissBody={t('held.dismissBodyChange')} text={t('held.rename', { name: String(rename.held.name ?? '') })} readOnly={rename.elsewhere !== null} attempt={rename.hold} onCheck={async () => { if (await rename.check()) { void list.refetch(); setRenaming(null); } }} onDismiss={rename.dismiss} />
         ) : (
-          <div className={s.stack}>
+          <Stack>
             <TextField label={t('field.label')} value={label} onChange={setLabel} maxLength={MAX_LABEL * 2} description={t('field.labelRule')} errorMessage={newLabel === undefined ? t('field.labelRule') : undefined} />
             {stopBand('rename')}
-          </div>
+          </Stack>
         )}
       </Drawer>
       <Drawer overlayId="computers-snapshots-tab-from" resizeKey="computers-snapshot-from"
@@ -663,16 +703,15 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         {copy.held ? (
           copyBand
         ) : (
-          <div className={s.stack}>
+          <Stack>
             <TextField label={t('field.name')} value={copyName} onChange={(v) => { setEdited(true); setCopyName(v); }} description={t('field.nameRule')} errorMessage={copyName && !validName(copyName) ? t('field.nameRule') : undefined} />
-            <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: `${countryFlag(x.cc)} ${x.name}`.trim(), description: x.place }))} description={room.length ? undefined : t('field.noRoom')} />
+            <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, x.name), description: x.place }))} description={room.length || servers === undefined ? undefined : waitWords ? waitWords : t('field.noRoom')} />
             <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} />
             {copyRealm ? <RealmRefusedNote text={t('from.realmRefused')} /> : null}
             {stopBand('from')}
-          </div>
+          </Stack>
         )}
       </Drawer>
-      <ZipBackup computer={c} />
-    </div>
+    </TabColumn>
   );
 }

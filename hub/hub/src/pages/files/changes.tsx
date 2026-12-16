@@ -95,7 +95,9 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   const outcome = over ? undefined : (shown(result, t) ?? (heldHere ? { kind: 'pending' as const } : undefined));
 
   return (
-    <Dialog
+    <Dialog overlayId="files-name"
+      centered
+      primaryIcon={entry ? 'pen' : 'plus'}
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t(entry ? 'rename.title' : 'mkdir.title', { name: entry ? displayName(entry.name) : '' })}
@@ -122,10 +124,7 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
       {checkFailed || mountsUnknown ? <TextButton onPress={plan.retry}>{t('action.checkAgain')}</TextButton> : null}
       {!canChange && !result ? <p className={s.note}>{t('changes.off')}</p> : null}
       {mustType && entry && (
-        <>
-          <p className={s.note}>{t('rename.protected')}</p>
-          <TextField label={t('typeName', { name: entry.name })} value={typed} onChange={setTyped} isDisabled={locked} mono />
-        </>
+        <TextField label={t('typeName', { name: entry.name })} description={t('rename.protected')} value={typed} onChange={setTyped} isDisabled={locked} mono autoComplete="off" />
       )}
     </Dialog>
   );
@@ -141,12 +140,12 @@ const leaf = (path: string) => displayName(partsOf(path).at(-1) ?? '');
 /** The held changes on one computer: its notes and what it showed are that computer's (a new computer starts empty). */
 /** `onRest`: opens Copy the rest for a held folder copy found part made, in a dialog the page owns
  *  (it outlives this band's row: the press lets the held copy go). */
-export function HeldBand({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void }) {
+export function HeldBand({ c, onRest, only, showUploads = true }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showUploads?: boolean }) {
   // The computer's upload batch (running, held unknown files, files not sent) shows beside its changes.
   return (
     <>
-      <HeldOn key={c.id} c={c} {...(onRest ? { onRest } : {})} />
-      <HeldUploads key={`up:${c.id}`} c={c} />
+      <HeldOn key={c.id} c={c} showExtracts={showUploads} {...(onRest ? { onRest } : {})} {...(only ? { only } : {})} />
+      {showUploads ? <HeldUploads key={`up:${c.id}`} c={c} /> : null}
     </>
   );
 }
@@ -168,7 +167,7 @@ export function HeldUnnamed() {
           {t('held.unnamed')}
         </Band>
       ) : null}
-      <ConfirmDialog
+      <ConfirmDialog confirmIcon="x"
         overlayId="files-unnamed-stop"
         isOpen={asked !== null}
         onOpenChange={(open) => { if (!open) setAsked(null); }}
@@ -181,9 +180,10 @@ export function HeldUnnamed() {
   );
 }
 
-function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void }) {
+function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showExtracts?: boolean }) {
   const tt = useStrings(transferStrings);
-  const held = useHeldOn(c.id);
+  const allHeld = useHeldOn(c.id);
+  const held = only ? allHeld.filter((h) => only(h.identity)) : allHeld;
   const mkdir = useFilesChange('mkdir');
   const rename = useFilesChange('rename');
   const del = useDeleteCheck();
@@ -193,7 +193,7 @@ function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity)
   const hooks = { mkdir, rename, delete: del, copy, move, extract };
   // What each extract's answer said on this computer, until closed (kept outside this band, data.ts).
   const realm = useShownRealm();
-  const results = useExtractResults(realm, c.id, true);
+  const results = useExtractResults(realm, c.id, showExtracts);
   // Copies and moves this band showed that a read in this tab then proved were NOT made (Check again here or in the
   // dialog, one or several at once, whatever else stays held): what it found, until dismissed (session only).
   const [notes, setNotes] = useState<readonly { id: ChangeIdentity; words: string }[]>([]);
@@ -213,7 +213,7 @@ function HeldOn({ c, onRest }: { c: FilesComputer; onRest?: (id: ChangeIdentity)
           {n.words}
         </Band>
       ))}
-      <ExtractResults c={c} realm={realm} />
+      {showExtracts ? <ExtractResults c={c} realm={realm} /> : null}
       {held.map((h) => {
         const id = h.identity;
         const hook = hooks[id.kind];
@@ -269,12 +269,12 @@ function HeldLine({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => 
         /* noDetails: a held change carries no rejection, only an unknown outcome, so there is no error to pass */
         variant="line"
         wrap
-        detail={t(id.kind === 'delete' ? (id.dir ? 'held.deleteFolder' : 'held.delete') : `held.${id.kind as 'mkdir' | 'rename'}`, { name: leaf(id.path), to: displayName(id.to ?? '') })}
+        title={t(id.kind === 'delete' ? (id.dir ? 'held.deleteFolder' : 'held.delete') : `held.${id.kind as 'mkdir' | 'rename'}`, { name: leaf(id.path), to: displayName(id.to ?? '') })}
         onCheck={onCheck}
         {...(onStop ? { onStop: () => setAsking(true) } : {})}
       />
       {onStop ? (
-        <ConfirmDialog
+        <ConfirmDialog confirmIcon="x"
           overlayId="files-change-stop"
           isOpen={asking}
           onOpenChange={setAsking}
@@ -326,6 +326,10 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
   const gone = id.kind === 'copy' && before !== null && !from.isFetching && from.dataUpdatedAt > before ? sourceGone(from, id.path, id.dir === true) : null;
   const [asking, setAsking] = useState(false);
   const folder = displayName(parentOf(id.path));
+  const detailParts = [
+    ...(partial !== undefined ? [partWords(tt, dest, partial)] : []),
+    ...(gone ? [tt(gone === 'absent' ? 'held.sourceGone' : 'held.sourceChanged', { name: leaf(id.path), folder })] : []),
+  ];
   return (
     <>
       <Outcome
@@ -333,23 +337,22 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
         /* noDetails: a held change carries no rejection, only an unknown outcome, so there is no error to pass */
         variant="line"
         wrap
-        detail={[tt(id.kind === 'move' ? 'held.move' : 'held.copy', { name: leaf(id.path), dest: displayName(dest) }), ...(partial !== undefined ? [partWords(tt, dest, partial)] : []), ...(gone ? [tt(gone === 'absent' ? 'held.sourceGone' : 'held.sourceChanged', { name: leaf(id.path), folder })] : [])].join(' ')}
+        title={tt(id.kind === 'move' ? 'held.move' : 'held.copy', { name: leaf(id.path), dest: displayName(dest) })}
+        {...(detailParts.length > 0 ? { detail: detailParts.join(' ') } : {})}
         onCheck={onCheck}
+        {...(onStop ? { onStop: () => setAsking(true) } : {})}
+        {...(rest && onRest ? { actions: <TextButton onPress={() => onRest(id)}>{tt('rest.action')}</TextButton> } : {})}
       />
-      {rest && onRest ? <TextButton onPress={() => onRest(id)}>{tt('rest.action')}</TextButton> : null}
       {onStop ? (
-        <>
-          <TextButton onPress={() => setAsking(true)}>{tt('held.stop')}</TextButton>
-          <ConfirmDialog
-            overlayId="files-copy-stop"
-            isOpen={asking}
-            onOpenChange={setAsking}
-            title={tt(id.kind === 'move' ? 'held.stopMoveTitle' : 'held.stopTitle')}
-            body={tt('held.stopBody', { dest: displayName(dest) })}
-            confirmLabel={tt('held.stop')}
-            onConfirm={() => { setAsking(false); onStop(); }}
-          />
-        </>
+        <ConfirmDialog confirmIcon="x"
+          overlayId="files-copy-stop"
+          isOpen={asking}
+          onOpenChange={setAsking}
+          title={tt(id.kind === 'move' ? 'held.stopMoveTitle' : 'held.stopTitle')}
+          body={tt('held.stopBody', { dest: displayName(dest) })}
+          confirmLabel={tt('held.stop')}
+          onConfirm={() => { setAsking(false); onStop(); }}
+        />
       ) : null}
     </>
   );

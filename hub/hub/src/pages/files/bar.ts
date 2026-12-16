@@ -6,14 +6,13 @@
  *  (RAIL_ROOM below); this stays the size the MEASURED widths and the added action were counted at. */
 const ICON_ACTION = { fine: 28 + 8, coarse: 44 + 8 } as const;
 
-/** Measured with an earlier set of actions, all present (Put on Board included), and a deep trail of long
- *  names: below `labels` New folder and Find show their icon only (name and tooltip kept); Upload shows its label only
- *  from wider still; below `stack` (a phone) the actions take a second line under Up and the crumbs. Now
- *  Run here, Download from link and Put on Board sit in one More menu, so the bar holds less than it was measured with:
- *  the widths are a floor that still fits (crumbs.spec.ts), not a fresh measure. */
+/** Measured with all actions present and a deep trail of long names: below `labels` New folder and Find show
+ *  their icon only (name and tooltip kept); Upload shows its label only from wider still; below `stack` (a phone
+ *  or narrow split pane) the actions take a second line under Up and the crumbs. Keeping `fine.stack` compact keeps
+ *  1440px and 1350px split panes on a single bar line while leaving room for folded crumbs. */
 const MEASURED = {
-  fine: { stack: 420, labels: 520, upload: 660 },
-  coarse: { stack: 460, labels: 560, upload: 700 },
+  fine: { stack: 300, labels: 520, upload: 660 },
+  coarse: { stack: 380, labels: 560, upload: 700 },
 } as const;
 
 /** Icon-only actions the bar gained after that measure: Download from link. */
